@@ -16,11 +16,19 @@ const { createGateRunner } = require('../src/main/app/factory-launch.ts');
 const { builtInProtectedPaths } = require('../src/common/factory/protected-paths.ts');
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const GIT_ENV = {
-  PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull,
-  GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid',
+  PATH: process.env.PATH,
+  HOME: os.tmpdir(),
+  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_SYSTEM: os.devNull,
+  GIT_AUTHOR_NAME: 'T',
+  GIT_AUTHOR_EMAIL: 't@example.invalid',
+  GIT_COMMITTER_NAME: 'T',
+  GIT_COMMITTER_EMAIL: 't@example.invalid',
   GIT_TERMINAL_PROMPT: '0',
 };
 
@@ -115,7 +123,10 @@ test('each job of a project with two git folders uses the base branch, the check
     launchFor: async () => ({ launch: null, env: {} }),
     io: {
       now: () => new Date(h.clock.t),
-      runShell: async (spec) => { commands.push([spec.cwd, spec.args[1].split('; ').pop()]); return shellAnswer(spec); },
+      runShell: async (spec) => {
+        commands.push([spec.cwd, spec.args[1].split('; ').pop()]);
+        return shellAnswer(spec);
+      },
     },
   });
   h.enable({ rules: { checkBase: false }, folders: {}, level: 'pr' });
@@ -141,14 +152,20 @@ test('each job of a project with two git folders uses the base branch, the check
   assert.equal(planJob.stage, 'pr-ready');
   assert.equal(sh(planJob.worktree, 'rev-parse', '--git-common-dir').trim(), path.join(master, '.git'));
   assert.ok(!fs.existsSync(path.join(planJob.worktree, 'vendor')));
-  assert.deepEqual(commands.filter(([cwd]) => cwd === planJob.worktree), [[planJob.worktree, 'make test']]);
+  assert.deepEqual(
+    commands.filter(([cwd]) => cwd === planJob.worktree),
+    [[planJob.worktree, 'make test']],
+  );
 
   // the job of the folder with a submodule: its checks, and the submodule is there
   const subJob = h.get('002-item-sub');
   assert.equal(subJob.stage, 'pr-ready');
   assert.equal(sh(subJob.worktree, 'rev-parse', '--git-common-dir').trim(), path.join(main, '.git'));
   assert.equal(fs.readFileSync(path.join(subJob.worktree, 'vendor/lib/lib.txt'), 'utf8'), 'one\n');
-  assert.deepEqual(commands.filter(([cwd]) => cwd === subJob.worktree), [[subJob.worktree, 'go test ./...']]);
+  assert.deepEqual(
+    commands.filter(([cwd]) => cwd === subJob.worktree),
+    [[subJob.worktree, 'go test ./...']],
+  );
 
   // the job that moves the submodule's commit goes to a person
   const moves = h.get('003-item-moves');

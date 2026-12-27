@@ -23,7 +23,7 @@ function spaceOf(el: HTMLElement, drawn: DrawnLayout): Space | null {
   const width = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   if (width <= 0 || height <= 0) return null;
-  const headerHeight = drawn.grouped ? (el.querySelector<HTMLElement>('.ov-group-header')?.offsetHeight || 0) : 0;
+  const headerHeight = drawn.grouped ? el.querySelector<HTMLElement>('.ov-group-header')?.offsetHeight || 0 : 0;
   const header = drawn.grouped ? headerHeight + OV_GROUP_GAP : 0;
   const count = drawn.shown.reduce((n, item) => n + item.cards.length, 0);
   return { width, height, headerHeight, header, count };
@@ -34,10 +34,12 @@ function spaceOf(el: HTMLElement, drawn: DrawnLayout): Space | null {
 // collapsed group adds one, and no gap under its header.
 function fitSizes(prefs: OverviewLayout, drawn: DrawnLayout, { width, height, headerHeight, header, count }: Space): Sizes {
   const rowsUsed = drawn.grouped
-    ? Math.max(1, drawn.shown.reduce((n, item) => n + Math.ceil(item.cards.length / prefs.cols), 0))
+    ? Math.max(
+        1,
+        drawn.shown.reduce((n, item) => n + Math.ceil(item.cards.length / prefs.cols), 0),
+      )
     : prefs.rows;
-  const space = drawn.shown.reduce(
-    (left, item) => left - (item.collapsed ? headerHeight + OV_GAP : header), height);
+  const space = drawn.shown.reduce((left, item) => left - (item.collapsed ? headerHeight + OV_GAP : header), height);
   const geometry = outer.layoutGeometry({ ...prefs, rows: rowsUsed }, { width, height: space, count, gap: OV_GAP });
   return { cols: prefs.cols, rows: prefs.rows, cardHeight: Math.max(OV_MIN_CARD_HEIGHT, geometry.cardHeight), cardWidth: geometry.cardWidth };
 }

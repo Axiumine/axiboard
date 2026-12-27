@@ -35,13 +35,30 @@ const planData: PlanData = {
   ...paths,
   plan: {
     phases: [
-      { id: 'ph1', line: 1, title: 'Build', headingDone: true, done: true, ticked: 1, items: [{ id: 'i1', line: 2, text: 'Compile', done: true }, { line: 3, text: 'Link', done: false }] },
+      {
+        id: 'ph1',
+        line: 1,
+        title: 'Build',
+        headingDone: true,
+        done: true,
+        ticked: 1,
+        items: [
+          { id: 'i1', line: 2, text: 'Compile', done: true },
+          { line: 3, text: 'Link', done: false },
+        ],
+      },
       { id: 'ph2', line: 4, title: 'Gone', done: false, ticked: 0, items: [], archivedAt: '2026-01-01' },
       noItems,
     ],
-    done: 1, total: 3, next: null,
+    done: 1,
+    total: 3,
+    next: null,
   },
-  todos: [{ id: 't1', line: 1, text: 'Call', done: false }, { line: 2, text: 'Write', done: true }, { line: 3, text: 'Old', done: true, archivedAt: 'x' }],
+  todos: [
+    { id: 't1', line: 1, text: 'Call', done: false },
+    { line: 2, text: 'Write', done: true },
+    { line: 3, text: 'Old', done: true, archivedAt: 'x' },
+  ],
   archive: { phases: 1, phasesDone: 0, todos: 1, todosDone: 1 },
 };
 
@@ -49,7 +66,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.files.clear();
   Object.assign(mocks.own, {
-    fileKey, loadProjectFiles: vi.fn().mockResolvedValue(undefined), loadProjectPlan: vi.fn().mockResolvedValue(undefined),
+    fileKey,
+    loadProjectFiles: vi.fn().mockResolvedValue(undefined),
+    loadProjectPlan: vi.fn().mockResolvedValue(undefined),
   });
   window.api = partly<typeof window.api>(api);
   mocks.changePlan.mockResolvedValue(null);
@@ -169,7 +188,7 @@ describe('selectProjectFile', () => {
     return { root: ui.root, ...state };
   }
 
-  test('the Files tab shows a file of the project\'s folder', () => {
+  test("the Files tab shows a file of the project's folder", () => {
     expect(select('CLAUDE.md')).toEqual({ root: '/demo/alpha', selected: 'CLAUDE.md', expanded: new Set() });
   });
 

@@ -20,7 +20,9 @@ const quiet = { latest: async () => null, problems: async () => [], env: {} };
 /** A packed app with these files of node_modules outside its archive. */
 function packed(t, platform, arch, files) {
   const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-speech-'));
-  t.after(() => { fs.rmSync(appOutDir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(appOutDir, { recursive: true, force: true });
+  });
   const resources = platform === 'darwin' ? path.join(appOutDir, 'Axiboard.app', 'Contents', 'Resources') : path.join(appOutDir, 'resources');
   for (const [file, text] of Object.entries(files)) {
     const at = path.join(resources, 'app.asar.unpacked', 'node_modules', file);
@@ -32,18 +34,26 @@ function packed(t, platform, arch, files) {
 
 const contract = (version = LIBRARY_VERSION) => JSON.stringify({ version });
 const MAC = {
-  '@transcribe-cpp/darwin-arm64-metal/libtranscribe.dylib': '', '@transcribe-cpp/darwin-arm64-metal/contract.json': contract(),
+  '@transcribe-cpp/darwin-arm64-metal/libtranscribe.dylib': '',
+  '@transcribe-cpp/darwin-arm64-metal/contract.json': contract(),
   '@koromix/koffi-darwin-arm64/darwin_arm64/koffi.node': '',
 };
 const WINDOWS = {
-  '@transcribe-cpp/win32-x64-cpu-vulkan/transcribe.dll': '', '@transcribe-cpp/win32-x64-cpu-vulkan/contract.json': contract(),
+  '@transcribe-cpp/win32-x64-cpu-vulkan/transcribe.dll': '',
+  '@transcribe-cpp/win32-x64-cpu-vulkan/contract.json': contract(),
   '@koromix/koffi-win32-x64/win32_x64/koffi.node': '',
 };
 
 /** Run the step, and answer what it printed. */
 async function run(context, options = {}) {
   const lines = [];
-  await afterPack(context, { ...quiet, log: (line) => { lines.push(line); }, ...options });
+  await afterPack(context, {
+    ...quiet,
+    log: (line) => {
+      lines.push(line);
+    },
+    ...options,
+  });
   return lines;
 }
 
@@ -55,8 +65,13 @@ async function serve(t, answers) {
     const { status = 200, headers = {}, body = '' } = answers[req.url];
     res.writeHead(status, headers).end(body);
   });
-  await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-  t.after(() => { server.closeAllConnections(); server.close(); });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
   return { origin: `http://127.0.0.1:${server.address().port}`, asked };
 }
 
@@ -68,17 +83,21 @@ test('the library is the version package.json fixes, and what is native in it st
 
 test('what the build keeps of the library still opens, and has no sources in it', (t) => {
   const left = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-speech-kept-'));
-  t.after(() => { fs.rmSync(left, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(left, { recursive: true, force: true });
+  });
   const { files: ofSystem } = pkg.build[{ darwin: 'mac', win32: 'win' }[process.platform] ?? 'linux'];
-  const dropped = [...pkg.build.files, ...ofSystem].filter((pattern) => pattern.startsWith('!'))
-    .map((pattern) => pattern.slice(1).replaceAll('${arch}', process.arch));
+  const dropped = [...pkg.build.files, ...ofSystem].filter((pattern) => pattern.startsWith('!')).map((pattern) => pattern.slice(1).replaceAll('${arch}', process.arch));
   const root = path.join(__dirname, '..');
   const isKept = (file) => !dropped.some((pattern) => path.matchesGlob(path.relative(root, file).split(path.sep).join('/'), pattern));
   for (const name of ['koffi', 'transcribe-cpp', '@koromix', '@transcribe-cpp']) {
     fs.cpSync(path.join(root, 'node_modules', name), path.join(left, 'node_modules', name), { recursive: true, filter: isKept });
   }
   const files = fs.readdirSync(path.join(left, 'node_modules', 'koffi'), { recursive: true });
-  assert.deepEqual(files.filter((file) => /\.(cc|hh|inc|S|asm|def|md)$/.test(file) && file !== 'README.md'), []);
+  assert.deepEqual(
+    files.filter((file) => /\.(cc|hh|inc|S|asm|def|md)$/.test(file) && file !== 'README.md'),
+    [],
+  );
   const open = "import('transcribe-cpp').then(async (library) => { await library.initialize(); console.log((await library.getAvailableBackendsAsync()).map((device) => device.deviceType).find((type) => type === 'cpu')); })";
   const { stdout, stderr } = spawnSync(process.execPath, ['-e', open], { cwd: left, encoding: 'utf8' });
   assert.equal(stdout, 'cpu\n', stderr);
@@ -140,18 +159,31 @@ test('a newer library and a model that moved are said, and stop nothing', async 
   assert.match(lines[1], /^ {2}• transcribe-cpp 99\.0\.0 is out, the app carries /);
   assert.match(lines[2], /^ {2}• a speech model is not where src\/main\/speech\/catalog\.ts says: a\.gguf: .*404$/);
   const inActions = await run(context, { ...told, env: { GITHUB_ACTIONS: 'true' } });
-  assert.deepEqual(inActions.slice(1).map((line) => line.slice(0, 11)), ['::warning::', '::warning::']);
+  assert.deepEqual(
+    inActions.slice(1).map((line) => line.slice(0, 11)),
+    ['::warning::', '::warning::'],
+  );
   assert.equal((await run(context, { latest: async () => LIBRARY_VERSION })).length, 1);
 });
 
 test('the network is asked once for all the apps of a build', async (t) => {
   const real = globalThis.fetch;
   const asked = [];
-  globalThis.fetch = async (url) => { asked.push(String(url)); throw new Error('offline'); };
-  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    throw new Error('offline');
+  };
+  t.after(() => {
+    globalThis.fetch = real;
+  });
   const context = packed(t, 'darwin', ARM64, MAC);
   const lines = [];
-  await afterPack(context, { env: {}, log: (line) => { lines.push(line); } });
+  await afterPack(context, {
+    env: {},
+    log: (line) => {
+      lines.push(line);
+    },
+  });
   const first = asked.length;
   assert.equal(first, 1 + modelFiles().length);
   assert.equal(lines.length, 1 + modelFiles().length, 'each address that does not answer is said, and a library that cannot be asked about is not');
@@ -161,13 +193,17 @@ test('the network is asked once for all the apps of a build', async (t) => {
 
 test('the latest library is what npm says, and nothing when it cannot be read', async (t) => {
   const { origin } = await serve(t, {
-    '/good': { body: '{"version":"1.2.3"}' }, '/odd': { body: '{"version":"next"}' }, '/none': { body: '{}' }, '/gone': { status: 404 }, '/broken': { body: '<html>' },
+    '/good': { body: '{"version":"1.2.3"}' },
+    '/odd': { body: '{"version":"next"}' },
+    '/none': { body: '{}' },
+    '/gone': { status: 404 },
+    '/broken': { body: '<html>' },
   });
   assert.equal(await latestLibrary(`${origin}/good`), '1.2.3');
   for (const at of ['odd', 'none', 'gone', 'broken']) assert.equal(await latestLibrary(`${origin}/${at}`), null, at);
 });
 
-test('the files asked about are every engine\'s and the voice detector, each once', () => {
+test("the files asked about are every engine's and the voice detector, each once", () => {
   const files = modelFiles();
   assert.ok(files.some((file) => file.name.startsWith('silero')) && files.some((file) => file.name.startsWith('Qwen3')));
   assert.equal(new Set(files.map((file) => file.address)).size, files.length);
@@ -178,31 +214,33 @@ test('an address is asked without downloading it, and has to give the file of th
   const file = { name: 'model.gguf', bytes: 10, sha256: 'a'.repeat(64) };
   const good = { 'x-linked-size': '10', 'x-linked-etag': `"${file.sha256}"` };
   const { origin, asked } = await serve(t, {
-    '/moved': { status: 302, headers: { ...good, location: '/elsewhere' } }, '/here': { headers: good },
-    '/gone': { status: 404 }, '/size': { status: 302, headers: { ...good, 'x-linked-size': '11' } },
-    '/hash': { status: 302, headers: { ...good, 'x-linked-etag': `"${'b'.repeat(64)}"` } }, '/silent': { status: 302 },
+    '/moved': { status: 302, headers: { ...good, location: '/elsewhere' } },
+    '/here': { headers: good },
+    '/gone': { status: 404 },
+    '/size': { status: 302, headers: { ...good, 'x-linked-size': '11' } },
+    '/hash': { status: 302, headers: { ...good, 'x-linked-etag': `"${'b'.repeat(64)}"` } },
+    '/silent': { status: 302 },
   });
   const at = (name) => ({ ...file, address: `${origin}/${name}` });
   assert.deepEqual(await addressProblems([at('moved'), at('here')]), []);
   assert.deepEqual(asked, ['HEAD /moved', 'HEAD /here']);
-  assert.deepEqual(await addressProblems([at('gone'), at('size'), at('hash'), at('silent')]), [
-    `model.gguf: ${origin}/gone answers HTTP 404`,
-    `model.gguf: ${origin}/size is another file now`,
-    `model.gguf: ${origin}/hash is another file now`,
-    `model.gguf: ${origin}/silent is another file now`,
-  ]);
+  assert.deepEqual(await addressProblems([at('gone'), at('size'), at('hash'), at('silent')]), [`model.gguf: ${origin}/gone answers HTTP 404`, `model.gguf: ${origin}/size is another file now`, `model.gguf: ${origin}/hash is another file now`, `model.gguf: ${origin}/silent is another file now`]);
   const [closed] = await addressProblems([{ ...file, address: 'http://127.0.0.1:1/model.gguf' }]);
   assert.match(closed, /^model\.gguf: http:\/\/127\.0\.0\.1:1\/model\.gguf does not answer \(.+\)$/);
 });
 
-test('a build for another system keeps that system\'s library: electron-builder\'s ${platform} is the one it runs on', () => {
+test("a build for another system keeps that system's library: electron-builder's ${platform} is the one it runs on", () => {
   assert.doesNotMatch(JSON.stringify(pkg.build), /\$\{platform}/);
-  for (const [system, platform] of [['mac', 'darwin'], ['win', 'win32'], ['linux', 'linux']]) {
+  for (const [system, platform] of [
+    ['mac', 'darwin'],
+    ['win', 'win32'],
+    ['linux', 'linux'],
+  ]) {
     assert.deepEqual(pkg.build[system].files, [`!node_modules/@transcribe-cpp/!(${platform}-\${arch}-*){,/**}`, `!node_modules/@koromix/!(koffi-${platform}-\${arch}){,/**}`]);
   }
 });
 
-test('the licence text of koffi\'s native part is koffi\'s own, and is there for every computer the app is built on or for', () => {
+test("the licence text of koffi's native part is koffi's own, and is there for every computer the app is built on or for", () => {
   const { texts } = require('../scripts/third-party-extra');
   const { version } = require('../package-lock.json').packages['node_modules/koffi'];
   const own = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'koffi', 'LICENSE.txt'), 'utf8');

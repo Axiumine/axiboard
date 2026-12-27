@@ -16,7 +16,8 @@ const dirs = [];
 const realEnv = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
 afterEach(() => {
   for (const [key, value] of Object.entries(realEnv)) {
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -54,14 +55,29 @@ test('a config with no mcpServers, no server of CBM or one with no command gives
 test('OpenCode: the system folder follows the platform, and a command can be one string or something else', () => {
   const firstFile = (platform, env) => {
     const asked = [];
-    cbm.opencodeRegistered({ platform, env, home: '/h', readFile: (file) => { asked.push(file); throw new Error('none'); } });
+    cbm.opencodeRegistered({
+      platform,
+      env,
+      home: '/h',
+      readFile: (file) => {
+        asked.push(file);
+        throw new Error('none');
+      },
+    });
     return asked[0];
   };
   assert.equal(firstFile('darwin', {}), '/Library/Application Support/opencode/opencode.json');
   assert.equal(firstFile('linux', {}), '/etc/opencode/opencode.json');
   assert.equal(firstFile('win32', { ProgramData: 'D:\\PD' }), path.join('D:\\PD', 'opencode', 'opencode.json'));
   assert.equal(firstFile('win32', {}), path.join('C:\\ProgramData', 'opencode', 'opencode.json'));
-  const withContent = (content) => cbm.opencodeRegistered({ env: { OPENCODE_CONFIG_CONTENT: content }, home: '/h', readFile: () => { throw new Error('none'); } });
+  const withContent = (content) =>
+    cbm.opencodeRegistered({
+      env: { OPENCODE_CONFIG_CONTENT: content },
+      home: '/h',
+      readFile: () => {
+        throw new Error('none');
+      },
+    });
   assert.equal(withContent('{"mcp":{"graph":{"command":"/p/codebase-memory-mcp --serve"}}}'), true, 'one string with the binary');
   assert.equal(withContent('{"mcp":{"graph":{"command":"/p/other --serve"}}}'), false);
   assert.equal(withContent('{"mcp":{"graph":{"command":7}}}'), false, 'a command that is neither a list nor a string');
@@ -71,12 +87,19 @@ test('OpenCode: the system folder follows the platform, and a command can be one
 test('locateCbm with no PATH still looks in the usual folders, and asks about each path once', () => {
   delete process.env.PATH;
   const asked = [];
-  const exists = (file) => { asked.push(file); return false; };
+  const exists = (file) => {
+    asked.push(file);
+    return false;
+  };
   const home = '/h';
   const installed = path.join(home, '.local', 'bin', 'codebase-memory-mcp');
   assert.equal(cbm.locateCbm({ override: installed, configured: null, home, platform: 'linux', env: {}, exists, registered: () => null }), null);
-  assert.deepEqual(asked.filter((file) => file === installed), [installed], 'the override and the install folder are the same file: asked once');
-  assert.ok(asked.includes('/usr/local/bin/codebase-memory-mcp'), 'Homebrew\'s folders are searched without a PATH');
+  assert.deepEqual(
+    asked.filter((file) => file === installed),
+    [installed],
+    'the override and the install folder are the same file: asked once',
+  );
+  assert.ok(asked.includes('/usr/local/bin/codebase-memory-mcp'), "Homebrew's folders are searched without a PATH");
 });
 
 test('locateCbm takes the first candidate that runs, even when a later one repeats its path', () => {
@@ -143,7 +166,7 @@ test('downloadCbm: an install that leaves no binary behind is an error, and the 
   assert.deepEqual(fs.readdirSync(tmpRoot), []);
 });
 
-test('downloadCbm leaves CBM\'s installer no folder that its group can write to', { skip: process.platform === 'win32' && 'POSIX modes' }, async () => {
+test("downloadCbm leaves CBM's installer no folder that its group can write to", { skip: process.platform === 'win32' && 'POSIX modes' }, async () => {
   const installDir = path.join(tmp(), 'bin');
   fs.mkdirSync(installDir);
   fs.chmodSync(installDir, 0o770);
@@ -164,7 +187,8 @@ test('downloadCbm on Windows unpacks with the tar of System32, under SystemRoot 
   const asset = 'codebase-memory-mcp-windows-amd64.zip';
   const installDir = path.join(tmp(), 'bin');
   for (const root of ['D:\\Win', undefined]) {
-    if (root === undefined) delete process.env.SystemRoot; else process.env.SystemRoot = root;
+    if (root === undefined) delete process.env.SystemRoot;
+    else process.env.SystemRoot = root;
     const calls = [];
     const got = await download({ platform: 'win32', installDir, fetchImpl: serving('0.12.1', asset, Buffer.from('zip')), runFile: playing({ exe: 'codebase-memory-mcp.exe', calls }) });
     assert.equal(got.path, path.join(installDir, 'codebase-memory-mcp.exe'));
@@ -184,8 +208,15 @@ test('every program there is, once each, with its version, for choosing which on
   const onPath = program(path.join(home, 'bin'), 'exit 1');
   const env = { PATH: path.dirname(onPath), AXIBOARD_CBM: chosen };
   const listed = cbm.listCbm({ configured: chosen, home, env });
-  assert.deepEqual(listed.map(one => one.path).filter(file => file === chosen), [chosen], 'named twice, listed once');
+  assert.deepEqual(
+    listed.map((one) => one.path).filter((file) => file === chosen),
+    [chosen],
+    'named twice, listed once',
+  );
   assert.equal(listed[0].version, '9.9.9');
-  assert.ok(listed.every(one => one.version), 'one that does not run is left out');
+  assert.ok(
+    listed.every((one) => one.version),
+    'one that does not run is left out',
+  );
   assert.ok(Array.isArray(cbm.listCbm()));
 });

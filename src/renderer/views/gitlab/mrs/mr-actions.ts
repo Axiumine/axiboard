@@ -43,7 +43,7 @@ export async function saveNote(ctx: MrCtx, noteId: number, body: string): Promis
 }
 
 export async function deleteNote(ctx: MrCtx, noteId: number): Promise<Answer | null> {
-  if (!await confirmDestructive('Delete this comment? It cannot be undone.')) return null;
+  if (!(await confirmDestructive('Delete this comment? It cannot be undone.'))) return null;
   return run(ctx, { kind: 'note-delete', noteId, confirmed: true });
 }
 
@@ -88,13 +88,13 @@ export interface MergeOptions {
 /** The merge, for the commit the page was read at: GitLab refuses it when new commits came since. */
 export const merge = (ctx: MrCtx, options: MergeOptions): Promise<Answer> => run(ctx, { kind: 'merge', ...options, ...(ctx.head.sha && { sha: ctx.head.sha }) });
 
-export const setPeople = (ctx: MrCtx, kind: 'assignees' | 'reviewers', people: Person[]): Promise<Answer> => run(ctx, { kind, userIds: people.map(person => person.id) });
+export const setPeople = (ctx: MrCtx, kind: 'assignees' | 'reviewers', people: Person[]): Promise<Answer> => run(ctx, { kind, userIds: people.map((person) => person.id) });
 
 /** The labels the page holds, made what was chosen: only what changed is sent. */
 export async function setLabels(ctx: MrCtx, held: Label[], chosen: Label[]): Promise<Answer | null> {
-  const names = (labels: Label[]): string[] => labels.map(label => label.name);
-  const add = names(chosen).filter(name => !names(held).includes(name));
-  const remove = names(held).filter(name => !names(chosen).includes(name));
+  const names = (labels: Label[]): string[] => labels.map((label) => label.name);
+  const add = names(chosen).filter((name) => !names(held).includes(name));
+  const remove = names(held).filter((name) => !names(chosen).includes(name));
   if (!add.length && !remove.length) return null;
   return run(ctx, { kind: 'labels', add, remove });
 }

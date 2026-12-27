@@ -18,7 +18,14 @@ import type { Named } from './named';
 
 /** The user, as whoever reads for them is known there: every project, and all that is in it. */
 const THE_USER: ExternalClient = {
-  id: 'voice', name: VOICE_NAME, level: 'read', readsContent: true, everyProject: true, projectIds: [], createdAt: 0, lastUsedAt: null,
+  id: 'voice',
+  name: VOICE_NAME,
+  level: 'read',
+  readsContent: true,
+  everyProject: true,
+  projectIds: [],
+  createdAt: 0,
+  lastUsedAt: null,
 };
 /** How many sessions the model gets at once, and how much of each message. */
 const ROWS = 20;
@@ -30,10 +37,16 @@ export const projectArgument = (whenLeftOut = 'The one in front if left out.') =
 export const sessionArgument = (whenLeftOut = 'The one in front if left out.') => text(`The session, by its name as the user said it, or its reference. ${whenLeftOut}`, { minLength: 1, maxLength: 200 });
 
 const PARTS: Readonly<Record<ExternalPart, string>> = {
-  overview: 'per project: sessions open, at work, waiting, open phases and todos', waiting: 'the sessions that wait for the user', notifications: 'the unread ones',
-  quota: 'how much of the Claude and Codex plans is used', clis: 'the CLIs, with models and efforts', schedules: 'the scheduled tasks',
+  overview: 'per project: sessions open, at work, waiting, open phases and todos',
+  waiting: 'the sessions that wait for the user',
+  notifications: 'the unread ones',
+  quota: 'how much of the Claude and Codex plans is used',
+  clis: 'the CLIs, with models and efforts',
+  schedules: 'the scheduled tasks',
 };
-const WHAT_THEY_ARE = Object.entries(PARTS).map(([part, what]) => `"${part}" (${what})`).join(', ');
+const WHAT_THEY_ARE = Object.entries(PARTS)
+  .map(([part, what]) => `"${part}" (${what})`)
+  .join(', ');
 const PART_NAMES = ['overview', 'waiting', 'notifications', 'quota', 'clis', 'schedules'] as const satisfies readonly ExternalPart[];
 
 const TOOLS = {
@@ -70,50 +83,73 @@ const TOOLS = {
   },
 } satisfies Record<string, Tool>;
 
-export interface ReadsDeps { sources: ExternalSources; named: Named }
+export interface ReadsDeps {
+  sources: ExternalSources;
+  named: Named;
+}
 
 /** Reads something of others' for the model, which says it to the user. */
 export const reading = (shown: Shown, read: () => unknown): Prepared => ({ action: 'read', shown, act: async () => ({ answer: new OthersText(await read()) }) });
 
+/** Axiboard as the user sees it now, and the reads over it. */
+function lookingAt(sources: ExternalSources, quotas: QuotaReads) {
+  const view = { ...viewFor(sources, THE_USER), caller: { id: VOICE_ID } };
+  return { view, reads: createClientReads(sources, view, quotas) };
+}
+
+/** Of one project all of them, or of every one those that are open. */
+function sessionsOf({ view, reads }: ReturnType<typeof lookingAt>, projectId: string | undefined) {
+  if (projectId !== undefined) return reads.list_sessions({ project: projectId });
+  return view.projects
+    .listProjects()
+    .flatMap(({ id }) => reads.list_sessions({ project: id }))
+    .filter(({ state }) => !OVER.has(state));
+}
+
 export function readTools({ sources, named }: ReadsDeps): VoiceTool[] {
   const quotas = new QuotaReads();
-  const looking = () => {
-    const view = { ...viewFor(sources, THE_USER), caller: { id: VOICE_ID } };
-    return { view, reads: createClientReads(sources, view, quotas) };
-  };
-  const projectIf = async (given: string | undefined, conversation: VoiceConversation, args: object) => (
-    given === undefined ? null : named.project({ given, conversation, withChosen: project => ({ ...args, project }) }));
-
-  /** Of one project all of them, or of every one those that are open. */
-  function sessionsOf(projectId: string | undefined) {
-    const { view, reads } = looking();
-    if (projectId !== undefined) return reads.list_sessions({ project: projectId });
-    return view.projects.listProjects().flatMap(({ id }) => reads.list_sessions({ project: id })).filter(({ state }) => !OVER.has(state));
-  }
+  const looking = () => lookingAt(sources, quotas);
+  const projectIf = async (given: string | undefined, conversation: VoiceConversation, args: object) => (given === undefined ? null : named.project({ given, conversation, withChosen: (project) => ({ ...args, project }) }));
 
   return [
-    { tool: TOOLS.axiboard, prepare: ({ part }: { part: ExternalPart }, conversation) => (
-      reading(part === 'overview' ? { action: 'Read how Axiboard is' } : { action: `Read the ${part}` }, async () => forModel(await looking().reads.read_axiboard({ parts: [part] }), conversation))) },
-    { tool: TOOLS.projects, prepare: (args: { archived: boolean }, conversation) => (
-      reading({ action: 'Read the projects' }, () => looking().reads.list_projects(args).map(({ id, name, done }) => forModel({ projectId: id, name, done }, conversation)))) },
-    { tool: TOOLS.sessions, prepare: async (args: { project?: string }, conversation) => {
-      const project = await projectIf(args.project, conversation, args);
-      return reading({ action: project ? 'Read the sessions of' : 'Read the open sessions', name: project?.name ?? '' }, () => {
-        const rows = sessionsOf(project?.id);
-        const sessions = rows.slice(0, ROWS).map(({ sessionId, title, cli, projectName, state }) => ({ sessionId, title, cli, project: projectName, state }));
-        return forModel({ sessions, more: Math.max(0, rows.length - ROWS) || null }, conversation);
-      });
-    } },
-    { tool: TOOLS.session, prepare: async (args: { session?: string; last: number }, conversation) => {
-      const { id, name } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
-      return reading({ action: 'Read the session', name }, async () => (
-        (await looking().reads.read_session({ sessionId: id, last: args.last })).map(({ role, text: said }) => ({ role, text: cutMiddle(said, MESSAGE) }))));
-    } },
-    { tool: TOOLS.search, prepare: async (args: { query: string; project?: string }, conversation) => {
-      const project = await projectIf(args.project, conversation, args);
-      return reading({ action: 'Search the sessions', name: args.query }, () => (
-        looking().reads.search_sessions({ query: args.query, limit: HITS, ...(project && { project: project.id }) })
-          .map(({ sessionId, title, projectName, state, text: found }) => forModel({ sessionId, title, project: projectName, state, found }, conversation))));
-    } },
+    { tool: TOOLS.axiboard, prepare: ({ part }: { part: ExternalPart }, conversation) => reading(part === 'overview' ? { action: 'Read how Axiboard is' } : { action: `Read the ${part}` }, async () => forModel(await looking().reads.read_axiboard({ parts: [part] }), conversation)) },
+    {
+      tool: TOOLS.projects,
+      prepare: (args: { archived: boolean }, conversation) =>
+        reading({ action: 'Read the projects' }, () =>
+          looking()
+            .reads.list_projects(args)
+            .map(({ id, name, done }) => forModel({ projectId: id, name, done }, conversation)),
+        ),
+    },
+    {
+      tool: TOOLS.sessions,
+      prepare: async (args: { project?: string }, conversation) => {
+        const project = await projectIf(args.project, conversation, args);
+        return reading({ action: project ? 'Read the sessions of' : 'Read the open sessions', name: project?.name ?? '' }, () => {
+          const rows = sessionsOf(looking(), project?.id);
+          const sessions = rows.slice(0, ROWS).map(({ sessionId, title, cli, projectName, state }) => ({ sessionId, title, cli, project: projectName, state }));
+          return forModel({ sessions, more: Math.max(0, rows.length - ROWS) || null }, conversation);
+        });
+      },
+    },
+    {
+      tool: TOOLS.session,
+      prepare: async (args: { session?: string; last: number }, conversation) => {
+        const { id, name } = await named.session({ given: args.session, conversation, withChosen: (session) => ({ ...args, session }) });
+        return reading({ action: 'Read the session', name }, async () => (await looking().reads.read_session({ sessionId: id, last: args.last })).map(({ role, text: said }) => ({ role, text: cutMiddle(said, MESSAGE) })));
+      },
+    },
+    {
+      tool: TOOLS.search,
+      prepare: async (args: { query: string; project?: string }, conversation) => {
+        const project = await projectIf(args.project, conversation, args);
+        return reading({ action: 'Search the sessions', name: args.query }, () =>
+          looking()
+            .reads.search_sessions({ query: args.query, limit: HITS, ...(project && { project: project.id }) })
+            .map(({ sessionId, title, projectName, state, text: found }) => forModel({ sessionId, title, project: projectName, state, found }, conversation)),
+        );
+      },
+    },
   ];
 }

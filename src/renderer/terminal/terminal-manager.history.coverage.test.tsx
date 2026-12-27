@@ -26,9 +26,21 @@ vi.mock('../views/projects/helpers-island', async () => (await import('../../../
 
 import { app, openSessions } from '../app/shell/state';
 import {
-  PERSISTED_TERMINALS_KEY, TERMINAL_HISTORY_KEY, flushTerminalBuffer, forgetPersistedTerminalSession, forgetTerminalHistory, parsePersistedTerminalSessions,
-  persistTerminalSession, persistedTerminalRecord, persistedTerminalSessions, rekeyTerminalHistory, restoredTerminalHistoryAnsi, scheduleFlush,
-  terminalBufferText, terminalWriteBuffers, wasIntentionalExit,
+  PERSISTED_TERMINALS_KEY,
+  TERMINAL_HISTORY_KEY,
+  flushTerminalBuffer,
+  forgetPersistedTerminalSession,
+  forgetTerminalHistory,
+  parsePersistedTerminalSessions,
+  persistTerminalSession,
+  persistedTerminalRecord,
+  persistedTerminalSessions,
+  rekeyTerminalHistory,
+  restoredTerminalHistoryAnsi,
+  scheduleFlush,
+  terminalBufferText,
+  terminalWriteBuffers,
+  wasIntentionalExit,
 } from './terminal-manager';
 import type { TerminalEntry, TerminalWriteBuffer } from './terminal-manager';
 import { UNPARSED_LIMIT } from './write-buffer';
@@ -102,10 +114,21 @@ function entryWith(sessionId: string, rows: string[], extra: Partial<TerminalEnt
   const writes: string[] = [];
   const scrolls: unknown[][] = [];
   const { length, getLine } = bufferOf(rows);
-  const active = partly<IBuffer>({ length, getLine: (y: number) => { const line = getLine(y); return line && partly<IBufferLine>(line); }, viewportY: 0, baseY: 0 });
+  const active = partly<IBuffer>({
+    length,
+    getLine: (y: number) => {
+      const line = getLine(y);
+      return line && partly<IBufferLine>(line);
+    },
+    viewportY: 0,
+    baseY: 0,
+  });
   const terminal = partly<Terminal>({
     buffer: partly<IBufferNamespace>({ active }),
-    write: (data: string | Uint8Array, callback?: () => void) => { writes.push(String(data)); callback?.(); },
+    write: (data: string | Uint8Array, callback?: () => void) => {
+      writes.push(String(data));
+      callback?.();
+    },
     scrollToBottom: () => scrolls.push(['bottom']),
     scrollLines: (n: number) => scrolls.push(['lines', n]),
   });
@@ -194,7 +217,9 @@ describe('the saved tail of a terminal', () => {
     localStorage.setItem(TERMINAL_HISTORY_KEY, 'not json');
     forgetTerminalHistory('x');
     localStorage.setItem(TERMINAL_HISTORY_KEY, JSON.stringify({ s6: { text: 't', savedAt: 1 } }));
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
     expect(() => forgetTerminalHistory('s6')).not.toThrow();
   });
 });
@@ -219,7 +244,14 @@ describe('rekeyTerminalHistory', () => {
 
   test('does nothing for no ids, the same id, or an id with nothing saved', () => {
     seed({ a: { text: 't', savedAt: 1 } });
-    for (const [from, to] of [[null, 'b'], ['a', null], ['a', 'a'], ['zzz', 'b'], ['', 'b']] as const) rekeyTerminalHistory(from, to);
+    for (const [from, to] of [
+      [null, 'b'],
+      ['a', null],
+      ['a', 'a'],
+      ['zzz', 'b'],
+      ['', 'b'],
+    ] as const)
+      rekeyTerminalHistory(from, to);
     expect(history()).toEqual({ a: { text: 't', savedAt: 1 } });
   });
 });
@@ -243,7 +275,7 @@ describe('the raw terminals reopened after the app exits', () => {
     expect(parsePersistedTerminalSessions('not json')).toEqual([]);
     expect(parsePersistedTerminalSessions('{"a":1}')).toEqual([]);
     const list = parsePersistedTerminalSessions(JSON.stringify([raw, raw, { ...raw, sessionId: 't2' }, { type: 'claude' }, null]));
-    expect(list.map(session => session.sessionId)).toEqual(['t1', 't2']);
+    expect(list.map((session) => session.sessionId)).toEqual(['t1', 't2']);
   });
 
   test('is saved, replaced by id, and forgotten', () => {
@@ -252,26 +284,33 @@ describe('the raw terminals reopened after the app exits', () => {
     persistTerminalSession({ ...raw, sessionId: 't2' });
     persistTerminalSession(null);
     persistTerminalSession({ type: 'claude' });
-    expect(persistedTerminalSessions().map(s => [s.sessionId, s.projectPath])).toEqual([['t1', '/work/other'], ['t2', '/work/demo']]);
+    expect(persistedTerminalSessions().map((s) => [s.sessionId, s.projectPath])).toEqual([
+      ['t1', '/work/other'],
+      ['t2', '/work/demo'],
+    ]);
     forgetPersistedTerminalSession(null);
     forgetPersistedTerminalSession('nothing');
     expect(persistedTerminalSessions()).toHaveLength(2);
     forgetPersistedTerminalSession('t1');
-    expect(persistedTerminalSessions().map(s => s.sessionId)).toEqual(['t2']);
+    expect(persistedTerminalSessions().map((s) => s.sessionId)).toEqual(['t2']);
   });
 
   test('a storage that throws is an empty list, and one that cannot be written loses nothing else', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(persistedTerminalSessions()).toEqual([]);
     vi.restoreAllMocks();
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
     expect(() => persistTerminalSession(raw)).not.toThrow();
     expect(localStorage.getItem(PERSISTED_TERMINALS_KEY)).toBeNull();
   });
 });
 
 describe('wasIntentionalExit', () => {
-  test('a stop by the user, or a clean exit with no signal, is the user\'s', () => {
+  test("a stop by the user, or a clean exit with no signal, is the user's", () => {
     expect(wasIntentionalExit({ userStopped: true, exitCode: 9, signal: 'SIGKILL' })).toBe(true);
     expect(wasIntentionalExit({ exitCode: 0 })).toBe(true);
     expect(wasIntentionalExit({ exitCode: 0, signal: 'SIGSEGV' })).toBe(false);
@@ -322,14 +361,17 @@ describe('the write buffer', () => {
   test('writes through the limit of what xterm may hold unparsed: what does not fit waits, and goes out in order when the parser has room, the newest never dropped', () => {
     const held: (() => void)[] = [];
     const slow = entryWith('s6', ['x']);
-    slow.entry.terminal.write = (data: string | Uint8Array, callback?: () => void) => { slow.writes.push(String(data)); if (callback) held.push(callback); };
+    slow.entry.terminal.write = (data: string | Uint8Array, callback?: () => void) => {
+      slow.writes.push(String(data));
+      if (callback) held.push(callback);
+    };
     app.activeSessionId = 'other';
     buffered('s6', ['a'.repeat(UNPARSED_LIMIT)]);
     flushTerminalBuffer('s6');
     buffered('s6', ['b\n', 'newest']);
     flushTerminalBuffer('s6');
-    expect(slow.writes.map(text => text.length)).toEqual([UNPARSED_LIMIT]);
-    held.splice(0).forEach(callback => callback());
+    expect(slow.writes.map((text) => text.length)).toEqual([UNPARSED_LIMIT]);
+    held.splice(0).forEach((callback) => callback());
     expect(slow.writes.at(-1)).toBe('b\nnewest');
     buffered('s6', ['fresh']);
     flushTerminalBuffer('s6');
@@ -339,15 +381,20 @@ describe('the write buffer', () => {
   test('scheduleFlush flushes in the next frame, and a second call replaces the first', () => {
     const frames = new Map<number, FrameRequestCallback>();
     let next = 0;
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++next, fn); return next; });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+      frames.set(++next, fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames.delete(id);
+    });
     const target = entryWith('s4', ['x']);
     app.activeSessionId = 'other';
     const buf = buffered('s4', ['late']);
     scheduleFlush('s4', buf);
     scheduleFlush('s4', buf);
     expect(frames.size).toBe(1);
-    [...frames.values()].forEach(fn => fn(0));
+    [...frames.values()].forEach((fn) => fn(0));
     expect(target.writes).toEqual(['late']);
   });
 });

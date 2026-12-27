@@ -31,7 +31,8 @@ const BENIGN: Record<string, string> = {
   images: '![alt](https://example.com/a.png "Img") ![rel](images/b.png) ![file](file:///tmp/c.png) ![data](data:image/png;base64,iVBORw0KGgo=)\n',
   blockquote: '> quoted\n> > nested\n\n---\n\n***\n',
   details: '<details>\n<summary>More</summary>\n\nHidden **text**\n\n</details>\n',
-  rawSafeHtml: 'Press <kbd>Ctrl</kbd>+<kbd>C</kbd><br>x<sup>2</sup> H<sub>2</sub>O <mark>hi</mark> <abbr title="Hyper">HTML</abbr>\n\n<div align="center"><img src="logo.png" width="64" height="64" alt="logo"></div>\n\n<a name="top"></a><span id="here" class="note" style="color: red">styled</span>\n\n<p align="right">right</p>\n\n<table><tr><th colspan="2">h</th></tr><tr><td>1</td><td>2</td></tr></table>\n',
+  rawSafeHtml:
+    'Press <kbd>Ctrl</kbd>+<kbd>C</kbd><br>x<sup>2</sup> H<sub>2</sub>O <mark>hi</mark> <abbr title="Hyper">HTML</abbr>\n\n<div align="center"><img src="logo.png" width="64" height="64" alt="logo"></div>\n\n<a name="top"></a><span id="here" class="note" style="color: red">styled</span>\n\n<p align="right">right</p>\n\n<table><tr><th colspan="2">h</th></tr><tr><td>1</td><td>2</td></tr></table>\n',
   entities: 'Tom &amp; Jerry &copy; &lt;tag&gt; 5 > 3 < 4\n',
   footnoteLike: 'Text[^1]\n\n[^1]: Note\n',
   emptyAndSpaces: '\n\n   \n',

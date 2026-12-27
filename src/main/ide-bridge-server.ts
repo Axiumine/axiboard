@@ -78,11 +78,32 @@ export function createIdeBridge(opts: BridgeOptions) {
   const store = createStore(files.state, ideDir);
   const manage = createServers({ cli, store, log });
   const life = createLife({
-    dataDir, infoFile: files.info, version, secret, idleMs, awayMs, checkEveryMs, log, link, manage, store,
-    exit: (code) => { opts.exit(code); },
+    dataDir,
+    infoFile: files.info,
+    version,
+    secret,
+    idleMs,
+    awayMs,
+    checkEveryMs,
+    log,
+    link,
+    manage,
+    store,
+    exit: (code) => {
+      opts.exit(code);
+    },
     control: () => control,
   });
-  const app = createAppSide({ link, cli, manage, log, version, shutdown: (handover) => { void life.shutdown(handover); } });
+  const app = createAppSide({
+    link,
+    cli,
+    manage,
+    log,
+    version,
+    shutdown: (handover) => {
+      void life.shutdown(handover);
+    },
+  });
   const control = createControlSocket({ address, platform, secret, helloTimeoutMs }, app);
 
   return {

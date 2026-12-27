@@ -6,8 +6,17 @@
 import { vi } from 'vitest';
 
 type Obj = Record<string, unknown>;
-export interface WorldSession { sessionId: string; projectPath?: string; name?: string; project?: { id: string; name: string }; [key: string]: unknown }
-export interface WorldResults { total: number; runningIds: string[] }
+export interface WorldSession {
+  sessionId: string;
+  projectPath?: string;
+  name?: string;
+  project?: { id: string; name: string };
+  [key: string]: unknown;
+}
+export interface WorldResults {
+  total: number;
+  runningIds: string[];
+}
 
 /** The recorded calls of the stand-ins. */
 export const fns = {
@@ -27,7 +36,13 @@ export const fns = {
 /** Objects the stand-ins hand to panel.ts once, when it loads: they are reset in place, never replaced. */
 const shared = {
   ovState: { page: 0 },
-  app: { activeTab: 'sessions', cachedProjectTreeAll: undefined as unknown, cachedProjectTree: undefined as unknown, cachedAllProjects: undefined as { projectPath?: string; folder?: string; sessions?: unknown[] }[] | undefined, cachedProjects: undefined as { projectPath?: string; folder?: string; sessions?: unknown[] }[] | undefined },
+  app: {
+    activeTab: 'sessions',
+    cachedProjectTreeAll: undefined as unknown,
+    cachedProjectTree: undefined as unknown,
+    cachedAllProjects: undefined as { projectPath?: string; folder?: string; sessions?: unknown[] }[] | undefined,
+    cachedProjects: undefined as { projectPath?: string; folder?: string; sessions?: unknown[] }[] | undefined,
+  },
   els: { sessionFilters: { style: { display: '' } }, searchBar: { style: { display: '' } }, sidebarContent: { style: { display: '' } } },
   open: new Map<string, { session?: WorldSession } | undefined>(),
   busy: new Map<string, boolean>(),
@@ -36,7 +51,8 @@ const shared = {
 
 /** The Overview's default choices, a fresh copy each time (the same as session-overview-model.ts overviewDefaults). */
 const defaultPrefs = () => ({
-  includeClosed: false, showArchived: false,
+  includeClosed: false,
+  showArchived: false,
   filters: { status: 'all', pinned: 'all', clis: [] as string[], period: 'any', place: null as unknown },
   sort: { by: 'activity', dir: 'desc' },
   group: { by: 'none', display: 'sections', axis: 'across', fit: false, collapsed: [] as string[] },
@@ -113,9 +129,9 @@ export const otherMocks = {
   menusItems: (): Obj => ({ newSessionItems: fns.newSessionItems }),
   listRows: (): Obj => ({
     projectListGroups: (projects: { starred?: boolean }[], options: { isSnoozed(project: unknown): boolean }) => ({
-      starred: projects.filter(p => !options.isSnoozed(p) && p.starred),
-      active: projects.filter(p => !options.isSnoozed(p) && !p.starred),
-      snoozed: projects.filter(p => options.isSnoozed(p)),
+      starred: projects.filter((p) => !options.isSnoozed(p) && p.starred),
+      active: projects.filter((p) => !options.isSnoozed(p) && !p.starred),
+      snoozed: projects.filter((p) => options.isSnoozed(p)),
     }),
     projectSortTime: () => 0,
   }),

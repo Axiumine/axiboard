@@ -25,13 +25,18 @@ test('a project counts its folder and attached folders once, nested ones include
   const checkout = dir('projects', 'demo', 'repos', 'app');
   const work = dir('work');
   const inner = dir('work', 'api');
-  const sizes = new Map([[root, 100], [checkout, 40], [work, 500], [inner, 200]]);
+  const sizes = new Map([
+    [root, 100],
+    [checkout, 40],
+    [work, 500],
+    [inner, 200],
+  ]);
   const { projects, totalBytes } = summarize([{ id: 'p', name: 'Demo', root, folders: [checkout, work, inner] }], sizes);
   const [demo] = projects;
   assert.equal(demo.bytes, 600, 'the root (with its checkout) and work (with api)');
   assert.equal(demo.ringBytes, 600);
   assert.equal(totalBytes, 600);
-  const byName = Object.fromEntries(demo.folders.map(f => [f.name, f]));
+  const byName = Object.fromEntries(demo.folders.map((f) => [f.name, f]));
   assert.equal(byName.demo.isRoot, true);
   assert.equal(byName.app.inside, 'demo');
   assert.equal(byName.api.inside, 'work');
@@ -45,19 +50,31 @@ test('a folder attached to two projects goes in the ring once, to the larger pro
   const b = dir('projects', 'b');
   const shared = dir('shared');
   const sub = dir('shared', 'sub');
-  const sizes = new Map([[a, 10], [b, 5], [shared, 300], [sub, 100]]);
-  const { projects, totalBytes } = summarize([
-    { id: 'a', name: 'Alpha', root: a, folders: [shared] },
-    { id: 'b', name: 'Beta', root: b, folders: [sub] },
-  ], sizes);
-  const byId = Object.fromEntries(projects.map(p => [p.id, p]));
+  const sizes = new Map([
+    [a, 10],
+    [b, 5],
+    [shared, 300],
+    [sub, 100],
+  ]);
+  const { projects, totalBytes } = summarize(
+    [
+      { id: 'a', name: 'Alpha', root: a, folders: [shared] },
+      { id: 'b', name: 'Beta', root: b, folders: [sub] },
+    ],
+    sizes,
+  );
+  const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
   assert.equal(byId.a.bytes, 310);
   assert.equal(byId.b.bytes, 105, 'its own size still counts the folder');
   assert.equal(byId.a.ringBytes, 310);
-  assert.equal(byId.b.ringBytes, 5, 'sub is already in Alpha\'s shared folder');
+  assert.equal(byId.b.ringBytes, 5, "sub is already in Alpha's shared folder");
   assert.equal(totalBytes, 315);
-  assert.deepEqual(byId.b.folders.find(f => f.name === 'sub').alsoIn, ['Alpha']);
-  assert.deepEqual(projects.map(p => p.id), ['a', 'b'], 'largest first');
+  assert.deepEqual(byId.b.folders.find((f) => f.name === 'sub').alsoIn, ['Alpha']);
+  assert.deepEqual(
+    projects.map((p) => p.id),
+    ['a', 'b'],
+    'largest first',
+  );
 });
 
 test('missing folders are skipped and unmeasured ones count as nothing', (t) => {
@@ -76,7 +93,10 @@ test('get answers at once, measures in the background and keeps the result', asy
   let clock = 1000;
   const usage = createDiskUsage({
     listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
-    measure: async () => { calls++; return 2048; },
+    measure: async () => {
+      calls++;
+      return 2048;
+    },
     now: () => clock,
     maxAgeMs: 100,
   });
@@ -112,12 +132,18 @@ test('du and the walk measure a real folder', async (t) => {
 
 test('the projects are measured several at a time, not one after the other', async (t) => {
   const { dir } = fixture(t);
-  const roots = ['a', 'b', 'c', 'd'].map(name => dir('p', name));
+  const roots = ['a', 'b', 'c', 'd'].map((name) => dir('p', name));
   let running = 0;
   let peak = 0;
   const usage = createDiskUsage({
     listProjects: () => roots.map((root, i) => ({ id: `p${i}`, name: `P${i}`, root, folders: [] })),
-    measure: async () => { running++; peak = Math.max(peak, running); await new Promise(r => setTimeout(r, 15)); running--; return 1024; },
+    measure: async () => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((r) => setTimeout(r, 15));
+      running--;
+      return 1024;
+    },
     concurrency: 4,
   });
   usage.get();
@@ -132,7 +158,9 @@ test('a measure that fails counts as unknown and is logged', async (t) => {
   const warned = [];
   const usage = createDiskUsage({
     listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
-    measure: async () => { throw new Error('no du'); },
+    measure: async () => {
+      throw new Error('no du');
+    },
     log: { warn: (...args) => warned.push(args[0]) },
   });
   usage.get();
@@ -151,7 +179,10 @@ test('without a measure of its own, the real du measures the folders', async (t)
   assert.ok(usage.get().projects[0].bytes >= 128 * 1024);
   const answer = await usage.children(root);
   assert.equal(answer.ok, true);
-  assert.deepEqual(answer.entries.map(e => e.name), ['a.bin']);
+  assert.deepEqual(
+    answer.entries.map((e) => e.name),
+    ['a.bin'],
+  );
 });
 
 test('measureMany gives the sizes of the entries a folder is opened to', async (t) => {
@@ -162,7 +193,10 @@ test('measureMany gives the sizes of the entries a folder is opened to', async (
   const usage = createDiskUsage({
     listProjects: () => [{ id: 'p', name: 'P', root, folders: [] }],
     measure: async () => 1,
-    measureMany: async (dirs) => { asked.push(dirs); return new Map(dirs.map(d => [d, 77])); },
+    measureMany: async (dirs) => {
+      asked.push(dirs);
+      return new Map(dirs.map((d) => [d, 77]));
+    },
   });
   const answer = await usage.children(root);
   assert.deepEqual(asked, [[sub]]);

@@ -66,6 +66,50 @@ export interface TableStep {
 
 const depthStyle = (depth: number): CSSProperties & Record<'--depth', number> => ({ '--depth': depth });
 
+/** A folder's row, with its chevron, its icon and how many files it holds. */
+function CompareFolderRow({ row, onFolder }: Readonly<{ row: FolderTableRow; onFolder: ((key: string) => void) | undefined }>) {
+  return (
+    <tr className="gg-cmp-folder" data-folder-key={row.key} onClick={onFolder ? () => onFolder(row.key) : undefined}>
+      <td className="gg-cmp-file gg-cmp-indent" colSpan={row.colSpan} style={depthStyle(row.depth)}>
+        <span className="gg-tree-folder-chevron">
+          <Icon svg={gitGraphCompareIcon(row.collapsed ? 'chevronRight' : 'chevronDown', 11)} />
+        </span>
+        <Icon svg={gitGraphCompareIcon('folder', 12)} /> <span className="mono">{row.name}</span> <span className="gg-tree-folder-count">{row.count || ''}</span>
+      </td>
+    </tr>
+  );
+}
+
+/** A file's row: its name, then one cell per step. */
+function CompareFileRow({ row, onRow }: Readonly<{ row: FileTableRow; onRow: ((path: string) => void) | undefined }>) {
+  const name = row.list ? (
+    <>
+      <span className="gg-cmp-dir">{row.dir}</span>
+      {row.base}
+    </>
+  ) : (
+    row.name
+  );
+  return (
+    <tr className={`gg-cmp-row${row.selected ? ' gg-cmp-row-selected' : ''}`} data-path={row.path} onClick={onRow ? () => onRow(row.path) : undefined}>
+      <td className={`gg-cmp-file mono${row.list ? '' : ' gg-cmp-indent gg-cmp-indent-file'}`} title={row.title} style={depthStyle(row.depth)}>
+        {name}
+      </td>
+      {(row.cells ?? []).map((cell, step) =>
+        cell === null ? (
+          <td key={step} className="gg-cmp-cell gg-cmp-cell-none" data-step={step} title="No change in this step">
+            ·
+          </td>
+        ) : (
+          <td key={step} className="gg-cmp-cell" data-step={step}>
+            <CompareStatus file={cell} />
+          </td>
+        ),
+      )}
+    </tr>
+  );
+}
+
 /** onFolder: a folder row was pressed (its key); onRow: a file row was pressed (its path). Without them (static markup) rows do nothing. */
 export function CompareTable({ steps, rows, onFolder, onRow }: { steps: readonly TableStep[]; rows: readonly TableRow[]; onFolder?: (key: string) => void; onRow?: (path: string) => void }) {
   return (
@@ -73,34 +117,14 @@ export function CompareTable({ steps, rows, onFolder, onRow }: { steps: readonly
       <thead>
         <tr>
           <th className="gg-cmp-file-head">File</th>
-          {steps.map((step, i) => <th key={i} className="gg-cmp-step mono" title={step.title}>{step.label}</th>)}
+          {steps.map((step, i) => (
+            <th key={i} className="gg-cmp-step mono" title={step.title}>
+              {step.label}
+            </th>
+          ))}
         </tr>
       </thead>
-      <tbody>
-        {rows.map((row) => {
-          if (row.kind === 'folder') {
-            return (
-              <tr key={row.key} className="gg-cmp-folder" data-folder-key={row.key} onClick={onFolder ? () => onFolder(row.key) : undefined}>
-                <td className="gg-cmp-file gg-cmp-indent" colSpan={row.colSpan} style={depthStyle(row.depth)}>
-                  <span className="gg-tree-folder-chevron"><Icon svg={gitGraphCompareIcon(row.collapsed ? 'chevronRight' : 'chevronDown', 11)} /></span>
-                  <Icon svg={gitGraphCompareIcon('folder', 12)} />{' '}
-                  <span className="mono">{row.name}</span>{' '}
-                  <span className="gg-tree-folder-count">{row.count || ''}</span>
-                </td>
-              </tr>
-            );
-          }
-          const name = row.list ? <><span className="gg-cmp-dir">{row.dir}</span>{row.base}</> : row.name;
-          return (
-            <tr key={row.key} className={`gg-cmp-row${row.selected ? ' gg-cmp-row-selected' : ''}`} data-path={row.path} onClick={onRow ? () => onRow(row.path) : undefined}>
-              <td className={`gg-cmp-file mono${row.list ? '' : ' gg-cmp-indent gg-cmp-indent-file'}`} title={row.title} style={depthStyle(row.depth)}>{name}</td>
-              {(row.cells ?? []).map((cell, step) => (cell === null
-                ? <td key={step} className="gg-cmp-cell gg-cmp-cell-none" data-step={step} title="No change in this step">·</td>
-                : <td key={step} className="gg-cmp-cell" data-step={step}><CompareStatus file={cell} /></td>))}
-            </tr>
-          );
-        })}
-      </tbody>
+      <tbody>{rows.map((row) => (row.kind === 'folder' ? <CompareFolderRow key={row.key} row={row} onFolder={onFolder} /> : <CompareFileRow key={row.key} row={row} onRow={onRow} />))}</tbody>
     </table>
   );
 }
@@ -119,7 +143,14 @@ export function CompareTitle({ commits }: { commits: readonly TitleCommit[] }) {
           {i > 0 && <span className="gg-cmp-arrow">→</span>}
           <span className="gg-cmp-commit">
             <span className="mono">{commit.name}</span>
-            {commit.subject ? <>{' '}<span className="gg-cmp-subject" title={commit.subject}>{commit.subject}</span></> : null}
+            {commit.subject ? (
+              <>
+                {' '}
+                <span className="gg-cmp-subject" title={commit.subject}>
+                  {commit.subject}
+                </span>
+              </>
+            ) : null}
           </span>
         </Fragment>
       ))}

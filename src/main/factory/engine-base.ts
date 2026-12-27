@@ -70,7 +70,13 @@ async function checkCommit(ctx: EngineCtx, job: FactoryJob, at: string, how: { o
     const pass = await gateBase(ctx, job, how.opts, how.stopped);
     return pass === null ? null : { commit: at, command: commandOf(ctx, job), pass };
   })();
-  ctx.baseRuns.set(key, run.then(() => undefined, () => undefined));
+  ctx.baseRuns.set(
+    key,
+    run.then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
   try {
     const result = await run;
     if (result !== null) ctx.deps.store.saveNote(job.projectId, noteKey(job), result);
@@ -115,7 +121,10 @@ async function heldByRedBase(run: Run, job: FactoryJob, opts: StageOpts): Promis
   if (result === null || result.pass) return false;
   const question = `The checks fail on ${job.baseBranch} itself (${at.slice(0, 7)}). This job waits until the branch moves; start it anyway if it is the one that repairs it.`;
   await commit(run, job, {
-    kind: 'red-base', t: { ...moveTo(job, 'queued'), resumeStage: 'build', question }, patch: { waitsFor: 'base', ...recovered(ctx, job, { redBase: at }) }, data: { commit: at },
+    kind: 'red-base',
+    t: { ...moveTo(job, 'queued'), resumeStage: 'build', question },
+    patch: { waitsFor: 'base', ...recovered(ctx, job, { redBase: at }) },
+    data: { commit: at },
   });
   tellOnce(ctx, job, result);
   return true;

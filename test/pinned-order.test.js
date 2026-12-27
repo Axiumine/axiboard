@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { compareByRank, moveId, dropIndex } = require(srcPaths.file('public/pinned-order'));
 
 const newestFirst = (a, b) => b.time - a.time;
-const ids = list => list.map(item => item.id);
+const ids = (list) => list.map((item) => item.id);
 
 test('the ranked ones come first in their order, the others after them, newest first', () => {
   const items = [
@@ -16,17 +16,24 @@ test('the ranked ones come first in their order, the others after them, newest f
     { id: 'new', time: 9, rank: undefined },
     { id: 'first', time: 3, rank: 0 },
   ];
-  assert.deepEqual(ids([...items].sort(compareByRank(i => i.rank, newestFirst))), ['first', 'second', 'new', 'old']);
+  assert.deepEqual(ids([...items].sort(compareByRank((i) => i.rank, newestFirst))), ['first', 'second', 'new', 'old']);
 });
 
 test('with no rank at all the order is the one it was before', () => {
-  const items = [{ id: 'a', time: 1 }, { id: 'b', time: 3 }, { id: 'c', time: 2 }];
-  assert.deepEqual(ids([...items].sort(compareByRank(i => i.rank, newestFirst))), ['b', 'c', 'a']);
+  const items = [
+    { id: 'a', time: 1 },
+    { id: 'b', time: 3 },
+    { id: 'c', time: 2 },
+  ];
+  assert.deepEqual(ids([...items].sort(compareByRank((i) => i.rank, newestFirst))), ['b', 'c', 'a']);
 });
 
 test('the same rank twice falls back to time', () => {
-  const items = [{ id: 'a', time: 1, rank: 0 }, { id: 'b', time: 2, rank: 0 }];
-  assert.deepEqual(ids([...items].sort(compareByRank(i => i.rank, newestFirst))), ['b', 'a']);
+  const items = [
+    { id: 'a', time: 1, rank: 0 },
+    { id: 'b', time: 2, rank: 0 },
+  ];
+  assert.deepEqual(ids([...items].sort(compareByRank((i) => i.rank, newestFirst))), ['b', 'a']);
 });
 
 test('moveId moves one id, clamped to the ends, and leaves the list alone otherwise', () => {

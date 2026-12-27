@@ -46,8 +46,10 @@ function createTaskWatches({ resolveParent, send, logger }: TaskListingSources) 
         }, 150);
       },
       // The next time the tasks are listed, the project is watched again.
-      lost: () => { watchers.delete(projectPath); },
-      log: line => logger.debug?.(line),
+      lost: () => {
+        watchers.delete(projectPath);
+      },
+      log: (line) => logger.debug?.(line),
     });
     if (watch) watchers.set(projectPath, watch);
   }
@@ -71,7 +73,7 @@ export function createListing(sources: TaskListingSources, { runs, serializeRun 
     try {
       const tasks = loadTasks(projectPath, { parentPath: parentPath ?? null });
       return {
-        tasks: tasks.map(task => ({
+        tasks: tasks.map((task) => ({
           ...task,
           taskSource,
           env: undefined,
@@ -86,7 +88,7 @@ export function createListing(sources: TaskListingSources, { runs, serializeRun 
   }
 
   function listTasksForProjects(projectPaths: string[]): Record<string, ReturnType<typeof listTasks>> {
-    return Object.fromEntries(projectPaths.map(projectPath => [projectPath, listTasks(projectPath)]));
+    return Object.fromEntries(projectPaths.map((projectPath) => [projectPath, listTasks(projectPath)]));
   }
 
   return { listTasks, listTasksForProjects, closeWatches };

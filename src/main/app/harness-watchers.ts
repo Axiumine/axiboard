@@ -80,7 +80,11 @@ function folderPathOf(get: GetDeps, folder: string): string {
 }
 
 function refreshOne(deps: HarnessWatchersDeps, folder: string): void {
-  try { deps.refreshFolder(folder); } catch (err) { deps.log.error('[harness-watch]', folder, saidBy(err)); }
+  try {
+    deps.refreshFolder(folder);
+  } catch (err) {
+    deps.log.error('[harness-watch]', folder, saidBy(err));
+  }
 }
 
 /** One pass over the sessions of a database CLI. */
@@ -90,7 +94,11 @@ function refreshDatabase(deps: HarnessWatchersDeps, h: DatabaseHarness): void {
   // window learns the session's id in the same beat it appears.
   if (deps.hasPendingLaunches()) deps.resolvePendingLaunches(deps.pendingLaunchTags(h), h.id);
   let folders: string[] = [];
-  try { folders = sessionCache.changedFolders(h); } catch (err) { log.error(`[harness-watch] ${h.id}:`, saidBy(err)); }
+  try {
+    folders = sessionCache.changedFolders(h);
+  } catch (err) {
+    log.error(`[harness-watch] ${h.id}:`, saidBy(err));
+  }
   for (const folder of folders) refreshOne(deps, folder);
   if (folders.length) deps.notifyRendererProjectsChanged('sessions');
   // An OpenCode session that moved gets its tools in its new folder.
@@ -111,7 +119,10 @@ function databaseEvents(get: GetDeps, h: DatabaseHarness, names: ReadonlySet<str
     changed: (_eventType: string, filename: ChangedName): void => {
       const deps = get();
       if (filename && !names.has(String(filename))) return;
-      if (!timer) timer = deps.setTimeout(() => { attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush); }, 1000);
+      if (!timer)
+        timer = deps.setTimeout(() => {
+          attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush);
+        }, 1000);
     },
     // Closing the watcher must not leave a pending pass behind.
     close: (): void => {
@@ -133,7 +144,7 @@ function startDatabaseWatcher(get: GetDeps, watchers: Closable[], h: DatabaseHar
   const files = h.watchPaths();
   const dir = path.dirname(present(files[0], 'database file'));
   if (!fs.existsSync(dir)) return;
-  const events = databaseEvents(get, h, new Set(files.map(f => path.basename(f))));
+  const events = databaseEvents(get, h, new Set(files.map((f) => path.basename(f))));
 
   try {
     const watcher = fs.watch(dir, events.changed);
@@ -156,7 +167,9 @@ function refreshTranscripts(get: GetDeps, h: FolderHarness, pendingFolders: Set<
   if (deps.hasPendingLaunches()) {
     const candidates: string[] = [];
     for (const folder of folders) {
-      try { candidates.push(...h.listTranscripts(folderPathOf(get, folder))); } catch {
+      try {
+        candidates.push(...h.listTranscripts(folderPathOf(get, folder)));
+      } catch {
         // A folder that cannot be listed has no transcript to claim.
       }
     }
@@ -185,7 +198,9 @@ function transcriptEvents(get: GetDeps, h: FolderHarness): (eventType: string, f
     if (parts.length < 4 || !filename.endsWith('.jsonl')) return;
     pendingFolders.add(h.folderPrefix + parts.slice(0, 3).join('/'));
     if (debounceTimer) deps.clearTimeout(debounceTimer);
-    debounceTimer = deps.setTimeout(() => { attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush); }, 500);
+    debounceTimer = deps.setTimeout(() => {
+      attempt(get().log, 'harness-watch', `the pass over ${h.id}`, flush);
+    }, 500);
   };
 }
 
@@ -207,7 +222,9 @@ function titleEvents(get: GetDeps, h: WatchedHarness, indexName: string): (event
   const flush = (): void => {
     const deps = get();
     titleTimer = null;
-    attempt(deps.log, 'harness-watch', `the titles of ${h.id}`, () => { if (deps.refreshHarnessTitles(h)) deps.notifyRendererProjectsChanged('sessions'); });
+    attempt(deps.log, 'harness-watch', `the titles of ${h.id}`, () => {
+      if (deps.refreshHarnessTitles(h)) deps.notifyRendererProjectsChanged('sessions');
+    });
   };
   return (_eventType, filename) => {
     const deps = get();
@@ -262,7 +279,9 @@ export function createHarnessWatchers(get: GetDeps) {
 
   function stopHarnessWatchers(): void {
     while (harnessWatchers.length) {
-      try { present(harnessWatchers.pop(), 'watcher').close(); } catch {
+      try {
+        present(harnessWatchers.pop(), 'watcher').close();
+      } catch {
         // A watcher that cannot close is already gone.
       }
     }

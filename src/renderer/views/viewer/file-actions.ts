@@ -122,7 +122,10 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
         if (!name || name === entry.name) return;
       }
       const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name);
-      if (!result?.ok) { alertOnTarget(result?.error || 'Could not complete the file action.'); return; }
+      if (!result?.ok) {
+        alertOnTarget(result?.error || 'Could not complete the file action.');
+        return;
+      }
       if (result.cancelled || (action !== 'rename' && action !== 'trash')) return;
       if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result);
       if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result);
@@ -132,9 +135,7 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
   };
   return [
     { head: entry.name },
-    entry.type === 'directory'
-      ? { label: 'Open folder', icon: ICONS.folderOpen(14), onClick: run('open-folder') }
-      : { label: entry.viewable ? 'Open in editor / preview' : 'Open in default application', icon: entry.viewable ? PICONS.file(14) : ICONS.fileOutput(14), disabled: entry.type !== 'file', onClick: open },
+    entry.type === 'directory' ? { label: 'Open folder', icon: ICONS.folderOpen(14), onClick: run('open-folder') } : { label: entry.viewable ? 'Open in editor / preview' : 'Open in default application', icon: entry.viewable ? PICONS.file(14) : ICONS.fileOutput(14), disabled: entry.type !== 'file', onClick: open },
     { label: 'Reveal in ' + manager, icon: ICONS.folderOpen(14), onClick: run('reveal') },
     { sep: true },
     { label: 'Copy path', onClick: () => window.api.writeClipboard(projectEntryPath(root, entry.relativePath)) },
@@ -146,12 +147,12 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
 }
 
 export function bindFileEntryMenu(row: HTMLElement, root: string, entry: FileEntry, open?: () => unknown): void {
-  row.addEventListener('contextmenu', event => {
+  row.addEventListener('contextmenu', (event) => {
     event.preventDefault();
     event.stopPropagation();
     showContextMenu(fileEntryMenuItems(root, entry, open), { x: event.clientX, y: event.clientY });
   });
-  row.addEventListener('keydown', event => {
+  row.addEventListener('keydown', (event) => {
     if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
     event.preventDefault();
     event.stopPropagation();

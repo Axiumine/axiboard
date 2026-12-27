@@ -14,7 +14,10 @@ const SIDEBAR_RIGHT = 300;
 // the event loop: they are counted until they have run or are cleared.
 const pendingTimers = new Set();
 function scriptSetTimeout(fn) {
-  const handle = setTimeout(() => { pendingTimers.delete(handle); fn(); }, 0);
+  const handle = setTimeout(() => {
+    pendingTimers.delete(handle);
+    fn();
+  }, 0);
   pendingTimers.add(handle);
   return handle;
 }
@@ -29,17 +32,19 @@ function scriptClearTimeout(handle) {
  * cleared it (the first screen was never recorded).
  */
 const tick = async () => {
-  do await new Promise(resolve => setTimeout(resolve, 5));
+  do await new Promise((resolve) => setTimeout(resolve, 5));
   while (pendingTimers.size);
 };
 
 function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {}) {
   const listeners = { window: {}, document: {} };
   const elements = new Map();
-  const element = id => {
+  const element = (id) => {
     if (!elements.has(id)) {
       elements.set(id, {
-        id, style: { display: id === 'sidebar' ? '' : 'none' }, dataset: {},
+        id,
+        style: { display: id === 'sidebar' ? '' : 'none' },
+        dataset: {},
         getBoundingClientRect: () => ({ right: SIDEBAR_RIGHT }),
       });
     }
@@ -50,37 +55,62 @@ function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {
 
   // The page's global object is the window, as in the browser.
   const sandbox = {
-    addEventListener: (type, fn) => { (listeners.window[type] ||= []).push(fn); },
+    addEventListener: (type, fn) => {
+      (listeners.window[type] ||= []).push(fn);
+    },
     api: {
       getSetting: async () => ({ navBackDepth: depth }),
-      onGlobalSettingsChanged: fn => { settingsListener = fn; },
+      onGlobalSettingsChanged: (fn) => {
+        settingsListener = fn;
+      },
     },
     document: {
       getElementById: element,
-      addEventListener: (type, fn) => { (listeners.document[type] ||= []).push(fn); },
-      querySelector: selector => {
+      addEventListener: (type, fn) => {
+        (listeners.document[type] ||= []).push(fn);
+      },
+      querySelector: (selector) => {
         const tab = /data-tab="(\w+)"/.exec(selector)?.[1];
-        return tab ? { click: () => { context.activeTab = tab; log.push(`tab:${tab}`); context.noteScreen(); } } : null;
+        return tab
+          ? {
+              click: () => {
+                context.activeTab = tab;
+                log.push(`tab:${tab}`);
+                context.noteScreen();
+              },
+            }
+          : null;
       },
     },
     setTimeout: scriptSetTimeout,
     clearTimeout: scriptClearTimeout,
     activeTab: 'sessions',
     activeSessionId: null,
-    openSessions: new Map(sessions.map(id => [id, {}])),
-    cachedPlans: plans.map(filename => ({ filename })),
+    openSessions: new Map(sessions.map((id) => [id, {}])),
+    cachedPlans: plans.map((filename) => ({ filename })),
     currentPlanFilename: '',
     projectsUi: { selectedProjectId: null },
     projectState: new Map(),
-    projectNavigation: id => {
+    projectNavigation: (id) => {
       if (!context.projectState.has(id)) context.projectState.set(id, { tab: 'overview', sessionId: null });
       return context.projectState.get(id);
     },
-    findTreeProject: id => (['p1', 'p2'].includes(id) ? { id } : null),
-    setProjectTab: (id, tab) => { context.projectNavigation(id).tab = tab; context.noteScreen(); },
-    selectProject: id => { context.projectsUi.selectedProjectId = id; log.push(`project:${id}:${context.projectNavigation(id).tab}`); context.noteScreen(); },
+    findTreeProject: (id) => (['p1', 'p2'].includes(id) ? { id } : null),
+    setProjectTab: (id, tab) => {
+      context.projectNavigation(id).tab = tab;
+      context.noteScreen();
+    },
+    selectProject: (id) => {
+      context.projectsUi.selectedProjectId = id;
+      log.push(`project:${id}:${context.projectNavigation(id).tab}`);
+      context.noteScreen();
+    },
     showProjectHome: () => log.push('project-home'),
-    showSession: id => { context.activeSessionId = id; log.push(`session:${id}`); context.noteScreen(); },
+    showSession: (id) => {
+      context.activeSessionId = id;
+      log.push(`session:${id}`);
+      context.noteScreen();
+    },
     restoreTerminalArea: () => log.push('terminal-area'),
     openSettingsViewer: async (scope, projectPath) => {
       element('settings-viewer').dataset.scope = scope;
@@ -89,8 +119,11 @@ function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {
       log.push(`settings:${scope}`);
       context.noteScreen();
     },
-    closeSettingsViewer: () => { element('settings-viewer').style.display = 'none'; log.push('settings-closed'); },
-    openPlan: async plan => {
+    closeSettingsViewer: () => {
+      element('settings-viewer').style.display = 'none';
+      log.push('settings-closed');
+    },
+    openPlan: async (plan) => {
       context.currentPlanFilename = plan.filename;
       element('plan-viewer').style.display = 'flex';
       log.push(`plan:${plan.filename}`);
@@ -104,17 +137,30 @@ function createApp({ depth = 20, sessions = ['s1', 's2', 's3'], plans = [] } = {
   /** A mouse button: the event the page gets, and whether the script took it. */
   function press(button, { x = 600, type = 'mouseup' } = {}) {
     const event = { type, button, clientX: x, defaultPrevented: false, stopped: false };
-    event.preventDefault = () => { event.defaultPrevented = true; };
-    event.stopImmediatePropagation = () => { event.stopped = true; };
+    event.preventDefault = () => {
+      event.defaultPrevented = true;
+    };
+    event.stopImmediatePropagation = () => {
+      event.stopped = true;
+    };
     for (const fn of listeners.window[type] || []) fn(event);
     return event;
   }
-  const click = () => { for (const fn of listeners.document.click || []) fn({ type: 'click' }); };
+  const click = () => {
+    for (const fn of listeners.document.click || []) fn({ type: 'click' });
+  };
   return {
-    context, log, press, click, element,
-    changeSetting: depthNow => settingsListener({ settings: { navBackDepth: depthNow }, changed: ['navBackDepth'] }),
+    context,
+    log,
+    press,
+    click,
+    element,
+    changeSetting: (depthNow) => settingsListener({ settings: { navBackDepth: depthNow }, changed: ['navBackDepth'] }),
     /** The user opens a session and the page settles. */
-    async open(id) { context.showSession(id); await tick(); },
+    async open(id) {
+      context.showSession(id);
+      await tick();
+    },
   };
 }
 
@@ -179,7 +225,11 @@ test('the press and the release of the button are both kept from the page', asyn
   assert.equal(app.press(3, { type: 'mousedown' }).stopped, true);
   assert.equal(app.press(3, { type: 'auxclick' }).stopped, true);
   await tick();
-  assert.deepEqual(app.log.filter(entry => entry.startsWith('session')), ['session:s1', 'session:s2'], 'only the release goes back');
+  assert.deepEqual(
+    app.log.filter((entry) => entry.startsWith('session')),
+    ['session:s1', 'session:s2'],
+    'only the release goes back',
+  );
 });
 
 test('the setting says how far back: 2 steps from the fourth screen reach the second', async () => {
@@ -187,7 +237,10 @@ test('the setting says how far back: 2 steps from the fourth screen reach the se
   await tick();
   for (const id of ['s1', 's2', 's3', 's4']) await app.open(id);
   app.log.length = 0;
-  for (let i = 0; i < 5; i++) { app.press(3); await tick(); }
+  for (let i = 0; i < 5; i++) {
+    app.press(3);
+    await tick();
+  }
   assert.deepEqual(app.log, ['session:s3', 'session:s2']);
 });
 
@@ -309,7 +362,7 @@ test('a project comes back on the tab it was left on, and one that is gone is sk
   assert.deepEqual(app.log, ['project:p1:git'], 'its Git tab, not the Overview');
   assert.equal(app.context.projectNavigation('p1').tab, 'git');
 
-  app.context.findTreeProject = id => (id === 'p2' ? { id } : null); // p1 is removed
+  app.context.findTreeProject = (id) => (id === 'p2' ? { id } : null); // p1 is removed
   app.press(3);
   await tick();
   app.press(3);

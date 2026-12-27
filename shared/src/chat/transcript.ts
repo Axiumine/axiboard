@@ -16,27 +16,32 @@ export type ChatImage = { uri: string; mediaType: string };
 /** An item's time, its entry's. The items read from a transcript have the key even when their entry has none. */
 type Timed = Partial<{ time: string | undefined }>;
 
-export type ChatItem = Timed & (
-  | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
-  | { kind: 'assistant'; id: string; text: string; images?: ChatImage[] }
-  | { kind: 'command'; id: string; text: string; output?: string }
-  /** The summary a compaction left for the conversation to go on from: Claude Code writes it as a user message. */
-  | { kind: 'compact'; id: string; text: string }
-  /** A background task of the agent's that ended or has news: Claude Code writes it as a user message. `detail` is its report. */
-  | { kind: 'notice'; id: string; text: string; detail?: string }
-  /** Claude's thinking (only with `new Transcript({ thinking: true })`). */
-  | { kind: 'thinking'; id: string; text: string }
-  | {
-    kind: 'tool'; id: string; name: string; summary: string;
-    /** What the tool was called with (an Edit's strings, a command), for the details. */
-    input?: unknown;
-    result?: string; error?: boolean;
-    /** How many lines the whole result has (it is cut short), for "Read 120 lines". */
-    lines?: number;
-    /** Screenshots and other images in the result. */
-    images?: ChatImage[];
-  }
-);
+export type ChatItem = Timed &
+  (
+    | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
+    | { kind: 'assistant'; id: string; text: string; images?: ChatImage[] }
+    | { kind: 'command'; id: string; text: string; output?: string }
+    /** The summary a compaction left for the conversation to go on from: Claude Code writes it as a user message. */
+    | { kind: 'compact'; id: string; text: string }
+    /** A background task of the agent's that ended or has news: Claude Code writes it as a user message. `detail` is its report. */
+    | { kind: 'notice'; id: string; text: string; detail?: string }
+    /** Claude's thinking (only with `new Transcript({ thinking: true })`). */
+    | { kind: 'thinking'; id: string; text: string }
+    | {
+        kind: 'tool';
+        id: string;
+        name: string;
+        summary: string;
+        /** What the tool was called with (an Edit's strings, a command), for the details. */
+        input?: unknown;
+        result?: string;
+        error?: boolean;
+        /** How many lines the whole result has (it is cut short), for "Read 120 lines". */
+        lines?: number;
+        /** Screenshots and other images in the result. */
+        images?: ChatImage[];
+      }
+  );
 
 const MAX_RESULT = 2000;
 // The answers to the agent's questions repeat each question and are read back for its card: kept longer.
@@ -82,11 +87,19 @@ function imagesOf(content: unknown): ChatImage[] {
 }
 
 function resultText(content: unknown): { text: string; lines: number } {
-  const text = typeof content === 'string'
-    ? content
-    : blocksOf(content).map(fieldsOf).filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+  const text =
+    typeof content === 'string'
+      ? content
+      : blocksOf(content)
+          .map(fieldsOf)
+          .filter((b) => b.type === 'text')
+          .map((b) => b.text)
+          .join('\n');
   const clean = stripAnsi(text);
-  const lines = clean.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trimEnd().split('\n').length;
+  const lines = clean
+    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+    .trimEnd()
+    .split('\n').length;
   const max = ANSWERS.test(clean) ? MAX_ANSWERS : MAX_RESULT;
   return { text: clean.length > max ? `${clean.slice(0, max)}…` : clean, lines };
 }
@@ -99,9 +112,7 @@ function toolSummary(name: string, input: unknown): string {
   }
   if (!isRecord(input)) return '';
   const pick = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.url ?? input.query ?? input.description ?? input.prompt;
-  const text = typeof pick === 'string'
-    ? pick
-    : String(Object.values(input).find((v) => typeof v === 'string') ?? '');
+  const text = typeof pick === 'string' ? pick : String(Object.values(input).find((v) => typeof v === 'string') ?? '');
   const line = text.split('\n')[0];
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
@@ -240,7 +251,10 @@ class Transcript {
 
   private addEntry(entry: unknown): boolean {
     if (!isRecord(entry)) return false;
-    if (entry.type === 'side-question') { this.addAside(entry); return false; }
+    if (entry.type === 'side-question') {
+      this.addAside(entry);
+      return false;
+    }
     const { type } = entry;
     if ((type !== 'user' && type !== 'assistant') || entry.isMeta) return false;
     const time = timeOf(entry.timestamp);
@@ -311,7 +325,10 @@ class Transcript {
     const { text, lines } = resultText(block.content);
     const done: ToolResult = { result: text, lines, error: !!block.is_error, ...(shots.length ? { images: shots } : {}) };
     const index = this.toolIndex.get(block.tool_use_id);
-    if (index === undefined) { this.waiting.set(block.tool_use_id, done); return false; }
+    if (index === undefined) {
+      this.waiting.set(block.tool_use_id, done);
+      return false;
+    }
     addResult(this.items, index, done);
     return true;
   }
@@ -326,10 +343,4 @@ function isCompactSummary(entry: unknown, text: string): boolean {
   return type === 'user' && (marked === true || COMPACT_SUMMARY.test(text));
 }
 
-export {
-  stripAnsi,
-  cleanText,
-  toolSummary,
-  isCompactSummary,
-  Transcript,
-};
+export { stripAnsi, cleanText, toolSummary, isCompactSummary, Transcript };

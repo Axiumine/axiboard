@@ -68,7 +68,9 @@ describe('what is dictated in a plain terminal', () => {
     app.activePtyIds = new Set(['s1']);
     openSessions.set('s1', partly<TerminalEntry>({ session: { sessionId: 's1', type: 'terminal' }, terminal: terminal(SHELL) }));
   });
-  afterEach(() => { openSessions.clear(); });
+  afterEach(() => {
+    openSessions.clear();
+  });
 
   test('is typed at the prompt of the shell, and nothing sends it', () => {
     const said = { sessionId: 's1', cli: 'claude', how: 'dictate', text: 'Run the tests again.', readText: '', readConfident: false };

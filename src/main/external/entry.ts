@@ -74,7 +74,7 @@ class Pace {
 
   /** Whether one more is within the limit; it counts when it is. */
   take(clientId: string, now: number): boolean {
-    const recent = (this.taken.get(clientId) ?? []).filter(at => at > now - MINUTE_MS);
+    const recent = (this.taken.get(clientId) ?? []).filter((at) => at > now - MINUTE_MS);
     const isWithin = recent.length < PER_MINUTE;
     this.taken.set(clientId, isWithin ? [...recent, now] : recent);
     return isWithin;
@@ -102,7 +102,9 @@ export class ExternalEntry {
   readonly serve = (req: http.IncomingMessage, res: http.ServerResponse): boolean => {
     if (pathOf(req) !== ENDPOINT || !this.deps.isOn() || !isLoopback(req.socket.remoteAddress)) return false;
     let isAccepted = false;
-    this.handle(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
+    this.handle(req, res, () => {
+      isAccepted = true;
+    }).catch((err: unknown) => {
       if (isAccepted) this.deps.log.error('[external] could not handle a request', err);
       if (res.headersSent) res.destroy();
       else this.turnAway(req, res, 500);
@@ -118,8 +120,8 @@ export class ExternalEntry {
 
   /** The status that refuses a request before its token is looked at, or null. */
   private refusalStatus(req: http.IncomingMessage): number | null {
-    const hosts = headerValues(req, 'host').map(host => host.toLowerCase());
-    const isOurs = hosts.length === 1 && this.deps.hosts().some(host => host.toLowerCase() === hosts[0]);
+    const hosts = headerValues(req, 'host').map((host) => host.toLowerCase());
+    const isOurs = hosts.length === 1 && this.deps.hosts().some((host) => host.toLowerCase() === hosts[0]);
     return isOurs && headerValues(req, 'origin').length === 0 ? null : 403;
   }
 
@@ -130,7 +132,9 @@ export class ExternalEntry {
       return;
     }
     this.refused += 1;
-    res.once('close', () => { this.refused -= 1; });
+    res.once('close', () => {
+      this.refused -= 1;
+    });
     if (status === 401) res.setHeader('WWW-Authenticate', 'Bearer');
     refuse(req, res, status);
   }
@@ -168,7 +172,7 @@ export class ExternalEntry {
   }
 
   private arrivingOf(clientId: string): number {
-    return [...this.arriving].filter(one => one.clientId === clientId).length;
+    return [...this.arriving].filter((one) => one.clientId === clientId).length;
   }
 
   /** A request's body, null when it is too long, or undefined when it did not arrive. */
@@ -201,7 +205,9 @@ export class ExternalEntry {
   }
 
   private async run(message: unknown, call: Call, socket: Socket): Promise<RpcAnswer | null> {
-    const gone = (): void => { call.controller.abort(); };
+    const gone = (): void => {
+      call.controller.abort();
+    };
     socket.once('close', gone);
     this.calls.add(call);
     try {
@@ -213,7 +219,7 @@ export class ExternalEntry {
   }
 
   private toolsRunning(clientId: string): number {
-    return [...this.calls].filter(call => call.isTool && call.clientId === clientId).length;
+    return [...this.calls].filter((call) => call.isTool && call.clientId === clientId).length;
   }
 
   /**
@@ -223,7 +229,7 @@ export class ExternalEntry {
   private cancel(message: unknown, clientId: string, session: string | undefined): void {
     const id = cancelledRequest(message);
     if (id === undefined) return;
-    const found = [...this.calls].filter(call => call.clientId === clientId && call.session === session && call.id === id);
+    const found = [...this.calls].filter((call) => call.clientId === clientId && call.session === session && call.id === id);
     if (found.length === 1) found[0]?.controller.abort();
   }
 }

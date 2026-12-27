@@ -35,12 +35,16 @@ function capture(prefix: string, scenarios: Record<string, () => Scenario>, root
     test(`${prefix} legacy golden: ${name}`, { skip }, async () => {
       const scenario = make();
       const legacy = await golden.loadLegacy({
-        html: pageHtml(SCRIPTS), results: scenario.results, localStorage: scenario.localStorage, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
-        beforeScripts: env => {
+        html: pageHtml(SCRIPTS),
+        results: scenario.results,
+        localStorage: scenario.localStorage,
+        time: NOW,
+        dialogs: { confirm: scenario.confirm ?? true },
+        beforeScripts: (env) => {
           new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
         },
       });
-      const steps = await playScenario(legacy, scenario, value => golden.cloneArg(value), roots);
+      const steps = await playScenario(legacy, scenario, (value) => golden.cloneArg(value), roots);
       golden.expectGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS });
       legacy.close();
     });

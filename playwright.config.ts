@@ -17,7 +17,5 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   forbidOnly: Boolean(process.env.CI),
   outputDir: 'reports/e2e/results',
-  reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never', outputFolder: 'reports/e2e/html' }]]
-    : [['list']],
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'reports/e2e/html' }]] : [['list']],
 });

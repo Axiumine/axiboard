@@ -12,8 +12,14 @@ const model = require(srcPaths.file('public/new-project-model'));
 function row(folderPath, extra = {}) {
   const found = extra.found || [];
   return {
-    path: folderPath, mode: 'in-place', branch: '', envFiles: [], copyEnv: new Set(),
-    found, foundSelected: new Set(found.map(r => r.path)), ...extra,
+    path: folderPath,
+    mode: 'in-place',
+    branch: '',
+    envFiles: [],
+    copyEnv: new Set(),
+    found,
+    foundSelected: new Set(found.map((r) => r.path)),
+    ...extra,
   };
 }
 
@@ -24,24 +30,33 @@ test('the ticked repositories follow their folder and are set up as it is', () =
   const first = row('/code/app', { mode: 'worktree', branch: 'topic', found: [lib, tool] });
   first.foundSelected.delete(tool.path);
   const folders = model.projectFolders([first, row('/code/docs')]);
-  assert.deepEqual(folders.map(f => [f.path, f.mode, f.branch, f.nested]), [
-    ['/code/app', 'worktree', 'topic', false],
-    ['/code/app/libs/core', 'worktree', 'topic', true],
-    ['/code/docs', 'in-place', '', false],
-  ]);
+  assert.deepEqual(
+    folders.map((f) => [f.path, f.mode, f.branch, f.nested]),
+    [
+      ['/code/app', 'worktree', 'topic', false],
+      ['/code/app/libs/core', 'worktree', 'topic', true],
+      ['/code/docs', 'in-place', '', false],
+    ],
+  );
 });
 
 test('a repository also added as a folder of its own is taken once, as that folder', () => {
   const folders = [row('/code/app', { found: [lib, tool] }), row(lib.path, { mode: 'worktree' })];
   assert.deepEqual(model.foundRepos(folders[0], folders), [tool]);
-  assert.deepEqual(model.projectFolders(folders).map(f => [f.path, f.mode]), [
-    ['/code/app', 'in-place'], [tool.path, 'in-place'], [lib.path, 'worktree'],
-  ]);
+  assert.deepEqual(
+    model.projectFolders(folders).map((f) => [f.path, f.mode]),
+    [
+      ['/code/app', 'in-place'],
+      [tool.path, 'in-place'],
+      [lib.path, 'worktree'],
+    ],
+  );
 });
 
 test('a repository inside gets the environment files ticked for it, relative to it', () => {
   const first = row('/code/app', {
-    mode: 'worktree', found: [lib],
+    mode: 'worktree',
+    found: [lib],
     envFiles: ['.env', 'libs/core/.env', 'libs/core/.env.local', 'libs/core-two/.env'],
     copyEnv: new Set(['.env', 'libs/core/.env', 'libs/core-two/.env']),
   });

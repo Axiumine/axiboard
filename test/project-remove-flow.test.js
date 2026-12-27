@@ -11,12 +11,20 @@ const project = { id: 'p1', name: 'Auth', root: '/projects/auth' };
 /** A dialog stub: the fields and the primary button, and the options the flow opened it with. */
 function fakeDialog() {
   const listeners = {};
-  const input = { value: '', addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const input = {
+    value: '',
+    addEventListener: (type, fn) => {
+      listeners[type] = fn;
+    },
+  };
   const primary = { disabled: false };
   const opened = { closed: false };
   const parts = { '#ws-remove-word': input, '.gg-dialog-primary': primary, '#ws-remove-history': { addEventListener: () => undefined } };
   const dialog = { querySelector: (sel) => parts[sel] ?? null };
-  const type = (text) => { input.value = text; listeners.input?.(); };
+  const type = (text) => {
+    input.value = text;
+    listeners.input?.();
+  };
   return { input, primary, opened, dialog, type };
 }
 
@@ -25,12 +33,31 @@ function load({ deleteResult = { ok: true } } = {}) {
   const calls = { deleted: [], alerts: [], loaded: 0 };
   const context = vm.createContext({
     escapeHtml: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-    gitGraphOpenDialog: (opts) => { Object.assign(ui.opened, opts); return { dialog: ui.dialog, close: () => { ui.opened.closed = true; } }; },
-    window: { api: { deleteProject: async (id) => { calls.deleted.push(id); return deleteResult; } } },
+    gitGraphOpenDialog: (opts) => {
+      Object.assign(ui.opened, opts);
+      return {
+        dialog: ui.dialog,
+        close: () => {
+          ui.opened.closed = true;
+        },
+      };
+    },
+    window: {
+      api: {
+        deleteProject: async (id) => {
+          calls.deleted.push(id);
+          return deleteResult;
+        },
+      },
+    },
     alert: (m) => calls.alerts.push(m),
-    loadProjects: () => { calls.loaded++; },
+    loadProjects: () => {
+      calls.loaded++;
+    },
     projectsUi: { navigationByProject: new Map(), selectedProjectId: null },
-    saveProjectsUi: () => {}, leaveProjectViews: () => {}, placeholder: { style: {} },
+    saveProjectsUi: () => {},
+    leaveProjectViews: () => {},
+    placeholder: { style: {} },
   });
   installProjectFlows(context);
   return { context, ui, calls };

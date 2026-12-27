@@ -27,7 +27,14 @@ beforeEach(() => {
   fs.mkdirSync(folder);
   fs.mkdirSync(path.join(home, 'bin'));
   fs.writeFileSync(path.join(home, 'bin', 'claude'), '#!/bin/sh\necho "${CLAUDE_CONFIG_DIR-unset}"\n', { mode: 0o755 });
-  accounts = createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  accounts = createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   work = accounts.add("~/.claude-work's").id;
   other = accounts.add('~/.claude-other').id;
   localSh = path.join(home, 'local.sh');
@@ -38,24 +45,75 @@ beforeEach(() => {
   let handler;
   let spawned;
   const nothing = () => {};
-  register({ handle: (channel, fn) => { handler = fn; } }, () => ({
-    ...shells, fs, os, path, process, encodeProjectPath, accounts, accountWatch: { watch: nothing },
-    withoutWindowLaunch: (e, o) => o, withForkProject: o => o, mainWindow: {}, sessionsReady: null, sessionControlReady: null,
-    shouldBlockArchivedSession: () => false, shouldStartFresh: ({ isNew }) => isNew, findOpenSession: () => null,
-    getMeta: () => null, getCachedSession: id => rows[id] || null, activeSessions: sessions,
-    projects: { launchContext: () => null, envFilesFor: async () => (fs.existsSync(localSh) ? [localSh] : []), claudeAccountOf: () => project, recordLaunchAssignment: () => null },
-    DEFAULT_HARNESS: 'claude', getHarness: () => ({ id: 'claude', label: 'Claude', binary: 'claude', buildLaunchArgs: () => [] }),
-    BrowserWindow: {}, confirmFolderTrust: async () => {}, effectiveShellProfileId: () => 'bash',
-    resolveShell: () => ({ id: 'bash', path: '/bin/bash', args: [] }), isWslShell: () => false,
-    PROJECTS_DIR: path.join(home, '.claude', 'projects'), readHead: () => '', endTools: nothing, closeMcpServer: nothing,
-    cleanPtyEnv: { HOME: home, PATH: `${path.join(home, 'bin')}:/usr/bin:/bin` },
-    shellEnv, shellEnvWrapperDir: () => path.join(home, 'wrappers'), CLIS_WITH_TOOLS: new Set(['claude']), launchedSessionError: () => null,
-    giveTools: () => given, launchedSessionSettings: () => null, guardAgain: () => '', isTokenVar: () => false, withoutToken: t => t,
-    loopbackProxyPrefix: () => '', bypassLoopbackProxy: nothing,
-    createTerminalActivity: () => null, claimKnownClaudeId: nothing, sessionWindows: { takeOwnership: nothing }, wireSessionPty: nothing, recordLaunchLink: nothing,
-    knowledge: { sessionLaunch: () => ({}) }, log: { info: nothing, warn: nothing, error: (...a) => { throw new Error(a.join(' ')); } },
-    spawnSessionPty: (file, args, options) => { spawned = { file, args, env: options.env }; return { pid: 1 }; },
-  }));
+  register(
+    {
+      handle: (channel, fn) => {
+        handler = fn;
+      },
+    },
+    () => ({
+      ...shells,
+      fs,
+      os,
+      path,
+      process,
+      encodeProjectPath,
+      accounts,
+      accountWatch: { watch: nothing },
+      withoutWindowLaunch: (e, o) => o,
+      withForkProject: (o) => o,
+      mainWindow: {},
+      sessionsReady: null,
+      sessionControlReady: null,
+      shouldBlockArchivedSession: () => false,
+      shouldStartFresh: ({ isNew }) => isNew,
+      findOpenSession: () => null,
+      getMeta: () => null,
+      getCachedSession: (id) => rows[id] || null,
+      activeSessions: sessions,
+      projects: { launchContext: () => null, envFilesFor: async () => (fs.existsSync(localSh) ? [localSh] : []), claudeAccountOf: () => project, recordLaunchAssignment: () => null },
+      DEFAULT_HARNESS: 'claude',
+      getHarness: () => ({ id: 'claude', label: 'Claude', binary: 'claude', buildLaunchArgs: () => [] }),
+      BrowserWindow: {},
+      confirmFolderTrust: async () => {},
+      effectiveShellProfileId: () => 'bash',
+      resolveShell: () => ({ id: 'bash', path: '/bin/bash', args: [] }),
+      isWslShell: () => false,
+      PROJECTS_DIR: path.join(home, '.claude', 'projects'),
+      readHead: () => '',
+      endTools: nothing,
+      closeMcpServer: nothing,
+      cleanPtyEnv: { HOME: home, PATH: `${path.join(home, 'bin')}:/usr/bin:/bin` },
+      shellEnv,
+      shellEnvWrapperDir: () => path.join(home, 'wrappers'),
+      CLIS_WITH_TOOLS: new Set(['claude']),
+      launchedSessionError: () => null,
+      giveTools: () => given,
+      launchedSessionSettings: () => null,
+      guardAgain: () => '',
+      isTokenVar: () => false,
+      withoutToken: (t) => t,
+      loopbackProxyPrefix: () => '',
+      bypassLoopbackProxy: nothing,
+      createTerminalActivity: () => null,
+      claimKnownClaudeId: nothing,
+      sessionWindows: { takeOwnership: nothing },
+      wireSessionPty: nothing,
+      recordLaunchLink: nothing,
+      knowledge: { sessionLaunch: () => ({}) },
+      log: {
+        info: nothing,
+        warn: nothing,
+        error: (...a) => {
+          throw new Error(a.join(' '));
+        },
+      },
+      spawnSessionPty: (file, args, options) => {
+        spawned = { file, args, env: options.env };
+        return { pid: 1 };
+      },
+    }),
+  );
   // What Claude got, once the shell ran the command.
   launch = async (id, isNew, options = {}) => {
     const result = await handler(null, id, folder, isNew, { projectId: 'p', mcpEmulation: false, ...options });
@@ -122,6 +180,6 @@ test('a conversation goes on in the account that keeps it', posix, async () => {
 test("a terminal of the project gets the project's account", posix, async () => {
   project = work;
   await launch('t', true, { type: 'terminal' }).catch(() => {}); // a terminal has no command to run here
-  const file = fs.readdirSync(path.join(home, 'wrappers')).find(name => name.startsWith('claude-account-'));
+  const file = fs.readdirSync(path.join(home, 'wrappers')).find((name) => name.startsWith('claude-account-'));
   assert.equal(execFileSync('/bin/bash', ['-c', `. "$1"; echo "$CLAUDE_CONFIG_DIR"`, 'x', path.join(home, 'wrappers', file)], { encoding: 'utf8' }).trim(), work);
 });

@@ -18,11 +18,24 @@ export function ActionLine({ action, withDay, where, onPress }: { action: Activi
       <Text style={[styles.glyph, row.state === 'error' && styles.glyphError, row.state === 'ok' && styles.glyphOk]}>{row.glyph}</Text>
       <View style={styles.body}>
         <View style={styles.head}>
-          <Text style={styles.tool} numberOfLines={1}>{row.tool}</Text>
-          {row.agent ? <Text style={styles.agent} numberOfLines={1}>{row.agent}</Text> : null}
+          <Text style={styles.tool} numberOfLines={1}>
+            {row.tool}
+          </Text>
+          {row.agent ? (
+            <Text style={styles.agent} numberOfLines={1}>
+              {row.agent}
+            </Text>
+          ) : null}
         </View>
-        {row.target ? <Text style={styles.target} numberOfLines={2}>{row.target}</Text> : null}
-        <Text style={styles.when}>{[withDay ? row.day : '', row.hour, row.duration].filter(Boolean).join(' · ')}{where ? ` · ${where}` : ''}</Text>
+        {row.target ? (
+          <Text style={styles.target} numberOfLines={2}>
+            {row.target}
+          </Text>
+        ) : null}
+        <Text style={styles.when}>
+          {[withDay ? row.day : '', row.hour, row.duration].filter(Boolean).join(' · ')}
+          {where ? ` · ${where}` : ''}
+        </Text>
       </View>
     </Pressable>
   );

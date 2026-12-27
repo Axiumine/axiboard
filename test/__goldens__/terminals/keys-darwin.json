@@ -24,11 +24,7 @@
       "prevented": false,
       "handled": true
     },
-    [
-      [
-        "toggleGridView"
-      ]
-    ]
+    [["toggleGridView"]]
   ],
   [
     "line start",
@@ -37,13 +33,7 @@
       "prevented": false,
       "handled": true
     },
-    [
-      [
-        "api.sendInput",
-        "s1",
-        "\u0001"
-      ]
-    ]
+    [["api.sendInput", "s1", "\u0001"]]
   ],
   [
     "line end",
@@ -52,13 +42,7 @@
       "prevented": false,
       "handled": true
     },
-    [
-      [
-        "api.sendInput",
-        "s1",
-        "\u0005"
-      ]
-    ]
+    [["api.sendInput", "s1", "\u0005"]]
   ],
   [
     "line start in grid",
@@ -102,13 +86,7 @@
       "prevented": false,
       "handled": false
     },
-    [
-      [
-        "api.sendInput",
-        "s1",
-        "\u001b[13;2u"
-      ]
-    ]
+    [["api.sendInput", "s1", "\u001b[13;2u"]]
   ],
   [
     "shift enter up",
@@ -162,13 +140,7 @@
       "prevented": true,
       "handled": false
     },
-    [
-      [
-        "api.sendInput",
-        "s1",
-        " "
-      ]
-    ]
+    [["api.sendInput", "s1", " "]]
   ],
   [
     "space composing",
@@ -197,13 +169,5 @@
     },
     []
   ],
-  [
-    "textarea",
-    [
-      true,
-      false,
-      false,
-      false
-    ]
-  ]
+  ["textarea", [true, false, false, false]]
 ]

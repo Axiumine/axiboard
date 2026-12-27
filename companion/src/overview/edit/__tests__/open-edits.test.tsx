@@ -28,18 +28,31 @@ function Page({ of = project, answer = null }: { of?: Project; answer?: Overview
   const changed = useIsUnsaved(now);
   useEditPage(of.id);
   useAskedEdit(of, answer);
-  useLayoutEffect(() => { [open, isUnsaved] = [now, changed]; });
+  useLayoutEffect(() => {
+    [open, isUnsaved] = [now, changed];
+  });
   return null;
 }
 
-const does = (what: () => unknown) => act(async () => { await what(); });
-const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+const does = (what: () => unknown) =>
+  act(async () => {
+    await what();
+  });
+const pass = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
 async function show(props: Parameters<typeof Page>[0] = {}, root = createRoot()) {
   if (!roots.includes(root)) roots.push(root);
-  await act(async () => { root.render(<Page {...props} />); });
+  await act(async () => {
+    root.render(<Page {...props} />);
+  });
   return root;
 }
-const leavePage = (root: ReturnType<typeof createRoot>) => act(async () => { root.unmount(); });
+const leavePage = (root: ReturnType<typeof createRoot>) =>
+  act(async () => {
+    root.unmount();
+  });
 const store = () => {
   if (!open) throw new Error('No edit is open');
   return open.store;
@@ -77,7 +90,10 @@ describe('an edit', () => {
     expect(isUnsaved).toBe(true);
     expect(useReloadHolds.getState().count).toBe(1);
     expect(unsavedEdits()).toEqual([first]);
-    await does(() => { store().undo(); store().undo(); });
+    await does(() => {
+      store().undo();
+      store().undo();
+    });
     expect(isUnsaved).toBe(false);
     expect(useReloadHolds.getState().count).toBe(0);
     await does(() => store().redo());
@@ -93,7 +109,9 @@ describe('an edit', () => {
     await does(() => openEdit(project, kept.now));
     await does(() => store().remove('phases'));
     let isSaved: boolean | undefined;
-    await does(async () => { isSaved = await saveAndClose(open as OpenEdit); });
+    await does(async () => {
+      isSaved = await saveAndClose(open as OpenEdit);
+    });
     expect(isSaved).toBe(true);
     expect(open).toBeNull();
     // The widget of a newer version is saved with the others.
@@ -119,18 +137,27 @@ describe('an edit', () => {
     await does(() => store().remove('phases'));
     await does(() => computer.lost());
     let isSaved: boolean | undefined;
-    await does(async () => { isSaved = await saveAndClose(open as OpenEdit); });
+    await does(async () => {
+      isSaved = await saveAndClose(open as OpenEdit);
+    });
     expect(isSaved).toBe(false);
     expect(store().state()).toMatchObject({ isSaving: false, error: 'The computer is not connected' });
     expect(store().isUnsaved).toBe(true);
     await does(() => computer.offers('save-overview-layout'));
-    await does(async () => { isSaved = await saveAndClose(open as OpenEdit); });
+    await does(async () => {
+      isSaved = await saveAndClose(open as OpenEdit);
+    });
     expect(isSaved).toBe(true);
   });
 
   it('is closed with every other when another computer is in use, and nothing of it is shown there', async () => {
     let answer = (_answer: unknown) => {};
-    computer.answers({ 'save-overview-layout': () => new Promise((resolve) => { answer = resolve; }) });
+    computer.answers({
+      'save-overview-layout': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     await does(() => openEdit(project, shown()));
     await does(() => openEdit(projectOf({ id: 'q' }), shown()));
     await does(() => store().remove('phases'));
@@ -138,7 +165,10 @@ describe('an edit', () => {
     await does(() => computer.changes());
     expect(open).toBeNull();
     expect(useReloadHolds.getState().count).toBe(0);
-    await does(async () => { answer({ ok: true, revision: 2 }); await saving; });
+    await does(async () => {
+      answer({ ok: true, revision: 2 });
+      await saving;
+    });
     expect(inCache()).toBeUndefined();
   });
 });

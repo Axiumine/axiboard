@@ -80,7 +80,11 @@ export function mayEdit(viewer: Viewer | null, authorId: string): boolean {
 }
 
 /** What a message is read with besides its source: its address, the account reading and the reactions it has. */
-export interface MessageContext { url: string; viewer: Viewer | null; reactions: Reaction[] }
+export interface MessageContext {
+  url: string;
+  viewer: Viewer | null;
+  reactions: Reaction[];
+}
 
 /** A user's note, or the issue's own description, as a message of the view. */
 export function messageOf(host: string, id: string, source: Json, context: MessageContext): Message {
@@ -108,7 +112,11 @@ export function messageOf(host: string, id: string, source: Json, context: Messa
 
 /** The words of a system note without its markup: links keep their text, emphasis goes. */
 export function plain(body: string): string {
-  return body.replace(/]\([^)]*\)/g, '').replace(/[[*`]/g, '').replace(/\s+/g, ' ').trim();
+  return body
+    .replace(/]\([^)]*\)/g, '')
+    .replace(/[[*`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Whether a system note names labels, which the view needs to look up before it is read. */
@@ -117,7 +125,7 @@ export const namesLabels = (body: string): boolean => /~\d+/.test(body);
 type Make = (type: string, extra?: Partial<TimelineEvent>) => TimelineEvent;
 
 const idsIn = (words: string): string[] => words.match(/\d+/g) ?? [];
-const namesIn = (words: string): string => (words.match(/@[\w.-]+/g) ?? []).map(name => name.slice(1)).join(', ');
+const namesIn = (words: string): string => (words.match(/@[\w.-]+/g) ?? []).map((name) => name.slice(1)).join(', ');
 
 function labelsOf(words: string, known: Map<string, Label>): { name: string; color: string }[] {
   return idsIn(words).map((id) => {
@@ -160,12 +168,19 @@ function milestoneEvent(body: string, make: Make): TimelineEvent | null {
 
 /** The system notes whose first words say what they are: the type, and the field the rest of the note goes in. */
 const PREFIXES: [prefix: string, type: string, field: 'subject' | 'message' | null][] = [
-  ['reopened', 'reopened', null], ['locked the discussion', 'locked', null], ['unlocked the discussion', 'unlocked', null],
-  ['marked this issue as confidential', 'confidential', null], ['made this issue visible to everyone', 'public', null],
+  ['reopened', 'reopened', null],
+  ['locked the discussion', 'locked', null],
+  ['unlocked the discussion', 'unlocked', null],
+  ['marked this issue as confidential', 'confidential', null],
+  ['made this issue visible to everyone', 'public', null],
   // What GitLab 19 writes for the same two notes.
-  ['made the item confidential', 'confidential', null], ['made the item visible to everyone', 'public', null],
-  ['changed the description', 'described', null], ['removed due date', 'undue', null],
-  ['changed due date to ', 'due', 'subject'], ['mentioned in ', 'referenced', 'subject'], ['closed via ', 'closed', 'message'],
+  ['made the item confidential', 'confidential', null],
+  ['made the item visible to everyone', 'public', null],
+  ['changed the description', 'described', null],
+  ['removed due date', 'undue', null],
+  ['changed due date to ', 'due', 'subject'],
+  ['mentioned in ', 'referenced', 'subject'],
+  ['closed via ', 'closed', 'message'],
 ];
 
 const TITLE_FROM = 'changed title from **';

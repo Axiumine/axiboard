@@ -19,11 +19,20 @@ const NOT_OURS = { error: 'Only a page of Axiboard may ask this.' };
 const isOurs = (event: PageEvent | null): boolean => event === null || isAppPage(event);
 
 export function registerInstallation(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, { installation, showLog }: InstallationIpcDeps): void {
-  ipcMain.handle('get-installation-parts', guardedEvent((event: PageEvent | null) => (isOurs(event) ? installation.parts() : NOT_OURS)));
-  ipcMain.handle('check-installation-part', guardedEvent((event: PageEvent | null, id: unknown) => (isOurs(event) ? installation.check(id) ?? NO_PART : NOT_OURS)));
-  ipcMain.handle('show-log', guardedEvent((event: PageEvent | null) => {
-    if (!isAppPage(event)) return NOT_OURS;
-    showLog();
-    return undefined;
-  }));
+  ipcMain.handle(
+    'get-installation-parts',
+    guardedEvent((event: PageEvent | null) => (isOurs(event) ? installation.parts() : NOT_OURS)),
+  );
+  ipcMain.handle(
+    'check-installation-part',
+    guardedEvent((event: PageEvent | null, id: unknown) => (isOurs(event) ? (installation.check(id) ?? NO_PART) : NOT_OURS)),
+  );
+  ipcMain.handle(
+    'show-log',
+    guardedEvent((event: PageEvent | null) => {
+      if (!isAppPage(event)) return NOT_OURS;
+      showLog();
+      return undefined;
+    }),
+  );
 }

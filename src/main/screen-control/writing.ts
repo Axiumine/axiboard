@@ -25,12 +25,17 @@ function isStaying(act: HandAct): boolean {
 const isChoosingAll = (act: HandAct): boolean => act.act === 'keys' && act.keys.key === 'a' && act.keys.with.includes('main');
 
 function isThere(click: HandAct, into: HandAct): boolean {
-  const [at, to] = [click, into].map(act => placesOf(act).at(0));
+  const [at, to] = [click, into].map((act) => placesOf(act).at(0));
   return at !== undefined && to !== undefined && isSamePlace(at, to);
 }
 
 /** All that a field holds was chosen. `click`: what had put the keyboard there, where that is known; `isNow`: nothing came in between. */
-interface Chosen { it: Proposed; click: HandAct | null; window: string; isNow: boolean }
+interface Chosen {
+  it: Proposed;
+  click: HandAct | null;
+  window: string;
+  isNow: boolean;
+}
 
 export class Writing {
   /** A text, after what has to come before it: each once the one before it is done. */

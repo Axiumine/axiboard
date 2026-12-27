@@ -12,7 +12,9 @@ import type { GoldenPage } from './golden-api';
 const load = createRequire(import.meta.url);
 
 /** A window of the harness, as far as a test runs a script in it. */
-export interface EvalWindow { eval(code: string): unknown }
+export interface EvalWindow {
+  eval(code: string): unknown;
+}
 
 /** Whether `value` is a window that can run a script (a page of the golden harness). */
 export function isEvalWindow(value: unknown): value is EvalWindow {

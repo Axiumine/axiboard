@@ -68,11 +68,9 @@ type CachedRow = NonNullable<ReturnType<CliToolsDeps['getCachedSession']>>;
 
 const isPlain = (session: CatalogSession | null, hint: string | null): boolean => !!(session && session.isPlainTerminal) || (!session && hint === 'terminal');
 
-const accountOf = (session: CatalogSession | null, row: CachedRow | null, accounts: ClaudeAccounts) =>
-  session?.claudeAccount || (row ? accounts.idOfFolder(row.folder) : null);
+const accountOf = (session: CatalogSession | null, row: CachedRow | null, accounts: ClaudeAccounts) => session?.claudeAccount || (row ? accounts.idOfFolder(row.folder) : null);
 
-const runtimeOf = (session: CatalogSession | null, row: CachedRow | null, hint: string | null, clis: () => string[]) =>
-  (session && session.runtime) || (row && row.runtime) || (hint && clis().includes(hint) ? hint : null);
+const runtimeOf = (session: CatalogSession | null, row: CachedRow | null, hint: string | null, clis: () => string[]) => (session && session.runtime) || (row && row.runtime) || (hint && clis().includes(hint) ? hint : null);
 
 const placeOf = (session: CatalogSession | null, row: CachedRow | null) => ({
   projectPath: (session && session.projectPath) || (row && row.projectPath) || null,
@@ -81,7 +79,11 @@ const placeOf = (session: CatalogSession | null, row: CachedRow | null) => ({
 
 function transcriptOf(transcriptPath: CliToolsDeps['transcriptPath'], row: CachedRow | null): string | null {
   if (!row) return null;
-  try { return transcriptPath(row); } catch { return null; }
+  try {
+    return transcriptPath(row);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -142,10 +144,19 @@ function createImprover(deps: CliToolsDeps, { commandCatalog, commandCatalogCont
   const promptImprover = createPromptImprover({
     getSettings: () => (getSetting('global') || {}).promptImprover,
     getContext: cliRunContext,
-    newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
+    newOpencodeId,
+    hideSession,
+    tmpDir: app.getPath('temp'),
+    log,
   });
   registerPromptImprover(ipcMain, () => ({
-    promptImprover, PromptImproverModel, getSetting, setSetting, commandCatalog, harnessEnabled, emit,
+    promptImprover,
+    PromptImproverModel,
+    getSetting,
+    setSetting,
+    commandCatalog,
+    harnessEnabled,
+    emit,
   }));
   return cliRunContext;
 }
@@ -157,12 +168,27 @@ function createInstallers(deps: CliToolsDeps, commandCatalog: { clis: () => stri
   const { registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } = deps.installers;
   const installerStore = new InstallerStore(deps.database);
   const installerRunner = new InstallerRunner({
-    store: installerStore, settings: () => installerSettings(getSetting), contextOf: cliRunContext, isCliEnabled: harnessEnabled, run: runThroughShell,
-    changed: () => tellInstallers(installersDeps()), ended: (sessionId, installer, run) => deps.notify(sessionId, installNotice(installer, run)),
-    newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
+    store: installerStore,
+    settings: () => installerSettings(getSetting),
+    contextOf: cliRunContext,
+    isCliEnabled: harnessEnabled,
+    run: runThroughShell,
+    changed: () => tellInstallers(installersDeps()),
+    ended: (sessionId, installer, run) => deps.notify(sessionId, installNotice(installer, run)),
+    newOpencodeId,
+    hideSession,
+    tmpDir: app.getPath('temp'),
+    log,
   });
   const installersDeps = (): InstallersDeps => ({
-    store: installerStore, runner: installerRunner, getSetting, setSetting, emit, dialog, BrowserWindow, mainWindow: deps.mainWindow(),
+    store: installerStore,
+    runner: installerRunner,
+    getSetting,
+    setSetting,
+    emit,
+    dialog,
+    BrowserWindow,
+    mainWindow: deps.mainWindow(),
     clis: () => commandCatalog.clis().filter(harnessEnabled).filter(isInstallerCli),
   });
   registerInstallers(ipcMain, installersDeps);

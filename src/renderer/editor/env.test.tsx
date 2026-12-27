@@ -9,7 +9,7 @@ import { ENV_FILE, envDiagnostics, envMode } from './env';
 /** The tokens of a text, as [text, style] per token, line by line, through the mode's own state. */
 function tokens(text: string): [string, string | null][][] {
   const state = must(envMode.startState)(2);
-  return text.split('\n').map(line => {
+  return text.split('\n').map((line) => {
     const stream = new StringStream(line, 4, 2);
     const out: [string, string | null][] = [];
     while (!stream.eol()) {
@@ -21,7 +21,7 @@ function tokens(text: string): [string, string | null][][] {
   });
 }
 
-const problems = (text: string) => envDiagnostics(text).map(d => [d.severity, d.message, text.slice(d.from, d.to)]);
+const problems = (text: string) => envDiagnostics(text).map((d) => [d.severity, d.message, text.slice(d.from, d.to)]);
 
 describe('which files are .env files', () => {
   test('are .env and the .env.<name> files, not the ones a language owns', () => {
@@ -33,47 +33,149 @@ describe('which files are .env files', () => {
 describe('the colours', () => {
   test('mark comments, the export keyword, names, the equals sign and plain values', () => {
     expect(tokens('# a comment')).toEqual([[['# a comment', 'comment']]]);
-    expect(tokens('export KEY=value')).toEqual([[['export', 'keyword'], [' ', null], ['KEY', 'def'], ['=', 'operator'], ['value', 'string']]]);
-    expect(tokens('  A.b-c = x y')).toEqual([[['  ', null], ['A.b-c', 'def'], [' ', null], ['=', 'operator'], [' ', null], ['x y', 'string']]]);
+    expect(tokens('export KEY=value')).toEqual([
+      [
+        ['export', 'keyword'],
+        [' ', null],
+        ['KEY', 'def'],
+        ['=', 'operator'],
+        ['value', 'string'],
+      ],
+    ]);
+    expect(tokens('  A.b-c = x y')).toEqual([
+      [
+        ['  ', null],
+        ['A.b-c', 'def'],
+        [' ', null],
+        ['=', 'operator'],
+        [' ', null],
+        ['x y', 'string'],
+      ],
+    ]);
   });
 
   test('mark a name with no value, a stray equals sign and what is not a line of a .env file', () => {
     expect(tokens('LONELY  ')).toEqual([[['LONELY  ', 'def']]]);
-    expect(tokens('=1')).toEqual([[['=', 'operator'], ['1', 'string']]]);
+    expect(tokens('=1')).toEqual([
+      [
+        ['=', 'operator'],
+        ['1', 'string'],
+      ],
+    ]);
     expect(tokens('1bad stuff')).toEqual([[['1bad stuff', 'invalid']]]);
     expect(tokens('export')).toEqual([[['export', 'def']]]);
   });
 
   test('mark ${…} and $NAME in a value, and keep a lone $ as text', () => {
-    expect(tokens('K=a${X}b$Y')).toEqual([[['K', 'def'], ['=', 'operator'], ['a', 'string'], ['${X}', 'variable-2'], ['b', 'string'], ['$Y', 'variable-2']]]);
-    expect(tokens('K=${open')).toEqual([[['K', 'def'], ['=', 'operator'], ['${open', 'variable-2']]]);
-    expect(tokens('K=$')).toEqual([[['K', 'def'], ['=', 'operator'], ['$', 'string']]]);
+    expect(tokens('K=a${X}b$Y')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['a', 'string'],
+        ['${X}', 'variable-2'],
+        ['b', 'string'],
+        ['$Y', 'variable-2'],
+      ],
+    ]);
+    expect(tokens('K=${open')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['${open', 'variable-2'],
+      ],
+    ]);
+    expect(tokens('K=$')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['$', 'string'],
+      ],
+    ]);
   });
 
   test('end a plain value at a comment, and do not start one inside a word', () => {
-    expect(tokens('K=v # note')).toEqual([[['K', 'def'], ['=', 'operator'], ['v', 'string'], [' ', null], ['# note', 'comment']]]);
-    expect(tokens('K=a#b')).toEqual([[['K', 'def'], ['=', 'operator'], ['a#b', 'string']]]);
-    expect(tokens('K= # c')).toEqual([[['K', 'def'], ['=', 'operator'], [' ', null], ['# c', 'comment']]]);
+    expect(tokens('K=v # note')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['v', 'string'],
+        [' ', null],
+        ['# note', 'comment'],
+      ],
+    ]);
+    expect(tokens('K=a#b')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['a#b', 'string'],
+      ],
+    ]);
+    expect(tokens('K= # c')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        [' ', null],
+        ['# c', 'comment'],
+      ],
+    ]);
   });
 
   test('read a double-quoted value with its escapes and variables, then only a comment may follow', () => {
-    expect(tokens('K="a\\n$X ${Y} b" # c')).toEqual([[
-      ['K', 'def'], ['=', 'operator'], ['"a', 'string'], ['\\n', 'string-2'], ['$X', 'variable-2'], [' ', 'string'],
-      ['${Y}', 'variable-2'], [' b"', 'string'], [' ', null], ['# c', 'comment'],
-    ]]);
-    expect(tokens('K="v" junk')).toEqual([[['K', 'def'], ['=', 'operator'], ['"v"', 'string'], [' ', null], ['junk', 'invalid']]]);
+    expect(tokens('K="a\\n$X ${Y} b" # c')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['"a', 'string'],
+        ['\\n', 'string-2'],
+        ['$X', 'variable-2'],
+        [' ', 'string'],
+        ['${Y}', 'variable-2'],
+        [' b"', 'string'],
+        [' ', null],
+        ['# c', 'comment'],
+      ],
+    ]);
+    expect(tokens('K="v" junk')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['"v"', 'string'],
+        [' ', null],
+        ['junk', 'invalid'],
+      ],
+    ]);
   });
 
   test('read single quotes and backticks literally', () => {
-    expect(tokens("K='a $X \\n'")).toEqual([[['K', 'def'], ['=', 'operator'], ["'a $X \\n'", 'string']]]);
-    expect(tokens('K=`a $X`')).toEqual([[['K', 'def'], ['=', 'operator'], ['`a $X`', 'string']]]);
+    expect(tokens("K='a $X \\n'")).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ["'a $X \\n'", 'string'],
+      ],
+    ]);
+    expect(tokens('K=`a $X`')).toEqual([
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['`a $X`', 'string'],
+      ],
+    ]);
   });
 
   test('follow a quoted value over lines, and start the next line afresh once it closes', () => {
     expect(tokens('K="one\ntwo"\nL=3')).toEqual([
-      [['K', 'def'], ['=', 'operator'], ['"one', 'string']],
+      [
+        ['K', 'def'],
+        ['=', 'operator'],
+        ['"one', 'string'],
+      ],
       [['two"', 'string']],
-      [['L', 'def'], ['=', 'operator'], ['3', 'string']],
+      [
+        ['L', 'def'],
+        ['=', 'operator'],
+        ['3', 'string'],
+      ],
     ]);
   });
 
@@ -139,8 +241,8 @@ describe('the diagnostics', () => {
 
   test('are sorted by position', () => {
     const found = envDiagnostics('B=${X\nA\n=1');
-    expect(found.map(d => d.from)).toEqual([...found.map(d => d.from)].sort((a, b) => a - b));
-    expect(found.map(d => d.source)).toEqual(['Env', 'Env', 'Env']);
+    expect(found.map((d) => d.from)).toEqual([...found.map((d) => d.from)].sort((a, b) => a - b));
+    expect(found.map((d) => d.source)).toEqual(['Env', 'Env', 'Env']);
     expect(found).toHaveLength(3);
   });
 });

@@ -29,9 +29,11 @@ beforeEach(() => {
   Object.assign(pageDeps, { savedRemote: () => null, saveRemote: vi.fn() });
 });
 
-afterEach(() => { Object.assign(pageDeps, untouched); });
+afterEach(() => {
+  Object.assign(pageDeps, untouched);
+});
 
-const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const newCtl = (): IssuesController => new IssuesController(project);
 
@@ -39,17 +41,17 @@ const head = (number: number, title = `Issue ${number}`): IssueHead => partly<Is
 
 const comment = (id: string): TimelineItem => partly<Message>({ kind: 'comment', id });
 
-const timeline = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): NonNullable<DetailAnswer['timeline']> =>
-  ({ items: ids.map(comment), totalCount: 5, hasNextPage: false, endCursor: null, ...extra });
+const timeline = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): NonNullable<DetailAnswer['timeline']> => ({ items: ids.map(comment), totalCount: 5, hasNextPage: false, endCursor: null, ...extra });
 
-const detailAnswer = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): DetailAnswer =>
-  ({ ok: true, issue: head(3), timeline: timeline(ids, extra) });
+const detailAnswer = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): DetailAnswer => ({ ok: true, issue: head(3), timeline: timeline(ids, extra) });
 
-const idsOf = (items: TimelineItem[]): unknown[] => items.map(item => fieldsOf(item).id);
+const idsOf = (items: TimelineItem[]): unknown[] => items.map((item) => fieldsOf(item).id);
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -103,7 +105,7 @@ describe('loadIssue', () => {
     expect(detail.items).toEqual([]);
   });
 
-  test('an error is kept, in main\'s words or in ours, with the issue that was shown', async () => {
+  test("an error is kept, in main's words or in ours, with the issue that was shown", async () => {
     const ctl = newCtl();
     api.getIssue.mockResolvedValueOnce(detailAnswer(['a']));
     await loadIssue(ctl, PATH, 3);
@@ -217,7 +219,7 @@ describe('change', () => {
     expect(await changing).toEqual({ ok: true });
   });
 
-  test('an error is shown in main\'s words, or in ours, and returned, and the list is left as it was', async () => {
+  test("an error is shown in main's words, or in ours, and returned, and the list is left as it was", async () => {
     const ctl = newCtl();
     const data = ctl.repoData(PATH);
     data.loadedAt = 123;
@@ -290,7 +292,7 @@ describe('openNewIssue', () => {
     expect(ctl.repoData(PATH).draft).toMatchObject({ repoId: 'R_1', templates: [], templatesError: null, started: true });
   });
 
-  test('a failed read leaves the blank issue, with the error in main\'s words or in ours', async () => {
+  test("a failed read leaves the blank issue, with the error in main's words or in ours", async () => {
     const ctl = newCtl();
     api.getIssueTemplates.mockResolvedValueOnce({ error: 'No network' });
     await openNewIssue(ctl, PATH);
@@ -339,11 +341,19 @@ describe('openNewIssue', () => {
 
 describe('createIssue', () => {
   const written = (ctl: IssuesController, extra: Record<string, unknown> = {}): void => {
-    ctl.repoData(PATH).draft = Object.assign(newIssueDraft('R_1'), {
-      title: 'It breaks', body: 'Steps',
-      labels: [{ id: 'L1', name: 'bug', color: 'f00' }, { id: 'L2', name: 'ui', color: '00f' }],
-      assignees: [{ id: 'U1', login: 'ann', avatar: null }],
-    }, extra);
+    ctl.repoData(PATH).draft = Object.assign(
+      newIssueDraft('R_1'),
+      {
+        title: 'It breaks',
+        body: 'Steps',
+        labels: [
+          { id: 'L1', name: 'bug', color: 'f00' },
+          { id: 'L2', name: 'ui', color: '00f' },
+        ],
+        assignees: [{ id: 'U1', login: 'ann', avatar: null }],
+      },
+      extra,
+    );
   };
 
   test('with no draft there is nothing to create', async () => {
@@ -357,11 +367,16 @@ describe('createIssue', () => {
     written(ctl);
     await createIssue(ctl, PATH);
     expect(api.editIssue).toHaveBeenCalledWith('p1', PATH, {
-      kind: 'create', repositoryId: 'R_1', title: 'It breaks', body: 'Steps', labelIds: ['L1', 'L2'], assigneeIds: ['U1'],
+      kind: 'create',
+      repositoryId: 'R_1',
+      title: 'It breaks',
+      body: 'Steps',
+      labelIds: ['L1', 'L2'],
+      assigneeIds: ['U1'],
     });
   });
 
-  test('sends the milestone\'s id when it has one', async () => {
+  test("sends the milestone's id when it has one", async () => {
     const ctl = newCtl();
     written(ctl, { milestone: { id: 'M1', number: 1, title: 'v1' } });
     await createIssue(ctl, PATH);

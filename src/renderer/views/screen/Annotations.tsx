@@ -9,28 +9,40 @@ import type { Mark } from '../../../main/screen/marks';
 
 function Shape({ mark }: Readonly<{ mark: Mark }>) {
   switch (mark.kind) {
-    case 'circle': return <ellipse className="annotation-line" cx={mark.at.x} cy={mark.at.y} rx={mark.radius.width} ry={mark.radius.height} />;
-    case 'box': return <rect className="annotation-line annotation-box" x={mark.area.x} y={mark.area.y} width={mark.area.width} height={mark.area.height} rx={6} />;
-    case 'arrow': return <line className="annotation-line" x1={mark.from.x} y1={mark.from.y} x2={mark.to.x} y2={mark.to.y} markerEnd="url(#annotation-head)" />;
-    case 'pointer': return (
-      <>
-        <circle className="annotation-line" cx={mark.at.x} cy={mark.at.y} r={11} />
-        <circle className="annotation-dot" cx={mark.at.x} cy={mark.at.y} r={4} />
-      </>
-    );
-    case 'step': return (
-      <g className="annotation-step">
-        <circle cx={mark.at.x} cy={mark.at.y} r={14} />
-        <text x={mark.at.x} y={mark.at.y} dy="0.35em">{mark.number}</text>
-      </g>
-    );
-    case 'label': return null;
+    case 'circle':
+      return <ellipse className="annotation-line" cx={mark.at.x} cy={mark.at.y} rx={mark.radius.width} ry={mark.radius.height} />;
+    case 'box':
+      return <rect className="annotation-line annotation-box" x={mark.area.x} y={mark.area.y} width={mark.area.width} height={mark.area.height} rx={6} />;
+    case 'arrow':
+      return <line className="annotation-line" x1={mark.from.x} y1={mark.from.y} x2={mark.to.x} y2={mark.to.y} markerEnd="url(#annotation-head)" />;
+    case 'pointer':
+      return (
+        <>
+          <circle className="annotation-line" cx={mark.at.x} cy={mark.at.y} r={11} />
+          <circle className="annotation-dot" cx={mark.at.x} cy={mark.at.y} r={4} />
+        </>
+      );
+    case 'step':
+      return (
+        <g className="annotation-step">
+          <circle cx={mark.at.x} cy={mark.at.y} r={14} />
+          <text x={mark.at.x} y={mark.at.y} dy="0.35em">
+            {mark.number}
+          </text>
+        </g>
+      );
+    case 'label':
+      return null;
   }
 }
 
 function Words({ mark, about }: Readonly<{ mark: Mark; about: Area }>) {
   const { x, y, width } = wordsArea(mark, about);
-  return <p className="annotation-text" style={{ left: x, top: y, maxWidth: width }}>{mark.text}</p>;
+  return (
+    <p className="annotation-text" style={{ left: x, top: y, maxWidth: width }}>
+      {mark.text}
+    </p>
+  );
 }
 
 /** Each part on its own: they do not touch, so nothing is left out and nothing is added where two would meet. */
@@ -49,12 +61,22 @@ export function Annotations({ drawing }: Readonly<{ drawing: ShownDrawing }>) {
     <div className="annotations" style={{ clipPath: clipOf(within) }}>
       <svg aria-hidden="true">
         <defs>
-          <marker id="annotation-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" /></marker>
+          <marker id="annotation-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0 10 5 0 10z" />
+          </marker>
         </defs>
-        {placed.map(({ mark, id }) => <Shape key={id} mark={mark} />)}
+        {placed.map(({ mark, id }) => (
+          <Shape key={id} mark={mark} />
+        ))}
       </svg>
-      {placed.filter(({ mark }) => mark.text).map(({ mark, id }) => <Words key={id} mark={mark} about={about} />)}
-      <p className="annotations-tag" style={{ left: x + width / 2, top: y, maxWidth: width }}>{tag}</p>
+      {placed
+        .filter(({ mark }) => mark.text)
+        .map(({ mark, id }) => (
+          <Words key={id} mark={mark} about={about} />
+        ))}
+      <p className="annotations-tag" style={{ left: x + width / 2, top: y, maxWidth: width }}>
+        {tag}
+      </p>
     </div>
   );
 }

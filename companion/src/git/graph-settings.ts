@@ -58,8 +58,13 @@ export function useRepoConfigs(projectId: string, folders: readonly string[]): (
 export function graphOptions(config: RepoConfig | undefined) {
   const on = (key: string) => config?.[key] !== false;
   return {
-    order: config?.commitsOrder || 'date', showRemote: on('showRemoteBranches'), showTags: on('showTags'), showStashes: on('showStashes'),
-    showUncommittedChanges: on('showUncommittedChanges'), includeReflogCommits: !!config?.includeCommitsMentionedByReflogs, firstParentOnly: !!config?.onlyFollowFirstParent,
+    order: config?.commitsOrder || 'date',
+    showRemote: on('showRemoteBranches'),
+    showTags: on('showTags'),
+    showStashes: on('showStashes'),
+    showUncommittedChanges: on('showUncommittedChanges'),
+    includeReflogCommits: !!config?.includeCommitsMentionedByReflogs,
+    firstParentOnly: !!config?.onlyFollowFirstParent,
   };
 }
 

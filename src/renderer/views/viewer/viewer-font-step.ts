@@ -17,11 +17,19 @@ export function clampViewerFontStep(step: unknown): number {
 }
 
 export function readViewerFontStep(): number {
-  try { return clampViewerFontStep(localStorage.getItem(VIEWER_FONT_STEP_KEY) || 0); } catch { return 0; }
+  try {
+    return clampViewerFontStep(localStorage.getItem(VIEWER_FONT_STEP_KEY) || 0);
+  } catch {
+    return 0;
+  }
 }
 
 export function setViewerFontStep(step: unknown): void {
   const value = clampViewerFontStep(step);
-  try { localStorage.setItem(VIEWER_FONT_STEP_KEY, String(value)); } catch { /* storage is not there: the size is not remembered */ }
+  try {
+    localStorage.setItem(VIEWER_FONT_STEP_KEY, String(value));
+  } catch {
+    /* storage is not there: the size is not remembered */
+  }
   window.dispatchEvent(new CustomEvent(VIEWER_FONT_STEP_EVENT, { detail: value }));
 }

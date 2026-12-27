@@ -63,7 +63,7 @@ export interface Approvals {
 }
 
 export function approvalsOf(json: unknown, base: string): Approvals {
-  const by = rows(dig(json, 'approved_by')).map(entry => personOf(entry.user, base));
+  const by = rows(dig(json, 'approved_by')).map((entry) => personOf(entry.user, base));
   return {
     approved: bool(dig(json, 'approved')),
     required: num(dig(json, 'approvals_required')),

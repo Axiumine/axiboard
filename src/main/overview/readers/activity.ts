@@ -52,10 +52,18 @@ export function activityReader({ summary, billingOf }: ActivityDeps): SourceRead
       const { progress, totals, tools, commands, signals, reviews, costs } = found;
       return {
         value: {
-          progress, totals, commands, reviews,
+          progress,
+          totals,
+          commands,
+          reviews,
           tools: tools.map(({ tool, count, errors }) => ({ tool, count, errors })),
           signals: signals && signals.map(({ kind, subject, count, sessions, errors }) => ({ kind, subject, count, sessions, errors })),
-          costs: costs && await costsOf(costs, askedOnce(cli => billingOf(cli, project))),
+          costs:
+            costs &&
+            (await costsOf(
+              costs,
+              askedOnce((cli) => billingOf(cli, project)),
+            )),
         },
       };
     },

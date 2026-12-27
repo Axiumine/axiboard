@@ -39,12 +39,7 @@ type WordsProps = {
 /** The words box and its button, inside the dialog: it knows whether the dialog is packed. */
 function Words({ text, onText, title, message, placeholder, confirm, destructive, error, busy, onSend }: WordsProps) {
   const tight = useDialogTight();
-  const field = (
-    <Field
-      value={text} onChangeText={onText} multiline numberOfLines={tight ? 1 : 4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck
-      placeholder={placeholder} style={[styles.input, tight && styles.inputTight]} accessibilityLabel={title}
-    />
-  );
+  const field = <Field value={text} onChangeText={onText} multiline numberOfLines={tight ? 1 : 4} autoFocus autoCapitalize="sentences" autoCorrect spellCheck placeholder={placeholder} style={[styles.input, tight && styles.inputTight]} accessibilityLabel={title} />;
   const send = <PrimaryButton compact={tight} label={confirm} danger={destructive} busy={busy} disabled={!hasWords(text)} onPress={() => onSend(text.trim())} />;
   return (
     <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">

@@ -9,8 +9,14 @@ import { rootOf, splitUser } from './hg-graph-rev';
 import { readHgTags } from './hg-graph-refs';
 import type { GraphRemote } from './git-graph-service';
 
-interface ConfigItem { value: string; source: string }
-interface Identity { name: string | null; email: string | null }
+interface ConfigItem {
+  value: string;
+  source: string;
+}
+interface Identity {
+  name: string | null;
+  email: string | null;
+}
 
 /** `ui.username` as hg has it in `cwd`, with the file it comes from. */
 async function configUser(cwd: string): Promise<ConfigItem | undefined> {

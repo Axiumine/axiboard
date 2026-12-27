@@ -6,10 +6,7 @@
 
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import {
-  app, BrowserWindow, desktopCapturer, globalShortcut, nativeImage, net, powerMonitor, screen,
-  session as electronSession, systemPreferences, utilityProcess,
-} from 'electron';
+import { app, BrowserWindow, desktopCapturer, globalShortcut, nativeImage, net, powerMonitor, screen, session as electronSession, systemPreferences, utilityProcess } from 'electron';
 import * as appPaths from '../app-paths';
 import { offerDictation } from '../remote-dictation';
 import { runThroughShell } from '../shell-run';
@@ -53,12 +50,37 @@ function createVoiceServices(deps: VoiceBootDeps) {
   const { addSink, mainWindow, isPlace, bringForward, windows, contextOf, newOpencodeId, hideSession, isCliEnabled, getSetting, setSetting, sessionTools, launcher, log, db } = deps;
   const { ipcMain, saveSettings, sessionOf, inChat, inTerminal, notifications } = deps;
   return createVoice({
-    ipcMain, mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, windows,
+    ipcMain,
+    mainWindow,
+    focusedWindow: () => BrowserWindow.getFocusedWindow(),
+    isPlace,
+    bringForward,
+    windows,
     reasoning: { contextOf, run: runThroughShell, newOpencodeId, hideSession, tmpDir: app.getPath('temp'), isCliEnabled, getSetting, setSetting },
-    sessionTools, launcher, log, db, net, utilityProcess,
+    sessionTools,
+    launcher,
+    log,
+    db,
+    net,
+    utilityProcess,
     listening: {
-      app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink,
-      getSettings: () => getSetting('global'), saveSettings, sessionOf, inChat, inTerminal, notifications,
+      app,
+      BrowserWindow,
+      screen,
+      globalShortcut,
+      powerMonitor,
+      systemPreferences,
+      session: electronSession,
+      appPaths,
+      platform: process.platform,
+      env: process.env,
+      addSink,
+      getSettings: () => getSetting('global'),
+      saveSettings,
+      sessionOf,
+      inChat,
+      inTerminal,
+      notifications,
     },
   });
 }
@@ -68,13 +90,30 @@ export function createVoiceAndScreen(deps: VoiceBootDeps) {
   const voice = createVoiceServices(deps);
   const phoneDictations = offerDictation(voice.speech);
   const screenOfApp = createScreen({
-    platform: process.platform, arch: process.arch, env: process.env,
+    platform: process.platform,
+    arch: process.arch,
+    env: process.env,
     electron: { BrowserWindow, desktopCapturer, globalShortcut, nativeImage, powerMonitor, screen, utilityProcess },
-    sessionTools, db, addSink, run: promisify(execFile), log, isBoardAsking: () => voice.plans.current()?.state === 'proposed',
+    sessionTools,
+    db,
+    addSink,
+    run: promisify(execFile),
+    log,
+    isBoardAsking: () => voice.plans.current()?.state === 'proposed',
   });
   const screenControl = createScreenControl({
-    app, BrowserWindow, display: screen, ipcMain, appPaths, platform: process.platform, screen: screenOfApp, voice,
-    confirmations: sessionTools.host.app.confirmations, currentId, getSettings: () => getSetting('global'), log,
+    app,
+    BrowserWindow,
+    display: screen,
+    ipcMain,
+    appPaths,
+    platform: process.platform,
+    screen: screenOfApp,
+    voice,
+    confirmations: sessionTools.host.app.confirmations,
+    currentId,
+    getSettings: () => getSetting('global'),
+    log,
   });
   return { voice, phoneDictations, screenControl };
 }

@@ -22,13 +22,23 @@ function makeControl(made) {
   const live = new Map([['lead', { sessionId: 'lead', type: 'cli', runtime: 'claude', projectPath: APP, projectId: 'p1', exited: false, busy: false, attention: false, starting: false }]]);
   const project = { id: 'p1', name: 'App', status: 'active' };
   const control = createSessionControl({
-    launcher: { launch: async (spec, trusted) => { launches.push({ spec, trusted }); return { sessionId: 'new' }; } },
+    launcher: {
+      launch: async (spec, trusted) => {
+        launches.push({ spec, trusted });
+        return { sessionId: 'new' };
+      },
+    },
     db: { getMeta: () => null, getCachedSessionInfo: () => null, setSessionLaunch() {}, countLaunchedBy: () => 0, squadMembers: () => [] },
     projects: {
-      listProjects: () => [project], listProjectFolders: () => [{ path: APP }], listTracks: () => [],
-      resolveScheduleContext: () => ({ target: { projectPath: APP } }), isInside: () => false, listProjectSessions: () => [], hasSessions: () => false,
+      listProjects: () => [project],
+      listProjectFolders: () => [{ path: APP }],
+      listTracks: () => [],
+      resolveScheduleContext: () => ({ target: { projectPath: APP } }),
+      isInside: () => false,
+      listProjectSessions: () => [],
+      hasSessions: () => false,
     },
-    liveState: id => live.get(id) ?? null,
+    liveState: (id) => live.get(id) ?? null,
     liveStates: () => [...live.values()],
     readTail: async () => ({ messages: [] }),
     stopSession: async () => ({ ok: true }),
@@ -36,7 +46,9 @@ function makeControl(made) {
     isCliEnabled: () => true,
     newId: () => 'squad-new',
     log: { error() {} },
-    squads: {}, wake() {}, hasTools: () => true,
+    squads: {},
+    wake() {},
+    hasTools: () => true,
     createWorktree: async (_projectId, { branch }) => ({ ok: true, worktree: { path: TREE, branch, mainPath: APP }, ...made }),
   });
   const start = async (args) => {

@@ -4,23 +4,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const {
-  createProcessMonitor,
-  parsePsTable,
-  parseWindowsTable,
-  parseCommandLines,
-  parseFootprint,
-  parseVmStat,
-  parseMeminfo,
-  parseDf,
-  parseMountFlags,
-  macDisks,
-  parseWindowsDisks,
-  collectTree,
-  friendlyName,
-  summarizeTree,
-  killOrder,
-} = require(srcPaths.file('process-monitor'));
+const { createProcessMonitor, parsePsTable, parseWindowsTable, parseCommandLines, parseFootprint, parseVmStat, parseMeminfo, parseDf, parseMountFlags, macDisks, parseWindowsDisks, collectTree, friendlyName, summarizeTree, killOrder } = require(srcPaths.file('process-monitor'));
 
 // launchd → zsh (session) → claude → two MCP servers, one of which runs vite.
 const PS = [
@@ -54,7 +38,16 @@ test('the Windows query output becomes the same table, without CPU', () => {
 
 test('a tree is the root and every descendant, heaviest children first', () => {
   const tree = collectTree(parsePsTable(PS), 100);
-  assert.deepEqual(tree.map(p => [p.pid, p.depth]), [[100, 0], [101, 1], [102, 2], [104, 3], [103, 2]]);
+  assert.deepEqual(
+    tree.map((p) => [p.pid, p.depth]),
+    [
+      [100, 0],
+      [101, 1],
+      [102, 2],
+      [104, 3],
+      [103, 2],
+    ],
+  );
   assert.deepEqual(collectTree(parsePsTable(PS), 999), []);
   assert.deepEqual(collectTree(parsePsTable(PS), null), []);
 });
@@ -64,7 +57,10 @@ test('a loop in the parent links cannot hang the walk', () => {
     [1, { pid: 1, ppid: 2, rssBytes: 1, cpu: 0, name: 'a' }],
     [2, { pid: 2, ppid: 1, rssBytes: 1, cpu: 0, name: 'b' }],
   ]);
-  assert.deepEqual(collectTree(table, 1).map(p => p.pid), [1, 2]);
+  assert.deepEqual(
+    collectTree(table, 1).map((p) => p.pid),
+    [1, 2],
+  );
 });
 
 test('a session costs the sum of its tree', () => {
@@ -93,7 +89,7 @@ test('command lines are read per pid', () => {
 });
 
 test('the deepest processes are killed first', () => {
-  const order = killOrder(collectTree(parsePsTable(PS), 100)).map(p => p.pid);
+  const order = killOrder(collectTree(parsePsTable(PS), 100)).map((p) => p.pid);
   assert.equal(order[0], 104);
   assert.equal(order[order.length - 1], 100);
 });
@@ -116,7 +112,10 @@ test('owners are measured over their trees and sorted heaviest first', async () 
     { id: 'heavy', pid: 100 },
     { id: 'gone', pid: 999 },
   ]);
-  assert.deepEqual(result.map(o => o.id), ['heavy', 'light', 'gone']);
+  assert.deepEqual(
+    result.map((o) => o.id),
+    ['heavy', 'light', 'gone'],
+  );
   assert.equal(result[0].processCount, 5);
   assert.equal(result[0].processes[2].label, 'node mcp.js');
   assert.equal(result[2].found, false);
@@ -145,8 +144,18 @@ test('a forced stop kills the whole tree, root last', async () => {
 test('stopping leaves no orphan: what ignores the hangup gets SIGTERM, then SIGKILL', async () => {
   // After the stop the shell (100) and claude (101) are gone; node (102) was
   // reparented to launchd and keeps running; python (103) ends on SIGTERM.
-  const after = PS.split('\n').filter(l => !/^\s*(100|101) /.test(l)).map(l => l.replace(/^(\s*102\s+)101/, '$1  1')).join('\n');
-  const stages = [PS, after, after.split('\n').filter(l => !/^\s*103 /.test(l)).join('\n')];
+  const after = PS.split('\n')
+    .filter((l) => !/^\s*(100|101) /.test(l))
+    .map((l) => l.replace(/^(\s*102\s+)101/, '$1  1'))
+    .join('\n');
+  const stages = [
+    PS,
+    after,
+    after
+      .split('\n')
+      .filter((l) => !/^\s*103 /.test(l))
+      .join('\n'),
+  ];
   let snap = 0;
   const killed = [];
   const steps = [];
@@ -157,16 +166,34 @@ test('stopping leaves no orphan: what ignores the hangup gets SIGTERM, then SIGK
     sleep: async (ms) => steps.push(ms),
   });
   let stopped = false;
-  const result = await monitor.stopTree(100, () => { stopped = true; }, { graceMs: 10, termMs: 20 });
+  const result = await monitor.stopTree(
+    100,
+    () => {
+      stopped = true;
+    },
+    { graceMs: 10, termMs: 20 },
+  );
   assert.equal(stopped, true);
   assert.deepEqual(steps, [10, 20]);
   assert.deepEqual(result, { ok: true, terminated: 3, killed: 2 });
-  assert.deepEqual(killed.filter(([, s]) => s === 'SIGTERM').map(([pid]) => pid).sort(), [102, 103, 104]);
-  assert.deepEqual(killed.filter(([, s]) => s === 'SIGKILL').map(([pid]) => pid).sort(), [102, 104]);
+  assert.deepEqual(
+    killed
+      .filter(([, s]) => s === 'SIGTERM')
+      .map(([pid]) => pid)
+      .sort(),
+    [102, 103, 104],
+  );
+  assert.deepEqual(
+    killed
+      .filter(([, s]) => s === 'SIGKILL')
+      .map(([pid]) => pid)
+      .sort(),
+    [102, 104],
+  );
 });
 
 test('a clean stop signals nothing, and a reused pid is never hit', async () => {
-  const gone = PS.split('\n').filter(l => !/^\s*10\d /.test(l));
+  const gone = PS.split('\n').filter((l) => !/^\s*10\d /.test(l));
   // pid 102 now belongs to something else entirely.
   gone.push('  102     1   9000   0.0 S    /usr/bin/unrelated');
   const stages = [PS, gone.join('\n')];
@@ -198,13 +225,20 @@ const APP_PS = [
   '  403   402  50000   0.0 S    /usr/local/bin/node',
 ].join('\n');
 
-const FOOTPRINT = (sizes) => Object.entries(sizes)
-  .map(([pid, bytes]) => `x [${pid}]: 64-bit    Footprint: ${bytes} B (16384 bytes per page)`).join('\n') + '\nSummary Footprint: 1 B\n';
+const FOOTPRINT = (sizes) =>
+  Object.entries(sizes)
+    .map(([pid, bytes]) => `x [${pid}]: 64-bit    Footprint: ${bytes} B (16384 bytes per page)`)
+    .join('\n') + '\nSummary Footprint: 1 B\n';
 
 test('footprint output becomes pid → bytes, the summary left out', () => {
-  const sizes = parseFootprint('claude [22038]: 64-bit    Footprint: 495863464 B (16384 bytes per page)\n'
-    + 'Some App [9]: 64-bit    Footprint: 12 B (16384 bytes per page)\nSummary Footprint: 1018469456 B\n');
-  assert.deepEqual([...sizes], [[22038, 495863464], [9, 12]]);
+  const sizes = parseFootprint('claude [22038]: 64-bit    Footprint: 495863464 B (16384 bytes per page)\n' + 'Some App [9]: 64-bit    Footprint: 12 B (16384 bytes per page)\nSummary Footprint: 1018469456 B\n');
+  assert.deepEqual(
+    [...sizes],
+    [
+      [22038, 495863464],
+      [9, 12],
+    ],
+  );
 });
 
 test('vm_stat gives the memory in use as Activity Monitor counts it', () => {
@@ -235,7 +269,7 @@ function usageMonitor({ platform = 'darwin', footprint = null, calls = [], clock
       if (file === 'footprint') {
         if (!footprint) throw Object.assign(new Error('missing'), { code: 'ENOENT' });
         const asked = args.filter((_, i) => args[i - 1] === '-p').map(Number);
-        return FOOTPRINT(Object.fromEntries(asked.filter(pid => footprint[pid]).map(pid => [pid, footprint[pid]])));
+        return FOOTPRINT(Object.fromEntries(asked.filter((pid) => footprint[pid]).map((pid) => [pid, footprint[pid]])));
       }
       if (args.includes('pid=,args=')) return '';
       return APP_PS;
@@ -245,12 +279,21 @@ function usageMonitor({ platform = 'darwin', footprint = null, calls = [], clock
 
 test('the app is its own tree less the sessions, plus the herdr-core that hosts sessions', async () => {
   const monitor = usageMonitor({ platform: 'linux' });
-  const result = await monitor.usage([{ id: 'pty', pid: 302 }, { id: 'hc', pid: 402 }], { appPid: 300, hostNames: ['herdr-core'] });
+  const result = await monitor.usage(
+    [
+      { id: 'pty', pid: 302 },
+      { id: 'hc', pid: 402 },
+    ],
+    { appPid: 300, hostNames: ['herdr-core'] },
+  );
   assert.equal(result.measure, 'rss');
   // 300 + 301 (not the session's shell, not ps) + both herdr-core processes.
   assert.equal(result.app.processCount, 4);
   assert.equal(result.app.rssBytes, (100000 + 200000 + 8000 + 9000) * 1024);
-  assert.deepEqual(result.owners.map(o => o.id), ['hc', 'pty']);
+  assert.deepEqual(
+    result.owners.map((o) => o.id),
+    ['hc', 'pty'],
+  );
   assert.equal(result.owners[0].rssBytes, 350000 * 1024);
   assert.equal(result.total.rssBytes, result.app.rssBytes + (350000 + 10000) * 1024);
   assert.equal(result.total.processCount, 4 + 3);
@@ -270,10 +313,10 @@ test('on macOS each process counts its footprint, read again only after a few se
 
   clock.now = 3000;
   await monitor.usage(owners, { appPid: 300, hostNames: ['herdr-core'] });
-  assert.equal(calls.filter(f => f === 'footprint').length, 1);
+  assert.equal(calls.filter((f) => f === 'footprint').length, 1);
   clock.now = 6000;
   await monitor.usage(owners, { appPid: 300, hostNames: ['herdr-core'] });
-  assert.equal(calls.filter(f => f === 'footprint').length, 2);
+  assert.equal(calls.filter((f) => f === 'footprint').length, 2);
 });
 
 test('without the footprint tool a Mac falls back to the resident size', async () => {
@@ -325,23 +368,38 @@ const MAC_MOUNT = [
 
 test('df lines keep names and mount points with spaces', () => {
   const rows = parseDf(MAC_DF);
-  assert.equal(rows.find(r => r.mount === '/Volumes/Backup Disk').freeBytes, 1000000000 * 1024);
-  assert.equal(rows.find(r => r.mount === '/System/Volumes/Data/home').filesystem, 'map auto_home');
+  assert.equal(rows.find((r) => r.mount === '/Volumes/Backup Disk').freeBytes, 1000000000 * 1024);
+  assert.equal(rows.find((r) => r.mount === '/System/Volumes/Data/home').filesystem, 'map auto_home');
 });
 
 test('a Mac lists its startup disk and the disks the Finder shows, nothing else', () => {
   const disks = macDisks(parseDf(MAC_DF), parseMountFlags(MAC_MOUNT), 'Macintosh HD');
-  assert.deepEqual(disks.map(d => [d.name, d.primary]), [['Macintosh HD', true], ['Backup Disk', false]]);
+  assert.deepEqual(
+    disks.map((d) => [d.name, d.primary]),
+    [
+      ['Macintosh HD', true],
+      ['Backup Disk', false],
+    ],
+  );
   assert.equal(disks[0].freeBytes, 17515580 * 1024);
 });
 
 test('Windows lists its drives by label, the home drive first', async () => {
   const out = 'C:\tWindows\t511101108224\t120000000000\r\nD:\t\t1000202039296\t900000000000\r\ngarbage\r\n';
   const disks = parseWindowsDisks(out, 'C:');
-  assert.deepEqual(disks.map(d => [d.name, d.primary]), [['Windows (C:)', true], ['D:', false]]);
+  assert.deepEqual(
+    disks.map((d) => [d.name, d.primary]),
+    [
+      ['Windows (C:)', true],
+      ['D:', false],
+    ],
+  );
 
   const monitor = createProcessMonitor({ platform: 'win32', exec: async () => out.replace(/^C:.*\r\n/, '') + 'C:\tWindows\t5\t1\r\n' });
-  assert.deepEqual((await monitor.disks({ home: 'C:\\Users\\me' })).map(d => d.name), ['Windows (C:)', 'D:']);
+  assert.deepEqual(
+    (await monitor.disks({ home: 'C:\\Users\\me' })).map((d) => d.name),
+    ['Windows (C:)', 'D:'],
+  );
 });
 
 test('Linux lists the filesystems of home, the projects and the app, each once', async () => {
@@ -350,22 +408,28 @@ test('Linux lists the filesystems of home, the projects and the app, each once',
     platform: 'linux',
     exec: async (file, args) => {
       asked.push(args);
-      return 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
-        + '/dev/sda2 100 40 60 40% /home\n/dev/sda2 100 40 60 40% /home\n/dev/sda1 50 45 5 90% /\n';
+      return 'Filesystem 1024-blocks Used Available Capacity Mounted on\n' + '/dev/sda2 100 40 60 40% /home\n/dev/sda2 100 40 60 40% /home\n/dev/sda1 50 45 5 90% /\n';
     },
   });
   const disks = await monitor.disks({ home: '/home/me', paths: ['/home/me/projects', '/opt/Axiboard'] });
   assert.deepEqual(asked[0], ['-kP', '--', '/home/me', '/home/me/projects', '/opt/Axiboard']);
-  assert.deepEqual(disks.map(d => [d.name, d.primary, d.freeBytes]), [['/home', true, 60 * 1024], ['/', false, 5 * 1024]]);
+  assert.deepEqual(
+    disks.map((d) => [d.name, d.primary, d.freeBytes]),
+    [
+      ['/home', true, 60 * 1024],
+      ['/', false, 5 * 1024],
+    ],
+  );
 });
 
 // --- Which account a Claude session runs with ---
 
 test("a session's CLAUDE_CONFIG_DIR is read from its Claude process, not from its arguments", async () => {
-  const monitorOf = (args, environment) => createProcessMonitor({
-    platform: 'darwin',
-    exec: async (file, argv) => (argv.includes('-A') ? PS : argv[0] === 'eww' ? `${args} ${environment}\n` : `${args}\n`),
-  });
+  const monitorOf = (args, environment) =>
+    createProcessMonitor({
+      platform: 'darwin',
+      exec: async (file, argv) => (argv.includes('-A') ? PS : argv[0] === 'eww' ? `${args} ${environment}\n` : `${args}\n`),
+    });
   const prompt = 'claude --ide use CLAUDE_CONFIG_DIR=/wrong here';
   assert.equal(await monitorOf(prompt, 'HOME=/Users/me CLAUDE_CONFIG_DIR=/Users/me/My Dir TERM=xterm').claudeConfigDir(100), '/Users/me/My Dir');
   assert.equal(await monitorOf('claude', 'HOME=/Users/me CLAUDE_CONFIG_DIR=/Users/me/.claude-work').claudeConfigDir(100), '/Users/me/.claude-work');
@@ -375,8 +439,12 @@ test("a session's CLAUDE_CONFIG_DIR is read from its Claude process, not from it
 
 test('on Linux it comes from /proc, and on Windows it cannot be read', async () => {
   const linux = createProcessMonitor({
-    platform: 'linux', exec: async () => PS,
-    readFile: async (file) => { assert.equal(file, '/proc/101/environ'); return 'HOME=/home/me\0CLAUDE_CONFIG_DIR=/home/me/.claude-work\0'; },
+    platform: 'linux',
+    exec: async () => PS,
+    readFile: async (file) => {
+      assert.equal(file, '/proc/101/environ');
+      return 'HOME=/home/me\0CLAUDE_CONFIG_DIR=/home/me/.claude-work\0';
+    },
   });
   assert.equal(await linux.claudeConfigDir(100), '/home/me/.claude-work');
   assert.equal(await createProcessMonitor({ platform: 'win32', exec: async () => '' }).claudeConfigDir(100), undefined);

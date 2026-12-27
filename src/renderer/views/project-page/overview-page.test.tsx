@@ -11,9 +11,31 @@ const h = await vi.hoisted(async () => {
   const { spies: fns } = await import('../../../../testing/project-page-spies');
   return {
     call: {
-      ...fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderMergeQueueTab', 'renderKnowledgeTab', 'renderEnvTab',
-        'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts'),
+      ...fns(
+        'selectedProject',
+        'hideSessionHoverPreview',
+        'projectTab',
+        'setProjectTab',
+        'projectTabSession',
+        'runningTasksFor',
+        'projectSessionsAll',
+        'groupState',
+        'renderNoteWindow',
+        'renderSettings',
+        'renderFilesTab',
+        'renderPlanTab',
+        'renderProjectGitWorkspace',
+        'renderFactoryTab',
+        'renderMergeQueueTab',
+        'renderKnowledgeTab',
+        'renderEnvTab',
+        'setupWindowPin',
+        'loadProjectFiles',
+        'parsePlan',
+        'parseTodos',
+        'fileContent',
+        'archivedCounts',
+      ),
       renderActivityTab: vi.fn<(project: unknown, body: unknown, onLeave: () => void) => void>(),
     },
     maybe: fns('projectHasOpenSessions', 'bindRepoWebLinks'),
@@ -32,7 +54,14 @@ const h = await vi.hoisted(async () => {
 vi.mock('./ProjectHeader', () => ({
   ProjectHeader: (props: Record<string, unknown>) => {
     h.headers.push(props);
-    return <div className="stub-header"><div className="ws-tabs"></div><div className="ws-chips"></div><span id="ws-tab-plan-meta"></span><span id="ws-tab-todos-meta"></span></div>;
+    return (
+      <div className="stub-header">
+        <div className="ws-tabs"></div>
+        <div className="ws-chips"></div>
+        <span id="ws-tab-plan-meta"></span>
+        <span id="ws-tab-todos-meta"></span>
+      </div>
+    );
   },
 }));
 vi.mock('./ProjectWindowHeader', () => ({
@@ -43,7 +72,12 @@ vi.mock('../overview/OverviewGrid', async () => {
   const { useEffect } = await import('react');
   return {
     OverviewGrid: ({ project: shown }: { project: { id: string } }) => {
-      useEffect(() => () => { h.left.push(shown.id); }, [shown.id]);
+      useEffect(
+        () => () => {
+          h.left.push(shown.id);
+        },
+        [shown.id],
+      );
       return <i className="stub-widgets">{shown.id}</i>;
     },
   };
@@ -62,14 +96,20 @@ import { must } from '../../../../testing/dom-query';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', tracks: [], sessions: [] });
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 let viewer: HTMLElement;
 const bodyOf = (): HTMLElement => {
   const found = viewer.querySelector<HTMLElement>('#ws-body');
   if (!found) throw new Error('The page has no body');
   return found;
 };
-const all = (...mocks: Array<{ mockReset(): unknown }>): void => { for (const mock of mocks) mock.mockReset(); };
+const all = (...mocks: Array<{ mockReset(): unknown }>): void => {
+  for (const mock of mocks) mock.mockReset();
+};
 
 beforeEach(() => {
   for (const group of [h.call, h.maybe, h.own]) all(...Object.values(group));
@@ -103,7 +143,7 @@ describe('renderOverview', () => {
     expect([h.call.hideSessionHoverPreview.mock.calls.length, viewer.childElementCount]).toEqual([0, 0]);
   });
 
-  test('draws the header with what the page knows of the project, and the Overview tab\'s body', async () => {
+  test("draws the header with what the page knows of the project, and the Overview tab's body", async () => {
     h.call.projectTabSession.mockReturnValue({ sessionId: 'S1' });
     renderOverview();
     expect(viewer.querySelector('.stub-header')).not.toBeNull();
@@ -164,7 +204,9 @@ describe('renderOverview', () => {
   ])('the %s tab is drawn by %s', (tab, renderer) => {
     h.call.projectTab.mockReturnValue(tab);
     renderOverview();
-    const drawn = Object.entries(h.call).filter(([name, mock]) => name.startsWith('render') && mock.mock.calls.length).map(([name]) => name);
+    const drawn = Object.entries(h.call)
+      .filter(([name, mock]) => name.startsWith('render') && mock.mock.calls.length)
+      .map(([name]) => name);
     expect(drawn).toEqual(renderer === 'none' ? [] : [renderer]);
     expect(h.own.renderOverviewBody).not.toHaveBeenCalled();
     if (renderer === 'renderPlanTab') expect(h.call.renderPlanTab).toHaveBeenCalledWith(project, bodyOf(), tab);
@@ -193,7 +235,7 @@ describe('renderOverview', () => {
     expect(viewer.querySelector('.stub-window-header')).not.toBeNull();
   });
 
-  test('a project window\'s Git tab with none of them is the workspace, and its note tab is the note', () => {
+  test("a project window's Git tab with none of them is the workspace, and its note tab is the note", () => {
     h.state.win = { tab: 'git' };
     h.call.projectTab.mockReturnValue('git');
     renderOverview();
@@ -226,7 +268,9 @@ describe('renderOverview', () => {
 describe('the Overview tab', () => {
   beforeEach(() => {
     all(h.closeUnchanged, h.followVisit);
-    h.own.renderOverviewBody.mockImplementation((shown, body) => { renderOverviewBody(unchecked<ShellProject>(shown), instance(body, HTMLElement)); });
+    h.own.renderOverviewBody.mockImplementation((shown, body) => {
+      renderOverviewBody(unchecked<ShellProject>(shown), instance(body, HTMLElement));
+    });
   });
   const leave = (tab: string): void => {
     h.call.projectTab.mockReturnValue(tab);
@@ -254,7 +298,7 @@ describe('the Overview tab', () => {
     h.call.selectedProject.mockReturnValue({ ...project, id: 'p2' });
     act(renderOverview);
     expect(must(viewer.querySelector('.stub-widgets')).textContent).toBe('p2');
-    expect(h.left.filter(id => id === 'p1')).toHaveLength(1);
+    expect(h.left.filter((id) => id === 'p1')).toHaveLength(1);
     leave('files');
   });
 
@@ -266,8 +310,10 @@ describe('the Overview tab', () => {
 });
 
 describe('renderPlanMeta', () => {
-  beforeEach(() => { viewer.innerHTML = '<span id="ws-tab-plan-meta">x</span><span id="ws-tab-todos-meta">x</span>'; });
-  const metas = (): Array<string | null> => ['#ws-tab-plan-meta', '#ws-tab-todos-meta'].map(selector => viewer.querySelector(selector)?.textContent ?? null);
+  beforeEach(() => {
+    viewer.innerHTML = '<span id="ws-tab-plan-meta">x</span><span id="ws-tab-todos-meta">x</span>';
+  });
+  const metas = (): Array<string | null> => ['#ws-tab-plan-meta', '#ws-tab-todos-meta'].map((selector) => viewer.querySelector(selector)?.textContent ?? null);
 
   test('counts the phases done of all, the archive with them, and the open todos', () => {
     h.call.parsePlan.mockReturnValue({ phases: [{}, {}], done: 1 });
@@ -276,7 +322,10 @@ describe('renderPlanMeta', () => {
     renderPlanMeta(project);
     expect(metas()).toEqual(['4/5', '2']);
     expect(h.call.archivedCounts).toHaveBeenCalledWith(project);
-    expect(h.call.fileContent.mock.calls).toEqual([[project, 'plan-tracker.md'], [project, 'todos.md']]);
+    expect(h.call.fileContent.mock.calls).toEqual([
+      [project, 'plan-tracker.md'],
+      [project, 'todos.md'],
+    ]);
   });
 
   test('a project with no phases and no open todos has empty notes', () => {

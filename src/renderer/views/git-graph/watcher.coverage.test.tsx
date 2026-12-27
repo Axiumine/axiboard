@@ -26,11 +26,29 @@ type Handlers = {
 async function load(api: Record<string, unknown> | undefined) {
   vi.resetModules();
   const handlers: Handlers = {};
-  Reflect.set(window, 'api', api === undefined ? undefined : {
-    ...api,
-    ...(api.onGitGraphRepoChanged === undefined ? {} : { onGitGraphRepoChanged: (h: NonNullable<Handlers['changed']>) => { handlers.changed = h; } }),
-    ...(api.onGitGraphActionProgress === undefined ? {} : { onGitGraphActionProgress: (h: NonNullable<Handlers['progress']>) => { handlers.progress = h; } }),
-  });
+  Reflect.set(
+    window,
+    'api',
+    api === undefined
+      ? undefined
+      : {
+          ...api,
+          ...(api.onGitGraphRepoChanged === undefined
+            ? {}
+            : {
+                onGitGraphRepoChanged: (h: NonNullable<Handlers['changed']>) => {
+                  handlers.changed = h;
+                },
+              }),
+          ...(api.onGitGraphActionProgress === undefined
+            ? {}
+            : {
+                onGitGraphActionProgress: (h: NonNullable<Handlers['progress']>) => {
+                  handlers.progress = h;
+                },
+              }),
+        },
+  );
   const watcher = await import('./watcher');
   const stateModule = await import('./state');
   const { pageDeps } = await import('./page-deps');
@@ -75,7 +93,7 @@ describe('a repository that changed', () => {
     const bound = await load(BOTH);
     const id = `watch-${n++}`;
     const state = bound.stateModule.gitGraphState(id);
-    state.repositories = repos.map(path => ({ path, git: true }));
+    state.repositories = repos.map((path) => ({ path, git: true }));
     state.selectedRepo = repos[0] ?? null;
     vi.spyOn(bound.pageDeps, 'gitRepoSelectionOf').mockReturnValue({ primary: repos[0] ?? null, paths: repos });
     vi.spyOn(bound.pageDeps, 'selectedProject').mockReturnValue(options.selected === false ? null : { id });

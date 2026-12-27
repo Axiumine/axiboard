@@ -8,10 +8,7 @@ import { EditorView } from '@codemirror/view';
 import { CompletionContext, completeAnyWord } from '@codemirror/autocomplete';
 import type { CompletionResult } from '@codemirror/autocomplete';
 import { MergeView } from '@codemirror/merge';
-import {
-  createCodeEditor, createEditableViewer, createMergeViewer, createPlanEditor, createReadOnlyViewer, createUnifiedMergeViewer,
-  editorExtensions, editorText, mergedCompletions, setEditorText,
-} from './core';
+import { createCodeEditor, createEditableViewer, createMergeViewer, createPlanEditor, createReadOnlyViewer, createUnifiedMergeViewer, editorExtensions, editorText, mergedCompletions, setEditorText } from './core';
 import { loadedAddon } from './addons';
 import { languageNameField, setLanguageName } from './languages';
 import { changeField } from './change-marks';
@@ -23,7 +20,10 @@ const host = (): HTMLElement => {
   document.body.append(node);
   return node;
 };
-const track = <T extends EditorView | MergeView>(view: T): T => { created.push(view); return view; };
+const track = <T extends EditorView | MergeView>(view: T): T => {
+  created.push(view);
+  return view;
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,7 +35,7 @@ afterEach(() => {
 describe('the editors the app makes', () => {
   test('the plan editor is Markdown, wraps its lines and hears the edits', () => {
     const changes: string[] = [];
-    const view = track(createPlanEditor(host(), { onChange: update => changes.push(update.state.doc.toString()) }));
+    const view = track(createPlanEditor(host(), { onChange: (update) => changes.push(update.state.doc.toString()) }));
     expect(view.state.field(languageNameField)).toBe('Markdown');
     view.dispatch({ changes: { from: 0, insert: 'x' } });
     view.dispatch({ selection: { anchor: 1 } });
@@ -99,7 +99,7 @@ describe('the diff editors', () => {
     const editable = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt' }));
     expect(editable.dom.querySelector('.cm-deletedChunk button, .cm-chunkButtons')).not.toBeNull();
     const heard: string[] = [];
-    const readOnly = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt', readOnly: true, onDocChange: update => heard.push(update.state.doc.toString()) }));
+    const readOnly = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt', readOnly: true, onDocChange: (update) => heard.push(update.state.doc.toString()) }));
     expect(readOnly.state.readOnly).toBe(true);
     expect(readOnly.dom.querySelector('.cm-chunkButtons')).toBeNull();
     expect(readOnly.dom.textContent).toContain('unchanged lines');
@@ -152,12 +152,12 @@ describe('editorText', () => {
 
 describe('the suggestions', () => {
   const context = (doc: string, sources: unknown[]) => {
-    const state = EditorState.create({ doc, extensions: EditorState.languageData.of(() => sources.map(autocomplete => ({ autocomplete }))) });
+    const state = EditorState.create({ doc, extensions: EditorState.languageData.of(() => sources.map((autocomplete) => ({ autocomplete }))) });
     return new CompletionContext(state, doc.length, true);
   };
-  const labels = (result: CompletionResult | null) => result?.options.map(option => option.label);
+  const labels = (result: CompletionResult | null) => result?.options.map((option) => option.label);
 
-  test('of an editable editor have the words of the file next to the language\'s, those of a read-only one have none', () => {
+  test("of an editable editor have the words of the file next to the language's, those of a read-only one have none", () => {
     const editable = track(createCodeEditor(host(), { doc: 'alpha alp' }));
     expect(editable.state.languageDataAt('autocomplete', 0)).toContain(completeAnyWord);
     const viewer = track(createReadOnlyViewer(host(), 'alpha alp'));
@@ -169,7 +169,7 @@ describe('the suggestions', () => {
     expect(await mergedCompletions(context('x', [() => null, () => ({ from: 0, options: [] })]))).toBeNull();
   });
 
-  test('join the language\'s list and function, then the words of the file, each name once', async () => {
+  test("join the language's list and function, then the words of the file, each name once", async () => {
     const fromFunction = (c: CompletionContext): CompletionResult => ({ from: c.pos - 2, options: [{ label: 'foo', type: 'function' }, { label: 'fob' }] });
     const result = await mergedCompletions(context('foo fo', [completeAnyWord, fromFunction, ['foz', 'fob']]));
     expect(labels(result)).toEqual(['foo', 'fob', 'foz']);
@@ -179,13 +179,21 @@ describe('the suggestions', () => {
 
   test('leave out a source that starts elsewhere or fails', async () => {
     const elsewhere = (): CompletionResult => ({ from: 0, options: [{ label: 'other' }] });
-    const result = await mergedCompletions(context('ab', [() => ({ from: 1, options: [{ label: 'kept' }] }), elsewhere, () => { throw new Error('broken'); }]));
+    const result = await mergedCompletions(
+      context('ab', [
+        () => ({ from: 1, options: [{ label: 'kept' }] }),
+        elsewhere,
+        () => {
+          throw new Error('broken');
+        },
+      ]),
+    );
     expect(labels(result)).toEqual(['kept']);
   });
 });
 
 describe('the languages that colour late', () => {
-  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 20));
+  const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
 
   function makeOn(name: string, doc = ''): EditorView {
     return track(createCodeEditor(host(), { doc, filename: name }));
@@ -221,7 +229,9 @@ describe('the languages that colour late', () => {
   });
 
   test('go on plain when the add-on cannot be loaded', async () => {
-    vi.doMock('./addons/lang-elixir', () => { throw new Error('no chunk'); });
+    vi.doMock('./addons/lang-elixir', () => {
+      throw new Error('no chunk');
+    });
     const view = makeOn('a.ex', 'IO.puts 1');
     await wait();
     expect(loadedAddon('lang-elixir')).toBeNull();

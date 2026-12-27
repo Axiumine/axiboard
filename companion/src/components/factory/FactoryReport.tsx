@@ -30,7 +30,9 @@ export function FactoryReport({ groups, buttons, busy, onSend }: { groups: Repor
       ))}
       {buttons.length === 0 ? null : (
         <View style={styles.actions}>
-          {buttons.map((button) => <FactoryButton key={button.label} label={button.label} disabled={busy} onPress={() => onSend(button.request)} />)}
+          {buttons.map((button) => (
+            <FactoryButton key={button.label} label={button.label} disabled={busy} onPress={() => onSend(button.request)} />
+          ))}
         </View>
       )}
     </Section>

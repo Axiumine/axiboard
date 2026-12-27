@@ -22,10 +22,6 @@ export interface HandleTarget {
   handle(channel: string, listener: Listener): unknown;
 }
 
-export function handle<K extends InvokeName>(
-  ipcMain: HandleTarget,
-  name: K,
-  listener: (event: unknown, ...args: Parameters<WindowApi[K]>) => unknown,
-): void {
+export function handle<K extends InvokeName>(ipcMain: HandleTarget, name: K, listener: (event: unknown, ...args: Parameters<WindowApi[K]>) => unknown): void {
   ipcMain.handle(API_TABLE[name].channel, listener);
 }

@@ -43,7 +43,7 @@ function chatOn(): void {
   tab.setSessionsTabMode(world.P, 'chat');
 }
 
-test('the chat host loads once, shows the focused session\'s chat and lets go of it when Chat goes away', async () => {
+test("the chat host loads once, shows the focused session's chat and lets go of it when Chat goes away", async () => {
   chatOn();
   const handle = { setSession: vi.fn(), dispose: vi.fn() };
   const mountChatHost = vi.fn().mockReturnValue(handle);
@@ -57,7 +57,10 @@ test('the chat host loads once, shows the focused session\'s chat and lets go of
   expect(mountChatHost).toHaveBeenCalledWith(document.getElementById('chat-view'));
 
   tab.setSessionsTabMode(world.P, 'terminal');
-  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    cb(0);
+    return 0;
+  });
   tab.refreshSessionsBar();
   expect(handle.setSession).toHaveBeenLastCalledWith(null);
   expect(frame).toHaveBeenCalled();
@@ -71,7 +74,10 @@ test('a chat host that does not load is reported, and the next refresh may try a
   tab.chatHostSource.load = vi.fn().mockRejectedValue(new Error('chunk'));
   tab.syncSessionsBar();
   await vi.waitFor(() => expect(error).toHaveBeenCalledWith('The chat view did not load', expect.any(Error)));
-  await vi.waitFor(() => { tab.refreshSessionsBar(); expect(tab.chatHostSource.load).toHaveBeenCalledTimes(2); });
+  await vi.waitFor(() => {
+    tab.refreshSessionsBar();
+    expect(tab.chatHostSource.load).toHaveBeenCalledTimes(2);
+  });
   error.mockRestore();
 });
 

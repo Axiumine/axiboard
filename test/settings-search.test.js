@@ -18,13 +18,13 @@ const ENTRIES = [
   { title: 'Terminal Engine', description: 'Where sessions run.', where: 'Application' },
   { title: 'Worktree', description: 'Enable worktree for new sessions', where: 'Agents › Claude CLI Options' },
 ];
-const titles = list => list.map(e => e.title);
-const find = query => {
+const titles = (list) => list.map((e) => e.title);
+const find = (query) => {
   const found = searchSettings(ENTRIES, query);
   return { titles: titles(found.titles), descriptions: titles(found.descriptions) };
 };
 
-test('title matches come apart from, and before, description matches, in the page\'s order', () => {
+test("title matches come apart from, and before, description matches, in the page's order", () => {
   assert.deepEqual(find('terminal'), { titles: ['Terminal Theme', 'Terminal Engine'], descriptions: ['Shell Profile'] });
   assert.deepEqual(find('color'), { titles: ['Accent Color'], descriptions: ['Terminal Theme'] });
 });
@@ -38,7 +38,7 @@ test('the case does not matter, nor the spaces around', () => {
   assert.deepEqual(find('  TERMINAL  '), find('terminal'));
 });
 
-test('every word has to be found, in the title or else with the description\'s help', () => {
+test("every word has to be found, in the title or else with the description's help", () => {
   assert.deepEqual(find('engine terminal'), { titles: ['Terminal Engine'], descriptions: [] });
   assert.deepEqual(find('terminal color'), { titles: [], descriptions: ['Terminal Theme'] });
   assert.deepEqual(find('terminal nothing'), { titles: [], descriptions: [] });
@@ -68,8 +68,11 @@ test('a result says its tab and section once, and the line above them how many t
 
 test('the results show the title matches first, numbered across the two lists', () => {
   const html = settingsSearchResultsHtml(searchSettings(ENTRIES, 'terminal'), 'terminal');
-  const order = ['Found in titles', 'data-index="0"', 'data-index="1"', 'Found in descriptions', 'data-index="2"'].map(s => html.indexOf(s));
-  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), `out of order: ${order}`);
+  const order = ['Found in titles', 'data-index="0"', 'data-index="1"', 'Found in descriptions', 'data-index="2"'].map((s) => html.indexOf(s));
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    `out of order: ${order}`,
+  );
   assert.ok(html.indexOf('Shell Profile') > html.indexOf('Found in descriptions'));
 });
 
@@ -82,7 +85,7 @@ test('an empty list has no heading, and nothing found has no results', () => {
 
 test('the page draws the search box, wires it, and loads the search before the panel', () => {
   // React now: the form (SettingsForm.tsx) and its behaviour (behaviour.ts), which imports the search.
-  const read = f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
   const panel = read('SettingsForm.tsx') + read('behaviour.ts');
   assert.match(panel, /className="settings-input settings-search-input"/);
   assert.match(panel, /className="settings-search-results" hidden/);

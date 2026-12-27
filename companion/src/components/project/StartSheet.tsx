@@ -11,7 +11,6 @@ import { useOpenSession } from '@/projects/open-session';
 import { request, useConnection } from '@/store/connection';
 import { Sheet, type SheetOption } from '../Sheet';
 
-
 /** What to start and why: a phase, an item or a todo of the project's plan. */
 export type StartRequest = {
   title: string;
@@ -39,9 +38,15 @@ export function StartSheet({ project, start, onClose }: { project: Project; star
     if (!start) return;
     const track = project.tracks.find((t) => t.id === trackId) || null;
     try {
-      const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{
-        mode: 'new', ...launchTarget(project, track), runtime, initialPrompt: start.prompt, planItem: start.planItem,
-      }]);
+      const result = await request<{ sessionId?: string; error?: string }>('launch-session', [
+        {
+          mode: 'new',
+          ...launchTarget(project, track),
+          runtime,
+          initialPrompt: start.prompt,
+          planItem: start.planItem,
+        },
+      ]);
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       await refreshLive();
       openInTab(result.sessionId, 'terminal');
@@ -55,7 +60,13 @@ export function StartSheet({ project, start, onClose }: { project: Project; star
   // First, as the desktop's menu has it: the factory builds the item, in its own worktree, to a pull request.
   if (start?.factoryKey && factory) {
     const key = start.factoryKey;
-    options.push({ label: BUILD_LABEL, hint: 'factory', onPress: () => { void send(buildRequest(key, factory)); } });
+    options.push({
+      label: BUILD_LABEL,
+      hint: 'factory',
+      onPress: () => {
+        void send(buildRequest(key, factory));
+      },
+    });
   }
   for (const place of places) {
     for (const cli of clis.length ? clis : [{ id: 'claude', label: 'Claude' }]) {

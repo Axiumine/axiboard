@@ -10,9 +10,7 @@ import type { Mock } from 'vitest';
 import { IssuesController } from '../src/renderer/views/issues/controller';
 import type { IssueCtx } from '../src/renderer/views/issues/issue-actions';
 import { resetIssuesTabState } from '../src/renderer/views/issues/model';
-import type {
-  Issue, IssueDetail, IssueHead, IssuesRepoData, Message, TimelineEvent,
-} from '../src/renderer/views/issues/model';
+import type { Issue, IssueDetail, IssueHead, IssuesRepoData, Message, TimelineEvent } from '../src/renderer/views/issues/model';
 import type { MenuItem } from '../src/renderer/ui/menu-model';
 import { pageDeps } from '../src/renderer/views/issues/page-deps';
 import type { IssuesRepository } from '../src/renderer/views/issues/page-deps';
@@ -23,9 +21,21 @@ export const NWO = 'acme/widgets';
 export const URL_OF = (number: number): string => `https://github.com/${NWO}/issues/${number}`;
 
 export const message = (id: string, extra: Partial<Message> = {}): Message => ({
-  kind: 'comment', id, url: `${URL_OF(7)}#${id}`, author: 'ann', avatar: null, association: 'NONE', body: 'Hello', bodyHtml: '<p>Hello</p>',
-  createdAt: '2026-01-01T00:00:00Z', editedAt: null, mine: false, can: { update: true, delete: true, minimize: true, react: true },
-  minimized: null, reactions: [], ...extra,
+  kind: 'comment',
+  id,
+  url: `${URL_OF(7)}#${id}`,
+  author: 'ann',
+  avatar: null,
+  association: 'NONE',
+  body: 'Hello',
+  bodyHtml: '<p>Hello</p>',
+  createdAt: '2026-01-01T00:00:00Z',
+  editedAt: null,
+  mine: false,
+  can: { update: true, delete: true, minimize: true, react: true },
+  minimized: null,
+  reactions: [],
+  ...extra,
 });
 
 export type HeadExtra = Partial<Omit<IssueHead, 'can'>> & { can?: Partial<IssueHead['can']> };
@@ -33,24 +43,62 @@ export type HeadExtra = Partial<Omit<IssueHead, 'can'>> & { can?: Partial<IssueH
 export const head = (extra: HeadExtra = {}): IssueHead => {
   const { can, ...rest } = extra;
   return {
-    id: 'I1', number: 7, title: 'Fix the cart', url: URL_OF(7), state: 'OPEN', stateReason: null, locked: false, lockReason: null, pinned: false,
-    createdAt: '2026-01-01T00:00:00Z', closedAt: null, message: message('I1', { body: 'The cart breaks', bodyHtml: '<p>The cart breaks</p>' }),
-    commentCount: 2, labels: [], assignees: [], milestone: null, participants: { totalCount: 0, items: [] },
-    can: { update: true, close: true, reopen: true, react: true, label: true, delete: true, write: true, ...can }, ...rest,
+    id: 'I1',
+    number: 7,
+    title: 'Fix the cart',
+    url: URL_OF(7),
+    state: 'OPEN',
+    stateReason: null,
+    locked: false,
+    lockReason: null,
+    pinned: false,
+    createdAt: '2026-01-01T00:00:00Z',
+    closedAt: null,
+    message: message('I1', { body: 'The cart breaks', bodyHtml: '<p>The cart breaks</p>' }),
+    commentCount: 2,
+    labels: [],
+    assignees: [],
+    milestone: null,
+    participants: { totalCount: 0, items: [] },
+    can: { update: true, close: true, reopen: true, react: true, label: true, delete: true, write: true, ...can },
+    ...rest,
   };
 };
 
 export const event = (type: string, extra: Partial<TimelineEvent> = {}): TimelineEvent => ({
-  kind: 'event', type, actor: 'ann', createdAt: '2026-01-02T00:00:00Z', ...extra,
+  kind: 'event',
+  type,
+  actor: 'ann',
+  createdAt: '2026-01-02T00:00:00Z',
+  ...extra,
 });
 
 export const issue = (number: number, extra: Partial<Issue> = {}): Issue => ({
-  id: `i${number}`, number, title: `Issue ${number}`, url: URL_OF(number), state: 'OPEN', stateReason: null, createdAt: '2026-01-01T00:00:00Z',
-  closedAt: null, updatedAt: null, pinned: false, author: 'ann', authorAvatar: null, comments: 0, labels: [], assignees: [], milestone: null, ...extra,
+  id: `i${number}`,
+  number,
+  title: `Issue ${number}`,
+  url: URL_OF(number),
+  state: 'OPEN',
+  stateReason: null,
+  createdAt: '2026-01-01T00:00:00Z',
+  closedAt: null,
+  updatedAt: null,
+  pinned: false,
+  author: 'ann',
+  authorAvatar: null,
+  comments: 0,
+  labels: [],
+  assignees: [],
+  milestone: null,
+  ...extra,
 });
 
 export const timeline = (items: IssueDetail['items'] = [], extra: Record<string, unknown> = {}) => ({
-  items, totalCount: items.length, hasNextPage: false, endCursor: null, ...extra,
+  items,
+  totalCount: items.length,
+  hasNextPage: false,
+  endCursor: null,
+  ...extra,
 });
 
 const untouched = { ...pageDeps };
@@ -85,8 +133,11 @@ export function setUpWorld(): World {
   const repositories: IssuesRepository[] = [{ path: PATH }];
   const deps = { startMenu: vi.fn(), openHere: vi.fn(), saveRemote: vi.fn() };
   Object.assign(pageDeps, {
-    repoPaths: () => repositories.map(repo => repo.path),
-    loadRepositories: (_project: unknown, holder: { repositories: IssuesRepository[] | null }) => { holder.repositories = repositories; return Promise.resolve(); },
+    repoPaths: () => repositories.map((repo) => repo.path),
+    loadRepositories: (_project: unknown, holder: { repositories: IssuesRepository[] | null }) => {
+      holder.repositories = repositories;
+      return Promise.resolve();
+    },
     savedRemote: () => null,
     Badge: ({ itemText }: { itemText: string }) => <span className="badge">{itemText}</span>,
     ...deps,
@@ -104,9 +155,16 @@ export function domHtml(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
 }
 
-export const flush = (): Promise<void> => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+export const flush = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
-export interface Rig { ctl: IssuesController; data: IssuesRepoData; repo: IssuesRepository }
+export interface Rig {
+  ctl: IssuesController;
+  data: IssuesRepoData;
+  repo: IssuesRepository;
+}
 
 /** A real controller of the project, ready, with the repository's data as a read list leaves it. */
 export function makeCtl(extra: Partial<IssuesRepoData> = {}): Rig {
@@ -145,4 +203,4 @@ export function menuText(item: MenuItem): string {
 }
 
 /** The row of the last menu with this label. */
-export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find(item => item.label === label) ?? {};
+export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find((item) => item.label === label) ?? {};

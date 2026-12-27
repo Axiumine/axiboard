@@ -15,9 +15,15 @@ import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 
-export interface DrawerNote { className: string; text: string }
+export interface DrawerNote {
+  className: string;
+  text: string;
+}
 
-interface Notes { exported: readonly DrawerNote[]; advancedError: string | null }
+interface Notes {
+  exported: readonly DrawerNote[];
+  advancedError: string | null;
+}
 
 const EMPTY: Notes = { exported: [], advancedError: null };
 const notes = new WeakMap<Element, Notes>();
@@ -26,14 +32,18 @@ const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void): (() => void) => {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 };
 const read = (host: Element | undefined): Notes => (host && notes.get(host)) || EMPTY;
 
 /** Stores the notes and redraws what reads them, before returning (as an element added by hand was there at once). */
 function write(host: Element, next: Notes): void {
   notes.set(host, next);
-  flushSync(() => { listeners.forEach(listener => listener()); });
+  flushSync(() => {
+    listeners.forEach((listener) => listener());
+  });
 }
 
 /** A drawer drawn again starts without notes (its draw is a new generation, as an innerHTML was). */
@@ -55,7 +65,10 @@ export function gitGraphAddDrawerNote(host: Element, note: DrawerNote): void {
   if ((host as Node).nodeType !== 1) return;
   const exported = [...read(host).exported, note];
   const root = noteRoots.get(host);
-  if (root) { write(host, { ...read(host), exported }); return; }
+  if (root) {
+    write(host, { ...read(host), exported });
+    return;
+  }
   notes.set(host, { ...read(host), exported });
   const created = createRoot(document.createDocumentFragment());
   noteRoots.set(host, created);
@@ -73,11 +86,23 @@ export function gitGraphAdvancedError(host: Element): string | null {
 
 function DrawerNotes({ host }: { host: Element }) {
   const current = useSyncExternalStore(subscribe, () => read(host));
-  return <>{current.exported.map((note, i) => <div key={i} className={note.className}>{note.text}</div>)}</>;
+  return (
+    <>
+      {current.exported.map((note, i) => (
+        <div key={i} className={note.className}>
+          {note.text}
+        </div>
+      ))}
+    </>
+  );
 }
 
 /** The parse error right after the Advanced textarea. */
 export function AdvancedError({ host }: { host?: Element }) {
   const message = useSyncExternalStore(subscribe, () => read(host).advancedError);
-  return message === null ? null : <div id="gg-pref-advanced-error" className="gg-dialog-error">{message}</div>;
+  return message === null ? null : (
+    <div id="gg-pref-advanced-error" className="gg-dialog-error">
+      {message}
+    </div>
+  );
 }

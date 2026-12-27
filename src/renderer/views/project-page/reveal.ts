@@ -35,8 +35,8 @@ export function showTrackInDrawer(project: ShellProject, key: string): void {
 
 /** Opens what hides a session's row in the list that has it: the "+ N more" of list `key` when the session is past `limit`, and the folded group of its page. */
 function uncover(list: { sessions: PSession[]; splits?: SplitGroup[] }, sessionId: string, limit: number, key: string): void {
-  if (!listShows(list, limit, s => call.sessionEventTime(s), sessionId)) ui().expandedLists[key] = true;
-  const page = list.splits?.find(split => split.sessions.some(s => s.sessionId === sessionId));
+  if (!listShows(list, limit, (s) => call.sessionEventTime(s), sessionId)) ui().expandedLists[key] = true;
+  const page = list.splits?.find((split) => split.sessions.some((s) => s.sessionId === sessionId));
   if (page) foldSplit(page.id, false);
 }
 
@@ -57,19 +57,20 @@ export function revealSessionInProjects(sessionId: string): boolean {
     ui().expandedProjects[project.id] = true;
     const mode = call.paneGroupMode(project);
     const limit = mode === 'track' ? state.visibleSessionCount() : PANE_GROUP_LIMIT;
-    const group = call.groupSessions(project, mode).find(g => g.sessions.some(s => s.sessionId === sessionId));
+    const group = call.groupSessions(project, mode).find((g) => g.sessions.some((s) => s.sessionId === sessionId));
     if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
   } else {
     ui().otherOpen = true;
     const ownPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
     const projectPath = isSetAside({ sessionId }) ? LATER_FOLDER.projectPath : ownPath;
     if (projectPath) ui().otherFolders[projectPath] = true;
-    const folder = call.sessionsWithoutProject().find(g => g.folder.projectPath === projectPath);
-    if (folder?.sessions.some(s => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);
+    const folder = call.sessionsWithoutProject().find((g) => g.folder.projectPath === projectPath);
+    if (folder?.sessions.some((s) => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);
   }
   call.saveProjectsUi();
   call.renderProjectList();
-  if (found) call.refreshProjectDrawer(found.project.id); else call.refreshProjectDrawers();
+  if (found) call.refreshProjectDrawer(found.project.id);
+  else call.refreshProjectDrawers();
   const row = projectsContent.querySelector(`.pane-session[data-session-id="${CSS.escape(sessionId)}"]`);
   row?.scrollIntoView({ block: 'nearest' });
   return !!row;
@@ -77,5 +78,5 @@ export function revealSessionInProjects(sessionId: string): boolean {
 
 /** Where a track's group sits in the drawer's Track view: tracks in order, then General. */
 export function trackGroupIndex(project: ShellProject, key: string): number {
-  return call.groupSessions(project, 'track').findIndex(group => group.key === key);
+  return call.groupSessions(project, 'track').findIndex((group) => group.key === key);
 }

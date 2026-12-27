@@ -8,10 +8,7 @@ import type { Icons } from './commits-checks-helpers';
 import { PR_ICONS, prPageStates } from './list-helpers';
 import { PR_PROMPTS, prPromptText, type PromptKind } from './search';
 import { host } from './tab-host';
-import {
-  prEmptyPage, prPlural, prRepoState, prSelectedRepo, prShownRepos,
-  type Pr, type PrEntry, type PrTabState, type Project,
-} from './tab-model';
+import { prEmptyPage, prPlural, prRepoState, prSelectedRepo, prShownRepos, type Pr, type PrEntry, type PrTabState, type Project } from './tab-model';
 import { PrFilterMenu, PrPeopleMenu } from './tab-parts';
 import { prLoadPage } from './tab-reading';
 import { prMergeRepoViews, prMultiEntries, prMultiPromptText, prShownView } from './tab-views';
@@ -44,7 +41,6 @@ export function prRemotesMenuItems(entries: PrEntry[], onPick: (path: string, re
   return items;
 }
 
-
 export function prCloseFilterMenu(): void {
   closeCheckMenu();
 }
@@ -60,7 +56,7 @@ export function prOpenCheckMenu(button: HTMLElement, className: string, paint: (
 }
 
 export function prOpenFilterMenu(project: Project, state: PrTabState, body: HTMLElement, button: HTMLElement): void {
-  openCheckMenu(button, '', <PrFilterMenu state={state} onSet={filter => prSetFilter(project, state, body, filter)} />);
+  openCheckMenu(button, '', <PrFilterMenu state={state} onSet={(filter) => prSetFilter(project, state, body, filter)} />);
 }
 
 /**
@@ -70,8 +66,8 @@ export function prOpenFilterMenu(project: Project, state: PrTabState, body: HTML
  */
 export function prOpenPeopleMenu(project: Project, state: PrTabState, body: HTMLElement, button: HTMLElement): void {
   // Several repositories: the authors of all of them.
-  const datas = prShownRepos(state).map(repo => prRepoState(project.id, state, repo.path));
-  openCheckMenu(button, 'pr-people-menu', <PrPeopleMenu state={state} datas={datas} onSet={people => prSetPeople(project, state, body, people)} />);
+  const datas = prShownRepos(state).map((repo) => prRepoState(project.id, state, repo.path));
+  openCheckMenu(button, 'pr-people-menu', <PrPeopleMenu state={state} datas={datas} onSet={(people) => prSetPeople(project, state, body, people)} />);
 }
 
 export function prSetPeople(project: Project, state: PrTabState, body: HTMLElement, people: string[]): void {
@@ -89,22 +85,25 @@ export function prOpenPromptMenu(project: Project, state: PrTabState, button: HT
   const multi = prShownRepos(state).length > 1;
   const rows = multi ? prMergeRepoViews(prMultiEntries(project, state), state).rows : [];
   let shown: Pr[] = [];
-  if (multi) shown = rows.map(row => row.pr);
+  if (multi) shown = rows.map((row) => row.pr);
   else if (data.open) shown = prShownView(data, state).items;
   const promptText = (kind: PromptKind): string => (multi ? prMultiPromptText(kind, rows) : prPromptText(kind, shown, data.open?.repo));
   const what: Record<PromptKind, string> = { numbers: 'the numbers', titles: 'the numbers and titles' };
-  host().page.showContextMenu([
-    { head: shown.length ? `${prPlural(shown.length, 'pull request')} shown` : 'No pull requests shown' },
-    ...PR_PROMPTS.map(([kind, label]) => ({
-      label,
-      icon: PR_ICONS.prompt(13),
-      disabled: !shown.length,
-      onClick: () => {
-        void bridge()?.writeClipboard?.(promptText(kind));
-        host().setNotice(project, state, { kind: 'ok', text: `Copied a prompt with ${what[kind]} of ${prPlural(shown.length, 'pull request')}.` });
-      },
-    })),
-  ], { anchor: button });
+  host().page.showContextMenu(
+    [
+      { head: shown.length ? `${prPlural(shown.length, 'pull request')} shown` : 'No pull requests shown' },
+      ...PR_PROMPTS.map(([kind, label]) => ({
+        label,
+        icon: PR_ICONS.prompt(13),
+        disabled: !shown.length,
+        onClick: () => {
+          void bridge()?.writeClipboard?.(promptText(kind));
+          host().setNotice(project, state, { kind: 'ok', text: `Copied a prompt with ${what[kind]} of ${prPlural(shown.length, 'pull request')}.` });
+        },
+      })),
+    ],
+    { anchor: button },
+  );
 }
 
 export function prSetFilter(project: Project, state: PrTabState, body: HTMLElement, filter: string[]): void {

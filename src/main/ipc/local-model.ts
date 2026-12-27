@@ -11,6 +11,8 @@ export function registerLocalModel(ipcMain: Pick<IpcMainLike, 'handle'>, setup: 
   ipcMain.handle('download-local-model', async (event: PageEvent | null, name: unknown) => {
     if (isAppPage(event) && typeof name === 'string') await setup.download(name);
   });
-  ipcMain.handle('cancel-local-model-download', (event: PageEvent | null) => { if (isAppPage(event)) setup.cancel(); });
+  ipcMain.handle('cancel-local-model-download', (event: PageEvent | null) => {
+    if (isAppPage(event)) setup.cancel();
+  });
   ipcMain.handle('try-local-model', (event: PageEvent | null) => (isAppPage(event) ? setup.tryIt() : null));
 }

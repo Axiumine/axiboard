@@ -32,33 +32,55 @@ export interface MenuApi {
 
 const SIZES = { menuW: 180, menuH: 120, subW: 160, subH: 90 };
 
+function fixedRect(left: number, top: number, width: number, height: number): DOMRect {
+  return {
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+    toJSON() {
+      return this;
+    },
+  } as DOMRect;
+}
+
+/** A menu row sits under its menu's top, one row after another. */
+function rowRect(row: HTMLElement): DOMRect {
+  const menu = must(row.closest<HTMLElement>('.ctx-menu'));
+  const index = [...menu.children].indexOf(row);
+  const left = parseFloat(menu.style.left) || 0;
+  const top = (parseFloat(menu.style.top) || 0) + 4 + index * 24;
+  return fixedRect(left, top, SIZES.menuW, 24);
+}
+
 export function installLayout(view: { innerWidth: number; innerHeight: number } = { innerWidth: 800, innerHeight: 600 }) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: view.innerWidth });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: view.innerHeight });
   const proto = window.HTMLElement.prototype;
   Object.defineProperty(proto, 'offsetWidth', {
     configurable: true,
-    get(this: HTMLElement) { return this.classList.contains('ctx-submenu') ? SIZES.subW : this.classList.contains('ctx-menu') ? SIZES.menuW : 0; },
+    get(this: HTMLElement) {
+      return this.classList.contains('ctx-submenu') ? SIZES.subW : this.classList.contains('ctx-menu') ? SIZES.menuW : 0;
+    },
   });
   Object.defineProperty(proto, 'offsetHeight', {
     configurable: true,
-    get(this: HTMLElement) { return this.classList.contains('ctx-submenu') ? SIZES.subH : this.classList.contains('ctx-menu') ? SIZES.menuH : 0; },
+    get(this: HTMLElement) {
+      return this.classList.contains('ctx-submenu') ? SIZES.subH : this.classList.contains('ctx-menu') ? SIZES.menuH : 0;
+    },
   });
   const rect = proto.getBoundingClientRect;
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const box = this.dataset.box;
     if (box) {
       const sides = box.split(',').map(Number);
-      const [left, top, width, height] = [nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3)];
-      return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() { return this; } } as DOMRect;
+      return fixedRect(nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3));
     }
-    if (this.classList.contains('ctx-item')) {
-      const menu = must(this.closest<HTMLElement>('.ctx-menu'));
-      const index = [...menu.children].indexOf(this);
-      const left = parseFloat(menu.style.left) || 0;
-      const top = (parseFloat(menu.style.top) || 0) + 4 + index * 24;
-      return { left, top, width: SIZES.menuW, height: 24, right: left + SIZES.menuW, bottom: top + 24, x: left, y: top, toJSON() { return this; } } as DOMRect;
-    }
+    if (this.classList.contains('ctx-item')) return rowRect(this);
     return rect.call(this);
   };
 }
@@ -66,7 +88,9 @@ export function installLayout(view: { innerWidth: number; innerHeight: number } 
 const ICON = '<svg width="14" height="14" data-icon="demo"></svg>';
 
 export const calls: string[] = [];
-const record = (name: string) => () => { calls.push(name); };
+const record = (name: string) => () => {
+  calls.push(name);
+};
 
 /** The demo items: every kind of row, falsy entries, a submenu with its own submenu. */
 export function demoItems(): MenuEntry[] {
@@ -80,11 +104,15 @@ export function demoItems(): MenuEntry[] {
     { label: 'Pinned side', side: { icon: ICON, title: 'Always', always: true, onClick: record('side-always') }, onClick: record('pinned') },
     { label: 'Disabled with side', disabled: true, side: { icon: ICON, title: 'Hidden' }, onClick: record('disabled') },
     { sep: true },
-    { label: 'Move to', icon: ICON, submenu: [
-      { label: 'Project <A>', onClick: record('move-a') },
-      { label: 'Deeper', submenu: [{ label: 'Leaf', onClick: record('leaf') }] },
-      { label: 'Gone', disabled: true },
-    ] },
+    {
+      label: 'Move to',
+      icon: ICON,
+      submenu: [
+        { label: 'Project <A>', onClick: record('move-a') },
+        { label: 'Deeper', submenu: [{ label: 'Leaf', onClick: record('leaf') }] },
+        { label: 'Gone', disabled: true },
+      ],
+    },
     { label: 'Configure…', muted: true, onClick: record('configure') },
     { label: 'Delete', danger: true, onClick: record('delete') },
   ];
@@ -103,30 +131,40 @@ let current: MenuApi | null = null;
 
 function dispatch(el: Element | Document | null, type: string, init: Record<string, unknown> = {}) {
   if (!el) throw new Error(`no element for ${type}`);
-  const Ctor = type.startsWith('pointer') ? (window.PointerEvent || window.MouseEvent) : type === 'keydown' ? window.KeyboardEvent : window.MouseEvent;
+  const Ctor = type.startsWith('pointer') ? window.PointerEvent || window.MouseEvent : type === 'keydown' ? window.KeyboardEvent : window.MouseEvent;
   el.dispatchEvent(new Ctor(type, { bubbles: type !== 'mouseenter', cancelable: true, ...init }));
 }
 
 /** An interaction: a pointer entering a row is mouseenter (what the DOM builder hears) and mouseover (what React hears). */
 function fire(el: Element | Document | null, type: string, init: Record<string, unknown> = {}) {
   const run = () => {
-    if (type === 'mouseenter') { dispatch(el, 'mouseenter'); dispatch(el, 'mouseover', { relatedTarget: null }); return; }
+    if (type === 'mouseenter') {
+      dispatch(el, 'mouseenter');
+      dispatch(el, 'mouseover', { relatedTarget: null });
+      return;
+    }
     dispatch(el, type, init);
   };
-  if (current?.act) current.act(run); else run();
+  if (current?.act) current.act(run);
+  else run();
 }
 
 function advance(ms: number) {
-  if (current?.tick) current.tick(ms); else vi.advanceTimersByTime(ms);
+  if (current?.tick) current.tick(ms);
+  else vi.advanceTimersByTime(ms);
 }
 
-const row = (label: string, inMenu = 'body') => [...document.querySelectorAll(`${inMenu} .ctx-item`)].find(r => r.querySelector('.ctx-label')?.textContent === label) || null;
+const row = (label: string, inMenu = 'body') => [...document.querySelectorAll(`${inMenu} .ctx-item`)].find((r) => r.querySelector('.ctx-label')?.textContent === label) || null;
 
 /** Run a scenario against an implementation. */
 export function runScenario(name: string, api: MenuApi): unknown[] {
   current = api;
   calls.length = 0;
-  try { return must(SCENARIOS[name])(api); } finally { current = null; }
+  try {
+    return must(SCENARIOS[name])(api);
+  } finally {
+    current = null;
+  }
 }
 
 /** The scenarios: each returns the list of snapshots the golden holds. */
@@ -229,7 +267,9 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
     api.showContextMenu(demoItems(), { x: 10, y: 10 });
     advance(1);
     let stopped = false;
-    const after = (e: KeyboardEvent) => { if (e.key === 'Escape') stopped = true; };
+    const after = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') stopped = true;
+    };
     document.body.addEventListener('keydown', after);
     fire(document.body, 'keydown', { key: 'Escape' });
     document.body.removeEventListener('keydown', after);
@@ -241,10 +281,15 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
   },
   'ctx-replace-and-popovers': (api) => {
     const out: unknown[] = [];
-    let unregister = (): void => { Reflect.deleteProperty(window, 'closeProjectPopover'); Reflect.deleteProperty(window, 'closeTaskPopover'); };
+    let unregister = (): void => {
+      Reflect.deleteProperty(window, 'closeProjectPopover');
+      Reflect.deleteProperty(window, 'closeTaskPopover');
+    };
     if (api.closeOnMenu) {
       const stops = [api.closeOnMenu(record('closeProjectPopover')), api.closeOnMenu(record('closeTaskPopover'))];
-      unregister = () => { for (const stop of stops) stop(); };
+      unregister = () => {
+        for (const stop of stops) stop();
+      };
     } else {
       Reflect.set(window, 'closeProjectPopover', record('closeProjectPopover'));
       Reflect.set(window, 'closeTaskPopover', record('closeTaskPopover'));
@@ -264,4 +309,3 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
     return out;
   },
 };
-

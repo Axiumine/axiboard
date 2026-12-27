@@ -24,8 +24,18 @@ const BUTTONS: Record<Mode, string> = { comment: 'Comment', reply: 'Reply', desc
  */
 export default function PullRequestEditScreen() {
   const params = useLocalSearchParams<{
-    projectId: string; folder: string; remote?: string; number: string; mode: Mode; draftKey: string;
-    pullRequestId?: string; id?: string; type?: 'issue' | 'review-comment' | 'review'; threadId?: string; close?: string; reopen?: string;
+    projectId: string;
+    folder: string;
+    remote?: string;
+    number: string;
+    mode: Mode;
+    draftKey: string;
+    pullRequestId?: string;
+    id?: string;
+    type?: 'issue' | 'review-comment' | 'review';
+    threadId?: string;
+    close?: string;
+    reopen?: string;
   }>();
   const mode: Mode = TITLES[params.mode] ? params.mode : 'comment';
   const ref: PullRef = { projectId: params.projectId, folder: params.folder, remote: params.remote || undefined, number: Number(params.number) };
@@ -52,32 +62,53 @@ export default function PullRequestEditScreen() {
   const send = async (action: 'send' | 'close' | 'reopen') => {
     if (busy) return;
     const body = text;
-    if (mode !== 'description' && !(mode === 'edit' && params.type === 'review') && !body.trim() && action === 'send') { setError('Write something first.'); return; }
+    if (mode !== 'description' && !(mode === 'edit' && params.type === 'review') && !body.trim() && action === 'send') {
+      setError('Write something first.');
+      return;
+    }
     setBusy(action);
     setError('');
     try {
       if (mode === 'reply') {
         const answer = await editPullRequest(ref, { kind: 'thread-reply', threadId: params.threadId || '', body });
-        if (!answer.ok) { setError(answer.error || 'GitHub did not take the reply.'); return; }
+        if (!answer.ok) {
+          setError(answer.error || 'GitHub did not take the reply.');
+          return;
+        }
         done(answer.message);
       } else if (mode === 'description') {
         const answer = await editPullRequest(ref, { kind: 'body', pullRequestId: params.pullRequestId || '', body });
-        if (!answer.ok) { setError(answer.error || 'GitHub did not take the description.'); return; }
+        if (!answer.ok) {
+          setError(answer.error || 'GitHub did not take the description.');
+          return;
+        }
         done(answer.message);
       } else if (mode === 'edit') {
         const answer = await editPullRequest(ref, { kind: 'comment-edit', type: params.type || 'issue', id: params.id || '', body });
-        if (!answer.ok) { setError(answer.error || 'GitHub did not take the change.'); return; }
+        if (!answer.ok) {
+          setError(answer.error || 'GitHub did not take the change.');
+          return;
+        }
         done(answer.message);
       } else {
         if (body.trim()) {
           const answer = await editPullRequest(ref, { kind: 'comment', pullRequestId: params.pullRequestId || '', body });
-          if (!answer.ok) { setError(answer.error || 'GitHub did not take the comment.'); return; }
+          if (!answer.ok) {
+            setError(answer.error || 'GitHub did not take the comment.');
+            return;
+          }
           setPullDraft(params.draftKey, null);
-          if (action === 'send') { done(answer.message); return; }
+          if (action === 'send') {
+            done(answer.message);
+            return;
+          }
         }
         if (action === 'send') return;
         const result = await runPullRequestAction(ref.projectId, ref.folder, ref.remote, { number: ref.number, action });
-        if (!result.ok) { setError(result.error || 'GitHub did not do it.'); return; }
+        if (!result.ok) {
+          setError(result.error || 'GitHub did not do it.');
+          return;
+        }
         done(result.message);
       }
     } finally {
@@ -88,24 +119,18 @@ export default function PullRequestEditScreen() {
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: TITLES[mode] }} />
-      <Chips items={[{ key: 'write', label: 'Write' }, { key: 'preview', label: 'Preview' }]} selected={tab} onSelect={setTab} />
+      <Chips
+        items={[
+          { key: 'write', label: 'Write' },
+          { key: 'preview', label: 'Preview' },
+        ]}
+        selected={tab}
+        onSelect={setTab}
+      />
       {tab === 'write' ? (
-        <Field
-          value={text}
-          onChangeText={change}
-          multiline
-          autoFocus
-          autoCapitalize="sentences"
-          autoCorrect
-          spellCheck
-          placeholder={mode === 'description' ? 'Describe the change' : 'Leave a comment'}
-          style={styles.input}
-          accessibilityLabel={TITLES[mode]}
-        />
+        <Field value={text} onChangeText={change} multiline autoFocus autoCapitalize="sentences" autoCorrect spellCheck placeholder={mode === 'description' ? 'Describe the change' : 'Leave a comment'} style={styles.input} accessibilityLabel={TITLES[mode]} />
       ) : (
-        <View style={styles.preview}>
-          {text.trim() ? <ChatMarkdown text={text} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}
-        </View>
+        <View style={styles.preview}>{text.trim() ? <ChatMarkdown text={text} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}</View>
       )}
       <Hint>Markdown is supported. It shows on GitHub as GitHub renders it.</Hint>
       <ErrorText>{error}</ErrorText>

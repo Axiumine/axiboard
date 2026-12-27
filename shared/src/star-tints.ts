@@ -51,8 +51,4 @@ function starTintColor(tint: number | null | undefined, sessionId: string): stri
   return STAR_TINTS[isTint(tint) ? tint : tintFromId(sessionId)];
 }
 
-export {
-  STAR_TINTS,
-  pickStarTint,
-  starTintColor,
-};
+export { STAR_TINTS, pickStarTint, starTintColor };

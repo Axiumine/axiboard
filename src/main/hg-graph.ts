@@ -29,14 +29,13 @@ export function init(ctx: WatchContext = {}): void {
 
 /** The shelves and the changes beside the commits: one that cannot be read is left out, not the whole graph. */
 async function sideRows(dir: string, root: string, opts: GraphOptions): Promise<{ stashes: HgStash[]; uncommitted: GraphUncommitted | null }> {
-  const failed = <T>(what: string, instead: T) => (err: unknown): T => {
-    log.info?.(`[hg-graph] ${what} failed`, messageOf(err));
-    return instead;
-  };
-  const [stashes, uncommitted] = await Promise.all([
-    opts.showStashes === false ? [] : listShelves(root).catch(failed<HgStash[]>('shelves', [])),
-    opts.showUncommittedChanges === false ? null : uncommittedChanges(dir, root).catch(failed('uncommitted changes', null)),
-  ]);
+  const failed =
+    <T>(what: string, instead: T) =>
+    (err: unknown): T => {
+      log.info?.(`[hg-graph] ${what} failed`, messageOf(err));
+      return instead;
+    };
+  const [stashes, uncommitted] = await Promise.all([opts.showStashes === false ? [] : listShelves(root).catch(failed<HgStash[]>('shelves', [])), opts.showUncommittedChanges === false ? null : uncommittedChanges(dir, root).catch(failed('uncommitted changes', null))]);
   return { stashes, uncommitted };
 }
 
@@ -72,7 +71,12 @@ export async function getGitGraphCompareDetail(dir: string, fromHash: unknown, t
   const root = rootOf(dir);
   const revs = [from, ...(to ? [to] : [])];
   const where = await shelfArgs(root, revs);
-  const files = await changedFiles(root, revs.map((rev) => `--rev=${hgRevset(rev, 'revision')}`), where, !to);
+  const files = await changedFiles(
+    root,
+    revs.map((rev) => `--rev=${hgRevset(rev, 'revision')}`),
+    where,
+    !to,
+  );
   return { ok: true, files };
 }
 

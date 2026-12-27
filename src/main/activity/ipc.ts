@@ -33,6 +33,8 @@ export interface ActivityIpcDeps {
 }
 
 type Bad = { error: string };
+/** The answer for a project there is, else why not. */
+type ForProject = <T>(projectId: unknown, answer: (project: HistoryProject) => T) => T | Bad;
 
 const NO_PROJECT: Bad = { error: 'There is no such project.' };
 const NOT_A_USE: Bad = { error: 'This is not a setting of the activity.' };
@@ -51,8 +53,7 @@ const countIn = (value: unknown): number | undefined => (isWhole(value) && value
 const isState = (value: unknown): value is ActionState => STATES.includes(value);
 
 /** A signal by its kind and its subject, which is taken as it is: it is compared with what was counted. */
-const signalIn = (value: unknown): ActivitySearch['signal'] => (
-  isRecord(value) && isSignalKind(value.kind) && typeof value.subject === 'string' ? { kind: value.kind, subject: value.subject } : undefined);
+const signalIn = (value: unknown): ActivitySearch['signal'] => (isRecord(value) && isSignalKind(value.kind) && typeof value.subject === 'string' ? { kind: value.kind, subject: value.subject } : undefined);
 
 /** The fields that have a value. */
 function given<T extends object>(fields: { [K in keyof T]: T[K] | undefined }): Partial<T> {
@@ -68,9 +69,16 @@ function given<T extends object>(fields: { [K in keyof T]: T[K] | undefined }): 
 export function searchOf(raw: unknown): ActivitySearch {
   const asked = isRecord(raw) ? raw : {};
   return given<ActivitySearch>({
-    text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId), agentType: textIn(asked.agentType),
-    state: isState(asked.state) ? asked.state : undefined, signal: signalIn(asked.signal),
-    since: timeOf(asked.since), until: timeOf(asked.until), after: countIn(asked.after), limit: countIn(asked.limit),
+    text: textIn(asked.text),
+    tool: textIn(asked.tool),
+    sessionId: textIn(asked.sessionId),
+    agentType: textIn(asked.agentType),
+    state: isState(asked.state) ? asked.state : undefined,
+    signal: signalIn(asked.signal),
+    since: timeOf(asked.since),
+    until: timeOf(asked.until),
+    after: countIn(asked.after),
+    limit: countIn(asked.limit),
   });
 }
 
@@ -81,7 +89,11 @@ function historyOf(raw: unknown): HistoryRequest {
 }
 
 /** A project's name as a part of a file's. */
-const fileName = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('-') || 'project';
+const fileName = (name: string): string =>
+  name
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .join('-') || 'project';
 
 /** Writes the history where the user says. A file that could not be written whole is not left there. */
 async function downloadHistory(deps: ActivityIpcDeps, askWhere: (name: string) => Promise<string | null>, { project, request }: { project: HistoryProject; request: HistoryRequest }) {
@@ -102,34 +114,61 @@ async function downloadHistory(deps: ActivityIpcDeps, askWhere: (name: string) =
 export function registerActivity(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, deps: ActivityIpcDeps): void {
   const { service } = deps;
   /** The answer for a project there is. */
-  const forProject = <T>(projectId: unknown, answer: (project: HistoryProject) => T): T | Bad => {
+  const forProject: ForProject = <T>(projectId: unknown, answer: (project: HistoryProject) => T): T | Bad => {
     const project = typeof projectId === 'string' ? deps.projectOf(projectId) : null;
     return project ? answer(project) : NO_PROJECT;
   };
 
-  ipcMain.handle('get-activity', guarded((projectId: unknown, options: unknown) => forProject(projectId, ({ id }) => (
-    service.overview(id, given<{ since?: string }>({ since: timeOf(isRecord(options) ? options.since : undefined) }))))));
-  ipcMain.handle('search-activity', guarded((projectId: unknown, search: unknown) => forProject(projectId, ({ id }) => service.search(id, searchOf(search)))));
-  ipcMain.handle('get-activity-settings', guarded((projectId: unknown) => forProject(projectId, ({ id }) => service.settings(id))));
-  ipcMain.handle('save-activity-setting', guarded((projectId: unknown, use: unknown, on: unknown) => forProject(projectId, ({ id }) => {
-    if (!isActivityUse(use)) return NOT_A_USE;
-    const settings = service.saveSetting(id, use, on === true ? 'on' : 'off');
-    if (use === 'index' && on === true) deps.readAgain();
-    deps.changed(id);
-    return settings;
-  })));
+  ipcMain.handle(
+    'get-activity',
+    guarded((projectId: unknown, options: unknown) => forProject(projectId, ({ id }) => service.overview(id, given<{ since?: string }>({ since: timeOf(isRecord(options) ? options.since : undefined) })))),
+  );
+  ipcMain.handle(
+    'search-activity',
+    guarded((projectId: unknown, search: unknown) => forProject(projectId, ({ id }) => service.search(id, searchOf(search)))),
+  );
+  ipcMain.handle(
+    'get-activity-settings',
+    guarded((projectId: unknown) => forProject(projectId, ({ id }) => service.settings(id))),
+  );
+  ipcMain.handle(
+    'save-activity-setting',
+    guarded((projectId: unknown, use: unknown, on: unknown) =>
+      forProject(projectId, ({ id }) => {
+        if (!isActivityUse(use)) return NOT_A_USE;
+        const settings = service.saveSetting(id, use, on === true ? 'on' : 'off');
+        if (use === 'index' && on === true) deps.readAgain();
+        deps.changed(id);
+        return settings;
+      }),
+    ),
+  );
   const review = createReviewer({ ...deps.review, service });
-  ipcMain.handle('review-activity', guarded((projectId: unknown) => forProject(projectId, async ({ id }) => {
-    const started = await review(id);
-    if (!('error' in started)) deps.changed(id);
-    return started;
-  })));
+  ipcMain.handle(
+    'review-activity',
+    guarded((projectId: unknown) =>
+      forProject(projectId, async ({ id }) => {
+        const started = await review(id);
+        if (!('error' in started)) deps.changed(id);
+        return started;
+      }),
+    ),
+  );
   registerMemory(ipcMain, { guarded }, deps);
-  const download = (askWhere: (name: string) => Promise<string | null>, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
-    const request = historyOf(raw);
-    return request.sections.length ? downloadHistory(deps, askWhere, { project, request }) : NOTHING_CHOSEN;
-  });
-  ipcMain.handle('download-history', guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => download(name => deps.askWhere(event, name), projectId, raw)));
+  registerHistory(ipcMain, { guardedEvent }, deps, forProject);
+}
+
+/** The history as a Markdown file, for the window that asked and for a paired device. */
+function registerHistory(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, deps: ActivityIpcDeps, forProject: ForProject): void {
+  const download = (askWhere: (name: string) => Promise<string | null>, projectId: unknown, raw: unknown) =>
+    forProject(projectId, (project) => {
+      const request = historyOf(raw);
+      return request.sections.length ? downloadHistory(deps, askWhere, { project, request }) : NOTHING_CHOSEN;
+    });
+  ipcMain.handle(
+    'download-history',
+    guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => download((name) => deps.askWhere(event, name), projectId, raw)),
+  );
   // The same file for a paired device (remote-downloads.ts), where it says.
-  offerHistoryWriter((projectId, raw, fileFor) => download(name => Promise.resolve(fileFor(name)), projectId, raw));
+  offerHistoryWriter((projectId, raw, fileFor) => download((name) => Promise.resolve(fileFor(name)), projectId, raw));
 }

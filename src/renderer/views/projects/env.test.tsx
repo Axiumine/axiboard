@@ -7,20 +7,38 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const world = vi.hoisted(() => {
   const spy = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
-  const table = (...names: string[]): Record<string, ReturnType<typeof spy>> => Object.fromEntries(names.map(name => [name, spy(name)]));
+  const table = (...names: string[]): Record<string, ReturnType<typeof spy>> => Object.fromEntries(names.map((name) => [name, spy(name)]));
   const app = {
-    cachedProjectTree: { marker: 'tree' }, cachedProjectTreeAll: { marker: 'treeAll' }, showArchived: true, hideSidebarMessageCount: true, searchMatchIds: new Set(['m']),
-    activeSessionId: 's1', activePtyIds: new Set(['pty']),
+    cachedProjectTree: { marker: 'tree' },
+    cachedProjectTreeAll: { marker: 'treeAll' },
+    showArchived: true,
+    hideSidebarMessageCount: true,
+    searchMatchIds: new Set(['m']),
+    activeSessionId: 's1',
+    activePtyIds: new Set(['pty']),
   };
   const state = {
-    attentionSessions: new Set(['a']), responseReadySessions: new Set(['r']), sessionBusyState: new Map([['b', true]]),
-    sessionSubagentState: new Map([['c', true]]), openSessions: new Map([['o', {}]]), tasksByPath: new Map([['t', {}]]),
-    sessions: new Map([['s', {}]]), bridge: { bringTo: vi.fn() }, ui: { marker: 'ui' },
-    projectWindow: vi.fn(() => null), sessionWindow: vi.fn(() => null),
+    attentionSessions: new Set(['a']),
+    responseReadySessions: new Set(['r']),
+    sessionBusyState: new Map([['b', true]]),
+    sessionSubagentState: new Map([['c', true]]),
+    openSessions: new Map([['o', {}]]),
+    tasksByPath: new Map([['t', {}]]),
+    sessions: new Map([['s', {}]]),
+    bridge: { bringTo: vi.fn() },
+    ui: { marker: 'ui' },
+    projectWindow: vi.fn(() => null),
+    sessionWindow: vi.fn(() => null),
   };
   const values = {
-    noteScreen: vi.fn(), stoppedSessionShown: vi.fn(), schedulesForProject: vi.fn(), scheduleChipHtml: vi.fn(), refreshSessionsBar: vi.fn(),
-    isDismissibleSession: vi.fn(), renderJsonlText: vi.fn(), PICONS: { marker: 'icons' },
+    noteScreen: vi.fn(),
+    stoppedSessionShown: vi.fn(),
+    schedulesForProject: vi.fn(),
+    scheduleChipHtml: vi.fn(),
+    refreshSessionsBar: vi.fn(),
+    isDismissibleSession: vi.fn(),
+    renderJsonlText: vi.fn(),
+    PICONS: { marker: 'icons' },
   };
   return { spy, table, app, state, values };
 });
@@ -29,9 +47,15 @@ vi.mock('../../app/nav/nav-back', () => ({ noteScreen: world.values.noteScreen }
 vi.mock('../../app/shell/projects', () => world.table('loadProjects'));
 vi.mock('../../app/shell/running', () => ({ ...world.table('confirmAndStopSession', 'dismissSession', 'pollActiveSessions'), isDismissibleSession: world.values.isDismissibleSession }));
 vi.mock('../../app/shell/state', () => ({
-  app: world.app, attentionSessions: world.state.attentionSessions, openSessions: world.state.openSessions,
-  responseReadySessions: world.state.responseReadySessions, sessionBusyState: world.state.sessionBusyState, sessionMap: () => world.state.sessions,
-  sessionSubagentState: world.state.sessionSubagentState, projectWindow: world.state.projectWindow, sessionWindow: world.state.sessionWindow,
+  app: world.app,
+  attentionSessions: world.state.attentionSessions,
+  openSessions: world.state.openSessions,
+  responseReadySessions: world.state.responseReadySessions,
+  sessionBusyState: world.state.sessionBusyState,
+  sessionMap: () => world.state.sessions,
+  sessionSubagentState: world.state.sessionSubagentState,
+  projectWindow: world.state.projectWindow,
+  sessionWindow: world.state.sessionWindow,
 }));
 vi.mock('../../app/shell/status-bar', () => world.table('paintSessionMemory', 'sessionMemoryElement'));
 vi.mock('../../app/shell/activity', () => world.table('sessionEventTime'));
@@ -69,14 +93,30 @@ const calls = descriptors.filter(([name, descriptor]) => descriptor.get === unde
 
 /** What each property that is read stands for in the page. */
 const expectedReads: Record<string, unknown> = {
-  cachedProjectTree: world.app.cachedProjectTree, cachedProjectTreeAll: world.app.cachedProjectTreeAll, showArchived: true, hideSidebarMessageCount: true,
-  searchMatchIds: world.app.searchMatchIds, activeSessionId: 's1', activePtyIds: world.app.activePtyIds,
-  attentionSessions: world.state.attentionSessions, responseReadySessions: world.state.responseReadySessions,
-  sessionBusyState: world.state.sessionBusyState, sessionSubagentState: world.state.sessionSubagentState, openSessions: world.state.openSessions,
-  tasksByPath: world.state.tasksByPath, sidebarBridge: world.state.bridge, projectsUi: world.state.ui, PICONS: world.values.PICONS,
-  sessionMap: world.state.sessions, noteScreen: world.values.noteScreen, stoppedSessionShown: world.values.stoppedSessionShown,
-  schedulesForProject: world.values.schedulesForProject, scheduleChipHtml: world.values.scheduleChipHtml, refreshSessionsBar: world.values.refreshSessionsBar,
-  isDismissibleSession: world.values.isDismissibleSession, renderJsonlText: world.values.renderJsonlText,
+  cachedProjectTree: world.app.cachedProjectTree,
+  cachedProjectTreeAll: world.app.cachedProjectTreeAll,
+  showArchived: true,
+  hideSidebarMessageCount: true,
+  searchMatchIds: world.app.searchMatchIds,
+  activeSessionId: 's1',
+  activePtyIds: world.app.activePtyIds,
+  attentionSessions: world.state.attentionSessions,
+  responseReadySessions: world.state.responseReadySessions,
+  sessionBusyState: world.state.sessionBusyState,
+  sessionSubagentState: world.state.sessionSubagentState,
+  openSessions: world.state.openSessions,
+  tasksByPath: world.state.tasksByPath,
+  sidebarBridge: world.state.bridge,
+  projectsUi: world.state.ui,
+  PICONS: world.values.PICONS,
+  sessionMap: world.state.sessions,
+  noteScreen: world.values.noteScreen,
+  stoppedSessionShown: world.values.stoppedSessionShown,
+  schedulesForProject: world.values.schedulesForProject,
+  scheduleChipHtml: world.values.scheduleChipHtml,
+  refreshSessionsBar: world.values.refreshSessionsBar,
+  isDismissibleSession: world.values.isDismissibleSession,
+  renderJsonlText: world.values.renderJsonlText,
 };
 
 beforeEach(() => {
@@ -94,7 +134,7 @@ describe('pageHelpersEnv', () => {
     expect(env[name]).toBe(expected);
   });
 
-  test.each(calls.filter(name => name !== 'forgetTerminalHistory'))('%s calls the function of its name with the arguments it declares', (name) => {
+  test.each(calls.filter((name) => name !== 'forgetTerminalHistory'))('%s calls the function of its name with the arguments it declares', (name) => {
     const call = unchecked<(...args: unknown[]) => unknown>(env[name]);
     const given = ['first', 2, 'third'].slice(0, call.length);
     expect(call(...given)).toEqual({ name, args: given });
@@ -108,7 +148,7 @@ describe('pageHelpersEnv', () => {
 });
 
 describe('noteScreenOfThisWindow', () => {
-  test('is the mouse\'s back button in the main window only', () => {
+  test("is the mouse's back button in the main window only", () => {
     expect(noteScreenOfThisWindow()).toBe(world.values.noteScreen);
     world.state.projectWindow.mockReturnValue(unchecked({ projectId: 'p' }));
     expect(noteScreenOfThisWindow()).toBeUndefined();

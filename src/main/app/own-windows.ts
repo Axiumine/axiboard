@@ -51,7 +51,9 @@ function createSidebar(deps: OwnWindowsDeps, pages: Pages) {
     keepBounds: pages.keepPageWindowBounds,
     saveSettings: pages.saveToolWindowSettings,
     bringForward: pages.bringForward,
-    openExternal: (url) => { shell.openExternal(url).catch(() => {}); },
+    openExternal: (url) => {
+      shell.openExternal(url).catch(() => {});
+    },
     title: () => `${app.name && app.name !== 'axiboard' ? app.name : 'Axiboard'} · Sidebar`,
     icon: appPaths.asset('build', 'icon.png'),
     throttle: deps.pageThrottle,
@@ -63,18 +65,35 @@ function createSidebar(deps: OwnWindowsDeps, pages: Pages) {
 export function createOwnWindows(deps: OwnWindowsDeps) {
   const { ipcMain, addSink, getSetting, setSetting, windowTheme, openedFiles, watchRepo, rememberOpenWindows } = deps;
   const pages = createPageWindows(() => ({
-    getSetting, setSetting, appPaths, rememberOpenWindows: rememberOpenWindows(), BrowserWindow, windowTheme, shell, screen,
+    getSetting,
+    setSetting,
+    appPaths,
+    rememberOpenWindows: rememberOpenWindows(),
+    BrowserWindow,
+    windowTheme,
+    shell,
+    screen,
   }));
   const { createPageWindow, bringForward } = pages;
   const sidebarWindow = createSidebar(deps, pages);
   // One window per project and tab, from the button beside each tab of a project's page.
   const { projectWindows, openProjectWindow } = createProjectWindows(addSink, () => ({
-    bringForward, createPageWindow, appPaths, rememberOpenWindows: rememberOpenWindows(),
+    bringForward,
+    createPageWindow,
+    appPaths,
+    rememberOpenWindows: rememberOpenWindows(),
   }));
   // From the History's toolbar, the Compare popup and a file's row.
-  const { compareWindows, fileWindows, changesWindows } = createGitWindows(ipcMain, () => ({
-    createPageWindow, appPaths, bringForward, watchRepo,
-  }), addSink);
+  const { compareWindows, fileWindows, changesWindows } = createGitWindows(
+    ipcMain,
+    () => ({
+      createPageWindow,
+      appPaths,
+      bringForward,
+      watchRepo,
+    }),
+    addSink,
+  );
   const viewerWindows = createFileWindow(ipcMain, addSink, () => ({ openedFiles, createPageWindow, path, appPaths }));
   return { ...pages, sidebarWindow, projectWindows, openProjectWindow, compareWindows, fileWindows, changesWindows, viewerWindows };
 }

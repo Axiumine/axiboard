@@ -32,29 +32,48 @@ function makeFakeDb(metaMap, globalSettings = {}) {
     cachedRows,
     db: {
       deleteCachedFolder() {},
-      getCachedByFolder() { return []; },
-      getCachedSession() { return null; },
+      getCachedByFolder() {
+        return [];
+      },
+      getCachedSession() {
+        return null;
+      },
       upsertCachedSessions(sessions) {
-        for (const s of sessions) { indexedFolders.add(s.folder); cachedRows.push(s); }
+        for (const s of sessions) {
+          indexedFolders.add(s.folder);
+          cachedRows.push(s);
+        }
       },
       deleteCachedSession() {},
       deleteSearchFolder() {},
       deleteSearchSession() {},
       upsertSearchEntries() {},
-      setFolderMeta(folder, projectPath, indexMtimeMs) { metaMap.set(folder, { folder, projectPath, indexMtimeMs }); },
-      getAllFolderMeta() { return metaMap; },
-      getAllMeta() { return new Map(); },
-      getAllCached() { return cachedRows; },
-      getSetting(key) { return key === 'global' ? globalSettings : {}; },
+      setFolderMeta(folder, projectPath, indexMtimeMs) {
+        metaMap.set(folder, { folder, projectPath, indexMtimeMs });
+      },
+      getAllFolderMeta() {
+        return metaMap;
+      },
+      getAllMeta() {
+        return new Map();
+      },
+      getAllCached() {
+        return cachedRows;
+      },
+      getSetting(key) {
+        return key === 'global' ? globalSettings : {};
+      },
       setSetting(key, value) {
         if (key !== 'global' || value === globalSettings) return;
         for (const existingKey of Object.keys(globalSettings)) delete globalSettings[existingKey];
         Object.assign(globalSettings, value);
       },
-      getMeta() { return null; },
+      getMeta() {
+        return null;
+      },
       setName() {},
       updateCachedAiTitle(sessionId, aiTitle, runtime) {
-        const row = cachedRows.find(r => r.sessionId === sessionId && r.runtime === runtime);
+        const row = cachedRows.find((r) => r.sessionId === sessionId && r.runtime === runtime);
         if (!row) return 0;
         row.aiTitle = aiTitle;
         return 1;
@@ -72,10 +91,9 @@ function writeRollout(dayDir, cwd) {
   fs.mkdirSync(dayDir, { recursive: true });
   const lines = [
     { timestamp: '2026-08-26T10:00:00Z', type: 'session_meta', payload: { session_id: 'root', cwd } },
-    { timestamp: '2026-08-26T10:00:01Z', type: 'response_item',
-      payload: { type: 'message', role: 'user', content: [{ type: 'text', text: 'hello' }] } },
+    { timestamp: '2026-08-26T10:00:01Z', type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'text', text: 'hello' }] } },
   ];
-  fs.writeFileSync(path.join(dayDir, ROLLOUT), lines.map(l => JSON.stringify(l)).join('\n') + '\n', 'utf8');
+  fs.writeFileSync(path.join(dayDir, ROLLOUT), lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'utf8');
 }
 
 module.exports = { EMPTY, NO_OPENCODE_DB, writeSession, makeFakeDb, writeRollout };

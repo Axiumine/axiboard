@@ -29,23 +29,30 @@ const past = (text: string | null, mark: string): string | null => (text?.includ
 
 /** How each kind of runner names a failed test, on a line without its indent. */
 const NAMERS: ((line: string) => string | null | undefined)[] = [
-  line => (TIMED.test(line) ? after(line, '✖ ')?.replace(TIMED, '') : null), // node:test
-  line => past(after(line, 'not ok '), ' - '), // TAP
-  line => after(line, '● '), // Jest
-  line => past(after(line, 'FAIL '), ' > '), // Vitest
-  line => after(line, 'FAILED ')?.split(' ')[0], // pytest
-  line => (line.endsWith(' ... FAILED') ? after(line.slice(0, -' ... FAILED'.length), 'test ') : null), // cargo
-  line => (line.includes(' [') ? after(line, 'Failed ')?.split(' [')[0] : null), // dotnet
+  (line) => (TIMED.test(line) ? after(line, '✖ ')?.replace(TIMED, '') : null), // node:test
+  (line) => past(after(line, 'not ok '), ' - '), // TAP
+  (line) => after(line, '● '), // Jest
+  (line) => past(after(line, 'FAIL '), ' > '), // Vitest
+  (line) => after(line, 'FAILED ')?.split(' ')[0], // pytest
+  (line) => (line.endsWith(' ... FAILED') ? after(line.slice(0, -' ... FAILED'.length), 'test ') : null), // cargo
+  (line) => (line.includes(' [') ? after(line, 'Failed ')?.split(' [')[0] : null), // dotnet
 ];
 
 /** Output without colour codes, carriage returns and the program's own lines. */
 export function cleanLog(text: string): string {
-  return text.replace(ESCAPES, '').replace(HALF_ESCAPE, '').replace(/\r\n?/g, '\n').replace(/^\[git-mq].*\n?/gm, '');
+  return text
+    .replace(ESCAPES, '')
+    .replace(HALF_ESCAPE, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/^\[git-mq].*\n?/gm, '');
 }
 
 /** The last test the output names as failed, by the first kind of runner that names one. */
 function failedTest(text: string): string | null {
-  const lines = text.split('\n').map(line => line.trim()).reverse();
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .reverse();
   for (const namer of NAMERS) {
     for (const line of lines) {
       const name = namer(line)?.trim();
@@ -63,7 +70,11 @@ export function readTail(file: string | null): string {
     if (!stat.isFile()) return '';
     const buffer = Buffer.alloc(Math.min(stat.size, TAIL_BYTES));
     const handle = fs.openSync(file, 'r');
-    try { fs.readSync(handle, buffer, 0, buffer.length, stat.size - buffer.length); } finally { fs.closeSync(handle); }
+    try {
+      fs.readSync(handle, buffer, 0, buffer.length, stat.size - buffer.length);
+    } finally {
+      fs.closeSync(handle);
+    }
     return buffer.toString('utf8');
   } catch {
     return '';
@@ -98,11 +109,21 @@ export function readCard(value: unknown): FailureCard | null {
   const log = cleanLog(textOf(card.tail) ?? '');
   const logPath = textOf(card.log_path);
   return bounded({
-    entryId, log, logPath, name: textOf(card.slug) ?? entryId, reason: readReason(card.reason),
-    gate: textOf(card.gate), exitCode: numberOf(card.exit_code), summary: cleanLog(textOf(card.summary) ?? ''),
+    entryId,
+    log,
+    logPath,
+    name: textOf(card.slug) ?? entryId,
+    reason: readReason(card.reason),
+    gate: textOf(card.gate),
+    exitCode: numberOf(card.exit_code),
+    summary: cleanLog(textOf(card.summary) ?? ''),
     failedTest: failedTest(log) ?? failedTest(cleanLog(readTail(logPath))),
-    commit: textOf(card.sha), baseCommit: textOf(card.base_sha), branch: textOf(card.branch),
-    session: textOf(card.session), owner: textOf(card.owner),
-    ownerExpiresAt: timeOf(card.owner_expires_at), at: timeOf(card.timestamp),
+    commit: textOf(card.sha),
+    baseCommit: textOf(card.base_sha),
+    branch: textOf(card.branch),
+    session: textOf(card.session),
+    owner: textOf(card.owner),
+    ownerExpiresAt: timeOf(card.owner_expires_at),
+    at: timeOf(card.timestamp),
   });
 }

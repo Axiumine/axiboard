@@ -24,18 +24,26 @@ function ensureParentDirs(target: string, name: string): void {
   let parent = target;
   for (const part of name.split('/').slice(0, -1)) {
     parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
+    try {
+      fs.mkdirSync(parent);
+    } catch (err) {
+      if (codeOf(err) !== 'EEXIST') throw err;
+    }
     const stat = fs.lstatSync(parent);
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe destination directory');
   }
 }
 
 function isSymlink(p: string): boolean {
-  try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; }
+  try {
+    return fs.lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 function matchesAny(relative: string, patterns: string[]): boolean {
-  return patterns.some(pattern => path.posix.matchesGlob(relative, withoutTrailing(pattern, '/')));
+  return patterns.some((pattern) => path.posix.matchesGlob(relative, withoutTrailing(pattern, '/')));
 }
 
 /** One file, link or whole folder, into the new worktree. */
@@ -82,7 +90,11 @@ function visitEntry(job: Copy, entry: fs.Dirent, relativeDir: string, pending: s
 }
 
 function entriesOf(dir: string): fs.Dirent[] {
-  try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }
 
 /**

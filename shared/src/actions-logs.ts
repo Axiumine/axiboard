@@ -26,7 +26,9 @@ const LOG_TIME = /^\uFEFF?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|\.\d+Z)) ?/;
  * in front of each line, when the log has them.
  */
 function logLines(text: string): LogLine[] {
-  const lines = textOf(text || '').replace(/\n$/, '').split('\n');
+  const lines = textOf(text || '')
+    .replace(/\n$/, '')
+    .split('\n');
   const out: LogLine[] = [];
   let open: number | null = null;
   for (const raw of lines) {
@@ -34,7 +36,10 @@ function logLines(text: string): LogLine[] {
     const line = stamp ? raw.slice(stamp[0].length) : raw.replace(/^\uFEFF/, '');
     const time = stamp?.[1] ?? null;
     const kind = logLineKind(line);
-    if (kind === 'endgroup') { open = null; continue; }
+    if (kind === 'endgroup') {
+      open = null;
+      continue;
+    }
     if (kind === 'group') {
       out.push({ kind, text: logLineText(line), group: null, time });
       open = out.length - 1;
@@ -51,9 +56,7 @@ function logLines(text: string): LogLine[] {
  * run's logs were deleted or have expired.
  */
 function missingStepLog(jobActive: boolean): string {
-  return jobActive
-    ? 'GitHub does not have this step\'s log yet. Try again in a moment.'
-    : 'GitHub has no log for this step: the run\'s logs were deleted, or they have expired.';
+  return jobActive ? "GitHub does not have this step's log yet. Try again in a moment." : "GitHub has no log for this step: the run's logs were deleted, or they have expired.";
 }
 
 /** A log line's time as the clock on this computer reads it, "18:06:38" ('' without one). */

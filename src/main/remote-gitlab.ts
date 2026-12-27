@@ -28,31 +28,33 @@ import { fieldsOf, isList } from '../common/unknown-values';
 const isId = isString(200);
 
 // A remote's name, never something that reads as an option.
-const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
-const isNumber: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0 && v <= 2_000_000_000;
-const isBigId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0; // pipeline and job ids grow past 10^9
-const isPage: Check = v => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 10_000;
+const isRemote: Check = (v) => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
+const isNumber: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0 && v <= 2_000_000_000;
+const isBigId: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0; // pipeline and job ids grow past 10^9
+const isPage: Check = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 10_000;
 const isName = isText(255);
 const isSearch = isText(200);
 
 const REMOTE_ONLY = optional(fields({ remote: optional(isRemote) }));
 
 // The merge request list's filters, as merge-request-filters.ts reads them (it checks every value again).
-const MR_LIST_OPTS = optional(fields({
-  remote: optional(isRemote),
-  state: optional(oneOf('opened', 'merged', 'closed', 'all')),
-  page: optional(isPage),
-  author: optional(isName),
-  assignee: optional(isName),
-  reviewer: optional(isName),
-  labels: optional(v => isList(v) && v.length <= 20 && v.every(isName)),
-  milestone: optional(isName),
-  draft: optional(oneOf('yes', 'no', '')),
-  target: optional(isName),
-  search: optional(isSearch),
-  sort: optional(oneOf('created-desc', 'created-asc', 'updated-desc', 'updated-asc')),
-  maxAge: optional(isMaxAge),
-}));
+const MR_LIST_OPTS = optional(
+  fields({
+    remote: optional(isRemote),
+    state: optional(oneOf('opened', 'merged', 'closed', 'all')),
+    page: optional(isPage),
+    author: optional(isName),
+    assignee: optional(isName),
+    reviewer: optional(isName),
+    labels: optional((v) => isList(v) && v.length <= 20 && v.every(isName)),
+    milestone: optional(isName),
+    draft: optional(oneOf('yes', 'no', '')),
+    target: optional(isName),
+    search: optional(isSearch),
+    sort: optional(oneOf('created-desc', 'created-asc', 'updated-desc', 'updated-asc')),
+    maxAge: optional(isMaxAge),
+  }),
+);
 // One part of a merge request's page: its iid, or for the jobs the pipeline's id (merge-request-detail.ts).
 const MR_OPTS = fields({
   remote: optional(isRemote),
@@ -63,24 +65,28 @@ const MR_OPTS = fields({
 // What the pickers and the new merge request page read; `path` and `ref` name one template.
 const MR_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones', 'branches', 'templates', 'template'), query: optional(isSearch), path: optional(isName), ref: optional(isName) }, ['kind']);
 
-const ISSUE_LIST_OPTS = optional(fields({
-  remote: optional(isRemote),
-  // The filter of gitlab-issue-filter.ts: main reads it with the same normalizeFilter.
-  filter: optional(v => isPlainObject(v) && normalizeFilter(v) !== null),
-  page: optional(isPage),
-  maxAge: optional(isMaxAge),
-}));
+const ISSUE_LIST_OPTS = optional(
+  fields({
+    remote: optional(isRemote),
+    // The filter of gitlab-issue-filter.ts: main reads it with the same normalizeFilter.
+    filter: optional((v) => isPlainObject(v) && normalizeFilter(v) !== null),
+    page: optional(isPage),
+    maxAge: optional(isMaxAge),
+  }),
+);
 const ISSUE_OPTS = fields({ remote: optional(isRemote), number: isNumber, page: optional(isPage) }, ['number']);
 const ISSUE_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones'), query: optional(isSearch) }, ['kind']);
 
-const PIPELINES_OPTS = optional(fields({
-  remote: optional(isRemote),
-  page: optional(isPage),
-  status: optional(isName),
-  ref: optional(isName),
-  source: optional(isName),
-  username: optional(isName),
-}));
+const PIPELINES_OPTS = optional(
+  fields({
+    remote: optional(isRemote),
+    page: optional(isPage),
+    status: optional(isName),
+    ref: optional(isName),
+    source: optional(isName),
+    username: optional(isName),
+  }),
+);
 const PIPELINE_OPTS = fields({ remote: optional(isRemote), pipelineId: isBigId }, ['pipelineId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
 const RUN_FORM_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName), query: optional(isSearch) }));
@@ -88,9 +94,10 @@ const MANAGE_OPTS = fields({ remote: optional(isRemote), section: oneOf('schedul
 const CI_FILE_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName) }));
 
 /** One of an edits module's kinds, with its own fields and nothing else. */
-const editOf = (check: (params: unknown) => unknown): Check => v => isPlainObject(v)
-  && (v.remote === undefined || v.remote === null || isRemote(v.remote))
-  && !fieldsOf(check(v)).error;
+const editOf =
+  (check: (params: unknown) => unknown): Check =>
+  (v) =>
+    isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !fieldsOf(check(v)).error;
 
 allow('get-gitlab-status', [isId, isPath, REMOTE_ONLY]);
 allow('get-gitlab-merge-requests', [isId, isPath, MR_LIST_OPTS]);

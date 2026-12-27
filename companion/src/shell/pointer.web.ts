@@ -4,7 +4,13 @@ import type { MenuPlace } from './pointer';
 
 // The last press of the mouse (or a finger), and when: what opens a menu just after it.
 let last = { x: 0, y: 0, at: -Infinity };
-window.addEventListener('pointerdown', (event) => { last = { x: event.clientX, y: event.clientY, at: performance.now() }; }, true);
+window.addEventListener(
+  'pointerdown',
+  (event) => {
+    last = { x: event.clientX, y: event.clientY, at: performance.now() };
+  },
+  true,
+);
 
 const RECENT_MS = 1500;
 

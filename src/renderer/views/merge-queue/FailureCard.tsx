@@ -28,10 +28,28 @@ function Log({ projectId, entryId, title }: Readonly<{ projectId: string; entryI
   return (
     <>
       <div>
-        <button type="button" id={`mq-log-${entryId}`} className="fx-link-btn" aria-expanded={log !== null} onClick={() => { void toggle(); }}>{log ? 'Hide the log' : 'Show the log'}</button>
+        <button
+          type="button"
+          id={`mq-log-${entryId}`}
+          className="fx-link-btn"
+          aria-expanded={log !== null}
+          onClick={() => {
+            void toggle();
+          }}
+        >
+          {log ? 'Hide the log' : 'Show the log'}
+        </button>
       </div>
-      {log?.failed ? <div className="fx-error" role="alert">{log.text}</div> : null}
-      {log && !log.failed ? <pre className="mq-log" tabIndex={0} aria-label={`Output of the check of ${title}`}>{log.text}</pre> : null}
+      {log?.failed ? (
+        <div className="fx-error" role="alert">
+          {log.text}
+        </div>
+      ) : null}
+      {log && !log.failed ? (
+        <pre className="mq-log" tabIndex={0} aria-label={`Output of the check of ${title}`}>
+          {log.text}
+        </pre>
+      ) : null}
     </>
   );
 }
@@ -40,8 +58,16 @@ function Why({ failure }: Readonly<{ failure: QueueFailure }>): ReactElement {
   return (
     <>
       <div className="ws-card-text">{rejectionText(failure.reason)}</div>
-      {failure.failedTest ? <div className="ws-card-text">Failed test: <strong>{failure.failedTest}</strong></div> : null}
-      {failure.files.length ? <div className="ws-card-text">Files in conflict: <span className="mono">{failure.files.join(', ')}</span></div> : null}
+      {failure.failedTest ? (
+        <div className="ws-card-text">
+          Failed test: <strong>{failure.failedTest}</strong>
+        </div>
+      ) : null}
+      {failure.files.length ? (
+        <div className="ws-card-text">
+          Files in conflict: <span className="mono">{failure.files.join(', ')}</span>
+        </div>
+      ) : null}
       {failure.summary ? <div className="ws-card-text muted">{failure.summary}</div> : null}
     </>
   );
@@ -52,9 +78,15 @@ function Fixer({ item, busy, act }: Readonly<Pick<FailureCardProps, 'item' | 'bu
   const { id, title, fix } = item;
   if (!fix) return null;
   const { sessionId } = fix;
-  return sessionId
-    ? <button type="button" id={`mq-open-fixer-${id}`} className="fx-btn" aria-label={`Open the fixer of ${title}`} onClick={() => openStartedSession(sessionId)}>Open the fixer</button>
-    : <button type="button" id={`mq-start-fixer-${id}`} className="fx-btn fx-btn-primary" aria-label={`Start a fixer for ${title}`} disabled={busy} onClick={() => act({ op: 'start-fixer', entryId: id })}>Start a fixer</button>;
+  return sessionId ? (
+    <button type="button" id={`mq-open-fixer-${id}`} className="fx-btn" aria-label={`Open the fixer of ${title}`} onClick={() => openStartedSession(sessionId)}>
+      Open the fixer
+    </button>
+  ) : (
+    <button type="button" id={`mq-start-fixer-${id}`} className="fx-btn fx-btn-primary" aria-label={`Start a fixer for ${title}`} disabled={busy} onClick={() => act({ op: 'start-fixer', entryId: id })}>
+      Start a fixer
+    </button>
+  );
 }
 
 export interface FailureCardProps extends Pick<RowsProps, 'project'> {
@@ -69,16 +101,37 @@ export function FailureCard({ item, projectId, project, busy, act }: Readonly<Fa
   const withdraw = (): void => act({ op: 'cancel', entryId: id });
   return (
     <li className="ws-card">
-      <div className="ws-card-h"><span className="ws-card-title">{title}</span><SentBy item={item} project={project} /></div>
+      <div className="ws-card-h">
+        <span className="ws-card-title">{title}</span>
+        <SentBy item={item} project={project} />
+      </div>
       <Why failure={failure} />
       <div className="ws-card-text muted">{adviceText(item)}</div>
-      {fix ? <div className="ws-card-text" role="note">{fixText(fix)}</div> : null}
-      {failure.hasLog ? <div className="ws-card-text"><Log projectId={projectId} entryId={id} title={title} /></div> : null}
+      {fix ? (
+        <div className="ws-card-text" role="note">
+          {fixText(fix)}
+        </div>
+      ) : null}
+      {failure.hasLog ? (
+        <div className="ws-card-text">
+          <Log projectId={projectId} entryId={id} title={title} />
+        </div>
+      ) : null}
       <div className="ws-card-row">
         <Fixer item={item} busy={busy} act={act} />
-        {sessionId ? <button type="button" id={`mq-session-${id}`} className="fx-btn fx-btn-primary" aria-label={`Open the session of ${title}`} onClick={() => openStartedSession(sessionId)}>Open session</button> : null}
-        {failure.retry ? <button type="button" id={`mq-retry-${id}`} className="fx-btn" aria-label={`Retry ${title}`} disabled={busy} onClick={() => act({ op: 'retry', entryId: id })}>Retry</button> : null}
-        <button type="button" id={`mq-withdraw-${id}`} className="fx-btn fx-btn-danger" aria-label={`Withdraw ${title}`} disabled={busy} onClick={withdraw}>Withdraw</button>
+        {sessionId ? (
+          <button type="button" id={`mq-session-${id}`} className="fx-btn fx-btn-primary" aria-label={`Open the session of ${title}`} onClick={() => openStartedSession(sessionId)}>
+            Open session
+          </button>
+        ) : null}
+        {failure.retry ? (
+          <button type="button" id={`mq-retry-${id}`} className="fx-btn" aria-label={`Retry ${title}`} disabled={busy} onClick={() => act({ op: 'retry', entryId: id })}>
+            Retry
+          </button>
+        ) : null}
+        <button type="button" id={`mq-withdraw-${id}`} className="fx-btn fx-btn-danger" aria-label={`Withdraw ${title}`} disabled={busy} onClick={withdraw}>
+          Withdraw
+        </button>
       </div>
     </li>
   );

@@ -34,7 +34,7 @@ export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> 
   declare _handlers: EditorTabsHandlers<P>;
 
   find(filePath: string): EditorTab<P> | null {
-    return this.tabs.find(tab => tab.path === filePath) || null;
+    return this.tabs.find((tab) => tab.path === filePath) || null;
   }
 
   /** The tab used last, or null. */
@@ -52,20 +52,20 @@ export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> 
       id: this.id,
       rows: this._rows,
       emptyHidden: this._emptyHidden,
-      slots: this._slots.map(slot => ({ ...slot })),
+      slots: this._slots.map((slot) => ({ ...slot })),
     };
     mountIsland(this._root, createPortal(<EditorTabsView model={model} handlers={this._handlers} />, this._host), { sync: true });
   }
 
   /** Hide or show a tab's viewer slot (drawn by the caller). */
   _hideSlot(tab: EditorTab<P>, hidden: boolean): void {
-    const slot = this._slots.find(s => s.tab === tab);
+    const slot = this._slots.find((s) => s.tab === tab);
     if (slot) slot.hidden = hidden;
   }
 
   /** Take a tab's viewer slot out of the body (drawn by the caller); tab.element stays the element it was. */
   _dropSlot(tab: EditorTab<P>): void {
-    this._slots = this._slots.filter(s => s.tab !== tab);
+    this._slots = this._slots.filter((s) => s.tab !== tab);
   }
 
   // A hidden editor can lose its scroll position: kept while another tab shows.
@@ -74,7 +74,7 @@ export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> 
   }
 
   _saveScroll(tab: EditorTab<P>): void {
-    tab.scroll = this._scrollers(tab).map(el => [el.scrollTop, el.scrollLeft]);
+    tab.scroll = this._scrollers(tab).map((el) => [el.scrollTop, el.scrollLeft]);
   }
 
   _restoreScroll(tab: EditorTab<P>): void {
@@ -94,7 +94,9 @@ export abstract class EditorTabsBase<P extends EditorTabPanel = EditorTabPanel> 
         const files = this.tabs.map(({ path, data, used, pinned }) => ({ path, data, used, ...(pinned ? { pinned: true } : {}) }));
         localStorage.setItem(this.storageKey, JSON.stringify({ files }));
       }
-    } catch { /* a full or blocked storage: the tabs are not remembered */ }
+    } catch {
+      /* a full or blocked storage: the tabs are not remembered */
+    }
     announceEditorTabs();
   }
 }

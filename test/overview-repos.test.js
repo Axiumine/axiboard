@@ -22,7 +22,10 @@ before(() => {
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(box, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
   fs.writeFileSync(path.join(box, 'gitconfig'), '');
 });
-afterEach(() => { mock.timers.reset(); process.env.PATH = kept.PATH; });
+afterEach(() => {
+  mock.timers.reset();
+  process.env.PATH = kept.PATH;
+});
 after(() => {
   glab.init({});
   for (const [name, value] of Object.entries(kept)) {
@@ -64,9 +67,9 @@ function place() {
 function finder(project, choices = []) {
   const clock = { now: 1_000_000 };
   const repos = createRepos({ now: () => clock.now, chosenRemotes: () => choices });
-  return { clock, choices, project, find: service => repos({ id: 'p1', name: 'App', ...project }, service) };
+  return { clock, choices, project, find: (service) => repos({ id: 'p1', name: 'App', ...project }, service) };
 }
-const inShort = repos => repos.map(({ path: folder, name, on }) => [path.basename(folder), name, on.slug]);
+const inShort = (repos) => repos.map(({ path: folder, name, on }) => [path.basename(folder), name, on.slug]);
 
 test('a clone, its worktree and a second clone are one repository, by its main checkout; each checkout is one when asked so', async () => {
   const { repo, worktree, folder } = place();
@@ -75,10 +78,20 @@ test('a clone, its worktree and a second clone are one repository, by its main c
   const fix = worktree(app, 'app-fix');
   const copy = repo('app-copy', { origin: 'https://github.com/acme/app' });
   const { find } = finder({ root: folder('notes'), folders: [fix, app, copy] });
-  assert.deepEqual(await find('git'), [{ path: app, name: 'app', key: path.join(app, '.git') }, { path: copy, name: 'app-copy', key: path.join(copy, '.git') }]);
+  assert.deepEqual(await find('git'), [
+    { path: app, name: 'app', key: path.join(app, '.git') },
+    { path: copy, name: 'app-copy', key: path.join(copy, '.git') },
+  ]);
   assert.deepEqual(await find('github'), [{ path: app, name: 'App', key: 'github.com/acme/app', on: { host: 'github.com', slug: 'Acme/App', remote: 'origin' } }]);
   assert.deepEqual(await find('gitlab'), []);
-  assert.deepEqual((await find('checkout')).map(({ path: one, name, key }) => [one, name, key]), [[fix, 'app-fix', fix], [app, 'app', app], [copy, 'app-copy', copy]]);
+  assert.deepEqual(
+    (await find('checkout')).map(({ path: one, name, key }) => [one, name, key]),
+    [
+      [fix, 'app-fix', fix],
+      [app, 'app', app],
+      [copy, 'app-copy', copy],
+    ],
+  );
 });
 
 test('two folders inside one repository are one, and two repositories of one name have their whole names', async () => {
@@ -87,23 +100,44 @@ test('two folders inside one repository are one, and two repositories of one nam
   const [web, api] = ['mono/web', 'mono/api'].map(folder);
   const other = repo('other/mono', { origin: 'https://gitlab.com/group/tools/site.git', github: 'git@github.com:me/site.git' });
   const { find } = finder({ root: folder('notes'), folders: [web, api, other] });
-  assert.deepEqual((await find('git')).map(({ path: one, name }) => [one, name]), [[web, mono], [other, path.join(dir, 'other/mono')]]);
-  assert.deepEqual((await find('github')).map(({ name }) => name), ['acme/site', 'me/site']);
-  assert.deepEqual((await find('gitlab')).map(({ name, on }) => [name, on]), [['site', { host: 'gitlab.com', slug: 'group/tools/site', remote: 'origin' }]]);
+  assert.deepEqual(
+    (await find('git')).map(({ path: one, name }) => [one, name]),
+    [
+      [web, mono],
+      [other, path.join(dir, 'other/mono')],
+    ],
+  );
+  assert.deepEqual(
+    (await find('github')).map(({ name }) => name),
+    ['acme/site', 'me/site'],
+  );
+  assert.deepEqual(
+    (await find('gitlab')).map(({ name, on }) => [name, on]),
+    [['site', { host: 'gitlab.com', slug: 'group/tools/site', remote: 'origin' }]],
+  );
 });
 
-test('the project\'s folder counts only with a repository of its own; attached too, it is told by that path and first', async () => {
+test("the project's folder counts only with a repository of its own; attached too, it is told by that path and first", async () => {
   const { dir, repo, folder } = place();
   repo('outer');
   const inside = folder('outer/project');
-  assert.deepEqual(await finder({ root: inside, folders: [] }).find('git'), [], 'the repository around it is not the project\'s');
-  assert.deepEqual((await finder({ root: inside, folders: [inside] }).find('git')).map(({ path: one }) => one), [inside]);
+  assert.deepEqual(await finder({ root: inside, folders: [] }).find('git'), [], "the repository around it is not the project's");
+  assert.deepEqual(
+    (await finder({ root: inside, folders: [inside] }).find('git')).map(({ path: one }) => one),
+    [inside],
+  );
   const root = repo('root');
   const lib = repo('lib');
   const link = path.join(dir, 'link');
   fs.symlinkSync(root, link);
-  assert.deepEqual((await finder({ root, folders: [lib, link] }).find('git')).map(({ path: one }) => one), [link, lib]);
-  assert.deepEqual((await finder({ root, folders: [lib] }).find('git')).map(({ path: one }) => one), [root, lib]);
+  assert.deepEqual(
+    (await finder({ root, folders: [lib, link] }).find('git')).map(({ path: one }) => one),
+    [link, lib],
+  );
+  assert.deepEqual(
+    (await finder({ root, folders: [lib] }).find('git')).map(({ path: one }) => one),
+    [root, lib],
+  );
   assert.notEqual(foldersOf({ root, folders: [lib] }), foldersOf({ root, folders: [] }));
 });
 
@@ -134,7 +168,13 @@ test('a bare repository is on the service of its remote, and one inside another 
   const { find } = finder({ root: folder('notes'), folders: [bare, outer, sub] });
   assert.deepEqual(inShort(await find('github')), [['mirror.git', 'mirror', 'acme/mirror']]);
   assert.deepEqual(inShort(await find('gitlab')), [['outer', 'outer', 'group/outer']]);
-  assert.deepEqual((await find('git')).map(({ name, key }) => [name, key]), [['outer', path.join(outer, '.git')], ['part', path.join(outer, '.git', 'modules', 'part')]]);
+  assert.deepEqual(
+    (await find('git')).map(({ name, key }) => [name, key]),
+    [
+      ['outer', path.join(outer, '.git')],
+      ['part', path.join(outer, '.git', 'modules', 'part')],
+    ],
+  );
 });
 
 test('what was found holds a minute while the folders are the same, and none found is looked for again', async () => {
@@ -177,11 +217,22 @@ test('a folder that is gone keeps the repository it had, marked, and is looked a
   clock.now += 4999;
   assert.ok((await find('github'))[0].unread, 'the sources that are read together look at it once');
   clock.now += 1;
-  assert.deepEqual(inShort(await find('github')), [['app', 'app', 'acme/app'], ['lib', 'lib', 'acme/lib']], 'only that one is looked at again');
+  assert.deepEqual(
+    inShort(await find('github')),
+    [
+      ['app', 'app', 'acme/app'],
+      ['lib', 'lib', 'acme/lib'],
+    ],
+    'only that one is looked at again',
+  );
   // One that never was read is told by its folder, to who asks for either service.
   const never = finder({ root: folder('notes'), folders: [path.join(dir, 'nowhere')] });
   for (const service of ['github', 'gitlab', 'git', 'checkout']) {
-    assert.deepEqual((await never.find(service)).map(({ name, unread }) => [name, unread]), [['nowhere', { message: 'The folder nowhere is not there.', isKnown: false }]], service);
+    assert.deepEqual(
+      (await never.find(service)).map(({ name, unread }) => [name, unread]),
+      [['nowhere', { message: 'The folder nowhere is not there.', isKnown: false }]],
+      service,
+    );
   }
 });
 
@@ -193,7 +244,10 @@ test('of two folders of one repository the one that can be read counts, whicheve
   assert.deepEqual(inShort(await find('github')), [['first', 'app', 'acme/app']]);
   fs.renameSync(first, path.join(dir, 'away'));
   clock.now += 60_000;
-  assert.deepEqual((await find('github')).map(({ path: one, unread }) => [one, unread]), [[second, undefined]]);
+  assert.deepEqual(
+    (await find('github')).map(({ path: one, unread }) => [one, unread]),
+    [[second, undefined]],
+  );
 });
 
 test('a repository that was there once and is no longer is gone, not lost', async () => {
@@ -215,38 +269,61 @@ test('a folder that git cannot read, or a computer without git, is an error and 
   const made = finder({ root: folder('notes'), folders: [broken, bare] });
   const odd = folder('odd');
   fs.writeFileSync(path.join(odd, '.git'), 'nothing git knows');
-  assert.deepEqual((await finder({ root: odd, folders: [] }).find('git')).map(({ unread }) => unread.message), ['Git could not read the folder odd.']);
-  for (const service of ['git', 'github']) assert.deepEqual((await made.find(service)).map(({ unread }) => unread?.message), ['Git could not read the folder broken.'], service);
+  assert.deepEqual(
+    (await finder({ root: odd, folders: [] }).find('git')).map(({ unread }) => unread.message),
+    ['Git could not read the folder odd.'],
+  );
+  for (const service of ['git', 'github'])
+    assert.deepEqual(
+      (await made.find(service)).map(({ unread }) => unread?.message),
+      ['Git could not read the folder broken.'],
+      service,
+    );
   assert.deepEqual(await finder({ root: bare, folders: [] }).find('git'), []);
   const app = repo('app');
   process.env.PATH = path.join(box, 'no-git-here');
-  for (const service of ['git', 'github']) assert.deepEqual((await finder({ root: app, folders: [] }).find(service)).map(({ unread }) => unread.message), [GIT_MISSING], service);
+  for (const service of ['git', 'github'])
+    assert.deepEqual(
+      (await finder({ root: app, folders: [] }).find(service)).map(({ unread }) => unread.message),
+      [GIT_MISSING],
+      service,
+    );
 });
 
 /** What glab says of its servers: signed in to these, set up for those; or an error. */
 async function glabSays({ hosts = [], out = [], fails = false }) {
-  const list = [...hosts.map(host => ({ host, state: 'success', token_source: 'keyring' })), ...out.map(host => ({ host, state: 'failed', error: 'no token' }))];
+  const list = [...hosts.map((host) => ({ host, state: 'success', token_source: 'keyring' })), ...out.map((host) => ({ host, state: 'failed', error: 'no token' }))];
   glab.init({ runGlab: async () => (fails ? { stdout: '', stderr: 'glab: boom', code: 1 } : { stdout: JSON.stringify({ hosts: list }), stderr: '', code: 0 }) });
   await glabWord({ fresh: true });
 }
 
-test('a server that only glab can tell to be GitLab\'s: signed in, signed out, and while glab does not say', async () => {
+test("a server that only glab can tell to be GitLab's: signed in, signed out, and while glab does not say", async () => {
   const { repo, folder } = place();
   const own = repo('own', { origin: 'git@code.example.com:team/app.git', github: 'git@github.com:acme/app.git' });
   const project = { root: folder('notes'), folders: [own] };
   await glabSays({ fails: true });
   const silent = finder(project);
-  assert.deepEqual((await silent.find('gitlab')).map(({ name, unread }) => [name, unread]), [['own', { message: 'glab did not say whether code.example.com is a GitLab server.', isKnown: false, isGuess: true }]]);
+  assert.deepEqual(
+    (await silent.find('gitlab')).map(({ name, unread }) => [name, unread]),
+    [['own', { message: 'glab did not say whether code.example.com is a GitLab server.', isKnown: false, isGuess: true }]],
+  );
   assert.deepEqual(inShort(await silent.find('github')), [['own', 'app', 'acme/app']], 'what is on GitHub is known all the same');
   await glabSays({ hosts: ['code.example.com'] });
   const signedIn = finder(project);
   assert.deepEqual(inShort(await signedIn.find('gitlab')), [['own', 'app', 'team/app']]);
   await glabSays({ out: ['code.example.com'] });
-  assert.deepEqual((await finder(project).find('gitlab')).map(({ unread }) => unread), [{ message: 'glab is not signed in to code.example.com.', isKnown: false }]);
+  assert.deepEqual(
+    (await finder(project).find('gitlab')).map(({ unread }) => unread),
+    [{ message: 'glab is not signed in to code.example.com.', isKnown: false }],
+  );
   signedIn.clock.now += 60_000;
-  assert.deepEqual((await signedIn.find('gitlab')).map(({ name, unread }) => [name, unread.isKnown]), [['app', true]], 'what it had before is told by its name');
+  assert.deepEqual(
+    (await signedIn.find('gitlab')).map(({ name, unread }) => [name, unread.isKnown]),
+    [['app', true]],
+    'what it had before is told by its name',
+  );
   await glabSays({ hosts: ['gitlab.example.com'] });
-  assert.equal((await finder(project).find('gitlab')).length, 1, 'one that glab named once is GitLab\'s all the same');
+  assert.equal((await finder(project).find('gitlab')).length, 1, "one that glab named once is GitLab's all the same");
   const bucket = repo('bucket', { origin: 'git@bucket.example.org:team/app.git' });
   assert.deepEqual(await finder({ root: project.root, folders: [bucket] }).find('gitlab'), [], 'glab does not know it: it is no GitLab');
 });
@@ -269,7 +346,13 @@ test('a remote that goes away while glab is asked is an error, and one that went
       return { stdout: '', stderr: 'glab: boom', code: 1 };
     },
   });
-  assert.deepEqual((await away.find('github')).map(({ name, unread }) => [name, unread.message]), [['own', 'Git could not read the folder own.'], ['lab', 'Git could not read the folder lab.']]);
+  assert.deepEqual(
+    (await away.find('github')).map(({ name, unread }) => [name, unread.message]),
+    [
+      ['own', 'Git could not read the folder own.'],
+      ['lab', 'Git could not read the folder lab.'],
+    ],
+  );
   first.clock.now += 60_000;
   assert.deepEqual(await first.find('github'), []);
 });
@@ -277,7 +360,12 @@ test('a remote that goes away while glab is asked is an error, and one that went
 test('an error while it looks is not remembered', async () => {
   const { repo, folder } = place();
   const project = { root: folder('notes'), folders: [repo('app', { origin: 'git@github.com:acme/app.git' })] };
-  const answers = [() => [], () => { throw new Error('The database is busy'); }];
+  const answers = [
+    () => [],
+    () => {
+      throw new Error('The database is busy');
+    },
+  ];
   const repos = createRepos({ now: () => 1_000_000, chosenRemotes: () => answers.shift()?.() ?? [] });
   await assert.rejects(repos({ id: 'p1', ...project }, 'github'), /The database is busy/);
   assert.deepEqual(inShort(await repos({ id: 'p1', ...project }, 'github')), [['app', 'app', 'acme/app']]);
@@ -295,10 +383,22 @@ test('the repositories of Mercurial: the folder itself or those inside it, and a
   folder('share/.hg');
   fs.writeFileSync(path.join(share, '.hg', 'sharedpath'), path.join(one, '.hg'));
   const { find } = finder({ root: folder('notes'), folders: [share, code, folder('share/inside')] });
-  assert.deepEqual((await find('hg')).map(({ path: dir, name, key }) => [dir, name, key]), [[one, 'one', one], [two, 'two', two]]);
+  assert.deepEqual(
+    (await find('hg')).map(({ path: dir, name, key }) => [dir, name, key]),
+    [
+      [one, 'one', one],
+      [two, 'two', two],
+    ],
+  );
   const root = hg('root');
-  assert.deepEqual((await finder({ root, folders: [root] }).find('hg')).map(({ path: dir }) => dir), [root]);
-  assert.deepEqual((await finder({ root, folders: [] }).find('hg')).map(({ path: dir }) => dir), [root]);
+  assert.deepEqual(
+    (await finder({ root, folders: [root] }).find('hg')).map(({ path: dir }) => dir),
+    [root],
+  );
+  assert.deepEqual(
+    (await finder({ root, folders: [] }).find('hg')).map(({ path: dir }) => dir),
+    [root],
+  );
   // None found is remembered: to search all that the folders hold stops the app for a moment.
   const empty = folder('empty');
   const none = finder({ root: folder('notes'), folders: [empty] });
@@ -320,5 +420,8 @@ test('a repository of Mercurial inside a folder that is there no more is gone, a
   clock.now += 60_000;
   const left = await find('hg');
   fs.chmodSync(path.join(code, 'two'), 0o700);
-  assert.deepEqual(left.map(({ name, unread }) => [name, unread?.isKnown]), [['two', true]]);
+  assert.deepEqual(
+    left.map(({ name, unread }) => [name, unread?.isKnown]),
+    [['two', true]],
+  );
 });

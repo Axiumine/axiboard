@@ -19,24 +19,64 @@ import { Sidebar } from './Sidebar';
 import { Timeline } from './Timeline';
 import { fieldsIn } from '../../../../common/unknown-values';
 
+function TitleForm({ ctx, onStop }: Readonly<{ ctx: IssueCtx; onStop: () => void }>): ReactElement {
+  return (
+    <form
+      className="iss-title iss-title-edit"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void saveTitle(ctx, String(fieldsIn(event.currentTarget.elements.namedItem('title')).value));
+      }}
+    >
+      <input
+        name="title"
+        type="text"
+        className="pr-title-input"
+        defaultValue={ctx.head.title}
+        maxLength={256}
+        aria-label="Title"
+        autoFocus
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onStop();
+        }}
+      />
+      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary">
+        Save
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={onStop}>
+        Cancel
+      </button>
+    </form>
+  );
+}
+
 function Title({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const { head, detail, ctl } = ctx;
-  const stop = (): void => { detail.editing = null; ctl.bump(); };
+  const stop = (): void => {
+    detail.editing = null;
+    ctl.bump();
+  };
   if (detail.editing !== 'title') {
     return (
       <h2 className="iss-title">
-        <span>{head.title}</span><span className="pr-number"> #{head.number}</span>
-        {head.can.update ? <button type="button" className="ws-btn ws-btn--sm" onClick={() => { detail.editing = 'title'; ctl.bump(); }}>Edit</button> : null}
+        <span>{head.title}</span>
+        <span className="pr-number"> #{head.number}</span>
+        {head.can.update ? (
+          <button
+            type="button"
+            className="ws-btn ws-btn--sm"
+            onClick={() => {
+              detail.editing = 'title';
+              ctl.bump();
+            }}
+          >
+            Edit
+          </button>
+        ) : null}
       </h2>
     );
   }
-  return (
-    <form className="iss-title iss-title-edit" onSubmit={(event) => { event.preventDefault(); void saveTitle(ctx, String(fieldsIn(event.currentTarget.elements.namedItem('title')).value)); }}>
-      <input name="title" type="text" className="pr-title-input" defaultValue={head.title} maxLength={256} aria-label="Title" autoFocus onKeyDown={(event) => { if (event.key === 'Escape') stop(); }} />
-      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary">Save</button>
-      <button type="button" className="ws-btn ws-btn--sm" onClick={stop}>Cancel</button>
-    </form>
-  );
+  return <TitleForm ctx={ctx} onStop={stop} />;
 }
 
 function Header({ ctx, source }: Readonly<{ ctx: IssueCtx; source: IssueSource }>): ReactElement {
@@ -47,9 +87,14 @@ function Header({ ctx, source }: Readonly<{ ctx: IssueCtx; source: IssueSource }
       <div className="iss-header-line">
         <StateBadge issue={{ state: head.state, stateReason: null }} />
         {head.confidential ? <ConfidentialMark /> : null}
-        <span className="pr-muted">{`${head.message.author} opened this issue `}<When iso={head.createdAt} /></span>
+        <span className="pr-muted">
+          {`${head.message.author} opened this issue `}
+          <When iso={head.createdAt} />
+        </span>
         <span className="pr-muted">{`${head.commentCount} comment${head.commentCount === 1 ? '' : 's'}`}</span>
-        <span className="iss-header-tools"><IssueTools source={source} issue={head} /></span>
+        <span className="iss-header-tools">
+          <IssueTools source={source} issue={head} />
+        </span>
       </div>
     </div>
   );
@@ -59,7 +104,18 @@ function Failure({ ctl, number, error }: Readonly<{ ctl: IssuesController; numbe
   return (
     <Empty title="Could not read the issue">
       {error}
-      <div><button type="button" className="ws-btn ws-btn--sm" id="iss-retry" onClick={() => { void loadIssue(ctl, number); }}>Try again</button></div>
+      <div>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          id="iss-retry"
+          onClick={() => {
+            void loadIssue(ctl, number);
+          }}
+        >
+          Try again
+        </button>
+      </div>
     </Empty>
   );
 }
@@ -74,7 +130,21 @@ function Conversation({ ctx, source }: Readonly<{ ctx: IssueCtx; source: IssueSo
           <IssueComment ctx={ctx} message={ctx.head.message} />
           <Timeline ctx={ctx} />
           {detail.error ? <div className="pr-muted is-error">{detail.error}</div> : null}
-          {detail.nextPage ? <div className="pr-more"><button type="button" className="ws-btn ws-btn--sm" id="iss-timeline-more" disabled={detail.loadingMore} onClick={() => { void loadIssue(ctl, number, { more: true }); }}>{detail.loadingMore ? 'Loading…' : 'Load more'}</button></div> : null}
+          {detail.nextPage ? (
+            <div className="pr-more">
+              <button
+                type="button"
+                className="ws-btn ws-btn--sm"
+                id="iss-timeline-more"
+                disabled={detail.loadingMore}
+                onClick={() => {
+                  void loadIssue(ctl, number, { more: true });
+                }}
+              >
+                {detail.loadingMore ? 'Loading…' : 'Load more'}
+              </button>
+            </div>
+          ) : null}
           <Composer ctx={ctx} />
         </div>
         <Sidebar ctx={ctx} />
@@ -91,8 +161,13 @@ export function IssuePage({ ctl, repo, target, number }: Readonly<{ ctl: IssuesC
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">
       <div className="iss-page-top">
-        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go({ kind: 'list' })}><Icon name="back" size={12} />Issues</button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="iss-refresh" title="Refresh" disabled={detail.loading} onClick={() => ctl.refresh()}><Icon name="refresh" /></button>
+        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go({ kind: 'list' })}>
+          <Icon name="back" size={12} />
+          Issues
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="iss-refresh" title="Refresh" disabled={detail.loading} onClick={() => ctl.refresh()}>
+          <Icon name="refresh" />
+        </button>
       </div>
       <NoticeLine notice={ctl.data.notice} onClose={() => ctl.notice(null)} />
       {body}

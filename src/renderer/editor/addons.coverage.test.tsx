@@ -14,10 +14,7 @@ afterEach(() => {
 
 describe('the registry', () => {
   test('names every add-on', () => {
-    expect(addonNames()).toEqual([
-      'lang-csharp', 'lang-elixir', 'lang-hcl', 'lang-jinja', 'lang-less', 'lang-liquid', 'lang-php', 'lang-ruby', 'lang-sass',
-      'lang-svelte', 'lang-vue', 'lang-zig', 'languages', 'lsp', 'vim',
-    ]);
+    expect(addonNames()).toEqual(['lang-csharp', 'lang-elixir', 'lang-hcl', 'lang-jinja', 'lang-less', 'lang-liquid', 'lang-php', 'lang-ruby', 'lang-sass', 'lang-svelte', 'lang-vue', 'lang-zig', 'languages', 'lsp', 'vim']);
   });
 
   test('loads each add-on once, and hands the same exports to everyone who asks again', async () => {
@@ -65,7 +62,9 @@ describe('reasonText', () => {
 describe('an add-on that cannot be loaded', () => {
   test('rejects with the reason, and is tried again at the next ask', async () => {
     vi.resetModules();
-    vi.doMock('./addons/lang-zig', () => { throw new Error('boom'); });
+    vi.doMock('./addons/lang-zig', () => {
+      throw new Error('boom');
+    });
     const fresh = await import('./addons');
     await expect(fresh.loadAddon('lang-zig')).rejects.toThrow(/^Could not load the editor's lang-zig \(/);
     expect(fresh.loadedAddon('lang-zig')).toBeNull();

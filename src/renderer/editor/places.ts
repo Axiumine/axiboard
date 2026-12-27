@@ -14,7 +14,13 @@ type Place = { file: string; line: number; character?: number } & Optional<{ nam
 /** A short message at the top of the editor, gone after a few seconds. */
 function flash(view: EditorView, message: string) {
   const { close } = showDialog(view, { label: message, top: true, class: 'cm-ax-flash' });
-  setTimeout(() => { try { view.dispatch({ effects: close }); } catch { /* the editor went meanwhile */ } }, 3500);
+  setTimeout(() => {
+    try {
+      view.dispatch({ effects: close });
+    } catch {
+      /* the editor went meanwhile */
+    }
+  }, 3500);
 }
 
 /** Open a place: in this editor when it is its file, else through the host. */

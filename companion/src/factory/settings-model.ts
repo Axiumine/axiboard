@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import {
-  COMMIT_STYLE_OPTIONS, NO_REMOTE_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, foundBase, foundCheck, preflightKind, preflightLevelText, protectedHint,
-} from '@axiboard/shared/factory-field-text';
+import { COMMIT_STYLE_OPTIONS, NO_REMOTE_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, foundBase, foundCheck, preflightKind, preflightLevelText, protectedHint } from '@axiboard/shared/factory-field-text';
 import { LEVEL_LABELS } from '@axiboard/shared/factory-labels';
 import { adjustedFields, adjustedNote } from '@axiboard/shared/factory-settings-adjusted';
 import { blankFields, draftOf, folderBlock, rebase, settingsPatch, type Draft, type FolderDraft, type Form } from '@axiboard/shared/factory-settings-draft';

@@ -12,11 +12,11 @@ import { nth } from '../../../../testing/nth';
 import { partly } from '../../../../testing/stand-in';
 import { queryOf } from '../../../../testing/test-dom';
 
-const groupKeys = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-group')].map(group => group.dataset.groupKey);
-const chips = (): string[] => [...document.querySelectorAll('.ov-filter-chip')].map(chip => chip.firstChild?.textContent ?? '');
-const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map(card => card.dataset.sessionId ?? '');
+const groupKeys = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-group')].map((group) => group.dataset.groupKey);
+const chips = (): string[] => [...document.querySelectorAll('.ov-filter-chip')].map((chip) => chip.firstChild?.textContent ?? '');
+const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map((card) => card.dataset.sessionId ?? '');
 const cardsEl = (): HTMLElement => must(ov.ovState.cardsEl);
-const vars = (): string[] => ['--ov-cols', '--ov-rows', '--ov-card-w', '--ov-card-h'].map(name => cardsEl().style.getPropertyValue(name));
+const vars = (): string[] => ['--ov-cols', '--ov-rows', '--ov-card-w', '--ov-card-h'].map((name) => cardsEl().style.getPropertyValue(name));
 
 beforeEach(() => {
   installBrowserParts();
@@ -86,16 +86,16 @@ describe('the groups', () => {
     ov.setOverviewPrefs({ group: { by: 'folder', collapsed: ['/demo/beta'] }, layout: { mode: 'grid-fit', cols: 1, rows: 1 } });
     ov.openSessionOverview();
     expect(ov.ovState.pages).toBe(3);
-    const folded = ov.ovState.layout?.shown.filter(shown => shown.collapsed).map(shown => shown.group.key);
+    const folded = ov.ovState.layout?.shown.filter((shown) => shown.collapsed).map((shown) => shown.group.key);
     expect(folded).toEqual([]);
     ov.turnOverviewPage(1);
-    expect(ov.ovState.layout?.shown.filter(shown => shown.collapsed).map(shown => shown.group.key)).toEqual(['/demo/beta']);
+    expect(ov.ovState.layout?.shown.filter((shown) => shown.collapsed).map((shown) => shown.group.key)).toEqual(['/demo/beta']);
   });
 });
 
 describe('the header', () => {
   test('counts the sessions on the page, the docked ones too, and the running ones', () => {
-    demoSessions(3, i => (i === 0 ? 'stopped' : 'running'));
+    demoSessions(3, (i) => (i === 0 ? 'stopped' : 'running'));
     ov.openSessionOverview();
     expect(document.querySelector('.ov-count')?.textContent).toBe('3 sessions · 2 running');
     demoSessions(1);
@@ -137,7 +137,7 @@ describe('the header', () => {
     expect(chips()).toEqual(['Project']);
   });
 
-  test('a project\'s page ignores a folder of another project and has no title and no New session', () => {
+  test("a project's page ignores a folder of another project and has no title and no New session", () => {
     demoSessions(4);
     ov.setOverviewPrefs({ filters: { place: { kind: 'folder', path: '/demo/beta' } } });
     ov.openSessionOverview({ projectId: 'p1' });
@@ -147,7 +147,7 @@ describe('the header', () => {
     expect(document.querySelector<HTMLElement>('.ov-title')?.hidden).toBe(true);
   });
 
-  test('New session opens the panel\'s menu from the button', () => {
+  test("New session opens the panel's menu from the button", () => {
     demoSessions(2);
     ov.openSessionOverview();
     const button = queryOf(document, '.ov-new-btn', HTMLButtonElement);
@@ -156,7 +156,7 @@ describe('the header', () => {
     expect(mocks.showContextMenu).toHaveBeenCalled();
   });
 
-  test('a button of the page\'s own is a titled icon whose click stops there', () => {
+  test("a button of the page's own is a titled icon whose click stops there", () => {
     const onClick = vi.fn();
     const outer = vi.fn();
     const button = ov.overviewHeaderButton('x-btn', 'Do it', '<svg></svg>', onClick);
@@ -193,7 +193,9 @@ describe('an empty page', () => {
 
 describe('putting cards in place', () => {
   test('a card moves with moveBefore where the browser has it, so it keeps the keyboard', () => {
-    const move = vi.fn(function (this: Element, node: Node, ref: Node | null) { this.insertBefore(node, ref); });
+    const move = vi.fn(function (this: Element, node: Node, ref: Node | null) {
+      this.insertBefore(node, ref);
+    });
     vi.stubGlobal('Element', Element);
     Object.defineProperty(Element.prototype, 'moveBefore', { configurable: true, value: move });
     try {
@@ -206,7 +208,9 @@ describe('putting cards in place', () => {
       expect(parent.firstChild).toBe(b);
       ov.placeOverviewNode(parent, document.createElement('u'), null);
       expect(move).toHaveBeenCalledTimes(1);
-      move.mockImplementationOnce(() => { throw new Error('other document'); });
+      move.mockImplementationOnce(() => {
+        throw new Error('other document');
+      });
       ov.placeOverviewNode(parent, a, b);
       expect(parent.firstChild).toBe(a);
     } finally {
@@ -231,7 +235,11 @@ describe('the size of the cards', () => {
     demoSessions(4);
     ov.setOverviewPrefs({ layout: { mode: 'grid-fit', cols: 2, rows: 2 } });
     ov.openSessionOverview();
-    expect(vars().map(Number.parseFloat).every(value => value > 0)).toBe(true);
+    expect(
+      vars()
+        .map(Number.parseFloat)
+        .every((value) => value > 0),
+    ).toBe(true);
     ov.setOverviewPrefs({ group: { by: 'folder' }, layout: { mode: 'grid-fit', cols: 2, rows: 2 } });
     expect(vars()[3]).not.toBe('');
     ov.setOverviewPrefs({ group: { by: 'folder', collapsed: ['/demo/beta'] } });
@@ -267,7 +275,7 @@ describe('the size of the cards', () => {
 
 describe('the observers of the page', () => {
   const pageObserver = (): { callback: ResizeObserverCallback } => {
-    const found = observers.resize.find(observer => observer.seen.includes(cardsEl()));
+    const found = observers.resize.find((observer) => observer.seen.includes(cardsEl()));
     if (!found) throw new Error('No resize observer on the cards area');
     return found;
   };
@@ -283,7 +291,7 @@ describe('the observers of the page', () => {
     expect(cardsEl().style.getPropertyValue('--ov-card-w')).not.toBe('');
   });
 
-  test('a resize of a card\'s terminal fits it, unless it has no size or is not a card\'s', () => {
+  test("a resize of a card's terminal fits it, unless it has no size or is not a card's", () => {
     demoSessions(2);
     ov.openSessionOverview();
     mocks.fitAndScroll.mockClear();
@@ -343,7 +351,7 @@ describe('the observers of the page', () => {
 });
 
 describe('the folders and projects of sessions', () => {
-  test('a folder is labelled by its project\'s root, a worktree after its folder, and no folder says so', () => {
+  test("a folder is labelled by its project's root, a worktree after its folder, and no folder says so", () => {
     mocks.helpers.projectRootLabel.mockReturnValue('Alpha root');
     expect(ov.overviewFolderLabel('/demo/alpha')).toBe('Alpha root');
     expect(ov.overviewFolderLabel(null)).toBe('No folder');
@@ -353,20 +361,20 @@ describe('the folders and projects of sessions', () => {
     withoutHelper('projectRootLabel', () => expect(ov.overviewFolderLabel('/demo/alpha')).toBe('demo/alpha'));
   });
 
-  test('a session\'s project is the helpers\' answer, or none', () => {
+  test("a session's project is the helpers' answer, or none", () => {
     expect(ov.overviewProjectOf(makeSession(0))).toEqual({ id: 'p1', name: 'Alpha app' });
     expect(ov.overviewProjectOf(makeSession(3))).toBeNull();
     withoutHelper('projectForSession', () => expect(ov.overviewProjectOf(makeSession(0))).toBeNull());
   });
 
-  test('the sessions are those of the folders\' lists and the open terminals, once each, and a project\'s only its own', () => {
+  test("the sessions are those of the folders' lists and the open terminals, once each, and a project's only its own", () => {
     demoSessions(3);
     Reflect.set(app, 'cachedAllProjects', undefined);
-    expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
+    expect(ov.overviewSessions().map((session) => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
     Reflect.set(app, 'cachedAllProjects', [{ projectPath: '/demo/alpha', sessions: [makeSession(0), makeSession(0), {}] }, { projectPath: '/x' }]);
-    expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
+    expect(ov.overviewSessions().map((session) => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
     ov.setOverviewScope({ projectId: 'p1' });
-    expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S3-0000']);
+    expect(ov.overviewSessions().map((session) => session.sessionId)).toEqual(['S1-0000', 'S3-0000']);
   });
 
   test('the model is given what the page knows of each session', () => {

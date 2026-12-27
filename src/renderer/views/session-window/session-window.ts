@@ -64,38 +64,8 @@ import { restoredWindow } from './restored-window';
 import type { SessionStateAnswer } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
 import { isList } from '../../../common/unknown-values';
-
-// ---- Types ----
-
-interface WindowSession {
-  sessionId: string;
-  [key: string]: unknown;
-}
-
-/** An openSessions entry, the fields this file reads and sets. */
-export interface ReplayEntry {
-  session?: WindowSession;
-  terminal: {
-    options: { disableStdin?: boolean };
-    write(data: string, callback?: () => void): void;
-  };
-  element?: HTMLElement;
-  closed?: boolean;
-  shadow?: boolean;
-  replaying?: boolean;
-  replayTimer?: ReturnType<typeof setTimeout> | 0;
-}
-
-interface Relay {
-  id: string | null;
-  token?: string | null;
-  timer: ReturnType<typeof setTimeout> | 0;
-  settle: (value: string | null) => void;
-}
-
-interface OpenResult { ok?: boolean; reattached?: boolean; error?: string }
-/** openRawTerminalSession as this window wraps it, whatever session and answer the real one takes and gives. */
-type OpenRaw<S, R> = (session: S, options?: { show?: boolean }) => R;
+import type { OpenRaw, OpenResult, Relay, ReplayEntry, WindowSession } from './session-window-types';
+export type { ReplayEntry } from './session-window-types';
 
 // ---- openSession and showSession ----
 
@@ -113,7 +83,9 @@ export const SESSION_WINDOW: { sessionId: string } | null = (() => {
   try {
     const sessionId = new URLSearchParams(location.search).get('sessionWindow');
     return sessionId ? { sessionId } : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 })();
 // The shell's state answers sessionWindow() with it (the page globals of the tests are testing/page-names).
 setSessionWindowInfo(SESSION_WINDOW);
@@ -189,14 +161,20 @@ export function readSessionRekeys(): Array<[string, string]> {
     const saved: unknown = JSON.parse(localStorage.getItem(SESSION_REKEYS_KEY) || '[]');
     if (!isList(saved)) return [];
     return saved.filter((pair): pair is [string, string] => isList(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string');
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function rememberSessionRekey(oldId: unknown, newId: unknown): void {
   if (typeof oldId !== 'string' || typeof newId !== 'string' || !oldId || !newId || oldId === newId) return;
   const kept = calls.readSessionRekeys().filter(([from]) => from !== oldId);
   kept.push([oldId, newId]);
-  try { localStorage.setItem(SESSION_REKEYS_KEY, JSON.stringify(kept.slice(-SESSION_REKEYS_MAX))); } catch { /* full or unavailable */ }
+  try {
+    localStorage.setItem(SESSION_REKEYS_KEY, JSON.stringify(kept.slice(-SESSION_REKEYS_MAX)));
+  } catch {
+    /* full or unavailable */
+  }
 }
 
 // ---- Window layouts left from before ----
@@ -240,12 +218,12 @@ let launchesRelayed = 0; // each launch relayed carries a token (relayId) of its
  * no list here yet). Null for one that is neither.
  */
 export async function sessionToOpen(id: string): Promise<WindowSession | null> {
-  const known = sessionMap().get(id) || persistedTerminalSessions().find(s => s.sessionId === id);
+  const known = sessionMap().get(id) || persistedTerminalSessions().find((s) => s.sessionId === id);
   if (known) return known;
   let state: SessionStateAnswer | null = null;
   try {
-    const states = await window.api.getSessionStates() || [];
-    state = states.find(s => s.sessionId === id && !s.exited) || null;
+    const states = (await window.api.getSessionStates()) || [];
+    state = states.find((s) => s.sessionId === id && !s.exited) || null;
   } catch (err) {
     console.warn('[session window] Could not ask main which sessions run:', err);
   }
@@ -281,7 +259,7 @@ export async function startSessionWindow(): Promise<void> {
   if (tiles.tileState !== undefined) {
     const state = tiles.tileState;
     state.scope = `window:${restored?.scope ?? own.sessionId}`;
-    if (!restored) calls.dropStaleWindowLayouts(scope => scope === state.scope);
+    if (!restored) calls.dropStaleWindowLayouts((scope) => scope === state.scope);
   }
   calls.installSessionWindowChrome();
   const id = calls.currentSessionId(own.sessionId);
@@ -328,12 +306,12 @@ export function installSessionWindowChrome(): void {
 
 /** A start asked of the main window: the id of the session it hands over, once adopted here, or null. */
 export function relayToMainWindow(name: string, args: unknown[], id: string | null = null, token: string | null = null): Promise<string | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const relay: Relay = {
       id,
       token,
       timer: 0,
-      settle: value => {
+      settle: (value) => {
         const at = sessionWindowRelays.indexOf(relay);
         if (at === -1) return;
         sessionWindowRelays.splice(at, 1);
@@ -349,23 +327,22 @@ export function relayToMainWindow(name: string, args: unknown[], id: string | nu
     }, SESSION_WINDOW_RELAY_MS);
     Promise.resolve()
       .then(() => window.api.sessionWindowRun(name, args))
-      .then(sent => {
-        if (sent) return;
-        console.warn(`[session window] The main window refused ${name}`);
-        relay.settle(null);
-      }, (err: unknown) => {
-        console.warn(`[session window] Could not ask the main window for ${name}:`, err);
-        relay.settle(null);
-      });
+      .then(
+        (sent) => {
+          if (sent) return;
+          console.warn(`[session window] The main window refused ${name}`);
+          relay.settle(null);
+        },
+        (err: unknown) => {
+          console.warn(`[session window] Could not ask the main window for ${name}:`, err);
+          relay.settle(null);
+        },
+      );
   });
 }
 
 /** launchNewSession here: the main window starts it, then it is shown here unless `focus` is false. Its launch is kept here too, for Resume. */
-export async function launchFromSessionWindow(
-  project: Parameters<LaunchNewSessionFn>[0],
-  sessionOptions?: Parameters<LaunchNewSessionFn>[1],
-  { focus = true, ...rest }: NonNullable<Parameters<LaunchNewSessionFn>[2]> = {},
-): Promise<string | undefined> {
+export async function launchFromSessionWindow(project: Parameters<LaunchNewSessionFn>[0], sessionOptions?: Parameters<LaunchNewSessionFn>[1], { focus = true, ...rest }: NonNullable<Parameters<LaunchNewSessionFn>[2]> = {}): Promise<string | undefined> {
   const token = `launch-${++launchesRelayed}`;
   const id = await calls.relayToMainWindow('launchNewSession', [project, sessionOptions || null, { ...rest, focus: false, relayId: token }], null, token);
   if (id) recordRelayedLaunch(id, project, sessionOptions);
@@ -398,8 +375,7 @@ export function terminalFromSessionWindow<S extends { sessionId: string } | null
  */
 export async function adoptMovedSession(movedId: string, token?: string): Promise<void> {
   const id = calls.currentSessionId(movedId);
-  const relay = sessionWindowRelays.find(r => r.id === movedId || r.id === id)
-    || sessionWindowRelays.find(r => (token ? r.token === token : !r.id));
+  const relay = sessionWindowRelays.find((r) => r.id === movedId || r.id === id) || sessionWindowRelays.find((r) => (token ? r.token === token : !r.id));
   const session = await calls.sessionToOpen(id);
   if (!session) {
     relay?.settle(null);
@@ -421,7 +397,7 @@ export async function adoptMovedSession(movedId: string, token?: string): Promis
 /** relayed-start-failed: what this window asked of the main window did not start. The start with that terminal id or token ends at once, the others go on waiting; the reason is shown. */
 export function relayedStartFailed(startId: string | null, error: string): void {
   startFailedElsewhere(startId, error);
-  sessionWindowRelays.find(relay => !!startId && (relay.id === startId || relay.token === startId))?.settle(null);
+  sessionWindowRelays.find((relay) => !!startId && (relay.id === startId || relay.token === startId))?.settle(null);
 }
 
 /** Another window took a session shown here (the main window opened it): it leaves this window. */
@@ -445,8 +421,8 @@ export function leaveSessionWindow(id: string): void {
 export function onSessionWindowPageReady(): void {
   const launchHere: LaunchNewSessionFn = calls.launchFromSessionWindow;
   wrapLaunchNewSession(() => launchHere);
-  wrapOpenRawTerminalSession(open => calls.terminalFromSessionWindow(open));
-  wrapShowSession(show => id => (sessionWindowQuiet.has(id) ? undefined : show(id)));
+  wrapOpenRawTerminalSession((open) => calls.terminalFromSessionWindow(open));
+  wrapShowSession((show) => (id) => (sessionWindowQuiet.has(id) ? undefined : show(id)));
   // Cmd+Shift+[ / ] and Cmd+Arrows would open the sidebar's other sessions here.
   wrapNavigateSession(() => () => {});
 }
@@ -455,10 +431,24 @@ export function onSessionWindowPageReady(): void {
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  muteTerminalInput, holdTerminalReplies, releaseTerminalReplies, beginTerminalReplay, endTerminalReplay,
-  onTerminalReplayed, readSessionRekeys, rememberSessionRekey, dropStaleWindowLayouts, currentSessionId,
-  sessionToOpen, startSessionWindow, installSessionWindowChrome, relayToMainWindow, launchFromSessionWindow,
-  terminalFromSessionWindow, adoptMovedSession, leaveSessionWindow,
+  muteTerminalInput,
+  holdTerminalReplies,
+  releaseTerminalReplies,
+  beginTerminalReplay,
+  endTerminalReplay,
+  onTerminalReplayed,
+  readSessionRekeys,
+  rememberSessionRekey,
+  dropStaleWindowLayouts,
+  currentSessionId,
+  sessionToOpen,
+  startSessionWindow,
+  installSessionWindowChrome,
+  relayToMainWindow,
+  launchFromSessionWindow,
+  terminalFromSessionWindow,
+  adoptMovedSession,
+  leaveSessionWindow,
 };
 
 type SessionWindowPage = typeof functions;
@@ -468,8 +458,15 @@ const calls: SessionWindowPage = { ...functions };
 
 /** The constants and the state the classic script declared. */
 const constants = {
-  SESSION_WINDOW, REPLAY_HOLD_MS, replayExpected, SESSION_REKEYS_KEY, SESSION_REKEYS_MAX,
-  SESSION_WINDOW_LAYOUTS_CHECKED, SESSION_WINDOW_RELAY_MS, sessionWindowRelays, sessionWindowQuiet,
+  SESSION_WINDOW,
+  REPLAY_HOLD_MS,
+  replayExpected,
+  SESSION_REKEYS_KEY,
+  SESSION_REKEYS_MAX,
+  SESSION_WINDOW_LAYOUTS_CHECKED,
+  SESSION_WINDOW_RELAY_MS,
+  sessionWindowRelays,
+  sessionWindowQuiet,
 };
 
 /** What the tests' page names publish (testing/page-names/views/session-window/session-window.ts): the functions, the table the calls between them go through, and the constants. */
@@ -484,16 +481,20 @@ export function installSessionWindow(): void {
   if (SESSION_WINDOW) document.body.classList.add('session-window');
   // The classic script asked window.api unguarded (a page without it threw); the bundle goes on without it.
   if (!window.api) return;
-  window.api.onTerminalReplayed(id => calls.onTerminalReplayed(id));
+  window.api.onTerminalReplayed((id) => calls.onTerminalReplayed(id));
   if (!SESSION_WINDOW) return;
   // Every script has run by then: the chains are wrapped at that moment, as project-window.js does.
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
-  window.api.onMoveSessionToWindow((id, token) => calls.adoptMovedSession(id, token)
-    .catch((err: unknown) => console.warn('[session window] Could not adopt the session', id, err)));
+  window.api.onMoveSessionToWindow((id, token) => calls.adoptMovedSession(id, token).catch((err: unknown) => console.warn('[session window] Could not adopt the session', id, err)));
   window.api.onRelayedStartFailed((startId, error) => relayedStartFailed(startId, error));
-  window.api.onSessionOwnerChanged((id, _kind, mine) => { if (!mine) calls.leaveSessionWindow(id); });
+  window.api.onSessionOwnerChanged((id, _kind, mine) => {
+    if (!mine) calls.leaveSessionWindow(id);
+  });
   // One of its sessions ended: once the shell (ipc.ts) has dealt with it, a window left with none closes.
-  window.api.onProcessExited(id => {
-    if (openSessions.has(id)) setTimeout(() => { if (!openSessions.size) window.close(); }, 0);
+  window.api.onProcessExited((id) => {
+    if (openSessions.has(id))
+      setTimeout(() => {
+        if (!openSessions.size) window.close();
+      }, 0);
   });
 }

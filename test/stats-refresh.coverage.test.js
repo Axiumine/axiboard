@@ -20,7 +20,13 @@ function cacheFile(t, stats) {
 
 test('a command that throws is an error to show, and the cache that was there stays', async (t) => {
   const file = cacheFile(t, { lastComputedDate: '2026-09-06', totalSessions: 3 });
-  const result = await refreshStatsCache(file, async () => { throw new Error('the pty is gone'); }, () => new Date('2026-09-07T04:00:00Z'));
+  const result = await refreshStatsCache(
+    file,
+    async () => {
+      throw new Error('the pty is gone');
+    },
+    () => new Date('2026-09-07T04:00:00Z'),
+  );
   assert.equal(result.statsError, 'Could not refresh stats.');
   assert.equal(result.stats.totalSessions, 3);
 });

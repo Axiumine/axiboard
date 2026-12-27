@@ -18,10 +18,23 @@ afterEach(cleanup);
 const NOW = new Date('2026-01-10T12:00:00Z');
 const RUN: RunInfo = { id: 1, number: 1, title: 'Build', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success', sha: 'abcdef1234', url: 'https://github.example/run/1' };
 const step = (number: number, patch: Partial<StepInfo> = {}): StepInfo => ({ number, name: `Step ${number}`, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:01:00Z', ...patch });
-const job = (patch: Loose<JobInfo> = {}): JobInfo => merged<JobInfo>({
-  id: 5, name: 'build', status: 'completed', conclusion: 'success', createdAt: '2026-01-10T10:59:00Z', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:02:00Z',
-  url: 'https://github.example/job/5', sha: 'abcdef1234', labels: [], steps: [step(1)],
-}, patch);
+const job = (patch: Loose<JobInfo> = {}): JobInfo =>
+  merged<JobInfo>(
+    {
+      id: 5,
+      name: 'build',
+      status: 'completed',
+      conclusion: 'success',
+      createdAt: '2026-01-10T10:59:00Z',
+      startedAt: '2026-01-10T11:00:00Z',
+      completedAt: '2026-01-10T11:02:00Z',
+      url: 'https://github.example/job/5',
+      sha: 'abcdef1234',
+      labels: [],
+      steps: [step(1)],
+    },
+    patch,
+  );
 
 describe('JobHead', () => {
   const head = (j: JobInfo, extra: { canWrite?: boolean; run?: RunInfo | null } = {}) => {
@@ -87,7 +100,7 @@ describe('Log', () => {
 
   test('numbers the lines and colours the marks GitHub puts on them', () => {
     const { container } = log('plain\n##[error]broken\n##[warning]careful');
-    expect([...container.querySelectorAll('.act-log-num')].map(n => n.textContent)).toEqual(['1', '2', '3']);
+    expect([...container.querySelectorAll('.act-log-num')].map((n) => n.textContent)).toEqual(['1', '2', '3']);
     expect(container.querySelector('.act-log--error')).not.toBeNull();
     expect(container.querySelector('.act-log--warning')).not.toBeNull();
   });
@@ -116,7 +129,7 @@ describe('Log', () => {
   test('marks the words of the search, with the text before, between and after them, and none for a plain search miss', () => {
     log('before needle middle NEEDLE after', { search: 'needle' });
     const marks = [...document.querySelectorAll('mark.act-hit')];
-    expect(marks.map(m => m.textContent)).toEqual(['needle', 'NEEDLE']);
+    expect(marks.map((m) => m.textContent)).toEqual(['needle', 'NEEDLE']);
     expect(need(document.querySelector('.act-log-text'), 'text').textContent).toBe('before needle middle NEEDLE after');
     cleanup();
     log('needle first', { search: 'needle' });
@@ -154,7 +167,15 @@ describe('Log', () => {
 
 describe('Steps', () => {
   const stepsProps = (j: JobInfo, extra: Partial<StepsProps> = {}): StepsProps => ({
-    job: j, open: new Set(), logs: new Map<string, StepLog>(), folded: new Map(), timestamps: false, search: '', now: NOW, onAct: vi.fn(), ...extra,
+    job: j,
+    open: new Set(),
+    logs: new Map<string, StepLog>(),
+    folded: new Map(),
+    timestamps: false,
+    search: '',
+    now: NOW,
+    onAct: vi.fn(),
+    ...extra,
   });
 
   test.each([
@@ -235,7 +256,14 @@ describe('JobPage', () => {
     const searchRef = React.createRef<HTMLInputElement>();
     const props: React.ComponentProps<typeof JobPage> = {
       ...{ job: job(), open: new Set<number>(), logs: new Map<string, StepLog>(), folded: new Map<string, Set<number>>(), timestamps: false, search: 'first', now: NOW, onAct: vi.fn() },
-      run: RUN, canWrite: true, jobAnnotations: [], searchRef, onSearchText: vi.fn(), onSearchKey: vi.fn(), hitsLabel: '2 hits', ...extra,
+      run: RUN,
+      canWrite: true,
+      jobAnnotations: [],
+      searchRef,
+      onSearchText: vi.fn(),
+      onSearchKey: vi.fn(),
+      hitsLabel: '2 hits',
+      ...extra,
     };
     render(<JobPage {...props} />);
     return props;

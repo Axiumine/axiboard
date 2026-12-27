@@ -20,9 +20,7 @@ const EDGE = 8;
 /** A menu's place: from the pointer down, or up in the lower half of the window, whole inside it. */
 export function menuStyle({ x, y, width, height }: MenuPlace): ViewStyle {
   const left = Math.max(EDGE, Math.min(x, width - MENU_WIDTH - EDGE));
-  return y < height / 2
-    ? { left, top: y, width: MENU_WIDTH, maxHeight: height - y - EDGE }
-    : { left, bottom: height - y, width: MENU_WIDTH, maxHeight: y - EDGE };
+  return y < height / 2 ? { left, top: y, width: MENU_WIDTH, maxHeight: height - y - EDGE } : { left, bottom: height - y, width: MENU_WIDTH, maxHeight: y - EDGE };
 }
 
 /**
@@ -46,14 +44,21 @@ export function Sheet({ visible, title, options, onClose, children, footer, clos
     <Modal visible={visible} transparent animationType={ON_COMPUTER ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable style={[styles.backdrop, ON_COMPUTER && !!place && styles.clear]} onPress={onClose} accessibilityLabel="Close" />
       <View style={[styles.sheet, shape]}>
-        {title ? <Text style={styles.title} numberOfLines={2}>{title}</Text> : null}
+        {title ? (
+          <Text style={styles.title} numberOfLines={2}>
+            {title}
+          </Text>
+        ) : null}
         <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
           {children}
           {options?.map((option, index) => (
             <Pressable
               // Labels can repeat (two sessions with the same title).
               key={`${index}:${option.label}`}
-              onPress={() => { onClose(); option.onPress(); }}
+              onPress={() => {
+                onClose();
+                option.onPress();
+              }}
               disabled={option.disabled}
               style={({ pressed }) => [styles.option, ON_COMPUTER && styles.row, pressed && styles.pressed, option.disabled && styles.off]}
               accessibilityRole="button"
@@ -86,8 +91,14 @@ const styles = StyleSheet.create({
     maxHeight: '75%',
   },
   menu: {
-    position: 'absolute', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: spacing.sm, paddingBottom: spacing.xs,
-    boxShadow: '0 8px 28px rgba(0,0,0,0.45)', overflow: 'hidden',
+    position: 'absolute',
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+    boxShadow: '0 8px 28px rgba(0,0,0,0.45)',
+    overflow: 'hidden',
   },
   card: { top: '12%', left: '50%', width: CARD_WIDTH, maxWidth: '92%', transform: [{ translateX: '-50%' }] },
   clear: { backgroundColor: 'transparent' },

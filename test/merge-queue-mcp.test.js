@@ -12,7 +12,10 @@ test('the list of tools and the instructions are asked for who calls, with the f
   const asked = [];
   const control = {
     tools: () => [{ name: 'own' }],
-    toolsFor: async (asker) => { asked.push(asker); return [{ name: 'land' }]; },
+    toolsFor: async (asker) => {
+      asked.push(asker);
+      return [{ name: 'land' }];
+    },
     instructionsFor: async (asker) => (asker.callerId ? 'One line more.' : ''),
   };
   const handle = createRpcHandler({ control, log: { error: () => {} }, appVersion: '1.0.0' });

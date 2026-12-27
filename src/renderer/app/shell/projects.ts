@@ -24,7 +24,6 @@ import { openRawTerminalSession } from '../../views/dialogs/session-launch';
 import * as trees from '../../views/projects/project-trees';
 import { stepAsync } from '../step';
 
-
 const injectPendingIntoTree = (session: AppSession): void => trees.injectPendingIntoTree(session, [app.cachedProjectTree, app.cachedProjectTreeAll]);
 const dedupTree = (tree: AppProjectTree): void => trees.dedupTree(tree, sessionMap());
 const treeTaskPaths = (tree: AppProjectTree): string[] => trees.treeTaskPaths(tree);
@@ -64,12 +63,12 @@ export function injectPersistedTerminalRows(): void {
       restored: true,
     });
     for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-      let proj = projList.find(p => p.projectPath === projectPath);
+      let proj = projList.find((p) => p.projectPath === projectPath);
       if (!proj) {
         proj = { folder, projectPath, sessions: [] };
         projList.unshift(proj);
       }
-      if (!proj.sessions.some(item => item.sessionId === session.sessionId)) proj.sessions.unshift(session);
+      if (!proj.sessions.some((item) => item.sessionId === session.sessionId)) proj.sessions.unshift(session);
     }
     injectPendingIntoTree(session);
   }
@@ -98,13 +97,13 @@ function showLoading(): void {
 /** A session still pending is put back in the cached data, in its project or in a synthetic one. */
 function reinjectPending(sid: string, pending: PendingSession): void {
   for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-    let proj = projList.find(p => p.projectPath === pending.projectPath);
+    let proj = projList.find((p) => p.projectPath === pending.projectPath);
     if (!proj) {
       // Project not in list (no other sessions) — create a synthetic entry
       proj = { folder: pending.folder, projectPath: pending.projectPath, sessions: [] };
       projList.unshift(proj);
     }
-    if (!proj.sessions.some(s => s.sessionId === sid)) {
+    if (!proj.sessions.some((s) => s.sessionId === sid)) {
       proj.sessions.unshift(pending.session);
     }
   }
@@ -114,7 +113,7 @@ function reinjectPending(sid: string, pending: PendingSession): void {
 /** Pending sessions that now have real data are pending no more; the others are injected again. */
 function reconcilePending(allProjects: AppProject[]): void {
   for (const [sid, pending] of [...pendingSessions]) {
-    const realExists = allProjects.some(p => p.sessions.some(s => s.sessionId === sid));
+    const realExists = allProjects.some((p) => p.sessions.some((s) => s.sessionId === sid));
     if (realExists) pendingSessions.delete(sid);
     else reinjectPending(sid, pending);
   }
@@ -123,7 +122,7 @@ function reconcilePending(allProjects: AppProject[]): void {
 /** The session object already injected by the backend. */
 function cachedSession(sessionId: string): AppSession | undefined {
   for (const proj of app.cachedAllProjects) {
-    const session = proj.sessions.find(s => s.sessionId === sessionId);
+    const session = proj.sessions.find((s) => s.sessionId === sessionId);
     if (session) return session;
   }
   return undefined;
@@ -195,7 +194,9 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
 
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
 export const globals = {
-  dedup, restorePersistedTerminalProcesses, loadProjects,
+  dedup,
+  restorePersistedTerminalProcesses,
+  loadProjects,
 };
 
 /**

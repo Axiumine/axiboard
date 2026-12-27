@@ -86,9 +86,7 @@ const byId = (entries) => Object.fromEntries(entries.map((e) => [e.id, e]));
 
 test('slash commands: signature, arguments, aliases and kind markers', () => {
   const e = byId(claude.parseCommands(COMMANDS));
-  assert.deepEqual(
-    { command: e['claude:slash:add-dir'].command, inputArgs: e['claude:slash:add-dir'].inputArgs, argsRequired: e['claude:slash:add-dir'].argsRequired },
-    { command: '/add-dir', inputArgs: '<path>', argsRequired: true });
+  assert.deepEqual({ command: e['claude:slash:add-dir'].command, inputArgs: e['claude:slash:add-dir'].inputArgs, argsRequired: e['claude:slash:add-dir'].argsRequired }, { command: '/add-dir', inputArgs: '<path>', argsRequired: true });
   assert.equal(e['claude:slash:clear'].argsRequired, undefined);
   assert.deepEqual(e['claude:slash:clear'].aliases, ['reset', 'new']);
   assert.ok(e['claude:slash:clear'].flags.includes('replacesConversation'));
@@ -128,8 +126,7 @@ test('a version applies to the command only when its own sentence says so', () =
 
 test('CLI commands keep their arguments apart; a shell line is kept whole', () => {
   const e = byId(claude.parseCliReference(CLI_REFERENCE));
-  assert.deepEqual([e['claude:cli:claude-p-query'].command, e['claude:cli:claude-p-query'].inputArgs, e['claude:cli:claude-p-query'].argsRequired],
-    ['claude -p', '"query"', true]);
+  assert.deepEqual([e['claude:cli:claude-p-query'].command, e['claude:cli:claude-p-query'].inputArgs, e['claude:cli:claude-p-query'].argsRequired], ['claude -p', '"query"', true]);
   assert.equal(e['claude:cli:claude'].command, 'claude');
   assert.equal(e['claude:cli:claude-p-query'].example, 'claude -p "explain this function"');
   const piped = e['claude:cli:cat-file-claude-p-query'];
@@ -154,7 +151,10 @@ test('CLI flags: aliases, arguments, accepted values; removed and repeated flags
 
 test('keyboard shortcuts, by section, only under Keyboard shortcuts', () => {
   const entries = claude.parseShortcuts(INTERACTIVE);
-  assert.deepEqual(entries.map((x) => x.command), ['Ctrl+C', 'Ctrl+G or Ctrl+X Ctrl+E', '\\ + Enter']);
+  assert.deepEqual(
+    entries.map((x) => x.command),
+    ['Ctrl+C', 'Ctrl+G or Ctrl+X Ctrl+E', '\\ + Enter'],
+  );
   assert.equal(entries[0].group, 'General controls');
   assert.equal(entries[0].outputBehavior, 'Interrupts a running operation. A second press exits');
   // In the multiline table the description is the Method column.

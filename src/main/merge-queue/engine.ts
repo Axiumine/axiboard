@@ -179,10 +179,7 @@ export interface QueueEngine {
   events(folder: string): Promise<QueueEvent[]>;
 }
 
-export type QueueErrorCode =
-  | 'unsupported' | 'engine-missing' | 'not-a-repo' | 'not-configured' | 'invalid-config'
-  | 'preflight-conflict' | 'conflict' | 'busy' | 'dirty' | 'not-found' | 'claimed' | 'refused'
-  | 'timeout' | 'stopped' | 'failed';
+export type QueueErrorCode = 'unsupported' | 'engine-missing' | 'not-a-repo' | 'not-configured' | 'invalid-config' | 'preflight-conflict' | 'conflict' | 'busy' | 'dirty' | 'not-found' | 'claimed' | 'refused' | 'timeout' | 'stopped' | 'failed';
 
 /** Why an operation did not happen; `files` are the ones in conflict or not committed. */
 export class QueueError extends Error {

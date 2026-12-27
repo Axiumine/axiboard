@@ -28,7 +28,13 @@ function build() {
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
   });
   const seen = { challenges: 0, warns: [] };
-  const counting = { ...protocol, desktopChallenge: (...args) => { seen.challenges += 1; return protocol.desktopChallenge(...args); } };
+  const counting = {
+    ...protocol,
+    desktopChallenge: (...args) => {
+      seen.challenges += 1;
+      return protocol.desktopChallenge(...args);
+    },
+  };
   const log = { info() {}, error() {}, warn: (message) => seen.warns.push(message) };
   const api = createRemoteApi({ getHandler: () => ({ fn: (_event, ...args) => args }) });
   const server = createRemoteServer({ protocol: counting, auth, api, log, appVersion: '9.9.9', desktopName: 'Test Mac' });
@@ -45,7 +51,9 @@ function openSocket(port) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}${WS_PATH}`);
   const socket = { ws, closeCode: null };
   ws.on('error', () => {});
-  ws.on('close', (code) => { socket.closeCode = code; });
+  ws.on('close', (code) => {
+    socket.closeCode = code;
+  });
   return new Promise((resolve) => ws.once('open', () => resolve(socket)));
 }
 
@@ -73,7 +81,9 @@ function connectPhone(port, auth) {
       if (message.event === 'remote-access-hello') resolve(phone);
       else phone.replies.get(message.id)?.(message);
     });
-    ws.on('close', (code) => { phone.closeCode = code; });
+    ws.on('close', (code) => {
+      phone.closeCode = code;
+    });
   });
 }
 
@@ -241,7 +251,10 @@ test('a close frame that waits for its answer is followed by a cut, and a peer t
   const fake = (closes = () => {}) => {
     const ws = new EventEmitter();
     ws.calls = [];
-    ws.close = (...args) => { ws.calls.push(['close', ...args]); closes(); };
+    ws.close = (...args) => {
+      ws.calls.push(['close', ...args]);
+      closes();
+    };
     ws.terminate = () => ws.calls.push(['terminate']);
     return ws;
   };
@@ -263,7 +276,9 @@ test('a close frame that waits for its answer is followed by a cut, and a peer t
   assert.deepEqual(silent.calls, [['terminate']]);
 
   // A frame that cannot be made (a reason over the 123 bytes a close frame holds) is not waited for either.
-  const refused = fake(() => { throw new SyntaxError('The message must not be greater than 123 bytes'); });
+  const refused = fake(() => {
+    throw new SyntaxError('The message must not be greater than 123 bytes');
+  });
   endUnfinished(refused, { code: 4002, reason: 'x'.repeat(200) });
   assert.deepEqual(refused.calls, [['close', 4002, 'x'.repeat(200)], ['terminate']]);
   t.mock.timers.tick(5000);
@@ -281,11 +296,14 @@ test('an address gets 8 connections that have not finished, as a household is en
 /** A socket as the gate sees it: events, a destroy that closes it. */
 function fakeSocket() {
   const socket = new EventEmitter();
-  socket.destroy = () => { socket.destroyed = true; socket.emit('close'); };
+  socket.destroy = () => {
+    socket.destroyed = true;
+    socket.emit('close');
+  };
   return socket;
 }
 
-test('the gate holds an address to its share, the tunnels\' address to the total only, and gives a slot back at close or when the phone is known', () => {
+test("the gate holds an address to its share, the tunnels' address to the total only, and gives a slot back at close or when the phone is known", () => {
   const warns = [];
   const gate = createPreAuthGate({ log: { warn: (line) => warns.push(line) }, sharedAddress: (address) => address === '127.0.0.1', maxTotal: 5, maxPerAddress: 2, maxBytes: 100 });
   const [a1, a2, a3] = [fakeSocket(), fakeSocket(), fakeSocket()];
@@ -303,7 +321,10 @@ test('the gate holds an address to its share, the tunnels\' address to the total
   assert.equal(gate.enter(fakeSocket(), '10.0.0.5'), true);
   // The tunnels' address has no share, only the total.
   const tunnel = [fakeSocket(), fakeSocket(), fakeSocket(), fakeSocket()];
-  assert.deepEqual(tunnel.map((socket) => gate.enter(socket, '127.0.0.1')), [true, true, true, false]);
+  assert.deepEqual(
+    tunnel.map((socket) => gate.enter(socket, '127.0.0.1')),
+    [true, true, true, false],
+  );
   // An address that is not known is one address.
   const strange = createPreAuthGate({ log: { warn() {} }, sharedAddress: () => false, maxPerAddress: 1 });
   assert.deepEqual([strange.enter(fakeSocket(), undefined), strange.enter(fakeSocket(), undefined)], [true, false]);

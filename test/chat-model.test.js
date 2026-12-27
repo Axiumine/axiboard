@@ -20,17 +20,28 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
   describe('paths in a message', () => {
     it('takes `code` that names a file for a path', () => {
       for (const text of [
-        'src/remote/pairing.ts:25-63', 'client.ts:84', 'remote-server.js', 'main.js:1546-1592', 'package.json', 'README.md',
-        '~/.claude/plans/brave-otter.md', './scripts/build.sh', '../axiboard/remote-api.js', '/Users/me/code/app/index.tsx',
-        '.env', '.gitignore', 'Makefile', 'src/App.tsx#L12-L30', '@/components/ChatView.tsx', '~/.zshrc',
-      ]) assert.deepEqual([text, looksLikePath(text)], [text, true]);
+        'src/remote/pairing.ts:25-63',
+        'client.ts:84',
+        'remote-server.js',
+        'main.js:1546-1592',
+        'package.json',
+        'README.md',
+        '~/.claude/plans/brave-otter.md',
+        './scripts/build.sh',
+        '../axiboard/remote-api.js',
+        '/Users/me/code/app/index.tsx',
+        '.env',
+        '.gitignore',
+        'Makefile',
+        'src/App.tsx#L12-L30',
+        '@/components/ChatView.tsx',
+        '~/.zshrc',
+      ])
+        assert.deepEqual([text, looksLikePath(text)], [text, true]);
     });
 
     it('leaves code, commands, addresses and versions alone', () => {
-      for (const text of [
-        'useState', 'pairingLink()', 'safeStorage', '0.0.0.0', 'v1.2.3', '/compact', '/plan', 'ws://${host}:${port}',
-        'https://example.com/a.md', 'npm run lint', 'origin/main', 'feat/x', 'a//b.ts', '*.md', 'process.env', 'e.g.', '..', '~',
-      ]) assert.deepEqual([text, looksLikePath(text)], [text, false]);
+      for (const text of ['useState', 'pairingLink()', 'safeStorage', '0.0.0.0', 'v1.2.3', '/compact', '/plan', 'ws://${host}:${port}', 'https://example.com/a.md', 'npm run lint', 'origin/main', 'feat/x', 'a//b.ts', '*.md', 'process.env', 'e.g.', '..', '~']) assert.deepEqual([text, looksLikePath(text)], [text, false]);
     });
 
     it('drops the line a path points at', () => {
@@ -129,10 +140,22 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
 {
   test('an Edit shows the old lines as removed and the new ones as added', () => {
     assert.deepEqual(diffLines('Edit', { file_path: '/a.ts', old_string: 'let a = 1;\nlet b;', new_string: 'const a = 1;' }), {
-      lines: [{ sign: '-', text: 'let a = 1;' }, { sign: '-', text: 'let b;' }, { sign: '+', text: 'const a = 1;' }],
+      lines: [
+        { sign: '-', text: 'let a = 1;' },
+        { sign: '-', text: 'let b;' },
+        { sign: '+', text: 'const a = 1;' },
+      ],
       more: 0,
     });
-    assert.deepEqual(diffLines('MultiEdit', { edits: [{ old_string: 'x', new_string: 'y' }, { old_string: 'p', new_string: 'q' }] }).lines.map((l) => l.sign + l.text), ['-x', '+y', '-p', '+q']);
+    assert.deepEqual(
+      diffLines('MultiEdit', {
+        edits: [
+          { old_string: 'x', new_string: 'y' },
+          { old_string: 'p', new_string: 'q' },
+        ],
+      }).lines.map((l) => l.sign + l.text),
+      ['-x', '+y', '-p', '+q'],
+    );
   });
 
   test('a Write shows its content as added, cut short after the limit', () => {
@@ -143,9 +166,12 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
     assert.equal(more, 10);
   });
 
-  test("a Codex patch keeps its own + and - lines", () => {
+  test('a Codex patch keeps its own + and - lines', () => {
     const patch = '*** Begin Patch\n*** Update File: a.ts\n@@\n-old\n+new\n context\n*** End Patch';
-    assert.deepEqual(diffLines('apply_patch', patch).lines, [{ sign: '-', text: 'old' }, { sign: '+', text: 'new' }]);
+    assert.deepEqual(diffLines('apply_patch', patch).lines, [
+      { sign: '-', text: 'old' },
+      { sign: '+', text: 'new' },
+    ]);
     assert.deepEqual(diffLines('Read', { file_path: '/a.ts' }), { lines: [], more: 0 });
   });
 
@@ -167,7 +193,7 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
   const itemOf = (entries) => new Transcript().add(entries)[0];
 
   describe('show_ui names', () => {
-    it('matches the axiboard server in each CLI\'s naming', () => {
+    it("matches the axiboard server in each CLI's naming", () => {
       for (const name of [
         'mcp__axiboard__show_ui', // Claude Code
         'axiboard_show_ui', // OpenCode: <server>_<tool>
@@ -180,10 +206,7 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
     });
 
     it('matches nothing else', () => {
-      for (const name of [
-        'mcp__other__show_ui', 'other_show_ui', 'mcp__axiboard__ui_reference', 'mcp__axiboard__list_sessions', 'axiboard_ui_reference',
-        'show_ui_now', 'my_show_ui', 'mcp__axiboard__show_ui2', 'Show_UI', 'Bash', 'ExitPlanMode', '', 'tool',
-      ]) {
+      for (const name of ['mcp__other__show_ui', 'other_show_ui', 'mcp__axiboard__ui_reference', 'mcp__axiboard__list_sessions', 'axiboard_ui_reference', 'show_ui_now', 'my_show_ui', 'mcp__axiboard__show_ui2', 'Show_UI', 'Bash', 'ExitPlanMode', '', 'tool']) {
         assert.equal(isShowUiName(name), false, name);
         assert.equal(genUiOf(itemOf([call(name, input)])), null, name);
       }
@@ -198,7 +221,11 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
   describe('genUiOf', () => {
     it('is running while the call has no result', () => {
       assert.deepEqual(genUiOf(itemOf([call('mcp__axiboard__show_ui', input)])), {
-        title: 'Release plan', source: input.ui, id: null, error: null, running: true,
+        title: 'Release plan',
+        source: input.ui,
+        id: null,
+        error: null,
+        running: true,
       });
     });
 
@@ -228,7 +255,11 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
 
     it('is done with no id when the result does not carry one', () => {
       assert.deepEqual(genUiOf(itemOf([call('mcp__axiboard__show_ui', input), result('ok', false)])), {
-        title: 'Release plan', source: input.ui, id: null, error: null, running: false,
+        title: 'Release plan',
+        source: input.ui,
+        id: null,
+        error: null,
+        running: false,
       });
     });
 

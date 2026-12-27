@@ -2,7 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a scenario of the Node Knowledge golden (knowledge.fixtures.ts) drives its page with.
 
-export interface Rect { left: number; top: number; width: number; height: number }
+export interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 /** What the driver lets a scenario do; each side implements it on its page. */
 export interface Driver {

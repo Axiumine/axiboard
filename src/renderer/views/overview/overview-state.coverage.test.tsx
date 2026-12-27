@@ -50,7 +50,12 @@ describe('the choices', () => {
   test('a patch is merged one level deep, and the dock, arrays and plain values are replaced', () => {
     const prefs = ov.ensureOverviewPrefs();
     const merged = ov.mergeOverviewPrefs(prefs, {
-      layout: { mode: 'rows' }, dock: { x: 1 }, filters: { clis: ['codex'] }, includeClosed: true, group: null, unknownObject: { a: 1 },
+      layout: { mode: 'rows' },
+      dock: { x: 1 },
+      filters: { clis: ['codex'] },
+      includeClosed: true,
+      group: null,
+      unknownObject: { a: 1 },
     });
     expect(merged.layout).toEqual({ ...prefs.layout, mode: 'rows' });
     expect(fieldOf(merged.filters, 'clis')).toEqual(['codex']);
@@ -96,7 +101,7 @@ describe('the choices', () => {
     expect(ov.ovState.page).toBe(0);
   });
 
-  test('a project\'s page has no project to filter or group by', () => {
+  test("a project's page has no project to filter or group by", () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
     ov.setOverviewPrefs({ group: { by: 'project' }, filters: { place: { kind: 'project', id: 'p2' } } });
@@ -106,7 +111,7 @@ describe('the choices', () => {
 });
 
 describe('the scopes', () => {
-  test('a project\'s search is its own, and the page\'s search comes back with the page', () => {
+  test("a project's search is its own, and the page's search comes back with the page", () => {
     setOverviewSearch({ query: 'foo', ids: new Set(['S1-0000']) });
     overviewLeftOut.add('S2-0000');
     overviewSearchKept.add('S3-0000');
@@ -155,7 +160,7 @@ describe('the toggle', () => {
     expect(mocks.helpers.rememberProjectSession).toHaveBeenCalledWith('p2', 'S2-0000');
   });
 
-  test('from the page with no session in focus it opens the Projects tab\'s own page', () => {
+  test("from the page with no session in focus it opens the Projects tab's own page", () => {
     demoSessions(1);
     ov.openSessionOverview();
     app.activeSessionId = 'unknown';
@@ -175,7 +180,7 @@ describe('the toggle', () => {
 });
 
 describe('leaving the page for a session', () => {
-  test('goes to the Projects tab, on the session\'s project, and shows it unless the tab does', () => {
+  test("goes to the Projects tab, on the session's project, and shows it unless the tab does", () => {
     demoSessions(2);
     ov.openSessionOverview();
     app.projectsChangedWhileAway = true;
@@ -194,7 +199,9 @@ describe('leaving the page for a session', () => {
     demoSessions(1);
     ov.openSessionOverview();
     ov.ovState.originalShowSession = vi.fn();
-    sessionsTab('projects').addEventListener('click', () => { if (ov.ovState.exit) ov.ovState.exit.shown = true; });
+    sessionsTab('projects').addEventListener('click', () => {
+      if (ov.ovState.exit) ov.ovState.exit.shown = true;
+    });
     ov.openSessionNormally('S1-0000');
     expect(ov.ovState.originalShowSession).not.toHaveBeenCalled();
     expect(mocks.showSession).not.toHaveBeenCalled();
@@ -222,7 +229,7 @@ describe('leaving the page for a session', () => {
     expect(mocks.showProjectHome).toHaveBeenCalledTimes(1);
   });
 
-  test('a project\'s Cards open the session in the tab\'s Split, under the same header', () => {
+  test("a project's Cards open the session in the tab's Split, under the same header", () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
     ov.openSessionNormally('S1-0000');
@@ -259,7 +266,7 @@ describe('a page that covered it', () => {
     expect(ov.reopenCoveredOverview()).toBe(false);
   });
 
-  test('the Sessions tab is the page\'s only once the start is over, in the main window', () => {
+  test("the Sessions tab is the page's only once the start is over, in the main window", () => {
     expect(ov.isSessionOverviewReady()).toBe(false);
     expect(ov.overviewOwnsSessionsTab()).toBe(false);
     ov.onAppRestored();
@@ -340,7 +347,7 @@ describe('showSession around the page', () => {
     expect(ov.ovState.originalShowSession).toBe(original);
   });
 
-  test('another page covering the page\'s tab makes a session open normally, and no session is shown as it was', () => {
+  test("another page covering the page's tab makes a session open normally, and no session is shown as it was", () => {
     demoSessions(1);
     ov.onAppRestored();
     ov.closeSessionOverview('page');
@@ -405,7 +412,7 @@ describe('showSession around the page', () => {
     expect(mocks.helpers.rememberProjectSession).toHaveBeenCalledWith('p1', 'S1-0000');
   });
 
-  test('a project\'s Cards focus a session they hold, and open another in the tab\'s Split', () => {
+  test("a project's Cards focus a session they hold, and open another in the tab's Split", () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
     const { show } = wrapped();

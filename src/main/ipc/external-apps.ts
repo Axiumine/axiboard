@@ -33,9 +33,9 @@ function specOf(asked: unknown, { clients, projectIds }: ExternalAppsIpcDeps, id
   const name = (typeof given === 'string' ? given : '').replace(/\s+/g, ' ').trim();
   if (!name) return { error: 'Give the app a name.' };
   if (name.length > NAME_MAX) return { error: `The name can have ${NAME_MAX} characters at most.` };
-  if (clients.list().some(other => other.id !== id && other.name.toLowerCase() === name.toLowerCase())) return { error: 'Another app has this name.' };
+  if (clients.list().some((other) => other.id !== id && other.name.toLowerCase() === name.toLowerCase())) return { error: 'Another app has this name.' };
   if (!isClientLevel(level)) return { error: 'Choose what the app may do.' };
-  const projects = projectIds().filter(projectId => isList(chosen) && chosen.includes(projectId));
+  const projects = projectIds().filter((projectId) => isList(chosen) && chosen.includes(projectId));
   if (everyProject !== true && projects.length === 0) return { error: 'Choose at least one project.' };
   return { name, level, readsContent: readsContent === true, everyProject: everyProject === true, projectIds: everyProject === true ? [] : projects };
 }

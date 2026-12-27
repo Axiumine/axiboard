@@ -48,7 +48,12 @@ export function canDiscardFolder(repo: GitRepo, side: Side, can: boolean, target
 
 /** The diff pane of a folder's row: its header, and what the row is. */
 export function FolderPane({ head }: Readonly<{ head: React.ReactNode }>): React.ReactElement {
-  return <>{head}<div className="git-diff-empty">A folder, listed as one entry: there is no diff of it.</div></>;
+  return (
+    <>
+      {head}
+      <div className="git-diff-empty">A folder, listed as one entry: there is no diff of it.</div>
+    </>
+  );
 }
 
 /** The menu's entry for .gitignore: a row that stands for a whole folder says so, and with a short list a question follows. */
@@ -95,12 +100,9 @@ export function FoldedNote({ repo }: Readonly<{ repo: GitRepo }>): React.ReactEl
  * Run an ignore; when main answers that it would take whole folders, ask about
  * them and run it again with their paths. Declined is done: nothing was written.
  */
-export async function ignoreAsking(
-  ignore: (...folders: string[][]) => Promise<GitActionAnswer | null | undefined>,
-  agree: (question: ChangeActions.Question) => Promise<boolean>,
-): Promise<GitActionAnswer | null | undefined> {
+export async function ignoreAsking(ignore: (...folders: string[][]) => Promise<GitActionAnswer | null | undefined>, agree: (question: ChangeActions.Question) => Promise<boolean>): Promise<GitActionAnswer | null | undefined> {
   const first = await ignore();
   if (first?.code !== 'FOLDER' || !first.folders) return first;
   if (!(await agree(ChangeActions.ignoreFolderQuestion(first.folders)))) return { ok: true };
-  return ignore(first.folders.map(folder => folder.path));
+  return ignore(first.folders.map((folder) => folder.path));
 }

@@ -10,11 +10,15 @@ interface HookEvent {
 }
 
 function deny(reason: string): void {
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: 'PreToolUse',
-    permissionDecision: 'deny',
-    permissionDecisionReason: reason,
-  } }));
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: reason,
+      },
+    }),
+  );
 }
 
 /** The command of a shell tool's call, with the tool that runs it, or null for any other event. */

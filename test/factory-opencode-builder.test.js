@@ -21,8 +21,7 @@ const KEY = 'sk-or-v1-BUILDER-SENTINEL-0123456789';
 const SCHEMA = JSON.stringify({ type: 'object', properties: { status: { type: 'string', enum: ['READY', 'BLOCKED'] } }, required: ['status'], additionalProperties: false });
 const temp = (name) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), name)));
 const line = (object) => `${JSON.stringify(object)}\n`;
-const answer = (value, cost = 0.01) => line({ type: 'step_start', part: {} }) + line({ type: 'text', part: { text: value } })
-  + line({ type: 'step_finish', part: { reason: 'stop', cost, tokens: { input: 1, output: 1 } } });
+const answer = (value, cost = 0.01) => line({ type: 'step_start', part: {} }) + line({ type: 'text', part: { text: value } }) + line({ type: 'step_finish', part: { reason: 'stop', cost, tokens: { input: 1, output: 1 } } });
 const DENIED = line({ type: 'tool_use', part: { tool: 'shell', state: { status: 'error', error: 'Permission denied: shell', input: { command: 'git push' } } } });
 
 /**
@@ -55,19 +54,49 @@ function setup() {
   const revoked = [];
   const models = [];
   const spec = {
-    provider: 'opencode', mode: 'builder', cwd: temp('oc-tree-'), prompt: 'BUILD THIS', model: 'openrouter/a/b', jsonSchema: SCHEMA,
-    maxBudgetUsd: 5, addDirs: [jobDir], env: { PATH: '/bin', HOME: home, GH_TOKEN: 'x' }, launch: null, timeoutMs: 60_000, logFile: path.join(jobDir, 'build.log'),
+    provider: 'opencode',
+    mode: 'builder',
+    cwd: temp('oc-tree-'),
+    prompt: 'BUILD THIS',
+    model: 'openrouter/a/b',
+    jsonSchema: SCHEMA,
+    maxBudgetUsd: 5,
+    addDirs: [jobDir],
+    env: { PATH: '/bin', HOME: home, GH_TOKEN: 'x' },
+    launch: null,
+    timeoutMs: 60_000,
+    logFile: path.join(jobDir, 'build.log'),
   };
   let scratch = 0;
   const run = (more, fake, deps = {}) => {
     let n = 0;
-    return runOpenCodeStage({ ...spec, ...more }, {
-      run: fake, binary: () => 'opencode', apiKey: async () => KEY, appendLog: (file, text) => logs.push([file, text]),
-      inspect: () => ({ links: [], secrets: [], tooBig: true }),
-      scratch: { make: () => { scratch += 1; const dir = path.join(data, `run${scratch}`); fs.mkdirSync(dir); return dir; }, remove: (dir) => fs.rmSync(dir, { recursive: true, force: true }) },
-      lease: async (key, model) => { models.push(model); n += 1; return { url: `http://127.0.0.1:1/tok${n}/v1`, token: `tok${n}`, revoke: () => revoked.push(key) }; },
-      newId: () => 'fresh', now: () => 1, ...deps,
-    });
+    return runOpenCodeStage(
+      { ...spec, ...more },
+      {
+        run: fake,
+        binary: () => 'opencode',
+        apiKey: async () => KEY,
+        appendLog: (file, text) => logs.push([file, text]),
+        inspect: () => ({ links: [], secrets: [], tooBig: true }),
+        scratch: {
+          make: () => {
+            scratch += 1;
+            const dir = path.join(data, `run${scratch}`);
+            fs.mkdirSync(dir);
+            return dir;
+          },
+          remove: (dir) => fs.rmSync(dir, { recursive: true, force: true }),
+        },
+        lease: async (key, model) => {
+          models.push(model);
+          n += 1;
+          return { url: `http://127.0.0.1:1/tok${n}/v1`, token: `tok${n}`, revoke: () => revoked.push(key) };
+        },
+        newId: () => 'fresh',
+        now: () => 1,
+        ...deps,
+      },
+    );
   };
   return { data, jobDir, home, logs, revoked, models, spec, run };
 }
@@ -95,7 +124,10 @@ test('the builder gets its rules, a proxy in place of the key, a kept database a
   assert.deepEqual(models, ['openrouter/a/b']);
   assert.ok(!fs.existsSync(runDir), 'the folder of the run is gone');
   assert.ok(fs.existsSync(path.join(home, '.config', 'git', 'config')), 'the linked git folder of the user stays');
-  assert.deepEqual(logs.filter(([, text]) => text.includes('earlier conversation')), []);
+  assert.deepEqual(
+    logs.filter(([, text]) => text.includes('earlier conversation')),
+    [],
+  );
 });
 
 test('the next round resumes the same conversation from the kept database, with new config and data folders, also after a killed run', async () => {
@@ -148,9 +180,22 @@ test('the service leases a real proxy for the builder and closes it', async () =
   const seen = [];
   const { systemSecrets } = require('../testing/system-secrets');
   const service = createOpenCodeService({
-    dataDir: data, offered: () => true, getSetting: (key) => settings[key], setSetting: (key, value) => { settings[key] = value; }, secrets: systemSecrets(() => storage),
-    fetch: async () => ({ ok: false, status: 500, json: async () => ({}) }), runShell: fakeOpenCode({ seen }), findBinary: () => '/usr/bin/opencode',
-    env: {}, home: '/home/u', now: () => new Date(0), newId: () => 'abc', appendLog: () => {}, log: { warn: () => {} },
+    dataDir: data,
+    offered: () => true,
+    getSetting: (key) => settings[key],
+    setSetting: (key, value) => {
+      settings[key] = value;
+    },
+    secrets: systemSecrets(() => storage),
+    fetch: async () => ({ ok: false, status: 500, json: async () => ({}) }),
+    runShell: fakeOpenCode({ seen }),
+    findBinary: () => '/usr/bin/opencode',
+    env: {},
+    home: '/home/u',
+    now: () => new Date(0),
+    newId: () => 'abc',
+    appendLog: () => {},
+    log: { warn: () => {} },
   });
   await service.setKey(KEY);
   const result = await service.runner({ ...spec, env: {}, addDirs: [path.join(data, 'factory', 'jobs', 'p1', 'j9')] });
@@ -177,7 +222,11 @@ test('the proxy takes chat requests on its own address only, puts the real key o
     assert.equal(calls[0].init.headers['x-title'], 't');
     assert.equal(calls[0].init.headers.cookie, undefined);
     assert.equal(Buffer.from(calls[0].init.body).toString(), '{"model":"a/b"}');
-    for (const [url, method] of [[`${lease.url}/chat/completions`, 'GET'], [`${lease.url}/models`, 'POST'], [lease.url.replace(lease.token, 'x'), 'POST']]) {
+    for (const [url, method] of [
+      [`${lease.url}/chat/completions`, 'GET'],
+      [`${lease.url}/models`, 'POST'],
+      [lease.url.replace(lease.token, 'x'), 'POST'],
+    ]) {
       assert.equal((await fetch(url, { method })).status, 404, url);
     }
     assert.equal(calls.length, 1);
@@ -194,8 +243,7 @@ test('the proxy sends on only the model of the run', async () => {
   });
   const ask = (body) => fetch(`${lease.url}/chat/completions`, { method: 'POST', body });
   try {
-    for (const body of ['{"model":"a/dearer"}', '{"model":"a/b"}', '{}', 'null', '["a/b:free"]', 'not json',
-      '{"model":"a/b:free","models":["a/dearer"]}', '{"model":"a/b:free","route":"fallback"}']) {
+    for (const body of ['{"model":"a/dearer"}', '{"model":"a/b"}', '{}', 'null', '["a/b:free"]', 'not json', '{"model":"a/b:free","models":["a/dearer"]}', '{"model":"a/b:free","route":"fallback"}']) {
       assert.equal((await ask(body)).status, 403, body);
     }
     assert.deepEqual(bodies, []);
@@ -222,14 +270,22 @@ test('what the startup files and the env files of the shell export never gives t
   const env = { PATH: process.env.PATH, HOME: home };
   const result = await run({ env, launch: { shell: '/bin/bash', envFiles: [file] } }, printEnv);
   assert.equal(result.ok, true, result.error);
-  const got = Object.fromEntries(seen.split('\n').filter((one) => one.includes('=')).map((one) => [one.slice(0, one.indexOf('=')), one.slice(one.indexOf('=') + 1)]));
+  const got = Object.fromEntries(
+    seen
+      .split('\n')
+      .filter((one) => one.includes('='))
+      .map((one) => [one.slice(0, one.indexOf('=')), one.slice(one.indexOf('=') + 1)]),
+  );
   assert.equal(got.OPENROUTER_API_KEY, 'tok1');
   assert.equal(got.GIT_ALLOW_PROTOCOL, 'none');
   assert.match(got.GH_CONFIG_DIR, /run1\/gh$/);
   assert.match(got.OPENCODE_CONFIG_CONTENT, /^\{"permissions"/);
   assert.equal(got.HARMLESS, 'kept');
   assert.deepEqual([got.GH_TOKEN, got.GITHUB_TOKEN, got.MY_API_KEY], [undefined, undefined, undefined]);
-  assert.deepEqual(Object.keys(got).filter((name) => name.startsWith('AXIBOARD_KEPT')), []);
+  assert.deepEqual(
+    Object.keys(got).filter((name) => name.startsWith('AXIBOARD_KEPT')),
+    [],
+  );
   await run({ env, launch: { shell: '/bin/bash', accountPrefix: 'export HARMLESS=account; ' } }, printEnv);
   assert.match(seen, /^HARMLESS=account$/m);
 });
@@ -238,13 +294,30 @@ test('a shell that is not a POSIX one is started as it is', async () => {
   const { run } = setup();
   const seen = [];
   for (const launch of [{ shell: 'pwsh.exe' }, {}]) await run({ launch }, fakeOpenCode({ seen }));
-  assert.deepEqual(seen.map((one) => one.spec.launch), [{ shell: 'pwsh.exe' }, {}]);
+  assert.deepEqual(
+    seen.map((one) => one.spec.launch),
+    [{ shell: 'pwsh.exe' }, {}],
+  );
 });
 
 test('the proxy says 502 with no detail when OpenRouter cannot be reached or the request is too big, and ends an empty answer', async () => {
-  const failing = await leaseKey(KEY, 'openrouter/a/b', async () => { throw new Error(`boom ${KEY}`); });
+  const failing = await leaseKey(KEY, 'openrouter/a/b', async () => {
+    throw new Error(`boom ${KEY}`);
+  });
   const empty = await leaseKey(KEY, 'openrouter/a/b', async () => new Response(null, { status: 204 }));
-  const cut = await leaseKey(KEY, 'openrouter/a/b', async () => new Response(new ReadableStream({ pull(controller) { controller.error(new Error('cut')); } }), { status: 200 }));
+  const cut = await leaseKey(
+    KEY,
+    'openrouter/a/b',
+    async () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.error(new Error('cut'));
+          },
+        }),
+        { status: 200 },
+      ),
+  );
   try {
     const down = await fetch(`${failing.url}/chat/completions`, { method: 'POST', body: '{"model":"a/b"}' });
     assert.equal(down.status, 502);
@@ -266,7 +339,19 @@ test('the proxy of the app goes out through Electron, which follows the proxy of
   const at = require.resolve('electron');
   const saved = require.cache[at];
   const calls = [];
-  require.cache[at] = { id: at, filename: at, loaded: true, exports: { net: { fetch: async (...args) => { calls.push(args); return 'answered'; } } } };
+  require.cache[at] = {
+    id: at,
+    filename: at,
+    loaded: true,
+    exports: {
+      net: {
+        fetch: async (...args) => {
+          calls.push(args);
+          return 'answered';
+        },
+      },
+    },
+  };
   try {
     const init = { method: 'POST' };
     assert.equal(await systemFetch('https://example.test/x', init), 'answered');
@@ -277,7 +362,7 @@ test('the proxy of the app goes out through Electron, which follows the proxy of
   }
 });
 
-test('the kept database is made beside the jobs; git finds the user\'s own config from the folder of the run', () => {
+test("the kept database is made beside the jobs; git finds the user's own config from the folder of the run", () => {
   const root = temp('oc-state-');
   const first = openState(path.join(root, 'a'));
   assert.equal(first.existed, false);

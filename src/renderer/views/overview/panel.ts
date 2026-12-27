@@ -61,21 +61,11 @@ import { newSessionItems } from '../projects/menus-items';
 import { projectListGroups, projectSortTime } from '../projects/list-rows';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionTitleMatches } from '../sidebar/search-results';
-import {
-  ensureOverviewPrefs, isSessionOverviewReady, openSessionOverview, overviewAppliedPrefs, overviewFolderLabel, overviewFolderOf,
-  overviewLastResults, overviewProjectOf, overviewProjectScope, overviewSessions, ovState, refreshSessionOverview,
-  sessionOverviewUnavailable, setOverviewPrefs,
-} from './overview';
+import { ensureOverviewPrefs, isSessionOverviewReady, openSessionOverview, overviewAppliedPrefs, overviewFolderLabel, overviewFolderOf, overviewLastResults, overviewProjectOf, overviewProjectScope, overviewSessions, ovState, refreshSessionOverview, sessionOverviewUnavailable, setOverviewPrefs } from './overview';
 import { overviewCliChoices, overviewPlaceChoices, overviewPlaceFromValue, overviewPlaceValue, paintOverviewPanel } from './panel-choices';
 import { bindOverviewPanel, onOverviewNumber, onOverviewSlider } from './panel-controls';
-import {
-  changeOverviewSearch, followOverviewSearchRekey, keepInOverviewSearch, leaveOutOfOverviewSearch, overviewLeaveOutItems,
-  overviewSearchIds, overviewSearchSummary, rerunOverviewSearch, runOverviewSearch, stopOverviewResults, syncOverviewResults,
-} from './panel-search';
-import {
-  OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, own, ovPanel, bindPanelCalls, bindPanelOuter,
-  overviewLeftOut as leftOut, overviewSearchKept as searchKept, search,
-} from './panel-state';
+import { changeOverviewSearch, followOverviewSearchRekey, keepInOverviewSearch, leaveOutOfOverviewSearch, overviewLeaveOutItems, overviewSearchIds, overviewSearchSummary, rerunOverviewSearch, runOverviewSearch, stopOverviewResults, syncOverviewResults } from './panel-search';
+import { OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, own, ovPanel, bindPanelCalls, bindPanelOuter, overviewLeftOut as leftOut, overviewSearchKept as searchKept, search } from './panel-state';
 import type { CachedFolder, OverviewSearch } from './panel-state';
 import { syncOverviewClis, syncOverviewControls, syncOverviewPlaces } from './panel-sync';
 import { overviewDefaults, overviewFiltersActive } from './session-overview-model';
@@ -109,28 +99,72 @@ const panelApi = (): PanelApi | null | undefined => (typeof window !== 'undefine
 
 /** What the panel's parts read of the page, each when used: a test's world replaces what this module imports. */
 const panelOuter = {
-  get ensureOverviewPrefs() { return ensureOverviewPrefs; },
-  get openSessions(): Map<string, { session?: OverviewSession } | undefined> { return openSessions; },
-  get ovState() { return ovState; },
-  get overviewAppliedPrefs() { return overviewAppliedPrefs; },
-  get overviewDefaults() { return overviewDefaults; },
-  get overviewFiltersActive() { return overviewFiltersActive; },
-  get overviewFolderLabel() { return overviewFolderLabel; },
-  get overviewFolderOf() { return overviewFolderOf; },
-  get overviewLastResults() { return overviewLastResults; },
-  get overviewProjectOf() { return overviewProjectOf; },
-  get overviewProjectScope() { return overviewProjectScope; },
-  get overviewSessions() { return overviewSessions; },
-  get panelApi() { return panelApi; },
-  get PICONS() { return PICONS; },
-  get projectFlows() { return flows; },
-  get projectTreeAll() { return projectTreeAll; },
-  get refreshSessionOverview() { return refreshSessionOverview; },
-  get refreshSidebar() { return refreshSidebar; },
-  get sessionBusyState() { return sessionBusyState; },
-  get sessionMap() { return sessionMap; },
-  get sessionTitleMatches() { return sessionTitleMatches; },
-  get setOverviewPrefs() { return setOverviewPrefs; },
+  get ensureOverviewPrefs() {
+    return ensureOverviewPrefs;
+  },
+  get openSessions(): Map<string, { session?: OverviewSession } | undefined> {
+    return openSessions;
+  },
+  get ovState() {
+    return ovState;
+  },
+  get overviewAppliedPrefs() {
+    return overviewAppliedPrefs;
+  },
+  get overviewDefaults() {
+    return overviewDefaults;
+  },
+  get overviewFiltersActive() {
+    return overviewFiltersActive;
+  },
+  get overviewFolderLabel() {
+    return overviewFolderLabel;
+  },
+  get overviewFolderOf() {
+    return overviewFolderOf;
+  },
+  get overviewLastResults() {
+    return overviewLastResults;
+  },
+  get overviewProjectOf() {
+    return overviewProjectOf;
+  },
+  get overviewProjectScope() {
+    return overviewProjectScope;
+  },
+  get overviewSessions() {
+    return overviewSessions;
+  },
+  get panelApi() {
+    return panelApi;
+  },
+  get PICONS() {
+    return PICONS;
+  },
+  get projectFlows() {
+    return flows;
+  },
+  get projectTreeAll() {
+    return projectTreeAll;
+  },
+  get refreshSessionOverview() {
+    return refreshSessionOverview;
+  },
+  get refreshSidebar() {
+    return refreshSidebar;
+  },
+  get sessionBusyState() {
+    return sessionBusyState;
+  },
+  get sessionMap() {
+    return sessionMap;
+  },
+  get sessionTitleMatches() {
+    return sessionTitleMatches;
+  },
+  get setOverviewPrefs() {
+    return setOverviewPrefs;
+  },
 };
 export type PanelOuter = typeof panelOuter;
 bindPanelOuter(panelOuter);
@@ -138,7 +172,9 @@ bindPanelOuter(panelOuter);
 /** The search on the page now (the variable is reassigned, so others read it through this). */
 export const getOverviewSearch = (): OverviewSearch | null => search.current;
 /** Set the search the page is in (overview.ts swaps it with the scope's saved one). */
-export const setOverviewSearch = (value: OverviewSearch | null): void => { search.current = value; };
+export const setOverviewSearch = (value: OverviewSearch | null): void => {
+  search.current = value;
+};
 
 /**
  * What the Overview page asks of the panel, read when it is used (a page without the panel has none of it: the
@@ -146,12 +182,21 @@ export const setOverviewSearch = (value: OverviewSearch | null): void => { searc
  * panel's redraw, the + New session menu, and the panel's place in a project's popover.
  */
 export function overviewPanel(): {
-  overviewLeftOut: Set<string>; overviewSearchKept: Set<string>; keepInOverviewSearch: typeof keepInOverviewSearch;
-  refreshOverviewResults: typeof refreshOverviewResults; refreshOverviewPanel: typeof refreshOverviewPanel;
-  showOverviewNewSession: typeof showOverviewNewSession; showOverviewPanelIn: typeof showOverviewPanelIn;
+  overviewLeftOut: Set<string>;
+  overviewSearchKept: Set<string>;
+  keepInOverviewSearch: typeof keepInOverviewSearch;
+  refreshOverviewResults: typeof refreshOverviewResults;
+  refreshOverviewPanel: typeof refreshOverviewPanel;
+  showOverviewNewSession: typeof showOverviewNewSession;
+  showOverviewPanelIn: typeof showOverviewPanelIn;
 } {
   return {
-    overviewLeftOut, overviewSearchKept, keepInOverviewSearch, refreshOverviewResults, refreshOverviewPanel, showOverviewNewSession,
+    overviewLeftOut,
+    overviewSearchKept,
+    keepInOverviewSearch,
+    refreshOverviewResults,
+    refreshOverviewPanel,
+    showOverviewNewSession,
     showOverviewPanelIn,
   };
 }
@@ -228,10 +273,13 @@ export function refreshOverviewResults(): void {
 function loadOverviewClis(): void {
   const api = panelApi();
   if (typeof api?.getHarnesses !== 'function') return;
-  api.getHarnesses().then((list: Harness[] | null | undefined) => {
-    ovPanel.clis = (list || []).filter(h => h.enabled).map(h => h.id);
-    own.refreshOverviewPanel();
-  }).catch(() => {});
+  api
+    .getHarnesses()
+    .then((list: Harness[] | null | undefined) => {
+      ovPanel.clis = (list || []).filter((h) => h.enabled).map((h) => h.id);
+      own.refreshOverviewPanel();
+    })
+    .catch(() => {});
 }
 
 // ---- The panel ----
@@ -266,8 +314,7 @@ function syncOverviewPanel(): void {
 
 /** A folder's entry in the Sessions lists, or one made up for a folder just added. */
 export function overviewFolderFor(projectPath: string): CachedFolder {
-  return (cachedAllFolders() || []).find(folder => folder.projectPath === projectPath)
-    || { projectPath, folder: encodeProjectPath(projectPath), sessions: [] };
+  return (cachedAllFolders() || []).find((folder) => folder.projectPath === projectPath) || { projectPath, folder: encodeProjectPath(projectPath), sessions: [] };
 }
 
 /**
@@ -291,15 +338,16 @@ export function showOverviewNewSessionPopover(folder: TaskProject, anchor: HTMLE
 /** The projects of the menu: not done, starred first, then the busiest. */
 function overviewMenuProjects(): PProject[] {
   const projects = projectTree()?.projects || [];
-  const groups = projectListGroups(projects, { isSnoozed: project => flows().isProjectSnoozed(project), sortTime: projectSortTime });
+  const groups = projectListGroups(projects, { isSnoozed: (project) => flows().isProjectSnoozed(project), sortTime: projectSortTime });
   return [...groups.starred, ...groups.active, ...groups.snoozed].slice(0, OVP_MENU_PROJECTS);
 }
 
 /** The folders of the menu: the ones with the latest activity. */
 function overviewMenuFolders(): CachedFolder[] {
-  const latest = (folder: CachedFolder): number => Math.max(0, ...(folder.sessions || []).map(session => sessionEventTime(session) || 0));
-  return (cachedFolders() || []).filter(folder => folder.projectPath)
-    .map(folder => ({ folder, time: latest(folder) }))
+  const latest = (folder: CachedFolder): number => Math.max(0, ...(folder.sessions || []).map((session) => sessionEventTime(session) || 0));
+  return (cachedFolders() || [])
+    .filter((folder) => folder.projectPath)
+    .map((folder) => ({ folder, time: latest(folder) }))
     .sort((a, b) => b.time - a.time)
     .slice(0, OVP_MENU_FOLDERS)
     .map(({ folder }) => folder);
@@ -341,13 +389,43 @@ export function showOverviewNewSession(anchor: HTMLElement): void {
 
 // Every function the page calls by its name, and the ones this module calls through `own`.
 const functions = {
-  showOverviewTab, showOverviewSidebar, overviewPanelHost, overviewPanelShown, showOverviewPanelIn, hideOverviewPanelIn,
-  refreshOverviewTab, refreshOverviewPanel, refreshOverviewResults, loadOverviewClis, overviewSearchIds, runOverviewSearch,
-  setOverviewSearch: changeOverviewSearch, keepInOverviewSearch, followOverviewSearchRekey, rerunOverviewSearch, overviewSearchSummary,
-  overviewLeaveOutItems, leaveOutOfOverviewSearch, stopOverviewResults, overviewCliChoices, overviewPlaceChoices,
-  overviewPlaceValue, overviewPlaceFromValue, renderOverviewPanel, buildOverviewPanel, onOverviewNumber,
-  onOverviewSlider, syncOverviewPanel, syncOverviewClis, syncOverviewPlaces, syncOverviewResults, overviewFolderFor,
-  showOverviewNewSessionPopover, overviewMenuProjects, overviewMenuFolders, showOverviewNewSession,
+  showOverviewTab,
+  showOverviewSidebar,
+  overviewPanelHost,
+  overviewPanelShown,
+  showOverviewPanelIn,
+  hideOverviewPanelIn,
+  refreshOverviewTab,
+  refreshOverviewPanel,
+  refreshOverviewResults,
+  loadOverviewClis,
+  overviewSearchIds,
+  runOverviewSearch,
+  setOverviewSearch: changeOverviewSearch,
+  keepInOverviewSearch,
+  followOverviewSearchRekey,
+  rerunOverviewSearch,
+  overviewSearchSummary,
+  overviewLeaveOutItems,
+  leaveOutOfOverviewSearch,
+  stopOverviewResults,
+  overviewCliChoices,
+  overviewPlaceChoices,
+  overviewPlaceValue,
+  overviewPlaceFromValue,
+  renderOverviewPanel,
+  buildOverviewPanel,
+  onOverviewNumber,
+  onOverviewSlider,
+  syncOverviewPanel,
+  syncOverviewClis,
+  syncOverviewPlaces,
+  syncOverviewResults,
+  overviewFolderFor,
+  showOverviewNewSessionPopover,
+  overviewMenuProjects,
+  overviewMenuFolders,
+  showOverviewNewSession,
 };
 
 export type PanelCalls = typeof functions;
@@ -375,8 +453,14 @@ function onPageReady(): void {
 /** Every name session-overview-panel.js declared as a page global (the tests' worlds: testing/page-names/views/overview/panel.ts). */
 function panelGlobals(): Record<string, unknown> {
   return {
-    OVP_SEARCH_DEBOUNCE_MS, OVP_MESSAGE_SEARCH_MIN, OVP_MENU_PROJECTS, OVP_MENU_FOLDERS, overviewLeftOut, overviewSearchKept,
-    ovPanel, ...functions,
+    OVP_SEARCH_DEBOUNCE_MS,
+    OVP_MESSAGE_SEARCH_MIN,
+    OVP_MENU_PROJECTS,
+    OVP_MENU_FOLDERS,
+    overviewLeftOut,
+    overviewSearchKept,
+    ovPanel,
+    ...functions,
   };
 }
 

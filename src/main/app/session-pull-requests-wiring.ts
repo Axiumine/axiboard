@@ -44,7 +44,13 @@ class PullRequestsOfSessions {
   constructor(deps: SessionPullRequestsWiringDeps) {
     this.#deps = deps;
     this.links = new SessionPullRequests(deps.db.database);
-    this.states = new PullRequestStates({ links: this.links, graphql: deps.graphql ?? graphql, changed: () => { this.tell(); } });
+    this.states = new PullRequestStates({
+      links: this.links,
+      graphql: deps.graphql ?? graphql,
+      changed: () => {
+        this.tell();
+      },
+    });
     this.#told = JSON.stringify(this.given());
   }
 
@@ -96,16 +102,37 @@ class PullRequestsOfSessions {
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
 export function wireSessionPullRequests(ipcMain: IpcMainLike, deps: SessionPullRequestsWiringDeps): void {
-  const { wrappers: { guarded }, addSink } = deps;
+  const {
+    wrappers: { guarded },
+    addSink,
+  } = deps;
   const all = new PullRequestsOfSessions(deps);
-  addSink((channel, args) => { all.hear(channel, args); });
-  ipcMain.handle('get-session-pull-requests', guarded(() => ({ bySession: all.given() })));
-  ipcMain.handle('link-pull-request', guarded((sessionId: unknown, address: unknown) => (isText(sessionId) && isText(address) ? all.states.link(sessionId, address) : { error: 'Nothing to link.' })));
-  ipcMain.handle('unlink-pull-request', guarded((sessionId: unknown, url: unknown) => {
-    all.links.unlink(String(sessionId), String(url));
-    all.tell();
-    return { ok: true };
-  }));
-  setTimeout(() => { void all.findOld().then(() => { all.tell(); all.look(); }); }, FIRST_LOOK_MS).unref();
-  setInterval(() => { all.look(); }, LOOK_EVERY_MS).unref();
+  addSink((channel, args) => {
+    all.hear(channel, args);
+  });
+  ipcMain.handle(
+    'get-session-pull-requests',
+    guarded(() => ({ bySession: all.given() })),
+  );
+  ipcMain.handle(
+    'link-pull-request',
+    guarded((sessionId: unknown, address: unknown) => (isText(sessionId) && isText(address) ? all.states.link(sessionId, address) : { error: 'Nothing to link.' })),
+  );
+  ipcMain.handle(
+    'unlink-pull-request',
+    guarded((sessionId: unknown, url: unknown) => {
+      all.links.unlink(String(sessionId), String(url));
+      all.tell();
+      return { ok: true };
+    }),
+  );
+  setTimeout(() => {
+    void all.findOld().then(() => {
+      all.tell();
+      all.look();
+    });
+  }, FIRST_LOOK_MS).unref();
+  setInterval(() => {
+    all.look();
+  }, LOOK_EVERY_MS).unref();
 }

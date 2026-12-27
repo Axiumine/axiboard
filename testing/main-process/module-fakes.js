@@ -13,7 +13,11 @@ const { lenient } = require('./electron-fake');
  * @param {import('./types').FakeHost} ctx
  */
 function fakeLog(ctx) {
-  const line = (/** @type {string} */ level) => (/** @type {unknown[]} */ ...args) => { ctx.logCalls.push([level, ...args]); };
+  const line =
+    (/** @type {string} */ level) =>
+    (/** @type {unknown[]} */ ...args) => {
+      ctx.logCalls.push([level, ...args]);
+    };
   const base = { error: line('error'), warn: line('warn'), info: line('info'), debug: line('debug'), transports: { file: { level: '' }, console: { level: '' } } };
   return lenient(base, ctx.calls, 'log');
 }
@@ -24,12 +28,17 @@ function fakeCbm() {
     calls: [],
     stopped: 0,
     client: {
-      call: async (...args) => { cbm.calls.push(['call', ...args]); throw new Error('the code graph program is not here'); },
+      call: async (...args) => {
+        cbm.calls.push(['call', ...args]);
+        throw new Error('the code graph program is not here');
+      },
       prompt: async () => ({}),
       request: async () => ({}),
       refresh: async () => ({}),
       reset: () => {},
-      stop: () => { cbm.stopped += 1; },
+      stop: () => {
+        cbm.stopped += 1;
+      },
       status: () => ({ running: false }),
       on: () => {},
       off: () => {},
@@ -43,15 +52,32 @@ function fakeCbm() {
 function fakeHc() {
   /** @type {import('./types').FakeHc} */
   const hc = {
-    found: null, created: [], error: null, located: [], closed: 0, records: [], mayBe: [], spawned: [], connected: true, reconnects: 0, listError: null,
+    found: null,
+    created: [],
+    error: null,
+    located: [],
+    closed: 0,
+    records: [],
+    mayBe: [],
+    spawned: [],
+    connected: true,
+    reconnects: 0,
+    listError: null,
     engine: {
       mayBeRunning: () => hc.mayBe,
-      close: () => { hc.closed += 1; },
+      close: () => {
+        hc.closed += 1;
+      },
       list: async () => (hc.listError ? Promise.reject(hc.listError) : hc.records),
       adopt: async (record) => ({ record, detach: true, kill() {} }),
       isConnected: () => hc.connected,
-      reconnectIfLost: () => { hc.reconnects += 1; },
-      spawn: (...args) => { hc.spawned.push(args); return { hc: true }; },
+      reconnectIfLost: () => {
+        hc.reconnects += 1;
+      },
+      spawn: (...args) => {
+        hc.spawned.push(args);
+        return { hc: true };
+      },
     },
   };
   return hc;
@@ -60,7 +86,13 @@ function fakeHc() {
 function fakeRemoteServer() {
   /** @type {import('./types').FakeRemote} */
   const server = {
-    starts: [], stops: 0, events: [], running: false, error: undefined, clients: [], results: [],
+    starts: [],
+    stops: 0,
+    events: [],
+    running: false,
+    error: undefined,
+    clients: [],
+    results: [],
     make: (options) => {
       server.options = options;
       return {
@@ -72,8 +104,13 @@ function fakeRemoteServer() {
           server.error = result.error;
           return result;
         },
-        stop: async () => { server.stops += 1; server.running = false; },
-        eventSink: (channel, args) => { server.events.push([channel, ...args]); },
+        stop: async () => {
+          server.stops += 1;
+          server.running = false;
+        },
+        eventSink: (channel, args) => {
+          server.events.push([channel, ...args]);
+        },
       };
     },
   };
@@ -83,7 +120,11 @@ function fakeRemoteServer() {
 function fakeControlServer() {
   /** @type {import('./types').FakeControl} */
   const server = {
-    starts: [], stops: 0, port: 4310, startError: null, urlValue: 'http://127.0.0.1:4310/mcp',
+    starts: [],
+    stops: 0,
+    port: 4310,
+    startError: null,
+    urlValue: 'http://127.0.0.1:4310/mcp',
     make: (options) => {
       server.options = options;
       return {
@@ -93,7 +134,9 @@ function fakeControlServer() {
           if (server.startError) throw server.startError;
           return server.forcePort ?? (port || server.port);
         },
-        stop: async () => { server.stops += 1; },
+        stop: async () => {
+          server.stops += 1;
+        },
         url: () => server.urlValue,
       };
     },
@@ -106,10 +149,11 @@ function fakeControlServer() {
  * @param {unknown[][]} calls
  */
 function recording(calls) {
-  return (/** @type {string} */ name, /** @type {unknown} */ answer = undefined) => (/** @type {unknown[]} */ ...args) => {
-    calls.push([name, ...args]);
-    return typeof answer === 'function' ? Reflect.apply(answer, undefined, args) : answer;
-  };
+  return (/** @type {string} */ name, /** @type {unknown} */ answer = undefined) =>
+    (/** @type {unknown[]} */ ...args) => {
+      calls.push([name, ...args]);
+      return typeof answer === 'function' ? Reflect.apply(answer, undefined, args) : answer;
+    };
 }
 
 function fakeOpencode() {
@@ -120,10 +164,17 @@ function fakeOpencode() {
     make: (options) => {
       tools.options = options;
       return {
-        graphOff: rec('graphOff'), settingsChanged: rec('settingsChanged'), hasTools: rec('hasTools', () => tools.has === true),
-        state: rec('state', async (/** @type {string} */ id) => tools.states.get(id) || 'idle'), prompt: rec('prompt', async () => ({})),
-        findPrompt: rec('findPrompt', async () => null), stopEnded: rec('stopEnded', async () => {}), removeOldLaunches: rec('removeOldLaunches'),
-        close: rec('close'), exited: rec('exited'), rekey: rec('rekey'),
+        graphOff: rec('graphOff'),
+        settingsChanged: rec('settingsChanged'),
+        hasTools: rec('hasTools', () => tools.has === true),
+        state: rec('state', async (/** @type {string} */ id) => tools.states.get(id) || 'idle'),
+        prompt: rec('prompt', async () => ({})),
+        findPrompt: rec('findPrompt', async () => null),
+        stopEnded: rec('stopEnded', async () => {}),
+        removeOldLaunches: rec('removeOldLaunches'),
+        close: rec('close'),
+        exited: rec('exited'),
+        rekey: rec('rekey'),
       };
     },
   };
@@ -136,11 +187,20 @@ function fakeBridge() {
   const bridge = { calls: [], initError: null, reconcileError: null, diffs: [], module: {} };
   const rec = recording(bridge.calls);
   bridge.module = {
-    startMcpServer: rec('startMcpServer'), closeMcpServer: rec('closeMcpServer'), detachMcpServer: rec('detachMcpServer'),
-    adoptMcpServer: rec('adoptMcpServer'), rekeyMcpServer: rec('rekeyMcpServer'), shutdownAll: rec('shutdownAll'),
-    resolvePendingDiff: rec('resolvePendingDiff', () => true), listPendingDiffs: rec('listPendingDiffs', () => bridge.diffs),
-    reconcileMcpServers: rec('reconcileMcpServers', async () => { if (bridge.reconcileError) throw bridge.reconcileError; }),
-    initIdeBridge: rec('initIdeBridge', async () => { if (bridge.initError) throw bridge.initError; }),
+    startMcpServer: rec('startMcpServer'),
+    closeMcpServer: rec('closeMcpServer'),
+    detachMcpServer: rec('detachMcpServer'),
+    adoptMcpServer: rec('adoptMcpServer'),
+    rekeyMcpServer: rec('rekeyMcpServer'),
+    shutdownAll: rec('shutdownAll'),
+    resolvePendingDiff: rec('resolvePendingDiff', () => true),
+    listPendingDiffs: rec('listPendingDiffs', () => bridge.diffs),
+    reconcileMcpServers: rec('reconcileMcpServers', async () => {
+      if (bridge.reconcileError) throw bridge.reconcileError;
+    }),
+    initIdeBridge: rec('initIdeBridge', async () => {
+      if (bridge.initError) throw bridge.initError;
+    }),
     DEFAULT_IDE_BASE_PORT: 31000,
   };
   return bridge;
@@ -149,14 +209,27 @@ function fakeBridge() {
 /** The updater of one boot: what main asks it is counted. */
 function fakeUpdater() {
   /** @type {import('./types').FakeUpdater} */
-  const updater = Object.assign(new EventEmitter(), { checks: 0, isUpdaterActive: () => true, checkForUpdates() { updater.checks += 1; return Promise.resolve(); } });
+  const updater = Object.assign(new EventEmitter(), {
+    checks: 0,
+    isUpdaterActive: () => true,
+    checkForUpdates() {
+      updater.checks += 1;
+      return Promise.resolve();
+    },
+  });
   return updater;
 }
 
 /** The node-pty of one boot: what it was asked to start is kept. */
 function fakePty() {
   /** @type {import('./types').FakePty} */
-  const pty = { spawned: [], spawn: (...args) => { pty.spawned.push(args); return {}; } };
+  const pty = {
+    spawned: [],
+    spawn: (...args) => {
+      pty.spawned.push(args);
+      return {};
+    },
+  };
   return pty;
 }
 
@@ -170,7 +243,11 @@ function createFakes(ctx) {
   const realChildProcess = require('child_process');
   const spawn = (/** @type {string} */ command, /** @type {readonly string[]} */ args, /** @type {import('child_process').SpawnOptions} */ options) => {
     /** @type {import('./types').FakeChild} */
-    const child = Object.assign(new EventEmitter(), { unref() { child.unrefd = true; } });
+    const child = Object.assign(new EventEmitter(), {
+      unref() {
+        child.unrefd = true;
+      },
+    });
     if (fakes.spawnError) throw fakes.spawnError;
     ctx.spawned.push({ command, args, options, child });
     return child;
@@ -181,16 +258,33 @@ function createFakes(ctx) {
     'electron-log': fakeLog(ctx),
     'node-pty': fakes.pty,
     'electron-updater': { autoUpdater: fakes.updater },
-    'electron-reloader': () => { throw new Error('not in a test'); },
+    'electron-reloader': () => {
+      throw new Error('not in a test');
+    },
     child_process: childProcess,
   };
   /** @type {Record<string, import('./types').Patch>} */
   const patches = {
-    'cbm-locator': (real) => ({ ...real, createCbmLocate: (/** @type {NonNullable<import('./types').FakeCbm['locateOptions']>} */ options) => { fakes.cbm.locateOptions = options; return (/** @type {unknown[]} */ ...args) => fakes.cbm.locate(...args); } }),
-    'cbm-client': (real) => ({ ...real, createCbmClient: (/** @type {NonNullable<import('./types').FakeCbm['options']>} */ options) => { fakes.cbm.options = options; return fakes.cbm.client; } }),
+    'cbm-locator': (real) => ({
+      ...real,
+      createCbmLocate: (/** @type {NonNullable<import('./types').FakeCbm['locateOptions']>} */ options) => {
+        fakes.cbm.locateOptions = options;
+        return (/** @type {unknown[]} */ ...args) => fakes.cbm.locate(...args);
+      },
+    }),
+    'cbm-client': (real) => ({
+      ...real,
+      createCbmClient: (/** @type {NonNullable<import('./types').FakeCbm['options']>} */ options) => {
+        fakes.cbm.options = options;
+        return fakes.cbm.client;
+      },
+    }),
     'hc-engine': (real) => ({
       ...real,
-      locateHc: (/** @type {unknown} */ options) => { fakes.hc.located.push(options); return fakes.hc.found; },
+      locateHc: (/** @type {unknown} */ options) => {
+        fakes.hc.located.push(options);
+        return fakes.hc.found;
+      },
       createHcEngine: async (/** @type {import('./types').FakeHc['created'][number]} */ options) => {
         fakes.hc.created.push(options);
         if (fakes.hc.gate) await fakes.hc.gate;

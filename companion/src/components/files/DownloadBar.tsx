@@ -24,19 +24,18 @@ export function DownloadBar() {
   const fraction = size ? Math.min(received / size, 1) : 0;
   const amount = size === null ? '' : `${byteSize(received)} of ${byteSize(size)}`;
   const which = count && count > 1 ? `${index} of ${count} · ` : '';
-  const detail = cancelled ? 'Cancelling…'
-    : waiting ? `${which}Waiting for the computer${amount ? ` · ${amount}` : ''}`
-    : size === null ? `${which}Starting…`
-    : `${which}${amount} · ${Math.floor(fraction * 100)}%`;
+  const detail = cancelled ? 'Cancelling…' : waiting ? `${which}Waiting for the computer${amount ? ` · ${amount}` : ''}` : size === null ? `${which}Starting…` : `${which}${amount} · ${Math.floor(fraction * 100)}%`;
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]} accessibilityLiveRegion="polite">
-      {waiting && !cancelled
-        ? <View style={styles.pausedDot} accessibilityLabel="Paused" />
-        : <ActivityIndicator size="small" color={colors.accent} />}
+      {waiting && !cancelled ? <View style={styles.pausedDot} accessibilityLabel="Paused" /> : <ActivityIndicator size="small" color={colors.accent} />}
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1}>{verb} {name}</Text>
+        <Text style={styles.name} numberOfLines={1}>
+          {verb} {name}
+        </Text>
         <Text style={styles.detail}>{detail}</Text>
-        <View style={styles.track}><View style={[styles.fill, { width: `${fraction * 100}%` }]} /></View>
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
+        </View>
       </View>
       <Pressable onPress={cancelDownload} disabled={cancelled} hitSlop={8} style={styles.cancel} accessibilityRole="button" accessibilityLabel={`Cancel ${verb.toLowerCase()} ${name}`}>
         <Text style={[styles.cancelText, cancelled && { color: colors.textFaint }]}>Cancel</Text>
@@ -47,8 +46,14 @@ export function DownloadBar() {
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
-    backgroundColor: colors.raised, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.raised,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
   text: { flex: 1, minWidth: 0, gap: 3 },
   name: { color: colors.text, fontSize: 14, fontWeight: '600' },

@@ -23,14 +23,18 @@ export interface Overlaps {
 }
 
 /** Two that share files, the one with the lower number first, and how many. */
-export interface OverlapPair { first: ChangedFiles; second: ChangedFiles; files: number }
+export interface OverlapPair {
+  first: ChangedFiles;
+  second: ChangedFiles;
+  files: number;
+}
 
 /** Every two of `pulls` that change a same file. */
 export function overlapPairs(pulls: readonly ChangedFiles[]): OverlapPair[] {
   const inOrder = [...pulls];
   inOrder.sort((a, b) => a.number - b.number);
   const byPath = new Map<string, ChangedFiles[]>();
-  for (const pull of inOrder) for (const path of new Set(pull.files)) byPath.set(path, [...byPath.get(path) ?? [], pull]);
+  for (const pull of inOrder) for (const path of new Set(pull.files)) byPath.set(path, [...(byPath.get(path) ?? []), pull]);
   const pairs = new Map<string, OverlapPair>();
   for (const together of byPath.values()) {
     together.forEach((first, at) => {
@@ -50,8 +54,8 @@ export function overlapOf(own: Pick<ChangedFiles, 'files' | 'cut'>, others: Chan
   const mine = new Set(own.files);
   const items: Overlap[] = [];
   for (const { number, title, url, files } of others) {
-    const shared = files.filter(path => mine.has(path));
+    const shared = files.filter((path) => mine.has(path));
     if (shared.length) items.push({ number, title, url, files: shared });
   }
-  return { ok: true, items, incomplete: unread || own.cut || others.some(other => other.cut) };
+  return { ok: true, items, incomplete: unread || own.cut || others.some((other) => other.cut) };
 }

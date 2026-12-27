@@ -13,7 +13,9 @@ describe('worktrees island', () => {
   afterEach(() => refresh.mockClear());
 
   test('installRepoTabs publishes nothing', () => {
-    expect(() => { installRepoTabs(); }).not.toThrow();
+    expect(() => {
+      installRepoTabs();
+    }).not.toThrow();
     expect(refresh).not.toHaveBeenCalled();
   });
 

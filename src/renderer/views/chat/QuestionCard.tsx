@@ -30,7 +30,12 @@ export function useQuestionCards(running: boolean, openTerminal: () => void): Ca
   const [on, setOn] = useState(() => !optionalApi()?.getSetting);
   useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => setOn(turnedOn(settings)));
   useEffect(() => {
-    void optionalApi()?.getSetting?.('global').then((saved) => setOn(turnedOn(saved)), () => setOn(true));
+    void optionalApi()
+      ?.getSetting?.('global')
+      .then(
+        (saved) => setOn(turnedOn(saved)),
+        () => setOn(true),
+      );
   }, []);
   return useMemo(() => (on ? { running, openTerminal } : null), [on, running, openTerminal]);
 }
@@ -59,7 +64,9 @@ function Asked({ question, answer }: Readonly<{ question: Question; answer: Answ
           const chosen = !!answer?.chosen.includes(index);
           return (
             <li key={index} className={'chat-question-option' + (chosen ? ' chat-question-chosen' : '')}>
-              <span className="chat-question-number" aria-hidden>{index + 1}.</span>
+              <span className="chat-question-number" aria-hidden>
+                {index + 1}.
+              </span>
               <span className="chat-question-choice">
                 <span>{option.label}</span>
                 {option.description ? <span className="chat-question-description">{option.description}</span> : null}
@@ -74,7 +81,13 @@ function Asked({ question, answer }: Readonly<{ question: Question; answer: Answ
   );
 }
 
-export function QuestionCard({ tool, questions, waiting, next, onOpenTerminal }: Readonly<{
+export function QuestionCard({
+  tool,
+  questions,
+  waiting,
+  next,
+  onOpenTerminal,
+}: Readonly<{
   tool: ToolItem;
   questions: Question[];
   /** The question has no answer yet and the session can still take one. */
@@ -97,7 +110,9 @@ export function QuestionCard({ tool, questions, waiting, next, onOpenTerminal }:
       {open && type ? <QuestionForm questions={questions} type={type} onOpenTerminal={onOpenTerminal} /> : questions.map((question, index) => <Asked key={index} question={question} answer={reply?.answers[index]} />)}
       {open && !type ? (
         <div className="chat-question-actions">
-          <button type="button" className="chat-btn chat-btn-primary" onClick={onOpenTerminal}>Answer in terminal</button>
+          <button type="button" className="chat-btn chat-btn-primary" onClick={onOpenTerminal}>
+            Answer in terminal
+          </button>
         </div>
       ) : null}
     </div>

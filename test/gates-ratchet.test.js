@@ -37,20 +37,7 @@ test('loadCounts reads the counts of a baseline and gives {} for a file that is 
 test('loadCounts refuses a file that is not a baseline', async (t) => {
   const { loadCounts } = await load();
   const root = tempDir(t);
-  const bad = [
-    'null',
-    '7',
-    '"text"',
-    '[]',
-    '{}',
-    '{"counts":null}',
-    '{"counts":[]}',
-    '{"counts":"x"}',
-    '{"counts":{"a":0}}',
-    '{"counts":{"a":-1}}',
-    '{"counts":{"a":1.5}}',
-    '{"counts":{"a":"2"}}',
-  ];
+  const bad = ['null', '7', '"text"', '[]', '{}', '{"counts":null}', '{"counts":[]}', '{"counts":"x"}', '{"counts":{"a":0}}', '{"counts":{"a":-1}}', '{"counts":{"a":1.5}}', '{"counts":{"a":"2"}}'];
   for (const [index, text] of bad.entries()) {
     const file = put(root, `bad-${String(index)}.json`, text);
     assert.throws(() => loadCounts(file), /is not a valid baseline/, text);
@@ -72,7 +59,10 @@ test('compareCounts sorts the current counts into new, grown, better, and the ba
   const baseline = { same: 2, grew: 1, shrank: 5, gone: 1, alsoGone: 3 };
   const current = { zNew: 1, same: 2, grew: 4, shrank: 2, aNew: 7 };
   const verdict = compareCounts(current, baseline);
-  assert.deepEqual(verdict.added, [['aNew', 7], ['zNew', 1]]);
+  assert.deepEqual(verdict.added, [
+    ['aNew', 7],
+    ['zNew', 1],
+  ]);
   assert.deepEqual(verdict.grown, [['grew', 1, 4]]);
   assert.deepEqual(verdict.improved, [['shrank', 5, 2]]);
   assert.deepEqual(verdict.fixed, ['alsoGone', 'gone']);
@@ -106,7 +96,7 @@ test('parseFlags gives the flags, or the first argument that is not one', async 
 const GATE = (root) => ({ label: 'demo', baseline: path.join(root, 'baseline.json'), hint: 'Run the demo.' });
 const NO_FLAGS = { init: false, force: false, update: false };
 
-test('runRatchet --init writes today\'s counts, and needs --force to replace a baseline', async (t) => {
+test("runRatchet --init writes today's counts, and needs --force to replace a baseline", async (t) => {
   const { runRatchet } = await load();
   const root = tempDir(t);
   const gate = GATE(root);
@@ -133,11 +123,7 @@ test('runRatchet checks against the baseline: ok, with what is better or fixed',
   const run = collect();
   assert.equal(runRatchet(gate, { a: 1, b: 1 }, NO_FLAGS, run.io), 0);
   assert.deepEqual(run.err, []);
-  assert.deepEqual(run.out, [
-    'better: a 3 -> 1 (run --update-baseline to lock it in)',
-    'fixed: gone (run --update-baseline to drop it)',
-    'demo ok (2 tolerated finding(s) in the baseline)',
-  ]);
+  assert.deepEqual(run.out, ['better: a 3 -> 1 (run --update-baseline to lock it in)', 'fixed: gone (run --update-baseline to drop it)', 'demo ok (2 tolerated finding(s) in the baseline)']);
 });
 
 test('runRatchet checks against the baseline: a new key or a grown count fails', async (t) => {
@@ -195,7 +181,10 @@ test('runRatchet reports to the process streams when it is given no io', async (
   stdout.mock.restore();
   stderr.mock.restore();
   assert.equal(code, 1);
-  assert.deepEqual(errors.map((call) => call.arguments[0]), ['NEW   a (1)\n', 'demo FAILED: new or grown findings (see above). Run the demo.\n']);
+  assert.deepEqual(
+    errors.map((call) => call.arguments[0]),
+    ['NEW   a (1)\n', 'demo FAILED: new or grown findings (see above). Run the demo.\n'],
+  );
   assert.deepEqual(outputs, []);
   assert.equal(typeof STDIO.out, 'function');
   assert.equal(typeof STDIO.err, 'function');
@@ -207,5 +196,8 @@ test('STDIO.out writes a line to stdout', async (t) => {
   STDIO.out('hello');
   const calls = [...stdout.mock.calls];
   stdout.mock.restore();
-  assert.deepEqual(calls.map((call) => call.arguments[0]), ['hello\n']);
+  assert.deepEqual(
+    calls.map((call) => call.arguments[0]),
+    ['hello\n'],
+  );
 });

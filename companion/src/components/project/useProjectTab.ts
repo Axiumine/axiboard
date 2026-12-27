@@ -55,8 +55,12 @@ export function useProjectTab(projectId: string, running = false): ProjectNav {
   // A Sessions tab with nothing to show is Overview.
   const asked = tabParam === undefined ? remembered : parseTab(tabParam);
   const tab = asked === 'session' && !hasSessions ? 'overview' : asked;
-  useEffect(() => { if (tabParam !== undefined && tab !== remembered) patchUi({ tab }); }, [tabParam, tab, remembered, patchUi]);
-  useEffect(() => { if (sessionParam && sessionParam !== rememberedSession) patchUi({ session: sessionParam, sessionsMode: 'session' }); }, [sessionParam, rememberedSession, patchUi]);
+  useEffect(() => {
+    if (tabParam !== undefined && tab !== remembered) patchUi({ tab });
+  }, [tabParam, tab, remembered, patchUi]);
+  useEffect(() => {
+    if (sessionParam && sessionParam !== rememberedSession) patchUi({ session: sessionParam, sessionsMode: 'session' });
+  }, [sessionParam, rememberedSession, patchUi]);
   // A link to an old tab (Git Graph, Worktrees) opens its view of the Git tab.
   useEffect(() => {
     const gitView = parseGitView(tabParam);
@@ -64,25 +68,42 @@ export function useProjectTab(projectId: string, running = false): ProjectNav {
   }, [tabParam, patchUi]);
 
   // An Overview that is being composed is left only once the user said what becomes of it.
-  const leaveTab = useCallback((go: () => void) => {
-    if (tab === 'overview') afterOverview(projectId, go);
-    else go();
-  }, [tab, projectId]);
-  const selectTab = useCallback((next: ProjectTab) => {
-    const go = () => navigation.setParams({ tab: next });
-    if (next === 'overview') go();
-    else leaveTab(go);
-  }, [navigation, leaveTab]);
-  const openSession = useCallback((id: string, view?: SessionView) => leaveTab(() => {
-    // Highlighted in the Projects list too (on a Surface Duo, the left screen).
-    useListUi.getState().reveal({ sessionId: id, projectId });
-    patchUi({ session: id, tab: 'session', sessionsMode: 'session' });
-    navigation.setParams({ tab: 'session', session: id, view });
-  }), [leaveTab, navigation, patchUi, projectId]);
+  const leaveTab = useCallback(
+    (go: () => void) => {
+      if (tab === 'overview') afterOverview(projectId, go);
+      else go();
+    },
+    [tab, projectId],
+  );
+  const selectTab = useCallback(
+    (next: ProjectTab) => {
+      const go = () => navigation.setParams({ tab: next });
+      if (next === 'overview') go();
+      else leaveTab(go);
+    },
+    [navigation, leaveTab],
+  );
+  const openSession = useCallback(
+    (id: string, view?: SessionView) =>
+      leaveTab(() => {
+        // Highlighted in the Projects list too (on a Surface Duo, the left screen).
+        useListUi.getState().reveal({ sessionId: id, projectId });
+        patchUi({ session: id, tab: 'session', sessionsMode: 'session' });
+        navigation.setParams({ tab: 'session', session: id, view });
+      }),
+    [leaveTab, navigation, patchUi, projectId],
+  );
   const showMode = useCallback((mode: SessionsMode) => patchUi({ sessionsMode: mode }), [patchUi]);
   const chooseView = useCallback(() => navigation.setParams({ view: undefined }), [navigation]);
   return {
-    tab, sessionId, view: parseSessionView(params.view), selectTab, openSession,
-    hasSessions, mode: sessionsModeFor(sessionId, chosenMode), showMode, chooseView,
+    tab,
+    sessionId,
+    view: parseSessionView(params.view),
+    selectTab,
+    openSession,
+    hasSessions,
+    mode: sessionsModeFor(sessionId, chosenMode),
+    showMode,
+    chooseView,
   };
 }

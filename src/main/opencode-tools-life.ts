@@ -93,7 +93,7 @@ async function move(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
   own.isMoving = false;
   if (session.opencode !== own || !own.tools || !folder) return;
   for (const old of before) link.host.release(old, own.holder);
-  own.folders = own.folders.filter(kept => !before.includes(kept));
+  own.folders = own.folders.filter((kept) => !before.includes(kept));
 }
 
 /** The folder OpenCode says the session is in now; null when it cannot be told. */
@@ -117,16 +117,16 @@ export function checkMoves(ctx: ToolsContext): void {
 
 /** At the start of the app: the launch folders of earlier runs, not those of this one's launches. */
 export function removeOldLaunches(ctx: ToolsContext): void {
-  const kept = new Set(liveSessions(ctx).map(session => session.opencode.launchFolder));
-  removeLaunchFolders(ctx.launchDir, folder => !kept.has(folder));
+  const kept = new Set(liveSessions(ctx).map((session) => session.opencode.launchFolder));
+  removeLaunchFolders(ctx.launchDir, (folder) => !kept.has(folder));
 }
 
-const realsOf = (ctx: ToolsContext, list: string[]): string[] => list.map(folder => realOrNull(ctx, folder) ?? folder);
+const realsOf = (ctx: ToolsContext, list: string[]): string[] => list.map((folder) => realOrNull(ctx, folder) ?? folder);
 
 /** Whether a folder is one of `reals` or inside one of them. */
 function within(reals: string[]): (folder: string) => boolean {
   const holds = (real: string, folder: string): boolean => folder === real || folder.startsWith(real.endsWith(path.sep) ? real : real + path.sep);
-  return (folder) => reals.some(real => holds(real, folder));
+  return (folder) => reals.some((real) => holds(real, folder));
 }
 
 /** The sessions in a folder that `isGone` forget the graph: the folder they had it in is added to `gone`. */

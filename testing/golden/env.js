@@ -31,7 +31,9 @@ class FakeClock {
     this.timers.set(id, { id, at: this.now + (every == null ? delay : Math.max(1, delay)), fn, args, every: every == null ? null : Math.max(1, delay) });
     return id;
   }
-  clear(/** @type {number} */ id) { this.timers.delete(id); }
+  clear(/** @type {number} */ id) {
+    this.timers.delete(id);
+  }
   /** The earliest timer due at or before `limit`. */
   due(/** @type {number} */ limit) {
     /** @type {import('./types').FakeTimer | null} */
@@ -71,7 +73,9 @@ class FakeClock {
       this.run(next);
     }
   }
-  pending() { return this.timers.size; }
+  pending() {
+    return this.timers.size;
+  }
 }
 
 /** mulberry32: a small seeded generator. */
@@ -90,11 +94,17 @@ function seededRandom(/** @type {number} */ seed) {
 function memoryStorage(/** @type {Record<string, unknown>} */ seed = {}) {
   const data = new Map(Object.entries(seed).map(([k, v]) => [k, String(v)]));
   return {
-    get length() { return data.size; },
-    key: i => [...data.keys()][i] ?? null,
-    getItem: k => data.get(String(k)) ?? null,
-    setItem: (k, v) => { data.set(String(k), String(v)); },
-    removeItem: k => { data.delete(String(k)); },
+    get length() {
+      return data.size;
+    },
+    key: (i) => [...data.keys()][i] ?? null,
+    getItem: (k) => data.get(String(k)) ?? null,
+    setItem: (k, v) => {
+      data.set(String(k), String(v));
+    },
+    removeItem: (k) => {
+      data.delete(String(k));
+    },
     clear: () => data.clear(),
     /** Everything stored, as a plain object (for goldens). */
     dump: () => Object.fromEntries([...data].sort((a, b) => (a[0] < b[0] ? -1 : 1))),
@@ -113,9 +123,14 @@ function prepareWindow(/** @type {import('./types').PageWindow} */ window, /** @
     const RealDate = window.Date;
     const now = () => clock.now;
     class FakeDate extends RealDate {
-      constructor(/** @type {(number | string | Date)[]} */ ...args) { if (args.length) super(...args); else super(now()); }
+      constructor(/** @type {(number | string | Date)[]} */ ...args) {
+        if (args.length) super(...args);
+        else super(now());
+      }
       /** @override */
-      static now() { return now(); }
+      static now() {
+        return now();
+      }
     }
     define(window, 'Date', FakeDate);
     define(window, 'setTimeout', (/** @type {string | Listener} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...args) => clock.add(typeof fn === 'string' ? () => window.eval(fn) : fn, ms, args, null));
@@ -139,44 +154,77 @@ function prepareWindow(/** @type {import('./types').PageWindow} */ window, /** @
   define(window, 'matchMedia', (/** @type {string} */ query) => {
     const matches = typeof opts.matchMedia === 'function' ? !!opts.matchMedia(query) : false;
     return {
-      matches, media: query, onchange: null,
-      addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
+      matches,
+      media: query,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() {
+        return true;
+      },
     };
   });
-  const observer = (/** @type {string} */ name) => class {
-    /** @param {Listener} callback */
-    constructor(callback) {
-      /** @type {Listener} */
-      this.callback = callback;
-      env.observers.push({ type: name, observer: this });
-    }
-    observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
-  };
+  const observer = (/** @type {string} */ name) =>
+    class {
+      /** @param {Listener} callback */
+      constructor(callback) {
+        /** @type {Listener} */
+        this.callback = callback;
+        env.observers.push({ type: name, observer: this });
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    };
   define(window, 'ResizeObserver', observer('ResizeObserver'));
   define(window, 'IntersectionObserver', observer('IntersectionObserver'));
   // Electron's pages have a MessageChannel, jsdom's do not: react-dom/server (in the islands bundles) makes one
   // when it loads. One without OS ports, so it never keeps the test process alive.
   if (typeof window.MessageChannel !== 'function') {
-    define(window, 'MessageChannel', class {
-      constructor() {
-        /** @type {{ onmessage: ((event: { data: unknown }) => void) | null, close(): void }} */
-        const port1 = { onmessage: null, close() {} };
-        /** @type {typeof port1} */ this.port1 = port1;
-        /** @type {{ postMessage(data: unknown): void, close(): void }} */
-        this.port2 = { postMessage: (/** @type {unknown} */ data) => { window.setTimeout(() => { if (port1.onmessage) port1.onmessage({ data }); }, 0); }, close() {} };
-      }
-    });
+    define(
+      window,
+      'MessageChannel',
+      class {
+        constructor() {
+          /** @type {{ onmessage: ((event: { data: unknown }) => void) | null, close(): void }} */
+          const port1 = { onmessage: null, close() {} };
+          /** @type {typeof port1} */ this.port1 = port1;
+          /** @type {{ postMessage(data: unknown): void, close(): void }} */
+          this.port2 = {
+            postMessage: (/** @type {unknown} */ data) => {
+              window.setTimeout(() => {
+                if (port1.onmessage) port1.onmessage({ data });
+              }, 0);
+            },
+            close() {},
+          };
+        }
+      },
+    );
   }
 
   const clipboard = {
-    writeText: async (/** @type {unknown} */ text) => { env.clipboard.push(String(text)); },
+    writeText: async (/** @type {unknown} */ text) => {
+      env.clipboard.push(String(text));
+    },
     readText: async () => env.clipboard[env.clipboard.length - 1] ?? '',
-    write: async (/** @type {unknown} */ items) => { env.clipboard.push(items); },
+    write: async (/** @type {unknown} */ items) => {
+      env.clipboard.push(items);
+    },
   };
-  try { Object.defineProperty(window.navigator, 'clipboard', { value: clipboard, configurable: true }); } catch {}
+  try {
+    Object.defineProperty(window.navigator, 'clipboard', { value: clipboard, configurable: true });
+  } catch {}
 
   const dialogs = opts.dialogs || {};
-  define(window, 'alert', (/** @type {unknown} */ message) => { env.dialogs.push({ type: 'alert', message: String(message ?? '') }); });
+  define(window, 'alert', (/** @type {unknown} */ message) => {
+    env.dialogs.push({ type: 'alert', message: String(message ?? '') });
+  });
   define(window, 'confirm', (/** @type {unknown} */ message) => {
     env.dialogs.push({ type: 'confirm', message: String(message ?? '') });
     return dialogs.confirm ?? true;
@@ -185,7 +233,10 @@ function prepareWindow(/** @type {import('./types').PageWindow} */ window, /** @
     env.dialogs.push({ type: 'prompt', message: String(message ?? ''), value: value ?? null });
     return dialogs.prompt ?? null;
   });
-  define(window, 'open', (/** @type {unknown} */ url, /** @type {unknown} */ target) => { env.opened.push({ url: String(url), target: target ?? null }); return null; });
+  define(window, 'open', (/** @type {unknown} */ url, /** @type {unknown} */ target) => {
+    env.opened.push({ url: String(url), target: target ?? null });
+    return null;
+  });
   define(window, 'scrollTo', () => {});
   define(window, 'scrollBy', () => {});
   const proto = window.Element.prototype;
@@ -198,7 +249,7 @@ function prepareWindow(/** @type {import('./types').PageWindow} */ window, /** @
 
 /** Lets pending Promise callbacks (and the api's canned Promises) run. */
 async function settle(/** @type {number} */ rounds = 5) {
-  for (let i = 0; i < rounds; i++) await new Promise(resolve => setImmediate(resolve));
+  for (let i = 0; i < rounds; i++) await new Promise((resolve) => setImmediate(resolve));
 }
 
 /**
@@ -231,61 +282,75 @@ function interactions(/** @type {import('./types').CoreEnv} */ env, /** @type {(
   const win = () => env.window;
   const fire = async (/** @type {Target} */ selector, /** @type {(el: Element | Document) => void} */ make) => {
     const el = find(selector);
-    await wrap(() => { make(el); });
+    await wrap(() => {
+      make(el);
+    });
     await settle();
     return el;
   };
   /** Sets a control's value the way typing does, through the prototype setter React watches. */
   const setValue = (/** @type {Element | Document} */ el, /** @type {string} */ value) => {
     const name = 'localName' in el ? el.localName : undefined;
-    const proto = name === 'select' ? win().HTMLSelectElement.prototype
-      : name === 'textarea' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
+    const proto = name === 'select' ? win().HTMLSelectElement.prototype : name === 'textarea' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
   };
   return {
-    click: selector => fire(selector, el => { el.dispatchEvent(new (win().MouseEvent)('click', { bubbles: true, cancelable: true, button: 0 })); }),
+    click: (selector) =>
+      fire(selector, (el) => {
+        el.dispatchEvent(new (win().MouseEvent)('click', { bubbles: true, cancelable: true, button: 0 }));
+      }),
     /** Types `value` into an input or textarea: sets it, then fires input. */
-    input: (selector, value) => fire(selector, el => {
-      setValue(el, value);
-      el.dispatchEvent(new (win().Event)('input', { bubbles: true }));
-    }),
+    input: (selector, value) =>
+      fire(selector, (el) => {
+        setValue(el, value);
+        el.dispatchEvent(new (win().Event)('input', { bubbles: true }));
+      }),
     /** Picks `value` in a select (or sets a control): sets it, then fires input and change. */
-    change: (selector, value) => fire(selector, el => {
-      if (value !== undefined) setValue(el, value);
-      el.dispatchEvent(new (win().Event)('input', { bubbles: true }));
-      el.dispatchEvent(new (win().Event)('change', { bubbles: true }));
-    }),
+    change: (selector, value) =>
+      fire(selector, (el) => {
+        if (value !== undefined) setValue(el, value);
+        el.dispatchEvent(new (win().Event)('input', { bubbles: true }));
+        el.dispatchEvent(new (win().Event)('change', { bubbles: true }));
+      }),
     /** Fires keydown (and keyup) with `key` and modifiers ({ctrlKey, metaKey, shiftKey, altKey, code}). */
-    keydown: (selector, key, init = {}) => fire(selector, el => {
-      const KeyboardEvent = win().KeyboardEvent;
-      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
-      el.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true, ...init }));
-    }),
+    keydown: (selector, key, init = {}) =>
+      fire(selector, (el) => {
+        const KeyboardEvent = win().KeyboardEvent;
+        el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+        el.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true, ...init }));
+      }),
     /** Any event: `dispatch(sel, 'contextmenu', {clientX: 3}, 'MouseEvent')`. */
-    dispatch: (selector, type, init = {}, ctor = 'Event') => fire(selector, el => {
-      /** @type {typeof Event} */
-      const Ctor = Reflect.get(Object(win()), ctor);
-      el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, ...init }));
-    }),
+    dispatch: (selector, type, init = {}, ctor = 'Event') =>
+      fire(selector, (el) => {
+        /** @type {typeof Event} */
+        const Ctor = Reflect.get(Object(win()), ctor);
+        el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, ...init }));
+      }),
     /** Runs `fn(window)` as an interaction (inside act for React): calls a page function such as window.openProcessViewer. */
-    run: async fn => {
+    run: async (fn) => {
       /** @type {Array<ReturnType<typeof fn>>} */
       const results = [];
-      await wrap(() => { results.push(fn(env.window)); });
+      await wrap(() => {
+        results.push(fn(env.window));
+      });
       await settle();
       return await results[0];
     },
     /** Moves the fake clock (runs the timers due), then lets Promises settle. */
-    tick: async ms => {
+    tick: async (ms) => {
       const { clock } = env;
       if (!clock) throw new Error('golden: tick needs the fake clock (time: false was given)');
-      await wrap(() => { clock.tick(ms); });
+      await wrap(() => {
+        clock.tick(ms);
+      });
       await settle();
     },
     /** Calls the listeners of an on* subscription of window.api. */
     emit: async (method, ...args) => {
       let n = 0;
-      await wrap(() => { n = env.fake.emit(method, ...args); });
+      await wrap(() => {
+        n = env.fake.emit(method, ...args);
+      });
       await settle();
       return n;
     },
@@ -328,7 +393,7 @@ function createEnv(opts = {}) {
       virtualConsole.on(level, (...args) => logged.push({ level, args: args.map(String) }));
     }
   }
-  virtualConsole.on('jsdomError', error => errors.push(error));
+  virtualConsole.on('jsdomError', (error) => errors.push(error));
   const dom = new JSDOM(opts.html ?? '<!doctype html><html><head></head><body></body></html>', {
     url: opts.url || 'http://localhost/index.html',
     runScripts: 'outside-only',
@@ -375,10 +440,12 @@ function createEnv(opts = {}) {
     observers,
     settle,
     // Reads lexical globals of classic scripts, e.g. `env.eval('repoWebLinks')`.
-    eval: code => dom.window.eval(code),
+    eval: (code) => dom.window.eval(code),
     close: () => {
       process.removeListener('unhandledRejection', onRejection);
-      try { dom.window.close(); } catch {}
+      try {
+        dom.window.close();
+      } catch {}
     },
   };
   prepareWindow(env.window, env, opts);

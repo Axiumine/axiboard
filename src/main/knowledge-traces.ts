@@ -19,7 +19,7 @@ function cleanTrace(item: TraceInput): TraceItem | null {
   if (!isObject(item)) return null;
   const count = isWhole(item.count) && item.count > 0 ? item.count : 1;
   if (isList(item.path)) {
-    const hops = item.path.filter((s): s is string => typeof s === 'string' && !!s.trim()).map(s => s.trim().slice(0, 500));
+    const hops = item.path.filter((s): s is string => typeof s === 'string' && !!s.trim()).map((s) => s.trim().slice(0, 500));
     if (hops.length < 2) return null;
     return { path: hops.slice(0, TRACE_PATH_MAX), count };
   }
@@ -57,7 +57,10 @@ function readTracesFile(filePath: string): ParsedTraces {
 
 async function sendTraces(projectId: string, folderPath: string, parsed: ParsedTraces, label: unknown) {
   const name = knownName(projectId, folderPath);
-  const finalLabel = textOf(label || parsed.label || 'unlabeled').trim().slice(0, 100) || 'unlabeled';
+  const finalLabel =
+    textOf(label || parsed.label || 'unlabeled')
+      .trim()
+      .slice(0, 100) || 'unlabeled';
   const result = await deps.client.call('ingest_traces', { project: name, traces: parsed.traces, label: finalLabel });
   changed(projectId, folderPath, 'traces');
   return { ok: true, label: finalLabel, sent: parsed.traces.length, skipped: parsed.skipped, result };

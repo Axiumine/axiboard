@@ -53,14 +53,7 @@ test('protectedChanges: modified, deleted, renamed, copied and added files all c
     { status: 'C', path: '.githooks/pre-commit', from: 'docs/pre-commit' },
     { status: 'A', path: '.claude/settings.json' },
   ];
-  assert.deepEqual(E.protectedChanges(changes, globs), [
-    '.githooks/pre-push',
-    '.githooks/new-hook',
-    'local.sh',
-    '.knip-baseline.json',
-    '.githooks/pre-commit',
-    '.claude/settings.json',
-  ]);
+  assert.deepEqual(E.protectedChanges(changes, globs), ['.githooks/pre-push', '.githooks/new-hook', 'local.sh', '.knip-baseline.json', '.githooks/pre-commit', '.claude/settings.json']);
 });
 
 test('protectedChanges: a rename into a protected path, and one out of it, are both seen', () => {
@@ -105,10 +98,7 @@ test('mandatoryEscalations: one reason for each kind of change', () => {
 
 test('mandatoryEscalations: deploy and hosting configuration, at the root or in a folder', () => {
   const deploy = 'Deploy or hosting configuration changed.';
-  for (const path of [
-    'Dockerfile', 'api/Dockerfile.prod', 'docker-compose.yml', 'infra/docker-compose.prod.yaml', 'fly.toml', 'web/vercel.json',
-    'netlify.toml', 'ops/deploy/run.sh',
-  ]) {
+  for (const path of ['Dockerfile', 'api/Dockerfile.prod', 'docker-compose.yml', 'infra/docker-compose.prod.yaml', 'fly.toml', 'web/vercel.json', 'netlify.toml', 'ops/deploy/run.sh']) {
     assert.deepEqual(reasons([path]), [deploy], path);
   }
   assert.deepEqual(reasons(['docs/deployment.md', 'src/dockerfile-notes.ts']), []);
@@ -125,32 +115,19 @@ test('mandatoryEscalations: a rename is judged at both paths', () => {
   assert.deepEqual(E.mandatoryEscalations(from('.github/workflows/ci.yml', 'docs/ci.md'), PKG), ['CI or workflow files changed.']);
   assert.deepEqual(E.mandatoryEscalations(from('src/x.ts', 'shared/src/remote-protocol.ts'), PKG), ['The remote protocol changed.']);
   assert.deepEqual(E.mandatoryEscalations(from('db/migrations/1.sql', 'old/1.txt'), PKG), ['A database migration changed.']);
-  assert.deepEqual(E.mandatoryEscalations(from('src/auth.ts', 'src/session.ts'), PKG), [
-    'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
-  ]);
+  assert.deepEqual(E.mandatoryEscalations(from('src/auth.ts', 'src/session.ts'), PKG), ['A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).']);
   assert.deepEqual(E.mandatoryEscalations(from('src/a.ts', 'src/b.ts'), PKG), []);
 });
 
 test('mandatoryEscalations: sensitive words in any segment, plural or inside a name', () => {
-  const sensitive =
-    'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).';
-  for (const path of [
-    'src/auth/session.ts',
-    'src/main/Login.ts',
-    'src/payment-form.tsx',
-    'src/billing.ts',
-    'src/permissions/index.ts',
-    'src/credentials.ts',
-    'config/secrets.json',
-    'src/user_auth.ts',
-  ]) {
+  const sensitive = 'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).';
+  for (const path of ['src/auth/session.ts', 'src/main/Login.ts', 'src/payment-form.tsx', 'src/billing.ts', 'src/permissions/index.ts', 'src/credentials.ts', 'config/secrets.json', 'src/user_auth.ts']) {
     assert.deepEqual(reasons([path]), [sensitive], path);
   }
 });
 
 test('mandatoryEscalations: camelCase and PascalCase names are split into words, and the longer words count', () => {
-  const sensitive =
-    'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).';
+  const sensitive = 'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).';
   for (const path of [
     'src/components/LoginForm.tsx',
     'src/AuthProvider.tsx',
@@ -237,10 +214,7 @@ test('mandatoryEscalations: a change of sharedRef, and a submodule that moves, a
 });
 
 test('the manifests of the other ecosystems the factory detects escalate as dependencies, at any depth, and a source file of them does not', () => {
-  for (const file of [
-    'requirements.txt', 'svc/requirements-dev.txt', 'Pipfile', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'crates/a/Cargo.toml', 'go.mod', 'services/api/go.mod',
-    'pom.xml', 'build.gradle', 'app/build.gradle.kts', 'Gemfile', 'composer.json',
-  ]) {
+  for (const file of ['requirements.txt', 'svc/requirements-dev.txt', 'Pipfile', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'crates/a/Cargo.toml', 'go.mod', 'services/api/go.mod', 'pom.xml', 'build.gradle', 'app/build.gradle.kts', 'Gemfile', 'composer.json']) {
     assert.deepEqual(reasons([file]), ['Dependencies changed.'], file);
   }
   for (const file of ['src/main.rs', 'main.go', 'app.py', 'docs/requirements.md']) assert.deepEqual(reasons([file]), [], file);
@@ -255,14 +229,18 @@ test('mandatoryEscalations: a file that may hold secrets, at either side of a re
 
 test('mandatoryEscalations: a deleted test file, or one renamed out of the tests, unless the folder says no', () => {
   const removed = (changes, folder) => E.mandatoryEscalations(changes, PKG, folder);
-  for (const path of ['test/foo.test.js', 'tests/a.py', 'src/__tests__/a.tsx', 'src/a.spec.ts', 'pkg/a_test.go', 'test_a.py',
-    'app/tests.py', 'tests.py', 'test.py', 'test.js', 'src/foo-test.js', 'src/foo-spec.js']) {
+  for (const path of ['test/foo.test.js', 'tests/a.py', 'src/__tests__/a.tsx', 'src/a.spec.ts', 'pkg/a_test.go', 'test_a.py', 'app/tests.py', 'tests.py', 'test.py', 'test.js', 'src/foo-test.js', 'src/foo-spec.js']) {
     assert.deepEqual(removed([{ status: 'D', path }]), [`Test files were removed (${path}).`], path);
   }
   assert.deepEqual(removed([{ status: 'R', path: 'old/foo.js.bak', from: 'test/foo.test.js' }], {}), ['Test files were removed (test/foo.test.js).']);
   const kept = [
-    { status: 'M', path: 'test/a.test.js' }, { status: 'A', path: 'test/b.test.js' }, { status: 'D', path: 'src/a.js' }, { status: 'D', path: 'test/fixtures/a.json' },
-    { status: 'R', path: 'test/c.test.js', from: 'src/c.test.js' }, { status: 'R', path: 'src/e.js', from: 'src/d.js' }, { status: 'C', path: 'src/f.js', from: 'test/f.js' },
+    { status: 'M', path: 'test/a.test.js' },
+    { status: 'A', path: 'test/b.test.js' },
+    { status: 'D', path: 'src/a.js' },
+    { status: 'D', path: 'test/fixtures/a.json' },
+    { status: 'R', path: 'test/c.test.js', from: 'src/c.test.js' },
+    { status: 'R', path: 'src/e.js', from: 'src/d.js' },
+    { status: 'C', path: 'src/f.js', from: 'test/f.js' },
   ];
   assert.deepEqual(removed(kept, { askOnTestRemoval: true }), []);
   for (const path of ['latest.py', 'src/contest.js', 'src/attest-build.js', 'docs/test.md']) assert.deepEqual(removed([{ status: 'D', path }]), [], path);
@@ -271,7 +249,5 @@ test('mandatoryEscalations: a deleted test file, or one renamed out of the tests
 
 test('mandatoryEscalations: the reason names five removed tests and counts the rest, after the other reasons', () => {
   const changes = [{ status: 'M', path: 'LICENSE' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ status: 'D', path: `test/${n}.js` }))];
-  assert.deepEqual(E.mandatoryEscalations(changes, PKG), [
-    'The licence changed.', 'Test files were removed (test/1.js, test/2.js, test/3.js, test/4.js, test/5.js and 2 more).',
-  ]);
+  assert.deepEqual(E.mandatoryEscalations(changes, PKG), ['The licence changed.', 'Test files were removed (test/1.js, test/2.js, test/3.js, test/4.js, test/5.js and 2 more).']);
 });

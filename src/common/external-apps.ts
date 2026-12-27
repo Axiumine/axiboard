@@ -10,9 +10,9 @@ export const CLIENT_LEVELS = [
   { value: 'start', label: 'Read, plan and start', help: 'Also starts Claude sessions, each one after your yes, waits for them and stops them, sends you notifications, and sends text and files of its projects to your devices.' },
 ] as const;
 
-export type ClientLevel = typeof CLIENT_LEVELS[number]['value'];
+export type ClientLevel = (typeof CLIENT_LEVELS)[number]['value'];
 
-export const isClientLevel = (value: unknown): value is ClientLevel => CLIENT_LEVELS.some(level => level.value === value);
+export const isClientLevel = (value: unknown): value is ClientLevel => CLIENT_LEVELS.some((level) => level.value === value);
 
 /** What the user chooses for an app. */
 export interface ClientSpec {

@@ -44,13 +44,14 @@ describe('making the tabs', () => {
   });
 
   test('restores the files remembered, the pinned ones first, and marks a tab that has a draft as kept', () => {
-    localStorage.setItem('tabs', JSON.stringify({ files: [
-      { path: '/a/one.md', used: 3 }, { path: '/a/two.md', pinned: true, used: 5, data: { root: '/a' } }, { path: '/a/one.md' }, { path: '' },
-    ] }));
+    localStorage.setItem('tabs', JSON.stringify({ files: [{ path: '/a/one.md', used: 3 }, { path: '/a/two.md', pinned: true, used: 5, data: { root: '/a' } }, { path: '/a/one.md' }, { path: '' }] }));
     world.api.getDraft.mockImplementation((path: string) => (path === '/a/one.md' ? { base: 'x' } : null));
     const tabs = make({ storageKey: 'tabs' });
     expect(paths(tabs)).toEqual(['/a/two.md', '/a/one.md']);
-    expect(tabs.tabs.map((tab) => [tab.pinned, tab.used, tab.kept, tab.loaded])).toEqual([[true, 5, false, false], [false, 3, true, false]]);
+    expect(tabs.tabs.map((tab) => [tab.pinned, tab.used, tab.kept, tab.loaded])).toEqual([
+      [true, 5, false, false],
+      [false, 3, true, false],
+    ]);
     expect(nth(tabs.tabs, 0).data).toEqual({ root: '/a' });
     expect(tabs.lastUsed()).toBe(tabs.tabs[0]);
     expect(world.host.querySelectorAll('.editor-tab')).toHaveLength(2);
@@ -156,7 +157,10 @@ describe('showing a tab', () => {
     second.scroller.scrollTop = 9;
     tabs.activate(b);
     expect(onActivate).toHaveBeenLastCalledWith(b);
-    expect(a.scroll).toEqual([[40, 7], [0, 0]]);
+    expect(a.scroll).toEqual([
+      [40, 7],
+      [0, 0],
+    ]);
     expect(second.log).toContain('measure');
     expect([...world.host.querySelectorAll('.ws-editor-panel')].map((slot) => slot.hasAttribute('hidden'))).toEqual([true, false]);
     first.scroller.scrollTop = 0;
@@ -204,7 +208,7 @@ describe('showing a tab', () => {
     tabs.add('/a');
     tabs.add('/b');
     tabs.render();
-    (unchecked<HTMLElement>(world.host.querySelectorAll('.editor-tab')[1])).click();
+    unchecked<HTMLElement>(world.host.querySelectorAll('.editor-tab')[1]).click();
     expect(tabs.active?.path).toBe('/b');
   });
 });
@@ -226,7 +230,10 @@ describe('closing', () => {
   test('closes a clean tab without asking and shows its neighbour', async () => {
     const onRemove = vi.fn();
     const tabs = make({ onRemove });
-    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
+    const [a, b, c] = exactly(
+      3,
+      ['/a', '/b', '/c'].map((path) => tabs.add(path)),
+    );
     tabs.activate(b);
     tabs.fill(b, 'x');
     expect(await tabs.close(b)).toBe(true);
@@ -273,7 +280,9 @@ describe('closing', () => {
     const c = tabs.add('/c');
     c.kept = true;
     dirty = false;
-    onSelect.mockImplementation((tab) => { tabs.fill(tab, 'text'); });
+    onSelect.mockImplementation((tab) => {
+      tabs.fill(tab, 'text');
+    });
     expect(await tabs.close(c)).toBe(true);
     expect(paths(tabs)).toEqual(['/a', '/b']);
   });
@@ -282,7 +291,10 @@ describe('closing', () => {
 describe('closing several', () => {
   const three = (): { tabs: EditorTabs; a: EditorTab; b: EditorTab; c: EditorTab } => {
     const tabs = make();
-    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
+    const [a, b, c] = exactly(
+      3,
+      ['/a', '/b', '/c'].map((path) => tabs.add(path)),
+    );
     for (const tab of [a, b, c]) tabs.fill(tab, 'x');
     return { tabs, a, b, c };
   };
@@ -331,7 +343,10 @@ describe('closing several', () => {
     const { tabs, a, b, c } = three();
     tabs.activate(a);
     nth(world.panels, 0).dirty = true;
-    nth(world.panels, 0).confirmLeave = () => { tabs.remove(a); return Promise.resolve(false); };
+    nth(world.panels, 0).confirmLeave = () => {
+      tabs.remove(a);
+      return Promise.resolve(false);
+    };
     expect(await tabs.closeSeveral([a, b, c])).toBe(true);
     expect(tabs.tabs).toEqual([]);
   });
@@ -340,10 +355,17 @@ describe('closing several', () => {
 describe('closing all', () => {
   const asked: { title: string; detail: string; confirm: string }[] = [];
   const answer = (confirmed: boolean): void => {
-    setViewerPageHooks({ gitChangesConfirm: (options) => { asked.push(options); return Promise.resolve(confirmed); } });
+    setViewerPageHooks({
+      gitChangesConfirm: (options) => {
+        asked.push(options);
+        return Promise.resolve(confirmed);
+      },
+    });
   };
 
-  beforeEach(() => { asked.length = 0; });
+  beforeEach(() => {
+    asked.length = 0;
+  });
 
   test('has nothing to close and nothing to ask without tabs', async () => {
     expect(await make().closeAll()).toBe(true);
@@ -357,12 +379,17 @@ describe('closing all', () => {
 
   test('says how many tabs go and how many have unsaved changes, and closes them when confirmed', async () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     a.kept = true;
     answer(true);
     expect(await tabs.closeAll()).toBe(false);
     expect(asked.at(-1)).toEqual({
-      title: 'Close all 2 tabs?', detail: "1 tab has unsaved changes. You are asked about each: Save, Don't Save or Cancel.", confirm: 'Close All',
+      title: 'Close all 2 tabs?',
+      detail: "1 tab has unsaved changes. You are asked about each: Save, Don't Save or Cancel.",
+      confirm: 'Close All',
     });
     b.kept = true;
     tabs.fill(a, 'x');
@@ -407,7 +434,10 @@ describe('removing a tab', () => {
 
   test('shows the neighbour of the tab that went only when asked to', () => {
     const tabs = make();
-    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
+    const [a, b, c] = exactly(
+      3,
+      ['/a', '/b', '/c'].map((path) => tabs.add(path)),
+    );
     tabs.activate(b);
     tabs.remove(a);
     expect(tabs.active).toBe(b);
@@ -424,7 +454,10 @@ describe('removing a tab', () => {
 describe('pinning', () => {
   test('moves a tab to the start of the bar and back, and ignores a tab that is gone or already so', () => {
     const tabs = make({ storageKey: 'tabs' });
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     tabs.setPinned(b, 1);
     expect(paths(tabs)).toEqual(['/b', '/a']);
     expect(storedEditorTabs('tabs')[0]).toMatchObject({ path: '/b', pinned: true });

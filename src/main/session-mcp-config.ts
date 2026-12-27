@@ -38,7 +38,9 @@ export function isTokenVar(name: string): boolean {
 
 /** The tokens in an environment. */
 export function tokensIn(env: Record<string, unknown> | null | undefined): string[] {
-  return Object.entries(env || {}).filter(([name, value]) => isTokenVar(name) && value).map(([, value]) => String(value));
+  return Object.entries(env || {})
+    .filter(([name, value]) => isTokenVar(name) && value)
+    .map(([, value]) => String(value));
 }
 
 /** What is there, without following a link, or null. */
@@ -92,7 +94,9 @@ function writePrivately(dir: string, launchId: string, text: string): string {
     }
     fs.renameSync(temporary, file);
   } catch (err) {
-    try { fs.rmSync(temporary, { force: true }); } catch {} // the next clean-up removes it
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {} // the next clean-up removes it
     throw err;
   }
   return file;
@@ -131,7 +135,10 @@ interface SessionMcpOptions {
 export function sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId }: SessionMcpParams): SessionMcpOptions {
   if (harnessId === 'claude') {
     const axiboard = {
-      type: 'http', url, headers: { Authorization: `Bearer ${token}` }, timeout: TOOL_TIMEOUT_SEC * 1000,
+      type: 'http',
+      url,
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: TOOL_TIMEOUT_SEC * 1000,
     };
     const config = { mcpServers: { ...graph?.claudeServers, [SERVER_NAME]: axiboard } };
     return { mcpConfig: writePrivately(dir, sessionId, JSON.stringify(config, null, 2) + '\n') };
@@ -139,7 +146,11 @@ export function sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId
   if (harnessId === 'codex') {
     const tokenVar = newTokenVar();
     const axiboard = {
-      name: SERVER_NAME, url, bearerTokenEnvVar: tokenVar, toolTimeoutSec: TOOL_TIMEOUT_SEC, approvalMode: 'approve',
+      name: SERVER_NAME,
+      url,
+      bearerTokenEnvVar: tokenVar,
+      toolTimeoutSec: TOOL_TIMEOUT_SEC,
+      approvalMode: 'approve',
     };
     return { mcpServers: [...(graph?.mcpServers || []), axiboard], env: { [tokenVar]: token } };
   }
@@ -194,8 +205,11 @@ export function withoutToken(text: unknown, token?: string | null): string {
 export function withoutSecrets(text: unknown, tokens: string[] = []): string {
   // The longest first: one could be a part of another.
   const known = [...tokens].sort((a, b) => b.length - a.length);
-  return known.reduce((shown, token) => withoutToken(shown, token), withoutToken(text))
-    // With "axb_" before it, it is that of an app outside Axiboard (external/client-store.ts).
-    .replace(/(?<![\w-])(?:axb_)?[\w-]{43}(?![\w-])/g, '[token]')
-    .replace(/[0-9a-f]{64}/gi, '[hash]');
+  return (
+    known
+      .reduce((shown, token) => withoutToken(shown, token), withoutToken(text))
+      // With "axb_" before it, it is that of an app outside Axiboard (external/client-store.ts).
+      .replace(/(?<![\w-])(?:axb_)?[\w-]{43}(?![\w-])/g, '[token]')
+      .replace(/[0-9a-f]{64}/gi, '[hash]')
+  );
 }

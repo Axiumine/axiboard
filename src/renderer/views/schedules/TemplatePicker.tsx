@@ -39,7 +39,9 @@ function fillTiming(fields: Fields, before: TemplateFill, next: TemplateFill): v
 /** Whether the prompt in the field is not the chosen template's: then nothing is said of what it asks. */
 function useOwnPrompt(prompt: Fields['prompt'], filled: RefObject<TemplateFill>) {
   const [own, setOwn] = useState(false);
-  const typed = (): void => { setOwn(present(prompt.current, 'prompt field').value !== filled.current.prompt); };
+  const typed = (): void => {
+    setOwn(present(prompt.current, 'prompt field').value !== filled.current.prompt);
+  };
   return { own, typed };
 }
 
@@ -50,17 +52,11 @@ function useLatest(run: Run): RefObject<Run> {
   return latest;
 }
 
-export function useTemplates(offered: boolean, fields: Fields, run: Run, place: () => Record<string, unknown>) {
-  const [picked, setPicked] = useState('');
-  const [checking, setChecking] = useState(false);
-  const [plain, setPlain] = useState(false);
+/** What a chosen template puts in the fields and in the condition, where the user has written nothing of their own. */
+function useFill(fields: Fields, run: Run) {
   const filled = useRef(BLANK);
-  const asked = useRef(0);
   const { own, typed } = useOwnPrompt(fields.prompt, filled);
   const latest = useLatest(run);
-  // A check still out when the dialog closes fills nothing.
-  useEffect(() => () => { asked.current++; }, []);
-
   const fill = (next: TemplateFill): void => {
     const before = filled.current;
     filled.current = next;
@@ -70,6 +66,28 @@ export function useTemplates(offered: boolean, fields: Fields, run: Run, place: 
     typed();
     if (conditionOf(latest.current) === conditionOf(before)) latest.current.put(next.changed, next.condition);
   };
+  return { own, typed, latest, fill };
+}
+
+/** The number of the last check asked: an older one fills nothing. */
+function useAsked(): RefObject<number> {
+  const asked = useRef(0);
+  // A check still out when the dialog closes fills nothing.
+  useEffect(
+    () => () => {
+      asked.current++;
+    },
+    [],
+  );
+  return asked;
+}
+
+export function useTemplates(offered: boolean, fields: Fields, run: Run, place: () => Record<string, unknown>) {
+  const [picked, setPicked] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [plain, setPlain] = useState(false);
+  const { own, typed, latest, fill } = useFill(fields, run);
+  const asked = useAsked();
 
   /** A condition that could not be read here would never start the task. */
   const verify = async (mine: number, template: TemplateFill): Promise<void> => {
@@ -84,7 +102,7 @@ export function useTemplates(offered: boolean, fields: Fields, run: Run, place: 
 
   const choose = (id: string): void => {
     const mine = ++asked.current;
-    const template = TEMPLATES.find(t => t.id === id) ?? BLANK;
+    const template = TEMPLATES.find((t) => t.id === id) ?? BLANK;
     const off = template.changed && latest.current.off !== false;
     setPicked(id);
     setChecking(false);
@@ -94,9 +112,18 @@ export function useTemplates(offered: boolean, fields: Fields, run: Run, place: 
   };
 
   return {
-    offered: offered && run.templates, off: run.off, picked, checking, plain, own, choose, typed,
+    offered: offered && run.templates,
+    off: run.off,
+    picked,
+    checking,
+    plain,
+    own,
+    choose,
+    typed,
     /** The task moved to another place: what can be checked there may differ. */
-    again(): void { if (picked) choose(picked); },
+    again(): void {
+      if (picked) choose(picked);
+    },
   };
 }
 
@@ -104,9 +131,7 @@ type Templates = ReturnType<typeof useTemplates>;
 
 /** What is said beside the chosen template. */
 function note({ off, checking, plain, own }: Templates): string {
-  const asks = own
-    ? 'The prompt is not the template’s as written: check what it asks the agent to do. The session settings below decide what it may do.'
-    : 'It asks the agent to change nothing. This is an instruction, not a block: the session settings below decide what it may do.';
+  const asks = own ? 'The prompt is not the template’s as written: check what it asks the agent to do. The session settings below decide what it may do.' : 'It asks the agent to change nothing. This is an instruction, not a block: the session settings below decide what it may do.';
   if (checking) return `${asks} Checking what can be watched here…`;
   if (!plain) return asks;
   const why = off ? 'Conditions are off in Settings › Features' : 'GitHub or GitLab cannot be checked here';
@@ -125,13 +150,28 @@ export function TemplateHead({ templates, title }: Readonly<{ templates: Templat
         <h3 title={title}>{title}</h3>
         <label className="sd-start">
           <span>Start from</span>
-          <select className="settings-select" id="sd-template" value={templates.picked} onChange={e => { templates.choose(e.target.value); }}>
+          <select
+            className="settings-select"
+            id="sd-template"
+            value={templates.picked}
+            onChange={(e) => {
+              templates.choose(e.target.value);
+            }}
+          >
             <option value="">Blank</option>
-            {TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
           </select>
         </label>
       </header>
-      {templates.picked && <p className="settings-description sd-template-note" id="sd-template-note" role="status">{note(templates)}</p>}
+      {templates.picked && (
+        <p className="settings-description sd-template-note" id="sd-template-note" role="status">
+          {note(templates)}
+        </p>
+      )}
     </>
   );
 }

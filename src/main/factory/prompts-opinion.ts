@@ -25,13 +25,16 @@ function opinionPrompt(ctx: PromptContext, stop: StopFacts, names: string[]): st
     ...graphPart(ctx),
     ...(stop.earlier.length === 0 ? [] : [section('What was already tried after an earlier stop', bullets(stop.earlier))]),
     section('The moves you may pick', bullets([...stop.moves, 'person' as const].map((move) => MOVES[move]))),
-    section('Rules', bullets([
-      'Start from the last round: its checks.md and checks.log, its reviews, build.md, spec.md. Then the code, where the cause is.',
-      'Never propose to weaken, skip or delete a test or a check, to change a protected file, to widen the scope of intake, or to work around a missing permission. When that is the only way, pick person.',
-      'why says the cause in one or two sentences a person can read at a glance. guidance says, for the agent that goes on, what to do differently and where (files, functions, commands); it is empty for retry and person.',
-      READ_ONLY,
-      ONLY_THE_ANSWER,
-    ])),
+    section(
+      'Rules',
+      bullets([
+        'Start from the last round: its checks.md and checks.log, its reviews, build.md, spec.md. Then the code, where the cause is.',
+        'Never propose to weaken, skip or delete a test or a check, to change a protected file, to widen the scope of intake, or to work around a missing permission. When that is the only way, pick person.',
+        'why says the cause in one or two sentences a person can read at a glance. guidance says, for the agent that goes on, what to do differently and where (files, functions, commands); it is empty for retry and person.',
+        READ_ONLY,
+        ONLY_THE_ANSWER,
+      ]),
+    ),
   ]);
 }
 

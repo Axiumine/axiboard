@@ -17,13 +17,18 @@ const ALL = ['prd', 'summary', 'signals', 'reviews', 'sessions', 'prompts', 'cha
 
 function setup({ todos = [] } = {}) {
   const db = {
-    listProjects: () => [{ id: 'p1', root: APP }], getAllMeta: () => new Map(), getMeta: () => null, getCachedSessionInfo: () => null,
+    listProjects: () => [{ id: 'p1', root: APP }],
+    getAllMeta: () => new Map(),
+    getMeta: () => null,
+    getCachedSessionInfo: () => null,
   };
   const service = new ActivityService({ database: memoryDatabase(), db, todosOf: () => todos, progress: () => null });
   const deps = {
-    service, appVersion: '9.9.9', now: () => new Date(Date.UTC(2026, 11, 20, 12, 0, 0)),
+    service,
+    appVersion: '9.9.9',
+    now: () => new Date(Date.UTC(2026, 11, 20, 12, 0, 0)),
     prdOf: () => ({ brief: 'The brief', phases: [{ title: 'Phase 1: Start', done: false, items: [{ text: 'Do it', done: true }] }], todos: [], specs: [] }),
-    originOf: id => ({ startedBy: id === 's2' ? 'a schedule' : 'you', firstPrompt: id === 's1' ? 'Please fix the build' : null }),
+    originOf: (id) => ({ startedBy: id === 's2' ? 'a schedule' : 'you', firstPrompt: id === 's1' ? 'Please fix the build' : null }),
   };
   const seed = (sessionId, events, extra = {}) => commit(service.store, { sessionId, projectPath: APP, title: `Session ${sessionId}`, ...extra }, events);
   return { service, deps, seed };
@@ -37,17 +42,8 @@ async function tell(deps, request, project = PROJECT) {
 
 function busy() {
   const world = setup();
-  world.seed('s1', [
-    call('a', at(1, 10), 'Bash', `cd ${APP} && npm test`), result('a', at(1, 10, 0, 5), 'error'),
-    call('b', at(1, 10, 1), 'Edit', `${APP}/src/a.ts`), result('b', at(1, 10, 1, 1)),
-    usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000, output: 1000 }),
-  ]);
-  world.seed('s2', [
-    call('c', at(3, 9), 'Bash', 'npm test'), result('c', at(3, 9, 0, 2)),
-    call('d', at(3, 9, 1), 'Bash', 'npm test'), result('d', at(3, 9, 1, 2)),
-    call('e', at(3, 9, 2), 'Bash', 'npm test'), result('e', at(3, 9, 2, 2)),
-    usage(at(3, 9), 'mystery-model', { input: 10 }),
-  ], { cli: 'codex' });
+  world.seed('s1', [call('a', at(1, 10), 'Bash', `cd ${APP} && npm test`), result('a', at(1, 10, 0, 5), 'error'), call('b', at(1, 10, 1), 'Edit', `${APP}/src/a.ts`), result('b', at(1, 10, 1, 1)), usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000, output: 1000 })]);
+  world.seed('s2', [call('c', at(3, 9), 'Bash', 'npm test'), result('c', at(3, 9, 0, 2)), call('d', at(3, 9, 1), 'Bash', 'npm test'), result('d', at(3, 9, 1, 2)), call('e', at(3, 9, 2), 'Bash', 'npm test'), result('e', at(3, 9, 2, 2)), usage(at(3, 9), 'mystery-model', { input: 10 })], { cli: 'codex' });
   return world;
 }
 
@@ -55,7 +51,10 @@ test('the sections the project shows: the index off leaves only the PRD and the 
   const settings = (extra = {}) => ({ index: true, cost: true, output: true, view: true, review: true, ...extra });
   assert.deepEqual([...allowedSections(ALL, settings())], ALL);
   assert.deepEqual([...allowedSections(ALL, settings({ index: false }))], ['prd', 'legend']);
-  assert.deepEqual([...allowedSections(ALL, settings({ review: false }))], ALL.filter(id => id !== 'signals' && id !== 'reviews'));
+  assert.deepEqual(
+    [...allowedSections(ALL, settings({ review: false }))],
+    ALL.filter((id) => id !== 'signals' && id !== 'reviews'),
+  );
   assert.deepEqual([...allowedSections(ALL, settings({ cost: false }))], ALL);
   assert.deepEqual([...allowedSections(['legend', 'summary'], settings())], ['summary', 'legend']);
 });
@@ -63,10 +62,10 @@ test('the sections the project shows: the index off leaves only the PRD and the 
 test('the file starts with the project, the day it was written, the days it covers and its folders', async () => {
   const { deps } = busy();
   const all = await tell(deps, { sections: [] });
-  assert.equal(all, [
-    '# History of Demo app', '', 'Written on 2026-12-20 by Axiboard 9.9.9 · from the start to 2026-12-20', '', 'Folders:\n- `/Users/demo/app`', '',
-    '> This file holds commands, paths and prompts of the project. The secrets Axiboard knows how to recognise are masked; read it before you share it.', '', '',
-  ].join('\n'));
+  assert.equal(
+    all,
+    ['# History of Demo app', '', 'Written on 2026-12-20 by Axiboard 9.9.9 · from the start to 2026-12-20', '', 'Folders:\n- `/Users/demo/app`', '', '> This file holds commands, paths and prompts of the project. The secrets Axiboard knows how to recognise are masked; read it before you share it.', '', ''].join('\n'),
+  );
   const span = await tell(deps, { sections: [], since: at(2), until: at(5) });
   assert.match(span, /from 2026-12-02 to 2026-12-05/);
   const more = await tell(deps, { sections: [] }, { ...PROJECT, folders: [APP, '/Users/demo/docs'] });
@@ -108,20 +107,31 @@ test('the summary of a project that shows no costs has none, and of one with not
 
 test('the summary tells twelve tools at most', async () => {
   const { deps, seed } = setup();
-  seed('s1', Array.from({ length: 14 }, (_, i) => call(`t${i}`, at(1, 10, i), `Tool${String(i).padStart(2, '0')}`, '')));
+  seed(
+    's1',
+    Array.from({ length: 14 }, (_, i) => call(`t${i}`, at(1, 10, i), `Tool${String(i).padStart(2, '0')}`, '')),
+  );
   const text = await tell(deps, { sections: ['summary'] });
-  assert.equal(text.split('\n').filter(line => line.startsWith('| Tool')).length, 12 + 1);
+  assert.equal(text.split('\n').filter((line) => line.startsWith('| Tool')).length, 12 + 1);
 });
 
 test('the signals, and a word when there are none', async () => {
   const { deps, seed } = setup();
   assert.match(await tell(deps, { sections: ['signals'] }), /## Signals\n\nNothing that comes back often enough to be told\./);
-  seed('s1', Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(1, 10, i), 'Read', `${APP}/CLAUDE.md`)));
+  seed(
+    's1',
+    Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(1, 10, i), 'Read', `${APP}/CLAUDE.md`)),
+  );
   assert.match(await tell(deps, { sections: ['signals'] }), /## Signals\n\n- `CLAUDE\.md`: read 10 times in 1 session: what is looked for there could be in the brief/);
 });
 
 test('the reviews, and a word when there are none', async () => {
-  const { deps, service } = setup({ todos: [{ id: 't1', text: 'Make a script (review r1)', done: true }, { id: 't2', text: 'Open one (review r1)', done: false }] });
+  const { deps, service } = setup({
+    todos: [
+      { id: 't1', text: 'Make a script (review r1)', done: true },
+      { id: 't2', text: 'Open one (review r1)', done: false },
+    ],
+  });
   assert.match(await tell(deps, { sections: ['reviews'] }), /## Reviews of the harness\n\nNone yet\./);
   service.store.addReview({ id: 'r1', projectId: 'p1', sessionId: 'rv', at: at(2), scope: { sessionIds: ['a', 'b'], until: at(2) } });
   service.store.addReview({ id: 'r2', projectId: 'p1', sessionId: 'rv2', at: at(3), scope: { sessionIds: ['a'], until: at(3) } });
@@ -169,8 +179,11 @@ test('only the days asked for are told', async () => {
 
 test('the whole timeline is told, however long the session', async () => {
   const { deps, seed } = setup();
-  seed('long', Array.from({ length: 620 }, (_, i) => call(`c${i}`, at(1, 10, 0, i % 60) , 'Read', `${APP}/f${i}.ts`)));
+  seed(
+    'long',
+    Array.from({ length: 620 }, (_, i) => call(`c${i}`, at(1, 10, 0, i % 60), 'Read', `${APP}/f${i}.ts`)),
+  );
   const text = await tell(deps, { sections: ['timeline'] });
-  assert.equal(text.split('\n').filter(line => /^- \d\d:\d\d Read /.test(line)).length, 620);
+  assert.equal(text.split('\n').filter((line) => /^- \d\d:\d\d Read /.test(line)).length, 620);
   assert.match(text, /- 10:00 Read `f0\.ts`/);
 });

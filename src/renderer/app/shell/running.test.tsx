@@ -47,10 +47,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget
 
 import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import * as running from './running';
-import {
-  app, attentionSessions, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, responseReadySessions,
-  sessionBusyState, sessionEventTimes, sessionMap,
-} from './state';
+import { app, attentionSessions, ELEMENT_IDS, ideLostSessions, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap } from './state';
 import type { AppProject, AppSession } from './state';
 
 const api = { stopSession: vi.fn(), getActiveSessions: vi.fn(), forgetSessionLaunch: vi.fn() };
@@ -136,7 +133,9 @@ describe('dismissing a row', () => {
     running.dismissSession('f');
     await vi.waitFor(() => expect(api.forgetSessionLaunch).toHaveBeenCalledWith('f'));
     expect(sessionMap().has('f')).toBe(false);
-    api.forgetSessionLaunch.mockImplementationOnce(() => { throw new Error('no such member'); });
+    api.forgetSessionLaunch.mockImplementationOnce(() => {
+      throw new Error('no such member');
+    });
     expect(() => running.dismissSession('g')).not.toThrow();
     await vi.waitFor(() => expect(api.forgetSessionLaunch).toHaveBeenLastCalledWith('g'));
   });
@@ -239,7 +238,9 @@ describe('the poll of the live PTYs', () => {
     stop();
     await running.pollActiveSessions();
     expect(heard).toHaveBeenCalledTimes(1);
-    const broken = running.afterActiveSessionsPoll(() => { throw new Error('listener'); });
+    const broken = running.afterActiveSessionsPoll(() => {
+      throw new Error('listener');
+    });
     await running.pollActiveSessions();
     broken();
     await vi.advanceTimersByTimeAsync(3000);
@@ -314,7 +315,14 @@ describe('the running marks', () => {
     const live = card(true);
     const stopped = card(true);
     const bare = card(false);
-    doubles.gridCards.mockReturnValue(new Map([['busy', busy], ['live', live], ['stopped', stopped], ['bare', bare]]));
+    doubles.gridCards.mockReturnValue(
+      new Map([
+        ['busy', busy],
+        ['live', live],
+        ['stopped', stopped],
+        ['bare', bare],
+      ]),
+    );
     app.activePtyIds = new Set(['busy', 'live']);
     sessionBusyState.set('busy', true);
     running.updateRunningIndicators();

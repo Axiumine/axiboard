@@ -43,7 +43,10 @@ async function makeRepo(files = { 'f.txt': 'one\ntwo\nthree\n' }) {
 /** Puts a `git` of this script first on the PATH; `exec "$REAL_GIT"` runs the real one. */
 function fakeGit(script) {
   const bin = tmp('axiboard-fake-git-');
-  const real = realPath.split(path.delimiter).map(dir => path.join(dir, 'git')).find(file => fs.existsSync(file));
+  const real = realPath
+    .split(path.delimiter)
+    .map((dir) => path.join(dir, 'git'))
+    .find((file) => fs.existsSync(file));
   fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nREAL_GIT='${real}'\n${script}\n`, { mode: 0o755 });
   process.env.PATH = `${bin}${path.delimiter}${realPath}`;
 }
@@ -104,7 +107,10 @@ test('the log refuses an empty revision, falls back to date order, and gives a c
   await git.run(['commit', '-q', '--allow-empty', '--allow-empty-message', '-m', ''], repo);
   await assert.rejects(git.logWithParents(repo, { revspec: [''] }), /Invalid revision specifier/);
   const log = await git.logWithParents(repo, { order: 'bogus' });
-  assert.deepEqual(log.map(c => c.subject), ['', 'init']);
+  assert.deepEqual(
+    log.map((c) => c.subject),
+    ['', 'init'],
+  );
 });
 
 test('the refs list a branch with its upstream, an annotated tag by its commit, and leave out what is no branch of a remote', async () => {
@@ -118,8 +124,14 @@ test('the refs list a branch with its upstream, an annotated tag by its commit, 
   await git.run(['tag', '-a', 'v1', '-m', 'release'], repo);
   const head = await git.run(['rev-parse', 'HEAD'], repo);
   const refs = await git.forEachRef(repo);
-  assert.deepEqual(refs.heads.map(h => [h.name, h.upstream, h.isHead]), [['main', 'origin/main', true]]);
-  assert.deepEqual(refs.remotes.map(r => [r.remote, r.name]), [['origin', 'main']]);
+  assert.deepEqual(
+    refs.heads.map((h) => [h.name, h.upstream, h.isHead]),
+    [['main', 'origin/main', true]],
+  );
+  assert.deepEqual(
+    refs.remotes.map((r) => [r.remote, r.name]),
+    [['origin', 'main']],
+  );
   assert.deepEqual(refs.tags, [{ name: 'v1', hash: head, annotated: true }]);
 });
 
@@ -138,7 +150,10 @@ test('a stash has its branch and its base commit, and a stash line with no more 
 test('a remote that lists no push address pushes where it fetches, and a config key with no value reads as empty', async () => {
   const repo = await makeRepo();
   fs.appendFileSync(path.join(repo, '.git', 'config'), '[valueless]\n\tkey\n');
-  assert.deepEqual((await git.configListIncludes(repo)).find(entry => entry.key === 'valueless.key'), { key: 'valueless.key', value: '' });
+  assert.deepEqual(
+    (await git.configListIncludes(repo)).find((entry) => entry.key === 'valueless.key'),
+    { key: 'valueless.key', value: '' },
+  );
   fakeGit('if [ "$2" = remote ]; then printf "solo\\thttps://example.invalid/a.git (fetch)\\n"; exit 0; fi\nexec "$REAL_GIT" "$@"');
   assert.deepEqual(await git.remoteList(repo), [{ name: 'solo', url: 'https://example.invalid/a.git', pushUrl: 'https://example.invalid/a.git' }]);
 });

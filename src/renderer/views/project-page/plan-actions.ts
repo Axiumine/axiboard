@@ -18,7 +18,10 @@ import { textIn } from '../../../common/unknown-values';
 /** Make the changes, then read the plan again and draw the tab. Resolves true when they were made. */
 export async function applyAndReload(project: ShellProject, state: PlanTabState, ops: PlanOp[]): Promise<boolean> {
   const error = await changePlan(project, ops);
-  if (error) { alertOnTarget(error); return false; }
+  if (error) {
+    alertOnTarget(error);
+    return false;
+  }
   await own.reloadPlanAndRender(project, state);
   return true;
 }
@@ -26,7 +29,10 @@ export async function applyAndReload(project: ShellProject, state: PlanTabState,
 /** Delete a phase (with its items), an item or a todo; the Undo bar of `tab` brings it back. */
 export async function deleteEntry(project: ShellProject, state: PlanTabState, { id, text, tab }: { id: string; text: string; tab: string }): Promise<void> {
   const error = await changePlan(project, [{ op: 'delete', id }]);
-  if (error) { alertOnTarget(error); return; }
+  if (error) {
+    alertOnTarget(error);
+    return;
+  }
   state.undo = { id, text, tab };
   await own.reloadPlanAndRender(project, state);
 }
@@ -45,7 +51,7 @@ export function moveOp(list: ReadonlyArray<{ id?: string }>, index: number, step
   if (!id) return null;
   if (step < 0) {
     if (index <= 0) return null;
-    return { op: 'move', id, after: index >= 2 ? present(list[index - 2], 'entry two above').id ?? null : null };
+    return { op: 'move', id, after: index >= 2 ? (present(list[index - 2], 'entry two above').id ?? null) : null };
   }
   const next = list[index + 1]?.id;
   return next ? { op: 'move', id, after: next } : null;
@@ -80,12 +86,33 @@ export function showEntryMenu({ project, state, list, index, text, tab, onEdit, 
   const items: MenuItem[] = [
     ...first,
     { label: editLabel, icon: PICONS.pencil(13), onClick: onEdit },
-    ...(moves ? [
-      { label: 'Move up', disabled: !up, onClick: () => { if (up) void applyAndReload(project, state, [up]); } },
-      { label: 'Move down', disabled: !down, onClick: () => { if (down) void applyAndReload(project, state, [down]); } },
-    ] : []),
+    ...(moves
+      ? [
+          {
+            label: 'Move up',
+            disabled: !up,
+            onClick: () => {
+              if (up) void applyAndReload(project, state, [up]);
+            },
+          },
+          {
+            label: 'Move down',
+            disabled: !down,
+            onClick: () => {
+              if (down) void applyAndReload(project, state, [down]);
+            },
+          },
+        ]
+      : []),
     { sep: true },
-    { label: deleteLabel, icon: PICONS.trash(13), danger: true, onClick: () => { void deleteEntry(project, state, { id, text, tab }); } },
+    {
+      label: deleteLabel,
+      icon: PICONS.trash(13),
+      danger: true,
+      onClick: () => {
+        void deleteEntry(project, state, { id, text, tab });
+      },
+    },
   ];
   call.showContextMenu(items, { anchor });
 }
@@ -100,8 +127,15 @@ export function showPlanMenu(project: ShellProject, state: PlanTabState, anchor:
       disabled: planReadOnly(state.data),
       onClick: async () => {
         let result: Awaited<ReturnType<typeof window.api.exportPlanFiles>>;
-        try { result = await window.api.exportPlanFiles(project.id); } catch (err) { result = { error: textIn(err) }; }
-        if (!result?.ok) { alertOnTarget(result?.error || 'Could not export the plan'); return; }
+        try {
+          result = await window.api.exportPlanFiles(project.id);
+        } catch (err) {
+          result = { error: textIn(err) };
+        }
+        if (!result?.ok) {
+          alertOnTarget(result?.error || 'Could not export the plan');
+          return;
+        }
         state.notice = `The plan was written as Markdown to ${result.dir}.`;
         redraw();
       },
@@ -112,7 +146,11 @@ export function showPlanMenu(project: ShellProject, state: PlanTabState, anchor:
       hint: 'The old plan files and the exports',
       onClick: async () => {
         let result: Awaited<ReturnType<typeof window.api.openPlanBackup>>;
-        try { result = await window.api.openPlanBackup(project.id); } catch (err) { result = { error: textIn(err) }; }
+        try {
+          result = await window.api.openPlanBackup(project.id);
+        } catch (err) {
+          result = { error: textIn(err) };
+        }
         if (!result?.ok) alertOnTarget(result?.error || 'Could not open the backup folder');
       },
     },

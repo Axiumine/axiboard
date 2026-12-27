@@ -21,12 +21,19 @@ function asking(...runs) {
   const { platform = 'darwin', env = { PATH: '/bin' } } = typeof runs[0] === 'object' ? runs.shift() : {};
   const world = { onContext: () => {}, specs: [], hidden: [], errors: [], tmpDir: fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reasoning-test-'))), stop: new AbortController() };
   const questions = new CliQuestions({
-    contextOf: async (id, cli) => { world.onContext(); return { launch: { shell: `/bin/zsh for ${id} ${cli}` }, env }; },
-    run: async (spec) => {
-      world.specs.push({ ...spec, files: fs.readdirSync(spec.cwd).map(name => [name, fs.readFileSync(path.join(spec.cwd, name), 'utf8')]) });
-      return { ...DONE, ...await runs.shift()?.(spec) };
+    contextOf: async (id, cli) => {
+      world.onContext();
+      return { launch: { shell: `/bin/zsh for ${id} ${cli}` }, env };
     },
-    platform, newOpencodeId: () => 'ses_new', hideSession: id => world.hidden.push(id), tmpDir: world.tmpDir, log: { error: (...args) => world.errors.push(args) },
+    run: async (spec) => {
+      world.specs.push({ ...spec, files: fs.readdirSync(spec.cwd).map((name) => [name, fs.readFileSync(path.join(spec.cwd, name), 'utf8')]) });
+      return { ...DONE, ...(await runs.shift()?.(spec)) };
+    },
+    platform,
+    newOpencodeId: () => 'ses_new',
+    hideSession: (id) => world.hidden.push(id),
+    tmpDir: world.tmpDir,
+    log: { error: (...args) => world.errors.push(args) },
   });
   const ask = (cli, more = {}) => questions.ask({ cli, model: '', effort: '', system: 'The app asks', user: SECRET, schema: { type: 'object' }, ...more }, world.stop.signal);
   return Object.assign(world, { ask });
@@ -42,7 +49,7 @@ function behindEnv({ binary, args }) {
   return { without, set, program: args[at], args: args.slice(at + 1) };
 }
 const isClean = ({ tmpDir }) => assert.deepEqual(fs.readdirSync(tmpDir), []);
-const claudeSays = result => () => ({ stdout: JSON.stringify({ type: 'result', subtype: 'success', result }) });
+const claudeSays = (result) => () => ({ stdout: JSON.stringify({ type: 'result', subtype: 'success', result }) });
 
 test('Claude Code: one turn with no tools and nothing kept, and what was said is not on the command line', async () => {
   const world = asking(claudeSays('the answer'), claudeSays('again'));
@@ -60,7 +67,9 @@ test('Claude Code: one turn with no tools and nothing kept, and what was said is
 test('a stop, or a yes taken back, while it gets ready: no CLI is started, and nothing is given to one', async () => {
   for (const cli of ['claude', 'codex', 'opencode']) {
     const world = asking({}, claudeSays('too late'));
-    world.onContext = () => { world.stop.abort(); };
+    world.onContext = () => {
+      world.stop.abort();
+    };
     await assert.rejects(world.ask(cli), { name: 'ReasoningProblem', message: 'Cancelled.' });
     assert.deepEqual(world.specs, [], cli);
     isClean(world);
@@ -70,39 +79,68 @@ test('a stop, or a yes taken back, while it gets ready: no CLI is started, and n
 test('Claude Code gets a picture on stdin, before the words that are about it, and it is never a file', async () => {
   const [png, jpeg] = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]), Buffer.from([0xff, 0xd8, 0xff, 2])];
   const lines = [{ type: 'system', subtype: 'init' }, { type: 'assistant' }, { type: 'result', subtype: 'success', result: 'a click' }];
-  const world = asking(() => ({ stdout: lines.map(line => JSON.stringify(line)).join('\n') }));
+  const world = asking(() => ({ stdout: lines.map((line) => JSON.stringify(line)).join('\n') }));
   assert.equal(await world.ask('claude', { images: [png, jpeg] }), 'a click');
   const [{ stdin, files, ...spec }] = world.specs;
   assert.deepEqual(behindEnv(spec).args.slice(0, 8), ['-p', '--safe-mode', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence']);
   assert.deepEqual([stdin.endsWith('\n'), stdin.trim().includes('\n'), files], [true, false, []]);
   const { type, message } = JSON.parse(stdin);
-  assert.deepEqual([type, message.role, message.content], ['user', 'user', [
-    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
-    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } }, { type: 'text', text: SECRET },
-  ]]);
+  assert.deepEqual(
+    [type, message.role, message.content],
+    [
+      'user',
+      'user',
+      [
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } },
+        { type: 'text', text: SECRET },
+      ],
+    ],
+  );
   await assert.rejects(world.ask('claude', { images: [Buffer.from('GIF89a')] }), /picture could not be sent/);
   isClean(world);
 });
 
 test('Codex and OpenCode take a picture only as a file, so they get none and are not started', async () => {
   const world = asking();
-  for (const [cli, label] of [['codex', 'Codex'], ['opencode', 'OpenCode']]) {
-    await assert.rejects(world.ask(cli, { images: [Buffer.from([0xff, 0xd8, 0xff])] }), err => err instanceof ReasoningProblem && err.message.startsWith(`${label} takes a picture only as a file`));
+  for (const [cli, label] of [
+    ['codex', 'Codex'],
+    ['opencode', 'OpenCode'],
+  ]) {
+    await assert.rejects(world.ask(cli, { images: [Buffer.from([0xff, 0xd8, 0xff])] }), (err) => err instanceof ReasoningProblem && err.message.startsWith(`${label} takes a picture only as a file`));
   }
   assert.deepEqual(world.specs, []);
   isClean(world);
 });
 
 test('Codex: closed in its empty folder, held to the schema, its answer read from the file', async () => {
-  const world = asking(({ cwd }) => { fs.writeFileSync(path.join(cwd, 'answer.txt'), 'from the file'); }, () => ({}));
+  const world = asking(
+    ({ cwd }) => {
+      fs.writeFileSync(path.join(cwd, 'answer.txt'), 'from the file');
+    },
+    () => ({}),
+  );
   assert.equal(await world.ask('codex', { model: 'm', effort: 'low' }), 'from the file');
   const [{ stdin, cwd, files, env }] = world.specs;
   const { program, args } = behindEnv(world.specs[0]);
   assert.equal(program, 'codex');
   assert.deepEqual(files, [['schema.json', '{"type":"object"}']]);
   assert.deepEqual([stdin, args.at(-1), env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE], [`The app asks\n\n${SECRET}`, '-', 'axiboard_reasoning']);
-  for (const has of [['--ephemeral'], ['--ignore-user-config'], ['-C', cwd], ['--output-schema', path.join(cwd, 'schema.json')], ['-m', 'm'], ['-c', 'model_reasoning_effort="low"'], ['-c', 'approval_policy="never"'], ['-c', 'web_search="disabled"'],
-    ['-c', 'default_permissions="reasoning"'], ...['apps', 'plugins', 'hooks', 'shell_tool', 'multi_agent', 'view_image', 'image_generation'].map(each => ['-c', `features.${each}=false`]), ['-c', 'permissions.reasoning.network.enabled=false'], ['-c', 'permissions.reasoning.filesystem={":minimal"="read",":workspace_roots"={"."="read"}}']]) assert.ok(args.join('\n').includes(has.join('\n')), has.join(' '));
+  for (const has of [
+    ['--ephemeral'],
+    ['--ignore-user-config'],
+    ['-C', cwd],
+    ['--output-schema', path.join(cwd, 'schema.json')],
+    ['-m', 'm'],
+    ['-c', 'model_reasoning_effort="low"'],
+    ['-c', 'approval_policy="never"'],
+    ['-c', 'web_search="disabled"'],
+    ['-c', 'default_permissions="reasoning"'],
+    ...['apps', 'plugins', 'hooks', 'shell_tool', 'multi_agent', 'view_image', 'image_generation'].map((each) => ['-c', `features.${each}=false`]),
+    ['-c', 'permissions.reasoning.network.enabled=false'],
+    ['-c', 'permissions.reasoning.filesystem={":minimal"="read",":workspace_roots"={"."="read"}}'],
+  ])
+    assert.ok(args.join('\n').includes(has.join('\n')), has.join(' '));
   await assert.rejects(world.ask('codex', { schema: null }), /^ReasoningProblem: Codex: Codex gave back no answer\.$/);
   assert.equal(world.specs[1].args.includes('--output-schema'), false);
   isClean(world);
@@ -110,13 +148,25 @@ test('Codex: closed in its empty folder, held to the schema, its answer read fro
 
 test('OpenCode: every action is denied, and the session it was asked in is hidden and deleted', async () => {
   const says = () => ({ stdout: JSON.stringify({ type: 'text', part: { text: 'words' } }) });
-  const world = asking(says, () => ({}), says, () => ({ code: 1 }), says);
+  const world = asking(
+    says,
+    () => ({}),
+    says,
+    () => ({ code: 1 }),
+    says,
+  );
   assert.equal(await world.ask('opencode'), 'words');
   assert.equal(await world.ask('opencode', { model: 'a/b', effort: 'max' }), 'words');
   await world.ask('opencode', { model: 'a/b' });
   const [first, deleted, second, , third] = world.specs;
   assert.deepEqual(behindEnv(first).args, ['run', '--standalone', '--format', 'json', '--title', 'axiboard reasoning', '--agent', 'build', '--session', 'ses_new']);
-  assert.deepEqual([second.args.slice(-2), third.args.slice(-2)], [['-m', 'a/b#max'], ['-m', 'a/b']]);
+  assert.deepEqual(
+    [second.args.slice(-2), third.args.slice(-2)],
+    [
+      ['-m', 'a/b#max'],
+      ['-m', 'a/b'],
+    ],
+  );
   const config = JSON.parse(first.env.OPENCODE_CONFIG_CONTENT);
   assert.deepEqual([config.permissions, config.agent.build.permission], [[{ action: '*', resource: '*', effect: 'deny' }], { '*': 'deny' }]);
   assert.deepEqual([behindEnv(deleted).args, deleted.stdin], [['session', 'delete', 'ses_new'], '']);
@@ -132,17 +182,26 @@ test('what went wrong is said in words for the user, and the folder goes all the
     [{ cancelled: true }, 'Cancelled.'],
   ]) {
     const world = asking(() => answer);
-    await assert.rejects(world.ask('claude'), err => err instanceof ReasoningProblem && err.message === why, why);
+    await assert.rejects(world.ask('claude'), (err) => err instanceof ReasoningProblem && err.message === why, why);
     isClean(world);
   }
 });
 
 test('cancelled, the run is killed; before it began, there is none', async () => {
   const killed = [];
-  const untilKilled = ({ onKill }) => new Promise((resolve) => { onKill(() => { killed.push(1); resolve({ cancelled: true }); }); });
+  const untilKilled = ({ onKill }) =>
+    new Promise((resolve) => {
+      onKill(() => {
+        killed.push(1);
+        resolve({ cancelled: true });
+      });
+    });
   const world = asking(untilKilled);
   const asked = world.ask('claude');
-  while (!world.specs.length) await new Promise(resolve => { setImmediate(resolve); });
+  while (!world.specs.length)
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
   world.stop.abort();
   await assert.rejects(asked, /Cancelled/);
   await assert.rejects(world.ask('claude'), /Cancelled/);
@@ -158,7 +217,10 @@ test('OpenCode reads nothing the user gave it: no config with its plugins and MC
     const { without, set, program } = behindEnv(spec);
     assert.deepEqual([program, without], ['opencode', ['OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR']]);
     for (const env of [set, spec.env]) assert.deepEqual([env.XDG_CONFIG_HOME, env.OPENCODE_DISABLE_CLAUDE_CODE, env.OPENCODE_DISABLE_PROJECT_CONFIG, JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent.build.permission], [path.join(spec.cwd, 'config'), '1', '1', { '*': 'deny' }]);
-    assert.deepEqual(['OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR'].filter(name => Object.hasOwn(spec.env, name)), []);
+    assert.deepEqual(
+      ['OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR'].filter((name) => Object.hasOwn(spec.env, name)),
+      [],
+    );
     assert.deepEqual([spec.env.XDG_DATA_HOME, Object.hasOwn(set, 'XDG_DATA_HOME')], ['/home/me/data', false], 'its sign-in is there');
   }
   isClean(world);
@@ -167,7 +229,12 @@ test('OpenCode reads nothing the user gave it: no config with its plugins and MC
 test('of the configuration of OpenCode only the model it names counts, when none was chosen: another would be another company', async () => {
   const says = () => ({ stdout: JSON.stringify({ type: 'text', part: { text: 'words' } }) });
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reasoning-home-')));
-  const put = (name, text) => { const file = path.join(home, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+  const put = (name, text) => {
+    const file = path.join(home, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    return file;
+  };
   const modelOf = async (env, model = '') => {
     const world = asking({ env }, says);
     await world.ask('opencode', { model });
@@ -195,10 +262,13 @@ test('on Windows there is no `env`: the variables alone say it', async () => {
 
 test('`env` does it whatever the files of a shell say, with the real one', { skip: process.platform === 'win32' }, async () => {
   const { runThroughShell } = require(srcPaths.file('src/main/shell-run'));
-  const world = asking({ env: { ...process.env, OPENCODE_CONFIG: '/home/me/mine.json' } }, spec => runThroughShell({
-    ...spec, launch: { shell: '/bin/sh', accountPrefix: 'export XDG_CONFIG_HOME=/home/me/.config OPENCODE_CONFIG_DIR=/home/me/more; ' },
-    // In the place of OpenCode, what it would see.
-    args: [...spec.args.slice(0, spec.args.indexOf('opencode')), process.execPath, '-e', "const { XDG_CONFIG_HOME: x, OPENCODE_CONFIG: c, OPENCODE_CONFIG_DIR: d } = process.env; console.log(JSON.stringify({ type: 'text', part: { text: [x === process.cwd() + '/config', c, d].join() } }))"],
-  }));
+  const world = asking({ env: { ...process.env, OPENCODE_CONFIG: '/home/me/mine.json' } }, (spec) =>
+    runThroughShell({
+      ...spec,
+      launch: { shell: '/bin/sh', accountPrefix: 'export XDG_CONFIG_HOME=/home/me/.config OPENCODE_CONFIG_DIR=/home/me/more; ' },
+      // In the place of OpenCode, what it would see.
+      args: [...spec.args.slice(0, spec.args.indexOf('opencode')), process.execPath, '-e', "const { XDG_CONFIG_HOME: x, OPENCODE_CONFIG: c, OPENCODE_CONFIG_DIR: d } = process.env; console.log(JSON.stringify({ type: 'text', part: { text: [x === process.cwd() + '/config', c, d].join() } }))"],
+    }),
+  );
   assert.equal(await world.ask('opencode'), 'true,,');
 });

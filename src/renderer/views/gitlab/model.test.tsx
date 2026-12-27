@@ -6,8 +6,13 @@ import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { prSavedRemote } from '../pull-requests/saved-remote';
 import { gitlabTabState, resetGitlabTabStates, saveRemote, savedRemote } from './model';
 
-beforeEach(() => { resetGitlabTabStates(); });
-afterEach(() => { dropApi(); resetGitlabTabStates(); });
+beforeEach(() => {
+  resetGitlabTabStates();
+});
+afterEach(() => {
+  dropApi();
+  resetGitlabTabStates();
+});
 
 test('a project keeps one state while the app runs, and a reset forgets it', () => {
   const state = gitlabTabState('p1');
@@ -30,8 +35,5 @@ test('the remote a folder was given is kept for the project, folder by folder, a
   expect(savedRemote('p2', '/a')).toBeNull();
   expect(prSavedRemote('p1', '/a')).toBeNull();
   // The main process keeps it, for every window and the phones.
-  expect(setChosenRemote.mock.calls).toEqual([
-    [{ projectId: 'p1', service: 'gitlab', path: '/a', remote: 'upstream' }],
-    [{ projectId: 'p1', service: 'gitlab', path: '/b', remote: 'origin' }],
-  ]);
+  expect(setChosenRemote.mock.calls).toEqual([[{ projectId: 'p1', service: 'gitlab', path: '/a', remote: 'upstream' }], [{ projectId: 'p1', service: 'gitlab', path: '/b', remote: 'origin' }]]);
 });

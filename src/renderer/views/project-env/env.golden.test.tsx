@@ -29,8 +29,14 @@ const NOW = Date.UTC(2026, 0, 1, 15, 30);
 
 const ROOT = '/home/user/demo-shop';
 const PROJECT = {
-  id: 'p1', name: 'Demo <shop>', root: ROOT,
-  folders: [{ path: '/home/user/libs', mode: 'folder' }, { path: '/home/user/demo-shop-wt', mode: 'worktree' }, { path: '/home/user/"quoted"', mode: 'folder' }],
+  id: 'p1',
+  name: 'Demo <shop>',
+  root: ROOT,
+  folders: [
+    { path: '/home/user/libs', mode: 'folder' },
+    { path: '/home/user/demo-shop-wt', mode: 'worktree' },
+    { path: '/home/user/"quoted"', mode: 'folder' },
+  ],
 };
 
 /** What projects-view.js, project-files-view.js and viewer-panel.js give the tab, recording into `log`. */
@@ -38,9 +44,19 @@ export function envGlobals(log: unknown[][]) {
   class ViewerPanel {
     filePath: string | null = null;
     host: HTMLElement;
-    constructor(host: HTMLElement, options: Record<string, unknown>) { this.host = host; log.push(['panel', Object.keys(options).sort()]); }
-    open(title: string, filePath: string, content: string) { this.filePath = filePath; log.push(['open', title, filePath, content]); this.host.textContent = `editing ${filePath}`; }
-    async confirmLeave() { log.push(['confirmLeave', this.filePath]); return true; }
+    constructor(host: HTMLElement, options: Record<string, unknown>) {
+      this.host = host;
+      log.push(['panel', Object.keys(options).sort()]);
+    }
+    open(title: string, filePath: string, content: string) {
+      this.filePath = filePath;
+      log.push(['open', title, filePath, content]);
+      this.host.textContent = `editing ${filePath}`;
+    }
+    async confirmLeave() {
+      log.push(['confirmLeave', this.filePath]);
+      return true;
+    }
   }
   return {
     ViewerPanel,
@@ -50,7 +66,9 @@ export function envGlobals(log: unknown[][]) {
       for (const folder of project.folders) roots.push({ path: folder.path, label: folder.path.split('/').pop(), kind: folder.mode === 'worktree' ? 'worktree' : 'folder', folder });
       return roots;
     },
-    bindFilesDivider: (project: typeof PROJECT) => { log.push(['divider', project.id]); },
+    bindFilesDivider: (project: typeof PROJECT) => {
+      log.push(['divider', project.id]);
+    },
     findTreeProject: (id: string) => (id === PROJECT.id ? PROJECT : null),
     selectedProject: () => PROJECT,
     shortPathLabel: (p: string) => p.replace('/home/user', '~'),
@@ -76,14 +94,23 @@ export function scenarios() {
   return {
     typical: {
       readOverviewSource,
-      projectEnvFiles: () => Promise.resolve({
-        ok: true,
-        entries: entries().entries.map(e => (e.path === '/home/user/libs' && created ? { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true }
-          : e.path === '/home/user/demo-shop-wt' && excluded ? { ...e, gitIgnored: true } : e)),
-      }),
+      projectEnvFiles: () =>
+        Promise.resolve({
+          ok: true,
+          entries: entries().entries.map((e) => (e.path === '/home/user/libs' && created ? { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true } : e.path === '/home/user/demo-shop-wt' && excluded ? { ...e, gitIgnored: true } : e)),
+        }),
       readProjectFile: (dir: string) => Promise.resolve(dir === '/home/user/"quoted"' ? { ok: false, error: 'Cannot <read>.' } : { ok: true, content: `export A=1 # ${dir}`, filePath: `${dir}/local.sh` }),
-      createProjectEnvFile: (_id: string, dir: string) => { if (dir === '/home/user/libs') { created = true; return Promise.resolve({ ok: true }); } return Promise.resolve({ ok: false, error: 'No write access.' }); },
-      excludeProjectEnvFile: () => { excluded = true; return Promise.resolve({ ok: true }); },
+      createProjectEnvFile: (_id: string, dir: string) => {
+        if (dir === '/home/user/libs') {
+          created = true;
+          return Promise.resolve({ ok: true });
+        }
+        return Promise.resolve({ ok: false, error: 'No write access.' });
+      },
+      excludeProjectEnvFile: () => {
+        excluded = true;
+        return Promise.resolve({ ok: true });
+      },
     },
     failing: {
       readOverviewSource,
@@ -105,11 +132,12 @@ function shot(view: View, log: unknown[][]) {
 }
 
 /** Draws the tab into the page's body again, through the function the harness put on window. */
-const drawTab = (view: View): Promise<unknown> => view.run(win => {
-  const draw = win.renderEnvTab;
-  if (typeof draw !== 'function') throw new Error('the harness published no renderEnvTab');
-  return Reflect.apply(draw, undefined, [PROJECT, must(view.document.getElementById('ws-body'))]);
-});
+const drawTab = (view: View): Promise<unknown> =>
+  view.run((win) => {
+    const draw = win.renderEnvTab;
+    if (typeof draw !== 'function') throw new Error('the harness published no renderEnvTab');
+    return Reflect.apply(draw, undefined, [PROJECT, must(view.document.getElementById('ws-body'))]);
+  });
 
 export async function scenario(view: View, log: unknown[][], name: string) {
   const out: Record<string, unknown> = {};

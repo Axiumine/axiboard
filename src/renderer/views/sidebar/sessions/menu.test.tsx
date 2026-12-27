@@ -27,7 +27,7 @@ import { sessionMoreMenuItems } from './menu';
 import { unchecked } from '../../../../../testing/stand-in';
 
 const session = (extra: Partial<SidebarSession> = {}): SidebarSession => ({ sessionId: 's1', ...extra });
-const labels = (items: { label?: string }[]) => items.map(item => item.label);
+const labels = (items: { label?: string }[]) => items.map((item) => item.label);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -88,10 +88,15 @@ test('a session that is not dismissible has no dismiss item', () => {
 
 test('a session that changed something in Axiboard shows what, under the name it has', () => {
   made.ids.add('s1');
-  for (const [extra, title] of [[{ name: 'Mine', aiTitle: 'A' }, 'Mine'], [{ aiTitle: 'A title' }, 'A title'], [{ summary: 'A summary' }, 'A summary'], [{}, 's1']] as const) {
+  for (const [extra, title] of [
+    [{ name: 'Mine', aiTitle: 'A' }, 'Mine'],
+    [{ aiTitle: 'A title' }, 'A title'],
+    [{ summary: 'A summary' }, 'A summary'],
+    [{}, 's1'],
+  ] as const) {
     const items = sessionMoreMenuItems(session(extra), { anchor: document.body, rename: vi.fn() });
     expect(labels(items).slice(3, 6)).toEqual(['View messages', 'Changes it made', 'Continue in…']);
-    items.find(item => item.label === 'Changes it made')?.onClick?.();
+    items.find((item) => item.label === 'Changes it made')?.onClick?.();
     expect(made.show).toHaveBeenLastCalledWith('s1', title);
   }
 });

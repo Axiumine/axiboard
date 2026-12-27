@@ -43,8 +43,7 @@ export function registerChatInsert(ipcMain: ChatInsertIpc, get: () => ChatInsert
     });
   };
 
-  ipcMain.handle('insert-in-chat', async (_event: unknown, sessionId: unknown, text: unknown, kind: unknown) =>
-    typeof sessionId === 'string' && typeof text === 'string' && ask(sessionId, text, kind === 'text' ? 'text' : 'command'));
+  ipcMain.handle('insert-in-chat', async (_event: unknown, sessionId: unknown, text: unknown, kind: unknown) => typeof sessionId === 'string' && typeof text === 'string' && ask(sessionId, text, kind === 'text' ? 'text' : 'command'));
 
   ipcMain.handle('chat-insert-done', (_event: unknown, id: unknown, taken: unknown) => {
     if (typeof id === 'number') waiting.get(id)?.(taken === true);

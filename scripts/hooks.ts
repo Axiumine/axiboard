@@ -6,10 +6,10 @@
  * has the whole pipeline and why each check runs where it does. pre-commit takes seconds; pre-push takes minutes, as it
  * runs the tests. Every check runs again when a version is tagged, and its release waits for them.
  *
- *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files (companion/
- *               has its own), licence headers, code caps, shellcheck and actionlint (when installed).
+ *   pre-commit  what the staged files can break, in seconds: secrets, Prettier, ESLint on the staged files
+ *               (companion/ has its own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
+ *               Prettier, Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
  *               the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
  *               CI runs the same checks again, plus type coverage.
  *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
@@ -32,11 +32,7 @@ const NODE = process.execPath;
 const TS = ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'];
 const LINTED = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const COMPANION = 'companion/';
-const HEADED = [
-  /^(?:src|shared\/src|scripts|test|testing|companion)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/,
-  /^companion\/.*\.(?:kt|swift)$/,
-  /^(?:agent-guard|btw-hook)\.js$/,
-];
+const HEADED = [/^(?:src|shared\/src|scripts|test|testing|companion)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/, /^companion\/.*\.(?:kt|swift)$/, /^(?:agent-guard|btw-hook)\.js$/];
 /** What may come before the header: a #! line, and the environment Jest reads from a file's first comment alone. */
 const FIRST = /^#!|^\/\*\* @jest-environment /;
 const UNHEADED = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./];
@@ -134,6 +130,9 @@ function missingHeaders(files: readonly string[], root: string = ROOT): string[]
   });
 }
 
+/** Prettier on the staged files, as .prettierrc.json says: it skips those it does not know and those of .prettierignore. */
+const formatTask = (files: readonly string[], root: string): Task => ({ name: 'prettier', command: bin(root, 'prettier'), args: ['--check', '--ignore-unknown', ...files] });
+
 /** ESLint on the staged files: the desktop's with the one of the root, companion/'s with its own, when it is installed. */
 function lintTasks(files: readonly string[], root: string): Task[] {
   const linted = files.filter((file) => LINTED.test(file));
@@ -150,8 +149,10 @@ function lintTasks(files: readonly string[], root: string): Task[] {
 function preCommitTasks(files: readonly string[], root: string = ROOT, has: Context['has'] = onPath): Task[] {
   const shells = files.filter((file) => file.endsWith('.sh') || file.startsWith('.githooks/'));
   const workflows = files.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
-  const tasks: Task[] = [capsTask(ownFiles(files, root))];
+  const own = ownFiles(files, root);
+  const tasks: Task[] = [capsTask(own)];
   if (files.length > 0) tasks.push({ name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...files] });
+  if (own.length > 0) tasks.push(formatTask(own, root));
   tasks.push(...lintTasks(files, root));
   if (shells.length > 0 && has('shellcheck')) tasks.push({ name: 'shellcheck', command: 'shellcheck', args: shells });
   if (workflows.length > 0 && has('actionlint')) tasks.push({ name: 'actionlint', command: 'actionlint', args: workflows });
@@ -166,6 +167,7 @@ function staticTasks(companion: Task, caps: Task, root: string): Task[] {
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     script('check-strict-types.ts'),
     { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
+    { name: 'prettier', command: 'npm', args: ['run', '--silent', 'format:check'] },
     script('check-knip.ts'),
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     caps,
@@ -175,7 +177,7 @@ function staticTasks(companion: Task, caps: Task, root: string): Task[] {
 }
 
 /** The two test suites with coverage, side by side: each writes its report in a folder of its own. */
-const MEASURED: Task[] = ['node', 'vitest'].map(suite => ({ name: `tests with coverage (${suite})`, command: 'npm', args: ['run', '--silent', `test:coverage:${suite}`] }));
+const MEASURED: Task[] = ['node', 'vitest'].map((suite) => ({ name: `tests with coverage (${suite})`, command: 'npm', args: ['run', '--silent', `test:coverage:${suite}`] }));
 
 /** The static checks, then the tests with coverage, then the coverage gate (100% of every file). */
 function gated(statics: Task[]): Task[][] {
@@ -229,12 +231,7 @@ function run(task: Task, root: string, env: NodeJS.ProcessEnv): Promise<Done> {
 }
 
 /** Runs each group's tasks side by side, the groups one after the other; stops after a group that fails. */
-async function runGroups(
-  hook: string,
-  groups: readonly (readonly Task[])[],
-  write: (text: string) => void,
-  root: string = ROOT,
-): Promise<number> {
+async function runGroups(hook: string, groups: readonly (readonly Task[])[], write: (text: string) => void, root: string = ROOT): Promise<number> {
   const started = performance.now();
   const env = taskEnvironment(root);
   for (const group of groups) {

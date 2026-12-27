@@ -127,17 +127,29 @@ function noteSaved(result: SaveAnswer | null | undefined): NoteSaved {
 
 async function saveProjectNote(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<NoteSaved> {
   let result: SaveAnswer | null | undefined;
-  try { result = await window.api.saveFileForPanel(filePath, content, options); } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+  try {
+    result = await window.api.saveFileForPanel(filePath, content, options);
+  } catch (err) {
+    result = { ok: false, error: errorMessage(err) };
+  }
   return noteSaved(result);
 }
 
 /** note.md of the project, made when it is not there yet: its path, its text and how to show it. */
 async function readProjectNote(project: NoteProject): Promise<NoteRead> {
   let created: { ok?: boolean; filePath?: string; error?: string } | null | undefined;
-  try { created = await window.api.createProjectFile(project.id, NOTE_FILE); } catch (err) { created = { error: errorMessage(err) }; }
+  try {
+    created = await window.api.createProjectFile(project.id, NOTE_FILE);
+  } catch (err) {
+    created = { error: errorMessage(err) };
+  }
   if (!created?.ok || !created.filePath) return { ok: false, error: created?.error || 'Could not create note.md.' };
   let read: FileReadAnswer | null | undefined;
-  try { read = await window.api.readFileForPanel(created.filePath); } catch (err) { read = { ok: false, error: errorMessage(err) }; }
+  try {
+    read = await window.api.readFileForPanel(created.filePath);
+  } catch (err) {
+    read = { ok: false, error: errorMessage(err) };
+  }
   if (!read?.ok) return { ok: false, error: read?.error || 'Could not read note.md.' };
   return { ok: true, filePath: created.filePath, content: typeof read.content === 'string' ? read.content : '', read };
 }
@@ -151,13 +163,19 @@ function noteTitle(project: NoteProject): string {
 function readNoteBounds(): Bounds | null {
   try {
     const saved = JSON.parse(localStorage.getItem(NOTE_BOUNDS_KEY) || 'null') as Bounds | null;
-    if (saved && (['x', 'y', 'width', 'height'] as const).every(k => Number.isFinite(saved[k]))) return saved;
-  } catch { /* an unreadable saved place is a missing one */ }
+    if (saved && (['x', 'y', 'width', 'height'] as const).every((k) => Number.isFinite(saved[k]))) return saved;
+  } catch {
+    /* an unreadable saved place is a missing one */
+  }
   return null;
 }
 
 function saveNoteBounds(bounds: Bounds): void {
-  try { localStorage.setItem(NOTE_BOUNDS_KEY, JSON.stringify(bounds)); } catch { /* storage is not available */ }
+  try {
+    localStorage.setItem(NOTE_BOUNDS_KEY, JSON.stringify(bounds));
+  } catch {
+    /* storage is not available */
+  }
 }
 
 /** `bounds` made to fit the window: never smaller than the minimum, never past an edge. */
@@ -279,43 +297,73 @@ function followWindow(note: FloatingNote): void {
     if (!note.el.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
   });
   // Typing in the last second before the window goes: write it out.
-  window.addEventListener('beforeunload', () => { if (note.open) void note.panel.flush(); });
+  window.addEventListener('beforeunload', () => {
+    if (note.open) void note.panel.flush();
+  });
 }
 
-function ensureNotePanel(projectId: string | number): FloatingNote {
-  const made = notePanels.get(String(projectId));
-  if (made) return made;
+/** The floating panel's element, drawn at once: it, the slot of its editor, and how to draw it again as `read` says. */
+function drawNoteFloat(read: () => NoteUi, onGripDown: (event: ReactPointerEvent<HTMLDivElement>) => void): Pick<FloatingNote, 'el' | 'host' | 'draw'> {
   // The panel is drawn at the end of the page's body, through a portal (its root sits on an element outside the page).
   // Its place and size are written on its element as it is moved (placeNotePanel), never by React.
   const root = document.createElement('div');
   let el: HTMLElement | null = null;
   let host: HTMLElement | null = null;
-  let ui: NoteUi = { hidden: true, label: null, moving: false };
   const draw = (): void => {
-    mountIsland(root, createPortal((
-      <div
-        className={ui.moving ? 'note-float note-float--moving' : 'note-float'}
-        role="dialog"
-        aria-label={ui.label ?? undefined}
-        hidden={ui.hidden}
-        ref={(node) => { if (node) el = node; }}
-      >
-        <NoteFloatParts onHost={(slot) => { if (slot) host = slot; }} onGripDown={(e) => resizeFromCorner(note, e)} />
-      </div>
-    ), pageBody()), { sync: true });
+    const ui = read();
+    mountIsland(
+      root,
+      createPortal(
+        <div
+          className={ui.moving ? 'note-float note-float--moving' : 'note-float'}
+          role="dialog"
+          aria-label={ui.label ?? undefined}
+          hidden={ui.hidden}
+          ref={(node) => {
+            if (node) el = node;
+          }}
+        >
+          <NoteFloatParts
+            onHost={(slot) => {
+              if (slot) host = slot;
+            }}
+            onGripDown={onGripDown}
+          />
+        </div>,
+        pageBody(),
+      ),
+      { sync: true },
+    );
   };
   draw();
   if (!el || !host) throw new Error('note panel: its body did not render');
-  const panelEl: HTMLElement = el;
+  return { el, host, draw };
+}
 
-  const panel = page.newViewerPanel(host, noteEditorOptions({
-    onClose: () => closeProjectNote(note),
-    onPopOut: () => popOutProjectNote(note),
-  }));
+function ensureNotePanel(projectId: string | number): FloatingNote {
+  const made = notePanels.get(String(projectId));
+  if (made) return made;
+  let ui: NoteUi = { hidden: true, label: null, moving: false };
+  const { el, host, draw } = drawNoteFloat(
+    () => ui,
+    (e) => resizeFromCorner(note, e),
+  );
+
+  const panel = page.newViewerPanel(
+    host,
+    noteEditorOptions({
+      onClose: () => closeProjectNote(note),
+      onPopOut: () => popOutProjectNote(note),
+    }),
+  );
   const note: FloatingNote = {
-    el: panelEl,
-    get ui() { return ui; },
-    set ui(value: NoteUi) { ui = value; },
+    el,
+    get ui() {
+      return ui;
+    },
+    set ui(value: NoteUi) {
+      ui = value;
+    },
     draw,
     host,
     panel,
@@ -335,7 +383,9 @@ export async function openProjectNote(project: NoteProject | null | undefined): 
   // Already in a window of its own: the same file edited in two places would fight.
   try {
     if (await window.api.focusProjectWindow(project.id, 'note')) return;
-  } catch { /* no window to bring forward */ }
+  } catch {
+    /* no window to bring forward */
+  }
   // Its panel shows only in its project: go there first.
   if (front !== undefined && front !== String(project.id)) goToProject(String(project.id));
   const np = ensureNotePanel(project.id);
@@ -391,7 +441,16 @@ export function renderNoteWindow(project: NoteProject, body: HTMLElement): void 
   const stage = document.createElement('div');
   let host: HTMLElement | null = null;
   const draw = (error: string | null): void => {
-    mountIsland(stage, <NoteWindowParts onHost={(slot) => { if (slot) host = slot; }} error={error} />, { sync: true });
+    mountIsland(
+      stage,
+      <NoteWindowParts
+        onHost={(slot) => {
+          if (slot) host = slot;
+        }}
+        error={error}
+      />,
+      { sync: true },
+    );
   };
   draw(null);
   if (!host) throw new Error('note window: its body did not render');

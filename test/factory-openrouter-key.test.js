@@ -20,7 +20,9 @@ const sealedSetting = (text) => sealed(text).toString('base64');
 /** A gate a test opens by hand: the keychain question that stays open until the test answers it. */
 function gate() {
   let open;
-  const opened = new Promise((resolve) => { open = resolve; });
+  const opened = new Promise((resolve) => {
+    open = resolve;
+  });
   return { opened, open };
 }
 
@@ -118,7 +120,9 @@ test('the answer of a save comes later, while the keychain asks, and nothing is 
   const hold = gate();
   const { key, store } = setup({ storage: fakeStorage({ hold }) });
   let answer = null;
-  const pending = key.set(KEY).then((value) => { answer = value; });
+  const pending = key.set(KEY).then((value) => {
+    answer = value;
+  });
   await flush();
   assert.equal(answer, null);
   assert.equal(store[SETTING], undefined);
@@ -245,7 +249,11 @@ test('a read that finishes after a save or a Forget keeps nothing: the next read
   assert.equal(await stale, KEY, 'the read that was asked before answers what it was asked');
   await flush();
   assert.equal(await saving.key.read(), OTHER);
-  assert.deepEqual(saving.storage.calls.map(([name]) => name), ['decrypt', 'encrypt'], 'the saved key is the one in memory: no second question');
+  assert.deepEqual(
+    saving.storage.calls.map(([name]) => name),
+    ['decrypt', 'encrypt'],
+    'the saved key is the one in memory: no second question',
+  );
 
   const forgetHold = gate();
   const forgetting = setup({ storage: fakeStorage({ holdDecrypt: forgetHold, reEncrypt: true }), settings: { [SETTING]: sealedSetting(KEY) } });
@@ -270,7 +278,9 @@ function setupBuild({ releaseBuild, settings = {}, security = fakeSecurity(), st
   const box = createSecretBoxFor({ service: 'Probe secret key', dataDir: undefined, releaseBuild, platform: 'darwin', safeStorage: () => storage, run: security.run });
   const key = createOpenRouterKey({
     getSetting: (name) => store[name],
-    setSetting: (name, value) => { store[name] = value; },
+    setSetting: (name, value) => {
+      store[name] = value;
+    },
     secrets: () => box,
     log: { warn: (...args) => warnings.push(args.join(' ')) },
     now: () => 1_000,
@@ -293,7 +303,10 @@ test('a key saved by safeStorage is read by a build made on a Mac, and sealed ag
   await flush();
   assert.match(store[SETTING], /^tool1:/);
   assert.equal(await key.read(), KEY);
-  assert.deepEqual(storage.calls.map(([name]) => name), ['decrypt']);
+  assert.deepEqual(
+    storage.calls.map(([name]) => name),
+    ['decrypt'],
+  );
 });
 
 test('a key sealed by a build made here is read by a release build, and sealed again with safeStorage', async () => {

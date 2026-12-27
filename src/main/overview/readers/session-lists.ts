@@ -33,7 +33,7 @@ const byLatest = (a: ListedRow, b: ListedRow): number => (b.at ?? 0) - (a.at ?? 
 export function treeReader({ listed, tracksOf, titleOf }: TreeDeps): SourceReader<TreeSource, 'now'> {
   /** For the first of a squad, whoever started it from outside the list. */
   function startedBy({ launchedBy }: ListedRow): { startedBy?: string } {
-    const name = launchedBy ? clientName(launchedBy) ?? titleOf(launchedBy) : '';
+    const name = launchedBy ? (clientName(launchedBy) ?? titleOf(launchedBy)) : '';
     return name ? { startedBy: name } : {};
   }
 
@@ -50,9 +50,17 @@ export function treeReader({ listed, tracksOf, titleOf }: TreeDeps): SourceReade
           total: rows.length,
           archived: all.length - rows.length,
           tracks: tracks.size,
-          recent: [...rows].sort(byLatest).slice(0, MOST_ROWS).map(({ id, title, at, trackId }) => ({ sessionId: id, title, at, track: tracks.get(trackId ?? '') ?? null })),
+          recent: [...rows]
+            .sort(byLatest)
+            .slice(0, MOST_ROWS)
+            .map(({ id, title, at, trackId }) => ({ sessionId: id, title, at, track: tracks.get(trackId ?? '') ?? null })),
           squads: squads.members.slice(0, MOST_ROWS).map(({ row, depth }) => ({
-            sessionId: row.id, title: row.title, name: row.squadName, at: row.at, depth, ...(depth === 0 && startedBy(row)),
+            sessionId: row.id,
+            title: row.title,
+            name: row.squadName,
+            at: row.at,
+            depth,
+            ...(depth === 0 && startedBy(row)),
           })),
           squadsTotal: squads.count,
           membersTotal: squads.members.length,

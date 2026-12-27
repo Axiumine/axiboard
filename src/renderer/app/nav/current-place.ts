@@ -8,10 +8,7 @@ import { app, el, openSessions, projectWindow, sessionMap, sessionWindow } from 
 import { projectHelpers } from '../../views/projects/helpers-island';
 import type { PProject, PSession } from '../../views/projects/types';
 
-export type Place =
-  | { kind: 'session'; session: PSession }
-  | { kind: 'project'; project: PProject; tab: string }
-  | { kind: 'projects' };
+export type Place = { kind: 'session'; session: PSession } | { kind: 'project'; project: PProject; tab: string } | { kind: 'projects' };
 
 const shown = (id: 'settingsViewer' | 'processViewer' | 'terminalArea'): boolean => el(id).style.display !== 'none';
 
@@ -59,7 +56,7 @@ const VIEWS: Record<string, string> = { memory: 'files' };
 
 function viewWithoutPlace(): string {
   if (shown('settingsViewer')) return 'settings';
-  return shown('processViewer') ? 'task-manager' : VIEWS[app.activeTab] ?? app.activeTab;
+  return shown('processViewer') ? 'task-manager' : (VIEWS[app.activeTab] ?? app.activeTab);
 }
 
 /** What the window has in front, for the sessions that ask (read_axiboard). */

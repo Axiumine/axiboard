@@ -37,7 +37,9 @@ async function ensure(session: Session): Promise<CbmProcess> {
   if (session.child && session.serverInfo) return session.child;
   if (session.starting) return session.starting;
   if (session.halted) throw new CbmError(session.lastError || 'codebase-memory-mcp keeps stopping', 'cbm-halted');
-  session.starting = startSession(session).finally(() => { session.starting = null; });
+  session.starting = startSession(session).finally(() => {
+    session.starting = null;
+  });
   return session.starting;
 }
 

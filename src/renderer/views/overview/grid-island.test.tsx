@@ -14,7 +14,9 @@ vi.mock('./graph-lines', () => ({ graphLines: () => '<svg/>', readGraphStyle: ()
 
 const PATHS = ['/home/me/brief.pdf', '/home/me/logo.svg'];
 
-beforeEach(() => { openPage(); });
+beforeEach(() => {
+  openPage();
+});
 
 test('without a page the grid does nothing, and breaks on nothing', async () => {
   expect(await gridDeps.runAction(PROJECT, { op: 'pick-task' }, { anchor: document.body, confirm: undefined, sources: [] })).toBe(false);
@@ -29,7 +31,11 @@ test('without a page the grid does nothing, and breaks on nothing', async () => 
 
 test('the page gives the grid what it has, and does what another window of the project asks', async () => {
   const asked: ((action: unknown, sources: unknown) => void)[] = [];
-  Object.assign(api, { onTabWindowAction: vi.fn((heard: (typeof asked)[number]) => { asked.push(heard); }) });
+  Object.assign(api, {
+    onTabWindowAction: vi.fn((heard: (typeof asked)[number]) => {
+      asked.push(heard);
+    }),
+  });
   installOverviewGrid();
   gridDeps.newTrack(PROJECT);
   expect(page.promptNewTrack).toHaveBeenCalledExactlyOnceWith(PROJECT);

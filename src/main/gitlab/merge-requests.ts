@@ -49,9 +49,9 @@ function approvalOf(node: Node): MrRow['approval'] {
 /** The pipeline and the approval of the rows, from GraphQL; the rows are left as they are when it cannot answer. */
 async function decorate(target: Target, items: MrRow[]): Promise<boolean> {
   if (!items.length) return false;
-  const answer = await graphql<Node>(target.host, DECORATE_QUERY, { path: target.path, iids: items.map(row => String(row.iid)) });
+  const answer = await graphql<Node>(target.host, DECORATE_QUERY, { path: target.path, iids: items.map((row) => String(row.iid)) });
   if ('error' in answer) return false;
-  const byIid = new Map(nodes(dig(answer.data, 'project', 'mergeRequests')).map(node => [str(node.iid), node]));
+  const byIid = new Map(nodes(dig(answer.data, 'project', 'mergeRequests')).map((node) => [str(node.iid), node]));
   for (const row of items) {
     const node = byIid.get(String(row.iid));
     if (!node) continue;
@@ -72,7 +72,7 @@ async function countOf(target: Target, filters: Filters, state: MrState): Promis
 const sumOf = (parts: (number | null)[]): number | null => parts.reduce<number | null>((all, part) => (all === null || part === null ? null : all + part), 0);
 
 async function readCounts(target: Target, filters: Filters): Promise<Counts> {
-  const [opened = null, merged = null, closed = null] = await Promise.all(COUNTED.map(name => countOf(target, filters, name)));
+  const [opened = null, merged = null, closed = null] = await Promise.all(COUNTED.map((name) => countOf(target, filters, name)));
   return { opened, merged, closed, all: sumOf([opened, merged, closed]) };
 }
 
@@ -95,7 +95,7 @@ export async function list(dir: string, opts: ListOptions = {}) {
   const summary = targetSummary(target);
   if ('error' in answer) return { ...answer, ...summary };
   const base = baseOf(target.host);
-  const items = (isList(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map(item => rowOf(item, base));
+  const items = (isList(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map((item) => rowOf(item, base));
   const decorated = await decorate(target, items);
   return { ok: true as const, ...summary, state, page, items, nextPage: answer.nextPage, total: answer.total, counts, decorated };
 }

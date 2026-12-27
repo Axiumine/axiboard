@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url');
 
 // The one editor (public/editor/core.mjs) and how it reads a file
 // (indentation.mjs), on real editor states.
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 const coreSource = fs.readFileSync(srcPaths.file('public/editor/core.mjs'), 'utf8');
 
 async function stateFor(options) {
@@ -38,7 +38,15 @@ test('a read-only editor has the same view and keys, and nothing that edits', as
   assert.equal(editable.readOnly, false);
   // Undo exists only where there is history.
   let edited = editable.update({ changes: { from: 1, insert: 'b' } }).state;
-  assert.equal(undo({ state: edited, dispatch: (tr) => { edited = tr.state; } }), true);
+  assert.equal(
+    undo({
+      state: edited,
+      dispatch: (tr) => {
+        edited = tr.state;
+      },
+    }),
+    true,
+  );
   assert.equal(edited.doc.toString(), 'a');
   assert.equal(undo({ state: readOnly, dispatch() {} }), false);
   for (const state of [readOnly, editable]) assert.equal(state.facet(EditorState.allowMultipleSelections), true);
@@ -51,7 +59,7 @@ test('the language comes from the name (Markdown when asked or unknown), shown i
   assert.equal((await stateFor({ filename: 'Makefile' })).field(languageNameField), 'Markdown');
 });
 
-test('the indentation and line breaks are the file\'s: found in its text', async () => {
+test("the indentation and line breaks are the file's: found in its text", async () => {
   const { currentIndentation, eolField, textOf } = await editorModule('indentation');
   const four = await stateFor({ doc: 'a {\n    b {\n        c\n    }\n}\n', filename: 'a.js' });
   assert.deepEqual(currentIndentation(four), { insertSpaces: true, size: 4 });
@@ -90,7 +98,14 @@ test('a file read again changes only what differs: the cursor stays on its text,
   const { setEditorText, editorText } = await editorModule('core');
   const { eolField } = await editorModule('indentation');
   let state = EditorState.create({ doc: 'one\ntwo\nthree', selection: EditorSelection.cursor(9), extensions: eolField });
-  const view = { get state() { return state; }, dispatch(spec) { state = state.update(spec).state; } };
+  const view = {
+    get state() {
+      return state;
+    },
+    dispatch(spec) {
+      state = state.update(spec).state;
+    },
+  };
   assert.equal(setEditorText(view, 'zero\none\ntwo\nthree'), true);
   assert.equal(state.doc.toString(), 'zero\none\ntwo\nthree');
   assert.equal(state.selection.main.head, 14, 'still before "hree"');
@@ -102,7 +117,7 @@ test('a file read again changes only what differs: the cursor stays on its text,
   assert.equal(editorText({ a: view, b: view }), 'zero\r\none\r\ntwo\r\nthree');
 });
 
-test('an editor takes Dracula with the app\'s own look and the app theme\'s colours otherwise', async () => {
+test("an editor takes Dracula with the app's own look and the app theme's colours otherwise", async () => {
   const { EditorState } = await import('@codemirror/state');
   const { EditorView } = await import('@codemirror/view');
   const { themeExtensions, tokenClassHighlighter } = await editorModule('theme');
@@ -150,7 +165,7 @@ test('code highlighted outside an editor names each kind for the app theme', asy
   try {
     globalThis.window = { AppThemes };
     const [line] = highlightCodeLines('const answer = 42; // why', 'a.ts');
-    const keyword = AppThemes.codeRules().findIndex(rule => rule.kind === 'keyword');
+    const keyword = AppThemes.codeRules().findIndex((rule) => rule.kind === 'keyword');
     assert.match(line, new RegExp(`<span class="[^"]*\\bsbt-${keyword}\\b[^"]*">const</span>`));
   } finally {
     if (before === undefined) delete globalThis.window;

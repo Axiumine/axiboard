@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOTS = ['src/main', 'src/workers'].map(dir => path.join(srcPaths.ROOT, dir));
+const ROOTS = ['src/main', 'src/workers'].map((dir) => path.join(srcPaths.ROOT, dir));
 
 function tsFiles(dir) {
   const out = [];
@@ -47,8 +47,8 @@ test('the check tells a file that mixes ESM exports and module.exports from one 
 
 test('no main-process or worker .ts file has both ESM exports and a module.exports assignment', () => {
   const mixed = ROOTS.flatMap(tsFiles)
-    .filter(file => mixesExports(fs.readFileSync(file, 'utf8')))
-    .map(file => path.relative(srcPaths.ROOT, file));
+    .filter((file) => mixesExports(fs.readFileSync(file, 'utf8')))
+    .map((file) => path.relative(srcPaths.ROOT, file));
   assert.deepEqual(mixed, []);
 });
 

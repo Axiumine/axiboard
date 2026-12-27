@@ -33,7 +33,11 @@ async function headOf({ git }: Repo, folder: string): Promise<Head> {
 /** A name of the queue out of the branch: its id is this and the start of the commit. */
 function slugOf({ branch, commit }: Head): string {
   const raw = branch === 'HEAD' ? `commit-${commit.slice(0, 8)}` : branch;
-  const slug = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '');
+  const slug = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-|-$/g, '');
   return slug.slice(0, 40) || 'item';
 }
 
@@ -43,17 +47,16 @@ function slugOf({ branch, commit }: Head): string {
  */
 async function refuseAlteredMerges({ git, root }: Repo, target: string, commit: string): Promise<void> {
   // For each merge its parents, then how it differs from git's own merge of them; of more than two git shows nothing.
-  const merges = await say(git, root, [
-    'log', '--merges', '--remerge-diff', '--no-show-signature', '--no-textconv', '--ignore-submodules=none', '--format=%x01%P',
-    `${originRef(target)}..${commit}`,
-  ]);
-  const altered = merges.split('\x01').slice(1).some((merge) => {
-    const end = merge.indexOf('\n');
-    return merge.slice(0, end).split(' ').length > 2 || merge.slice(end).trim() !== '';
-  });
+  const merges = await say(git, root, ['log', '--merges', '--remerge-diff', '--no-show-signature', '--no-textconv', '--ignore-submodules=none', '--format=%x01%P', `${originRef(target)}..${commit}`]);
+  const altered = merges
+    .split('\x01')
+    .slice(1)
+    .some((merge) => {
+      const end = merge.indexOf('\n');
+      return merge.slice(0, end).split(' ').length > 2 || merge.slice(end).trim() !== '';
+    });
   if (altered) {
-    throw new QueueError('refused', 'This branch has a merge commit with changes of its own, which a cherry-pick queue would leave out. ' +
-      `Make its changes anew as commits on a branch from origin/${target}, without a merge commit, then submit from there.`);
+    throw new QueueError('refused', 'This branch has a merge commit with changes of its own, which a cherry-pick queue would leave out. ' + `Make its changes anew as commits on a branch from origin/${target}, without a merge commit, then submit from there.`);
   }
 }
 
@@ -64,8 +67,7 @@ async function preflight({ git, root }: Repo, { target, strategy }: { target: st
   if (code !== 1) throw new QueueError('failed', `git merge-tree failed (git 2.38 or later is needed): ${stderr.trim().slice(0, 500)}`);
   // The tree comes first, then the files.
   const files = stdout.split('\0').slice(1).filter(Boolean);
-  const remedy = strategy === 'merge' ? 'Update the worktree from it first.'
-    : `Make its changes anew as commits on a branch from origin/${target}, without a merge commit.`;
+  const remedy = strategy === 'merge' ? 'Update the worktree from it first.' : `Make its changes anew as commits on a branch from origin/${target}, without a merge commit.`;
   throw new QueueError('preflight-conflict', `This commit conflicts with the target branch. ${remedy}`, files);
 }
 
@@ -74,7 +76,7 @@ async function overlapsOf(repo: Repo, target: string, commit: string, others: St
   const mine = new Set(await changedFiles(repo, originRef(target), commit));
   const overlaps: Submission['overlaps'] = [];
   for (const other of others) {
-    const files = (await changedFiles(repo, originRef(target), String(other.commit))).filter(file => mine.has(file));
+    const files = (await changedFiles(repo, originRef(target), String(other.commit))).filter((file) => mine.has(file));
     if (files.length) overlaps.push({ entryId: other.id, files });
   }
   return overlaps;
@@ -82,10 +84,9 @@ async function overlapsOf(repo: Repo, target: string, commit: string, others: St
 
 /** An entry it does not know is one the queue counts as landed: nothing new may wait for one. */
 function requireKnown(entries: StoredEntry[], after: string[]): void {
-  const unknown = after.filter(id => !entries.some(entry => entry.id === id));
+  const unknown = after.filter((id) => !entries.some((entry) => entry.id === id));
   if (unknown.length) {
-    throw new QueueError('not-found', `The queue does not know ${unknown.join(', ')}, which this commit would wait for: ` +
-      'it was cancelled, or it landed long ago. Leave it out of after, or send that commit first.');
+    throw new QueueError('not-found', `The queue does not know ${unknown.join(', ')}, which this commit would wait for: ` + 'it was cancelled, or it landed long ago. Leave it out of after, or send that commit first.');
   }
 }
 
@@ -99,15 +100,12 @@ function replaceEntry(state: State, old: StoredEntry, id: string, emit: Emit): s
   if (old.state === 'verifying') throw new QueueError('refused', 'This entry is being verified now. Wait, or pause the queue.');
   if (old.state === 'landed') return [];
   if (isFailure(old) && old.ownerExpiresAt !== null && old.ownerExpiresAt <= Date.now()) {
-    const waiting = descendants(state.entries, old.id).filter(one => one.state === 'queued');
+    const waiting = descendants(state.entries, old.id).filter((one) => one.state === 'queued');
     // Left among the rejected ones, it would be offered to a fixer again.
-    return [
-      close(old, 'cancelled', `owner window expired; superseded by ${id}`),
-      ...waiting.map(one => closeAndTell(one, { reason: 'cancelled', summary: `parent ${old.id} abandoned` }, emit)),
-    ];
+    return [close(old, 'cancelled', `owner window expired; superseded by ${id}`), ...waiting.map((one) => closeAndTell(one, { reason: 'cancelled', summary: `parent ${old.id} abandoned` }, emit))];
   }
-  for (const entry of state.entries.filter(one => one.state !== 'landed' && one.after.includes(old.id))) {
-    entry.after = [...new Set(entry.after.map(dep => (dep === old.id ? id : dep)))].filter(dep => dep !== entry.id);
+  for (const entry of state.entries.filter((one) => one.state !== 'landed' && one.after.includes(old.id))) {
+    entry.after = [...new Set(entry.after.map((dep) => (dep === old.id ? id : dep)))].filter((dep) => dep !== entry.id);
   }
   return [close(old, 'cancelled', `replaced by ${id}`)];
 }
@@ -115,10 +113,27 @@ function replaceEntry(state: State, old: StoredEntry, id: string, emit: Emit): s
 function newEntry(head: Head, request: SubmitRequest): StoredEntry {
   const name = slugOf(head);
   return {
-    id: `${name}-${head.commit.slice(0, 8)}`, name, title: head.title, branch: head.branch, commit: head.commit,
-    state: 'queued', reason: null, summary: null, submittedAt: Date.now(), finishedAt: null, landedCommit: null,
-    verifySeconds: null, submittedBy: request.owner, session: request.session, after: [...new Set(request.after)],
-    owner: null, ownerExpiresAt: null, priority: request.priority ?? 'normal', transfers: 0, claim: null, card: null,
+    id: `${name}-${head.commit.slice(0, 8)}`,
+    name,
+    title: head.title,
+    branch: head.branch,
+    commit: head.commit,
+    state: 'queued',
+    reason: null,
+    summary: null,
+    submittedAt: Date.now(),
+    finishedAt: null,
+    landedCommit: null,
+    verifySeconds: null,
+    submittedBy: request.owner,
+    session: request.session,
+    after: [...new Set(request.after)],
+    owner: null,
+    ownerExpiresAt: null,
+    priority: request.priority ?? 'normal',
+    transfers: 0,
+    claim: null,
+    card: null,
   };
 }
 
@@ -126,9 +141,9 @@ function newEntry(head: Head, request: SubmitRequest): StoredEntry {
 function enqueue(state: State, entry: StoredEntry, replaces: string | undefined, emit: Emit): string[] {
   // Asked again under the lock: it may have been cancelled meanwhile.
   requireKnown(state.entries, entry.after);
-  const at = state.entries.findIndex(one => one.id === entry.id);
+  const at = state.entries.findIndex((one) => one.id === entry.id);
   if (state.entries.at(at)?.state === 'verifying' && at >= 0) throw new QueueError('refused', 'This commit is being verified now.');
-  const old = state.entries.find(one => one.id === replaces && one.id !== entry.id);
+  const old = state.entries.find((one) => one.id === replaces && one.id !== entry.id);
   const refs = old ? replaceEntry(state, old, entry.id, emit) : [];
   if (at >= 0) state.entries[at] = entry;
   else state.entries.push(entry);
@@ -144,20 +159,20 @@ export async function submit(repo: Repo, folder: string, request: SubmitRequest)
   const { strategy } = parseConfig(text);
   const head = await headOf(repo, folder);
   const { entries } = readState(repo.dir);
-  if (entries.some(entry => entry.commit === head.commit && entry.state === 'landed')) {
+  if (entries.some((entry) => entry.commit === head.commit && entry.state === 'landed')) {
     throw new QueueError('refused', 'This commit has landed already.');
   }
   const entry = newEntry(head, request);
   requireKnown(entries, entry.after);
   if (strategy === 'cherry-pick') await refuseAlteredMerges(repo, target, head.commit);
-  const waits = entries.some(one => entry.after.includes(one.id) && one.state !== 'landed');
+  const waits = entries.some((one) => entry.after.includes(one.id) && one.state !== 'landed');
   if (!waits) await preflight(repo, { target, strategy }, head.commit);
-  const others = entries.filter(one => inFlight(one) && one.id !== entry.id && !entry.after.includes(one.id));
+  const others = entries.filter((one) => inFlight(one) && one.id !== entry.id && !entry.after.includes(one.id));
   const overlaps = await overlapsOf(repo, target, head.commit, others);
   await keep(repo, entryRef(entry.id), head.commit);
   const refs = await updateState(repo.dir, (state, emit) => enqueue(state, entry, request.replaces, emit)).catch(async (err: unknown) => {
     // Refused after all: its ref stays only when the same entry is in the queue already.
-    if (!readState(repo.dir).entries.some(one => one.id === entry.id)) await drop(repo, [entryRef(entry.id)]);
+    if (!readState(repo.dir).entries.some((one) => one.id === entry.id)) await drop(repo, [entryRef(entry.id)]);
     throw err;
   });
   await drop(repo, refs);

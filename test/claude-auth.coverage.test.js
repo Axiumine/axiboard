@@ -26,7 +26,11 @@ function load(execImpl) {
   execCalls = [];
   childProcess.execFile = (file, args, options, callback) => {
     execCalls.push([file, args, options]);
-    try { callback(null, execImpl(file, args, options)); } catch (err) { callback(err); }
+    try {
+      callback(null, execImpl(file, args, options));
+    } catch (err) {
+      callback(err);
+    }
   };
   delete require.cache[require.resolve(MODULE)];
   return require(MODULE);
@@ -46,8 +50,10 @@ afterEach(() => {
   childProcess.execFile = realExecFile;
   console.error = realConsoleError;
   Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
-  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
-  if (prevUser === undefined) delete process.env.USER; else process.env.USER = prevUser;
+  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+  else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
+  if (prevUser === undefined) delete process.env.USER;
+  else process.env.USER = prevUser;
   delete require.cache[require.resolve(MODULE)];
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -76,7 +82,9 @@ test('without CLAUDE_CONFIG_DIR the service name has no hash, and without USER t
 
 test('an entry the Keychain does not have is logged, and the credentials file is read instead', async () => {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok-file' } }));
-  const { getOAuthToken } = load(() => { throw new Error('The specified item could not be found in the keychain.'); });
+  const { getOAuthToken } = load(() => {
+    throw new Error('The specified item could not be found in the keychain.');
+  });
   assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-file' });
   assert.deepEqual(errors[0], ['[claude-auth] Keychain read error:', 'The specified item could not be found in the keychain.']);
 });
@@ -85,14 +93,21 @@ test('a usage bucket that cannot be read is logged and left out, and the others 
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'tok' } }));
   const realFetch = global.fetch;
   const body = { five_hour: { utilization: 12.9 } };
-  Object.defineProperty(body, 'seven_day', { get() { throw new Error('unreadable bucket'); }, enumerable: true });
+  Object.defineProperty(body, 'seven_day', {
+    get() {
+      throw new Error('unreadable bucket');
+    },
+    enumerable: true,
+  });
   global.fetch = async () => ({ status: 200, ok: true, statusText: 'OK', headers: { get: () => null }, json: async () => body });
   try {
-    const { fetchAndTransformUsage } = load(() => { throw new Error('no keychain'); });
+    const { fetchAndTransformUsage } = load(() => {
+      throw new Error('no keychain');
+    });
     const usage = await fetchAndTransformUsage();
     assert.equal(usage.session, 12);
     assert.equal(usage.weekAll, undefined);
-    assert.ok(errors.some(args => args[0] === '[claude-auth] Error mapping bucket' && args[1] === 'seven_day' && args[2] === 'unreadable bucket'));
+    assert.ok(errors.some((args) => args[0] === '[claude-auth] Error mapping bucket' && args[1] === 'seven_day' && args[2] === 'unreadable bucket'));
   } finally {
     global.fetch = realFetch;
   }

@@ -19,12 +19,8 @@
 // to one of its own published functions goes through `own`, so a test's world can
 // replace it, as the classic script's page global could.
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
-import type {
-  Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession,
-} from '../../../../shared/src/session-view-model';
-import {
-  loadSessionListPrefs, orderRenderItems,
-} from '../sidebar/session-list';
+import type { Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession } from '../../../../shared/src/session-view-model';
+import { loadSessionListPrefs, orderRenderItems } from '../sidebar/session-list';
 import { cutGroup, listedCards, oneCardPerSlug, orderedGroups, viewHere } from './build-overview-steps';
 import { fieldsIn, isList, keysOf } from '../../../common/unknown-values';
 
@@ -101,7 +97,11 @@ export const OVERVIEW_LAYOUTS: [OverviewLayoutMode, string][] = [
   ['columns', 'Columns'],
 ];
 export const OVERVIEW_LIMITS = {
-  cols: [1, 8], rows: [1, 6], cardWidth: [320, 1600], cardHeight: [200, 1200], n: [1, 20],
+  cols: [1, 8],
+  rows: [1, 6],
+  cardWidth: [320, 1600],
+  cardHeight: [200, 1200],
+  n: [1, 20],
 } satisfies Record<string, [number, number]>;
 export const OVERVIEW_DAY_MS = 86400000;
 
@@ -213,7 +213,11 @@ export function normalizeOverviewPrefs(raw: unknown): OverviewPrefs {
  */
 export function loadOverviewPrefs(storage: OverviewStorage, key: string = OVERVIEW_PREFS_KEY): OverviewPrefs {
   let saved: string | null | undefined = null;
-  try { saved = storage.getItem(key); } catch { return own.overviewDefaults(); }
+  try {
+    saved = storage.getItem(key);
+  } catch {
+    return own.overviewDefaults();
+  }
   if ((saved === null || saved === undefined) && key !== OVERVIEW_PREFS_KEY) return own.overviewDefaults();
   if (saved === null || saved === undefined) {
     const old = loadSessionListPrefs(storage);
@@ -224,12 +228,18 @@ export function loadOverviewPrefs(storage: OverviewStorage, key: string = OVERVI
     });
   }
   let prefs: OverviewPrefs;
-  try { prefs = own.normalizeOverviewPrefs(JSON.parse(saved)); } catch { return own.overviewDefaults(); }
+  try {
+    prefs = own.normalizeOverviewPrefs(JSON.parse(saved));
+  } catch {
+    return own.overviewDefaults();
+  }
   return SessionViewModel.scopeView(prefs, { inProject: key === OVERVIEW_PROJECT_PREFS_KEY });
 }
 
 export function saveOverviewPrefs(storage: OverviewStorage, prefs: unknown, key: string = OVERVIEW_PREFS_KEY): void {
-  try { storage.setItem(key, JSON.stringify(own.normalizeOverviewPrefs(prefs))); } catch {}
+  try {
+    storage.setItem(key, JSON.stringify(own.normalizeOverviewPrefs(prefs)));
+  } catch {}
 }
 
 /** Whether a status, pinned, CLI, period or place filter is set (and so hides some sessions). Sort and group never do. */
@@ -264,19 +274,13 @@ export function overviewCliOf(session: ViewSession): Cli {
  * rows; closed ones not placed before (they came in on their own) go after
  * them, in the sort's order: they are not new sessions.
  */
-export function orderCards<C extends OverviewCard>(
-  cards: C[],
-  { sort, resort, previousIds }: { sort: SessionView['sort']; resort?: boolean; previousIds?: string[] | null },
-): C[] {
+export function orderCards<C extends OverviewCard>(cards: C[], { sort, resort, previousIds }: { sort: SessionView['sort']; resort?: boolean; previousIds?: string[] | null }): C[] {
   if (!cards.length || resort || !previousIds) return SessionViewModel.sortCards(cards, sort);
   const known = new Set(previousIds);
-  const items = cards.map(card => ({ sortTime: card.sortTime, pinned: card.pinned, running: card.running, element: { id: card.id }, card }));
-  const placed = items.filter(item => item.card.live || known.has(item.card.id));
-  const broughtIn = cards.filter(card => !card.live && !known.has(card.id));
-  return [
-    ...orderRenderItems(placed, { order: 'recent', previousIds }).map(item => item.card),
-    ...SessionViewModel.sortCards(broughtIn, sort),
-  ];
+  const items = cards.map((card) => ({ sortTime: card.sortTime, pinned: card.pinned, running: card.running, element: { id: card.id }, card }));
+  const placed = items.filter((item) => item.card.live || known.has(item.card.id));
+  const broughtIn = cards.filter((card) => !card.live && !known.has(card.id));
+  return [...orderRenderItems(placed, { order: 'recent', previousIds }).map((item) => item.card), ...SessionViewModel.sortCards(broughtIn, sort)];
 }
 
 /**
@@ -303,15 +307,11 @@ export function orderCards<C extends OverviewCard>(
  * known ones, and its live card would keep that place. A resumed session is
  * not new and keeps its card's place.
  */
-export function buildOverview<S extends ViewSession & { slug?: string | null }>(
-  sessions: S[],
-  prefs: OverviewPrefs,
-  ctx: OverviewContext<S>,
-): OverviewResult<S> {
+export function buildOverview<S extends ViewSession & { slug?: string | null }>(sessions: S[], prefs: OverviewPrefs, ctx: OverviewContext<S>): OverviewResult<S> {
   const view = viewHere(sessions, prefs, ctx);
   const cards = listedCards(sessions, view, ctx);
   const total = cards.length;
-  const running = cards.filter(card => card.running).length;
+  const running = cards.filter((card) => card.running).length;
   const groups = orderedGroups(oneCardPerSlug(cards), view, ctx);
   const showAll = !!ctx.searchIds || own.overviewFiltersActive(view);
   for (const group of groups) cutGroup(group, ctx, { showAll, sort: view.sort, order: own.orderCards });
@@ -327,10 +327,7 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
  * to the top instead of coming after it.
  */
 export function overviewPlaces(groups: OverviewGroup[]): Map<string, string[]> {
-  return new Map(groups.map(group => [
-    group.key,
-    [...group.cards, ...group.older].flatMap(card => [card.id, ...(card.earlierIds || [])]),
-  ]));
+  return new Map(groups.map((group) => [group.key, [...group.cards, ...group.older].flatMap((card) => [card.id, ...(card.earlierIds || [])])]));
 }
 
 // ---- Geometry ----
@@ -340,10 +337,7 @@ export function overviewPlaces(groups: OverviewGroup[]): Map<string, string[]> {
  * cards a page holds. Only `grid-fit` pages (a screenful of cols x rows); the
  * others scroll, so they are one page. Sizes are whole pixels.
  */
-export function layoutGeometry(
-  layout: OverviewLayout,
-  { width, height, count, gap = 14 }: { width: number; height: number; count: number; gap?: number },
-): OverviewGeometry {
+export function layoutGeometry(layout: OverviewLayout, { width, height, count, gap = 14 }: { width: number; height: number; count: number; gap?: number }): OverviewGeometry {
   const across = (n: number): number => Math.floor((width - gap * (n - 1)) / n);
   const down = (n: number): number => Math.floor((height - gap * (n - 1)) / n);
   const all = Math.max(count, 1);
@@ -389,7 +383,11 @@ export function createOverviewLifecycle({ mount, unmount }: { mount: () => void;
     open() {
       open = true;
       opening = true;
-      try { mount(); } finally { opening = false; }
+      try {
+        mount();
+      } finally {
+        opening = false;
+      }
     },
     close(reason) {
       if (opening || !open) return;
@@ -404,10 +402,27 @@ export function createOverviewLifecycle({ mount, unmount }: { mount: () => void;
 
 /** The functions and plain constants the classic script declared (the others are the lazy constants). */
 const published = {
-  OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, OVERVIEW_LAYOUTS, OVERVIEW_LIMITS, OVERVIEW_DAY_MS,
-  overviewDefaults, overviewClamp, normalizeOverviewPrefs, loadOverviewPrefs, saveOverviewPrefs, overviewFiltersActive,
-  periodOf, passesPeriod, liveStateOf, overviewCliOf, orderCards, buildOverview, overviewPlaces, layoutGeometry,
-  pageSlice, createOverviewLifecycle,
+  OVERVIEW_PREFS_KEY,
+  OVERVIEW_PROJECT_PREFS_KEY,
+  OVERVIEW_LAYOUTS,
+  OVERVIEW_LIMITS,
+  OVERVIEW_DAY_MS,
+  overviewDefaults,
+  overviewClamp,
+  normalizeOverviewPrefs,
+  loadOverviewPrefs,
+  saveOverviewPrefs,
+  overviewFiltersActive,
+  periodOf,
+  passesPeriod,
+  liveStateOf,
+  overviewCliOf,
+  orderCards,
+  buildOverview,
+  overviewPlaces,
+  layoutGeometry,
+  pageSlice,
+  createOverviewLifecycle,
 };
 
 /** What the tests' page names publish: the names the classic script declared, and the table the calls between them go through. */

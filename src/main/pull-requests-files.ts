@@ -9,7 +9,14 @@ const MAX_FILES = 3000; // what GitHub itself lists at most
 
 const FILE_STATUS: Record<string, string> = { added: 'added', removed: 'deleted', modified: 'modified', renamed: 'renamed', copied: 'added', changed: 'modified', unchanged: 'modified' };
 
-interface Entry { filename: string; previous_filename?: unknown; status?: unknown; additions?: number; deletions?: number; patch?: unknown }
+interface Entry {
+  filename: string;
+  previous_filename?: unknown;
+  status?: unknown;
+  additions?: number;
+  deletions?: number;
+  patch?: unknown;
+}
 
 /** What a line holds, before it is known to be a file's. */
 type Line = (Omit<Entry, 'filename'> & { filename?: unknown }) | null;
@@ -53,7 +60,9 @@ function fileOf(entry: Entry, read: { bytes: number }): PullRequestFile {
  */
 export function parseFileLines(stdout: unknown): { files: PullRequestFile[]; truncated: boolean } {
   const given: unknown = stdout || '';
-  const lines = String(given).split('\n').filter(line => line.trim());
+  const lines = String(given)
+    .split('\n')
+    .filter((line) => line.trim());
   const list: PullRequestFile[] = [];
   const read = { bytes: 0 };
   for (const line of lines) {

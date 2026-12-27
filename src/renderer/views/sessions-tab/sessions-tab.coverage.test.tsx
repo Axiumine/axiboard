@@ -61,7 +61,7 @@ test('the open sessions of a project: live, not archived, its own; the session m
   openSession('d');
   openSessions.set('x', partly<TerminalEntry>({}));
   openSessions.set('a2', partly<TerminalEntry>({ session: sessionOf('a') }));
-  expect(tab.projectOpenSessions(P).map(s => s.sessionId)).toEqual(['a', 'a']);
+  expect(tab.projectOpenSessions(P).map((s) => s.sessionId)).toEqual(['a', 'a']);
   expect(tab.projectOpenSessions(null)).toEqual([]);
   expect(tab.projectHasOpenSessions(P)).toBe(true);
   expect(tab.projectHasOpenSessions({ id: 'zzz', name: 'Nobody' })).toBe(false);
@@ -78,7 +78,7 @@ test('Cards are open for the project the overview is scoped to', () => {
   expect(tab.projectCardsOpen(Q)).toBe(false);
 });
 
-test('showing Cards puts the project\'s page around the overview', () => {
+test("showing Cards puts the project's page around the overview", () => {
   tab.showProjectCards(null);
   setProjectWindowInfo({});
   tab.showProjectCards(P);
@@ -165,7 +165,7 @@ test('Chat shows a session with an agent and keeps its mode, refreshing the bar'
   expect(document.getElementById('terminal-area')?.classList.contains('sessions-chat')).toBe(true);
 });
 
-test('leaving the cards: the session shows, or the project\'s Terminal when none is named', () => {
+test("leaving the cards: the session shows, or the project's Terminal when none is named", () => {
   openSession('a');
   tab.setSessionsTabMode(P, 'cards');
   tab.leaveProjectCards('p', 'a');
@@ -208,7 +208,7 @@ test('the bar is built once, first in the terminal area; never without the area 
   expect(document.querySelectorAll('#sessions-bar')).toHaveLength(1);
 });
 
-test('the bar\'s project is the selected one while the page is working, else none', () => {
+test("the bar's project is the selected one while the page is working, else none", () => {
   expect(tab.sessionsBarProject()).toBe(P);
   m.ui.working = false;
   expect(tab.sessionsBarProject()).toBeNull();
@@ -219,16 +219,16 @@ test('the bar\'s project is the selected one while the page is working, else non
   Object.assign(m.helpers, { selectedProject: vi.fn().mockReturnValue(P) });
 });
 
-test('the session in focus\'s buttons go into the bar and back before the file browser\'s toggle', () => {
+test("the session in focus's buttons go into the bar and back before the file browser's toggle", () => {
   tab.buildSessionsBar();
   const slot = must(barOf().querySelector<HTMLElement>('.ax-session-tools'));
   tab.placeSessionsBarButtons(true);
-  expect([...slot.children].map(c => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn']);
+  expect([...slot.children].map((c) => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn']);
   tab.placeSessionsBarButtons(true);
   expect(slot.children).toHaveLength(2);
   tab.placeSessionsBarButtons(false);
   const controls = must(document.getElementById('terminal-header-controls'));
-  expect([...controls.children].map(c => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn']);
+  expect([...controls.children].map((c) => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn']);
   tab.placeSessionsBarButtons(false);
   expect(controls.children).toHaveLength(4);
 
@@ -238,7 +238,7 @@ test('the session in focus\'s buttons go into the bar and back before the file b
   document.getElementById('terminal-stop-btn')?.remove();
   tab.placeSessionsBarButtons(true);
   tab.placeSessionsBarButtons(false);
-  expect([...controls.children].map(c => c.id)).toEqual(['command-catalog-btn']);
+  expect([...controls.children].map((c) => c.id)).toEqual(['command-catalog-btn']);
 
   // Without a slot or the controls nothing moves.
   document.getElementById('terminal-header-controls')?.remove();

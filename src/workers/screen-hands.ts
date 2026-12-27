@@ -19,14 +19,29 @@ const server = new HandServer({
     return handsOf(process.platform, koffi, { ...tells, categoriesOf: categoriesOfPrograms(process.env), isComposing: () => isComposing({ env: process.env, running: ownPrograms, ask: askProgram }), ours });
   },
   ours,
-  say: (message) => { process.stdout.write(`${JSON.stringify(message)}\n`); },
-  pause: async (ms) => { await pause(ms); },
+  say: (message) => {
+    process.stdout.write(`${JSON.stringify(message)}\n`);
+  },
+  pause: async (ms) => {
+    await pause(ms);
+  },
 });
 
 /** It exits once the app was told the last of it, such as how far an act came. */
-const end = (): void => { void server.end().finally(() => { process.stdout.write('', () => { process.exit(0); }); }); };
+const end = (): void => {
+  void server.end().finally(() => {
+    process.stdout.write('', () => {
+      process.exit(0);
+    });
+  });
+};
 process.stdin.setEncoding('utf8');
-process.stdin.on('data', linesOf((line) => { server.hear(line); }));
+process.stdin.on(
+  'data',
+  linesOf((line) => {
+    server.hear(line);
+  }),
+);
 process.stdin.on('end', end);
 // The app that reads it is gone: its input ends too.
 process.stdout.on('error', () => {});

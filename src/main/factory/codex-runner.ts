@@ -48,7 +48,15 @@ interface CodexRunnerDeps {
 }
 
 const FAILED_RESULT: Omit<AgentStageResult, 'error' | 'errorKind'> = {
-  ok: false, structured: null, costUsd: 0, sessionId: null, denials: [], durationMs: 0, timedOut: false, cancelled: false, provider: 'codex',
+  ok: false,
+  structured: null,
+  costUsd: 0,
+  sessionId: null,
+  denials: [],
+  durationMs: 0,
+  timedOut: false,
+  cancelled: false,
+  provider: 'codex',
 };
 
 /** A run that did not start: what is wrong, in plain words. */
@@ -166,7 +174,16 @@ function announce(spec: AgentStageSpec): ((id: string) => void) | undefined {
 function shellRun(spec: AgentStageSpec, deps: CodexRunnerDeps, args: string[], onStdout: (chunk: string) => void): ShellRun {
   const { cwd, env, launch, timeoutMs, onKill } = spec;
   return {
-    cli: 'codex', binary: deps.binary, args, stdin: spec.prompt, cwd, env, launch, timeoutMs, onStdout, ...(onKill ? { onKill } : {}),
+    cli: 'codex',
+    binary: deps.binary,
+    args,
+    stdin: spec.prompt,
+    cwd,
+    env,
+    launch,
+    timeoutMs,
+    onStdout,
+    ...(onKill ? { onKill } : {}),
   };
 }
 
@@ -188,11 +205,13 @@ async function runCodexStage(spec: AgentStageSpec, deps: CodexRunnerDeps): Promi
   const startedAt = (deps.now ?? Date.now)();
   const live = createCodexReader(announce(spec));
   const log = createLogFilter((text) => appendTo(spec, deps, text));
-  const shell = await deps.run(shellRun(spec, deps, codexArgs(spec, context), (chunk) => {
-    live.push(chunk);
-    log(chunk);
-    spec.onOutput?.(chunk);
-  }));
+  const shell = await deps.run(
+    shellRun(spec, deps, codexArgs(spec, context), (chunk) => {
+      live.push(chunk);
+      log(chunk);
+      spec.onOutput?.(chunk);
+    }),
+  );
   const fromStream = createCodexReader();
   fromStream.push(shell.stdout);
   const seen = live.result();

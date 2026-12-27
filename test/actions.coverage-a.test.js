@@ -34,7 +34,7 @@ test('the exported limits and checks', () => {
   assert.deepEqual(actions.RUN_RETRY, { tries: 3, delayMs: 1500 });
 });
 
-test('reword puts GitHub\'s failures in the Actions view\'s words, and leaves a success or an unknown code alone', () => {
+test("reword puts GitHub's failures in the Actions view's words, and leaves a success or an unknown code alone", () => {
   assert.equal(actions.reword(null), null);
   const ok = { ok: true };
   assert.equal(actions.reword(ok), ok);
@@ -55,23 +55,46 @@ test('parseHttp reads CRLF and LF heads, a head with no body, and lines that are
 });
 
 test('normalizeRun: every field of a run, and a run that has none', () => {
-  const full = actions.normalizeRun({
-    id: 1, run_number: 2, run_attempt: 3, display_title: 'Title', name: 'CI', workflow_id: 4, path: '.github/workflows/ci.yml', event: 'push', status: 'queued',
-    conclusion: 'success', head_branch: 'main', head_sha: 'abc', actor: { login: 'a', avatar_url: 'https://x/a' }, triggering_actor: { login: 't' },
-    head_repository: { full_name: 'Fork/Widgets' }, repository: { full_name: 'acme/widgets' },
-    pull_requests: [
-      null, { number: 1 }, { number: 2, base: {} }, { number: 3, base: { repo: {} } },
-      { number: 4, head: { ref: 'f' }, base: { ref: 'main', repo: { url: 'https://api.github.com/repos/ACME/Widgets' } } },
-      { number: 5, head: null, base: { repo: { url: 'https://api.github.com/repos/acme/widgets' } } },
-    ],
-    head_commit: { id: 'c1', message: 'First\nSecond', author: { name: 'Dev' } },
-    created_at: 'c', run_started_at: 's', updated_at: 'u', html_url: 'https://x/run', check_suite_id: 9, check_suite_node_id: 'CS_x',
-    referenced_workflows: [{ path: 'p', sha: 's', ref: 'r' }, {}],
-  }, TARGET);
-  assert.deepEqual(full.pullRequests, [{ number: 4, head: 'f', base: 'main' }, { number: 5, head: '', base: '' }]);
+  const full = actions.normalizeRun(
+    {
+      id: 1,
+      run_number: 2,
+      run_attempt: 3,
+      display_title: 'Title',
+      name: 'CI',
+      workflow_id: 4,
+      path: '.github/workflows/ci.yml',
+      event: 'push',
+      status: 'queued',
+      conclusion: 'success',
+      head_branch: 'main',
+      head_sha: 'abc',
+      actor: { login: 'a', avatar_url: 'https://x/a' },
+      triggering_actor: { login: 't' },
+      head_repository: { full_name: 'Fork/Widgets' },
+      repository: { full_name: 'acme/widgets' },
+      pull_requests: [null, { number: 1 }, { number: 2, base: {} }, { number: 3, base: { repo: {} } }, { number: 4, head: { ref: 'f' }, base: { ref: 'main', repo: { url: 'https://api.github.com/repos/ACME/Widgets' } } }, { number: 5, head: null, base: { repo: { url: 'https://api.github.com/repos/acme/widgets' } } }],
+      head_commit: { id: 'c1', message: 'First\nSecond', author: { name: 'Dev' } },
+      created_at: 'c',
+      run_started_at: 's',
+      updated_at: 'u',
+      html_url: 'https://x/run',
+      check_suite_id: 9,
+      check_suite_node_id: 'CS_x',
+      referenced_workflows: [{ path: 'p', sha: 's', ref: 'r' }, {}],
+    },
+    TARGET,
+  );
+  assert.deepEqual(full.pullRequests, [
+    { number: 4, head: 'f', base: 'main' },
+    { number: 5, head: '', base: '' },
+  ]);
   assert.deepEqual([full.title, full.attempt, full.fromFork, full.actorAvatar, full.triggeringActor], ['Title', 3, true, 'https://x/a', 't']);
   assert.deepEqual(full.commit, { id: 'c1', message: 'First', author: 'Dev' });
-  assert.deepEqual(full.referencedWorkflows, [{ path: 'p', sha: 's', ref: 'r' }, { path: '', sha: '', ref: '' }]);
+  assert.deepEqual(full.referencedWorkflows, [
+    { path: 'p', sha: 's', ref: 'r' },
+    { path: '', sha: '', ref: '' },
+  ]);
 
   const bare = actions.normalizeRun({ id: 1 }, TARGET);
   assert.deepEqual([bare.number, bare.attempt, bare.title, bare.workflowId, bare.status, bare.conclusion, bare.actor, bare.actorAvatar, bare.fromFork, bare.commit, bare.checkSuiteId, bare.createdAt], [0, 1, '', null, null, null, '', null, false, null, null, null]);
@@ -84,8 +107,22 @@ test('normalizeRun: every field of a run, and a run that has none', () => {
 
 test('normalizeJob, normalizeArtifact, normalizePending, normalizeAnnotation: full and bare', () => {
   const job = actions.normalizeJob({
-    id: 1, name: 'build', status: 'completed', conclusion: 'success', created_at: 'a', started_at: 'b', completed_at: 'c', html_url: 'u', run_id: 2, run_attempt: 3,
-    runner_name: 'r', runner_group_name: 'g', labels: ['x'], workflow_name: 'CI', head_branch: 'main', head_sha: 's',
+    id: 1,
+    name: 'build',
+    status: 'completed',
+    conclusion: 'success',
+    created_at: 'a',
+    started_at: 'b',
+    completed_at: 'c',
+    html_url: 'u',
+    run_id: 2,
+    run_attempt: 3,
+    runner_name: 'r',
+    runner_group_name: 'g',
+    labels: ['x'],
+    workflow_name: 'CI',
+    head_branch: 'main',
+    head_sha: 's',
     steps: [null, { number: 1, name: 'n', status: 'completed', conclusion: 'success', started_at: 's', completed_at: 'e' }, { number: 2 }],
   });
   assert.deepEqual(job.steps[0], { number: 1, name: 'n', status: 'completed', conclusion: 'success', startedAt: 's', completedAt: 'e' });
@@ -95,36 +132,67 @@ test('normalizeJob, normalizeArtifact, normalizePending, normalizeAnnotation: fu
   assert.deepEqual([bareJob.name, bareJob.attempt, bareJob.labels, bareJob.steps, bareJob.runId, bareJob.url], ['', 1, [], [], null, '']);
   assert.deepEqual(actions.normalizeJob({ id: 1, labels: 'ubuntu' }).labels, []);
 
-  assert.deepEqual(actions.normalizeArtifact({ id: 1, name: 'a', size_in_bytes: 5, digest: 'sha256:x', expired: true, created_at: 'c', updated_at: 'u', expires_at: 'e' }),
-    { id: 1, name: 'a', size: 5, digest: 'sha256:x', expired: true, createdAt: 'c', updatedAt: 'u', expiresAt: 'e' });
+  assert.deepEqual(actions.normalizeArtifact({ id: 1, name: 'a', size_in_bytes: 5, digest: 'sha256:x', expired: true, created_at: 'c', updated_at: 'u', expires_at: 'e' }), { id: 1, name: 'a', size: 5, digest: 'sha256:x', expired: true, createdAt: 'c', updatedAt: 'u', expiresAt: 'e' });
   assert.deepEqual(actions.normalizeArtifact({ id: 1 }), { id: 1, name: '', size: 0, digest: null, expired: false, createdAt: null, updatedAt: null, expiresAt: null });
 
   const pending = actions.normalizePending({
-    environment: { id: 3, name: 'prod', html_url: 'u' }, wait_timer: 5, wait_timer_started_at: 't', current_user_can_approve: true,
+    environment: { id: 3, name: 'prod', html_url: 'u' },
+    wait_timer: 5,
+    wait_timer_started_at: 't',
+    current_user_can_approve: true,
     reviewers: [null, { type: 'User', reviewer: { login: 'a' } }, { type: 'Team', reviewer: { slug: 't' } }, { reviewer: { name: 'n' } }, { type: 'User' }],
   });
-  assert.deepEqual(pending.reviewers.map((r) => [r.type, r.name]), [['User', 'a'], ['Team', 't'], ['', 'n'], ['User', '']]);
+  assert.deepEqual(
+    pending.reviewers.map((r) => [r.type, r.name]),
+    [
+      ['User', 'a'],
+      ['Team', 't'],
+      ['', 'n'],
+      ['User', ''],
+    ],
+  );
   assert.deepEqual([pending.canApprove, pending.waitTimer, pending.environment.id], [true, 5, 3]);
   assert.deepEqual(actions.normalizePending({}), { environment: { id: null, name: '', url: '' }, waitTimer: 0, waitTimerStartedAt: null, canApprove: false, reviewers: [] });
 
-  assert.deepEqual(actions.normalizeAnnotation({ path: 'a.js', start_line: 1, end_line: 2, start_column: 3, end_column: 4, annotation_level: 'WARNING', title: 't', message: 'm', raw_details: 'd', blob_href: 'u' }),
-    { path: 'a.js', startLine: 1, endLine: 2, startColumn: 3, endColumn: 4, level: 'warning', title: 't', message: 'm', details: 'd', url: 'u' });
+  assert.deepEqual(actions.normalizeAnnotation({ path: 'a.js', start_line: 1, end_line: 2, start_column: 3, end_column: 4, annotation_level: 'WARNING', title: 't', message: 'm', raw_details: 'd', blob_href: 'u' }), {
+    path: 'a.js',
+    startLine: 1,
+    endLine: 2,
+    startColumn: 3,
+    endColumn: 4,
+    level: 'warning',
+    title: 't',
+    message: 'm',
+    details: 'd',
+    url: 'u',
+  });
   assert.deepEqual(actions.normalizeAnnotation({}), { path: '', startLine: null, endLine: null, startColumn: null, endColumn: null, level: 'notice', title: '', message: '', details: '', url: '' });
 });
 
 test('normalizeCache, normalizeRunner, normalizeDeployment: full and bare', () => {
-  assert.deepEqual(actions.normalizeCache({ id: 1, key: 'k', ref: 'r', version: 'v', size_in_bytes: 9, created_at: 'c', last_accessed_at: 'l' }),
-    { id: 1, key: 'k', ref: 'r', version: 'v', size: 9, createdAt: 'c', lastAccessedAt: 'l' });
+  assert.deepEqual(actions.normalizeCache({ id: 1, key: 'k', ref: 'r', version: 'v', size_in_bytes: 9, created_at: 'c', last_accessed_at: 'l' }), { id: 1, key: 'k', ref: 'r', version: 'v', size: 9, createdAt: 'c', lastAccessedAt: 'l' });
   assert.deepEqual(actions.normalizeCache({ id: 1 }), { id: 1, key: '', ref: '', version: '', size: 0, createdAt: null, lastAccessedAt: null });
 
   const runner = actions.normalizeRunner({ id: 1, name: 'n', os: 'Linux', status: 'online', busy: true, ephemeral: true, labels: [null, { name: 'gpu', type: 'custom' }, { type: 'read-only' }] });
   assert.deepEqual([runner.status, runner.busy, runner.ephemeral], ['active', true, true]);
-  assert.deepEqual(runner.labels, [{ name: 'gpu', custom: true }, { name: '', custom: false }]);
+  assert.deepEqual(runner.labels, [
+    { name: 'gpu', custom: true },
+    { name: '', custom: false },
+  ]);
   assert.equal(actions.normalizeRunner({ id: 1, status: 'online' }).status, 'idle');
   assert.deepEqual(actions.normalizeRunner({ id: 1 }), { id: 1, name: '', os: '', status: 'offline', busy: false, ephemeral: false, labels: [] });
 
   const deployment = actions.normalizeDeployment({
-    databaseId: 1, environment: 'prod', state: 'ACTIVE', task: 'deploy', description: 'd', commitOid: 'abc', ref: { name: 'main' }, creator: { login: 'dev' }, createdAt: 'c', updatedAt: 'u',
+    databaseId: 1,
+    environment: 'prod',
+    state: 'ACTIVE',
+    task: 'deploy',
+    description: 'd',
+    commitOid: 'abc',
+    ref: { name: 'main' },
+    creator: { login: 'dev' },
+    createdAt: 'c',
+    updatedAt: 'u',
     latestStatus: { state: 'SUCCESS', description: 's', logUrl: 'https://github.com/acme/widgets/actions/runs/5/job/6', environmentUrl: 'https://prod', createdAt: 'x' },
   });
   assert.deepEqual([deployment.state, deployment.status, deployment.sha, deployment.ref, deployment.creator, deployment.environmentUrl], ['active', 'success', 'abc', 'main', 'dev', 'https://prod']);
@@ -174,15 +242,21 @@ jobs:
     strategy: nope
 `);
   assert.deepEqual([full.name, full.runName], ['CI', 'Run ${{ github.actor }}']);
-  assert.deepEqual(full.schedule, [{ cron: '0 3 * * *', timezone: 'Europe/Rome' }, { cron: '5 4 * * *', timezone: '' }]);
-  assert.equal(full.dispatch.length, 1);
-  assert.deepEqual(full.jobs.map((j) => [j.key, j.name, j.needs, j.matrix, j.uses, j.environment]), [
-    ['build', 'Build it', ['lint'], true, null, 'staging'],
-    ['lint', 'lint', ['build'], false, './.github/workflows/lint.yml', 'prod'],
-    ['empty', 'empty', [], false, null, ''],
-    ['odd', 'odd', [], false, null, ''],
-    ['noenv', 'noenv', [], false, null, ''],
+  assert.deepEqual(full.schedule, [
+    { cron: '0 3 * * *', timezone: 'Europe/Rome' },
+    { cron: '5 4 * * *', timezone: '' },
   ]);
+  assert.equal(full.dispatch.length, 1);
+  assert.deepEqual(
+    full.jobs.map((j) => [j.key, j.name, j.needs, j.matrix, j.uses, j.environment]),
+    [
+      ['build', 'Build it', ['lint'], true, null, 'staging'],
+      ['lint', 'lint', ['build'], false, './.github/workflows/lint.yml', 'prod'],
+      ['empty', 'empty', [], false, null, ''],
+      ['odd', 'odd', [], false, null, ''],
+      ['noenv', 'noenv', [], false, null, ''],
+    ],
+  );
   assert.deepEqual(actions.parseWorkflow('on:\n  workflow_dispatch:\n').dispatch, [], 'a dispatch with no inputs');
   assert.deepEqual(actions.parseWorkflow('on: [workflow_dispatch]').dispatch, []);
   assert.deepEqual(actions.parseWorkflow('on: push\njobs: [a]').jobs, []);
@@ -192,8 +266,11 @@ jobs:
   assert.equal(actions.parseWorkflow('on: push\nname: ~').name, '');
 });
 
-test('the readers of gh\'s output: the rate budget, the ETag, the limit, a refusal and a throw', async () => {
-  const lines = (headers) => Object.entries(headers).map(([k, v]) => `${k}: ${v}\r\n`).join('');
+test("the readers of gh's output: the rate budget, the ETag, the limit, a refusal and a throw", async () => {
+  const lines = (headers) =>
+    Object.entries(headers)
+      .map(([k, v]) => `${k}: ${v}\r\n`)
+      .join('');
   const ratel = (headers) => ({ code: 1, stdout: `HTTP/2.0 403 Forbidden\n${lines(headers)}\r\n{}`, stderr: 'gh: HTTP 403' });
   const ok = (status, body, headers = {}) => ({ code: 0, stdout: `HTTP/2.0 ${status} OK\n${lines(headers)}\r\n${body}`, stderr: '' });
   let answer = ok(200, '{"a":1}', { 'X-Ratelimit-Limit': '5000', 'X-Ratelimit-Remaining': '10', 'X-Ratelimit-Reset': 'soon' });
@@ -211,7 +288,7 @@ test('the readers of gh\'s output: the rate budget, the ETag, the limit, a refus
   assert.deepEqual(calls[0].slice(-2), ['-H', 'Accept: application/vnd.github.raw']);
   answer = ok(200, '{}', { 'X-Ratelimit-Limit': '1', 'X-Ratelimit-Remaining': '1', 'X-Ratelimit-Reset': '10', 'X-Ratelimit-Resource': 'graphql' });
   await actions.restGet(TARGET, 'repos/a/c');
-  assert.equal(actions.rateNow().limit, 5000, 'another resource\'s budget is not the REST one');
+  assert.equal(actions.rateNow().limit, 5000, "another resource's budget is not the REST one");
   answer = ok(200, '{}', { 'X-Ratelimit-Limit': 'x', 'X-Ratelimit-Remaining': 'y' });
   await actions.restGet(TARGET, 'repos/a/d');
   assert.equal(actions.rateNow().limit, 5000, 'a budget that is no number is ignored');

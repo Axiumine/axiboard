@@ -26,7 +26,6 @@ const protocol = createRemoteProtocol(nacl);
 /** How the phone reaches a computer: on the local network, or from the Internet through the computer's tunnel. */
 export type RouteName = 'lan' | 'cloudflare' | 'ngrok';
 
-
 /** Where to reach a computer, and the key it proved in the pairing QR code. */
 export type DesktopLink = {
   addresses: string[];
@@ -39,14 +38,7 @@ export type DesktopLink = {
   route?: RouteName;
 };
 
-
-export type ConnectionStatus =
-  | { state: 'connecting' }
-  | { state: 'online'; address: string; hello: Hello }
-  | { state: 'offline'; retryInMs: number; error: string }
-  | { state: 'rejected'; reason: RejectReason; message: string }
-  | { state: 'closed' };
-
+export type ConnectionStatus = { state: 'connecting' } | { state: 'online'; address: string; hello: Hello } | { state: 'offline'; retryInMs: number; error: string } | { state: 'rejected'; reason: RejectReason; message: string } | { state: 'closed' };
 
 /**
  * A call that got no answer: there was no connection, it dropped on the way,
@@ -59,7 +51,10 @@ export class ConnectionError extends Error {}
 export class TimeoutError extends ConnectionError {}
 
 export class RejectedError extends Error {
-  constructor(readonly reason: RejectReason, message: string) {
+  constructor(
+    readonly reason: RejectReason,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -95,9 +90,7 @@ export function routeTargets(link: DesktopLink, preferAddress?: string): Target[
     if (route === 'ngrok') target.headers = { 'ngrok-skip-browser-warning': '1' };
     return [target];
   }
-  const ordered = preferAddress && link.addresses.includes(preferAddress)
-    ? [preferAddress, ...link.addresses.filter((a) => a !== preferAddress)]
-    : link.addresses;
+  const ordered = preferAddress && link.addresses.includes(preferAddress) ? [preferAddress, ...link.addresses.filter((a) => a !== preferAddress)] : link.addresses;
   return ordered.map((address) => {
     const host = address.includes(':') && !address.startsWith('[') ? `[${address}]` : address;
     return { url: `ws://${host}:${link.port}/remote${query}`, label: address };
@@ -131,12 +124,14 @@ type ConnectOptions = {
 
 function rejectionMessage(reason: RejectReason, serverReason: string): string {
   switch (reason) {
-    case 'revoked': return `This ${DEVICE} was removed on the computer. Pair it again.`;
-    case 'unknown-device': return `The computer does not know this ${DEVICE} any more. Pair it again.`;
-    case 'pairing-failed': return serverReason === 'Pairing is not open'
-      ? 'The pairing code is no longer valid. Show a new one on the computer.'
-      : `Pairing failed: ${serverReason || 'the code was not accepted'}.`;
-    default: return serverReason || 'The computer closed the connection.';
+    case 'revoked':
+      return `This ${DEVICE} was removed on the computer. Pair it again.`;
+    case 'unknown-device':
+      return `The computer does not know this ${DEVICE} any more. Pair it again.`;
+    case 'pairing-failed':
+      return serverReason === 'Pairing is not open' ? 'The pairing code is no longer valid. Show a new one on the computer.' : `Pairing failed: ${serverReason || 'the code was not accepted'}.`;
+    default:
+      return serverReason || 'The computer closed the connection.';
   }
 }
 
@@ -158,7 +153,9 @@ function connectTarget(link: DesktopLink, target: Target, options: ConnectOption
       settled = true;
       clearTimeout(timer);
       if (error) {
-        try { ws.close(); } catch {}
+        try {
+          ws.close();
+        } catch {}
         reject(error);
       } else {
         established = true;
@@ -189,7 +186,10 @@ function connectTarget(link: DesktopLink, target: Target, options: ConnectOption
         options.onMessage?.(message);
       } catch (err: any) {
         if (!settled) finish(new RejectedError('protocol', err?.message || 'Handshake failed'));
-        else try { ws.close(4002, 'Protocol error'); } catch {}
+        else
+          try {
+            ws.close(4002, 'Protocol error');
+          } catch {}
       }
     };
     ws.onerror = () => finish(new Error(`Could not reach ${address}`));
@@ -212,9 +212,7 @@ export async function connectToDesktop(link: DesktopLink, options: ConnectOption
   const route = link.route ?? 'lan';
   const targets = routeTargets(link, options.preferAddress);
   if (!targets.length) {
-    throw new Error(route === 'lan'
-      ? 'The computer has no address. Pair it again.'
-      : `The computer no longer offers ${ROUTE_NAMES[route]}. Choose another way at the top of the sessions.`);
+    throw new Error(route === 'lan' ? 'The computer has no address. Pair it again.' : `The computer no longer offers ${ROUTE_NAMES[route]}. Choose another way at the top of the sessions.`);
   }
   let lastError: Error = new Error('No answer');
   for (const target of targets) {
@@ -225,9 +223,9 @@ export async function connectToDesktop(link: DesktopLink, options: ConnectOption
       lastError = err;
     }
   }
-  throw new Error(route === 'lan'
-    ? `Axiboard is not reachable. Is the computer on the same network, with mobile app access turned on? (${lastError.message})`
-    : `Axiboard is not reachable through ${ROUTE_NAMES[route]}. Is the computer on, with mobile app access and ${ROUTE_NAMES[route]} turned on? (${lastError.message})`);
+  throw new Error(
+    route === 'lan' ? `Axiboard is not reachable. Is the computer on the same network, with mobile app access turned on? (${lastError.message})` : `Axiboard is not reachable through ${ROUTE_NAMES[route]}. Is the computer on, with mobile app access and ${ROUTE_NAMES[route]} turned on? (${lastError.message})`,
+  );
 }
 
 const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
@@ -279,7 +277,10 @@ export class RemoteClient {
 
   /** Connect now (or again, after an outage). */
   async start(): Promise<void> {
-    if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
     // One attempt at a time: coming back to the foreground can ask again mid-attempt.
     if (this.connection || this.stopped || this.connecting) return;
     this.connecting = true;
@@ -291,10 +292,17 @@ export class RemoteClient {
         connectTimeoutMs: this.options.connectTimeoutMs,
         socketFactory: this.options.socketFactory,
         preferAddress: this.lastAddress,
-        onMessage: (message) => { if (attempt === this.attempt) this.handleMessage(message); },
-        onClose: (code, reason) => { if (attempt === this.attempt) this.handleClose(code, reason); },
+        onMessage: (message) => {
+          if (attempt === this.attempt) this.handleMessage(message);
+        },
+        onClose: (code, reason) => {
+          if (attempt === this.attempt) this.handleClose(code, reason);
+        },
       });
-      if (this.stopped) { connection.ws.close(1000, 'Closed'); return; }
+      if (this.stopped) {
+        connection.ws.close(1000, 'Closed');
+        return;
+      }
       this.connection = connection;
       this.lastAddress = connection.address;
       this.connectedAt = this.now();
@@ -302,7 +310,10 @@ export class RemoteClient {
     } catch (err: any) {
       // Given up on meanwhile (another computer was chosen): nobody is waiting for this answer.
       if (this.stopped) return;
-      if (err instanceof RejectedError) { this.setStatus({ state: 'rejected', reason: err.reason, message: err.message }); return; }
+      if (err instanceof RejectedError) {
+        this.setStatus({ state: 'rejected', reason: err.reason, message: err.message });
+        return;
+      }
       this.scheduleRetry(err?.message || 'Connection failed');
     } finally {
       this.connecting = false;
@@ -314,7 +325,10 @@ export class RemoteClient {
     const delay = RETRY_DELAYS_MS[Math.min(this.retry, RETRY_DELAYS_MS.length - 1)];
     this.retry += 1;
     this.setStatus({ state: 'offline', retryInMs: delay, error });
-    this.retryTimer = setTimeout(() => { this.retryTimer = null; this.start(); }, delay);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.start();
+    }, delay);
   }
 
   private handleMessage(message: any) {
@@ -332,7 +346,10 @@ export class RemoteClient {
 
   /** No answer can come any more to what was asked. */
   private rejectPending() {
-    for (const [, waiting] of this.pending) { clearTimeout(waiting.timer); waiting.reject(new ConnectionError('The connection was lost')); }
+    for (const [, waiting] of this.pending) {
+      clearTimeout(waiting.timer);
+      waiting.reject(new ConnectionError('The connection was lost'));
+    }
     this.pending.clear();
   }
 
@@ -359,10 +376,13 @@ export class RemoteClient {
     if (!connection) return Promise.reject(new ConnectionError('Not connected to the computer'));
     const id = this.nextId++;
     return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new TimeoutError(`${method} took too long`));
-      }, timeoutMs ?? this.options.requestTimeoutMs ?? 20000);
+      const timer = setTimeout(
+        () => {
+          this.pending.delete(id);
+          reject(new TimeoutError(`${method} took too long`));
+        },
+        timeoutMs ?? this.options.requestTimeoutMs ?? 20000,
+      );
       this.pending.set(id, { resolve, reject, timer });
       connection.ws.send(connection.channel.seal({ id, method, params }));
     });
@@ -377,7 +397,9 @@ export class RemoteClient {
     if (!connection || this.stopped) return;
     this.attempt += 1;
     this.handleClose(1006, 'No answer');
-    try { connection.ws.close(1000, 'No answer'); } catch {}
+    try {
+      connection.ws.close(1000, 'No answer');
+    } catch {}
   }
 
   /** Close for good (forgetting the computer, or leaving the app). */
@@ -392,12 +414,7 @@ export class RemoteClient {
 }
 
 /** Pair with a computer from its QR code: a new key for this phone, registered there. */
-export async function pairWithDesktop(
-  link: DesktopLink,
-  pairingCode: Uint8Array,
-  deviceName: string,
-  options: { socketFactory?: WebSocketFactory; connectTimeoutMs?: number } = {},
-): Promise<{ device: KeyPair; hello: Hello; address: string }> {
+export async function pairWithDesktop(link: DesktopLink, pairingCode: Uint8Array, deviceName: string, options: { socketFactory?: WebSocketFactory; connectTimeoutMs?: number } = {}): Promise<{ device: KeyPair; hello: Hello; address: string }> {
   const device = nacl.box.keyPair();
   const connection = await connectToDesktop(link, { ...options, device, mode: 'pair', pairingCode, deviceName });
   connection.ws.close(1000, 'Paired');

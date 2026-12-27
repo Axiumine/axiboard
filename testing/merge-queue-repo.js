@@ -61,20 +61,26 @@ function memoryStore() {
   return {
     rows,
     getSetting: (/** @type {string} */ key) => parsed(rows.get(key)),
-    setSetting: (/** @type {string} */ key, /** @type {unknown} */ value) => { rows.set(key, JSON.stringify(value)); },
-    deleteSetting: (/** @type {string} */ key) => { rows.delete(key); },
+    setSetting: (/** @type {string} */ key, /** @type {unknown} */ value) => {
+      rows.set(key, JSON.stringify(value));
+    },
+    deleteSetting: (/** @type {string} */ key) => {
+      rows.delete(key);
+    },
   };
 }
 
 /** What `git-mq hook install` does: writes its two shims, or refuses when a hook of the user is there. */
-const fakeProgram = (/** @type {string[]} */ calls = []) => async (/** @type {string[]} */ args, /** @type {{ cwd: string }} */ { cwd }) => {
-  calls.push(args.join(' '));
-  const hooks = path.join(cwd, '.git', 'hooks');
-  fs.mkdirSync(hooks, { recursive: true });
-  for (const name of ['pre-commit', 'pre-push']) {
-    fs.writeFileSync(path.join(hooks, name), `#!/bin/sh\n# managed-by: git-mq\nexec git-mq hook ${name} "$@"\n`, { mode: 0o755 });
-  }
-  return { stdout: '{}', stderr: '', code: 0 };
-};
+const fakeProgram =
+  (/** @type {string[]} */ calls = []) =>
+  async (/** @type {string[]} */ args, /** @type {{ cwd: string }} */ { cwd }) => {
+    calls.push(args.join(' '));
+    const hooks = path.join(cwd, '.git', 'hooks');
+    fs.mkdirSync(hooks, { recursive: true });
+    for (const name of ['pre-commit', 'pre-push']) {
+      fs.writeFileSync(path.join(hooks, name), `#!/bin/sh\n# managed-by: git-mq\nexec git-mq hook ${name} "$@"\n`, { mode: 0o755 });
+    }
+    return { stdout: '{}', stderr: '', code: 0 };
+  };
 
 module.exports = { ownGitConfig, git, makeRepo, commit, worktree, memoryStore, fakeProgram };

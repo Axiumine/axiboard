@@ -28,9 +28,11 @@ function Group({ label, rows, uncounted }: Readonly<{ label: string; rows: reado
   if (rows.length === 0) return null;
   return (
     <div className="fx-report-group">
-      <h4 className="fx-report-head">{label} {uncounted ? null : <span className="fx-section-count">{rows.length}</span>}</h4>
+      <h4 className="fx-report-head">
+        {label} {uncounted ? null : <span className="fx-section-count">{rows.length}</span>}
+      </h4>
       <ul className="fx-report-list">
-        {rows.map(row => (
+        {rows.map((row) => (
           <li key={`${label}:${row.jobId}`} className="fx-report-row">
             <span className="fx-report-title">{row.title}</span>
             {row.note === undefined ? null : <span className="fx-report-note">{row.note}</span>}
@@ -43,18 +45,36 @@ function Group({ label, rows, uncounted }: Readonly<{ label: string; rows: reado
 
 export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<ReportCardProps>): ReactElement {
   const { error, busy, run } = useFactoryRequest();
-  const seen = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })).then((ok) => { if (ok) onDone(); }); };
+  const seen = (): void => {
+    void run(() => factoryApi().factoryAction(projectId, { op: 'seen' })).then((ok) => {
+      if (ok) onDone();
+    });
+  };
   // Through the action of the dialog, not a save of the settings: the open jobs that were to merge go to a pull request, and the consent goes.
-  const supervise = (): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'autonomy', to: 'pr' })); };
+  const supervise = (): void => {
+    void run(() => factoryApi().factoryAction(projectId, { op: 'autonomy', to: 'pr' }));
+  };
   return (
     <section className="fx-report" aria-label={REPORT_TITLE}>
       <h3 className="fx-section-head">{REPORT_TITLE}</h3>
-      {reportGroups(report, jobs).map(group => <Group key={group.label} label={group.label} rows={group.rows} uncounted={group.uncounted === true} />)}
+      {reportGroups(report, jobs).map((group) => (
+        <Group key={group.label} label={group.label} rows={group.rows} uncounted={group.uncounted === true} />
+      ))}
       <div className="fx-report-actions">
-        <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={seen}>{REPORT_SEEN}</button>
-        {superviseLabel(level) === null ? null : <button type="button" className="fx-btn" disabled={busy} onClick={supervise}>{superviseLabel(level)}</button>}
+        <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={seen}>
+          {REPORT_SEEN}
+        </button>
+        {superviseLabel(level) === null ? null : (
+          <button type="button" className="fx-btn" disabled={busy} onClick={supervise}>
+            {superviseLabel(level)}
+          </button>
+        )}
       </div>
-      {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
+      {error === null ? null : (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
     </section>
   );
 }

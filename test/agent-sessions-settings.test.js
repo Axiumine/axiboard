@@ -24,7 +24,7 @@ const SECTION = 'Sessions started by sessions';
 const WORDS = {
   agentSessions: {
     label: 'Let sessions start other sessions',
-    help: 'Sessions get Axiboard\'s tools to start sessions in your projects, read them and message them.',
+    help: "Sessions get Axiboard's tools to start sessions in your projects, read them and message them.",
   },
   agentSessionsMaxChildren: { label: LIMITS.agentSessionsMaxChildren.label, help: 'Counts every session it has started, including those that have ended.' },
   agentSessionsMaxDepth: { label: LIMITS.agentSessionsMaxDepth.label, help: 'With 1, a session started by another session cannot start more.' },
@@ -54,34 +54,53 @@ const READ_WORDS = {
   help: 'What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.',
 };
 
-const field = key => M.FIELDS.find(f => f.key === key);
+const field = (key) => M.FIELDS.find((f) => f.key === key);
 
 test('the catalog has the eight settings, in the Agents tab and in this order, after Session Launch', () => {
-  const agents = M.FIELDS.filter(f => f.tab === 'agents');
+  const agents = M.FIELDS.filter((f) => f.tab === 'agents');
   const all = [...KEYS, QUOTA_KEY, READ_KEY, ...GUARD_KEYS];
-  assert.deepEqual(agents.slice(-8).map(f => f.key), all);
-  assert.deepEqual(agents.slice(-8).map(f => f.section), Array(8).fill(SECTION));
-  assert.deepEqual(M.FIELDS.filter(f => all.includes(f.key)).map(f => f.key), all);
+  assert.deepEqual(
+    agents.slice(-8).map((f) => f.key),
+    all,
+  );
+  assert.deepEqual(
+    agents.slice(-8).map((f) => f.section),
+    Array(8).fill(SECTION),
+  );
+  assert.deepEqual(
+    M.FIELDS.filter((f) => all.includes(f.key)).map((f) => f.key),
+    all,
+  );
 });
 
 test('what sessions can read: the squad by default, and only the user widens it, for the whole app', () => {
   const { label, help, kind, default: byDefault, folder, choices } = field(READ_KEY);
   assert.deepEqual({ label, help }, READ_WORDS);
   assert.deepEqual([kind, byDefault, folder], ['choice', 'squad', false]);
-  assert.deepEqual(choices, [{ value: 'squad', label: 'Their squad' }, { value: 'project', label: 'Their project' }, { value: 'all', label: 'Every project' }]);
+  assert.deepEqual(choices, [
+    { value: 'squad', label: 'Their squad' },
+    { value: 'project', label: 'Their project' },
+    { value: 'all', label: 'Every project' },
+  ]);
   assert.equal(SETTING_DEFAULTS[READ_KEY], 'squad');
   for (const { value } of choices) assert.deepEqual(M.validateGlobalPatch({ [READ_KEY]: value }), { ok: true, patch: { [READ_KEY]: value } });
   for (const bad of ['everything', null, true, '']) assert.equal(M.validateGlobalPatch({ [READ_KEY]: bad }).ok, false, String(bad));
   assert.deepEqual(M.validateFolderPatch({ [READ_KEY]: 'all' }), { ok: false, error: `Unsupported setting: ${READ_KEY}` });
 });
 
-test('the panel: the choice is on the global page, between the limits and the guard, and not on a folder\'s', async () => {
+test("the panel: the choice is on the global page, between the limits and the guard, and not on a folder's", async () => {
   const html = await drawAgents(false);
   const select = /<select [^>]*id="sv-agent-sessions-read"[^>]*>(.*?)<\/select>/s.exec(html)?.[1] ?? '';
-  assert.deepEqual([...select.matchAll(/<option value="(\w+)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value, label]),
-    [['squad', 'Their squad'], ['project', 'Their project'], ['all', 'Every project']]);
+  assert.deepEqual(
+    [...select.matchAll(/<option value="(\w+)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value, label]),
+    [
+      ['squad', 'Their squad'],
+      ['project', 'Their project'],
+      ['all', 'Every project'],
+    ],
+  );
   for (const words of Object.values(READ_WORDS)) assert.ok(html.includes(`>${words}<`), words);
-  const [last, own, guard] = ['sv-agent-sessions-max-running', 'sv-agent-sessions-read', 'sv-agent-sessions-guard'].map(id => html.indexOf(`id="${id}"`));
+  const [last, own, guard] = ['sv-agent-sessions-max-running', 'sv-agent-sessions-read', 'sv-agent-sessions-guard'].map((id) => html.indexOf(`id="${id}"`));
   assert.ok(last < own && own < guard);
   assert.equal((await drawAgents(true)).includes('sv-agent-sessions-read'), false);
   assert.deepEqual([CONTROL_IDS[READ_KEY], FALLBACKS[READ_KEY]], ['sv-agent-sessions-read', 'squad']);
@@ -111,8 +130,7 @@ test('the guard takes a switch, and its rules one expression per line, trimmed, 
   assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '' }), { ok: true, patch: { agentSessionsForbid: '' } });
   const long = 'x'.repeat(7998) + '\n';
   assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: long + 'y' }), { ok: true, patch: { agentSessionsForbid: long + 'y' } });
-  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: long + 'yz' }),
-    { ok: false, error: `${GUARD_WORDS.agentSessionsForbid.label} is too long (at most 8000 characters)` });
+  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: long + 'yz' }), { ok: false, error: `${GUARD_WORDS.agentSessionsForbid.label} is too long (at most 8000 characters)` });
   for (const bad of ['git\u0000x', 'a\u001bb', 3, null]) assert.equal(M.validateGlobalPatch({ agentSessionsForbid: bad }).ok, false, JSON.stringify(bad));
   // The other text settings stay on one line.
   assert.deepEqual(M.validateGlobalPatch({ preLaunchCmd: 'a\nb' }), { ok: false, error: 'Pre-launch Command must be a single line' });
@@ -122,11 +140,9 @@ test('the guard takes a switch, and its rules one expression per line, trimmed, 
 test('a line of the rules that is not a regular expression is refused, by the number it has as typed', () => {
   const label = GUARD_WORDS.agentSessionsForbid.label;
   assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: 'git +stash\n[' }), { ok: false, error: `${label}: line 2 is not a regular expression` });
-  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '\r\n# Mine\r\n!git +(stash\ngit +stash' }),
-    { ok: false, error: `${label}: line 3 is not a regular expression` }, 'an exception too, counted with the empty first line');
+  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '\r\n# Mine\r\n!git +(stash\ngit +stash' }), { ok: false, error: `${label}: line 3 is not a regular expression` }, 'an exception too, counted with the empty first line');
   // Comments and empty lines are not rules, as the guard reads them (agent-forbid.js).
-  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '# [\n\n  \ngit +(stash|clean)' }),
-    { ok: true, patch: { agentSessionsForbid: '# [\n\n  \ngit +(stash|clean)' } });
+  assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '# [\n\n  \ngit +(stash|clean)' }), { ok: true, patch: { agentSessionsForbid: '# [\n\n  \ngit +(stash|clean)' } });
   assert.deepEqual(M.validateGlobalPatch({ agentSessionsForbid: '\n  #[\ngit' }), { ok: true, patch: { agentSessionsForbid: '#[\ngit' } }, 'a comment once trimmed');
   const { DEFAULT_RULES } = require(srcPaths.file('agent-forbid'));
   assert.equal(M.validateGlobalPatch({ agentSessionsForbid: DEFAULT_RULES }).ok, true, 'the built-in list');
@@ -172,8 +188,8 @@ test('each limit takes its minimum and maximum and refuses one step outside', ()
   assert.equal(M.validateGlobalPatch({ agentSessionsMaxChildren: 1001 }).ok, false);
 });
 
-test('the limits are checked like Max Visible Sessions, the catalog\'s other int field', () => {
-  const same = bad => M.validateGlobalPatch({ visibleSessionCount: bad }).ok === M.validateGlobalPatch({ agentSessionsMaxRunning: bad }).ok;
+test("the limits are checked like Max Visible Sessions, the catalog's other int field", () => {
+  const same = (bad) => M.validateGlobalPatch({ visibleSessionCount: bad }).ok === M.validateGlobalPatch({ agentSessionsMaxRunning: bad }).ok;
   // Values that fit both ranges or neither fit one: compare the verdicts on the type checks.
   for (const bad of [1.5, -3, '3', '', null, NaN, Infinity, true]) assert.ok(same(bad), String(bad));
 });
@@ -203,7 +219,7 @@ test('a folder patch takes agentSessions, false and null (use global), and none 
 // main.js's SETTING_DEFAULTS, moved to app/setting-defaults.ts.
 const { SETTING_DEFAULTS } = require(srcPaths.file('src/main/app/setting-defaults.ts'));
 
-test('SETTING_DEFAULTS has the six settings with the catalog\'s defaults', () => {
+test("SETTING_DEFAULTS has the six settings with the catalog's defaults", () => {
   assert.ok(SETTING_DEFAULTS, 'main.js has SETTING_DEFAULTS');
   assert.equal(SETTING_DEFAULTS.agentSessions, true);
   for (const [key, { default: d }] of Object.entries(LIMITS)) assert.equal(SETTING_DEFAULTS[key], d, key);
@@ -213,30 +229,54 @@ test('SETTING_DEFAULTS has the six settings with the catalog\'s defaults', () =>
 });
 
 test('the guard is off and its rules are empty until saved; the saved values win', () => {
-  assert.deepEqual(GUARD_KEYS.map(k => resolveEffectiveSettings(SETTING_DEFAULTS, {}, {})[k]), [false, '']);
-  assert.deepEqual(GUARD_KEYS.map(k => M.effectiveGlobalValues({}, SETTING_DEFAULTS)[k]), [false, '']);
+  assert.deepEqual(
+    GUARD_KEYS.map((k) => resolveEffectiveSettings(SETTING_DEFAULTS, {}, {})[k]),
+    [false, ''],
+  );
+  assert.deepEqual(
+    GUARD_KEYS.map((k) => M.effectiveGlobalValues({}, SETTING_DEFAULTS)[k]),
+    [false, ''],
+  );
   const saved = { agentSessionsGuard: true, agentSessionsForbid: 'git +stash' };
-  assert.deepEqual(GUARD_KEYS.map(k => resolveEffectiveSettings(SETTING_DEFAULTS, saved, {})[k]), [true, 'git +stash']);
+  assert.deepEqual(
+    GUARD_KEYS.map((k) => resolveEffectiveSettings(SETTING_DEFAULTS, saved, {})[k]),
+    [true, 'git +stash'],
+  );
 });
 
 test('nothing saved: the defaults; the saved global values win; the catalog agrees', () => {
   const none = resolveEffectiveSettings(SETTING_DEFAULTS, {}, {});
-  assert.deepEqual(KEYS.map(k => none[k]), [true, 6, 2, 10]);
+  assert.deepEqual(
+    KEYS.map((k) => none[k]),
+    [true, 6, 2, 10],
+  );
   const saved = resolveEffectiveSettings(SETTING_DEFAULTS, { agentSessions: false, agentSessionsMaxChildren: 20, agentSessionsMaxDepth: 1, agentSessionsMaxRunning: 50 }, {});
-  assert.deepEqual(KEYS.map(k => saved[k]), [false, 20, 1, 50]);
+  assert.deepEqual(
+    KEYS.map((k) => saved[k]),
+    [false, 20, 1, 50],
+  );
   const phone = M.effectiveGlobalValues({}, SETTING_DEFAULTS);
-  assert.deepEqual(KEYS.map(k => phone[k]), [true, 6, 2, 10]);
+  assert.deepEqual(
+    KEYS.map((k) => phone[k]),
+    [true, 6, 2, 10],
+  );
 });
 
 /** The real patcher over a map, as main.js wires it, and the effective settings of a folder. */
 function app(initial = {}) {
   const store = new Map(Object.entries(initial));
   const patcher = createSettingsPatcher({
-    getSetting: k => store.get(k), setSetting: (k, v) => store.set(k, v), withTransaction: fn => fn(),
-    harnessIds: () => ['claude', 'codex'], launchableHarnessIds: () => ['claude', 'codex'], shellProfileIds: () => [],
-    onHarnessesChanged() {}, onLanguageServers() {}, emit() {},
+    getSetting: (k) => store.get(k),
+    setSetting: (k, v) => store.set(k, v),
+    withTransaction: (fn) => fn(),
+    harnessIds: () => ['claude', 'codex'],
+    launchableHarnessIds: () => ['claude', 'codex'],
+    shellProfileIds: () => [],
+    onHarnessesChanged() {},
+    onLanguageServers() {},
+    emit() {},
   });
-  const effective = folder => resolveEffectiveSettings(SETTING_DEFAULTS, store.get('global') || {}, folder ? store.get('project:' + folder) || {} : {});
+  const effective = (folder) => resolveEffectiveSettings(SETTING_DEFAULTS, store.get('global') || {}, folder ? store.get('project:' + folder) || {} : {});
   return { store, patcher, effective };
 }
 const FOLDER = '/Users/demo/code/app';
@@ -250,7 +290,7 @@ test('a folder value of false overrides a global true, and resetting it brings t
   assert.equal(effective('/Users/demo/code/other').agentSessions, true, 'another folder keeps the global value');
   assert.equal(effective().agentSessions, true);
   await patcher.patch('project:' + FOLDER, { agentSessions: null });
-  assert.equal('agentSessions' in store.get('project:' + FOLDER), false, 'reset removes the folder\'s value');
+  assert.equal('agentSessions' in store.get('project:' + FOLDER), false, "reset removes the folder's value");
   assert.equal(effective(FOLDER).agentSessions, true, 'the global value is back');
 });
 
@@ -303,11 +343,18 @@ async function drawAgents(isProject) {
     current: { agentSessionsForbid: 'git +stash\n<b>&' },
     globalSettings: {},
     appDefaults: { agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsGuard: false },
-    harnesses: [], shellProfiles: [], accent: null,
+    harnesses: [],
+    shellProfiles: [],
+    accent: null,
   };
-  const view = await golden.renderReact(React.createElement(SettingsForm, {
-    data, repositoryUrl: 'https://example.com', stores: { knowledge: new KnowledgeStore(), improver: new ImproverStore() },
-  }), {});
+  const view = await golden.renderReact(
+    React.createElement(SettingsForm, {
+      data,
+      repositoryUrl: 'https://example.com',
+      stores: { knowledge: new KnowledgeStore(), improver: new ImproverStore() },
+    }),
+    {},
+  );
   const form = view.container.querySelector('.settings-form');
   // The Agents sections only: a folder's page is them; the global page has them in its Agents pane.
   const html = isProject ? form.innerHTML : form.querySelector('#sv-pane-agents').innerHTML;
@@ -315,12 +362,19 @@ async function drawAgents(isProject) {
   return html;
 }
 
-test('the global page draws the four controls, the section last, with the catalog\'s words', async () => {
+test("the global page draws the four controls, the section last, with the catalog's words", async () => {
   const html = await drawAgents(false);
-  const at = key => html.indexOf(`id="${{ agentSessions: 'sv-agent-sessions', agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth', agentSessionsMaxRunning: 'sv-agent-sessions-max-running' }[key]}"`);
+  const at = (key) => html.indexOf(`id="${{ agentSessions: 'sv-agent-sessions', agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth', agentSessionsMaxRunning: 'sv-agent-sessions-max-running' }[key]}"`);
   const positions = KEYS.map(at);
-  assert.ok(positions.every(p => p > 0), 'all four controls are there');
-  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'in the catalog\'s order');
+  assert.ok(
+    positions.every((p) => p > 0),
+    'all four controls are there',
+  );
+  assert.deepEqual(
+    positions,
+    [...positions].sort((a, b) => a - b),
+    "in the catalog's order",
+  );
   assert.ok(html.indexOf(`>${SECTION}<`) > html.indexOf('Session Launch'), 'the section comes after Session Launch');
   assert.ok(html.indexOf(`>${SECTION}<`) < positions[0]);
   for (const key of KEYS) {
@@ -349,7 +403,7 @@ test('a folder\'s page draws agentSessions with "Use global default" and none of
   assert.ok(!/sv-agent-sessions-max/.test(html), 'no control of a limit');
 });
 
-test('the global page draws the guard\'s switch and a box of rules, last, with the catalog\'s words; a folder\'s page neither', async () => {
+test("the global page draws the guard's switch and a box of rules, last, with the catalog's words; a folder's page neither", async () => {
   const html = await drawAgents(false);
   const guard = html.indexOf('id="sv-agent-sessions-guard"');
   const rules = html.indexOf('id="sv-agent-sessions-forbid"');
@@ -363,7 +417,7 @@ test('the global page draws the guard\'s switch and a box of rules, last, with t
     assert.ok(html.includes(`>${GUARD_WORDS[key].help}<`), `${key}: help`);
   }
   const folder = await drawAgents(true);
-  assert.ok(!/sv-agent-sessions-guard|sv-agent-sessions-forbid/.test(folder), 'no control of the guard on a folder\'s page');
+  assert.ok(!/sv-agent-sessions-guard|sv-agent-sessions-forbid/.test(folder), "no control of the guard on a folder's page");
   for (const key of GUARD_KEYS) assert.ok(!folder.includes(GUARD_WORDS[key].label), key);
 });
 
@@ -371,7 +425,10 @@ test('the panel saves the box of rules when it is left, and leaves it alone whil
   const ids = CONTROL_IDS;
   assert.deepEqual([ids.agentSessionsGuard, ids.agentSessionsForbid], ['sv-agent-sessions-guard', 'sv-agent-sessions-forbid']);
   const fallbacks = FALLBACKS;
-  assert.deepEqual(GUARD_KEYS.map(k => fallbacks[k]), [false, '']);
+  assert.deepEqual(
+    GUARD_KEYS.map((k) => fallbacks[k]),
+    [false, ''],
+  );
   const document = { activeElement: null };
   globalThis.document = document;
   const isTyping = panelIsTyping;
@@ -384,8 +441,10 @@ test('the panel saves the box of rules when it is left, and leaves it alone whil
 
 test('the panel knows each control and the fallback of agentSessions and of the limits', () => {
   const ids = CONTROL_IDS;
-  assert.deepEqual([ids.agentSessions, ids.agentSessionsMaxChildren, ids.agentSessionsMaxDepth, ids.agentSessionsMaxRunning],
-    ['sv-agent-sessions', 'sv-agent-sessions-max-children', 'sv-agent-sessions-max-depth', 'sv-agent-sessions-max-running']);
+  assert.deepEqual([ids.agentSessions, ids.agentSessionsMaxChildren, ids.agentSessionsMaxDepth, ids.agentSessionsMaxRunning], ['sv-agent-sessions', 'sv-agent-sessions-max-children', 'sv-agent-sessions-max-depth', 'sv-agent-sessions-max-running']);
   const fallbacks = FALLBACKS;
-  assert.deepEqual(KEYS.map(k => fallbacks[k]), [true, 6, 2, 10]);
+  assert.deepEqual(
+    KEYS.map((k) => fallbacks[k]),
+    [true, 6, 2, 10],
+  );
 });

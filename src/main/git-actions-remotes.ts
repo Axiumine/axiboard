@@ -13,7 +13,11 @@ type ForceMode = 'none' | 'lease' | 'force';
 async function setDetail(dir: string, scope: string[], detail: { key: string; value: unknown }, ctx?: ActionContext | null): Promise<string | null | undefined> {
   const { key, value } = detail;
   if (value === null) {
-    try { await execGit(['config', ...scope, '--unset', key], gitCtx(dir, ctx)); } catch { /* was already unset */ }
+    try {
+      await execGit(['config', ...scope, '--unset', key], gitCtx(dir, ctx));
+    } catch {
+      /* was already unset */
+    }
     return null;
   }
   if (typeof value !== 'string' || !value.trim()) return undefined;

@@ -16,7 +16,9 @@ export function ConflictDialog({ onLoad, onKeep, onClose }: ConflictDialogProps)
   useEffect(() => {
     const before = target.document.activeElement;
     dialog.current?.focus();
-    return () => { if (before instanceof HTMLElement && before.isConnected) before.focus(); };
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
   }, [target.document]);
   useEffect(() => {
     const doc = target.document;
@@ -26,16 +28,24 @@ export function ConflictDialog({ onLoad, onKeep, onClose }: ConflictDialogProps)
       onClose();
     };
     doc.addEventListener('keydown', onKey, true);
-    return () => { doc.removeEventListener('keydown', onKey, true); };
+    return () => {
+      doc.removeEventListener('keydown', onKey, true);
+    };
   }, [target.document, onClose]);
   return createPortal(
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
       <div ref={dialog} tabIndex={-1} className="add-project-dialog gg-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ov-e-conflict" aria-describedby="ov-e-conflict-text">
         <h3 id="ov-e-conflict">{CHANGED_ELSEWHERE}</h3>
-        <div className="gg-dialog-body" id="ov-e-conflict-text">{CHANGED_HINT}</div>
+        <div className="gg-dialog-body" id="ov-e-conflict-text">
+          {CHANGED_HINT}
+        </div>
         <div className="add-project-actions">
-          <button type="button" className="add-project-cancel-btn" onClick={onLoad}>Load the new one</button>
-          <button type="button" className="add-project-add-btn gg-dialog-primary" onClick={onKeep}>Keep mine</button>
+          <button type="button" className="add-project-cancel-btn" onClick={onLoad}>
+            Load the new one
+          </button>
+          <button type="button" className="add-project-add-btn gg-dialog-primary" onClick={onKeep}>
+            Keep mine
+          </button>
         </div>
       </div>
     </div>,

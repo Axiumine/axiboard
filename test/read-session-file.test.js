@@ -51,11 +51,7 @@ test('an appended session is re-indexed by reading only the appended bytes', () 
     const incremental = readSessionFile(file, FOLDER, PROJECT, first);
 
     // The whole point: the second pass must not re-read the file from the start.
-    assert.ok(
-      incremental.bytesRead < sizeBefore / 10,
-      `incremental pass read ${incremental.bytesRead} bytes of a ${sizeBefore}-byte file — ` +
-      'it re-read the whole file instead of only the tail'
-    );
+    assert.ok(incremental.bytesRead < sizeBefore / 10, `incremental pass read ${incremental.bytesRead} bytes of a ${sizeBefore}-byte file — ` + 'it re-read the whole file instead of only the tail');
   });
 });
 
@@ -109,7 +105,7 @@ test('a single-message file with no trailing newline is still indexed', () => {
 });
 
 test('truncation and atomic replacement with an unchanged head reset resume state', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     fs.writeFileSync(file, buildSession(40));
     const first = readSessionFile(file, FOLDER, PROJECT);
@@ -129,7 +125,7 @@ test('truncation and atomic replacement with an unchanged head reset resume stat
 });
 
 test('same-size rewrites beyond the head reset when the modification time changes', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     const content = buildSession(4) + line({ type: 'ai-title', aiTitle: 'original' });
     fs.writeFileSync(file, content);
@@ -142,7 +138,7 @@ test('same-size rewrites beyond the head reset when the modification time change
 });
 
 test('a partial final message is not counted twice when it is completed', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     fs.writeFileSync(file, buildSession(4));
     const first = readSessionFile(file, FOLDER, PROJECT);
@@ -163,7 +159,7 @@ test('a partial final message is not counted twice when it is completed', () => 
 });
 
 test('incremental timestamps use message bounds rather than file-time fallbacks', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     fs.writeFileSync(file, buildSession(4));
     const first = readSessionFile(file, FOLDER, PROJECT);
@@ -185,25 +181,28 @@ test('incremental timestamps use message bounds rather than file-time fallbacks'
 });
 
 test('old parser state and read errors cannot produce a seemingly complete incremental result', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     fs.writeFileSync(file, buildSession(100));
     const first = readSessionFile(file, FOLDER, PROJECT);
     const legacy = { ...first, headHash: first.headHash.slice(3), messageCount: 999 };
     assert.equal(readSessionFile(file, FOLDER, PROJECT, legacy).messageCount, first.messageCount);
     const read = fs.readSync;
-    fs.readSync = function(fd, buf, offset, length, position) {
+    fs.readSync = function (fd, buf, offset, length, position) {
       if (position >= 256 * 1024) throw new Error('simulated read failure');
       return read(fd, buf, offset, length, position);
     };
-    try { assert.equal(readSessionFile(file, FOLDER, PROJECT), null); }
-    finally { fs.readSync = read; }
+    try {
+      assert.equal(readSessionFile(file, FOLDER, PROJECT), null);
+    } finally {
+      fs.readSync = read;
+    }
   });
 });
 
 test('cwd derivation supports an unterminated first record without reading the rest of a large file', () => {
   const { deriveProjectPath } = require(srcPaths.file('harnesses/claude'));
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     const record = JSON.stringify({ type: 'user', cwd: PROJECT, message: 'hello' });
     fs.writeFileSync(file, record);
@@ -211,21 +210,26 @@ test('cwd derivation supports an unterminated first record without reading the r
     fs.appendFileSync(file, '\n' + 'x'.repeat(1024 * 1024));
     const read = fs.readSync;
     let bytes = 0;
-    fs.readSync = function(...args) { const n = read(...args); bytes += n; return n; };
+    fs.readSync = function (...args) {
+      const n = read(...args);
+      bytes += n;
+      return n;
+    };
     try {
       assert.equal(deriveProjectPath(dir), PROJECT);
       assert.ok(bytes <= 256 * 1024);
-    } finally { fs.readSync = read; }
+    } finally {
+      fs.readSync = read;
+    }
   });
 });
 
 test('capped parser state upgrades once, then appends full conversation text incrementally', () => {
-  withTmp(dir => {
+  withTmp((dir) => {
     const file = path.join(dir, 'session.jsonl');
     fs.writeFileSync(file, buildSession(40));
     const first = readSessionFile(file, FOLDER, PROJECT);
-    const legacy = { ...first, headHash: 'v2:' + first.headHash.slice(3),
-      textContent: first.textContent.slice(0, 8000) + '\ntool_output_marker' };
+    const legacy = { ...first, headHash: 'v2:' + first.headHash.slice(3), textContent: first.textContent.slice(0, 8000) + '\ntool_output_marker' };
     fs.appendFileSync(file, line({ type: 'assistant', message: 'upgrade reply' }));
 
     const upgraded = readSessionFile(file, FOLDER, PROJECT, legacy);
@@ -234,15 +238,21 @@ test('capped parser state upgrades once, then appends full conversation text inc
     assert.ok(upgraded.bytesRead >= fs.statSync(file).size, 'legacy state needs one full read');
 
     const answer = 'a'.repeat(600) + ' move_fna_lines';
-    fs.appendFileSync(file, line({ type: 'assistant', message: { content: [
-      { type: 'thinking', text: 'thinking_marker' },
-      { type: 'text', text: answer },
-      { type: 'tool_use', input: { command: 'tool_input_marker' } },
-      { type: 'text', text: 'second_block_marker' },
-    ] } }));
-    fs.appendFileSync(file, line({ type: 'user', message: { content: [
-      { type: 'tool_result', content: [{ type: 'text', text: 'tool_output_marker' }] },
-    ] } }));
+    fs.appendFileSync(
+      file,
+      line({
+        type: 'assistant',
+        message: {
+          content: [
+            { type: 'thinking', text: 'thinking_marker' },
+            { type: 'text', text: answer },
+            { type: 'tool_use', input: { command: 'tool_input_marker' } },
+            { type: 'text', text: 'second_block_marker' },
+          ],
+        },
+      }),
+    );
+    fs.appendFileSync(file, line({ type: 'user', message: { content: [{ type: 'tool_result', content: [{ type: 'text', text: 'tool_output_marker' }] }] } }));
     fs.appendFileSync(file, line({ type: 'system', message: 'system_marker' }));
 
     const incremental = readSessionFile(file, FOLDER, PROJECT, upgraded);
@@ -254,13 +264,9 @@ test('capped parser state upgrades once, then appends full conversation text inc
 
 // What Claude writes itself around a `!` command and other local commands, as
 // its transcripts have it (session-control.test.js has the same shapes).
-const LOCAL_COMMAND = [
-  ['<local-command-caveat>Caveat: The messages below were generated by the user while running local commands.</local-command-caveat>', { isMeta: true }],
-  ['<bash-input>ls</bash-input>'],
-  ['<bash-stdout>a.js</bash-stdout><bash-stderr></bash-stderr>'],
-];
-const asText = text => text;
-const asBlocks = text => [{ type: 'text', text }];
+const LOCAL_COMMAND = [['<local-command-caveat>Caveat: The messages below were generated by the user while running local commands.</local-command-caveat>', { isMeta: true }], ['<bash-input>ls</bash-input>'], ['<bash-stdout>a.js</bash-stdout><bash-stderr></bash-stderr>']];
+const asText = (text) => text;
+const asBlocks = (text) => [{ type: 'text', text }];
 
 /** The index's row of a transcript with these messages, each [role, text, the record's other fields]. */
 function indexed(messages, asContent = asText) {
@@ -291,11 +297,27 @@ test("a prompt that quotes Claude's own tags names its session", () => {
   for (const asContent of [asText, asBlocks]) {
     for (const [tagged] of LOCAL_COMMAND) {
       for (const prompt of [`Task:\n${tagged}`, `Task:\nWhat does ${tagged} mean?`, `What does ${tagged} mean?`, `Read this:\n\n${tagged}`]) {
-        const row = indexed([['user', prompt], ['assistant', 'An answer']], asContent);
+        const row = indexed(
+          [
+            ['user', prompt],
+            ['assistant', 'An answer'],
+          ],
+          asContent,
+        );
         assert.ok(row, prompt);
         assert.equal(row.summary, prompt.slice(0, 120));
         assert.ok(row.textContent.includes(prompt));
-        assert.equal(indexed([['user', prompt], ['user', 'Later']], asContent).summary, prompt.slice(0, 120), 'the first prompt, not the next one');
+        assert.equal(
+          indexed(
+            [
+              ['user', prompt],
+              ['user', 'Later'],
+            ],
+            asContent,
+          ).summary,
+          prompt.slice(0, 120),
+          'the first prompt, not the next one',
+        );
       }
     }
   }

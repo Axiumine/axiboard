@@ -1,74 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Settings sections that draw themselves, first half: Editor and Node Knowledge (what is found, what CBM's settings
-// say, saving each, following changes made elsewhere, and the buttons).
+// The Settings sections that draw themselves, Node Knowledge: what is found, what CBM's settings say, saving each,
+// following changes made elsewhere, and the buttons.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { dropPage, flushAll, nth, resetPage, stubs, w } from './settings.scenarios';
+import { dropPage, flushAll, nth, resetPage, stubs } from './settings.scenarios';
 import type { Api } from './settings.scenarios';
 
 vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
-import { EditorFields, EditorSection, KnControl, KnowledgeSection, KnowledgeStore, knRenderGlobalSettings, knShowConfigValues } from './sections';
+import { KnControl, KnowledgeSection, KnowledgeStore, knRenderGlobalSettings, knShowConfigValues } from './sections';
 import { callsOf, first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
 let api: Api;
 
-beforeEach(() => { api = resetPage(); });
-afterEach(() => { cleanup(); dropPage(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  api = resetPage();
+});
+afterEach(() => {
+  cleanup();
+  dropPage();
+  vi.restoreAllMocks();
+});
 
 const drawn = async (store: KnowledgeStore, options?: { follow?: (cb: (event: { reason?: string }) => Promise<void> | void) => void }): Promise<void> => {
-  await act(async () => { await store.render(options); await flushAll(); });
+  await act(async () => {
+    await store.render(options);
+    await flushAll();
+  });
 };
 const FOUND = { found: { version: '0.6.0', source: 'path', ok: true, path: '/bin/cbm' }, minimum: '0.5.0', pinned: '0.6.0' };
 const binaryCalls = (): unknown[][] => callsOf(must(api.getKnowledgeBinary));
 const binary = (value: unknown) => api.getKnowledgeBinary?.mockResolvedValue({ binary: value });
 
-test('the editor section draws a switch for each preference the editor has; without a listener a switch still works', () => {
-  expect(EditorFields({ prefs: [] })).toBeNull();
-  expect(EditorFields({ prefs: [{ name: 'unknown', label: 'U', on: true }] })).toBeNull();
-  const { container } = render(<EditorFields prefs={[{ name: 'minimap', label: 'Minimap', on: true }]} />);
-  const box = container.querySelector<HTMLInputElement>('.sv-editor-pref');
-  expect(box?.checked).toBe(true);
-  box?.dispatchEvent(new Event('change', { bubbles: true }));
-  const calls: unknown[][] = [];
-  cleanup();
-  const again = render(<EditorFields prefs={[{ name: 'minimap', label: 'Minimap', on: false }]} onToggle={(...args) => { calls.push(args); }} />);
-  const second = must(again.container.querySelector<HTMLInputElement>('.sv-editor-pref'));
-  second.checked = true;
-  second.dispatchEvent(new Event('change', { bubbles: true }));
-  expect(calls).toEqual([['minimap', true]]);
-});
-
-test('the editor section without the editor is empty; with preferences none of which it knows it is hidden', () => {
-  const none = render(<EditorSection />);
-  expect(none.container.querySelector('#sv-editor')?.children).toHaveLength(0);
-  cleanup();
-  w.cmEditorPrefs = { names: () => ['other'], label: () => 'Other', get: () => true, set: vi.fn(), onChange: () => () => {} };
-  const unknown = render(<EditorSection />);
-  expect((first(unknown.container, '#sv-editor')).hidden).toBe(true);
-  delete w.cmEditorPrefs;
-});
-
 test('a store that was never drawn has nothing to show values in', () => {
   expect(() => new KnowledgeStore().showValues(null)).not.toThrow();
-});
-
-test('the editor section follows the editor\'s preferences and passes a switch on to it', () => {
-  const listeners: (() => void)[] = [];
-  const state: Record<string, boolean> = { minimap: true };
-  const set = vi.fn((name: string, on: boolean) => { state[name] = on; });
-  w.cmEditorPrefs = { names: () => ['minimap'], label: () => 'Minimap', get: (name: string) => state[name], set, onChange: (fn: () => void) => { listeners.push(fn); return () => {}; } };
-  const { container } = render(<EditorSection />);
-  const box = must(container.querySelector<HTMLInputElement>('.sv-editor-pref'));
-  box.checked = false;
-  box.dispatchEvent(new Event('change', { bubbles: true }));
-  expect(set).toHaveBeenCalledWith('minimap', false);
-  state.minimap = true;
-  listeners.forEach(l => l());
-  expect(box.checked).toBe(true);
-  delete w.cmEditorPrefs;
 });
 
 test('the knowledge settings of one element are drawn by one store, again and again', async () => {
@@ -76,7 +43,9 @@ test('the knowledge settings of one element are drawn by one store, again and ag
   document.body.appendChild(el);
   const first = knRenderGlobalSettings(el);
   const second = knRenderGlobalSettings(el, { follow: () => {} });
-  await act(async () => { await Promise.all([first, second]); });
+  await act(async () => {
+    await Promise.all([first, second]);
+  });
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(2);
 });
 
@@ -135,7 +104,9 @@ test('a refused setting whose key CBM does not list is shown empty; with no sett
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'No.' });
   limit.value = '3';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(limit.value).toBe('');
 
   binary({ minimum: '1' });
@@ -158,27 +129,50 @@ test('a program whose settings cannot be read has none to show', async () => {
 
 test('a drawing that another drawing overtook stops at its next wait', async () => {
   let release: (value: unknown) => void = () => {};
-  api.getKnowledgeBinary?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  api.getKnowledgeBinary?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
   const store = new KnowledgeStore();
   render(<KnowledgeSection store={store} />);
   const slow = store.render();
   await drawn(store);
-  await act(async () => { release({ binary: FOUND }); await slow; });
+  await act(async () => {
+    release({ binary: FOUND });
+    await slow;
+  });
   expect(api.getKnowledgeConfig).toHaveBeenCalledTimes(1);
 
   let late: (value: unknown) => void = () => {};
-  api.getKnowledgeConfig?.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+  api.getKnowledgeConfig?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      late = resolve;
+    }),
+  );
   const second = store.render();
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   const third = store.render();
-  await act(async () => { late({ values: {}, keys: {} }); await Promise.all([second, third]); });
+  await act(async () => {
+    late({ values: {}, keys: {} });
+    await Promise.all([second, third]);
+  });
   expect(api.getKnowledgeConfig).toHaveBeenCalledTimes(3);
 });
 
 test('the controls: a switch, a choice with its value or without, a limit that says "off", a plain field', () => {
   const noop = vi.fn();
   const keys = { a: 'bool', b: ['x', 'y'], c: 'limit', d: 'number' };
-  const view = render(<><KnControl fieldKey="a" value="true" keys={keys} onChange={noop} /><KnControl fieldKey="b" value="y" keys={keys} onChange={noop} /><KnControl fieldKey="c" value={undefined} keys={keys} onChange={noop} /><KnControl fieldKey="d" value="5" keys={keys} onChange={noop} /></>);
+  const view = render(
+    <>
+      <KnControl fieldKey="a" value="true" keys={keys} onChange={noop} />
+      <KnControl fieldKey="b" value="y" keys={keys} onChange={noop} />
+      <KnControl fieldKey="c" value={undefined} keys={keys} onChange={noop} />
+      <KnControl fieldKey="d" value="5" keys={keys} onChange={noop} />
+    </>,
+  );
   expect(view.container.querySelector<HTMLInputElement>('#sv-kn-a')?.checked).toBe(true);
   expect(view.container.querySelector<HTMLSelectElement>('#sv-kn-b')?.value).toBe('y');
   expect(view.container.querySelector<HTMLInputElement>('#sv-kn-c')?.placeholder).toBe('off');
@@ -196,7 +190,9 @@ test('each setting saves as it changes, and says what it saved; a refusal puts a
   const watch = must(container.querySelector<HTMLInputElement>('#sv-kn-auto_watch'));
   watch.checked = false;
   watch.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(api.setKnowledgeConfig).toHaveBeenCalledWith('auto_watch', 'false');
   expect(container.querySelector('[data-kn-saved]')?.textContent).toBe('Saved auto watch.');
 
@@ -204,25 +200,33 @@ test('each setting saves as it changes, and says what it saved; a refusal puts a
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'Not a number.' });
   limit.value = ' abc ';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(limit.value).toBe('100');
   expect(container.querySelector('[data-kn-saved]')?.textContent).toBe('Not a number.');
 
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'No.' });
   watch.checked = true;
   watch.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(watch.checked).toBe(true);
 
   api.setKnowledgeConfig?.mockResolvedValueOnce(null);
   limit.value = '7';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(store.values).toBeNull();
   api.setKnowledgeConfig?.mockResolvedValueOnce({ error: 'Nope.' });
   limit.value = '9';
   limit.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(limit.value).toBe('9');
 });
 
@@ -234,7 +238,9 @@ test('the Lens port defaults to 9749 and saves with the others', async () => {
   expect(port.value).toBe('9749');
   port.value = '9000';
   port.dispatchEvent(new Event('change', { bubbles: true }));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(api.setKnowledgeConfig).toHaveBeenCalledWith('ui_port', '9000');
 });
 
@@ -248,12 +254,16 @@ test('a saved field shows the value CBM kept, unless more was typed in it meanwh
     limit.value = value;
     limit.dispatchEvent(new Event('change', { bubbles: true }));
     then?.();
-    await act(async () => { await flushAll(); });
+    await act(async () => {
+      await flushAll();
+    });
   };
   api.setKnowledgeConfig?.mockResolvedValue({ values: { auto_index_limit: '2147483647' } });
   await type('99999999999');
   expect(limit.value).toBe('2147483647');
-  await type('99999999999', () => { limit.value = '12'; });
+  await type('99999999999', () => {
+    limit.value = '12';
+  });
   expect(limit.value).toBe('12');
 });
 
@@ -276,7 +286,7 @@ test('a field skipped while typed in shows the saved value when it is left, unle
   expect(b.value).toBe('typed');
 });
 
-test('CBM\'s settings are put into the controls, all but the field being typed in', () => {
+test("CBM's settings are put into the controls, all but the field being typed in", () => {
   const root = document.createElement('div');
   root.innerHTML = '<input type="checkbox" data-kn-key="a"><input type="text" data-kn-key="ui_port"><input type="text" data-kn-key="b"><select data-kn-key="c"><option value="x">x</option></select>';
   const inputs = [...root.querySelectorAll('input')];
@@ -297,7 +307,12 @@ test('CBM\'s settings are put into the controls, all but the field being typed i
 
 function follower() {
   const hold: { cb: (event: { reason?: string }) => Promise<void> | void } = { cb: () => {} };
-  return { hold, follow: (cb: (event: { reason?: string }) => Promise<void> | void) => { hold.cb = cb; } };
+  return {
+    hold,
+    follow: (cb: (event: { reason?: string }) => Promise<void> | void) => {
+      hold.cb = cb;
+    },
+  };
 }
 
 test('changes made elsewhere: the settings are read again and shown, a program changed redraws the section', async () => {
@@ -306,18 +321,32 @@ test('changes made elsewhere: the settings are read again and shown, a program c
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store, { follow: on.follow });
   api.getKnowledgeConfig?.mockResolvedValue({ values: { auto_watch: 'false', ui_port: '1234' }, keys: { auto_watch: 'bool', ui_port: 'number' } });
-  await act(async () => { await on.hold.cb({ reason: 'config' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'config' });
+  });
   expect(container.querySelector<HTMLInputElement>('#sv-kn-auto_watch')?.checked).toBe(false);
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(1);
 
-  await act(async () => { await on.hold.cb({ reason: 'binary' }); await flushAll(); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'binary' });
+    await flushAll();
+  });
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(2);
-  await act(async () => { await on.hold.cb({ reason: 'latest' }); await flushAll(); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'latest' });
+    await flushAll();
+  });
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(3);
-  await act(async () => { await on.hold.cb({}); });
-  await act(async () => { await on.hold.cb({ reason: 'other' }); });
+  await act(async () => {
+    await on.hold.cb({});
+  });
+  await act(async () => {
+    await on.hold.cb({ reason: 'other' });
+  });
   expect(api.getKnowledgeBinary).toHaveBeenCalledTimes(3);
-  await act(async () => { await on.hold.cb(unchecked(undefined)); });
+  await act(async () => {
+    await on.hold.cb(unchecked(undefined));
+  });
 });
 
 test('a config change that cannot be read, or arrives when there are no settings, leaves the controls as they are', async () => {
@@ -326,16 +355,24 @@ test('a config change that cannot be read, or arrives when there are no settings
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store, { follow: on.follow });
   api.getKnowledgeConfig?.mockRejectedValue(new Error('no'));
-  await act(async () => { await on.hold.cb({ reason: 'config' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'config' });
+  });
   api.getKnowledgeConfig?.mockResolvedValue({ error: 'bad', values: {}, keys: {} });
-  await act(async () => { await on.hold.cb({ reason: 'config' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'config' });
+  });
   api.getKnowledgeConfig?.mockResolvedValue(null);
-  await act(async () => { await on.hold.cb({ reason: 'config' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'config' });
+  });
   expect(container.querySelector<HTMLInputElement>('#sv-kn-auto_watch')?.checked).toBe(true);
 
   binary({ minimum: '1' });
   await drawn(store, { follow: on.follow });
-  await act(async () => { await on.hold.cb({ reason: 'config' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'config' });
+  });
   expect(api.getKnowledgeConfig).toHaveBeenCalledTimes(4);
 });
 
@@ -347,23 +384,37 @@ test('a change that arrives after the section was drawn again is ignored; one th
   const stale = on.hold.cb;
   await drawn(store, { follow: on.follow });
   const before = binaryCalls().length;
-  await act(async () => { await stale({ reason: 'binary' }); await stale({ reason: 'config' }); });
+  await act(async () => {
+    await stale({ reason: 'binary' });
+    await stale({ reason: 'config' });
+  });
   expect(binaryCalls()).toHaveLength(before);
 
   const port = must(container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]'));
   port.focus();
-  await act(async () => { await on.hold.cb({ reason: 'binary' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'binary' });
+  });
   expect(binaryCalls()).toHaveLength(before);
-  await act(async () => { port.blur(); await flushAll(); });
+  await act(async () => {
+    port.blur();
+    await flushAll();
+  });
   expect(binaryCalls()).toHaveLength(before + 1);
 
   const again = must(container.querySelector<HTMLInputElement>('[data-kn-key="ui_port"]'));
   again.focus();
-  await act(async () => { await on.hold.cb({ reason: 'latest' }); });
+  await act(async () => {
+    await on.hold.cb({ reason: 'latest' });
+  });
   await drawn(store, { follow: on.follow });
   const callsBefore = binaryCalls().length;
-  act(() => { again.dispatchEvent(new Event('blur')); });
-  await act(async () => { await flushAll(); });
+  act(() => {
+    again.dispatchEvent(new Event('blur'));
+  });
+  await act(async () => {
+    await flushAll();
+  });
   expect(binaryCalls()).toHaveLength(callsBefore);
 });
 
@@ -377,14 +428,20 @@ test('the buttons: Choose… draws again unless it was cancelled, Use the defaul
   const calls = () => binaryCalls().length;
   const before = calls();
   fireEvent.click(screen.getByText('Choose…'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(calls()).toBe(before);
   api.knowledgePickBinary.mockResolvedValue(null);
   fireEvent.click(screen.getByText('Choose…'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(calls()).toBe(before + 1);
   fireEvent.click(screen.getByText('Use the default'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(api.setKnowledgeGlobal).toHaveBeenCalledWith({ binaryPath: '' });
   expect(calls()).toBe(before + 2);
 });
@@ -398,12 +455,16 @@ test('Download says it is downloading, shows why it failed and enables the butto
   const button = must(container.querySelector<HTMLButtonElement>('[data-kn-act="download"]'));
   fireEvent.click(button);
   expect(button.disabled).toBe(true);
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(container.querySelector('[data-kn-saved]')?.textContent).toBe('Offline.');
   expect(button.disabled).toBe(false);
   const before = binaryCalls().length;
   fireEvent.click(button);
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(binaryCalls()).toHaveLength(before + 1);
 });
 
@@ -412,7 +473,9 @@ test('Set up… installs CBM into the agents and says so', async () => {
   const { container } = render(<KnowledgeSection store={store} />);
   await drawn(store);
   fireEvent.click(screen.getByText('Set up…'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(stubs.knInstallAgents).toHaveBeenCalledTimes(1);
   expect(container.querySelector('[data-kn-saved]')?.textContent).toContain('is set up for your agents');
 });

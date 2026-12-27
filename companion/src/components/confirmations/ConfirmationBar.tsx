@@ -28,11 +28,7 @@ export function ConfirmationBar({ count, atBottom }: { count: number; atBottom: 
   const insets = useSafeAreaInsets();
   const questions = useConfirmations();
   return (
-    <Pressable
-      onPress={() => router.push('/confirmations' as Href)}
-      style={[styles.bar, { paddingBottom: (atBottom ? insets.bottom : 0) + spacing.md }]}
-      accessibilityRole="button"
-    >
+    <Pressable onPress={() => router.push('/confirmations' as Href)} style={[styles.bar, { paddingBottom: (atBottom ? insets.bottom : 0) + spacing.md }]} accessibilityRole="button">
       <Text style={styles.text}>{waitingText(questions, count)}</Text>
       <Text style={styles.open}>Show</Text>
     </Pressable>
@@ -41,8 +37,14 @@ export function ConfirmationBar({ count, atBottom }: { count: number; atBottom: 
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.md,
-    backgroundColor: colors.raised, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.attention,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    backgroundColor: colors.raised,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.attention,
   },
   text: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
   open: { color: colors.accent, fontSize: 15, fontWeight: '600' },

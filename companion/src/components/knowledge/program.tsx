@@ -29,7 +29,11 @@ function useAction() {
   const [busy, setBusy] = useState<string | null>(null);
   const run = async (name: string, title: string, job: () => Promise<unknown>) => {
     setBusy(name);
-    try { await job(); } catch (err) { Alert.alert(title, message(err)); }
+    try {
+      await job();
+    } catch (err) {
+      Alert.alert(title, message(err));
+    }
     setBusy(null);
   };
   return { busy, run };
@@ -46,37 +50,45 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
   const step = download && !download.error ? STEPS[download.step] || 'Working…' : null;
 
   const get = () => run('download', 'Not installed', () => knowledgeAction('knowledge-download-binary', [], { timeoutMs: SLOW_TIMEOUT_MS }));
-  const choose = () => run('choose', 'No programs to show', async () => {
-    setPrograms((await request('list-knowledge-programs')).programs);
-    setChoosing(true);
-  });
+  const choose = () =>
+    run('choose', 'No programs to show', async () => {
+      setPrograms((await request('list-knowledge-programs')).programs);
+      setChoosing(true);
+    });
   const pick = (file: string) => run('choose', 'Not changed', () => knowledgeAction('use-knowledge-program', [file]));
   const restart = () => run('restart', 'Not restarted', () => knowledgeAction('knowledge-restart', []));
-  const showChanges = () => run('agents', 'Not set up', async () => {
-    // The dry run's own output is shown even when it ends with an error, as on the desktop.
-    const result = await request('knowledge-install-agents', [{ dryRun: true }], { timeoutMs: SLOW_TIMEOUT_MS });
-    if (result.error && !result.output) throw new Error(result.error);
-    setPreview(result.output || 'Nothing to change.');
-  });
-  const install = () => run('agents', 'Not set up', async () => {
-    const result = await knowledgeAction('knowledge-install-agents', [{ dryRun: false }], { timeoutMs: SLOW_TIMEOUT_MS });
-    Alert.alert('Set up', 'codebase-memory-mcp is set up for your agents. Restart them to load it.');
-    return result;
-  });
+  const showChanges = () =>
+    run('agents', 'Not set up', async () => {
+      // The dry run's own output is shown even when it ends with an error, as on the desktop.
+      const result = await request('knowledge-install-agents', [{ dryRun: true }], { timeoutMs: SLOW_TIMEOUT_MS });
+      if (result.error && !result.output) throw new Error(result.error);
+      setPreview(result.output || 'Nothing to change.');
+    });
+  const install = () =>
+    run('agents', 'Not set up', async () => {
+      const result = await knowledgeAction('knowledge-install-agents', [{ dryRun: false }], { timeoutMs: SLOW_TIMEOUT_MS });
+      Alert.alert('Set up', 'codebase-memory-mcp is set up for your agents. Restart them to load it.');
+      return result;
+    });
 
   return (
     <View style={styles.box}>
       {bin.canDownload && !found ? <Text style={kstyles.help}>The download is checked against the release&apos;s checksums and installed on the computer into {bin.installDir}, without changing any agent&apos;s configuration.</Text> : null}
       {download?.error ? <KError error={download.error} /> : null}
       <View style={styles.row}>
-        {step ? <Text style={kstyles.help}>{step}</Text> : bin.canDownload && !found?.ok ? (
-          <KButton label={`${found ? 'Update to' : 'Download and install'} ${bin.pinned}`} primary busy={busy === 'download'} onPress={get} />
-        ) : null}
+        {step ? <Text style={kstyles.help}>{step}</Text> : bin.canDownload && !found?.ok ? <KButton label={`${found ? 'Update to' : 'Download and install'} ${bin.pinned}`} primary busy={busy === 'download'} onPress={get} /> : null}
         <KButton label="Choose the program…" busy={busy === 'choose'} onPress={choose} />
         {found?.source === 'settings' ? <KButton label="Use the default" onPress={() => pick('')} /> : null}
         {found?.ok ? <KButton label="Restart" busy={busy === 'restart'} onPress={restart} /> : null}
         {found?.ok ? <KButton label="Set up for your agents…" busy={busy === 'agents'} onPress={showChanges} /> : null}
-        {bin.releasePage ? <KButton label="Releases" onPress={() => { Linking.openURL(bin.releasePage!).catch(() => {}); }} /> : null}
+        {bin.releasePage ? (
+          <KButton
+            label="Releases"
+            onPress={() => {
+              Linking.openURL(bin.releasePage!).catch(() => {});
+            }}
+          />
+        ) : null}
       </View>
       <Sheet
         visible={choosing}
@@ -91,7 +103,9 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
       />
       <Sheet visible={preview !== null} title="Set up codebase-memory-mcp for your agents" onClose={() => setPreview(null)} options={[{ label: 'Install', onPress: install }]}>
         <Text style={styles.text}>codebase-memory-mcp&apos;s installer registers its MCP server with every coding agent it finds on the computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</Text>
-        <Text style={styles.output} selectable>{preview}</Text>
+        <Text style={styles.output} selectable>
+          {preview}
+        </Text>
         <Text style={styles.text}>Without it, Axiboard still gives this project&apos;s Claude and Codex sessions the server, on their own command line.</Text>
       </Sheet>
     </View>

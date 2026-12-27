@@ -8,7 +8,9 @@ import { fieldOf } from '../../common/unknown-values';
 import GenUiRenderer from './GenUiRenderer';
 
 /** The way back to the app: react-native-webview's, which Axiboard Remote's frame has too. */
-interface AppBridge { postMessage(message: string): void }
+interface AppBridge {
+  postMessage(message: string): void;
+}
 
 const tell = (message: { type: 'ready' } | { type: 'send'; text: string } | { type: 'open'; url: string }): void => {
   (Reflect.get(globalThis, 'ReactNativeWebView') as AppBridge | undefined)?.postMessage(JSON.stringify(message));
@@ -19,7 +21,17 @@ if (host) {
   const root = createRoot(host);
   globalThis.addEventListener('genui-show', (event) => {
     const source = String(fieldOf(event, 'detail'));
-    root.render(<GenUiRenderer source={source} onSend={text => { tell({ type: 'send', text }); }} onOpenUrl={url => { tell({ type: 'open', url }); }} />);
+    root.render(
+      <GenUiRenderer
+        source={source}
+        onSend={(text) => {
+          tell({ type: 'send', text });
+        }}
+        onOpenUrl={(url) => {
+          tell({ type: 'open', url });
+        }}
+      />,
+    );
   });
   tell({ type: 'ready' });
 }

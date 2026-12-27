@@ -2,10 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The page globals of views/git-workspace/workspace.ts (project-git-view.js's helpers), for the tests that drive a page
 // by them (testing/page-names/README.md).
-import {
-  buildGitChangeTree, gitChangesConfirm, gitDiffLines, gitTabState, gitTreeRows, projectGitView, renderProjectGitWorkspace,
-  setProjectGitView,
-} from '../../../../src/renderer/views/git-workspace/workspace';
+import { buildGitChangeTree, gitChangesConfirm, gitDiffLines, gitTabState, gitTreeRows, projectGitView, renderProjectGitWorkspace, setProjectGitView } from '../../../../src/renderer/views/git-workspace/workspace';
 import { pageWindow } from '../../publish';
 
 export function installGitWorkspace(target: Record<string, unknown> = pageWindow()): void {

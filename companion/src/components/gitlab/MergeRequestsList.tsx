@@ -19,9 +19,16 @@ const Row = memo(function Row({ row, onPress }: { row: MergeRequestRow; onPress:
     <Pressable onPress={() => onPress(row)} style={({ pressed }) => [p.row, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`Merge request ${row.iid}: ${row.title}`}>
       <MrIcon kind={mrKind(row)} />
       <View style={p.flex}>
-        <Text style={p.title} numberOfLines={2}>{row.title}</Text>
-        <Text style={p.meta} numberOfLines={1}>!{row.iid} · {row.author.username} · {relativeTime(row.updatedAt ?? row.createdAt)}{row.comments ? ` · ${row.comments} comment${row.comments === 1 ? '' : 's'}` : ''}</Text>
-        <Text style={styles.branches} numberOfLines={1}>{row.sourceBranch} → {row.targetBranch}</Text>
+        <Text style={p.title} numberOfLines={2}>
+          {row.title}
+        </Text>
+        <Text style={p.meta} numberOfLines={1}>
+          !{row.iid} · {row.author.username} · {relativeTime(row.updatedAt ?? row.createdAt)}
+          {row.comments ? ` · ${row.comments} comment${row.comments === 1 ? '' : 's'}` : ''}
+        </Text>
+        <Text style={styles.branches} numberOfLines={1}>
+          {row.sourceBranch} → {row.targetBranch}
+        </Text>
         <Pills badges={badges} />
         <LabelPills labels={row.labels} />
       </View>
@@ -50,7 +57,9 @@ export function MergeRequestsList({ gitlabRef, active }: { gitlabRef: GitlabRef;
       <View style={styles.bar}>
         <Chips items={MR_STATES} selected={state} onSelect={setState} />
         {counts ? <Text style={p.meta}>{counts}</Text> : null}
-        <Pressable onPress={() => router.push({ pathname: '/gitlab/new-mr', params: refParams(gitlabRef) })} disabled={!online} accessibilityRole="button"><Text style={s.link}>New merge request</Text></Pressable>
+        <Pressable onPress={() => router.push({ pathname: '/gitlab/new-mr', params: refParams(gitlabRef) })} disabled={!online} accessibilityRole="button">
+          <Text style={s.link}>New merge request</Text>
+        </Pressable>
       </View>
       {query.error && !rows.length ? <Problem title="Merge requests" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !pages ? <Loading text="Reading the merge requests…" /> : null}
@@ -60,11 +69,15 @@ export function MergeRequestsList({ gitlabRef, active }: { gitlabRef: GitlabRef;
         renderItem={({ item }) => <Row row={item} onPress={open} />}
         refreshControl={pull}
         ListEmptyComponent={pages && !query.error ? <Text style={styles.empty}>No {MR_STATES.find((item) => item.key === state)?.label.toLowerCase()} merge requests.</Text> : undefined}
-        ListFooterComponent={query.hasNextPage ? (
-          <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
-            {query.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : <Text style={s.link}>Show more</Text>}
-          </Pressable>
-        ) : query.error && rows.length ? <Text style={styles.empty}>{query.error.message}</Text> : undefined}
+        ListFooterComponent={
+          query.hasNextPage ? (
+            <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
+              {query.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : <Text style={s.link}>Show more</Text>}
+            </Pressable>
+          ) : query.error && rows.length ? (
+            <Text style={styles.empty}>{query.error.message}</Text>
+          ) : undefined
+        }
       />
     </View>
   );

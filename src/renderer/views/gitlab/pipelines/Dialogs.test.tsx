@@ -3,9 +3,7 @@
 // The dialogs over the Pipelines view: the confirmation of a change, "Run pipeline" with its refs and variables, and the schedule.
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { Dialogs } from './Dialogs';
 import type { Dialog, PipelinesStore } from './store';
@@ -13,8 +11,14 @@ import type { Schedule } from './types';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
-afterEach(() => { vi.useRealTimers(); tearDownApi(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tearDownApi();
+});
 
 async function open(dialog: Dialog | null) {
   store.dialog = dialog;
@@ -69,8 +73,16 @@ describe('no dialog and confirmations', () => {
 
 describe('Run pipeline', () => {
   const form = (extra: Record<string, unknown> = {}) => ({
-    ok: true, defaultBranch: 'main', branches: ['main', 'dev'], tags: ['v1'], ref: 'main',
-    variables: [{ key: 'DEPLOY_ENV', value: 'staging', description: 'Where to deploy', options: ['staging', 'production'] }, { key: 'DEBUG', value: '0', description: '', options: [] }], ...extra,
+    ok: true,
+    defaultBranch: 'main',
+    branches: ['main', 'dev'],
+    tags: ['v1'],
+    ref: 'main',
+    variables: [
+      { key: 'DEPLOY_ENV', value: 'staging', description: 'Where to deploy', options: ['staging', 'production'] },
+      { key: 'DEBUG', value: '0', description: '', options: [] },
+    ],
+    ...extra,
   });
   const ref = (): HTMLInputElement => screen.getByLabelText('Branch or tag');
 
@@ -78,7 +90,7 @@ describe('Run pipeline', () => {
     api.getGitlabRunForm.mockResolvedValue(form());
     await open({ kind: 'run' });
     expect(ref()).toHaveValue('main');
-    expect([...document.querySelectorAll('#gitlab-run-refs option')].map(o => o.getAttribute('value'))).toEqual(['main', 'dev', 'v1']);
+    expect([...document.querySelectorAll('#gitlab-run-refs option')].map((o) => o.getAttribute('value'))).toEqual(['main', 'dev', 'v1']);
     expect(screen.getByLabelText('Value of DEPLOY_ENV')).toHaveValue('staging');
     expect(screen.getByLabelText('Value of DEBUG')).toHaveValue('0');
     expect(document.body.textContent).toContain('Where to deploy');
@@ -95,11 +107,22 @@ describe('Run pipeline', () => {
     fireEvent.change(screen.getByLabelText('Value of DEBUG'), { target: { value: '1' } });
     fireEvent.change(ref(), { target: { value: 'de' } });
     fireEvent.change(ref(), { target: { value: 'dev' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(api.getGitlabRunForm).toHaveBeenLastCalledWith('p1', '/code/widgets', { remote: 'origin', query: 'dev' });
-    api.getGitlabRunForm.mockResolvedValue(form({ variables: [{ key: 'DEBUG', value: '0', description: '', options: [] }, { key: 'EXTRA', value: 'e', description: '', options: [] }] }));
+    api.getGitlabRunForm.mockResolvedValue(
+      form({
+        variables: [
+          { key: 'DEBUG', value: '0', description: '', options: [] },
+          { key: 'EXTRA', value: 'e', description: '', options: [] },
+        ],
+      }),
+    );
     fireEvent.blur(ref());
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.getGitlabRunForm).toHaveBeenLastCalledWith('p1', '/code/widgets', { remote: 'origin', query: '', ref: 'dev' });
     expect(screen.getByLabelText('Value of DEBUG')).toHaveValue('1');
     expect(screen.getByLabelText('Value of EXTRA')).toHaveValue('e');
@@ -134,8 +157,13 @@ describe('Run pipeline', () => {
     fireEvent.click(primary());
     await flush();
     expect(api.editGitlabPipelines).toHaveBeenCalledWith('p1', '/code/widgets', {
-      remote: 'origin', kind: 'run', ref: 'main',
-      variables: [{ key: 'DEPLOY_ENV', value: 'staging', variableType: 'file' }, { key: 'DEBUG', value: '0', variableType: 'env_var' }],
+      remote: 'origin',
+      kind: 'run',
+      ref: 'main',
+      variables: [
+        { key: 'DEPLOY_ENV', value: 'staging', variableType: 'file' },
+        { key: 'DEBUG', value: '0', variableType: 'env_var' },
+      ],
     });
     expect(store.dialog).toBeNull();
     expect(store.page).toEqual({ kind: 'pipeline', id: 900 });

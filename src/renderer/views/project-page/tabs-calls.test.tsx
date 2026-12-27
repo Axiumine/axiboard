@@ -14,7 +14,7 @@ const modules = vi.hoisted(() => {
     settings: ['saveProjectIcon', 'chooseProjectIcon', 'flashSaved', 'showSavedFlash', 'shortPathLabel'],
     movePopover: ['closeProjectPopover'],
   };
-  const table = (names: string[]) => Object.fromEntries(names.map(name => [name, vi.fn((...args: unknown[]) => ({ name, args }))]));
+  const table = (names: string[]) => Object.fromEntries(names.map((name) => [name, vi.fn((...args: unknown[]) => ({ name, args }))]));
   const tables = {
     files: table(lists.files),
     planModel: table(lists.planModel),
@@ -42,7 +42,11 @@ const entries = forwardEntries(own);
 
 describe('tabs-calls', () => {
   test('has one entry for each function of the modules it calls', () => {
-    expect(entries.map(([name]) => name).sort((a, b) => a.localeCompare(b))).toEqual(Object.values(modules.lists).flat().sort((a, b) => a.localeCompare(b)));
+    expect(entries.map(([name]) => name).sort((a, b) => a.localeCompare(b))).toEqual(
+      Object.values(modules.lists)
+        .flat()
+        .sort((a, b) => a.localeCompare(b)),
+    );
   });
 
   test.each(entries)('%s goes to the function of its name with the arguments it was given', (name, forward) => {

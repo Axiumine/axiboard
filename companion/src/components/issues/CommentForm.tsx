@@ -24,7 +24,10 @@ export function CommentForm({ name, placeholder, service, onSend }: { name: stri
 
   const send = async () => {
     if (!onSend || busy) return;
-    if (!text.trim()) { setError('Write something first.'); return; }
+    if (!text.trim()) {
+      setError('Write something first.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -39,15 +42,36 @@ export function CommentForm({ name, placeholder, service, onSend }: { name: stri
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: name }} />
-      <Chips items={[{ key: 'write', label: 'Write' }, { key: 'preview', label: 'Preview' }]} selected={tab} onSelect={setTab} />
+      <Chips
+        items={[
+          { key: 'write', label: 'Write' },
+          { key: 'preview', label: 'Preview' },
+        ]}
+        selected={tab}
+        onSelect={setTab}
+      />
       {tab === 'write' ? (
-        <Field value={text} onChangeText={(value) => { setText(value); setError(''); }} multiline autoFocus autoCapitalize="sentences" autoCorrect spellCheck placeholder={placeholder} style={styles.input} accessibilityLabel={name} />
+        <Field
+          value={text}
+          onChangeText={(value) => {
+            setText(value);
+            setError('');
+          }}
+          multiline
+          autoFocus
+          autoCapitalize="sentences"
+          autoCorrect
+          spellCheck
+          placeholder={placeholder}
+          style={styles.input}
+          accessibilityLabel={name}
+        />
       ) : (
-        <View style={styles.preview}>
-          {text.trim() ? <ChatMarkdown text={text} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}
-        </View>
+        <View style={styles.preview}>{text.trim() ? <ChatMarkdown text={text} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}</View>
       )}
-      <Hint>Markdown is supported. It shows on {service} as {service} renders it.</Hint>
+      <Hint>
+        Markdown is supported. It shows on {service} as {service} renders it.
+      </Hint>
       <ErrorText>{error}</ErrorText>
       <PrimaryButton label={name} busyLabel="Sending…" busy={busy} disabled={!online || busy || !onSend} onPress={send} />
     </ScrollView>

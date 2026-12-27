@@ -10,5 +10,5 @@ export type Answer<T> = (T & { ok: true; error?: string; code?: string }) | (Par
 /** Call a preload method; a missing one or a throw comes back as { error } (actApi). */
 export function actApi<T>(name: string, ...args: unknown[]): Promise<Answer<T>>;
 export function actApi(name: string, ...args: unknown[]): Promise<unknown> {
-  return askMain(name, args, err => (err instanceof Error ? err.message : String(err)));
+  return askMain(name, args, (err) => (err instanceof Error ? err.message : String(err)));
 }

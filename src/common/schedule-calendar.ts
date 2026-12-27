@@ -113,10 +113,10 @@ function collapse(runs: CalendarRun[]): CalendarRun[] {
   const groups = new Map<string, CalendarRun[]>();
   for (const r of runs) {
     const group = groups.get(r.scheduleId);
-    if (group) group.push(r); else groups.set(r.scheduleId, [r]);
+    if (group) group.push(r);
+    else groups.set(r.scheduleId, [r]);
   }
-  return [...groups.values()].flatMap(group => (group.length <= MAX_LISTED ? group
-    : group.slice(0, 1).map(first => ({ ...first, allDay: true, text: `${group.length} runs` }))));
+  return [...groups.values()].flatMap((group) => (group.length <= MAX_LISTED ? group : group.slice(0, 1).map((first) => ({ ...first, allDay: true, text: `${group.length} runs` }))));
 }
 
 /** The days of the month grid with the runs of every task on each. A day's runs go by time, the all-day ones first. */

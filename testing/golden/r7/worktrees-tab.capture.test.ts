@@ -33,7 +33,10 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`worktrees tab legacy golden: ${name}`, { skip }, async () => {
     const answers = createAnswers();
     const legacy = await golden.loadLegacy({
-      html: pageHtml(LEGACY_SCRIPTS), results: results(answers), time: TIME, beforeScripts,
+      html: pageHtml(LEGACY_SCRIPTS),
+      results: results(answers),
+      time: TIME,
+      beforeScripts,
     });
     const { driver, steps } = createDriver(legacy, projectIdOf(name), answers);
     await scenario.run(driver);

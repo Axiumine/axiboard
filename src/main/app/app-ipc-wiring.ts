@@ -22,14 +22,32 @@ import { refreshStatsCache, runStatsCommand } from '../stats-refresh';
 import { SETTING_DEFAULTS } from './setting-defaults';
 
 /** main.ts's own state the handlers read; the window and the licences are made or changed after this. */
-export type AppIpcState = Pick<AppDeps,
-  'appUpdates' | 'CLAUDE_DIR' | 'claudeAccounts' | 'cleanPtyEnv' | 'dbModule' | 'DEFAULT_HARNESS' | 'deleteSearchType'
-  | 'deriveProjectPath' | 'describeOpenedFilesState' | 'dialog' | 'getSetting' | 'harnessEnabled'
-  | 'log' | 'PLANS_DIR' | 'projects' | 'PROJECTS_DIR' | 'readOpenedFilesState' | 'saveOpenedFilesState'
-  | 'STATS_CACHE_PATH' | 'upsertSearchEntries'> & {
-    /** Its promise is nobody's to wait for. */
-    indexOpenedFiles: (state: Parameters<AppDeps['indexOpenedFiles']>[0]) => unknown;
-  };
+export type AppIpcState = Pick<
+  AppDeps,
+  | 'appUpdates'
+  | 'CLAUDE_DIR'
+  | 'claudeAccounts'
+  | 'cleanPtyEnv'
+  | 'dbModule'
+  | 'DEFAULT_HARNESS'
+  | 'deleteSearchType'
+  | 'deriveProjectPath'
+  | 'describeOpenedFilesState'
+  | 'dialog'
+  | 'getSetting'
+  | 'harnessEnabled'
+  | 'log'
+  | 'PLANS_DIR'
+  | 'projects'
+  | 'PROJECTS_DIR'
+  | 'readOpenedFilesState'
+  | 'saveOpenedFilesState'
+  | 'STATS_CACHE_PATH'
+  | 'upsertSearchEntries'
+> & {
+  /** Its promise is nobody's to wait for. */
+  indexOpenedFiles: (state: Parameters<AppDeps['indexOpenedFiles']>[0]) => unknown;
+};
 
 export type AppIpcLate = Pick<AppDeps, 'mainWindow'>;
 
@@ -56,7 +74,9 @@ function scanMdFiles(dir: string) {
         }
       }
     }
-  } catch { /* a folder or a file that cannot be read adds nothing */ }
+  } catch {
+    /* a folder or a file that cannot be read adds nothing */
+  }
   return results;
 }
 
@@ -64,17 +84,40 @@ export function createAppIpc(ipcMain: Parameters<typeof registerApp>[0], state: 
   // The licences of the app and of what it ships, by the id of a document.
   const licenseDocuments = createLicenseDocuments({
     packaged: app.isPackaged,
-    platform: process.platform, arch: process.arch,
+    platform: process.platform,
+    arch: process.arch,
     resourcesPath: process.resourcesPath,
     execDir: path.dirname(process.execPath),
     appDir: appPaths.appRoot,
-    openPath: file => shell.openPath(file),
+    openPath: (file) => shell.openPath(file),
   });
   registerApp(ipcMain, {
-    ...state, licenseDocuments,
-    app, BrowserWindow, clipboard, codexAuth, console, fetchAndTransformUsage, folderToShortPath, fs, linkPlans, openedFiles, os, path,
-    projectResolver, pty, readPlans, refreshStatsCache, resolveShell, runStatsCommand, scanMdFiles, SETTING_DEFAULTS, shellArgs,
+    ...state,
+    licenseDocuments,
+    app,
+    BrowserWindow,
+    clipboard,
+    codexAuth,
+    console,
+    fetchAndTransformUsage,
+    folderToShortPath,
+    fs,
+    linkPlans,
+    openedFiles,
+    os,
+    path,
+    projectResolver,
+    pty,
+    readPlans,
+    refreshStatsCache,
+    resolveShell,
+    runStatsCommand,
+    scanMdFiles,
+    SETTING_DEFAULTS,
+    shellArgs,
     claudeAccountPrefix,
-    get mainWindow() { return late().mainWindow; },
+    get mainWindow() {
+      return late().mainWindow;
+    },
   });
 }

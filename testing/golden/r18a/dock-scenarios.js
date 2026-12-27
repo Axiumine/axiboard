@@ -17,7 +17,7 @@ const { sessionIds } = require('./page-helpers');
 /** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
-SCENARIOS['opened'] = async golden => {
+SCENARIOS['opened'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 3 });
   const /** @type {object[]} */ steps = [];
   steps.push({ step: 'before the page opens', ...page.snap() });
@@ -30,7 +30,7 @@ SCENARIOS['opened'] = async golden => {
 };
 
 for (const count of [1, 2, 3]) {
-  SCENARIOS[`dock-${count}`] = async golden => {
+  SCENARIOS[`dock-${count}`] = async (golden) => {
     const page = await loadDockPage(golden, { sessions: 5 });
     const /** @type {object[]} */ steps = [];
     openOverview(page);
@@ -51,7 +51,7 @@ for (const count of [1, 2, 3]) {
   };
 }
 
-SCENARIOS['dock-directions'] = async golden => {
+SCENARIOS['dock-directions'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 5 });
   const /** @type {object[]} */ steps = [];
   const { w, doc } = page;
@@ -82,7 +82,7 @@ SCENARIOS['dock-directions'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['undock'] = async golden => {
+SCENARIOS['undock'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, ids } = page;
@@ -94,8 +94,8 @@ SCENARIOS['undock'] = async golden => {
   dockPane(page, ids[2]).querySelector('.tile-btn-remove').click();
   steps.push({ step: 'Remove from split on pane 3: its card is back', ...page.snap() });
   const menu = w.overviewCardMenuItems(sessionOf(page, ids[1]));
-  steps.push({ step: 'the menu of docked 2', menu: menu.map(item => (item.sep ? '-' : item.label)) });
-  menu.find(item => item.label === 'Remove from split')?.onClick();
+  steps.push({ step: 'the menu of docked 2', menu: menu.map((item) => (item.sep ? '-' : item.label)) });
+  menu.find((item) => item.label === 'Remove from split')?.onClick();
   steps.push({ step: 'its Remove from split', ...page.snap() });
   steps.push({ step: 'undocking one not docked', result: w.undockFromOverview(ids[3]), ...page.snap() });
   steps.push({ step: 'the dock menu items of a card', items: w.overviewDockMenuItems(sessionOf(page, ids[3])).length, nothing: w.overviewDockMenuItems(null).length });
@@ -105,7 +105,7 @@ SCENARIOS['undock'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['resize'] = async golden => {
+SCENARIOS['resize'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, doc } = page;
@@ -136,7 +136,7 @@ SCENARIOS['resize'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['maximize'] = async golden => {
+SCENARIOS['maximize'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, doc, ids } = page;
@@ -162,7 +162,7 @@ SCENARIOS['maximize'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['pane-header-states'] = async golden => {
+SCENARIOS['pane-header-states'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;
@@ -200,7 +200,7 @@ SCENARIOS['pane-header-states'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['focus-and-keys'] = async golden => {
+SCENARIOS['focus-and-keys'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, doc, ids } = page;
@@ -215,7 +215,9 @@ SCENARIOS['focus-and-keys'] = async golden => {
   steps.push({ step: 'press on header 1', ...page.snap() });
   steps.push({ step: 'the pane of a docked session', same: w.overviewDockPaneOf(ids[0]) === dockPane(page, ids[0]), none: w.overviewDockPaneOf(ids[3]) });
   dockPane(page, ids[2]).querySelector('.xterm-helper-textarea').focus();
-  dockPane(page, ids[2]).querySelector('.xterm-helper-textarea').dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  dockPane(page, ids[2])
+    .querySelector('.xterm-helper-textarea')
+    .dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
   steps.push({ step: 'typing in pane 3', ...page.snap() });
   key(doc.body, 'ArrowRight', w, { metaKey: true, altKey: true });
   steps.push({ step: 'Cmd+Alt+Right from the body', ...page.snap() });
@@ -227,7 +229,9 @@ SCENARIOS['focus-and-keys'] = async golden => {
   steps.push({ step: 'Ctrl+Alt+Left on a Mac: nothing', ...page.snap() });
   key(doc.getElementById('elsewhere'), 'ArrowLeft', w, { metaKey: true, altKey: true });
   steps.push({ step: 'from a field outside: nothing', ...page.snap() });
-  card(page, ids[3]).querySelector('.ov-card-header').dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+  card(page, ids[3])
+    .querySelector('.ov-card-header')
+    .dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
   key(doc.body, 'ArrowLeft', w, { metaKey: true, altKey: true });
   steps.push({ step: 'from a card: Cmd+Alt+Left (not a pane)', ...page.snap() });
   w.toggleOverviewDockZoom(ids[0]);
@@ -237,7 +241,7 @@ SCENARIOS['focus-and-keys'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['menus'] = async golden => {
+SCENARIOS['menus'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4, running: ['S1-0000-aaaa-bbbb', 'S2-0000-aaaa-bbbb', 'S3-0000-aaaa-bbbb'] });
   const /** @type {object[]} */ steps = [];
   const { w, ids } = page;
@@ -253,7 +257,7 @@ SCENARIOS['menus'] = async golden => {
   steps.push({ step: 'the whole menu of a card', items: labels(w.overviewCardMenuItems(sessionOf(page, ids[0]))) });
   w.dockInOverview(ids[0]);
   page.snap();
-  steps.push({ step: 'a docked pane', items: labels(w.overviewSplitMenuItems(sessionOf(page, ids[0]))), kinds: w.overviewSplitMenuItems(sessionOf(page, ids[0]))[1]?.submenu?.map(i => (i.sep ? '-' : i.label)) });
+  steps.push({ step: 'a docked pane', items: labels(w.overviewSplitMenuItems(sessionOf(page, ids[0]))), kinds: w.overviewSplitMenuItems(sessionOf(page, ids[0]))[1]?.submenu?.map((i) => (i.sep ? '-' : i.label)) });
   steps.push({ step: 'the whole menu of a docked pane', items: labels(w.overviewCardMenuItems(sessionOf(page, ids[0]))) });
   dockPane(page, ids[0]).querySelector('.tile-btn-more').click();
   steps.push({ step: 'more of the pane', ...page.snap() });
@@ -270,7 +274,7 @@ SCENARIOS['menus'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['new-split-session'] = async golden => {
+SCENARIOS['new-split-session'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 3 });
   const /** @type {object[]} */ steps = [];
   const { w, ids } = page;
@@ -287,7 +291,14 @@ SCENARIOS['new-split-session'] = async golden => {
   kinds?.[3]?.onClick();
   await page.env.settle();
   steps.push({ step: 'a codex', ...page.snap() });
-  steps.push({ step: 'a split of a session that left', placed: (() => { w.placeInOverviewDock(ids[1])('N9-0000-aaaa-bbbb'); return true; })(), ...page.snap() });
+  steps.push({
+    step: 'a split of a session that left',
+    placed: (() => {
+      w.placeInOverviewDock(ids[1])('N9-0000-aaaa-bbbb');
+      return true;
+    })(),
+    ...page.snap(),
+  });
   const place = w.placeInOverviewDock(ids[0], 'down');
   place(ids[2]);
   steps.push({ step: 'placing a session already docked, and one that is not open', ...page.snap() });
@@ -298,7 +309,7 @@ SCENARIOS['new-split-session'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['saved-dock-and-prune'] = async golden => {
+SCENARIOS['saved-dock-and-prune'] = async (golden) => {
   const ids = sessionIds(5);
   const tree = { split: 'row', ratio: 0.4, a: { session: ids[0] }, b: { split: 'col', ratio: 0.5, a: { session: ids[1] }, b: { cards: true } } };
   const page = await loadDockPage(golden, {
@@ -331,7 +342,7 @@ SCENARIOS['saved-dock-and-prune'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['bad-saved-dock'] = async golden => {
+SCENARIOS['bad-saved-dock'] = async (golden) => {
   const /** @type {object[]} */ results = [];
   for (const [name, dock] of Object.entries({ string: 'x', number: 5, array: [1], 'no session': { split: 'row', ratio: 0.5, a: { cards: true }, b: { cards: true } }, 'project map': { projects: { p1: { session: 'S1-0000-aaaa-bbbb' } } } })) {
     const page = await loadDockPage(golden, { sessions: 2, localStorage: { 'overview.prefs.v1': JSON.stringify({ dock }) } });
@@ -342,7 +353,7 @@ SCENARIOS['bad-saved-dock'] = async golden => {
   return { results };
 };
 
-SCENARIOS['rekey'] = async golden => {
+SCENARIOS['rekey'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;
@@ -378,7 +389,7 @@ SCENARIOS['rekey'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['close-and-reopen'] = async golden => {
+SCENARIOS['close-and-reopen'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;
@@ -401,7 +412,7 @@ SCENARIOS['close-and-reopen'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['terminal-removed'] = async golden => {
+SCENARIOS['terminal-removed'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 3 });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;
@@ -422,19 +433,19 @@ SCENARIOS['terminal-removed'] = async golden => {
   w.dockInOverview(ids[2]);
   await env.settle();
   await env.tick(40);
-  steps.push({ step: 'a move of the page\'s own', ...page.snap() });
+  steps.push({ step: "a move of the page's own", ...page.snap() });
   page.env.close();
   return { steps };
 };
 
-SCENARIOS['project-cards'] = async golden => {
+SCENARIOS['project-cards'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 4 });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;
   const project = { id: 'p1', name: 'Demo' };
   w.projectForSession = () => ({ project });
   w.openSessionOverview({ projectId: 'p1' });
-  steps.push({ step: 'a project\'s cards', ...page.snap() });
+  steps.push({ step: "a project's cards", ...page.snap() });
   w.dockInOverview(ids[0]);
   w.dockInOverview(ids[1]);
   steps.push({ step: 'two docked in the project', scope: w.overviewProjectScope(), value: w.overviewDockValue(), ...page.snap() });
@@ -445,14 +456,14 @@ SCENARIOS['project-cards'] = async golden => {
   w.dockInOverview(ids[2]);
   w.closeSessionOverview('page');
   w.openSessionOverview();
-  steps.push({ step: 'the page\'s own scope: no dock there', ...page.snap() });
+  steps.push({ step: "the page's own scope: no dock there", ...page.snap() });
   w.dockInOverview(ids[3]);
   steps.push({ step: 'docked on the page', saved: savedDock(page) ?? null, ...page.snap() });
   env.close();
   return { steps };
 };
 
-SCENARIOS['unavailable'] = async golden => {
+SCENARIOS['unavailable'] = async (golden) => {
   const page = await loadDockPage(golden, { sessions: 3, extra: { PROJECT_WINDOW: { id: 'p1' } } });
   const /** @type {object[]} */ steps = [];
   const { w, ids, env } = page;

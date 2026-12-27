@@ -13,18 +13,39 @@ function setup(answers, platform = 'darwin') {
   const session = { pty: { pid: 7 }, runtime: 'claude', projectPath: '/p', projectFolder: '-p', knownJsonlFiles: new Set(['old.jsonl']) };
   const watch = createAccountWatch(() => ({
     accounts: {
-      remember: dir => ({ id: dir || 'default', added: !!dir }), fallback: () => 'default', label: id => id,
-      noteUsed: (cwd, id) => { used[cwd] = id; },
+      remember: (dir) => ({ id: dir || 'default', added: !!dir }),
+      fallback: () => 'default',
+      label: (id) => id,
+      noteUsed: (cwd, id) => {
+        used[cwd] = id;
+      },
       folderKey: (id, encoded) => (id === 'default' ? encoded : `${id}/projects/${encoded}`),
     },
-    DEFAULT_HARNESS: 'claude', activeSessions: new Map([['s1', session]]),
-    claudeConfigDir: async (pid) => { assert.equal(pid, 7); return answers.shift(); },
-    encodeProjectPath: p => p.replaceAll('/', '-'),
-    transcriptsIn: folder => new Set([`in ${folder}`]),
-    emit: (...args) => events.push(args), accountAdded: id => events.push(['added', id]),
-    setTimeout: fn => timers.push(fn), platform, log: { info() {}, error(...args) { throw new Error(args.join(' ')); } },
+    DEFAULT_HARNESS: 'claude',
+    activeSessions: new Map([['s1', session]]),
+    claudeConfigDir: async (pid) => {
+      assert.equal(pid, 7);
+      return answers.shift();
+    },
+    encodeProjectPath: (p) => p.replaceAll('/', '-'),
+    transcriptsIn: (folder) => new Set([`in ${folder}`]),
+    emit: (...args) => events.push(args),
+    accountAdded: (id) => events.push(['added', id]),
+    setTimeout: (fn) => timers.push(fn),
+    platform,
+    log: {
+      info() {},
+      error(...args) {
+        throw new Error(args.join(' '));
+      },
+    },
   })).watch;
-  const run = async () => { while (timers.length) { timers.shift()(); await new Promise(setImmediate); } };
+  const run = async () => {
+    while (timers.length) {
+      timers.shift()();
+      await new Promise(setImmediate);
+    }
+  };
   return { session, events, used, watch, run };
 }
 
@@ -36,7 +57,10 @@ test('a session is looked at until Claude runs, then follows its account', async
   assert.equal(s.session.projectFolder, '/work/projects/-p');
   assert.deepEqual([...s.session.knownJsonlFiles], ['in /work/projects/-p']);
   assert.deepEqual(s.used, { '/p': '/work' });
-  assert.deepEqual(s.events, [['added', '/work'], ['claude-accounts-changed', 's1']]);
+  assert.deepEqual(s.events, [
+    ['added', '/work'],
+    ['claude-accounts-changed', 's1'],
+  ]);
 });
 
 test('on Windows it cannot be read: the account it was started for counts', async () => {

@@ -16,7 +16,10 @@ function holdReconnects(t) {
   const realSetTimeout = globalThis.setTimeout;
   const held = [];
   t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => {
-    if (RECONNECT_DELAYS.has(ms)) { held.push(fn); return fn; }
+    if (RECONNECT_DELAYS.has(ms)) {
+      held.push(fn);
+      return fn;
+    }
     return realSetTimeout(fn, ms, ...args);
   });
   return held;

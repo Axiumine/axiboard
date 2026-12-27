@@ -23,7 +23,7 @@ afterEach(() => {
   cleanup();
   document.body.replaceChildren();
   vi.restoreAllMocks();
-  delete (unchecked<{ api?: unknown }>(window)).api;
+  delete unchecked<{ api?: unknown }>(window).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -39,15 +39,21 @@ const TITLED = (extra: Record<string, unknown> = {}) => ({
 });
 const field = (t: Mounted): HTMLInputElement => instance(one('.pr-item[data-pr="7"] .pr-title-input', t.body), HTMLInputElement);
 const edit = async (t: Mounted): Promise<void> => {
-  act(() => { fireEvent.click(one('.pr-item[data-pr="7"] [data-act="title-edit"]', t.body)); });
+  act(() => {
+    fireEvent.click(one('.pr-item[data-pr="7"] [data-act="title-edit"]', t.body));
+  });
   await settle();
 };
 const press = async (input: HTMLInputElement, key: string): Promise<void> => {
-  act(() => { fireEvent.keyDown(input, { key }); });
+  act(() => {
+    fireEvent.keyDown(input, { key });
+  });
   await settle();
 };
 const type = (input: HTMLInputElement, text: string): void => {
-  act(() => { fireEvent.input(input, { target: { value: text } }); });
+  act(() => {
+    fireEvent.input(input, { target: { value: text } });
+  });
 };
 
 describe('the pencil and the field', () => {
@@ -56,7 +62,9 @@ describe('the pencil and the field', () => {
     await edit(t);
     expect(field(t).value).toBe('Add widgets');
     expect(document.activeElement).toBe(field(t));
-    act(() => { fireEvent.click(field(t)); });
+    act(() => {
+      fireEvent.click(field(t));
+    });
     expect(one('.pr-item[data-pr="7"]', t.body).classList.contains('open')).toBe(false);
     await press(field(t), 'Escape');
     expect(t.body.querySelector('.pr-title-input')).toBeNull();
@@ -119,7 +127,9 @@ describe('saving the title', () => {
     type(field(t), 'Add widgets');
     await press(field(t), 'Enter');
     expect(t.body.querySelector('.pr-title-input')).toBeNull();
-    act(() => { fireEvent.click(one('.pr-item[data-pr="6"] [data-act="title-edit"]', t.body)); });
+    act(() => {
+      fireEvent.click(one('.pr-item[data-pr="6"] [data-act="title-edit"]', t.body));
+    });
     await settle();
     const input = instance(one('.pr-item[data-pr="6"] .pr-title-input', t.body), HTMLInputElement);
     type(input, 'Another');
@@ -128,7 +138,7 @@ describe('saving the title', () => {
     expect(t.api.editPullRequest).not.toHaveBeenCalled();
   });
 
-  test('GitHub\'s refusal stays beside the field, with a default words when it gives none; Save and the mouse work too', async () => {
+  test("GitHub's refusal stays beside the field, with a default words when it gives none; Save and the mouse work too", async () => {
     const answers = [{ ok: false, error: 'Resource not accessible' }, { ok: false }];
     const t = await open({ answers: TITLED({ editPullRequest: () => Promise.resolve(answers.shift()) }) });
     await edit(t);
@@ -137,8 +147,12 @@ describe('saving the title', () => {
     expect(one('.pr-title-error', t.body).textContent).toBe('Resource not accessible');
     expect(field(t).value).toBe('Other');
     const save = one('.pr-item[data-pr="7"] [data-act="title-save"]', t.body);
-    act(() => { fireEvent.mouseDown(save); });
-    act(() => { fireEvent.click(save); });
+    act(() => {
+      fireEvent.mouseDown(save);
+    });
+    act(() => {
+      fireEvent.click(save);
+    });
     await settle();
     expect(one('.pr-title-error', t.body).textContent).toBe('GitHub did not take the title.');
     expect(t.api.editPullRequest).toHaveBeenCalledTimes(2);
@@ -154,10 +168,10 @@ describe('prSaveTitle itself', () => {
     state.repositories = [{ path: REPO_A }];
     state.selectedRepo = REPO_A;
     const data = prRepoState(project.id, state, REPO_A);
-    return { data, project, state, run: item => prSaveTitle(project, state, REPO_A, item) };
+    return { data, project, state, run: (item) => prSaveTitle(project, state, REPO_A, item) };
   };
 
-  test('nothing is saved when no edit is open, when it is another row\'s, or while it is being saved', async () => {
+  test("nothing is saved when no edit is open, when it is another row's, or while it is being saved", async () => {
     const { data, run } = setup();
     installApi({ editPullRequest: () => Promise.resolve({ ok: true }) });
     await run(pr(7));
@@ -171,7 +185,12 @@ describe('prSaveTitle itself', () => {
   test('without a draft the title of the row is the text; an answer for a repository since replaced is dropped', async () => {
     const { data, project, state, run } = setup();
     const slow: ((value: unknown) => void)[] = [];
-    window.api = partly<typeof window.api>({ editPullRequest: () => new Promise((resolve) => { slow.push(resolve); }) });
+    window.api = partly<typeof window.api>({
+      editPullRequest: () =>
+        new Promise((resolve) => {
+          slow.push(resolve);
+        }),
+    });
     const row = pr(7, { title: 'Same' });
     data.titleEdit = { number: 7, busy: false, error: '' };
     await run(row);
@@ -207,7 +226,7 @@ describe('prSaveTitle itself', () => {
   });
 });
 
-describe('the row\'s live handlers', () => {
+describe("the row's live handlers", () => {
   test('the pencil starts the draft with the title, or nothing; typing keeps the text; Cancel takes the edit away', () => {
     // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
     const project = { id: `live-${Math.random()}` };
@@ -228,8 +247,16 @@ describe('the row\'s live handlers', () => {
     Reflect.deleteProperty(sent, 'url');
     const quiet = rowLiveFor(ctl, REPO_A, sent);
     window.api = partly<typeof window.api>({});
-    expect(() => { quiet.copyUrl(); quiet.openWindow(); quiet.openBrowser(); }).not.toThrow();
-    delete (unchecked<{ api?: unknown }>(window)).api;
-    expect(() => { quiet.copyUrl(); quiet.openWindow(); quiet.openBrowser(); }).not.toThrow();
+    expect(() => {
+      quiet.copyUrl();
+      quiet.openWindow();
+      quiet.openBrowser();
+    }).not.toThrow();
+    delete unchecked<{ api?: unknown }>(window).api;
+    expect(() => {
+      quiet.copyUrl();
+      quiet.openWindow();
+      quiet.openBrowser();
+    }).not.toThrow();
   });
 });

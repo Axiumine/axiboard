@@ -18,7 +18,10 @@ const SCRIPT = path.join(__dirname, '..', 'scripts', 'third-party-notices.js');
 test('Electron, gh, glab, herdr-core and git-mq are the programs of an app built on Linux or a Mac', () => {
   for (const platform of ['linux', 'darwin']) {
     const programs = shippedPrograms(platform);
-    assert.deepEqual(programs.map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq']);
+    assert.deepEqual(
+      programs.map((p) => p.name),
+      ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq'],
+    );
     assert.equal(programs[1].version, GH_VERSION);
     assert.equal(programs[1].purl, `pkg:github/cli/cli@v${GH_VERSION}`);
     assert.equal(programs[2].version, GLAB_VERSION);
@@ -29,8 +32,14 @@ test('Electron, gh, glab, herdr-core and git-mq are the programs of an app built
 });
 
 test('the app built on Windows carries no herdr-core, and the default is the system it is built on', () => {
-  assert.deepEqual(shippedPrograms('win32').map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI']);
-  assert.deepEqual(shippedPrograms().map((p) => p.name), shippedPrograms(process.platform).map((p) => p.name));
+  assert.deepEqual(
+    shippedPrograms('win32').map((p) => p.name),
+    ['Electron', 'GitHub CLI', 'GitLab CLI'],
+  );
+  assert.deepEqual(
+    shippedPrograms().map((p) => p.name),
+    shippedPrograms(process.platform).map((p) => p.name),
+  );
 });
 
 test('the command says how many components the notices cover and exits 0', () => {
@@ -41,7 +50,15 @@ test('the command says how many components the notices cover and exits 0', () =>
 
 test('a build that fails is said in one line and exits 1', () => {
   const said = [];
-  assert.equal(main({ build: () => { throw new Error('x.js: no metafile'); }, error: (line) => said.push(line) }), 1);
+  assert.equal(
+    main({
+      build: () => {
+        throw new Error('x.js: no metafile');
+      },
+      error: (line) => said.push(line),
+    }),
+    1,
+  );
   assert.deepEqual(said, ['x.js: no metafile']);
 });
 
@@ -49,14 +66,17 @@ test('run as a command it builds with the files of the repository, writing nothi
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notices-cov-'));
   try {
     const preload = path.join(dir, 'no-writes.cjs');
-    fs.writeFileSync(preload, `
+    fs.writeFileSync(
+      preload,
+      `
 const fs = require('node:fs');
 const written = [];
 fs.rmSync = () => undefined;
 fs.mkdirSync = () => undefined;
 fs.writeFileSync = (file) => { written.push(require('node:path').basename(String(file))); };
 process.on('exit', () => process.stderr.write('WRITES ' + written.join(',') + '\\n'));
-`);
+`,
+    );
     const result = spawnSync(process.execPath, ['--require', preload, SCRIPT], { encoding: 'utf8' });
     if (result.status === 0) {
       assert.match(result.stdout, /^third-party notices: \d+ components\n$/);

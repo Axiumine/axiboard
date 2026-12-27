@@ -15,9 +15,7 @@ import { act } from '@/projects/queries';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import {
-  changesMeta, changeState, changesVerdict, commitStat, unpushedSummary, type FileDiff, type UnpushedCommit, type WorktreeChanges,
-} from '@/worktrees/changes';
+import { changesMeta, changeState, changesVerdict, commitStat, unpushedSummary, type FileDiff, type UnpushedCommit, type WorktreeChanges } from '@/worktrees/changes';
 import { shortPath } from '@/worktrees/model';
 import { LIST_TIMEOUT_MS, reloadWorktrees, useProjectWorktrees } from '@/worktrees/queries';
 
@@ -50,9 +48,13 @@ export default function WorktreeChangesScreen() {
       <Stack.Screen options={{ title: 'Uncommitted and unpushed' }} />
       <View style={styles.titleRow}>
         <Ionicons name="git-network-outline" size={18} color={colors.accent} />
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
       </View>
-      <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">{shortPath(path || '', homeDir)}</Text>
+      <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">
+        {shortPath(path || '', homeDir)}
+      </Text>
 
       {result.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
       {result.error ? <Text style={styles.error}>{(result.error as Error).message}</Text> : null}
@@ -66,29 +68,32 @@ export default function WorktreeChangesScreen() {
           ) : null}
           <View style={[styles.verdict, verdict.safe ? styles.verdictSafe : styles.verdictWarn]} accessibilityRole="summary">
             {verdict.lines.map((line) => (
-              <Text key={line} style={[styles.verdictText, { color: verdict.safe ? colors.running : colors.attention }]}>{line}</Text>
+              <Text key={line} style={[styles.verdictText, { color: verdict.safe ? colors.running : colors.attention }]}>
+                {line}
+              </Text>
             ))}
           </View>
 
           <Section title="Uncommitted changes" meta={changesMeta(info)}>
-            {info.changes.length ? info.changes.map((change) => (
-              <FileRow
-                key={change.path}
-                change={change}
-                open={!!open[change.path]}
-                onToggle={() => setOpen({ ...open, [change.path]: !open[change.path] })}
-                projectId={projectId}
-                worktreePath={info.path}
-              />
-            )) : <Text style={styles.empty}>Nothing to commit: the working tree is clean.</Text>}
-            {info.changesTotal > info.changes.length ? <Text style={styles.empty}>The first {info.changes.length} of {info.changesTotal} are listed.</Text> : null}
+            {info.changes.length ? (
+              info.changes.map((change) => <FileRow key={change.path} change={change} open={!!open[change.path]} onToggle={() => setOpen({ ...open, [change.path]: !open[change.path] })} projectId={projectId} worktreePath={info.path} />)
+            ) : (
+              <Text style={styles.empty}>Nothing to commit: the working tree is clean.</Text>
+            )}
+            {info.changesTotal > info.changes.length ? (
+              <Text style={styles.empty}>
+                The first {info.changes.length} of {info.changesTotal} are listed.
+              </Text>
+            ) : null}
           </Section>
 
           <Section title="Unpushed commits" meta={unpushedSummary(info).meta}>
-            {info.unpushed.commits.length
-              ? info.unpushed.commits.map((commit) => <CommitRow key={commit.hash} commit={commit} />)
-              : <Text style={styles.empty}>{unpushedSummary(info).empty}</Text>}
-            {info.unpushed.truncated ? <Text style={styles.empty}>The latest {info.unpushed.commits.length} of {info.unpushed.total} are listed.</Text> : null}
+            {info.unpushed.commits.length ? info.unpushed.commits.map((commit) => <CommitRow key={commit.hash} commit={commit} />) : <Text style={styles.empty}>{unpushedSummary(info).empty}</Text>}
+            {info.unpushed.truncated ? (
+              <Text style={styles.empty}>
+                The latest {info.unpushed.commits.length} of {info.unpushed.total} are listed.
+              </Text>
+            ) : null}
           </Section>
 
           {info.isMain ? null : (
@@ -113,7 +118,9 @@ function Section({ title, meta, children }: { title: string; meta: string; child
     <View style={styles.section}>
       <View style={styles.sectionHead}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.sectionMeta} numberOfLines={1}>{meta}</Text>
+        <Text style={styles.sectionMeta} numberOfLines={1}>
+          {meta}
+        </Text>
       </View>
       {children}
     </View>
@@ -121,29 +128,26 @@ function Section({ title, meta, children }: { title: string; meta: string; child
 }
 
 /** A changed file; a tap shows its diff under it. */
-function FileRow({ change, open, onToggle, projectId, worktreePath }: {
-  change: Change; open: boolean; onToggle: () => void; projectId: string; worktreePath: string;
-}) {
+function FileRow({ change, open, onToggle, projectId, worktreePath }: { change: Change; open: boolean; onToggle: () => void; projectId: string; worktreePath: string }) {
   const name = change.path.split('/').pop() || change.path;
   const slash = change.path.lastIndexOf('/');
   const dir = slash > 0 ? change.path.slice(0, slash) : '';
   const state = changeState(change);
   return (
     <View>
-      <Pressable
-        onPress={onToggle}
-        style={({ pressed }) => [styles.file, open && styles.fileOpen, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${change.path}, ${state}`}
-        accessibilityHint={open ? 'Hides its diff' : 'Shows its diff'}
-      >
+      <Pressable onPress={onToggle} style={({ pressed }) => [styles.file, open && styles.fileOpen, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${change.path}, ${state}`} accessibilityHint={open ? 'Hides its diff' : 'Shows its diff'}>
         <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={12} color={colors.textFaint} />
         <Text style={[styles.letter, { color: STATUS_COLORS[change.status] }]}>{statusLetter(change)}</Text>
         <FileIcon name={name} size={16} />
         <View style={styles.flex}>
-          <Text style={styles.fileName} numberOfLines={1}>{name}</Text>
-          {dir ? <Text style={styles.fileDir} numberOfLines={1} ellipsizeMode="head">{dir}</Text> : null}
+          <Text style={styles.fileName} numberOfLines={1}>
+            {name}
+          </Text>
+          {dir ? (
+            <Text style={styles.fileDir} numberOfLines={1} ellipsizeMode="head">
+              {dir}
+            </Text>
+          ) : null}
         </View>
         <Text style={styles.fileState}>{state}</Text>
       </Pressable>
@@ -166,7 +170,11 @@ function FileDiffView({ projectId, worktreePath, path }: { projectId: string; wo
   return (
     <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
       <View>
-        {lines.map((line, i) => <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>)}
+        {lines.map((line, i) => (
+          <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
+            {line.text || ' '}
+          </Text>
+        ))}
       </View>
     </ScrollView>
   );
@@ -178,8 +186,12 @@ function CommitRow({ commit }: { commit: UnpushedCommit }) {
     <View style={styles.commit} accessible accessibilityLabel={`${commit.subject}, ${commit.shortHash}, ${commit.author}, ${when}`}>
       <Text style={styles.hash}>{commit.shortHash}</Text>
       <View style={styles.flex}>
-        <Text style={styles.subject} numberOfLines={2}>{commit.subject || '(no message)'}</Text>
-        <Text style={styles.commitMeta} numberOfLines={1}>{[commit.author, when, commitStat(commit)].filter(Boolean).join(' · ')}</Text>
+        <Text style={styles.subject} numberOfLines={2}>
+          {commit.subject || '(no message)'}
+        </Text>
+        <Text style={styles.commitMeta} numberOfLines={1}>
+          {[commit.author, when, commitStat(commit)].filter(Boolean).join(' · ')}
+        </Text>
       </View>
     </View>
   );

@@ -7,12 +7,20 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 vi.mock('../../app/shell/open-session', () => ({ openSession: vi.fn(), wrapLaunchNewSession: vi.fn() }));
 vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: vi.fn() }));
 vi.mock('../../terminal/terminal-manager', () => ({
-  destroySession: vi.fn(), flushTerminalBuffer: vi.fn(), persistedTerminalSessions: () => [], showSession: vi.fn(), wrapShowSession: vi.fn(),
+  destroySession: vi.fn(),
+  flushTerminalBuffer: vi.fn(),
+  persistedTerminalSessions: () => [],
+  showSession: vi.fn(),
+  wrapShowSession: vi.fn(),
 }));
 vi.mock('../grid/grid-view', () => ({ wrapNavigateSession: vi.fn() }));
 vi.mock('../../ui/tool-window', () => ({ setupWindowPin: vi.fn() }));
 vi.mock('../tiles/tile-view', () => ({
-  placeTileSplit: vi.fn(), removeFromSplit: vi.fn(), tileCurrentId: (id: string) => id, tileStore: vi.fn(), tileViewState: vi.fn(),
+  placeTileSplit: vi.fn(),
+  removeFromSplit: vi.fn(),
+  tileCurrentId: (id: string) => id,
+  tileStore: vi.fn(),
+  tileViewState: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -48,14 +56,20 @@ test('an empty ?sessionWindow is none either', async () => {
 });
 
 test('an address that cannot be read gives no session window', async () => {
-  vi.stubGlobal('URLSearchParams', function broken() { throw new Error('no address'); });
+  vi.stubGlobal('URLSearchParams', function broken() {
+    throw new Error('no address');
+  });
   const sw = await import('./session-window');
   expect(sw.SESSION_WINDOW).toBeNull();
 });
 
 test('the id of a terminal that replayed in the main window is handled by the registered listener', async () => {
   const handlers: Array<(id: unknown) => void> = [];
-  Reflect.set(window, 'api', { onTerminalReplayed: (cb: (id: unknown) => void) => { handlers.push(cb); } });
+  Reflect.set(window, 'api', {
+    onTerminalReplayed: (cb: (id: unknown) => void) => {
+      handlers.push(cb);
+    },
+  });
   const sw = await import('./session-window');
   const replay = vi.spyOn(sw.sessionWindowPage.calls, 'onTerminalReplayed');
   sw.installSessionWindow();
@@ -63,7 +77,7 @@ test('the id of a terminal that replayed in the main window is handled by the re
   expect(replay).toHaveBeenCalledWith('abc');
 });
 
-test('where there is no document (a worker\'s scope) installing does nothing', async () => {
+test("where there is no document (a worker's scope) installing does nothing", async () => {
   const onTerminalReplayed = vi.fn();
   Reflect.set(window, 'api', { onTerminalReplayed });
   const sw = await import('./session-window');

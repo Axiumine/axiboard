@@ -146,17 +146,16 @@ class DiskDirs {
 
   /** After "Measure again": the folders that are open are read again, as far as they are, and the others forgotten. */
   async refresh(open: ReadonlySet<string>, mount: string | null): Promise<void> {
-    const dirs = [...this.dirs.keys()].filter(dir => isDirOpen(open, dir, mount));
+    const dirs = [...this.dirs.keys()].filter((dir) => isDirOpen(open, dir, mount));
     for (const dir of [...this.dirs.keys()]) if (!dirs.includes(dir)) this.dirs.delete(dir);
-    await Promise.all(dirs.map(dir => this.load(dir, entriesShown(open, dir), true)));
+    await Promise.all(dirs.map((dir) => this.load(dir, entriesShown(open, dir), true)));
   }
 }
 
 // ---- The rows ----
 
 /** A line that is not an entry: "Measuring…", "Could not read it", "Empty". */
-const statusRow = (dir: string, name: string, depth: number): DiskRow =>
-  ({ key: `${dir}|status`, name, bytes: undefined, note: '', title: '', depth, opens: null, open: false });
+const statusRow = (dir: string, name: string, depth: number): DiskRow => ({ key: `${dir}|status`, name, bytes: undefined, note: '', title: '', depth, opens: null, open: false });
 
 function statusLabel(state: DiskDirState): string {
   if (state.status === 'loading') return 'Measuring…';
@@ -178,7 +177,7 @@ function entryRows(view: DiskView, { path, name, bytes, isDir, hasProjects }: Di
 /** The entries of a folder from one on: the first ones, or the next ones under an "N more" that is open. */
 function pageRows(view: DiskView, dir: string, state: DiskDirState, { from, depth }: { from: number; depth: number }): DiskRow[] {
   const end = from ? from + NEXT : FIRST;
-  const rows = state.entries.slice(from, end).flatMap(entry => entryRows(view, entry, depth));
+  const rows = state.entries.slice(from, end).flatMap((entry) => entryRows(view, entry, depth));
   const rest = state.entries.slice(end);
   const count = state.others.count + rest.length;
   if (!count) return rows;
@@ -210,7 +209,7 @@ function projectRows(view: DiskView, project: ProjectSize, depth: number): DiskR
   return project.folders.flatMap((folder, i) => {
     const key = `${project.id}|${String(i)}`;
     const [row, ...inside] = folderRows(view, folder.path, { key, name: folder.name, bytes: folder.bytes, note: folderNote(folder), depth });
-    return [row, ...inside.map(under => ({ ...under, key: `${key}|${under.key}` }))];
+    return [row, ...inside.map((under) => ({ ...under, key: `${key}|${under.key}` }))];
   });
 }
 
@@ -229,7 +228,7 @@ function otherProjectRows(view: DiskView, project: ProjectSize): DiskRow[] {
  */
 function diskSliceRows(slice: Pick<Slice, 'kind' | 'project' | 'projects'>, view: DiskView): DiskRow[] | null {
   if (slice.project) return projectRows(view, slice.project, 0);
-  if (slice.projects) return slice.projects.flatMap(project => otherProjectRows(view, project));
+  if (slice.projects) return slice.projects.flatMap((project) => otherProjectRows(view, project));
   return slice.kind === 'other-files' && view.mount ? insideRows(view, view.mount, 0) : null;
 }
 

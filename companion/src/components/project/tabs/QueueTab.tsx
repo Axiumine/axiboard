@@ -36,9 +36,7 @@ function Status({ state, busy, act, turnOff, dashboard }: { state: MergeQueueSta
       {state.problem ? <Text style={styles.error}>{state.problem}</Text> : null}
       {state.mainFolder ? <Text style={styles.note}>{mainFolderText(state.mainFolder)}</Text> : null}
       <View style={styles.buttons}>
-        {pending
-          ? <FactoryButton label={`Approve and land on ${state.target}`} disabled={busy} onPress={() => act({ op: 'approve', entryIds: pending.map((item) => item.id) })} />
-          : null}
+        {pending ? <FactoryButton label={`Approve and land on ${state.target}`} disabled={busy} onPress={() => act({ op: 'approve', entryIds: pending.map((item) => item.id) })} /> : null}
         {state.drain === 'stopped' ? <FactoryButton label="Try again" disabled={busy} onPress={() => act({ op: 'resume' })} /> : null}
         {isUnreadable(state) ? null : <FactoryButton label={state.paused ? 'Resume' : 'Pause'} disabled={busy} onPress={() => act({ op: state.paused ? 'resume' : 'pause' })} />}
         {dashboard && !state.ownEngine ? <FactoryButton label="Live dashboard" disabled={busy} onPress={dashboard} /> : null}
@@ -53,25 +51,42 @@ function Entries({ project, state, busy, act }: { project: Project; state: Merge
   const { items, check } = state;
   const { rejected, verifying, queued, landed } = queueGroups(items);
   const waits = (item: QueueItem) => waitText(item, items);
-  const withdraw = (entryId: string) => Alert.alert('Withdraw', WITHDRAW_QUESTION, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Withdraw', style: 'destructive', onPress: () => act({ op: 'cancel', entryId }) },
-  ]);
+  const withdraw = (entryId: string) =>
+    Alert.alert('Withdraw', WITHDRAW_QUESTION, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Withdraw', style: 'destructive', onPress: () => act({ op: 'cancel', entryId }) },
+    ]);
   return (
     <>
       {rejected.length ? (
         <Section title="Rejected">
-          {rejected.map((item) => <FailureCard key={item.id} item={item} project={project} now={now} busy={busy} act={act} withdraw={withdraw} />)}
+          {rejected.map((item) => (
+            <FailureCard key={item.id} item={item} project={project} now={now} busy={busy} act={act} withdraw={withdraw} />
+          ))}
         </Section>
       ) : null}
       {check || verifying.length ? (
         <Section title="Being checked">
-          {check ? checkText(check, items).map((line) => <Text key={line} style={styles.note}>{line}</Text>) : null}
+          {check
+            ? checkText(check, items).map((line) => (
+                <Text key={line} style={styles.note}>
+                  {line}
+                </Text>
+              ))
+            : null}
           <QueueRows items={verifying} project={project} now={now} />
         </Section>
       ) : null}
-      {queued.length ? <Section title="Waiting"><QueueRows items={queued} project={project} now={now} note={waits} withdraw={withdraw} busy={busy} /></Section> : null}
-      {landed.length ? <Section title="Landed recently"><QueueRows items={landed} project={project} now={now} /></Section> : null}
+      {queued.length ? (
+        <Section title="Waiting">
+          <QueueRows items={queued} project={project} now={now} note={waits} withdraw={withdraw} busy={busy} />
+        </Section>
+      ) : null}
+      {landed.length ? (
+        <Section title="Landed recently">
+          <QueueRows items={landed} project={project} now={now} />
+        </Section>
+      ) : null}
     </>
   );
 }
@@ -79,7 +94,15 @@ function Entries({ project, state, busy, act }: { project: Project; state: Merge
 /** What the computer had to say when the queue was turned on, until it is dismissed. */
 function Warnings({ warnings, onDismiss }: { warnings: readonly string[]; onDismiss: () => void }) {
   if (!warnings.length) return null;
-  return <Section title="Turned on" action="Dismiss" onAction={onDismiss}>{warnings.map((warning) => <Text key={warning} style={styles.text}>{warning}</Text>)}</Section>;
+  return (
+    <Section title="Turned on" action="Dismiss" onAction={onDismiss}>
+      {warnings.map((warning) => (
+        <Text key={warning} style={styles.text}>
+          {warning}
+        </Text>
+      ))}
+    </Section>
+  );
 }
 
 /**
@@ -95,10 +118,16 @@ export function QueueTab({ project, active = true }: { project: Project; active?
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const canWatch = useCapability('open-merge-queue-dashboard');
   const [watching, setWatching] = useState(false);
-  const act: Act = (action) => { void run('merge-queue-action', [action]); };
+  const act: Act = (action) => {
+    void run('merge-queue-action', [action]);
+  };
 
   if (!supported) {
-    return <View style={styles.page}><Text style={styles.note}>The computer does not offer the merge queue to phones. Update Axiboard on it.</Text></View>;
+    return (
+      <View style={styles.page}>
+        <Text style={styles.note}>The computer does not offer the merge queue to phones. Update Axiboard on it.</Text>
+      </View>
+    );
   }
 
   const state = queue.data;
@@ -106,12 +135,24 @@ export function QueueTab({ project, active = true }: { project: Project; active?
     <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content}>
       {queue.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
       {queue.error ? <Text style={[styles.error, styles.inset]}>{queue.error.message}</Text> : null}
-      {error ? <Text style={[styles.error, styles.inset]} accessibilityRole="alert">{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, styles.inset]} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
       {state && !state.enabled ? <QueueGate project={project} state={state} onTurnedOn={setWarnings} /> : null}
       {state?.enabled ? (
         <>
           <Warnings warnings={warnings} onDismiss={() => setWarnings([])} />
-          <Status state={state} busy={busy} act={act} turnOff={() => { void run('deactivate-merge-queue'); }} dashboard={canWatch ? () => setWatching(true) : undefined} />
+          <Status
+            state={state}
+            busy={busy}
+            act={act}
+            turnOff={() => {
+              void run('deactivate-merge-queue');
+            }}
+            dashboard={canWatch ? () => setWatching(true) : undefined}
+          />
           {watching && active ? <LiveDashboard projectId={project.id} onClose={() => setWatching(false)} /> : null}
           <Entries project={project} state={state} busy={busy} act={act} />
         </>

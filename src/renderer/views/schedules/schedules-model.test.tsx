@@ -6,7 +6,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { must } from '../../../../testing/must';
 
-interface CalendarCall { title: string; schedules: Schedule[]; skipped: number; onOpen(schedule: Schedule): void }
+interface CalendarCall {
+  title: string;
+  schedules: Schedule[];
+  skipped: number;
+  onOpen(schedule: Schedule): void;
+}
 
 const stubs = vi.hoisted(() => ({
   showScheduleDialog: vi.fn<(options: unknown) => void>(),
@@ -29,8 +34,7 @@ import * as model from './schedules-model';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem } from './schedules-model';
 
 type Fn = Mock<(...args: unknown[]) => unknown>;
-type Api = Record<'listSchedules' | 'getEffectiveSettings' | 'resolveScheduleLaunch' | 'updateSchedule' | 'deleteSchedule', Fn>
-  & { onScheduleDue: Mock<(listener: (launch: unknown) => void) => void> };
+type Api = Record<'listSchedules' | 'getEffectiveSettings' | 'resolveScheduleLaunch' | 'updateSchedule' | 'deleteSchedule', Fn> & { onScheduleDue: Mock<(listener: (launch: unknown) => void) => void> };
 /** The window.api of the test's page. */
 let page: Api;
 
@@ -80,7 +84,7 @@ test('loadSchedules caches the list; a failure or a non-list empties the cache',
   expect(await model.loadSchedules()).toEqual([]);
 });
 
-test('folder and project schedules come from the cache, a project node\'s own list first', async () => {
+test("folder and project schedules come from the cache, a project node's own list first", async () => {
   await model.loadSchedules();
   expect(model.schedulesForFolder('/work/dir')).toEqual([C]);
   expect(model.schedulesForFolder('/other')).toEqual([]);
@@ -184,7 +188,7 @@ test('deleting asks first, then reloads, or shows the error', async () => {
 });
 
 function rowsOf(items: ScheduleMenuItem[]): string[] {
-  return items.map(item => item.head ?? (item.sep ? '---' : item.label ?? ''));
+  return items.map((item) => item.head ?? (item.sep ? '---' : (item.label ?? '')));
 }
 
 test('the menu rows of a list: one row per schedule with its submenu, then a row to add one', () => {
@@ -239,7 +243,13 @@ test('the project button opens the dialog when the project has none, else rows g
   expect(stubs.showScheduleDialog).toHaveBeenCalledWith({ projectId: 'q', trackId: null, project: empty });
 
   await model.loadSchedules();
-  const project = { id: 'p', tracks: [{ id: 't1', name: 'Track one' }, { id: 't2', name: 'Track two' }] };
+  const project = {
+    id: 'p',
+    tracks: [
+      { id: 't1', name: 'Track one' },
+      { id: 't2', name: 'Track two' },
+    ],
+  };
   model.showProjectScheduleMenu(project, anchor);
   const [items] = must(stubs.showContextMenu.mock.calls[0]);
   expect(rowsOf(items)).toEqual(['General', 'Alpha', 'Track one', 'Beta', '---', 'New scheduled task…', 'Calendar…']);
@@ -320,7 +330,7 @@ test('the chip of a scheduled session: empty without a schedule id, the name and
   expect(compact).not.toContain('Alpha</span>');
 });
 
-test('main\'s schedule-due starts the session, unattended; a failure is logged', async () => {
+test("main's schedule-due starts the session, unattended; a failure is logged", async () => {
   const api = useApi();
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   model.subscribeScheduleDue();
@@ -342,7 +352,7 @@ test('a page without the due event subscribes to nothing', () => {
   expect(() => model.subscribeScheduleDue()).not.toThrow();
 });
 
-test('the default launch goes through the shell\'s launchNewSession', async () => {
+test("the default launch goes through the shell's launchNewSession", async () => {
   const target = { projectPath: '/p' };
   await model.scheduleCalls.launchNewSession(target, { a: 1 }, { focus: false });
   expect(stubs.launchNewSession).toHaveBeenCalledWith(target, { a: 1 }, { focus: false });
@@ -380,7 +390,11 @@ test('a check of another day says which', () => {
 test('the list is read again when Conditions is switched, and only then', async () => {
   const listeners: ((change: { changed?: string[] }) => void)[] = [];
   const api = useApi();
-  Object.assign(api, { onGlobalSettingsChanged: (listener: (change: { changed?: string[] }) => void) => { listeners.push(listener); } });
+  Object.assign(api, {
+    onGlobalSettingsChanged: (listener: (change: { changed?: string[] }) => void) => {
+      listeners.push(listener);
+    },
+  });
   model.followConditionsSwitch();
   const [listener] = listeners;
   must(listener)({ changed: ['appTheme'] });
@@ -396,7 +410,10 @@ test('the list is read again when Conditions is switched, and only then', async 
 
 test('the menu lists the skipped starts of a task that has some', () => {
   const day = '2026-01-05T12:00:00.000Z';
-  const skips = [{ at: day, text: 'nothing new', times: 3 }, { at: day, text: 'the last run has not finished', times: 1 }];
+  const skips = [
+    { at: day, text: 'nothing new', times: 3 },
+    { at: day, text: 'the last run has not finished', times: 1 },
+  ];
   const [, row] = model.scheduleMenuItems([{ ...A, skips }], { projectId: 'p' }, { id: 'p' });
   const item = must(row).submenu?.find((entry) => entry.label === 'Skipped starts…');
   must(item).onClick?.();

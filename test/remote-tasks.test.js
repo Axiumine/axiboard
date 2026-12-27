@@ -13,10 +13,13 @@ const OTHER = '/work/elsewhere';
 /** A task manager that records every call, and an API over the methods remote-tasks.js gives main.js. */
 function setup() {
   const calls = [];
-  const record = (name) => (...args) => { calls.push([name, ...args]); return { named: name }; };
-  const taskManager = Object.fromEntries(
-    ['listTasks', 'getRun', 'startTask', 'stopTask', 'restartTask', 'stopAllTasks', 'sendInput', 'resize', 'listTasksForProjects']
-      .map(name => [name, record(name)]));
+  const record =
+    (name) =>
+    (...args) => {
+      calls.push([name, ...args]);
+      return { named: name };
+    };
+  const taskManager = Object.fromEntries(['listTasks', 'getRun', 'startTask', 'stopTask', 'restartTask', 'stopAllTasks', 'sendInput', 'resize', 'listTasksForProjects'].map((name) => [name, record(name)]));
   const tasks = createRemoteTasks({ roots: () => [KNOWN, '/work/attached'], taskManager });
   const api = createRemoteApi({ getHandler: () => null, localMethods: tasks.methods });
   return { api, calls };
@@ -45,11 +48,16 @@ test('each task method reaches the task manager for a known folder', async () =>
 test('a folder that is not a project folder is refused before the task manager is called', async () => {
   const { api, calls } = setup();
   for (const [method, params] of [
-    ['list-project-tasks', [OTHER]], ['get-task-run', [OTHER, 'dev']], ['start-task', [OTHER, 'dev']],
-    ['stop-task', [OTHER, 'dev']], ['restart-task', [OTHER, 'dev']], ['stop-all-tasks', [OTHER]],
+    ['list-project-tasks', [OTHER]],
+    ['get-task-run', [OTHER, 'dev']],
+    ['start-task', [OTHER, 'dev']],
+    ['stop-task', [OTHER, 'dev']],
+    ['restart-task', [OTHER, 'dev']],
+    ['stop-all-tasks', [OTHER]],
     ['task-input', [OTHER, 'dev', 'x']],
     // A sub-folder or a relative spelling of a known folder is not a known folder either.
-    ['start-task', [KNOWN + '/sub', 'dev']], ['start-task', [KNOWN + '/../elsewhere', 'dev']],
+    ['start-task', [KNOWN + '/sub', 'dev']],
+    ['start-task', [KNOWN + '/../elsewhere', 'dev']],
   ]) {
     assert.deepEqual(await api.call(method, params), { result: { error: 'Not a folder of a project' } }, method);
   }

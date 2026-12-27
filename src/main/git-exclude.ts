@@ -22,7 +22,10 @@ export async function stagedVersion(filePath: string): Promise<string | null> {
   try {
     const abs = await fs.promises.realpath(filePath);
     const top = await repoRoot(path.dirname(abs));
-    const relative = path.relative(await fs.promises.realpath(top), abs).split(path.sep).join('/');
+    const relative = path
+      .relative(await fs.promises.realpath(top), abs)
+      .split(path.sep)
+      .join('/');
     return await runRaw(['cat-file', '--filters', `:0:${relative}`], top);
   } catch {
     return null;
@@ -39,7 +42,7 @@ async function textOf(file: string): Promise<string> {
   }
 }
 
-const linesOf = (text: string): string[] => text.split('\n').map(line => line.replace(/\r$/, ''));
+const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\r$/, ''));
 
 /** `file` with `patterns` added after its text, one a line. */
 async function append(file: string, text: string, patterns: string[]): Promise<void> {
@@ -74,11 +77,16 @@ export async function ignorePaths(dir: string, paths: string[], { untrack = fals
   const rows = await rowsOf(top, paths);
   const plan = await ignorePlan({ top, rows, list: await workingList(top), agreed: folders });
   if (!('wanted' in plan)) return plan;
-  const untracked = untrack ? await untrackUnder(top, rows.map(row => row.relative)) : 0;
+  const untracked = untrack
+    ? await untrackUnder(
+        top,
+        rows.map((row) => row.relative),
+      )
+    : 0;
   const file = path.join(top, '.gitignore');
   const text = await textOf(file);
   const present = new Set(linesOf(text));
-  const patterns = [...new Set(plan.wanted)].filter(line => !present.has(line));
+  const patterns = [...new Set(plan.wanted)].filter((line) => !present.has(line));
   if (patterns.length) await append(file, text, patterns);
   return { patterns, untracked };
 }
@@ -89,8 +97,8 @@ export async function ignorePaths(dir: string, paths: string[], { untrack = fals
  * `git check-ignore` itself.
  */
 export function isIgnored(dir: string, name: string): Promise<boolean | null> {
-  return new Promise(resolve => {
-    execGit(['check-ignore', '-q', '--', name], dir, err => {
+  return new Promise((resolve) => {
+    execGit(['check-ignore', '-q', '--', name], dir, (err) => {
       if (!err) resolve(true);
       else resolve(err.code === 1 ? false : null);
     });

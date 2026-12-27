@@ -11,19 +11,30 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const shell = vi.hoisted(() => ({ project: false, session: false }));
 vi.mock('../../app/shell/state', async (orig) => ({
-  ...(await orig<object>()), projectWindow: () => shell.project, sessionWindow: () => shell.session,
+  ...(await orig<object>()),
+  projectWindow: () => shell.project,
+  sessionWindow: () => shell.session,
 }));
 
 const api = { getGithubStar: vi.fn(), openExternal: vi.fn() };
 const bar = (): HTMLElement => must(document.getElementById('donate-bar'));
-const press = (selector: string): void => { act(() => { bar().querySelector<HTMLElement>(selector)?.click(); }); };
-const pass = (ms: number): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const press = (selector: string): void => {
+  act(() => {
+    bar().querySelector<HTMLElement>(selector)?.click();
+  });
+};
+const pass = (ms: number): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 /** The page with the bar, in use for `usageMs`, its box mounted. */
 function page(usageMs: number): void {
   localStorage.setItem('starBox', JSON.stringify({ usageMs }));
   document.body.innerHTML = '<div id="donate-bar"></div>';
-  act(() => { installStarIsland(); });
+  act(() => {
+    installStarIsland();
+  });
 }
 
 beforeEach(() => {
@@ -34,7 +45,11 @@ beforeEach(() => {
   api.openExternal.mockReset();
   Object.assign(window, { api: api });
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
 
 test('it comes after an hour of use, and asks for a star, not for money', async () => {
   page(0);
@@ -91,14 +106,20 @@ test('it stops counting when it is unmounted, and is mounted once the page has l
   vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
   page(HOUR);
   expect(bar().childElementCount).toBe(0);
-  act(() => { document.dispatchEvent(new Event('DOMContentLoaded')); });
+  act(() => {
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+  });
   expect(bar().querySelector('.donate-btn')).not.toBeNull();
   const { unmountIsland } = await import('../../app/mount');
-  act(() => { unmountIsland(bar()); });
+  act(() => {
+    unmountIsland(bar());
+  });
   await pass(5 * MINUTE);
   expect(api.getGithubStar).not.toHaveBeenCalled();
 });
 
 test('a page without the bar has no box', () => {
-  expect(() => { installStarIsland(); }).not.toThrow();
+  expect(() => {
+    installStarIsland();
+  }).not.toThrow();
 });

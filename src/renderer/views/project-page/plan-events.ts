@@ -22,7 +22,10 @@ export function onProjectPlanChanged(projectId: unknown): void {
     more.refreshProjectCounts(id);
     const activeTab = lexical.activeTab();
     if (call.selectedProject()?.id !== id || (activeTab !== 'projects' && activeTab !== 'sessions')) return;
-    if (ui().working) { shell.renderPlanMeta(project); return; }
+    if (ui().working) {
+      shell.renderPlanMeta(project);
+      return;
+    }
     const viewer = projectViewerEl();
     if (viewer && viewer.style.display !== 'none') {
       if (shell.editingInPage()) return;
@@ -46,18 +49,17 @@ export function onProjectPlanStraggler(projectId: unknown, info: unknown): void 
   const writers = state.writers || (state.writers = []);
   const name = typeof file === 'string' ? file : 'a plan file';
   const session = typeof sessionId === 'string' ? sessionId : null;
-  if (!writers.some(w => w.file === name && w.sessionId === session)) writers.push({ file: name, sessionId: session });
+  if (!writers.some((w) => w.file === name && w.sessionId === session)) writers.push({ file: name, sessionId: session });
   onProjectPlanChanged(id);
 }
 
 /** A note was written or emptied: only the dot on the Note button moves. */
 export function onProjectNoteChanged(projectId: unknown, hasNote: unknown): void {
   for (const tree of [lexical.cachedProjectTree(), lexical.cachedProjectTreeAll()]) {
-    const project = (tree?.projects || []).find(p => p.id === projectId);
+    const project = (tree?.projects || []).find((p) => p.id === projectId);
     if (project) project.hasNote = hasNote;
   }
   if (call.selectedProject()?.id !== projectId) return;
   const dot = projectViewerEl()?.querySelector<HTMLElement>('#ws-note .ws-note-dot');
   if (dot) dot.hidden = !hasNote;
 }
-

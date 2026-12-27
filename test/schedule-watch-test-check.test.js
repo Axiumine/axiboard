@@ -23,7 +23,8 @@ test('"Test check" of a saved task says whether it would start, and keeps nothin
   w.commit('theirs');
   w.world.remoteDown = true;
   assert.deepEqual(await w.watch.test(PLACE, CONDITION, 'task'), {
-    starts: true, lines: ['Would start now: new commits', 'Could not check: the remote did not answer'],
+    starts: true,
+    lines: ['Would start now: new commits', 'Could not check: the remote did not answer'],
   });
   w.world.remoteDown = false;
   assert.deepEqual(await w.watch.test(PLACE, CONDITION, 'task'), { starts: true, lines: ['Would start now: new commits'] });

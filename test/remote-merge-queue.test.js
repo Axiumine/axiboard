@@ -26,17 +26,37 @@ let view = { enabled: true, repository: '/home/someone/work/shop', landing: 'app
 function register() {
   const ipc = fakeIpc();
   ipcRegistry.install(ipc.ipcMain);
-  const act = (name) => async (...args) => { asked.push([name, ...args]); };
+  const act =
+    (name) =>
+    async (...args) => {
+      asked.push([name, ...args]);
+    };
   registerMergeQueue(ipc.ipcMain, {
     projectIds: () => ['p'],
     service: {
-      view: () => view, repositories: async () => [], sharing: () => [], pause: act('pause'), resume: act('resume'), approve: (...args) => { asked.push(['approve', ...args]); return approving(); },
-      retry: act('retry'), cancel: act('cancel'), deactivate: act('deactivate'), activate: (...args) => { asked.push(['activate', ...args]); return activating(...args); },
+      view: () => view,
+      repositories: async () => [],
+      sharing: () => [],
+      pause: act('pause'),
+      resume: act('resume'),
+      approve: (...args) => {
+        asked.push(['approve', ...args]);
+        return approving();
+      },
+      retry: act('retry'),
+      cancel: act('cancel'),
+      deactivate: act('deactivate'),
+      activate: (...args) => {
+        asked.push(['activate', ...args]);
+        return activating(...args);
+      },
     },
     fixers: { fixOf: () => null, auto: () => true, setAuto: act('auto'), start: act('start-fixer'), forget: () => {} },
     engine: { failures: async () => [] },
     host: { squadMembers: () => [] },
-    git: noGit, program: () => '/bin/git-mq', checkCommand: () => '',
+    git: noGit,
+    program: () => '/bin/git-mq',
+    checkCommand: () => '',
     dashboards: { open: () => ({ id: 'd' }), input: () => {}, resize: () => {}, close: () => {} },
   });
 }
@@ -50,7 +70,7 @@ test('before the queue of the app is there, the state and an action say so', asy
 test('with the handlers of the Queue tab', async (t) => {
   register();
 
-  await t.test('the state is the tab\'s, with the repository by the name of its folder', async () => {
+  await t.test("the state is the tab's, with the repository by the name of its folder", async () => {
     const { result } = await api.call('get-merge-queue', ['p']);
     assert.equal(result.repository, 'shop');
     assert.deepEqual([result.enabled, result.landing, result.autoFixer, result.items], [true, 'approve', true, []]);
@@ -67,7 +87,15 @@ test('with the handlers of the Queue tab', async (t) => {
     for (const action of [{ op: 'pause' }, { op: 'resume' }, { op: 'approve', entryIds: ['a'] }, { op: 'retry', entryId: 'a' }, { op: 'cancel', entryId: 'b' }, { op: 'start-fixer', entryId: 'c' }, { op: 'auto-fixer', on: false }]) {
       assert.deepEqual(await api.call('merge-queue-action', ['p', action]), { result: { ok: true } });
     }
-    assert.deepEqual(asked, [['pause', 'p'], ['resume', 'p'], ['approve', 'p', ['a']], ['retry', 'p', 'a'], ['cancel', 'p', 'b'], ['start-fixer', 'p', 'c'], ['auto', 'p', false]]);
+    assert.deepEqual(asked, [
+      ['pause', 'p'],
+      ['resume', 'p'],
+      ['approve', 'p', ['a']],
+      ['retry', 'p', 'a'],
+      ['cancel', 'p', 'b'],
+      ['start-fixer', 'p', 'c'],
+      ['auto', 'p', false],
+    ]);
   });
 
   await t.test('another action and a field that is not one are refused before the queue', async () => {
@@ -83,18 +111,23 @@ test('with the handlers of the Queue tab', async (t) => {
   });
 
   await t.test('a refused approval says why', async () => {
-    approving = async () => { throw new Error('The queue is being verified.'); };
+    approving = async () => {
+      throw new Error('The queue is being verified.');
+    };
     assert.deepEqual(await api.call('merge-queue-action', ['p', { op: 'approve', entryIds: [] }]), { result: { error: 'The queue is being verified.' } });
   });
 
-  await t.test('the set-up is the tab\'s, and the queue is turned on and off', async () => {
+  await t.test("the set-up is the tab's, and the queue is turned on and off", async () => {
     const { result } = await api.call('get-merge-queue-setup', ['p']);
     assert.deepEqual([result.integrationBranch, result.repositories], ['merge-queue', []]);
     asked.length = 0;
     const request = { repository: '/home/someone/work/shop', landing: 'approve' };
     assert.deepEqual(await api.call('activate-merge-queue', ['p', request]), { result: { ok: true, repository: request.repository, warnings: ['It has hooks of its own.'] } });
     assert.deepEqual(await api.call('deactivate-merge-queue', ['p']), { result: { ok: true } });
-    assert.deepEqual(asked, [['activate', 'p', request], ['deactivate', 'p']]);
+    assert.deepEqual(asked, [
+      ['activate', 'p', request],
+      ['deactivate', 'p'],
+    ]);
     for (const [method, ...more] of [['get-merge-queue-setup'], ['activate-merge-queue', request], ['deactivate-merge-queue']]) {
       assert.deepEqual(await api.call(method, ['other', ...more]), { result: { error: 'There is no such project.' } }, method);
     }
@@ -109,7 +142,7 @@ test('with the handlers of the Queue tab', async (t) => {
     assert.equal(asked.length, count);
   });
 
-  await t.test('a repository that is not one of the project\'s is refused by the queue itself', async () => {
+  await t.test("a repository that is not one of the project's is refused by the queue itself", async () => {
     const deps = { git: noGit, projects: () => [{ id: 'p', folders: [] }], platform: 'linux' };
     activating = (projectId, request) => switching.activate(deps, projectId, request);
     const { result } = await api.call('activate-merge-queue', ['p', { repository: '/home/someone/elsewhere', landing: 'direct' }]);

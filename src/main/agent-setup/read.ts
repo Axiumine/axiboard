@@ -26,7 +26,10 @@ const SCRIPT_DIRS = ['.claude/hooks', '.opencode/plugin', '.opencode/plugins'];
 const SETTINGS_KEYS = ['hooks', 'statusLine', 'apiKeyHelper', 'env'];
 
 type Reading = (content: string, hash: Hash) => SetupEntry[];
-const json = (only: readonly string[] | null): Reading => (content, hash) => jsonEntries(content, hash, only);
+const json =
+  (only: readonly string[] | null): Reading =>
+  (content, hash) =>
+    jsonEntries(content, hash, only);
 
 const FILES: Array<[string, Reading]> = [
   ['local.sh', shellEntries],
@@ -155,14 +158,18 @@ class FolderReading {
       const name = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
         if (depth < MAX_DEPTH && !MADE_FOLDERS.has(entry.name)) this.walk(name, depth + 1, found);
-      // What is neither a file nor a link is dropped when it is read.
+        // What is neither a file nor a link is dropped when it is read.
       } else if (!MADE_FILES.has(entry.name)) found.push({ name, link: entry.isSymbolicLink() });
     }
   }
 }
 
 function isFolder(folder: string): boolean {
-  try { return fs.statSync(folder).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(folder).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** A reader that keeps what it read of a file until the file changes. */

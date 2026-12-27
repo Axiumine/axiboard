@@ -17,8 +17,12 @@ const { registerActivity, searchOf, timeOf } = require(paths.file('src/main/acti
 
 const APP = '/Users/demo/app';
 let dir;
-beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-ipc-')); });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-ipc-'));
+});
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 function setup({ name = 'Demo app', where } = {}) {
   const clock = { now: Date.UTC(2026, 11, 20) };
@@ -29,19 +33,37 @@ function setup({ name = 'Demo app', where } = {}) {
   const calls = { readAgain: 0, changed: [], asked: [], launches: [] };
   const deps = {
     service,
-    projectOf: id => (id === 'p1' ? { id, name, folders: [APP] } : null),
-    readAgain: () => { calls.readAgain++; },
-    changed: (id) => { calls.changed.push(id); },
+    projectOf: (id) => (id === 'p1' ? { id, name, folders: [APP] } : null),
+    readAgain: () => {
+      calls.readAgain++;
+    },
+    changed: (id) => {
+      calls.changed.push(id);
+    },
     review: {
-      launcher: { launch: async (request) => { calls.launches.push(request); running.add(`review-${calls.launches.length}`); return { sessionId: `review-${calls.launches.length}` }; } },
-      placeOf: () => ({ target: { projectPath: APP } }), settingsFor: () => ({ agentSessions: true }), now: () => new Date(clock.now), newId: () => `r${calls.launches.length + 1}`,
-      isRunning: async sessionId => running.has(sessionId),
+      launcher: {
+        launch: async (request) => {
+          calls.launches.push(request);
+          running.add(`review-${calls.launches.length}`);
+          return { sessionId: `review-${calls.launches.length}` };
+        },
+      },
+      placeOf: () => ({ target: { projectPath: APP } }),
+      settingsFor: () => ({ agentSessions: true }),
+      now: () => new Date(clock.now),
+      newId: () => `r${calls.launches.length + 1}`,
+      isRunning: async (sessionId) => running.has(sessionId),
     },
     history: {
-      appVersion: '1.0.0', now: () => new Date(Date.UTC(2026, 11, 20, 12)),
-      prdOf: () => ({ brief: 'Brief', phases: [], todos: [], specs: [] }), originOf: () => ({ startedBy: 'you', firstPrompt: null }),
+      appVersion: '1.0.0',
+      now: () => new Date(Date.UTC(2026, 11, 20, 12)),
+      prdOf: () => ({ brief: 'Brief', phases: [], todos: [], specs: [] }),
+      originOf: () => ({ startedBy: 'you', firstPrompt: null }),
     },
-    askWhere: async (event, suggested) => { calls.asked.push([event, suggested]); return where === undefined ? path.join(dir, suggested) : where; },
+    askWhere: async (event, suggested) => {
+      calls.asked.push([event, suggested]);
+      return where === undefined ? path.join(dir, suggested) : where;
+    },
   };
   const ipc = fakeIpc();
   registerActivity(ipc.ipcMain, wrappers, deps);
@@ -55,9 +77,20 @@ test('a time is an ISO one, or nothing', () => {
 });
 
 test('a search keeps what is understood and leaves out the rest', () => {
-  assert.deepEqual(searchOf({
-    text: '  npm  ', tool: 'Bash', sessionId: 's1', state: 'error', since: '2026-12-01', until: 'junk', after: 7, limit: 50, extra: 'x',
-  }), { text: 'npm', tool: 'Bash', sessionId: 's1', state: 'error', since: '2026-12-01T00:00:00.000Z', after: 7, limit: 50 });
+  assert.deepEqual(
+    searchOf({
+      text: '  npm  ',
+      tool: 'Bash',
+      sessionId: 's1',
+      state: 'error',
+      since: '2026-12-01',
+      until: 'junk',
+      after: 7,
+      limit: 50,
+      extra: 'x',
+    }),
+    { text: 'npm', tool: 'Bash', sessionId: 's1', state: 'error', since: '2026-12-01T00:00:00.000Z', after: 7, limit: 50 },
+  );
   assert.deepEqual(searchOf({ text: '   ', tool: 5, state: 'weird', after: 0, limit: 1.5 }), {});
   assert.deepEqual(searchOf({ after: -3, limit: '5' }), {});
   for (const raw of [null, undefined, 'text', [1], 7]) assert.deepEqual(searchOf(raw), {});
@@ -172,7 +205,7 @@ test('nothing chosen is told, and a dialog that was closed saves nothing', async
   assert.deepEqual(fs.readdirSync(dir), []);
 });
 
-test('the name of the file is made of the letters and numbers of the project\'s', async () => {
+test("the name of the file is made of the letters and numbers of the project's", async () => {
   const names = async (name) => {
     const made = setup({ name });
     await made.invoke('download-history', 'p1', { sections: ['legend'] });
@@ -184,7 +217,9 @@ test('the name of the file is made of the letters and numbers of the project\'s'
 
 test('a history that could not be written whole is not left there', async () => {
   const broken = setup();
-  broken.deps.history.prdOf = () => { throw new Error('the plan could not be read'); };
+  broken.deps.history.prdOf = () => {
+    throw new Error('the plan could not be read');
+  };
   const answer = await broken.invoke('download-history', 'p1', { sections: ['prd'] });
   assert.deepEqual(answer, { error: 'The history was not saved: the plan could not be read' });
   assert.deepEqual(fs.readdirSync(dir), []);

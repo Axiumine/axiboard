@@ -20,7 +20,11 @@ const quiet = { debug() {}, info() {}, warn() {}, error() {} };
 const none = () => null;
 
 /** The ids of the launches in the database. */
-const stored = db => db.prepare('SELECT sessionId FROM session_launches ORDER BY rowid').all().map(row => row.sessionId);
+const stored = (db) =>
+  db
+    .prepare('SELECT sessionId FROM session_launches ORDER BY rowid')
+    .all()
+    .map((row) => row.sessionId);
 
 // The launches of the app, in a database of their own: the handlers are registered as main registers them.
 const database = memoryDatabase();
@@ -41,12 +45,19 @@ test('a Codex session that took its real id is not kept under the temporary one,
   const context = Object.assign({
     activeSessions: new Map([['temp-codex', session]]),
     getHarness: () => ({ id: 'codex', matchesLaunch: () => true, readLaunchSignals: () => ({ sessionId: 'real-codex' }) }),
-    log: quiet, emit,
-    moveSessionAssignment() {}, rekeyPlanLinks() {}, rekeyMcpServer() {},
+    log: quiet,
+    emit,
+    moveSessionAssignment() {},
+    rekeyPlanLinks() {},
+    rekeyMcpServer() {},
     dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch() {} },
-    isSessionIdClaimed: id => transitions.isSessionIdClaimed(id), claimSessionId: id => transitions.claimSessionId(id),
+    isSessionIdClaimed: (id) => transitions.isSessionIdClaimed(id),
+    claimSessionId: (id) => transitions.claimSessionId(id),
   });
-  Object.assign(context, createPendingLaunch(() => context));
+  Object.assign(
+    context,
+    createPendingLaunch(() => context),
+  );
   transitions.init({ PROJECTS_DIR: os.tmpdir(), activeSessions: context.activeSessions, log: quiet, rekeyMcpServer() {} });
   context.resolvePendingLaunches(['/transcripts/real-codex.jsonl']);
   assert.equal(session.realSessionId, 'real-codex');
@@ -70,7 +81,19 @@ test('a fork or an accepted plan that took its id, and only that, lets go of the
 /** A session of `ids` in the wiring main has, ended with `exit`: what wire-session-pty does when its PTY ends. */
 function ends({ id = 's1', realId = null, exit, stopRequested = false, quitting = false, other = null, relabel = undefined }) {
   let onExit;
-  const session = { pty: { onData() {}, onExit: listener => { onExit = listener; }, relabel }, outputBuffer: [], outputBufferSize: 0, stopRequested, realSessionId: realId };
+  const session = {
+    pty: {
+      onData() {},
+      onExit: (listener) => {
+        onExit = listener;
+      },
+      relabel,
+    },
+    outputBuffer: [],
+    outputBufferSize: 0,
+    stopRequested,
+    realSessionId: realId,
+  };
   const activeSessions = new Map([[realId || id, session]]);
   if (other) activeSessions.set(other, { outputBuffer: [], outputBufferSize: 0, exited: false });
   const context = { log: quiet, emit() {}, endSessionTools() {}, closeMcpServer() {}, detachMcpServer() {}, appIsQuitting: quitting, activeSessions, knowledge: { sessionEnded() {} } };
@@ -78,7 +101,7 @@ function ends({ id = 's1', realId = null, exit, stopRequested = false, quitting 
   onExit(exit);
 }
 
-const remembered = (...ids) => ids.forEach(id => sessionLaunches.remember(id, { initialPrompt: `prompt of ${id}` }));
+const remembered = (...ids) => ids.forEach((id) => sessionLaunches.remember(id, { initialPrompt: `prompt of ${id}` }));
 
 test('a session the user stopped, or that ended by itself, before it wrote a transcript, has no row to start it again: its launch goes', () => {
   remembered('stopped', 'clean', 'killed', 'bystander');
@@ -141,7 +164,7 @@ test('the launch is let go under both ids of a session that changed its id, and 
 let launches;
 let db;
 let store;
-const row = id => (id.startsWith('written') ? { id } : null);
+const row = (id) => (id.startsWith('written') ? { id } : null);
 
 beforeEach(() => {
   db = memoryDatabase();
@@ -167,7 +190,13 @@ test('a restart lets go of the launches of the sessions that have no process any
   start('running-new', 'hc');
   start('hc-kept', 'hc');
   start('unlisted', 'hc');
-  const [again, left] = restart([['running', {}], ['temp', { realSessionId: 'running-new' }]], ['hc-kept']);
+  const [again, left] = restart(
+    [
+      ['running', {}],
+      ['temp', { realSessionId: 'running-new' }],
+    ],
+    ['hc-kept'],
+  );
   assert.deepEqual(left, ['running', 'running-new', 'hc-kept']);
   assert.equal(again.of('gone', none), null);
   assert.deepEqual(again.of('running', none), { options: { initialPrompt: 'running' } });
@@ -257,7 +286,16 @@ test('the launch of a session with a transcript goes whether or not herdr-core c
 test('a running session that has a transcript by now has no launch either', () => {
   launches.remember('written-1', { initialPrompt: 'gone' });
   launches.remember('running', { initialPrompt: 'stays' });
-  assert.deepEqual(restart([['written-1', {}], ['running', {}]], [])[1], ['running']);
+  assert.deepEqual(
+    restart(
+      [
+        ['written-1', {}],
+        ['running', {}],
+      ],
+      [],
+    )[1],
+    ['running'],
+  );
 });
 
 const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
@@ -266,18 +304,34 @@ test('settleLaunches gives the launches the sessions that run, those herdr-core 
   const errors = [];
   const seen = [];
   const real = sessionLaunches.settle;
-  sessionLaunches.settle = (...args) => { seen.push(args); return real.apply(sessionLaunches, args); };
+  sessionLaunches.settle = (...args) => {
+    seen.push(args);
+    return real.apply(sessionLaunches, args);
+  };
   try {
     const activeSessions = new Map([['settle-1', {}]]);
     const deps = { activeSessions, getCachedSession: none, log: { error: (...args) => errors.push(args.join(' ')) } };
     createLaunchHelpers(() => ({ ...deps, hcEngine: { isConnected: () => true } })).settleLaunches(['k1']);
     createLaunchHelpers(() => ({ ...deps, hcEngine: { isConnected: () => true } })).settleLaunches(null);
     createLaunchHelpers(() => ({ ...deps, hcEngine: null })).settleLaunches(null);
-    assert.deepEqual(seen.map(([open, kept, cachedFn]) => [open === activeSessions, kept, cachedFn === none]), [[true, ['k1'], true], [true, null, true], [true, null, true]]);
+    assert.deepEqual(
+      seen.map(([open, kept, cachedFn]) => [open === activeSessions, kept, cachedFn === none]),
+      [
+        [true, ['k1'], true],
+        [true, null, true],
+        [true, null, true],
+      ],
+    );
     assert.deepEqual(errors, []);
     // A cache that cannot be read is logged, without the launch, and the start goes on.
     sessionLaunches.remember('settle-1', { initialPrompt: 'a secret prompt' });
-    const broken = { ...deps, getCachedSession: () => { throw new Error('cache is closed'); }, hcEngine: null };
+    const broken = {
+      ...deps,
+      getCachedSession: () => {
+        throw new Error('cache is closed');
+      },
+      hcEngine: null,
+    };
     createLaunchHelpers(() => broken).settleLaunches(null);
     assert.deepEqual(errors, ['[session-launches] could not let go of the launches of ended sessions cache is closed']);
   } finally {

@@ -26,13 +26,16 @@ export function useTabState<T>(projectId: string, key: string, initial: T): [T, 
   const [value, setValue] = useState<T>(() => (values.has(slot) ? kept(slot, initial) : initial));
   const latest = useRef(value);
   latest.current = value;
-  const set = useCallback<TabStateSetter<T>>((next) => {
-    const resolved = isUpdater(next) ? next(latest.current) : next;
-    latest.current = resolved;
-    if (Object.is(resolved, initial)) values.delete(slot);
-    else values.set(slot, resolved);
-    setValue(resolved);
-  }, [slot, initial]);
+  const set = useCallback<TabStateSetter<T>>(
+    (next) => {
+      const resolved = isUpdater(next) ? next(latest.current) : next;
+      latest.current = resolved;
+      if (Object.is(resolved, initial)) values.delete(slot);
+      else values.set(slot, resolved);
+      setValue(resolved);
+    },
+    [slot, initial],
+  );
   return [value, set];
 }
 

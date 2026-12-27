@@ -39,13 +39,16 @@ function stamp(ms: number): string {
 }
 
 function isBaseName(name: unknown): name is string {
-  return typeof name === 'string'
-    && name.trim() !== ''
-    && name !== '.' && name !== '..'
-    && !name.includes('\\')
+  return (
+    typeof name === 'string' &&
+    name.trim() !== '' &&
+    name !== '.' &&
+    name !== '..' &&
+    !name.includes('\\') &&
     // A newline in a pasted path would press Enter in a terminal.
-    && !/[\x00-\x1f\x7f]/.test(name)
-    && path.basename(name) === name;
+    !/[\x00-\x1f\x7f]/.test(name) &&
+    path.basename(name) === name
+  );
 }
 
 /** The path is a real folder here, not a link to somewhere else. */
@@ -88,7 +91,11 @@ function pruneFolder(folder: string, now: number): void {
 /** Remove files older than a week from every session folder. Best effort. */
 function prune(dir: string, now: number): void {
   let sessions: string[];
-  try { sessions = fs.readdirSync(dir); } catch { return; }
+  try {
+    sessions = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
   for (const session of sessions) {
     const folder = path.join(dir, session);
     if (isRealDirectory(folder)) pruneFolder(folder, now);
@@ -134,7 +141,9 @@ function store({ dir, now }: Store, sessionId: string, name: string, buffer: Buf
     try {
       fs.writeFileSync(fd, buffer);
     } catch (err) {
-      try { fs.unlinkSync(file); } catch {
+      try {
+        fs.unlinkSync(file);
+      } catch {
         // What could not be written may not be there to remove.
       }
       throw err;

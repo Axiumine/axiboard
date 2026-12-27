@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rules of Send both apps follow (shared/src/send-model.ts).
 import { expect, test } from 'vitest';
-import {
-  MAX_SENT_FILE_BYTES, MAX_SENT_TEXT, fileProblem, filesText, pickTarget, sendProblem, sentSummary, sentTitle, targetNote,
-} from '../../../../shared/src/send-model';
+import { MAX_SENT_FILE_BYTES, MAX_SENT_TEXT, fileProblem, filesText, pickTarget, sendProblem, sentSummary, sentTitle, targetNote } from '../../../../shared/src/send-model';
 import { countsFor } from '../../../../shared/src/notifications-model';
 
 const file = (name: string, size = 1) => ({ name, size });
@@ -48,5 +46,10 @@ test('a device counts what all of them show, and its own', () => {
   const shared = { unread: 1, read: 2, archived: 3 };
   const own = { phone: { unread: 10, read: 0, archived: 1 } };
   expect(countsFor(shared, own, 'phone')).toEqual({ unread: 11, read: 2, archived: 4 });
-  for (const [mine, device] of [[own, 'tablet'], [own, undefined], [undefined, 'phone']] as const) expect(countsFor(shared, mine, device)).toBe(shared);
+  for (const [mine, device] of [
+    [own, 'tablet'],
+    [own, undefined],
+    [undefined, 'phone'],
+  ] as const)
+    expect(countsFor(shared, mine, device)).toBe(shared);
 });

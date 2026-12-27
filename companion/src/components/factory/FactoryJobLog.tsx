@@ -20,7 +20,9 @@ export function FactoryJobLog({ projectId, job, watching }: { projectId: string;
   return (
     <Section title="Live log">
       <ScrollView ref={scroll} style={styles.box} nestedScrollEnabled onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
-        <Text style={styles.text} selectable>{text}</Text>
+        <Text style={styles.text} selectable>
+          {text}
+        </Text>
       </ScrollView>
     </Section>
   );

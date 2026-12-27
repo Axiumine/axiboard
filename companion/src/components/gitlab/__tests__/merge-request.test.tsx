@@ -30,19 +30,62 @@ jest.mock('@/components/form', () => ({ Chips: () => null }));
 jest.mock('@/components/actions/parts', () => ({ actionStyles: {}, NoticeBar: () => null }));
 jest.mock('../MergeRequestSide', () => ({ MergeRequestSide: () => null }));
 jest.mock('../parts', () => ({
-  s: {}, GitlabLink: () => null, Loading: () => null, MrIcon: () => null, Pills: () => null, StatusIcon: () => null,
-  openGitlabPage: () => undefined, openPipeline: () => undefined, openWrite: () => undefined,
+  s: {},
+  GitlabLink: () => null,
+  Loading: () => null,
+  MrIcon: () => null,
+  Pills: () => null,
+  StatusIcon: () => null,
+  openGitlabPage: () => undefined,
+  openPipeline: () => undefined,
+  openWrite: () => undefined,
 }));
 
 const person = (id: number, username: string): MrPerson => ({ id, username, name: username, avatar: null });
 
 const head = (extra: Partial<MergeRequestHead> = {}): MergeRequestHead => ({
-  iid: 12, id: 90, title: 'Fix login', url: 'https://gitlab.example/acme/widgets/-/merge_requests/12', state: 'opened', draft: false, ref: 'acme/widgets!12',
-  author: person(1, 'ann'), createdAt: null, updatedAt: null, mergedAt: null, closedAt: null, labels: [], assignees: [], reviewers: [], milestone: null,
-  sourceBranch: 'fix', targetBranch: 'main', comments: 0, upvotes: 0, hasConflicts: false, mergeability: { code: 'mergeable', text: 'Ready to merge', tone: 'ok' },
-  pipeline: null, approval: null, sha: 'a'.repeat(40), description: '', mergeWhenPipelineSucceeds: false, squash: false, removeSourceBranch: false, changesCount: 3,
-  divergedCommits: 0, rebaseInProgress: false, mergeError: null, blockingDiscussionsResolved: true, locked: false, mergedBy: null, closedBy: null, canMerge: true,
-  subscribed: false, sourceProjectId: 1, targetProjectId: 1, ...extra,
+  iid: 12,
+  id: 90,
+  title: 'Fix login',
+  url: 'https://gitlab.example/acme/widgets/-/merge_requests/12',
+  state: 'opened',
+  draft: false,
+  ref: 'acme/widgets!12',
+  author: person(1, 'ann'),
+  createdAt: null,
+  updatedAt: null,
+  mergedAt: null,
+  closedAt: null,
+  labels: [],
+  assignees: [],
+  reviewers: [],
+  milestone: null,
+  sourceBranch: 'fix',
+  targetBranch: 'main',
+  comments: 0,
+  upvotes: 0,
+  hasConflicts: false,
+  mergeability: { code: 'mergeable', text: 'Ready to merge', tone: 'ok' },
+  pipeline: null,
+  approval: null,
+  sha: 'a'.repeat(40),
+  description: '',
+  mergeWhenPipelineSucceeds: false,
+  squash: false,
+  removeSourceBranch: false,
+  changesCount: 3,
+  divergedCommits: 0,
+  rebaseInProgress: false,
+  mergeError: null,
+  blockingDiscussionsResolved: true,
+  locked: false,
+  mergedBy: null,
+  closedBy: null,
+  canMerge: true,
+  subscribed: false,
+  sourceProjectId: 1,
+  targetProjectId: 1,
+  ...extra,
 });
 
 const approvals = (extra: Partial<MrApprovals>): MrApprovals => ({ approved: false, required: 0, left: 0, approvedBy: [], userHasApproved: false, userCanApprove: true, ...extra });
@@ -50,13 +93,19 @@ const approvals = (extra: Partial<MrApprovals>): MrApprovals => ({ approved: fal
 async function show(given: MrApprovals | null, of: Partial<MergeRequestHead> = {}): Promise<string[]> {
   mockAnswer = { ok: true, part: 'overview', head: head(of), approvals: given, timeline: { items: [], truncated: false, error: null }, me: 'cleo' };
   const renderer = createRoot();
-  await act(async () => { renderer.render(<MergeRequestDetail gitlabRef={{ projectId: 'p', folder: '/work/widgets', remote: undefined }} iid={12} />); });
+  await act(async () => {
+    renderer.render(<MergeRequestDetail gitlabRef={{ projectId: 'p', folder: '/work/widgets', remote: undefined }} iid={12} />);
+  });
   const texts = textsOf(renderer);
-  await act(async () => { renderer.unmount(); });
+  await act(async () => {
+    renderer.unmount();
+  });
   return texts.filter((text) => /approv/i.test(text) && text !== 'Approve');
 }
 
-beforeEach(() => { mockGone.mockClear(); });
+beforeEach(() => {
+  mockGone.mockClear();
+});
 
 describe('the page of a merge request', () => {
   it('says Approved only when somebody approved it', async () => {

@@ -68,7 +68,9 @@ type ExecFile = (file: string, args: string[], options: { timeout: number }, don
 export function hasCertificate(execPath: string, execFile: ExecFile = cp.execFile): Promise<boolean> {
   const bundle = path.resolve(execPath, '../../..');
   return new Promise((resolve) => {
-    execFile('/usr/bin/codesign', ['-dv', bundle], { timeout: 10_000 }, (err, _stdout, stderr) => { resolve(!err && !/^Signature=adhoc$/m.test(stderr)); });
+    execFile('/usr/bin/codesign', ['-dv', bundle], { timeout: 10_000 }, (err, _stdout, stderr) => {
+      resolve(!err && !/^Signature=adhoc$/m.test(stderr));
+    });
   });
 }
 
@@ -101,10 +103,12 @@ export class AppUpdates {
   /** The checks the app makes by itself: after the launch, and while it stays open. */
   async start(): Promise<void> {
     if (!this.deps.updater) return;
-    const check = (): void => { void this.check(); };
+    const check = (): void => {
+      void this.check();
+    };
     setTimeout(check, FIRST_CHECK_MS);
     setInterval(check, CHECK_EVERY_MS);
-    if (!await this.deps.replaceable()) this.tell({ ...this.state, mode: 'manual' });
+    if (!(await this.deps.replaceable())) this.tell({ ...this.state, mode: 'manual' });
   }
 
   async check(): Promise<void> {
@@ -123,7 +127,7 @@ export class AppUpdates {
 
   /** `asked`: a paired device has confirmed the restart itself, so the computer does not ask about the sessions that stop. */
   async install(asked = false): Promise<void> {
-    if (this.state.phase !== 'ready' || !(asked || await this.agreed())) return;
+    if (this.state.phase !== 'ready' || !(asked || (await this.agreed()))) return;
     await this.deps.settle(() => {
       this.tell({ ...this.state, phase: 'installing' });
       try {
@@ -162,13 +166,25 @@ export class AppUpdates {
     updater.logger = { info: log.info.bind(log), warn: log.info.bind(log), error: log.info.bind(log) };
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = false;
-    const at = (phase: UpdaterState['phase'], more: Partial<UpdaterState> = {}): void => { this.tell({ mode: this.state.mode, phase, ...more }); };
+    const at = (phase: UpdaterState['phase'], more: Partial<UpdaterState> = {}): void => {
+      this.tell({ mode: this.state.mode, phase, ...more });
+    };
     const known = (): Partial<UpdaterState> => (this.state.version ? { version: this.state.version } : {});
-    updater.on('checking-for-update', () => { at('checking'); });
-    updater.on('update-not-available', () => { at('current'); });
-    updater.on('update-available', ({ version }) => { at('available', { version }); });
-    updater.on('download-progress', ({ percent }) => { at('downloading', { ...known(), percent }); });
-    updater.on('update-downloaded', ({ version }) => { at('ready', { version }); });
+    updater.on('checking-for-update', () => {
+      at('checking');
+    });
+    updater.on('update-not-available', () => {
+      at('current');
+    });
+    updater.on('update-available', ({ version }) => {
+      at('available', { version });
+    });
+    updater.on('download-progress', ({ percent }) => {
+      at('downloading', { ...known(), percent });
+    });
+    updater.on('update-downloaded', ({ version }) => {
+      at('ready', { version });
+    });
     updater.on('error', (err: Error | null) => {
       const message = err?.message ?? 'Unknown error';
       log.error('[updater]', message);
@@ -184,4 +200,6 @@ export class AppUpdates {
 }
 
 /** A call that fails also sends an `error` event, which says why. */
-function toldByItsEvent(): void { /* follow() */ }
+function toldByItsEvent(): void {
+  /* follow() */
+}

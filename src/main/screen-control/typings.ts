@@ -12,7 +12,13 @@ import { asTyped, type Press } from './presses';
 import { isSamePlace, placeIn } from './same-place';
 
 /** `isSaid`: whoever thinks said that it goes there; otherwise that is where the last click was. */
-interface Typed { text: string; target: string; at: Point | null; isSaid: boolean; window: string }
+interface Typed {
+  text: string;
+  target: string;
+  at: Point | null;
+  isSaid: boolean;
+  window: string;
+}
 
 function isSameField(one: Typed, other: Typed): boolean {
   if (one.window !== other.window) return false;
@@ -32,7 +38,7 @@ export class Typings {
   isAgain(press: Press): boolean {
     if (press.act.act !== 'type' || this.#isAnew) return false;
     const now = typedBy(press.act.text, press);
-    return this.#all.some(each => each.text === now.text && isSameField(each, now));
+    return this.#all.some((each) => each.text === now.text && isSameField(each, now));
   }
 
   /** It was done, or some of it. */
@@ -40,10 +46,10 @@ export class Typings {
     const { act } = press;
     if (act.act === 'type') {
       const now = typedBy(act.text, press);
-      if (this.#isAnew) this.#all = this.#all.filter(each => !isSameField(each, now));
+      if (this.#isAnew) this.#all = this.#all.filter((each) => !isSameField(each, now));
       this.#all.push(now);
     }
-    if (act.act === 'scroll') this.#all = this.#all.map(each => ({ ...each, at: null }));
+    if (act.act === 'scroll') this.#all = this.#all.map((each) => ({ ...each, at: null }));
     this.#isAnew = act.act === 'keys' && ((act.keys.key === 'a' && act.keys.with.includes('main')) || (this.#isAnew && TAKES_AWAY.has(act.keys.key)));
   }
 

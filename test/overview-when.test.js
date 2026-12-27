@@ -8,7 +8,9 @@ const assert = require('node:assert/strict');
 const When = require('../shared/src/overview/when');
 const { NOW, HOUR, MINUTE, DAY } = require('../testing/overview-rig');
 
-afterEach(() => { process.env.TZ = 'UTC'; });
+afterEach(() => {
+  process.env.TZ = 'UTC';
+});
 /** A time of the calendar of the zone that is set. */
 const at = (...parts) => new Date(...parts).getTime();
 
@@ -16,7 +18,10 @@ test('how long ago something was, in one unit; nothing for a time nobody can rea
   const texts = [30_000, 5 * MINUTE, 59 * MINUTE, 2 * HOUR, 23 * HOUR, 3 * DAY].map((ms) => When.agoText(NOW - ms, NOW));
   assert.deepEqual(texts, ['just now', '5m', '59m', '2h', '23h', '3d']);
   assert.equal(When.agoText(new Date(NOW - HOUR).toISOString(), NOW), '1h');
-  assert.deepEqual([null, undefined, '', 'soon', NaN].map((time) => When.agoText(time, NOW)), ['', '', '', '', '']);
+  assert.deepEqual(
+    [null, undefined, '', 'soon', NaN].map((time) => When.agoText(time, NOW)),
+    ['', '', '', '', ''],
+  );
 });
 
 test('after a verb: just now, ago, yesterday', () => {
@@ -89,7 +94,14 @@ test('on the days of 23 and of 25 hours tomorrow is still tomorrow, and yesterda
 });
 
 test('the weeks under a chart say their month where it changes', () => {
-  const weeks = [['Nov', 3], ['Nov', 10], ['Nov', 17], ['Nov', 24], ['Dec', 1], ['Dec', 8]].map(([month, day]) => ({ month, day }));
+  const weeks = [
+    ['Nov', 3],
+    ['Nov', 10],
+    ['Nov', 17],
+    ['Nov', 24],
+    ['Dec', 1],
+    ['Dec', 8],
+  ].map(([month, day]) => ({ month, day }));
   const labels = (list) => list.map((week, i) => When.weekLabel(week, list[i - 1], list[i + 1]));
   assert.deepEqual(labels(weeks), ['Nov 3', '10', '17', '24', 'Dec 1', '8']);
   // The first leaves its month to the next: two names in a row have no room.

@@ -49,9 +49,7 @@ export default function IdeDiffScreen() {
     setAnswering(true);
     try {
       const text = action === 'accept' ? await edited() : null;
-      const result = text === null
-        ? await request('mcp-diff-response', [diff.sessionId, diff.diffId, action])
-        : await request('mcp-diff-accept-edited', [diff.sessionId, diff.diffId, text]);
+      const result = text === null ? await request('mcp-diff-response', [diff.sessionId, diff.diffId, action]) : await request('mcp-diff-accept-edited', [diff.sessionId, diff.diffId, text]);
       if (!result?.ok) Alert.alert('Already answered', 'Someone answered this change first.');
       router.back();
     } catch (err: any) {
@@ -68,7 +66,9 @@ export default function IdeDiffScreen() {
         <Text style={styles.empty}>This change was answered or withdrawn.</Text>
       ) : (
         <>
-          <Text style={styles.path} numberOfLines={2}>{diff.oldFilePath}</Text>
+          <Text style={styles.path} numberOfLines={2}>
+            {diff.oldFilePath}
+          </Text>
           {editing ? (
             // What differs from the file as it is now stays marked while it is edited.
             <CodeEditor ref={editor} text={diff.newContent || ''} base={diff.oldContent || ''} filename={name} editable />
@@ -76,8 +76,15 @@ export default function IdeDiffScreen() {
             <ScrollView style={styles.body}>
               <ScrollView horizontal contentContainerStyle={styles.content}>
                 <View>
-                  {lines.length ? lines.map((line, i) => <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>)
-                    : <Text style={styles.line}>No differences.</Text>}
+                  {lines.length ? (
+                    lines.map((line, i) => (
+                      <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
+                        {line.text || ' '}
+                      </Text>
+                    ))
+                  ) : (
+                    <Text style={styles.line}>No differences.</Text>
+                  )}
                 </View>
               </ScrollView>
             </ScrollView>

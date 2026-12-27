@@ -27,7 +27,8 @@ const dbPath = JSON.stringify(srcPaths.file('db.js'));
 test('getSlugSessions lists the sessions with a slug, with their project filing and archive flag', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-plans-db-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const rows = run(`
+  const rows = run(
+    `
     const db = require(${dbPath});
     db.upsertCachedSessions([
       { sessionId: 's1', folder: 'f', projectPath: '/work/app', slug: 'brave-otter', created: '2026-01-31T00:00:00Z', modified: '2026-02-01T00:00:00Z' },
@@ -38,7 +39,9 @@ test('getSlugSessions lists the sessions with a slug, with their project filing 
     db.setArchived('s1', true);
     db.setSessionAssignment('s2', 'p-site', null);
     console.log(JSON.stringify(db.getSlugSessions().sort((a, b) => a.sessionId.localeCompare(b.sessionId))));
-  `, dir);
+  `,
+    dir,
+  );
   assert.deepEqual(rows, [
     { slug: 'brave-otter', sessionId: 's1', projectPath: '/work/app', created: '2026-01-31T00:00:00Z', modified: '2026-02-01T00:00:00Z', projectId: null, archived: true },
     { slug: 'quiet-fox', sessionId: 's2', projectPath: '/work/site', created: null, modified: '2026-03-01T00:00:00Z', projectId: 'p-site', archived: false },
@@ -49,7 +52,8 @@ test('the plan tables: plan-store keeps its entries, imports, links and the text
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-plans-db-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const storePath = JSON.stringify(srcPaths.file('src/main/plan-store'));
-  const out = run(`
+  const out = run(
+    `
     const db = require(${dbPath});
     const { createPlanStore } = require(${storePath});
     db.insertProject({ id: 'p1', name: 'Demo', slug: 'demo', root: '/work/demo', status: 'active', sharedBranch: true, branchName: null, created: 'x', modified: 'x' });
@@ -81,12 +85,21 @@ test('the plan tables: plan-store keeps its entries, imports, links and the text
     db.deleteProject('p1');
     result.gone = [db.getPlanDoc('p1'), db.listPlanEntries('p1').length, db.listPlanImports('p1').length, db.listPlanDocRevisions('p1', 5).length];
     console.log(JSON.stringify(result));
-  `, dir);
+  `,
+    dir,
+  );
   assert.deepEqual(out, {
-    before: 'files', after: 'db', added: true, failed: false,
-    items: [['Two', false], ['One', true]],
+    before: 'files',
+    after: 'db',
+    added: true,
+    failed: false,
+    items: [
+      ['Two', false],
+      ['One', true],
+    ],
     todos: 0,
-    cleared: 56, text: { body: '', revision: 56 },
+    cleared: 56,
+    text: { body: '', revision: 56 },
     kept: 50,
     links: [['One', 's1', 'ticked', true]],
     imports: [['todos.md', 'migration', '/b/todos.md']],

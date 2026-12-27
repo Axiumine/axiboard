@@ -20,11 +20,11 @@ const locator = (): { listCbm(options: { configured: string | null }): Found[] }
 export function listKnowledgePrograms(): { ok: true; programs: Array<Found & { inUse: boolean }> } {
   const { binary, settings } = knowledge().binary();
   const programs = locator().listCbm({ configured: settings.binaryPath });
-  return { ok: true, programs: programs.map(program => ({ ...program, inUse: program.path === binary.found?.path })) };
+  return { ok: true, programs: programs.map((program) => ({ ...program, inUse: program.path === binary.found?.path })) };
 }
 
 /** Run one of the programs found; '' is the default again, as "Use the default" on the desktop. */
 export function useKnowledgeProgram(_device: unknown, file: string): unknown {
-  if (file && !listKnowledgePrograms().programs.some(program => program.path === file)) return { error: 'This is not one of the programs found on the computer' };
+  if (file && !listKnowledgePrograms().programs.some((program) => program.path === file)) return { error: 'This is not one of the programs found on the computer' };
   return knowledge().setGlobalSettings({ binaryPath: file });
 }

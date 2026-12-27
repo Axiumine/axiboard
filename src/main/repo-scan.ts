@@ -34,9 +34,7 @@ export interface FindRepositoriesOptions {
   timeMs?: number;
 }
 
-export type FindRepositoriesResult =
-  | { ok: false; error: string }
-  | { ok: true; repos: RepositoryEntry[]; limited: boolean };
+export type FindRepositoriesResult = { ok: false; error: string } | { ok: true; repos: RepositoryEntry[]; limited: boolean };
 
 interface GitEntryInfo {
   isFile: boolean;
@@ -67,11 +65,7 @@ interface Walk {
   queue: WalkItem[];
 }
 
-export const SKIP_DIRS: Set<string> = new Set([
-  'node_modules', 'bower_components', 'jspm_packages', 'vendor', 'Pods', 'deps', '_build',
-  'dist', 'build', 'out', 'target', 'obj', 'coverage', 'DerivedData',
-  'venv', '__pycache__', '__pypackages__', 'cache', 'Cache', 'Caches',
-]);
+export const SKIP_DIRS: Set<string> = new Set(['node_modules', 'bower_components', 'jspm_packages', 'vendor', 'Pods', 'deps', '_build', 'dist', 'build', 'out', 'target', 'obj', 'coverage', 'DerivedData', 'venv', '__pycache__', '__pypackages__', 'cache', 'Cache', 'Caches']);
 const SKIP_MARKERS = new Set(['CACHEDIR.TAG', 'pyvenv.cfg']);
 // A walk that reaches MAX_DIRS or TIME_MS stops; the list holds at most
 // MAX_REPOS. Either way the answer says it is not whole (`limited`).
@@ -82,7 +76,11 @@ const TIME_MS = 20000;
 const BATCH = 32;
 
 async function realPath(p: string): Promise<string> {
-  try { return await fs.promises.realpath(p); } catch { return path.resolve(p); }
+  try {
+    return await fs.promises.realpath(p);
+  } catch {
+    return path.resolve(p);
+  }
 }
 
 /**
@@ -140,7 +138,13 @@ async function submodulePaths(dir: string): Promise<string[]> {
   const paths: string[] = [];
   for (const entry of out.split('\0')) {
     const nl = entry.indexOf('\n');
-    const rel = nl >= 0 ? entry.slice(nl + 1).trim().replace(/\/+$/, '') : '';
+    const rel =
+      nl >= 0
+        ? entry
+            .slice(nl + 1)
+            .trim()
+            .replace(/\/+$/, '')
+        : '';
     if (rel && !path.isAbsolute(rel) && !rel.split('/').includes('..')) paths.push(path.join(dir, ...rel.split('/')));
   }
   return paths;
@@ -161,7 +165,7 @@ async function noteRepository(walk: Walk, dir: string, isSubmodule: boolean, ent
   if (!info) return;
   if (dir === walk.root) walk.rootGit = info;
   else walk.found.push({ dir, isSubmodule, ...info });
-  if (entries.some(e => e.name === '.gitmodules')) await noteSubmodules(walk, dir);
+  if (entries.some((e) => e.name === '.gitmodules')) await noteSubmodules(walk, dir);
 }
 
 /** Puts in the queue the folders inside `dir` that the walk still reads. */
@@ -179,10 +183,14 @@ function queueChildren(walk: Walk, { dir, passing }: WalkItem, entries: fs.Diren
 
 async function visit(walk: Walk, { dir, passing }: WalkItem): Promise<void> {
   let entries: fs.Dirent[];
-  try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
+  try {
+    entries = await fs.promises.readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
   const isSubmodule = walk.submodules.has(dir);
   let passedThrough = passing;
-  if (dir !== walk.root && !isSubmodule && !passing && entries.some(e => SKIP_MARKERS.has(e.name))) {
+  if (dir !== walk.root && !isSubmodule && !passing && entries.some((e) => SKIP_MARKERS.has(e.name))) {
     if (!walk.wayToSubmodule.has(dir)) return;
     passedThrough = true;
   }
@@ -202,7 +210,9 @@ async function runWalk(walk: Walk, maxDirs: number, deadline: number): Promise<b
     let timer: NodeJS.Timeout | undefined;
     const late = await Promise.race([
       Promise.all(batch.map((item) => visit(walk, item))).then(() => false),
-      new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), Math.max(0, deadline - Date.now())); }),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(true), Math.max(0, deadline - Date.now()));
+      }),
     ]);
     clearTimeout(timer);
     if (late) return true;
@@ -212,10 +222,10 @@ async function runWalk(walk: Walk, maxDirs: number, deadline: number): Promise<b
 
 /** What the walk found, but the worktrees of repositories it already has, sorted by `rel`. */
 function repositoriesOf({ root, rootGit, found }: Walk): RepositoryEntry[] {
-  const own = new Set(found.filter(r => !r.common).map(r => r.gitDir));
+  const own = new Set(found.filter((r) => !r.common).map((r) => r.gitDir));
   if (rootGit) own.add(rootGit.common || rootGit.gitDir);
   return found
-    .filter(r => !(r.common && own.has(r.common)))
+    .filter((r) => !(r.common && own.has(r.common)))
     .map((r): RepositoryEntry => ({
       path: r.dir,
       rel: path.relative(root, r.dir).split(path.sep).join('/'),
@@ -230,10 +240,7 @@ function repositoriesOf({ root, rootGit, found }: Walk): RepositoryEntry[] {
  * 'checkout' (its .git is a file) or 'clone'. A worktree of the folder's own
  * repository, or of one found in the walk, is the same repository and is left out.
  */
-export async function findRepositories(
-  folderPath: unknown,
-  { maxDirs = MAX_DIRS, maxRepos = MAX_REPOS, timeMs = TIME_MS }: FindRepositoriesOptions = {},
-): Promise<FindRepositoriesResult> {
+export async function findRepositories(folderPath: unknown, { maxDirs = MAX_DIRS, maxRepos = MAX_REPOS, timeMs = TIME_MS }: FindRepositoriesOptions = {}): Promise<FindRepositoriesResult> {
   if (typeof folderPath !== 'string' || !path.isAbsolute(folderPath)) return { ok: false, error: 'Folder path must be absolute' };
   const root = path.resolve(folderPath);
   const deadline = Date.now() + timeMs;

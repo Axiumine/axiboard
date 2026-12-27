@@ -83,9 +83,13 @@ describe('ActivityBar', () => {
     restore();
     restore = installApi({ reviewActivity, getActivitySettings: vi.fn().mockResolvedValue(ALL_ON) });
     render(<ActivityBar project={makeProject()} overview={makeOverview()} period="month" onPeriod={vi.fn()} refreshing={false} />);
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Download the history…' })); });
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Download the history…' }));
+    });
     const dialog = await screen.findByRole('dialog', { name: 'Download the history' });
-    act(() => { fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
+    act(() => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -172,7 +176,7 @@ describe('CostSection and WeekChart', () => {
     expect(bars[0]?.style.height).toBe('0%');
     expect(bars[19]?.style.height).toBe('100%');
     expect(bars[1]?.style.height).toBe('5.263157894736842%');
-    expect([...document.querySelectorAll('.ac-chart-label')].filter(one => one.textContent !== '')).toHaveLength(7);
+    expect([...document.querySelectorAll('.ac-chart-label')].filter((one) => one.textContent !== '')).toHaveLength(7);
     expect(document.querySelector('.ac-chart-col')?.getAttribute('title')).toContain('Week of Jan 1');
   });
 
@@ -185,7 +189,7 @@ describe('CostSection and WeekChart', () => {
 
   test('a week with a model of no known price says its cost is more, and one with nothing else that it is not known', () => {
     render(<WeekChart weeks={[makeWeek({ costUsd: 0.4, unpriced: 3 }), makeWeek({ week: '2026-12-21', costUsd: 0, unpriced: 1 })]} />);
-    const titles = [...document.querySelectorAll('.ac-chart-col')].map(one => one.getAttribute('title')?.split('\n')[2]);
+    const titles = [...document.querySelectorAll('.ac-chart-col')].map((one) => one.getAttribute('title')?.split('\n')[2]);
     expect(titles).toEqual(['$0.40 and more', 'not known']);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Tokens by week: 2 weeks, the highest $0.40, without the models whose price is not known');
     expect(document.querySelector<HTMLElement>('.ac-chart-bar')?.style.height).toBe('100%');
@@ -210,20 +214,35 @@ describe('ToolsSection', () => {
     const onTool = vi.fn();
     render(<ToolsSection showOutput={false} tools={tools} commands={[]} onTool={onTool} onCommand={vi.fn()} />);
     const list = must(screen.getByRole('heading', { name: 'Tools most used' }).closest<HTMLElement>('section'));
-    expect(within(list).getAllByRole('button').filter(one => one.className === 'ac-row')).toHaveLength(TOP);
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .filter((one) => one.className === 'ac-row'),
+    ).toHaveLength(TOP);
     expect(within(list).getByText('srv: find')).toBeInTheDocument();
     expect(within(list).getByText('10%')).toHaveClass('is-error');
     fireEvent.click(within(list).getByText('srv: find'));
     expect(onTool).toHaveBeenCalledWith('mcp__plugin_a_srv__find');
     fireEvent.click(within(list).getByRole('button', { name: `Show all ${tools.length}` }));
-    expect(within(list).getAllByRole('button').filter(one => one.className === 'ac-row')).toHaveLength(tools.length);
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .filter((one) => one.className === 'ac-row'),
+    ).toHaveLength(tools.length);
     fireEvent.click(within(list).getByRole('button', { name: 'Show fewer' }));
-    expect(within(list).getAllByRole('button').filter(one => one.className === 'ac-row')).toHaveLength(TOP);
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .filter((one) => one.className === 'ac-row'),
+    ).toHaveLength(TOP);
     expect(screen.getByText('No command was run more than once.')).toBeInTheDocument();
   });
 
   test('the output of each tool, a dash where it is not known, and no column when the project keeps none', () => {
-    const rows = [{ tool: 'Read', count: 2, errors: 0, outputChars: 142_300 }, { tool: 'Old', count: 1, errors: 0 }];
+    const rows = [
+      { tool: 'Read', count: 2, errors: 0, outputChars: 142_300 },
+      { tool: 'Old', count: 1, errors: 0 },
+    ];
     const { rerender } = render(<ToolsSection tools={rows} showOutput commands={[]} onTool={vi.fn()} onCommand={vi.fn()} />);
     expect(screen.getByText('142 k chars')).toBeInTheDocument();
     expect(screen.getByText('\u2014')).toBeInTheDocument();

@@ -20,11 +20,11 @@ function live(root, more = {}) {
   /** @type {Map<string, { file: import('./types').PlanFile, at: number, lines: string[] }>} */
   const deleted = new Map();
   const data = () => planResult(root, { ...withIds(text['plan-tracker.md'], text['todos.md']), links, hasPlan: true, store: 'db', migrationError: null, backupDir: null });
-  /** @type {(kind: string) => import('./types').PlanFile} */ const fileOf = kind => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
+  /** @type {(kind: string) => import('./types').PlanFile} */ const fileOf = (kind) => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
   const lines = (/** @type {import('./types').PlanFile} */ file) => text[file].split('\n');
   const isHeading = (/** @type {string} */ line) => /^##\s/.test(line);
   /** @type {(id: string) => { file: import('./types').PlanFile, line: number }} The file and the line an id names. */
-  const at = id => ({ file: id[0] === 'd' ? 'todos.md' : 'plan-tracker.md', line: Number(id.slice(1)) });
+  const at = (id) => ({ file: id[0] === 'd' ? 'todos.md' : 'plan-tracker.md', line: Number(id.slice(1)) });
   /** How many lines from `line` belong to the entry there: a phase's heading takes its items along. @param {string[]} all @param {number} line */
   const span = (all, line) => {
     if (!isHeading(all[line] ?? '')) return 1;
@@ -33,7 +33,7 @@ function live(root, more = {}) {
     return end - line;
   };
   /** Ticks an entry or gives it other words. @param {import('./types').PlanOp} op */
-  const set = op => {
+  const set = (op) => {
     const { file, line } = at(op.id);
     if (op.op === 'set_text' && isHeading(lines(file)[line] || '')) {
       const all = lines(file);
@@ -50,13 +50,13 @@ function live(root, more = {}) {
     return null;
   };
   /** @param {string} content the text without its last line breaks */
-  const trimBreaks = content => {
+  const trimBreaks = (content) => {
     let end = content.length;
     while (content[end - 1] === '\n') end--;
     return content.slice(0, end);
   };
   /** A todo, a phase or an item more. @param {import('./types').PlanOp} op */
-  const append = op => {
+  const append = (op) => {
     if (op.op === 'add_todo') text['todos.md'] = planParser.appendItem(text['todos.md'], op.text, 'Todos');
     else if (op.op === 'add_phase') text['plan-tracker.md'] = `${trimBreaks(text['plan-tracker.md'])}\n\n## ${op.text}\n`;
     else {
@@ -68,7 +68,7 @@ function live(root, more = {}) {
     return null;
   };
   /** @param {import('./types').PlanOp} op */
-  const remove = op => {
+  const remove = (op) => {
     const { file, line } = at(op.id);
     const all = lines(file);
     deleted.set(op.id, { file, at: line, lines: all.splice(line, span(all, line)) });
@@ -76,7 +76,7 @@ function live(root, more = {}) {
     return null;
   };
   /** @param {import('./types').PlanOp} op */
-  const restore = op => {
+  const restore = (op) => {
     const gone = deleted.get(op.id);
     if (!gone) return 'There is nothing to restore.';
     deleted.delete(op.id);
@@ -86,13 +86,13 @@ function live(root, more = {}) {
     return null;
   };
   /** Into the place after the sibling, counted before the line left; null: before the first sibling. @param {import('./types').PlanOp} op */
-  const move = op => {
+  const move = (op) => {
     const { file, line } = at(op.id);
     const all = lines(file);
     const moved = all.splice(line, 1);
     const target = op.after ? at(op.after).line : null;
     const first = () => {
-      if (file === 'todos.md') return all.findIndex(l => /^\s*- \[/.test(l));
+      if (file === 'todos.md') return all.findIndex((l) => /^\s*- \[/.test(l));
       let heading = line - 1;
       while (heading >= 0 && !isHeading(all[heading] ?? '')) heading--;
       return heading + 1;
@@ -103,19 +103,29 @@ function live(root, more = {}) {
     return null;
   };
   /** @param {import('./types').PlanOp} op */
-  const apply = op => {
+  const apply = (op) => {
     switch (op.op) {
-      case 'set_done': case 'set_text': return set(op);
-      case 'add_todo': case 'add_phase': case 'add_item': return append(op);
-      case 'delete': return remove(op);
-      case 'restore': return restore(op);
-      case 'move': return move(op);
+      case 'set_done':
+      case 'set_text':
+        return set(op);
+      case 'add_todo':
+      case 'add_phase':
+      case 'add_item':
+        return append(op);
+      case 'delete':
+        return remove(op);
+      case 'restore':
+        return restore(op);
+      case 'move':
+        return move(op);
       default:
         return `This fake has no ${op.op}.`;
     }
   };
   return {
-    text, links, deleted,
+    text,
+    links,
+    deleted,
     results: {
       getProjectPlan: () => Promise.resolve(data()),
       readMemory: (/** @type {string} */ file) => Promise.resolve(text[file.slice(root.length + 1)] ?? ''),

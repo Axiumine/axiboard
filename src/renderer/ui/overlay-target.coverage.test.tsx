@@ -4,10 +4,7 @@
 // over the window the user is in, and the hook a React overlay takes its target from.
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  OverlayPortal, alertOnTarget, appendToPageBody, confirmOnTarget, lastInWindow, overlayKindOf, overlayTarget, pageBody, placeOverlay,
-  REACT_OWNED, useOverlayTarget,
-} from './overlay-target';
+import { OverlayPortal, alertOnTarget, appendToPageBody, confirmOnTarget, lastInWindow, overlayKindOf, overlayTarget, pageBody, placeOverlay, REACT_OWNED, useOverlayTarget } from './overlay-target';
 import type { OverlayTarget } from './overlay-target';
 import { partly, unchecked } from '../../../testing/stand-in';
 
@@ -15,7 +12,16 @@ import { partly, unchecked } from '../../../testing/stand-in';
 function sidebarWindow() {
   const asked: string[] = [];
   const doc = document.implementation.createHTMLDocument('sidebar');
-  const win = { document: doc, confirm: (message?: string) => { asked.push(`confirm ${message}`); return true; }, alert: (message: string) => { asked.push(`alert ${message}`); } };
+  const win = {
+    document: doc,
+    confirm: (message?: string) => {
+      asked.push(`confirm ${message}`);
+      return true;
+    },
+    alert: (message: string) => {
+      asked.push(`alert ${message}`);
+    },
+  };
   Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => win });
   return { win: partly<Window>(win), doc, asked };
 }
@@ -44,11 +50,11 @@ describe('lastInWindow', () => {
 });
 
 describe('overlayTarget', () => {
-  test('is this window\'s body in the main window', () => {
+  test("is this window's body in the main window", () => {
     expect(overlayTarget('menu')).toMatchObject({ lastIn: 'main', window, document, body: document.body });
   });
 
-  test('is the sidebar window\'s body for a menu there, and this body for a dialog, which brings the main window forward on request', () => {
+  test("is the sidebar window's body for a menu there, and this body for a dialog, which brings the main window forward on request", () => {
     const { win, doc } = sidebarWindow();
     expect(overlayTarget('menu')).toMatchObject({ lastIn: 'child', window: win, body: doc.body });
     const reveal = vi.fn();
@@ -115,7 +121,7 @@ describe('placeOverlay', () => {
     placeOverlay(document.createElement('div'), 'menu', { here: window });
   });
 
-  test('appendToPageBody keeps a node in this page\'s own body', () => {
+  test("appendToPageBody keeps a node in this page's own body", () => {
     sidebarWindow();
     const node = document.createElement('div');
     expect(appendToPageBody(node)).toBe(node);
@@ -124,7 +130,7 @@ describe('placeOverlay', () => {
 });
 
 describe('confirm and alert', () => {
-  test('ask over the window the user is in, or this window\'s own', () => {
+  test("ask over the window the user is in, or this window's own", () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     expect(confirmOnTarget('Sure?')).toBe(false);
@@ -166,7 +172,14 @@ describe('useOverlayTarget and OverlayPortal', () => {
 
   test('a menu takes its target when it opens and again on refresh', () => {
     let seen: (OverlayTarget & { refresh: () => void; confirm: unknown; alert: unknown }) | undefined;
-    render(<Probe kind="menu" onTarget={(t) => { seen = t; }} />);
+    render(
+      <Probe
+        kind="menu"
+        onTarget={(t) => {
+          seen = t;
+        }}
+      />,
+    );
     expect(seen?.lastIn).toBe('main');
     const { doc } = sidebarWindow();
     expect(seen?.lastIn).toBe('main');
@@ -196,7 +209,11 @@ describe('useOverlayTarget and OverlayPortal', () => {
   });
 
   test('OverlayPortal puts its children in the body of the target', () => {
-    render(<OverlayPortal kind="menu"><span>portaled</span></OverlayPortal>);
+    render(
+      <OverlayPortal kind="menu">
+        <span>portaled</span>
+      </OverlayPortal>,
+    );
     expect(screen.getByText('portaled').parentNode).toBe(document.body);
   });
 });

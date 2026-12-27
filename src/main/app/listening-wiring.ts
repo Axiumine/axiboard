@@ -56,10 +56,7 @@ export interface ListeningWiringDeps extends FromElectron {
   log: { error(...args: unknown[]): void };
 }
 
-const ALWAYS_IS_OFF: SentNotification = {
-  kind: 'agent', title: 'Always listening is off',
-  body: 'Its engine was not ready on this computer. Check the engines in Settings › Voice, then turn it on again there.',
-};
+const ALWAYS_IS_OFF: SentNotification = { kind: 'agent', title: 'Always listening is off', body: 'Its engine was not ready on this computer. Check the engines in Settings › Voice, then turn it on again there.' };
 
 export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'during' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
   /** Once Electron is ready. */
@@ -76,7 +73,9 @@ function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'spee
   const isShared = (id: string): boolean => speech.atRest().engines.some((engine) => engine.id === id && engine.sharedBy !== undefined);
   return {
     status: () => speech.status(),
-    cancel: (id) => { speech.cancelDownload(id); },
+    cancel: (id) => {
+      speech.cancelDownload(id);
+    },
     download: async (id) => {
       try {
         await speech.download(id);
@@ -97,9 +96,11 @@ function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'spee
   };
 }
 
-const toEveryWindow = (windows: ListeningWiringDeps['BrowserWindow']) => (channel: string, value: unknown): void => {
-  for (const win of windows.getAllWindows()) if (!win.isDestroyed()) win.webContents.send(channel, value);
-};
+const toEveryWindow =
+  (windows: ListeningWiringDeps['BrowserWindow']) =>
+  (channel: string, value: unknown): void => {
+    for (const win of windows.getAllWindows()) if (!win.isDestroyed()) win.webContents.send(channel, value);
+  };
 
 /** Always listening is over, and its user, who may not be there now, finds out why. */
 async function giveUpAlways({ saveSettings, notifications }: Pick<ListeningWiringDeps, 'saveSettings' | 'notifications'>): Promise<void> {
@@ -129,18 +130,58 @@ const inSessionOf = ({ sessionOf, inChat, inTerminal }: ListeningWiringDeps): In
   },
 });
 
+/** What the rest of the app has of the microphone. */
+function faceOf(service: ListeningService, { session, app }: ListeningWiringDeps, report: (err: unknown) => void): Listening {
+  return {
+    start: () => {
+      guardMicrophone(session.defaultSession);
+      afterFirstWindow(app, () => {
+        service.start();
+      });
+    },
+    enginesChanged: () => {
+      // The main window, and the paired phones.
+      emit('speech-changed', null);
+      service.settingsChanged([]).catch(report);
+    },
+    shortcut: () => service.now.shortcut,
+    onCommand: (carryOut) => {
+      service.onCommand(carryOut);
+    },
+    onChange: (watcher) => service.onChange(watcher),
+    during: (hear) => service.during(hear),
+    openCommand: () => {
+      service.openCommand();
+    },
+    close: () => {
+      service.close();
+    },
+    putInSession: (sessionId, text) => service.putInSession(sessionId, text),
+    bounds: () => service.bounds(),
+    dispose: () => {
+      service.dispose();
+    },
+  };
+}
+
 export function createListening(deps: ListeningWiringDeps): Listening {
-  const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, log } = deps;
+  const { ipcMain, BrowserWindow, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, log } = deps;
   const choices = (): VoiceChoices => voiceChoices({ voiceShortcut: usualVoiceKeys(platform), ...fieldsOf(deps.getSettings()) });
-  const report = (err: unknown): void => { log.error('[listening]', messageOf(err)); };
+  const report = (err: unknown): void => {
+    log.error('[listening]', messageOf(err));
+  };
   const service = new ListeningService({
-    ...deps, choices, broadcast: toEveryWindow(BrowserWindow),
+    ...deps,
+    choices,
+    broadcast: toEveryWindow(BrowserWindow),
     isWayland: env.XDG_SESSION_TYPE === 'wayland',
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- a native library only Windows needs, and only once its microphone opens
     isCloaked: platform === 'win32' ? cloakReader(() => require('koffi') as typeof import('koffi'), log) : () => false,
     // macOS and Windows say it by themselves, at once.
     isLocked: platform === 'linux' ? screenLock({ platform, env, powerMonitor, run }) : null,
-    turnOffAlways: () => { saveSettings({ voiceAlwaysListening: false }).catch(report); },
+    turnOffAlways: () => {
+      saveSettings({ voiceAlwaysListening: false }).catch(report);
+    },
     giveUpAlways: () => giveUpAlways(deps),
     inSession: inSessionOf(deps),
   });
@@ -153,24 +194,5 @@ export function createListening(deps: ListeningWiringDeps): Listening {
     const ofVoice = changed.filter((key): key is string => typeof key === 'string' && key.startsWith('voice'));
     if (ofVoice.length > 0) service.settingsChanged(ofVoice).catch(report);
   });
-  return {
-    start: () => {
-      guardMicrophone(session.defaultSession);
-      afterFirstWindow(deps.app, () => { service.start(); });
-    },
-    enginesChanged: () => {
-      // The main window, and the paired phones.
-      emit('speech-changed', null);
-      service.settingsChanged([]).catch(report);
-    },
-    shortcut: () => service.now.shortcut,
-    onCommand: (carryOut) => { service.onCommand(carryOut); },
-    onChange: (watcher) => service.onChange(watcher),
-    during: (hear) => service.during(hear),
-    openCommand: () => { service.openCommand(); },
-    close: () => { service.close(); },
-    putInSession: (sessionId, text) => service.putInSession(sessionId, text),
-    bounds: () => service.bounds(),
-    dispose: () => { service.dispose(); },
-  };
+  return faceOf(service, deps, report);
 }

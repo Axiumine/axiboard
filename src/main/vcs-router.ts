@@ -13,12 +13,31 @@ type Call = Method;
 
 /** The calls both sides have, by their names in projects.ts. */
 const PROJECT_CALLS = [
-  'projectGitInfo', 'initProjectGit', 'projectGitDiff', 'stageProjectGitFiles', 'projectGitCommitMessage', 'stageProjectGitLines',
-  'discardProjectGitFiles', 'ignoreProjectGitPaths', 'readProjectGitEditFile', 'saveProjectGitEditFile', 'projectGitGraph',
-  'projectGitGraphCommitDetail', 'projectGitGraphCompareDetail', 'projectGitGraphFileAtRevision', 'projectGitGraphFileDiffBetween',
-  'projectGitGraphRepoConfig', 'setProjectGitGraphRepoConfig', 'trustProjectGitGraphRepoConfig',
-  'setProjectGitGraphAvatarsSelfHostedGitLabHost', 'exportProjectGitGraphRepoConfig', 'projectGitGraphUserDetails',
-  'projectGitGraphRemotes', 'projectGitGraphTagDetails', 'projectGitGraphAvatarUrl', 'runProjectGitGraphAction',
+  'projectGitInfo',
+  'initProjectGit',
+  'projectGitDiff',
+  'stageProjectGitFiles',
+  'projectGitCommitMessage',
+  'stageProjectGitLines',
+  'discardProjectGitFiles',
+  'ignoreProjectGitPaths',
+  'readProjectGitEditFile',
+  'saveProjectGitEditFile',
+  'projectGitGraph',
+  'projectGitGraphCommitDetail',
+  'projectGitGraphCompareDetail',
+  'projectGitGraphFileAtRevision',
+  'projectGitGraphFileDiffBetween',
+  'projectGitGraphRepoConfig',
+  'setProjectGitGraphRepoConfig',
+  'trustProjectGitGraphRepoConfig',
+  'setProjectGitGraphAvatarsSelfHostedGitLabHost',
+  'exportProjectGitGraphRepoConfig',
+  'projectGitGraphUserDetails',
+  'projectGitGraphRemotes',
+  'projectGitGraphTagDetails',
+  'projectGitGraphAvatarUrl',
+  'runProjectGitGraphAction',
   'cancelProjectGitGraphAction',
 ] as const;
 
@@ -37,9 +56,11 @@ async function folderInfo(git: VcsSide, hg: VcsSide, args: unknown[]): Promise<u
 async function folderStatus(git: VcsSide, hg: VcsSide, args: unknown[]): Promise<unknown> {
   const answer = await git.folderGitStatus(...args);
   const byPath = fieldsIn(fieldsIn(answer)['byPath']);
-  await Promise.all(Object.entries(byPath).map(async ([folder, state]) => {
-    if (notRepo(state)) byPath[folder] = await hg.folderGitInfo(folder);
-  }));
+  await Promise.all(
+    Object.entries(byPath).map(async ([folder, state]) => {
+      if (notRepo(state)) byPath[folder] = await hg.folderGitInfo(folder);
+    }),
+  );
   return answer;
 }
 

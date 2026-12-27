@@ -13,19 +13,7 @@ import { runnerOf } from './agent-run';
 import { branchOf, brokenBy, checkedBuild, leftBroken, reportBroken, watchBuild } from './builder-watch';
 import { heldByRedBase } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
-import {
-  apply,
-  baseRefFor,
-  commit,
-  currentJob,
-  folderOf,
-  guard,
-  killOpts,
-  outcomeMove,
-  outdated,
-  stackedParent,
-  treeOf,
-} from './engine-core';
+import { apply, baseRefFor, commit, currentJob, folderOf, guard, killOpts, outcomeMove, outdated, stackedParent, treeOf } from './engine-core';
 import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
 import { recovered } from './engine-rounds';
@@ -53,14 +41,10 @@ async function buildProblems(ctx: EngineCtx, job: FactoryJob): Promise<string[]>
   const worktree = treeOf(job);
   const style = folderOf(ctx, job).commitStyle;
   const messages = await gitOps.commitMessages(worktree, await baseRefFor(ctx.deps, job));
-  const problems = messages.flatMap((message) =>
-    commitProblems(message, style).map((problem) => `${subject(message)}: ${problem}`),
-  );
+  const problems = messages.flatMap((message) => commitProblems(message, style).map((problem) => `${subject(message)}: ${problem}`));
   // A merge whose result is no change at all leaves a clean tree: it is asked for by itself.
   if ((await gitOps.openMerge(worktree)) !== null) return ['The merge that is open in the worktree is not finished: resolve what is left and commit it.', ...problems];
-  return (await gitOps.isClean(worktree))
-    ? problems
-    : ['The working tree has changes that are not committed.', ...problems];
+  return (await gitOps.isClean(worktree)) ? problems : ['The working tree has changes that are not committed.', ...problems];
 }
 
 /** The acceptance criteria the builder itself says are not met: the work is not READY. */
@@ -99,10 +83,7 @@ const OFF_BRANCH = 'The builder moved HEAD off the job branch, so the commit tha
 async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null> {
   const { gitOps } = ctx.deps;
   const worktree = treeOf(job);
-  const [head, tip] = await Promise.all([
-    gitOps.head(worktree),
-    gitOps.resolveRef(worktree, `refs/heads/${branchOf(job)}`),
-  ]);
+  const [head, tip] = await Promise.all([gitOps.head(worktree), gitOps.resolveRef(worktree, `refs/heads/${branchOf(job)}`)]);
   return head === tip ? null : OFF_BRANCH;
 }
 
@@ -112,7 +93,12 @@ async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null
  */
 async function secretsAdded(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
   const added = await ctx.deps.gitOps.addedPaths(treeOf(job), await baseRefFor(ctx.deps, job));
-  return added.filter(isSecretPath).map((file) => `${file}: a file with this name may hold a secret, so the branch was not sent. Take it out of every commit that has it, not only in a new one (those commits are only on this computer: amend them, or reset to the one before and commit the rest again), and keep it out of git. If the work cannot be done without it, answer BLOCKED and say why.`);
+  return added
+    .filter(isSecretPath)
+    .map(
+      (file) =>
+        `${file}: a file with this name may hold a secret, so the branch was not sent. Take it out of every commit that has it, not only in a new one (those commits are only on this computer: amend them, or reset to the one before and commit the rest again), and keep it out of git. If the work cannot be done without it, answer BLOCKED and say why.`,
+    );
 }
 
 /** What keeps the branch from its checks, and so from the remote: HEAD off the branch, or a file that may hold a secret. */
@@ -190,7 +176,10 @@ async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Bui
     const conflict = await run.ctx.deps.gitOps.openMerge(treeOf(session.job));
     const repeated = repeatsOf(run.ctx, session.job);
     const input = {
-      ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent, ...(conflict === null ? {} : { conflict }),
+      ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }),
+      resume: session.resume,
+      agent: session.agent,
+      ...(conflict === null ? {} : { conflict }),
       ...(repeated > 1 ? { repeated } : {}),
     };
     return { res: await run.ctx.deps.stages.build(session.job, input, { ...stageOpts(run, session.job), onSession: saveThread(run, session) }) };
@@ -216,7 +205,7 @@ function builtPatch(session: BuilderSession, res: Built, verdict: Verdict | null
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   // First: what an unchecked build left behind must be seen before this step runs any git command.
-  if (await leftBroken(run, job) || await heldBeforeBuild(run, job) || await heldByRedBase(run, job, killOpts(run))) return;
+  if ((await leftBroken(run, job)) || (await heldBeforeBuild(run, job)) || (await heldByRedBase(run, job, killOpts(run)))) return;
   const session = await beginSession(run, job);
   const before = await watchBuild(run, session.job, session.agent.provider);
   const built = await runBuilder(run, session);
@@ -262,9 +251,7 @@ function specText(spec: string | null): { title: string | undefined; bullets: st
 
 /** The title of the pull request: the spec's or the item's, without emoji and in 100 characters, and saying nothing about who wrote it. */
 function pullRequestTitle(job: FactoryJob, specTitle: string | undefined): string {
-  const title = [specTitle ?? '', job.item.title]
-    .map(cleanTitle)
-    .find((candidate) => candidate !== '' && attributionProblems(candidate).length === 0);
+  const title = [specTitle ?? '', job.item.title].map(cleanTitle).find((candidate) => candidate !== '' && attributionProblems(candidate).length === 0);
   return title ?? `Changes for job ${job.seq}`;
 }
 
@@ -274,12 +261,7 @@ function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body
   const parentPr = stackedParent(ctx, job)?.pr?.number;
   const excerpt = publicList(spec.bullets);
   const assumed = publicText(job.recovery?.assumed?.text ?? '');
-  const lines = [
-    excerpt === '' ? '' : `What changes:\n${excerpt}`,
-    ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),
-    ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]),
-    assumed === '' ? '' : `Assumed, because nobody answered the question: ${assumed}`,
-  ];
+  const lines = [excerpt === '' ? '' : `What changes:\n${excerpt}`, ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []), ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]), assumed === '' ? '' : `Assumed, because nobody answered the question: ${assumed}`];
   return { title: pullRequestTitle(job, spec.title), body: lines.filter(Boolean).join('\n\n') };
 }
 
@@ -298,9 +280,7 @@ async function publish(run: Run, job: FactoryJob): Promise<FactoryJob> {
   if (job.pr !== undefined) return job;
   alive(run);
   const base = stackedParent(ctx, job)?.branch ?? job.baseBranch;
-  const pr =
-    (await deps.github.findOpenPr(repo, branch)) ??
-    (await deps.github.createDraftPr(repo, { base, head: branch, ...pullRequestText(ctx, job) }));
+  const pr = (await deps.github.findOpenPr(repo, branch)) ?? (await deps.github.createDraftPr(repo, { base, head: branch, ...pullRequestText(ctx, job) }));
   return apply(ctx, job, { kind: 'pr', patch: { pr: { number: pr.number, url: pr.url } }, data: { number: pr.number }, silent: true });
 }
 

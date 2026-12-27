@@ -39,17 +39,22 @@ const byId = (a: string, b: string): number => (a < b ? -1 : 1);
 
 /** The same list until a widget comes or goes, wherever they are moved. */
 function useIds(items: Items): readonly string[] {
-  const key = items.map(({ id }) => id).filter(isWidgetId).sort(byId).join(' ');
+  const key = items
+    .map(({ id }) => id)
+    .filter(isWidgetId)
+    .sort(byId)
+    .join(' ');
   return useMemo(() => key.split(' ').filter(Boolean), [key]);
 }
 
-type GridProps = Shown & Readonly<{
-  layout: ReturnType<typeof useLayout>;
-  items: Items;
-  shape: OverviewShape;
-  editButton: RefObject<HTMLButtonElement | null>;
-  onEdit: (from: OverviewLayoutDto) => void;
-}>;
+type GridProps = Shown &
+  Readonly<{
+    layout: ReturnType<typeof useLayout>;
+    items: Items;
+    shape: OverviewShape;
+    editButton: RefObject<HTMLButtonElement | null>;
+    onEdit: (from: OverviewLayoutDto) => void;
+  }>;
 
 const isOfWidget = (cell: Cell): cell is Cell & { id: WidgetId } => isWidgetId(cell.id);
 
@@ -61,12 +66,25 @@ function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps)
         <div className="git-empty-state" role="alert">
           <div className="git-empty-title">Could not read the layout of the Overview</div>
           <div>{layout.message}</div>
-          <button type="button" className="ws-btn ws-btn--sm" onClick={layout.readAgain}>Try again</button>
+          <button type="button" className="ws-btn ws-btn--sm" onClick={layout.readAgain}>
+            Try again
+          </button>
         </div>
       ) : null}
       {layout.state === 'ready' ? (
         <div className="ov-e-open">
-          <button type="button" className="ws-btn ws-btn--sm" ref={editButton} title="Add, move and resize the widgets" onClick={() => { onEdit(layout.answer); }}><Icon svg={PICONS.pencil(12)} />Edit overview</button>
+          <button
+            type="button"
+            className="ws-btn ws-btn--sm"
+            ref={editButton}
+            title="Add, move and resize the widgets"
+            onClick={() => {
+              onEdit(layout.answer);
+            }}
+          >
+            <Icon svg={PICONS.pencil(12)} />
+            Edit overview
+          </button>
         </div>
       ) : null}
       {layout.state === 'ready' && !cells.length ? (
@@ -76,7 +94,9 @@ function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps)
         </div>
       ) : null}
       <div className={`ov-w-grid is-${shape}`}>
-        {cells.map(cell => <Widget key={cell.id} id={cell.id} cell={cell} {...shown} />)}
+        {cells.map((cell) => (
+          <Widget key={cell.id} id={cell.id} cell={cell} {...shown} />
+        ))}
       </div>
     </>
   );
@@ -99,7 +119,9 @@ function useBackFromEdit(area: RefObject<HTMLElement | null>, editButton: RefObj
     pageOf(area).scrollTop = scrolled.current;
     if (document.activeElement === document.body) editButton.current?.focus({ preventScroll: true });
   }, [area, editButton, isEditing]);
-  const keep = useCallback(() => { scrolled.current = pageOf(area).scrollTop; }, [area]);
+  const keep = useCallback(() => {
+    scrolled.current = pageOf(area).scrollTop;
+  }, [area]);
   return { scrolled, keep };
 }
 
@@ -115,17 +137,26 @@ export function OverviewGrid({ project }: Readonly<{ project: PProject }>): Reac
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);
   const shown: Shown = { project, sources: useSources(project.id, names), now: useNow(MINUTE / 2) };
   const { scrolled, keep } = useBackFromEdit(area, editButton, open !== null);
-  const onEdit = useCallback((from: OverviewLayoutDto) => {
-    keep();
-    openEdit(project, from);
-  }, [project, keep]);
+  const onEdit = useCallback(
+    (from: OverviewLayoutDto) => {
+      keep();
+      openEdit(project, from);
+    },
+    [project, keep],
+  );
   // Asked for by its command before the layout was read, it starts when that is there.
-  useEffect(() => (answer ? whenEditAsked(project.id, () => { onEdit(answer); }) : undefined), [project.id, answer, onEdit]);
+  useEffect(
+    () =>
+      answer
+        ? whenEditAsked(project.id, () => {
+            onEdit(answer);
+          })
+        : undefined,
+    [project.id, answer, onEdit],
+  );
   return (
     <div ref={area} className={open ? 'ov-e-area' : undefined}>
-      {open
-        ? <EditView key={open.project.id} open={open} scrolled={scrolled} {...shown} />
-        : <Grid layout={layout} items={items} shape={shape} editButton={editButton} onEdit={onEdit} {...shown} />}
+      {open ? <EditView key={open.project.id} open={open} scrolled={scrolled} {...shown} /> : <Grid layout={layout} items={items} shape={shape} editButton={editButton} onEdit={onEdit} {...shown} />}
     </div>
   );
 }

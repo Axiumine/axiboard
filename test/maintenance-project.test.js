@@ -103,11 +103,12 @@ const SETUP = `
   const copied = () => fs.readdirSync(path.join(db.DATA_DIR, 'handoffs')).sort();
   const tables = database.prepare("SELECT m.name FROM sqlite_schema m JOIN pragma_table_info(m.name) c ON c.name = 'projectId' WHERE m.type = 'table'").all().map(row => row.name);
 `;
-const underElectron = script => run(`${SETUP}\n${script}`);
+const underElectron = (script) => run(`${SETUP}\n${script}`);
 
 test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
-    t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
+    t.test('nothing of it is left, and the others keep all they have', () =>
+      underElectron(`
       wire();
       assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes', 'external_client_projects', 'overview_layouts', 'project_visits', 'chosen_remotes'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
@@ -133,8 +134,10 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.deepEqual(Object.keys(later.all(at(0))), ['other']);
       assert.deepEqual(database.prepare('SELECT url FROM session_pull_request_states').all().map(row => row.url), [address(1)]);
       await indexer.close();
-    `)),
-    t.test('it is kept while its factory has work that is not over', () => underElectron(`
+    `),
+    ),
+    t.test('it is kept while its factory has work that is not over', () =>
+      underElectron(`
       wire();
       for (const [seq, stage] of [[2, 'stopped'], [3, 'queued']]) job('p1', seq, stage);
       assert.equal(remove('p1'), 'P1 was not removed: its software factory has jobs that are not over (2-job, 3-job). Let them finish, or reject them, then remove the project.');
@@ -144,8 +147,10 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.equal(count('activity_gone'), 0);
       for (const seq of [2, 3, 4, 5]) job('p1', seq, 'rejected');
       assert.equal(remove('p1'), null);
-    `)),
-    t.test('what an app that quit did not delete is deleted at the next start; a deletion that fails changes nothing', () => underElectron(`
+    `),
+    ),
+    t.test('what an app that quit did not delete is deleted at the next start; a deletion that fails changes nothing', () =>
+      underElectron(`
       wire();
       const before = askBeforeDelete(db.getProject('p1'));
       assert.throws(() => db.deleteProject('p1', () => { before.clean(); throw new Error('no'); }), /no/);
@@ -160,6 +165,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       }
       assert.equal(count('activity_actions'), 5);
       await indexer.close();
-    `)),
+    `),
+    ),
   ]);
 });

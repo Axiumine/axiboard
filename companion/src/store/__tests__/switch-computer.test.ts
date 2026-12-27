@@ -12,7 +12,11 @@ let mockNoteClosed = true;
 let mockOverviewsLeft = true;
 const mockStore: any = { desktop: { deviceId: 'a' }, switchTo: jest.fn(async () => {}), forget: jest.fn(async () => {}) };
 
-jest.mock('expo-router', () => ({ get router() { return mockRouter; } }));
+jest.mock('expo-router', () => ({
+  get router() {
+    return mockRouter;
+  },
+}));
 jest.mock('@/files/download', () => ({ transferRunning: () => mockTransfer }));
 jest.mock('@/notes/panel', () => ({ closeNote: async () => mockNoteClosed }));
 jest.mock('@/overview/edit/leave', () => ({ leaveOverviews: async () => mockOverviewsLeft }));
@@ -21,7 +25,10 @@ jest.mock('@/dictation/dictation', () => ({ cancelDictation: () => mockCancel() 
 jest.mock('@/store/connection', () => ({ useConnection: { getState: () => mockStore } }));
 
 /** Answers the next alert with its button `text`. */
-const answer = (text: string) => jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find((b) => b.text === text)?.onPress?.(); });
+const answer = (text: string) =>
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+    buttons?.find((b) => b.text === text)?.onPress?.();
+  });
 
 beforeEach(() => {
   jest.restoreAllMocks();
@@ -42,7 +49,9 @@ test('the screens of the computer left behind close, then the other is used', as
 
 test('a dictation ends before the other computer is used: it could write in one of its sessions', async () => {
   mockCancel.mockClear();
-  mockStore.switchTo.mockImplementationOnce(async () => { expect(mockCancel).toHaveBeenCalledTimes(1); });
+  mockStore.switchTo.mockImplementationOnce(async () => {
+    expect(mockCancel).toHaveBeenCalledTimes(1);
+  });
   await switchComputer('b');
   expect(mockStore.switchTo).toHaveBeenCalled();
   await forgetComputer('a');
@@ -92,7 +101,9 @@ test('forgetting another computer asks nothing; the last one leads to pairing', 
   expect(mockStore.forget).toHaveBeenCalledWith('b');
   expect(mockRouter.replace).not.toHaveBeenCalled();
   mockTransfer = false;
-  mockStore.forget.mockImplementationOnce(async () => { mockStore.desktop = null; });
+  mockStore.forget.mockImplementationOnce(async () => {
+    mockStore.desktop = null;
+  });
   expect(await forgetComputer('a')).toBe(true);
   expect(mockRouter.replace).toHaveBeenCalledWith('/pair');
 });

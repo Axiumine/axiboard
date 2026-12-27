@@ -31,7 +31,10 @@ function skipReason() {
 const skip = skipReason();
 const skipTui = skip || (!SCRIPT_CMD.startsWith('/') && 'no `script` (util-linux) to give the TUI a terminal');
 
-const sleep = ms => new Promise((resolve) => { setTimeout(resolve, ms); });
+const sleep = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 async function until(condition, what, ms = LIMIT_MS) {
   const deadline = Date.now() + ms;
@@ -69,7 +72,22 @@ function fill(schema, text) {
 /** OpenCode's question tool: a form that waits for the user. */
 function questionCall({ named }) {
   if (!named('question')) return null;
-  return { name: 'question', args: { questions: [{ header: 'Pick', question: 'Which one?', multiple: false, options: [{ label: 'A', description: 'The first' }, { label: 'B', description: 'The second' }] }] } };
+  return {
+    name: 'question',
+    args: {
+      questions: [
+        {
+          header: 'Pick',
+          question: 'Which one?',
+          multiple: false,
+          options: [
+            { label: 'A', description: 'The first' },
+            { label: 'B', description: 'The second' },
+          ],
+        },
+      ],
+    },
+  };
 }
 
 /** OpenCode's own shell tool, which runs the command through opencode-pty. */
@@ -83,7 +101,7 @@ function shellCall({ named, model }) {
 
 /** The code graph's tool (fakeGraphServer), by its direct name or through Code Mode. */
 function graphCall({ tools, named }) {
-  const direct = tools.find(tool => /graph_ping$/.test(tool.function?.name ?? ''));
+  const direct = tools.find((tool) => /graph_ping$/.test(tool.function?.name ?? ''));
   if (direct) return { name: direct.function.name, args: {} };
   const execute = named('execute');
   if (!execute) return null;
@@ -113,7 +131,12 @@ function actionCall({ named, model, plan }) {
   return { name: 'execute', args: { [codeField]: `return await tools.${model.serverName}.${action}(${JSON.stringify(input)});` } };
 }
 
-const PLAN_CALLS = new Map([['question', questionCall], ['shell', shellCall], ['graph', graphCall], ['subagent', subagentCall]]);
+const PLAN_CALLS = new Map([
+  ['question', questionCall],
+  ['shell', shellCall],
+  ['graph', graphCall],
+  ['subagent', subagentCall],
+]);
 
 /**
  * `plans` says what each session's first answer is: 'call' (one of
@@ -127,7 +150,7 @@ async function startFakeModel(t) {
   const model = { requests, plans, serverName: null, port: null, otherPlan: 'call', command: 'sleep 120' };
   const toolCall = (body, sessionId) => {
     const tools = body.tools ?? [];
-    const named = name => tools.find(tool => tool.function?.name === name);
+    const named = (name) => tools.find((tool) => tool.function?.name === name);
     const plan = plans.get(sessionId) ?? model.otherPlan;
     if (plan === 'text') return null;
     const call = PLAN_CALLS.get(plan) ?? actionCall;
@@ -137,14 +160,16 @@ async function startFakeModel(t) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     let body = {};
-    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* not JSON */ }
+    try {
+      body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch {
+      /* not JSON */
+    }
     const sessionId = req.headers['x-opencode-session-id'] ?? null;
     requests.push({ sessionId, path: req.url, body });
     const last = body.messages?.at(-1);
-    const call = last?.role === 'tool' || !(body.tools?.length) ? null : toolCall(body, sessionId);
-    const delta = call
-      ? { role: 'assistant', tool_calls: [{ index: 0, id: `call_${requests.length}`, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } }] }
-      : { role: 'assistant', content: body.tools?.length ? 'Done.' : 'A title' };
+    const call = last?.role === 'tool' || !body.tools?.length ? null : toolCall(body, sessionId);
+    const delta = call ? { role: 'assistant', tool_calls: [{ index: 0, id: `call_${requests.length}`, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } }] } : { role: 'assistant', content: body.tools?.length ? 'Done.' : 'A title' };
     const chunk = (choice) => ({ id: `fake-${requests.length}`, object: 'chat.completion.chunk', created: 0, model: 'fake', choices: [choice] });
     if (body.stream === false) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -158,7 +183,10 @@ async function startFakeModel(t) {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  t.after(() => { server.closeAllConnections(); server.close(); });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
   model.port = server.address().port;
   return model;
 }
@@ -170,33 +198,49 @@ function isolate(t, modelPort) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oc-real-')));
   const at = (...parts) => path.join(root, ...parts);
   for (const dir of ['home', 'config/opencode', 'data', 'state', 'cache', 'tmp', 'app-data', 'repo', 'repo/sub', 'other']) fs.mkdirSync(at(dir), { recursive: true });
-  fs.writeFileSync(at('config/opencode/opencode.json'), JSON.stringify({
-    $schema: 'https://opencode.ai/config.json',
-    autoupdate: false,
-    share: 'disabled',
-    model: 'fake/fake',
-    small_model: 'fake/fake',
-    provider: {
-      fake: {
-        npm: '@ai-sdk/openai-compatible',
-        name: 'Fake',
-        options: { baseURL: `http://127.0.0.1:${modelPort}/v1`, apiKey: 'fake' },
-        // Each with its efforts (OpenCode's variants), for the model and effort of design 5c.
-        models: {
-          fake: { name: 'Fake', tool_call: true, variants: { low: {}, high: {} } },
-          fake2: { name: 'Fake 2', tool_call: true, variants: { quick: {}, deep: {} } },
+  fs.writeFileSync(
+    at('config/opencode/opencode.json'),
+    JSON.stringify(
+      {
+        $schema: 'https://opencode.ai/config.json',
+        autoupdate: false,
+        share: 'disabled',
+        model: 'fake/fake',
+        small_model: 'fake/fake',
+        provider: {
+          fake: {
+            npm: '@ai-sdk/openai-compatible',
+            name: 'Fake',
+            options: { baseURL: `http://127.0.0.1:${modelPort}/v1`, apiKey: 'fake' },
+            // Each with its efforts (OpenCode's variants), for the model and effort of design 5c.
+            models: {
+              fake: { name: 'Fake', tool_call: true, variants: { low: {}, high: {} } },
+              fake2: { name: 'Fake 2', tool_call: true, variants: { quick: {}, deep: {} } },
+            },
+          },
         },
       },
-    },
-  }, null, 2));
+      null,
+      2,
+    ),
+  );
   fs.writeFileSync(at('repo/README.md'), '# A demo project\n');
   execFileSync('/usr/bin/env', ['git', 'init', '-q'], { cwd: at('repo') });
   const env = {
-    PATH: `${path.dirname(OPENCODE)}:/usr/local/bin:/usr/bin:/bin`, HOME: at('home'), TMPDIR: at('tmp'), LANG: 'C.UTF-8',
+    PATH: `${path.dirname(OPENCODE)}:/usr/local/bin:/usr/bin:/bin`,
+    HOME: at('home'),
+    TMPDIR: at('tmp'),
+    LANG: 'C.UTF-8',
     // As in the app's terminals (open-terminal): OpenCode then prints in colour, even into a pipe.
-    TERM: 'xterm-256color', SHELL: '/bin/sh', FORCE_COLOR: '3',
-    XDG_CONFIG_HOME: at('config'), XDG_DATA_HOME: at('data'), XDG_STATE_HOME: at('state'), XDG_CACHE_HOME: at('cache'),
-    OPENCODE_DISABLE_AUTOUPDATE: '1', OPENCODE_DISABLE_MODELS_FETCH: '1',
+    TERM: 'xterm-256color',
+    SHELL: '/bin/sh',
+    FORCE_COLOR: '3',
+    XDG_CONFIG_HOME: at('config'),
+    XDG_DATA_HOME: at('data'),
+    XDG_STATE_HOME: at('state'),
+    XDG_CACHE_HOME: at('cache'),
+    OPENCODE_DISABLE_AUTOUPDATE: '1',
+    OPENCODE_DISABLE_MODELS_FETCH: '1',
     // Only the configured models: OpenCode's own free ones would come first in its lists.
     OPENCODE_DISABLE_FREE_MODELS: '1',
   };
@@ -204,17 +248,32 @@ function isolate(t, modelPort) {
   // OpenCode's own commands run in another folder than the sessions': a list that answered for one folder only would show.
   const opencode = (args, ms = 20_000) => spawnSync(OPENCODE, args, { env, cwd: at('other'), encoding: 'utf8', timeout: ms, killSignal: 'SIGKILL', input: '' });
   /** What OpenCode prints, read as the launch script reads it: without colour. */
-  const raw = args => spawnSync(OPENCODE, args, { env: { ...env, NO_COLOR: '1', FORCE_COLOR: '0' }, cwd: at('other'), encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL', input: '' })
-    .stdout;
-  const said = args => stripVTControlCharacters(raw(args)).trim();
+  const raw = (args) => spawnSync(OPENCODE, args, { env: { ...env, NO_COLOR: '1', FORCE_COLOR: '0' }, cwd: at('other'), encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL', input: '' }).stdout;
+  const said = (args) => stripVTControlCharacters(raw(args)).trim();
   t.after(async () => {
     // Each TUI is the leader of its own process group: the group goes, by its id.
-    for (const child of children) { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } }
+    for (const child of children) {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        /* already gone */
+      }
+    }
     let servicePid = null;
-    try { servicePid = JSON.parse(fs.readFileSync(at('state', 'opencode', 'service.json'), 'utf8')).pid; } catch { /* no service */ }
+    try {
+      servicePid = JSON.parse(fs.readFileSync(at('state', 'opencode', 'service.json'), 'utf8')).pid;
+    } catch {
+      /* no service */
+    }
     opencode(['service', 'stop']);
     await sleep(500);
-    if (Number.isSafeInteger(servicePid)) { try { process.kill(servicePid, 'SIGKILL'); } catch { /* already gone */ } }
+    if (Number.isSafeInteger(servicePid)) {
+      try {
+        process.kill(servicePid, 'SIGKILL');
+      } catch {
+        /* already gone */
+      }
+    }
     fs.rmSync(root, { recursive: true, force: true });
   });
   if (process.env.OPENCODE_TEST_PORT) opencode(['service', 'set', 'port', process.env.OPENCODE_TEST_PORT]);
@@ -229,7 +288,9 @@ function isolate(t, modelPort) {
 function fakeGraphServer(world, who) {
   const file = world.at(`${who}-graph.js`);
   const marker = world.at(`${who}-graph.jsonl`);
-  fs.writeFileSync(file, `
+  fs.writeFileSync(
+    file,
+    `
 const fs = require('node:fs');
 const readline = require('node:readline');
 const marker = process.argv[2];
@@ -249,12 +310,20 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   if (method === 'ping') return send({ id, result: {} });
   return send({ id, error: { code: -32601, message: 'Method not found' } });
 });
-`);
-  const lines = () => (fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) : []);
+`,
+  );
+  const lines = () =>
+    fs.existsSync(marker)
+      ? fs
+          .readFileSync(marker, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+      : [];
   return {
     command: [process.execPath, file, marker],
-    starts: () => lines().filter(line => line.started),
-    calls: () => lines().filter(line => line.call),
+    starts: () => lines().filter((line) => line.started),
+    calls: () => lines().filter((line) => line.call),
   };
 }
 
@@ -262,7 +331,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
 async function listedIn(service, folder) {
   const { status, body } = await service.request('GET', '/api/mcp', { directory: folder });
   assert.equal(status, 200);
-  return Object.fromEntries((body?.data ?? []).map(server => [server.name, server.status?.status]));
+  return Object.fromEntries((body?.data ?? []).map((server) => [server.name, server.status?.status]));
 }
 
 /** The app's side: opencode-tools.js over a fake core that answers with the caller's id. */
@@ -278,7 +347,14 @@ function appSide(world, { waitMs = 0, agentSessions = true } = {}) {
     tools: () => TOOLS,
     async call(callerId, name, args, { signal }) {
       calls.push({ callerId, name, args });
-      if (name === 'wait_for_sessions' && waitMs) await new Promise((resolve) => { const timer = setTimeout(resolve, waitMs); signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }); });
+      if (name === 'wait_for_sessions' && waitMs)
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, waitMs);
+          signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
       return { ok: true, value: { callerId, name } };
     },
   };
@@ -287,13 +363,17 @@ function appSide(world, { waitMs = 0, agentSessions = true } = {}) {
   const sessions = new Map();
   const texts = new Set(); // the database's record of which sessions have the instructions (db.js opencodeText)
   const tools = createOpencodeTools({
-    dataDir: world.at('app-data'), home: world.env.HOME, env: world.env,
+    dataDir: world.at('app-data'),
+    home: world.env.HOME,
+    env: world.env,
     harness: () => require(srcPaths.file('harnesses')).getHarness('opencode'),
     handleRpc: createRpcHandler({ control, log, appVersion: '0.0.0-test' }),
-    checkCaller: id => ({ ok: true, callerId: id }),
+    checkCaller: (id) => ({ ok: true, callerId: id }),
     settingsFor: () => ({ agentSessions }),
-    sessions, emit: () => {}, log,
-    texts: { has: id => texts.has(id), set: (id, written) => (written ? texts.add(id) : texts.delete(id)) },
+    sessions,
+    emit: () => {},
+    log,
+    texts: { has: (id) => texts.has(id), set: (id, written) => (written ? texts.add(id) : texts.delete(id)) },
   });
   return { tools, calls, sessions, log, texts };
 }
@@ -313,7 +393,9 @@ function startTui(world, app, { key, folder = world.at('repo'), prompt = 'Task:\
   const child = spawn(SCRIPT_CMD, ['-qfec', command, '/dev/null'], { cwd: folder, env: world.env, detached: true, stdio: ['pipe', 'pipe', 'ignore'] });
   world.children.add(child);
   const output = { text: '' };
-  child.stdout.on('data', (chunk) => { output.text += chunk.toString('utf8'); });
+  child.stdout.on('data', (chunk) => {
+    output.text += chunk.toString('utf8');
+  });
   const session = { projectPath: folder, runtime: 'opencode', exited: false, pty: {}, pendingLaunch: isNew ? { tag: launchId } : null };
   app.sessions.set(key, session);
   const prepared = app.tools.started(key, session, decided) ?? null;
@@ -325,7 +407,11 @@ function startTui(world, app, { key, folder = world.at('repo'), prompt = 'Task:\
  * blocks SIGHUP; its end closes the TUI's terminal, as a closed window does.
  */
 function endTui(world, app, launch) {
-  try { process.kill(-launch.child.pid, 'SIGKILL'); } catch { /* already gone */ }
+  try {
+    process.kill(-launch.child.pid, 'SIGKILL');
+  } catch {
+    /* already gone */
+  }
   world.children.delete(launch.child);
   launch.session.exited = true;
   app.tools.exited(launch.session);
@@ -349,7 +435,10 @@ async function startService(world) {
 function recordsIn(text) {
   const { oscSequences } = require(srcPaths.file('cli-state'));
   const opencodeHarness = require(srcPaths.file('harnesses')).getHarness('opencode');
-  return oscSequences(text).filter(({ code }) => code === '7501').map(({ payload }) => opencodeHarness.parseStatusReport(payload)).filter(Boolean);
+  return oscSequences(text)
+    .filter(({ code }) => code === '7501')
+    .map(({ payload }) => opencodeHarness.parseStatusReport(payload))
+    .filter(Boolean);
 }
 
 /**
@@ -361,7 +450,11 @@ function assertPtyWorks(world) {
   const logs = [];
   const look = (dir) => {
     let entries;
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const entry of entries) {
       const at = path.join(dir, entry.name);
       if (entry.isDirectory()) look(at);
@@ -370,12 +463,27 @@ function assertPtyWorks(world) {
   };
   for (const dir of [world.at('data', 'opencode'), world.at('state', 'opencode')]) look(dir);
   assert.ok(logs.length > 0, "OpenCode's log was not found: the test cannot tell whether opencode-pty runs");
-  const text = logs.map(file => fs.readFileSync(file, 'utf8')).join('\n');
+  const text = logs.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   assert.equal(/process daemon unavailable/.test(text), false, 'the opencode-pty component did not run: OpenCode spawned the command itself');
 }
 
-const callsOf = (app, key) => app.calls.filter(call => call.callerId === key);
+const callsOf = (app, key) => app.calls.filter((call) => call.callerId === key);
 
 module.exports = {
-  skip, skipTui, sleep, until, startFakeModel, isolate, fakeGraphServer, listedIn, appSide, startTui, endTui, serviceOf, startService, recordsIn, assertPtyWorks, callsOf,
+  skip,
+  skipTui,
+  sleep,
+  until,
+  startFakeModel,
+  isolate,
+  fakeGraphServer,
+  listedIn,
+  appSide,
+  startTui,
+  endTui,
+  serviceOf,
+  startService,
+  recordsIn,
+  assertPtyWorks,
+  callsOf,
 };

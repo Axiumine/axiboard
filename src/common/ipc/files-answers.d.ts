@@ -10,7 +10,17 @@ export type OpenedFilesAnswer = OpenedFiles | null | undefined;
 export type AddedFilesAnswer = (OpenedFiles & { added?: string[]; rejected?: { filePath: string; reason: string }[] }) | null | undefined;
 
 /** A file with unsaved changes (file-drafts.ts, list-drafts). */
-export interface DraftAnswer { filePath: string; updatedAt: number; exists: boolean; unreachable?: boolean }
+export interface DraftAnswer {
+  filePath: string;
+  updatedAt: number;
+  exists: boolean;
+  unreachable?: boolean;
+}
 
 /** A change the CLI asks to have reviewed (the MCP openDiff tool). */
-export interface McpDiffData { tabName?: string; oldFilePath: string; oldContent: string; newContent: string }
+export interface McpDiffData {
+  tabName?: string;
+  oldFilePath: string;
+  oldContent: string;
+  newContent: string;
+}

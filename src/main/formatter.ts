@@ -69,17 +69,10 @@ interface FormatRequest {
   eol?: string;
 }
 
-type FormatResult =
-  | { formatted: string; by: 'project' | 'app' }
-  | { ignored: true; message: string }
-  | { unsupported: true }
-  | { error: string; message: string };
+type FormatResult = { formatted: string; by: 'project' | 'app' } | { ignored: true; message: string } | { unsupported: true } | { error: string; message: string };
 
 /** The project's Prettier configuration as data, or the file of one that is code. */
-type DataConfigResult =
-  | { code: string }
-  | { options: PrettierOptions; file: string; dir: string }
-  | null;
+type DataConfigResult = { code: string } | { options: PrettierOptions; file: string; dir: string } | null;
 
 interface DataConfigDeps {
   readFile?: (file: string) => string;
@@ -96,7 +89,6 @@ function messageOf(err: unknown): string {
 function optionsOf(value: unknown): PrettierOptions {
   return typeof value === 'object' ? { ...value } : {};
 }
-
 
 function isPrettier(value: unknown): value is Prettier {
   const { format, getFileInfo, resolveConfig } = fieldsOf(value);
@@ -126,13 +118,12 @@ const APP_PARSERS: AppParser[] = [
   { exts: ['.graphql', '.gql'], parser: 'graphql', plugins: ['graphql'] },
 ];
 
-const CODE_CONFIGS = ['prettier.config.js', 'prettier.config.cjs', 'prettier.config.mjs', 'prettier.config.ts', 'prettier.config.cts', 'prettier.config.mts',
-  '.prettierrc.js', '.prettierrc.cjs', '.prettierrc.mjs', '.prettierrc.ts', '.prettierrc.cts', '.prettierrc.mts'];
+const CODE_CONFIGS = ['prettier.config.js', 'prettier.config.cjs', 'prettier.config.mjs', 'prettier.config.ts', 'prettier.config.cts', 'prettier.config.mts', '.prettierrc.js', '.prettierrc.cjs', '.prettierrc.mjs', '.prettierrc.ts', '.prettierrc.cts', '.prettierrc.mts'];
 const DATA_CONFIGS = ['.prettierrc', '.prettierrc.json', '.prettierrc.yaml', '.prettierrc.yml'];
 
 export function appParserFor(filePath: string): AppParser | null {
   const ext = path.extname(filePath).toLowerCase();
-  return APP_PARSERS.find(p => p.exts.includes(ext)) || null;
+  return APP_PARSERS.find((p) => p.exts.includes(ext)) || null;
 }
 
 function within(folder: string, file: string): boolean {
@@ -168,8 +159,15 @@ function globRegex(glob: string): string {
     else if (c === '?') re += '[^/]';
     else if (c === '{') {
       const end = glob.indexOf('}', i);
-      if (end < 0) { re += '\\{'; continue; }
-      re += `(?:${glob.slice(i + 1, end).split(',').map(s => s.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')).join('|')})`;
+      if (end < 0) {
+        re += '\\{';
+        continue;
+      }
+      re += `(?:${glob
+        .slice(i + 1, end)
+        .split(',')
+        .map((s) => s.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*'))
+        .join('|')})`;
       i = end;
     } else re += c.replace(/[.+^$()|[\]\\]/g, '\\$&');
   }
@@ -215,9 +213,13 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
   const found: { dir: string; text: string }[] = [];
   for (const dir of foldersUp(filePath, top)) {
     let text: string;
-    try { text = readFile(path.join(dir, '.editorconfig')); } catch { continue; }
+    try {
+      text = readFile(path.join(dir, '.editorconfig'));
+    } catch {
+      continue;
+    }
     found.unshift({ dir, text });
-    if (/^\s*root\s*=\s*true\s*$/mi.test(text)) break;
+    if (/^\s*root\s*=\s*true\s*$/im.test(text)) break;
   }
   const props: Record<string, string> = {};
   for (const { dir, text } of found) {
@@ -227,7 +229,10 @@ export function editorconfigOptions(filePath: string, top: string | null | undef
       const line = raw.replace(/[#;].*$/, '').trim();
       if (!line) continue;
       const section = /^\[(.+)]$/.exec(line);
-      if (section) { applies = matchesFiles(section[1].startsWith('/') ? section[1].slice(1) : section[1], rel); continue; }
+      if (section) {
+        applies = matchesFiles(section[1].startsWith('/') ? section[1].slice(1) : section[1], rel);
+        continue;
+      }
       const kv = /^([^=]+?)\s*=\s*(.*)$/.exec(line);
       if (kv && applies) props[kv[1].toLowerCase()] = kv[2].toLowerCase();
     }
@@ -255,13 +260,19 @@ export function dataConfig(filePath: string, top: string | null | undefined, { r
       if (!exists(file)) continue;
       const text = readFile(file);
       let options: unknown;
-      try { options = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text); } catch (err) { throw new Error(`${file}: ${messageOf(err)}`); }
+      try {
+        options = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
+      } catch (err) {
+        throw new Error(`${file}: ${messageOf(err)}`);
+      }
       return { options: optionsOf(options), file, dir };
     }
     const pkg = path.join(dir, 'package.json');
     if (exists(pkg)) {
       let json: { prettier?: unknown } | null = null;
-      try { json = JSON.parse(readFile(pkg)); } catch {}
+      try {
+        json = JSON.parse(readFile(pkg));
+      } catch {}
       if (json && json.prettier !== undefined) {
         if (typeof json.prettier === 'string') return { code: `${pkg} ("prettier": "${json.prettier}")` };
         return { options: optionsOf(json.prettier), file: pkg, dir };
@@ -346,11 +357,14 @@ function ignoredIn(dir: string, filePath: string): boolean {
 /** The app's Prettier options of a file: the editor's own only where nothing configures them. */
 function appOptions(config: Extract<DataConfigResult, { dir: string }> | null, filePath: string, top: string | null, editor: { indentation: Indentation; eol: string }): PrettierOptions {
   const fromEditorconfig = editorconfigOptions(filePath, top);
-  const fromEditor: PrettierOptions = config || Object.keys(fromEditorconfig).length ? {} : {
-    useTabs: !editor.indentation.insertSpaces,
-    tabWidth: editor.indentation.size,
-    endOfLine: editor.eol === '\r\n' ? 'crlf' : 'lf',
-  };
+  const fromEditor: PrettierOptions =
+    config || Object.keys(fromEditorconfig).length
+      ? {}
+      : {
+          useTabs: !editor.indentation.insertSpaces,
+          tabWidth: editor.indentation.size,
+          endOfLine: editor.eol === '\r\n' ? 'crlf' : 'lf',
+        };
   return { ...fromEditor, ...fromEditorconfig, ...(config ? resolveOptions(config, filePath) : {}) };
 }
 

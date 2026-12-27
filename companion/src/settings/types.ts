@@ -5,8 +5,6 @@
 // catalog, and what the phone needs to show their fields. The shapes live in
 // the shared remote contract.
 
-import type {
-  GlobalSettingsInfo, GlobalSettingsValues, HarnessOption, SavedGlobalSettings, ShellProfileOption, TerminalEngineStatus,
-} from '@axiboard/shared/remote/dto-review';
+import type { GlobalSettingsInfo, GlobalSettingsValues, HarnessOption, SavedGlobalSettings, ShellProfileOption, TerminalEngineStatus } from '@axiboard/shared/remote/dto-review';
 
 export type { GlobalSettingsInfo, GlobalSettingsValues, HarnessOption, SavedGlobalSettings, ShellProfileOption, TerminalEngineStatus };

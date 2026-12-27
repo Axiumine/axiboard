@@ -14,13 +14,31 @@ const targets = require(srcPaths.file('src/main/gitlab/pipelines-target'));
 after(() => fake.uninstall());
 
 const short = (id, extra = {}) => ({
-  id, iid: id - 1000, project_id: 7, sha: `${id}`.repeat(10).slice(0, 40), ref: 'main', status: 'success', source: 'push',
-  created_at: '2026-12-18T20:12:09.374Z', updated_at: '2026-12-18T20:13:17.931Z', web_url: `https://gitlab.com/acme/widgets/-/pipelines/${id}`, name: null, ...extra,
+  id,
+  iid: id - 1000,
+  project_id: 7,
+  sha: `${id}`.repeat(10).slice(0, 40),
+  ref: 'main',
+  status: 'success',
+  source: 'push',
+  created_at: '2026-12-18T20:12:09.374Z',
+  updated_at: '2026-12-18T20:13:17.931Z',
+  web_url: `https://gitlab.com/acme/widgets/-/pipelines/${id}`,
+  name: null,
+  ...extra,
 });
 const whole = (id, extra = {}) => ({
-  ...short(id), before_sha: '0'.repeat(40), tag: false, yaml_errors: null,
+  ...short(id),
+  before_sha: '0'.repeat(40),
+  tag: false,
+  yaml_errors: null,
   user: { id: 5, username: 'ann', name: 'Ann Lee', avatar_url: 'https://gitlab.com/a.png', web_url: 'https://gitlab.com/ann' },
-  started_at: '2026-12-18T20:12:10.500Z', finished_at: '2026-12-18T20:21:45.228Z', duration: 572, queued_duration: 1, coverage: '79.70', ...extra,
+  started_at: '2026-12-18T20:12:10.500Z',
+  finished_at: '2026-12-18T20:21:45.228Z',
+  duration: 572,
+  queued_duration: 1,
+  coverage: '79.70',
+  ...extra,
 });
 
 test('the list asks for a page, newest first, and each pipeline of it once more for its user and duration', async () => {
@@ -32,7 +50,7 @@ test('the list asks for a page, newest first, and each pipeline of it once more 
     return fake.json(whole(Number(m[1]), m[1] === '2002' ? mr : {}));
   });
   const result = await pipelines.list('/code/widgets', {});
-  assert.equal(calls.find(c => c.args[1].includes('/pipelines?')).args[1], 'projects/acme%2Fwidgets/pipelines?per_page=25&page=1&order_by=id&sort=desc');
+  assert.equal(calls.find((c) => c.args[1].includes('/pipelines?')).args[1], 'projects/acme%2Fwidgets/pipelines?per_page=25&page=1&order_by=id&sort=desc');
   assert.deepEqual([result.ok, result.page, result.nextPage, result.items.length], [true, 1, 2, 2]);
   const [first, second] = result.items;
   assert.deepEqual([first.id, first.status, first.duration, first.coverage, first.user.username, first.mrIid], [2001, 'success', 572, '79.70', 'ann', null]);
@@ -57,7 +75,10 @@ test('a pipeline read is kept until it changes, and one that cannot be read whol
   let updated = 'A';
   fake.install((endpoint) => {
     if (endpoint.startsWith('/pipelines?')) return fake.json([short(2001, { updated_at: updated }), short(2002), { bad: true }, short(2003, { updated_at: undefined })]);
-    if (endpoint === '/pipelines/2001') { reads++; return fake.json(whole(2001, { updated_at: updated })); }
+    if (endpoint === '/pipelines/2001') {
+      reads++;
+      return fake.json(whole(2001, { updated_at: updated }));
+    }
     if (endpoint === '/pipelines/2002') return fake.json('not a pipeline');
     if (endpoint === '/pipelines/2003') return fake.failure(404, '404 Not Found');
     return null;
@@ -80,22 +101,38 @@ test('a list GitLab refuses, glab missing, and a folder with no GitLab remote ar
   assert.equal((await pipelines.list('/code/widgets', {})).code, 'no-remote');
   const glab = require(srcPaths.file('src/main/gitlab/glab'));
   fake.install(() => null);
-  glab.init({ runGlab: async () => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); } });
+  glab.init({
+    runGlab: async () => {
+      throw Object.assign(new Error('x'), { code: 'glab-missing' });
+    },
+  });
   assert.equal((await pipelines.list('/code/widgets', {})).code, 'glab-missing');
   const remote = require(srcPaths.file('src/main/gitlab/remote'));
   fake.install(() => null);
-  remote.init({ git: { remoteList: async () => { throw new Error('not a repository'); }, configListIncludes: async () => [] } });
+  remote.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('not a repository');
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual(await targets.targetFor('/code/widgets', null), { failure: { error: 'not a repository', code: 'git-failed' } });
 });
 
 test('the hosts glab knows are asked once a minute, and a remote the caller names is the one used', async () => {
-  const calls = fake.install(() => null, { remotes: [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }, { name: 'up', url: 'git@gitlab.com:upstream/widgets.git' }] });
+  const calls = fake.install(() => null, {
+    remotes: [
+      { name: 'origin', url: 'git@gitlab.com:acme/widgets.git' },
+      { name: 'up', url: 'git@gitlab.com:upstream/widgets.git' },
+    ],
+  });
   assert.equal((await targets.targetFor('/code/w', 'up')).target.path, 'upstream/widgets');
   assert.equal((await targets.targetFor('/code/w', null)).target.path, 'acme/widgets');
-  assert.equal(calls.filter(c => c.args[0] === 'auth').length, 1);
+  assert.equal(calls.filter((c) => c.args[0] === 'auth').length, 1);
   mock.timers.tick(61_000);
   await targets.targetFor('/code/w', null);
-  assert.equal(calls.filter(c => c.args[0] === 'auth').length, 2, 'a minute later glab is asked again');
+  assert.equal(calls.filter((c) => c.args[0] === 'auth').length, 2, 'a minute later glab is asked again');
   const unreadable = fake.install(() => null, { hosts: { stdout: 'nope', stderr: '', code: 1 } });
   assert.equal((await targets.targetFor('/code/w', null)).target.host, 'gitlab.com', 'glab failing is no reason to stop');
   assert.equal(unreadable.length, 1);
@@ -117,7 +154,10 @@ test('the checks of a ref, an id, a text, a person and a bounded fan-out', async
   assert.deepEqual(common.personOf({ username: 'ann' }), { username: 'ann', name: 'ann', avatarUrl: null, webUrl: null });
   assert.equal(common.personOf('x'), null);
   assert.equal(common.queryOf({ a: 1, b: '', c: null, d: undefined, e: 'x y' }), 'a=1&e=x%20y');
-  const out = await common.mapLimit([30, 10, 20, 5], 2, async (ms) => { await new Promise(r => setTimeout(r, ms)); return ms * 2; });
+  const out = await common.mapLimit([30, 10, 20, 5], 2, async (ms) => {
+    await new Promise((r) => setTimeout(r, ms));
+    return ms * 2;
+  });
   assert.deepEqual(out, [60, 20, 40, 10], 'the answers keep the order of the items');
   assert.deepEqual(await common.mapLimit([], 3, async (x) => x), []);
 });

@@ -31,7 +31,7 @@ const unread = (why: string): ForgeReading => ({ read: {}, failures: [why] });
 const list = (value: unknown): unknown[] => (isList(value) ? value : []);
 
 /** The newest of the times `items` hold under `key`, by the server's clock; 0 for none. */
-const newest = (items: unknown[], key: string): number => Math.max(0, ...items.map(item => Date.parse(String(fieldsOf(item)[key])) || 0));
+const newest = (items: unknown[], key: string): number => Math.max(0, ...items.map((item) => Date.parse(String(fieldsOf(item)[key])) || 0));
 
 // --- GitHub ---
 
@@ -55,8 +55,8 @@ function failedHeads(branch: unknown, pulls: unknown[]): string[] {
   });
   const { oid, statusCheckRollup } = fieldsOf(fieldsOf(branch).target);
   heads.push({ sha: oid, rollup: statusCheckRollup });
-  const failed = heads.filter(head => FAILED.has(fieldsOf(head.rollup).state)).map(head => head.sha);
-  return [...new Set(failed.filter(sha => typeof sha === 'string'))];
+  const failed = heads.filter((head) => FAILED.has(fieldsOf(head.rollup).state)).map((head) => head.sha);
+  return [...new Set(failed.filter((sha) => typeof sha === 'string'))];
 }
 
 async function github(target: RepoTarget, wanted: Wanted): Promise<ForgeReading> {
@@ -89,7 +89,7 @@ async function gitlab(target: ProjectTarget, wanted: Wanted): Promise<ForgeReadi
   const marks = await Promise.all(asked);
   const read: FolderState = {};
   for (const mark of marks) Object.assign(read, mark.read);
-  return { read, failures: marks.flatMap(mark => mark.failures) };
+  return { read, failures: marks.flatMap((mark) => mark.failures) };
 }
 
 /** null when the repository of `dir` has no GitHub or GitLab remote. */

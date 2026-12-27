@@ -5,9 +5,7 @@ import { describe, expect, it } from '@jest/globals';
 import { draftOf } from '@axiboard/shared/factory-settings-draft';
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactoryPreflight, FactorySettings, FolderView } from '@axiboard/shared/factory-types';
-import {
-  currentForm, defaultFolderChoices, editDraft, editFolder, folderFields, folderOf, preflightView, saveNotes, savePatch, savedForm, saveResultOf,
-} from '../settings-model';
+import { currentForm, defaultFolderChoices, editDraft, editFolder, folderFields, folderOf, preflightView, saveNotes, savePatch, savedForm, saveResultOf } from '../settings-model';
 
 const settings = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), enabled: true, ...over });
 const view = (over: Partial<FolderView> = {}): FolderView => ({ path: '/r', baseBranch: 'develop', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false, ...over });
@@ -46,7 +44,8 @@ describe('the form', () => {
     const form = currentForm(null, settings(), FOLDERS, []);
     expect(savePatch(form, settings())).toEqual({});
     expect(savePatch(editDraft(form, { concurrency: '5', trustedBots: 'sentry[bot], renovate[bot]' }), settings())).toEqual({
-      concurrency: 5, trustedBots: ['sentry[bot]', 'renovate[bot]'],
+      concurrency: 5,
+      trustedBots: ['sentry[bot]', 'renovate[bot]'],
     });
   });
 
@@ -75,7 +74,11 @@ describe('what a save did', () => {
 
 describe('the default folder', () => {
   it('offers the automatic choice, naming the folder the factory would pick, then each folder', () => {
-    expect(defaultFolderChoices(FOLDERS, '/r')).toEqual([{ key: '', label: 'Automatic: /r' }, { key: '/r', label: '/r' }, { key: '/s', label: '/s' }]);
+    expect(defaultFolderChoices(FOLDERS, '/r')).toEqual([
+      { key: '', label: 'Automatic: /r' },
+      { key: '/r', label: '/r' },
+      { key: '/s', label: '/s' },
+    ]);
     expect(defaultFolderChoices(['/r'], null)[0]).toEqual({ key: '', label: 'Automatic' });
   });
 });
@@ -100,7 +103,8 @@ describe('folderFields', () => {
 
   it('lists the built-in protected paths apart, folded, with their count', () => {
     expect(folderFields(draft(), view({ builtInPaths: ['.github/**', '.env'] }))).toMatchObject({
-      protectedHint: expect.stringMatching(/Your own paths, one per line/), builtIn: { title: 'Built-in paths, always on (2)', paths: ['.github/**', '.env'] },
+      protectedHint: expect.stringMatching(/Your own paths, one per line/),
+      builtIn: { title: 'Built-in paths, always on (2)', paths: ['.github/**', '.env'] },
     });
     expect(folderFields(draft(), view()).builtIn).toBeNull();
     expect(folderFields(draft(), undefined).protectedHint).toMatch(/^One per line/);
@@ -116,8 +120,15 @@ describe('folderFields', () => {
 
 describe('preflightView', () => {
   const result = (over: Partial<FactoryPreflight> = {}): FactoryPreflight => ({
-    ok: true, local: false, maxLevel: 'merge', repo: 'a/b',
-    items: [{ key: 'a', ok: true, text: 'The repository is clean' }, { key: 'b', ok: false, blocking: false, text: 'No protection' }, { key: 'c', ok: false, text: 'No check command' }],
+    ok: true,
+    local: false,
+    maxLevel: 'merge',
+    repo: 'a/b',
+    items: [
+      { key: 'a', ok: true, text: 'The repository is clean' },
+      { key: 'b', ok: false, blocking: false, text: 'No protection' },
+      { key: 'c', ok: false, text: 'No check command' },
+    ],
     ...over,
   });
 

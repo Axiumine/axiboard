@@ -91,7 +91,10 @@ describe('in a project window', () => {
     openConversation('s1', 'A title', CALL);
     openStartedSession('s2');
     restore();
-    expect(h.run.mock.calls).toEqual([['openConversation', ['s1', 'A title', CALL]], ['openStartedSession', ['s2']]]);
+    expect(h.run.mock.calls).toEqual([
+      ['openConversation', ['s1', 'A title', CALL]],
+      ['openStartedSession', ['s2']],
+    ]);
     expect(h.viewer).not.toHaveBeenCalled();
   });
 });
@@ -105,7 +108,7 @@ describe('scheduleReview', () => {
 });
 
 describe('the openers', () => {
-  test('are the tab\'s way to the app once the page installed them, and nothing before', async () => {
+  test("are the tab's way to the app once the page installed them, and nothing before", async () => {
     const { openConversation: viaOpeners, openStartedSession: startedViaOpeners, scheduleReview: scheduleViaOpeners, setOpeners } = await import('./openers');
     const { installActivity } = await import('./install');
     setOpeners(null);

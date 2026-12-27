@@ -43,14 +43,23 @@ describe('the list', () => {
     showModelPicker({ current: null, onPick: vi.fn() });
     expect(screen.getByText('Loading the models...')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
-    await act(async () => { pending.resolve(list()); await pending.promise; });
+    await act(async () => {
+      pending.resolve(list());
+      await pending.promise;
+    });
     const factoryModels = slow;
     await screen.findByText('Acme Coder');
     expect(factoryModels).toHaveBeenCalledWith('openrouter', { refresh: false });
     expect(screen.queryByText('Loading the models...')).toBeNull();
-    const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
-    expect(rows.map(cells => cells.slice(1, 5))).toEqual([
-      ['$0.40', '$1.20', '128k', 'yes'], ['free', 'free', '32k', 'yes'], ['?', '?', '?', 'no'], ['$0.40', '$1.20', '128k', 'yes'],
+    const rows = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent));
+    expect(rows.map((cells) => cells.slice(1, 5))).toEqual([
+      ['$0.40', '$1.20', '128k', 'yes'],
+      ['free', 'free', '32k', 'yes'],
+      ['?', '?', '?', 'no'],
+      ['$0.40', '$1.20', '128k', 'yes'],
     ]);
     expect(screen.getByText(/^Read /)).toBeInTheDocument();
     expect(screen.queryByText(/older copy/)).toBeNull();
@@ -140,7 +149,10 @@ describe('Refresh', () => {
     expect(factoryModels).toHaveBeenLastCalledWith('openrouter', { refresh: true });
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
     expect(screen.getByText('Acme Coder')).toBeInTheDocument();
-    await act(async () => { pending.resolve(list({ models: [modelOf({ id: 'new/one', name: 'New One' })], stale: true })); await pending.promise; });
+    await act(async () => {
+      pending.resolve(list({ models: [modelOf({ id: 'new/one', name: 'New One' })], stale: true }));
+      await pending.promise;
+    });
     expect(await screen.findByText('New One')).toBeInTheDocument();
     expect(screen.queryByText('Acme Coder')).toBeNull();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
@@ -153,7 +165,10 @@ describe('Refresh', () => {
     factoryModels.mockReturnValueOnce(pending.promise);
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    await act(async () => { pending.resolve(list()); await pending.promise; });
+    await act(async () => {
+      pending.resolve(list());
+      await pending.promise;
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

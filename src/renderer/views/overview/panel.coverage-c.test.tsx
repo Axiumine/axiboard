@@ -37,7 +37,9 @@ const input = (selector: string): HTMLInputElement => queryOf(root(), selector, 
 const select = (selector: string): HTMLSelectElement => queryOf(root(), selector, HTMLSelectElement);
 const button = (selector: string): HTMLButtonElement => queryOf(root(), selector, HTMLButtonElement);
 const lastPatch = (): unknown => must(fns.setOverviewPrefs.mock.calls.at(-1))[0];
-const build = (): void => { showOverviewTab(); };
+const build = (): void => {
+  showOverviewTab();
+};
 
 beforeEach(() => {
   resetWorld();
@@ -219,12 +221,16 @@ describe('the choices', () => {
     expect(output('.ovp-card-width')).toBe('710 px');
     expect(output('.ovp-card-height')).toBe('500 px');
     expect(fns.setOverviewPrefs).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(40); });
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
     expect(fns.setOverviewPrefs).toHaveBeenCalledTimes(1);
     expect(lastPatch()).toEqual({ layout: { cardWidth: 710, cardHeight: 500 } });
     expect(state.frame).toBe(0);
     fireEvent.input(input('.ovp-card-width'), { target: { value: '720' } });
-    act(() => { vi.advanceTimersByTime(40); });
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
     expect(lastPatch()).toEqual({ layout: { cardWidth: 720 } });
   });
 });

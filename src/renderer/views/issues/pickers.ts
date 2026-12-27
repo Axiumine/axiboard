@@ -18,8 +18,7 @@ export interface Where {
 
 type Candidates<T> = Answer & { items?: T[] };
 
-export const candidates = <T = PickItem>(where: Where, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates<T>> =>
-  ask<Candidates<T>>('getIssueCandidates', where.ctl.project.id, where.path, withRemote(where.ctl.repoData(where.path).remote, { kind, query }));
+export const candidates = <T = PickItem>(where: Where, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates<T>> => ask<Candidates<T>>('getIssueCandidates', where.ctl.project.id, where.path, withRemote(where.ctl.repoData(where.path).remote, { kind, query }));
 
 /** What a pick of labels or people is about: where they come from, which ones, the button it hangs from, what the choice does. */
 export interface PickOptions<T extends PickItem = PickItem> {

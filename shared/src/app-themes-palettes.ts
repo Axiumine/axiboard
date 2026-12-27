@@ -28,7 +28,12 @@ function regionTools(base: Base, c: Colors) {
 
 type Tools = ReturnType<typeof regionTools>;
 /** What the regions share. */
-interface Shared { background: string; foreground: string; border: string; accent: string }
+interface Shared {
+  background: string;
+  foreground: string;
+  border: string;
+  accent: string;
+}
 
 /**
  * The line between the regions. panel.border can be an accent line (Dracula's
@@ -191,14 +196,31 @@ function terminalPalette(theme: AppTheme | null): TerminalPalette | null {
   const foreground = toHex(over(themeColor(c['terminal.foreground'] || c['editor.foreground']), back));
   const selection = c['editor.selectionBackground'];
   // High contrast themes keep a solid selection and recolour the text on it, as VS Code does.
-  const selected = base.hc
-    ? { selectionBackground: selection, selectionForeground: base.light ? '#ffffff' : '#000000' }
-    : { selectionBackground: readableSelection(selection, themeColor(foreground), back) };
+  const selected = base.hc ? { selectionBackground: selection, selectionForeground: base.light ? '#ffffff' : '#000000' } : { selectionBackground: readableSelection(selection, themeColor(foreground), back) };
   const [black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite] = theme.ansi;
   return {
-    background, foreground, cursor: toHex(over(themeColor(c['editorCursor.foreground'] || foreground), back)), cursorAccent: background, ...selected,
+    background,
+    foreground,
+    cursor: toHex(over(themeColor(c['editorCursor.foreground'] || foreground), back)),
+    cursorAccent: background,
+    ...selected,
     selectionInactiveBackground: c['editor.inactiveSelectionBackground'] || toHex(withAlpha(themeColor(selected.selectionBackground), themeColor(selected.selectionBackground).a * 0.6)),
-    black, brightBlack, red, brightRed, green, brightGreen, yellow, brightYellow, blue, brightBlue, magenta, brightMagenta, cyan, brightCyan, white, brightWhite,
+    black,
+    brightBlack,
+    red,
+    brightRed,
+    green,
+    brightGreen,
+    yellow,
+    brightYellow,
+    blue,
+    brightBlue,
+    magenta,
+    brightMagenta,
+    cyan,
+    brightCyan,
+    white,
+    brightWhite,
   };
 }
 
@@ -231,9 +253,20 @@ const CODE_RULES: [CodeKind, string[], CodeTokenStyle?][] = [
 
 /** The style of each kind of code: the theme's colour, comments in italics. */
 const tokenStyles = (s: AppTheme['syntax']): Record<SyntaxKind, CodeTokenStyle> => ({
-  comment: { color: s.comment, fontStyle: 'italic' }, keyword: { color: s.keyword }, control: { color: s.control }, string: { color: s.string },
-  number: { color: s.number }, constant: { color: s.constant }, function: { color: s.function }, variable: { color: s.variable }, type: { color: s.type },
-  operator: { color: s.operator }, tag: { color: s.tag }, attribute: { color: s.attribute }, regex: { color: s.regex }, invalid: { color: s.invalid },
+  comment: { color: s.comment, fontStyle: 'italic' },
+  keyword: { color: s.keyword },
+  control: { color: s.control },
+  string: { color: s.string },
+  number: { color: s.number },
+  constant: { color: s.constant },
+  function: { color: s.function },
+  variable: { color: s.variable },
+  type: { color: s.type },
+  operator: { color: s.operator },
+  tag: { color: s.tag },
+  attribute: { color: s.attribute },
+  regex: { color: s.regex },
+  invalid: { color: s.invalid },
 });
 
 /** The line of the cursor is drawn over the selection, so it must let it show:

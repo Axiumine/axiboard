@@ -35,22 +35,12 @@ const ENTRIES = {
     `publishIcons(world);`,
     '',
   ].join('\n'),
-  'tool-window.js': [
-    `import { publishToolWindow } from ${JSON.stringify(MIRROR)};`,
-    `import { windowPinAtLoad } from ${JSON.stringify(path.join(UI, 'tool-window.ts'))};`,
-    `publishToolWindow(globalThis as unknown as Record<string, unknown>);`,
-    `windowPinAtLoad();`,
-    '',
-  ].join('\n'),
+  'tool-window.js': [`import { publishToolWindow } from ${JSON.stringify(MIRROR)};`, `import { windowPinAtLoad } from ${JSON.stringify(path.join(UI, 'tool-window.ts'))};`, `publishToolWindow(globalThis as unknown as Record<string, unknown>);`, `windowPinAtLoad();`, ''].join('\n'),
 };
 
 // The CLIs section of utils.js alone (CLIS, LAUNCH_CLIS, harnessLabel, harnessIcon, cliIconClass, cliCanFork), for the tests
 // that give a context their own stand-ins for the rest of utils.js (the tests slice it out of utils.js before R23g).
-ENTRIES['cli-table.js'] = [
-  `import { CLIS, LAUNCH_CLIS, harnessLabel, harnessIcon, cliIconClass, cliCanFork } from ${JSON.stringify(path.join(UI, 'utils.ts'))};`,
-  `Object.assign(globalThis, { CLIS, LAUNCH_CLIS, harnessLabel, harnessIcon, cliIconClass, cliCanFork });`,
-  '',
-].join('\n');
+ENTRIES['cli-table.js'] = [`import { CLIS, LAUNCH_CLIS, harnessLabel, harnessIcon, cliIconClass, cliCanFork } from ${JSON.stringify(path.join(UI, 'utils.ts'))};`, `Object.assign(globalThis, { CLIS, LAUNCH_CLIS, harnessLabel, harnessIcon, cliIconClass, cliCanFork });`, ''].join('\n');
 
 /** The entries whose icons are the page's own ICONS global (utils.js, tool-window.js and the CLIs table read it by name). */
 const WORLD_ICONS = ['utils.js', 'tool-window.js', 'cli-table.js'];
@@ -84,7 +74,13 @@ function build() {
   /** @type {Record<string, string>} */
   const built = JSON.parse(run.stdout);
   for (const [name, text] of Object.entries(built)) fs.writeFileSync(path.join(dir, name), text);
-  process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* the temp folder goes with the system's */ } });
+  process.on('exit', () => {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* the temp folder goes with the system's */
+    }
+  });
   shared.dir = dir;
   return dir;
 }

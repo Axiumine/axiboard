@@ -41,7 +41,9 @@ function drag(type: string, init: { types?: string[]; y?: number; files?: File[]
     clientY: init.y ?? 0,
     dataTransfer: { types: init.types ?? ['Files'], files: init.files ?? [], dropEffect: 'none' },
   });
-  act(() => { (init.target ?? sidebar).dispatchEvent(event); });
+  act(() => {
+    (init.target ?? sidebar).dispatchEvent(event);
+  });
   return event;
 }
 
@@ -60,8 +62,8 @@ test('the zone ends the sidebar, hidden, with its two halves', () => {
   expect(startSidebarFileDrop()).toBe(true);
   expect(zone().hidden).toBe(true);
   expect(sidebar.lastElementChild).toBe(zone());
-  expect([...zone().querySelectorAll('.sidebar-drop-title')].map(t => t.textContent)).toEqual(['Open here', 'Open in new window']);
-  expect([...zone().querySelectorAll('.sidebar-drop-hint')].map(t => t.textContent)).toEqual(["In the Files tab's editor", 'An editor of its own']);
+  expect([...zone().querySelectorAll('.sidebar-drop-title')].map((t) => t.textContent)).toEqual(['Open here', 'Open in new window']);
+  expect([...zone().querySelectorAll('.sidebar-drop-hint')].map((t) => t.textContent)).toEqual(["In the Files tab's editor", 'An editor of its own']);
   expect(zone().querySelectorAll('svg')).toHaveLength(2);
 });
 
@@ -77,7 +79,7 @@ test('a file dragged over the upper half lights it, over the lower half lights t
   expect(overHalf()).toBe('here');
   const over = drag('dragover', { y: 450 });
   expect(over.defaultPrevented).toBe(true);
-  expect((unchecked<DataTransfer>(over.dataTransfer)).dropEffect).toBe('copy');
+  expect(unchecked<DataTransfer>(over.dataTransfer).dropEffect).toBe('copy');
   expect(overHalf()).toBe('window');
 });
 
@@ -98,10 +100,14 @@ test('a drag without files is left alone, and so is any drag over a collapsed si
 test('a drag without a transfer is no file drag', () => {
   startSidebarFileDrop();
   const event = new Event('dragenter', { bubbles: true, cancelable: true });
-  act(() => { sidebar.dispatchEvent(event); });
+  act(() => {
+    sidebar.dispatchEvent(event);
+  });
   expect(event.defaultPrevented).toBe(false);
   const bare = Object.assign(new Event('dragover', { bubbles: true, cancelable: true }), { dataTransfer: { types: undefined } });
-  act(() => { sidebar.dispatchEvent(bare); });
+  act(() => {
+    sidebar.dispatchEvent(bare);
+  });
   expect(bare.defaultPrevented).toBe(false);
 });
 
@@ -147,7 +153,9 @@ test('a file whose path cannot be read is left out, and a drop with no files ope
   drag('drop', { y: 150 });
   expect(stubs.openDroppedFiles).toHaveBeenLastCalledWith([], 'here');
   const noTransfer = Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { clientY: 150, dataTransfer: { types: ['Files'] } });
-  act(() => { sidebar.dispatchEvent(noTransfer); });
+  act(() => {
+    sidebar.dispatchEvent(noTransfer);
+  });
   expect(stubs.openDroppedFiles).toHaveBeenLastCalledWith([], 'here');
 });
 
@@ -163,19 +171,29 @@ test('a drop on a sidebar that collapsed meanwhile opens nothing', () => {
 test('a drag that ends elsewhere takes the zone with it: dragend, a window blur, a drop anywhere', () => {
   startSidebarFileDrop();
   drag('dragenter', { y: 150 });
-  act(() => { window.dispatchEvent(new Event('dragend')); });
+  act(() => {
+    window.dispatchEvent(new Event('dragend'));
+  });
   expect(zone().hidden).toBe(true);
 
   drag('dragenter', { y: 150 });
-  act(() => { window.dispatchEvent(new Event('blur')); });
+  act(() => {
+    window.dispatchEvent(new Event('blur'));
+  });
   expect(zone().hidden).toBe(true);
   // A blur or a drop while no zone is shown changes nothing.
-  act(() => { window.dispatchEvent(new Event('blur')); });
-  act(() => { document.dispatchEvent(new Event('drop')); });
+  act(() => {
+    window.dispatchEvent(new Event('blur'));
+  });
+  act(() => {
+    document.dispatchEvent(new Event('drop'));
+  });
   expect(zone().hidden).toBe(true);
 
   drag('dragenter', { y: 150 });
-  act(() => { document.dispatchEvent(new Event('drop')); });
+  act(() => {
+    document.dispatchEvent(new Event('drop'));
+  });
   expect(zone().hidden).toBe(true);
 });
 
@@ -185,7 +203,9 @@ test('a drag whose transfer is gone by the time the effect is set is still accep
   const event = unchecked<DragEvent>(new Event('dragover', { bubbles: true, cancelable: true }));
   Object.defineProperty(event, 'dataTransfer', { get: () => (reads++ === 0 ? { types: ['Files'], files: [] } : null) });
   Object.defineProperty(event, 'clientY', { value: 150 });
-  act(() => { sidebar.dispatchEvent(event); });
+  act(() => {
+    sidebar.dispatchEvent(event);
+  });
   expect(event.defaultPrevented).toBe(true);
   expect(zone().hidden).toBe(false);
 });

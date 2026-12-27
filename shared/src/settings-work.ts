@@ -12,35 +12,46 @@ import type { FieldChoice } from './settings-choices';
 type WorkRole = 'workReasoning' | 'workSessions';
 type WorkCli = 'claude' | 'codex' | 'opencode';
 /** What is saved for a role, as text; '' for what is not chosen. */
-interface WorkChoice { provider: string; model: string; effort: string }
+interface WorkChoice {
+  provider: string;
+  model: string;
+  effort: string;
+}
 type WorkValues = Readonly<Record<string, unknown>>;
 type WorkPatchResult = { ok: true; patch: Record<string, unknown> } | { ok: false; error: string };
 
 /** A line of the section. As text, a model or an effort that no list has can be written. */
-type WorkField = { key: string; tab: 'agents'; section: string; label: string; help: string; default: string; folder: false }
-  & ({ kind: 'choice'; choices: FieldChoice[] } | { kind: 'text'; choices?: undefined; maxLength: number });
+type WorkField = { key: string; tab: 'agents'; section: string; label: string; help: string; default: string; folder: false } & ({ kind: 'choice'; choices: FieldChoice[] } | { kind: 'text'; choices?: undefined; maxLength: number });
 
 const SECTION = 'Who does the work';
 const LOCAL: FieldChoice = { value: 'local', label: 'Local model' };
-const CLIS: FieldChoice[] = [{ value: 'claude', label: 'Claude Code' }, { value: 'codex', label: 'Codex' }, { value: 'opencode', label: 'OpenCode' }];
+const CLIS: FieldChoice[] = [
+  { value: 'claude', label: 'Claude Code' },
+  { value: 'codex', label: 'Codex' },
+  { value: 'opencode', label: 'OpenCode' },
+];
 const REASONING: FieldChoice[] = [LOCAL, ...CLIS];
 const SESSIONS: FieldChoice[] = [{ value: '', label: 'Folder settings' }, ...CLIS];
 const PROVIDERS: Readonly<Record<WorkRole, readonly FieldChoice[]>> = { workReasoning: REASONING, workSessions: SESSIONS };
 const DEFAULT_PROVIDER: Readonly<Record<WorkRole, string>> = { workReasoning: 'local', workSessions: '' };
 
 const WORK_FIELDS: readonly WorkField[] = [
-  { key: 'workReasoningProvider', tab: 'agents', section: SECTION, kind: 'choice', label: 'Reasoning', choices: REASONING,
-    help: 'Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.', default: 'local', folder: false },
-  { key: 'workReasoningModel', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: model',
-    help: 'As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.', default: '', folder: false, maxLength: 200 },
-  { key: 'workReasoningEffort', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: effort',
-    help: 'As its CLI names it, such as high. Blank: the default one. The local model takes none.', default: '', folder: false, maxLength: 64 },
-  { key: 'workSessionsProvider', tab: 'agents', section: SECTION, kind: 'choice', label: 'Sessions started for you', choices: SESSIONS,
-    help: 'Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.', default: '', folder: false },
-  { key: 'workSessionsModel', tab: 'agents', section: SECTION, kind: 'text', label: 'Sessions started for you: model',
-    help: 'As the CLI chosen above names it. Blank: the one in the folder\'s settings, or the CLI\'s own.', default: '', folder: false, maxLength: 200 },
-  { key: 'workSessionsEffort', tab: 'agents', section: SECTION, kind: 'text', label: 'Sessions started for you: effort',
-    help: 'As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder\'s settings when no model is chosen.', default: '', folder: false, maxLength: 64 },
+  { key: 'workReasoningProvider', tab: 'agents', section: SECTION, kind: 'choice', label: 'Reasoning', choices: REASONING, help: 'Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.', default: 'local', folder: false },
+  { key: 'workReasoningModel', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: model', help: 'As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.', default: '', folder: false, maxLength: 200 },
+  { key: 'workReasoningEffort', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: effort', help: 'As its CLI names it, such as high. Blank: the default one. The local model takes none.', default: '', folder: false, maxLength: 64 },
+  {
+    key: 'workSessionsProvider',
+    tab: 'agents',
+    section: SECTION,
+    kind: 'choice',
+    label: 'Sessions started for you',
+    choices: SESSIONS,
+    help: 'Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.',
+    default: '',
+    folder: false,
+  },
+  { key: 'workSessionsModel', tab: 'agents', section: SECTION, kind: 'text', label: 'Sessions started for you: model', help: "As the CLI chosen above names it. Blank: the one in the folder's settings, or the CLI's own.", default: '', folder: false, maxLength: 200 },
+  { key: 'workSessionsEffort', tab: 'agents', section: SECTION, kind: 'text', label: 'Sessions started for you: effort', help: "As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder's settings when no model is chosen.", default: '', folder: false, maxLength: 64 },
 ];
 
 const WORK_ROLES: readonly WorkRole[] = ['workReasoning', 'workSessions'];
@@ -98,7 +109,7 @@ function leftBehind(role: WorkRole, before: WorkChoice, after: WorkChoice): Reco
 function workPatch(current: WorkValues, patch: WorkValues): WorkPatchResult {
   let settled: Record<string, unknown> = { ...patch };
   for (const role of WORK_ROLES) {
-    if (!Object.keys(patch).some(key => key.startsWith(role))) continue;
+    if (!Object.keys(patch).some((key) => key.startsWith(role))) continue;
     settled = { ...leftBehind(role, workChoice(role, current), workChoice(role, { ...current, ...patch })), ...settled };
     const next = workChoice(role, { ...current, ...settled });
     // Only what the patch says: a value from before is mended one field at a time.

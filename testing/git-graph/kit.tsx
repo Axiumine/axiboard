@@ -87,7 +87,7 @@ export function stringsOf(value: unknown): string[] {
 
 /** The functions of a module by name, for a test that runs the same scenario with whatever arguments it was recorded with. */
 export function callable(module: object): Record<string, (...args: unknown[]) => unknown> {
-  return Object.fromEntries(Object.keys(module).map(name => [name, (...args: unknown[]) => invoke(module, name, ...args)]));
+  return Object.fromEntries(Object.keys(module).map((name) => [name, (...args: unknown[]) => invoke(module, name, ...args)]));
 }
 
 /** `instanceof Promise`, with what it resolves to left unknown. */

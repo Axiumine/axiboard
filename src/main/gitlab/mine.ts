@@ -13,7 +13,10 @@ import { rowOf } from './issues';
 import { isList } from '../../common/unknown-values';
 
 /** `slugs` are the projects' whole paths, as their remotes say. */
-export interface ManyProjects { host: string; slugs: readonly string[] }
+export interface ManyProjects {
+  host: string;
+  slugs: readonly string[];
+}
 
 /** More than a card shows of each kind. */
 const MOST = 50;
@@ -34,7 +37,10 @@ const NOT_KNOWN = /doesn.t exist on type|doesn.t accept argument|has an invalid 
 const TOO_COMPLEX = /complexity/i;
 
 /** What to ask of a merge request, and of a project. */
-interface Fields { of: string; within: string }
+interface Fields {
+  of: string;
+  within: string;
+}
 const WHOLE: Fields = { of: `${BASE} ${MORE}`, within: MERGED };
 const LESS: Fields = { of: BASE, within: '' };
 
@@ -43,8 +49,8 @@ function queryOf(slugs: readonly string[], { of: fields, within }: Fields, from:
   const list = (name: string): string => `${name}(state: opened, sort: UPDATED_DESC, first: ${MOST}) { pageInfo { hasNextPage } nodes { ${fields} } }`;
   const user = from === 0 ? `currentUser { username review: ${list('reviewRequestedMergeRequests')} own: ${list('authoredMergeRequests')} }` : '';
   const names = slugs.map((_, at) => `p${from + at}`);
-  const declares = names.map(name => `$${name}: ID!`).join(', ');
-  const projects = names.map(name => `${name}: project(fullPath: $${name}) { fullPath ${within} }`).join('\n');
+  const declares = names.map((name) => `$${name}: ID!`).join(', ');
+  const projects = names.map((name) => `${name}: project(fullPath: $${name}) { fullPath ${within} }`).join('\n');
   return {
     query: `query(${declares}) {
   ${user}
@@ -92,8 +98,7 @@ function checksOf(status: string): OpenPull['checks'] {
 }
 
 /** What each reviewer said of it. */
-const reviewsOf = (node: Node): { by: string; state: string }[] =>
-  nodes(node.reviewers).map(one => ({ by: str(one.username), state: str(dig(one, 'mergeRequestInteraction', 'reviewState')) }));
+const reviewsOf = (node: Node): { by: string; state: string }[] => nodes(node.reviewers).map((one) => ({ by: str(one.username), state: str(dig(one, 'mergeRequestInteraction', 'reviewState')) }));
 
 function reviewOf(node: Node): OpenPull['review'] {
   if (reviewsOf(node).some(({ state }) => state === 'REQUESTED_CHANGES')) return 'CHANGES_REQUESTED';
@@ -119,18 +124,20 @@ function pullOf(role: OpenPull['role'], node: Node): OpenPull {
   };
 }
 
-const mergedOf = (node: Node): MergedPull =>
-  ({ role: 'merged', number: Number(node.iid) || 0, title: str(node.title), author: str(dig(node, 'author', 'username')), mergedAt: text(node.mergedAt) });
+const mergedOf = (node: Node): MergedPull => ({ role: 'merged', number: Number(node.iid) || 0, title: str(node.title), author: str(dig(node, 'author', 'username')), mergedAt: text(node.mergedAt) });
 
 /** The user gave their review: GitLab goes on listing it among those asked of them, where GitHub does not. */
 const DONE = new Set(['REVIEWED', 'REQUESTED_CHANGES', 'APPROVED']);
 
 const UNKNOWN: GlabError = { error: 'GitLab does not know this project, or your account cannot see it.', code: 'not-found' };
 
-interface Placed<T> { in: string; item: T }
+interface Placed<T> {
+  in: string;
+  item: T;
+}
 
 /** What of `all` is in a project, by the path it was asked with. */
-const within = <T>(slug: string, all: readonly Placed<T>[]): T[] => all.filter(one => one.in.toLowerCase() === slug.toLowerCase()).map(({ item }) => item);
+const within = <T>(slug: string, all: readonly Placed<T>[]): T[] => all.filter((one) => one.in.toLowerCase() === slug.toLowerCase()).map(({ item }) => item);
 
 /** Those that wait for the user's review, those the user opened, and the last merged ones. */
 export async function mergeRequestsForMe(projects: ManyProjects): Promise<MineAnswer<MinePull> | GlabError> {
@@ -142,10 +149,10 @@ export async function mergeRequestsForMe(projects: ManyProjects): Promise<MineAn
   const me = str(user.username);
   const waits = (node: Node): boolean => !reviewsOf(node).some(({ by, state }) => by === me && DONE.has(state));
   const own = nodes(user.own);
-  const ids = new Set(own.map(node => `${str(dig(node, 'project', 'fullPath'))}!${str(node.iid)}`));
-  const review = nodes(user.review).filter(node => waits(node) && !ids.has(`${str(dig(node, 'project', 'fullPath'))}!${str(node.iid)}`));
-  const placed = (role: OpenPull['role'], list: Node[]): Placed<MinePull>[] => list.map(node => ({ in: str(dig(node, 'project', 'fullPath')), item: pullOf(role, node) }));
-  const isCut = [user.review, user.own].some(list => dig(list, 'pageInfo', 'hasNextPage') === true);
+  const ids = new Set(own.map((node) => `${str(dig(node, 'project', 'fullPath'))}!${str(node.iid)}`));
+  const review = nodes(user.review).filter((node) => waits(node) && !ids.has(`${str(dig(node, 'project', 'fullPath'))}!${str(node.iid)}`));
+  const placed = (role: OpenPull['role'], list: Node[]): Placed<MinePull>[] => list.map((node) => ({ in: str(dig(node, 'project', 'fullPath')), item: pullOf(role, node) }));
+  const isCut = [user.review, user.own].some((list) => dig(list, 'pageInfo', 'hasNextPage') === true);
   const open = [...placed('review', review), ...placed('own', own)];
   const ofProject = (slug: string, at: number): MineAnswer<MinePull>['repos'][string] => {
     const project = data[`p${at}`];

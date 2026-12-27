@@ -13,7 +13,9 @@ import { pageDeps } from './page-deps';
 import { must } from '../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 async function draw(prepare: (ctl: IssuesController) => void = () => {}) {
@@ -26,9 +28,11 @@ async function draw(prepare: (ctl: IssuesController) => void = () => {}) {
   return { ...view, ctl, pick, before };
 }
 
-const onPage = (page: Page, extra: Partial<IssuesRepoData> = {}) => (ctl: IssuesController): void => {
-  Object.assign(ctl.repoData(PATH), { page, nameWithOwner: 'acme/widgets', repoId: 'R1', loadedAt: Date.now(), ...extra });
-};
+const onPage =
+  (page: Page, extra: Partial<IssuesRepoData> = {}) =>
+  (ctl: IssuesController): void => {
+    Object.assign(ctl.repoData(PATH), { page, nameWithOwner: 'acme/widgets', repoId: 'R1', loadedAt: Date.now(), ...extra });
+  };
 
 describe('before and without repositories', () => {
   test('says the repositories are being read, then draws the list', async () => {
@@ -70,7 +74,9 @@ describe('a folder that is no repository', () => {
 
   test('keeps the repository tabs over it, so another folder can be chosen', async () => {
     world.repositories.push({ path: '/code/gadgets', git: false });
-    const { container } = await draw(ctl => { ctl.state.selectedRepo = '/code/gadgets'; });
+    const { container } = await draw((ctl) => {
+      ctl.state.selectedRepo = '/code/gadgets';
+    });
     expect(container.querySelector('.gg-repo-picker')).not.toBeNull();
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Not a Git repository');
   });
@@ -83,9 +89,13 @@ describe('the repository tabs', () => {
 
   test('switch the repository whose issues are shown', async () => {
     world.repositories.push({ path: '/code/gadgets' });
-    world.api.getIssues.mockImplementation((_id, folder) => Promise.resolve({
-      ok: true, nameWithOwner: folder === PATH ? 'acme/widgets' : 'acme/gadgets', items: [issue(folder === PATH ? 1 : 2)],
-    }));
+    world.api.getIssues.mockImplementation((_id, folder) =>
+      Promise.resolve({
+        ok: true,
+        nameWithOwner: folder === PATH ? 'acme/widgets' : 'acme/gadgets',
+        items: [issue(folder === PATH ? 1 : 2)],
+      }),
+    );
     const { pick, container, ctl } = await draw();
     expect(pick('#iss-summary').textContent).toBe('acme/widgets');
     expect(container.querySelectorAll('.gg-repo-option')).toHaveLength(2);
@@ -106,7 +116,7 @@ describe('the page it draws', () => {
     expect(container.querySelector('#iss-new')).not.toBeNull();
   });
 
-  test('an issue\'s page for the page that names one', async () => {
+  test("an issue's page for the page that names one", async () => {
     const { container } = await draw((ctl) => {
       onPage({ kind: 'issue', number: 7 })(ctl);
       ctl.detailOf(PATH, 7).head = head();

@@ -10,7 +10,9 @@ const DEFAULT = { id: 'default', label: '~/.claude', dir: '/home/u/.claude', sig
 const WORK = { id: 'work', label: '~/.claude-work', dir: '/home/u/.claude-work', signedIn: false };
 
 type Api = Record<string, ReturnType<typeof vi.fn>>;
-const setApi = (api: unknown) => { Reflect.set(window, 'api', api); };
+const setApi = (api: unknown) => {
+  Reflect.set(window, 'api', api);
+};
 
 function useApi(extra: Api = {}): Api {
   const api: Api = {
@@ -23,8 +25,14 @@ function useApi(extra: Api = {}): Api {
   return api;
 }
 
-beforeEach(() => { claudeAccounts.set([DEFAULT, WORK]); });
-afterEach(() => { cleanup(); setApi(undefined); claudeAccounts.set([]); });
+beforeEach(() => {
+  claudeAccounts.set([DEFAULT, WORK]);
+});
+afterEach(() => {
+  cleanup();
+  setApi(undefined);
+  claudeAccounts.set([]);
+});
 
 test('every account is listed; the default one cannot be forgotten, one that is not signed in says so', () => {
   useApi();
@@ -43,7 +51,7 @@ test('Forget stops using the folder and reads the list again', async () => {
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('Forget shows why the folder was not forgotten, with the answer\'s words or its own', async () => {
+test("Forget shows why the folder was not forgotten, with the answer's words or its own", async () => {
   const api = useApi({ forgetClaudeFolder: vi.fn().mockResolvedValueOnce({ ok: false, error: 'It is in use.' }).mockResolvedValueOnce(null) });
   render(<ClaudeSection />);
   fireEvent.click(screen.getByRole('button', { name: 'Forget' }));
@@ -72,5 +80,5 @@ test('Add shows what is wrong with the folder', async () => {
   fireEvent.change(screen.getByLabelText('Claude folder'), { target: { value: '/nope' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
   expect((await screen.findByRole('alert')).textContent).toBe('Not a folder.');
-  expect((screen.getByLabelText<HTMLInputElement>('Claude folder')).value).toBe('/nope');
+  expect(screen.getByLabelText<HTMLInputElement>('Claude folder').value).toBe('/nope');
 });

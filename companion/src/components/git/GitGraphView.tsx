@@ -20,9 +20,7 @@ import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT, type GraphRow } from '@/git/graph';
 import { palette as paletteOf } from '@/git/lane-colours';
 import type { HistoryRow } from '@/git/history';
-import {
-  commonFolder, grownLimits, initialLimit, mergeSlices, morePlan, plainRow, repoKey, sliceInfo, splitKey, type GraphData, type RepoRow, type Slice,
-} from '@/git/multi-history';
+import { commonFolder, grownLimits, initialLimit, mergeSlices, morePlan, plainRow, repoKey, sliceInfo, splitKey, type GraphData, type RepoRow, type Slice } from '@/git/multi-history';
 import { repoLabel, type RepoRef } from '@/git/repo-choice';
 import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage-requests';
 import { vcsOf } from '@/git/vcs';
@@ -53,8 +51,19 @@ const ACTION_TIMEOUT_MS = 130_000;
  * of its repository (UncommittedPanel) to stage and commit; the branch line has
  * a Pull for each repository whose branch has an upstream.
  */
-export function GitGraphView({ projectId, folders, primary: primaryFolder, repoColors, repos, commit, embedded = false }: {
-  projectId: string; folders: readonly string[]; primary?: string; repoColors?: Record<string, string>;
+export function GitGraphView({
+  projectId,
+  folders,
+  primary: primaryFolder,
+  repoColors,
+  repos,
+  commit,
+  embedded = false,
+}: {
+  projectId: string;
+  folders: readonly string[];
+  primary?: string;
+  repoColors?: Record<string, string>;
   /** The project's repositories as the desktop lists them: their labels name the folders ("project"). */
   repos?: readonly RepoRef[];
   /** The commit this page was opened for, of its one folder: its details are open once it is loaded. */
@@ -96,9 +105,16 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
       const limit = limits[folder] ?? initial;
       return {
         queryKey: ['git-graph', projectId, folder, limit, options],
-        queryFn: () => request<GraphData>('get-project-git-graph', [projectId, folder, {
-          limit, branches: 'all', ...options,
-        }]),
+        queryFn: () =>
+          request<GraphData>('get-project-git-graph', [
+            projectId,
+            folder,
+            {
+              limit,
+              branches: 'all',
+              ...options,
+            },
+          ]),
         enabled: online && !!projectId && !!folder,
         placeholderData: (previous: GraphData | undefined) => previous,
         refetchOnMount: 'always' as const,
@@ -129,10 +145,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const view: FileView = fileView || (prefs.data?.preferences?.fileViewType === 'list' ? 'list' : 'tree');
   const compact = prefs.data?.preferences?.compactFolders !== false;
 
-  const slices = useMemo<Slice[]>(
-    () => folders.map((folder, index) => ({ folder, data: datas[index], limit: limits[folder] ?? initial })),
-    [folders, datas, limits, initial],
-  );
+  const slices = useMemo<Slice[]>(() => folders.map((folder, index) => ({ folder, data: datas[index], limit: limits[folder] ?? initial })), [folders, datas, limits, initial]);
   const infos = useMemo(() => Object.fromEntries(slices.map((slice) => [slice.folder, sliceInfo(slice.data)])), [slices]);
   const merged = useMemo(() => mergeSlices(slices), [slices]);
   const history = merged.rows;
@@ -143,13 +156,10 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   }, [history]);
   const byKey = useMemo(() => new Map(history.map((row) => [row.hash, row])), [history]);
   // The repository's name and color before each row's line under the subject, with several shown.
-  const repoTags = useMemo(
-    () => (multi ? Object.fromEntries(folders.map((folder) => [folder, { name: repoLabel(folder, repos), color: repoColors?.[folder] }])) : {}),
-    [multi, folders, repoColors, repos],
-  );
+  const repoTags = useMemo(() => (multi ? Object.fromEntries(folders.map((folder) => [folder, { name: repoLabel(folder, repos), color: repoColors?.[folder] }])) : {}), [multi, folders, repoColors, repos]);
   // A row dropped or reset away takes its details with it.
   const open = expanded && byKey.has(expanded) ? expanded : null;
-  const openRow = open ? byKey.get(open) ?? null : null;
+  const openRow = open ? (byKey.get(open) ?? null) : null;
   const openPlain = useMemo(() => (openRow ? plainRow(openRow) : null), [openRow]);
   // A row dropped or reset away is no longer ticked (like the open row, it is read against what is loaded).
   const ticked = useMemo(() => new Set([...checked].filter((hash) => byKey.has(hash))), [checked, byKey]);
@@ -162,9 +172,12 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const [measured, setMeasured] = useState({ key: foldersKey, width: 0 });
   const [scrollX] = useState(() => new Animated.Value(0));
   const onScrollX = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true }), [scrollX]);
-  const onRowWidth = useCallback((width: number) => {
-    setMeasured((m) => (m.key === foldersKey && width <= m.width + 0.5 ? m : { key: foldersKey, width: Math.max(m.key === foldersKey ? m.width : 0, width) }));
-  }, [foldersKey]);
+  const onRowWidth = useCallback(
+    (width: number) => {
+      setMeasured((m) => (m.key === foldersKey && width <= m.width + 0.5 ? m : { key: foldersKey, width: Math.max(m.key === foldersKey ? m.width : 0, width) }));
+    },
+    [foldersKey],
+  );
   const graphWidth = Math.max(lanes, 1) * LANE_WIDTH;
   const guessed = useMemo(() => history.reduce((widest, row) => Math.max(widest, estimateTextWidth(row, repoTags[row.folder]?.name)), 0), [history, repoTags]);
   const leading = selecting ? CHECK_WIDTH : 0;
@@ -174,27 +187,25 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const openIndex = useMemo(() => (open ? history.findIndex((row) => row.hash === open) : -1), [history, open]);
   const panel = openIndex >= 0 && layout[openIndex] ? detailsPanel(layout[openIndex].below, ROW_LEFT + leading, TEXT_GAP, viewport) : null;
   const stick = panel?.stick ?? 0;
-  const panelShift = useMemo(
-    () => scrollX.interpolate({ inputRange: [stick, stick + 1], outputRange: [0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }),
-    [scrollX, stick],
-  );
-  const contentWidth = Math.ceil(Math.max(
-    viewport, chrome + guessed, measured.key === foldersKey ? measured.width : 0, panel ? panel.left + panel.width + PANEL_EDGE : 0,
-  ));
+  const panelShift = useMemo(() => scrollX.interpolate({ inputRange: [stick, stick + 1], outputRange: [0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }), [scrollX, stick]);
+  const contentWidth = Math.ceil(Math.max(viewport, chrome + guessed, measured.key === foldersKey ? measured.width : 0, panel ? panel.left + panel.width + PANEL_EDGE : 0));
   // The viewport too: the open row's details are laid out by its width.
   const extraData = useMemo(() => ({ open, view, lastViewed, ticked, selecting, repoTags, viewport }), [open, view, lastViewed, ticked, selecting, repoTags, viewport]);
 
-
   // The repository changed (here, on the computer, or from a terminal), and the progress of a network action.
-  useEffect(() => onDesktopEvent((event, args) => {
-    if (event === 'git-graph-repo-changed' && folders.includes(args[0])) {
-      // Only that folder is read again.
-      refetchFolder(args[0]);
-    }
-    if (event === 'git-graph-action-progress' && folders.includes(args[0]?.folderPath)) {
-      setRunning((r) => (r && r.actionId === args[0].actionId && r.folder === args[0].folderPath ? { ...r, progress: args[0].text } : r));
-    }
-  }), [folders, projectId, queryClient, refetchFolder]);
+  useEffect(
+    () =>
+      onDesktopEvent((event, args) => {
+        if (event === 'git-graph-repo-changed' && folders.includes(args[0])) {
+          // Only that folder is read again.
+          refetchFolder(args[0]);
+        }
+        if (event === 'git-graph-action-progress' && folders.includes(args[0]?.folderPath)) {
+          setRunning((r) => (r && r.actionId === args[0].actionId && r.folder === args[0].folderPath ? { ...r, progress: args[0].text } : r));
+        }
+      }),
+    [folders, projectId, queryClient, refetchFolder],
+  );
 
   /** Brings a row to the top of the list, or as far up as the list goes. */
   function scrollToRow(hash: string) {
@@ -205,12 +216,19 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
 
   // The commit this page was opened for is brought in sight as it comes.
   const isAskedLoaded = !!commit && byKey.has(commit);
-  const bringAsked = useEffectEvent(() => { if (commit) scrollToRow(commit); });
-  useEffect(() => { if (isAskedLoaded) bringAsked(); }, [isAskedLoaded]);
+  const bringAsked = useEffectEvent(() => {
+    if (commit) scrollToRow(commit);
+  });
+  useEffect(() => {
+    if (isAskedLoaded) bringAsked();
+  }, [isAskedLoaded]);
 
   /** Opens a row's details under it (or closes them), and brings the row to the top so they show. */
   function toggle(hash: string) {
-    if (open === hash) { setExpanded(null); return; }
+    if (open === hash) {
+      setExpanded(null);
+      return;
+    }
     setExpanded(hash);
     setFileView(null);
     setLastViewed(null);
@@ -224,18 +242,25 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     setSelecting(true);
     setChecked((previous) => {
       const next = new Set(previous);
-      if (next.has(hash)) next.delete(hash); else next.add(hash);
+      if (next.has(hash)) next.delete(hash);
+      else next.add(hash);
       return next;
     });
   };
   const loadedHashes = history.map((row) => row.hash);
   const selectionOptions: SheetOption[] = selecting
     ? [
-      { label: 'Select All', hint: `${loadedHashes.length} loaded`, onPress: () => setChecked(new Set(loadedHashes)) },
-      ...(ticked.size ? [{ label: 'Deselect All', onPress: () => setChecked(new Set()) }] : []),
-      { label: 'Invert Selection', onPress: () => setChecked(new Set(loadedHashes.filter((hash) => !ticked.has(hash)))) },
-      { label: 'Cancel Selection', onPress: () => { setSelecting(false); setChecked(new Set()); } },
-    ]
+        { label: 'Select All', hint: `${loadedHashes.length} loaded`, onPress: () => setChecked(new Set(loadedHashes)) },
+        ...(ticked.size ? [{ label: 'Deselect All', onPress: () => setChecked(new Set()) }] : []),
+        { label: 'Invert Selection', onPress: () => setChecked(new Set(loadedHashes.filter((hash) => !ticked.has(hash)))) },
+        {
+          label: 'Cancel Selection',
+          onPress: () => {
+            setSelecting(false);
+            setChecked(new Set());
+          },
+        },
+      ]
     : [{ label: 'Enable Selection', hint: 'tick commits to compare them', onPress: () => setSelecting(true) }];
 
   // Commits compare within one repository: ticked from several, Compare is off.
@@ -245,10 +270,23 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
 
   /** Opens the comparison of these commits, oldest first, in their repository. */
   function compare(hashes: Iterable<string>) {
-    const rows = compareOrder(history, hashes).map((hash) => byKey.get(hash)).filter((row): row is RepoRow => !!row).map(plainRow);
+    const rows = compareOrder(history, hashes)
+      .map((hash) => byKey.get(hash))
+      .filter((row): row is RepoRow => !!row)
+      .map(plainRow);
     const folder = commonFolder(rows);
     if (!folder) return;
-    router.push({ pathname: '/compare', params: { projectId, folder, ...compareParams(rows, rows.map((row) => row.hash)) } });
+    router.push({
+      pathname: '/compare',
+      params: {
+        projectId,
+        folder,
+        ...compareParams(
+          rows,
+          rows.map((row) => row.hash),
+        ),
+      },
+    });
   }
 
   // Fetch, Pull and Push one at a time: off while anything runs, as on the desktop. Reading the history again never is.
@@ -310,11 +348,18 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     return [
       // Only against a commit of the same repository.
       ...(baseRow && baseRow.hash !== row.hash && baseRow.folder === row.folder
-        ? [{ label: `Compare with ${compareLabel(baseRow)}`, onPress: () => { setExpanded(null); compare([baseRow.hash, row.hash]); } }]
+        ? [
+            {
+              label: `Compare with ${compareLabel(baseRow)}`,
+              onPress: () => {
+                setExpanded(null);
+                compare([baseRow.hash, row.hash]);
+              },
+            },
+          ]
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
-      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg })
-        .map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
+      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
       ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
   };
@@ -322,19 +367,23 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
 
   // "On main", one per repository in its color with several shown (the desktop's HEAD chips), and a Pull after
   // each branch that has an upstream.
-  const branches = folders.map((folder) => {
-    const info = infos[folder];
-    const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
-    const upstream = info?.currentBranch ? info.upstreams[info.currentBranch] ?? (hg ? 'default' : null) : null;
-    return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
-  }).filter((item): item is NonNullable<typeof item> => !!item);
+  const branches = folders
+    .map((folder) => {
+      const info = infos[folder];
+      const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
+      const upstream = info?.currentBranch ? (info.upstreams[info.currentBranch] ?? (hg ? 'default' : null)) : null;
+      return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => !!item);
   const hasBranch = branches.length > 0;
   const branchLine = (
     <View style={styles.branchLine}>
       {branches.map((item, index) => (
         <View key={item.folder} style={styles.branchItem}>
           {index ? <Text style={styles.branchText}>·</Text> : null}
-          <Text style={[styles.branchText, multi && item.color ? { color: item.color } : null]} numberOfLines={1}>{item.text}</Text>
+          <Text style={[styles.branchText, multi && item.color ? { color: item.color } : null]} numberOfLines={1}>
+            {item.text}
+          </Text>
           {item.pull ? (
             <Pressable
               onPress={() => pull(item.folder, item.pull!.branch)}
@@ -355,7 +404,14 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const actions = (
     <View style={styles.headerButtons}>
       {selecting ? <Text style={styles.selectedCount}>{ticked.size} selected</Text> : null}
-      <Pressable onPress={() => { remotes.refetch(); setToolbar(true); }} hitSlop={10} accessibilityLabel="Selection and repository actions">
+      <Pressable
+        onPress={() => {
+          remotes.refetch();
+          setToolbar(true);
+        }}
+        hitSlop={10}
+        accessibilityLabel="Selection and repository actions"
+      >
         <Text style={styles.headerButton}>•••</Text>
       </Pressable>
     </View>
@@ -377,135 +433,125 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
       {running ? (
         <View style={styles.running}>
           <ActivityIndicator color={colors.accent} />
-          <Text style={styles.runningText} numberOfLines={2}>{running.progress || `${running.label}…`}</Text>
+          <Text style={styles.runningText} numberOfLines={2}>
+            {running.progress || `${running.label}…`}
+          </Text>
           <Pressable onPress={() => request('cancel-git-graph-action', [projectId, running.folder, running.actionId]).catch(() => {})} hitSlop={10}>
             <Text style={styles.cancel}>Cancel</Text>
           </Pressable>
         </View>
       ) : null}
       {/* A repository that failed does not blank the others: one line each, with a way to try again. */}
-      {errors.map((error, index) => (error ? (
-        <View key={folders[index]} style={multi ? styles.errorRow : undefined}>
-          <Text style={multi ? styles.errorText : styles.empty}>{multi ? `${repoLabel(folders[index], repos)}: ${error}` : error}</Text>
-          {multi ? (
-            <Pressable onPress={() => refetchFolder(folders[index])} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Try ${repoLabel(folders[index], repos)} again`}>
-              <Text style={styles.retry}>Retry</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null))}
-      {commit && !isAskedLoaded && !loading && !fetching && !errors.some(Boolean) ? (
-        <Text style={styles.empty}>This commit is not in the list: another one took its place, or it is on a branch that is left out here.</Text>
-      ) : null}
-      <Animated.ScrollView
-        horizontal
-        style={styles.fill}
-        onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
-        onScroll={onScrollX}
-        scrollEventThrottle={16}
-        showsHorizontalScrollIndicator
-      >
-      <FlatList
-        ref={list}
-        keyboardShouldPersistTaps="handled"
-        style={{ width: contentWidth }}
-        data={history}
-        keyExtractor={(row) => row.hash}
-        extraData={extraData}
-        renderItem={({ item, index }) => {
-          const { tag } = splitKey(item.hash);
-          return (
-          <Fragment>
-            <CommitRow
-              row={item}
-              geometry={layout[index]}
-              lanes={lanes}
-              palette={palette}
-              repo={repoTags[item.folder]}
-              selected={item.hash === open}
-              selecting={selecting}
-              checked={ticked.has(item.hash)}
-              onToggleCheck={() => toggleCheck(item.hash)}
-              onPress={() => toggle(item.hash)}
-              onLongPress={() => { queryClient.invalidateQueries({ queryKey: ['git-remotes', projectId, item.folder] }); setSelected(item); }}
-              onWidth={onRowWidth}
-            />
-            {item.hash === open && openPlain && panel && item.kind === 'uncommitted' ? (
-              <UncommittedPanel
-                key={item.hash}
-                projectId={projectId}
-                folder={item.folder}
-                repoName={multi ? repoLabel(item.folder, repos) : undefined}
-                below={layout[index].below}
-                place={panel}
-                shift={panelShift}
-                leading={leading}
-                colour={(i) => laneColour(palette, i)}
-                onClose={() => setExpanded(null)}
-                // Its files are there once the repository is read: the list can then scroll to show them.
-                onShown={() => scrollToRow(item.hash)}
-              />
+      {errors.map((error, index) =>
+        error ? (
+          <View key={folders[index]} style={multi ? styles.errorRow : undefined}>
+            <Text style={multi ? styles.errorText : styles.empty}>{multi ? `${repoLabel(folders[index], repos)}: ${error}` : error}</Text>
+            {multi ? (
+              <Pressable onPress={() => refetchFolder(folders[index])} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Try ${repoLabel(folders[index], repos)} again`}>
+                <Text style={styles.retry}>Retry</Text>
+              </Pressable>
             ) : null}
-            {item.hash === open && openPlain && panel && item.kind !== 'uncommitted' ? (
-              <CommitDetails
-                key={item.hash}
-                projectId={projectId}
-                folder={item.folder}
-                row={openPlain}
-                below={layout[index].below}
-                place={panel}
-                shift={panelShift}
-                leading={leading}
-                colour={(i) => laneColour(palette, i)}
-                fileView={view}
-                onFileView={setFileView}
-                compact={compact}
-                lastViewed={lastViewed}
-                onViewed={setLastViewed}
-                // Its parents are git's hashes: they are in this repository's rows.
-                isLoaded={(sha) => byKey.has(repoKey(tag, sha))}
-                onOpenCommit={(sha) => { const key = repoKey(tag, sha); if (key !== open) toggle(key); }}
-                onClose={() => setExpanded(null)}
-                // Near the end of the list the details only fit once they are there.
-                onShown={() => scrollToRow(item.hash)}
-              />
-            ) : null}
-          </Fragment>
-          );
-        }}
-        // With a row open the heights differ: the list measures them itself.
-        getItemLayout={open ? undefined : (_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
-        initialNumToRender={25}
-        windowSize={11}
-        refreshControl={pullToRefresh}
-        onEndReached={() => { if (more.length && !fetching) setLimits((l) => grownLimits(l, more, initial)); }}
-        onEndReachedThreshold={0.5}
-        ListEmptyComponent={loading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : <Text style={styles.empty}>No commits.</Text>}
-        ListFooterComponent={merged.hasMore && more.length ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.textFaint} /> : undefined}
-      />
+          </View>
+        ) : null,
+      )}
+      {commit && !isAskedLoaded && !loading && !fetching && !errors.some(Boolean) ? <Text style={styles.empty}>This commit is not in the list: another one took its place, or it is on a branch that is left out here.</Text> : null}
+      <Animated.ScrollView horizontal style={styles.fill} onLayout={(e) => setViewport(e.nativeEvent.layout.width)} onScroll={onScrollX} scrollEventThrottle={16} showsHorizontalScrollIndicator>
+        <FlatList
+          ref={list}
+          keyboardShouldPersistTaps="handled"
+          style={{ width: contentWidth }}
+          data={history}
+          keyExtractor={(row) => row.hash}
+          extraData={extraData}
+          renderItem={({ item, index }) => {
+            const { tag } = splitKey(item.hash);
+            return (
+              <Fragment>
+                <CommitRow
+                  row={item}
+                  geometry={layout[index]}
+                  lanes={lanes}
+                  palette={palette}
+                  repo={repoTags[item.folder]}
+                  selected={item.hash === open}
+                  selecting={selecting}
+                  checked={ticked.has(item.hash)}
+                  onToggleCheck={() => toggleCheck(item.hash)}
+                  onPress={() => toggle(item.hash)}
+                  onLongPress={() => {
+                    queryClient.invalidateQueries({ queryKey: ['git-remotes', projectId, item.folder] });
+                    setSelected(item);
+                  }}
+                  onWidth={onRowWidth}
+                />
+                {item.hash === open && openPlain && panel && item.kind === 'uncommitted' ? (
+                  <UncommittedPanel
+                    key={item.hash}
+                    projectId={projectId}
+                    folder={item.folder}
+                    repoName={multi ? repoLabel(item.folder, repos) : undefined}
+                    below={layout[index].below}
+                    place={panel}
+                    shift={panelShift}
+                    leading={leading}
+                    colour={(i) => laneColour(palette, i)}
+                    onClose={() => setExpanded(null)}
+                    // Its files are there once the repository is read: the list can then scroll to show them.
+                    onShown={() => scrollToRow(item.hash)}
+                  />
+                ) : null}
+                {item.hash === open && openPlain && panel && item.kind !== 'uncommitted' ? (
+                  <CommitDetails
+                    key={item.hash}
+                    projectId={projectId}
+                    folder={item.folder}
+                    row={openPlain}
+                    below={layout[index].below}
+                    place={panel}
+                    shift={panelShift}
+                    leading={leading}
+                    colour={(i) => laneColour(palette, i)}
+                    fileView={view}
+                    onFileView={setFileView}
+                    compact={compact}
+                    lastViewed={lastViewed}
+                    onViewed={setLastViewed}
+                    // Its parents are git's hashes: they are in this repository's rows.
+                    isLoaded={(sha) => byKey.has(repoKey(tag, sha))}
+                    onOpenCommit={(sha) => {
+                      const key = repoKey(tag, sha);
+                      if (key !== open) toggle(key);
+                    }}
+                    onClose={() => setExpanded(null)}
+                    // Near the end of the list the details only fit once they are there.
+                    onShown={() => scrollToRow(item.hash)}
+                  />
+                ) : null}
+              </Fragment>
+            );
+          }}
+          // With a row open the heights differ: the list measures them itself.
+          getItemLayout={open ? undefined : (_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+          initialNumToRender={25}
+          windowSize={11}
+          refreshControl={pullToRefresh}
+          onEndReached={() => {
+            if (more.length && !fetching) setLimits((l) => grownLimits(l, more, initial));
+          }}
+          onEndReachedThreshold={0.5}
+          ListEmptyComponent={loading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : <Text style={styles.empty}>No commits.</Text>}
+          ListFooterComponent={merged.hasMore && more.length ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.textFaint} /> : undefined}
+        />
       </Animated.ScrollView>
       {ticked.size >= 2 ? (
         <View style={[styles.compareBar, { paddingBottom: (embedded ? 0 : insets.bottom) + spacing.md }]}>
-          <Text style={styles.compareText}>
-            {mixed ? 'Compare commits of one repository' : ticked.size > COMPARE_MAX ? `Compare up to ${COMPARE_MAX} commits` : `${ticked.size} selected`}
-          </Text>
-          <Pressable
-            onPress={() => compare(ticked)}
-            disabled={!canCompare}
-            style={({ pressed }) => [styles.compareButton, !canCompare && styles.compareDisabled, pressed && styles.compareDisabled]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canCompare }}
-          >
+          <Text style={styles.compareText}>{mixed ? 'Compare commits of one repository' : ticked.size > COMPARE_MAX ? `Compare up to ${COMPARE_MAX} commits` : `${ticked.size} selected`}</Text>
+          <Pressable onPress={() => compare(ticked)} disabled={!canCompare} style={({ pressed }) => [styles.compareButton, !canCompare && styles.compareDisabled, pressed && styles.compareDisabled]} accessibilityRole="button" accessibilityState={{ disabled: !canCompare }}>
             <Text style={styles.compareButtonText}>Compare</Text>
           </Pressable>
         </View>
       ) : null}
-      <Sheet
-        visible={!!selected}
-        title={selected ? `${multi ? `${repoLabel(selected.folder, repos)} · ` : ''}${selected.shortHash ? `${selected.shortHash} · ` : ''}${selected.subject}` : ''}
-        options={selected ? rowOptions(selected) : []}
-        onClose={() => setSelected(null)}
-      />
+      <Sheet visible={!!selected} title={selected ? `${multi ? `${repoLabel(selected.folder, repos)} · ` : ''}${selected.shortHash ? `${selected.shortHash} · ` : ''}${selected.subject}` : ''} options={selected ? rowOptions(selected) : []} onClose={() => setSelected(null)} />
       <Sheet visible={toolbar} title={shortProjectPath(primary || '')} options={toolbarOptions} onClose={() => setToolbar(false)} />
       <TextPrompt
         visible={!!naming}
@@ -524,19 +570,42 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
 
 /** Ask "Are you sure?" first when the desktop does. */
 function confirmThen(action: GraphAction, run: (action: GraphAction) => void) {
-  if (!action.confirm) { run(action); return; }
+  if (!action.confirm) {
+    run(action);
+    return;
+  }
   Alert.alert('Are you sure?', action.confirm, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Continue', style: action.destructive ? 'destructive' : 'default', onPress: () => run(action) },
   ]);
 }
 
-const CommitRow = memo(function CommitRow({ row, geometry, lanes, palette, repo, selected, selecting, checked, onToggleCheck, onPress, onLongPress, onWidth }: {
-  row: HistoryRow; geometry: GraphRow; lanes: number; palette: string[];
+const CommitRow = memo(function CommitRow({
+  row,
+  geometry,
+  lanes,
+  palette,
+  repo,
+  selected,
+  selecting,
+  checked,
+  onToggleCheck,
+  onPress,
+  onLongPress,
+  onWidth,
+}: {
+  row: HistoryRow;
+  geometry: GraphRow;
+  lanes: number;
+  palette: string[];
   /** The repository the row is from, when several are shown: its name starts the line under the subject, in its color. */
   repo?: { name: string; color?: string };
-  selected: boolean; selecting: boolean; checked: boolean;
-  onToggleCheck: () => void; onPress: () => void; onLongPress: () => void;
+  selected: boolean;
+  selecting: boolean;
+  checked: boolean;
+  onToggleCheck: () => void;
+  onPress: () => void;
+  onLongPress: () => void;
   /** The width the row needs, once its text is drawn: the list widens to the widest. */
   onWidth: (width: number) => void;
 }) {
@@ -546,24 +615,10 @@ const CommitRow = memo(function CommitRow({ row, geometry, lanes, palette, repo,
   const badges = badgeTexts(row).map((text, i) => ({ key: `${i}:${text}`, text, style: kinds[i] }));
   const special = row.kind !== 'commit';
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: selected }}
-      accessibilityHint="Shows the files it changed. Long press for actions."
-    >
+    <Pressable onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: selected }} accessibilityHint="Shows the files it changed. Long press for actions.">
       {/* Only with the selection on; its own press: ticking a row does not open it. */}
       {selecting ? (
-        <Pressable
-          onPress={onToggleCheck}
-          hitSlop={{ top: 4, bottom: 4, left: 8, right: 0 }}
-          style={styles.check}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
-          accessibilityLabel="Select for Compare"
-        >
+        <Pressable onPress={onToggleCheck} hitSlop={{ top: 4, bottom: 4, left: 8, right: 0 }} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel="Select for Compare">
           <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? colors.accent : colors.textFaint} />
         </Pressable>
       ) : null}
@@ -571,8 +626,14 @@ const CommitRow = memo(function CommitRow({ row, geometry, lanes, palette, repo,
       {/* As wide as its text: the list is wider than the screen when a row needs it, and scrolls sideways. */}
       <View style={styles.text} onLayout={(e) => onWidth(e.nativeEvent.layout.x + e.nativeEvent.layout.width + ROW_RIGHT)}>
         <View style={styles.subjectLine}>
-          {badges.map((badge) => <Text key={badge.key} style={[styles.badge, badge.style]} numberOfLines={1}>{badge.text}</Text>)}
-          <Text style={[styles.subject, special && styles.special]} numberOfLines={1}>{row.subject}</Text>
+          {badges.map((badge) => (
+            <Text key={badge.key} style={[styles.badge, badge.style]} numberOfLines={1}>
+              {badge.text}
+            </Text>
+          ))}
+          <Text style={[styles.subject, special && styles.special]} numberOfLines={1}>
+            {row.subject}
+          </Text>
         </View>
         {row.kind === 'commit' || repo ? (
           <Text style={styles.meta} numberOfLines={1}>

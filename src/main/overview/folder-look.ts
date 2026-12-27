@@ -18,11 +18,9 @@ export type Looked<T> = { folder: string } & ({ found: T } | { unread: string })
 const NOT_THERE = 'not-there';
 const isNotThere = (error: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes(codeOf(error) ?? '');
 
-const notOpened = (folder: string, error: unknown): SourceError =>
-  new SourceError(`The folder ${path.basename(folder)} ${codeOf(error) === 'ENOENT' ? 'is not there' : 'cannot be opened'}.`, isNotThere(error) ? { code: NOT_THERE } : {});
+const notOpened = (folder: string, error: unknown): SourceError => new SourceError(`The folder ${path.basename(folder)} ${codeOf(error) === 'ENOENT' ? 'is not there' : 'cannot be opened'}.`, isNotThere(error) ? { code: NOT_THERE } : {});
 
-const limitOf = (folder: string): TimeLimit =>
-  startTimeLimit(FOLDER_MS, `The folder ${path.basename(folder)} did not answer within ${FOLDER_MS / 1000} seconds.`);
+const limitOf = (folder: string): TimeLimit => startTimeLimit(FOLDER_MS, `The folder ${path.basename(folder)} did not answer within ${FOLDER_MS / 1000} seconds.`);
 
 /** Opens it for real: a permission of the system, such as macOS's on Documents, shows only then. */
 async function tryToOpen(folder: string): Promise<void> {
@@ -40,7 +38,9 @@ const opening = new Map<string, Promise<void>>();
 function openFolder(folder: string): Promise<void> {
   const known = opening.get(folder);
   if (known) return known;
-  const opened = tryToOpen(folder).finally(() => { opening.delete(folder); });
+  const opened = tryToOpen(folder).finally(() => {
+    opening.delete(folder);
+  });
   opening.set(folder, opened);
   return opened;
 }
@@ -74,7 +74,7 @@ export async function hasEntry(folder: string, name: string): Promise<boolean> {
  * the app does not open it (project-files.ts), and what is read here goes to the paired devices too.
  */
 export async function entryIn(folder: string, name: string): Promise<string | null> {
-  if (!await hasEntry(folder, name)) return null;
+  if (!(await hasEntry(folder, name))) return null;
   const places = await Promise.all([realpathAsync(folder), realpathAsync(path.join(folder, name))]).catch(() => null);
   if (!places) throw new SourceError(`${name} cannot be read.`);
   const [root, entry] = places;

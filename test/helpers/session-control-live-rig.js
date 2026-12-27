@@ -11,16 +11,30 @@ function setup({ agentState } = {}) {
   let nextTimer = 1;
   let lookups = 0;
   const live = createLiveSessions({
-    liveState: (id) => { lookups += 1; return sessions.get(id) || null; },
+    liveState: (id) => {
+      lookups += 1;
+      return sessions.get(id) || null;
+    },
     ...(agentState && { agentState }),
-    setTimer: (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: (fn, ms) => {
+      timers.set(nextTimer, { fn, ms });
+      return nextTimer++;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
   return {
-    live, sessions, timers,
+    live,
+    sessions,
+    timers,
     /** Fire only the timers of `ms`. */
     fireTimersOf(ms) {
-      for (const [timer, { fn, ms: due }] of [...timers]) if (due === ms) { timers.delete(timer); fn(); }
+      for (const [timer, { fn, ms: due }] of [...timers])
+        if (due === ms) {
+          timers.delete(timer);
+          fn();
+        }
     },
     lookups: () => lookups,
     open(id, state = {}) {
@@ -44,7 +58,10 @@ function setup({ agentState } = {}) {
       sessions.delete(id);
     },
     fireTimers() {
-      for (const [timer, { fn }] of [...timers]) { timers.delete(timer); fn(); }
+      for (const [timer, { fn }] of [...timers]) {
+        timers.delete(timer);
+        fn();
+      }
     },
   };
 }
@@ -52,7 +69,7 @@ function setup({ agentState } = {}) {
 /** Has the promise settled by now? */
 async function settled(promise) {
   const pending = Symbol('pending');
-  return (await Promise.race([promise, new Promise(resolve => setImmediate(resolve, pending))])) !== pending;
+  return (await Promise.race([promise, new Promise((resolve) => setImmediate(resolve, pending))])) !== pending;
 }
 
 const idle = { until: 'idle', seconds: 60 };

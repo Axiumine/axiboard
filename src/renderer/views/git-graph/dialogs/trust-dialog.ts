@@ -38,15 +38,22 @@ export function gitGraphSummarizeTrustFields(summary?: TrustSummary | null): str
 
 export function gitGraphShowTrustRepoConfigDialog(ctx: DialogContext, summary?: TrustSummary | null): Promise<boolean> {
   const lines = gitGraphSummarizeTrustFields(summary);
-  const items = lines.map(line => `<li>${escapeHtml(line)}</li>`).join('');
-  return new Promise<boolean>(resolve => {
+  const items = lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('');
+  return new Promise<boolean>((resolve) => {
     const bodyHtml = `
       <p class="gg-dialog-warning">This repository defines custom Git Graph settings, committed at its root. Apply them?</p>
       ${lines.length ? '<ul class="gg-trust-summary">' + items + '</ul>' : ''}
     `;
     const { close } = gitGraphOpenDialog({
-      title: 'Repository-Defined Settings', bodyHtml, primaryLabel: 'Trust and Apply', cancelLabel: 'Not Now',
-      onCancel: () => resolve(false), onSubmit: () => { close(); resolve(true); },
+      title: 'Repository-Defined Settings',
+      bodyHtml,
+      primaryLabel: 'Trust and Apply',
+      cancelLabel: 'Not Now',
+      onCancel: () => resolve(false),
+      onSubmit: () => {
+        close();
+        resolve(true);
+      },
     });
   });
 }

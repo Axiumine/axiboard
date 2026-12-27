@@ -28,7 +28,9 @@ const bridge = require(srcPaths.file('mcp-bridge'));
 
 const log = { info() {}, debug() {}, warn() {}, error() {} };
 const events = [];
-addSink((channel, args) => { if (channel.startsWith('mcp-')) events.push([channel, ...args]); });
+addSink((channel, args) => {
+  if (channel.startsWith('mcp-')) events.push([channel, ...args]);
+});
 
 // The bridge process, here: the app starts it when it needs it.
 let ideBridge = null;
@@ -60,7 +62,10 @@ const locksOf = (...servers) => servers.map(({ port }) => `${port}.lock`).sort()
 async function connect(server) {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}`, 'mcp', { headers: { 'x-claude-code-ide-authorization': tokenOf(server.port) } });
   clients.add(ws);
-  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+  });
   const replies = new Map();
   ws.on('message', (data) => {
     const message = JSON.parse(data.toString());
@@ -182,14 +187,19 @@ test('a server whose lock file cannot be written does not stay open', async (t) 
   const socket = net.connect(port, '127.0.0.1');
   t.after(() => socket.destroy());
   const outcome = await Promise.race([
-    once(socket, 'connect').then(() => 'open', err => err.code),
-    new Promise((resolve) => { setTimeout(resolve, 4000, 'not in time').unref(); }),
+    once(socket, 'connect').then(
+      () => 'open',
+      (err) => err.code,
+    ),
+    new Promise((resolve) => {
+      setTimeout(resolve, 4000, 'not in time').unref();
+    }),
   ]);
   assert.equal(outcome, 'ECONNREFUSED');
 });
 
 test('two servers of one session id: each closes by itself, and only once', async () => {
-  const start = id => bridge.startMcpServer(id, [home], log);
+  const start = (id) => bridge.startMcpServer(id, [home], log);
 
   // The second one started before the first one's session had ended.
   const [first, second] = [await start('s-same'), await start('s-same')];
@@ -288,7 +298,7 @@ test('a session that herdr-core lost keeps its server in the bridge', async () =
 test('an older server that closes takes nothing from the server that has its id now', async () => {
   events.length = 0;
   const file = path.join(home, 'twice.js');
-  const pending = () => bridge.listPendingDiffs().map(diff => [diff.sessionId, diff.diffId]);
+  const pending = () => bridge.listPendingDiffs().map((diff) => [diff.sessionId, diff.diffId]);
   const older = await cli('s-twice');
   const newer = await cli('s-twice');
   const reply = newer.call('openDiff', diffArgs(file));
@@ -332,7 +342,11 @@ test('when a newer server of one id closes first, the older one has the id again
   for (const olderIsOpen of [true, false]) {
     if (!olderIsOpen) bridge.closeMcpServer(dying.server);
     const diff = await ask(first);
-    assert.deepEqual(bridge.listPendingDiffs().map(pending => pending.diffId), [diff.diffId], 'the newest of the others has it');
+    assert.deepEqual(
+      bridge.listPendingDiffs().map((pending) => pending.diffId),
+      [diff.diffId],
+      'the newest of the others has it',
+    );
     assert.equal(bridge.resolvePendingDiff('s-first-one', diff.diffId, 'reject', null), true);
     assert.equal((await diff.reply).result.content[0].text, 'DIFF_REJECTED');
   }

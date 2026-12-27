@@ -20,13 +20,19 @@ export function loadOpenUiStyles(): Promise<void> {
   if (pending) return pending;
   pending = new Promise<void>((resolve) => {
     try {
-      if (document.getElementById(LINK_ID)) { resolve(); return; }
+      if (document.getElementById(LINK_ID)) {
+        resolve();
+        return;
+      }
       const link = document.createElement('link');
       link.id = LINK_ID;
       link.rel = 'stylesheet';
       link.href = new URL('openui.css', document.baseURI).href;
       link.addEventListener('load', () => resolve());
-      link.addEventListener('error', () => { console.warn('[genui] openui.css did not load'); resolve(); });
+      link.addEventListener('error', () => {
+        console.warn('[genui] openui.css did not load');
+        resolve();
+      });
       setTimeout(resolve, WAIT_MS);
       document.head.appendChild(link);
     } catch (err) {

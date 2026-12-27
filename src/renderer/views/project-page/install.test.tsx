@@ -44,8 +44,12 @@ beforeEach(() => {
 describe('installProjectShell', () => {
   test('sets up the window state first, then lets the terminal follow the project viewer', () => {
     const order: string[] = [];
-    mocks.installProjectWindow.mockImplementation(() => { order.push('window'); });
-    mocks.observeProjectViewer.mockImplementation(() => { order.push('observe'); });
+    mocks.installProjectWindow.mockImplementation(() => {
+      order.push('window');
+    });
+    mocks.observeProjectViewer.mockImplementation(() => {
+      order.push('observe');
+    });
     installProjectShell();
     expect(order).toEqual(['window', 'observe']);
   });
@@ -83,7 +87,7 @@ describe('installProjectTabs', () => {
 });
 
 describe('installProjectPage', () => {
-  test('installs the shell, the tabs and the Activity tab\'s way to open a session', () => {
+  test("installs the shell, the tabs and the Activity tab's way to open a session", () => {
     installProjectPage();
     expect(mocks.installProjectWindow).toHaveBeenCalledTimes(1);
     expect(mocks.observeProjectViewer).toHaveBeenCalledTimes(1);

@@ -28,7 +28,9 @@ export function SplitRows({ title, count, folded, here, dotHtml, onFold, onOpen,
   return (
     <div className={'pane-split' + (folded ? ' folded' : '')} role="group" aria-label={`Split: ${title}`}>
       <div className={'pane-split-head' + (folded && here ? ' here' : '')}>
-        <button type="button" className="pane-split-fold" aria-expanded={!folded} title={foldLabel} aria-label={foldLabel} onClick={onFold}>{htmlNodes(PICONS.chevronRight(9))}</button>
+        <button type="button" className="pane-split-fold" aria-expanded={!folded} title={foldLabel} aria-label={foldLabel} onClick={onFold}>
+          {htmlNodes(PICONS.chevronRight(9))}
+        </button>
         <button type="button" className="pane-split-open" title={`${title}: ${count} sessions in one page`} aria-label={title} onClick={onOpen}>
           {htmlNodes(splitIcon())}
           <span className="pane-split-title">{title}</span>
@@ -37,7 +39,9 @@ export function SplitRows({ title, count, folded, here, dotHtml, onFold, onOpen,
         {folded ? htmlNodes(dotHtml) : null}
       </div>
       {/* Hidden, not left out: the order of Pinned is read from the rows of the page (order-row.ts). */}
-      <div className="pane-split-rows" hidden={folded}>{children}</div>
+      <div className="pane-split-rows" hidden={folded}>
+        {children}
+      </div>
     </div>
   );
 }

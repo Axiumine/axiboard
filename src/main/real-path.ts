@@ -15,7 +15,11 @@ export function realOrResolved(p: string): string {
   let current = resolved;
   const tail: string[] = [];
   for (;;) {
-    try { return path.join(fs.realpathSync(current), ...tail); } catch { /* not there: its parent may be */ }
+    try {
+      return path.join(fs.realpathSync(current), ...tail);
+    } catch {
+      /* not there: its parent may be */
+    }
     const parent = path.dirname(current);
     if (parent === current) return resolved;
     tail.unshift(path.basename(current));

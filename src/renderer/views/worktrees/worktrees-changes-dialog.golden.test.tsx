@@ -22,7 +22,6 @@ import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, hasLegacy, loadLegacyWorktrees, readLegacy } from '../../../../testing/worktrees-legacy';
 
-
 interface LegacyDialog {
   wtChangesDialog(project: WtChangesProject, repo: WorktreeRepo, wt: Worktree): Promise<unknown>;
   wtTabState(projectId: string): { dialogOpen: boolean };
@@ -45,7 +44,12 @@ const project: WtChangesProject = { id: 'p1', folders: [{ path: SHOP }, { path: 
 const projectNoFolders: WtChangesProject = { id: 'p2' };
 
 const INFO = {
-  ok: true, branch: 'feat/cart', head: 'abc1234', behind: 1, stats: { insertions: 9, deletions: 2 }, lastCommit: { subject: 'Add <cart>' },
+  ok: true,
+  branch: 'feat/cart',
+  head: 'abc1234',
+  behind: 1,
+  stats: { insertions: 9, deletions: 2 },
+  lastCommit: { subject: 'Add <cart>' },
   changes: [
     { path: 'src/app.ts', status: 'modified', indexStatus: 'M', worktreeStatus: ' ' },
     { path: 'src/new "x".ts', status: 'untracked', indexStatus: '?', worktreeStatus: '?' },
@@ -77,7 +81,9 @@ interface Spec {
 let recorded: unknown[][] = [];
 const held: { release: (() => void) | null } = { release: null };
 
-const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -95,7 +101,10 @@ function installApi(spec: Spec) {
     api.getWorktreeFileDiff = (...args: unknown[]) => {
       recorded.push(['getWorktreeFileDiff', ...args]);
       const answer = spec.diffs?.[String(args[2])] ?? { ok: true, diff: `diff of ${String(args[2])} <b>` };
-      if (spec.holdDiff) return new Promise((resolve) => { held.release = () => resolve(clone(answer)); });
+      if (spec.holdDiff)
+        return new Promise((resolve) => {
+          held.release = () => resolve(clone(answer));
+        });
       return Promise.resolve(clone(answer));
     };
   }
@@ -104,7 +113,11 @@ function installApi(spec: Spec) {
 
 function installStubs() {
   const names = ['wtRemoveDialog', 'wtOpenInGitTab', 'wtReload'];
-  for (const name of names) Reflect.set(window, name, (...args: unknown[]) => { recorded.push([name, ...clone(args)]); return `${name} result`; });
+  for (const name of names)
+    Reflect.set(window, name, (...args: unknown[]) => {
+      recorded.push([name, ...clone(args)]);
+      return `${name} result`;
+    });
 }
 
 async function run(use: 'legacy' | 'twin', spec: Spec) {
@@ -121,16 +134,28 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   else {
     done = twin.wtChangesDialog(proj, repo, clone(spec.wt), {
       tabState: () => twinState,
-      removeDialog: (...args) => { recorded.push(['wtRemoveDialog', ...clone(args)]); return 'wtRemoveDialog result'; },
-      openInGitTab: (...args) => { recorded.push(['wtOpenInGitTab', ...clone(args)]); return 'wtOpenInGitTab result'; },
-      reload: (...args) => { recorded.push(['wtReload', ...clone(args)]); return 'wtReload result'; },
+      removeDialog: (...args) => {
+        recorded.push(['wtRemoveDialog', ...clone(args)]);
+        return 'wtRemoveDialog result';
+      },
+      openInGitTab: (...args) => {
+        recorded.push(['wtOpenInGitTab', ...clone(args)]);
+        return 'wtOpenInGitTab result';
+      },
+      reload: (...args) => {
+        recorded.push(['wtReload', ...clone(args)]);
+        return 'wtReload result';
+      },
       homeDir: () => HOME,
     });
   }
   const frames: unknown[] = [];
   const take = (label: string) => {
     frames.push({
-      label, html: norm(document.body), calls: recorded, dialogOpen: dialogOpen(),
+      label,
+      html: norm(document.body),
+      calls: recorded,
+      dialogOpen: dialogOpen(),
       focus: document.activeElement?.getAttribute('data-act') ?? null,
     });
     recorded = [];
@@ -171,7 +196,9 @@ beforeAll(() => {
   }
 });
 
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => {
+  document.body.innerHTML = '';
+});
 
 afterAll(() => {
   vi.useRealTimers();
@@ -197,21 +224,42 @@ const FILE2 = '.wt-ch-file[data-file="2"]';
 
 describe('the panel', () => {
   test('main worktree, no folder attached: no Remove, no Git tab button, closed with Close', check('main-no-folder', { wt: wtMain, project: projectNoFolders, changes: [INFO_CLEAN], steps: [] }));
-  test('a feature worktree: diffs open, collapse, come from the cache, fail', check('diffs', {
-    wt: wtFeat, changes: [INFO],
-    diffs: { 'src/new "x".ts': { ok: false, error: 'binary <file>' }, 'README.md': { ok: true, diff: '' } },
-    steps: [FILE0, FILE0, FILE0, FILE1, FILE2, FILE1],
-  }));
-  test('a diff without an error text, a truncated one', check('diff-odd-answers', {
-    wt: wtFeat, changes: [INFO], diffs: { 'src/app.ts': { ok: false }, 'src/new "x".ts': { ok: true, diff: 'x', truncated: true } }, steps: [FILE0, FILE1],
-  }));
+  test(
+    'a feature worktree: diffs open, collapse, come from the cache, fail',
+    check('diffs', {
+      wt: wtFeat,
+      changes: [INFO],
+      diffs: { 'src/new "x".ts': { ok: false, error: 'binary <file>' }, 'README.md': { ok: true, diff: '' } },
+      steps: [FILE0, FILE0, FILE0, FILE1, FILE2, FILE1],
+    }),
+  );
+  test(
+    'a diff without an error text, a truncated one',
+    check('diff-odd-answers', {
+      wt: wtFeat,
+      changes: [INFO],
+      diffs: { 'src/app.ts': { ok: false }, 'src/new "x".ts': { ok: true, diff: 'x', truncated: true } },
+      steps: [FILE0, FILE1],
+    }),
+  );
   test('no diff api', check('no-diff-api', { wt: wtFeat, changes: [INFO], noDiffApi: true, steps: [FILE0] }));
-  test('read again: busy, new data, the cache is dropped', check('reload', {
-    wt: wtFeat, changes: [INFO, INFO2], steps: [FILE0, '[data-act="reload"]', '.wt-ch-file[data-file="0"]'],
-  }));
-  test('read again while a diff is loading: the old answer is ignored', check('reload-race', {
-    wt: wtFeat, changes: [INFO, INFO], holdDiff: true, steps: [FILE0, '[data-act="reload"]', 'release'],
-  }));
+  test(
+    'read again: busy, new data, the cache is dropped',
+    check('reload', {
+      wt: wtFeat,
+      changes: [INFO, INFO2],
+      steps: [FILE0, '[data-act="reload"]', '.wt-ch-file[data-file="0"]'],
+    }),
+  );
+  test(
+    'read again while a diff is loading: the old answer is ignored',
+    check('reload-race', {
+      wt: wtFeat,
+      changes: [INFO, INFO],
+      holdDiff: true,
+      steps: [FILE0, '[data-act="reload"]', 'release'],
+    }),
+  );
   test('a clean worktree', check('clean', { wt: wtFeat, changes: [INFO_CLEAN], steps: [] }));
   test('a detached worktree', check('detached', { wt: wtDetached, changes: [{ ...INFO, detached: true, operation: 'rebase' }], steps: [] }));
 });

@@ -43,8 +43,8 @@ interface LicenseDocument {
   text?: string;
 }
 
-/** { list, read, open } over the documents of this app; openPath is Electron's shell.openPath. */
-export function createLicenseDocuments({ packaged, platform, arch = 'x64', resourcesPath, execDir, appDir, openPath }: LicenseDocumentsOptions) {
+/** The documents of this app, where this system's copy of it has them. */
+function documentsOf({ packaged, platform, arch = 'x64', resourcesPath, execDir, appDir }: Omit<LicenseDocumentsOptions, 'openPath'>): LicenseDocument[] {
   const licenses = (...parts: string[]) => path.join(resourcesPath, 'licenses', ...parts);
   const source = (...parts: string[]) => path.join(appDir, ...parts);
   // Electron's own: electron-builder leaves them beside the program, but not on a Mac.
@@ -52,25 +52,33 @@ export function createLicenseDocuments({ packaged, platform, arch = 'x64', resou
     if (!packaged) return source('node_modules', 'electron', 'dist', onMac);
     return platform === 'darwin' ? licenses('electron', onMac) : path.join(execDir, beside);
   };
-  const documents: LicenseDocument[] = ([
-    { id: 'product', title: 'Axiboard', file: packaged ? licenses('LICENSE.txt') : source('LICENSE') },
-    { id: 'third-party', title: 'Third-party software', file: packaged ? licenses('THIRD-PARTY-NOTICES.txt') : source('build', 'licenses', 'THIRD-PARTY-NOTICES.txt') },
-    // herdr-core has no build for Windows on Arm, so that app does not carry it (scripts/after-pack-herdr.js).
-    ...(platform === 'win32' && arch !== 'x64' ? [] : [
-      { id: 'herdr-core', title: 'herdr-core', file: licenses('herdr-core', 'LICENSE') },
-      { id: 'herdr-core-notices', title: 'Software in herdr-core', file: licenses('herdr-core', 'THIRD-PARTY-NOTICES') },
-    ]),
-    { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
-    { id: 'glab', title: 'GitLab CLI', file: path.join(resourcesPath, 'bin', 'glab.LICENSE') },
-    // The merge queue's program is not on Windows (scripts/after-pack-git-mq.js).
-    ...(platform === 'win32' ? [] : [{ id: 'git-mq', title: 'git-mq', file: path.join(resourcesPath, 'bin', 'git-mq.LICENSE') }]),
-    // The app downloads them when asked and does not carry them; there is no dictation on Windows on Arm.
-    ...(platform === 'win32' && arch !== 'x64' ? [] : [{ id: 'speech-models', title: 'Speech models', file: '', text: modelNotices() }]),
-    { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
-    { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
-  ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>).map((document): LicenseDocument => ({ kind: 'text', ...document }));
+  return (
+    [
+      { id: 'product', title: 'Axiboard', file: packaged ? licenses('LICENSE.txt') : source('LICENSE') },
+      { id: 'third-party', title: 'Third-party software', file: packaged ? licenses('THIRD-PARTY-NOTICES.txt') : source('build', 'licenses', 'THIRD-PARTY-NOTICES.txt') },
+      // herdr-core has no build for Windows on Arm, so that app does not carry it (scripts/after-pack-herdr.js).
+      ...(platform === 'win32' && arch !== 'x64'
+        ? []
+        : [
+            { id: 'herdr-core', title: 'herdr-core', file: licenses('herdr-core', 'LICENSE') },
+            { id: 'herdr-core-notices', title: 'Software in herdr-core', file: licenses('herdr-core', 'THIRD-PARTY-NOTICES') },
+          ]),
+      { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
+      { id: 'glab', title: 'GitLab CLI', file: path.join(resourcesPath, 'bin', 'glab.LICENSE') },
+      // The merge queue's program is not on Windows (scripts/after-pack-git-mq.js).
+      ...(platform === 'win32' ? [] : [{ id: 'git-mq', title: 'git-mq', file: path.join(resourcesPath, 'bin', 'git-mq.LICENSE') }]),
+      // The app downloads them when asked and does not carry them; there is no dictation on Windows on Arm.
+      ...(platform === 'win32' && arch !== 'x64' ? [] : [{ id: 'speech-models', title: 'Speech models', file: '', text: modelNotices() }]),
+      { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
+      { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
+    ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>
+  ).map((document): LicenseDocument => ({ kind: 'text', ...document }));
+}
 
-  const find = (id: unknown, kind: LicenseDocument['kind']) => documents.find(document => document.id === id && document.kind === kind);
+/** { list, read, open } over the documents of this app; openPath is Electron's shell.openPath. */
+export function createLicenseDocuments({ openPath, ...options }: LicenseDocumentsOptions) {
+  const documents = documentsOf(options);
+  const find = (id: unknown, kind: LicenseDocument['kind']) => documents.find((document) => document.id === id && document.kind === kind);
 
   return {
     list: () => documents.map(({ id, title, kind, file, text }) => ({ id, title, kind, available: text !== undefined || fs.existsSync(file) })),

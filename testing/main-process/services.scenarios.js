@@ -18,7 +18,11 @@ const db = () => require(h.src('db.ts'));
 const fresh = (/** @type {import('./types').BootOptions} */ options = {}) => h.bootMain({ before: () => db().setSetting('global', {}), ...options });
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 const tmpDir = (/** @type {string} */ name) => h.tmp(name);
 const claudeConfig = () => path.join(os.homedir(), '.claude.json');
 const seedConfig = () => fs.writeFileSync(claudeConfig(), '{"projects":{}}');
@@ -45,7 +49,10 @@ test('a folder the user attaches is trusted in Claude Code, once, and never thro
   ctx.stubs['claude-trust.recordTrust'] = async () => ({ ok: true, keys: [] });
   projects.trustFolders([folder]);
   await ctx.flush();
-  assert.deepEqual(ctx.logCalls.filter(([level]) => level === 'info' || level === 'warn'), []);
+  assert.deepEqual(
+    ctx.logCalls.filter(([level]) => level === 'info' || level === 'warn'),
+    [],
+  );
   ctx.stubs['claude-trust.recordTrust'] = async () => ({ error: 'the config is not readable' });
   projects.trustFolders([folder]);
   await ctx.flush();
@@ -59,19 +66,27 @@ test('a handler that adds a folder to a project trusts the new folder unless it 
   const { trustingNewFolders, projectFolderPaths } = ctx.first('register', 'ipc/projects').args[1];
   const folder = tmpDir('added');
   seedConfig();
-  const added = trustingNewFolders(async (/** @type {string} */ id, /** @type {string} */ extra) => { db().upsertProjectFolder({ projectId: id, path: folder }); return { ok: extra }; });
+  const added = trustingNewFolders(async (/** @type {string} */ id, /** @type {string} */ extra) => {
+    db().upsertProjectFolder({ projectId: id, path: folder });
+    return { ok: extra };
+  });
   assert.deepEqual(await added('p-trust', 'fine'), { ok: 'fine' });
   await ctx.until(() => readTrust()[fs.realpathSync(folder)], 'the trust record');
   assert.deepEqual(projectFolderPaths('p-trust'), [folder]);
   assert.equal(readTrust()[fs.realpathSync(folder)].hasTrustDialogAccepted, true);
   const other = tmpDir('refused');
-  const failed = trustingNewFolders(async (/** @type {string} */ id) => { db().upsertProjectFolder({ projectId: id, path: other }); return { error: 'no' }; });
+  const failed = trustingNewFolders(async (/** @type {string} */ id) => {
+    db().upsertProjectFolder({ projectId: id, path: other });
+    return { error: 'no' };
+  });
   assert.deepEqual(await failed('p-trust'), { error: 'no' });
   await ctx.flush();
   assert.equal(readTrust()[fs.realpathSync(other)], undefined);
   const nothing = trustingNewFolders(async () => null);
   assert.equal(await nothing('p-trust'), null);
-  ctx.stubs['db.listProjectFolders'] = () => { throw new Error('closed'); };
+  ctx.stubs['db.listProjectFolders'] = () => {
+    throw new Error('closed');
+  };
   assert.deepEqual(projectFolderPaths('p-trust'), []);
   delete ctx.stubs['db.listProjectFolders'];
   fs.rmSync(claudeConfig(), { force: true });
@@ -103,14 +118,16 @@ test('a session with untrusted attached folders asks once, in the window that st
   const many = Array.from({ length: 10 }, (/** @type {unknown} */ _, i) => tmpDir(`many-${i}`));
   await confirm({ isDestroyed: () => true }, many);
   assert.match(String(h.record(ctx.dialog.calls[2][1]).detail), /\+ 2 more/);
-  ctx.stubs['claude-trust.untrustedFolders'] = async () => { throw new Error('unreadable'); };
+  ctx.stubs['claude-trust.untrustedFolders'] = async () => {
+    throw new Error('unreadable');
+  };
   await confirm(null, [dirs[0]]);
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'warn' && text === '[trust] check failed'));
   delete ctx.stubs['claude-trust.untrustedFolders'];
   fs.rmSync(claudeConfig(), { force: true });
 });
 
-test('before a session that another one starts, the trust of its project\'s folders is recorded again', async () => {
+test("before a session that another one starts, the trust of its project's folders is recorded again", async () => {
   const ctx = await fresh();
   const renew = ctx.first('register', 'app/open-terminal').args[1]().renewFolderTrust;
   const folder = tmpDir('renew');
@@ -122,7 +139,9 @@ test('before a session that another one starts, the trust of its project\'s fold
   seedConfig();
   await renew(null);
   await renew('p-none');
-  ctx.stubs['db.listProjectFolders'] = () => { throw new Error('closed'); };
+  ctx.stubs['db.listProjectFolders'] = () => {
+    throw new Error('closed');
+  };
   await renew('p-renew');
   delete ctx.stubs['db.listProjectFolders'];
   assert.deepEqual(readTrust(), {});
@@ -133,10 +152,20 @@ test('a failing handler answers with its message, and the log keeps it', async (
   const ctx = await fresh();
   const { guarded } = ctx.first('register', 'ipc/projects').args[1];
   assert.equal(await guarded((/** @type {number} */ a, /** @type {number} */ b) => a + b)({}, 2, 3), 5);
-  assert.deepEqual(await guarded(() => { throw new Error('nope'); })({}), { error: 'nope' });
+  assert.deepEqual(
+    await guarded(() => {
+      throw new Error('nope');
+    })({}),
+    { error: 'nope' },
+  );
   const { guardedEvent } = ctx.first('register', 'ipc/github').args[1];
   assert.equal(await guardedEvent((/** @type {{ id: string }} */ event, /** @type {string} */ a) => `${event.id}:${a}`)({ id: 'e' }, 'x'), 'e:x');
-  assert.deepEqual(await guardedEvent(async () => { throw new Error('later'); })({}), { error: 'later' });
+  assert.deepEqual(
+    await guardedEvent(async () => {
+      throw new Error('later');
+    })({}),
+    { error: 'later' },
+  );
   assert.equal(ctx.logCalls.filter(([level, tag]) => level === 'error' && tag === '[projects]').length, 2);
 });
 
@@ -153,17 +182,35 @@ test('the app menu shows the licences and quits after stopping every running ses
   replacement.webContents.emit('did-finish-load');
   assert.deepEqual(replacement.webContents.sent.at(-1), ['show-licenses']);
   const sessions = sessionsOf(ctx);
-  const quit = async () => { item('Quit and Stop All Sessions…').click(); await ctx.flush(); };
+  const quit = async () => {
+    item('Quit and Stop All Sessions…').click();
+    await ctx.flush();
+  };
   await quit();
   assert.equal(ctx.app.quits, 1);
   assert.equal(ctx.dialog.calls.length, 0);
   /** @type {string[]} */
   const stopped = [];
   /** @type {import('./types').FakeSession} */
-  const live = { exited: false, pty: { kill: () => { stopped.push('one'); return Promise.resolve(); } } };
+  const live = {
+    exited: false,
+    pty: {
+      kill: () => {
+        stopped.push('one');
+        return Promise.resolve();
+      },
+    },
+  };
   sessions.set('a', live);
   sessions.set('b', live);
-  sessions.set('c', { exited: false, pty: { kill() { throw new Error('gone'); } } });
+  sessions.set('c', {
+    exited: false,
+    pty: {
+      kill() {
+        throw new Error('gone');
+      },
+    },
+  });
   sessions.set('d', { exited: true, pty: { kill: () => stopped.push('exited') } });
   ctx.dialog.answer = 1;
   await quit();
@@ -181,7 +228,12 @@ test('the app menu shows the licences and quits after stopping every running ses
 });
 
 test('with herdr-core running, the quit dialog says a plain quit leaves the sessions running', async () => {
-  const ctx = await fresh({ before: (c) => { db().setSetting('global', {}); c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' }; } });
+  const ctx = await fresh({
+    before: (c) => {
+      db().setSetting('global', {});
+      c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
+    },
+  });
   await ctx.flush();
   const sessions = sessionsOf(ctx);
   sessions.set('x', { exited: false, pty: { kill: () => null } });
@@ -196,7 +248,16 @@ test('closing a window whose unsaved text was not kept asks first, and the answe
   const make = (/** @type {string} */ type) => Object.assign(new EventEmitter(), { getType: () => type, setWindowOpenHandler() {} });
   const web = make('webview');
   ctx.electron.app.emit('web-contents-created', {}, web);
-  const unload = (/** @type {EventEmitter} */ contents) => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; contents.emit('will-prevent-unload', event); return event.prevented; };
+  const unload = (/** @type {EventEmitter} */ contents) => {
+    const event = {
+      prevented: false,
+      preventDefault() {
+        event.prevented = true;
+      },
+    };
+    contents.emit('will-prevent-unload', event);
+    return event.prevented;
+  };
   assert.equal(unload(web), false);
   const page = make('window');
   ctx.electron.app.emit('web-contents-created', {}, page);
@@ -224,7 +285,10 @@ test('main knows the short name of a folder and the markdown files in a folder',
   fs.writeFileSync(path.join(dir, 'notes.txt'), 'text');
   fs.mkdirSync(path.join(dir, 'dir.md'));
   const found = app.scanMdFiles(dir);
-  assert.deepEqual(found.map((f) => [f.filename, f.filePath]), [['one.md', path.join(dir, 'one.md')]]);
+  assert.deepEqual(
+    found.map((f) => [f.filename, f.filePath]),
+    [['one.md', path.join(dir, 'one.md')]],
+  );
   assert.match(found[0].modified, /^\d{4}-\d\d-\d\dT/);
   assert.deepEqual(app.scanMdFiles(path.join(dir, 'missing')), []);
   assert.deepEqual(app.scanMdFiles(path.join(dir, 'one.md')), []);
@@ -250,14 +314,25 @@ test('the opened files are kept as a setting and their text goes into the search
   await app.saveOpenedFilesState(state, { reindex: true });
   // The files are read in the background: the save does not wait for them.
   while (!db().searchByType('opened', 'search').length) await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(db().searchByType('opened', 'search').map((hit) => hit.id), [path.join(dir, files.text)]);
+  assert.deepEqual(
+    db()
+      .searchByType('opened', 'search')
+      .map((hit) => hit.id),
+    [path.join(dir, files.text)],
+  );
   assert.equal(openedOf(await app.describeOpenedFilesState()).length, 5);
   await app.indexOpenedFiles({ opened: [] });
   assert.equal(db().searchByType('opened', 'search').length, 0);
 });
 
 test('an index that cannot be written does not fail the save of the opened files', async () => {
-  const ctx = await fresh({ stubs: { 'db.deleteSearchType': () => { throw new Error('index closed'); } } });
+  const ctx = await fresh({
+    stubs: {
+      'db.deleteSearchType': () => {
+        throw new Error('index closed');
+      },
+    },
+  });
   /** @type {{ saveOpenedFilesState(state: object, options?: { reindex?: boolean }): Promise<object>, indexOpenedFiles(state: object): unknown }} */
   const app = ctx.first('register', 'ipc/app').args[1];
   await assert.doesNotReject(() => app.saveOpenedFilesState({ opened: [], pinned: [], pinnedProjects: [] }, { reindex: true }));

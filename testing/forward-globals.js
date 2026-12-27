@@ -20,8 +20,16 @@ const RENDERER = path.resolve(__dirname, '../src/renderer');
 
 /** The page modules (under src/renderer, without extension) whose exports stand for page globals. */
 const FORWARDED = [
-  'app/shell/state', 'app/shell/core', 'app/shell/activity', 'app/shell/ipc', 'app/shell/sidebar-controls',
-  'app/shell/running', 'app/shell/projects', 'app/shell/open-session', 'app/shell/tabs', 'app/shell/init',
+  'app/shell/state',
+  'app/shell/core',
+  'app/shell/activity',
+  'app/shell/ipc',
+  'app/shell/sidebar-controls',
+  'app/shell/running',
+  'app/shell/projects',
+  'app/shell/open-session',
+  'app/shell/tabs',
+  'app/shell/init',
   'app/shell/status-bar',
   'views/projects/helpers-island',
   'terminal/terminal-manager',
@@ -29,7 +37,9 @@ const FORWARDED = [
   'ui/context-menu',
   'views/schedules/schedules-model',
   'views/task-runner/task-runner',
-  'views/dialogs/dialogs', 'views/dialogs/new-session-popover', 'views/dialogs/session-launch',
+  'views/dialogs/dialogs',
+  'views/dialogs/new-session-popover',
+  'views/dialogs/session-launch',
   'views/transcript/viewer',
   'views/stopped-session/stopped-session',
   'views/project-page/move-popover',
@@ -74,7 +84,7 @@ function exportedFunctions(source) {
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1] ?? '');
   // A list may span lines; its constants (UPPER_CASE) are not functions and stay the module's own.
   for (const m of source.matchAll(/^export \{([^}]+)} from '\.\/terminal-[\w-]+';$/gm)) {
-    for (const name of (m[1] ?? '').split(',').map(part => part.trim())) if (/^[a-z]/.test(name)) names.add(name);
+    for (const name of (m[1] ?? '').split(',').map((part) => part.trim())) if (/^[a-z]/.test(name)) names.add(name);
   }
   return [...names];
 }
@@ -96,8 +106,7 @@ const live = (name) => new Proxy(REAL[name], {
     return typeof value === 'function' ? value.bind(object) : value;
   },
 });
-${['openSessions', 'pendingSessions', 'searchExcluded', 'attentionSessions', 'responseReadySessions', 'sessionBusyState',
-  'sessionSubagentState', 'sessionEventTimes', 'ideLostSessions'].map(name => `export const ${name} = live(${JSON.stringify(name)});`).join('\n')}
+${['openSessions', 'pendingSessions', 'searchExcluded', 'attentionSessions', 'responseReadySessions', 'sessionBusyState', 'sessionSubagentState', 'sessionEventTimes', 'ideLostSessions'].map((name) => `export const ${name} = live(${JSON.stringify(name)});`).join('\n')}
 export function sessionMap() { return G.sessionMap ?? REAL.sessionMap(); }
 /** The window's mode: the page's PROJECT_WINDOW and SESSION_WINDOW (a test's stubs, or what the page's publishers made) when there are any. */
 export function projectWindow() { return G.PROJECT_WINDOW ?? REAL.projectWindow(); }
@@ -125,7 +134,7 @@ function accessorsStandIn(real, names) {
   return `export * from ${JSON.stringify(real)};
 const G = globalThis;
 const pageFunctions = new Proxy({}, { get: (_t, name) => (typeof name === 'string' && typeof G[name] === 'function' ? G[name] : undefined) });
-${names.map(name => `export function ${name}() { return pageFunctions; }`).join('\n')}
+${names.map((name) => `export function ${name}() { return pageFunctions; }`).join('\n')}
 `;
 }
 
@@ -144,13 +153,16 @@ ${wrapForwards(exportedFunctions(source))}
 
 /** wrapX(wrap): the page's chain of X, through its global (an accessor over the chain: an assignment wraps it). @param {string[]} names */
 function wrapForwards(names) {
-  return names.filter(name => /^wrap[A-Z]/.test(name)).map(name => {
-    const target = name[4].toLowerCase() + name.slice(5);
-    return `export function ${name}(wrap) {
+  return names
+    .filter((name) => /^wrap[A-Z]/.test(name))
+    .map((name) => {
+      const target = name[4].toLowerCase() + name.slice(5);
+      return `export function ${name}(wrap) {
   if (typeof G[${JSON.stringify(target)}] === 'function') { G[${JSON.stringify(target)}] = wrap(G[${JSON.stringify(target)}]); return; }
   return REAL.${name}(wrap);
 }`;
-  }).join('\n');
+    })
+    .join('\n');
 }
 
 /**
@@ -165,16 +177,25 @@ function functionsStandIn(real, source, optional = []) {
 import * as REAL from ${JSON.stringify(real)};
 const G = globalThis;
 ${wrapForwards(names)}
-${names.filter(name => !/^wrap[A-Z]/.test(name)).map(name => `let in_${name} = false;
+${names
+  .filter((name) => !/^wrap[A-Z]/.test(name))
+  .map(
+    (name) => `let in_${name} = false;
 export function ${name}(...args) {
   const page = G[${JSON.stringify(name)}];
   // The page's global (a test's stub, or what another script published); the real one when there is
   // none, when it is this very function, or when the global (a wrapper of this one) calls back here.
-  ${optional.includes(name) ? `if (typeof page !== 'function' && !in_${name}) return undefined; // a page without it: the call was guarded away
-  ` : ''}if (in_${name} || typeof page !== 'function' || page === ${name}) return REAL.${name}.apply(this, args);
+  ${
+    optional.includes(name)
+      ? `if (typeof page !== 'function' && !in_${name}) return undefined; // a page without it: the call was guarded away
+  `
+      : ''
+  }if (in_${name} || typeof page !== 'function' || page === ${name}) return REAL.${name}.apply(this, args);
   in_${name} = true;
   try { return page.apply(this, args); } finally { in_${name} = false; }
-}`).join('\n')}
+}`,
+  )
+  .join('\n')}
 `;
 }
 
@@ -200,7 +221,7 @@ const liveValue = (name) => {
   });
   return proxy;
 };
-${names.map(name => `export const ${name} = liveValue(${JSON.stringify(name)});`).join('\n')}
+${names.map((name) => `export const ${name} = liveValue(${JSON.stringify(name)});`).join('\n')}
 `;
 }
 
@@ -274,9 +295,7 @@ function forwardGlobalsPlugin({ keep = [], forwarded = FORWARDED, values = {}, o
         const source = fs.readFileSync(args.path, 'utf8');
         if (rel.startsWith('accessors:')) return { contents: accessorsStandIn(real, ACCESSORS_FORWARDED[rel.slice('accessors:'.length)] ?? []), loader: 'js', resolveDir: path.dirname(args.path) };
         if (rel.startsWith('wraps:')) return { contents: wrapsStandIn(real, source), loader: 'js', resolveDir: path.dirname(args.path) };
-        const contents = (rel === 'app/shell/state' ? stateStandIn(real)
-          : rel === 'views/projects/helpers-island' ? helpersStandIn(real)
-          : functionsStandIn(real, source, optional[rel] || [])) + (values[rel] ? valuesStandIn(real, values[rel]) : '');
+        const contents = (rel === 'app/shell/state' ? stateStandIn(real) : rel === 'views/projects/helpers-island' ? helpersStandIn(real) : functionsStandIn(real, source, optional[rel] || [])) + (values[rel] ? valuesStandIn(real, values[rel]) : '');
         return { contents, loader: 'js', resolveDir: path.dirname(args.path) };
       });
     },
@@ -330,11 +349,10 @@ esbuild.build({
  * @param {string[]} [keep]
  */
 function needsForwarding(inputs, cwd, keep = []) {
-  const files = new Set(inputs.map(input => path.resolve(cwd, input)));
-  if ([...files].some(file => /[\\/]node_modules[\\/]@xterm[\\/]/.test(file))) return true; // the xterm packages are stand-ins in the test bundles
-  if ([...files].some(file => file.startsWith(path.join(RENDERER, 'app', 'page-vendors.')))) return true; // the editor's registry reads the test's window
-  return [...FORWARDED, ...Object.keys(REPLACED)]
-    .some(rel => !keep.includes(rel) && [...files].some(file => file.startsWith(path.join(RENDERER, rel) + '.')));
+  const files = new Set(inputs.map((input) => path.resolve(cwd, input)));
+  if ([...files].some((file) => /[\\/]node_modules[\\/]@xterm[\\/]/.test(file))) return true; // the xterm packages are stand-ins in the test bundles
+  if ([...files].some((file) => file.startsWith(path.join(RENDERER, 'app', 'page-vendors.')))) return true; // the editor's registry reads the test's window
+  return [...FORWARDED, ...Object.keys(REPLACED)].some((rel) => !keep.includes(rel) && [...files].some((file) => file.startsWith(path.join(RENDERER, rel) + '.')));
 }
 
 module.exports = { POLYFILLS, FORWARDED, ACCESSORS_FORWARDED, WRAPS_FORWARDED, REPLACED, forwardGlobalsPlugin, buildClassic, exportedFunctions, needsForwarding };

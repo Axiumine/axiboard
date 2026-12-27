@@ -16,10 +16,16 @@ import { callsOf, must } from '../../../../testing/must';
 
 const GB = 1e9;
 const graph = (name: string, path: string, bytes: number, extra: Partial<Graph> = {}): Graph => ({
-  name, path, bytes, state: 'project', projectId: null, projectName: null, folder: null, ...extra,
+  name,
+  path,
+  bytes,
+  state: 'project',
+  projectId: null,
+  projectName: null,
+  folder: null,
+  ...extra,
 });
-const ofProject = (name: string, path: string, bytes: number, project: string): Graph =>
-  graph(name, path, bytes, { projectId: project.toLowerCase(), projectName: project, folder: path });
+const ofProject = (name: string, path: string, bytes: number, project: string): Graph => graph(name, path, bytes, { projectId: project.toLowerCase(), projectName: project, folder: path });
 
 const GRAPHS: Graph[] = [
   graph('old-1', '/home/demo/shop.worktrees/old-1', 6 * GB, { state: 'gone' }),
@@ -30,11 +36,22 @@ const GRAPHS: Graph[] = [
   graph('shop-docs', '/home/demo/shop/docs', 0.25 * GB, { projectId: 'shop', projectName: 'Shop' }),
 ];
 const usageOf = (graphs: Graph[] | null, extra: Partial<GraphUsage> = {}): GraphUsage => ({
-  ok: true, measuring: false, measuredAt: 1, graphs, totalBytes: graphs ? graphs.reduce((sum, g) => sum + g.bytes, 0) : null, error: null, ...extra,
+  ok: true,
+  measuring: false,
+  measuredAt: 1,
+  graphs,
+  totalBytes: graphs ? graphs.reduce((sum, g) => sum + g.bytes, 0) : null,
+  error: null,
+  ...extra,
 });
 
 const host: TaskManagerHost = {
-  standalone: true, sessionFor: () => null, openOwner: vi.fn(), stopRequested: vi.fn(), stopped: vi.fn(), forceStopped: vi.fn(),
+  standalone: true,
+  sessionFor: () => null,
+  openOwner: vi.fn(),
+  stopRequested: vi.fn(),
+  stopped: vi.fn(),
+  forceStopped: vi.fn(),
 };
 const api = {
   getProcessUsage: vi.fn(),
@@ -50,7 +67,12 @@ beforeEach(() => {
   vi.useFakeTimers();
   for (const fake of Object.values(api)) fake.mockReset();
   api.getProcessUsage.mockResolvedValue({
-    platform: 'darwin', sampledAt: 0, totalMemBytes: 16 * GB, usedMemBytes: 8 * GB, app: { rssBytes: GB, processCount: 2 }, owners: [],
+    platform: 'darwin',
+    sampledAt: 0,
+    totalMemBytes: 16 * GB,
+    usedMemBytes: 8 * GB,
+    app: { rssBytes: GB, processCount: 2 },
+    owners: [],
     disks: [{ name: 'Disk', mount: '/', totalBytes: 100 * GB, freeBytes: 20 * GB, primary: true }],
   });
   api.getProjectDiskUsage.mockResolvedValue({ ok: true, measuring: false, measuredAt: 1, projects: [], totalBytes: 0 });
@@ -66,12 +88,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+const settle = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
 
 async function open(view: 'RAM' | 'Disk' = 'Disk') {
   controller = new TaskManagerController(host, { status: null, refresh: null });
   render(<TaskManagerBody controller={controller} />);
-  act(() => { controller.start(); });
+  act(() => {
+    controller.start();
+  });
   await settle();
   if (view === 'Disk') await press(screen.getByRole('button', { name: 'Disk' }));
 }
@@ -160,7 +187,7 @@ test('a card fills the page, alone, and goes back with its button or Escape', as
 });
 
 test('a session picked in the ring shows in the list, wherever the page was', async () => {
-  const usage = await api.getProcessUsage() as { owners: unknown[] };
+  const usage = (await api.getProcessUsage()) as { owners: unknown[] };
   api.getProcessUsage.mockResolvedValue({ ...usage, owners: [{ kind: 'session', id: 's1', type: 'terminal', rssBytes: GB, processCount: 1, found: true, processes: [] }] });
   const scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
@@ -181,11 +208,15 @@ test('a session picked in the ring shows in the list, wherever the page was', as
 });
 
 const folder = (path: string, bytes: number, isDir = true) => ({ name: path.split('/').at(-1), path, bytes, isDir });
-const PROJECTS = [1, 2, 3, 4, 5, 6, 7].map(n => ({
-  id: `p${String(n)}`, name: `P${String(n)}`, status: null, bytes: GB / n, ringBytes: GB / n,
+const PROJECTS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  id: `p${String(n)}`,
+  name: `P${String(n)}`,
+  status: null,
+  bytes: GB / n,
+  ringBytes: GB / n,
   folders: [{ path: `/home/demo/p${String(n)}`, name: `p${String(n)}`, bytes: GB / n, isRoot: true, inside: null, alsoIn: [] }],
 }));
-const legend = () => [...document.querySelectorAll('.pm-legend-sub .pm-legend-name')].map(el => el.childNodes.item(el.querySelector('.pm-legend-chevron') ? 1 : 0).textContent);
+const legend = () => [...document.querySelectorAll('.pm-legend-sub .pm-legend-name')].map((el) => el.childNodes.item(el.querySelector('.pm-legend-chevron') ? 1 : 0).textContent);
 
 test('the disk that fills the page goes through the folders of every project, as deep as they go', async () => {
   api.getProjectDiskUsage.mockResolvedValue({ ok: true, measuring: false, measuredAt: 1, projects: PROJECTS, totalBytes: 5 * GB });
@@ -203,7 +234,7 @@ test('the disk that fills the page goes through the folders of every project, as
   await press(screen.getByText('p7'));
   await press(screen.getByText('src'));
   expect(legend()).toEqual(['P6', 'P7', 'p7', 'src', 'api', 'a.txt']);
-  expect(callsOf(api.getDiskFolderChildren).map(call => String(call[0]))).toEqual(['/home/demo/p7', '/home/demo/p7/src']);
+  expect(callsOf(api.getDiskFolderChildren).map((call) => String(call[0]))).toEqual(['/home/demo/p7', '/home/demo/p7/src']);
   await press(screen.getByText('P7'));
   expect(legend()).toEqual(['P6', 'P7']);
 });
@@ -227,7 +258,9 @@ test('the ring has the graphs, and the card says how much of them can go', async
 
 test('the list has what to review first, then the projects, the largest on top', async () => {
   await open();
-  const titles = list().getAllByRole('button', { expanded: false }).map(b => b.querySelector('.pm-graph-title')?.textContent);
+  const titles = list()
+    .getAllByRole('button', { expanded: false })
+    .map((b) => b.querySelector('.pm-graph-title')?.textContent);
   expect(titles).toEqual(['Folder gone', 'Not in a project', 'Shop', 'Api']);
   const shop = list().getByRole('button', { name: /^Shop/ });
   expect(shop.closest('.pm-graph-row')).toHaveTextContent('2.3 GB');
@@ -247,14 +280,21 @@ test('freeing the space deletes the graphs whose folder is gone, after a yes', a
   expect(confirmed()).toContain('Their folders are no longer on this computer, so nothing uses them.');
 
   let finish: (answer: unknown) => void = () => {};
-  api.deleteGraphs.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  api.deleteGraphs.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
   await press(summary().getByRole('button', { name: 'Free 9.0 GB…' }));
   expect(api.deleteGraphs).toHaveBeenCalledWith('gone', ['old-1', 'old-2']);
   expect(summary().getByRole('button', { name: 'Deleting…' })).toBeDisabled();
   expect(list().getByRole('button', { name: 'Delete all: Folder gone' })).toBeDisabled();
 
   api.getGraphUsage.mockResolvedValue(usageOf(GRAPHS.slice(2)));
-  await act(async () => { finish({ ok: true, deleted: ['old-1', 'old-2'], freedBytes: 9 * GB, failed: [], skipped: [] }); await vi.advanceTimersByTimeAsync(0); });
+  await act(async () => {
+    finish({ ok: true, deleted: ['old-1', 'old-2'], freedBytes: 9 * GB, failed: [], skipped: [] });
+    await vi.advanceTimersByTimeAsync(0);
+  });
   expect(summary().getByText('Nothing to clean up')).toBeInTheDocument();
   expect(list().queryByText('Folder gone')).toBeNull();
   expect(window.alert).not.toHaveBeenCalled();
@@ -322,17 +362,24 @@ test('what could not be deleted is told', async () => {
   expect(summary().getByRole('button', { name: 'Free 9.0 GB…' })).toBeEnabled();
 });
 
-test('a project\'s folder can be indexed again, a folder inside one cannot', async () => {
+test("a project's folder can be indexed again, a folder inside one cannot", async () => {
   await open();
   await press(list().getByRole('button', { name: /^Shop/ }));
   expect(list().queryByRole('button', { name: 'Re-index docs' })).toBeNull();
   let finish: (answer: unknown) => void = () => {};
-  api.reindexGraph.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  api.reindexGraph.mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
   await press(list().getByRole('button', { name: 'Re-index shop' }));
   expect(api.reindexGraph).toHaveBeenCalledWith('shop');
   expect(list().getByRole('button', { name: 'Re-index shop' })).toHaveTextContent('Indexing…');
   expect(list().getByRole('button', { name: 'Re-index shop' })).toBeDisabled();
-  await act(async () => { finish({ ok: true }); await vi.advanceTimersByTimeAsync(0); });
+  await act(async () => {
+    finish({ ok: true });
+    await vi.advanceTimersByTimeAsync(0);
+  });
   expect(list().getByRole('button', { name: 'Re-index shop' })).toBeEnabled();
   expect(window.alert).not.toHaveBeenCalled();
   api.reindexGraph.mockResolvedValue({ ok: false, error: 'too big' });
@@ -343,7 +390,9 @@ test('a project\'s folder can be indexed again, a folder inside one cannot', asy
 test('the graphs are asked for with each refresh, and measured again with the projects', async () => {
   await open();
   api.getGraphUsage.mockClear();
-  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
   expect(api.getGraphUsage).toHaveBeenCalledWith(false);
   await press(screen.getByRole('button', { name: 'Measure again' }));
   expect(api.getGraphUsage).toHaveBeenLastCalledWith(true);
@@ -354,7 +403,12 @@ test('it says when the graphs are being measured, when there is no CBM, and when
   await open();
   expect(summary().getByText('Measuring the code graphs…')).toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Code graphs by project' })).toBeNull();
-  const next = async (usage: GraphUsage) => { api.getGraphUsage.mockResolvedValue(usage); await act(async () => { await vi.advanceTimersByTimeAsync(3000); }); };
+  const next = async (usage: GraphUsage) => {
+    api.getGraphUsage.mockResolvedValue(usage);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+  };
   await next(usageOf(null, { error: { code: 'cbm-missing', message: 'x' } }));
   expect(summary().getByText(/codebase-memory-mcp is not installed/)).toBeInTheDocument();
   await next(usageOf(null, { error: { code: null, message: 'daemon busy' } }));
@@ -362,14 +416,22 @@ test('it says when the graphs are being measured, when there is no CBM, and when
   await next(usageOf([]));
   expect(summary().getByText('There are no code graphs on this computer.')).toBeInTheDocument();
   api.getGraphUsage.mockRejectedValue(new Error('closing'));
-  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
   expect(summary().getByText('There are no code graphs on this computer.')).toBeInTheDocument();
 });
 
 test('the graphs are grouped by what can be done with them', () => {
   const { review, projects, bytes } = groupGraphs(GRAPHS);
-  expect(review.map(g => [g.key, g.graphs.length])).toEqual([['gone', 2], ['loose', 1]]);
-  expect(projects.map(g => [g.title, g.note, g.bytes])).toEqual([['Shop', 'shop, docs', 2.25 * GB], ['Api', 'api', 0.5 * GB]]);
+  expect(review.map((g) => [g.key, g.graphs.length])).toEqual([
+    ['gone', 2],
+    ['loose', 1],
+  ]);
+  expect(projects.map((g) => [g.title, g.note, g.bytes])).toEqual([
+    ['Shop', 'shop, docs', 2.25 * GB],
+    ['Api', 'api', 0.5 * GB],
+  ]);
   expect(bytes).toEqual({ project: 2.75 * GB, loose: GB, gone: 9 * GB });
   expect(graphTitle({ path: 'C:\\work\\shop\\' })).toBe('shop');
   expect(graphTitle({ path: '/' })).toBe('/');
@@ -379,10 +441,19 @@ test('the graphs are grouped by what can be done with them', () => {
 
 test('in the ring the graphs come first, out of the files that are in no project', () => {
   const slice = (key: string, bytes: number, label = key) => ({ key, kind: 'used' as const, label, bytes, color: '#fff' });
-  const brief = (slices: { key: string; label: string; bytes: number }[]) => slices.map(s => [s.key, s.label, s.bytes]);
+  const brief = (slices: { key: string; label: string; bytes: number }[]) => slices.map((s) => [s.key, s.label, s.bytes]);
   const rings = [slice('project:a', 300), slice('other-files', 500, 'Other files'), slice('free', 200)];
-  expect(brief(withGraphs(rings, 100))).toEqual([['graphs', 'Code graphs', 100], ['project:a', 'project:a', 300], ['other-files', 'Other files', 400], ['free', 'free', 200]]);
-  expect(brief(withGraphs([slice('used', 800, 'Used'), slice('free', 200)], 100)), 'the projects are still being measured').toEqual([['graphs', 'Code graphs', 100], ['used', 'Other files', 700], ['free', 'free', 200]]);
+  expect(brief(withGraphs(rings, 100))).toEqual([
+    ['graphs', 'Code graphs', 100],
+    ['project:a', 'project:a', 300],
+    ['other-files', 'Other files', 400],
+    ['free', 'free', 200],
+  ]);
+  expect(brief(withGraphs([slice('used', 800, 'Used'), slice('free', 200)], 100)), 'the projects are still being measured').toEqual([
+    ['graphs', 'Code graphs', 100],
+    ['used', 'Other files', 700],
+    ['free', 'free', 200],
+  ]);
   expect(brief(withGraphs([slice('other-files', 40), slice('free', 60)], 100))[0], 'never more than there is').toEqual(['graphs', 'Code graphs', 40]);
   expect(withGraphs(rings, null)).toBe(rings);
 });
@@ -398,6 +469,5 @@ test('a delete says what goes, for one graph and for more, and what it could not
   expect(two.text).toContain('Their folders are no longer on this computer');
   expect(notDeleted({ ok: false, error: 'It is busy' }, 2)).toBe('It is busy');
   expect(notDeleted({ ok: true, deleted: ['a', 'b'], freedBytes: 12, failed: [], skipped: [] }, 2)).toBe('');
-  expect(notDeleted({ ok: true, deleted: [], freedBytes: 0, failed: [{ name: 'a', error: 'locked' }], skipped: ['b'] }, 2))
-    .toBe('2 of 2 code graphs could not be deleted.\n\na: locked\nb: it changed in the meantime');
+  expect(notDeleted({ ok: true, deleted: [], freedBytes: 0, failed: [{ name: 'a', error: 'locked' }], skipped: ['b'] }, 2)).toBe('2 of 2 code graphs could not be deleted.\n\na: locked\nb: it changed in the meantime');
 });

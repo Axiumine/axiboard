@@ -24,7 +24,9 @@ interface Held {
   stay: () => void;
 }
 
-interface Repo { remote: string | null }
+interface Repo {
+  remote: string | null;
+}
 
 interface View<R extends Repo> {
   isShown: boolean;
@@ -39,7 +41,18 @@ function heldIn<R extends Repo>({ isShown, repos, isWriting, usual }: View<R>, {
   if (!repo) return [];
   const inUse = repo.remote ?? usual?.(repo) ?? null;
   if (inUse === remote) return [];
-  return [{ isShown, isWriting: isWriting(repo), drop: () => { repos.delete(path); }, stay: () => { repo.remote = inUse; } }];
+  return [
+    {
+      isShown,
+      isWriting: isWriting(repo),
+      drop: () => {
+        repos.delete(path);
+      },
+      stay: () => {
+        repo.remote = inUse;
+      },
+    },
+  ];
 }
 
 const usualOnGitlab = ({ status }: RepoStatus): string | null => (status?.state === 'ready' ? status.target.remote : null);
@@ -92,6 +105,10 @@ function follow(choice: ChosenRemote): void {
 }
 
 export function installChosenRemotes(): void {
-  optionalApi()?.onChosenRemoteChanged?.((projectId, service, path, remote) => { follow({ projectId, service, path, remote }); });
-  loadChosenRemotes().catch((error: unknown) => { console.warn('[git] the chosen remotes could not be read:', error); });
+  optionalApi()?.onChosenRemoteChanged?.((projectId, service, path, remote) => {
+    follow({ projectId, service, path, remote });
+  });
+  loadChosenRemotes().catch((error: unknown) => {
+    console.warn('[git] the chosen remotes could not be read:', error);
+  });
 }

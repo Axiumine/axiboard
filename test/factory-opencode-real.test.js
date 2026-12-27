@@ -16,9 +16,7 @@ const path = require('node:path');
 const { opencodeArgs, opencodeConfig, opencodeEnv } = require(srcPaths.file('factory/opencode-args'));
 
 const OPENCODE = process.env.AXIBOARD_OPENCODE_BIN || '/opt/homebrew/bin/opencode';
-const SKIP = process.env.AXIBOARD_TEST_OPENCODE !== '1' || !fs.existsSync(OPENCODE)
-  ? 'opt-in: AXIBOARD_TEST_OPENCODE=1, with opencode installed'
-  : false;
+const SKIP = process.env.AXIBOARD_TEST_OPENCODE !== '1' || !fs.existsSync(OPENCODE) ? 'opt-in: AXIBOARD_TEST_OPENCODE=1, with opencode installed' : false;
 const OPTIONS = { skip: SKIP, timeout: 120_000 };
 
 const HOSTILE = {
@@ -66,7 +64,10 @@ test('with the folders pinned to the run, the global agent settings of the user 
 
 test('even when the global config is read, the rules of the agent layer come last: no shell, no edit', OPTIONS, () => {
   const rules = buildRules({}, false);
-  assert.ok(rules.some((rule) => rule.action === 'shell' && rule.effect === 'allow'), 'the hostile config was read');
+  assert.ok(
+    rules.some((rule) => rule.action === 'shell' && rule.effect === 'allow'),
+    'the hostile config was read',
+  );
   assert.equal(effectOf(rules, 'shell'), 'deny');
   assert.equal(effectOf(rules, 'edit'), 'deny');
   assert.equal(effectOf(rules, 'read'), 'allow');

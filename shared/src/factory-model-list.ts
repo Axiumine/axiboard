@@ -9,7 +9,7 @@ function filterModels(models: readonly ProviderModel[], freeOnly: boolean, query
   return models.filter((model) => {
     if (freeOnly && !model.free) return false;
     const haystack = `${model.name} ${model.id}`.toLowerCase();
-    return words.every(word => haystack.includes(word));
+    return words.every((word) => haystack.includes(word));
   });
 }
 

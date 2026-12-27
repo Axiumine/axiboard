@@ -5,7 +5,7 @@
 
 type Drafts = ReadonlyMap<string, string>;
 
-const hasText = (texts: readonly (string | undefined)[]): boolean => texts.some(text => text?.trim());
+const hasText = (texts: readonly (string | undefined)[]): boolean => texts.some((text) => text?.trim());
 
 interface Pages {
   /** The page in sight: the list, that of an issue or of a merge request, or that of a new one. */

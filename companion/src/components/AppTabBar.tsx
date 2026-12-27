@@ -37,12 +37,7 @@ export function useAppTabs() {
  * Surface Duo open across both screens: Projects, and the one on the right).
  * Each icon has its number in its lower part, as there.
  */
-export function AppTabBar({ selected, onTab, bottomInset, style }: {
-  selected: readonly string[];
-  onTab: (name: string) => void;
-  bottomInset: number;
-  style?: StyleProp<ViewStyle>;
-}) {
+export function AppTabBar({ selected, onTab, bottomInset, style }: { selected: readonly string[]; onTab: (name: string) => void; bottomInset: number; style?: StyleProp<ViewStyle> }) {
   const tabs = useAppTabs();
   const numbers = useTabNumbers();
   return (
@@ -53,7 +48,9 @@ export function AppTabBar({ selected, onTab, bottomInset, style }: {
         return (
           <Pressable key={name} style={styles.item} onPress={() => onTab(name)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
             <NumberIcon name={icon} size={22} color={color} lit={on} litColor={chrome.tabBar.number} text={numbers[name]} />
-            <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
+            <Text style={[styles.label, { color }]} numberOfLines={1}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}

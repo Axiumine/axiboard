@@ -33,7 +33,10 @@ function askersOf(items: readonly WaitingItem[]): WaitingItem[] {
  */
 function openAsking(items: readonly WaitingItem[]): Pick<Figure, 'open' | 'hint'> {
   if (!items.length) return { open: { op: 'open-sessions', step: 'attention' } };
-  const longest = items.filter(item => !isOfApp(item)).sort(byAge).at(0);
+  const longest = items
+    .filter((item) => !isOfApp(item))
+    .sort(byAge)
+    .at(0);
   if (!longest) return { hint: 'An app outside Axiboard asks, in a question of its own' };
   return { hint: items.length > 1 ? 'Opens the session that waits for longest' : 'Opens it', open: { op: 'open-session', id: longest.sessionId } };
 }

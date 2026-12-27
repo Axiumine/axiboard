@@ -39,8 +39,11 @@ export function showMenu(items: MenuItem[], opts: { anchor: Element | null }): v
 export function prdFocusEditor(ctx: DetailCtx, key: string): void {
   const body = host().activeBody(ctx.project);
   const item = body?.querySelector(prItemSelectorFor(ctx.state, ctx.repoPath, ctx.pr.number));
-  const input = item ? [...item.querySelectorAll<HTMLElement>('.pr-editor')].find(e => e.dataset.editor === key)?.querySelector('textarea') : null;
-  if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  const input = item ? [...item.querySelectorAll<HTMLElement>('.pr-editor')].find((e) => e.dataset.editor === key)?.querySelector('textarea') : null;
+  if (input) {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
 }
 
 export function prdCloseEditor(ctx: DetailCtx, key: string): void {
@@ -55,9 +58,15 @@ type Writing = { ctx: DetailCtx; key: string; head: Partial<Head> };
 
 /** Post the composer's text as a comment. */
 async function postComment({ ctx, key, head }: Writing, text: string, ui: Ui): Promise<void> {
-  if (!text.trim()) { ui.setError('Write a comment first.'); return; }
+  if (!text.trim()) {
+    ui.setError('Write a comment first.');
+    return;
+  }
   const result = await prdEdit(ctx, { kind: 'comment', pullRequestId: head.id, body: text });
-  if (!result.ok) { ui.setError(result.error || 'GitHub did not take the comment.'); return; }
+  if (!result.ok) {
+    ui.setError(result.error || 'GitHub did not take the comment.');
+    return;
+  }
   ctx.data.drafts.delete(key);
   ui.clear();
   blurActive();
@@ -67,14 +76,23 @@ async function postComment({ ctx, key, head }: Writing, text: string, ui: Ui): P
 /** Close or reopen, with the comment first when there is one. */
 async function closeOrReopen({ ctx, key, head }: Writing, action: 'close' | 'reopen', text: string, ui: Ui): Promise<void> {
   const { project, state, repoPath, pr, data } = ctx;
-  if (!text.trim() && action === 'close') { prConfirmDialog({ project, state, repoPath, pr }, 'close'); return; }
+  if (!text.trim() && action === 'close') {
+    prConfirmDialog({ project, state, repoPath, pr }, 'close');
+    return;
+  }
   if (text.trim()) {
     const comment = await prdEdit(ctx, { kind: 'comment', pullRequestId: head.id, body: text });
-    if (!comment.ok) { ui.setError(comment.error || 'GitHub did not take the comment.'); return; }
+    if (!comment.ok) {
+      ui.setError(comment.error || 'GitHub did not take the comment.');
+      return;
+    }
     data.drafts.delete(key);
   }
   const result = await api('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, action }));
-  if (!result.ok) { ui.setError(result.error || 'GitHub did not do it.'); return; }
+  if (!result.ok) {
+    ui.setError(result.error || 'GitHub did not do it.');
+    return;
+  }
   blurActive();
   prdAfterChange(ctx, { tabs: ['conversation'], notice: said(result) });
 }
@@ -87,9 +105,15 @@ function composerButton(writing: Writing, act: string, text: string, ui: Ui): Pr
 
 /** Post a reply to a thread of review comments. */
 async function postReply({ ctx, key }: Writing, text: string, ui: Ui): Promise<void> {
-  if (!text.trim()) { ui.setError('Write a reply first.'); return; }
+  if (!text.trim()) {
+    ui.setError('Write a reply first.');
+    return;
+  }
   const result = await prdEdit(ctx, { kind: 'thread-reply', threadId: key.slice('reply:'.length), body: text });
-  if (!result.ok) { ui.setError(result.error || 'GitHub did not take the reply.'); return; }
+  if (!result.ok) {
+    ui.setError(result.error || 'GitHub did not take the reply.');
+    return;
+  }
   prdCloseEditor(ctx, key);
   blurActive();
   prdAfterChange(ctx, { tabs: ['conversation'] });
@@ -97,11 +121,12 @@ async function postReply({ ctx, key }: Writing, text: string, ui: Ui): Promise<v
 
 /** Save the edit of the description, a comment, a review or a review comment. */
 async function saveEdit({ ctx, key, head }: Writing, message: PrMessage, text: string, ui: Ui): Promise<void> {
-  const params = message.kind === 'description'
-    ? { kind: 'body', pullRequestId: head.id, body: text }
-    : { kind: 'comment-edit', type: prdCommentType(message), id: message.id, body: text };
+  const params = message.kind === 'description' ? { kind: 'body', pullRequestId: head.id, body: text } : { kind: 'comment-edit', type: prdCommentType(message), id: message.id, body: text };
   const result = await prdEdit(ctx, params);
-  if (!result.ok) { ui.setError(result.error || 'GitHub did not take the change.'); return; }
+  if (!result.ok) {
+    ui.setError(result.error || 'GitHub did not take the change.');
+    return;
+  }
   prdCloseEditor(ctx, key);
   blurActive();
   prdAfterChange(ctx, { tabs: ['conversation'], list: false });
@@ -117,10 +142,15 @@ export function prdEditorProps(ctx: DetailCtx, key: string, message?: PrMessage)
   const { d, data } = ctx;
   const writing: Writing = { ctx, key, head: d.conversation?.pr ?? {} };
   const preview = (text: string): Promise<PrEditorPreviewResult> => api('renderPullRequestMarkdown', ctx.project.id, ctx.repoPath, prRemoteOpts(data, { text }));
-  const onCancel = (): void => { prdCloseEditor(ctx, key); blurActive(); prdRefresh(ctx); };
+  const onCancel = (): void => {
+    prdCloseEditor(ctx, key);
+    blurActive();
+    prdRefresh(ctx);
+  };
   if (key.startsWith('composer:')) {
     return {
-      drafts: data.drafts, preview,
+      drafts: data.drafts,
+      preview,
       onAction: (act, text, ui) => composerButton(writing, act, text, ui),
     };
   }
@@ -132,7 +162,7 @@ export function prdEditorProps(ctx: DetailCtx, key: string, message?: PrMessage)
 /** Quote a message into the reply of its thread, or else into the composer. */
 function quoteReply(ctx: DetailCtx, message: PrMessage): void {
   const { d, data, pr } = ctx;
-  const thread = message.kind === 'review-comment' ? (d.conversation?.threads || []).find(t => t.comments.some(c => c.id === message.id)) : null;
+  const thread = message.kind === 'review-comment' ? (d.conversation?.threads || []).find((t) => t.comments.some((c) => c.id === message.id)) : null;
   const key = thread && thread.can.reply ? `reply:${thread.id}` : `composer:${pr.number}`;
   const before = data.drafts.get(key) || '';
   data.drafts.set(key, `${before}${before && !before.endsWith('\n') ? '\n\n' : ''}${prQuoteText(message.body)}`);
@@ -143,7 +173,8 @@ function quoteReply(ctx: DetailCtx, message: PrMessage): void {
 
 function editItem(ctx: DetailCtx, message: PrMessage): MenuItem {
   return {
-    label: message.kind === 'description' ? 'Edit description' : 'Edit', icon: icon('pencil', 13),
+    label: message.kind === 'description' ? 'Edit description' : 'Edit',
+    icon: icon('pencil', 13),
     onClick: () => {
       const key = prdEditorKey(message);
       ctx.d.editors.add(key);
@@ -158,10 +189,13 @@ function editItem(ctx: DetailCtx, message: PrMessage): MenuItem {
 function hideItems(ctx: DetailCtx, message: PrMessage): MenuItem[] {
   if (!message.can?.minimize || !message.id || message.kind === 'description' || message.kind === 'review') return [];
   if (message.minimized) return [{ label: 'Unhide', icon: icon('messages', 13), onClick: () => prdSimpleChange(ctx, { kind: 'comment-unhide', id: message.id }) }];
-  return [{
-    label: 'Hide', icon: icon('messages', 13),
-    submenu: PR_HIDE_REASONS.map(([reason, label]) => ({ label, onClick: () => prdSimpleChange(ctx, { kind: 'comment-hide', id: message.id, reason }) })),
-  }];
+  return [
+    {
+      label: 'Hide',
+      icon: icon('messages', 13),
+      submenu: PR_HIDE_REASONS.map(([reason, label]) => ({ label, onClick: () => prdSimpleChange(ctx, { kind: 'comment-hide', id: message.id, reason }) })),
+    },
+  ];
 }
 
 function deleteItems(ctx: DetailCtx, message: PrMessage): MenuItem[] {
@@ -173,7 +207,7 @@ function deleteItems(ctx: DetailCtx, message: PrMessage): MenuItem[] {
 export function prdMessageMenuItems(ctx: DetailCtx, message: PrMessage): MenuItem[] {
   const { d, pr } = ctx;
   const items: MenuItem[] = [];
-  const url = message.kind === 'description' ? (d.conversation?.pr?.url || pr.url) : message.url;
+  const url = message.kind === 'description' ? d.conversation?.pr?.url || pr.url : message.url;
   if (url) items.push({ label: 'Copy link', icon: icon('link', 13), onClick: () => bridge()?.writeClipboard?.(url) });
   items.push({ label: 'Quote reply', icon: icon('messages', 13), onClick: () => quoteReply(ctx, message) });
   if (message.can?.update) items.push(editItem(ctx, message));
@@ -186,7 +220,7 @@ export function prdMessageMenuItems(ctx: DetailCtx, message: PrMessage): MenuIte
 /** The emoji to react with, the ones already chosen marked. */
 export function prdReactionMenuItems(ctx: DetailCtx, message: PrMessage): MenuItem[] {
   return PR_REACTIONS.map(([content, emoji]) => {
-    const mine = (message.reactions || []).some(r => r.content === content && r.mine);
+    const mine = (message.reactions || []).some((r) => r.content === content && r.mine);
     const name = content.charAt(0) + content.slice(1).toLowerCase().replace(/_/g, ' ');
     return { label: name, icon: `<span class="pr-menu-emoji">${emoji}</span>`, hint: mine ? 'yours' : '', onClick: () => prdToggleReaction(ctx, message, content) };
   });
@@ -205,8 +239,11 @@ export async function prdSimpleChange(ctx: DetailCtx, params: Record<string, unk
 
 /** One's own reaction taken off `reactions`, or put on. */
 function flipReaction(reactions: PrReaction[], content: string): void {
-  const existing = reactions.find(r => r.content === content);
-  if (!existing) { reactions.push({ content, count: 1, mine: true }); return; }
+  const existing = reactions.find((r) => r.content === content);
+  if (!existing) {
+    reactions.push({ content, count: 1, mine: true });
+    return;
+  }
   if (!existing.mine) {
     existing.mine = true;
     existing.count += 1;
@@ -223,8 +260,8 @@ export async function prdToggleReaction(ctx: DetailCtx, message: PrMessage, cont
   if (ctx.d.busy.has(key) || !message.can?.react) return;
   ctx.d.busy.add(key);
   const reactions = message.reactions || (message.reactions = []);
-  const mine = !!reactions.find(r => r.content === content)?.mine;
-  const before = reactions.map(r => ({ ...r }));
+  const mine = !!reactions.find((r) => r.content === content)?.mine;
+  const before = reactions.map((r) => ({ ...r }));
   flipReaction(reactions, content);
   prdRefresh(ctx);
   const result = await prdEdit(ctx, { kind: mine ? 'unreact' : 'react', subjectId: message.id, content });

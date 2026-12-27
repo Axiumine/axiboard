@@ -34,14 +34,16 @@ function phoneApi(roots) {
     'apply-plan-ops': (_e, id, ops) => projects.applyPlanOps(id, ops),
     'resolve-plan-straggler': (_e, id, action) => projects.resolvePlanStraggler(id, action),
   };
-  const lineChange = (channel) => (_client, id, kind, line, value, expected) =>
-    projects.changePlanLine(id, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
-  const files = withPlanFiles({
-    'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, relativePath),
-    'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
-    'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, relativePath, content, expectedVersion),
-    'locate-file': (_client, filePath, cwd) => phoneFiles.locate(filePath, cwd),
-  }, { projects, roots });
+  const lineChange = (channel) => (_client, id, kind, line, value, expected) => projects.changePlanLine(id, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+  const files = withPlanFiles(
+    {
+      'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, relativePath),
+      'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
+      'save-project-file': (_client, projectPath, relativePath, content, expectedVersion) => phoneFiles.save(projectPath, relativePath, content, expectedVersion),
+      'locate-file': (_client, filePath, cwd) => phoneFiles.locate(filePath, cwd),
+    },
+    { projects, roots },
+  );
   const api = createRemoteApi({
     getHandler: (channel) => (handlers[channel] ? { fn: handlers[channel] } : null),
     localMethods: { 'set-plan-item': lineChange('set-plan-item'), 'edit-plan-item': lineChange('edit-plan-item'), ...files },
@@ -60,19 +62,46 @@ test('a phone of 1.4 reads, ticks, edits and adds to the plan in the database as
     const call = phoneApi(() => [project.root]);
     assert.deepEqual(await call('append-plan-item', [project.id, 'plan', 'Phase 1: Start']), { ok: true });
     const phase = projects.readProjectPlan(project.id).plan.phases[0].id;
-    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_item', phase, text: 'one' }, { op: 'add_item', phase, text: 'two' }]).ok, true);
+    assert.equal(
+      projects.applyPlanOps(project.id, [
+        { op: 'add_item', phase, text: 'one' },
+        { op: 'add_item', phase, text: 'two' },
+      ]).ok,
+      true,
+    );
     assert.deepEqual(await call('append-plan-item', [project.id, 'todos', 'Call back']), { ok: true });
 
     let plan = await call('get-project-plan', [project.id]);
-    assert.deepEqual(plan.plan.phases.map(p => [p.title, p.line, p.items.map(i => [i.text, i.line, i.done])]), [['Phase 1: Start', 0, [['one', 1, false], ['two', 2, false]]]]);
-    assert.deepEqual(plan.todos.map(x => [x.text, x.line]), [['Call back', 0]]);
+    assert.deepEqual(
+      plan.plan.phases.map((p) => [p.title, p.line, p.items.map((i) => [i.text, i.line, i.done])]),
+      [
+        [
+          'Phase 1: Start',
+          0,
+          [
+            ['one', 1, false],
+            ['two', 2, false],
+          ],
+        ],
+      ],
+    );
+    assert.deepEqual(
+      plan.todos.map((x) => [x.text, x.line]),
+      [['Call back', 0]],
+    );
     assert.equal(plan.trackerPath, path.join(project.root, 'plan-tracker.md'));
 
     // A tick and an edit with the text the phone saw on the line.
     assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 2, true, 'two']), { ok: true, text: 'two' });
     assert.deepEqual(await call('edit-plan-item', [project.id, 'todos', 0, 'Call the client back', 'Call back']), { ok: true, text: 'Call the client back', previous: 'Call back' });
     plan = await call('get-project-plan', [project.id]);
-    assert.deepEqual(plan.plan.phases[0].items.map(i => [i.text, i.done]), [['one', false], ['two', true]]);
+    assert.deepEqual(
+      plan.plan.phases[0].items.map((i) => [i.text, i.done]),
+      [
+        ['one', false],
+        ['two', true],
+      ],
+    );
     assert.equal(plan.todos[0].text, 'Call the client back');
 
     // A session adds an item at the top meanwhile: the line the phone saw now holds another text, and nothing changes.
@@ -80,7 +109,14 @@ test('a phone of 1.4 reads, ticks, edits and adds to the plan in the database as
     assert.match((await call('set-plan-item', [project.id, 'plan', 1, true, 'one'])).error, /The plan changed meanwhile/);
     assert.match((await call('edit-plan-item', [project.id, 'plan', 1, 'uno', 'one'])).error, /The plan changed meanwhile/);
     plan = await call('get-project-plan', [project.id]);
-    assert.deepEqual(plan.plan.phases[0].items.map(i => [i.text, i.done]), [['zero', false], ['one', false], ['two', true]]);
+    assert.deepEqual(
+      plan.plan.phases[0].items.map((i) => [i.text, i.done]),
+      [
+        ['zero', false],
+        ['one', false],
+        ['two', true],
+      ],
+    );
     // Pulled again, the phone ticks the line where the item is now.
     assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 2, true, 'one']), { ok: true, text: 'one' });
     assert.deepEqual(await call('set-plan-item', [project.id, 'plan', 0, true, 'Phase 1: Start']), { ok: true, text: 'Phase 1: Start' }, "a phase's heading");
@@ -88,7 +124,9 @@ test('a phone of 1.4 reads, ticks, edits and adds to the plan in the database as
     await assert.rejects(call('edit-plan-item', [project.id, 'todos', 0, 'two\nlines', 'Call the client back']), /Wrong parameter 4/);
 
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test("a phone's create-project-file of a plan file writes no file once the plan is in the database", async () => {
@@ -111,7 +149,9 @@ test("a phone's create-project-file of a plan file writes no file once the plan 
     // The note is still a file.
     assert.equal((await call('create-project-file', [project.id, 'memory.md'])).created, true);
     assert.equal(fs.existsSync(path.join(project.root, 'memory.md')), true);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test("a phone opens the plan's files by their paths: the tracker and the todos read from the database, plan.md empty, none saved", async () => {
@@ -120,7 +160,14 @@ test("a phone opens the plan's files by their paths: the tracker and the todos r
     const { project } = await projects.createProject({ name: 'Opened' });
     const call = phoneApi(() => [project.root]);
     const phase = 'p';
-    assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Phase 1: Start', ref: phase }, { op: 'add_item', phase, text: 'one', done: true }, { op: 'add_todo', text: 'Call back' }]).ok, true);
+    assert.equal(
+      projects.applyPlanOps(project.id, [
+        { op: 'add_phase', text: 'Phase 1: Start', ref: phase },
+        { op: 'add_item', phase, text: 'one', done: true },
+        { op: 'add_todo', text: 'Call back' },
+      ]).ok,
+      true,
+    );
     const sha1 = (text) => require('crypto').createHash('sha1').update(text, 'utf8').digest('hex');
 
     // The plan has no text: plan.md reads empty, and is not saved.
@@ -151,10 +198,12 @@ test("a phone opens the plan's files by their paths: the tracker and the todos r
     assert.equal((await call('read-project-file', [project.root, 'notes.md'])).content, 'hello\n');
     const outside = phoneApi(() => []);
     assert.deepEqual(await outside('read-project-file', [project.root, 'plan.md']), { ok: false, error: 'Not a folder of a project' });
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
-test("a project whose plan is still in its files: a phone reads plan.md from the folder", async () => {
+test('a project whose plan is still in its files: a phone reads plan.md from the folder', async () => {
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Unmoved' });
@@ -166,7 +215,9 @@ test("a project whose plan is still in its files: a phone reads plan.md from the
     assert.equal((await call('read-project-file', [project.root, 'plan.md'])).content, '# On disk\n');
     assert.equal(projects.planFileAt(path.join(project.root, 'plan.md')), null);
     assert.match((await call('set-plan-item', [project.id, 'plan', 0, true, 'x'])).error, /still in its files/);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a phone that knows the plan in the database: apply-plan-ops, advertised in the hello; no plan text to get or save', async () => {
@@ -176,17 +227,37 @@ test('a phone that knows the plan in the database: apply-plan-ops, advertised in
     const call = phoneApi(() => [project.root]);
     for (const method of ['get-plan-text', 'save-plan-text', 'resolve-plan-straggler']) await assert.rejects(call(method, [project.id]), /Not available remotely/);
 
-    const added = await call('apply-plan-ops', [project.id, [
-      { op: 'add_phase', text: 'Phase 1', ref: 'a' },
-      { op: 'add_item', phase: 'a', text: 'one', ref: 'b' },
-      { op: 'add_todo', text: 'later' },
-    ]]);
+    const added = await call('apply-plan-ops', [
+      project.id,
+      [
+        { op: 'add_phase', text: 'Phase 1', ref: 'a' },
+        { op: 'add_item', phase: 'a', text: 'one', ref: 'b' },
+        { op: 'add_todo', text: 'later' },
+      ],
+    ]);
     assert.equal(added.ok, true);
     assert.equal(added.plan.plan.phases[0].items[0].id, added.ids.b);
-    const done = await call('apply-plan-ops', [project.id, [{ op: 'set_done', id: added.ids.b, done: true }, { op: 'delete', id: added.plan.todos[0].id }]]);
+    const done = await call('apply-plan-ops', [
+      project.id,
+      [
+        { op: 'set_done', id: added.ids.b, done: true },
+        { op: 'delete', id: added.plan.todos[0].id },
+      ],
+    ]);
     assert.deepEqual([done.plan.plan.phases[0].ticked, done.plan.todos.length], [1, 0]);
     // All or none: an unknown id stops the list, and the tick before it is not made.
-    assert.match((await call('apply-plan-ops', [project.id, [{ op: 'set_done', id: added.ids.b, done: false }, { op: 'delete', id: 'nope' }]])).error, /./);
+    assert.match(
+      (
+        await call('apply-plan-ops', [
+          project.id,
+          [
+            { op: 'set_done', id: added.ids.b, done: false },
+            { op: 'delete', id: 'nope' },
+          ],
+        ])
+      ).error,
+      /./,
+    );
     assert.equal(projects.readProjectPlan(project.id).plan.phases[0].ticked, 1);
 
     // The remote checks: only these fields, one line of text, at most 200 changes.
@@ -199,7 +270,9 @@ test('a phone that knows the plan in the database: apply-plan-ops, advertised in
     const api = createRemoteApi({ getHandler: () => ({ fn: () => null }), localMethods: {} });
     assert.ok(api.capabilities().includes('apply-plan-ops'));
     for (const method of ['get-plan-text', 'save-plan-text', 'resolve-plan-straggler']) assert.equal(api.capabilities().includes(method), false, method);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a project of 1.5 or earlier keeps its plan files until the move, which reads them into the database with a backup', async () => {
@@ -239,8 +312,22 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
     assert.equal(projects.retryPlanMigration(project.id).ok, true);
     read = projects.readProjectPlan(project.id);
     assert.equal(read.store, 'db');
-    assert.deepEqual(read.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [['Phase 1: Build', [['Tables', true], ['Store', false]]]]);
-    assert.deepEqual(read.todos.map(x => x.text), ['Icon']);
+    assert.deepEqual(
+      read.plan.phases.map((p) => [p.title, p.items.map((i) => [i.text, i.done])]),
+      [
+        [
+          'Phase 1: Build',
+          [
+            ['Tables', true],
+            ['Store', false],
+          ],
+        ],
+      ],
+    );
+    assert.deepEqual(
+      read.todos.map((x) => x.text),
+      ['Icon'],
+    );
     assert.match(fs.readFileSync(path.join(project.root, 'note.md'), 'utf8'), /## plan\.md, moved here from the project folder \(\d{4}-\d\d-\d\d\)\n\n# Older plan\n\nShip it\.\n$/);
     const backup = path.join(project.root, '.axiboard-backup', fs.readdirSync(path.join(project.root, '.axiboard-backup'))[0]);
     assert.equal(read.backupDir, backup);
@@ -256,8 +343,10 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
 
     // A deleted project leaves its plan in its folder.
     projects.deleteProject(project.id);
-    assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup')).some(name => name.startsWith('removed-project-')));
-  } finally { t.cleanup(); }
+    assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup')).some((name) => name.startsWith('removed-project-')));
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a project whose folder was away at startup moves the first time its plan is read once the folder is back', async () => {
@@ -274,12 +363,25 @@ test('a project whose folder was away at startup moves the first time its plan i
     fs.renameSync(away, project.root);
     const read = projects.readProjectPlan(project.id);
     assert.equal(read.store, 'db');
-    assert.deepEqual(read.plan.phases.map(p => [p.title, p.items.map(i => [i.text, i.done])]), [['Phase 1: Later', [['One', true], ['Two', false]]]]);
+    assert.deepEqual(
+      read.plan.phases.map((p) => [p.title, p.items.map((i) => [i.text, i.done])]),
+      [
+        [
+          'Phase 1: Later',
+          [
+            ['One', true],
+            ['Two', false],
+          ],
+        ],
+      ],
+    );
     assert.equal(fs.existsSync(path.join(project.root, 'plan-tracker.md')), false, 'moved');
     assert.equal(fs.existsSync(path.join(read.backupDir, 'plan-tracker.md')), true, 'backed up');
     // A change works right away too: it is the database's.
     assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'after the move' }]).ok, true);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('the plan watcher reads a plan file a session with the old rules writes, and credits its ticks to the running project session', async (context) => {
@@ -287,7 +389,10 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Watched' });
-    projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Phase 1: A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'one' }]);
+    projects.applyPlanOps(project.id, [
+      { op: 'add_phase', text: 'Phase 1: A', ref: 'a' },
+      { op: 'add_item', phase: 'a', text: 'one' },
+    ]);
     const sent = [];
     const activeSessions = new Map([
       ['s-old', { projectId: project.id, _openedAt: 1, exited: false }],
@@ -302,11 +407,24 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
       system.fire(project.root, 'plan-tracker.md');
       await waitUntil(() => !fs.existsSync(tracker) && projects.readProjectPlan(project.id).plan.phases[0].items[0].done);
       const read = projects.readProjectPlan(project.id);
-      assert.deepEqual(read.plan.phases[0].items.map(i => [i.text, i.done]), [['one', true], ['two', false]]);
-      assert.deepEqual(read.links.map(l => [l.itemText, l.sessionId, l.kind]), [['one', 's-new', 'ticked']], 'newest running session of the project');
+      assert.deepEqual(
+        read.plan.phases[0].items.map((i) => [i.text, i.done]),
+        [
+          ['one', true],
+          ['two', false],
+        ],
+      );
+      assert.deepEqual(
+        read.links.map((l) => [l.itemText, l.sessionId, l.kind]),
+        [['one', 's-new', 'ticked']],
+        'newest running session of the project',
+      );
       assert.ok(sent.some(([channel, id]) => channel === 'project-plan-changed' && id === project.id));
-      assert.deepEqual(sent.filter(([channel]) => channel === 'project-plan-straggler'), [['project-plan-straggler', project.id, { file: 'plan-tracker.md', sessionId: 's-new' }]]);
-      assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup', 'stragglers')).some(name => name.endsWith('-plan-tracker.md')));
+      assert.deepEqual(
+        sent.filter(([channel]) => channel === 'project-plan-straggler'),
+        [['project-plan-straggler', project.id, { file: 'plan-tracker.md', sessionId: 's-new' }]],
+      );
+      assert.ok(fs.readdirSync(path.join(project.root, '.axiboard-backup', 'stragglers')).some((name) => name.endsWith('-plan-tracker.md')));
 
       // A tick made through setPlanItem is the page's, not a session's.
       const before = read.links.length;
@@ -315,7 +433,9 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
     } finally {
       projects.stopPlanWatchers();
     }
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a project says whether its note has text, and the watcher tells the page', async (context) => {
@@ -328,14 +448,20 @@ test('a project says whether its note has text, and the watcher tells the page',
       const { project } = await projects.createProject({ name: 'Dotted' });
       assert.equal(project.hasNote, false, 'a new project has no note');
       const note = path.join(project.root, 'note.md');
-      const listed = () => projects.buildProjectTree(false).projects.find(p => p.id === project.id).hasNote;
+      const listed = () => projects.buildProjectTree(false).projects.find((p) => p.id === project.id).hasNote;
 
-      for (const [text, expected] of [['', false], [' \n\n', false], ['# Dotted note\n\n', false], ['Call the printer.\n', true], ['# Dotted note\n\nCall the printer.\n', true]]) {
+      for (const [text, expected] of [
+        ['', false],
+        [' \n\n', false],
+        ['# Dotted note\n\n', false],
+        ['Call the printer.\n', true],
+        ['# Dotted note\n\nCall the printer.\n', true],
+      ]) {
         fs.writeFileSync(note, text);
         assert.equal(listed(), expected, JSON.stringify(text));
       }
 
-      const lastIs = expected => () => isDeepStrictEqual(sent.at(-1), expected);
+      const lastIs = (expected) => () => isDeepStrictEqual(sent.at(-1), expected);
       system.fire(project.root, 'note.md');
       await waitUntil(lastIs(['project-note-changed', project.id, true]));
       assert.deepEqual(sent.at(-1), ['project-note-changed', project.id, true]);
@@ -343,10 +469,16 @@ test('a project says whether its note has text, and the watcher tells the page',
       system.fire(project.root, 'note.md');
       await waitUntil(lastIs(['project-note-changed', project.id, false]));
       assert.deepEqual(sent.at(-1), ['project-note-changed', project.id, false]);
-      assert.equal(sent.some(([channel]) => channel === 'project-plan-changed'), false, 'the note redraws nothing else');
+      assert.equal(
+        sent.some(([channel]) => channel === 'project-plan-changed'),
+        false,
+        'the note redraws nothing else',
+      );
       assert.match(fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8'), /note\.md is the user's own notes pad\. Do not write in it/);
     } finally {
       projects.stopPlanWatchers();
     }
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

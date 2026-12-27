@@ -7,11 +7,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted((): { alerts: unknown[]; prompts: Array<string | null>; menus: Array<{ items: Array<{ label?: string; onClick?: () => unknown }>; at: unknown }> } => ({ alerts: [], prompts: [], menus: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(h.prompts.shift() ?? null) }));
 vi.mock('../../ui/context-menu', async (original) => ({
   ...(await original<typeof import('../../ui/context-menu')>()),
-  showContextMenu: (items: Array<{ label?: string; onClick?: () => unknown }>, at: unknown) => { h.menus.push({ items, at }); },
+  showContextMenu: (items: Array<{ label?: string; onClick?: () => unknown }>, at: unknown) => {
+    h.menus.push({ items, at });
+  },
 }));
 
 import { must, pick, setHtml } from '../../../../testing/dom-query';
@@ -19,13 +26,19 @@ import { ROOT, installApi, loadTab } from '../../../../testing/files-tab-coverag
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
 
-const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+};
 const DOCS = { name: 'docs', relativePath: 'docs', type: 'directory' };
 const FILE = { name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true };
 const TOP = { name: 'top.md', relativePath: 'top.md', type: 'file', viewable: true };
 /** What main answers to an action on an entry: the entry as the tab remaps it, and where it went when it did. */
 const result = (action: string, rel: string, to?: string): Record<string, unknown> => ({
-  ok: true, action, projectPath: ROOT, relativePath: rel, filePath: `${ROOT}/${rel}`,
+  ok: true,
+  action,
+  projectPath: ROOT,
+  relativePath: rel,
+  filePath: `${ROOT}/${rel}`,
   ...(to ? { newProjectPath: ROOT, newRelativePath: to, newFilePath: `${ROOT}/${to}` } : {}),
 });
 const manageAnswer = (root: string, rel: string, action: string, name?: string | null): Record<string, unknown> => result(action, rel, action === 'rename' ? String(name) : undefined);
@@ -43,12 +56,16 @@ beforeEach(async () => {
   world = await loadTab();
   setHtml(world.viewer, '<div class="ws-files-side"><span class="ws-files-count" hidden></span><div id="ws-files-list" class="ws-files-list"></div></div><div id="ws-editor"></div>');
 });
-afterEach(() => { Object.assign(app, { cachedProjectTreeAll: null }); });
+afterEach(() => {
+  Object.assign(app, { cachedProjectTreeAll: null });
+});
 
 const listEl = (): HTMLElement => pick(world.viewer, '#ws-files-list');
 const stateOf = () => world.tab.filesState(world.project, ROOT);
 const lastMenu = () => must(h.menus.at(-1));
-const draw = async () => { await world.tab.renderFileTree(world.project, listEl(), stateOf()); };
+const draw = async () => {
+  await world.tab.renderFileTree(world.project, listEl(), stateOf());
+};
 const row = (rel: string): HTMLElement => pick(world.viewer, `.ws-file-row[data-rel="${rel}"]`);
 
 describe('renderFileTree', () => {
@@ -56,7 +73,7 @@ describe('renderFileTree', () => {
     installApi({ listProjectDirectory: (_root: string, rel: string) => ({ ok: true, entries: rel === '' ? [DOCS, TOP, { name: '.git', relativePath: '.git', type: 'directory' }] : [FILE] }) });
     stateOf().expanded.add('docs');
     await draw();
-    expect([...world.viewer.querySelectorAll<HTMLElement>('.ws-file-row')].map(el => el.dataset.rel)).toEqual(['docs', 'docs/a.md', 'top.md']);
+    expect([...world.viewer.querySelectorAll<HTMLElement>('.ws-file-row')].map((el) => el.dataset.rel)).toEqual(['docs', 'docs/a.md', 'top.md']);
     expect(stateOf().visibleRels).toEqual(['docs', 'docs/a.md', 'top.md']);
   });
 
@@ -131,7 +148,7 @@ describe('selection', () => {
   test('Enable Selection turns it on and draws the tree again; a draw with it shows the checkboxes and the count', async () => {
     installApi({ listProjectDirectory: listing });
     const items = world.tab.explorerSelectionItems(world.project, ROOT, world.viewer, stateOf());
-    expect(items.map(entry => entry.label)).toEqual(['Enable Selection']);
+    expect(items.map((entry) => entry.label)).toEqual(['Enable Selection']);
     await items[0]?.onClick?.();
     expect(stateOf().selecting).toBe(true);
     expect(world.viewer.querySelectorAll('.ws-file-check')).toHaveLength(2);
@@ -147,14 +164,20 @@ describe('selection', () => {
     fireEvent.click(pick(row('docs'), '.ws-file-check'));
     expect([...stateOf().picked]).toEqual(['docs']);
     const items = () => world.tab.explorerSelectionItems(world.project, ROOT, world.viewer, stateOf());
-    expect(items().map(entry => entry.label ?? entry.head)).toEqual(['1 selected', 'Select All', 'Deselect All', 'Invert Selection', undefined, 'Delete 1 Selected…', undefined, 'Cancel Selection']);
-    items().find(entry => entry.label === 'Select All')?.onClick?.();
+    expect(items().map((entry) => entry.label ?? entry.head)).toEqual(['1 selected', 'Select All', 'Deselect All', 'Invert Selection', undefined, 'Delete 1 Selected…', undefined, 'Cancel Selection']);
+    items()
+      .find((entry) => entry.label === 'Select All')
+      ?.onClick?.();
     expect(new Set(stateOf().picked)).toEqual(new Set(['docs', 'top.md']));
-    items().find(entry => entry.label === 'Invert Selection')?.onClick?.();
+    items()
+      .find((entry) => entry.label === 'Invert Selection')
+      ?.onClick?.();
     expect([...stateOf().picked]).toEqual([]);
-    expect(items().map(entry => entry.label ?? entry.head)).toContain('Delete Selected…');
-    expect(items().find(entry => entry.label === 'Deselect All')?.disabled).toBe(true);
-    await items().find(entry => entry.label === 'Cancel Selection')?.onClick?.();
+    expect(items().map((entry) => entry.label ?? entry.head)).toContain('Delete Selected…');
+    expect(items().find((entry) => entry.label === 'Deselect All')?.disabled).toBe(true);
+    await items()
+      .find((entry) => entry.label === 'Cancel Selection')
+      ?.onClick?.();
     expect(stateOf().selecting).toBe(false);
     expect(pick(world.viewer, '.ws-files-count').hidden).toBe(true);
   });
@@ -162,8 +185,8 @@ describe('selection', () => {
   test('with no tree on the page the selection items only change the state; a list that was not drawn has no paint to refresh', async () => {
     await selecting();
     const items = world.tab.explorerSelectionItems(world.project, ROOT, document.createElement('div'), stateOf());
-    items.find(entry => entry.label === 'Select All')?.onClick?.();
-    await items.find(entry => entry.label === 'Cancel Selection')?.onClick?.();
+    items.find((entry) => entry.label === 'Select All')?.onClick?.();
+    await items.find((entry) => entry.label === 'Cancel Selection')?.onClick?.();
     const none = document.createElement('div');
     world.tab.refreshPicks(none, stateOf());
     world.tab.setFilePicked(none, stateOf(), 'x', true);
@@ -194,7 +217,9 @@ describe('explorerTrashPicked', () => {
     await run(['top.md']);
     api.trashProjectEntries.mockResolvedValue({ ok: false });
     await run(['top.md']);
-    api.trashProjectEntries.mockImplementation(() => { throw new Error('Offline'); });
+    api.trashProjectEntries.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await run(['top.md']);
     expect(h.alerts).toEqual(['Locked', 'Could not move the items to the Trash.', 'Offline']);
     api.trashProjectEntries.mockResolvedValue({ ok: true, cancelled: true });
@@ -266,8 +291,16 @@ describe('onExplorerKey', () => {
     press('Delete');
     h.prompts.push('renamed.md');
     press('F2');
-    press(' ', {}, entry, { activate: () => { h.alerts.push('activated'); } });
-    press('Enter', {}, entry, { activate: () => { h.alerts.push('activated again'); } });
+    press(' ', {}, entry, {
+      activate: () => {
+        h.alerts.push('activated');
+      },
+    });
+    press('Enter', {}, entry, {
+      activate: () => {
+        h.alerts.push('activated again');
+      },
+    });
     expect(h.alerts).toEqual(['activated', 'activated again']);
     setHtml(world.viewer, '<div class="ws-editor-area"><div id="ws-editor-side" hidden></div></div>');
     press('Enter', { ctrlKey: true });

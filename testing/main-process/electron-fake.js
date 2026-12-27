@@ -19,7 +19,9 @@ function lenient(target, calls, label) {
   return new Proxy(target, {
     get(obj, key, /** @type {unknown} */ receiver) {
       if (key in obj || typeof key === 'symbol' || key === 'then') return Reflect.get(obj, key, receiver);
-      return (/** @type {unknown[]} */ ...args) => { calls.push([`${label}.${String(key)}`, ...args]); };
+      return (/** @type {unknown[]} */ ...args) => {
+        calls.push([`${label}.${String(key)}`, ...args]);
+      };
     },
   });
 }
@@ -48,12 +50,25 @@ class FakeWebContents extends EventEmitter {
     this.openHandler = null;
     return lenient(this, calls, 'webContents');
   }
-  send(/** @type {string} */ channel, /** @type {unknown[]} */ ...args) { this.sent.push([channel, ...args]); }
-  getURL() { return this.url; }
-  getType() { return this.type; }
-  isDestroyed() { return this.destroyed; }
-  executeJavaScript(/** @type {string} */ code) { this.scripts.push(code); return Promise.resolve(); }
-  setWindowOpenHandler(/** @type {NonNullable<FakeWebContents['openHandler']>} */ handler) { this.openHandler = handler; }
+  send(/** @type {string} */ channel, /** @type {unknown[]} */ ...args) {
+    this.sent.push([channel, ...args]);
+  }
+  getURL() {
+    return this.url;
+  }
+  getType() {
+    return this.type;
+  }
+  isDestroyed() {
+    return this.destroyed;
+  }
+  executeJavaScript(/** @type {string} */ code) {
+    this.scripts.push(code);
+    return Promise.resolve();
+  }
+  setWindowOpenHandler(/** @type {NonNullable<FakeWebContents['openHandler']>} */ handler) {
+    this.openHandler = handler;
+  }
 }
 
 /**
@@ -89,19 +104,48 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
       windows.push(proxy);
       return proxy;
     }
-    static fromWebContents() { return BrowserWindow.fromContents ? BrowserWindow.fromContents : null; }
-    static getFocusedWindow() { return BrowserWindow.focused || null; }
-    static getAllWindows() { return windows.filter((w) => !w.state.destroyed); }
-    loadFile(/** @type {string} */ file) { this.loaded.push(file); return Promise.resolve(); }
-    loadURL(/** @type {string} */ url) { this.loaded.push(url); return Promise.resolve(); }
-    isDestroyed() { return this.state.destroyed; }
-    isMinimized() { return this.state.minimized; }
-    isFullScreen() { return this.state.fullScreen; }
-    isVisible() { return this.state.visible; }
-    getBounds() { return { ...this.bounds }; }
-    setBounds(/** @type {BrowserWindow['bounds']} */ bounds) { this.bounds = { ...bounds }; this.setBoundsCalls += 1; }
-    hide() { this.state.visible = false; }
-    show() { this.state.visible = true; }
+    static fromWebContents() {
+      return BrowserWindow.fromContents ? BrowserWindow.fromContents : null;
+    }
+    static getFocusedWindow() {
+      return BrowserWindow.focused || null;
+    }
+    static getAllWindows() {
+      return windows.filter((w) => !w.state.destroyed);
+    }
+    loadFile(/** @type {string} */ file) {
+      this.loaded.push(file);
+      return Promise.resolve();
+    }
+    loadURL(/** @type {string} */ url) {
+      this.loaded.push(url);
+      return Promise.resolve();
+    }
+    isDestroyed() {
+      return this.state.destroyed;
+    }
+    isMinimized() {
+      return this.state.minimized;
+    }
+    isFullScreen() {
+      return this.state.fullScreen;
+    }
+    isVisible() {
+      return this.state.visible;
+    }
+    getBounds() {
+      return { ...this.bounds };
+    }
+    setBounds(/** @type {BrowserWindow['bounds']} */ bounds) {
+      this.bounds = { ...bounds };
+      this.setBoundsCalls += 1;
+    }
+    hide() {
+      this.state.visible = false;
+    }
+    show() {
+      this.state.visible = true;
+    }
     close() {
       this.emit('close', { preventDefault() {} });
       this.destroy();
@@ -118,15 +162,26 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
   const dialog = {
     calls: dialogCalls,
     answer: 0,
-    showMessageBox: async (...args) => { dialogCalls.push(['showMessageBox', ...args]); return { response: dialog.answer }; },
-    showMessageBoxSync: (...args) => { dialogCalls.push(['showMessageBoxSync', ...args]); return dialog.answer; },
+    showMessageBox: async (...args) => {
+      dialogCalls.push(['showMessageBox', ...args]);
+      return { response: dialog.answer };
+    },
+    showMessageBoxSync: (...args) => {
+      dialogCalls.push(['showMessageBoxSync', ...args]);
+      return dialog.answer;
+    },
     showOpenDialog: async () => ({ canceled: true, filePaths: [] }),
   };
   /** @type {import('./types').FakeMenu} */
   const menu = { template: null, built: null };
   const Menu = {
-    buildFromTemplate: (/** @type {import('./types').FakeMenuItem[]} */ template) => { menu.built = template; return { template }; },
-    setApplicationMenu: (/** @type {import('./types').FakeMenu['template']} */ value) => { menu.template = value; },
+    buildFromTemplate: (/** @type {import('./types').FakeMenuItem[]} */ template) => {
+      menu.built = template;
+      return { template };
+    },
+    setApplicationMenu: (/** @type {import('./types').FakeMenu['template']} */ value) => {
+      menu.template = value;
+    },
   };
   /** @type {Record<string, string>} */
   const paths = {
@@ -146,13 +201,24 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     getVersion: () => '9.9.9',
     getName: () => 'axiboard',
     getPath: (/** @type {string} */ name) => paths[name] || path.join(userData, name),
-    setPath: (/** @type {string} */ name, /** @type {string} */ value) => { paths[name] = value; },
+    setPath: (/** @type {string} */ name, /** @type {string} */ value) => {
+      paths[name] = value;
+    },
     getAppPath: () => appPath,
-    setAboutPanelOptions: (/** @type {Parameters<import('./types').FakeApp['setAboutPanelOptions']>[0]} */ options) => { app.about = options; },
-    setAppUserModelId: (/** @type {string} */ id) => { app.userModelId = id; },
-    quit: () => { app.quits += 1; },
+    setAboutPanelOptions: (/** @type {Parameters<import('./types').FakeApp['setAboutPanelOptions']>[0]} */ options) => {
+      app.about = options;
+    },
+    setAppUserModelId: (/** @type {string} */ id) => {
+      app.userModelId = id;
+    },
+    quit: () => {
+      app.quits += 1;
+    },
     exit: () => {},
-    focus: (/** @type {Parameters<import('./types').FakeApp['focus']>[0]} */ options) => { app.focused += 1; app.focusOptions = options; },
+    focus: (/** @type {Parameters<import('./types').FakeApp['focus']>[0]} */ options) => {
+      app.focused += 1;
+      app.focusOptions = options;
+    },
     whenReady: () => ({
       then(/** @type {() => unknown} */ onReady, /** @type {((error: unknown) => unknown) | undefined} */ onError) {
         const run = Promise.resolve().then(onReady, onError);
@@ -163,14 +229,25 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
   });
   const nativeTheme = Object.assign(new EventEmitter(), { themeSource: 'system', shouldUseDarkColors: false });
   /** @type {import('./types').FakeProtocol} */
-  const protocol = { handled: {}, schemes: null, registerSchemesAsPrivileged(schemes) { protocol.schemes = schemes; }, handle(scheme, fn) { protocol.handled[scheme] = fn; } };
+  const protocol = {
+    handled: {},
+    schemes: null,
+    registerSchemesAsPrivileged(schemes) {
+      protocol.schemes = schemes;
+    },
+    handle(scheme, fn) {
+      protocol.handled[scheme] = fn;
+    },
+  };
   const safeStorage = {
     encryptString: (/** @type {string} */ text) => Buffer.from(`enc:${text}`),
     decryptString: (/** @type {Buffer} */ buffer) => buffer.toString().replace(/^enc:/, ''),
   };
   /** A system notification, with what was done to it. */
   class Notification extends EventEmitter {
-    static isSupported() { return true; }
+    static isSupported() {
+      return true;
+    }
     /** @param {{ title?: string; body?: string }} options */
     constructor(options) {
       super();
@@ -181,8 +258,12 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
       /** @type {boolean} */
       this.closed = false;
     }
-    show() { this.shown = true; }
-    close() { this.closed = true; }
+    show() {
+      this.shown = true;
+    }
+    close() {
+      this.closed = true;
+    }
   }
   /** @type {import('./types').ListedContents[]} */
   const allContents = [];
@@ -204,12 +285,38 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     powerSaveBlocker: { start: () => 7, stop: () => {}, isStarted: () => false },
     protocol,
     safeStorage,
-    screen: Object.assign(screen, { getAllDisplays() { return screen.displays; }, getPrimaryDisplay() { return screen.displays[0]; }, getDisplayNearestPoint() { return screen.displays[0]; }, getCursorScreenPoint() { return { x: 0, y: 0 }; } }),
+    screen: Object.assign(screen, {
+      getAllDisplays() {
+        return screen.displays;
+      },
+      getPrimaryDisplay() {
+        return screen.displays[0];
+      },
+      getDisplayNearestPoint() {
+        return screen.displays[0];
+      },
+      getCursorScreenPoint() {
+        return { x: 0, y: 0 };
+      },
+    }),
     session: { fromPartition: () => lenient({}, calls, 'session'), defaultSession: lenient({}, calls, 'defaultSession') },
-    shell: { opened, openExternal: async (/** @type {string} */ url) => { opened.push(url); }, openPath: async (/** @type {string} */ file) => { opened.push(file); return ''; } },
+    shell: {
+      opened,
+      openExternal: async (/** @type {string} */ url) => {
+        opened.push(url);
+      },
+      openPath: async (/** @type {string} */ file) => {
+        opened.push(file);
+        return '';
+      },
+    },
     ShareMenu: class {},
     systemPreferences: { getMediaAccessStatus: () => 'granted', askForMediaAccess: async () => true },
-    utilityProcess: { fork: () => { throw new Error('no process here'); } },
+    utilityProcess: {
+      fork: () => {
+        throw new Error('no process here');
+      },
+    },
     webContents: { getAllWebContents: () => allContents, fromId: (/** @type {number} */ id) => allContents.find((c) => c.id === id) || null },
     autoUpdater: new EventEmitter(),
   };

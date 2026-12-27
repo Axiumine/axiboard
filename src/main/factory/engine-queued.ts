@@ -88,7 +88,9 @@ async function rejected(look: Look, entry: QueueEntry): Promise<void> {
   if (entry.reason === 'check-failed' || entry.reason === 'timeout') return failedCheck(look, entry);
   if (entry.reason === 'conflict') return conflicted(look);
   const question = entry.reason === 'cancelled' ? 'The commit of this job was withdrawn from the merge queue.' : `The merge queue rejected the commit: ${reasonText(entry.reason)}.`;
-  return takeBack(look, async () => { await askPerson(look, question); });
+  return takeBack(look, async () => {
+    await askPerson(look, question);
+  });
 }
 
 /** Why the job stops waiting although its entry is still to be verified, or null. */
@@ -121,7 +123,10 @@ async function stillOut(look: Look, queue: FactoryQueueState): Promise<void> {
   if (sent.entry === undefined) await commit(run, job, waitingFor(run.ctx, job, { ...sent, entry: entry.id }));
   if (entry.state === 'rejected') return rejected(look, entry);
   const why = stuck(job, queue, status.targetBranch);
-  if (why !== null) return takeBack(look, async () => { await askPerson(look, why); });
+  if (why !== null)
+    return takeBack(look, async () => {
+      await askPerson(look, why);
+    });
   keepWaiting(run);
 }
 

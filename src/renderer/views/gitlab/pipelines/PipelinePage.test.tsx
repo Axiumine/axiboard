@@ -4,9 +4,7 @@
 // and the variables it ran with.
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  BASE, detailOf, flush, job, makeStore, pick, put, renderLive, setUpApi, stage, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { BASE, detailOf, flush, job, makeStore, pick, put, renderLive, setUpApi, stage, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { PipelinePage } from './PipelinePage';
 import type { PipelinesStore } from './store';
@@ -16,7 +14,10 @@ import { unchecked } from '../../../../../testing/stand-in';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
 afterEach(tearDownApi);
 
 async function draw(detail: PipelineDetail) {
@@ -88,7 +89,7 @@ describe('buttons', () => {
     expect(api.openExternal).toHaveBeenCalledWith(`${BASE}/-/pipelines/2005`);
     fireEvent.click(screen.getByText('Delete'));
     expect(store.dialog).toMatchObject({ kind: 'confirm', title: 'Delete pipeline?', danger: true, params: { kind: 'delete-pipeline', pipelineId: 2005 } });
-    const after = (unchecked<{ after?: () => void }>(store.dialog)).after;
+    const after = unchecked<{ after?: () => void }>(store.dialog).after;
     api.getGitlabPipelines.mockClear();
     store.go({ kind: 'job', id: 1 });
     after?.();
@@ -99,22 +100,29 @@ describe('buttons', () => {
   test('a finished pipeline whose failures are allowed has nothing to retry, and the buttons wait while a change runs', async () => {
     const view = await draw(detailOf(2005, { stages: [stage('test', [job(2, { status: 'failed', allowFailure: true })])] }));
     expect(screen.queryByText('Retry failed jobs')).toBeNull();
-    act(() => { store.busy = true; store.bump(); });
+    act(() => {
+      store.busy = true;
+      store.bump();
+    });
     expect(screen.getByText('Delete')).toBeDisabled();
-    expect((must(view.container.querySelector<HTMLButtonElement>('[data-act="retry-job"]'))).disabled).toBe(true);
+    expect(must(view.container.querySelector<HTMLButtonElement>('[data-act="retry-job"]')).disabled).toBe(true);
   });
 });
 
 describe('the graph', () => {
   const stages = [
     stage('build', [job(1, { name: 'compile', stage: 'build' })]),
-    stage('deploy', [
-      job(3, { name: 'ship', stage: 'deploy', status: 'manual', duration: null, startedAt: null, finishedAt: null }),
-      job(4, { name: 'docs', stage: 'deploy', status: 'running', duration: null, finishedAt: null, startedAt: '2026-12-18T20:12:10Z' }),
-      job(5, { name: 'trigger-docs', stage: 'deploy', status: 'running', downstream: { id: 900, projectId: 7, status: 'running', ref: 'main', sha: 'b'.repeat(40), webUrl: 'https://gitlab.com/acme/widgets/-/pipelines/900' } }),
-      job(6, { name: 'trigger-other', stage: 'deploy', status: 'success', downstream: { id: 901, projectId: 8, status: 'success', ref: 'main', sha: 'c'.repeat(40), webUrl: 'https://gitlab.com/acme/other/-/pipelines/901' } }),
-      job(7, { name: 'trigger-same', stage: 'deploy', status: 'success', downstream: { id: 902, projectId: null, status: 'failed', ref: 'main', sha: 'd'.repeat(40), webUrl: null } }),
-    ], 'running'),
+    stage(
+      'deploy',
+      [
+        job(3, { name: 'ship', stage: 'deploy', status: 'manual', duration: null, startedAt: null, finishedAt: null }),
+        job(4, { name: 'docs', stage: 'deploy', status: 'running', duration: null, finishedAt: null, startedAt: '2026-12-18T20:12:10Z' }),
+        job(5, { name: 'trigger-docs', stage: 'deploy', status: 'running', downstream: { id: 900, projectId: 7, status: 'running', ref: 'main', sha: 'b'.repeat(40), webUrl: 'https://gitlab.com/acme/widgets/-/pipelines/900' } }),
+        job(6, { name: 'trigger-other', stage: 'deploy', status: 'success', downstream: { id: 901, projectId: 8, status: 'success', ref: 'main', sha: 'c'.repeat(40), webUrl: 'https://gitlab.com/acme/other/-/pipelines/901' } }),
+        job(7, { name: 'trigger-same', stage: 'deploy', status: 'success', downstream: { id: 902, projectId: null, status: 'failed', ref: 'main', sha: 'd'.repeat(40), webUrl: null } }),
+      ],
+      'running',
+    ),
   ];
 
   test('each stage is a column of job cards: a job opens its page, a manual job plays, a finished one runs again', async () => {
@@ -159,8 +167,15 @@ describe('tests and variables', () => {
   });
 
   test('the variables are shown by name, their values only when asked, and one the project keeps secret never', async () => {
-    const view = await draw(detailOf(2005, { variables: [{ key: 'DEPLOY_ENV', type: 'env_var', value: 'staging' }, { key: 'CERT', type: 'file', value: null }] }));
-    const rows = (): string[] => [...view.container.querySelectorAll('.act-variables .act-tr')].map(row => row.textContent);
+    const view = await draw(
+      detailOf(2005, {
+        variables: [
+          { key: 'DEPLOY_ENV', type: 'env_var', value: 'staging' },
+          { key: 'CERT', type: 'file', value: null },
+        ],
+      }),
+    );
+    const rows = (): string[] => [...view.container.querySelectorAll('.act-variables .act-tr')].map((row) => row.textContent);
     expect(rows()).toEqual(['DEPLOY_ENVvariable••••••', 'CERTfile••••••']);
     fireEvent.click(screen.getByText('Show values'));
     expect(rows()).toEqual(['DEPLOY_ENVvariablestaging', 'CERTfilehidden: the project keeps it secret']);

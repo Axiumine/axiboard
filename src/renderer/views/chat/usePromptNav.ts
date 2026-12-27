@@ -29,8 +29,7 @@ export type PromptNavProps = {
 /** Where each request drawn starts, from the top of what is in view. */
 function tops(el: HTMLElement): Map<string | undefined, number> {
   const from = el.getBoundingClientRect().top;
-  return new Map([...el.querySelectorAll<HTMLElement>('[data-prompt]')]
-    .map((row) => [row.dataset.prompt, row.getBoundingClientRect().top - from]));
+  return new Map([...el.querySelectorAll<HTMLElement>('[data-prompt]')].map((row) => [row.dataset.prompt, row.getBoundingClientRect().top - from]));
 }
 
 /** The request before (-1) or after (1) the one at the top of the view. */
@@ -80,7 +79,10 @@ function useEarlierPrompt(prompts: Prompt[], props: PromptNavProps, goTo: (id: s
   /** Reads the most one call may; `first` is the oldest request there was. */
   const ask = (first: string | undefined): void => {
     const count = earlierChoices(earlier).at(-1);
-    if (!count || !onLoadEarlier) { setWaiting(null); return; }
+    if (!count || !onLoadEarlier) {
+      setWaiting(null);
+      return;
+    }
     setWaiting({ first, earlier, moves: scroll.moves.current });
     onLoadEarlier(count);
   };
@@ -91,13 +93,17 @@ function useEarlierPrompt(prompts: Prompt[], props: PromptNavProps, goTo: (id: s
     const found = prompts.slice(0, at < 0 ? prompts.length : at).at(-1);
     // The user went elsewhere meanwhile, or nothing came (an error): give up.
     if (scroll.moves.current !== waiting.moves) setWaiting(null);
-    else if (found) { goTo(found.id); setWaiting(null); }
-    else if (earlier < waiting.earlier) ask(waiting.first);
+    else if (found) {
+      goTo(found.id);
+      setWaiting(null);
+    } else if (earlier < waiting.earlier) ask(waiting.first);
     else setWaiting(null);
   };
   const arrived = useRef(arrive);
   arrived.current = arrive;
-  useEffect(() => { arrived.current(); }, [loadingEarlier, earlier, prompts]);
+  useEffect(() => {
+    arrived.current();
+  }, [loadingEarlier, earlier, prompts]);
 
   return ask;
 }
@@ -122,7 +128,9 @@ export function usePromptNav(prompts: Prompt[], props: PromptNavProps) {
   latest.current = step;
   useEffect(() => {
     promptSteps.run = (direction) => latest.current(direction);
-    return () => { promptSteps.run = null; };
+    return () => {
+      promptSteps.run = null;
+    };
   }, []);
 
   useKeyBinding({

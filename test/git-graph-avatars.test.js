@@ -74,7 +74,7 @@ test('isAllowedRequestHost is independent of pickProvider — only the two fixed
   assert.equal(avatars.isAllowedRequestHost('git.internal.example', { avatarsSelfHostedGitLabHost: 'other.example' }), false);
 });
 
-test('isAllowedAssetHost allows GitHub\'s avatar CDN suffix and Gravatar, nothing else', () => {
+test("isAllowedAssetHost allows GitHub's avatar CDN suffix and Gravatar, nothing else", () => {
   assert.equal(avatars.isAllowedAssetHost('avatars.githubusercontent.com'), true);
   assert.equal(avatars.isAllowedAssetHost('gravatar.com'), true);
   assert.equal(avatars.isAllowedAssetHost('secure.gravatar.com'), true);
@@ -114,7 +114,10 @@ test('a malicious/loopback self-hosted-GitLab host is refused before any socket 
   const dataDir = tmpDir('gg-avatars-');
   avatars.init({
     dataDir,
-    httpsGet: async (hostname) => { calls.push(hostname); return { statusCode: 200, headers: {}, body: Buffer.from('') }; },
+    httpsGet: async (hostname) => {
+      calls.push(hostname);
+      return { statusCode: 200, headers: {}, body: Buffer.from('') };
+    },
     resolve: async (hostname) => {
       // Simulate the confirmed self-hosted host resolving to a loopback
       // address — exactly the DNS-rebinding-to-metadata-service scenario
@@ -195,7 +198,7 @@ test('getAvatarUrl fetches, caches to disk, and returns a preview URL; a second 
   assert.match(url1, /^axiboard-preview:\/\//);
 
   const key = avatars.cacheKeyFor(email);
-  const cachedFile = fs.readdirSync(dataDir).find(name => name.startsWith(key + '.'));
+  const cachedFile = fs.readdirSync(dataDir).find((name) => name.startsWith(key + '.'));
   assert.ok(cachedFile, 'expected the fetched bytes to be cached on disk');
 
   const url2 = await avatars.getAvatarUrl(email, { originUrl: null, repoConfig: null });

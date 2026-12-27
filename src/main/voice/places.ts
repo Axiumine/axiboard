@@ -21,8 +21,9 @@ const place = (label: string, id: Extract<AppCommand, { kind: 'command' }>['id']
 const OF_ITALIAN = ['di', 'del', 'dello', 'della', 'dei', 'degli', 'delle'];
 /** A page of Settings, by what it is about: "impostazioni di Claude", "Claude settings", "the settings of Claude". */
 const settings = (label: string, page: SettingsPage, ...about: string[]): Place => ({
-  label: `Settings, ${label}`, command: { kind: 'settings', page },
-  said: about.flatMap(name => [`impostazioni ${name}`, ...OF_ITALIAN.map(of => `impostazioni ${of} ${name}`), `${name} settings`, `settings of ${name}`, `settings for ${name}`]),
+  label: `Settings, ${label}`,
+  command: { kind: 'settings', page },
+  said: about.flatMap((name) => [`impostazioni ${name}`, ...OF_ITALIAN.map((of) => `impostazioni ${of} ${name}`), `${name} settings`, `settings of ${name}`, `settings for ${name}`]),
 });
 
 const NEW_PROJECT = place('New project', 'new-project', 'nuovo progetto', 'un nuovo progetto', 'un progetto nuovo', 'new project', 'a new project');
@@ -30,21 +31,19 @@ const NEW_FILE = place('New untitled file', 'new-untitled-file', 'nuovo file', '
 // The app does these and the voice does not, as they start something (app-commands.ts says so, and why). They are
 // known all the same: the user is told, and no model takes them for something else.
 const NEW_TERMINAL: Place = {
-  ...place('New terminal', 'new-terminal', 'nuovo terminale', 'un nuovo terminale', 'terminale nuovo', 'un terminale nuovo', 'un terminale', 'un altro terminale', 'new terminal', 'a new terminal', 'a terminal', 'another terminal'), isAction: true,
+  ...place('New terminal', 'new-terminal', 'nuovo terminale', 'un nuovo terminale', 'terminale nuovo', 'un terminale nuovo', 'un terminale', 'un altro terminale', 'new terminal', 'a new terminal', 'a terminal', 'another terminal'),
+  isAction: true,
 };
 const SPLIT = ['dividi', 'dividi lo schermo', 'dividi la vista', 'dividi la finestra', 'dividi il riquadro', 'split', 'split the screen', 'split the view', 'split the window', 'split the pane'];
-const split = (label: string, id: 'split-right' | 'split-down', ...where: string[]): Place => ({ ...place(label, id, ...SPLIT.flatMap(verb => where.map(one => `${verb} ${one}`))), isAction: true });
+const split = (label: string, id: 'split-right' | 'split-down', ...where: string[]): Place => ({ ...place(label, id, ...SPLIT.flatMap((verb) => where.map((one) => `${verb} ${one}`))), isAction: true });
 
 /** What is said with a verb of its own, and not with one that opens something. */
-export const ACTIONS: readonly Place[] = [
-  split('Split right', 'split-right', 'a destra', 'verso destra', 'in verticale', 'right', 'to the right', 'vertically'),
-  split('Split down', 'split-down', 'in basso', 'verso il basso', 'sotto', 'in orizzontale', 'down', 'downwards', 'below', 'horizontally'),
-];
+export const ACTIONS: readonly Place[] = [split('Split right', 'split-right', 'a destra', 'verso destra', 'in verticale', 'right', 'to the right', 'vertically'), split('Split down', 'split-down', 'in basso', 'verso il basso', 'sotto', 'in orizzontale', 'down', 'downwards', 'below', 'horizontally')];
 /** What is made as well as opened: "crea un nuovo progetto". A project is a form that the user fills in, a file an empty page. */
 export const MADE: readonly Place[] = [NEW_PROJECT, NEW_FILE, NEW_TERMINAL];
 
 export const PLACES: readonly Place[] = [
-  { label: 'Settings', command: { kind: 'settings' }, said: ['impostazioni', 'preferenze', 'impostazioni di Axiboard', 'impostazioni dell\'app', 'settings', 'preferences', 'app settings', 'Axiboard settings'] },
+  { label: 'Settings', command: { kind: 'settings' }, said: ['impostazioni', 'preferenze', 'impostazioni di Axiboard', "impostazioni dell'app", 'settings', 'preferences', 'app settings', 'Axiboard settings'] },
   settings('Application', 'application', 'generali', 'applicazione', 'general', 'application'),
   settings('Claude Code', 'claude', 'Claude', 'Claude Code'),
   settings('Notifications', 'notifications', 'notifiche', 'notification', 'notifications'),

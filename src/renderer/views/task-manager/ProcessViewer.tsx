@@ -41,7 +41,9 @@ export function mainWindowHost(): TaskManagerHost {
       g.activePtyIds.delete(owner.id);
       if (!g.gridViewActive && g.activeSessionId === owner.id) g.setActiveSession(null);
     },
-    stopped: (owner: Owner) => { if (owner.kind === 'session') appGlobals().refreshSidebar(); },
+    stopped: (owner: Owner) => {
+      if (owner.kind === 'session') appGlobals().refreshSidebar();
+    },
     forceStopped: (owner: Owner) => {
       if (owner.kind !== 'session') return;
       appGlobals().activePtyIds.delete(owner.id);

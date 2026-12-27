@@ -25,39 +25,43 @@ import { checkParams } from './actions-edits';
 const isId = isString(200);
 
 // A remote's name, never something that reads as an option.
-const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
-const isBigId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0; // run, job and artifact ids pass 10^9
-const isWorkflow: Check = v => isBigId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
-const isQuery: Check = v => typeof v === 'string' && v.length <= 200;
+const isRemote: Check = (v) => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
+const isBigId: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0; // run, job and artifact ids pass 10^9
+const isWorkflow: Check = (v) => isBigId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
+const isQuery: Check = (v) => typeof v === 'string' && v.length <= 200;
 const isPage = isInt(1, 1000);
-const isRef: Check = v => typeof v === 'string' && isString(255)(v) && !v.startsWith('-') && !/[\x00-\x20\x7f~^:?*[\\]/.test(v);
+const isRef: Check = (v) => typeof v === 'string' && isString(255)(v) && !v.startsWith('-') && !/[\x00-\x20\x7f~^:?*[\\]/.test(v);
 
 const REMOTE_ONLY = optional(fields({ remote: optional(isRemote) }));
-const RUNS_OPTS = optional(fields({
-  remote: optional(isRemote),
-  workflowId: optional(isWorkflow),
-  page: optional(isPage),
-  perPage: optional(isInt(1, 100)),
-  query: optional(isQuery),
-  maxAge: optional(isMaxAge),
-}));
+const RUNS_OPTS = optional(
+  fields({
+    remote: optional(isRemote),
+    workflowId: optional(isWorkflow),
+    page: optional(isPage),
+    perPage: optional(isInt(1, 100)),
+    query: optional(isQuery),
+    maxAge: optional(isMaxAge),
+  }),
+);
 const RUN_OPTS = fields({ remote: optional(isRemote), runId: isBigId, attempt: optional(isInt(1, 100)) }, ['runId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
 const STEP_OPTS = fields({ remote: optional(isRemote), jobId: isBigId, step: isInt(1, 1000) }, ['jobId', 'step']);
-const FILE_OPTS = fields({ remote: optional(isRemote), path: v => typeof v === 'string' && /^\.github\/workflows\/[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v), ref: isRef }, ['path', 'ref']);
+const FILE_OPTS = fields({ remote: optional(isRemote), path: (v) => typeof v === 'string' && /^\.github\/workflows\/[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v), ref: isRef }, ['path', 'ref']);
 const DISPATCH_OPTS = fields({ remote: optional(isRemote), workflowId: isWorkflow, ref: optional(isRef) }, ['workflowId']);
 const REFS_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isQuery) }));
-const CACHES_OPTS = optional(fields({
-  remote: optional(isRemote),
-  ref: optional(v => typeof v === 'string' && v.length <= 260 && /^refs\/(heads|tags|pull)\//.test(v)),
-  key: optional(v => typeof v === 'string' && v.length <= 512),
-  sort: optional(oneOf('last_accessed_at', 'created_at', 'size_in_bytes')),
-  direction: optional(oneOf('asc', 'desc')),
-  page: optional(isPage),
-}));
+const CACHES_OPTS = optional(
+  fields({
+    remote: optional(isRemote),
+    ref: optional((v) => typeof v === 'string' && v.length <= 260 && /^refs\/(heads|tags|pull)\//.test(v)),
+    key: optional((v) => typeof v === 'string' && v.length <= 512),
+    sort: optional(oneOf('last_accessed_at', 'created_at', 'size_in_bytes')),
+    direction: optional(oneOf('asc', 'desc')),
+    page: optional(isPage),
+  }),
+);
 const DEPLOYMENTS_OPTS = optional(fields({ remote: optional(isRemote), environment: optional(isString(255)), after: optional(isString(500)), maxAge: optional(isMaxAge) }));
 // One of actions-edits.js's kinds, with its own fields and nothing else.
-const EDIT_PARAMS: Check = v => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !('error' in checkParams(v));
+const EDIT_PARAMS: Check = (v) => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !('error' in checkParams(v));
 
 allow('get-actions-workflows', [isId, isPath, REMOTE_ONLY]);
 allow('get-actions-runs', [isId, isPath, RUNS_OPTS]);

@@ -145,7 +145,7 @@ export function liveSessions(ctx: ToolsContext): LiveSession[] {
 export function sessionWith(ctx: ToolsContext, id: string): ToolsSession | null {
   const keyed = ctx.sessions.get(id);
   if (isOpen(keyed)) return keyed;
-  return [...ctx.sessions.values()].find(session => isOpen(session) && session.realSessionId === id) || null;
+  return [...ctx.sessions.values()].find((session) => isOpen(session) && session.realSessionId === id) || null;
 }
 
 /** Who calls, from the sessions that are open. */

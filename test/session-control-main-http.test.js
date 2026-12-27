@@ -166,7 +166,7 @@ test('all six tools work over HTTP, from the first session to one that has ended
   `);
 });
 
-test('over HTTP, read_session reads each CLI\'s conversation by the rules of that CLI', () => {
+test("over HTTP, read_session reads each CLI's conversation by the rules of that CLI", () => {
   onWholeApp(`
     await app.start();
     const lead = await app.open('lead', folders.app, { projectId: 'p1' });

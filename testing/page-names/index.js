@@ -43,14 +43,17 @@ function publishersOf(source, baseDir) {
   for (const m of source.matchAll(/^import\s*\{([^}]*)}\s*from\s*['"]([^'"]+)['"];/gm)) {
     const rel = path.relative(RENDERER, path.resolve(baseDir, m[2]));
     for (const part of m[1].split(',')) {
-      const name = part.trim().split(/\s+as\s+/).pop();
+      const name = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop();
       if (name) from.set(name, rel);
     }
   }
   /** @type {{ name: string, mirror: string }[]} */
   const out = [];
-  // An install is a line of its own, or the body of a step (app/step.ts) of its own: `step('installX', () => { installX(); });`.
-  const calls = source.replace(/^step\('[^']*', \(\) => \{ /gm, '');
+  // An install is a line of its own, or the whole body of a step (app/step.ts): `step('installX', () => {\n  installX();\n});`.
+  const calls = source.replace(/^step\('[^']*',\s*\(\)\s*=>\s*\{\s*([A-Za-z_$][\w$]*\(\);)\s*\}\);/gm, '$1');
   for (const m of calls.matchAll(/^([A-Za-z_$][\w$]*)\(\);/gm)) {
     const rel = from.get(m[1]);
     const mirror = rel ? mirrorOf(rel) : null;
@@ -72,12 +75,11 @@ function entryPublishers(entryFile) {
  */
 function withPublishers(source, baseDir) {
   const publishers = publishersOf(source, baseDir);
-  const spec = (/** @type {string} */ file) => { const rel = path.relative(baseDir, file).split(path.sep).join('/'); return rel.startsWith('.') ? rel : './' + rel; };
-  return [
-    source,
-    ...publishers.map(({ name, mirror }, i) => `import { ${name} as axPageNames${i} } from ${JSON.stringify(spec(mirror))};`),
-    ...publishers.map((_, i) => `axPageNames${i}(window);`),
-  ].join('\n');
+  const spec = (/** @type {string} */ file) => {
+    const rel = path.relative(baseDir, file).split(path.sep).join('/');
+    return rel.startsWith('.') ? rel : './' + rel;
+  };
+  return [source, ...publishers.map(({ name, mirror }, i) => `import { ${name} as axPageNames${i} } from ${JSON.stringify(spec(mirror))};`), ...publishers.map((_, i) => `axPageNames${i}(window);`)].join('\n');
 }
 
 module.exports = { RENDERER, mirrorOf, exportsName, publishersOf, entryPublishers, withPublishers };

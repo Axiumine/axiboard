@@ -4,19 +4,51 @@
 // what the computer answers (src/main/gitlab/, through glab; its types are @axiboard/shared/remote/dto-gitlab)
 // and the rules of the lists, the actions and the log. Pure: no screen, no call.
 
-import type {
-  GitlabFailure, IssueEvent, IssueHead, IssueMessage, IssueRow, JobRow, MergeRequestAnswer, MergeRequestHead, MergeRequestRow, MrApprovals,
-  MrTimelineItem, PipelineRow, StatusAnswer,
-} from '@axiboard/shared/remote/dto-gitlab';
+import type { GitlabFailure, IssueEvent, IssueHead, IssueMessage, IssueRow, JobRow, MergeRequestAnswer, MergeRequestHead, MergeRequestRow, MrApprovals, MrTimelineItem, PipelineRow, StatusAnswer } from '@axiboard/shared/remote/dto-gitlab';
 
 import { factsOf, marksOf, type IssueEntry, type IssueLine, type IssuePage, type RepoRef } from '@/issues/model';
 import type { Notice } from '@/issues/notices';
 
 export type {
-  GitlabFailure, IssueAnswer, IssueEditAnswer, IssueEvent, IssueHead, IssueMessage, IssueRow, IssuesAnswer, JobAnswer, JobLogAnswer, JobRow,
-  MergeRequestAnswer, MergeRequestEditAnswer, MergeRequestHead, MergeRequestRow, MergeRequestsAnswer, MrApprovals, MrCommit, MrFile,
-  MrLabel, MrNote, MrPerson, MrPipeline, MrTimelineItem, PipelineAnswer, PipelineRow, PipelineStage, PipelinesAnswer, PipelinesEditAnswer,
-  CiFileAnswer, PipelineSchedule, PipelinesManageAnswer, PipelinesSection, ProjectDeployment, ProjectEnvironment, ProjectRunner, RunFormAnswer, RunVariable, StatusAnswer,
+  GitlabFailure,
+  IssueAnswer,
+  IssueEditAnswer,
+  IssueEvent,
+  IssueHead,
+  IssueMessage,
+  IssueRow,
+  IssuesAnswer,
+  JobAnswer,
+  JobLogAnswer,
+  JobRow,
+  MergeRequestAnswer,
+  MergeRequestEditAnswer,
+  MergeRequestHead,
+  MergeRequestRow,
+  MergeRequestsAnswer,
+  MrApprovals,
+  MrCommit,
+  MrFile,
+  MrLabel,
+  MrNote,
+  MrPerson,
+  MrPipeline,
+  MrTimelineItem,
+  PipelineAnswer,
+  PipelineRow,
+  PipelineStage,
+  PipelinesAnswer,
+  PipelinesEditAnswer,
+  CiFileAnswer,
+  PipelineSchedule,
+  PipelinesManageAnswer,
+  PipelinesSection,
+  ProjectDeployment,
+  ProjectEnvironment,
+  ProjectRunner,
+  RunFormAnswer,
+  RunVariable,
+  StatusAnswer,
 } from '@axiboard/shared/remote/dto-gitlab';
 
 export type GitlabRef = RepoRef;
@@ -41,11 +73,16 @@ export function statusProblem(status: StatusAnswer | undefined): { title: string
   if (!status) return null;
   if (!('state' in status)) return { title: errorTitle(status.code), text: status.error || 'GitLab could not be read.' };
   switch (status.state) {
-    case 'ready': return null;
-    case 'glab-missing': return { title: 'GitLab CLI missing', text: status.error };
-    case 'no-project': return { title: 'No GitLab remote', text: 'This repository has no GitLab remote.' };
-    case 'signed-out': return { title: 'Not signed in', text: status.error };
-    default: return { title: errorTitle(status.code), text: status.error };
+    case 'ready':
+      return null;
+    case 'glab-missing':
+      return { title: 'GitLab CLI missing', text: status.error };
+    case 'no-project':
+      return { title: 'No GitLab remote', text: 'This repository has no GitLab remote.' };
+    case 'signed-out':
+      return { title: 'Not signed in', text: status.error };
+    default:
+      return { title: errorTitle(status.code), text: status.error };
   }
 }
 
@@ -134,7 +171,7 @@ type MrParts = Exclude<MergeRequestAnswer, GitlabFailure>;
 
 /** One part of a merge request's page out of its answer, or null while it is not there (or failed). */
 export function mrPart<P extends MrParts['part']>(answer: MergeRequestAnswer | undefined, part: P): Extract<MrParts, { part: P }> | null {
-  return answer && 'part' in answer && answer.part === part ? answer as Extract<MrParts, { part: P }> : null;
+  return answer && 'part' in answer && answer.part === part ? (answer as Extract<MrParts, { part: P }>) : null;
 }
 
 export type MrAction = 'merge' | 'merge-auto' | 'close' | 'reopen' | 'approve' | 'unapprove' | 'ready' | 'draft' | 'rebase';
@@ -167,8 +204,12 @@ export function mrEditParams(action: MrAction, head: MergeRequestHead): Record<s
   const iid = head.iid;
   if (action === 'merge' || action === 'merge-auto') {
     return {
-      kind: 'merge', iid, ...(head.sha ? { sha: head.sha } : {}), ...(head.squash ? { squash: true } : {}),
-      ...(head.removeSourceBranch ? { removeSourceBranch: true } : {}), ...(action === 'merge-auto' ? { whenPipelineSucceeds: true } : {}),
+      kind: 'merge',
+      iid,
+      ...(head.sha ? { sha: head.sha } : {}),
+      ...(head.squash ? { squash: true } : {}),
+      ...(head.removeSourceBranch ? { removeSourceBranch: true } : {}),
+      ...(action === 'merge-auto' ? { whenPipelineSucceeds: true } : {}),
     };
   }
   if (action === 'approve') return { kind: 'approve', iid, ...(head.sha ? { sha: head.sha } : {}) };
@@ -235,13 +276,30 @@ export function issueAction(head: IssueHead): IssueAction | null {
 }
 
 const EVENT_VERBS: Record<string, string> = {
-  closed: 'closed this issue', reopened: 'reopened this issue', title: 'changed the title', description: 'changed the description',
-  milestone: 'changed the milestone', assignee: 'changed the assignees', label: 'changed the labels', system: '',
+  closed: 'closed this issue',
+  reopened: 'reopened this issue',
+  title: 'changed the title',
+  description: 'changed the description',
+  milestone: 'changed the milestone',
+  assignee: 'changed the assignees',
+  label: 'changed the labels',
+  system: '',
   // The types the desktop's issues timeline words (issues/Timeline.tsx).
-  renamed: 'changed the title', described: 'changed the description', locked: 'locked the discussion', unlocked: 'unlocked the discussion',
-  confidential: 'made this issue confidential', public: 'made this issue visible to everyone', due: 'changed the due date to',
-  undue: 'removed the due date', assigned: 'assigned', unassigned: 'unassigned', milestoned: 'changed the milestone to',
-  demilestoned: 'removed the milestone', labeled: 'added a label', unlabeled: 'removed a label', referenced: 'mentioned this in',
+  renamed: 'changed the title',
+  described: 'changed the description',
+  locked: 'locked the discussion',
+  unlocked: 'unlocked the discussion',
+  confidential: 'made this issue confidential',
+  public: 'made this issue visible to everyone',
+  due: 'changed the due date to',
+  undue: 'removed the due date',
+  assigned: 'assigned',
+  unassigned: 'unassigned',
+  milestoned: 'changed the milestone to',
+  demilestoned: 'removed the milestone',
+  labeled: 'added a label',
+  unlabeled: 'removed a label',
+  referenced: 'mentioned this in',
 };
 
 /** One line for a system event: who, and what they did, in GitLab's words when it sent them. */
@@ -254,16 +312,31 @@ export function issueEventLine(event: IssueEvent): string {
 /** A row of the issues as the app draws it (issues/model.ts). */
 export function gitlabLine(row: IssueRow): IssueLine {
   return {
-    number: row.number, title: row.title, open: row.state === 'OPEN', author: row.author, at: row.updatedAt ?? row.createdAt,
-    comments: row.comments, assignees: row.assignees.map((person) => person.login), labels: row.labels, confidential: row.confidential,
+    number: row.number,
+    title: row.title,
+    open: row.state === 'OPEN',
+    author: row.author,
+    at: row.updatedAt ?? row.createdAt,
+    comments: row.comments,
+    assignees: row.assignees.map((person) => person.login),
+    labels: row.labels,
+    confidential: row.confidential,
   };
 }
 
 export function gitlabPage(head: IssueHead): IssuePage {
   return {
-    number: head.number, title: head.title, url: head.url, open: head.state === 'OPEN', confidential: head.confidential,
-    byline: `${head.reference || `#${head.number}`} · ${head.message.author}`, marks: marksOf(head.locked && 'locked'), createdAt: head.createdAt,
-    labels: head.labels, facts: factsOf(head.assignees, head.milestone?.title, head.dueDate), body: head.message.body,
+    number: head.number,
+    title: head.title,
+    url: head.url,
+    open: head.state === 'OPEN',
+    confidential: head.confidential,
+    byline: `${head.reference || `#${head.number}`} · ${head.message.author}`,
+    marks: marksOf(head.locked && 'locked'),
+    createdAt: head.createdAt,
+    labels: head.labels,
+    facts: factsOf(head.assignees, head.milestone?.title, head.dueDate),
+    body: head.message.body,
   };
 }
 
@@ -271,8 +344,12 @@ export function gitlabPage(head: IssueHead): IssuePage {
 export function gitlabEntry(item: IssueMessage | IssueEvent, at: number): IssueEntry {
   if (item.kind === 'event') return { kind: 'event', key: `e${at}`, text: issueEventLine(item), at: item.createdAt };
   return {
-    kind: 'comment', key: `m${item.id}`, byline: item.authorName || item.author, at: item.createdAt,
-    marks: marksOf(item.editedAt && 'edited', item.internal && 'internal'), body: item.body,
+    kind: 'comment',
+    key: `m${item.id}`,
+    byline: item.authorName || item.author,
+    at: item.createdAt,
+    marks: marksOf(item.editedAt && 'edited', item.internal && 'internal'),
+    body: item.body,
     reactions: item.reactions.map((reaction) => `:${reaction.name}: ${reaction.count}`).join('  '),
   };
 }
@@ -282,8 +359,19 @@ export function gitlabEntry(item: IssueMessage | IssueEvent, at: number): IssueE
 export type Bucket = 'success' | 'failed' | 'running' | 'pending' | 'canceled' | 'skipped' | 'manual';
 
 const BUCKETS: Record<string, Bucket> = {
-  success: 'success', passed: 'success', failed: 'failed', running: 'running', preparing: 'running', canceling: 'running',
-  created: 'pending', pending: 'pending', waiting_for_resource: 'pending', scheduled: 'pending', canceled: 'canceled', skipped: 'skipped', manual: 'manual',
+  success: 'success',
+  passed: 'success',
+  failed: 'failed',
+  running: 'running',
+  preparing: 'running',
+  canceling: 'running',
+  created: 'pending',
+  pending: 'pending',
+  waiting_for_resource: 'pending',
+  scheduled: 'pending',
+  canceled: 'canceled',
+  skipped: 'skipped',
+  manual: 'manual',
 };
 
 export function bucketOf(status: string): Bucket {
@@ -291,8 +379,18 @@ export function bucketOf(status: string): Bucket {
 }
 
 const WORDS: Record<string, string> = {
-  success: 'Passed', failed: 'Failed', running: 'Running', pending: 'Pending', canceled: 'Canceled', canceling: 'Canceling', skipped: 'Skipped',
-  manual: 'Manual', created: 'Created', waiting_for_resource: 'Waiting for a resource', preparing: 'Preparing', scheduled: 'Scheduled',
+  success: 'Passed',
+  failed: 'Failed',
+  running: 'Running',
+  pending: 'Pending',
+  canceled: 'Canceled',
+  canceling: 'Canceling',
+  skipped: 'Skipped',
+  manual: 'Manual',
+  created: 'Created',
+  waiting_for_resource: 'Waiting for a resource',
+  preparing: 'Preparing',
+  scheduled: 'Scheduled',
 };
 
 export function statusWords(status: string): string {
@@ -363,7 +461,11 @@ const SECTION_START = /^section_start:\d+:/;
 const SECTION_END = /^section_end:\d+:/;
 const FAILURE = /^(?:ERROR:|FATAL:|fatal:|Job failed)/;
 
-const lastText = (parts: readonly string[]): string => parts.filter((part) => part.trim() !== '').pop()?.trimEnd() ?? '';
+const lastText = (parts: readonly string[]): string =>
+  parts
+    .filter((part) => part.trim() !== '')
+    .pop()
+    ?.trimEnd() ?? '';
 
 /**
  * A job's log as lines: GitLab's colour codes taken out, a line redrawn with a carriage return (a progress bar) kept

@@ -33,15 +33,25 @@ export function unpatchedBridge(win: Window): SidebarBridge {
   let other: Window | null = null;
   let lastIn: 'main' | 'child' = 'main';
   const watchers = new Set<() => void>();
-  const notify = () => { for (const watcher of [...watchers]) watcher(); };
-  const seenMain = () => { lastIn = 'main'; };
-  const seenChild = () => { lastIn = 'child'; };
+  const notify = () => {
+    for (const watcher of [...watchers]) watcher();
+  };
+  const seenMain = () => {
+    lastIn = 'main';
+  };
+  const seenChild = () => {
+    lastIn = 'child';
+  };
   const TYPES = ['pointerdown', 'keydown', 'contextmenu'];
   for (const type of TYPES) win.addEventListener(type, seenMain, true);
   return {
     window: () => other,
     openWindow: () => null,
-    attach(next) { other = next; for (const type of TYPES) next.addEventListener(type, seenChild, true); notify(); },
+    attach(next) {
+      other = next;
+      for (const type of TYPES) next.addEventListener(type, seenChild, true);
+      notify();
+    },
     detach() {
       if (!other) return;
       for (const type of TYPES) other.removeEventListener(type, seenChild, { capture: true });
@@ -52,12 +62,17 @@ export function unpatchedBridge(win: Window): SidebarBridge {
     activeWindow: () => (other && lastIn === 'child' ? other : null),
     justUsed: () => false,
     bringTo() {},
-    subscribe(listener) { watchers.add(listener); return () => { watchers.delete(listener); }; },
+    subscribe(listener) {
+      watchers.add(listener);
+      return () => {
+        watchers.delete(listener);
+      };
+    },
   };
 }
 
 function key(win: Window, name: string): void {
-  win.document.dispatchEvent(new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true }));
+  win.document.dispatchEvent(new (unchecked<typeof globalThis>(win).KeyboardEvent)('keydown', { key: name, bubbles: true }));
 }
 
 function menuCases(stage: SidebarStage): void {
@@ -96,7 +111,7 @@ function menuCases(stage: SidebarStage): void {
     showEditorMenu([{ label: 'Format', run: vi.fn() }], { x: 5, y: 5 }, { onClose: closed });
     expect(whereIs('.cm-editor-menu')).toBe('child');
     vi.runAllTimers();
-    stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child)).MouseEvent('pointerdown', { bubbles: true }));
+    stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child).MouseEvent)('pointerdown', { bubbles: true }));
     expect(whereIs('.cm-editor-menu')).toBeNull();
     expect(closed).toHaveBeenCalledTimes(1);
   });
@@ -257,19 +272,25 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
     },
   });
 
-  describe('menus built outside React', () => { menuCases(stage); });
+  describe('menus built outside React', () => {
+    menuCases(stage);
+  });
 
   describe('dialogs built outside React', () => {
     formDialogCases(stage);
     promptDialogCases(stage);
   });
 
-  describe('placeOverlay and appendToPageBody', () => { placeCases(stage); });
+  describe('placeOverlay and appendToPageBody', () => {
+    placeCases(stage);
+  });
 
   describe('questions and lookups', () => {
     questionCases(stage);
     lookupCases(stage);
   });
 
-  describe('listeners', () => { listenerCases(stage); });
+  describe('listeners', () => {
+    listenerCases(stage);
+  });
 }

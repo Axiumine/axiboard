@@ -9,7 +9,12 @@ import type { CompactResult, DatabasePart, DatabaseSpace, OldData, OldDataPart }
 import { formatBytes } from './usage-chart';
 
 const PART_LABELS: Readonly<Record<DatabasePart, string>> = {
-  search: 'search index', sessions: 'sessions', activity: 'activity', plans: 'plans', factory: 'software factory', other: 'the rest',
+  search: 'search index',
+  sessions: 'sessions',
+  activity: 'activity',
+  plans: 'plans',
+  factory: 'software factory',
+  other: 'the rest',
 };
 
 /** A part smaller than this is said with the rest. */
@@ -36,7 +41,10 @@ function compactedText({ before, after }: CompactResult): string {
 
 /** How old the data to delete can be, in months; the settings offer a day of the user's own too. */
 const OLD_DATA_AGES: readonly { months: number; label: string }[] = [
-  { months: 1, label: '1 month' }, { months: 3, label: '3 months' }, { months: 6, label: '6 months' }, { months: 12, label: '1 year' },
+  { months: 1, label: '1 month' },
+  { months: 3, label: '3 months' },
+  { months: 6, label: '6 months' },
+  { months: 12, label: '1 year' },
 ];
 const USUAL_AGE = 3;
 
@@ -46,7 +54,7 @@ const OLD_DATA_PARTS: readonly { part: OldDataPart; label: string; hint: string 
   { part: 'plan', label: 'Plan archive', hint: 'The phases and the todos that went into the archive. What is active stays.' },
 ];
 
-const OLD_DATA_HELP = 'Deletes what Axiboard keeps of this project from before a day you choose: the activity, the factory\'s jobs that are over and the archive of the plan. The transcripts and the sessions stay.';
+const OLD_DATA_HELP = "Deletes what Axiboard keeps of this project from before a day you choose: the activity, the factory's jobs that are over and the archive of the plan. The transcripts and the sessions stay.";
 const OLD_DATA_WARNING = 'This cannot be undone. The transcripts on the disk stay as they are.';
 
 /** What a part has: "120 actions in 3 sessions, 1 review"; nothing when it has none. */
@@ -69,6 +77,4 @@ function deletedText(old: OldData): string {
 /** The room a project takes. */
 const projectSpaceText = (bytes: number): string => `About ${formatBytes(bytes)} of the database: the activity, the factory's jobs and the plan. The texts of its sessions are not counted.`;
 
-export {
-  COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText, projectSpaceText, spaceText,
-};
+export { COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText, projectSpaceText, spaceText };

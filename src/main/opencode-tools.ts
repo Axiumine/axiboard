@@ -62,15 +62,9 @@ type Registered = (options: { env: NodeJS.ProcessEnv; home: string; folder: stri
 const isLocator = (value: unknown): value is { opencodeRegistered: Registered } => typeof fieldsOf(value).opencodeRegistered === 'function';
 const cbmLocator: unknown = require('./cbm-locator');
 const { opencodeRegistered } = narrowed(cbmLocator, isLocator, 'the CBM locator');
-import {
-  OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, ensureWrapper, createLaunchFolder, removeLaunchFolder,
-  runsOwnServer, canUseScript, launchCommand, prepareOpencodeLaunch,
-} from './opencode-launch';
+import { OPTIONAL_DEADLINE_MS, REQUIRED_DEADLINE_MS, ensureWrapper, createLaunchFolder, removeLaunchFolder, runsOwnServer, canUseScript, launchCommand, prepareOpencodeLaunch } from './opencode-launch';
 import type { PrepareLink, PrepareResult } from './opencode-launch';
-import {
-  callerFor, linkFor, realOrNull, tooOld,
-  type HostOptions, type OpencodeOwn, type OpencodeToolsOptions, type ToolsContext, type ToolsSession,
-} from './opencode-tools-context';
+import { callerFor, linkFor, realOrNull, tooOld, type HostOptions, type OpencodeOwn, type OpencodeToolsOptions, type ToolsContext, type ToolsSession } from './opencode-tools-context';
 import { attach, attachLater, ensureGraph, giveTools, graphLater, hasRecordedText, isOver, makeOwn, setText, takeAwayOldText } from './opencode-tools-holds';
 import { adopted, checkMoves, close, exited, graphOff, rekey, removeOldLaunches, settingsChanged } from './opencode-tools-life';
 import { findPrompt, hasTools, prompt, state, stop, stopEnded } from './opencode-tools-service';
@@ -91,9 +85,7 @@ interface ChoiceOptions {
 }
 
 /** checkChoice's answer for plan, when a model or effort was chosen and nobody refused it. */
-export type PlanChoice =
-  | { model?: string; variant?: string; isChecked: false }
-  | { model?: string; variant?: string; isChecked: true; stateHome?: string | null };
+export type PlanChoice = { model?: string; variant?: string; isChecked: false } | { model?: string; variant?: string; isChecked: true; stateHome?: string | null };
 
 /** How a start is decided (plan): what command and started go on. */
 export interface Decided {
@@ -155,10 +147,7 @@ const chosenIn = (options?: ChoiceOptions | null): { model?: string; variant?: s
  * for a new one. When the service cannot answer yet, the preparation checks
  * them (isChecked false). A resumed session must be idle.
  */
-async function checkChoice(
-  ctx: ToolsContext,
-  { launchId, projectPath, isNew, options, shell }: ChoiceRequest,
-): Promise<PlanChoice | { error: string } | null> {
+async function checkChoice(ctx: ToolsContext, { launchId, projectPath, isNew, options, shell }: ChoiceRequest): Promise<PlanChoice | { error: string } | null> {
   const { model, variant } = chosenIn(options);
   if (!model && !variant) return null;
   const unchecked: PlanChoice = { model, variant, isChecked: false };
@@ -168,7 +157,7 @@ async function checkChoice(
   const directory = realOrNull(ctx, projectPath) ?? projectPath;
   const chosen = await link.sessions.choose({ id: launchId, directory, isNew, model, variant });
   if (!chosen.ok) return chosen.refusal ? { error: chosen.refusal } : unchecked;
-  if (!isNew && await link.sessions.state(launchId, directory) !== 'idle') return { error: NOT_STARTED };
+  if (!isNew && (await link.sessions.state(launchId, directory)) !== 'idle') return { error: NOT_STARTED };
   return { model: chosen.model, variant: chosen.variant, isChecked: true, stateHome: ctx.defaultStateHome };
 }
 
@@ -179,10 +168,7 @@ async function checkChoice(
  * through the script. `choice` is checkChoice's; `graph` is knowledge.js
  * sessionLaunch's opencodeServer, or null.
  */
-function plan(
-  ctx: ToolsContext,
-  { launchId, projectPath, isNew, options, shell, choice = null, graph = null }: PlanRequest,
-): Decided | { error: string } {
+function plan(ctx: ToolsContext, { launchId, projectPath, isNew, options, shell, choice = null, graph = null }: PlanRequest): Decided | { error: string } {
   const asked = chosenIn(options);
   const mode: 'required' | 'optional' = asked.model || asked.variant ? 'required' : 'optional';
   const { model, variant } = choice?.isChecked ? choice : asked;
@@ -191,8 +177,19 @@ function plan(
   // A server of its own (--server, --standalone, Windows) is not the shared service.
   const graphServer = canHaveTools && graph ? graph : null;
   const decided: Decided = {
-    openCodeId: launchId, isNew, tools, graph: graphServer, canHaveTools, mode, model, variant, asked, isChecked: !!choice?.isChecked,
-    checkedIn: choice?.isChecked ? choice.stateHome ?? null : null, script: null, launchFolder: null,
+    openCodeId: launchId,
+    isNew,
+    tools,
+    graph: graphServer,
+    canHaveTools,
+    mode,
+    model,
+    variant,
+    asked,
+    isChecked: !!choice?.isChecked,
+    checkedIn: choice?.isChecked ? (choice.stateHome ?? null) : null,
+    script: null,
+    launchFolder: null,
   };
   if (!tools && !graphServer && mode === 'optional') return decided;
   // An effort alone is for a model: a new session's would be the folder's, which the service did not give.
@@ -206,10 +203,7 @@ function plan(
   }
 }
 
-function command(
-  decided: Decided,
-  { shell, binary, args, customArgs, preLaunchCmd }: { shell: string; binary: string; args: string[]; customArgs?: string; preLaunchCmd?: string },
-): string {
+function command(decided: Decided, { shell, binary, args, customArgs, preLaunchCmd }: { shell: string; binary: string; args: string[]; customArgs?: string; preLaunchCmd?: string }): string {
   return launchCommand({ shell, binary, args, customArgs, preLaunchCmd, script: String(decided.script), launchFolder: String(decided.launchFolder), mode: decided.mode });
 }
 
@@ -232,8 +226,8 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
   return {
     service: link.service,
     sessions: {
-      create: input => link.sessions.create(input),
-      choose: input => link.sessions.choose(input),
+      create: (input) => link.sessions.create(input),
+      choose: (input) => link.sessions.choose(input),
       state: (id, folder) => link.sessions.state(id, folder),
       setModel: (id, folder, choice) => link.sessions.setModel(id, folder, choice),
       async setInstructions(openCodeId: string, folder: string, text: string) {
@@ -243,10 +237,10 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
       },
     },
     // A session that ended meanwhile holds nothing more: its end let go of what it had.
-    attach: directory => (isOver(session, own) ? null : attach(ctx, own, link, directory)),
-    graph: folder => ensureGraph(ctx, { session, own, link }, folder),
-    ready: folder => link.host.ready(folder),
-    instructions: folder => instructionsFor(link.host.serverName(folder) ?? ctx.name),
+    attach: (directory) => (isOver(session, own) ? null : attach(ctx, own, link, directory)),
+    graph: (folder) => ensureGraph(ctx, { session, own, link }, folder),
+    ready: (folder) => link.host.ready(folder),
+    instructions: (folder) => instructionsFor(link.host.serverName(folder) ?? ctx.name),
     tooOld: () => tooOld(ctx, link, session),
   };
 }
@@ -258,7 +252,10 @@ function connectFor(ctx: ToolsContext, session: ToolsSession, own: OpencodeOwn, 
  */
 function started(ctx: ToolsContext, key: string, session: ToolsSession, decided: Decided): Promise<PrepareResult | { ok: false; error: string }> | null {
   const own = makeOwn(ctx, key, decided.openCodeId, {
-    launchFolder: decided.launchFolder, canHaveTools: decided.canHaveTools, usesModel: decided.mode === 'required', graph: decided.graph,
+    launchFolder: decided.launchFolder,
+    canHaveTools: decided.canHaveTools,
+    usesModel: decided.mode === 'required',
+    graph: decided.graph,
   });
   session.opencode = own;
   if (decided.tools) giveTools(ctx, own);
@@ -268,29 +265,56 @@ function started(ctx: ToolsContext, key: string, session: ToolsSession, decided:
     graphLater(ctx, session, own);
     return null;
   }
-  const done = ctx.prepare({
-    launchFolder: String(decided.launchFolder), openCodeId: decided.openCodeId, directory: session.projectPath,
-    isNew: decided.isNew, tools: decided.tools, graph: !!own.graph, model: decided.model, variant: decided.variant, asked: decided.asked,
-    isChecked: decided.isChecked, checkedIn: decided.checkedIn,
-    deadlineMs: decided.mode === 'required' ? REQUIRED_DEADLINE_MS : OPTIONAL_DEADLINE_MS, signal: own.ended.signal,
-  }, { timers: ctx.timers, realpath: ctx.realpath, connect: stateHome => connectFor(ctx, session, own, stateHome) }).then((result) => {
-    if (result.ok) return result;
-    ctx.log.info(`[opencode] ${key}: ${decided.mode === 'required' ? 'not started' : 'started without waiting for its tools'}: ${result.error}`);
-    // An optional start goes on without the guarantee: the tools, and the text of a
-    // resumed session, can still come at a later step. Not where they cannot work.
-    if (decided.mode === 'optional' && decided.tools && session.opencode === own && !own.isTooOld) void attachLater(ctx, session, own);
-    // So can the code graph, when the preparation did not get to it.
-    if (decided.mode === 'optional' && session.opencode === own) graphLater(ctx, session, own);
-    // A name the service does not have is said as it is; any other failure as the design says.
-    return { ok: false, error: result.refusal || NOT_STARTED };
-  });
+  const done = ctx
+    .prepare(
+      {
+        launchFolder: String(decided.launchFolder),
+        openCodeId: decided.openCodeId,
+        directory: session.projectPath,
+        isNew: decided.isNew,
+        tools: decided.tools,
+        graph: !!own.graph,
+        model: decided.model,
+        variant: decided.variant,
+        asked: decided.asked,
+        isChecked: decided.isChecked,
+        checkedIn: decided.checkedIn,
+        deadlineMs: decided.mode === 'required' ? REQUIRED_DEADLINE_MS : OPTIONAL_DEADLINE_MS,
+        signal: own.ended.signal,
+      },
+      { timers: ctx.timers, realpath: ctx.realpath, connect: (stateHome) => connectFor(ctx, session, own, stateHome) },
+    )
+    .then((result) => {
+      if (result.ok) return result;
+      ctx.log.info(`[opencode] ${key}: ${decided.mode === 'required' ? 'not started' : 'started without waiting for its tools'}: ${result.error}`);
+      // An optional start goes on without the guarantee: the tools, and the text of a
+      // resumed session, can still come at a later step. Not where they cannot work.
+      if (decided.mode === 'optional' && decided.tools && session.opencode === own && !own.isTooOld) void attachLater(ctx, session, own);
+      // So can the code graph, when the preparation did not get to it.
+      if (decided.mode === 'optional' && session.opencode === own) graphLater(ctx, session, own);
+      // A name the service does not have is said as it is; any other failure as the design says.
+      return { ok: false, error: result.refusal || NOT_STARTED };
+    });
   return decided.mode === 'required' ? done : null;
 }
 
 /** The options with their defaults, and what one run of the tools holds. */
 function contextOf({
-  dataDir, home, env = process.env, platform = process.platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit,
-  texts, log, timers = { setTimeout, clearTimeout, now: Date.now }, realpath = fs.realpathSync, WebSocket = loadWebSocket(),
+  dataDir,
+  home,
+  env = process.env,
+  platform = process.platform,
+  harness,
+  handleRpc,
+  checkCaller,
+  settingsFor,
+  sessions,
+  emit,
+  texts,
+  log,
+  timers = { setTimeout, clearTimeout, now: Date.now },
+  realpath = fs.realpathSync,
+  WebSocket = loadWebSocket(),
   makeService = createOpencodeService,
   makeHost = createOpencodeMcpHost,
   makeGraph = createOpencodeGraph,
@@ -298,9 +322,9 @@ function contextOf({
   hasRegistration = (stateHome: string) => fs.existsSync(path.join(stateHome, 'opencode', 'service.json')),
   hasGraph = (folder: string) => opencodeRegistered({ env, home, folder }),
 }: OpencodeToolsOptions): ToolsContext {
+  const given = { dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, WebSocket, makeService, makeHost, makeGraph, prepare, hasRegistration, hasGraph };
   return callerFor({
-    dataDir, home, env, platform, harness, handleRpc, checkCaller, settingsFor, sessions, emit, texts, log, timers, realpath, WebSocket,
-    makeService, makeHost, makeGraph, prepare, hasRegistration, hasGraph,
+    ...given,
     name: serverName(dataDir, home),
     launchDir: path.join(dataDir, 'opencode-launch'),
     defaultStateHome: path.isAbsolute(env.XDG_STATE_HOME || '') ? String(env.XDG_STATE_HOME) : path.join(home, '.local', 'state'),

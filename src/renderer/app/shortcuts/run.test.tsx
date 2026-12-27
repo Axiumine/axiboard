@@ -18,28 +18,31 @@ import { shortcutChanges } from './bindings';
 import { installShortcuts } from './install';
 import { RUN, RUN_ELSEWHERE } from './run';
 
-const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(() => true), nav: true, detached: null as Document | null , openPalette: vi.fn(), runAsked: vi.fn() }));
-vi.mock('../../views/sidebar/page-lookups', async original => ({
-  ...await original<object>(),
+const world = vi.hoisted(() => ({ place: null as object | null, folder: null as string | null, newHere: vi.fn(), openNewMenu: vi.fn(), newTerminal: vi.fn(), startCli: vi.fn(), selectProject: vi.fn(), goBack: vi.fn(() => true), nav: true, detached: null as Document | null, openPalette: vi.fn(), runAsked: vi.fn() }));
+vi.mock('../../views/sidebar/page-lookups', async (original) => ({
+  ...(await original<object>()),
   byIdInPage: (id: string) => document.getElementById(id) ?? world.detached?.getElementById(id) ?? null,
 }));
 vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place, currentFolder: () => world.folder, placeInFront: () => ({ view: 'session', sessionId: 's1' }) }));
 vi.mock('./new-here', () => ({
-  newHere: world.newHere, openNewMenu: world.openNewMenu, newTerminal: world.newTerminal, startCli: world.startCli,
+  newHere: world.newHere,
+  openNewMenu: world.openNewMenu,
+  newTerminal: world.newTerminal,
+  startCli: world.startCli,
   projectOf: (place: { project?: object } | null) => place?.project ?? null,
 }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
 const switchChat = vi.hoisted(() => vi.fn());
 const closed = vi.hoisted(() => vi.fn());
 const askEdit = vi.hoisted(() => vi.fn());
-vi.mock('../../views/overview/edit/open-edits', async original => ({ ...await original<object>(), askEdit }));
+vi.mock('../../views/overview/edit/open-edits', async (original) => ({ ...(await original<object>()), askEdit }));
 vi.mock('./close-pane', () => ({ closePane: closed }));
 vi.mock('./asked-commands', () => ({ runAsked: world.runAsked }));
 const hold = vi.hoisted(() => vi.fn());
 vi.mock('../../views/listening/dictate', () => ({ holdToDictate: hold }));
 vi.mock('../../views/chat/chat-mode', () => ({ switchChatAndTerminal: switchChat }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
-vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
+vi.mock('../nav/nav-back', async (original) => ({ ...(await original<object>()), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
 
 const PROJECT = { id: 'p1', name: 'App', root: '/work/app', sessions: [], tracks: [] };
 const SESSION = { sessionId: 's1', projectPath: '/work/app', runtime: 'claude', starred: 0, archived: 0 };
@@ -52,32 +55,88 @@ function said(arg: unknown): string {
   const { sessionId, id } = (arg ?? {}) as { sessionId?: string; id?: string };
   return sessionId ?? id ?? JSON.stringify(arg);
 }
-const splitRow = (label: string) => ({ label, submenu: [{ label: 'Like this session', onClick: () => { split(label); } }] });
+const splitRow = (label: string) => ({
+  label,
+  submenu: [
+    {
+      label: 'Like this session',
+      onClick: () => {
+        split(label);
+      },
+    },
+  ],
+});
 const answers: Record<string, unknown> = {
-  splitMenuItems: () => [splitRow('Split right'), splitRow('Split down'), { label: 'Open in new window', onClick: () => { split('Open in new window'); } }],
-  isSessionRunning: () => running, projectForSession: () => null, isDismissibleSession: () => null, starIconSvg: () => '', launchMenuItems: undefined, responseReadySessions: undefined,
+  splitMenuItems: () => [
+    splitRow('Split right'),
+    splitRow('Split down'),
+    {
+      label: 'Open in new window',
+      onClick: () => {
+        split('Open in new window');
+      },
+    },
+  ],
+  isSessionRunning: () => running,
+  projectForSession: () => null,
+  isDismissibleSession: () => null,
+  starIconSvg: () => '',
+  launchMenuItems: undefined,
+  responseReadySessions: undefined,
 };
 /** The menus' environment: every other function they call says its name. */
 const env = new Proxy(answers, {
-  get: (_target, name: string) => (name in answers ? answers[name] : (...args: unknown[]) => { calls.push([name, ...args.map(said)].join(' ')); }),
+  get: (_target, name: string) =>
+    name in answers
+      ? answers[name]
+      : (...args: unknown[]) => {
+          calls.push([name, ...args.map(said)].join(' '));
+        },
 });
 let before: ListEnv;
 let asked: (id: number) => void;
 let commandAsked: (id: number, command: object) => void;
 const openVoiceWindow = vi.fn(() => Promise.resolve());
-const api = { openVoiceWindow,
-  platform: 'darwin', getShortcuts: () => Promise.resolve({}), pauseShortcuts: () => Promise.resolve(), onShortcutsChanged: () => () => {}, focusSidebarWindow: vi.fn(),
-  onPlaceFolderAsked: (callback: typeof asked) => { asked = callback; return () => {}; }, answerPlaceFolder: vi.fn(),
-  onAppCommandAsked: (callback: typeof commandAsked) => { commandAsked = callback; return () => {}; }, answerAppCommand: vi.fn(),
+const api = {
+  openVoiceWindow,
+  platform: 'darwin',
+  getShortcuts: () => Promise.resolve({}),
+  pauseShortcuts: () => Promise.resolve(),
+  onShortcutsChanged: () => () => {},
+  focusSidebarWindow: vi.fn(),
+  onPlaceFolderAsked: (callback: typeof asked) => {
+    asked = callback;
+    return () => {};
+  },
+  answerPlaceFolder: vi.fn(),
+  onAppCommandAsked: (callback: typeof commandAsked) => {
+    commandAsked = callback;
+    return () => {};
+  },
+  answerAppCommand: vi.fn(),
   askTabWindow: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
 };
 const runs: Partial<Record<CommandId, () => unknown>> = RUN;
-const run = (id: CommandId) => { calls.length = 0; runs[id]?.(); return [...calls]; };
+const run = (id: CommandId) => {
+  calls.length = 0;
+  runs[id]?.();
+  return [...calls];
+};
 /** The page holds only this. */
-const page = (...elements: HTMLElement[]) => { document.body.replaceChildren(...elements); };
-const made = (tag: string, props: Partial<HTMLInputElement> = {}, data: DOMStringMap = {}) => { const el = document.createElement(tag); Object.assign(el, props); Object.assign(el.dataset, data); return el; };
+const page = (...elements: HTMLElement[]) => {
+  document.body.replaceChildren(...elements);
+};
+const made = (tag: string, props: Partial<HTMLInputElement> = {}, data: DOMStringMap = {}) => {
+  const el = document.createElement(tag);
+  Object.assign(el, props);
+  Object.assign(el.dataset, data);
+  return el;
+};
 /** The page is parsed. */
-const start = () => { installShortcuts(); document.dispatchEvent(new Event('DOMContentLoaded')); };
+const start = () => {
+  installShortcuts();
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+};
 const press = (over: KeyboardEventInit) => {
   const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...over });
   document.body.dispatchEvent(event);
@@ -92,7 +151,9 @@ beforeEach(() => {
   running = true;
   shortcutChanges.set({});
   page();
-  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return layoutRects(this); });
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) {
+    return layoutRects(this);
+  });
 });
 afterEach(() => {
   resetKeymapForTests();
@@ -122,9 +183,9 @@ test('the session in front: what its menu does', () => {
 });
 
 /** The commands that say there is nothing here to do them on. */
-const nothingFor = (ids: readonly CommandId[]) => ids.filter(id => RUN[id]?.() === false);
+const nothingFor = (ids: readonly CommandId[]) => ids.filter((id) => RUN[id]?.() === false);
 
-test('the voice\'s window opens from every window of the app', () => {
+test("the voice's window opens from every window of the app", () => {
   expect(RUN.voice?.()).toBe(true);
   setSessionWindowInfo({ sessionId: 's1' });
   expect(RUN.voice?.()).toBe(true);
@@ -136,7 +197,7 @@ test('a command with nothing here to do it on says so', () => {
   // The list of projects is a click away from everywhere; what new-here.ts answers is in new-here.test.tsx.
   const elsewhere = ['new-project', 'voice', 'new', 'new-menu', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal'];
   world.nav = false;
-  expect(nothingFor(ids)).toEqual(ids.filter(id => !elsewhere.includes(id)));
+  expect(nothingFor(ids)).toEqual(ids.filter((id) => !elsewhere.includes(id)));
   world.place = { kind: 'session', session: SESSION, project: PROJECT };
   running = false;
   expect(nothingFor(['stop', 'rename', 'split-right', 'chat-terminal', 'project-note', 'edit-overview', 'project-plan'])).toEqual(['stop']);
@@ -144,13 +205,15 @@ test('a command with nothing here to do it on says so', () => {
 
 test('what is asked of the main window alone is what the other windows do not have', () => {
   world.place = { kind: 'session', session: SESSION, project: PROJECT };
-  page(...['sidebar-collapse-btn', 'sidebar-detach-btn', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'search-input'].map(id => made(id === 'search-input' ? 'input' : 'button', { id })),
-    ...['sessions', 'projects', 'plans', 'memory', 'stats'].map(tab => made('button', { className: 'sidebar-tab' }, { tab })),
-    ...['overview', 'session', 'plan', 'todos', 'files', 'git'].map(tab => made('button', { className: 'ws-tab' }, { tab })));
+  page(
+    ...['sidebar-collapse-btn', 'sidebar-detach-btn', 'notifications-btn', 'task-manager-tab', 'global-settings-btn', 'search-input'].map((id) => made(id === 'search-input' ? 'input' : 'button', { id })),
+    ...['sessions', 'projects', 'plans', 'memory', 'stats'].map((tab) => made('button', { className: 'sidebar-tab' }, { tab })),
+    ...['overview', 'session', 'plan', 'todos', 'files', 'git'].map((tab) => made('button', { className: 'ws-tab' }, { tab })),
+  );
   const ids = Object.keys(RUN).filter(isCommandId);
   expect(nothingFor(ids)).toEqual([]);
   setSessionWindowInfo({ sessionId: 's1' });
-  expect(nothingFor(ids)).toEqual(ids.filter(id => isOfMainWindow({ kind: 'command', id })));
+  expect(nothingFor(ids)).toEqual(ids.filter((id) => isOfMainWindow({ kind: 'command', id })));
 });
 
 test('what the menu does not offer is not done: a stopped session is not stopped, nothing in front, nothing', () => {
@@ -190,7 +253,7 @@ test('new sessions and terminals, each CLI its own', () => {
   for (const made of [world.newTerminal, world.newHere, world.openNewMenu]) expect(made).toHaveBeenCalledTimes(1);
 });
 
-test('a project\'s tab: its button when the page is on screen, else the project opens on it', () => {
+test("a project's tab: its button when the page is on screen, else the project opens on it", () => {
   world.place = { kind: 'project', project: PROJECT, tab: 'overview' };
   const clicked = vi.fn();
   page(made('button', { className: 'ws-tab', onclick: clicked }, { tab: 'git' }));
@@ -231,7 +294,7 @@ test('Edit overview: the project comes on its Overview, which is asked to open f
   expect(askEdit).toHaveBeenCalledTimes(2);
 });
 
-test('a project\'s tab in a window of its own: the button of its strip, and nothing for a tab it has no button for', () => {
+test("a project's tab in a window of its own: the button of its strip, and nothing for a tab it has no button for", () => {
   world.place = { kind: 'project', project: PROJECT, tab: 'files' };
   setProjectWindowInfo({ projectId: 'p1', tab: 'files' });
   const clicked = vi.fn();
@@ -249,26 +312,35 @@ test('Edit overview in the window of another tab: the window of the Overview doe
   page(made('button', { className: 'ws-window-tab-btn', onclick: clicked }, { windowTab: 'overview' }));
   api.askTabWindow.mockResolvedValue(true);
   run('edit-overview');
-  await vi.waitFor(() => { expect(callsOf(api.askTabWindow)).toEqual([['overview', { op: 'edit-overview' }, []]]); });
+  await vi.waitFor(() => {
+    expect(callsOf(api.askTabWindow)).toEqual([['overview', { op: 'edit-overview' }, []]]);
+  });
   await Promise.resolve();
   expect(clicked).not.toHaveBeenCalled();
   expect(askEdit).not.toHaveBeenCalled();
   api.askTabWindow.mockResolvedValue(false);
   run('edit-overview');
-  await vi.waitFor(() => { expect(callsOf(askEdit)).toEqual([['p1']]); });
+  await vi.waitFor(() => {
+    expect(callsOf(askEdit)).toEqual([['p1']]);
+  });
   expect(clicked).toHaveBeenCalledTimes(1);
   page();
   run('edit-overview');
-  await vi.waitFor(() => { expect(askEdit).toHaveBeenCalledTimes(2); });
+  await vi.waitFor(() => {
+    expect(askEdit).toHaveBeenCalledTimes(2);
+  });
   expect(world.selectProject).not.toHaveBeenCalled();
 });
 
-test('the app: the sidebar, its tabs and its pages are their buttons\'', () => {
+test("the app: the sidebar, its tabs and its pages are their buttons'", () => {
   const ids = ['sidebar-collapse-btn', 'sidebar-expand-btn', 'sidebar-detach-btn', 'notifications-btn', 'task-manager-tab', 'global-settings-btn'];
   const clicked: string[] = [];
-  const says = (name: string) => ({ onclick: () => { clicked.push(name); } });
-  page(made('div', { id: 'sidebar' }), ...ids.map(id => made('button', { id, ...says(id) })),
-    ...['sessions', 'projects', 'plans', 'memory', 'stats'].map(tab => made('button', { className: 'sidebar-tab', ...says(tab) }, { tab })));
+  const says = (name: string) => ({
+    onclick: () => {
+      clicked.push(name);
+    },
+  });
+  page(made('div', { id: 'sidebar' }), ...ids.map((id) => made('button', { id, ...says(id) })), ...['sessions', 'projects', 'plans', 'memory', 'stats'].map((tab) => made('button', { className: 'sidebar-tab', ...says(tab) }, { tab })));
   for (const id of ['toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'notifications', 'task-manager', 'settings'] as const) run(id);
   byId('sidebar').className = 'collapsed';
   run('toggle-sidebar');
@@ -280,7 +352,13 @@ test('the app: the sidebar, its tabs and its pages are their buttons\'', () => {
   expect(run('new-project')).toEqual(['showNewProjectDialog']);
 
   // The other windows have no sidebar.
-  for (const set of [() => setProjectWindowInfo({}), () => { setProjectWindowInfo(null); setSessionWindowInfo({ sessionId: 's1' }); }]) {
+  for (const set of [
+    () => setProjectWindowInfo({}),
+    () => {
+      setProjectWindowInfo(null);
+      setSessionWindowInfo({ sessionId: 's1' });
+    },
+  ]) {
     set();
     run('tab-plans');
     expect(run('new-project')).toEqual([]);
@@ -327,9 +405,9 @@ test('Search goes to the field on screen, in a sidebar that is shown for it', ()
   run('search');
 });
 
-test('the keys run the command; held down, or over a dialog, they do nothing but stay the app\'s', () => {
+test("the keys run the command; held down, or over a dialog, they do nothing but stay the app's", () => {
   installShortcuts();
-  expect(press({ key: 'n', code: 'KeyN', metaKey: true }), 'not before the sidebar\'s bridge can be there').toBe(false);
+  expect(press({ key: 'n', code: 'KeyN', metaKey: true }), "not before the sidebar's bridge can be there").toBe(false);
   document.dispatchEvent(new Event('DOMContentLoaded'));
   expect(press({ key: 'n', code: 'KeyN', metaKey: true })).toBe(true);
   expect(world.newHere).toHaveBeenCalledTimes(1);
@@ -376,8 +454,12 @@ test('a command the main process asks for is answered with whether it was done',
   world.runAsked.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   const command = { kind: 'command', id: 'settings' };
   commandAsked(3, command);
-  await vi.waitFor(() => { expect(api.answerAppCommand).toHaveBeenLastCalledWith(3, true); });
+  await vi.waitFor(() => {
+    expect(api.answerAppCommand).toHaveBeenLastCalledWith(3, true);
+  });
   expect(world.runAsked).toHaveBeenLastCalledWith(command);
   commandAsked(4, command);
-  await vi.waitFor(() => { expect(api.answerAppCommand).toHaveBeenLastCalledWith(4, false); });
+  await vi.waitFor(() => {
+    expect(api.answerAppCommand).toHaveBeenLastCalledWith(4, false);
+  });
 });

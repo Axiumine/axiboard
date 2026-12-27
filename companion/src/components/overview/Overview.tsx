@@ -64,7 +64,12 @@ function Instead({ layout, isEmpty, howToFill, onAgain }: InsteadProps) {
       </View>
     );
   }
-  if (layout.state === 'reading') return <Later><ActivityIndicator color={colors.accent} style={styles.reading} /></Later>;
+  if (layout.state === 'reading')
+    return (
+      <Later>
+        <ActivityIndicator color={colors.accent} style={styles.reading} />
+      </Later>
+    );
   if (layout.state !== 'error') return null;
   return (
     <View style={styles.instead} aria-live="polite">
@@ -80,7 +85,9 @@ function useIsInView(inView: boolean): () => boolean {
   const now = useRef(inView);
   useEffect(() => {
     now.current = inView;
-    return () => { now.current = false; };
+    return () => {
+      now.current = false;
+    };
   }, [inView]);
   return useCallback(() => now.current, []);
 }
@@ -94,13 +101,20 @@ function useActions({ project, tabs, onSelectTab: selectTab, inView }: Pick<InVi
   const hasSessions = useContext(ProjectSessionContext) !== null;
   const isInView = useIsInView(inView);
   const page: OverviewPage = {
-    project, tabs, openSession, selectTab, hasSessions, isInView,
+    project,
+    tabs,
+    openSession,
+    selectTab,
+    hasSessions,
+    isInView,
     choose: (title, options) => setChoice({ title, options }),
     start: (request, id) => setStart({ ...request, factoryKey: buildKeyOf(factory, itemKeyOf(request.planItem.file === 'plan' ? 'plan' : 'todo', id)) }),
   };
   // What is pressed finds the page as it is then: the widgets are not drawn again for it.
   const latest = useRef(page);
-  useEffect(() => { latest.current = page; });
+  useEffect(() => {
+    latest.current = page;
+  });
   const run = useCallback<RunOf>((id, action, from) => runAction(latest.current, action, { ...from, sources: sourcesOf(id) }), []);
   const sheets = (
     <>
@@ -151,8 +165,15 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
       <ScrollView
         {...scroll}
         refreshControl={pull}
-        onLayout={(event) => { scroll.onLayout(event); sight.sized(event.nativeEvent.layout.height); keepFieldInSight(event.nativeEvent.layout.height); }}
-        onContentSizeChange={(content, height) => { scroll.onContentSizeChange(content, height); if (content) setInside(content - 2 * GAP); }}
+        onLayout={(event) => {
+          scroll.onLayout(event);
+          sight.sized(event.nativeEvent.layout.height);
+          keepFieldInSight(event.nativeEvent.layout.height);
+        }}
+        onContentSizeChange={(content, height) => {
+          scroll.onContentSizeChange(content, height);
+          if (content) setInside(content - 2 * GAP);
+        }}
         onScroll={(event) => sight.scrolled(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         contentContainerStyle={styles.content}
@@ -162,7 +183,16 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
       >
         {canEdit && shape === 'grid' && layout.state === 'ready' ? <EditButton onPress={() => askEdit(project.id)} /> : null}
         <Instead layout={layout} isEmpty={layout.state === 'ready' && !frames.length} howToFill={canEdit ? HOW_TO_FILL[shape === 'grid' ? 'button' : 'menu'] : null} onAgain={layout.readAgain} />
-        <View style={[styles.cards, { height: heightOfAll(frames) }]} onLayout={({ nativeEvent: { layout: { y, height } } }) => { if (height) sight.started(y); }}>
+        <View
+          style={[styles.cards, { height: heightOfAll(frames) }]}
+          onLayout={({
+            nativeEvent: {
+              layout: { y, height },
+            },
+          }) => {
+            if (height) sight.started(y);
+          }}
+        >
           {frames.map((frame) => (isWidgetId(frame.id) ? <Widget key={frame.id} id={frame.id} frame={frame} project={project} sources={sources} now={now} sight={sight} isOnScreen={onScreen.has(frame.id)} run={run} /> : null))}
         </View>
       </ScrollView>
@@ -186,11 +216,7 @@ export function Overview({ active, ...props }: OverviewProps) {
   useEditPage(project.id);
   // An edit starts from what the computer has now, not from an older one that is being read again.
   useAskedEdit(project, inView && layout.state === 'ready' && !layout.isReading ? layout.answer : null);
-  return (
-    <CardScaleContext.Provider value={scale}>
-      {open ? <EditView key={open.project.id} open={open} project={project} inView={inView} now={now} area={area} /> : <Widgets {...props} inView={inView} layout={layout} now={now} area={area} />}
-    </CardScaleContext.Provider>
-  );
+  return <CardScaleContext.Provider value={scale}>{open ? <EditView key={open.project.id} open={open} project={project} inView={inView} now={now} area={area} /> : <Widgets {...props} inView={inView} layout={layout} now={now} area={area} />}</CardScaleContext.Provider>;
 }
 
 const styles = StyleSheet.create({

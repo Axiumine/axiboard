@@ -27,8 +27,13 @@ function memoryStorage(initial: Record<string, string> = {}, fail = false): Tile
 const saved = (layouts: Record<string, unknown>): Record<string, string> => ({ [TILE_LAYOUTS_KEY]: JSON.stringify({ v: 1, layouts }) });
 const idsOf = (layout: { tree: TileNode } | null): string[] | null => (layout ? tileIds(layout.tree) : null);
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-03-04T10:00:00Z')); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-03-04T10:00:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('the layouts a session belongs to', () => {
   it('finds the layout of a session in a scope, main unless said', () => {
@@ -53,7 +58,12 @@ describe('the layouts a session belongs to', () => {
     expect(store.layoutOf('B', 'main')?.id).toBe('L2');
     expect(store.layoutOf('B', 'window:w1')?.id).toBe('W1');
     store.set('L2', split('col', leaf('B'), leaf('C')), 'main');
-    expect(store.all().map(layout => layout.id).sort((a, b) => a.localeCompare(b))).toEqual(['L2', 'W1']);
+    expect(
+      store
+        .all()
+        .map((layout) => layout.id)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['L2', 'W1']);
   });
 
   it('keeps the other layouts that do not share a session, and the ones of another scope', () => {
@@ -61,7 +71,12 @@ describe('the layouts a session belongs to', () => {
     store.set('L1', split('row', leaf('A'), leaf('B')), 'main');
     store.set('L2', split('row', leaf('C'), leaf('D')), 'main');
     store.set('L3', split('row', leaf('A'), leaf('E')), 'window:w9');
-    expect(store.all().map(layout => layout.id).sort((a, b) => a.localeCompare(b))).toEqual(['L1', 'L2', 'L3']);
+    expect(
+      store
+        .all()
+        .map((layout) => layout.id)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['L1', 'L2', 'L3']);
   });
 
   it('ignores a set without a layout id or a scope, and drops a layout set with fewer than two sessions', () => {
@@ -133,14 +148,15 @@ describe('a session that changes id or goes', () => {
     store.forget('Z');
     store.forget(7);
     store.forget('D');
-    expect(store.all().map(layout => [layout.id, layout.scope, tileIds(layout.tree)])).toEqual([['W1', 'window:w1', ['B', 'E']]]);
+    expect(store.all().map((layout) => [layout.id, layout.scope, tileIds(layout.tree)])).toEqual([['W1', 'window:w1', ['B', 'E']]]);
   });
 
   it('keeps the shape { v, layouts: { id: { tree, scope, updatedAt } } }', () => {
     const storage = memoryStorage();
     createTileStore(storage).set('L4', split('row', leaf('A'), leaf('B')), 'main');
     expect(JSON.parse(storage.data.get(TILE_LAYOUTS_KEY) ?? 'null')).toEqual({
-      v: 1, layouts: { L4: { tree: split('row', leaf('A'), leaf('B')), scope: 'main', updatedAt: Date.parse('2026-03-04T10:00:00Z') } },
+      v: 1,
+      layouts: { L4: { tree: split('row', leaf('A'), leaf('B')), scope: 'main', updatedAt: Date.parse('2026-03-04T10:00:00Z') } },
     });
   });
 });
@@ -167,7 +183,7 @@ describe('unreadable, invalid or unavailable storage', () => {
       good: entry(split('row', leaf('C'), leaf('D'), 0.6), { updatedAt: 'x' }),
     };
     const store = createTileStore(memoryStorage(saved(layouts)));
-    expect(store.all().map(layout => [layout.id, layout.updatedAt])).toEqual([['good', 0]]);
+    expect(store.all().map((layout) => [layout.id, layout.updatedAt])).toEqual([['good', 0]]);
   });
 
   it('gives back copies, never the tree it holds', () => {

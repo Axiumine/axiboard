@@ -29,7 +29,9 @@ import type { AppSession } from './state';
 
 const api = { openTerminal: vi.fn() };
 const session = (sessionId: string, extra: Record<string, unknown> = {}): AppSession => ({ sessionId, projectPath: '/p', ...extra });
-const known = (...sessions: AppSession[]): void => { for (const s of sessions) sessionMap().set(s.sessionId, s); };
+const known = (...sessions: AppSession[]): void => {
+  for (const s of sessions) sessionMap().set(s.sessionId, s);
+};
 
 beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
@@ -42,7 +44,9 @@ beforeEach(() => {
     openSessions.set(s.sessionId, entry);
     return entry;
   });
-  doubles.destroySession.mockImplementation((id: string) => { openSessions.delete(id); });
+  doubles.destroySession.mockImplementation((id: string) => {
+    openSessions.delete(id);
+  });
   setApi(api);
   app.activePtyIds = new Set();
 });
@@ -67,7 +71,10 @@ describe('attachRunningSessions', () => {
       ['b', '/p', false, { reattachOnly: true, type: 'terminal' }],
     ]);
     expect(doubles.endTerminalReplay).toHaveBeenCalledTimes(2);
-    expect(callsOf(doubles.setSessionMcpActive)).toEqual([['a', false], ['b', false]]);
+    expect(callsOf(doubles.setSessionMcpActive)).toEqual([
+      ['a', false],
+      ['b', false],
+    ]);
     expect(doubles.destroySession).not.toHaveBeenCalled();
     expect([...openSessions.keys()]).toEqual(['a', 'b']);
   });
@@ -77,7 +84,10 @@ describe('attachRunningSessions', () => {
     api.openTerminal.mockResolvedValueOnce({ ok: true, mcpActive: true, ideLost: true }).mockResolvedValueOnce({ ok: true, ideLost: false });
     ideLostSessions.add('b');
     await attachRunningSessions(['a', 'b']);
-    expect(callsOf(doubles.setSessionMcpActive)).toEqual([['a', true], ['b', false]]);
+    expect(callsOf(doubles.setSessionMcpActive)).toEqual([
+      ['a', true],
+      ['b', false],
+    ]);
     expect(ideLostSessions.has('a')).toBe(true);
     expect(ideLostSessions.has('b')).toBe(false);
   });
@@ -86,7 +96,12 @@ describe('attachRunningSessions', () => {
     known(session('open'), session('gone', { archived: 1 }), session('slow'));
     openSessions.set('open', terminalEntry());
     let answer: (value: unknown) => void = () => {};
-    api.openTerminal.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+    api.openTerminal.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
     const first = attachRunningSessions(['open', 'gone', 'unknown', 'slow']);
     await attachRunningSessions(['slow']);
     expect(api.openTerminal).toHaveBeenCalledTimes(1);
@@ -114,7 +129,10 @@ describe('attachRunningSessions', () => {
 
   it('says nothing of a terminal that was taken away while main answered', async () => {
     known(session('a'));
-    api.openTerminal.mockImplementation(() => { openSessions.delete('a'); return Promise.resolve({ ok: false }); });
+    api.openTerminal.mockImplementation(() => {
+      openSessions.delete('a');
+      return Promise.resolve({ ok: false });
+    });
     await attachRunningSessions(['a']);
     expect(doubles.destroySession).not.toHaveBeenCalled();
     expect(doubles.setSessionMcpActive).not.toHaveBeenCalled();
@@ -123,7 +141,9 @@ describe('attachRunningSessions', () => {
   it('reports a session that cannot be attached and goes on with the others', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     known(session('a'), session('b'));
-    doubles.createTerminalEntry.mockImplementationOnce(() => { throw new Error('no xterm'); });
+    doubles.createTerminalEntry.mockImplementationOnce(() => {
+      throw new Error('no xterm');
+    });
     await attachRunningSessions(['a', 'b']);
     expect(consoleError).toHaveBeenCalledWith('[page] step (attach running session a)', expect.objectContaining({ message: 'no xterm' }));
     expect(api.openTerminal).toHaveBeenCalledTimes(1);
@@ -139,15 +159,20 @@ describe('attachRunningSessions', () => {
 
   it('attaches a few at a time', async () => {
     const ids = Array.from({ length: 13 }, (_, i) => `s${i}`);
-    known(...ids.map(id => session(id)));
+    known(...ids.map((id) => session(id)));
     const answers: Array<(value: unknown) => void> = [];
-    api.openTerminal.mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
+    api.openTerminal.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
     const done = attachRunningSessions(ids);
     await vi.waitFor(() => expect(answers).toHaveLength(6));
     expect(api.openTerminal).toHaveBeenCalledTimes(6);
-    answers.splice(0).forEach(answer => answer({ ok: true }));
+    answers.splice(0).forEach((answer) => answer({ ok: true }));
     await vi.waitFor(() => expect(answers).toHaveLength(6));
-    answers.splice(0).forEach(answer => answer({ ok: true }));
+    answers.splice(0).forEach((answer) => answer({ ok: true }));
     await vi.waitFor(() => expect(answers).toHaveLength(1));
     answers[0]?.({ ok: true });
     await done;
@@ -156,13 +181,18 @@ describe('attachRunningSessions', () => {
 
   it('leaves a session whose terminal was made while it waited its turn', async () => {
     const ids = Array.from({ length: 7 }, (_, i) => `s${i}`);
-    known(...ids.map(id => session(id)));
+    known(...ids.map((id) => session(id)));
     const answers: Array<(value: unknown) => void> = [];
-    api.openTerminal.mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
+    api.openTerminal.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
     const done = attachRunningSessions(ids);
     await vi.waitFor(() => expect(answers).toHaveLength(6));
     openSessions.set('s6', terminalEntry());
-    answers.splice(0).forEach(answer => answer({ ok: true }));
+    answers.splice(0).forEach((answer) => answer({ ok: true }));
     await done;
     expect(api.openTerminal).toHaveBeenCalledTimes(6);
     expect(doubles.createTerminalEntry).toHaveBeenCalledTimes(6);

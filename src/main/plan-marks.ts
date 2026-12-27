@@ -42,10 +42,16 @@ const UNDATED = "planStore = 'db' AND planDatesSince IS NULL";
 
 /** The statements that add what the database lacks; none when it has it all. */
 function lacking(db: Database.Database): string[] {
-  const namesIn = (query: string): Set<string> => new Set(db.prepare<[], { name: string }>(query).all().map(({ name }) => name));
+  const namesIn = (query: string): Set<string> =>
+    new Set(
+      db
+        .prepare<[], { name: string }>(query)
+        .all()
+        .map(({ name }) => name),
+    );
   const columns = Object.entries(COLUMNS).flatMap(([table, names]) => {
     const there = namesIn(`PRAGMA table_info(${table})`);
-    return names.filter(name => !there.has(name)).map(name => `ALTER TABLE ${table} ADD COLUMN ${name} TEXT`);
+    return names.filter((name) => !there.has(name)).map((name) => `ALTER TABLE ${table} ADD COLUMN ${name} TEXT`);
   });
   const there = namesIn("SELECT name FROM sqlite_schema WHERE type = 'trigger'");
   return [...columns, ...Object.entries(TRIGGERS).flatMap(([name, rule]) => (there.has(name) ? [] : [`CREATE TRIGGER ${name} ${rule}`]))];
@@ -75,29 +81,30 @@ export function rekeyPlanMarks(db: Database.Database, fromId: string, toId: stri
 }
 
 /** A phase is done when it is ticked, or, without a tick of its own, when it has items and all are ticked. */
-export const phaseDone = (phase: Pick<PlanEntryRow, 'done'>, items: Pick<PlanEntryRow, 'done'>[]): boolean =>
-  phase.done === 1 || (phase.done === null && items.length > 0 && items.every(item => !!item.done));
+export const phaseDone = (phase: Pick<PlanEntryRow, 'done'>, items: Pick<PlanEntryRow, 'done'>[]): boolean => phase.done === 1 || (phase.done === null && items.length > 0 && items.every((item) => !!item.done));
 
 /** The items of each phase. Those of a deleted phase are the ones that went with it, and that come back with it. */
 function itemsByPhase(all: ReadonlyMap<string, PlanEntryRow>): Map<string, PlanEntryRow[]> {
   const byPhase = new Map<string, PlanEntryRow[]>();
   for (const row of all.values()) {
     if (row.kind !== 'item' || !row.phaseId || row.deletedAt !== all.get(row.phaseId)?.deletedAt) continue;
-    byPhase.set(row.phaseId, [...byPhase.get(row.phaseId) ?? [], row]);
+    byPhase.set(row.phaseId, [...(byPhase.get(row.phaseId) ?? []), row]);
   }
   return byPhase;
 }
 
-const isDone = (row: PlanEntryRow, items: ReadonlyMap<string, PlanEntryRow[]>): boolean =>
-  (row.kind === 'phase' ? phaseDone(row, items.get(row.id) ?? []) : row.done === 1);
+const isDone = (row: PlanEntryRow, items: ReadonlyMap<string, PlanEntryRow[]>): boolean => (row.kind === 'phase' ? phaseDone(row, items.get(row.id) ?? []) : row.done === 1);
 
 /** What was done, and what was deleted, before the changes. */
-export interface Before { done: ReadonlySet<string>; deleted: ReadonlySet<string> }
+export interface Before {
+  done: ReadonlySet<string>;
+  deleted: ReadonlySet<string>;
+}
 
 export function stateBefore(all: ReadonlyMap<string, PlanEntryRow>): Before {
   const items = itemsByPhase(all);
   const idsOf = (test: (row: PlanEntryRow) => boolean): Set<string> => new Set([...all.values()].filter(test).map(({ id }) => id));
-  return { done: idsOf(row => isDone(row, items)), deleted: idsOf(row => row.deletedAt !== null) };
+  return { done: idsOf((row) => isDone(row, items)), deleted: idsOf((row) => row.deletedAt !== null) };
 }
 
 /** What settleMarks reads of the changes of one transaction (plan-store.ts). */
@@ -117,8 +124,7 @@ interface MarkedRun {
 type Mark = Pick<PlanEntryRow, 'doneAt' | 'doneBy'>;
 const NONE: Mark = { doneAt: null, doneBy: null };
 
-const latest = (marks: readonly Mark[]): Mark =>
-  marks.reduce((last, { doneAt, doneBy }) => ((doneAt ?? '') > (last.doneAt ?? '') ? { doneAt, doneBy } : last), NONE);
+const latest = (marks: readonly Mark[]): Mark => marks.reduce((last, { doneAt, doneBy }) => ((doneAt ?? '') > (last.doneAt ?? '') ? { doneAt, doneBy } : last), NONE);
 
 /** The mark of what these changes closed. */
 function newMark({ by, limits, stamp, before }: MarkedRun, items: readonly PlanEntryRow[]): Mark {
@@ -152,17 +158,26 @@ export function marksOf({ doneAt, doneBy }: PlanEntryRow, done: boolean): PlanMa
   return done && doneAt !== null ? { doneAt, doneBy } : {};
 }
 
-interface Named { id: string; title?: string; text?: string; done: boolean; items?: readonly Named[] }
-interface Shot { plan: { phases: readonly Named[] }; todos: readonly Named[] }
+interface Named {
+  id: string;
+  title?: string;
+  text?: string;
+  done: boolean;
+  items?: readonly Named[];
+}
+interface Shot {
+  plan: { phases: readonly Named[] };
+  todos: readonly Named[];
+}
 
 const ENTRIES = new Map<string, (shot: Shot) => readonly Named[]>([
-  ['plan', ({ plan }) => plan.phases.flatMap(phase => [phase, ...phase.items ?? []])],
+  ['plan', ({ plan }) => plan.phases.flatMap((phase) => [phase, ...(phase.items ?? [])])],
   ['todos', ({ todos }) => todos],
 ]);
 
 /** The id of the entry a session is started on, by the text it has now: the first one still open, or else the first. Null when there is none. */
 export function entryNamed(shot: Shot, file: string, text: string): string | null {
   const wanted = oneLine(text);
-  const named = (ENTRIES.get(file)?.(shot) ?? []).filter(entry => (entry.title ?? entry.text) === wanted);
+  const named = (ENTRIES.get(file)?.(shot) ?? []).filter((entry) => (entry.title ?? entry.text) === wanted);
   return (named.find(({ done }) => !done) ?? named.at(0))?.id ?? null;
 }

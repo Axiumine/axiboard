@@ -15,11 +15,7 @@ const path = require('node:path');
 const { buildWithShims } = require('./module-shims');
 
 /** What nav-back imports that the page's other scripts gave by name: shimmed in this test bundle. */
-const SHIMMED = [
-  'app/shell/state', 'app/shell/tabs', 'terminal/terminal-manager',
-  'views/project-page/routing', 'views/projects/drawers-render', 'views/plans/controller',
-  'views/settings/SettingsPanel', 'views/task-manager/island', 'views/projects/helpers-island',
-];
+const SHIMMED = ['app/shell/state', 'app/shell/tabs', 'terminal/terminal-manager', 'views/project-page/routing', 'views/projects/drawers-render', 'views/plans/controller', 'views/settings/SettingsPanel', 'views/task-manager/island', 'views/projects/helpers-island'];
 
 const GLOBAL = '__axNavModules';
 
@@ -29,23 +25,26 @@ let built = null;
 /** The classic script: the bundle, then installNav(). */
 function navScript() {
   if (built) return built;
-  const text = buildWithShims({
-    // R23g: and the publisher of its page globals (testing/page-names), run after the install.
-    stdin: {
-      contents: "export { installNav } from './src/renderer/app/nav/install';\nexport { installNav as publishNav } from './testing/page-names/app/nav/install';\n",
-      resolveDir: path.resolve(__dirname, '..'),
-      loader: 'ts',
-      sourcefile: 'nav-entry.ts',
+  const text = buildWithShims(
+    {
+      // R23g: and the publisher of its page globals (testing/page-names), run after the install.
+      stdin: {
+        contents: "export { installNav } from './src/renderer/app/nav/install';\nexport { installNav as publishNav } from './testing/page-names/app/nav/install';\n",
+        resolveDir: path.resolve(__dirname, '..'),
+        loader: 'ts',
+        sourcefile: 'nav-entry.ts',
+      },
+      absWorkingDir: path.resolve(__dirname, '..'),
+      bundle: true,
+      format: 'iife',
+      globalName: GLOBAL,
+      platform: 'browser',
+      target: 'es2022',
+      tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
+      logLevel: 'silent',
     },
-    absWorkingDir: path.resolve(__dirname, '..'),
-    bundle: true,
-    format: 'iife',
-    globalName: GLOBAL,
-    platform: 'browser',
-    target: 'es2022',
-    tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
-    logLevel: 'silent',
-  }, SHIMMED);
+    SHIMMED,
+  );
   built = `${text}\n;${GLOBAL}.installNav();\n;${GLOBAL}.publishNav(globalThis.window || globalThis);\n`;
   return built;
 }

@@ -61,12 +61,10 @@ async function change(asked: Promise<NotificationChange>): Promise<void> {
 }
 
 /** One action of a notification: to another box, or deleted. */
-export const actOnOne = ({ to }: NotificationAction, id: number): Promise<void> => (
-  change(to === 'deleted' ? request('delete-notifications', [[id]]) : request('move-notifications', [[id], to])));
+export const actOnOne = ({ to }: NotificationAction, id: number): Promise<void> => change(to === 'deleted' ? request('delete-notifications', [[id]]) : request('move-notifications', [[id], to]));
 
 /** One action of a whole box, for what was raised up to `upTo`: the ones in sight. A delete is asked about before. */
-export const actOnAll = ({ to }: NotificationAction, box: NotificationBox, upTo: number): Promise<void> => (
-  change(to === 'deleted' ? request('delete-all-notifications', [box, upTo, ...ownToo()]) : request('move-all-notifications', [box, to, upTo, ...ownToo()])));
+export const actOnAll = ({ to }: NotificationAction, box: NotificationBox, upTo: number): Promise<void> => change(to === 'deleted' ? request('delete-all-notifications', [box, upTo, ...ownToo()]) : request('move-all-notifications', [box, to, upTo, ...ownToo()]));
 
 /** One of the system's was tapped, or one of the list: read on the computer too. */
 export function readNotification(id: number): void {

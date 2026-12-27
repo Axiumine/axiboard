@@ -51,13 +51,17 @@ export interface Template {
   tracks: TemplateTrack[];
 }
 
-interface TemplateMeta { name?: unknown; description?: unknown; tracks?: unknown }
+interface TemplateMeta {
+  name?: unknown;
+  description?: unknown;
+  tracks?: unknown;
+}
 
 function templateTracks(tracks: unknown): TemplateTrack[] {
   return (isList(tracks) ? tracks : [])
-    .map(t => fieldsOf(typeof t === 'string' ? { name: t } : t))
+    .map((t) => fieldsOf(typeof t === 'string' ? { name: t } : t))
     .filter((t): t is { name: string; cli?: unknown } => typeof t['name'] === 'string' && !!t['name'].trim())
-    .map(t => ({ name: t.name.trim(), cli: typeof t.cli === 'string' && t.cli ? t.cli : null }));
+    .map((t) => ({ name: t.name.trim(), cli: typeof t.cli === 'string' && t.cli ? t.cli : null }));
 }
 
 function templateName(name: unknown, kind: string): string {
@@ -70,7 +74,11 @@ export function readTemplate(kind: unknown): Template | null {
   const metaPath = path.join(dir, TEMPLATE_META);
   if (!fs.existsSync(metaPath)) return null;
   let meta: TemplateMeta;
-  try { meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as TemplateMeta; } catch { return null; }
+  try {
+    meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as TemplateMeta;
+  } catch {
+    return null;
+  }
   const tracks = templateTracks(meta.tracks);
   return { kind, dir, name: templateName(meta.name, kind), description: typeof meta.description === 'string' ? meta.description : '', tracks };
 }

@@ -74,7 +74,11 @@ describe('a view that throws while it draws', () => {
   beforeEach(() => {
     sent.length = 0;
     failing.now = true;
-    setApi({ reportPageError: (entry) => { sent.push(entry); } });
+    setApi({
+      reportPageError: (entry) => {
+        sent.push(entry);
+      },
+    });
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -86,7 +90,13 @@ describe('a view that throws while it draws', () => {
   const mountBomb = (): HTMLElement => {
     const box = document.createElement('div');
     document.body.appendChild(box);
-    mountIsland(box, <section><Bomb /></section>, { sync: true });
+    mountIsland(
+      box,
+      <section>
+        <Bomb />
+      </section>,
+      { sync: true },
+    );
     return box;
   };
 

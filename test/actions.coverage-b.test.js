@@ -16,7 +16,10 @@ const ok = (body) => ({ code: 0, stdout: `HTTP/2.0 200 OK\n\r\n${typeof body ===
 const gql = (data) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
 const gqlError = () => ({ code: 0, stderr: '', stdout: JSON.stringify({ errors: [{ message: 'HTTP 500 broke' }] }) });
 /** A REST stand-in: the answer of the first rule `[pattern, answer]` whose pattern the path matches, else an empty one. */
-const routes = (...rules) => (p) => (rules.find(([pattern]) => pattern.test(p)) ?? [null, ok({})])[1];
+const routes =
+  (...rules) =>
+  (p) =>
+    (rules.find(([pattern]) => pattern.test(p)) ?? [null, ok({})])[1];
 const REPO = { nameWithOwner: 'acme/widgets', url: 'u', viewerPermission: 'ADMIN', isArchived: false, isFork: false, defaultBranchRef: { name: 'main' } };
 
 /** gh stand-in: `route(path, args, opts)` for REST, `graphql(query, variables)` for GraphQL. */
@@ -47,10 +50,19 @@ beforeEach(() => actions.resetCaches());
 test('a repository that cannot be found is the answer of every reader', async () => {
   setup({ remotes: [] });
   for (const call of [
-    () => actions.workflows(DIR), () => actions.runs(DIR), () => actions.run(DIR, { runId: 1 }), () => actions.job(DIR, { jobId: 1 }),
-    () => actions.stepLog(DIR, { jobId: 1, step: 1 }), () => actions.workflowFile(DIR, { path: '.github/workflows/ci.yml', ref: 'main' }),
-    () => actions.dispatchForm(DIR, { workflowId: 1 }), () => actions.refs(DIR), () => actions.caches(DIR), () => actions.runners(DIR), () => actions.deployments(DIR),
-  ]) assert.equal((await call()).code, 'no-github-remote');
+    () => actions.workflows(DIR),
+    () => actions.runs(DIR),
+    () => actions.run(DIR, { runId: 1 }),
+    () => actions.job(DIR, { jobId: 1 }),
+    () => actions.stepLog(DIR, { jobId: 1, step: 1 }),
+    () => actions.workflowFile(DIR, { path: '.github/workflows/ci.yml', ref: 'main' }),
+    () => actions.dispatchForm(DIR, { workflowId: 1 }),
+    () => actions.refs(DIR),
+    () => actions.caches(DIR),
+    () => actions.runners(DIR),
+    () => actions.deployments(DIR),
+  ])
+    assert.equal((await call()).code, 'no-github-remote');
   setup({ gitFails: true });
   assert.equal((await actions.workflows(DIR)).code, 'git-failed');
   assert.equal((await actions.withTarget(DIR, 'origin')).failure.code, 'git-failed');
@@ -59,9 +71,14 @@ test('a repository that cannot be found is the answer of every reader', async ()
 test('the sidebar names a workflow with no name by its file or id, and says where it fails', async () => {
   setup({ route: (p) => (p.includes('/contents/') ? ok({}) : ok({ total_count: 3, workflows: [{ id: 5 }, { id: 6, path: '.github/workflows/x.yml' }, { id: 7, name: 'Named', path: 'dynamic/z' }] })) });
   const result = await actions.workflows(DIR);
-  assert.deepEqual(result.workflows.map((w) => [w.id, w.name, w.state, w.dynamic, w.url, w.createdAt]), [
-    [5, '5', 'active', true, '', null], [7, 'Named', 'active', true, '', null], [6, 'x.yml', 'active', false, '', null],
-  ]);
+  assert.deepEqual(
+    result.workflows.map((w) => [w.id, w.name, w.state, w.dynamic, w.url, w.createdAt]),
+    [
+      [5, '5', 'active', true, '', null],
+      [7, 'Named', 'active', true, '', null],
+      [6, 'x.yml', 'active', false, '', null],
+    ],
+  );
   assert.equal(result.lockfile, true);
   setup({ route: (p) => (p.includes('/contents/') ? MISSING : ok({ workflows: [] })), graphql: () => gqlError() });
   assert.equal((await actions.workflows(DIR)).code, 'gh-failed');
@@ -72,7 +89,19 @@ test('the sidebar names a workflow with no name by its file or id, and says wher
 
 test('runs: a search that names a workflow by its file, a list that cannot be read, and an answer with nothing in it', async () => {
   const routes = [];
-  setup({ route: (p) => { routes.push(p); return p.includes('/actions/workflows?') ? ok({ workflows: [{ id: 11, name: 'CI', path: '.github/workflows/ci.yml' }, { id: 12, path: '.github/workflows/lint.yml' }] }) : ok({}); } });
+  setup({
+    route: (p) => {
+      routes.push(p);
+      return p.includes('/actions/workflows?')
+        ? ok({
+            workflows: [
+              { id: 11, name: 'CI', path: '.github/workflows/ci.yml' },
+              { id: 12, path: '.github/workflows/lint.yml' },
+            ],
+          })
+        : ok({});
+    },
+  });
   const byFile = await actions.runs(DIR, { query: 'workflow:lint.yml' });
   assert.deepEqual([byFile.ok, byFile.workflowId, byFile.total, byFile.runs], [true, 12, 0, []]);
   assert.ok(routes.some((p) => p.startsWith('repos/acme/widgets/actions/workflows/12/runs?')));
@@ -137,13 +166,16 @@ test('a run that waits or queues tolerates what it cannot read, and reads the sh
       if (p.includes('/jobs')) return ok({ jobs: [] });
       if (p.includes('/artifacts')) return ok({ artifacts: [] });
       if (p.endsWith('/pending_deployments')) return ok({ not: 'a list' });
-      if (p.endsWith('/approvals')) return ok([null, { }, { environments: [null, {}, { name: 'prod' }] }]);
+      if (p.endsWith('/approvals')) return ok([null, {}, { environments: [null, {}, { name: 'prod' }] }]);
       return ok(RUN({ status: 'waiting', path: 'dynamic/x' }));
     },
   });
   const waiting = await actions.run(DIR, { runId: 900 });
   assert.deepEqual(waiting.pendingDeployments, []);
-  assert.deepEqual(waiting.approvals, [{ state: '', user: '', comment: '', environments: [] }, { state: '', user: '', comment: '', environments: ['', 'prod'] }]);
+  assert.deepEqual(waiting.approvals, [
+    { state: '', user: '', comment: '', environments: [] },
+    { state: '', user: '', comment: '', environments: ['', 'prod'] },
+  ]);
   setup({ route: routes([/\/jobs/, ok({ jobs: [] })], [/\/artifacts/, ok({ artifacts: [] })], [/\/(approvals|pending_deployments)$/, BOOM], [/./, ok(RUN({ status: 'waiting', path: 'dynamic/x' }))]) });
   assert.deepEqual((await actions.run(DIR, { runId: 900 })).approvals, []);
 
@@ -152,7 +184,14 @@ test('a run that waits or queues tolerates what it cannot read, and reads the sh
     return actions.run(DIR, { runId: 900 }).then((r) => r.concurrency);
   };
   assert.deepEqual(await concurrency(ok({ groups: [null, { name: 'g', members: [null, { job_id: 4, status: 's', position: 'x' }, { run_id: 8, position: 2 }] }, {}] })), [
-    { name: 'g', members: [{ runId: null, jobId: 4, status: 's', position: null }, { runId: 8, jobId: null, status: '', position: 2 }] }, { name: '', members: [] },
+    {
+      name: 'g',
+      members: [
+        { runId: null, jobId: 4, status: 's', position: null },
+        { runId: 8, jobId: null, status: '', position: 2 },
+      ],
+    },
+    { name: '', members: [] },
   ]);
   assert.deepEqual(await concurrency(ok(null)), []);
   assert.deepEqual(await concurrency(BOOM), []);
@@ -163,14 +202,27 @@ test('the annotations of a run: every shape of check run, a page after another, 
   const withAnnotations = (graphql, run = RUN()) => {
     setup({
       route: routes([/\/jobs/, ok({ jobs: [JOB(31), JOB(32), JOB(33)] })], [/\/artifacts/, ok({ artifacts: [] })], [/\/contents\//, MISSING], [/./, ok(run)]),
-      graphql: (query, variables) => { pages.push(variables.after); return graphql(query, variables); },
+      graphql: (query, variables) => {
+        pages.push(variables.after);
+        return graphql(query, variables);
+      },
     });
     return actions.run(DIR, { runId: 900 }).then((r) => r.annotations);
   };
-  const pageOne = { node: { checkRuns: { pageInfo: { hasNextPage: true, endCursor: 'c1' }, nodes: [
-    null, { databaseId: 0 }, { databaseId: 31, annotations: null }, { databaseId: 32, annotations: { nodes: [null] } },
-    { databaseId: 33, annotations: { nodes: [{}, { path: 'a', annotationLevel: 'FAILURE', title: 't', message: 'm', rawDetails: 'd', location: { start: { line: 1, column: 2 }, end: { line: 3, column: 4 } } }] } },
-  ] } } };
+  const pageOne = {
+    node: {
+      checkRuns: {
+        pageInfo: { hasNextPage: true, endCursor: 'c1' },
+        nodes: [
+          null,
+          { databaseId: 0 },
+          { databaseId: 31, annotations: null },
+          { databaseId: 32, annotations: { nodes: [null] } },
+          { databaseId: 33, annotations: { nodes: [{}, { path: 'a', annotationLevel: 'FAILURE', title: 't', message: 'm', rawDetails: 'd', location: { start: { line: 1, column: 2 }, end: { line: 3, column: 4 } } }] } },
+        ],
+      },
+    },
+  };
   const pageTwo = { node: { checkRuns: { nodes: [{ databaseId: 31, annotations: { totalCount: 9, nodes: [{ path: 'b', location: { start: null, end: {} } }] } }] } } };
   const found = await withAnnotations((query, { after }) => gql(after ? pageTwo : pageOne));
   assert.deepEqual(pages, [null, 'c1']);
@@ -204,9 +256,17 @@ test('a job: the repository, the job itself, and annotations that cannot be read
 });
 
 test('a step log that cannot be read: gh that throws, that fails, that says to allow escapes, and one that is not there yet', async () => {
-  setup({ route: () => { throw new Error('gh timed out'); } });
+  setup({
+    route: () => {
+      throw new Error('gh timed out');
+    },
+  });
   assert.deepEqual(await actions.stepLog(DIR, { jobId: 1, step: 1 }), { error: 'gh timed out', code: 'gh-failed' });
-  setup({ route: () => { throw Object.assign(new Error('x'), { code: 'gh-missing' }); } });
+  setup({
+    route: () => {
+      throw Object.assign(new Error('x'), { code: 'gh-missing' });
+    },
+  });
   assert.match((await actions.stepLog(DIR, { jobId: 1, step: 1 })).error, /GitHub CLI \(gh\) is needed/);
   setup({ route: () => ({ code: 1, stdout: '', stderr: 'boom' }) });
   assert.deepEqual(await actions.stepLog(DIR, { jobId: 1, step: 1 }), { error: 'boom', code: 'gh-failed' });
@@ -215,7 +275,7 @@ test('a step log that cannot be read: gh that throws, that fails, that says to a
   assert.equal(calls.length, 2);
 });
 
-test('the log of a whole job says in the Actions view\'s words when GitHub has none', async () => {
+test("the log of a whole job says in the Actions view's words when GitHub has none", async () => {
   setup({ route: () => MISSING });
   assert.match((await actions.jobLog(DIR, { jobId: 1 })).error, /GitHub has no log of this job/);
 });
@@ -344,19 +404,35 @@ test('deployments: refused arguments, a read that fails, and answers with parts 
   setup({ graphql: () => gqlError() });
   assert.equal((await actions.deployments(DIR)).code, 'gh-failed');
   const seen = [];
-  setup({ graphql: (query, variables) => { seen.push(variables); return gql({ repository: {} }); } });
+  setup({
+    graphql: (query, variables) => {
+      seen.push(variables);
+      return gql({ repository: {} });
+    },
+  });
   const empty = await actions.deployments(DIR);
   assert.deepEqual([empty.environments, empty.deployments, empty.totalCount, empty.hasNextPage, empty.endCursor], [[], [], 0, false, null]);
   assert.deepEqual(seen[0], { owner: 'acme', repo: 'widgets', envs: null, after: null });
   setup({
-    graphql: (query, variables) => { seen.push(variables); return gql({ repository: {
-      environments: { nodes: [null, { databaseId: 1, name: 'prod' }, { databaseId: 2, name: 'staging' }] },
-      deployments: { totalCount: 4, pageInfo: { hasNextPage: true, endCursor: 'next' }, nodes: [null, { environment: 'prod', state: 'ACTIVE' }, { environment: 'prod', state: 'INACTIVE' }] },
-    } }); },
+    graphql: (query, variables) => {
+      seen.push(variables);
+      return gql({
+        repository: {
+          environments: { nodes: [null, { databaseId: 1, name: 'prod' }, { databaseId: 2, name: 'staging' }] },
+          deployments: { totalCount: 4, pageInfo: { hasNextPage: true, endCursor: 'next' }, nodes: [null, { environment: 'prod', state: 'ACTIVE' }, { environment: 'prod', state: 'INACTIVE' }] },
+        },
+      });
+    },
   });
   const page = await actions.deployments(DIR, { environment: 'prod', after: 'abc' });
   assert.deepEqual(seen.at(-1), { owner: 'acme', repo: 'widgets', envs: ['prod'], after: 'abc' });
-  assert.deepEqual(page.environments.map((e) => [e.name, e.active && e.active.state]), [['prod', 'active'], ['staging', null]]);
+  assert.deepEqual(
+    page.environments.map((e) => [e.name, e.active && e.active.state]),
+    [
+      ['prod', 'active'],
+      ['staging', null],
+    ],
+  );
   assert.deepEqual([page.totalCount, page.hasNextPage, page.endCursor, page.deployments.length], [4, true, 'next', 2]);
 });
 
@@ -365,7 +441,12 @@ test('the answers GitHub kept are kept at most 400 at a time, the oldest first o
   const target = { host: 'github.com', owner: 'acme', repo: 'widgets' };
   for (let i = 0; i < 402; i++) await actions.restGet(target, `repos/acme/widgets/n/${i}`);
   const kept = [];
-  setup({ route: (p, args) => { kept.push(args.some((a) => /If-None-Match/.test(a))); return { code: 0, stdout: `HTTP/2.0 200 OK\nEtag: "e"\r\n\r\n{}`, stderr: '' }; } });
+  setup({
+    route: (p, args) => {
+      kept.push(args.some((a) => /If-None-Match/.test(a)));
+      return { code: 0, stdout: `HTTP/2.0 200 OK\nEtag: "e"\r\n\r\n{}`, stderr: '' };
+    },
+  });
   await actions.restGet(target, 'repos/acme/widgets/n/0');
   await actions.restGet(target, 'repos/acme/widgets/n/401');
   assert.deepEqual(kept, [false, true], 'the first was let go, the last is still there');
@@ -375,11 +456,17 @@ test('a YAML reader that fails with less than a YAML error is worded all the sam
   const yaml = require('js-yaml');
   const load = yaml.load;
   try {
-    yaml.load = () => { throw { message: 'only a message' }; };
+    yaml.load = () => {
+      throw { message: 'only a message' };
+    };
     assert.equal(actions.parseWorkflow('x: 1').error, 'The workflow file is not valid YAML: only a message');
-    yaml.load = () => { throw 'a plain string'; };
+    yaml.load = () => {
+      throw 'a plain string';
+    };
     assert.equal(actions.parseWorkflow('x: 1').error, 'The workflow file is not valid YAML: a plain string');
-    yaml.load = () => { throw { reason: 'first line\nsecond line' }; };
+    yaml.load = () => {
+      throw { reason: 'first line\nsecond line' };
+    };
     assert.equal(actions.parseWorkflow('x: 1').error, 'The workflow file is not valid YAML: first line');
   } finally {
     yaml.load = load;

@@ -15,8 +15,28 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { NoticeBar } from '@/components/actions/parts';
 import { diffLines } from '@/git/model';
 import {
-  approvalText, errorTitle, eventLine, noticeOf, FILE_MARKS, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrEditParams, mrKind, mrPart, openThreads, positionText, statusWords,
-  type GitlabRef, type MergeRequestHead, type MrAction, type MrApprovals, type MrFile, type MrNote, type MrTimelineItem,
+  approvalText,
+  errorTitle,
+  eventLine,
+  noticeOf,
+  FILE_MARKS,
+  MR_ACTION_COPY,
+  mergeAdvice,
+  mrActions,
+  mrBadges,
+  mrEditParams,
+  mrKind,
+  mrPart,
+  openThreads,
+  positionText,
+  statusWords,
+  type GitlabRef,
+  type MergeRequestHead,
+  type MrAction,
+  type MrApprovals,
+  type MrFile,
+  type MrNote,
+  type MrTimelineItem,
 } from '@/gitlab/model';
 import { editMergeRequest, reloadGitlab, setGitlabNotice, useGitlabNotice, useMergeRequestPart } from '@/gitlab/queries';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -50,10 +70,18 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const head = part?.head;
   useGoneRow(gitlabRef.projectId, { kind: 'pull', repoPath: gitlabRef.folder, id: iid }, !!head && head.state !== 'opened');
 
-  const choose = (next: Tab) => { setTab(next); setVisited(new Set([...visited, next])); };
+  const choose = (next: Tab) => {
+    setTab(next);
+    setVisited(new Set([...visited, next]));
+  };
 
   if (!overview.data) {
-    return <View style={s.center}><Stack.Screen options={{ title: title || `!${iid}` }} /><Loading text="Reading the merge request…" /></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: title || `!${iid}` }} />
+        <Loading text="Reading the merge request…" />
+      </View>
+    );
   }
   if (!part || !head) {
     const failure = overview.data;
@@ -62,7 +90,9 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         <Stack.Screen options={{ title: title || `!${iid}` }} />
         <Text style={s.emptyTitle}>{errorTitle('code' in failure ? failure.code : undefined)}</Text>
         <Text style={s.emptyText}>{('error' in failure && failure.error) || 'The merge request could not be read.'}</Text>
-        <Pressable onPress={() => overview.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => overview.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
@@ -94,7 +124,12 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
     ...actions.filter((action) => action !== 'approve').map((action) => ({ label: MR_ACTION_COPY[action].title, onPress: () => run(action), destructive: !!MR_ACTION_COPY[action].destructive })),
     { label: 'Edit title', onPress: () => setRenaming(true) },
     { label: 'Open in GitLab', onPress: () => openGitlabPage(head.url) },
-    { label: 'Copy link', onPress: () => { Clipboard.setStringAsync(head.url).catch(() => {}); } },
+    {
+      label: 'Copy link',
+      onPress: () => {
+        Clipboard.setStringAsync(head.url).catch(() => {});
+      },
+    },
   ];
 
   return (
@@ -102,23 +137,34 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
       <Stack.Screen options={{ title: `!${head.iid}` }} />
       <ScrollView refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Head head={head} />
-        <MergeRequestSide gitlabRef={gitlabRef} head={head} onChange={(doing, params) => { save(doing, params).catch(() => {}); }} />
+        <MergeRequestSide
+          gitlabRef={gitlabRef}
+          head={head}
+          onChange={(doing, params) => {
+            save(doing, params).catch(() => {});
+          }}
+        />
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
             <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="git-merge" size={14} color={colors.accent} /><Text style={[s.buttonText, s.primaryText]}>{advice.auto ? 'Merge when it passes' : 'Merge'}</Text>
+              <Ionicons name="git-merge" size={14} color={colors.accent} />
+              <Text style={[s.buttonText, s.primaryText]}>{advice.auto ? 'Merge when it passes' : 'Merge'}</Text>
             </Pressable>
           ) : null}
           {actions.includes('approve') ? (
             <Pressable onPress={() => run('approve')} disabled={!online} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="checkmark" size={14} color={colors.textDim} /><Text style={s.buttonText}>Approve</Text>
+              <Ionicons name="checkmark" size={14} color={colors.textDim} />
+              <Text style={s.buttonText}>Approve</Text>
             </Pressable>
           ) : null}
           {head.state === 'closed' ? (
-            <Pressable onPress={() => run('reopen')} disabled={!online} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>Reopen</Text></Pressable>
+            <Pressable onPress={() => run('reopen')} disabled={!online} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+              <Text style={s.buttonText}>Reopen</Text>
+            </Pressable>
           ) : null}
           <Pressable onPress={() => openWrite(gitlabRef, 'mr', head.iid)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-            <Ionicons name="chatbubble-outline" size={14} color={colors.textDim} /><Text style={s.buttonText}>Comment</Text>
+            <Ionicons name="chatbubble-outline" size={14} color={colors.textDim} />
+            <Text style={s.buttonText}>Comment</Text>
           </Pressable>
           <Pressable onPress={() => setMenu(true)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel="More actions">
             <Ionicons name="ellipsis-horizontal" size={16} color={colors.textDim} />
@@ -128,7 +174,11 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         <MergeBox head={head} approvals={part.approvals} advice={advice.reason} threads={openThreads(part.timeline.items)} onPipeline={(id) => openPipeline(gitlabRef, id)} />
         <View style={styles.tabs}>
           <Chips
-            items={[{ key: 'overview', label: 'Overview' }, { key: 'changes', label: `Changes${head.changesCount ? ` (${head.changesCount})` : ''}` }, { key: 'pipelines', label: 'Pipelines' }]}
+            items={[
+              { key: 'overview', label: 'Overview' },
+              { key: 'changes', label: `Changes${head.changesCount ? ` (${head.changesCount})` : ''}` },
+              { key: 'pipelines', label: 'Pipelines' },
+            ]}
             selected={tab}
             onSelect={choose}
           />
@@ -136,10 +186,21 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         {tab === 'overview' ? <Overview gitlabRef={gitlabRef} head={head} items={part.timeline.items} truncated={part.timeline.truncated} timelineError={part.timeline.error} /> : null}
         {tab === 'changes' ? <Changes files={mrPart(changes.data, 'changes')} loading={changes.isLoading} failure={changes.data && !mrPart(changes.data, 'changes') && 'error' in changes.data ? changes.data.error : undefined} /> : null}
         {tab === 'pipelines' ? <Pipelines gitlabRef={gitlabRef} answer={mrPart(pipelines.data, 'pipelines')} loading={pipelines.isLoading} /> : null}
-        <View style={[s.buttons, styles.pad]}><GitlabLink url={head.url} /></View>
+        <View style={[s.buttons, styles.pad]}>
+          <GitlabLink url={head.url} />
+        </View>
       </ScrollView>
       <Sheet visible={menu} title={`!${head.iid}`} options={menuOptions} onClose={() => setMenu(false)} />
-      <TextPrompt visible={renaming} title="Edit title" initialValue={head.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (text && text !== head.title) save('Saving the title', { kind: 'title', iid: head.iid, title: text }).catch(() => {}); }} />
+      <TextPrompt
+        visible={renaming}
+        title="Edit title"
+        initialValue={head.title}
+        autoCapitalize="sentences"
+        onClose={() => setRenaming(false)}
+        onSubmit={(text) => {
+          if (text && text !== head.title) save('Saving the title', { kind: 'title', iid: head.iid, title: text }).catch(() => {});
+        }}
+      />
     </View>
   );
 }
@@ -150,8 +211,12 @@ function Head({ head }: { head: MergeRequestHead }) {
       <MrIcon kind={mrKind(head)} size={22} />
       <View style={s.flex}>
         <Text style={styles.title}>{head.title}</Text>
-        <Text style={s.faint}>{head.ref} · {head.author.name || head.author.username} · {relativeTime(head.createdAt)}</Text>
-        <Text style={styles.branches}>{head.sourceBranch} → {head.targetBranch}</Text>
+        <Text style={s.faint}>
+          {head.ref} · {head.author.name || head.author.username} · {relativeTime(head.createdAt)}
+        </Text>
+        <Text style={styles.branches}>
+          {head.sourceBranch} → {head.targetBranch}
+        </Text>
         <Pills badges={mrBadges(head)} />
       </View>
     </View>
@@ -160,18 +225,37 @@ function Head({ head }: { head: MergeRequestHead }) {
 
 /** What stands between the merge request and its merge, as GitLab's merge box says it. */
 function MergeBox({ head, approvals, advice, threads, onPipeline }: { head: MergeRequestHead; approvals: MrApprovals | null; advice: string | null; threads: number; onPipeline: (id: number) => void }) {
-  if (head.state === 'merged') return <View style={[s.card, styles.pad]}><Text style={s.text}>Merged{head.mergedBy ? ` by ${head.mergedBy.username}` : ''} {relativeTime(head.mergedAt)}.</Text></View>;
-  if (head.state === 'closed') return <View style={[s.card, styles.pad]}><Text style={s.text}>Closed{head.closedBy ? ` by ${head.closedBy.username}` : ''} {relativeTime(head.closedAt)}.</Text></View>;
+  if (head.state === 'merged')
+    return (
+      <View style={[s.card, styles.pad]}>
+        <Text style={s.text}>
+          Merged{head.mergedBy ? ` by ${head.mergedBy.username}` : ''} {relativeTime(head.mergedAt)}.
+        </Text>
+      </View>
+    );
+  if (head.state === 'closed')
+    return (
+      <View style={[s.card, styles.pad]}>
+        <Text style={s.text}>
+          Closed{head.closedBy ? ` by ${head.closedBy.username}` : ''} {relativeTime(head.closedAt)}.
+        </Text>
+      </View>
+    );
   const approval = approvals && approvalText(approvals);
   return (
     <View style={[s.card, styles.pad]}>
       {head.pipeline ? (
         <Pressable onPress={() => head.pipeline?.id && onPipeline(head.pipeline.id)} disabled={!head.pipeline.id} style={styles.pipelineLine} accessibilityRole="button">
-          <StatusIcon status={head.pipeline.status} /><Text style={s.text}>Pipeline {statusWords(head.pipeline.status).toLowerCase()}</Text>
+          <StatusIcon status={head.pipeline.status} />
+          <Text style={s.text}>Pipeline {statusWords(head.pipeline.status).toLowerCase()}</Text>
         </Pressable>
       ) : null}
       {approval ? <Text style={s.text}>{approval}</Text> : null}
-      {threads ? <Text style={[s.text, { color: colors.attention }]}>{threads} unresolved thread{threads === 1 ? '' : 's'}</Text> : null}
+      {threads ? (
+        <Text style={[s.text, { color: colors.attention }]}>
+          {threads} unresolved thread{threads === 1 ? '' : 's'}
+        </Text>
+      ) : null}
       <Text style={head.mergeability.tone === 'ok' ? [s.text, { color: colors.running }] : s.text}>{head.mergeability.text || 'GitLab has not checked the merge yet.'}</Text>
       {advice ? <Text style={s.faint}>{advice}</Text> : null}
       {head.mergeError ? <Text style={[s.faint, { color: colors.danger }]}>{head.mergeError}</Text> : null}
@@ -195,15 +279,28 @@ function Overview({ gitlabRef, head, items, truncated, timelineError }: { gitlab
 function NoteView({ note, width }: { note: MrNote; width: number }) {
   return (
     <View style={styles.note}>
-      <Text style={s.faint}>{note.author.name || note.author.username} · {relativeTime(note.createdAt)}{note.edited ? ' · edited' : ''}</Text>
+      <Text style={s.faint}>
+        {note.author.name || note.author.username} · {relativeTime(note.createdAt)}
+        {note.edited ? ' · edited' : ''}
+      </Text>
       <ChatMarkdown text={note.body} width={width - spacing.md * 2} />
     </View>
   );
 }
 
 function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; iid: number; item: MrTimelineItem; width: number }) {
-  if (item.kind === 'event') return <Text style={[s.faint, styles.event]}>{eventLine(item)} · {relativeTime(item.createdAt)}</Text>;
-  if (item.kind === 'note') return <View style={s.card}><NoteView note={item.note} width={width} /></View>;
+  if (item.kind === 'event')
+    return (
+      <Text style={[s.faint, styles.event]}>
+        {eventLine(item)} · {relativeTime(item.createdAt)}
+      </Text>
+    );
+  if (item.kind === 'note')
+    return (
+      <View style={s.card}>
+        <NoteView note={item.note} width={width} />
+      </View>
+    );
   const resolve = async () => {
     setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: item.resolved ? 'Reopening the thread…' : 'Resolving the thread…' });
     const answer = await editMergeRequest(gitlabRef, { kind: item.resolved ? 'unresolve' : 'resolve', iid, discussionId: item.id });
@@ -212,10 +309,18 @@ function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; ii
   return (
     <View style={[s.card, item.resolved && styles.resolved]}>
       {item.position ? <Text style={s.mono}>{positionText(item.position)}</Text> : null}
-      {item.notes.map((note) => <NoteView key={note.id} note={note} width={width} />)}
+      {item.notes.map((note) => (
+        <NoteView key={note.id} note={note} width={width} />
+      ))}
       <View style={s.buttons}>
-        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, item.id)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>Reply</Text></Pressable>
-        {item.resolvable ? <Pressable onPress={resolve} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>{item.resolved ? 'Reopen thread' : 'Resolve'}</Text></Pressable> : null}
+        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, item.id)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+          <Text style={s.buttonText}>Reply</Text>
+        </Pressable>
+        {item.resolvable ? (
+          <Pressable onPress={resolve} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+            <Text style={s.buttonText}>{item.resolved ? 'Reopen thread' : 'Resolve'}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -228,8 +333,13 @@ function Changes({ files, loading, failure }: { files: ReturnType<typeof mrPart<
   const removed = files.files.reduce((sum, file) => sum + file.deletions, 0);
   return (
     <View>
-      <Text style={[s.faint, styles.pad]}>{files.files.length} file{files.files.length === 1 ? '' : 's'} changed, <Text style={{ color: colors.running }}>+{added}</Text> <Text style={{ color: colors.danger }}>-{removed}</Text>{files.truncated ? ' (more on GitLab)' : ''}</Text>
-      {files.files.map((file) => <FileRow key={`${file.oldPath}>${file.path}`} file={file} />)}
+      <Text style={[s.faint, styles.pad]}>
+        {files.files.length} file{files.files.length === 1 ? '' : 's'} changed, <Text style={{ color: colors.running }}>+{added}</Text> <Text style={{ color: colors.danger }}>-{removed}</Text>
+        {files.truncated ? ' (more on GitLab)' : ''}
+      </Text>
+      {files.files.map((file) => (
+        <FileRow key={`${file.oldPath}>${file.path}`} file={file} />
+      ))}
     </View>
   );
 }
@@ -242,13 +352,23 @@ function FileRow({ file }: { file: MrFile }) {
       <Pressable onPress={() => setOpen(!open)} style={({ pressed }) => [styles.file, pressed && s.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textFaint} />
         <Text style={styles.mark}>{FILE_MARKS[file.status]}</Text>
-        <Text style={styles.fileName} numberOfLines={1}>{file.path}</Text>
-        <Text style={styles.stats}><Text style={{ color: colors.running }}>+{file.insertions}</Text> <Text style={{ color: colors.danger }}>-{file.deletions}</Text></Text>
+        <Text style={styles.fileName} numberOfLines={1}>
+          {file.path}
+        </Text>
+        <Text style={styles.stats}>
+          <Text style={{ color: colors.running }}>+{file.insertions}</Text> <Text style={{ color: colors.danger }}>-{file.deletions}</Text>
+        </Text>
       </Pressable>
       {open ? (
         file.diff ? (
-          <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}><View><DiffLines lines={lines} filename={file.path} style={styles.line} /></View></ScrollView>
-        ) : <Text style={styles.noPatch}>{file.tooLarge ? 'The change is too large to show here.' : 'GitLab left the diff out.'}</Text>
+          <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
+            <View>
+              <DiffLines lines={lines} filename={file.path} style={styles.line} />
+            </View>
+          </ScrollView>
+        ) : (
+          <Text style={styles.noPatch}>{file.tooLarge ? 'The change is too large to show here.' : 'GitLab left the diff out.'}</Text>
+        )
       ) : null}
     </View>
   );
@@ -263,8 +383,12 @@ function Pipelines({ gitlabRef, answer, loading }: { gitlabRef: GitlabRef; answe
         <Pressable key={pipeline.id} onPress={() => openPipeline(gitlabRef, pipeline.id)} style={({ pressed }) => [s.rowLine, pressed && s.pressed]} accessibilityRole="button">
           <StatusIcon status={pipeline.status} size={18} />
           <View style={s.flex}>
-            <Text style={s.text}>#{pipeline.id} · {statusWords(pipeline.status)}</Text>
-            <Text style={s.faint}>{pipeline.ref} · {pipeline.sha.slice(0, 8)} · {relativeTime(pipeline.updatedAt ?? pipeline.createdAt)}</Text>
+            <Text style={s.text}>
+              #{pipeline.id} · {statusWords(pipeline.status)}
+            </Text>
+            <Text style={s.faint}>
+              {pipeline.ref} · {pipeline.sha.slice(0, 8)} · {relativeTime(pipeline.updatedAt ?? pipeline.createdAt)}
+            </Text>
           </View>
         </Pressable>
       ))}

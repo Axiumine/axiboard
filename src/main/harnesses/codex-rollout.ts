@@ -105,16 +105,16 @@ export function userText(payload: RolloutPayload, textOf: (content: unknown) => 
  * rollouts carry none of them (correctly, since multi-agent postdates them).
  */
 export function isSubagentMeta(payload: RolloutPayload): boolean {
-  return payload.thread_source === 'subagent'
-    || !!payload.parent_thread_id
-    || !!payload.agent_path
-    || !!payload.agent_nickname;
+  return payload.thread_source === 'subagent' || !!payload.parent_thread_id || !!payload.agent_path || !!payload.agent_nickname;
 }
 
-const isTextPart = (part: unknown): part is { text: string } => isObject(part) && ['text', 'input_text', 'output_text'].some(type => type === part.type) && typeof part.text === 'string';
+const isTextPart = (part: unknown): part is { text: string } => isObject(part) && ['text', 'input_text', 'output_text'].some((type) => type === part.type) && typeof part.text === 'string';
 
 export function messageText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!isList(content)) return '';
-  return content.filter(isTextPart).map(c => c.text).join('\n');
+  return content
+    .filter(isTextPart)
+    .map((c) => c.text)
+    .join('\n');
 }

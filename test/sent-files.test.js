@@ -25,16 +25,21 @@ function setup(t, deps = {}) {
   const store = new NotificationStore(db, files);
   let uploads = 0;
   /** A whole file from a device, in one piece. */
-  const bring = (owner, name = 'a.txt', text = 'hello') => files.take(owner, name, {
-    upload: `upload-number-${String(uploads++).padStart(4, '0')}`, offset: 0, size: text.length, base64: Buffer.from(text).toString('base64'), last: true,
-  }).file;
+  const bring = (owner, name = 'a.txt', text = 'hello') =>
+    files.take(owner, name, {
+      upload: `upload-number-${String(uploads++).padStart(4, '0')}`,
+      offset: 0,
+      size: text.length,
+      base64: Buffer.from(text).toString('base64'),
+      last: true,
+    }).file;
   /** A notification that names a share, for one device. */
   const name = (target, shareId) => store.add({ sessionId: '', kind: 'sent', title: 'From Phone', body: '', session: 'From Phone', project: null, target, shareId, at: clock.now });
   const onDisk = () => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []);
   return { home, dir, clock, db, files, store, bring, name, onDisk };
 }
 
-const base64 = text => Buffer.from(text).toString('base64');
+const base64 = (text) => Buffer.from(text).toString('base64');
 
 test('a file comes in pieces, and is there once whole', (t) => {
   const h = setup(t);
@@ -103,7 +108,9 @@ test('a copy that cannot be made leaves nothing', async (t) => {
   await assert.rejects(h.files.copyIn(DESKTOP, path.join(h.home, 'missing')), { code: 'ENOENT' });
   await assert.rejects(h.files.copyIn(DESKTOP, source), /no room/);
   fs.writeFileSync(source, 'ok');
-  t.mock.method(fs.promises, 'copyFile', async () => { throw new Error('The disk failed'); });
+  t.mock.method(fs.promises, 'copyFile', async () => {
+    throw new Error('The disk failed');
+  });
   await assert.rejects(h.files.copyIn(DESKTOP, source), /The disk failed/);
   assert.deepEqual(h.onDisk(), []);
   assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM sent_files').get().n, 0);
@@ -140,7 +147,7 @@ test('a large file comes a piece at a time', (t) => {
   const file = h.bring('phone', 'a.bin', text);
   h.files.send([file.id], 'phone', 's1');
   h.name('tablet', 's1');
-  const piece = offset => Buffer.from(h.files.read(file.id, 'tablet', offset).base64, 'base64').length;
+  const piece = (offset) => Buffer.from(h.files.read(file.id, 'tablet', offset).base64, 'base64').length;
   assert.deepEqual([piece(0), piece(SENT_PIECE_BYTES)], [SENT_PIECE_BYTES, 3]);
 });
 
@@ -192,7 +199,9 @@ function hold(t, held) {
     if (held.has(path.basename(String(target)))) throw Object.assign(new Error(`EBUSY: resource busy or locked, unlink '${target}'`), { code: 'EBUSY' });
     return rmSync(target, ...rest);
   };
-  t.after(() => { fs.rmSync = rmSync; });
+  t.after(() => {
+    fs.rmSync = rmSync;
+  });
 }
 
 test('a file that is held open does not stop the sweep: it is told, kept, and removed by the next one', (t) => {
@@ -209,7 +218,10 @@ test('a file that is held open does not stop the sweep: it is told, kept, and re
   assert.doesNotThrow(() => h.files.expire());
   assert.deepEqual(h.onDisk(), [waiting.id, sentHeld.id].sort(), 'the one that could go went');
   assert.equal(warnings.length, 2);
-  assert.ok(warnings.some((line) => line.includes(waiting.id) && line.includes('EBUSY')), 'it says which file, and why');
+  assert.ok(
+    warnings.some((line) => line.includes(waiting.id) && line.includes('EBUSY')),
+    'it says which file, and why',
+  );
   assert.ok(h.files.find(sentHeld.id, 'tablet'), 'not marked gone, so that the next sweep sees it');
   assert.equal(h.files.find(sentFree.id, 'tablet'), null, 'the other is marked gone');
 
@@ -239,7 +251,9 @@ test('with no logger given, what cannot be removed is told on the console', (t) 
   const told = [];
   const warn = console.warn;
   console.warn = (...args) => told.push(args.join(' '));
-  t.after(() => { console.warn = warn; });
+  t.after(() => {
+    console.warn = warn;
+  });
   h.files.drop([held.id]);
   assert.equal(told.length, 1);
 });

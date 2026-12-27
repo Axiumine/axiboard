@@ -47,7 +47,10 @@ function createLogFilter(write: (text: string) => void): (chunk: string) => void
 
 /** The end of what the CLI wrote on stderr, to say why there is no result. */
 function stderrTail(stderr: string): string {
-  const lines = stderr.split('\n').map((line) => line.trim()).filter(Boolean);
+  const lines = stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
   return lines.slice(-STDERR_LINES).join(' ').slice(-STDERR_CHARS);
 }
 

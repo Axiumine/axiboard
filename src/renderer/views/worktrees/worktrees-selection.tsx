@@ -41,18 +41,19 @@ const lockNote = (reason: string | null | undefined): string => (reason ? `locke
 
 /** What the confirmation says of a worktree beside its name. */
 function notesOf(wt: Worktree, running: number): string {
-  return [
-    wt.dirty ? 'uncommitted changes' : '',
-    wt.locked ? lockNote(wt.lockReason) : '',
-    wt.exists ? '' : 'folder missing',
-    running ? `${running} running` : '',
-    wt.attached ? 'attached to the project' : '',
-  ].filter(Boolean).join(' · ');
+  return [wt.dirty ? 'uncommitted changes' : '', wt.locked ? lockNote(wt.lockReason) : '', wt.exists ? '' : 'folder missing', running ? `${running} running` : '', wt.attached ? 'attached to the project' : ''].filter(Boolean).join(' · ');
 }
 
-interface Answer extends WtApiResult { branchDeleted?: boolean; branchError?: string }
+interface Answer extends WtApiResult {
+  branchDeleted?: boolean;
+  branchError?: string;
+}
 
-interface Removal { removed: boolean; clean: boolean; line: string }
+interface Removal {
+  removed: boolean;
+  clean: boolean;
+  line: string;
+}
 
 /** Remove one, forcing and unlocking only what the list showed as changed or locked: what became so since is refused. */
 async function removeOne(projectId: string, { repo, wt }: WtPickedRow, ticks: Ticks): Promise<Removal> {
@@ -61,7 +62,9 @@ async function removeOne(projectId: string, { repo, wt }: WtPickedRow, ticks: Ti
   const kept = keptFor(wt, ticks);
   if (kept) return stays(kept);
   const done = await wtApi<Answer>('removeWorktree', projectId, wt.path, {
-    unlock: !!wt.locked && ticks.unlock, force: !!wt.dirty && ticks.force, deleteBranch: !!wt.branch && ticks.deleteBranch,
+    unlock: !!wt.locked && ticks.unlock,
+    force: !!wt.dirty && ticks.force,
+    deleteBranch: !!wt.branch && ticks.deleteBranch,
   });
   if (!done.ok) return stays([done.error || 'failed', done.output].filter(Boolean).join('\n'));
   const word = wtBranchWord(projectId);
@@ -70,7 +73,11 @@ async function removeOne(projectId: string, { repo, wt }: WtPickedRow, ticks: Ti
   return { removed: true, clean: true, line: `${name}: removed${withIt}` };
 }
 
-interface Outcome { removed: number; problems: number; lines: string[] }
+interface Outcome {
+  removed: number;
+  problems: number;
+  lines: string[];
+}
 
 async function removeAll(projectId: string, rows: readonly WtPickedRow[], ticks: Ticks, onItem: (row: WtPickedRow) => void): Promise<Outcome> {
   const outcome: Outcome = { removed: 0, problems: 0, lines: [] };
@@ -98,7 +105,8 @@ function RemoveManyList({ rows, live }: Readonly<Pick<BodyProps, 'rows' | 'live'
         const notes = notesOf(wt, live.get(wt.path)?.length ?? 0);
         return (
           <li key={wt.path} title={wt.path}>
-            <b>{wtLabel(wt)}</b>{` · ${repo.name} · ${wtShortPath(wt.path)}`}
+            <b>{wtLabel(wt)}</b>
+            {` · ${repo.name} · ${wtShortPath(wt.path)}`}
             {notes ? <span className="wt-check-help">{notes}</span> : null}
           </li>
         );
@@ -125,7 +133,11 @@ function RemoveManyBody({ project, rows, live, preRemoveCmd }: BodyProps) {
       {running ? <div className="done-choice-warn">{`${wtPlural(running, 'running session')} here will lose ${running === 1 ? 'its' : 'their'} folder.`}</div> : null}
       <RemoveManyList rows={rows} live={live} />
       <RemoveManyChecks project={project} rows={rows} />
-      {preRemoveCmd ? <div className="add-project-hint wt-hint">Runs <code>{preRemoveCmd}</code> in each first. Where it fails, the worktree stays.</div> : null}
+      {preRemoveCmd ? (
+        <div className="add-project-hint wt-hint">
+          Runs <code>{preRemoveCmd}</code> in each first. Where it fails, the worktree stays.
+        </div>
+      ) : null}
       <div className="add-project-hint wt-hint">{`Files ${wtToolName(project.id)} ignores there, like node_modules or a copied .env, go with the folders.`}</div>
     </>
   );
@@ -143,7 +155,9 @@ function watchTicks(ui: WtFormUi, rows: readonly WtPickedRow[]): void {
     const count = rows.filter(({ wt }) => !keptFor(wt, ticks)).length;
     ui.setConfirm(`Remove ${wtPlural(count, 'worktree')}`, count > 0);
   };
-  ui.dialog.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => { input.onchange = ready; });
+  ui.dialog.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => {
+    input.onchange = ready;
+  });
   ready();
 }
 
@@ -172,8 +186,10 @@ export async function wtRemoveManyDialog(project: WtActionProject, host: WtRemov
     confirm: title,
     danger: true,
     wide: true,
-    onReady: ui => watchTicks(ui, rows),
-    submit: ui => removeAll(project.id, rows, ticksOf(ui.dialog), ({ wt }) => ui.setConfirm(`Removing ${wtLabel(wt)}…`, false)),
-  }).finally(() => { state.dialogOpen = false; });
+    onReady: (ui) => watchTicks(ui, rows),
+    submit: (ui) => removeAll(project.id, rows, ticksOf(ui.dialog), ({ wt }) => ui.setConfirm(`Removing ${wtLabel(wt)}…`, false)),
+  }).finally(() => {
+    state.dialogOpen = false;
+  });
   if (outcome && outcome !== true) await report(host, outcome, rows.length);
 }

@@ -19,7 +19,10 @@ function run(plans) {
     const worker = new Worker(appPaths.worker('read-transcripts'), { workerData: { plans } });
     worker.on('message', (message) => {
       messages.push(message);
-      if (message.type === 'done') { void worker.terminate(); resolve(messages); }
+      if (message.type === 'done') {
+        void worker.terminate();
+        resolve(messages);
+      }
     });
     worker.once('error', reject);
   });
@@ -40,12 +43,31 @@ test('every planned folder is reported in order, with the sessions read or why i
     const file = writeSession(folder, 'sess-a');
     const gone = path.join(folder, 'gone.jsonl');
     const messages = await run([
-      { folder: '-tmp-alpha', harnessId: 'claude', folderProject: '/tmp/alpha', files: [{ filePath: file, prev: null }, { filePath: gone, prev: null }] },
+      {
+        folder: '-tmp-alpha',
+        harnessId: 'claude',
+        folderProject: '/tmp/alpha',
+        files: [
+          { filePath: file, prev: null },
+          { filePath: gone, prev: null },
+        ],
+      },
       { folder: '-tmp-beta', harnessId: 'claude', folderProject: null, files: null },
       { folder: '-tmp-empty', harnessId: 'claude', folderProject: null, files: [] },
     ]);
-    assert.deepEqual(messages.map((m) => [m.type, m.index]), [['folder', 0], ['folder', 1], ['folder', 2], ['done', undefined]]);
-    assert.deepEqual(messages[0].sessions.map((s) => s.sessionId), ['sess-a']);
+    assert.deepEqual(
+      messages.map((m) => [m.type, m.index]),
+      [
+        ['folder', 0],
+        ['folder', 1],
+        ['folder', 2],
+        ['done', undefined],
+      ],
+    );
+    assert.deepEqual(
+      messages[0].sessions.map((s) => s.sessionId),
+      ['sess-a'],
+    );
     assert.equal(messages[0].sessions[0].projectPath, '/tmp/alpha');
     assert.equal(messages[0].error, undefined);
     assert.equal(messages[1].sessions, undefined);

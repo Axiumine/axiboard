@@ -8,19 +8,36 @@ const srcPaths = require('../testing/paths');
 
 const { Dictations } = require(srcPaths.file('src/main/listening/dictations'));
 
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** The dictations of a page, on a microphone the test speaks for. */
 function setUp() {
-  const page = Object.assign(new EventEmitter(), { sent: [], send: (channel, event) => { page.sent.push([channel, event]); } });
+  const page = Object.assign(new EventEmitter(), {
+    sent: [],
+    send: (channel, event) => {
+      page.sent.push([channel, event]);
+    },
+  });
   const opened = [];
   const typed = [];
   const open = (handlers) => {
     const one = { ...handlers, finished: 0 };
     opened.push(one);
-    return () => { one.finished += 1; };
+    return () => {
+      one.finished += 1;
+    };
   };
-  const inSession = { session: () => ({}), inChat: async () => false, inTerminal: async ({ text }) => { typed.push(text); return { ok: true }; } };
+  const inSession = {
+    session: () => ({}),
+    inChat: async () => false,
+    inTerminal: async ({ text }) => {
+      typed.push(text);
+      return { ok: true };
+    },
+  };
   const dictations = new Dictations({ listener: { openDictation: open, openTest: open }, inSession });
   return { dictations, page, typed, mine: () => opened.at(-1), told: () => page.sent.map(([, event]) => event) };
 }
@@ -37,7 +54,10 @@ test('cut short, it says why at once, and gives back what still comes instead of
     mine().onText('ancora due parole');
     mine().onEnd(WHY);
     await settled();
-    assert.deepEqual(told().slice(1), [{ id, type: 'kept', text: 'ancora due parole', why: WHY }, { id, type: 'end', problem: WHY }]);
+    assert.deepEqual(told().slice(1), [
+      { id, type: 'kept', text: 'ancora due parole', why: WHY },
+      { id, type: 'end', problem: WHY },
+    ]);
     assert.deepEqual(typed, request.sessionId ? ['prima'] : [], 'what was said before is where it was meant to go');
   }
 });
@@ -49,7 +69,10 @@ test('a try from the settings that is cut short only ends: its page shows the wo
   mine().onText('prova');
   mine().onEnd(WHY);
   await settled();
-  assert.deepEqual(told(), [{ id, type: 'text', text: 'prova' }, { id, type: 'end', problem: WHY }]);
+  assert.deepEqual(told(), [
+    { id, type: 'text', text: 'prova' },
+    { id, type: 'end', problem: WHY },
+  ]);
 });
 
 test('a page that falls, goes to another address or closes ends its dictation, and is told no more', async () => {

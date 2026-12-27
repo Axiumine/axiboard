@@ -29,16 +29,20 @@ function setup(answer = () => done, git = REMOTES) {
   return { calls, logged };
 }
 
-const errors = (...messages) => () => ({ code: 0, stderr: '', stdout: JSON.stringify({ errors: messages.map(message => ({ message })), data: null }) });
+const errors =
+  (...messages) =>
+  () => ({ code: 0, stderr: '', stdout: JSON.stringify({ errors: messages.map((message) => ({ message })), data: null }) });
 
 // One valid change of every kind, the mutation it must run, the variables it must send and the sentence it answers with.
 const CASES = [
-  [{ kind: 'create', repositoryId: 'R_1', title: '  New bug  ', body: 'It **breaks**', labelIds: ['L_1'], assigneeIds: ['U_1', 'U_2'], milestoneId: 'M_1' }, 'createIssue',
-    { repositoryId: 'R_1', title: 'New bug', body: 'It **breaks**', labelIds: ['L_1'], assigneeIds: ['U_1', 'U_2'], milestoneId: 'M_1' }, 'Issue created.'],
-  [{ kind: 'create', repositoryId: 'R_1', title: 'Bare' }, 'createIssue',
-    { repositoryId: 'R_1', title: 'Bare', body: null, labelIds: [], assigneeIds: [], milestoneId: null }, 'Issue created.'],
-  [{ kind: 'create', repositoryId: 'R_1', title: 'Empty body', body: '', labelIds: null, milestoneId: null }, 'createIssue',
-    { repositoryId: 'R_1', title: 'Empty body', body: null, labelIds: [], assigneeIds: [], milestoneId: null }, 'Issue created.'],
+  [
+    { kind: 'create', repositoryId: 'R_1', title: '  New bug  ', body: 'It **breaks**', labelIds: ['L_1'], assigneeIds: ['U_1', 'U_2'], milestoneId: 'M_1' },
+    'createIssue',
+    { repositoryId: 'R_1', title: 'New bug', body: 'It **breaks**', labelIds: ['L_1'], assigneeIds: ['U_1', 'U_2'], milestoneId: 'M_1' },
+    'Issue created.',
+  ],
+  [{ kind: 'create', repositoryId: 'R_1', title: 'Bare' }, 'createIssue', { repositoryId: 'R_1', title: 'Bare', body: null, labelIds: [], assigneeIds: [], milestoneId: null }, 'Issue created.'],
+  [{ kind: 'create', repositoryId: 'R_1', title: 'Empty body', body: '', labelIds: null, milestoneId: null }, 'createIssue', { repositoryId: 'R_1', title: 'Empty body', body: null, labelIds: [], assigneeIds: [], milestoneId: null }, 'Issue created.'],
   [{ kind: 'title', issueId: 'I_3', title: '  Renamed ' }, 'updateIssue(input: { id: $issueId, title: $title })', { issueId: 'I_3', title: 'Renamed' }, 'Title saved.'],
   [{ kind: 'body', issueId: 'I_3', body: '' }, 'updateIssue(input: { id: $issueId, body: $body })', { issueId: 'I_3', body: '' }, 'Description saved.'],
   [{ kind: 'body', issueId: 'I_3', body: '  keep   spaces  ' }, 'updateIssue(input: { id: $issueId, body: $body })', { issueId: 'I_3', body: '  keep   spaces  ' }, 'Description saved.'],
@@ -55,14 +59,10 @@ const CASES = [
   [{ kind: 'comment-unhide', id: 'IC_1' }, 'unminimizeComment', { id: 'IC_1' }, 'Comment shown again.'],
   [{ kind: 'react', subjectId: 'I_3', content: 'HEART' }, 'addReaction', { subjectId: 'I_3', content: 'HEART' }, ''],
   [{ kind: 'unreact', subjectId: 'I_3', content: 'HEART' }, 'removeReaction', { subjectId: 'I_3', content: 'HEART' }, ''],
-  [{ kind: 'labels', issueId: 'I_3', add: ['L_1', 'L_2'], remove: [] }, 'addLabelsToLabelable(input: { labelableId: $issueId, labelIds: $add }) @include(if: $adding)',
-    { issueId: 'I_3', add: ['L_1', 'L_2'], remove: [], adding: true, removing: false }, 'Labels saved.'],
-  [{ kind: 'labels', issueId: 'I_3', add: [], remove: ['L_3'] }, 'removeLabelsFromLabelable(input: { labelableId: $issueId, labelIds: $remove }) @include(if: $removing)',
-    { issueId: 'I_3', add: [], remove: ['L_3'], adding: false, removing: true }, 'Labels saved.'],
-  [{ kind: 'assignees', issueId: 'I_3', add: ['U_1'], remove: ['U_2'] }, 'addAssigneesToAssignable(input: { assignableId: $issueId, assigneeIds: $add }) @include(if: $adding)',
-    { issueId: 'I_3', add: ['U_1'], remove: ['U_2'], adding: true, removing: true }, 'Assignees saved.'],
-  [{ kind: 'assignees', issueId: 'I_3', add: [], remove: ['U_2'] }, 'removeAssigneesFromAssignable(input: { assignableId: $issueId, assigneeIds: $remove })',
-    { issueId: 'I_3', add: [], remove: ['U_2'], adding: false, removing: true }, 'Assignees saved.'],
+  [{ kind: 'labels', issueId: 'I_3', add: ['L_1', 'L_2'], remove: [] }, 'addLabelsToLabelable(input: { labelableId: $issueId, labelIds: $add }) @include(if: $adding)', { issueId: 'I_3', add: ['L_1', 'L_2'], remove: [], adding: true, removing: false }, 'Labels saved.'],
+  [{ kind: 'labels', issueId: 'I_3', add: [], remove: ['L_3'] }, 'removeLabelsFromLabelable(input: { labelableId: $issueId, labelIds: $remove }) @include(if: $removing)', { issueId: 'I_3', add: [], remove: ['L_3'], adding: false, removing: true }, 'Labels saved.'],
+  [{ kind: 'assignees', issueId: 'I_3', add: ['U_1'], remove: ['U_2'] }, 'addAssigneesToAssignable(input: { assignableId: $issueId, assigneeIds: $add }) @include(if: $adding)', { issueId: 'I_3', add: ['U_1'], remove: ['U_2'], adding: true, removing: true }, 'Assignees saved.'],
+  [{ kind: 'assignees', issueId: 'I_3', add: [], remove: ['U_2'] }, 'removeAssigneesFromAssignable(input: { assignableId: $issueId, assigneeIds: $remove })', { issueId: 'I_3', add: [], remove: ['U_2'], adding: false, removing: true }, 'Assignees saved.'],
   [{ kind: 'lock', issueId: 'I_3', reason: 'TOO_HEATED' }, 'lockLockable(input: { lockableId: $issueId, lockReason: $reason })', { issueId: 'I_3', reason: 'TOO_HEATED' }, 'Conversation locked.'],
   [{ kind: 'lock', issueId: 'I_3' }, 'lockLockable', { issueId: 'I_3', reason: null }, 'Conversation locked.'],
   [{ kind: 'unlock', issueId: 'I_3' }, 'unlockLockable(input: { lockableId: $issueId })', { issueId: 'I_3' }, 'Conversation unlocked.'],
@@ -86,14 +86,14 @@ test('every change is one fixed gh api graphql call, its texts only in the varia
   }
 });
 
-test('every kind has a case, and the comments\' and reactions\' kinds are the Pull Requests\' own', () => {
+test("every kind has a case, and the comments' and reactions' kinds are the Pull Requests' own", () => {
   assert.deepEqual([...new Set(CASES.map(([params]) => params.kind))].sort(), Object.keys(edits.KINDS).sort());
   for (const name of ['comment-edit', 'comment-delete', 'comment-hide', 'comment-unhide', 'react', 'unreact']) assert.equal(edits.KINDS[name], prEdits.KINDS[name], name);
   assert.deepEqual(edits.CLOSE_REASONS, ['COMPLETED', 'NOT_PLANNED']);
   assert.deepEqual(edits.LOCK_REASONS, ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED']);
 });
 
-test('texts never reach gh\'s arguments, and the answer of a creation holds the issue made', async () => {
+test("texts never reach gh's arguments, and the answer of a creation holds the issue made", async () => {
   const created = { createIssue: { issue: { id: 'I_9', number: 9, url: 'https://github.com/acme/widgets/issues/9' } } };
   const { calls, logged } = setup(() => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: created }) }));
   const result = await edits.edit(DIR, { kind: 'create', repositoryId: 'R_1', title: 'Secret title $(touch x)', body: '--evil "quoted"' });
@@ -106,11 +106,20 @@ test('texts never reach gh\'s arguments, and the answer of a creation holds the 
 });
 
 test('the remote that is named is the repository changed', async () => {
-  const two = { remoteList: async () => [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }, { name: 'fork', url: 'https://github.com/dev/widgets.git' }], configListIncludes: async () => [] };
+  const two = {
+    remoteList: async () => [
+      { name: 'origin', url: 'git@github.com:acme/widgets.git' },
+      { name: 'fork', url: 'https://github.com/dev/widgets.git' },
+    ],
+    configListIncludes: async () => [],
+  };
   const { logged } = setup(() => done, two);
   assert.equal((await edits.edit(DIR, { kind: 'pin', issueId: 'I_3', remote: 'fork' })).ok, true);
   assert.equal((await edits.edit(DIR, { kind: 'pin', issueId: 'I_3' })).ok, true);
-  assert.deepEqual(logged, [['[issues]', 'pin', 'dev/widgets'], ['[issues]', 'pin', 'acme/widgets']]);
+  assert.deepEqual(logged, [
+    ['[issues]', 'pin', 'dev/widgets'],
+    ['[issues]', 'pin', 'acme/widgets'],
+  ]);
 });
 
 const BAD = [
@@ -168,7 +177,7 @@ test('checkParams gives the kind and its fields, or the first refusal', () => {
   assert.deepEqual(edits.checkParams({ kind: 'nothing' }), { error: 'Unknown issue change: nothing' });
 });
 
-test('an optional field left null or out is dropped, and the kind\'s own default stands in', () => {
+test("an optional field left null or out is dropped, and the kind's own default stands in", () => {
   assert.deepEqual(edits.checkParams({ kind: 'create', repositoryId: 'R_1', title: 'x', body: null, labelIds: undefined }).fields, { repositoryId: 'R_1', title: 'x' });
   assert.equal(edits.KINDS.milestone.variables({ issueId: 'I_3' }).milestoneId, null);
   assert.equal(edits.KINDS.lock.variables({ issueId: 'I_3' }).reason, null);
@@ -176,9 +185,10 @@ test('an optional field left null or out is dropped, and the kind\'s own default
 });
 
 test('what GitHub refuses is put in plainer words where it helps, and shown as GitHub words it otherwise', async () => {
-  setup(errors('Could not resolve to a node with the global id of \'I_9\'.'));
+  setup(errors("Could not resolve to a node with the global id of 'I_9'."));
   assert.deepEqual(await edits.edit(DIR, { kind: 'comment', issueId: 'I_9', body: 'x' }), {
-    error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.', code: 'not-found',
+    error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.',
+    code: 'not-found',
   });
   setup(errors('SomeUser must have admin rights to Repository.'));
   assert.deepEqual(await edits.edit(DIR, { kind: 'delete', issueId: 'I_3', confirmed: true }), { error: 'Only a repository admin can delete an issue.', code: 'gh-failed' });
@@ -196,7 +206,8 @@ test('editFailure rewords two refusals and gives every other one back as it is',
   const other = { error: 'Something else', code: 'gh-failed', remote: 'origin' };
   assert.equal(edits.editFailure(other), other);
   assert.deepEqual(edits.editFailure({ error: 'Could not resolve to a node', code: 'gh-failed', remote: 'origin' }), {
-    error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.', code: 'not-found',
+    error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the issue as it is now.',
+    code: 'not-found',
   });
   assert.deepEqual(edits.editFailure({ error: 'COULD NOT RESOLVE TO A NODE', code: 'gh-failed' }).code, 'not-found');
   assert.deepEqual(edits.editFailure({ error: 'You must have admin rights', code: 'gh-failed', remote: 'origin' }), { error: 'Only a repository admin can delete an issue.', code: 'gh-failed', remote: 'origin' });
@@ -207,6 +218,11 @@ test('a folder with no GitHub remote or a failing git is told and nothing is run
   const none = setup(() => done, { remoteList: async () => [], configListIncludes: async () => [] });
   assert.equal((await edits.edit(DIR, { kind: 'pin', issueId: 'I_3' })).code, 'no-github-remote');
   assert.deepEqual(none.calls, []);
-  setup(() => done, { remoteList: async () => { throw new Error('not a git repository'); }, configListIncludes: async () => [] });
+  setup(() => done, {
+    remoteList: async () => {
+      throw new Error('not a git repository');
+    },
+    configListIncludes: async () => [],
+  });
   assert.deepEqual(await edits.edit(DIR, { kind: 'pin', issueId: 'I_3' }), { error: 'not a git repository', code: 'git-failed' });
 });

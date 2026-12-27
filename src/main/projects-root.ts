@@ -28,7 +28,9 @@ export function projectsRoot(): string {
 
 /** Lowercase, runs of non [a-z0-9] become "-", trimmed, at most SLUG_MAX chars. */
 export function slugify(name: unknown): string {
-  const words = shown(name || '').toLowerCase().split(/[^a-z0-9]+/);
+  const words = shown(name || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/);
   const cut = words.filter(Boolean).join('-').slice(0, SLUG_MAX);
   // A cut can leave a "-" at the end: joined again without the empty word after it.
   return cut.split('-').filter(Boolean).join('-');

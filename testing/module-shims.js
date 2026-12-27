@@ -63,11 +63,12 @@ function genericShim(modulePath) {
   // `export { a, b } from './x'`: the same forwarding functions (platformIsMac keeps the platform's own answer).
   for (const m of source.matchAll(/^export \{([^}]+)} from/gm)) {
     for (const part of m[1].split(',')) {
-      const name = part.trim().split(/\s+as\s+/).pop();
+      const name = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop();
       if (!name) continue;
-      lines.push(name === 'platformIsMac'
-        ? "export function platformIsMac() { return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin'; }"
-        : `export function ${name}(...args) { const fn = __axGlobal('${name}'); return typeof fn === 'function' ? fn(...args) : undefined; }`);
+      lines.push(name === 'platformIsMac' ? "export function platformIsMac() { return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin'; }" : `export function ${name}(...args) { const fn = __axGlobal('${name}'); return typeof fn === 'function' ? fn(...args) : undefined; }`);
     }
   }
   // A class: `new X(...)` makes the page's X (a constructor returning an object gives that object).
@@ -84,9 +85,9 @@ function genericShim(modulePath) {
 function stateShim() {
   const source = moduleSource('app/shell/state');
   const lines = [
-    "export const app = new Proxy({}, { get: (_, key) => __axGlobal(key), set: (_, key, value) => { __axSetGlobal(key, value); return true; } });",
+    'export const app = new Proxy({}, { get: (_, key) => __axGlobal(key), set: (_, key, value) => { __axSetGlobal(key, value); return true; } });',
     'export function el(name) { return __axGlobal(name); }',
-    "export function pageElement(id) { return document.getElementById(id); }",
+    'export function pageElement(id) { return document.getElementById(id); }',
     'export function inFolder(session) { return session; }',
     "export function sessionMap() { return __axGlobal('sessionMap'); }",
     "export function projectWindow() { return __axGlobal('PROJECT_WINDOW') ?? null; }",
@@ -105,21 +106,22 @@ function stateShim() {
 
 /** terminal/platform.ts: the page's isMac when it has one (a test's, or the one installTerminalManager published), else the platform. */
 function platformShim() {
-  return [
-    "export function platformIsMac() { return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin'; }",
-    "export function isMac() { const mac = __axGlobal('isMac'); return mac === undefined ? platformIsMac() : mac; }",
-  ].join('\n');
+  return ["export function platformIsMac() { return typeof window !== 'undefined' && !!window.api && window.api.platform === 'darwin'; }", "export function isMac() { const mac = __axGlobal('isMac'); return mac === undefined ? platformIsMac() : mac; }"].join('\n');
 }
 
 /** views/plans/controller.tsx: its functions by name, and the shown plan as the page's accessors (currentPlanFilename...). */
 function plansControllerShim() {
-  return genericShim('views/plans/controller').split('\n').filter(line => !line.startsWith('export const currentPlan ')).concat([
-    'export const currentPlan = {',
-    "  get filename() { return __axGlobal('currentPlanFilename'); }, set filename(value) { __axSetGlobal('currentPlanFilename', value); },",
-    "  get filePath() { return __axGlobal('currentPlanFilePath'); }, set filePath(value) { __axSetGlobal('currentPlanFilePath', value); },",
-    "  get content() { return __axGlobal('currentPlanContent'); }, set content(value) { __axSetGlobal('currentPlanContent', value); },",
-    '};',
-  ]).join('\n');
+  return genericShim('views/plans/controller')
+    .split('\n')
+    .filter((line) => !line.startsWith('export const currentPlan '))
+    .concat([
+      'export const currentPlan = {',
+      "  get filename() { return __axGlobal('currentPlanFilename'); }, set filename(value) { __axSetGlobal('currentPlanFilename', value); },",
+      "  get filePath() { return __axGlobal('currentPlanFilePath'); }, set filePath(value) { __axSetGlobal('currentPlanFilePath', value); },",
+      "  get content() { return __axGlobal('currentPlanContent'); }, set content(value) { __axSetGlobal('currentPlanContent', value); },",
+      '};',
+    ])
+    .join('\n');
 }
 
 /**
@@ -131,38 +133,53 @@ function plansControllerShim() {
  * @param {string[]} extra
  */
 function accessorsShim(modulePath, accessors, extra) {
-  return genericShim(modulePath).split('\n').filter(line => !accessors.some(name => line.startsWith(`export function ${name}(`))).concat(extra).join('\n');
+  return genericShim(modulePath)
+    .split('\n')
+    .filter((line) => !accessors.some((name) => line.startsWith(`export function ${name}(`)))
+    .concat(extra)
+    .join('\n');
 }
 
 /** views/settings/SettingsPanel.tsx: settingsMain() has the page's Settings functions (none: a window without the page). */
 function settingsPanelShim() {
-  return accessorsShim('views/settings/SettingsPanel', ['settingsMain'], [
-    "export function settingsMain() { const call = (name) => (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; };",
-    "  return typeof __axGlobal('openSettingsViewer') === 'function' ? { openSettingsViewer: call('openSettingsViewer'), closeSettingsViewer: call('closeSettingsViewer'), openLicensesDialog: call('openLicensesDialog') } : null; }",
-  ]);
+  return accessorsShim(
+    'views/settings/SettingsPanel',
+    ['settingsMain'],
+    [
+      "export function settingsMain() { const call = (name) => (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; };",
+      "  return typeof __axGlobal('openSettingsViewer') === 'function' ? { openSettingsViewer: call('openSettingsViewer'), closeSettingsViewer: call('closeSettingsViewer'), openLicensesDialog: call('openLicensesDialog') } : null; }",
+    ],
+  );
 }
 
 /** views/task-manager/island.tsx: processViewerMain() opens and closes the page's process viewer. */
 function processViewerShim() {
-  return accessorsShim('views/task-manager/island', ['processViewerMain'], [
-    "export function processViewerMain() { const call = (name) => (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; };",
-    "  return typeof __axGlobal('openProcessViewer') === 'function' ? { open: call('openProcessViewer'), close: call('closeProcessViewer') } : null; }",
-  ]);
+  return accessorsShim(
+    'views/task-manager/island',
+    ['processViewerMain'],
+    [
+      "export function processViewerMain() { const call = (name) => (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; };",
+      "  return typeof __axGlobal('openProcessViewer') === 'function' ? { open: call('openProcessViewer'), close: call('closeProcessViewer') } : null; }",
+    ],
+  );
 }
 
 /** views/projects/helpers-island.ts: projectHelpers() calls the page's global functions (a missing one does nothing), projectsUi() is its state. */
 function helpersIslandShim() {
-  return accessorsShim('views/projects/helpers-island', ['projectHelpers', 'projectsUi'], [
-    "export function projectHelpers() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; } : undefined) }); }",
-    "export function projectsUi() { return __axGlobal('projectsUi'); }",
-  ]);
+  return accessorsShim(
+    'views/projects/helpers-island',
+    ['projectHelpers', 'projectsUi'],
+    ["export function projectHelpers() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; } : undefined) }); }", "export function projectsUi() { return __axGlobal('projectsUi'); }"],
+  );
 }
 
 /** views/project-flows/island.ts: projectFlows() calls the page's global functions of their names. */
 function projectFlowsShim() {
-  return accessorsShim('views/project-flows/island', ['projectFlows'], [
-    "export function projectFlows() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); if (typeof fn !== 'function') throw new TypeError(name + ' is not a function'); return fn(...args); } : undefined) }); }",
-  ]);
+  return accessorsShim(
+    'views/project-flows/island',
+    ['projectFlows'],
+    ["export function projectFlows() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); if (typeof fn !== 'function') throw new TypeError(name + ' is not a function'); return fn(...args); } : undefined) }); }"],
+  );
 }
 
 /**
@@ -171,9 +188,7 @@ function projectFlowsShim() {
  * @param {string} accessor
  */
 function islandFunctionsShim(modulePath, accessor) {
-  return accessorsShim(modulePath, [accessor], [
-    `export function ${accessor}() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; } : undefined) }); }`,
-  ]);
+  return accessorsShim(modulePath, [accessor], [`export function ${accessor}() { return new Proxy({}, { get: (_, name) => (typeof name === 'string' ? (...args) => { const fn = __axGlobal(name); return typeof fn === 'function' ? fn(...args) : undefined; } : undefined) }); }`]);
 }
 
 /**
@@ -187,10 +202,11 @@ function variableShim(modulePath, accessor) {
 
 /** views/sidebar/sessions/render.ts: the search's shown sessions are the page's sidebarSearchShown. */
 function sessionsRenderShim() {
-  return genericShim('views/sidebar/sessions/render').split('\n').filter(line => !/getSidebarSearchShown|setSidebarSearchShown/.test(line)).concat([
-    "export function getSidebarSearchShown() { return __axGlobal('sidebarSearchShown'); }",
-    "export function setSidebarSearchShown(value) { __axSetGlobal('sidebarSearchShown', value); }",
-  ]).join('\n');
+  return genericShim('views/sidebar/sessions/render')
+    .split('\n')
+    .filter((line) => !/getSidebarSearchShown|setSidebarSearchShown/.test(line))
+    .concat(["export function getSidebarSearchShown() { return __axGlobal('sidebarSearchShown'); }", "export function setSidebarSearchShown(value) { __axSetGlobal('sidebarSearchShown', value); }"])
+    .join('\n');
 }
 
 const SPECIAL = {
@@ -213,7 +229,7 @@ const SPECIAL = {
  * @param {string[]} modules
  */
 function moduleShims(modules) {
-  const wanted = new Map(modules.map(m => [path.join(RENDERER, m), m]));
+  const wanted = new Map(modules.map((m) => [path.join(RENDERER, m), m]));
   return {
     name: 'ax-module-shims',
     /** @param {import('esbuild').PluginBuild} build */
@@ -260,7 +276,9 @@ module.exports = { moduleShims, buildWithShims };
 if (require.main === module) {
   let input = '';
   process.stdin.setEncoding('utf8');
-  process.stdin.on('data', chunk => { input += chunk; });
+  process.stdin.on('data', (chunk) => {
+    input += chunk;
+  });
   process.stdin.on('end', async () => {
     /** @type {{ options: import('esbuild').BuildOptions, modules: string[] }} */ const { options, modules } = JSON.parse(input);
     const esbuild = require('esbuild');

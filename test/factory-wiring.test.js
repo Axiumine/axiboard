@@ -9,12 +9,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const paths = require('../testing/paths');
 const { fakeIpc } = require('../testing/fake-ipc');
-const {
-  BUILDER, FAILED, GITHUB, MERGED, OUTPUTS, SETTINGS, claudePrompt, enable, jobsOf, quiet, rig, saveOther, savePrReady, stageOf, until, untilAsync,
-} = require('../testing/factory-wiring-rig');
+const { BUILDER, FAILED, GITHUB, MERGED, OUTPUTS, SETTINGS, claudePrompt, enable, jobsOf, quiet, rig, saveOther, savePrReady, stageOf, until, untilAsync } = require('../testing/factory-wiring-rig');
 
 const { createFactory, notifyOf, openSessionOf } = require(paths.file('src/main/app/factory-wiring'));
-
 
 test('the eight channels of the tab are registered, and the engine answers them', async (t) => {
   const r = rig(t);
@@ -23,7 +20,10 @@ test('the eight channels of the tab are registered, and the engine answers them'
   assert.equal(state.projectId, 'p1');
   assert.equal(state.settings.enabled, false);
   assert.deepEqual(await r.ipc.invoke('get-factory-state', 'nope'), { error: 'There is no such project.' });
-  assert.deepEqual((await r.ipc.invoke('get-factory-work-items', 'p1', 'todo')).map((item) => item.key), ['todo:t1']);
+  assert.deepEqual(
+    (await r.ipc.invoke('get-factory-work-items', 'p1', 'todo')).map((item) => item.key),
+    ['todo:t1'],
+  );
   assert.deepEqual(await r.ipc.invoke('get-factory-work-items', 'p1', 'issue'), []);
 });
 
@@ -41,7 +41,10 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.equal(job.folder, '/repo');
   assert.equal(job.builderSessionId, BUILDER);
   const worktree = path.join(r.dataDir, 'factory', 'worktrees', 'p1', job.id);
-  assert.deepEqual(r.git.find(([args]) => args[0] === 'worktree'), [['worktree', 'add', '-b', `job/${job.id}`, worktree, 'main'], '/repo']);
+  assert.deepEqual(
+    r.git.find(([args]) => args[0] === 'worktree'),
+    [['worktree', 'add', '-b', `job/${job.id}`, worktree, 'main'], '/repo'],
+  );
   assert.equal(r.git.find(([args]) => args[0] === 'diff' && args.at(-1) === 'main...HEAD')?.[1], worktree);
   const claude = r.shell.filter((spec) => spec.binary === '/opt/bin/claude');
   assert.equal(claude.length, 5);
@@ -51,7 +54,13 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.deepEqual(claude[0].launch.envFiles, ['/repo/.axiboard.env']);
   assert.equal(claude[0].launch.accountPrefix, 'export CLAUDE_CONFIG_DIR=x; ');
   assert.equal(claude[0].env.CLAUDE_CONFIG_DIR, '/home/me/.claude-work');
-  assert.deepEqual(r.shell.filter((spec) => spec.binary === 'sh').map((spec) => [spec.args[1].replace(/echo (axiboard-output-[0-9a-f-]+); echo \1 >&2; /, ''), spec.cwd]), [['npm ci', worktree], ['npm test', worktree]]);
+  assert.deepEqual(
+    r.shell.filter((spec) => spec.binary === 'sh').map((spec) => [spec.args[1].replace(/echo (axiboard-output-[0-9a-f-]+); echo \1 >&2; /, ''), spec.cwd]),
+    [
+      ['npm ci', worktree],
+      ['npm test', worktree],
+    ],
+  );
   assert.match(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'intake.log'), 'utf8'), /"type":"result"/);
   assert.ok(r.seen.usage >= 1);
   assert.deepEqual(r.emitted.at(-1), ['factory-changed', 'p1']);
@@ -60,7 +69,7 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.deepEqual(r.sent.at(-1), [BUILDER, { kind: 'agent', title: 'Factory: Alpha', body: `Branch ready: ${job.item.title}` }, { always: false }]);
 });
 
-test('with no claude found on the computer a stage still runs it by name, through the user\'s own shell', async (t) => {
+test("with no claude found on the computer a stage still runs it by name, through the user's own shell", async (t) => {
   const r = rig(t, { noClaude: true, runs: ['fail'] });
   await enable(r);
   await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
@@ -68,7 +77,7 @@ test('with no claude found on the computer a stage still runs it by name, throug
   assert.equal(r.shell[0].binary, 'claude');
 });
 
-test('the builder session of a job opens as a session of its own; the launcher\'s refusal is the answer', async (t) => {
+test("the builder session of a job opens as a session of its own; the launcher's refusal is the answer", async (t) => {
   const r = rig(t);
   await enable(r);
   await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
@@ -97,7 +106,10 @@ test('a stage that cannot run puts the job in front of the user, who is told thr
   assert.equal(r.sent.at(-1)[1].title, 'Factory: Alpha');
   assert.match(r.sent.at(-1)[1].body, /^Needs your decision: .*boom/);
   assert.deepEqual(r.sent.at(-1)[2], { always: false }, 'the ordinary notices of a job follow the choice about agents');
-  assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
+  assert.deepEqual(
+    r.warned.find(([tag]) => tag === '[factory] notification'),
+    ['[factory] notification', 'Notifications from agents are turned off.'],
+  );
 });
 
 test('turning merging alone on is told through the notification centre, as the project and not as a job, and a refusal of the centre is logged', async (t) => {
@@ -108,7 +120,10 @@ test('turning merging alone on is told through the notification centre, as the p
   assert.equal(r.sent[0][0], 'factory-p1');
   assert.equal(r.sent[0][1].title, 'Factory: Alpha');
   assert.match(r.sent[0][1].body, /^Merging alone is on: .*To lower it, choose another level of autonomy in the Factory tab/);
-  assert.deepEqual(r.warned.find(([tag]) => tag === '[factory] notification'), ['[factory] notification', 'Notifications from agents are turned off.']);
+  assert.deepEqual(
+    r.warned.find(([tag]) => tag === '[factory] notification'),
+    ['[factory] notification', 'Notifications from agents are turned off.'],
+  );
   assert.deepEqual(r.sent[0][2], { always: true }, 'it is delivered whatever the user chose for agents: a person who did not turn it on must learn of it');
   assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'autonomy', to: 'pr' }), { ok: true, autonomy: { from: 'merge', to: 'pr' }, jobs: [] });
   assert.equal(r.sent.length, 1, 'going down tells nothing');
@@ -116,7 +131,15 @@ test('turning merging alone on is told through the notification centre, as the p
 
 test('a merge the engine made alone is told whatever the user chose for agents, and a plain notice of a job is not', () => {
   const sent = [];
-  const deps = { notifications: { send: (...args) => { sent.push(args); return { id: 1 }; } }, log: { warn() {} } };
+  const deps = {
+    notifications: {
+      send: (...args) => {
+        sent.push(args);
+        return { id: 1 };
+      },
+    },
+    log: { warn() {} },
+  };
   const notify = notifyOf(deps, () => 'Alpha');
   const job = { id: '001-job', builderSessionId: 'builder-1' };
   notify('p1', job, 'merged-alone', 'Merged by itself into main: Item t1.');
@@ -130,7 +153,10 @@ test('a merge the engine made alone is told whatever the user chose for agents, 
 test('a project removed while its job runs is named by its id in the notification', async (t) => {
   const r = rig(t);
   await enable(r);
-  r.io.runShell = async () => { r.projects.length = 0; return FAILED; };
+  r.io.runShell = async () => {
+    r.projects.length = 0;
+    return FAILED;
+  };
   await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
   await until(() => r.sent.length > 0, 'a notification');
   assert.equal(r.sent[0][1].title, 'Factory: p1');
@@ -155,7 +181,9 @@ test('the folder of a job is the default one of the settings, else the first git
   await r.ipc.invoke('save-factory-settings', 'p1', { defaultFolder: '' });
   r.deps.projects.projectGitFolders = () => [];
   assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] }), { error: 'No folder is set for todo:t1.' });
-  r.deps.projects.projectGitFolders = () => { throw new Error('Project not found'); };
+  r.deps.projects.projectGitFolders = () => {
+    throw new Error('Project not found');
+  };
   assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] }), { error: 'No folder is set for todo:t1.' });
 });
 
@@ -183,11 +211,14 @@ test('only the GitHub repository that origin is counts: a GitLab origin with a G
   await mirror.ipc.invoke('save-factory-settings', 'p1', SETTINGS);
   const answer = await mirror.ipc.invoke('factory-preflight', 'p1', '/repo');
   assert.equal(answer.local, true);
-  assert.equal(answer.items.some((item) => item.key === 'gh'), false);
+  assert.equal(
+    answer.items.some((item) => item.key === 'gh'),
+    false,
+  );
   assert.deepEqual(mirror.gh, []);
 });
 
-test('a GitHub origin is the repository of the folder even when gh\'s default repository names another remote', async (t) => {
+test("a GitHub origin is the repository of the folder even when gh's default repository names another remote", async (t) => {
   const view = JSON.stringify({ nameWithOwner: 'o/r', mergeCommitAllowed: true, viewerPermission: 'WRITE' });
   const asked = [];
   // `gh repo set-default` marked upstream: asked for no remote, the resolver answers upstream; asked for origin, origin itself.
@@ -219,7 +250,7 @@ test('a plan entry that cannot be ticked is logged, and the job stays merged', a
   assert.ok(r.warned.some(([tag, message]) => tag === '[factory]' && /plan t1: The phase is gone\./.test(message)));
 });
 
-test('a change of a project\'s plan wakes the engine; other events, and other arguments, do not', async (t) => {
+test("a change of a project's plan wakes the engine; other events, and other arguments, do not", async (t) => {
   const r = rig(t);
   await enable(r);
   await until(() => r.seen.usage >= 1, 'the first tick');
@@ -252,10 +283,21 @@ test('the quota gate and the status bar read the usage through one cache: the en
   const asked = [];
   const authPath = require.resolve(paths.file('src/main/claude-auth'));
   const real = require(authPath);
-  const stub = { ...real, fetchUsage: async (dir) => { asked.push(dir ?? null); return { five_hour: { utilization: 5, resets_at: null }, seven_day: { utilization: 10, resets_at: null } }; } };
+  const stub = {
+    ...real,
+    fetchUsage: async (dir) => {
+      asked.push(dir ?? null);
+      return { five_hour: { utilization: 5, resets_at: null }, seven_day: { utilization: 10, resets_at: null } };
+    },
+  };
   const ids = ['src/main/usage-cache', 'src/main/app/factory-wiring'].map((id) => require.resolve(paths.file(id)));
   const kept = [authPath, ...ids].map((id) => [id, require.cache[id]]);
-  t.after(() => { for (const [id, module] of kept) { if (module === undefined) delete require.cache[id]; else require.cache[id] = module; } });
+  t.after(() => {
+    for (const [id, module] of kept) {
+      if (module === undefined) delete require.cache[id];
+      else require.cache[id] = module;
+    }
+  });
   require.cache[authPath] = { ...require.cache[authPath], exports: stub };
   for (const id of ids) delete require.cache[id];
   const { claudeUsage } = require(ids[0]);
@@ -287,7 +329,7 @@ test('start and stop go to the engine', (t) => {
   });
 });
 
-test('createFactory is the same, over the app\'s own git, gh, usage and shell', (t) => {
+test("createFactory is the same, over the app's own git, gh, usage and shell", (t) => {
   const r = rig(t);
   const ipc = fakeIpc();
   const factory = createFactory(ipc.ipcMain, r.deps);
@@ -317,12 +359,14 @@ test('Ask the factory runs one judge call through the shell and account of the p
 test('work can be queued in a folder the project has, and in no other', async (t) => {
   const r = rig(t);
   await enable(r);
-  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/elsewhere' }), { error: 'That folder is not one of the project\'s folders.' });
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/elsewhere' }), { error: "That folder is not one of the project's folders." });
   const queued = await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/second' });
   assert.equal(queued.ok, true);
   assert.equal(jobsOf(r)[0].folder, '/second');
-  r.deps.projects.projectGitFolders = () => { throw new Error('no folders'); };
-  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/second' }), { error: 'That folder is not one of the project\'s folders.' });
+  r.deps.projects.projectGitFolders = () => {
+    throw new Error('no folders');
+  };
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/second' }), { error: "That folder is not one of the project's folders." });
   r.factory.stop();
   await quiet();
 });
@@ -337,7 +381,7 @@ test('Ask the factory runs claude by name when none was found on the computer', 
 const CODEX_ON = { providers: { intake: 'codex' }, providerModels: { intake: 'gpt-x' } };
 const USAGE = { rate_limit: { primary_window: { used_percent: 10, limit_window_seconds: 5 * 3600 }, secondary_window: null } };
 
-test('a stage given to Codex runs codex through the shell, its run is on the job, and Codex\'s own usage paces it', async (t) => {
+test("a stage given to Codex runs codex through the shell, its run is on the job, and Codex's own usage paces it", async (t) => {
   const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.intake], runs: Object.values(OUTPUTS).slice(1), codexUsage: USAGE });
   await enable(r, { ...SETTINGS, ...CODEX_ON });
   const state = async () => r.ipc.invoke('get-factory-state', 'p1');
@@ -352,7 +396,13 @@ test('a stage given to Codex runs codex through the shell, its run is on the job
   assert.ok(codex.args.includes('permissions.judge.network.enabled=false'));
   assert.match(codex.stdin, /You are the intake step/);
   assert.equal(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'schemas', 'intake.json'), 'utf8').startsWith('{'), true);
-  assert.deepEqual(job.runs.slice(0, 2).map((run) => [run.stage, run.provider, run.model]), [['intake', 'codex', 'gpt-x'], ['spec', 'claude', 'opus']]);
+  assert.deepEqual(
+    job.runs.slice(0, 2).map((run) => [run.stage, run.provider, run.model]),
+    [
+      ['intake', 'codex', 'gpt-x'],
+      ['spec', 'claude', 'opus'],
+    ],
+  );
   assert.equal(r.seen.codexUsage >= 1, true);
   assert.equal((await state()).providerQuota.codex.sessionPercent, 10);
   // Codex reports tokens and no dollars: the run says its cost is not measured, with the tokens, and the Claude Code run beside it does not.
@@ -361,7 +411,7 @@ test('a stage given to Codex runs codex through the shell, its run is on the job
   assert.equal('costNotMeasured' in spec, false);
 });
 
-test('a codex that is no longer where it was found is run by name, through the user\'s own shell', async (t) => {
+test("a codex that is no longer where it was found is run by name, through the user's own shell", async (t) => {
   const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.intake, OUTPUTS.intake], runs: Object.values(OUTPUTS).slice(1), codexUsage: USAGE });
   await enable(r, { ...SETTINGS, ...CODEX_ON });
   const state = async () => r.ipc.invoke('get-factory-state', 'p1');
@@ -373,7 +423,7 @@ test('a codex that is no longer where it was found is run by name, through the u
   assert.equal(r.shell.find((spec) => spec.cli === 'codex').binary, 'codex');
 });
 
-test('Codex where it cannot run stages is not given the project\'s code, and a stage left on it by the settings fails in plain words', async (t) => {
+test("Codex where it cannot run stages is not given the project's code, and a stage left on it by the settings fails in plain words", async (t) => {
   const r = rig(t, { platform: 'linux', codex: process.execPath, codexAuth: 'apikey' });
   await enable(r, SETTINGS);
   const state = async () => r.ipc.invoke('get-factory-state', 'p1');
@@ -390,20 +440,25 @@ test('Codex where it cannot run stages is not given the project\'s code, and a s
   assert.equal(r.seen.codexUsage, 0, 'an API key has no usage to read');
 });
 
-test('the default folder, and the folders a job may work in, are the project\'s repositories: an attached folder that is no repository is left out', async (t) => {
+test("the default folder, and the folders a job may work in, are the project's repositories: an attached folder that is no repository is left out", async (t) => {
   const r = rig(t, { exists: (file) => !file.startsWith('/notes/') });
   r.deps.projects.projectGitFolders = () => [{ path: '/notes' }, { path: '/repo' }, { path: '/second' }];
   await enable(r);
   await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'] });
   assert.equal(jobsOf(r)[0].folder, '/repo', 'the first one that is a repository, not the first one');
-  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/notes' }), { error: 'That folder is not one of the project\'s folders.' });
+  assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/notes' }), { error: "That folder is not one of the project's folders." });
   r.factory.stop();
   await quiet();
 });
 
 test('the merge queue the app hands over reaches the engine: what a stopped job sent is taken back', async (t) => {
   const asked = [];
-  const engine = { status: async (folder) => { asked.push(folder); return { targetBranch: 'main', entries: [] }; } };
+  const engine = {
+    status: async (folder) => {
+      asked.push(folder);
+      return { targetBranch: 'main', entries: [] };
+    },
+  };
   const r = rig(t, { queue: { engine, of: async () => null } });
   await enable(r);
   saveOther(r, '1', 'stopped');

@@ -18,14 +18,21 @@ export function JobRuns({ job }: Readonly<{ job: FactoryJob }>): ReactElement | 
     <section className="fx-runs" aria-label="Runs">
       <table className="fx-runs-table">
         <thead>
-          <tr><th>Stage</th><th>Provider</th><th>Model</th><th>Cost</th></tr>
+          <tr>
+            <th>Stage</th>
+            <th>Provider</th>
+            <th>Model</th>
+            <th>Cost</th>
+          </tr>
         </thead>
         <tbody>
-          {runs.map(run => (
+          {runs.map((run) => (
             <tr key={`${run.at}:${run.stage}`} title={run.at}>
               <td>{run.stage}</td>
               <td>{PROVIDER_LABELS[run.provider]}</td>
-              <td className="fx-fact-path" title={run.model}>{run.model}</td>
+              <td className="fx-fact-path" title={run.model}>
+                {run.model}
+              </td>
               <td className="fx-num">{runCostText(run)}</td>
             </tr>
           ))}

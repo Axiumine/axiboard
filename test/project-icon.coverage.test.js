@@ -24,11 +24,23 @@ async function inWindow(body, { image = { width: 300, height: 100 }, parserOverr
   }
   const document = {
     createElement(tag) {
-      if (tag === 'input') { const input = { clicked: 0, click() { this.clicked++; } }; env.inputs.push(input); return input; }
+      if (tag === 'input') {
+        const input = {
+          clicked: 0,
+          click() {
+            this.clicked++;
+          },
+        };
+        env.inputs.push(input);
+        return input;
+      }
       env.canvas = {
-        getContext: () => (context ? {
-          drawImage: (...args) => env.drawn.push(args.slice(1)),
-        } : null),
+        getContext: () =>
+          context
+            ? {
+                drawImage: (...args) => env.drawn.push(args.slice(1)),
+              }
+            : null,
         toDataURL: (type) => `data:${type};base64,UE5H`,
       };
       return env.canvas;
@@ -36,15 +48,22 @@ async function inWindow(body, { image = { width: 300, height: 100 }, parserOverr
   };
   const saved = {};
   const set = { document, Image: FakeImage, DOMParser: parserOverride || win.DOMParser, XMLSerializer: win.XMLSerializer };
-  for (const [name, value] of Object.entries(set)) { saved[name] = Object.getOwnPropertyDescriptor(globalThis, name); globalThis[name] = value; }
+  for (const [name, value] of Object.entries(set)) {
+    saved[name] = Object.getOwnPropertyDescriptor(globalThis, name);
+    globalThis[name] = value;
+  }
   const revoke = URL.revokeObjectURL;
-  URL.revokeObjectURL = (url) => { env.revoked.push(url); return revoke.call(URL, url); };
+  URL.revokeObjectURL = (url) => {
+    env.revoked.push(url);
+    return revoke.call(URL, url);
+  };
   try {
     return await body(env);
   } finally {
     URL.revokeObjectURL = revoke;
     for (const [name, descriptor] of Object.entries(saved)) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor); else delete globalThis[name];
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
     }
   }
 }
@@ -70,14 +89,20 @@ test('makeProjectIcon crops a PNG at the centre onto the icon size, and frees it
 });
 
 test('makeProjectIcon fails on an empty image or one that does not load, and still frees the object URL', async () => {
-  await inWindow(async (env) => {
-    await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.jpg')), /Could not read this image\./);
-    assert.equal(env.revoked.length, 1);
-  }, { image: { width: 0, height: 0 } });
-  await inWindow(async (env) => {
-    await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.jpeg')), /Could not read this image\./);
-    assert.equal(env.revoked.length, 1);
-  }, { image: { width: 10, height: 10, fail: true } });
+  await inWindow(
+    async (env) => {
+      await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.jpg')), /Could not read this image\./);
+      assert.equal(env.revoked.length, 1);
+    },
+    { image: { width: 0, height: 0 } },
+  );
+  await inWindow(
+    async (env) => {
+      await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.jpeg')), /Could not read this image\./);
+      assert.equal(env.revoked.length, 1);
+    },
+    { image: { width: 10, height: 10, fail: true } },
+  );
 });
 
 test('makeProjectIcon draws an SVG redrawn on a square, as a data URL', async () => {
@@ -106,23 +131,40 @@ test('squareSvg keeps a viewBox, drops sizes in the style, and refuses what is n
     assert.throws(() => icon.squareSvg(SVG().replace('<rect', '<parsererror/><rect')), /not a readable SVG image/, 'a parser error inside an SVG, as a browser reports it');
   });
   const noRoot = { parseFromString: () => ({ documentElement: null, getElementsByTagName: () => [] }) };
-  await inWindow(async () => {
-    assert.throws(() => icon.squareSvg('x'), /not a readable SVG image/);
-  }, { parserOverride: function Parser() { return noRoot; } });
+  await inWindow(
+    async () => {
+      assert.throws(() => icon.squareSvg('x'), /not a readable SVG image/);
+    },
+    {
+      parserOverride: function Parser() {
+        return noRoot;
+      },
+    },
+  );
 });
 
 test('makeProjectIcon says so when the canvas gives no drawing context', async () => {
-  await inWindow(async () => {
-    await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.png')), /Could not read this image\./);
-  }, { context: false });
+  await inWindow(
+    async () => {
+      await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.png')), /Could not read this image\./);
+    },
+    { context: false },
+  );
 });
 
 test('projectIconFromBase64 answers the words of what was thrown when it is no error', async () => {
-  class Refusing { parseFromString() { throw 'the parser gave up'; } }
-  await inWindow(async () => {
-    const svg = Buffer.from(SVG('width="4" height="4"')).toString('base64');
-    assert.deepEqual(await icon.projectIconFromBase64('a.svg', svg), { error: 'the parser gave up' });
-  }, { parserOverride: Refusing });
+  class Refusing {
+    parseFromString() {
+      throw 'the parser gave up';
+    }
+  }
+  await inWindow(
+    async () => {
+      const svg = Buffer.from(SVG('width="4" height="4"')).toString('base64');
+      assert.deepEqual(await icon.projectIconFromBase64('a.svg', svg), { error: 'the parser gave up' });
+    },
+    { parserOverride: Refusing },
+  );
 });
 
 test('projectIconFromBase64 answers { png } or { error }', async () => {

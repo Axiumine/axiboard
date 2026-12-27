@@ -28,7 +28,9 @@ export function CommandsWindow({ sessionId, runtime, type }: { sessionId: string
       isTerminal={type === 'terminal'}
       clis={clis}
       write={write}
-      onInsert={(text) => { void typeIn(sessionId, text); }}
+      onInsert={(text) => {
+        void typeIn(sessionId, text);
+      }}
     />
   );
 }

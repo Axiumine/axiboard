@@ -24,15 +24,11 @@ const TRASH_MANY_TIMEOUT_MS = 120000;
  * manage-project-entry (an older Axiboard). Never throws for one
  * entry: what could not go is in `failed`.
  */
-export async function trashPicked(
-  { root, picked, canTrashMany, call }: { root: string; picked: Iterable<string>; canTrashMany: boolean; call: Call },
-): Promise<TrashOutcome> {
+export async function trashPicked({ root, picked, canTrashMany, call }: { root: string; picked: Iterable<string>; canTrashMany: boolean; call: Call }): Promise<TrashOutcome> {
   const rels = topLevelPicks(picked);
   if (!rels.length) return { removed: [], failed: [] };
   if (canTrashMany) {
-    const result = await call<{ removed?: string[]; failed?: { rel: string; error: string }[] }>(
-      'trash-project-entries', [root, rels], { timeoutMs: TRASH_MANY_TIMEOUT_MS },
-    );
+    const result = await call<{ removed?: string[]; failed?: { rel: string; error: string }[] }>('trash-project-entries', [root, rels], { timeoutMs: TRASH_MANY_TIMEOUT_MS });
     return { removed: result.removed ?? [], failed: result.failed ?? [] };
   }
   const outcome: TrashOutcome = { removed: [], failed: [] };
@@ -65,12 +61,7 @@ export const MAX_DOWNLOAD_FILES = 1000;
  * special entries ('other') stay behind. `known` are the entries the tree
  * shows; `list` lists a folder. Throws past `max` files.
  */
-export async function downloadItems(
-  picked: Iterable<string>,
-  known: ReadonlyMap<string, FileEntry>,
-  list: (rel: string) => Promise<FileEntry[]>,
-  { max = MAX_DOWNLOAD_FILES }: { max?: number } = {},
-): Promise<(DownloadItem & { size: number })[]> {
+export async function downloadItems(picked: Iterable<string>, known: ReadonlyMap<string, FileEntry>, list: (rel: string) => Promise<FileEntry[]>, { max = MAX_DOWNLOAD_FILES }: { max?: number } = {}): Promise<(DownloadItem & { size: number })[]> {
   const items: (DownloadItem & { size: number })[] = [];
   const add = (entry: FileEntry, folders: string[]) => {
     items.push({ relativePath: entry.relativePath, name: entry.name, folders, size: entry.size });

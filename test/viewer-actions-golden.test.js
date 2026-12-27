@@ -8,11 +8,12 @@ const { skip, check, loadIndex, makeStubs, makeApi, viewerResults, compact, shot
 // ── 12. File actions ────────────────────────────────────────────────────────
 
 /** What the menu items say, and which of them can be run. */
-const itemsView = items => items.map((item) => {
-  if (item.sep) return '---';
-  if (item.head) return { head: item.head };
-  return compact({ label: item.label, icon: item.icon ? true : undefined, disabled: item.disabled || undefined, danger: item.danger || undefined });
-});
+const itemsView = (items) =>
+  items.map((item) => {
+    if (item.sep) return '---';
+    if (item.head) return { head: item.head };
+    return compact({ label: item.label, icon: item.icon ? true : undefined, disabled: item.disabled || undefined, danger: item.danger || undefined });
+  });
 
 test('file actions: the entry menu, its actions, the path helpers and unsupported files', { skip }, async () => {
   const out = {};
@@ -20,23 +21,32 @@ test('file actions: the entry menu, its actions, the path helpers and unsupporte
   const shown = [];
   const log = [];
   const legacy = await loadIndex({
-    api: makeApi(viewerResults({
-      manageProjectEntry: (root, relative, action, name) => Promise.resolve(
-        action === 'trash' && relative === 'broken' ? { ok: false, error: 'Permission denied' }
-          : { ok: true, cancelled: action === 'trash' && relative === 'cancelled', changes: [{ action, relative, name }] },
-      ),
-      writeClipboard: () => Promise.resolve(),
-    }), 'darwin'),
+    api: makeApi(
+      viewerResults({
+        manageProjectEntry: (root, relative, action, name) => Promise.resolve(action === 'trash' && relative === 'broken' ? { ok: false, error: 'Permission denied' } : { ok: true, cancelled: action === 'trash' && relative === 'cancelled', changes: [{ action, relative, name }] }),
+        writeClipboard: () => Promise.resolve(),
+      }),
+      'darwin',
+    ),
     globals: {
-      PICONS: new Proxy({}, { get: (_target, name) => size => `<i class="picon-${String(name)}-${size}"></i>` }),
-      showContextMenu: (items, position) => { shown.push({ items, position }); },
-      showPromptDialog: async options => { log.push({ prompt: options }); return 'renamed.js'; },
-      applyProjectFileAction: async result => { log.push({ applyProjectFileAction: result }); },
-      applyBrowserFileAction: async result => { log.push({ applyBrowserFileAction: result }); },
+      PICONS: new Proxy({}, { get: (_target, name) => (size) => `<i class="picon-${String(name)}-${size}"></i>` }),
+      showContextMenu: (items, position) => {
+        shown.push({ items, position });
+      },
+      showPromptDialog: async (options) => {
+        log.push({ prompt: options });
+        return 'renamed.js';
+      },
+      applyProjectFileAction: async (result) => {
+        log.push({ applyProjectFileAction: result });
+      },
+      applyBrowserFileAction: async (result) => {
+        log.push({ applyBrowserFileAction: result });
+      },
       canManageBrowserEntry: (root, relative) => relative !== 'locked.js',
       ...stubs.globals,
     },
-    beforeScripts: env => stubs.prepare(env),
+    beforeScripts: (env) => stubs.prepare(env),
   });
   const win = legacy.window;
   const root = '/home/user/demo-shop';
@@ -48,8 +58,14 @@ test('file actions: the entry menu, its actions, the path helpers and unsupporte
 
   const menus = (platform) => {
     legacy.fake.setPlatform(platform);
-    return Object.fromEntries([['file', fileEntry], ['folder', folderEntry], ['binary', binaryEntry], ['other', odd]]
-      .map(([k, entry]) => [k, itemsView(win.fileEntryMenuItems(root, entry, open))]));
+    return Object.fromEntries(
+      [
+        ['file', fileEntry],
+        ['folder', folderEntry],
+        ['binary', binaryEntry],
+        ['other', odd],
+      ].map(([k, entry]) => [k, itemsView(win.fileEntryMenuItems(root, entry, open))]),
+    );
   };
   out.menuDarwin = menus('darwin');
   out.menuWin32 = menus('win32');
@@ -58,24 +74,26 @@ test('file actions: the entry menu, its actions, the path helpers and unsupporte
 
   // Run every action of the file's menu.
   const items = win.fileEntryMenuItems(root, fileEntry, open);
-  const run = async label => { await items.find(i => i.label === label).onClick(); };
+  const run = async (label) => {
+    await items.find((i) => i.label === label).onClick();
+  };
   out.actions = {};
   for (const label of ['Open in editor / preview', 'Reveal in File Manager', 'Copy path', 'Copy relative path', 'Rename…', 'Move to Trash…']) {
     await run(label);
-    out.actions[label] = { calls: legacy.fake.take(), log: log.splice(0).map(x => JSON.parse(JSON.stringify(x))), dialogs: legacy.dialogs.splice(0) };
+    out.actions[label] = { calls: legacy.fake.take(), log: log.splice(0).map((x) => JSON.parse(JSON.stringify(x))), dialogs: legacy.dialogs.splice(0) };
   }
   const folderItems = win.fileEntryMenuItems(root, folderEntry, open);
-  await folderItems.find(i => i.label === 'Open folder').onClick();
+  await folderItems.find((i) => i.label === 'Open folder').onClick();
   out.actions['Open folder'] = { calls: legacy.fake.take(), log: log.splice(0) };
   // Refusals and failures.
   const locked = win.fileEntryMenuItems(root, { ...fileEntry, relativePath: 'locked.js' }, open);
-  await locked.find(i => i.label === 'Rename…').onClick();
-  await locked.find(i => i.label?.startsWith('Move to')).onClick();
+  await locked.find((i) => i.label === 'Rename…').onClick();
+  await locked.find((i) => i.label?.startsWith('Move to')).onClick();
   const broken = win.fileEntryMenuItems(root, { ...fileEntry, relativePath: 'broken', name: 'broken' }, open);
-  await broken.find(i => i.label?.startsWith('Move to')).onClick();
+  await broken.find((i) => i.label?.startsWith('Move to')).onClick();
   const cancelled = win.fileEntryMenuItems(root, { ...fileEntry, relativePath: 'cancelled', name: 'cancelled' }, open);
-  await cancelled.find(i => i.label?.startsWith('Move to')).onClick();
-  out.refusals = { calls: legacy.fake.take(), log: log.splice(0).map(x => JSON.parse(JSON.stringify(x))), dialogs: legacy.dialogs.splice(0) };
+  await cancelled.find((i) => i.label?.startsWith('Move to')).onClick();
+  out.refusals = { calls: legacy.fake.take(), log: log.splice(0).map((x) => JSON.parse(JSON.stringify(x))), dialogs: legacy.dialogs.splice(0) };
 
   // bindFileEntryMenu: right click and the keyboard.
   const row = legacy.document.createElement('div');
@@ -104,27 +122,31 @@ test('file actions: the entry menu, its actions, the path helpers and unsupporte
   out.openUnsupported.refused = await unsupported({ code: 'PREVIEW_UNAVAILABLE' });
   legacy.fake.setResult('openFileExternally', Promise.resolve({ ok: false }));
   out.openUnsupported.refusedWithoutText = await unsupported({ code: 'PREVIEW_UNAVAILABLE' });
-  legacy.fake.setResult('openFileExternally', () => { throw new Error('launcher crashed'); });
+  legacy.fake.setResult('openFileExternally', () => {
+    throw new Error('launcher crashed');
+  });
   out.openUnsupported.throws = await unsupported({ code: 'PREVIEW_UNAVAILABLE' });
 
   // The path helpers.
-  const helpers = platform => {
+  const helpers = (platform) => {
     legacy.fake.setPlatform(platform);
     const change = {
       rename: { projectPath: root, relativePath: 'src/app.js', newRelativePath: 'src/main.js', filePath: `${root}/src/app.js`, newFilePath: `${root}/src/main.js` },
       folder: { projectPath: root, relativePath: 'src', newRelativePath: 'lib', filePath: `${root}/src`, newFilePath: `${root}/lib` },
       trash: { projectPath: root, relativePath: 'src', filePath: `${root}/src` },
       otherRoot: { projectPath: root, relativePath: 'src/app.js', newRelativePath: 'app.js', newProjectPath: '/home/user/demo-libs', filePath: `${root}/src/app.js`, newFilePath: '/home/user/demo-libs/app.js' },
-      several: { changes: [
-        { projectPath: root, relativePath: 'docs', filePath: `${root}/docs` },
-        { projectPath: root, relativePath: 'src', newRelativePath: 'lib', filePath: `${root}/src`, newFilePath: `${root}/lib` },
-      ] },
+      several: {
+        changes: [
+          { projectPath: root, relativePath: 'docs', filePath: `${root}/docs` },
+          { projectPath: root, relativePath: 'src', newRelativePath: 'lib', filePath: `${root}/src`, newFilePath: `${root}/lib` },
+        ],
+      },
     };
     const inputs = [`${root}/src/app.js`, `${root}/src/app.js/child`, `${root}/src/other.js`, `${root}/srcery.js`, `${root}/docs/a.md`, '', null, `${root.toUpperCase()}/SRC/APP.JS`];
     return {
       entryPath: [win.projectEntryPath('/home/user/demo-shop', 'src/app.js'), win.projectEntryPath('/home/user/demo-shop/', ''), win.projectEntryPath('C:\\p\\', 'a\\b')],
-      remap: Object.fromEntries(Object.entries(change).map(([name, c]) => [name, inputs.map(value => win.remapFileActionPath(value, c))])),
-      relative: Object.fromEntries(Object.entries(change).map(([name, c]) => [name, ['src/app.js', 'src', 'src/x/y.js', 'docs', 'README.md', ''].map(rel => win.remapFileActionRelative(root, rel, c))])),
+      remap: Object.fromEntries(Object.entries(change).map(([name, c]) => [name, inputs.map((value) => win.remapFileActionPath(value, c))])),
+      relative: Object.fromEntries(Object.entries(change).map(([name, c]) => [name, ['src/app.js', 'src', 'src/x/y.js', 'docs', 'README.md', ''].map((rel) => win.remapFileActionRelative(root, rel, c))])),
     };
   };
   out.pathsPosix = JSON.parse(JSON.stringify(helpers('linux')));
@@ -138,7 +160,7 @@ test('file actions: the entry menu, its actions, the path helpers and unsupporte
 
 test('JSON reader: parsing, the tree, toggling and re-rendering', { skip }, async () => {
   const stubs = makeStubs();
-  const legacy = await loadIndex({ globals: stubs.globals, beforeScripts: env => stubs.prepare(env) });
+  const legacy = await loadIndex({ globals: stubs.globals, beforeScripts: (env) => stubs.prepare(env) });
   const win = legacy.window;
   const out = {};
 
@@ -162,14 +184,8 @@ test('JSON reader: parsing, the tree, toggling and re-rendering', { skip }, asyn
 }`;
   out.parse = {
     ok: JSON.parse(JSON.stringify(win.JsonReader.parseJsonForReader(sample).ok)),
-    errors: JSON.parse(JSON.stringify([
-      '{"a": 1,,}', '{"a" 1}', '{a: 1}', '[1, 2', '{"a": 1} extra', '', '   ', '{"a": "unterminated', '{"a": 01}', '{"a": "\\x"}', '{"a": 1, // c\n"b": 2}',
-      '\ufeff{"a": 1,}', '[' + '['.repeat(600), '{"a":\n\n  tru}',
-    ].map(source => win.JsonReader.parseJsonForReader(source)))),
-    jsonc: JSON.parse(JSON.stringify([
-      win.JsonReader.parseJsonForReader('{"a": 1, // c\n "b": [1,],}', { comments: true }),
-      win.JsonReader.parseJsonForReader('\ufeff{"a": 1}'),
-    ])),
+    errors: JSON.parse(JSON.stringify(['{"a": 1,,}', '{"a" 1}', '{a: 1}', '[1, 2', '{"a": 1} extra', '', '   ', '{"a": "unterminated', '{"a": 01}', '{"a": "\\x"}', '{"a": 1, // c\n"b": 2}', '\ufeff{"a": 1,}', '[' + '['.repeat(600), '{"a":\n\n  tru}'].map((source) => win.JsonReader.parseJsonForReader(source)))),
+    jsonc: JSON.parse(JSON.stringify([win.JsonReader.parseJsonForReader('{"a": 1, // c\n "b": [1,],}', { comments: true }), win.JsonReader.parseJsonForReader('\ufeff{"a": 1}')])),
     lineColumn: [win.JsonReader.lineColumn('a\nbc\nd', 0), win.JsonReader.lineColumn('a\nbc\nd', 3), win.JsonReader.lineColumn('a\nbc\nd', 99)],
   };
 
@@ -180,11 +196,11 @@ test('JSON reader: parsing, the tree, toggling and re-rendering', { skip }, asyn
   const parsed = win.JsonReader.parseJsonForReader(sample);
   win.JsonReader.renderTree(container, parsed.root, state);
   const w = { legacy, stubs };
-  const view = more => shot(w, '#reader', { open: [...state.open].sort(), ...more });
+  const view = (more) => shot(w, '#reader', { open: [...state.open].sort(), ...more });
   out.rendered = view();
 
   const summaries = () => [...container.querySelectorAll('summary')];
-  const summaryOf = label => summaries().find(s => s.textContent.includes(label));
+  const summaryOf = (label) => summaries().find((s) => s.textContent.includes(label));
   await legacy.click(summaryOf('"list"'));
   out.listToggled = view();
   await legacy.click(summaryOf('"wide"'));
@@ -214,13 +230,31 @@ test('JSON reader: parsing, the tree, toggling and re-rendering', { skip }, asyn
 test('viewer toolbar: every option on, the setters, the flashes and the Markdown toggle', { skip }, async () => {
   const out = {};
   const ALL = {
-    copyPath: true, copyContent: true, preview: true, wrap: true, find: true, gotoLine: true, save: true, openExternal: true,
-    share: true, reveal: true, fontSize: true, popOut: true, close: true, diffToggle: true,
+    copyPath: true,
+    copyContent: true,
+    preview: true,
+    wrap: true,
+    find: true,
+    gotoLine: true,
+    save: true,
+    openExternal: true,
+    share: true,
+    reveal: true,
+    fontSize: true,
+    popOut: true,
+    close: true,
+    diffToggle: true,
   };
-  for (const [name, platform, navigatorPlatform] of [['darwin', 'darwin', 'MacIntel'], ['linux', 'linux', 'Linux x86_64'], ['win32', 'win32', 'Win32']]) {
+  for (const [name, platform, navigatorPlatform] of [
+    ['darwin', 'darwin', 'MacIntel'],
+    ['linux', 'linux', 'Linux x86_64'],
+    ['win32', 'win32', 'Win32'],
+  ]) {
     const stubs = makeStubs();
     const legacy = await loadIndex({
-      api: makeApi(viewerResults(), platform), globals: stubs.globals, beforeScripts: env => stubs.prepare(env, { navigatorPlatform }),
+      api: makeApi(viewerResults(), platform),
+      globals: stubs.globals,
+      beforeScripts: (env) => stubs.prepare(env, { navigatorPlatform }),
     });
     const win = legacy.window;
     const holder = legacy.document.createElement('div');
@@ -256,7 +290,9 @@ test('viewer toolbar: every option on, the setters, the flashes and the Markdown
       bare.flashCopyPath();
       bare.setPreviewMode(true);
       bare.setWrapMode(true);
-      entry.bareKeys = Object.keys(bare).filter(k => bare[k] === null).sort();
+      entry.bareKeys = Object.keys(bare)
+        .filter((k) => bare[k] === null)
+        .sort();
 
       // flashButtonText: an icon button flashes colour, a text button its text.
       const iconButton = legacy.document.createElement('button');

@@ -12,8 +12,14 @@ const { defaultFolderSettings } = require(srcPaths.file('src/common/factory/sett
 /** A fake of the graph the engine is given: every call recorded in the rig's calls. */
 function fakeGraph(h, { forget = async () => 1, indexWorktree = async () => ({ indexed: true, name: 'g' }) } = {}) {
   return {
-    forget: async (worktree) => { h.calls.push(['graph.forget', worktree]); return forget(worktree); },
-    indexWorktree: async (job, opts) => { h.calls.push(['graph.indexWorktree', job.id, opts, job.worktree]); return indexWorktree(job, opts); },
+    forget: async (worktree) => {
+      h.calls.push(['graph.forget', worktree]);
+      return forget(worktree);
+    },
+    indexWorktree: async (job, opts) => {
+      h.calls.push(['graph.indexWorktree', job.id, opts, job.worktree]);
+      return indexWorktree(job, opts);
+    },
   };
 }
 
@@ -25,7 +31,7 @@ test('rejecting a job removes its worktree, and then the graphs CBM made of it',
   h.enable();
   h.job({ stage: 'needs-human', humanReason: 'blocked', question: 'q', worktree: '/wt/a', branch: 'job/001-job' });
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }), { ok: true });
-  const order = h.calls.map(call => call[0]).filter(name => name === 'removeWorktree' || name === 'graph.forget');
+  const order = h.calls.map((call) => call[0]).filter((name) => name === 'removeWorktree' || name === 'graph.forget');
   assert.deepEqual(order, ['removeWorktree', 'graph.forget']);
   assert.deepEqual(h.names('graph.forget'), [['graph.forget', '/wt/a']]);
   h.cleanup();
@@ -33,7 +39,11 @@ test('rejecting a job removes its worktree, and then the graphs CBM made of it',
 
 test('a graph that cannot be forgotten is logged and the job still ends', async () => {
   const h = createRig();
-  h.deps.graph = fakeGraph(h, { forget: async () => { throw new Error('CBM is down'); } });
+  h.deps.graph = fakeGraph(h, {
+    forget: async () => {
+      throw new Error('CBM is down');
+    },
+  });
   h.enable();
   h.job({ stage: 'needs-human', humanReason: 'blocked', question: 'q', worktree: '/wt/a', branch: 'job/001-job' });
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }), { ok: true });
@@ -58,7 +68,7 @@ test('a folder that asks for it has the worktree of each job indexed after its s
   h.enable({ ...withGraph({ worktreeGraph: true }), concurrency: 2 });
   h.job();
   await h.settle();
-  const calls = h.calls.map(call => call[0]);
+  const calls = h.calls.map((call) => call[0]);
   assert.ok(calls.indexOf('setupWorktree') < calls.indexOf('graph.indexWorktree'));
   assert.ok(calls.indexOf('graph.indexWorktree') < calls.indexOf('stage:spec'), 'the spec is judged with the graph there');
   const [, id, opts, worktree] = h.names('graph.indexWorktree')[0];
@@ -102,7 +112,11 @@ test('a graph that is not made for lack of room is logged with its reason, and t
 
 test('a failure of CBM while it indexes is logged and the job goes on without the graph', async () => {
   const h = createRig();
-  h.deps.graph = fakeGraph(h, { indexWorktree: async () => { throw new Error('codebase-memory-mcp failed the indexing: out of memory'); } });
+  h.deps.graph = fakeGraph(h, {
+    indexWorktree: async () => {
+      throw new Error('codebase-memory-mcp failed the indexing: out of memory');
+    },
+  });
   h.enable(withGraph({ worktreeGraph: true }));
   h.job();
   await h.settle();
@@ -154,7 +168,12 @@ test('a job stopped while its worktree is indexed stops the wait at once, and th
 test('a job rejected while its worktree is indexed does not keep the graph that finishes after it', async () => {
   const h = createRig();
   const done = h.gate();
-  h.deps.graph = fakeGraph(h, { indexWorktree: async () => { await done.promise; return { indexed: true, name: 'g' }; } });
+  h.deps.graph = fakeGraph(h, {
+    indexWorktree: async () => {
+      await done.promise;
+      return { indexed: true, name: 'g' };
+    },
+  });
   h.enable({ ...withGraph({ worktreeGraph: true }) });
   h.job();
   await h.engine.tick();

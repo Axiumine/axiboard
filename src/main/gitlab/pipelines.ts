@@ -6,9 +6,7 @@
 // since (its `updated_at`) is never read again.
 
 import { projectEndpoint, restGet } from './api';
-import {
-  Remembered, flag, isRef, mapLimit, num, pageOf, personOf, queryOf, rec, str, textOrNull,
-} from './pipelines-common';
+import { Remembered, flag, isRef, mapLimit, num, pageOf, personOf, queryOf, rec, str, textOrNull } from './pipelines-common';
 import type { Failed, Person } from './pipelines-common';
 import { targetFor } from './pipelines-target';
 import type { Target } from './api';
@@ -128,6 +126,6 @@ export async function list(dir: string, opts: unknown = {}): Promise<PipelineLis
   const answer = await restGet(target, projectEndpoint(target, `/pipelines?${query}`));
   if (!answer.ok) return answer;
   const rows = (isList(answer.json) ? answer.json : []).map(normalizePipeline).filter((row): row is PipelineRow => row !== null);
-  const items = await mapLimit(rows, DETAIL_AT_ONCE, row => whole(target, row));
+  const items = await mapLimit(rows, DETAIL_AT_ONCE, (row) => whole(target, row));
   return { ok: true, items, page, nextPage: answer.nextPage };
 }

@@ -37,12 +37,15 @@ describe('installDevBridge', () => {
     expect(window.__ax).toBe(first);
   });
 
-  test('the state it shows is the shell\'s, read through and never written', () => {
+  test("the state it shows is the shell's, read through and never written", () => {
     installDevBridge();
     const shown = devHooks().app as Record<string, unknown>;
     app.activeTab = 'projects';
     expect(shown.activeTab).toBe('projects');
-    expect(() => { 'use strict'; shown.activeTab = 'plans'; }).toThrow(TypeError);
+    expect(() => {
+      'use strict';
+      shown.activeTab = 'plans';
+    }).toThrow(TypeError);
     expect(Reflect.set(shown, 'activeTab', 'plans')).toBe(false);
     expect(Reflect.defineProperty(shown, 'extra', { value: 1 })).toBe(false);
     expect(Reflect.deleteProperty(shown, 'activeTab')).toBe(false);
@@ -50,7 +53,7 @@ describe('installDevBridge', () => {
     app.activeTab = 'sessions';
   });
 
-  test('loadProjects and openDroppedFiles are the shell\'s, with what the driver gave them', async () => {
+  test("loadProjects and openDroppedFiles are the shell's, with what the driver gave them", async () => {
     installDevBridge();
     const dev = devHooks();
     await dev.loadProjects({ resort: true, reason: 'test' });

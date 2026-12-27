@@ -7,27 +7,33 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  paint: vi.fn<(...args: unknown[]) => unknown>(), openDetails: vi.fn(), uncommittedOpen: vi.fn((): boolean => false), bindKeyboard: vi.fn(), bindWatcher: vi.fn(), active: { value: true },
+  paint: vi.fn<(...args: unknown[]) => unknown>(),
+  openDetails: vi.fn(),
+  uncommittedOpen: vi.fn((): boolean => false),
+  bindKeyboard: vi.fn(),
+  bindWatcher: vi.fn(),
+  active: { value: true },
 }));
 vi.mock('./paint', async (original) => ({ ...(await original<object>()), gitGraphPaint: mocks.paint }));
 vi.mock('./details', async (original) => ({
-  ...(await original<object>()), gitGraphOpenDetails: mocks.openDetails, gitGraphIsUncommittedOpen: mocks.uncommittedOpen,
+  ...(await original<object>()),
+  gitGraphOpenDetails: mocks.openDetails,
+  gitGraphIsUncommittedOpen: mocks.uncommittedOpen,
 }));
 vi.mock('./keyboard', () => ({ gitGraphBindKeyboard: mocks.bindKeyboard }));
 vi.mock('./watcher', () => ({ gitGraphEnsureWatcherBound: mocks.bindWatcher }));
 
 import { pageDeps } from './page-deps';
-import {
-  gitGraphComputeChildren, gitGraphFocusPending, gitGraphLoadGraph, gitGraphLoadRepositories, gitGraphMarkStale, gitGraphMergedRows,
-  gitGraphOpenPendingUncommitted, gitGraphRefreshAfterCommit, gitGraphRepoList, gitGraphSameStringSet, gitGraphStillActive,
-} from './data';
+import { gitGraphComputeChildren, gitGraphFocusPending, gitGraphLoadGraph, gitGraphLoadRepositories, gitGraphMarkStale, gitGraphMergedRows, gitGraphOpenPendingUncommitted, gitGraphRefreshAfterCommit, gitGraphRepoList, gitGraphSameStringSet, gitGraphStillActive } from './data';
 import { gitGraphState } from './state';
 import type { GgProject } from './types';
 import { answerWith } from '../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
 let n = 0;
 let calls: unknown[][];
 const SHOP = { path: '/work/shop', git: true };
@@ -36,18 +42,22 @@ const commit = (hash: string, extra: Record<string, unknown> = {}) => ({ hash, p
 
 function setApi(answers: Record<string, unknown> = {}): void {
   calls = [];
-  const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
-    calls.push([name, ...args]);
-    const answer = name in answers ? answers[name] : otherwise;
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
-  };
-  Object.assign(window, { api: {
-    getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP] }),
-    getProjectGitGraph: method('getProjectGitGraph', { ok: true, commits: [commit('a1', { isHead: true })], hasMore: false }),
-    getGitGraphRemotes: method('getGitGraphRemotes', { ok: true, remotes: [{ name: 'origin' }] }),
-    getGitGraphRepoConfig: method('getGitGraphRepoConfig', { ok: true, config: {} }),
-    getGitGraphGlobalPreferences: method('getGitGraphGlobalPreferences', { ok: true, preferences: {} }),
-  } });
+  const method =
+    (name: string, otherwise: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      const answer = name in answers ? answers[name] : otherwise;
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
+    };
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP] }),
+      getProjectGitGraph: method('getProjectGitGraph', { ok: true, commits: [commit('a1', { isHead: true })], hasMore: false }),
+      getGitGraphRemotes: method('getGitGraphRemotes', { ok: true, remotes: [{ name: 'origin' }] }),
+      getGitGraphRepoConfig: method('getGitGraphRepoConfig', { ok: true, config: {} }),
+      getGitGraphGlobalPreferences: method('getGitGraphGlobalPreferences', { ok: true, preferences: {} }),
+    },
+  });
 }
 
 /** A project with its own state (the state is kept by project id), and a tab body on the page. */
@@ -66,8 +76,15 @@ beforeEach(() => {
   setApi();
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    selectedProject: () => { const current: unknown = Reflect.get(pageDeps, 'current'); return { id: current }; }, projectTab: () => 'git', projectGitView: () => 'history',
-    gitGraphApplyRepoConfigToState: vi.fn(), gitGraphMaybePromptTrust: vi.fn(() => Promise.resolve()), gitGraphApplyGlobalPrefsToState: vi.fn(),
+    selectedProject: () => {
+      const current: unknown = Reflect.get(pageDeps, 'current');
+      return { id: current };
+    },
+    projectTab: () => 'git',
+    projectGitView: () => 'history',
+    gitGraphApplyRepoConfigToState: vi.fn(),
+    gitGraphMaybePromptTrust: vi.fn(() => Promise.resolve()),
+    gitGraphApplyGlobalPrefsToState: vi.fn(),
   });
 });
 afterEach(() => {
@@ -84,7 +101,10 @@ test('the rows and the children of a state with nothing loaded are empty', () =>
   expect(gitGraphMergedRows(stateWith())).toEqual([]);
   expect(gitGraphComputeChildren(null)).toEqual(new Map());
   const children = gitGraphComputeChildren([{ hash: 'a', parents: ['b'] }, { hash: 'c' }, { hash: 'd', parents: ['b'] }]);
-  expect(children.get('b')).toEqual([{ hash: 'a', parents: ['b'] }, { hash: 'd', parents: ['b'] }]);
+  expect(children.get('b')).toEqual([
+    { hash: 'a', parents: ['b'] },
+    { hash: 'd', parents: ['b'] },
+  ]);
   expect(children.size).toBe(1);
 });
 
@@ -93,7 +113,7 @@ test('the repositories of a project are its folder and its attached folders, onc
   expect(gitGraphRepoList({ id: 'p' })).toEqual([]);
 });
 
-test('the repositories are read from the answer, from the project\'s folders when it has none, and the ones that are not Git are left out unless all are not', async () => {
+test("the repositories are read from the answer, from the project's folders when it has none, and the ones that are not Git are left out unless all are not", async () => {
   const { project, state } = tab();
   setApi({ getProjectGitInfo: { ok: true, repositories: [SHOP, { path: '/work/plain', git: false }], projectFolder: { path: '/work', git: true } } });
   expect(await gitGraphLoadRepositories(project, state)).toEqual([SHOP]);
@@ -114,7 +134,7 @@ test('a graph with no repository to load is left alone, and a selected one that 
   expect(gone.state.selectedRepo).toBe(SHOP.path);
 });
 
-test('the first page is asked for with the state\'s choices, the answer fills the state, and the remotes, config and preferences follow', async () => {
+test("the first page is asked for with the state's choices, the answer fills the state, and the remotes, config and preferences follow", async () => {
   const { project, state, body } = tab({ initialLoad: undefined, headHash: 'old' });
   showing(project);
   setApi({ getProjectGitGraph: { ok: true, commits: [commit('a1', { parents: ['b2'] }), commit('b2', { isHead: true })], refs: { heads: [{ name: 'main', isHead: true }], remotes: [], tags: [] }, stashes: [{ hash: 's' }], uncommitted: { stagedCount: 2, changeCount: 3 }, hasMore: true } });
@@ -177,11 +197,11 @@ test('Load More appends to the commits, asks for the next page without the refs,
   await gitGraphLoadGraph(project, state, body, { reset: false });
   expect(calls[0]?.[3]).toMatchObject({ limit: 100, skip: 2, refsUnchanged: true });
   expect(state.rawCommits).toHaveLength(3);
-  expect(calls.filter(call => call[0] === 'getGitGraphRemotes')).toHaveLength(0);
+  expect(calls.filter((call) => call[0] === 'getGitGraphRemotes')).toHaveLength(0);
   const quiet = tab({ rawCommits: [commit('a')], rows: [{ hash: 'a' }], initialLoad: 10 });
   await gitGraphLoadGraph(quiet.project, quiet.state, quiet.body, { reset: true, keepScroll: true });
   expect(calls.at(-1)?.[3] ?? calls[0]?.[3]).toMatchObject({ limit: 10, skip: 0 });
-  expect(calls.filter(call => call[0] === 'getGitGraphRemotes')).toHaveLength(0);
+  expect(calls.filter((call) => call[0] === 'getGitGraphRemotes')).toHaveLength(0);
   expect(mocks.paint).toHaveBeenLastCalledWith(quiet.project, quiet.state, quiet.body, { preserveScroll: true });
 });
 
@@ -189,20 +209,29 @@ test('a reload that keeps the scroll of a table with no rows is an ordinary one'
   const { project, state, body } = tab({ rawCommits: [], rows: [] });
   await gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
   expect(state.loading).toBe(false);
-  expect(calls.some(call => call[0] === 'getGitGraphRemotes')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getGitGraphRemotes')).toBe(true);
 });
 
 test('an answer that comes after a newer request is dropped, and a failure is told with its own words or ours', async () => {
   const { project, state, body } = tab();
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
-  setApi({ getProjectGitGraph: () => new Promise((resolve) => { gate.release = resolve; }) });
+  setApi({
+    getProjectGitGraph: () =>
+      new Promise((resolve) => {
+        gate.release = resolve;
+      }),
+  });
   const slow = gitGraphLoadGraph(project, state, body);
   setApi({ getProjectGitGraph: { ok: true, commits: [commit('new')] } });
   await gitGraphLoadGraph(project, state, body);
   gate.release({ ok: true, commits: [commit('old')] });
   await slow;
-  expect(state.rawCommits?.map(c => c.hash)).toEqual(['new']);
-  for (const [answer, message] of [[{ ok: false, error: 'bad ref' }, 'bad ref'], [{ ok: false }, 'Could not load the commit graph.'], [null, 'Could not load the commit graph.']] as const) {
+  expect(state.rawCommits?.map((c) => c.hash)).toEqual(['new']);
+  for (const [answer, message] of [
+    [{ ok: false, error: 'bad ref' }, 'bad ref'],
+    [{ ok: false }, 'Could not load the commit graph.'],
+    [null, 'Could not load the commit graph.'],
+  ] as const) {
     setApi({ getProjectGitGraph: answer });
     await gitGraphLoadGraph(project, state, body);
     expect(state.error).toBe(message);
@@ -218,7 +247,12 @@ test('an answer that comes after a newer request is dropped, and a failure is to
 test('a failure that comes after a newer request is dropped too', async () => {
   const { project, state, body } = tab();
   const gate: { fail: (reason: unknown) => void } = { fail: () => undefined };
-  setApi({ getProjectGitGraph: () => new Promise((_resolve, reject) => { gate.fail = reject; }) });
+  setApi({
+    getProjectGitGraph: () =>
+      new Promise((_resolve, reject) => {
+        gate.fail = reject;
+      }),
+  });
   const slow = gitGraphLoadGraph(project, state, body);
   setApi();
   await gitGraphLoadGraph(project, state, body);
@@ -240,15 +274,18 @@ test('a commit asked for from elsewhere is opened when its row is there, else mo
   gitGraphFocusPending(noRows.project, noRows.state, noRows.body);
   expect(noRows.state.pendingFocusHash).toBeNull();
   const paging = tab({ pendingFocusHash: 'zz', rows: [], hasMore: true, loadingMore: false });
-  for (let i = 0; i < 5; i++) { paging.state.loadingMore = false; gitGraphFocusPending(paging.project, paging.state, paging.body); }
+  for (let i = 0; i < 5; i++) {
+    paging.state.loadingMore = false;
+    gitGraphFocusPending(paging.project, paging.state, paging.body);
+  }
   expect(paging.state.pendingFocusHash).toBe('zz');
-  expect(calls.filter(call => call[0] === 'getProjectGitGraph')).toHaveLength(5);
+  expect(calls.filter((call) => call[0] === 'getProjectGitGraph')).toHaveLength(5);
   paging.state.loadingMore = false;
   gitGraphFocusPending(paging.project, paging.state, paging.body);
   expect(paging.state.pendingFocusHash).toBeNull();
 });
 
-test('with several repositories shown a commit is asked for by the repository\'s row key', () => {
+test("with several repositories shown a commit is asked for by the repository's row key", () => {
   const state = tab({ pendingFocusHash: 'a1', pendingFocusRepo: API.path, repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], rows: [{ hash: 'r1:a1' }] });
   gitGraphFocusPending(state.project, state.state, state.body);
   expect(state.state.selectedHash).toBe('r1:a1');
@@ -292,7 +329,7 @@ test('a load with the focus or the Uncommitted Changes pending acts on them once
   expect(uncommitted.state.pendingUncommittedRepo).toBeNull();
 });
 
-test('the tab is the active one while its project is shown on the Git tab\'s History', () => {
+test("the tab is the active one while its project is shown on the Git tab's History", () => {
   const project: GgProject = { id: 'p-active' };
   expect(gitGraphStillActive(project)).toBe(false);
   showing(project);
@@ -329,7 +366,7 @@ test('after a commit the History on screen is read again keeping the scroll, and
   showing(read.project);
   gitGraphRefreshAfterCommit(read.project.id);
   await flush();
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(true);
   host.remove();
   const other = tab();
   other.state.stale = false;
@@ -343,7 +380,7 @@ test('two lists of names are the same set whatever their order, and are not when
   expect(gitGraphSameStringSet(['a', 'b'], ['a', 'c'])).toBe(false);
 });
 
-test('a single repository\'s load drops the slices a History of several left behind', async () => {
+test("a single repository's load drops the slices a History of several left behind", async () => {
   const { project, state, body } = tab({ slices: new Map([['/work/old', { path: '/work/old' }]]) });
   await gitGraphLoadGraph(project, state, body);
   expect(state.slices.size).toBe(0);

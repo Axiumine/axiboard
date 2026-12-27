@@ -5,9 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const {
-  isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf,
-} = require(srcPaths.file('src/common/unknown-values'));
+const { isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf } = require(srcPaths.file('src/common/unknown-values'));
 
 test('an object with fields is a record, a list, null and a text are not', () => {
   assert.equal(isRecord({ a: 1 }), true);

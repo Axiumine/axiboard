@@ -16,12 +16,29 @@ export function ChangesByVoice(): ReactElement | null {
     <section className="voice-changes" aria-label="Done by voice">
       <h3 className="voice-heading">Done by voice</h3>
       <ul className="voice-lines">
-        {rows.slice(0, SHOWN).map(row => (
+        {rows.slice(0, SHOWN).map((row) => (
           <li key={row.id} className="voice-change">
-            <span className="voice-line-text" title={row.what}>{row.what}</span>
+            <span className="voice-line-text" title={row.what}>
+              {row.what}
+            </span>
             <span className="voice-line-detail">{row.undoneAt === null ? new Date(row.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Undone'}</span>
-            {row.canUndo ? <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={() => { void undo(row.id); }}>Undo</button> : null}
-            {refusal?.id === row.id ? <p className="voice-refusal" role="alert">{refusal.why}</p> : null}
+            {row.canUndo ? (
+              <button
+                type="button"
+                className="ws-btn ws-btn--sm"
+                disabled={busy}
+                onClick={() => {
+                  void undo(row.id);
+                }}
+              >
+                Undo
+              </button>
+            ) : null}
+            {refusal?.id === row.id ? (
+              <p className="voice-refusal" role="alert">
+                {refusal.why}
+              </p>
+            ) : null}
           </li>
         ))}
       </ul>

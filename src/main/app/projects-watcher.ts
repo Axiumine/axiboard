@@ -70,7 +70,9 @@ function flushChanges(get: GetDeps, pendingFolders: Set<string>): void {
   if (hasPendingLaunches()) {
     const candidates: string[] = [];
     for (const folder of folders) {
-      try { candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder))); } catch {}
+      try {
+        candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder)));
+      } catch {}
     }
     resolvePendingLaunches(candidates);
   }
@@ -106,14 +108,20 @@ function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventTyp
     if (folder === null) return;
     pendingFolders.add(keyOf(folder));
     if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => { attempt(console, 'projects-watch', 'the pass over the changed folders', flush); }, 500);
+    debounceTimer = setTimeout(() => {
+      attempt(console, 'projects-watch', 'the pass over the changed folders', flush);
+    }, 500);
   };
 }
 
 function watchRoot(get: GetDeps, root: string): void {
   const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
   // An account that has not written a conversation yet has no folder to watch.
-  if (root !== PROJECTS_DIR && fs.mkdirSync) { try { fs.mkdirSync(root, { recursive: true }); } catch {} }
+  if (root !== PROJECTS_DIR && fs.mkdirSync) {
+    try {
+      fs.mkdirSync(root, { recursive: true });
+    } catch {}
+  }
   if (!fs.existsSync(root)) return;
   if (!harnessEnabled(DEFAULT_HARNESS)) return;
   // Another account's folders go by their whole path.

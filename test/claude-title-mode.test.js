@@ -28,16 +28,32 @@ function replayer(more = {}) {
   const events = [];
   let onData = null;
   const session = {
-    pty: { onData: fn => { onData = fn; }, onExit() {} },
-    outputBuffer: [], outputBufferSize: 0, runtime: 'claude', claudeAccount: account, ...more,
+    pty: {
+      onData: (fn) => {
+        onData = fn;
+      },
+      onExit() {},
+    },
+    outputBuffer: [],
+    outputBufferSize: 0,
+    runtime: 'claude',
+    claudeAccount: account,
+    ...more,
   };
   const quiet = { debug() {}, info() {}, warn() {}, error() {} };
   const context = {
     ...require(srcPaths.file('cli-state')),
     progressBusyState: require(srcPaths.file('harnesses')).progressBusyState,
-    emit: (channel, ...args) => { if (channel !== 'terminal-data') events.push([channel, ...args]); },
-    log: quiet, sendTerminalBusy() {}, getCachedSession: () => null, notifyRendererProjectsChanged() {},
-    terminalFanout: { feed() {} }, MAX_BUFFER_SIZE: 1 << 20, activeSessions: new Map(),
+    emit: (channel, ...args) => {
+      if (channel !== 'terminal-data') events.push([channel, ...args]);
+    },
+    log: quiet,
+    sendTerminalBusy() {},
+    getCachedSession: () => null,
+    notifyRendererProjectsChanged() {},
+    terminalFanout: { feed() {} },
+    MAX_BUFFER_SIZE: 1 << 20,
+    activeSessions: new Map(),
   };
   Object.assign(context, createWireSessionPty({ data: () => context, exit: () => context, sessions: () => context.activeSessions }));
   context.wireSessionPty('s1', session, require(srcPaths.file('harnesses')).getHarness('claude'));
@@ -45,7 +61,10 @@ function replayer(more = {}) {
   let clock = 0;
   const done = new WeakMap();
   return {
-    events, session, write, registry,
+    events,
+    session,
+    write,
+    registry,
     /** Plays what is left of the recording up to `until` seconds (all of it without), a timer running when its time comes. */
     play(steps, until = Infinity) {
       const from = done.get(steps) ?? 0;
@@ -58,7 +77,10 @@ function replayer(more = {}) {
         if (step.reg) write(step.reg);
       }
     },
-    until(seconds) { mock.timers.tick(Math.round((seconds - clock) * 1000)); clock = seconds; },
+    until(seconds) {
+      mock.timers.tick(Math.round((seconds - clock) * 1000));
+      clock = seconds;
+    },
     take: () => events.splice(0),
   };
 }
@@ -100,7 +122,10 @@ test('a question dropped with Escape, which the terminal does not say, is over',
   const r = replayer();
   const steps = recordings['question dropped with Escape'];
   r.play(steps, 16.51);
-  assert.deepEqual(r.take().filter(([, , , kind]) => kind === 'attention'), [NEEDS]);
+  assert.deepEqual(
+    r.take().filter(([, , , kind]) => kind === 'attention'),
+    [NEEDS],
+  );
   assert.equal(r.session._needsAttention, true);
   r.play(steps);
   assert.deepEqual(r.take(), []);
@@ -117,7 +142,10 @@ test('the approval of a plan needs you as soon as the title says idle, and ends 
   const steps = recordings['plan dropped with Escape'];
   r.play(steps, 14.01);
   // The registry (which says "permission prompt", for a plan as for a permission) was written just after the title.
-  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(r.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   r.until(14.3);
   // Long before the notice, and before a squad line is typed into the dialog (squad-delivery.ts, IDLE_DELAY_MS).
   assert.deepEqual(r.take(), [NEEDS]);
@@ -137,9 +165,12 @@ test('the approval of a plan needs you as soon as the title says idle, and ends 
 
 test('a registry that says it later than the look that follows the title leaves the approval of a plan to its notice, and Escape still ends it', () => {
   const r = replayer();
-  const steps = recordings['plan dropped with Escape'].map(step => (step.reg?.waitingFor ? { ...step, t: 17 } : step)).sort((one, two) => one.t - two.t);
+  const steps = recordings['plan dropped with Escape'].map((step) => (step.reg?.waitingFor ? { ...step, t: 17 } : step)).sort((one, two) => one.t - two.t);
   r.play(steps, 16.9);
-  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(r.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   assert.ok(!r.session._needsAttention);
   r.play(steps, 20.01);
   assert.deepEqual(r.take(), [['terminal-notification', 's1', 'Claude Code · Plan for hello.txt file: Claude Code needs your approval for the plan', 'attention']]);
@@ -153,7 +184,12 @@ test('a registry that says it later than the look that follows the title leaves 
 });
 
 test('what is asked of the user is raised whatever it is, and a dialog that the user opened is not', () => {
-  const turn = [{ t: 1, osc: ['0', '◐ Work'] }, { t: 1, osc: ['9', '4;3;'] }, { t: 3, osc: ['0', '✳ Work'] }, { t: 3, osc: ['9', '4;0;'] }];
+  const turn = [
+    { t: 1, osc: ['0', '◐ Work'] },
+    { t: 1, osc: ['9', '4;3;'] },
+    { t: 3, osc: ['0', '✳ Work'] },
+    { t: 3, osc: ['9', '4;0;'] },
+  ];
   for (const waitingFor of ['permission prompt', 'sandbox request', 'worker request']) {
     const r = replayer();
     r.write({ status: 'waiting', waitingFor });
@@ -164,7 +200,10 @@ test('what is asked of the user is raised whatever it is, and a dialog that the 
   const dialog = replayer();
   dialog.write({ status: 'waiting', waitingFor: 'dialog open' });
   dialog.play(turn);
-  assert.deepEqual(dialog.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(dialog.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   dialog.until(10);
   assert.deepEqual(dialog.take(), []);
   assert.ok(!dialog.session._needsAttention);
@@ -196,7 +235,8 @@ test('a finished turn stays a finished turn, whether the registry is before the 
   const finished = replayer();
   finished.play(recordings['finished turn: a command that needs no permission']);
   assert.deepEqual(finished.take(), [
-    ['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false],
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
     ['terminal-notification', 's1', 'Claude Code · Touch made.txt: Created made.txt in the working directory (/work).', 'idle'],
   ]);
   assert.ok(!finished.session._needsAttention);
@@ -215,9 +255,17 @@ test('a finished turn stays a finished turn, whether the registry is before the 
   // The same with no question: the title of the end says idle while the registry still says busy.
   const turn = replayer();
   turn.write({ status: 'busy' });
-  turn.play([{ t: 1, osc: ['0', '◐ Ready reply'] }, { t: 1, osc: ['9', '4;3;'] }, { t: 3, osc: ['0', '✳ Ready reply'] }, { t: 3, osc: ['9', '4;0;'] }]);
+  turn.play([
+    { t: 1, osc: ['0', '◐ Ready reply'] },
+    { t: 1, osc: ['9', '4;3;'] },
+    { t: 3, osc: ['0', '✳ Ready reply'] },
+    { t: 3, osc: ['9', '4;0;'] },
+  ]);
   turn.write({ status: 'idle' });
-  assert.deepEqual(turn.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(turn.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   turn.until(10);
   assert.deepEqual(turn.take(), []);
   assert.ok(!turn.session._needsAttention);
@@ -225,10 +273,13 @@ test('a finished turn stays a finished turn, whether the registry is before the 
 
 test('a registry that comes a few milliseconds after the idle title of a question is looked at again', () => {
   const r = replayer();
-  const steps = recordings['question answered with Enter'].filter(step => step.reg?.waitingFor !== 'input needed');
+  const steps = recordings['question answered with Enter'].filter((step) => step.reg?.waitingFor !== 'input needed');
   r.write({ status: 'busy' });
   r.play(steps, 10.54);
-  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(r.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   r.write({ status: 'waiting', waitingFor: 'input needed' });
   r.until(10.9);
   assert.deepEqual(r.take(), [NEEDS]);
@@ -237,10 +288,14 @@ test('a registry that comes a few milliseconds after the idle title of a questio
 
 test('a question is told by its notice when the registry is late for the title too, or is not there', () => {
   const r = replayer();
-  const steps = recordings['question answered with Enter'].filter(step => !step.reg);
+  const steps = recordings['question answered with Enter'].filter((step) => !step.reg);
   r.play(steps, 16.5);
   // No registry at all: what it was before (the question's notice is a finished turn).
-  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false], ['terminal-notification', 's1', NOTICE, 'idle']]);
+  assert.deepEqual(r.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+    ['terminal-notification', 's1', NOTICE, 'idle'],
+  ]);
   assert.ok(!r.session._needsAttention);
 
   // The registry is slow to say it, longer than the look that follows the title: the question's notice is another look.
@@ -264,7 +319,10 @@ test('nothing changes when the session reads status records: they say what the r
     { t: 2, osc: ['0', '✳ AskUserQuestion red or blue'] },
     { t: 2, osc: ['9', '4;0;'] },
   ]);
-  assert.deepEqual(r.take(), [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(r.take(), [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   assert.ok(!r.session._needsAttention);
   r.until(10);
   assert.deepEqual(r.take(), []);

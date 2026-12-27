@@ -21,7 +21,9 @@ export function SentBy({ item, project, now }: { item: QueueItem; project: Proje
         <Pressable onPress={() => openSession(sessionId)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Show the session ${name}`}>
           <Text style={styles.link}>{name}</Text>
         </Pressable>
-      ) : <Text style={styles.meta}>{name}</Text>}
+      ) : (
+        <Text style={styles.meta}>{name}</Text>
+      )}
       {since ? <Text style={styles.meta}>{since}</Text> : null}
     </View>
   );

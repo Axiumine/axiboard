@@ -90,7 +90,12 @@ function login(user: unknown): string {
 
 /** `run` for the questions: one that fails because of the network is asked again (net-retry.ts). */
 function reader(run: RunGh, sleep?: Sleep): RunGh {
-  return (args, opts) => askAgain(() => run(args, opts), (out) => (out.code === 0 ? null : out.stderr), sleep);
+  return (args, opts) =>
+    askAgain(
+      () => run(args, opts),
+      (out) => (out.code === 0 ? null : out.stderr),
+      sleep,
+    );
 }
 
 export { READ_MS, WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target };

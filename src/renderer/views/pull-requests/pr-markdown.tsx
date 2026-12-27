@@ -73,8 +73,11 @@ export function safeHtml(html: unknown, fallbackText: unknown = '', purify: Puri
 
 /** The text of a quote reply: every line of the message behind "> ", then an empty line. */
 export function quoteText(body: unknown): string {
-  const lines = String(body || '').replace(/\r\n/g, '\n').trimEnd().split('\n');
-  return `${lines.map(line => (line ? `> ${line}` : '>')).join('\n')}\n\n`;
+  const lines = String(body || '')
+    .replace(/\r\n/g, '\n')
+    .trimEnd()
+    .split('\n');
+  return `${lines.map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`;
 }
 
 /** A message's text made safe, in the element GitHub's HTML goes in. */

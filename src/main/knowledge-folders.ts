@@ -40,7 +40,7 @@ export function isInsidePath(child: string, parent: string): boolean {
 export function projectFolder(projectId: string, project: ProjectRow | null | undefined = deps.db.getProject(projectId)): FolderRow | null {
   const root = project?.root;
   if (typeof root !== 'string' || !path.isAbsolute(root)) return null;
-  const attached = deps.db.listProjectFolders(projectId).find(f => path.resolve(f.path) === path.resolve(root));
+  const attached = deps.db.listProjectFolders(projectId).find((f) => path.resolve(f.path) === path.resolve(root));
   // A project folder also attached keeps its row's path, under which its settings are kept.
   return { path: attached ? attached.path : root, mode: PROJECT_MODE, sourcePath: null, branch: null, attached: !!attached };
 }
@@ -51,24 +51,24 @@ export function knowledgeFolders(projectId: string): FolderRow[] {
   const attached = deps.db.listProjectFolders(projectId);
   const root = projectFolder(projectId, project);
   if (!root) return attached;
-  return [root, ...attached.filter(f => f.path !== root.path)];
+  return [root, ...attached.filter((f) => f.path !== root.path)];
 }
 
 export function requireFolder(projectId: string, folderPath: unknown): FolderRow {
-  if (typeof folderPath !== 'string' || !path.isAbsolute(folderPath)) throw new Error('Pick one of the project\'s folders');
+  if (typeof folderPath !== 'string' || !path.isAbsolute(folderPath)) throw new Error("Pick one of the project's folders");
   const root = projectFolder(projectId);
   if (root && root.path === folderPath) return root;
   return deps.projects.requireAttachedFolder(projectId, folderPath);
 }
 
 export function folderRow(projectId: string, folderPath: string): FolderRow | null {
-  return knowledgeFolders(projectId).find(f => f.path === folderPath) || null;
+  return knowledgeFolders(projectId).find((f) => f.path === folderPath) || null;
 }
 
 /** A worktree of a repository whose main checkout the project has too: a second copy of the same code. */
 export function isCopy(projectId: string, folder: FolderRow | null | undefined): boolean {
   if (!folder || folder.mode !== 'worktree' || !folder.sourcePath) return false;
-  return deps.db.listProjectFolders(projectId).some(f => f.path !== folder.path && samePath(f.path, folder.sourcePath));
+  return deps.db.listProjectFolders(projectId).some((f) => f.path !== folder.path && samePath(f.path, folder.sourcePath));
 }
 
 export function changed(projectId: string | null, folderPath: string | null, reason: string): void {
@@ -77,12 +77,18 @@ export function changed(projectId: string | null, folderPath: string | null, rea
 
 /** The folders of the other projects that have the code graph on. */
 export function foldersWithGraph(projectId: string): string[] {
-  return deps.db.listProjects().filter(p => p.id !== projectId && settingsFor(p.id).enabled).flatMap(p => knowledgeFolders(p.id).map(f => f.path));
+  return deps.db
+    .listProjects()
+    .filter((p) => p.id !== projectId && settingsFor(p.id).enabled)
+    .flatMap((p) => knowledgeFolders(p.id).map((f) => f.path));
 }
 
 /** Projects that have this folder among the tab's folders (attached, or as their project folder). */
 export function projectsWithFolder(folderPath: string): string[] {
-  return deps.db.listProjects().filter(p => knowledgeFolders(p.id).some(f => f.path === folderPath)).map(p => p.id);
+  return deps.db
+    .listProjects()
+    .filter((p) => knowledgeFolders(p.id).some((f) => f.path === folderPath))
+    .map((p) => p.id);
 }
 
 /** Record whether CBM has a graph of the folder, in every project that has it attached, and say so where that is news: a graph can be made or deleted outside the app. */

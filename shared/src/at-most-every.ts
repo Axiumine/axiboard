@@ -32,7 +32,11 @@ function atMostEvery<T>({ run, restMs, timers, onError }: RestingWork<T>) {
   function restOver(): void {
     rest = null;
     if (!asked) return;
-    try { now(); } catch (err) { onError(err); }
+    try {
+      now();
+    } catch (err) {
+      onError(err);
+    }
   }
 
   /** Run it whatever the rest: it stands for what was waiting too. */

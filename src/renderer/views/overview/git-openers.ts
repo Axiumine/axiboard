@@ -18,7 +18,11 @@ import { readSourcesAgain } from './use-sources';
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
-interface Place { vcs?: Vcs; view: string; repoPath: string | undefined }
+interface Place {
+  vcs?: Vcs;
+  view: string;
+  repoPath: string | undefined;
+}
 
 /** By this id the views know the project: those of the Mercurial tab are the Git tab's, on a project of its own. */
 const idIn = (vcs: Vcs, { project }: Run): string => (vcs === 'hg' ? hgProjectId(project.id) : project.id);
@@ -30,11 +34,14 @@ const idIn = (vcs: Vcs, { project }: Run): string => (vcs === 'hg' ? hgProjectId
 async function repositoryWith(view: string, run: Run): Promise<string | undefined> {
   if (!isGitView(view) || !forgeOfGitView(view)) return undefined;
   const { id } = run.project;
-  const answer = await whileHere(run, window.api.getProjectForges(id).catch(() => null));
-  const having = (answer?.repositories ?? []).filter(repo => gitViewFor(view, repo) !== 'history');
+  const answer = await whileHere(
+    run,
+    window.api.getProjectForges(id).catch(() => null),
+  );
+  const having = (answer?.repositories ?? []).filter((repo) => gitViewFor(view, repo) !== 'history');
   const shown = shownGitRepo(id);
   if (having.some(({ path }) => path === shown)) return undefined;
-  return (having.find(repo => gitViewFor(view, repo) === view) ?? having.at(0))?.path;
+  return (having.find((repo) => gitViewFor(view, repo) === view) ?? having.at(0))?.path;
 }
 
 /** A view of the tab, on one repository when it is named; `want` says what to open in it. False when a window of its own does it. */
@@ -42,7 +49,7 @@ export async function showRepositories(run: Run, { vcs = 'git', view, repoPath }
   // The page has no such tab then: it would stay as it is, without a word.
   if (tabWithRepo(run.project.id, vcs) !== vcs) throw new Error(`No ${vcs === 'hg' ? 'Mercurial' : 'Git'} repository can be read in this project.`);
   // On a repository without it, the tab would go to History.
-  const on = repoPath ?? await repositoryWith(view, run);
+  const on = repoPath ?? (await repositoryWith(view, run));
   return showTab(run, vcs, () => {
     setProjectGitView(idIn(vcs, run), view, on);
     want?.();
@@ -53,12 +60,18 @@ export async function showRepositories(run: Run, { vcs = 'git', view, repoPath }
 export const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
 
 /** What was pressed is not there any more, as the view it opened found out: the widget's row is old. */
-export const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
+export const rowIsOld =
+  ({ project, sources }: Run) =>
+  (): void => {
+    void readSourcesAgain(project.id, sources);
+  };
 
 function openCommit({ vcs, repoPath, hash: commit }: Of<'open-commit'>, run: Run): Promise<boolean> {
   return showRepositories(run, { vcs, view: 'history', repoPath }, () => {
     gitGraphAsk(gitGraphState(idIn(vcs, run)), {
-      pendingFocusHash: commit, pendingFocusRepo: repoPath, focusTries: 0,
+      pendingFocusHash: commit,
+      pendingFocusRepo: repoPath,
+      focusTries: 0,
       onFocusMissed: (missed: string) => {
         // The one of another place, asked for since.
         if (missed !== commit) return;
@@ -92,7 +105,7 @@ export async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, r
 /** The list opens over the view it is of, once that knows its worktrees. */
 async function openMerged({ repoPath, mainPath }: Of<'open-merged'>, run: Run): Promise<void> {
   const { project } = run;
-  if (!await showRepositories(run, { view: 'worktrees', repoPath })) return;
+  if (!(await showRepositories(run, { view: 'worktrees', repoPath }))) return;
   // They are at that view now, and it can take its time to read them all.
   const isOnTab = hereNow();
   await whileHere({ isHere: () => isOnTab() && projectGitView(project) === 'worktrees' }, wtActions().reload(project, { passive: true }));

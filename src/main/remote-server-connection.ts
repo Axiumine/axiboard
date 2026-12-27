@@ -186,7 +186,11 @@ function onClose({ clients, log, onClientClosed, reportStatus }: ConnectionConte
   if (client && clients.delete(client)) {
     clearTimeout(client.projectsTimer);
     log.info(`[remote] "${client.device.name}" disconnected`);
-    try { onClientClosed(client.handle); } catch (err) { log.error('[remote] cleanup after a disconnect failed', err); }
+    try {
+      onClientClosed(client.handle);
+    } catch (err) {
+      log.error('[remote] cleanup after a disconnect failed', err);
+    }
     reportStatus();
   }
 }
@@ -194,7 +198,12 @@ function onClose({ clients, log, onClientClosed, reportStatus }: ConnectionConte
 export function handleConnection(ctx: ConnectionContext, ws: Socket, req: http.IncomingMessage): void {
   const remote = req.socket.remoteAddress;
   const connection: Connection = {
-    ws, socket: req.socket, remote, handshake: null, client: null, timer: undefined,
+    ws,
+    socket: req.socket,
+    remote,
+    handshake: null,
+    client: null,
+    timer: undefined,
     fail: failing(ctx.log, remote, ws, () => connection.client !== null),
   };
   // A peer that has not answered in all this time is not reading a close frame either.
@@ -202,8 +211,16 @@ export function handleConnection(ctx: ConnectionContext, ws: Socket, req: http.I
     if (!connection.client) connection.fail(CLOSE.PROTOCOL, 'Handshake timed out', false);
   }, HANDSHAKE_TIMEOUT_MS);
   ws.isAlive = true;
-  ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('message', (data, isBinary) => { void onMessage(ctx, connection, { data, isBinary }); });
-  ws.on('close', () => { onClose(ctx, connection); });
-  ws.on('error', (err) => { ctx.log.warn(`[remote] ${remote}: ${err.message}`); });
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+  ws.on('message', (data, isBinary) => {
+    void onMessage(ctx, connection, { data, isBinary });
+  });
+  ws.on('close', () => {
+    onClose(ctx, connection);
+  });
+  ws.on('error', (err) => {
+    ctx.log.warn(`[remote] ${remote}: ${err.message}`);
+  });
 }

@@ -19,9 +19,12 @@ export function useGitlabRepo(project: Project, folder: string | null, enabled =
   const remote = folder ? remotes?.[folder] : undefined;
   const ref = useMemo<GitlabRef | null>(() => (supported && folder ? { projectId: pid, folder, remote } : null), [supported, folder, pid, remote]);
   const status = useGitlabStatus(ref, enabled);
-  const setRemote = useCallback((name: string) => {
-    if (folder) choose(folder, name);
-  }, [folder, choose]);
+  const setRemote = useCallback(
+    (name: string) => {
+      if (folder) choose(folder, name);
+    },
+    [folder, choose],
+  );
   // What is read and changed is of the remote the status is of, whatever is chosen meanwhile.
   const found = status.data && 'target' in status.data ? status.data.target.remote : undefined;
   const shown = useMemo(() => (ref && found ? { ...ref, remote: found } : ref), [ref, found]);

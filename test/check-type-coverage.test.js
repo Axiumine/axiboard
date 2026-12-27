@@ -46,7 +46,10 @@ test('main measures every project, strictly, in the root, and passes when each i
   const run = collect();
   assert.equal(await main([], run.io, dir), 0);
   assert.deepEqual(run.err, []);
-  assert.deepEqual(run.out, PROJECTS.map((project) => `${project}: 100.00% (target 100%) ok`));
+  assert.deepEqual(
+    run.out,
+    PROJECTS.map((project) => `${project}: 100.00% (target 100%) ok`),
+  );
   const tool = path.join(dir, 'node_modules/.bin/type-coverage');
   for (const project of PROJECTS) assert.deepEqual(argsOf(tool, project), [fs.realpathSync(dir), '-p', project, '--strict', '--json-output']);
 });

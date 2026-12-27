@@ -93,7 +93,10 @@ test('the message follows the session to its new id, and waits when it is closed
   w.host.open('s1b', w.one);
   w.host.live.delete('s1');
   await w.happen(w.engine.settle(first.id, 'landed'));
-  assert.deepEqual(w.host.woken.map(([id]) => id), ['s1b']);
+  assert.deepEqual(
+    w.host.woken.map(([id]) => id),
+    ['s1b'],
+  );
   const second = await sent(w, 's1b', w.one, 'c.txt');
   w.host.live.delete('s1b');
   await w.happen(w.engine.settle(second.id, 'landed'));
@@ -131,7 +134,10 @@ test('a retried entry is told again', async () => {
   w.engine.find(id).state = 'queued';
   await w.happen(w.engine.event('retried', id));
   await w.happen(w.engine.settle(id, 'landed'));
-  assert.deepEqual(w.host.messages.map(message => message.subject.split(':')[0]), ['Rejected', 'Landed']);
+  assert.deepEqual(
+    w.host.messages.map((message) => message.subject.split(':')[0]),
+    ['Rejected', 'Landed'],
+  );
 });
 
 test('a retried entry that no session sent is left alone', async () => {

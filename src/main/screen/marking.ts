@@ -25,12 +25,20 @@ export const DRAWN_SECONDS = 30;
 const LOOK_AGAIN_MS = 200;
 const LOOKS_BEFORE_ALL = 5;
 
-export interface AnnotateArgs { shot: string; marks: readonly MarkArgs[] }
+export interface AnnotateArgs {
+  shot: string;
+  marks: readonly MarkArgs[];
+}
 /**
  * `bare`: places that have to be on the screen, with no other window in front of the one in the picture, now and while it is drawn.
  * `gone`: told once, when what was drawn is no longer there, whatever took it away.
  */
-export interface ToDraw { shot: Shot; marks: readonly Mark[]; bare: readonly Point[]; gone?: () => void }
+export interface ToDraw {
+  shot: Shot;
+  marks: readonly Mark[];
+  bare: readonly Point[];
+  gone?: () => void;
+}
 
 export interface Drawing {
   by: string | null;
@@ -67,20 +75,11 @@ interface MarkingDeps {
 }
 
 const ASKING: WhyNotSeen = ['A question of Axiboard waits for the user, so nothing is drawn now.', 'A question of Axiboard waits for you, so nothing was drawn. Answer it first.'];
-const ACTING: WhyNotSeen = [
-  'Axiboard is using the mouse and the keyboard for the user, so nothing is drawn now. Draw once that step is over.',
-  'Axiboard is using the mouse and the keyboard, so nothing was drawn.',
-];
+const ACTING: WhyNotSeen = ['Axiboard is using the mouse and the keyboard for the user, so nothing is drawn now. Draw once that step is over.', 'Axiboard is using the mouse and the keyboard, so nothing was drawn.'];
 const NOT_THERE: WhyNotSeen = ['It could not be drawn, or something took it away at once. To try again, call annotate_screen again.', 'The mark could not be drawn, or something took it away at once. Try again.'];
-const OVER_OURS: WhyNotSeen = [
-  'A mark would be over a window of Axiboard, where nothing is ever drawn. Draw elsewhere, or have the user move that window.',
-  'A window of Axiboard is over that place, or over the foot of the window, and nothing is ever drawn on one. Move it aside first.',
-];
+const OVER_OURS: WhyNotSeen = ['A mark would be over a window of Axiboard, where nothing is ever drawn. Draw elsewhere, or have the user move that window.', 'A window of Axiboard is over that place, or over the foot of the window, and nothing is ever drawn on one. Move it aside first.'];
 const NO_PLACE = 'The system does not say where this image is on the screen, so nothing can be drawn on it.';
-const NO_ROOM: WhyNotSeen = [
-  'Too little of it is on the screen to draw on. Have the user bring the window into view, then call look_at_screen again.',
-  'Too little of the window is on the screen to draw on. Bring it into view first.',
-];
+const NO_ROOM: WhyNotSeen = ['Too little of it is on the screen to draw on. Have the user bring the window into view, then call look_at_screen again.', 'Too little of the window is on the screen to draw on. Bring it into view first.'];
 const MOVED: WhyNotSeen = ['The window moved or was closed. To look again, call look_at_screen.', 'The window moved or was closed, so nothing was drawn.'];
 const ENDED: WhyNotSeen = ['The yes of the user has ended, so nothing was drawn. To look again, call look_at_screen.', 'The look had ended, so nothing was drawn.'];
 const COVERED: WhyNotSeen = ['Another window is over that place, so nothing was drawn.', 'Another window is over that place, so nothing was drawn. Bring the window to the front first.'];
@@ -93,17 +92,24 @@ const COVERED: WhyNotSeen = ['Another window is over that place, so nothing was 
 function isOverOurs(drawn: readonly Area[], windows: readonly SeenWindow[], about: string | null): boolean {
   const front = windows.findIndex(({ id }) => id === about);
   const isHidden = (over: Area, place: number): boolean => windows.slice(front, front + 1).some(({ area }) => front < place && holds(area, over));
-  return windows.some(({ isOurs, area }, place) => isOurs && drawn.some(part => touches(part, area) && !isHidden(common(part, area) ?? area, place)));
+  return windows.some(({ isOurs, area }, place) => isOurs && drawn.some((part) => touches(part, area) && !isHidden(common(part, area) ?? area, place)));
 }
 
 /** The windows of Axiboard that are over the window a drawing is about; each of them, when it is about a whole display. */
 function oursOver(windows: readonly SeenWindow[], about: string | null): Area[] {
   const front = windows.findIndex(({ id }) => id === about);
-  return windows.slice(0, front < 0 ? windows.length : front).filter(({ isOurs }) => isOurs).map(({ area }) => area);
+  return windows
+    .slice(0, front < 0 ? windows.length : front)
+    .filter(({ isOurs }) => isOurs)
+    .map(({ area }) => area);
 }
 
 /** What is drawn, on which picture, and where that has to be in front. */
-interface Place { shot: Shot; drawn: readonly Area[]; bare: readonly Point[] }
+interface Place {
+  shot: Shot;
+  drawn: readonly Area[];
+  bare: readonly Point[];
+}
 
 export class Marking {
   private readonly deps: MarkingDeps;
@@ -132,7 +138,9 @@ export class Marking {
     await this.deps.gate.check(looker, signal);
     if (!looker.mayStill(toDraw.shot.wanted)) notSeen(ENDED);
     const watch = await this.draw(looker, toDraw, signal);
-    return () => { if (this.watch === watch) this.clear(); };
+    return () => {
+      if (this.watch === watch) this.clear();
+    };
   }
 
   clear(): void {
@@ -143,7 +151,7 @@ export class Marking {
   /** Of these places, each of some points, the first where nothing is over this window; -1 when it is none of them. */
   async firstBare(window: SeenWindow, places: readonly (readonly Point[])[]): Promise<number> {
     const windows = await this.others();
-    return places.findIndex(points => points.every(at => this.isBare(at, windows, window)));
+    return places.findIndex((points) => points.every((at) => this.isBare(at, windows, window)));
   }
 
   /** Once it is known that whoever draws may. Answers what tells this drawing from another. */
@@ -179,7 +187,7 @@ export class Marking {
   /** Refuses what is over Axiboard; the windows of Axiboard that it has to stay clear of. */
   private async checkPlace({ shot: { window }, drawn, bare }: Place): Promise<Area[]> {
     const windows = await this.others();
-    if (window && !windows.some(now => isSameWindow(now, window))) notSeen(MOVED);
+    if (window && !windows.some((now) => isSameWindow(now, window))) notSeen(MOVED);
     if (this.isUnderFront(drawn) || isOverOurs(drawn, windows, window?.id ?? null)) notSeen(OVER_OURS);
     this.checkBare(bare, windows, window);
     return oursOver(windows, window?.id ?? null);
@@ -191,8 +199,8 @@ export class Marking {
   }
 
   private checkBare(bare: readonly Point[], windows: readonly SeenWindow[], window: SeenWindow | null): void {
-    if (bare.some(at => !this.deps.drawings.shows(at))) notSeen(NO_ROOM);
-    if (!bare.every(at => this.isBare(at, windows, window))) notSeen(COVERED);
+    if (bare.some((at) => !this.deps.drawings.shows(at))) notSeen(NO_ROOM);
+    if (!bare.every((at) => this.isBare(at, windows, window))) notSeen(COVERED);
   }
 
   private isBare(at: Point, windows: readonly SeenWindow[], window: SeenWindow | null): boolean {
@@ -201,7 +209,7 @@ export class Marking {
 
   private isUnderFront(drawn: readonly Area[]): boolean {
     const front = this.deps.inFront();
-    return front !== null && drawn.some(part => touches(part, front));
+    return front !== null && drawn.some((part) => touches(part, front));
   }
 
   /** Takes it away when what is under it is another thing, or cannot be known. */
@@ -212,7 +220,10 @@ export class Marking {
       looks += 1;
       if (looks * LOOK_AGAIN_MS >= DRAWN_SECONDS * 1000) clearInterval(watch);
       else if (this.deps.isAsking() || this.isUnderFront(place.drawn)) this.clear();
-      else if (looks % LOOKS_BEFORE_ALL === 0) this.checkPlace(place).catch(() => { if (this.watch === watch) this.clear(); });
+      else if (looks % LOOKS_BEFORE_ALL === 0)
+        this.checkPlace(place).catch(() => {
+          if (this.watch === watch) this.clear();
+        });
     }, LOOK_AGAIN_MS);
     watch.unref();
     this.watch = watch;

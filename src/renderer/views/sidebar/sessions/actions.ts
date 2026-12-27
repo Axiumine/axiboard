@@ -17,8 +17,8 @@ import { env } from './env';
  * there was none or the answer was no.
  */
 export async function archiveFolderSessions(projectPath: string, sessions: SidebarSession[] | null = null): Promise<boolean> {
-  const folder = sessions ? null : [...env.cachedAllProjects, ...env.cachedProjects].find(p => p.projectPath === projectPath);
-  const toArchive = (sessions || folder?.sessions || []).filter(s => !s.archived);
+  const folder = sessions ? null : [...env.cachedAllProjects, ...env.cachedProjects].find((p) => p.projectPath === projectPath);
+  const toArchive = (sessions || folder?.sessions || []).filter((s) => !s.archived);
   if (toArchive.length === 0) return false;
   const shortName = shortProjectPath(projectPath);
   if (!confirmOnTarget(`Archive all ${toArchive.length} session${toArchive.length > 1 ? 's' : ''} in ${shortName}?`)) return false;
@@ -60,9 +60,7 @@ export async function archiveGroupSessions(sessionIds: string[]): Promise<void> 
 
 /** Archive the older sessions of a list (ids in the order they are on screen), after a confirmation. */
 export async function archiveOlderSessions(sessionIds: string[]): Promise<void> {
-  const sessions = sessionIds
-    .map(id => env.sessionMap.get(id))
-    .filter((session): session is SidebarSession => !!session && !session.archived);
+  const sessions = sessionIds.map((id) => env.sessionMap.get(id)).filter((session): session is SidebarSession => !!session && !session.archived);
   if (sessions.length === 0) return;
   if (!confirmOnTarget(`Archive all ${sessions.length} older session${sessions.length > 1 ? 's' : ''}?`)) return;
   for (const session of sessions) {
@@ -106,5 +104,5 @@ export function stopOrDismiss(sessionId: string): void {
 
 /** The folder holding a session, for Fork. */
 export function folderOfSession(sessionId: string) {
-  return [...env.cachedAllProjects, ...env.cachedProjects].find(p => p.sessions.some(s => s.sessionId === sessionId));
+  return [...env.cachedAllProjects, ...env.cachedProjects].find((p) => p.sessions.some((s) => s.sessionId === sessionId));
 }

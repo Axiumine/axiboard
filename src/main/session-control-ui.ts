@@ -12,7 +12,7 @@ import type { SessionReads } from './session-control-read';
 function notShown(problems: string[]): string {
   const count = problems.length === 1 ? 'one thing is' : `${problems.length} things are`;
   const them = problems.length === 1 ? 'it' : 'them';
-  const list = problems.map(problem => `- ${problem}`).join('\n');
+  const list = problems.map((problem) => `- ${problem}`).join('\n');
   return `The interface was not shown: ${count} wrong with the source. Fix ${them} and call show_ui again.\n${list}`;
 }
 

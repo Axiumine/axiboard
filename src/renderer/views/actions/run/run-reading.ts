@@ -41,30 +41,36 @@ function needsLog(step: StepInfo, was: StepInfo | undefined, read: boolean): boo
 }
 
 function useStepLogs({ store, projectId, repoPath, opts, repaint }: Reading): Pick<Readers, 'loadStepLog'> & { openStepsOf: (job: JobInfo, before: JobInfo | null) => void } {
-  const loadStepLog = React.useCallback(async (jobId: number, step: number) => {
-    const key = `${jobId}/${step}`;
-    const held = store.stepLogs.get(key);
-    if (held && ('loading' in held || 'text' in held)) return;
-    store.stepLogs.set(key, { loading: true });
-    repaint();
-    const result = await actApi<StepLogAnswer & { text: string }>('getActionsStepLog', projectId, repoPath, opts({ jobId, step }));
-    store.stepLogs.set(key, result.ok ? { text: result.text, truncated: !!result.truncated } : { error: result.error, pending: !!result.pending });
-    dropOldest(store.stepLogs, 200);
-    repaint();
-  }, [store, projectId, repoPath, opts, repaint]);
+  const loadStepLog = React.useCallback(
+    async (jobId: number, step: number) => {
+      const key = `${jobId}/${step}`;
+      const held = store.stepLogs.get(key);
+      if (held && ('loading' in held || 'text' in held)) return;
+      store.stepLogs.set(key, { loading: true });
+      repaint();
+      const result = await actApi<StepLogAnswer & { text: string }>('getActionsStepLog', projectId, repoPath, opts({ jobId, step }));
+      store.stepLogs.set(key, result.ok ? { text: result.text, truncated: !!result.truncated } : { error: result.error, pending: !!result.pending });
+      dropOldest(store.stepLogs, 200);
+      repaint();
+    },
+    [store, projectId, repoPath, opts, repaint],
+  );
 
   /** The steps a job opens on, as GitHub does: the failed ones, and the one running now. */
-  const openStepsOf = React.useCallback((job: JobInfo, before: JobInfo | null) => {
-    const key = String(job.id);
-    const first = !store.openSteps.has(key);
-    const open = store.openSteps.get(key) ?? new Set<number>();
-    store.openSteps.set(key, open);
-    for (const step of job.steps) {
-      const was = before?.steps.find(s => s.number === step.number);
-      if (opensNow(step, was, first)) open.add(step.number);
-      if (open.has(step.number) && needsLog(step, was, store.stepLogs.has(`${key}/${step.number}`))) void loadStepLog(job.id, step.number);
-    }
-  }, [store, loadStepLog]);
+  const openStepsOf = React.useCallback(
+    (job: JobInfo, before: JobInfo | null) => {
+      const key = String(job.id);
+      const first = !store.openSteps.has(key);
+      const open = store.openSteps.get(key) ?? new Set<number>();
+      store.openSteps.set(key, open);
+      for (const step of job.steps) {
+        const was = before?.steps.find((s) => s.number === step.number);
+        if (opensNow(step, was, first)) open.add(step.number);
+        if (open.has(step.number) && needsLog(step, was, store.stepLogs.has(`${key}/${step.number}`))) void loadStepLog(job.id, step.number);
+      }
+    },
+    [store, loadStepLog],
+  );
 
   return { loadStepLog, openStepsOf };
 }
@@ -92,39 +98,45 @@ function tellRunRead(host: RunViewProps['host'], result: Answer<RunAnswer>, quie
 }
 
 function useLoadRun({ store, projectId, repoPath, opts, repaint, keep, latest }: Reading): Readers['loadRun'] {
-  return React.useCallback(async (runId: number, attempt: number | null, quiet: boolean) => {
-    const e = entryFor(store.runs, runKey(runId, attempt), keep, 'run');
-    const request = ++store.seq;
-    e.request = request;
-    e.loading = true;
-    if (!quiet && !e.data) repaint();
-    const result = await actApi<RunAnswer>('getActionsRun', projectId, repoPath, opts({ runId, attempt: attempt || null }));
-    if (e.request !== request) return;
-    settle(e, result);
-    tellRunRead(latest.current.props.host, result, quiet && !!e.data);
-    dropOldest(store.runs, 30, keep, 'run');
-    repaint();
-    latest.current.props.host.loaded?.('run', result.ok ? result : null);
-  }, [store, projectId, repoPath, opts, repaint, keep, latest]);
+  return React.useCallback(
+    async (runId: number, attempt: number | null, quiet: boolean) => {
+      const e = entryFor(store.runs, runKey(runId, attempt), keep, 'run');
+      const request = ++store.seq;
+      e.request = request;
+      e.loading = true;
+      if (!quiet && !e.data) repaint();
+      const result = await actApi<RunAnswer>('getActionsRun', projectId, repoPath, opts({ runId, attempt: attempt || null }));
+      if (e.request !== request) return;
+      settle(e, result);
+      tellRunRead(latest.current.props.host, result, quiet && !!e.data);
+      dropOldest(store.runs, 30, keep, 'run');
+      repaint();
+      latest.current.props.host.loaded?.('run', result.ok ? result : null);
+    },
+    [store, projectId, repoPath, opts, repaint, keep, latest],
+  );
 }
 
 function useLoadJob({ store, projectId, repoPath, opts, repaint, keep, latest }: Reading, openStepsOf: (job: JobInfo, before: JobInfo | null) => void): Readers['loadJob'] {
-  return React.useCallback(async (jobId: number, quiet: boolean) => {
-    const e = entryFor(store.jobs, String(jobId), keep, 'job');
-    const request = ++store.seq;
-    e.request = request;
-    e.loading = true;
-    if (!quiet && !e.data) repaint();
-    const result = await actApi<JobAnswer>('getActionsJob', projectId, repoPath, opts({ jobId }));
-    if (e.request !== request) return;
-    const before = e.data?.job || null;
-    settle(e, result);
-    if (result.ok) tellRate(latest.current.props.host, result.rate);
-    dropOldest(store.jobs, 40, keep, 'job');
-    if (result.ok) openStepsOf(result.job, before);
-    repaint();
-    latest.current.props.host.loaded?.('job', result.ok ? result : null);
-  }, [store, projectId, repoPath, opts, repaint, openStepsOf, keep, latest]);
+  return React.useCallback(
+    async (jobId: number, quiet: boolean) => {
+      const e = entryFor(store.jobs, String(jobId), keep, 'job');
+      const request = ++store.seq;
+      e.request = request;
+      e.loading = true;
+      if (!quiet && !e.data) repaint();
+      const result = await actApi<JobAnswer>('getActionsJob', projectId, repoPath, opts({ jobId }));
+      if (e.request !== request) return;
+      const before = e.data?.job || null;
+      settle(e, result);
+      if (result.ok) tellRate(latest.current.props.host, result.rate);
+      dropOldest(store.jobs, 40, keep, 'job');
+      if (result.ok) openStepsOf(result.job, before);
+      repaint();
+      latest.current.props.host.loaded?.('job', result.ok ? result : null);
+    },
+    [store, projectId, repoPath, opts, repaint, openStepsOf, keep, latest],
+  );
 }
 
 export function useRunReading(reading: Reading): Readers {

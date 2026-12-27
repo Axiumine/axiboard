@@ -41,15 +41,15 @@ export interface Place {
 const isOn = (deps: PlaceDeps, projectId: string): boolean => readSettings(deps.store, projectId).enabled;
 
 /** Whether any project has the queue on: without one, nothing is asked of git. */
-export const anyQueue = (deps: PlaceDeps): boolean => deps.projects().some(project => isOn(deps, project.id));
+export const anyQueue = (deps: PlaceDeps): boolean => deps.projects().some((project) => isOn(deps, project.id));
 
 /** The queue of one of these projects for the repository `folder` is in. */
 async function queueFor(deps: PlaceDeps, folder: string, projectIds: string[]): Promise<Place | null> {
-  const on = projectIds.map(id => ({ projectId: id, settings: readSettings(deps.store, id) })).filter(row => row.settings.enabled);
+  const on = projectIds.map((id) => ({ projectId: id, settings: readSettings(deps.store, id) })).filter((row) => row.settings.enabled);
   if (!on.length) return null;
   const repository = await repositoryOf(deps.git, folder);
   if (!repository) return null;
-  const found = on.find(row => row.settings.repository === repository.root);
+  const found = on.find((row) => row.settings.repository === repository.root);
   return found ? { ...found, folder, repository } : null;
 }
 
@@ -57,13 +57,17 @@ async function queueFor(deps: PlaceDeps, folder: string, projectIds: string[]): 
 export async function placeOf(deps: PlaceDeps, sessionId: string): Promise<Place | null> {
   const live = deps.host.liveSession(sessionId);
   if (!live) return null;
-  const projectId = live.projectId ?? deps.projects().find(project => isInside(live.folder, project.root))?.id;
+  const projectId = live.projectId ?? deps.projects().find((project) => isInside(live.folder, project.root))?.id;
   return projectId ? queueFor(deps, live.folder, [projectId]) : null;
 }
 
 /** For a caller that is known only by the folder of its connection. */
 export function placeOfFolder(deps: PlaceDeps, folder: string): Promise<Place | null> {
-  return queueFor(deps, folder, deps.projects().map(project => project.id));
+  return queueFor(
+    deps,
+    folder,
+    deps.projects().map((project) => project.id),
+  );
 }
 
 /** Who a session is to the queue: `name@squad`. */

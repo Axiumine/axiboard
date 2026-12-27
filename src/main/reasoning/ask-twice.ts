@@ -8,7 +8,9 @@ import { Refusal, refuse } from '../session-control-messages';
 import type { Asking, OneQuestion, Thinker } from './thinker';
 
 /** The question, and what reads its answer: it ends with a Refusal, for whoever gave it, when it cannot. */
-export interface Readable<Read> extends OneQuestion { read: (answer: string) => Read }
+export interface Readable<Read> extends OneQuestion {
+  read: (answer: string) => Read;
+}
 
 const againMessage = (message: string, problem: string): string => `${message}\n\nYour last answer could not be used: ${problem} Answer again, with one JSON object that follows the schema.`;
 

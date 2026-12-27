@@ -14,28 +14,41 @@ function setup({ sessions = {}, harnesses = {}, over = {} } = {}) {
   const errors = [];
   const activeSessions = new Map(Object.entries(sessions));
   const context = {
-    activeSessions, DEFAULT_HARNESS: 'claude', PROJECTS_DIR: '/claude/projects',
+    activeSessions,
+    DEFAULT_HARNESS: 'claude',
+    PROJECTS_DIR: '/claude/projects',
     getHarness: (id) => harnesses[id || 'claude'],
     fs: { statSync: (file) => (over.stat ? over.stat(file) : { mtimeMs: 1000 }) },
     path,
     log: { info: (...a) => calls.push(['info', a.join(' ')]), error: (...a) => errors.push(a.map(String).join(' ')) },
     emit: (...args) => calls.push(['emit', ...args]),
     dbModule: {
-      rekeyScheduleSession: (...a) => { calls.push(['schedule', ...a]); if (over.scheduleThrows) throw new Error('schedule'); },
-      rekeySessionLaunch: (...a) => { calls.push(['launch', ...a]); if (over.launchThrows) throw new Error('launch'); },
+      rekeyScheduleSession: (...a) => {
+        calls.push(['schedule', ...a]);
+        if (over.scheduleThrows) throw new Error('schedule');
+      },
+      rekeySessionLaunch: (...a) => {
+        calls.push(['launch', ...a]);
+        if (over.launchThrows) throw new Error('launch');
+      },
     },
     claimSessionId: (id) => claimed.add(id),
     isSessionIdClaimed: (id) => claimed.has(id),
     rekeyMcpServer: (...a) => calls.push(['mcp', ...a]),
-    moveSessionAssignment: (...a) => { calls.push(['move', ...a]); if (over.moveThrows) throw new Error('move'); },
+    moveSessionAssignment: (...a) => {
+      calls.push(['move', ...a]);
+      if (over.moveThrows) throw new Error('move');
+    },
     rekeyPlanLinks: (...a) => calls.push(['plans', ...a]),
   };
   return { api: createPendingLaunch(() => context), context, calls, errors, claimed };
 }
 
 const codexLike = (extra = {}) => ({
-  id: 'codex', matchesLaunch: (signals, pending) => signals.tag === pending.tag,
-  readLaunchSignals: (file) => ({ sessionId: `id-${file}`, tag: file.includes('mine') ? 't1' : 'other' }), ...extra,
+  id: 'codex',
+  matchesLaunch: (signals, pending) => signals.tag === pending.tag,
+  readLaunchSignals: (file) => ({ sessionId: `id-${file}`, tag: file.includes('mine') ? 't1' : 'other' }),
+  ...extra,
 });
 const waiting = (extra = {}) => ({ runtime: 'codex', pendingLaunch: { tag: 't1', spawnedAt: 5000 }, realSessionId: null, exited: false, ...extra });
 
@@ -48,7 +61,10 @@ test('a session takes the transcript that matches its launch, and everything fol
   assert.equal(session.pendingLaunch, null);
   assert.deepEqual([...s.context.activeSessions.keys()], ['id-/a/mine.jsonl']);
   assert.deepEqual(relabels, [{ sid: 'id-/a/mine.jsonl', pendingTag: '', pendingSpawnedAt: '' }]);
-  assert.deepEqual(s.calls.map((c) => c[0]), ['info', 'mcp', 'move', 'plans', 'schedule', 'launch', 'emit']);
+  assert.deepEqual(
+    s.calls.map((c) => c[0]),
+    ['info', 'mcp', 'move', 'plans', 'schedule', 'launch', 'emit'],
+  );
   assert.match(s.calls[0][1], /temp → id-\/a\/mine\.jsonl \(originator=none\)/);
   assert.deepEqual(s.calls.at(-1), ['emit', 'session-detected', 'temp', 'id-/a/mine.jsonl']);
   assert.equal(s.claimed.has('id-/a/mine.jsonl'), true);
@@ -115,17 +131,32 @@ test('pendingLaunchTags are the ids a database CLI was started on, for the sessi
 });
 
 test('the sweep reads the folders of each CLI that has a waiting session, newest transcripts only', () => {
-  const stats = new Map([['/codex/2026/a.jsonl', 100000], ['/codex/2026/old.jsonl', 10], ['/claude/projects/-p/c.jsonl', 99999]]);
+  const stats = new Map([
+    ['/codex/2026/a.jsonl', 100000],
+    ['/codex/2026/old.jsonl', 10],
+    ['/claude/projects/-p/c.jsonl', 99999],
+  ]);
   const resolved = [];
   const codex = codexLike({
-    folderPrefix: 'codex:', listFolders: () => ['codex:2026'], folderPath: (rest) => `/codex/${rest}`,
+    folderPrefix: 'codex:',
+    listFolders: () => ['codex:2026'],
+    folderPath: (rest) => `/codex/${rest}`,
     listTranscripts: (dir) => (dir === '/codex/2026' ? ['/codex/2026/a.jsonl', '/codex/2026/old.jsonl', '/codex/2026/vanished.jsonl'] : []),
-    readLaunchSignals: (file) => { resolved.push(file); return { sessionId: file, tag: 'none' }; },
+    readLaunchSignals: (file) => {
+      resolved.push(file);
+      return { sessionId: file, tag: 'none' };
+    },
   });
   const claude = {
-    id: 'claude', matchesLaunch: () => false, folderPrefix: null, listFolders: () => ['-p'],
+    id: 'claude',
+    matchesLaunch: () => false,
+    folderPrefix: null,
+    listFolders: () => ['-p'],
     listTranscripts: (dir) => (dir === '/claude/projects/-p' ? ['/claude/projects/-p/c.jsonl'] : []),
-    readLaunchSignals: (file) => { resolved.push(file); return { sessionId: file }; },
+    readLaunchSignals: (file) => {
+      resolved.push(file);
+      return { sessionId: file };
+    },
   };
   const s = setup({
     sessions: {
@@ -150,8 +181,13 @@ test('the sweep reads the folders of each CLI that has a waiting session, newest
 test('the sweep of a database CLI resolves by the tags of its launches, not by files', () => {
   const resolvedWith = [];
   const database = codexLike({
-    id: 'opencode', watchPaths: () => ['/db'], matchesLaunch: (signals, pending) => signals.sessionId === pending.tag,
-    readLaunchSignals: (tag) => { resolvedWith.push(tag); return { sessionId: tag }; },
+    id: 'opencode',
+    watchPaths: () => ['/db'],
+    matchesLaunch: (signals, pending) => signals.sessionId === pending.tag,
+    readLaunchSignals: (tag) => {
+      resolvedWith.push(tag);
+      return { sessionId: tag };
+    },
   });
   const session = waiting({ runtime: 'opencode', pendingLaunch: { tag: 'ses_1', spawnedAt: 1 } });
   const s = setup({ sessions: { temp: session }, harnesses: { opencode: database } });

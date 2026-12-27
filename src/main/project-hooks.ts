@@ -17,9 +17,15 @@ export function beforeProjectDeleted(ask: (typeof guards)[number]): void {
 
 /** The first refusal, or what is to be done with the deletion. */
 export function askBeforeDelete(project: { id: string; name: string }): BeforeDelete {
-  const answers = guards.map(ask => ask(project));
-  const refusal = answers.find(answer => 'error' in answer);
-  return refusal ?? { clean: () => { for (const answer of answers) if ('clean' in answer) answer.clean(); } };
+  const answers = guards.map((ask) => ask(project));
+  const refusal = answers.find((answer) => 'error' in answer);
+  return (
+    refusal ?? {
+      clean: () => {
+        for (const answer of answers) if ('clean' in answer) answer.clean();
+      },
+    }
+  );
 }
 
 export function onSessionFiled(hear: () => void): void {

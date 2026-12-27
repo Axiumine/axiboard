@@ -16,9 +16,15 @@
 // saveProjectsUi, loadProjects, showProjectOverview, the Projects sidebar tab,
 // alert) is stubbed by makeHost, which records it as effects.
 
-export interface DemoFolder { path: string; mode?: string | null }
+export interface DemoFolder {
+  path: string;
+  mode?: string | null;
+}
 
-interface OpenOptions { name?: string; folders?: DemoFolder[] }
+interface OpenOptions {
+  name?: string;
+  folders?: DemoFolder[];
+}
 
 /** What a scenario needs from the page around the dialog. */
 export interface PageSetup {
@@ -67,14 +73,20 @@ export function makeHost(effects: unknown[]): Host {
   return {
     projectsUi: { selectedProjectId: 'p-old' },
     activeTab: 'sessions',
-    setProjectTab(id, tab) { effects.push({ setProjectTab: [id, tab] }); },
-    saveProjectsUi() { effects.push({ saveProjectsUi: true }); },
+    setProjectTab(id, tab) {
+      effects.push({ setProjectTab: [id, tab] });
+    },
+    saveProjectsUi() {
+      effects.push({ saveProjectsUi: true });
+    },
     async loadProjects() {
       effects.push({ loadProjects: 'start' });
       await Promise.resolve();
       effects.push({ loadProjects: 'done' });
     },
-    showProjectOverview() { effects.push({ showProjectOverview: true }); },
+    showProjectOverview() {
+      effects.push({ showProjectOverview: true });
+    },
   };
 }
 

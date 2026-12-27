@@ -17,7 +17,10 @@ const LIST_MAX = 10;
 /** Never opened by Expand All: they can hold more than anyone wants to scroll. */
 const EXPAND_SKIP = new Set(['.git', '.svn', '.hg', 'CVS', 'node_modules']);
 
-const norm = (rel: string | null | undefined): string => String(rel || '').replace(/\\/g, '/').replace(/\/+$/, '');
+const norm = (rel: string | null | undefined): string =>
+  String(rel || '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '');
 
 /** Whether `rel` is `parent` or inside it. */
 function isWithin(rel: string, parent: string): boolean {
@@ -34,12 +37,13 @@ function selectAll(visible: string[]): Set<string> {
 /** The rows the tree shows that were not ticked; ticks on hidden rows go. */
 function invertSelection(visible: string[], picked: Iterable<string, unknown, unknown>): Set<string> {
   const was = new Set(picked);
-  return new Set(visible.filter(rel => !was.has(rel)));
+  return new Set(visible.filter((rel) => !was.has(rel)));
 }
 
 function togglePicked(picked: Iterable<string, unknown, unknown>, rel: string): Set<string> {
   const next = new Set(picked);
-  if (next.has(rel)) next.delete(rel); else next.add(rel);
+  if (next.has(rel)) next.delete(rel);
+  else next.add(rel);
   return next;
 }
 
@@ -48,11 +52,11 @@ function togglePicked(picked: Iterable<string, unknown, unknown>, rel: string): 
  * inside a ticked folder (the folder takes it along). Shallowest first.
  */
 function topLevelPicks(rels: Iterable<string> | null | undefined): string[] {
-  const unique = [...new Set([...(rels || [])].filter(rel => typeof rel === 'string' && norm(rel)))];
+  const unique = [...new Set([...(rels || [])].filter((rel) => typeof rel === 'string' && norm(rel)))];
   unique.sort((a, b) => norm(a).split('/').length - norm(b).split('/').length || norm(a).localeCompare(norm(b)));
   const kept: string[] = [];
   for (const rel of unique) {
-    if (kept.some(parent => isWithin(rel, parent))) continue;
+    if (kept.some((parent) => isWithin(rel, parent))) continue;
     kept.push(rel);
   }
   return kept;
@@ -69,21 +73,14 @@ function countsText(folders: number, files: number): string {
  * The question before moving entries ([{ rel, isDir }]) to the Trash: the
  * list of them up to ten, only how many past that. { title, detail, confirm }.
  */
-function trashQuestion(
-  entries: { rel: string; isDir: boolean }[] | null | undefined,
-  { platform, max = LIST_MAX }: { platform?: string; max?: number } = {},
-): { title: string; detail: string; confirm: string } {
+function trashQuestion(entries: { rel: string; isDir: boolean }[] | null | undefined, { platform, max = LIST_MAX }: { platform?: string; max?: number } = {}): { title: string; detail: string; confirm: string } {
   const list = entries || [];
   const destination = platform === 'win32' ? 'Recycle Bin' : 'Trash';
-  const folders = list.filter(entry => entry.isDir).length;
+  const folders = list.filter((entry) => entry.isDir).length;
   const files = list.length - folders;
   const name = (entry: { rel: string }) => norm(entry.rel).split('/').pop();
-  const title = list.length === 1
-    ? `Move “${name(list[0])}” to the ${destination}?`
-    : `Move ${list.length} items to the ${destination}?`;
-  const what = list.length <= max
-    ? list.map(entry => (entry.isDir ? `${norm(entry.rel)}/` : norm(entry.rel))).join('\n')
-    : `${countsText(folders, files)}.`;
+  const title = list.length === 1 ? `Move “${name(list[0])}” to the ${destination}?` : `Move ${list.length} items to the ${destination}?`;
+  const what = list.length <= max ? list.map((entry) => (entry.isDir ? `${norm(entry.rel)}/` : norm(entry.rel))).join('\n') : `${countsText(folders, files)}.`;
   const note = `${folders ? 'Folders go with everything in them. ' : ''}They can be restored from the ${destination}. Open previews of them will close; unsaved edits will be discarded.`;
   return { title, detail: `${what}\n\n${note}`, confirm: `Move to ${destination}` };
 }
@@ -91,7 +88,7 @@ function trashQuestion(
 /** The paths left once `removed` went to the Trash, with everything inside them. */
 function remapAfterTrash(rels: Iterable<string> | null | undefined, removed: Iterable<string> | null | undefined): string[] {
   const gone = [...(removed || [])];
-  return [...(rels || [])].filter(rel => rel && !gone.some(parent => isWithin(rel, parent)));
+  return [...(rels || [])].filter((rel) => rel && !gone.some((parent) => isWithin(rel, parent)));
 }
 
 /**
@@ -100,14 +97,11 @@ function remapAfterTrash(rels: Iterable<string> | null | undefined, removed: Ite
  * `maxFolders` or `maxDepth` levels and leaves out version-control folders
  * and node_modules, so a big repository does not open thousands of rows.
  */
-async function collectFolders(
-  listDir: (rel: string) => Promise<FolderEntry[] | null | undefined> | FolderEntry[],
-  { maxFolders = 200, maxDepth = 6 }: { maxFolders?: number; maxDepth?: number } = {},
-): Promise<string[]> {
+async function collectFolders(listDir: (rel: string) => Promise<FolderEntry[] | null | undefined> | FolderEntry[], { maxFolders = 200, maxDepth = 6 }: { maxFolders?: number; maxDepth?: number } = {}): Promise<string[]> {
   const out: string[] = [];
   let level = [''];
   for (let depth = 0; depth < maxDepth && level.length; depth++) {
-    const listings = await Promise.all(level.map(rel => Promise.resolve(listDir(rel)).catch(() => [])));
+    const listings = await Promise.all(level.map((rel) => Promise.resolve(listDir(rel)).catch(() => [])));
     const next: string[] = [];
     for (const entries of listings) {
       for (const entry of entries || []) {
@@ -126,20 +120,9 @@ async function collectFolders(
 function failuresText(failed: { rel: string; error: string }[] | null | undefined, max = 8): string {
   const list = failed || [];
   if (!list.length) return '';
-  const lines = list.slice(0, max).map(item => `${norm(item.rel)}: ${item.error}`);
+  const lines = list.slice(0, max).map((item) => `${norm(item.rel)}: ${item.error}`);
   if (list.length > max) lines.push(`+ ${list.length - max} more`);
   return `${list.length} item${list.length === 1 ? '' : 's'} could not be moved:\n${lines.join('\n')}`;
 }
 
-export {
-  LIST_MAX,
-  isWithin,
-  selectAll,
-  invertSelection,
-  togglePicked,
-  topLevelPicks,
-  trashQuestion,
-  remapAfterTrash,
-  failuresText,
-  collectFolders,
-};
+export { LIST_MAX, isWithin, selectAll, invertSelection, togglePicked, topLevelPicks, trashQuestion, remapAfterTrash, failuresText, collectFolders };

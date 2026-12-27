@@ -14,28 +14,18 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { OverlayPortal } from '../../ui/overlay-target';
 import { setupWindowPin } from '../../ui/tool-window';
 import { activeElementInPage, containsInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import { WEB_ICONS } from './web-icons';
 
 export const WEB_PAGE_PARTITION = 'persist:github-web';
-
-const svg = (s: number, body: React.ReactNode, strokeWidth = '2', join = true) => (
-  <svg width={String(s)} height={String(s)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" {...(join ? { strokeLinejoin: 'round' } : {})}>{body}</svg>
-);
-export const WEB_ICONS = {
-  back: (s = 14) => svg(s, <path d="m15 18-6-6 6-6" />, '2.2'),
-  forward: (s = 14) => svg(s, <path d="m9 6 6 6-6 6" />, '2.2'),
-  reload: (s = 14) => svg(s, <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>),
-  stop: (s = 14) => svg(s, <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>, '2.2', false),
-  link: (s = 14) => svg(s, <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
-  check: (s = 14) => svg(s, <path d="M20 6 9 17l-5-5" />, '2.4'),
-  popOut: (s = 14) => svg(s, <><path d="M14 3h7v7" /><path d="M21 3l-9 9" /><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" /></>),
-  globe: (s = 14) => svg(s, <><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>),
-  close: (s = 14) => svg(s, <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>, '2.2', false),
-};
 
 /** An address the page can show inside the app: https, as main allows (web-page.js isWebPageUrl). */
 export function webPageCanShow(url: unknown): url is string {
   if (typeof url !== 'string' || !url || url.length > 2048) return false;
-  try { return new URL(url).protocol === 'https:'; } catch { return false; }
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 type WebApi = { openExternal?: (url: string) => void; writeClipboard?: (text: string) => void; openWebWindow?: (url: string, title: string) => void };
@@ -60,8 +50,12 @@ export function WebPageError({ text, onRetry, onBrowser }: { text: string; onRet
     <>
       <p>{text}</p>
       <span className="web-page-error-actions">
-        <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={onRetry}>Try again</button>
-        <button type="button" className="ws-btn ws-btn--sm" data-act="error-browser" onClick={onBrowser}>Open in the browser</button>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={onRetry}>
+          Try again
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="error-browser" onClick={onBrowser}>
+          Open in the browser
+        </button>
       </span>
     </>
   );
@@ -73,11 +67,7 @@ const PAGE_GONE_TEXT = 'The page stopped working.';
  * What goes wrong in a page that was shown: its load fails or its process dies. Each leaves the page blank, so each
  * shows the error, whose Try again loads it once more.
  */
-function watchPageFailures(
-  on: (type: string, fn: (e: WebEvent) => void) => void,
-  setAddress: (url: string | undefined) => void,
-  setError: React.Dispatch<React.SetStateAction<string | null>>,
-): void {
+function watchPageFailures(on: (type: string, fn: (e: WebEvent) => void) => void, setAddress: (url: string | undefined) => void, setError: React.Dispatch<React.SetStateAction<string | null>>): void {
   on('did-fail-load', (e) => {
     // -3 is a load given up for another (a click while loading): not an error.
     if (!e.isMainFrame || e.errorCode === -3) return;
@@ -85,7 +75,9 @@ function watchPageFailures(
     setError(webPageErrorText(e.errorDescription));
   });
   // A process that ended on its own (clean-exit) leaves nothing wrong. The reason is in the event's details.
-  on('render-process-gone', (e) => { if (e.details?.reason !== 'clean-exit') setError(PAGE_GONE_TEXT); });
+  on('render-process-gone', (e) => {
+    if (e.details?.reason !== 'clean-exit') setError(PAGE_GONE_TEXT);
+  });
 }
 
 export type WebPageHandle = { view: HTMLElement | null; readonly url: string; focus(): void };
@@ -126,7 +118,11 @@ function wireWebView(view: WebView, { container, inWindow, current, address, loa
   };
   const showNav = () => {
     if (!ready) return;
-    try { setNav({ back: !!view.canGoBack(), forward: !!view.canGoForward() }); } catch { /* as the legacy view */ }
+    try {
+      setNav({ back: !!view.canGoBack(), forward: !!view.canGoForward() });
+    } catch {
+      /* as the legacy view */
+    }
   };
   const loadingTo = (on: boolean) => {
     loading.current = on;
@@ -134,18 +130,40 @@ function wireWebView(view: WebView, { container, inWindow, current, address, loa
     setLoading(on);
   };
   const on = (type: string, fn: (e: WebEvent) => void) => view.addEventListener(type, fn as EventListener);
-  on('dom-ready', () => { ready = true; showNav(); });
-  on('did-navigate', (e) => { setAddress(e.url); setError(null); showNav(); });
-  on('did-navigate-in-page', (e) => { if (e.isMainFrame) { setAddress(e.url); showNav(); } });
-  on('page-title-updated', (e) => { if (inWindow && e.title) document.title = e.title; });
+  on('dom-ready', () => {
+    ready = true;
+    showNav();
+  });
+  on('did-navigate', (e) => {
+    setAddress(e.url);
+    setError(null);
+    showNav();
+  });
+  on('did-navigate-in-page', (e) => {
+    if (e.isMainFrame) {
+      setAddress(e.url);
+      showNav();
+    }
+  });
+  on('page-title-updated', (e) => {
+    if (inWindow && e.title) document.title = e.title;
+  });
   on('did-start-loading', () => loadingTo(true));
-  on('did-stop-loading', () => { loadingTo(false); showNav(); });
+  on('did-stop-loading', () => {
+    loadingTo(false);
+    showNav();
+  });
   watchPageFailures(on, setAddress, setError);
   address.current?.addEventListener('focus', () => address.current?.select());
 }
 
 type WebPageProps = {
-  container: HTMLElement; url: string; title?: string; inWindow?: boolean; onClose?: (() => void) | null; handle?: (h: WebPageHandle) => void;
+  container: HTMLElement;
+  url: string;
+  title?: string;
+  inWindow?: boolean;
+  onClose?: (() => void) | null;
+  handle?: (h: WebPageHandle) => void;
 };
 
 /** The webview, made once in the body's slot, and what the toolbar and the error show of it. */
@@ -169,7 +187,13 @@ function useWebPage({ container, url, inWindow, handle }: Readonly<{ container: 
     viewRef.current = view;
     wireWebView(view, { container, inWindow, current, address, loading: loadingRef, setNav, setLoading, setError });
     if (inWindow) setupWindowPin(pin.current);
-    handle?.({ view, get url() { return current.current; }, focus: () => view.focus() });
+    handle?.({
+      view,
+      get url() {
+        return current.current;
+      },
+      focus: () => view.focus(),
+    });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const view = () => present(viewRef.current, 'webview');
@@ -183,7 +207,9 @@ type BarButtonProps = Readonly<{ act: string; label: string; icon: React.ReactNo
 
 function BarButton({ act, label, icon, onClick, disabled = false, done = false }: BarButtonProps) {
   return (
-    <button type="button" className={`web-page-btn${done ? ' is-done' : ''}`} data-act={act} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>
+    <button type="button" className={`web-page-btn${done ? ' is-done' : ''}`} data-act={act} title={label} aria-label={label} disabled={disabled} onClick={onClick}>
+      {icon}
+    </button>
   );
 }
 
@@ -192,14 +218,48 @@ function NavButtons({ page }: Readonly<{ page: PageControls }>) {
   const { view, nav, loading, loadingRef, hideError } = page;
   return (
     <span className="web-page-group" role="group" aria-label="Navigation">
-      <BarButton act="back" label="Back" icon={WEB_ICONS.back()} disabled={!nav.back} onClick={() => { try { if (view().canGoBack()) view().goBack(); } catch { /* as the legacy view */ } }} />
-      <BarButton act="forward" label="Forward" icon={WEB_ICONS.forward()} disabled={!nav.forward} onClick={() => { try { if (view().canGoForward()) view().goForward(); } catch { /* as the legacy view */ } }} />
-      <BarButton act="reload" label={loading ? 'Stop' : 'Reload'} icon={loading ? WEB_ICONS.stop() : WEB_ICONS.reload()} onClick={() => {
-        try {
-          if (loadingRef.current) view().stop();
-          else { hideError(); view().reload(); }
-        } catch { /* as the legacy view */ }
-      }} />
+      <BarButton
+        act="back"
+        label="Back"
+        icon={WEB_ICONS.back()}
+        disabled={!nav.back}
+        onClick={() => {
+          try {
+            if (view().canGoBack()) view().goBack();
+          } catch {
+            /* as the legacy view */
+          }
+        }}
+      />
+      <BarButton
+        act="forward"
+        label="Forward"
+        icon={WEB_ICONS.forward()}
+        disabled={!nav.forward}
+        onClick={() => {
+          try {
+            if (view().canGoForward()) view().goForward();
+          } catch {
+            /* as the legacy view */
+          }
+        }}
+      />
+      <BarButton
+        act="reload"
+        label={loading ? 'Stop' : 'Reload'}
+        icon={loading ? WEB_ICONS.stop() : WEB_ICONS.reload()}
+        onClick={() => {
+          try {
+            if (loadingRef.current) view().stop();
+            else {
+              hideError();
+              view().reload();
+            }
+          } catch {
+            /* as the legacy view */
+          }
+        }}
+      />
     </span>
   );
 }
@@ -209,12 +269,18 @@ function CopyButton({ current }: Readonly<{ current: Box<string> }>) {
   const [copied, setCopied] = React.useState(false);
   const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   return (
-    <BarButton act="copy" label="Copy the address" icon={copied ? WEB_ICONS.check() : WEB_ICONS.link()} done={copied} onClick={() => {
-      api()?.writeClipboard?.(current.current);
-      if (copyTimer.current) clearTimeout(copyTimer.current);
-      setCopied(true);
-      copyTimer.current = setTimeout(() => setCopied(false), 1200);
-    }} />
+    <BarButton
+      act="copy"
+      label="Copy the address"
+      icon={copied ? WEB_ICONS.check() : WEB_ICONS.link()}
+      done={copied}
+      onClick={() => {
+        api()?.writeClipboard?.(current.current);
+        if (copyTimer.current) clearTimeout(copyTimer.current);
+        setCopied(true);
+        copyTimer.current = setTimeout(() => setCopied(false), 1200);
+      }}
+    />
   );
 }
 
@@ -224,9 +290,28 @@ function PageButtons({ page, title, inWindow, onClose }: Readonly<{ page: PageCo
   return (
     <span className="web-page-group" role="group" aria-label="Page">
       <CopyButton current={current} />
-      {inWindow ? null : <BarButton act="window" label="Open in a window of its own" icon={WEB_ICONS.popOut()} onClick={() => { api()?.openWebWindow?.(current.current, title); if (onClose) onClose(); }} />}
+      {inWindow ? null : (
+        <BarButton
+          act="window"
+          label="Open in a window of its own"
+          icon={WEB_ICONS.popOut()}
+          onClick={() => {
+            api()?.openWebWindow?.(current.current, title);
+            if (onClose) onClose();
+          }}
+        />
+      )}
       <BarButton act="browser" label="Open in the browser" icon={WEB_ICONS.globe()} onClick={() => api()?.openExternal?.(current.current)} />
-      {inWindow ? null : <BarButton act="close" label="Close (Esc)" icon={WEB_ICONS.close()} onClick={() => { if (onClose) onClose(); }} />}
+      {inWindow ? null : (
+        <BarButton
+          act="close"
+          label="Close (Esc)"
+          icon={WEB_ICONS.close()}
+          onClick={() => {
+            if (onClose) onClose();
+          }}
+        />
+      )}
     </span>
   );
 }
@@ -238,9 +323,13 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
   return (
     <>
       <div className="web-page-bar">
-        {inWindow
-          ? <button id="tool-window-pin" className="tool-window-btn web-page-pin" type="button" aria-pressed="false" ref={pin}></button>
-          : <span className="web-page-title" title={title}>{title}</span>}
+        {inWindow ? (
+          <button id="tool-window-pin" className="tool-window-btn web-page-pin" type="button" aria-pressed="false" ref={pin}></button>
+        ) : (
+          <span className="web-page-title" title={title}>
+            {title}
+          </span>
+        )}
         <NavButtons page={page} />
         <input className="web-page-address" data-role="address" type="text" readOnly spellCheck={false} aria-label="Address" defaultValue={url} ref={address} />
         <PageButtons page={page} title={title} inWindow={inWindow} onClose={onClose} />
@@ -249,7 +338,14 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
       <div className="web-page-body" ref={body}>
         <div className="web-page-error" role="alert" hidden={!error}>
           {error ? (
-            <WebPageError text={error} onRetry={() => { hideError(); view().reload(); }} onBrowser={() => api()?.openExternal?.(current.current)} />
+            <WebPageError
+              text={error}
+              onRetry={() => {
+                hideError();
+                view().reload();
+              }}
+              onBrowser={() => api()?.openExternal?.(current.current)}
+            />
           ) : null}
         </div>
       </div>
@@ -291,11 +387,23 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
   openPanels.add(close);
   stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
   let page: WebPageHandle | null = null;
-  mountIsland(root, (
+  mountIsland(
+    root,
     <OverlayPortal kind="dialog">
-      <WebPagePanel url={url} title={title} onClose={close} handle={(h) => { page = h; }} panelRef={(el) => { panel = el; }} />
-    </OverlayPortal>
-  ), { sync: true });
+      <WebPagePanel
+        url={url}
+        title={title}
+        onClose={close}
+        handle={(h) => {
+          page = h;
+        }}
+        panelRef={(el) => {
+          panel = el;
+        }}
+      />
+    </OverlayPortal>,
+    { sync: true },
+  );
   (panel as HTMLDivElement | null)?.focus();
   return { close, page };
 }
@@ -304,11 +412,15 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
 const openPanels = new Set<() => void>();
 
 /** The overlay and its dialog; the page is drawn once the dialog is there (WebPage takes it as its container). */
-function WebPagePanel({ url, title, onClose, handle, panelRef }: {
-  url: string; title: string; onClose(): void; handle(h: WebPageHandle): void; panelRef(el: HTMLDivElement | null): void;
-}) {
+function WebPagePanel({ url, title, onClose, handle, panelRef }: { url: string; title: string; onClose(): void; handle(h: WebPageHandle): void; panelRef(el: HTMLDivElement | null): void }) {
   const [panel, setPanel] = React.useState<HTMLDivElement | null>(null);
-  const ref = React.useCallback((el: HTMLDivElement | null) => { panelRef(el); setPanel(el); }, [panelRef]);
+  const ref = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      panelRef(el);
+      setPanel(el);
+    },
+    [panelRef],
+  );
   return (
     <div className="web-page-overlay" data-react-owned="">
       <div ref={ref} className="web-page-panel" role="dialog" aria-modal="true" aria-label={title || 'Pull request'} tabIndex={-1}>
@@ -329,6 +441,17 @@ export function mountWebWindow(root: HTMLElement, mount: (el: HTMLElement, eleme
     return;
   }
   let page: WebPageHandle | null = null;
-  mount(root, <WebPage container={root} url={url} title={title} inWindow handle={(h) => { page = h; }} />);
+  mount(
+    root,
+    <WebPage
+      container={root}
+      url={url}
+      title={title}
+      inWindow
+      handle={(h) => {
+        page = h;
+      }}
+    />,
+  );
   (page as WebPageHandle | null)?.focus();
 }

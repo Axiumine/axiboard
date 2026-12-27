@@ -16,8 +16,10 @@ const tab = vi.hoisted((): Tab => ({ mode: 'chat', project: { id: 'p1' } }));
 const shown = vi.hoisted(() => vi.fn());
 const terminal = vi.hoisted(() => ({ shown: vi.fn(), unavailable: false }));
 vi.mock('../sessions-tab/sessions-tab', () => ({
-  sessionsTabMode: () => tab.mode, showProjectChat: shown,
-  showProjectTerminal: terminal.shown, sessionsTabUnavailable: () => terminal.unavailable,
+  sessionsTabMode: () => tab.mode,
+  showProjectChat: shown,
+  showProjectTerminal: terminal.shown,
+  sessionsTabUnavailable: () => terminal.unavailable,
 }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: () => (tab.project ? { project: tab.project } : null) }) }));
 
@@ -61,7 +63,7 @@ describe('isInChatMode', () => {
   });
 });
 
-test('showChat shows the Chat of the session\'s project', () => {
+test("showChat shows the Chat of the session's project", () => {
   open({});
   showChat('s1');
   expect(shown).toHaveBeenCalledWith({ id: 'p1' }, 's1');
@@ -88,8 +90,12 @@ function screenWith(classes = 'sessions-chat', display = ''): void {
   cleanup();
   render(
     <div id="terminal-area" className={classes} style={{ display }}>
-      <div className="chat-panel" data-session-id="s2"><textarea className="chat-field" id="other" /></div>
-      <div className="chat-panel" data-session-id="s1"><textarea className="chat-field" id="mine" /></div>
+      <div className="chat-panel" data-session-id="s2">
+        <textarea className="chat-field" id="other" />
+      </div>
+      <div className="chat-panel" data-session-id="s1">
+        <textarea className="chat-field" id="mine" />
+      </div>
     </div>,
   );
 }

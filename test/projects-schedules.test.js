@@ -27,10 +27,15 @@ test('createSchedule: a project schedule lives under its track, a folder schedul
     assert.equal(b.schedule.projectId, null);
     assert.equal(b.schedule.cwd, t.root);
     // Only the project's own schedules ride on its node.
-    const node = projects.buildProjectTree(false).projects.find(p => p.id === project.id);
-    assert.deepEqual(node.schedules.map(s => s.name), ['Morning']);
+    const node = projects.buildProjectTree(false).projects.find((p) => p.id === project.id);
+    assert.deepEqual(
+      node.schedules.map((s) => s.name),
+      ['Morning'],
+    );
     assert.equal(projects.listSchedules().length, 2);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('createSchedule rejects what it cannot run', async () => {
@@ -45,7 +50,9 @@ test('createSchedule rejects what it cannot run', async () => {
     assert.match(projects.createSchedule({ name: 'x', prompt: 'x', projectId: 'nope', every: 'day' }).error, /Project/);
     assert.match(projects.createSchedule({ name: 'x', prompt: 'x', every: 'day' }).error, /folder/i);
     assert.match(projects.createSchedule({ name: 'x', prompt: 'x', cwd: '/definitely/not/here', every: 'day' }).error, /Not a directory/);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('updateSchedule: timing fields are replaced as a set, a folder schedule has no track, cron is one-way', async () => {
@@ -69,7 +76,9 @@ test('updateSchedule: timing fields are replaced as a set, a folder schedule has
     const before = t.notifications();
     projects.updateSchedule(schedule.id, {});
     assert.equal(t.notifications(), before, 'an empty patch is a no-op');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('dueSchedules: fires at the minute, skips off, done project, done track, and a run still going', async () => {
@@ -82,7 +91,7 @@ test('dueSchedules: fires at the minute, skips off, done project, done track, an
     const inTrack = mk('in track', { trackId: track.id });
     const off = mk('off', { enabled: false });
     const nine = new Date(2026, 8, 9, 9, 0, 0);
-    const names = (ids) => ids.map(id => t.db.getSchedule(id).name).sort();
+    const names = (ids) => ids.map((id) => t.db.getSchedule(id).name).sort();
     assert.deepEqual(names(projects.dueSchedules(nine)), ['general', 'in track']);
     assert.deepEqual(projects.dueSchedules(new Date(2026, 8, 9, 9, 1, 0)), [], 'not at 9:01');
     assert.equal(projects.schedulePausedReason(t.db.getSchedule(off.id)), 'off');
@@ -99,7 +108,9 @@ test('dueSchedules: fires at the minute, skips off, done project, done track, an
     assert.deepEqual(names(projects.dueSchedules(nine, (id) => id === 'sess-1')), ['in track'], 'still working: skipped');
     assert.deepEqual(names(projects.dueSchedules(nine, () => false)), ['general', 'in track'], 'finished: fires again');
     assert.deepEqual(t.db.rows.meta.get('sess-1').scheduleId, general.id, 'the session remembers its schedule');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('resolveScheduleLaunch runs where the track starts, and a folder schedule in its folder', async () => {
@@ -122,7 +133,9 @@ test('resolveScheduleLaunch runs where the track starts, and a folder schedule i
     assert.equal(fl.target.projectPath, sub);
     assert.equal(fl.target.projectId, null);
     assert.equal(projects.resolveScheduleLaunch('missing').error, 'Schedule not found');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('schedule configuration stays per CLI while inherited project folders and track CLIs move', async () => {
@@ -155,7 +168,9 @@ test('schedule configuration stays per CLI while inherited project folders and t
     assert.match(projects.updateSchedule(schedule.id, { sessionConfig: { claude: { chrome: 'false' } } }).error, /on or off/);
     assert.match(projects.updateSchedule(schedule.id, { sessionConfig: { claude: { runtime: 'codex' } } }).error, /Unsupported/);
     assert.deepEqual(projects.updateSchedule(schedule.id, { name: 'Renamed' }).schedule.sessionConfig, { codex: sessionConfig.codex });
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('deleting a track moves its schedules to General; deleting the project removes them', async () => {
@@ -169,7 +184,9 @@ test('deleting a track moves its schedules to General; deleting the project remo
     assert.equal(projects.deleteSchedule('missing').error, 'Schedule not found');
     assert.equal(projects.deleteSchedule(s.id).ok, true);
     assert.equal(t.db.getSchedule(s.id), null);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('importLegacySchedules: one folder schedule per file, pointing at the file, once', async () => {
@@ -182,7 +199,7 @@ test('importLegacySchedules: one folder schedule per file, pointing at the file,
     ];
     assert.equal(projects.importLegacySchedules(scanned), 2, 'a folder that no longer exists is skipped');
     const rows = projects.listSchedules();
-    const hn = rows.find(r => r.name === 'HN');
+    const hn = rows.find((r) => r.name === 'HN');
     assert.equal(hn.every, 'cron');
     assert.equal(hn.cron, '*/5 * * * *', 'no preset fits: the cron is kept');
     assert.equal(hn.enabled, false, 'a disabled file imports as off');
@@ -191,7 +208,7 @@ test('importLegacySchedules: one folder schedule per file, pointing at the file,
     assert.equal(hn.sourceFile, scanned[0].filePath);
     assert.match(hn.prompt, /Read that file/);
     assert.ok(hn.prompt.includes(scanned[0].filePath));
-    const hourly = rows.find(r => r.name === 'Hourly');
+    const hourly = rows.find((r) => r.name === 'Hourly');
     assert.equal(hourly.every, 'hour', 'a cron a preset fits becomes that preset');
     assert.equal(hourly.atMinute, 0);
     assert.equal(hourly.cron, null);
@@ -200,7 +217,9 @@ test('importLegacySchedules: one folder schedule per file, pointing at the file,
     assert.equal(projects.deleteSchedule(hn.id).ok, true);
     assert.equal(projects.importLegacySchedules(scanned), 0, 'deleted schedules do not return');
     assert.equal(projects.listSchedules().length, 1);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('legacy schedules retry after empty and partial scans without repeating successful imports', () => {
@@ -225,7 +244,9 @@ test('legacy schedules retry after empty and partial scans without repeating suc
     assert.equal(t.db.getSchedule(ready.id).name, 'Edited task');
     assert.equal(t.db.getSchedule(ready.id).enabled, 0);
     assert.equal(projects.importLegacySchedules(scanned), 0);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('legacy CLI settings survive import, editing and launch without inheriting folder overrides', () => {
@@ -257,14 +278,25 @@ Do the task.`);
     assert.equal(saved.model, 'old-model', 'the old runner passed --model, so the model carries over');
     assert.equal(saved.effort, '', 'effort did not exist before, so it is pinned unset');
     assert.equal(saved.maxBudgetUsd, undefined, 'budget is deliberately omitted');
-    const options = config.resolveOptions('claude', {
-      permissionMode: 'bypassPermissions', dangerouslySkipPermissions: true,
-      worktree: true, worktreeName: 'new-default', chrome: true, mcpEmulation: true,
-      preLaunchCmd: 'other-prefix', addDirs: '/other',
-      allowedTools: 'Bash', appendSystemPrompt: 'other instructions',
-      model: 'folder-model', effort: 'max',
-    }, saved);
-    assert.deepEqual(options, { ...saved, claudeConfigDir: '' }, 'all previous launch defaults are explicitly pinned; the Claude account is the project\'s');
+    const options = config.resolveOptions(
+      'claude',
+      {
+        permissionMode: 'bypassPermissions',
+        dangerouslySkipPermissions: true,
+        worktree: true,
+        worktreeName: 'new-default',
+        chrome: true,
+        mcpEmulation: true,
+        preLaunchCmd: 'other-prefix',
+        addDirs: '/other',
+        allowedTools: 'Bash',
+        appendSystemPrompt: 'other instructions',
+        model: 'folder-model',
+        effort: 'max',
+      },
+      saved,
+    );
+    assert.deepEqual(options, { ...saved, claudeConfigDir: '' }, "all previous launch defaults are explicitly pinned; the Claude account is the project's");
     const args = claude.buildLaunchArgs({ sessionId: 'imported', isNew: true, options: { ...options, initialPrompt: row.prompt, scheduleId: row.id } });
     assert.equal(args[args.indexOf('--model') + 1], 'old-model');
     assert.ok(!args.includes('--effort'), 'a folder effort does not reach an imported schedule');
@@ -282,7 +314,9 @@ Do the task.`);
     projects.updateSchedule(row.id, { sessionConfig: { claude: { permissionMode: 'plan' } } });
     assert.equal(projects.importLegacySchedules([source]), 0);
     assert.deepEqual(projects.listSchedules()[0].sessionConfig, { claude: { permissionMode: 'plan' } });
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('legacy omitted options preserve old defaults and invalid settings retry independently', () => {
@@ -292,12 +326,14 @@ test('legacy omitted options preserve old defaults and invalid settings retry in
     const bad = { ...defaults, filePath: path.join(t.root, 'schedule-bad.md'), cli: { 'permission-mode': 'invalid' } };
     const explicitDefault = { ...defaults, filePath: path.join(t.root, 'schedule-explicit.md'), cli: { 'permission-mode': 'default' } };
     assert.equal(projects.importLegacySchedules([bad, defaults, explicitDefault]), 2);
-    const row = projects.listSchedules().find(s => s.sourceFile === defaults.filePath);
+    const row = projects.listSchedules().find((s) => s.sourceFile === defaults.filePath);
     assert.equal(row.sessionConfig.claude.permissionMode, 'acceptEdits');
     assert.equal(row.sessionConfig.claude.allowedTools, 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch');
-    assert.equal(projects.listSchedules().find(s => s.sourceFile === explicitDefault.filePath).sessionConfig.claude.permissionMode, null);
+    assert.equal(projects.listSchedules().find((s) => s.sourceFile === explicitDefault.filePath).sessionConfig.claude.permissionMode, null);
     assert.ok(!t.db.getImportedScheduleFiles().includes(bad.filePath));
     bad.cli['permission-mode'] = 'plan';
     assert.equal(projects.importLegacySchedules([bad, defaults]), 1, 'fixed files can be retried');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

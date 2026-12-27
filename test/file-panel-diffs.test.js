@@ -12,7 +12,16 @@ const panelScript = require('../testing/file-panel-classic').filePanelScript({
 /** The panel's IPC wiring and diff closing, with one session's diff tab open. */
 function harness(tab) {
   const listeners = {};
-  const window = { api: new Proxy({}, { get: (_, name) => (callback) => { listeners[name] = callback; } }) };
+  const window = {
+    api: new Proxy(
+      {},
+      {
+        get: (_, name) => (callback) => {
+          listeners[name] = callback;
+        },
+      },
+    ),
+  };
   const context = vm.createContext({ window, localStorage: { getItem: () => null } });
   vm.runInContext(panelScript, context);
   const state = context.getSessionState('s1');

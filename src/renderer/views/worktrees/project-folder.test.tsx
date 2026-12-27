@@ -13,18 +13,18 @@ const ROOT = '/home/u/Axiboard/shop';
 const project = { id: 'p1', root: ROOT, folders: [{ path: '/work/app' }] };
 const repo: WorktreeRepo = { id: `${ROOT}/.git`, name: 'project', mainPath: ROOT, project: true, attachedFolders: [ROOT] };
 
-const labels = (items: { label?: string }[]) => items.map(item => item.label).filter(Boolean);
+const labels = (items: { label?: string }[]) => items.map((item) => item.label).filter(Boolean);
 
-test('the project folder\'s main worktree: shown in the Git tab, nothing to attach, move or remove', () => {
+test("the project folder's main worktree: shown in the Git tab, nothing to attach, move or remove", () => {
   const wt: Worktree = { path: ROOT, isMain: true, exists: true, attached: false, projectFolder: true, branch: 'main' };
   expect(wtFolderFor(project, wt)).toEqual({ path: ROOT });
   const items = wtRowMenuItems(project, repo, wt);
   const names = labels(items as { label?: string }[]);
   expect(names).toContain('Show in the Git tab');
-  const show = (items as { label?: string; disabled?: boolean }[]).find(item => item.label === 'Show in the Git tab');
+  const show = (items as { label?: string; disabled?: boolean }[]).find((item) => item.label === 'Show in the Git tab');
   expect(show?.disabled).toBe(false);
   for (const gone of ['Attach to project', 'Detach from project', 'Move…', 'Remove…', 'Lock…']) expect(names).not.toContain(gone);
-  expect(wtBadges(wt).map(badge => badge.text)).toContain('Project folder');
+  expect(wtBadges(wt).map((badge) => badge.text)).toContain('Project folder');
 });
 
 test('the project folder as a linked worktree is not moved or removed either', () => {
@@ -39,5 +39,5 @@ test('another worktree keeps its menu', () => {
   const names = labels(wtRowMenuItems(project, repo, wt) as { label?: string }[]);
   expect(names).toContain('Attach to project');
   expect(names).toContain('Remove…');
-  expect(wtBadges(wt).map(badge => badge.text)).not.toContain('Project folder');
+  expect(wtBadges(wt).map((badge) => badge.text)).not.toContain('Project folder');
 });

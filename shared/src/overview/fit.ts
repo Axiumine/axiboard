@@ -45,7 +45,11 @@ interface CardSizes {
   narrow: number;
 }
 
-interface Fit { from: number; count: number; more: number }
+interface Fit {
+  from: number;
+  count: number;
+  more: number;
+}
 
 const LOW = 2;
 

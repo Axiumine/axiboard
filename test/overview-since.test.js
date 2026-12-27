@@ -13,12 +13,23 @@ const visitsOf = (finished = [], sinceAt = THEN) => ({ sinceAt, finished });
 const finished = (sessionId, at, title = `Session ${sessionId}`) => ({ sessionId, title, at });
 const merged = (number, at, rest = {}) => ({ service: 'github', repoPath: SHOP, number, title: `Change ${number}`, author: 'ada', role: 'merged', mergedAt: at, ...rest });
 const run = (id, rest = {}) => ({
-  service: 'github', repoPath: SHOP, id, number: id, workflow: 'CI', title: `Commit ${id}`, branch: 'main', verdict: 'failed', word: 'failed', startedAt: ago(HOUR), took: 10 * MINUTE, ...rest,
+  service: 'github',
+  repoPath: SHOP,
+  id,
+  number: id,
+  workflow: 'CI',
+  title: `Commit ${id}`,
+  branch: 'main',
+  verdict: 'failed',
+  word: 'failed',
+  startedAt: ago(HOUR),
+  took: 10 * MINUTE,
+  ...rest,
 });
 const ended = (id, stage, at, rest = {}) => ({ id, title: `Job ${id}`, stage, at, ...rest });
 const none = { visits: visitsOf(), pulls: { parts: [] }, mine: { parts: [] }, runs: { parts: [] }, plan: planOf([]), factory: factoryOf([]) };
 const sinceIn = (values, answers) => viewIn('since', { ...none, ...values }, answers);
-const textsOf = view => rowsOf(view).map(({ text, meta }) => `${text} · ${meta}`);
+const textsOf = (view) => rowsOf(view).map(({ text, meta }) => `${text} · ${meta}`);
 const retry = (...sources) => ({ label: 'Retry', action: { op: 'read-again', sources } });
 const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
 
@@ -31,15 +42,20 @@ test('everything that happened is one list, the latest first, and what was there
     plan: planOf([phaseOf('p', [itemOf('i', { done: true, doneAt: ago(2 * HOUR) })], { done: true, doneAt: ago(HOUR) })]),
     factory: factoryOf([], { ended: [ended('j', 'merged', NOW - 3 * HOUR, { prNumber: 30 })] }),
   });
-  assert.deepEqual(textsOf(view), [
-    'Finished: Session a · 10m', 'Opened #3 Change 3 · 20m', 'Merged #1 Change 1 · 30m', 'Failed: CI on main · 50m', 'Phase done: Phase p · 1h', 'Done: Item i · 2h', 'Factory merged #30 Job j · 3h',
-  ]);
+  assert.deepEqual(textsOf(view), ['Finished: Session a · 10m', 'Opened #3 Change 3 · 20m', 'Merged #1 Change 1 · 30m', 'Failed: CI on main · 50m', 'Phase done: Phase p · 1h', 'Done: Item i · 2h', 'Factory merged #30 Job j · 3h']);
   assert.deepEqual([view.count, view.total, view.note, view.isLeast], ['last here 09:05', 7, undefined, undefined]);
-  assert.deepEqual(rowsOf(view).map(({ icon, tone, detail, open }) => [icon, tone, detail, open]), [
-    ['session', 'good', undefined, { op: 'open-session', id: 'a' }], ['pull', 'info', 'ada', { op: 'open-pull-request', repoPath: SHOP, number: 3 }],
-    ['merge', 'good', 'ada', { op: 'open-pull-request', repoPath: SHOP, number: 1 }], ['cross', 'bad', 'Commit 8', { op: 'open-run', repoPath: SHOP, runId: 8 }],
-    ['phase', 'good', undefined, { op: 'open-tab', tab: 'plan', view: 'p' }], ['check', 'good', undefined, { op: 'open-tab', tab: 'plan', view: 'p' }], ['merge', 'good', undefined, { op: 'open-job', jobId: 'j' }],
-  ]);
+  assert.deepEqual(
+    rowsOf(view).map(({ icon, tone, detail, open }) => [icon, tone, detail, open]),
+    [
+      ['session', 'good', undefined, { op: 'open-session', id: 'a' }],
+      ['pull', 'info', 'ada', { op: 'open-pull-request', repoPath: SHOP, number: 3 }],
+      ['merge', 'good', 'ada', { op: 'open-pull-request', repoPath: SHOP, number: 1 }],
+      ['cross', 'bad', 'Commit 8', { op: 'open-run', repoPath: SHOP, runId: 8 }],
+      ['phase', 'good', undefined, { op: 'open-tab', tab: 'plan', view: 'p' }],
+      ['check', 'good', undefined, { op: 'open-tab', tab: 'plan', view: 'p' }],
+      ['merge', 'good', undefined, { op: 'open-job', jobId: 'j' }],
+    ],
+  );
 });
 
 test('on the first visit it is of the last 24 hours, and says so', () => {
@@ -54,28 +70,44 @@ test('a pull request that was merged is told once, though it still stands among 
   const pulls = { parts: [partOf([pull(1, { createdAt: ago(HOUR) }), pull(2, { createdAt: ago(HOUR) })]), partOf([pull(1, { ...LAB, createdAt: ago(HOUR), author: '' })], LAB)] };
   const mine = { parts: [partOf([{ ...pull(9), role: 'own' }, merged(1, ago(MINUTE), { url: 'https://github.com/acme/shop/pull/1' })]), partOf([merged(7, ago(2 * MINUTE), LAB)], LAB)] };
   const view = sinceIn({ pulls, mine });
-  assert.deepEqual(rowsOf(view).map(({ text, icon, detail }) => [text, icon, detail]), [
-    ['Merged #1 Change 1', 'github', 'shop · ada'], ['Merged !7 Change 7', 'gitlab', 'lab · ada'], ['Opened #2 Change 2', 'github', 'shop · ada'], ['Opened !1 Change 1', 'gitlab', 'lab'],
-  ]);
-  assert.deepEqual([rowsOf(view)[0].open, rowsOf(view)[1].open], [
-    { op: 'open-pull-request', repoPath: SHOP, number: 1, url: 'https://github.com/acme/shop/pull/1' }, { op: 'open-merge-request', repoPath: LAB.repoPath, iid: 7, isMerged: true },
-  ]);
+  assert.deepEqual(
+    rowsOf(view).map(({ text, icon, detail }) => [text, icon, detail]),
+    [
+      ['Merged #1 Change 1', 'github', 'shop · ada'],
+      ['Merged !7 Change 7', 'gitlab', 'lab · ada'],
+      ['Opened #2 Change 2', 'github', 'shop · ada'],
+      ['Opened !1 Change 1', 'gitlab', 'lab'],
+    ],
+  );
+  assert.deepEqual(
+    [rowsOf(view)[0].open, rowsOf(view)[1].open],
+    [
+      { op: 'open-pull-request', repoPath: SHOP, number: 1, url: 'https://github.com/acme/shop/pull/1' },
+      { op: 'open-merge-request', repoPath: LAB.repoPath, iid: 7, isMerged: true },
+    ],
+  );
   assert.equal(rowsOf(sinceIn({ pulls: { parts: [partOf([pull(1, { createdAt: ago(HOUR), author: '' })])] } }))[0].detail, undefined);
 });
 
 test('what the factory did is told in its words, with its pull request; what it needs too', () => {
   const at = NOW - HOUR;
-  const jobs = [
-    jobOf('q', { stage: 'needs-info' }), jobOf('h', { stage: 'needs-human', since: null }), jobOf('p', { stage: 'pr-ready', prNumber: 5 }), jobOf('l', { stage: 'pr-ready' }), jobOf('runs'),
-  ];
+  const jobs = [jobOf('q', { stage: 'needs-info' }), jobOf('h', { stage: 'needs-human', since: null }), jobOf('p', { stage: 'pr-ready', prNumber: 5 }), jobOf('l', { stage: 'pr-ready' }), jobOf('runs')];
   const factory = factoryOf(jobs, { ended: [ended('m', 'merged', at, { prNumber: 6, folder: SHOP }), ended('n', 'merged', at), ended('r', 'rejected', at, { prNumber: 7, folder: SHOP }), ended('s', 'stopped', at)] });
-  const pulls = { parts: [partOf([5, 6, 7].map(number => pull(number, { createdAt: ago(2 * HOUR) })))] };
-  assert.deepEqual(rowsOf(sinceIn({ factory, pulls })).map(({ text, icon, tone }) => [text, icon, tone]), [
-    ['Factory needs you: Job q', 'question', 'warn'], ['Factory opened #5 Job p', 'pull', 'info'], ['Factory finished Job l', 'branch', 'info'], ['Factory merged #6 Job m', 'merge', 'good'],
-    ['Factory merged Job n', 'merge', 'good'], ['Factory rejected Job r', 'cross', 'bad'], ['Factory stopped Job s', 'cross', 'bad'],
-    // The one of a job that was rejected is left to the user.
-    ['Opened #7 Change 7', 'pull', 'info'],
-  ]);
+  const pulls = { parts: [partOf([5, 6, 7].map((number) => pull(number, { createdAt: ago(2 * HOUR) })))] };
+  assert.deepEqual(
+    rowsOf(sinceIn({ factory, pulls })).map(({ text, icon, tone }) => [text, icon, tone]),
+    [
+      ['Factory needs you: Job q', 'question', 'warn'],
+      ['Factory opened #5 Job p', 'pull', 'info'],
+      ['Factory finished Job l', 'branch', 'info'],
+      ['Factory merged #6 Job m', 'merge', 'good'],
+      ['Factory merged Job n', 'merge', 'good'],
+      ['Factory rejected Job r', 'cross', 'bad'],
+      ['Factory stopped Job s', 'cross', 'bad'],
+      // The one of a job that was rejected is left to the user.
+      ['Opened #7 Change 7', 'pull', 'info'],
+    ],
+  );
 });
 
 test('a run that failed says of which branch and repository, where that is not plain', () => {
@@ -83,7 +115,13 @@ test('a run that failed says of which branch and repository, where that is not p
   const { text, detail, meta } = rowsOf(sinceIn({ runs }))[0];
   assert.deepEqual([text, detail, meta], ['Failed: CI', undefined, '1h']);
   const both = rowsOf(sinceIn({ runs: { parts: [...runs.parts, partOf([run(3, LAB)], LAB)] } }));
-  assert.deepEqual(both.map(one => [one.icon, one.detail]), [['gitlab', 'lab · Commit 3'], ['github', 'shop']]);
+  assert.deepEqual(
+    both.map((one) => [one.icon, one.detail]),
+    [
+      ['gitlab', 'lab · Commit 3'],
+      ['github', 'shop'],
+    ],
+  );
 });
 
 test('it waits for the visit, the plan and the factory; the rest comes later, and it says so', () => {
@@ -110,15 +148,18 @@ test('what cannot be read leaves the others, with why; alone it is not nothing n
 
 test('a list that was cut and has nothing older than the visit may miss something, and says which it is', () => {
   const after = NOW - HOUR;
-  const noteOf = values => { const { note, isLeast } = sinceIn({ visits: visitsOf([finished('a', NOW)]), ...values }); return [note, isLeast]; };
+  const noteOf = (values) => {
+    const { note, isLeast } = sinceIn({ visits: visitsOf([finished('a', NOW)]), ...values });
+    return [note, isLeast];
+  };
   const pullsAt = (...times) => times.map((at, index) => pull(index, { updatedAt: new Date(at).toISOString() }));
-  const only = what => [`Only the latest ${what} were looked at`, true];
+  const only = (what) => [`Only the latest ${what} were looked at`, true];
   const whole = [undefined, undefined];
-  assert.deepEqual(noteOf({ visits: visitsOf(many(50, index => finished(String(index), after))) }), only('sessions'));
-  assert.deepEqual(noteOf({ visits: visitsOf(many(49, index => finished(String(index), after))) }), whole);
-  const endedAt = at => ({ factory: factoryOf([], { ended: many(50, index => ended(String(index), 'merged', index ? after : at)) }) });
+  assert.deepEqual(noteOf({ visits: visitsOf(many(50, (index) => finished(String(index), after))) }), only('sessions'));
+  assert.deepEqual(noteOf({ visits: visitsOf(many(49, (index) => finished(String(index), after))) }), whole);
+  const endedAt = (at) => ({ factory: factoryOf([], { ended: many(50, (index) => ended(String(index), 'merged', index ? after : at)) }) });
   assert.deepEqual([noteOf(endedAt(after)), noteOf(endedAt(THEN - 1))], [only('jobs of the factory'), whole]);
-  const mergedAt = at => ({ mine: { parts: [partOf(many(20, index => merged(index, new Date(index ? after : at).toISOString())))] } });
+  const mergedAt = (at) => ({ mine: { parts: [partOf(many(20, (index) => merged(index, new Date(index ? after : at).toISOString())))] } });
   assert.deepEqual([noteOf(mergedAt(after)), noteOf(mergedAt(THEN - 1))], [only('pull requests'), whole]);
   const openOnes = (rest, ...times) => ({ pulls: { parts: [partOf(pullsAt(...times), rest)] } });
   assert.deepEqual(noteOf(openOnes({ total: 90 }, after)), only('pull requests'));

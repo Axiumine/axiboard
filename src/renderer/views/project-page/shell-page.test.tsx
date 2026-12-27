@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 const spies = vi.hoisted(() => {
   const make = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
-  const table = (...names: string[]): Record<string, ReturnType<typeof make>> => Object.fromEntries(names.map(name => [name, make(name)]));
+  const table = (...names: string[]): Record<string, ReturnType<typeof make>> => Object.fromEntries(names.map((name) => [name, make(name)]));
   return { make, table };
 });
 
@@ -18,12 +18,37 @@ vi.mock('../../ui/tool-window', () => spies.table('setupWindowPin'));
 vi.mock('../../ui/context-menu', () => spies.table('showContextMenu'));
 vi.mock('../../../../shared/src/plan-parser', () => spies.table('parsePlan', 'parseTodos'));
 vi.mock('../projects/helpers-island', () => ({
-  projectHelpers: () => spies.table(
-    'selectedProject', 'findTreeProject', 'projectNavigation', 'projectTab', 'setProjectTab', 'projectTabSession', 'rememberProjectOverview',
-    'rememberProjectSession', 'showTabSession', 'projectForSession', 'projectSessionsAll', 'archivedSessionsOf', 'sessionState', 'sessionTitle',
-    'sessionTabState', 'groupState', 'stateDot', 'markHtml', 'trackColors', 'taskPseudoProject', 'runningTasksFor', 'scheduleButtonHtml',
-    'updateProjectStatusDots', 'updateProjectHeaderStatus', 'hideSessionHoverPreview', 'buildSessionRow', 'saveProjectsUi', 'launchFromTrack',
-  ),
+  projectHelpers: () =>
+    spies.table(
+      'selectedProject',
+      'findTreeProject',
+      'projectNavigation',
+      'projectTab',
+      'setProjectTab',
+      'projectTabSession',
+      'rememberProjectOverview',
+      'rememberProjectSession',
+      'showTabSession',
+      'projectForSession',
+      'projectSessionsAll',
+      'archivedSessionsOf',
+      'sessionState',
+      'sessionTitle',
+      'sessionTabState',
+      'groupState',
+      'stateDot',
+      'markHtml',
+      'trackColors',
+      'taskPseudoProject',
+      'runningTasksFor',
+      'scheduleButtonHtml',
+      'updateProjectStatusDots',
+      'updateProjectHeaderStatus',
+      'hideSessionHoverPreview',
+      'buildSessionRow',
+      'saveProjectsUi',
+      'launchFromTrack',
+    ),
 }));
 vi.mock('../project-flows/island', () => ({
   projectFlows: () => spies.table('projectStatusChip', 'detachFolderFlow', 'promptNewTrack'),
@@ -49,9 +74,7 @@ vi.mock('../git-graph/file-view', () => spies.table('gitGraphRenderFileWindow'))
 vi.mock('../git-changes/GitChangesView', () => spies.table('renderProjectGitTab'));
 vi.mock('../plans/controller', () => spies.table('hideAllViewers'));
 vi.mock('../worktrees/worktrees-tab', () => spies.table('applyWorktreeSessionCounts'));
-vi.mock('../sessions-tab/sessions-tab', () => spies.table(
-  'projectHasOpenSessions', 'setSessionsTabMode', 'sessionsTabMode', 'showProjectCards', 'showProjectChat', 'showProjectTerminal', 'syncSessionsBar',
-));
+vi.mock('../sessions-tab/sessions-tab', () => spies.table('projectHasOpenSessions', 'setSessionsTabMode', 'sessionsTabMode', 'showProjectCards', 'showProjectChat', 'showProjectTerminal', 'syncSessionsBar'));
 vi.mock('../overview/overview', () => spies.table('closeSessionOverview', 'isSessionOverviewOpen', 'overviewProjectScope'));
 vi.mock('./project-files', () => spies.table('archivedCounts', 'loadProjectFiles', 'fileContent'));
 vi.mock('./plan-tab', () => spies.table('renderPlanTab'));

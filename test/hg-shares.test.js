@@ -22,9 +22,15 @@ test('a new share gets its own bookmark, shared with the repository, and is list
   const made = await p.shares.createWorktree(p.projectId, { repoPath: p.app, mode: 'new', branch: 'feat/login' });
   const target = path.join(p.workspace, 'app.worktrees', 'feat-login');
   assert.deepEqual(made, {
-    ok: true, worktree: { path: target, branch: 'feat/login', mainPath: p.app }, copied: [], attached: false, warnings: [], postCreateCmd: '', postCreateForAgents: false,
+    ok: true,
+    worktree: { path: target, branch: 'feat/login', mainPath: p.app },
+    copied: [],
+    attached: false,
+    warnings: [],
+    postCreateCmd: '',
+    postCreateForAgents: false,
   });
-  assert.deepEqual(bookmarksIn(p.app), ['feat/login'], 'the bookmark is the repository\'s');
+  assert.deepEqual(bookmarksIn(p.app), ['feat/login'], "the bookmark is the repository's");
   fx.commit(target, 'in the share', { 'new.txt': 'n\n' });
   assert.equal(fx.hg(p.app, ['log', '-r', 'bookmark("feat/login")', '-T', '{desc}']), 'in the share', 'as hg reads it by hand');
 
@@ -38,10 +44,7 @@ test('a new share gets its own bookmark, shared with the repository, and is list
   assert.equal(main.kind, 'main');
   assert.equal(main.branch, 'default', 'no bookmark active: the named branch');
   const share = repo.at.get(target);
-  assert.deepEqual(
-    [share.branch, share.detached, share.dirty, share.kind, share.hg, share.exists, share.attached, share.lastCommit.subject],
-    ['feat/login', false, false, 'classic', true, true, false, 'in the share'],
-  );
+  assert.deepEqual([share.branch, share.detached, share.dirty, share.kind, share.hg, share.exists, share.attached, share.lastCommit.subject], ['feat/login', false, false, 'classic', true, true, false, 'in the share']);
   assert.ok(share.created && share.modified >= share.created);
 
   fx.write(target, { 'new.txt': 'changed\n', 'gone-soon': 'x' });
@@ -155,7 +158,10 @@ test('the branches are the bookmarks, with the working copy each is checked out 
   const share = await p.share('held');
   const branches = await p.shares.listRepoBranches(p.projectId, share);
   assert.deepEqual([branches.ok, branches.hg, branches.remote, branches.defaultBranch, branches.mainBranch], [true, true, [], '', 'default']);
-  assert.deepEqual(branches.local.map((item) => item.name), ['free', 'held']);
+  assert.deepEqual(
+    branches.local.map((item) => item.name),
+    ['free', 'held'],
+  );
   assert.deepEqual(branches.checkedOut, { held: share });
   fx.hg(p.app, ['bookmark', '@']);
   const again = await p.shares.listRepoBranches(p.projectId, p.app);
@@ -163,7 +169,7 @@ test('the branches are the bookmarks, with the working copy each is checked out 
   assert.deepEqual(await p.shares.suggestWorktreePath(p.projectId, p.app, 'a/b'), { ok: true, path: path.join(p.workspace, 'app.worktrees', 'a-b') });
 });
 
-test('shares made by hand are found beside the repository, in the usual folders and in the project\'s', skip, async (t) => {
+test("shares made by hand are found beside the repository, in the usual folders and in the project's", skip, async (t) => {
   const p = await setup(t);
   const beside = path.join(p.workspace, 'app-feature');
   const claude = path.join(p.app, '.claude', 'worktrees', 'quick');
@@ -190,7 +196,13 @@ test('a project folder that is a repository goes by "project", first, and cannot
   fx.hg(root, ['init']);
   fx.commit(root, 'root', { 'a.txt': 'a\n' });
   const result = await p.shares.listProjectWorktrees(p.projectId);
-  assert.deepEqual(result.repositories.map((repo) => [repo.name, !!repo.project]), [['project', true], ['app', false]]);
+  assert.deepEqual(
+    result.repositories.map((repo) => [repo.name, !!repo.project]),
+    [
+      ['project', true],
+      ['app', false],
+    ],
+  );
   assert.equal(result.repositories[0].worktrees[0].projectFolder, true);
   assert.deepEqual(await p.shares.attachToProject(p.projectId, root), { error: 'The project folder is part of the project already' });
 });
@@ -233,7 +245,13 @@ test('attach and detach a share and the main working copy', skip, async (t) => {
   assert.deepEqual(await p.shares.detachFromProject(p.projectId, share), { ok: true });
   assert.equal(exists(share), true, 'detaching keeps the folder');
   await p.shares.attachToProject(p.projectId, p.app);
-  assert.deepEqual(p.db.listProjectFolders(p.projectId).map((folder) => [folder.path, folder.mode]), [[p.workspace, 'in-place'], [p.app, 'in-place']]);
+  assert.deepEqual(
+    p.db.listProjectFolders(p.projectId).map((folder) => [folder.path, folder.mode]),
+    [
+      [p.workspace, 'in-place'],
+      [p.app, 'in-place'],
+    ],
+  );
 });
 
 test('an attached folder that is a link, or records nothing about its source, is read as it is', { skip: fx.skipPosix }, async (t) => {
@@ -253,7 +271,10 @@ test('repositories of one name are told apart by their paths; an empty one has n
   fs.mkdirSync(bare);
   fx.hg(bare, ['init']);
   const { repositories } = await p.shares.listProjectWorktrees(p.projectId);
-  assert.deepEqual(repositories.map((repo) => repo.mainPath), [p.app, second, bare]);
+  assert.deepEqual(
+    repositories.map((repo) => repo.mainPath),
+    [p.app, second, bare],
+  );
   assert.deepEqual([repositories[2].worktrees[0].lastCommit, repositories[2].worktrees[0].head], [null, '']);
 });
 

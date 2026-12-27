@@ -34,24 +34,33 @@ function makeMemoryPlanDb(shared = {}) {
   const kindOrder = { phase: 0, item: 1, todo: 2 };
   return {
     planRows: rows,
-    getPlanDoc: (projectId) => { const doc = rows.docs.get(projectId); return doc ? { ...doc } : null; },
+    getPlanDoc: (projectId) => {
+      const doc = rows.docs.get(projectId);
+      return doc ? { ...doc } : null;
+    },
     savePlanDoc: (row) => {
       rows.docs.set(row.projectId, { projectId: row.projectId, body: row.body, revision: row.revision, updatedAt: row.updatedAt ?? null, updatedBy: row.updatedBy ?? null });
-      rows.revisions = rows.revisions.filter(r => !(r.projectId === row.projectId && r.revision === row.revision));
+      rows.revisions = rows.revisions.filter((r) => !(r.projectId === row.projectId && r.revision === row.revision));
       rows.revisions.push({ projectId: row.projectId, revision: row.revision, body: row.body, at: row.updatedAt || new Date().toISOString(), by: row.updatedBy ?? null });
-      rows.revisions = rows.revisions.filter(r => r.projectId !== row.projectId || r.revision > row.revision - REVISIONS_KEPT);
+      rows.revisions = rows.revisions.filter((r) => r.projectId !== row.projectId || r.revision > row.revision - REVISIONS_KEPT);
     },
-    listPlanDocRevisions: (projectId, limit) => rows.revisions.filter(r => r.projectId === projectId)
-      .sort((a, b) => b.revision - a.revision).slice(0, limit).map(({ revision, body, at, by }) => ({ revision, body, at, by })),
-    listPlanEntries: (projectId) => rows.entries.filter(e => e.projectId === projectId)
-      .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || String(a.phaseId).localeCompare(String(b.phaseId)) || a.position - b.position || a.createdAt.localeCompare(b.createdAt))
-      .map(e => ({ ...e })),
+    listPlanDocRevisions: (projectId, limit) =>
+      rows.revisions
+        .filter((r) => r.projectId === projectId)
+        .sort((a, b) => b.revision - a.revision)
+        .slice(0, limit)
+        .map(({ revision, body, at, by }) => ({ revision, body, at, by })),
+    listPlanEntries: (projectId) =>
+      rows.entries
+        .filter((e) => e.projectId === projectId)
+        .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || String(a.phaseId).localeCompare(String(b.phaseId)) || a.position - b.position || a.createdAt.localeCompare(b.createdAt))
+        .map((e) => ({ ...e })),
     insertPlanEntry: (row) => {
-      if (rows.entries.some(e => e.id === row.id)) throw new Error(`UNIQUE constraint failed: plan_entries.id (${row.id})`);
+      if (rows.entries.some((e) => e.id === row.id)) throw new Error(`UNIQUE constraint failed: plan_entries.id (${row.id})`);
       rows.entries.push({ ...row, archivedAt: row.archivedAt ?? null });
     },
     updatePlanEntry: (id, patch) => {
-      const row = rows.entries.find(e => e.id === id);
+      const row = rows.entries.find((e) => e.id === id);
       if (!row) return 0;
       /** @type {(keyof import('./db-fakes').PlanEntryPatch)[]} */
       const columns = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy'];
@@ -63,9 +72,9 @@ function makeMemoryPlanDb(shared = {}) {
       rows.imports.push({ id: rows.importId, ...row });
       return rows.importId;
     },
-    listPlanImports: (projectId) => rows.imports.filter(r => r.projectId === projectId).map(r => ({ ...r })),
+    listPlanImports: (projectId) => rows.imports.filter((r) => r.projectId === projectId).map((r) => ({ ...r })),
     updatePlanImport: (id, patch) => {
-      const row = rows.imports.find(r => r.id === id);
+      const row = rows.imports.find((r) => r.id === id);
       if (!row) return 0;
       /** @type {(keyof typeof patch)[]} */
       const columns = ['kind', 'backupPath', 'revision'];
@@ -74,7 +83,7 @@ function makeMemoryPlanDb(shared = {}) {
     },
     setProjectPlanStore: (projectId, store) => {
       rows.stores.set(projectId, store);
-      const project = projectRows().find(p => p.id === projectId);
+      const project = projectRows().find((p) => p.id === projectId);
       if (project) project.planStore = store;
     },
     insertPlanLink: (row) => {
@@ -82,7 +91,7 @@ function makeMemoryPlanDb(shared = {}) {
     },
     planTransaction: (fn) => {
       const saved = copy({ docs: [...rows.docs], revisions: rows.revisions, entries: rows.entries, imports: rows.imports, importId: rows.importId, stores: [...rows.stores] });
-      const projects = projectRows().map(/** @returns {[{ planStore?: unknown }, unknown]} */ p => [p, p.planStore]);
+      const projects = projectRows().map(/** @returns {[{ planStore?: unknown }, unknown]} */ (p) => [p, p.planStore]);
       const links = linkRows();
       const linkCount = links.length;
       try {

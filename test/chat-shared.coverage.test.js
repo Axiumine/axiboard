@@ -39,11 +39,20 @@ test('a transcript turns a compaction summary entry into a compact item', () => 
     message: { role: 'user', content: [{ type: 'text', text: 'Summary of the work so far' }] },
   });
   assert.equal(changed, true);
-  assert.deepEqual(t.items.map((item) => [item.kind, item.text]), [['compact', 'Summary of the work so far']]);
+  assert.deepEqual(
+    t.items.map((item) => [item.kind, item.text]),
+    [['compact', 'Summary of the work so far']],
+  );
 });
 
 test('a notebook edit shows its new source as added lines, from an object or from JSON text', () => {
-  const expected = { lines: [{ sign: '+', text: 'a = 1' }, { sign: '+', text: 'b = 2' }], more: 0 };
+  const expected = {
+    lines: [
+      { sign: '+', text: 'a = 1' },
+      { sign: '+', text: 'b = 2' },
+    ],
+    more: 0,
+  };
   assert.deepEqual(diffLines('NotebookEdit', { new_source: 'a = 1\nb = 2\n' }), expected);
   assert.deepEqual(diffLines('NotebookEdit', JSON.stringify({ new_source: 'a = 1\nb = 2' })), expected);
   assert.deepEqual(diffLines('NotebookEdit', 'not json'), { lines: [], more: 0 });
@@ -73,15 +82,19 @@ test('an entry without content, or with only what Claude Code adds for itself, s
 test('an image whose media type is missing or not an image one is shown as JPEG', () => {
   const image = (media_type) => ({ type: 'image', source: { type: 'base64', data: 'AAAA', media_type } });
   const [item] = new Transcript().add([blockEntry('a1', image(undefined), image('text/html'), image('image/png'))]);
-  assert.deepEqual(item.images.map((i) => i.uri), [
-    'data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,AAAA',
-  ]);
+  assert.deepEqual(
+    item.images.map((i) => i.uri),
+    ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,AAAA'],
+  );
 });
 
 test('a thinking block without text and a tool call without id or name', () => {
   const t = new Transcript({ thinking: true });
   const items = t.add([blockEntry('a1', { type: 'thinking' }, { type: 'tool_use', input: {} })]);
-  assert.deepEqual(items.map((i) => [i.kind, i.id, i.name, i.summary]), [['tool', 'a1:1', 'Tool', '']]);
+  assert.deepEqual(
+    items.map((i) => [i.kind, i.id, i.name, i.summary]),
+    [['tool', 'a1:1', 'Tool', '']],
+  );
 });
 
 test('a side question without a text question or an id is left out', () => {
@@ -91,17 +104,18 @@ test('a side question without a text question or an id is left out', () => {
     { type: 'side-question', uuid: 's1', question: 5, timestamp: '2026-01-01T10:01:00Z' },
     { type: 'side-question', question: 'why?', timestamp: '2026-01-01T10:02:00Z' },
   ]);
-  assert.deepEqual(items.map((i) => i.id), ['u1:0']);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['u1:0'],
+  );
 });
 
 test('a side question is placed by its time, past a message that has none', () => {
-  const items = new Transcript().add([
-    textEntry('user', 'u1', 'untimed'),
-    textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'),
-    textEntry('assistant', 'a2', 'later', '2026-01-01T10:05:00Z'),
-    { type: 'side-question', uuid: 's1', question: 'why?', answer: 7, timestamp: '2026-01-01T10:01:00Z' },
-  ]);
-  assert.deepEqual(items.map((i) => i.id), ['u1:0', 'a1:0', 's1', 'a2:0']);
+  const items = new Transcript().add([textEntry('user', 'u1', 'untimed'), textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'), textEntry('assistant', 'a2', 'later', '2026-01-01T10:05:00Z'), { type: 'side-question', uuid: 's1', question: 'why?', answer: 7, timestamp: '2026-01-01T10:01:00Z' }]);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['u1:0', 'a1:0', 's1', 'a2:0'],
+  );
   assert.equal(items[2].detail, 'why?', 'an answer that is not text is left out');
 });
 
@@ -109,20 +123,24 @@ test('a side question that goes in before a tool leaves the tools above it where
   const tool = (uuid, id, time) => ({ type: 'assistant', uuid, timestamp: time, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'ls' } }] } });
   const result = (uuid, id, text) => ({ type: 'user', uuid, timestamp: '2026-01-01T10:06:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text }] } });
   const transcript = new Transcript();
-  transcript.add([
-    tool('a1', 'above', '2026-01-01T10:00:00Z'), tool('a2', 'below', '2026-01-01T10:05:00Z'),
-    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:01:00Z' },
-  ]);
+  transcript.add([tool('a1', 'above', '2026-01-01T10:00:00Z'), tool('a2', 'below', '2026-01-01T10:05:00Z'), { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:01:00Z' }]);
   const items = transcript.add([result('u1', 'above', 'one'), result('u2', 'below', 'two')]);
-  assert.deepEqual(items.map((i) => [i.kind, i.result]), [['tool', 'one'], ['notice', undefined], ['tool', 'two']]);
+  assert.deepEqual(
+    items.map((i) => [i.kind, i.result]),
+    [
+      ['tool', 'one'],
+      ['notice', undefined],
+      ['tool', 'two'],
+    ],
+  );
 });
 
 test('a side question newer than everything read goes last', () => {
-  const items = new Transcript().add([
-    textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'),
-    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:09:00Z' },
-  ]);
-  assert.deepEqual(items.map((i) => i.id), ['a1:0', 's1']);
+  const items = new Transcript().add([textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'), { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:09:00Z' }]);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['a1:0', 's1'],
+  );
 });
 
 test('JSON that is not an object is no tool input', () => {
@@ -169,7 +187,10 @@ test('a time row already in the list passes through and gets no separator of its
 test('what is not an object, in the entries or in a message, is passed over', () => {
   const t = new Transcript();
   const items = t.add([null, 'text', 5, { type: 'user', message: 'text' }, blockEntry('a1', null, 'x', { type: 'text', text: 'hi' })]);
-  assert.deepEqual(items.map((i) => [i.id, i.text]), [['a1:2', 'hi']]);
+  assert.deepEqual(
+    items.map((i) => [i.id, i.text]),
+    [['a1:2', 'hi']],
+  );
   assert.deepEqual(diffLines('MultiEdit', { edits: [null, 'x', { new_string: 'a' }] }), { lines: [{ sign: '+', text: 'a' }], more: 0 });
 });
 

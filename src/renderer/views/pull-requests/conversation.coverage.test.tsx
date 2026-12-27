@@ -6,17 +6,17 @@
 import '../../../../testing/pull-requests-page-setup';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  PrdCommitsGroup, PrdEvent, PrdHunk, PrdLiveProvider, PrdMessage, PrdThread, PrdTimeline, PrDepsProvider,
-} from './conversation';
+import { PrdCommitsGroup, PrdEvent, PrdHunk, PrdLiveProvider, PrdMessage, PrdThread, PrdTimeline, PrDepsProvider } from './conversation';
 import type { PrConversation, PrDeps, PrdLive, PrMessage, PrThread } from './conversation';
 import { first } from '../../../../testing/must';
 import { queryOf } from '../../../../testing/test-dom';
 
-afterEach(() => { cleanup(); });
+afterEach(() => {
+  cleanup();
+});
 
-const ICONS: PrDeps['icons'] = Object.fromEntries(['dots', 'check', 'x', 'messages', 'push', 'chevronRight', 'pencil'].map(name => [name, () => `<i data-i="${name}"></i>`]));
-const deps = (extra: Partial<PrDeps> = {}): PrDeps => ({ icons: ICONS, safeHtml: html => `<p class="safe">${html ?? ''}</p>`, relative: iso => (iso ? 'a day ago' : ''), ...extra });
+const ICONS: PrDeps['icons'] = Object.fromEntries(['dots', 'check', 'x', 'messages', 'push', 'chevronRight', 'pencil'].map((name) => [name, () => `<i data-i="${name}"></i>`]));
+const deps = (extra: Partial<PrDeps> = {}): PrDeps => ({ icons: ICONS, safeHtml: (html) => `<p class="safe">${html ?? ''}</p>`, relative: (iso) => (iso ? 'a day ago' : ''), ...extra });
 const NOW = new Date('2026-01-10T12:00:00Z');
 const message = (extra: Partial<PrMessage> = {}): PrMessage => ({ kind: 'comment', id: 'm1', author: 'dev-two', createdAt: '2026-01-09T10:00:00Z', body: 'Looks fine', bodyHtml: '<p>Looks fine</p>', ...extra });
 /** A message with no id. */
@@ -98,21 +98,38 @@ describe('threads', () => {
     const change = vi.fn(() => Promise.resolve(answers.shift() ?? true));
     const { container } = withLive(<PrdThread thread={thread()} now={NOW} d={state()} drafts={new Map()} />, { change });
     const button = queryOf(container, '[data-act="thread-resolve"]', HTMLButtonElement);
-    await act(async () => { fireEvent.click(button); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(button);
+      await Promise.resolve();
+    });
     expect(change).toHaveBeenCalledWith({ kind: 'thread-resolve', threadId: 't1' }, undefined);
     expect(button.disabled).toBe(false);
-    await act(async () => { fireEvent.click(button); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(button);
+      await Promise.resolve();
+    });
     expect(button.disabled).toBe(true);
     expect(button.className).toContain('is-busy');
   });
 
   test('a button taken away before GitHub answered is left alone', async () => {
     let answer!: (ok: boolean) => void;
-    const change = vi.fn(() => new Promise<boolean>((resolve) => { answer = resolve; }));
+    const change = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const view = withLive(<PrdThread thread={thread()} now={NOW} d={state()} drafts={new Map()} />, { change });
-    await act(async () => { fireEvent.click(first(view.container, '[data-act="thread-resolve"]')); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(first(view.container, '[data-act="thread-resolve"]'));
+      await Promise.resolve();
+    });
     view.unmount();
-    await act(async () => { answer(false); await Promise.resolve(); });
+    await act(async () => {
+      answer(false);
+      await Promise.resolve();
+    });
     expect(change).toHaveBeenCalledTimes(1);
   });
 });
@@ -121,7 +138,16 @@ describe('events and commits', () => {
   test('a push event with no icon in the page has no icon, and the commits of several authors say so', () => {
     const noIcons = withDeps(<PrdEvent event={{ type: 'force-pushed', actor: 'dev-two', createdAt: '2026-01-09T10:00:00Z' }} now={NOW} />, { icons: {} }).container;
     expect(noIcons.querySelector('.pr-event-icon')?.innerHTML).toBe('');
-    const group = withDeps(<PrdCommitsGroup commits={[{ author: 'a', headline: 'one', short: 's1' }, { author: 'b', headline: 'two', short: 's2' }]} now={NOW} />, { icons: {} }).container;
+    const group = withDeps(
+      <PrdCommitsGroup
+        commits={[
+          { author: 'a', headline: 'one', short: 's1' },
+          { author: 'b', headline: 'two', short: 's2' },
+        ]}
+        now={NOW}
+      />,
+      { icons: {} },
+    ).container;
     expect(group.querySelector('.pr-event-icon')?.innerHTML).toBe('');
     expect(group.textContent).toContain('Commits were added 2 commits');
     const same = withDeps(<PrdCommitsGroup commits={[{ author: 'a', headline: 'one', short: 's1', createdAt: '2026-01-09T10:00:00Z' }]} now={NOW} />).container;
@@ -140,17 +166,26 @@ describe('the timeline', () => {
   });
 
   test('a review with a body, or approving, or with no thread, is a message', () => {
-    const container = run({ items: [
-      { kind: 'review', id: 'r1', author: 'a', state: 'COMMENTED', body: 'text' },
-      { kind: 'review', id: 'r2', author: 'b', state: 'APPROVED', body: '' },
-      { kind: 'review', id: 'r3', author: 'c', state: 'COMMENTED', body: '' },
-    ], threads: [thread({ reviewId: 'r1' }), thread({ id: 't2', reviewId: 'r2' })] });
+    const container = run({
+      items: [
+        { kind: 'review', id: 'r1', author: 'a', state: 'COMMENTED', body: 'text' },
+        { kind: 'review', id: 'r2', author: 'b', state: 'APPROVED', body: '' },
+        { kind: 'review', id: 'r3', author: 'c', state: 'COMMENTED', body: '' },
+      ],
+      threads: [thread({ reviewId: 'r1' }), thread({ id: 't2', reviewId: 'r2' })],
+    });
     expect(container.querySelector('.pr-event--review')).toBeNull();
     expect(container.querySelectorAll('.pr-msg--review')).toHaveLength(3);
   });
 
   test('a review with a body of nothing but spaces and a null body count as empty', () => {
-    const container = run({ items: [{ kind: 'review', id: 'r1', author: 'a', state: 'COMMENTED', body: '   ' }, { kind: 'review', id: 'r2', author: 'b', state: 'COMMENTED', body: null }], threads: [thread({ reviewId: 'r1' }), thread({ id: 't2', reviewId: 'r2' })] });
+    const container = run({
+      items: [
+        { kind: 'review', id: 'r1', author: 'a', state: 'COMMENTED', body: '   ' },
+        { kind: 'review', id: 'r2', author: 'b', state: 'COMMENTED', body: null },
+      ],
+      threads: [thread({ reviewId: 'r1' }), thread({ id: 't2', reviewId: 'r2' })],
+    });
     expect(container.querySelectorAll('.pr-event--review')).toHaveLength(2);
   });
 
@@ -163,10 +198,14 @@ describe('the timeline', () => {
   });
 
   test('commits in a row are one group, events and messages are between, and a conversation with nothing is empty', () => {
-    const container = run({ items: [
-      { kind: 'commit', author: 'a', headline: 'one', short: 's1' }, { kind: 'commit', author: 'a', headline: 'two', short: 's2' },
-      { kind: 'event', type: 'closed', actor: 'a' }, { kind: 'comment', id: 'm', author: 'a', body: 'x' },
-    ] });
+    const container = run({
+      items: [
+        { kind: 'commit', author: 'a', headline: 'one', short: 's1' },
+        { kind: 'commit', author: 'a', headline: 'two', short: 's2' },
+        { kind: 'event', type: 'closed', actor: 'a' },
+        { kind: 'comment', id: 'm', author: 'a', body: 'x' },
+      ],
+    });
     expect(container.querySelectorAll('.pr-event--commits')).toHaveLength(1);
     expect(container.querySelectorAll('.pr-event-commit')).toHaveLength(2);
     expect(run({}).innerHTML).toBe('');

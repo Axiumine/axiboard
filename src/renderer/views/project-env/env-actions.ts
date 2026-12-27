@@ -38,8 +38,7 @@ async function readEnvFile(dirPath: string): Promise<FileRead> {
 }
 
 /** Whether the user has gone elsewhere since the file was asked for. */
-const overtaken = (ctx: EnvContext, host: HTMLDivElement, dirPath: string): boolean =>
-  !host.isConnected || ctx.page.selectedProject()?.id !== ctx.project.id || envTabState(ctx.project).selected !== dirPath;
+const overtaken = (ctx: EnvContext, host: HTMLDivElement, dirPath: string): boolean => !host.isConnected || ctx.page.selectedProject()?.id !== ctx.project.id || envTabState(ctx.project).selected !== dirPath;
 
 /** Reads the folder's file into the editor, unless the user has gone elsewhere meanwhile. */
 async function readIntoEditor(ctx: EnvContext, host: HTMLDivElement, ed: EnvEditor, entry: Entry): Promise<void> {
@@ -60,12 +59,11 @@ async function readIntoEditor(ctx: EnvContext, host: HTMLDivElement, ed: EnvEdit
 }
 
 /** Whether the editor already holds that folder's file. */
-const holds = (ed: EnvEditor, ctx: EnvContext, entry: Entry): boolean =>
-  ed.projectId === ctx.project.id && ed.dir === entry.path && ed.panel.filePath === entry.filePath;
+const holds = (ed: EnvEditor, ctx: EnvContext, entry: Entry): boolean => ed.projectId === ctx.project.id && ed.dir === entry.path && ed.panel.filePath === entry.filePath;
 
 async function openEnvFile(ctx: EnvContext, dirPath: string): Promise<void> {
   const st = envTabState(ctx.project);
-  const entry = ctx.entries(st).find(item => item.path === dirPath);
+  const entry = ctx.entries(st).find((item) => item.path === dirPath);
   if (!entry?.exists) return;
   const host = ctx.editorRef.current;
   if (!host) return;
@@ -104,7 +102,7 @@ async function excludeEnvFile(ctx: EnvContext, button: HTMLButtonElement, dir: s
 
 export function envActions(ctx: EnvContext): Actions {
   return {
-    open: dir => openEnvFile(ctx, dir),
+    open: (dir) => openEnvFile(ctx, dir),
     create: (button, dir) => createEnvFile(ctx, button, dir),
     exclude: (button, dir) => excludeEnvFile(ctx, button, dir),
   };

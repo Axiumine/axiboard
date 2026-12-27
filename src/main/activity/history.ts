@@ -41,7 +41,7 @@ const TOOLS = 12;
 /** What of the request the project shows. */
 export function allowedSections(sections: readonly HistorySection[], settings: ActivitySettings): Set<HistorySection> {
   const allowed = HISTORY_SECTIONS.filter(({ id, use }) => id === 'prd' || id === 'legend' || (settings.index && (use === null || settings[use])));
-  return new Set(allowed.map(({ id }) => id).filter(id => sections.includes(id)));
+  return new Set(allowed.map(({ id }) => id).filter((id) => sections.includes(id)));
 }
 
 function headerText(project: HistoryProject, { since, until }: HistoryRequest, { appVersion, now }: HistoryDeps): string {
@@ -50,7 +50,7 @@ function headerText(project: HistoryProject, { since, until }: HistoryRequest, {
   return [
     `# History of ${project.name}`,
     `Written on ${dayOf(now().toISOString())} by Axiboard ${appVersion} · ${first} to ${last}`,
-    ['Folders:', ...project.folders.map(folder => `- ${code(folder)}`)].join('\n'),
+    ['Folders:', ...project.folders.map((folder) => `- ${code(folder)}`)].join('\n'),
     '> This file holds commands, paths and prompts of the project. The secrets Axiboard knows how to recognise are masked; read it before you share it.',
   ].join('\n\n');
 }
@@ -59,16 +59,16 @@ function headerText(project: HistoryProject, { since, until }: HistoryRequest, {
 function summaryText({ service }: HistoryDeps, sessions: readonly HistorySession[], { range, hasCost }: { range: Range; hasCost: boolean }): string {
   const { sessions: count, actions, errors, agents } = service.queries.totals(range);
   const clis = [...new Set(sessions.map(({ cli }) => cli))].map((cli) => {
-    const own = sessions.filter(session => session.cli === cli);
+    const own = sessions.filter((session) => session.cli === cli);
     const sum = (of: (session: HistorySession) => number): number => own.reduce((total, session) => total + of(session), 0);
-    const usage = own.flatMap(session => session.usage);
-    return [cliLabel(cli), String(own.length), String(sum(session => session.actions)), String(sum(session => session.errors)),
-      ...(hasCost ? [formatTokens(usage.reduce((total, used) => total + tokenTotal(used), 0)), costText(usage)] : [])];
+    const usage = own.flatMap((session) => session.usage);
+    return [cliLabel(cli), String(own.length), String(sum((session) => session.actions)), String(sum((session) => session.errors)), ...(hasCost ? [formatTokens(usage.reduce((total, used) => total + tokenTotal(used), 0)), costText(usage)] : [])];
   });
-  const models = hasCost ? service.queries.usage(range).map(used => [
-    used.model, String(used.responses), formatTokens(used.input + used.cacheWrite), formatTokens(used.cacheRead), formatTokens(used.output), formatCost(used.costUsd),
-  ]) : [];
-  const tools = service.queries.tools(range).slice(0, TOOLS).map(({ tool, count: calls, errors: failed }) => [toolLabel(tool), String(calls), String(failed)]);
+  const models = hasCost ? service.queries.usage(range).map((used) => [used.model, String(used.responses), formatTokens(used.input + used.cacheWrite), formatTokens(used.cacheRead), formatTokens(used.output), formatCost(used.costUsd)]) : [];
+  const tools = service.queries
+    .tools(range)
+    .slice(0, TOOLS)
+    .map(({ tool, count: calls, errors: failed }) => [toolLabel(tool), String(calls), String(failed)]);
   return [
     '## Summary',
     `${times(count, 'session')}, ${times(actions, 'action')}, ${times(errors, 'error')}, ${times(agents, 'subagent')}.`,
@@ -87,21 +87,22 @@ function signalsText({ service }: HistoryDeps, range: Range, short: (text: strin
 }
 
 function reviewsText({ service }: HistoryDeps, projectId: string): string {
-  const reviews = service.reviews(projectId).map(({ at, sessions, todos }) => [
-    `### ${dayOf(at)} · ${times(sessions, 'session')} read`,
-    todos.length ? todos.map(({ text, done }) => `- [${done ? 'x' : ' '}] ${text}`).join('\n') : 'No proposal.',
-  ].join('\n\n'));
+  const reviews = service.reviews(projectId).map(({ at, sessions, todos }) => [`### ${dayOf(at)} · ${times(sessions, 'session')} read`, todos.length ? todos.map(({ text, done }) => `- [${done ? 'x' : ' '}] ${text}`).join('\n') : 'No proposal.'].join('\n\n'));
   return ['## Reviews of the harness', ...(reviews.length ? reviews : ['None yet.'])].join('\n\n');
 }
 
-const legendText = (): string => ['## Legend', [
-  '- ✓ ended well · ✗ failed · ⊘ refused or stopped by you · … no answer yet.',
-  '- A duration goes from the call to its answer: the wait for your permission is in it.',
-  `- Costs are what the tokens would cost on the API, at the prices read on ${PRICES_READ}; they are not what a plan costs. OpenCode's are the ones it gives. "And more" means that a model has no known price.`,
-  '- Days and hours are those of this computer.',
-  '- What the tools answered is not here: Axiboard does not keep it.',
-  '- Sessions whose transcript was deleted before Axiboard could read it are missing.',
-].join('\n')].join('\n\n');
+const legendText = (): string =>
+  [
+    '## Legend',
+    [
+      '- ✓ ended well · ✗ failed · ⊘ refused or stopped by you · … no answer yet.',
+      '- A duration goes from the call to its answer: the wait for your permission is in it.',
+      `- Costs are what the tokens would cost on the API, at the prices read on ${PRICES_READ}; they are not what a plan costs. OpenCode's are the ones it gives. "And more" means that a model has no known price.`,
+      '- Days and hours are those of this computer.',
+      '- What the tools answered is not here: Axiboard does not keep it.',
+      '- Sessions whose transcript was deleted before Axiboard could read it are missing.',
+    ].join('\n'),
+  ].join('\n\n');
 
 /** Every action of a session, in its order. */
 function actionsOf({ service }: HistoryDeps, sessionId: string, { since, until }: HistoryRequest): ActivityAction[] {
@@ -109,7 +110,11 @@ function actionsOf({ service }: HistoryDeps, sessionId: string, { since, until }
   for (let more = true; more;) {
     const last = actions.at(-1);
     const page = service.queries.search([sessionId], {
-      sessionId, limit: PAGE, ...(since && { since }), ...(until && { until }), ...(last && { after: last.id }),
+      sessionId,
+      limit: PAGE,
+      ...(since && { since }),
+      ...(until && { until }),
+      ...(last && { after: last.id }),
     });
     actions.push(...page.actions);
     more = page.more;
@@ -131,7 +136,7 @@ async function* sessionsText(deps: HistoryDeps, sessions: readonly HistorySessio
     const its = dayOf(session.startedAt);
     if (its !== day) yield `## ${its}`;
     day = its;
-    yield sessionText(session, actionsOf(deps, session.sessionId, request), { has: section => wanted.has(section), hasCost, short });
+    yield sessionText(session, actionsOf(deps, session.sessionId, request), { has: (section) => wanted.has(section), hasCost, short });
   }
 }
 
@@ -142,16 +147,21 @@ async function* partsOf(deps: HistoryDeps, project: HistoryProject, request: His
   const telling: Telling = { wanted: allowedSections(request.sections, settings), hasCost: settings.cost, short: shortener(project.folders) };
   const { wanted, hasCost, short } = telling;
   const known = service.sessionsOf(project.id);
-  const range = rangeOf(known.map(({ sessionId }) => sessionId), request);
-  const sessions = service.sessionRows(known, range, { limit: EVERY, hasCost })
-    .map((row): HistorySession => ({ ...row, ...deps.originOf(row.sessionId) })).sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
+  const range = rangeOf(
+    known.map(({ sessionId }) => sessionId),
+    request,
+  );
+  const sessions = service
+    .sessionRows(known, range, { limit: EVERY, hasCost })
+    .map((row): HistorySession => ({ ...row, ...deps.originOf(row.sessionId) }))
+    .sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
 
   yield headerText(project, request, deps);
   if (wanted.has('prd')) yield prdText({ project: project.name, ...deps.prdOf(project) });
   if (wanted.has('summary')) yield summaryText(deps, sessions, { range, hasCost });
   if (wanted.has('signals')) yield signalsText(deps, range, short);
   if (wanted.has('reviews')) yield reviewsText(deps, project.id);
-  if (BY_SESSION.some(section => wanted.has(section))) yield* sessionsText(deps, sessions, { ...telling, request });
+  if (BY_SESSION.some((section) => wanted.has(section))) yield* sessionsText(deps, sessions, { ...telling, request });
   if (wanted.has('legend')) yield legendText();
 }
 

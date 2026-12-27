@@ -29,24 +29,29 @@ const session = { sessionId: 's1', projectPath: '/demo/app', name: 'Fix the pars
 const nothing = () => {};
 const rows: [string, React.ReactElement][] = [
   ['the session row', <SessionRow key="row" session={session} state="running" onPress={nothing} onLongPress={nothing} />],
-  ['a project\'s session row', <ProjectSessionRow key="project" session={session} project={null} showTrack={false} state="running" onPress={nothing} onLongPress={nothing} />],
-  ['the session\'s header', <SessionHeader key="header" title="Fix the parser" subtitle="Claude" state="running" tab="chat" onTab={nothing} showTabs={false} session={session} />],
+  ["a project's session row", <ProjectSessionRow key="project" session={session} project={null} showTrack={false} state="running" onPress={nothing} onLongPress={nothing} />],
+  ["the session's header", <SessionHeader key="header" title="Fix the parser" subtitle="Claude" state="running" tab="chat" onTab={nothing} showTabs={false} session={session} />],
 ];
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 async function show(element: React.ReactElement) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(element); });
+  await act(async () => {
+    renderer.render(element);
+  });
   return renderer;
 }
-const labels = (renderer: ReturnType<typeof createRoot>) => renderer.container
-  .queryAll((node) => typeof node.props.accessibilityLabel === 'string')
-  .map((node) => node.props.accessibilityLabel as string);
+const labels = (renderer: ReturnType<typeof createRoot>) => renderer.container.queryAll((node) => typeof node.props.accessibilityLabel === 'string').map((node) => node.props.accessibilityLabel as string);
 
-beforeEach(() => { mockState.live = {}; });
+beforeEach(() => {
+  mockState.live = {};
+});
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
 });
 
 describe.each(rows)('the context on %s', (_name, element) => {

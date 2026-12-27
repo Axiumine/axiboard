@@ -14,7 +14,9 @@ interface CostSource {
 }
 
 /** The first lines of note.md, as they are written; empty when it has none. */
-interface NoteSource { text: string }
+interface NoteSource {
+  text: string;
+}
 
 /** A task of a folder of the project, with its last run since the app started: nothing says how the ones of before ended. */
 interface TaskItem {
@@ -51,13 +53,24 @@ interface ScheduleItem {
   skipped: string | null;
 }
 
-interface SchedulesSource { schedules: ScheduleItem[] }
+interface SchedulesSource {
+  schedules: ScheduleItem[];
+}
 
 /** A limit of a plan: how much of it is used, from 0 to 100, and when it starts again. */
-interface QuotaWindow { key: string; label: string; used: number; resetsAt: number | null }
+interface QuotaWindow {
+  key: string;
+  label: string;
+  used: number;
+  resetsAt: number | null;
+}
 
 /** What one CLI says of its plan; `failed` is why it says nothing now. */
-interface QuotaPart { cli: 'claude' | 'codex'; windows: QuotaWindow[]; failed?: string }
+interface QuotaPart {
+  cli: 'claude' | 'codex';
+  windows: QuotaWindow[];
+  failed?: string;
+}
 
 interface QuotaSource {
   /** The Claude account of the project, when there is more than one. */
@@ -66,8 +79,15 @@ interface QuotaSource {
 }
 
 /** What a session and all it started take now. `cpu` is null until it was measured twice. */
-interface ProcessItem { sessionId: string; session: string; bytes: number; cpu: number | null }
+interface ProcessItem {
+  sessionId: string;
+  session: string;
+  bytes: number;
+  cpu: number | null;
+}
 
-interface ProcessesSource { sessions: ProcessItem[] }
+interface ProcessesSource {
+  sessions: ProcessItem[];
+}
 
 export type { CostSource, NoteSource, ProcessesSource, ProcessItem, QuotaPart, QuotaSource, QuotaWindow, ScheduleItem, SchedulePause, SchedulesSource, TaskItem, TasksSource };

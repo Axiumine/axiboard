@@ -21,6 +21,8 @@ installViewer();
 windowPinAtLoad();
 // R24: the page's vendor tags: the editor (codemirror-bundle.js) in the registry the views ask; DOMPurify and the JSONC parser are imported.
 installPageVendors();
-const start = () => { void startFileWindow(); };
+const start = () => {
+  void startFileWindow();
+};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
 else start();

@@ -14,13 +14,9 @@
 // goes on stdin.
 
 import * as pr from './pull-requests';
-import {
-  BRANCHES_QUERY, CHECKS_QUERY, COMMITS_QUERY, CONVERSATION_QUERY, LABELS_QUERY, TIMELINE_TYPES, USERS_QUERY, VIEWED_QUERY,
-} from './pull-request-detail-queries';
+import { BRANCHES_QUERY, CHECKS_QUERY, COMMITS_QUERY, CONVERSATION_QUERY, LABELS_QUERY, TIMELINE_TYPES, USERS_QUERY, VIEWED_QUERY } from './pull-request-detail-queries';
 import { pullRequestHead, reactions, reviewers, thread, timelineItem } from './pull-request-detail-shapes';
-import type {
-  Check, CheckNode, CommitNode, Connection, Failure, GhResult, GraphqlData, Target, ThreadNode,
-} from './pull-request-detail-types';
+import type { Check, CheckNode, CommitNode, Connection, Failure, GhResult, GraphqlData, Target, ThreadNode } from './pull-request-detail-types';
 
 const MAX_COMMIT_PAGES = 3; // GitHub lists at most 250 commits of a pull request
 const MAX_CHECK_PAGES = 5;
@@ -32,12 +28,7 @@ const MAX_QUERY = 200;
 // --- Reading ---
 
 /** The repository the folder's remote names, then one GraphQL read with owner and name filled in. */
-async function read(
-  dir: string,
-  remote: string | null | undefined,
-  query: string,
-  variables: Record<string, unknown> = {},
-): Promise<{ failure: Failure; target?: Target; data?: undefined } | { failure?: undefined; target: Target; data: GraphqlData }> {
+async function read(dir: string, remote: string | null | undefined, query: string, variables: Record<string, unknown> = {}): Promise<{ failure: Failure; target?: Target; data?: undefined } | { failure?: undefined; target: Target; data: GraphqlData }> {
   const { target, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return { failure };
   const answer = await pr.graphql<GraphqlData>(target, query, { owner: target.owner, repo: target.repo, ...variables }, pr.READ_TIMEOUT_MS);
@@ -56,7 +47,11 @@ function validQuery(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === 'string' && value.length <= MAX_QUERY);
 }
 
-interface PullRequestParams { remote?: string | null; number?: unknown; after?: string | null }
+interface PullRequestParams {
+  remote?: string | null;
+  number?: unknown;
+  after?: string | null;
+}
 
 /**
  * The conversation: the pull request itself (description, sidebar, what the
@@ -151,11 +146,7 @@ export async function commitFiles(dir: string, { remote = null, sha }: { remote?
   if (failure) return failure;
   let result: GhResult;
   try {
-    result = await pr.run([
-      'api', '--hostname', t.host, '--paginate',
-      `repos/${t.owner}/${t.repo}/commits/${sha}?per_page=100`,
-      '--jq', '.files[] | {filename, previous_filename, status, additions, deletions, patch}',
-    ], { timeoutMs: pr.FILES_TIMEOUT_MS });
+    result = await pr.run(['api', '--hostname', t.host, '--paginate', `repos/${t.owner}/${t.repo}/commits/${sha}?per_page=100`, '--jq', '.files[] | {filename, previous_filename, status, additions, deletions, patch}'], { timeoutMs: pr.FILES_TIMEOUT_MS });
   } catch (err) {
     return pr.thrownFailure(err) as Failure;
   }
@@ -249,14 +240,12 @@ export function latestChecks(list: Check[]): Check[] {
   for (const check of list) {
     const key = `${check.kind}|${check.group}|${check.name}|${check.event}`;
     const kept = latest.get(key);
-    const newer = !kept
-      || String(check.startedAt || '') > String(kept.startedAt || '')
-      || (String(check.startedAt || '') === String(kept.startedAt || '') && Number(check.id || 0) > Number(kept.id || 0));
+    const newer = !kept || String(check.startedAt || '') > String(kept.startedAt || '') || (String(check.startedAt || '') === String(kept.startedAt || '') && Number(check.id || 0) > Number(kept.id || 0));
     if (newer) latest.set(key, check);
   }
   // In GitHub's order, the first of each kept where it first came.
   const kept = new Set(latest.values());
-  return list.filter(check => kept.has(check));
+  return list.filter((check) => kept.has(check));
 }
 
 function checksSummary(list: Check[]) {
@@ -316,7 +305,7 @@ export function cleanLog(text: unknown, maxBytes: number = MAX_LOG_BYTES, { time
     .replace(/\r\n/g, '\n')
     .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
     .split('\n')
-    .map(line => (timestamps ? line.replace(/^\uFEFF/, '') : line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?/, '')))
+    .map((line) => (timestamps ? line.replace(/^\uFEFF/, '') : line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?/, '')))
     .join('\n');
   return { text: log, truncated };
 }
@@ -391,7 +380,10 @@ export async function branches(dir: string, { remote = null, query = null }: { r
   const repository = (data as GraphqlData).repository;
   const refs = repository.refs || {};
   const defaultBranch = (repository.defaultBranchRef && repository.defaultBranchRef.name) || null;
-  const names = (refs.nodes || []).filter(r => !!r).map(r => (r as { name?: string }).name).filter((name): name is string => !!name);
+  const names = (refs.nodes || [])
+    .filter((r) => !!r)
+    .map((r) => (r as { name?: string }).name)
+    .filter((name): name is string => !!name);
   // The default branch is offered even when it is not among the first 100 by name.
   if (defaultBranch && !names.includes(defaultBranch) && (!query || defaultBranch.toLowerCase().includes(String(query).toLowerCase()))) names.unshift(defaultBranch);
   return { ok: true, defaultBranch, branches: names, totalCount: refs.totalCount || 0 };
@@ -404,11 +396,8 @@ export async function candidates(dir: string, { remote = null, kind, query = nul
   const { failure, data } = await read(dir, remote, kind === 'labels' ? LABELS_QUERY : USERS_QUERY, { query: query || null });
   if (failure) return failure;
   const repository = (data as GraphqlData).repository;
-  const connection: Connection<{ id?: string; name?: string | null; login?: string; color?: string | null; description?: string | null; avatarUrl?: string | null }> =
-    (kind === 'labels' ? repository.labels : repository.assignableUsers) || {};
-  const items = (connection.nodes || []).filter(node => !!node).map(node => (kind === 'labels'
-    ? { id: node.id, name: node.name, color: node.color || '', description: node.description || '' }
-    : { id: node.id, login: node.login, name: node.name || '', avatar: node.avatarUrl || null }));
+  const connection: Connection<{ id?: string; name?: string | null; login?: string; color?: string | null; description?: string | null; avatarUrl?: string | null }> = (kind === 'labels' ? repository.labels : repository.assignableUsers) || {};
+  const items = (connection.nodes || []).filter((node) => !!node).map((node) => (kind === 'labels' ? { id: node.id, name: node.name, color: node.color || '', description: node.description || '' } : { id: node.id, login: node.login, name: node.name || '', avatar: node.avatarUrl || null }));
   return { ok: true, kind, items, totalCount: connection.totalCount || 0 };
 }
 

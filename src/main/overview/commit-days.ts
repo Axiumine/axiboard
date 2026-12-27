@@ -39,13 +39,13 @@ export function createCounter(now: number): DayCounter {
   const dayAt = (place: number): Date => new Date(today.getFullYear(), today.getMonth(), today.getDate() - before + place);
   const days = Array.from({ length: before + 1 }, (_, place) => dayAt(place));
   // Where each day begins and, last, where today ends.
-  const starts = [...days, dayAt(before + 1)].map(day => day.getTime());
+  const starts = [...days, dayAt(before + 1)].map((day) => day.getTime());
   const names = days.map(nameOf);
   const seen = new Set<string>();
 
   /** Looked for from the end, as most of what is read is of the last days. */
   function placeOf(ms: number): number | null {
-    const place = starts.findLastIndex(start => start <= ms);
+    const place = starts.findLastIndex((start) => start <= ms);
     return place < 0 || place === days.length ? null : place;
   }
 
@@ -72,10 +72,12 @@ export function createCounter(now: number): DayCounter {
 /** Every commit of a git repository. It asks from when each was made last, which is never before it was written. */
 export async function gitDays(dir: string, { since, add, read }: DayCounter, within: Within): Promise<ReturnType<DayCounter['read']>> {
   const counts: Counts = new Map();
-  await within(() => readEach(dir, ['log', '-z', '--format=%H %at', `--since=${since}`, ...EVERY_BRANCH], (record) => {
-    const space = record.indexOf(' ');
-    add(counts, record.slice(0, space), Number(record.slice(space + 1)));
-  }));
+  await within(() =>
+    readEach(dir, ['log', '-z', '--format=%H %at', `--since=${since}`, ...EVERY_BRANCH], (record) => {
+      const space = record.indexOf(' ');
+      add(counts, record.slice(0, space), Number(record.slice(space + 1)));
+    }),
+  );
   return read(counts);
 }
 

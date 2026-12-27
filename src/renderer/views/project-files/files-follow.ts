@@ -25,7 +25,7 @@ function followState(state: FilesState, change: ActionResult): void {
   const selected = remapFileActionRelative(state.root, state.selected, change) ?? null;
   if (selected !== state.selected) state.openRequest = (state.openRequest || 0) + 1;
   state.selected = selected;
-  const moved = (rels: Set<string>) => new Set([...rels].map(rel => remapFileActionRelative(state.root, rel, change)).filter(isText));
+  const moved = (rels: Set<string>) => new Set([...rels].map((rel) => remapFileActionRelative(state.root, rel, change)).filter(isText));
   state.expanded = moved(state.expanded);
   if (state.picked.size) state.picked = moved(state.picked);
   followTimeline(state, change);
@@ -64,7 +64,10 @@ async function followTab(ed: ProjectEditor, tab: EditorTab, change: ActionResult
   const next = remapFileActionPath(tab.path, change);
   if (next === tab.path) return;
   // To the Trash: the tab goes, and its unsaved edits with it, as the question said.
-  if (!next) { ed.tabs.remove(tab, { discard: true }); return; }
+  if (!next) {
+    ed.tabs.remove(tab, { discard: true });
+    return;
+  }
   const project = env.findTreeProject(tab.data.projectId);
   const root = project ? env.filesRootFor(project, next) : null;
   await ed.tabs.relocate(tab, next, root ? { root, rel: env.relativeIn(root, next) } : { root: null, rel: null });

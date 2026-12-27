@@ -18,7 +18,7 @@ export { NOTE_SCENARIOS } from './files-note.fixtures';
 export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   'empty-states': () => ({
     results: filesApi({ getMemories: () => Promise.resolve(null), getOpenedFiles: () => Promise.resolve(null) }),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('nothing loaded: the empty tab');
       await d.change(SELECT, 'agents');
@@ -35,15 +35,15 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   'saved-filter-is-restored': () => ({
     results: filesApi(),
     localStorage: { 'files.filter': 'opened' },
-    run: async d => {
+    run: async (d) => {
       d.snap('the combo shows the saved filter');
       await d.call('loadFiles');
       d.snap('opened files grouped by project');
     },
   }),
-  'sections': () => ({
+  sections: () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('all files: pinned project first, then the others, Opened with its project names');
       await d.change(SELECT, 'agents');
@@ -56,7 +56,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'collapsed-groups': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       await d.click(`${LIST} .project-group .project-header`);
       d.snap('first group closed');
@@ -66,9 +66,9 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('opened again');
     },
   }),
-  'search': () => ({
+  search: () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.evalPage("searchInput.value = 'agents'");
       await d.call('renderFiles', new Set([shopAgents, apiClaude]));
@@ -83,9 +83,9 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('a new visit starts without a search');
     },
   }),
-  'selection': () => ({
+  selection: () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       await d.clickWith(row(shopClaude), { ctrlKey: true });
       d.snap('ctrl+click selects a row');
@@ -118,7 +118,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'open-in-viewer': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       await d.click(row(todo));
       d.snap('click opens the file in the main area editor');
@@ -145,7 +145,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'pin-and-order': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       await d.click(`${row(shopClaude)} .files-pin-btn`);
       d.snap('pin an agent file');
@@ -180,7 +180,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'drag-pinned': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('two pinned files');
       await d.drag(row(post), 'dragstart');
@@ -201,7 +201,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   // A pinned project's group is dragged by its header onto another of its kind (only one is pinned here: dropping on itself moves nothing).
   'drag-pinned-project': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('a pinned project');
       await d.drag(`${LIST} .files-pinned-project .project-header`, 'dragstart');
@@ -221,7 +221,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'remove-and-close': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.evalPage("window.__tabs['editorTabs:files'] = [{ path: '/work/demo/notes/todo.txt', data: {} }]");
       await d.windowEvent('editor-tabs-changed');
@@ -241,7 +241,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   'remove-declined': () => ({
     results: filesApi(),
     confirm: false,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       await d.click(`${row(post)} .files-remove-btn`);
       d.snap('the user declines');
@@ -250,12 +250,15 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
     },
   }),
   'missing-pinned': () => ({
-    results: filesApi({}, {
-      opened: [],
-      pinned: [file('/tmp/demo/lost.md', { exists: false })],
-      pinnedProjects: [],
-    }),
-    run: async d => {
+    results: filesApi(
+      {},
+      {
+        opened: [],
+        pinned: [file('/tmp/demo/lost.md', { exists: false })],
+        pinnedProjects: [],
+      },
+    ),
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('a pinned file that is gone');
       await d.click(row('/tmp/demo/lost.md'));
@@ -264,12 +267,13 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'unsaved-changes': () => ({
     results: filesApi({
-      listDrafts: () => Promise.resolve([
-        { filePath: '/work/demo/shop/notes.md', updatedAt: T + 60_000, exists: true },
-        { filePath: '/work/demo/gone/ghost.md', updatedAt: T + 120_000, exists: false },
-      ]),
+      listDrafts: () =>
+        Promise.resolve([
+          { filePath: '/work/demo/shop/notes.md', updatedAt: T + 60_000, exists: true },
+          { filePath: '/work/demo/gone/ghost.md', updatedAt: T + 120_000, exists: false },
+        ]),
     }),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.snap('the unsaved files come first, the tab has a dot');
       d.setResult('listDrafts', () => Promise.resolve([]));
@@ -290,7 +294,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'open-files-follow-the-editors': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('loadFiles');
       d.evalPage("window.__tabs['editorTabs:project:p1'] = [{ path: '/work/demo/shop/src/index.ts', data: {} }, { path: '/work/demo/shop-docs/guide.md', data: { projectId: 'p1' } }]");
       d.evalPage("window.__tabs['editorTabs:session:s1'] = [{ path: '/elsewhere/loose.txt', data: null }]");
@@ -315,12 +319,16 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'dropped-files': () => ({
     results: filesApi({
-      addOpenedFiles: (paths: string[]) => Promise.resolve({
-        opened: [file(paths[0])], pinned: [], pinnedProjects: [],
-        added: paths.filter(p => !p.includes('bad')), rejected: paths.filter(p => p.includes('bad')).map(p => ({ filePath: p, reason: 'Not a file' })),
-      }),
+      addOpenedFiles: (paths: string[]) =>
+        Promise.resolve({
+          opened: [file(paths[0])],
+          pinned: [],
+          pinnedProjects: [],
+          added: paths.filter((p) => !p.includes('bad')),
+          rejected: paths.filter((p) => p.includes('bad')).map((p) => ({ filePath: p, reason: 'Not a file' })),
+        }),
     }),
-    run: async d => {
+    run: async (d) => {
       await d.call('openDroppedFiles', [], 'here');
       d.snap('nothing dropped');
       await d.call('openDroppedFiles', ['/drop/a.md', '/drop/b.md'], 'here');
@@ -351,7 +359,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   'editor-wiring': () => ({
     results: filesApi(),
     localStorage: { 'editorTabs:files': '[]' },
-    run: async d => {
+    run: async (d) => {
       d.evalPage("window.__lastUsed = { path: '/work/demo/notes/todo.txt', loaded: false }");
       await d.call('restoreFilesEditor');
       d.snap('the files open at the last close come back');
@@ -388,7 +396,7 @@ export const FILES_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'file-actions': () => ({
     results: filesApi(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openFileHere', todo);
       await d.call('openFileHere', shopClaude);
       await d.call('applyFilesViewFileAction', { from: todo, to: '/work/demo/notes/todo-renamed.txt' });

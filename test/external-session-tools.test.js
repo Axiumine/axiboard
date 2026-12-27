@@ -17,13 +17,22 @@ function make(t) {
   const issued = [];
   const rows = { resumed: { launchedBy: 'client:c1' }, child: { launchedBy: 'lead' } };
   const server = new SessionToolsServer({
-    db: { getMeta: id => rows[id] ?? null }, log: { error: assert.fail }, server: { url: () => 'http://127.0.0.1:47000/mcp' },
-    settingsFor: () => ({ agentSessions: true }), tokens: { issue: (id) => { issued.push(id); return 'a'.repeat(43); } }, mcpDir: () => path.join(dir, 'mcp'),
+    db: { getMeta: (id) => rows[id] ?? null },
+    log: { error: assert.fail },
+    server: { url: () => 'http://127.0.0.1:47000/mcp' },
+    settingsFor: () => ({ agentSessions: true }),
+    tokens: {
+      issue: (id) => {
+        issued.push(id);
+        return 'a'.repeat(43);
+      },
+    },
+    mcpDir: () => path.join(dir, 'mcp'),
   });
   return { issued, give: (id, launch) => server.giveTools(id, { harnessId: 'claude', projectPath: '/p', graph: {}, ...(launch ? { launch } : {}) }) };
 }
 
-test('an app\'s session gets no tools and no token, the others do', (t) => {
+test("an app's session gets no tools and no token, the others do", (t) => {
   const { issued, give } = make(t);
   assert.equal(give('new', { launchedBy: 'client:c1' }), null);
   assert.equal(give('resumed'), null);

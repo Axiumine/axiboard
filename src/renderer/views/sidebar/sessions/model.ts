@@ -8,18 +8,13 @@
 import { cleanDisplayName, cliCanFork, formatDate, harnessIcon, harnessLabel, shortProjectPath, timeOf } from '../../../ui/utils';
 import { ICONS } from '../../../ui/icons';
 import { propsOf } from '../../projects/html-nodes';
-import {
-  filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFiltersActive, sessionFolderLabel, sortSessionsByOrder,
-  truncateRenderItems,
-} from '../session-list';
+import { filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFiltersActive, sessionFolderLabel, sortSessionsByOrder, truncateRenderItems } from '../session-list';
 import type { RenderItem } from '../session-list';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { env } from './env';
 import { inSavedOrder, worktreesByParent } from './model-folders';
 import type { Worktree } from './model-folders';
-import type {
-  FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData,
-} from './model-types';
+import type { FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model-types';
 import * as StarTints from '../../../../../shared/src/star-tints';
 
 /** A session counts as running while its PTY is alive, or while it's pending: a just-launched session has no PTY in activePtyIds until the next poll. A pending session no longer counts once its process died (marked exited) or its start failed (its terminal is closed). */
@@ -38,9 +33,7 @@ export function folderId(projectPath: string): string {
 }
 
 export { WORKTREE_PATTERN } from './model-folders';
-export type {
-  FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData,
-} from './model-types';
+export type { FolderData, ItemData, ItemElement, SessionRowData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model-types';
 
 type Item = RenderItem<ItemElement>;
 
@@ -61,7 +54,10 @@ function renderItems(filtered: SidebarSession[], labelOf: LabelOf): Item[] {
   for (const session of filtered) {
     if (session.slug) {
       let list = slugMap.get(session.slug);
-      if (!list) { list = []; slugMap.set(session.slug, list); }
+      if (!list) {
+        list = [];
+        slugMap.set(session.slug, list);
+      }
       list.push(session);
     } else {
       ungrouped.push(session);
@@ -73,19 +69,21 @@ function renderItems(filtered: SidebarSession[], labelOf: LabelOf): Item[] {
     allItems.push({ sortTime: timeOf(session.modified).getTime(), pinned: !!session.starred, running: isRunning, element: { id: 'si-' + session.sessionId, kind: 'session', session, folderLabel: labelOf(session) } });
   }
   for (const [slug, sessions] of slugMap) {
-    const mostRecentTime = Math.max(...sessions.map(s => timeOf(s.modified).getTime()));
-    const hasRunning = sessions.some(s => isSessionRunning(s.sessionId));
-    const hasPinned = sessions.some(s => s.starred);
-    const element: ItemElement = sessions.length === 1
-      ? { id: 'si-' + sessions[0].sessionId, kind: 'session', session: sessions[0], folderLabel: labelOf(sessions[0]) }
-      : { id: slugId(slug), kind: 'slug', slug, sessions, labelOf };
+    const mostRecentTime = Math.max(...sessions.map((s) => timeOf(s.modified).getTime()));
+    const hasRunning = sessions.some((s) => isSessionRunning(s.sessionId));
+    const hasPinned = sessions.some((s) => s.starred);
+    const element: ItemElement = sessions.length === 1 ? { id: 'si-' + sessions[0].sessionId, kind: 'session', session: sessions[0], folderLabel: labelOf(sessions[0]) } : { id: slugId(slug), kind: 'slug', slug, sessions, labelOf };
     allItems.push({ sortTime: mostRecentTime, pinned: hasPinned, running: hasRunning, element });
   }
   return allItems;
 }
 
 /** Process a list of sessions: filter, sort, slug-group, order, and truncate. `project` needs `.sessions`, a `.projectPath` used as the order key, and an optional `._projectMatchedOnly`. The flat list passes a synthetic folder (flatSessionsFolder) keyed FLAT_SESSIONS_KEY, whose `.folderLabels` tell each row where it lives. Returns { filtered, visible, older, sortOrderEntry } or null if the group should be skipped. */
-export function processProjectSessions(project: SidebarFolder, resort: boolean | undefined, previousOrder: OrderEntry[] = env.sortedOrder): {
+export function processProjectSessions(
+  project: SidebarFolder,
+  resort: boolean | undefined,
+  previousOrder: OrderEntry[] = env.sortedOrder,
+): {
   filtered: SidebarSession[];
   visible: Item[];
   older: Item[];
@@ -94,7 +92,7 @@ export function processProjectSessions(project: SidebarFolder, resort: boolean |
   const prefs = env.sessionListPrefs;
   let filtered = filterSessionsByPrefs(project.sessions, prefs, {
     isRunning: isSessionRunning,
-    needsInput: id => env.attentionSessions.has(id),
+    needsInput: (id) => env.attentionSessions.has(id),
   });
   const anyFilterActive = sessionFiltersActive(prefs) || env.searchMatchIds !== null;
   if (filtered.length === 0 && !project._projectMatchedOnly && (project.sessions.length > 0 || anyFilterActive)) return null;
@@ -105,7 +103,7 @@ export function processProjectSessions(project: SidebarFolder, resort: boolean |
   const allItems = renderItems(filtered, labelOf);
 
   // Sort render items: the chosen order, or the places rows already had
-  const prevEntry = previousOrder.find(e => e.projectPath === project.projectPath);
+  const prevEntry = previousOrder.find((e) => e.projectPath === project.projectPath);
   const ordered = orderRenderItems(allItems, { order: prefs.order, resort, previousIds: prevEntry?.itemIds });
 
   // Truncate: a search or a filter shows everything it matches
@@ -116,8 +114,10 @@ export function processProjectSessions(project: SidebarFolder, resort: boolean |
   });
 
   return {
-    filtered, visible, older,
-    sortOrderEntry: { projectPath: project.projectPath, itemIds: ordered.map(item => item.element.id) },
+    filtered,
+    visible,
+    older,
+    sortOrderEntry: { projectPath: project.projectPath, itemIds: ordered.map((item) => item.element.id) },
   };
 }
 
@@ -159,7 +159,7 @@ function rowMiddle(session: SidebarSession, folderLabel: string): Pick<SessionRo
   const { ram, hasRam } = paintedRam(session.sessionId);
   const owner = env.projectForSession ? env.projectForSession(session)?.project : null;
   return {
-    middleClass: 'session-middle' + ((folderLabel || owner) ? '' : ' session-middle--bare') + (hasRam ? ' has-ram' : ''),
+    middleClass: 'session-middle' + (folderLabel || owner ? '' : ' session-middle--bare') + (hasRam ? ' has-ram' : ''),
     owner: owner ? { name: owner.name } : null,
     folder: folderLabel ? { text: folderLabel, title: session.projectPath || folderLabel } : null,
     ram,
@@ -256,7 +256,7 @@ export function slugGroup(slug: string, sessions: SidebarSession[], labelOf: Lab
   const mostRecent = sessions.reduce((a, b) => (timeOf(b.modified) > timeOf(a.modified) ? b : a));
   const name = cleanDisplayName(mostRecent.name || mostRecent.aiTitle || mostRecent.summary || slug) as string;
   const timeText = formatDate(timeOf(mostRecent.modified));
-  const hasRunning = sessions.some(s => env.activePtyIds.has(s.sessionId));
+  const hasRunning = sessions.some((s) => env.activePtyIds.has(s.sessionId));
   const [promotedSessions, restSessions] = byRunning(sessions);
   const row = (session: SidebarSession): SessionRowData => sessionRow(session, labelOf(session));
   const hasPromoted = promotedSessions.length > 0;
@@ -264,11 +264,18 @@ export function slugGroup(slug: string, sessions: SidebarSession[], labelOf: Lab
   const rest = hasPromoted ? restSessions.map(row) : [];
   const all = hasPromoted ? [] : sessions.map(row);
   return {
-    kind: 'slug', id, expanded, hasPromoted, name, hasRunning,
+    kind: 'slug',
+    id,
+    expanded,
+    hasPromoted,
+    name,
+    hasRunning,
     countText: `${sessions.length} sessions`,
     timeText,
     folder: labelOf(mostRecent),
-    promoted, rest, all,
+    promoted,
+    rest,
+    all,
     ordered: hasPromoted ? [...promoted, ...rest] : all,
   };
 }
@@ -279,7 +286,6 @@ export function rowsOf(item: ItemData): SessionRowData[] {
 }
 
 // ---- stars ----
-
 
 /** The star of a session row, outlined, or filled when pinned. */
 export function starIconSvg(filled: boolean, size = 14): string {
@@ -296,16 +302,16 @@ export function sessionStarColor(session: SidebarSession | null | undefined): st
 
 /** The sessions list of a folder, a worktree or the flat list: buildSessionsList as data. */
 export function sessionsList(folderKey: string, kind: SessionsListData['kind'], visible: Item[], older: Item[]): SessionsListData {
-  const olderItems = older.map(item => hydrate(item.element));
+  const olderItems = older.map((item) => hydrate(item.element));
   const olderRows = olderItems.flatMap(rowsOf);
   return {
     id: 'sessions-' + folderKey,
     folderKey,
     kind,
-    visible: visible.map(item => hydrate(item.element)),
+    visible: visible.map((item) => hydrate(item.element)),
     older: olderItems,
     // An older render item can be a slug group containing several sessions. Count the actual unarchived session rows so this label matches the archive confirmation and the work the archive button will perform.
-    olderCount: olderRows.filter(row => !row.session.archived).length,
+    olderCount: olderRows.filter((row) => !row.session.archived).length,
     olderRows,
   };
 }
@@ -330,7 +336,7 @@ const DAY_MS = 86400000;
 function staleList(filtered: SidebarSession[]): boolean {
   if (env.searchMatchIds !== null || sessionFiltersActive(env.sessionListPrefs)) return false;
   const mostRecent = filtered[0]?.modified;
-  return !!mostRecent && (Date.now() - new Date(mostRecent).getTime()) > env.sessionMaxAgeDays * DAY_MS;
+  return !!mostRecent && Date.now() - new Date(mostRecent).getTime() > env.sessionMaxAgeDays * DAY_MS;
 }
 
 // ---- the model ----
@@ -351,7 +357,10 @@ export function collectKeys(model: { folders: FolderData[] | null; flat: Session
   for (const folder of model.folders || []) {
     keys.add('ph-' + folder.id);
     addList(folder.list);
-    for (const wt of folder.worktrees) { keys.add('ph-' + wt.id); addList(wt.list); }
+    for (const wt of folder.worktrees) {
+      keys.add('ph-' + wt.id);
+      addList(wt.list);
+    }
   }
   if (model.flat) addList(model.flat);
   return { ids, keys };
@@ -397,10 +406,12 @@ function folderData(project: SidebarFolder, nested: Worktree[], resort: boolean 
 
   // Auto-collapse if most recent session is older than threshold, or project matched with no sessions
   const collapsed = !!project._projectMatchedOnly || staleList(filtered);
-  const worktrees = nested.flatMap(worktree => worktreeData(worktree, resort, seen) ?? []);
+  const worktrees = nested.flatMap((worktree) => worktreeData(worktree, resort, seen) ?? []);
 
   return {
-    project, id: fId, title: project.projectPath,
+    project,
+    id: fId,
+    title: project.projectPath,
     shortName: rootLabel || shortProjectPath(project.projectPath),
     inProject: !!rootLabel,
     branchMark: folderMode === 'worktree',
@@ -432,7 +443,10 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
 /** "Group by folders" off: one list of every folder's sessions, worktrees included, each row naming its folder. It is ordered and cut as one list, and keeps its order under one key like a folder does. */
 export function flatModel(projects: SidebarFolder[], resort: boolean | undefined): SessionsModel {
   // The folder itself: a session's project is named beside it.
-  const result = processProjectSessions(flatSessionsFolder(projects, folderPath => sessionFolderLabel(folderPath)), resort);
+  const result = processProjectSessions(
+    flatSessionsFolder(projects, (folderPath) => sessionFolderLabel(folderPath)),
+    resort,
+  );
   const sortedOrder: OrderEntry[] = [];
   const shown: SidebarSession[] = [];
   let flat: SessionsListData | null = null;

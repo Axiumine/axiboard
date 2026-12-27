@@ -15,7 +15,7 @@ const QUOTED = /^(?:"[^"]*"|'[^']*')/;
 function queueKeys(text: string): Map<string, string> {
   const keys = new Map<string, string>();
   let table = '';
-  for (const line of text.split('\n').map(one => one.trim())) {
+  for (const line of text.split('\n').map((one) => one.trim())) {
     if (line.startsWith('[')) table = `${line.slice(1, line.indexOf(']')).replace('[', '').trim()}.`;
     const at = line.indexOf('=');
     const name = `${table}${line.slice(0, at).trim()}`;

@@ -29,10 +29,13 @@ export function ProcessViewer(): React.ReactElement | null {
 }
 
 /** The harness of the golden tests: the legacy helpers, then the island in index.html. */
-export async function renderProcessViewer<V>(golden: {
-  loadLegacy: (opts: Record<string, unknown>) => Promise<object>;
-  renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
-}, opts: Record<string, unknown>): Promise<V> {
+export async function renderProcessViewer<V>(
+  golden: {
+    loadLegacy: (opts: Record<string, unknown>) => Promise<object>;
+    renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
+  },
+  opts: Record<string, unknown>,
+): Promise<V> {
   const env = await golden.loadLegacy(opts);
   return golden.renderReact(<ProcessViewer />, { env, container: '#process-viewer-body', lexical: true });
 }

@@ -6,10 +6,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { EditorState, StateEffect } from '@codemirror/state';
 import { codeFolding, foldEffect } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import {
-  DEFAULT_INDENT, convertIndentationChanges, currentIndentation, detectEol, detectIndentation, eolField, indentCompartment,
-  indentGuides, indentationConfig, leadingColumns, normalizeEol, setEol, textOf,
-} from './indentation';
+import { DEFAULT_INDENT, convertIndentationChanges, currentIndentation, detectEol, detectIndentation, eolField, indentCompartment, indentGuides, indentationConfig, leadingColumns, normalizeEol, setEol, textOf } from './indentation';
 import { nth } from '../../../testing/nth';
 
 describe('detectIndentation', () => {
@@ -48,14 +45,20 @@ describe('detectIndentation', () => {
 
 describe('detectEol', () => {
   test.each([
-    [undefined, '\n'], ['', '\n'], ['one line', '\n'], ['a\nb\n', '\n'], ['a\r\nb\r\n', '\r\n'], ['a\r\nb\nc\n', '\n'], ['a\r\nb\n', '\r\n'],
+    [undefined, '\n'],
+    ['', '\n'],
+    ['one line', '\n'],
+    ['a\nb\n', '\n'],
+    ['a\r\nb\r\n', '\r\n'],
+    ['a\r\nb\nc\n', '\n'],
+    ['a\r\nb\n', '\r\n'],
   ])('%j ends its lines with %j', (text, eol) => {
     expect(detectEol(text)).toBe(eol);
   });
 });
 
 describe('the line break an editor writes with', () => {
-  test('textOf gives the file\'s line breaks back; LF without the field', () => {
+  test("textOf gives the file's line breaks back; LF without the field", () => {
     const plain = EditorState.create({ doc: 'a\nb' });
     expect(textOf(plain)).toBe('a\nb');
     const crlf = EditorState.create({ doc: 'a\nb', extensions: [eolField] }).update({ effects: setEol.of('\r\n') }).state;
@@ -130,7 +133,13 @@ describe('the indentation guides', () => {
 
   test('a line has a guide for each step of its indentation; one without indentation has none', () => {
     const view = open('top\n  one\n    two\n      three\nback');
-    expect(guides(view)).toEqual([['top', null], ['  one', 1], ['    two', 2], ['      three', 3], ['back', null]]);
+    expect(guides(view)).toEqual([
+      ['top', null],
+      ['  one', 1],
+      ['    two', 2],
+      ['      three', 3],
+      ['back', null],
+    ]);
     expect(view.dom.querySelector('.cm-indent-guides')?.getAttribute('style')).toContain('--cm-indent-levels: 1; --cm-indent-unit: 2');
   });
 

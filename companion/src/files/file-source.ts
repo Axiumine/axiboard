@@ -18,9 +18,7 @@ import { findLocalOpened, readCopy, writeCopy } from './local-opened';
  */
 export type FileSource =
   /** `isNew`: one to write, that may not be there yet. It opens empty, and the first save makes it. */
-  | { kind: 'project'; root: string; path: string; isNew?: boolean }
-  | { kind: 'listed'; filePath: string }
-  | { kind: 'local'; uri: string };
+  { kind: 'project'; root: string; path: string; isNew?: boolean } | { kind: 'listed'; filePath: string } | { kind: 'local'; uri: string };
 
 /** What reading a file gives; a local file also says whether it can be saved and whether it is the copy. */
 export type SourceFile = ProjectFile & { canWrite?: boolean; fromCopy?: boolean };
@@ -98,7 +96,7 @@ async function saveLocal(uri: string, text: string, read?: string): Promise<void
   const entry = findLocalOpened(uri);
   const reachable = await resolveDocument({ uri, bookmark: entry?.bookmark ?? null });
   if (!reachable) throw coded('READ_ONLY', 'The original is out of reach: save a copy instead.');
-  if (read !== undefined && await changedSince(reachable, read, text)) {
+  if (read !== undefined && (await changedSince(reachable, read, text))) {
     throw coded('CHANGED', 'Another app changed this file since you opened it. Reload it and lose your edits, or overwrite it with your text?');
   }
   try {

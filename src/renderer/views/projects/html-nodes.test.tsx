@@ -8,7 +8,9 @@ import { first, must } from '../../../../testing/must';
 
 vi.mock('../../theme/react', () => ({
   Painted: ({ tag, props, children }: Readonly<{ tag: string; props: Record<string, unknown>; children?: unknown }>) => (
-    <i data-painted={tag} data-class={String(props.className)} data-extra={String(props['data-extra'])}>{unchecked(children)}</i>
+    <i data-painted={tag} data-class={String(props.className)} data-extra={String(props['data-extra'])}>
+      {unchecked(children)}
+    </i>
   ),
 }));
 
@@ -32,7 +34,13 @@ describe('styleObject', () => {
 describe('propsOf', () => {
   test('renames the attributes React names differently, keeps data, aria and namespaced ones, and turns booleans on', () => {
     expect(propsOf(element('<label class="l" for="x" data-id="7" aria-label="a" xlink:href="#h" hidden style="color: red">t</label>'))).toEqual({
-      className: 'l', htmlFor: 'x', 'data-id': '7', 'aria-label': 'a', 'xlink:href': '#h', hidden: true, style: { color: 'red' },
+      className: 'l',
+      htmlFor: 'x',
+      'data-id': '7',
+      'aria-label': 'a',
+      'xlink:href': '#h',
+      hidden: true,
+      style: { color: 'red' },
     });
   });
 

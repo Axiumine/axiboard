@@ -25,7 +25,22 @@ export type IssueButton = { label: string; destructive?: boolean; onPress: () =>
  * An issue as its service's page shows it: its head (state, labels, assignees, milestone, due date), its description and
  * its comments and events, oldest first, with Comment and the changes of its state where the account may.
  */
-export function IssuePageView({ number, title, query, loaded, page, entries, notice, onCloseNotice, onReload, onComment, buttons, service, children, side }: {
+export function IssuePageView({
+  number,
+  title,
+  query,
+  loaded,
+  page,
+  entries,
+  notice,
+  onCloseNotice,
+  onReload,
+  onComment,
+  buttons,
+  service,
+  children,
+  side,
+}: {
   number: number;
   title?: string;
   query: Paged;
@@ -53,12 +68,27 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
     return (
       <View style={s.center}>
         <Stack.Screen options={{ title: title || `#${number}` }} />
-        {query.error ? <><Text style={s.emptyTitle}>{service} did not answer</Text><Text style={s.emptyText}>{query.error.message}</Text><Pressable onPress={() => query.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable></> : <Loading text="Reading the issue…" />}
+        {query.error ? (
+          <>
+            <Text style={s.emptyTitle}>{service} did not answer</Text>
+            <Text style={s.emptyText}>{query.error.message}</Text>
+            <Pressable onPress={() => query.refetch()} accessibilityRole="button">
+              <Text style={s.link}>Try again</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Loading text="Reading the issue…" />
+        )}
       </View>
     );
   }
   if (!page) {
-    return <View style={s.center}><Stack.Screen options={{ title: `#${number}` }} /><Text style={s.emptyText}>The issue could not be read.</Text></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: `#${number}` }} />
+        <Text style={s.emptyText}>The issue could not be read.</Text>
+      </View>
+    );
   }
 
   return (
@@ -68,16 +98,29 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
         <View style={styles.head}>
           <IssueIcon open={page.open} size={22} />
           <View style={s.flex}>
-            <Text style={styles.title}>{page.confidential ? '🔒 ' : ''}{page.title}</Text>
-            <Text style={s.faint}>{page.byline} · {relativeTime(page.createdAt)}{page.marks}</Text>
+            <Text style={styles.title}>
+              {page.confidential ? '🔒 ' : ''}
+              {page.title}
+            </Text>
+            <Text style={s.faint}>
+              {page.byline} · {relativeTime(page.createdAt)}
+              {page.marks}
+            </Text>
             {side ? null : <LabelPills labels={page.labels} />}
-            {side ? null : page.facts.map((fact) => <Text key={fact} style={s.faint}>{fact}</Text>)}
+            {side
+              ? null
+              : page.facts.map((fact) => (
+                  <Text key={fact} style={s.faint}>
+                    {fact}
+                  </Text>
+                ))}
           </View>
         </View>
         <View style={[s.buttons, styles.pad]}>
           {onComment ? (
             <Pressable onPress={onComment} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="chatbubble-outline" size={14} color={colors.accent} /><Text style={[s.buttonText, s.primaryText]}>Comment</Text>
+              <Ionicons name="chatbubble-outline" size={14} color={colors.accent} />
+              <Text style={[s.buttonText, s.primaryText]}>Comment</Text>
             </Pressable>
           ) : null}
           {buttons.map((button) => (
@@ -85,10 +128,19 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
               <Text style={[s.buttonText, button.destructive && s.dangerText]}>{button.label}</Text>
             </Pressable>
           ))}
-          <Pressable onPress={() => { Clipboard.setStringAsync(page.url).catch(() => {}); }} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>Copy link</Text></Pressable>
+          <Pressable
+            onPress={() => {
+              Clipboard.setStringAsync(page.url).catch(() => {});
+            }}
+            style={({ pressed }) => [s.button, pressed && s.pressed]}
+            accessibilityRole="button"
+          >
+            <Text style={s.buttonText}>Copy link</Text>
+          </Pressable>
           {/^https:\/\//i.test(page.url) ? (
             <Pressable onPress={() => openInAppBrowser(page.url)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="globe-outline" size={14} color={colors.textDim} /><Text style={s.buttonText}>Open on {service}</Text>
+              <Ionicons name="globe-outline" size={14} color={colors.textDim} />
+              <Text style={s.buttonText}>Open on {service}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -107,10 +159,18 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
 }
 
 function Entry({ entry, width }: { entry: IssueEntry; width: number }) {
-  if (entry.kind === 'event') return <Text style={[s.faint, styles.event]}>{entry.text} · {relativeTime(entry.at)}</Text>;
+  if (entry.kind === 'event')
+    return (
+      <Text style={[s.faint, styles.event]}>
+        {entry.text} · {relativeTime(entry.at)}
+      </Text>
+    );
   return (
     <View style={[s.card, styles.message]}>
-      <Text style={s.faint}>{entry.byline} · {relativeTime(entry.at)}{entry.marks}</Text>
+      <Text style={s.faint}>
+        {entry.byline} · {relativeTime(entry.at)}
+        {entry.marks}
+      </Text>
       <ChatMarkdown text={entry.body} width={width - spacing.md * 2} />
       {entry.reactions ? <Text style={s.faint}>{entry.reactions}</Text> : null}
     </View>

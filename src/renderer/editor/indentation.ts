@@ -57,7 +57,10 @@ function detectIndentation(text?: string | null): DetectedIndentation {
   let best = 0;
   // Ties go to the smaller step: 2 then 4 then 8.
   for (const [step, count] of [...steps].sort((a, b) => a[0] - b[0])) {
-    if (count > best) { best = count; size = step; }
+    if (count > best) {
+      best = count;
+      size = step;
+    }
   }
   return { insertSpaces: true, size, detected: true };
 }
@@ -75,7 +78,9 @@ const setEol = StateEffect.define<string>();
 
 /** The line break the editor's text is written with. */
 const eolField = StateField.define<string>({
-  create() { return '\n'; },
+  create() {
+    return '\n';
+  },
   update(value, tr) {
     for (const e of effectsOf(tr)) if (e.is(setEol)) return e.value;
     return value;
@@ -98,10 +103,7 @@ const indentCompartment = new Compartment();
 
 /** The extensions for indenting with spaces or tabs of `size` columns. */
 function indentationConfig({ insertSpaces, size }: IndentationSetting) {
-  return [
-    indentUnit.of(insertSpaces ? ' '.repeat(size) : '\t'),
-    EditorState.tabSize.of(size),
-  ];
+  return [indentUnit.of(insertSpaces ? ' '.repeat(size) : '\t'), EditorState.tabSize.of(size)];
 }
 
 /** How the editor indents now: { insertSpaces, size }. */
@@ -170,42 +172,49 @@ const guideMarks = new Map<string, Decoration>(); // "levels/unit" → its line 
 function guideMark(levels: number, unitCols: number): Decoration {
   const key = `${levels}/${unitCols}`;
   if (!guideMarks.has(key)) {
-    guideMarks.set(key, Decoration.line({
-      class: 'cm-indent-guides',
-      attributes: { style: `--cm-indent-levels: ${levels}; --cm-indent-unit: ${unitCols}` },
-    }));
+    guideMarks.set(
+      key,
+      Decoration.line({
+        class: 'cm-indent-guides',
+        attributes: { style: `--cm-indent-levels: ${levels}; --cm-indent-unit: ${unitCols}` },
+      }),
+    );
   }
   return present(guideMarks.get(key), 'guide mark');
 }
 
-const indentGuidesPlugin = ViewPlugin.fromClass(class {
-  declare decorations: DecorationSet;
-  constructor(view: EditorView) { this.decorations = this.build(view); }
-  update(update: ViewUpdate) {
-    if (update.docChanged || update.viewportChanged || update.startState.facet(indentUnit) !== update.state.facet(indentUnit)
-      || update.startState.tabSize !== update.state.tabSize) {
-      this.decorations = this.build(update.view);
+const indentGuidesPlugin = ViewPlugin.fromClass(
+  class {
+    declare decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
     }
-  }
-  build(view: EditorView): DecorationSet {
-    const { state } = view;
-    const unitCols = Math.max(1, getIndentUnit(state));
-    const marks: Range<Decoration>[] = [];
-    let lastLine = 0;
-    for (const { from, to } of view.visibleRanges) {
-      for (let pos = from; pos <= to;) {
-        const line = state.doc.lineAt(pos);
-        if (line.number > lastLine) {
-          const levels = lineLevels(state, line.number, unitCols);
-          if (levels > 0) marks.push(guideMark(levels, unitCols).range(line.from));
-          lastLine = line.number;
-        }
-        pos = line.to + 1;
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged || update.startState.facet(indentUnit) !== update.state.facet(indentUnit) || update.startState.tabSize !== update.state.tabSize) {
+        this.decorations = this.build(update.view);
       }
     }
-    return Decoration.set(marks);
-  }
-}, { decorations: v => v.decorations });
+    build(view: EditorView): DecorationSet {
+      const { state } = view;
+      const unitCols = Math.max(1, getIndentUnit(state));
+      const marks: Range<Decoration>[] = [];
+      let lastLine = 0;
+      for (const { from, to } of view.visibleRanges) {
+        for (let pos = from; pos <= to;) {
+          const line = state.doc.lineAt(pos);
+          if (line.number > lastLine) {
+            const levels = lineLevels(state, line.number, unitCols);
+            if (levels > 0) marks.push(guideMark(levels, unitCols).range(line.from));
+            lastLine = line.number;
+          }
+          pos = line.to + 1;
+        }
+      }
+      return Decoration.set(marks);
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 const indentGuidesTheme = EditorView.theme({
   '.cm-line.cm-indent-guides': { position: 'relative' },
@@ -225,7 +234,4 @@ const indentGuides = [indentGuidesPlugin, indentGuidesTheme];
 
 export type { IndentationSetting, DetectedIndentation };
 
-export {
-  DEFAULT_INDENT, detectIndentation, detectEol, setEol, eolField, textOf, normalizeEol,
-  indentCompartment, indentationConfig, currentIndentation, leadingColumns, convertIndentationChanges, indentGuides,
-};
+export { DEFAULT_INDENT, detectIndentation, detectEol, setEol, eolField, textOf, normalizeEol, indentCompartment, indentationConfig, currentIndentation, leadingColumns, convertIndentationChanges, indentGuides };

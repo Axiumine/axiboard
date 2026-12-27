@@ -166,7 +166,7 @@ function judgeSilent(sessionId: string, session: TransitionSession, { newId, fil
 }
 
 function logChecking(sessionId: string, session: TransitionSession, { newId, signals }: NewTranscript): void {
-  const seen = JSON.stringify({forkedFrom: signals.forkedFrom||null, parentSessionId: signals.parentSessionId||null, slug: signals.slug||null});
+  const seen = JSON.stringify({ forkedFrom: signals.forkedFrom || null, parentSessionId: signals.parentSessionId || null, slug: signals.slug || null });
   if (session.forkFrom) {
     log.info(`[detect] session=${sessionId} checking newFile=${newId} signals=${seen} forkFrom=${session.forkFrom}`);
   } else {
@@ -184,7 +184,7 @@ function isOfWaitingFork(session: TransitionSession, { newId, signals }: NewTran
 }
 
 function logNoMatch(sessionId: string, forkFrom: string, { newId, signals }: NewTranscript): void {
-  log.info(`[detect] session=${sessionId} NO MATCH for newFile=${newId} forkFrom=${forkFrom} parentSessionId=${signals.parentSessionId||'null'} forkedFrom=${signals.forkedFrom||'null'}`);
+  log.info(`[detect] session=${sessionId} NO MATCH for newFile=${newId} forkFrom=${forkFrom} parentSessionId=${signals.parentSessionId || 'null'} forkedFrom=${signals.forkedFrom || 'null'}`);
 }
 
 function judge(sessionId: string, session: TransitionSession, found: NewTranscript, folderPath: string): Verdict {
@@ -218,10 +218,16 @@ function carryOver(sessionId: string, newId: string, forkFrom: string | null | u
     try {
       const copied = copySessionAssignment(sessionId, newId);
       if (!copied && forkFrom) copySessionAssignment(forkFrom, newId);
-    } catch (err) { log.error?.('[session-transition] assignment copy failed', err); }
+    } catch (err) {
+      log.error?.('[session-transition] assignment copy failed', err);
+    }
   }
   if (rekeySessionLaunch) {
-    try { rekeySessionLaunch(sessionId, newId); } catch (err) { log.error?.('[session-transition] launch move failed', err); }
+    try {
+      rekeySessionLaunch(sessionId, newId);
+    } catch (err) {
+      log.error?.('[session-transition] launch move failed', err);
+    }
   }
 }
 
@@ -270,8 +276,10 @@ export function detectSessionTransitions(folder: string): void {
   const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
   let currentFiles: string[];
   try {
-    currentFiles = fs.readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
-  } catch { return; }
+    currentFiles = fs.readdirSync(folderPath).filter((f) => f.endsWith('.jsonl'));
+  } catch {
+    return;
+  }
   const scan: FolderScan = { folder, folderPath, currentFiles };
 
   for (const [sessionId, session] of [...activeSessions]) {
@@ -280,9 +288,9 @@ export function detectSessionTransitions(folder: string): void {
     if (session.realSessionId && session.realSessionId !== sessionId) continue;
     const known = knownFiles(sessionId, session, folder);
     if (!known) continue;
-    const newFiles = currentFiles.filter(f => !known.has(f));
+    const newFiles = currentFiles.filter((f) => !known.has(f));
     if (newFiles.length === 0) continue;
-    log.debug(`[detect] session=${sessionId} forkFrom=${session.forkFrom||'none'} folder=${folder} newFiles=${newFiles.length} knownCount=${known.size} currentCount=${currentFiles.length}`);
+    log.debug(`[detect] session=${sessionId} forkFrom=${session.forkFrom || 'none'} folder=${folder} newFiles=${newFiles.length} knownCount=${known.size} currentCount=${currentFiles.length}`);
 
     const emptyFiles = followNewFiles(sessionId, session, newFiles, scan);
     // Update known files, but exclude empty ones so they get rechecked next cycle

@@ -71,13 +71,7 @@ function toneOf(pr: SessionPullRequest): PullRequestTone {
 
 /** What an open one waits for, each in a few words. */
 function openSigns({ isDraft, checks, review }: SessionPullRequest): string[] {
-  return [
-    isDraft ? 'draft' : 'open',
-    checks !== null && FAILED.includes(checks) ? 'checks failed' : '',
-    checks !== null && RUNNING.includes(checks) ? 'checks running' : '',
-    review === 'CHANGES_REQUESTED' ? 'changes requested' : '',
-    review === 'APPROVED' ? 'approved' : '',
-  ].filter(Boolean);
+  return [isDraft ? 'draft' : 'open', checks !== null && FAILED.includes(checks) ? 'checks failed' : '', checks !== null && RUNNING.includes(checks) ? 'checks running' : '', review === 'CHANGES_REQUESTED' ? 'changes requested' : '', review === 'APPROVED' ? 'approved' : ''].filter(Boolean);
 }
 
 const timeOf = (at: number): string => {

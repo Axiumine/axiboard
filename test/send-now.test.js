@@ -16,8 +16,20 @@ function setUp({ state = READY, isIdle = true, answer = 'sent' } = {}) {
   const wrote = [];
   const prompts = [];
   const options = {
-    stateOf: () => now.state, write: (id, data) => { wrote.push([id, data]); }, newMessageId: () => 'm1',
-    confirmIdle: async () => { now.asked?.(); return isIdle; }, sendPrompt: async (...args) => { prompts.push(args); return answer; }, findPrompt: async () => null,
+    stateOf: () => now.state,
+    write: (id, data) => {
+      wrote.push([id, data]);
+    },
+    newMessageId: () => 'm1',
+    confirmIdle: async () => {
+      now.asked?.();
+      return isIdle;
+    },
+    sendPrompt: async (...args) => {
+      prompts.push(args);
+      return answer;
+    },
+    findPrompt: async () => null,
   };
   return { delivery: withSendNow(createSquadDelivery(options), options), now, wrote, prompts };
 }
@@ -73,6 +85,8 @@ test('OpenCode gets it through its service, a draft or not, if the service too s
   const busy = setUp({ state, isIdle: false });
   assert.deepEqual([await busy.delivery.sendNow('a', 'Go on'), busy.prompts], ['not-ready', []]);
   const since = setUp({ state });
-  since.now.asked = () => { since.now.state = { ...state, busy: true }; };
+  since.now.asked = () => {
+    since.now.state = { ...state, busy: true };
+  };
   assert.deepEqual([await since.delivery.sendNow('a', 'Go on'), since.prompts], ['not-ready', []]);
 });

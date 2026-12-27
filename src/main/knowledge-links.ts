@@ -18,9 +18,9 @@ function linkableFolders(projectId: string): string[] {
   const settings = settingsFor(projectId);
   // A worktree next to its main checkout would only link the same code twice.
   return knowledgeFolders(projectId)
-    .filter(f => f.mode !== PROJECT_MODE && !isCopy(projectId, f))
-    .map(f => f.path)
-    .filter(p => settings.names[p] && settings.indexed[p]);
+    .filter((f) => f.mode !== PROJECT_MODE && !isCopy(projectId, f))
+    .map((f) => f.path)
+    .filter((p) => settings.names[p] && settings.indexed[p]);
 }
 
 /** Links each indexed folder to the others; one that fails does not keep the others from being linked. */
@@ -31,7 +31,7 @@ async function linkEach(names: KnowledgeSettings['names'], indexed: string[]): P
     const name = names[folder];
     // A folder inside another that could not be left out of its graph is in both:
     // linking the two would only link the same code.
-    const targets = indexed.filter(p => p !== folder && !overlapping(folder, p)).map(p => names[p]);
+    const targets = indexed.filter((p) => p !== folder && !overlapping(folder, p)).map((p) => names[p]);
     if (!targets.length) continue;
     try {
       await deps.client.call('index_repository', { repo_path: folder, name, mode: 'cross-repo-intelligence', target_projects: targets }, { timeoutMs: 10 * 60 * 1000 });
@@ -48,8 +48,8 @@ async function linkNow(projectId: string): Promise<LinkResult> {
   const settings = settingsFor(projectId);
   const folders = linkableFolders(projectId);
   if (folders.length < 2) return { ok: true, linked: 0 };
-  const listed = new Set<string | undefined>((await listProjects()).map(p => p.name));
-  const indexed = folders.filter(p => listed.has(settings.names[p]));
+  const listed = new Set<string | undefined>((await listProjects()).map((p) => p.name));
+  const indexed = folders.filter((p) => listed.has(settings.names[p]));
   if (indexed.length < 2) return { ok: true, linked: 0 };
   const { linked, errors } = await linkEach(settings.names, indexed);
   const before = JSON.stringify(linkErrors(projectId));

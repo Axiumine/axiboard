@@ -19,24 +19,36 @@ interface Level {
 }
 
 const isDirectory = (dir: string): boolean => {
-  try { return fs.statSync(dir).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
 };
 const isEnvName = (name: string): boolean => name === '.env' || name.startsWith('.env.');
 const isSkipped = (name: string): boolean => name.startsWith('.') || ENV_SKIP_DIRS.has(name);
 const isSmall = (file: string): boolean => {
-  try { return fs.statSync(file).size <= ENV_FILE_MAX_BYTES; } catch { return false; }
+  try {
+    return fs.statSync(file).size <= ENV_FILE_MAX_BYTES;
+  } catch {
+    return false;
+  }
 };
 
 /** What one folder holds: its .env files (paths from the folder walked) and the folders to read next. */
 function readFolder(root: string, { relativeDir, depth }: Level): { files: string[]; folders: Level[] } {
   const found = { files: [] as string[], folders: [] as Level[] };
   let entries: fs.Dirent[];
-  try { entries = fs.readdirSync(path.join(root, relativeDir), { withFileTypes: true }); } catch { return found; }
+  try {
+    entries = fs.readdirSync(path.join(root, relativeDir), { withFileTypes: true });
+  } catch {
+    return found;
+  }
   for (const entry of entries) {
     const relativePath = path.join(relativeDir, entry.name);
     if (entry.isDirectory()) {
       if (depth < ENV_WALK_MAX_DEPTH && !isSkipped(entry.name)) found.folders.push({ relativeDir: relativePath, depth: depth + 1 });
-    // Not a link: a symlink is neither, so one to a folder outside the repository is never followed.
+      // Not a link: a symlink is neither, so one to a folder outside the repository is never followed.
     } else if (entry.isFile() && isEnvName(entry.name) && isSmall(path.join(root, relativePath))) {
       found.files.push(relativePath);
     }

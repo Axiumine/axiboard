@@ -18,47 +18,84 @@ import { gitGraphOpenDetails } from './details';
 import { gitGraphHostStyle, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
 import { gitGraphFindMarks } from './table';
 
+/** What the widget's controls do; without the tab's draw (static markup), nothing. */
+function findWidgetHandlers(ctx: ReturnType<typeof useGgDraw>) {
+  const run = ctx ? (input: HTMLInputElement) => gitGraphFindRun(ctx.project, ctx.state, ctx.body, input) : null;
+  const onInput = run ? (e: InputEvent<HTMLInputElement>) => run(e.currentTarget) : undefined;
+  const onKeyDown = ctx
+    ? (e: ReactKeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          gitGraphFindStep(ctx.project, ctx.state, ctx.body, e.shiftKey ? -1 : 1);
+        }
+      }
+    : undefined;
+  // The widget's own search box: the checkbox is drawn inside the widget that holds it.
+  const findInput = (e: { currentTarget: HTMLElement }) => present(present(e.currentTarget.closest('.gg-find-widget'), 'Find widget').querySelector<HTMLInputElement>('#gg-find-input'), 'search box');
+  const onCase =
+    run && ctx
+      ? (e: ReactMouseEvent<HTMLInputElement> | ChangeEvent<HTMLInputElement>) => {
+          ctx.state.findCaseSensitive = e.currentTarget.checked;
+          run(findInput(e));
+        }
+      : undefined;
+  const onOpenDetails = ctx
+    ? (e: ChangeEvent<HTMLInputElement>) => {
+        ctx.state.findAlsoOpenDetails = e.currentTarget.checked;
+      }
+    : undefined;
+  const step = (dir: number) => (ctx ? () => gitGraphFindStep(ctx.project, ctx.state, ctx.body, dir) : undefined);
+  const close = ctx
+    ? () => {
+        ctx.state.findOpen = false;
+        gitGraphPaint(ctx.project, ctx.state, ctx.body);
+      }
+    : undefined;
+  return { onInput, onKeyDown, onCase, onOpenDetails, step, close };
+}
+
 export function GgFindWidget({ state }: { state: GgState }): ReactElement | null {
   const ctx = useGgDraw();
   const draw = ctx ? ctx.draw : 0;
   // The count follows each search step (gitGraphApplyFindHighlight) without a draw of the tab.
   useGitGraphTopic(state, 'find');
   // The controls' attributes are what the tab's draw found; typing and ticking change their live state only.
-  const drawn = useMemo(() => ({ query: state.findQuery, caseSensitive: state.findCaseSensitive, openDetails: state.findAlsoOpenDetails }),
+  const drawn = useMemo(
+    () => ({ query: state.findQuery, caseSensitive: state.findCaseSensitive, openDetails: state.findAlsoOpenDetails }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, draw]);
+    [state, draw],
+  );
   if (!state.findOpen) return null;
   const { findMatches, findIndex } = state;
-  const run = ctx ? (input: HTMLInputElement) => gitGraphFindRun(ctx.project, ctx.state, ctx.body, input) : null;
-  const onInput = run ? (e: InputEvent<HTMLInputElement>) => run(e.currentTarget) : undefined;
-  const onKeyDown = ctx ? (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') { e.preventDefault(); gitGraphFindStep(ctx.project, ctx.state, ctx.body, e.shiftKey ? -1 : 1); }
-  } : undefined;
-  // The widget's own search box: the checkbox is drawn inside the widget that holds it.
-  const findInput = (e: { currentTarget: HTMLElement }) => present(present(e.currentTarget.closest('.gg-find-widget'), 'Find widget').querySelector<HTMLInputElement>('#gg-find-input'), 'search box');
-  const onCase = run && ctx ? (e: ReactMouseEvent<HTMLInputElement> | ChangeEvent<HTMLInputElement>) => {
-    ctx.state.findCaseSensitive = e.currentTarget.checked;
-    run(findInput(e));
-  } : undefined;
-  const onOpenDetails = ctx ? (e: ChangeEvent<HTMLInputElement>) => { ctx.state.findAlsoOpenDetails = e.currentTarget.checked; } : undefined;
-  const step = (dir: number) => (ctx ? () => gitGraphFindStep(ctx.project, ctx.state, ctx.body, dir) : undefined);
-  const close = ctx ? () => { ctx.state.findOpen = false; gitGraphPaint(ctx.project, ctx.state, ctx.body); } : undefined;
+  const { onInput, onKeyDown, onCase, onOpenDetails, step, close } = findWidgetHandlers(ctx);
   return (
     <div className="gg-find-widget">
       <input type="text" id="gg-find-input" placeholder="Find in loaded commits…" defaultValue={drawn.query == null ? '' : String(drawn.query)} onInput={onInput} onKeyDown={onKeyDown} />
       <span className="gg-find-count">{findMatches.length ? `${findIndex + 1}/${findMatches.length}` : '0/0'}</span>
-      <button type="button" id="gg-find-prev" onClick={step(-1)}>‹</button>
-      <button type="button" id="gg-find-next" onClick={step(1)}>›</button>
-      <label className="gg-checkbox"><input type="checkbox" id="gg-find-case" defaultChecked={!!drawn.caseSensitive} onChange={onCase} />Case</label>
-      <label className="gg-checkbox"><input type="checkbox" id="gg-find-open-details" defaultChecked={!!drawn.openDetails} onChange={onOpenDetails} />Also open details</label>
-      <button type="button" id="gg-find-close" onClick={close}>×</button>
+      <button type="button" id="gg-find-prev" onClick={step(-1)}>
+        ‹
+      </button>
+      <button type="button" id="gg-find-next" onClick={step(1)}>
+        ›
+      </button>
+      <label className="gg-checkbox">
+        <input type="checkbox" id="gg-find-case" defaultChecked={!!drawn.caseSensitive} onChange={onCase} />
+        Case
+      </label>
+      <label className="gg-checkbox">
+        <input type="checkbox" id="gg-find-open-details" defaultChecked={!!drawn.openDetails} onChange={onOpenDetails} />
+        Also open details
+      </label>
+      <button type="button" id="gg-find-close" onClick={close}>
+        ×
+      </button>
     </div>
   );
 }
 
 /** A search with what `input` holds: the matches, the first of them current. */
 export function gitGraphFindRun(project: GgProject, state: GgState, body: GgBody, input: HTMLInputElement): void {
-  state.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive, path => gitGraphRepoName(state, path));
+  state.findMatches = gitGraphFindMatches(state.rows, input.value, state.findCaseSensitive, (path) => gitGraphRepoName(state, path));
   state.findIndex = state.findMatches.length ? 0 : -1;
   state.findQuery = input.value;
   gitGraphApplyFindHighlight(project, state, body);

@@ -8,8 +8,18 @@ import type { Op } from './dialogs.fixtures';
 /** The layout jsdom does not have: a popover is 200 by 120, everything else has no size. */
 export function installLayout(win: Window & typeof globalThis): void {
   const proto = win.HTMLElement.prototype;
-  Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.classList.contains('new-session-popover') ? 120 : 0; } });
-  Object.defineProperty(proto, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return this.classList.contains('new-session-popover') ? 200 : 0; } });
+  Object.defineProperty(proto, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('new-session-popover') ? 120 : 0;
+    },
+  });
+  Object.defineProperty(proto, 'offsetWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('new-session-popover') ? 200 : 0;
+    },
+  });
 }
 
 /** Put the popover's anchor and the window size where the scenario says. */

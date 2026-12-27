@@ -11,10 +11,12 @@ import type { MouseEvent } from 'react';
 
 type ButtonAction = (button: HTMLButtonElement) => void;
 
-const click = (action: ButtonAction) => (e: MouseEvent<HTMLButtonElement>): void => {
-  e.stopPropagation();
-  action(e.currentTarget);
-};
+const click =
+  (action: ButtonAction) =>
+  (e: MouseEvent<HTMLButtonElement>): void => {
+    e.stopPropagation();
+    action(e.currentTarget);
+  };
 
 export interface GroupActionsProps {
   /** SVG of the + and of the ⋯ (PICONS). */
@@ -28,22 +30,8 @@ export interface GroupActionsProps {
 export function GroupActions({ newIcon, moreIcon, onNew, onMore }: GroupActionsProps) {
   return (
     <>
-      <button
-        type="button"
-        className="ov-group-btn ov-group-new"
-        title="New session"
-        aria-label="New session"
-        onClick={click(onNew)}
-        dangerouslySetInnerHTML={{ __html: newIcon }}
-      />
-      <button
-        type="button"
-        className="ov-group-btn ov-group-more"
-        title="More"
-        aria-label="More"
-        onClick={click(onMore)}
-        dangerouslySetInnerHTML={{ __html: moreIcon }}
-      />
+      <button type="button" className="ov-group-btn ov-group-new" title="New session" aria-label="New session" onClick={click(onNew)} dangerouslySetInnerHTML={{ __html: newIcon }} />
+      <button type="button" className="ov-group-btn ov-group-more" title="More" aria-label="More" onClick={click(onMore)} dangerouslySetInnerHTML={{ __html: moreIcon }} />
     </>
   );
 }

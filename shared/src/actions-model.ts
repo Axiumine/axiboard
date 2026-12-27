@@ -14,6 +14,7 @@ import { STATUSES, CONCLUSIONS, STATUS_FILTERS, STATE_WORDS, ACTIVE, BUCKET_WEIG
 import { logLineKind, logLineText, logLines, missingStepLog, logTime } from './actions-logs';
 import { INPUT_TYPES, MAX_INPUTS, dispatchFields, validateDispatch } from './actions-dispatch';
 import { placeJobs, depthReader, addToColumn, graphEdges } from './actions-graph';
+import { fileName, sortWorkflows, workflowStateText, badgeUrl, badgeMarkdown, parseActionsUrl, githubPage } from './actions-pages';
 import type { GraphDef } from './actions-graph';
 import type { RunStateInfo, RunLike, JobLike, ParsedQuery, YamlJob, GraphNode, Graph } from './actions-types';
 
@@ -64,7 +65,7 @@ function parseTime(value: string | null | undefined): number | null {
 function durationMs(start: string | null | undefined, end: string | null | undefined, now?: number): number | null {
   const a = parseTime(start);
   if (a === null) return null;
-  const b = end ? parseTime(end) : (isFiniteNumber(now) ? now : null);
+  const b = end ? parseTime(end) : isFiniteNumber(now) ? now : null;
   if (b === null || b < a) return null;
   return b - a;
 }
@@ -87,7 +88,10 @@ function runDuration(run: RunLike | null | undefined, now?: number, jobs?: Pick<
   const start = run.startedAt || run.createdAt;
   if (isActive(run.status)) return durationMs(start, null, now);
   // A run changes after it ends (its logs deleted, say): its jobs' ends, when known, say when it did.
-  const ends = (jobs || []).map(j => j && j.completedAt).filter(Boolean).sort();
+  const ends = (jobs || [])
+    .map((j) => j && j.completedAt)
+    .filter(Boolean)
+    .sort();
   return durationMs(start, ends.length ? ends[ends.length - 1] : run.updatedAt, now);
 }
 
@@ -102,7 +106,7 @@ function runStillGoing(run: RunLike | null | undefined, jobs?: Pick<JobLike, 'st
   if (isActive(run.status)) return true;
   const ended = Date.parse(run.updatedAt || '');
   const at = typeof now === 'number' ? now : Date.now();
-  return Number.isFinite(ended) && at - ended < 120000 && (jobs || []).some(j => j && isActive(j.status));
+  return Number.isFinite(ended) && at - ended < 120000 && (jobs || []).some((j) => j && isActive(j.status));
 }
 
 /** "512 B", "3.4 KB", "12.3 MB", "1.2 GB". */
@@ -113,7 +117,10 @@ function formatBytes(bytes: number): string {
   const units = ['KB', 'MB', 'GB', 'TB'];
   let value = n / 1024;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
   return `${value >= 100 ? Math.round(value) : value.toFixed(1).replace(/\.0$/, '')} ${units[unit]}`;
 }
 
@@ -140,21 +147,33 @@ function triggerText(run: RunLike | null | undefined): string {
   const by = who ? ` by ${who}` : '';
   const pr = (run.pullRequests || [])[0];
   switch (run.event) {
-    case 'push': return `Commit ${shortSha(run.sha)} pushed${by}`;
+    case 'push':
+      return `Commit ${shortSha(run.sha)} pushed${by}`;
     case 'pull_request':
     case 'pull_request_target':
       return pr ? `Pull request #${pr.number}${by}` : `Pull request${by}`;
-    case 'pull_request_review': return pr ? `Pull request review on #${pr.number}${by}` : `Pull request review${by}`;
-    case 'pull_request_review_comment': return pr ? `Review comment on #${pr.number}${by}` : `Review comment${by}`;
-    case 'schedule': return 'Scheduled';
-    case 'workflow_dispatch': return `Manually run${by}`;
-    case 'merge_group': return 'Merge group checks requested';
-    case 'release': return run.branch ? `Release ${run.branch}${by}` : `Release${by}`;
-    case 'issue_comment': return `Issue comment${by}`;
-    case 'issues': return `Issue${by}`;
-    case 'workflow_run': return `Workflow run${by}`;
-    case 'repository_dispatch': return `Repository dispatch${by}`;
-    case 'dynamic': return who ? `by ${who}` : 'Dynamic';
+    case 'pull_request_review':
+      return pr ? `Pull request review on #${pr.number}${by}` : `Pull request review${by}`;
+    case 'pull_request_review_comment':
+      return pr ? `Review comment on #${pr.number}${by}` : `Review comment${by}`;
+    case 'schedule':
+      return 'Scheduled';
+    case 'workflow_dispatch':
+      return `Manually run${by}`;
+    case 'merge_group':
+      return 'Merge group checks requested';
+    case 'release':
+      return run.branch ? `Release ${run.branch}${by}` : `Release${by}`;
+    case 'issue_comment':
+      return `Issue comment${by}`;
+    case 'issues':
+      return `Issue${by}`;
+    case 'workflow_run':
+      return `Workflow run${by}`;
+    case 'repository_dispatch':
+      return `Repository dispatch${by}`;
+    case 'dynamic':
+      return who ? `by ${who}` : 'Dynamic';
     default: {
       const words = eventWords(run.event);
       return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}${by}` : by.trim();
@@ -226,14 +245,12 @@ function setQualifier(text: string, key: string, value: string | null | undefine
  * branch, event, status, created) and the workflow's name, or { error } for a
  * value GitHub would not take.
  */
-function runFilters(parsed: Partial<ParsedQuery>):
-  | { params: Record<string, string>; workflow: string | null; error?: undefined }
-  | { error: string; params?: undefined; workflow?: undefined } {
+function runFilters(parsed: Partial<ParsedQuery>): { params: Record<string, string>; workflow: string | null; error?: undefined } | { error: string; params?: undefined; workflow?: undefined } {
   const p = (parsed || {}) as Partial<ParsedQuery>;
   const params: Record<string, string> = {};
   if (p.is) {
     const value = String(p.is).toLowerCase();
-    if (!STATUS_FILTERS.some(s => s.value === value)) return { error: `"is:${p.is}" is not a state GitHub knows` };
+    if (!STATUS_FILTERS.some((s) => s.value === value)) return { error: `"is:${p.is}" is not a state GitHub knows` };
     params.status = value;
   }
   if (p.event) {
@@ -260,46 +277,13 @@ function runFilters(parsed: Partial<ParsedQuery>):
 
 /** Whether a run matches the free words of the search (GitHub's API has no text search: this looks through a loaded page). */
 function matchesText(run: RunLike & { number?: number }, text: string): boolean {
-  const words = String(text || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const words = String(text || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
   if (!words.length) return true;
-  const haystack = [run.title, run.workflow, run.branch, run.actor, run.triggeringActor, shortSha(run.sha), `#${run.number}`, triggerText(run)]
-    .filter(Boolean).join(' ').toLowerCase();
-  return words.every(w => haystack.includes(w));
-}
-
-// --- Workflows ---
-
-function fileName(path: string | null | undefined): string {
-  const parts = String(path || '').split('/');
-  return parts[parts.length - 1] || '';
-}
-
-/** The sidebar's order: the active workflows by name, then the disabled ones. */
-function sortWorkflows<T extends { name?: string; state?: string }>(list: T[]): T[] {
-  const rank = (w: T) => (String(w.state || '').startsWith('disabled') ? 1 : 0);
-  return [...(list || [])].sort((a, b) => rank(a) - rank(b) || String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' }));
-}
-
-/** "Disabled manually", "Disabled for inactivity", "Disabled in this fork", or '' for an active workflow. */
-function workflowStateText(state: string | null | undefined): string {
-  if (state === 'disabled_manually') return 'Disabled manually';
-  if (state === 'disabled_inactivity') return 'Disabled for inactivity';
-  if (state === 'disabled_fork') return 'Disabled in this fork';
-  if (state === 'deleted') return 'Deleted';
-  return '';
-}
-
-/** A workflow's status badge, as "Create status badge" gives it. */
-function badgeUrl({ host = 'github.com', owner, repo, file, branch = '', event = '' }: { host?: string; owner: string; repo: string; file: string; branch?: string; event?: string }): string {
-  const query: string[] = [];
-  if (branch) query.push(`branch=${encodeURIComponent(branch)}`);
-  if (event) query.push(`event=${encodeURIComponent(event)}`);
-  return `https://${host}/${owner}/${repo}/actions/workflows/${encodeURIComponent(file)}/badge.svg${query.length ? `?${query.join('&')}` : ''}`;
-}
-
-function badgeMarkdown({ name, host = 'github.com', owner, repo, file, branch = '', event = '' }: { name?: string; host?: string; owner: string; repo: string; file: string; branch?: string; event?: string }): string {
-  const workflowUrl = `https://${host}/${owner}/${repo}/actions/workflows/${encodeURIComponent(file)}`;
-  return `[![${String(name || file).replace(/[[\]]/g, '')}](${badgeUrl({ host, owner, repo, file, branch, event })})](${workflowUrl})`;
+  const haystack = [run.title, run.workflow, run.branch, run.actor, run.triggeringActor, shortSha(run.sha), `#${run.number}`, triggerText(run)].filter(Boolean).join(' ').toLowerCase();
+  return words.every((w) => haystack.includes(w));
 }
 
 // --- The job graph ---
@@ -350,10 +334,10 @@ function namePattern(name: string): RegExp | null {
 
 /** A node for each job of the file, with no job of the run in it yet. */
 function graphDefs(defs: YamlJob[]): GraphDef[] {
-  return defs.map(def => ({
+  return defs.map((def) => ({
     key: def.key,
     name: def.name || def.key,
-    needs: (def.needs || []).filter(n => defs.some(d => d.key === n)),
+    needs: (def.needs || []).filter((n) => defs.some((d) => d.key === n)),
     matrix: !!def.matrix,
     reusable: !!def.uses,
     pattern: def.name ? namePattern(def.name) : null,
@@ -381,7 +365,7 @@ function defNode(node: GraphDef, column: number, now?: number, finished?: boolea
     jobs: node.jobs,
     state,
     durationMs: spanMs(node.jobs, now),
-    done: node.jobs.filter(j => !isActive(j.status)).length,
+    done: node.jobs.filter((j) => !isActive(j.status)).length,
     column,
   };
 }
@@ -389,20 +373,28 @@ function defNode(node: GraphDef, column: number, now?: number, finished?: boolea
 /** The node of a job of the run that the workflow file has no job for. */
 function otherNode(job: JobLike, place: { column: number; other: boolean }, now?: number): GraphNode {
   return {
-    key: `job:${job.id}`, name: job.name, needs: [], group: false, kind: 'job', other: place.other,
-    jobs: [job], state: runState(job.status, job.conclusion),
-    durationMs: durationMs(job.startedAt, job.completedAt, now), done: isActive(job.status) ? 0 : 1, column: place.column,
+    key: `job:${job.id}`,
+    name: job.name,
+    needs: [],
+    group: false,
+    kind: 'job',
+    other: place.other,
+    jobs: [job],
+    state: runState(job.status, job.conclusion),
+    durationMs: durationMs(job.startedAt, job.completedAt, now),
+    done: isActive(job.status) ? 0 : 1,
+    column: place.column,
   };
 }
 
 function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, finished?: boolean): Graph {
-  const defs = (yamlJobs || []).filter(j => j && j.key);
+  const defs = (yamlJobs || []).filter((j) => j && j.key);
   const jobs = (apiJobs || []).filter(Boolean);
   const nodes = graphDefs(defs);
   const taken = placeJobs(nodes, jobs);
   const depthOf = depthReader(nodes);
-  const out: GraphNode[] = nodes.map(node => defNode(node, depthOf(node), now, finished));
-  const others = jobs.filter(j => !taken.has(j));
+  const out: GraphNode[] = nodes.map((node) => defNode(node, depthOf(node), now, finished));
+  const others = jobs.filter((j) => !taken.has(j));
   const columns: GraphNode[][] = [];
   for (const node of out) addToColumn(columns, node);
   if (others.length) {
@@ -420,25 +412,14 @@ function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, fini
 
 /** The run time of each job and their sum, as a run's Usage page shows them. */
 function usageRows(jobs: JobLike[], now?: number): { rows: { id: number; name: string; state: RunStateInfo; ms: number | null }[]; total: number } {
-  const rows = (jobs || []).filter(Boolean).map(job => ({
-    id: job.id, name: job.name, state: runState(job.status, job.conclusion), ms: durationMs(job.startedAt, job.completedAt, now),
+  const rows = (jobs || []).filter(Boolean).map((job) => ({
+    id: job.id,
+    name: job.name,
+    state: runState(job.status, job.conclusion),
+    ms: durationMs(job.startedAt, job.completedAt, now),
   }));
   const total = rows.reduce((sum, row) => sum + (row.ms || 0), 0);
   return { rows, total };
-}
-
-// --- Addresses ---
-
-/** { runId, jobId, attempt } from a GitHub Actions address (a check's Details, a deployment's log), or null. */
-function parseActionsUrl(url: string | null | undefined): { owner: string; repo: string; runId: number; attempt: number | null; jobId: number | null } | null {
-  const m = /^https:\/\/[^/]+\/([\w.-]+)\/([\w.-]+)\/actions\/runs\/(\d+)(?:\/attempts\/(\d+))?(?:\/job\/(\d+))?/.exec(String(url || ''));
-  if (!m) return null;
-  return { owner: m[1], repo: m[2], runId: Number(m[3]), attempt: m[4] ? Number(m[4]) : null, jobId: m[5] ? Number(m[5]) : null };
-}
-
-function githubPage({ host = 'github.com', owner, repo }: { host?: string; owner: string; repo: string }, page: string): string | null {
-  const spec = GITHUB_PAGES[page];
-  return spec ? `https://${host}/${owner}/${repo}/${spec.path}` : null;
 }
 
 export {

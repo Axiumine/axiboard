@@ -61,7 +61,9 @@ beforeEach(() => {
   window.api = partly<typeof window.api>(api);
 });
 
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('search and sessions', () => {
   test('the message options wait for Search in messages, and N for First or Last', () => {
@@ -122,34 +124,34 @@ describe('filters', () => {
   });
 
   test('the CLIs main reports are the boxes on offer, and a CLI already chosen stays', async () => {
-    api.getHarnesses.mockResolvedValue([{ id: 'claude', enabled: true }, { id: 'codex', enabled: false }]);
+    api.getHarnesses.mockResolvedValue([
+      { id: 'claude', enabled: true },
+      { id: 'codex', enabled: false },
+    ]);
     draw({ filters: { clis: ['opencode'] } });
-    await vi.waitFor(() => expect([...root().querySelectorAll('.ovp-clis input')].map(box => instance(box, HTMLInputElement).value)).toEqual(['claude', 'opencode', 'terminal']));
+    await vi.waitFor(() => expect([...root().querySelectorAll('.ovp-clis input')].map((box) => instance(box, HTMLInputElement).value)).toEqual(['claude', 'opencode', 'terminal']));
   });
 
   test('the Place select lists the folders and projects, and shows the chosen place', () => {
-    world.sessions = [
-      session('a', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }),
-      session('b', { projectPath: '/work/beta' }),
-    ];
+    world.sessions = [session('a', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }), session('b', { projectPath: '/work/beta' })];
     draw({ filters: { place: { kind: 'folder', path: '/work/beta' } } });
     expect(select('.ovp-place').value).toBe('folder:/work/beta');
     expect(select('.ovp-place').classList.contains('is-on')).toBe(true);
-    expect([...select('.ovp-place').options].map(o => o.value)).toEqual(['all', 'project:p1', 'folder:/work/alpha', 'folder:/work/beta']);
+    expect([...select('.ovp-place').options].map((o) => o.value)).toEqual(['all', 'project:p1', 'folder:/work/alpha', 'folder:/work/beta']);
     expect(element('.ovp-place-field span').textContent).toBe('Place');
     draw({ filters: { place: null } });
     expect(select('.ovp-place').value).toBe('all');
     expect(select('.ovp-place').classList.contains('is-on')).toBe(false);
   });
 
-  test('in a project\'s Cards the place is a folder, offered only with several, and no project is listed', () => {
+  test("in a project's Cards the place is a folder, offered only with several, and no project is listed", () => {
     world.scope = 'p1';
     world.sessions = [session('a', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } })];
     draw();
     expect(element('.ovp-place-field').hidden).toBe(true);
     expect(element('.ovp-place-field span').textContent).toBe('Folder');
     expect(select('.ovp-place').options.item(0)?.textContent).toBe('All folders');
-    expect([...select('.ovp-place').options].some(o => o.value.startsWith('project:'))).toBe(false);
+    expect([...select('.ovp-place').options].some((o) => o.value.startsWith('project:'))).toBe(false);
     world.sessions = [...world.sessions, session('b', { projectPath: '/work/beta' })];
     own.syncOverviewPanel();
     expect(element('.ovp-place-field').hidden).toBe(false);
@@ -172,7 +174,7 @@ describe('sort, groups and layout', () => {
 
   test('how groups look only matters with groups, axis and fit only for carousels', () => {
     const seg = (pref: string): HTMLElement => element(`.ovp-seg[data-pref="${pref}"]`);
-    const pressed = (pref: string): string[] => [...seg(pref).querySelectorAll('button')].filter(b => b.classList.contains('active')).map(b => b.dataset.value ?? '');
+    const pressed = (pref: string): string[] => [...seg(pref).querySelectorAll('button')].filter((b) => b.classList.contains('active')).map((b) => b.dataset.value ?? '');
     draw();
     expect([seg('display').hidden, seg('axis').hidden, seg('fit').hidden]).toEqual([true, true, true]);
     draw({ group: { by: 'folder', display: 'sections' } });

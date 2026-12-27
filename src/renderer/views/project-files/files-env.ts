@@ -14,8 +14,16 @@ import type { FileListActions } from './file-list-events';
 import type { FilesUi, ViewLike } from './files-tab-state';
 import type { SearchOptions } from './search';
 
-export interface SessionRow { sessionId: string; runtime?: string; projectPath?: string; type?: string; modified?: string }
-interface LaunchTarget { projectPath: string }
+export interface SessionRow {
+  sessionId: string;
+  runtime?: string;
+  projectPath?: string;
+  type?: string;
+  modified?: string;
+}
+interface LaunchTarget {
+  projectPath: string;
+}
 
 /** What the tab uses of the rest of the page; `filesEnv` has the imports, a test's world replaces entries. */
 export interface FilesEnv {

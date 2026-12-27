@@ -7,13 +7,13 @@ const { checkChangeParams } = require(srcPaths.file('pull-request-edits'));
 
 const kinds = {
   note: {
-    fields: { text: v => typeof v === 'string', pin: v => typeof v === 'boolean' },
+    fields: { text: (v) => typeof v === 'string', pin: (v) => typeof v === 'boolean' },
     optional: ['pin'],
-    check: fields => (fields.text === 'refused' ? 'That text is refused' : null),
+    check: (fields) => (fields.text === 'refused' ? 'That text is refused' : null),
   },
-  plain: { fields: { id: v => v === 1 } },
+  plain: { fields: { id: (v) => v === 1 } },
 };
-const check = params => checkChangeParams(kinds, params, 'Unknown change');
+const check = (params) => checkChangeParams(kinds, params, 'Unknown change');
 
 test('params that are not an object change nothing', () => {
   for (const params of [null, undefined, 'note', 7, ['note']]) assert.deepEqual(check(params), { error: 'Nothing to change' });

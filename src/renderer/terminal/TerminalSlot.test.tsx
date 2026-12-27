@@ -41,7 +41,7 @@ function makeEntry(id: string): TerminalEntry {
 function runFrames(): void {
   const run = frames;
   frames = [];
-  run.forEach(fn => fn(0));
+  run.forEach((fn) => fn(0));
 }
 
 beforeEach(() => {
@@ -53,7 +53,10 @@ beforeEach(() => {
   open = new Map();
   Reflect.set(globalThis, 'openSessions', open);
   Reflect.set(globalThis, 'terminalsEl', terminalsEl);
-  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    frames.push(fn);
+    return frames.length;
+  });
 });
 
 afterEach(() => {
@@ -81,7 +84,7 @@ describe('TerminalRegistry', () => {
     expect(open.get('s1')).toBe(entry);
   });
 
-  test("a later owner keeps the terminal when an earlier one releases (the new slot mounted first)", () => {
+  test('a later owner keeps the terminal when an earlier one releases (the new slot mounted first)', () => {
     const registry = new TerminalRegistry();
     const entry = makeEntry('s1');
     const [a, b] = [document.createElement('div'), document.createElement('div')];
@@ -174,7 +177,13 @@ describe('<TerminalSlot>', () => {
 
   test('under StrictMode (effects run twice) the terminal ends in the slot', () => {
     const entry = makeEntry('s1');
-    act(() => root.render(<StrictMode><TerminalSlot id="s1" /></StrictMode>));
+    act(() =>
+      root.render(
+        <StrictMode>
+          <TerminalSlot id="s1" />
+        </StrictMode>,
+      ),
+    );
     expect(entry.element.parentNode).toBe(container.firstChild);
     act(() => root.unmount());
     expect(entry.element.parentNode).toBe(terminalsEl);
@@ -189,8 +198,14 @@ describe('<TerminalSlot>', () => {
     const spy = (target: EventTarget, name: keyof typeof added) => {
       const add = target.addEventListener.bind(target);
       const remove = target.removeEventListener.bind(target);
-      target.addEventListener = ((...args: Parameters<EventTarget['addEventListener']>) => { added[name]++; add(...args); }) as EventTarget['addEventListener'];
-      target.removeEventListener = ((...args: Parameters<EventTarget['removeEventListener']>) => { removed[name]++; remove(...args); }) as EventTarget['removeEventListener'];
+      target.addEventListener = ((...args: Parameters<EventTarget['addEventListener']>) => {
+        added[name]++;
+        add(...args);
+      }) as EventTarget['addEventListener'];
+      target.removeEventListener = ((...args: Parameters<EventTarget['removeEventListener']>) => {
+        removed[name]++;
+        remove(...args);
+      }) as EventTarget['removeEventListener'];
     };
     spy(window, 'window');
     spy(document, 'document');
@@ -225,8 +240,14 @@ describe('<TerminalSlot>', () => {
     function Both({ first }: { first: boolean }) {
       return (
         <>
-          {first && <div className="a"><TerminalSlot id="s1" /></div>}
-          <div className="b"><TerminalSlot id="s1" /></div>
+          {first && (
+            <div className="a">
+              <TerminalSlot id="s1" />
+            </div>
+          )}
+          <div className="b">
+            <TerminalSlot id="s1" />
+          </div>
         </>
       );
     }
@@ -348,13 +369,31 @@ describe('<TerminalSlot> for the views', () => {
   test('with claim, the slot takes the terminal only when the claim goes up, not on mount nor on a new id', () => {
     const one = makeEntry('s1');
     const two = makeEntry('s2');
-    act(() => root.render(<StrictMode><TerminalSlot id="s1" claim={0} fit={false} className="tile-pane-body" /></StrictMode>));
+    act(() =>
+      root.render(
+        <StrictMode>
+          <TerminalSlot id="s1" claim={0} fit={false} className="tile-pane-body" />
+        </StrictMode>,
+      ),
+    );
     const host = instance(container.firstChild, HTMLElement);
     expect(host.className).toBe('tile-pane-body');
     expect(one.element.parentNode).toBe(terminalsEl);
-    act(() => root.render(<StrictMode><TerminalSlot id="s1" claim={1} fit={false} className="tile-pane-body" /></StrictMode>));
+    act(() =>
+      root.render(
+        <StrictMode>
+          <TerminalSlot id="s1" claim={1} fit={false} className="tile-pane-body" />
+        </StrictMode>,
+      ),
+    );
     expect(one.element.parentNode).toBe(host);
-    act(() => root.render(<StrictMode><TerminalSlot id="s2" claim={1} fit={false} className="tile-pane-body" /></StrictMode>));
+    act(() =>
+      root.render(
+        <StrictMode>
+          <TerminalSlot id="s2" claim={1} fit={false} className="tile-pane-body" />
+        </StrictMode>,
+      ),
+    );
     expect(one.element.parentNode).toBe(host);
     expect(two.element.parentNode).toBe(terminalsEl);
     runFrames();
@@ -367,9 +406,15 @@ describe('<TerminalSlot> for the views', () => {
     const entry = makeEntry('s1');
     const card = document.createElement('div');
     document.body.appendChild(card);
-    act(() => root.render(<TerminalSlot id="s1" claim={1} fit={false}><span className="stopped">Stopped</span></TerminalSlot>));
+    act(() =>
+      root.render(
+        <TerminalSlot id="s1" claim={1} fit={false}>
+          <span className="stopped">Stopped</span>
+        </TerminalSlot>,
+      ),
+    );
     const host = instance(container.firstChild, HTMLElement);
-    expect([...host.children].map(n => n.className)).toEqual(['stopped', 'terminal-container']);
+    expect([...host.children].map((n) => n.className)).toEqual(['stopped', 'terminal-container']);
     terminalRegistry.adopt('s1', card, { fit: false });
     act(() => root.render(<TerminalSlot id="s1" claim={1} fit={false} />));
     expect(entry.element.parentNode).toBe(card);

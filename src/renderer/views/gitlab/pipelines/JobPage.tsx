@@ -40,11 +40,27 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
   const idle = !store.busy;
   return (
     <>
-      {isActive(job.status) ? <button type="button" className="ws-btn ws-btn--sm" data-act="cancel-job" disabled={!idle} onClick={() => void edit('cancel-job')}>Cancel job</button> : null}
-      {job.status === 'manual' || job.status === 'scheduled' ? <button type="button" className="ws-btn ws-btn--sm" data-act="play-job" disabled={!idle} onClick={() => void edit('play-job')}>{PICONS.refresh(11)}<span>Run job</span></button> : null}
-      {isFinished(job.status) ? <button type="button" className="ws-btn ws-btn--sm" data-act="retry-job" disabled={!idle} onClick={() => void edit('retry-job')}>{PICONS.refresh(11)}<span>Retry</span></button> : null}
+      {isActive(job.status) ? (
+        <button type="button" className="ws-btn ws-btn--sm" data-act="cancel-job" disabled={!idle} onClick={() => void edit('cancel-job')}>
+          Cancel job
+        </button>
+      ) : null}
+      {job.status === 'manual' || job.status === 'scheduled' ? (
+        <button type="button" className="ws-btn ws-btn--sm" data-act="play-job" disabled={!idle} onClick={() => void edit('play-job')}>
+          {PICONS.refresh(11)}
+          <span>Run job</span>
+        </button>
+      ) : null}
+      {isFinished(job.status) ? (
+        <button type="button" className="ws-btn ws-btn--sm" data-act="retry-job" disabled={!idle} onClick={() => void edit('retry-job')}>
+          {PICONS.refresh(11)}
+          <span>Retry</span>
+        </button>
+      ) : null}
       {isFinished(job.status) && !job.erasedAt ? (
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={() => eraseJobDialog('erase-job', 'Erase job?', 'This removes the log and the artifacts of the job. This cannot be undone.', 'Yes, erase this job')}>Erase</button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={() => eraseJobDialog('erase-job', 'Erase job?', 'This removes the log and the artifacts of the job. This cannot be undone.', 'Yes, erase this job')}>
+          Erase
+        </button>
       ) : null}
       <OpenOnGitlab url={job.webUrl} />
     </>
@@ -53,19 +69,38 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
 
 function Artifacts({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>): ReactElement | null {
   if (!job.artifacts.length && !job.hasArchive) return null;
-  const confirmDelete = (): void => store.openDialog({
-    kind: 'confirm', title: 'Delete artifacts?', body: `Delete the artifacts of ${job.name}? They cannot be recovered.`, primaryLabel: 'Yes, delete the artifacts', danger: true, params: { kind: 'delete-artifacts', jobId: job.id },
-  });
+  const confirmDelete = (): void =>
+    store.openDialog({
+      kind: 'confirm',
+      title: 'Delete artifacts?',
+      body: `Delete the artifacts of ${job.name}? They cannot be recovered.`,
+      primaryLabel: 'Yes, delete the artifacts',
+      danger: true,
+      params: { kind: 'delete-artifacts', jobId: job.id },
+    });
   return (
     <div className="act-section" data-section="artifacts">
       <div className="act-section-head">
         <h3>Artifacts</h3>
         {job.artifactsExpireAt ? <span className="act-subtle">Expire {relative(job.artifactsExpireAt, new Date())}</span> : null}
-        {job.hasArchive ? <button type="button" className="ws-btn ws-btn--sm" data-act="download-artifacts" onClick={() => void store.download('saveGitlabJobArtifacts', job.id, `${job.name}-artifacts`)}>{ACT_ICONS.download(12)}<span>Download</span></button> : null}
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="delete-artifacts" onClick={confirmDelete}>Delete</button>
+        {job.hasArchive ? (
+          <button type="button" className="ws-btn ws-btn--sm" data-act="download-artifacts" onClick={() => void store.download('saveGitlabJobArtifacts', job.id, `${job.name}-artifacts`)}>
+            {ACT_ICONS.download(12)}
+            <span>Download</span>
+          </button>
+        ) : null}
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="delete-artifacts" onClick={confirmDelete}>
+          Delete
+        </button>
       </div>
       <div className="act-table">
-        {job.artifacts.map(file => <div key={`${file.fileType}/${file.filename}`} className="act-tr"><span className="act-mono">{file.filename}</span><span className="act-subtle">{file.fileType}</span><span className="act-subtle">{bytes(file.size)}</span></div>)}
+        {job.artifacts.map((file) => (
+          <div key={`${file.fileType}/${file.filename}`} className="act-tr">
+            <span className="act-mono">{file.filename}</span>
+            <span className="act-subtle">{file.fileType}</span>
+            <span className="act-subtle">{bytes(file.size)}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -82,9 +117,29 @@ function Facts({ detail }: Readonly<{ detail: JobDetail }>): ReactElement {
   const { job, commit } = detail;
   return (
     <>
-      {job.runner ? <div className="act-subtle act-runner">Runner: {job.runner.description}{job.runner.shared ? ' (shared)' : ''}{job.tags.map(tag => <span key={tag}> <span className="act-label">{tag}</span></span>)}</div> : null}
-      {commit ? <div className="act-subtle act-runner">Commit {commit.shortId}: {commit.title}{commit.author ? ` by ${commit.author}` : ''}</div> : null}
-      {job.failureReason && job.status === 'failed' ? <div className="act-banner act-banner--warn" data-section="failure"><span>{reasonWords(job.failureReason)}</span></div> : null}
+      {job.runner ? (
+        <div className="act-subtle act-runner">
+          Runner: {job.runner.description}
+          {job.runner.shared ? ' (shared)' : ''}
+          {job.tags.map((tag) => (
+            <span key={tag}>
+              {' '}
+              <span className="act-label">{tag}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {commit ? (
+        <div className="act-subtle act-runner">
+          Commit {commit.shortId}: {commit.title}
+          {commit.author ? ` by ${commit.author}` : ''}
+        </div>
+      ) : null}
+      {job.failureReason && job.status === 'failed' ? (
+        <div className="act-banner act-banner--warn" data-section="failure">
+          <span>{reasonWords(job.failureReason)}</span>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -93,7 +148,9 @@ function Head({ detail, store }: Readonly<{ detail: JobDetail; store: PipelinesS
   const { job } = detail;
   return (
     <>
-      <PageHead title={job.name} sub={subOf(job, new Date())} icon={<Status status={job.status} allowFailure={job.allowFailure} size={18} />} onBack={() => store.back()}><Actions job={job} store={store} /></PageHead>
+      <PageHead title={job.name} sub={subOf(job, new Date())} icon={<Status status={job.status} allowFailure={job.allowFailure} size={18} />} onBack={() => store.back()}>
+        <Actions job={job} store={store} />
+      </PageHead>
       <Facts detail={detail} />
     </>
   );
@@ -111,13 +168,23 @@ interface ToolsProps {
 
 function LogTools({ id, store, text, search, setSearch, follow, setFollow }: Readonly<ToolsProps>): ReactElement {
   const needle = search.toLowerCase();
-  const hits = needle ? parseLog(text).filter(line => line.text.toLowerCase().includes(needle)).length : 0;
+  const hits = needle ? parseLog(text).filter((line) => line.text.toLowerCase().includes(needle)).length : 0;
   return (
     <div className="act-log-tools">
-      <label className="pr-search act-search">{PICONS.search(12)}<input type="search" id="gitlab-log-search" placeholder="Search the log" aria-label="Search the log" autoComplete="off" spellCheck={false} value={search} onChange={e => setSearch(e.target.value)} /></label>
-      <span className="act-subtle" id="gitlab-log-hits">{needle ? plural(hits, 'line') : ''}</span>
-      <button type="button" className={`act-chip${follow ? ' is-on' : ''}`} data-act="follow" aria-pressed={follow} onClick={() => setFollow(!follow)}>Follow the end</button>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="download-log" onClick={() => void store.download('saveGitlabJobLog', id, `job-${id}`)}>{ACT_ICONS.download(12)}<span>Download log</span></button>
+      <label className="pr-search act-search">
+        {PICONS.search(12)}
+        <input type="search" id="gitlab-log-search" placeholder="Search the log" aria-label="Search the log" autoComplete="off" spellCheck={false} value={search} onChange={(e) => setSearch(e.target.value)} />
+      </label>
+      <span className="act-subtle" id="gitlab-log-hits">
+        {needle ? plural(hits, 'line') : ''}
+      </span>
+      <button type="button" className={`act-chip${follow ? ' is-on' : ''}`} data-act="follow" aria-pressed={follow} onClick={() => setFollow(!follow)}>
+        Follow the end
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="download-log" onClick={() => void store.download('saveGitlabJobLog', id, `job-${id}`)}>
+        {ACT_ICONS.download(12)}
+        <span>Download log</span>
+      </button>
     </div>
   );
 }
@@ -136,8 +203,16 @@ function Log({ id, detail, store }: Readonly<{ id: number; detail: JobDetail; st
   const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
   const [follow, setFollow] = useState(true);
   let body: ReactElement;
-  if (entry.data) body = <LogView text={entry.data.text} follow={follow && isActive(detail.job.status)} search={search} toggled={toggled} onToggle={index => setToggled(was => flipped(was, index))} onScrolledUp={() => setFollow(false)} truncated={entry.data.truncated} />;
-  else if (entry.error) body = <div className="act-step-live">{entry.error} <button type="button" className="act-link" data-act="retry-log" onClick={() => void store.loadLog(id)}>Try again</button></div>;
+  if (entry.data) body = <LogView text={entry.data.text} follow={follow && isActive(detail.job.status)} search={search} toggled={toggled} onToggle={(index) => setToggled((was) => flipped(was, index))} onScrolledUp={() => setFollow(false)} truncated={entry.data.truncated} />;
+  else if (entry.error)
+    body = (
+      <div className="act-step-live">
+        {entry.error}{' '}
+        <button type="button" className="act-link" data-act="retry-log" onClick={() => void store.loadLog(id)}>
+          Try again
+        </button>
+      </div>
+    );
   else body = <Loading text="Reading the log…" />;
   return (
     <>
@@ -151,8 +226,19 @@ export function JobPage({ store, id }: Readonly<{ store: PipelinesStore; id: num
   const entry = store.slot(store.jobs, id);
   const detail = entry.data;
   if (!detail) {
-    if (entry.error) return <><PageHead title={`Job ${id}`} onBack={() => store.back()} /><ErrorBlock error={entry.error} code={entry.code} what="The job" onRetry={() => void store.loadJob(id)} /></>;
-    return <><PageHead title={`Job ${id}`} onBack={() => store.back()} /><Loading text="Reading the job…" /></>;
+    if (entry.error)
+      return (
+        <>
+          <PageHead title={`Job ${id}`} onBack={() => store.back()} />
+          <ErrorBlock error={entry.error} code={entry.code} what="The job" onRetry={() => void store.loadJob(id)} />
+        </>
+      );
+    return (
+      <>
+        <PageHead title={`Job ${id}`} onBack={() => store.back()} />
+        <Loading text="Reading the job…" />
+      </>
+    );
   }
   return (
     <>

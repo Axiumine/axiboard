@@ -49,20 +49,34 @@ beforeEach(() => {
   mockRequest.mockImplementation(async (method) => (method === 'get-voice' ? now : { error: refusal }));
 });
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   queryClient.clear();
 });
 
-const settle = async () => { for (let turn = 0; turn < 3; turn++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); }); };
+const settle = async () => {
+  for (let turn = 0; turn < 3; turn++)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+};
 async function draw(node: ReactNode) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}>{node}</QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(<QueryClientProvider client={queryClient}>{node}</QueryClientProvider>);
+  });
   await settle();
   return {
     texts: () => textsOf(renderer),
     all: () => textsOf(renderer).join('\n'),
-    press: async (label: string) => { const isPressed = await pressText(renderer, label); await settle(); return isPressed; },
+    press: async (label: string) => {
+      const isPressed = await pressText(renderer, label);
+      await settle();
+      return isPressed;
+    },
     buttons: () => renderer.container.queryAll((n) => n.props.accessibilityRole === 'button').map((n) => n.props.accessibilityLabel as unknown),
   };
 }
@@ -86,9 +100,17 @@ describe('the board on a device', () => {
     await tab.press('Pause');
     await tab.press('Stop');
     expect([asked('pause-voice-plan'), asked('stop-voice-plan')]).toEqual([[['p1']], [['p1']]]);
-    for (const [state, buttons] of [['paused', ['Stop the plan']], ['proposed', []], ['done', []], ['stopped', []], ['expired', []]] as const) {
+    for (const [state, buttons] of [
+      ['paused', ['Stop the plan']],
+      ['proposed', []],
+      ['done', []],
+      ['stopped', []],
+      ['expired', []],
+    ] as const) {
       now = { ...now, board: board({ plan: plan({ state }) }) };
-      await act(async () => { await queryClient.invalidateQueries({ queryKey: ['voice'] }); });
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: ['voice'] });
+      });
       await settle();
       expect([state, tab.buttons()]).toEqual([state, buttons]);
       expect(tab.texts()).toContain(PLAN_TEXT[state]);
@@ -100,7 +122,10 @@ describe('the board on a device', () => {
     const tab = await draw(<VoiceRoute />);
     await tab.press('Stop');
     expect(tab.texts()).toContain(refusal);
-    mockRequest.mockImplementation(async (method) => { if (method === 'get-voice') return now; throw new Error('Not connected'); });
+    mockRequest.mockImplementation(async (method) => {
+      if (method === 'get-voice') return now;
+      throw new Error('Not connected');
+    });
     await tab.press('Stop');
     expect(tab.texts()).toContain('Not connected');
   });
@@ -110,14 +135,22 @@ describe('the board on a device', () => {
     const { all } = await draw(<VoiceRoute />);
     expect(all()).toBe(['Thinking', 'Local model is thinking the task through…', 'Something did not go well: see what at the computer.', 'Nothing left the computer for it.'].join('\n'));
     now = { isListening: false, doing: null, board: null };
-    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['voice'] }); });
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['voice'] });
+    });
     await settle();
     expect(all()).toBe('Off\nNo plan now. Ask the voice, at the computer, to think a task through.');
   });
 
   it('is not asked of a computer from before it, nor shown once the connection is lost', async () => {
     mockOffered = false;
-    const old = await draw(<><VoiceRoute /><Bar /><VoiceNow /></>);
+    const old = await draw(
+      <>
+        <VoiceRoute />
+        <Bar />
+        <VoiceNow />
+      </>,
+    );
     expect([old.texts(), mockRequest.mock.calls]).toEqual([['This computer has no voice to look at, or it is not connected.'], []]);
     mockOffered = true;
     queryClient.setQueryData(['voice'], now);

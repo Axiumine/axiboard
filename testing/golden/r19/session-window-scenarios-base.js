@@ -29,11 +29,26 @@ async function runEach(/** @type {typeof import('../index')} */ golden, /** @typ
 }
 
 const FUNCTIONS = [
-  'beginTerminalReplay', 'endTerminalReplay', 'onTerminalReplayed', 'holdTerminalReplies', 'releaseTerminalReplies', 'muteTerminalInput',
-  'readSessionRekeys', 'rememberSessionRekey', 'currentSessionId', 'dropStaleWindowLayouts', 'sessionToOpen', 'startSessionWindow',
-  'installSessionWindowChrome', 'relayToMainWindow', 'launchFromSessionWindow', 'terminalFromSessionWindow', 'adoptMovedSession', 'leaveSessionWindow',
+  'beginTerminalReplay',
+  'endTerminalReplay',
+  'onTerminalReplayed',
+  'holdTerminalReplies',
+  'releaseTerminalReplies',
+  'muteTerminalInput',
+  'readSessionRekeys',
+  'rememberSessionRekey',
+  'currentSessionId',
+  'dropStaleWindowLayouts',
+  'sessionToOpen',
+  'startSessionWindow',
+  'installSessionWindowChrome',
+  'relayToMainWindow',
+  'launchFromSessionWindow',
+  'terminalFromSessionWindow',
+  'adoptMovedSession',
+  'leaveSessionWindow',
 ];
-const typesOf = (/** @type {import('./types').SessionWindow} */ w) => FUNCTIONS.map(name => `${name}: ${w.eval('typeof ' + name)}`);
+const typesOf = (/** @type {import('./types').SessionWindow} */ w) => FUNCTIONS.map((name) => `${name}: ${w.eval('typeof ' + name)}`);
 
 const PROJECT = { projectPath: '/demo/app', name: 'App' };
 const NEW_STATE = { sessionId: 'N1', projectPath: '/demo/app', projectId: 'p1', trackId: 't1', runtime: 'codex' };

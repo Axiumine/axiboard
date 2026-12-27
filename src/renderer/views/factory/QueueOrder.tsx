@@ -18,8 +18,12 @@ export function QueueOrder({ keys, titleOf, onMove }: Readonly<QueueOrderProps>)
         return (
           <li key={key} className="fx-order-row">
             <span className="fx-order-title">{title}</span>
-            <button type="button" className="fx-btn fx-order-btn" aria-label={`Move ${title} up`} disabled={index === 0} onClick={() => onMove(key, -1)}>↑</button>
-            <button type="button" className="fx-btn fx-order-btn" aria-label={`Move ${title} down`} disabled={index === keys.length - 1} onClick={() => onMove(key, 1)}>↓</button>
+            <button type="button" className="fx-btn fx-order-btn" aria-label={`Move ${title} up`} disabled={index === 0} onClick={() => onMove(key, -1)}>
+              ↑
+            </button>
+            <button type="button" className="fx-btn fx-order-btn" aria-label={`Move ${title} down`} disabled={index === keys.length - 1} onClick={() => onMove(key, 1)}>
+              ↓
+            </button>
           </li>
         );
       })}

@@ -19,7 +19,11 @@ function folder(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
-const rows = database => database.prepare('SELECT * FROM agent_setup ORDER BY projectId, folder').all().map(row => ({ ...row }));
+const rows = (database) =>
+  database
+    .prepare('SELECT * FROM agent_setup ORDER BY projectId, folder')
+    .all()
+    .map((row) => ({ ...row }));
 
 test('the same entries in the same places are no change', () => {
   assert.equal(compareEntries([entry('a', 1)], [entry('a', 9)]), null);
@@ -34,13 +38,12 @@ test('a file that appears, goes away, changes or is reordered', () => {
 });
 
 test('each entry counts once, and a text that stays with another value is changed', () => {
-  const change = compareEntries(
-    [entry('a', 1, 'x'), entry('b', 2, 'k: (hidden)'), entry('c', 3)],
-    [entry('a', 1, 'x'), entry('a', 2, 'x'), entry('d', 3, 'k: (hidden)'), entry('e', 4)],
-  );
+  const change = compareEntries([entry('a', 1, 'x'), entry('b', 2, 'k: (hidden)'), entry('c', 3)], [entry('a', 1, 'x'), entry('a', 2, 'x'), entry('d', 3, 'k: (hidden)'), entry('e', 4)]);
   assert.deepEqual(change.lines, [
     { sign: '-', line: 3 },
-    { sign: '+', line: 2, text: 'x' }, { sign: '~', line: 3, text: 'k: (hidden)' }, { sign: '+', line: 4 },
+    { sign: '+', line: 2, text: 'x' },
+    { sign: '~', line: 3, text: 'k: (hidden)' },
+    { sign: '+', line: 4 },
   ]);
   assert.ok(!JSON.stringify(change).includes('"h"'));
 });
@@ -52,13 +55,22 @@ test('rows are kept by project and folder, and go with them', () => {
   store.save('p1', '/one', files);
   store.save('p1', '/two', new Map());
   store.save('p2', '/one', files);
-  assert.deepEqual(store.read('p1'), new Map([['/one', files], ['/two', new Map()]]));
+  assert.deepEqual(
+    store.read('p1'),
+    new Map([
+      ['/one', files],
+      ['/two', new Map()],
+    ]),
+  );
   store.save('p1', '/one', new Map());
   assert.equal(store.read('p1').get('/one').size, 0);
   store.remove('p1', '/two');
   assert.deepEqual([...store.read('p1').keys()], ['/one']);
   forgetAgentSetup(database, 'p1');
-  assert.deepEqual(rows(database).map(row => row.projectId), ['p2']);
+  assert.deepEqual(
+    rows(database).map((row) => row.projectId),
+    ['p2'],
+  );
   store.clear();
   assert.deepEqual(rows(database), []);
 });
@@ -74,14 +86,36 @@ test('a row that cannot be read holds no accepted version', () => {
   const store = createSetupStore(database);
   const put = database.prepare('INSERT INTO agent_setup VALUES (?, ?, ?)');
   put.run('p', '/broken', 'not json');
-  put.run('p', '/odd', JSON.stringify({ a: null, b: { base: [{ h: 1, n: 1 }, { h: 'x', n: 2, t: 3 }], told: 4 } }));
-  assert.deepEqual(store.read('p'), new Map([
-    ['/broken', new Map()],
-    ['/odd', new Map([['a', { base: [], told: '' }], ['b', { base: [entry('x', 2)], told: '' }]])],
-  ]));
+  put.run(
+    'p',
+    '/odd',
+    JSON.stringify({
+      a: null,
+      b: {
+        base: [
+          { h: 1, n: 1 },
+          { h: 'x', n: 2, t: 3 },
+        ],
+        told: 4,
+      },
+    }),
+  );
+  assert.deepEqual(
+    store.read('p'),
+    new Map([
+      ['/broken', new Map()],
+      [
+        '/odd',
+        new Map([
+          ['a', { base: [], told: '' }],
+          ['b', { base: [entry('x', 2)], told: '' }],
+        ]),
+      ],
+    ]),
+  );
 });
 
-test('the key of the fingerprints is made once, for its owner alone', t => {
+test('the key of the fingerprints is made once, for its owner alone', (t) => {
   const dir = folder(t);
   const first = setupHash(dir)('secret');
   assert.match(first, /^[0-9a-f]{64}$/);
@@ -97,7 +131,7 @@ test('the key of the fingerprints is made once, for its owner alone', t => {
   assert.throws(() => setupHash(dir), { code: 'EISDIR' });
 });
 
-test('nothing that was read from a folder reaches the table with its secrets, and a script leaves no text', t => {
+test('nothing that was read from a folder reaches the table with its secrets, and a script leaves no text', (t) => {
   const root = folder(t);
   const put = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });

@@ -38,8 +38,13 @@ const REWORK = /^rework-\d+\.md$/;
 /** The plan of a judge stage: it reads, on the provider and the model the settings give the stage, at high effort. */
 function judgePlan<T>(settings: FactorySettings, plan: JudgePlan<T>, instead: RunHook['instead']): StagePlan<T> {
   return {
-    ...plan, log: `${plan.name}.log`, mode: 'judge', ...runnerOf(settings, plan.name, settings.models[plan.name], instead), effort: 'high',
-    budgetUsd: settings.budgets.judgeUsd, timeoutMs: JUDGE_TIMEOUT_MS,
+    ...plan,
+    log: `${plan.name}.log`,
+    mode: 'judge',
+    ...runnerOf(settings, plan.name, settings.models[plan.name], instead),
+    effort: 'high',
+    budgetUsd: settings.budgets.judgeUsd,
+    timeoutMs: JUDGE_TIMEOUT_MS,
   };
 }
 
@@ -64,10 +69,17 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
   deps.files.write(job.projectId, job.id, 'item.md', itemFile(job.item));
   const names = deps.files.list(job.projectId, job.id);
   const files = { answers: numbered(names, ANSWER), assumed: numbered(names, ASSUMED), precedents: names.filter((name) => name === DECISIONS_FILE) };
-  const run = await judge<IntakeOutput>(deps, job, {
-    name: 'intake',
-    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { ...files, provider: providerOf(deps, job, 'intake', hook) })), schema: INTAKE_SCHEMA,
-  }, hook);
+  const run = await judge<IntakeOutput>(
+    deps,
+    job,
+    {
+      name: 'intake',
+      cwd: job.folder,
+      prompt: intakePrompt(await promptContext(deps, job, { ...files, provider: providerOf(deps, job, 'intake', hook) })),
+      schema: INTAKE_SCHEMA,
+    },
+    hook,
+  );
   deps.files.write(job.projectId, job.id, 'intake.md', intakeFile(run.output, job.item));
   return { outcome: intakeOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };
 }
@@ -76,10 +88,17 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
 async function spec(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<SpecOutput>> {
   const names = deps.files.list(job.projectId, job.id);
   const extras = { feedback: latestFeedback(names), rework: numbered(names, REWORK).slice(-1), provider: providerOf(deps, job, 'spec', hook) };
-  const run = await judge<SpecOutput>(deps, job, {
-    name: 'spec',
-    cwd: worktreeOf(job), prompt: specPrompt(await promptContext(deps, job, extras)), schema: SPEC_SCHEMA,
-  }, hook);
+  const run = await judge<SpecOutput>(
+    deps,
+    job,
+    {
+      name: 'spec',
+      cwd: worktreeOf(job),
+      prompt: specPrompt(await promptContext(deps, job, extras)),
+      schema: SPEC_SCHEMA,
+    },
+    hook,
+  );
   deps.files.write(job.projectId, job.id, 'spec.md', specFile(run.output, job.item));
   return { outcome: { stage: 'spec' }, output: run.output, costUsd: run.costUsd, runs: [run.run] };
 }
@@ -105,28 +124,46 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
   const settings = deps.settings(job.projectId);
   const feedback = feedbackFor(deps, job, input.feedback);
   const agent = input.agent ?? runnerOf(settings, 'build', settings.models.build, hook.instead);
-  const run = await runStage<BuildOutput>(deps, job, {
-    name: 'build', log: 'build.log', mode: 'builder', cwd: worktreeOf(job),
-    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...asked(input) })),
-    provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
-    budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
-    ...sessionOf(input), ...(await sandboxFor(deps, job, agent.provider)),
-  }, hook);
+  const run = await runStage<BuildOutput>(
+    deps,
+    job,
+    {
+      name: 'build',
+      log: 'build.log',
+      mode: 'builder',
+      cwd: worktreeOf(job),
+      prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...asked(input) })),
+      provider: agent.provider,
+      model: agent.model,
+      effort: 'high',
+      schema: BUILD_SCHEMA,
+      budgetUsd: settings.budgets.buildUsd,
+      timeoutMs: BUILD_TIMEOUT_MS,
+      ...sessionOf(input),
+      ...(await sandboxFor(deps, job, agent.provider)),
+    },
+    hook,
+  );
   const old = deps.files.read(job.projectId, job.id, 'build.md');
   deps.files.write(job.projectId, job.id, 'build.md', buildDocument(run.output, job.round, old));
-  const outcome: StageOutcome = run.output.status === 'BLOCKED'
-    ? { stage: 'build', status: 'BLOCKED', blocked: run.output.blocked }
-    : { stage: 'build', status: 'READY' };
+  const outcome: StageOutcome = run.output.status === 'BLOCKED' ? { stage: 'build', status: 'BLOCKED', blocked: run.output.blocked } : { stage: 'build', status: 'READY' };
   return { outcome, output: run.output, costUsd: run.costUsd, sessionId: run.sessionId ?? input.sessionId ?? null, runs: [run.run] };
 }
 
 async function approve(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<ApproveOutput>> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
   const diffCut = diffWasCut(deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
-  const run = await judge<ApproveOutput>(deps, job, {
-    name: 'approve',
-    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, alone: job.level === 'merge', provider: providerOf(deps, job, 'approve', hook) })), schema: APPROVE_SCHEMA,
-  }, hook);
+  const run = await judge<ApproveOutput>(
+    deps,
+    job,
+    {
+      name: 'approve',
+      cwd: worktreeOf(job),
+      prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, alone: job.level === 'merge', provider: providerOf(deps, job, 'approve', hook) })),
+      schema: APPROVE_SCHEMA,
+    },
+    hook,
+  );
   deps.files.write(job.projectId, job.id, 'decision.md', decisionFile(run.output));
   return { outcome: approveOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };
 }

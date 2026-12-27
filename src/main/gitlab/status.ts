@@ -71,7 +71,7 @@ export async function projectStatus(dir: string, remote: string | null = null): 
   const glab = listed.ok ? listed.glab : null;
   const resolved = await resolveProject(dir, { remoteName: remote, trusted: knownHosts(hosts) });
   if (resolved.failure) return withoutProject(resolved.failure, listed);
-  const login = hosts.find(h => h.host === resolved.target.host);
+  const login = hosts.find((h) => h.host === resolved.target.host);
   if (login?.signedIn) return { state: 'ready', target: resolved.target, hosts };
   const stopped = unreached(login, listed);
   if (stopped) return stopped;

@@ -18,8 +18,14 @@ import { first, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); vi.clearAllMocks(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+  vi.clearAllMocks();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 function draw(extra: Partial<NewMrDraft> | null = {}) {
   const { ctl, data } = makeCtl();
@@ -43,7 +49,9 @@ describe('before it is ready', () => {
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {
     const { container, ctl } = draw();
-    act(() => { ctl.notice({ kind: 'error', text: 'Nope' }); });
+    act(() => {
+      ctl.notice({ kind: 'error', text: 'Nope' });
+    });
     expect(container.querySelector('.wt-notice--error')?.textContent).toContain('Nope');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(ctl.data.notice).toBeNull();
@@ -77,7 +85,7 @@ describe('the branches and the title', () => {
 
   test('the title is typed in a box', () => {
     const { pick, draft } = draw({ title: 'Start' });
-    expect((unchecked<HTMLInputElement>(pick('#mr-new-title'))).value).toBe('Start');
+    expect(unchecked<HTMLInputElement>(pick('#mr-new-title')).value).toBe('Start');
     fireEvent.change(pick('#mr-new-title'), { target: { value: 'Better' } });
     expect(draft().title).toBe('Better');
   });
@@ -90,13 +98,19 @@ describe('the templates', () => {
 
   test('a menu of them, and a choice puts its text in the description', async () => {
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true, text: '## What' });
-    const { pick, container, draft } = draw({ templates: [{ name: 'Bug', path: '.gitlab/merge_request_templates/Bug.md' }, { name: 'Feature', path: '.gitlab/merge_request_templates/Feature.md' }], templatesRef: 'main' });
+    const { pick, container, draft } = draw({
+      templates: [
+        { name: 'Bug', path: '.gitlab/merge_request_templates/Bug.md' },
+        { name: 'Feature', path: '.gitlab/merge_request_templates/Feature.md' },
+      ],
+      templatesRef: 'main',
+    });
     fireEvent.click(pick('#mr-templates'));
     expect(menuOf(vi.mocked(showContextMenu)).map(menuText)).toEqual(['Start from a template', 'Bug', 'Feature']);
     menuEntry(vi.mocked(showContextMenu), 'Bug').onClick?.();
     await flush();
     expect(draft().description).toBe('## What');
-    expect((must(container.querySelector<HTMLTextAreaElement>('textarea'))).value).toBe('## What');
+    expect(must(container.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('## What');
   });
 });
 
@@ -104,8 +118,8 @@ describe('the options', () => {
   test('are boxes for the draft mark, squashing and the source branch', () => {
     const { container, draft } = draw();
     const boxes = unchecked<HTMLInputElement[]>([...container.querySelectorAll('.pr-status-update input')]);
-    expect(boxes.map(box => box.checked)).toEqual([false, false, false]);
-    boxes.forEach(box => fireEvent.click(box));
+    expect(boxes.map((box) => box.checked)).toEqual([false, false, false]);
+    boxes.forEach((box) => fireEvent.click(box));
     expect([draft().draft, draft().squash, draft().removeSourceBranch]).toEqual([true, true, true]);
   });
 });

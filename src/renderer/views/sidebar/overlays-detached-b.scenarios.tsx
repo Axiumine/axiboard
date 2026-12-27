@@ -18,7 +18,7 @@ import { pressIn, sidebarStage } from './overlays-stage.scenarios';
 import type { SidebarStage } from './overlays-stage.scenarios';
 
 function key(win: Window, name: string): void {
-  win.document.dispatchEvent(new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true }));
+  win.document.dispatchEvent(new (unchecked<typeof globalThis>(win).KeyboardEvent)('keydown', { key: name, bubbles: true }));
 }
 
 function anchorIn(doc: Document): HTMLElement {
@@ -37,11 +37,17 @@ function popoverCases(stage: SidebarStage): void {
     vi.useFakeTimers();
     stage.bridge.attach(stage.child);
     pressIn(stage.child);
-    act(() => { showTaskPopover(project, anchorIn(stage.child.document)); });
+    act(() => {
+      showTaskPopover(project, anchorIn(stage.child.document));
+    });
     expect(whereIs('.task-popover')).toBe('child');
     expect(stage.child.document.body.querySelector('.task-popover')?.hasAttribute('data-react-owned')).toBe(true);
-    act(() => { vi.runAllTimers(); });
-    act(() => { stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child)).MouseEvent('pointerdown', { bubbles: true })); });
+    act(() => {
+      vi.runAllTimers();
+    });
+    act(() => {
+      stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child).MouseEvent)('pointerdown', { bubbles: true }));
+    });
     expect(whereIs('.task-popover')).toBeNull();
   });
 
@@ -49,10 +55,16 @@ function popoverCases(stage: SidebarStage): void {
     vi.useFakeTimers();
     stage.bridge.attach(stage.child);
     pressIn(window);
-    act(() => { showTaskPopover(project, anchorIn(document)); });
+    act(() => {
+      showTaskPopover(project, anchorIn(document));
+    });
     expect(whereIs('.task-popover')).toBe('main');
-    act(() => { vi.runAllTimers(); });
-    act(() => { stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child)).MouseEvent('pointerdown', { bubbles: true })); });
+    act(() => {
+      vi.runAllTimers();
+    });
+    act(() => {
+      stage.child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(stage.child).MouseEvent)('pointerdown', { bubbles: true }));
+    });
     expect(whereIs('.task-popover')).toBeNull();
   });
 }
@@ -91,11 +103,17 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
   const stage = sidebarStage(makeBridge, {
     sweep: '.task-popover, .add-project-overlay, .ax-test',
     // task-runner.ts reads the open popover by its bare page-global name (installTaskRunner defines it).
-    before: () => { Object.defineProperty(window, 'openTaskPopover', { value: null, writable: true, configurable: true }); },
+    before: () => {
+      Object.defineProperty(window, 'openTaskPopover', { value: null, writable: true, configurable: true });
+    },
     close: closeTaskPopover,
   });
 
-  describe('the task popover (views/task-runner)', () => { popoverCases(stage); });
+  describe('the task popover (views/task-runner)', () => {
+    popoverCases(stage);
+  });
 
-  describe('React dialogs through OverlayPortal', () => { portalCases(stage); });
+  describe('React dialogs through OverlayPortal', () => {
+    portalCases(stage);
+  });
 }

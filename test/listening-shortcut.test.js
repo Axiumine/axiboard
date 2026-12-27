@@ -17,17 +17,43 @@ function setUp({ taken = [], isWayland = false, platform = 'linux' } = {}) {
       held.set(keys, pressed);
       return true;
     },
-    unregister: (keys) => { held.delete(keys); },
+    unregister: (keys) => {
+      held.delete(keys);
+    },
   };
-  const shortcut = new VoiceShortcut({ system, isWayland, platform, onPress: () => { presses += 1; } });
-  return { shortcut, taken, held: () => [...held.keys()], press: () => { for (const pressed of held.values()) pressed(); }, presses: () => presses };
+  const shortcut = new VoiceShortcut({
+    system,
+    isWayland,
+    platform,
+    onPress: () => {
+      presses += 1;
+    },
+  });
+  return {
+    shortcut,
+    taken,
+    held: () => [...held.keys()],
+    press: () => {
+      for (const pressed of held.values()) pressed();
+    },
+    presses: () => presses,
+  };
 }
 
 test('a combination is written as the system takes it', () => {
   for (const [keys, wanted] of [
-    ['Ctrl+Alt+KeyV', 'Control+Alt+V'], ['Cmd+Shift+Digit1', 'Super+Shift+1'], ['F6', 'F6'], ['Cmd+Minus', 'Super+-'],
-    ['Ctrl+Backquote', 'Control+`'], ['Ctrl+Numpad3', 'Control+num3'], ['Ctrl+IntlRo', null], ['Ctrl+Space', null], ['nonsense+', null], ['', null],
-  ]) assert.equal(acceleratorOf(keys), wanted, keys);
+    ['Ctrl+Alt+KeyV', 'Control+Alt+V'],
+    ['Cmd+Shift+Digit1', 'Super+Shift+1'],
+    ['F6', 'F6'],
+    ['Cmd+Minus', 'Super+-'],
+    ['Ctrl+Backquote', 'Control+`'],
+    ['Ctrl+Numpad3', 'Control+num3'],
+    ['Ctrl+IntlRo', null],
+    ['Ctrl+Space', null],
+    ['nonsense+', null],
+    ['', null],
+  ])
+    assert.equal(acceleratorOf(keys), wanted, keys);
 });
 
 test('the keys open the microphone while they are on, and are given back when they change or go off', () => {
@@ -64,7 +90,14 @@ test('keys no system takes are told too, without asking it', () => {
 
 test('on Windows, keys that write a character on many keyboards work, and are told', () => {
   const { shortcut } = setUp({ platform: 'win32' });
-  for (const [keys, isAltGr] of [['Ctrl+Alt+KeyV', true], ['Ctrl+Alt+Shift+Digit2', true], ['Cmd+Alt+KeyV', false], ['Cmd+Ctrl+Alt+KeyV', false], ['Ctrl+Shift+KeyV', false], ['Ctrl+Alt+F6', false]]) {
+  for (const [keys, isAltGr] of [
+    ['Ctrl+Alt+KeyV', true],
+    ['Ctrl+Alt+Shift+Digit2', true],
+    ['Cmd+Alt+KeyV', false],
+    ['Cmd+Ctrl+Alt+KeyV', false],
+    ['Ctrl+Shift+KeyV', false],
+    ['Ctrl+Alt+F6', false],
+  ]) {
     shortcut.set(keys);
     assert.deepEqual([shortcut.state.isOn, /AltGr/.test(shortcut.state.problem ?? '')], [true, isAltGr], keys);
   }

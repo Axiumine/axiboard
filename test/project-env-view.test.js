@@ -42,7 +42,9 @@ function loadTab() {
 }
 
 const project = {
-  id: 'p1', name: 'Demo', root: '/home/dev/Axiboard/demo',
+  id: 'p1',
+  name: 'Demo',
+  root: '/home/dev/Axiboard/demo',
   folders: [
     { path: '/home/dev/code/app', mode: 'in-place' },
     { path: '/home/dev/Axiboard/demo/repos/api', mode: 'worktree', branch: 'demo' },
@@ -56,17 +58,17 @@ const entries = [
   { path: '/home/dev/code/"odd" <name>', kind: 'folder', filePath: '/home/dev/code/"odd" <name>/local.sh', exists: true, gitIgnored: true },
 ];
 
-test('the sidebar lists the project folder, then each attached folder in order, with the Files tab\'s labels', () => {
+test("the sidebar lists the project folder, then each attached folder in order, with the Files tab's labels", () => {
   const tab = loadTab();
   const rows = tab.envEntries(project, { entries });
-  assert.deepEqual(plain(rows.map(r => [r.label, r.kind, r.exists])), [
+  assert.deepEqual(plain(rows.map((r) => [r.label, r.kind, r.exists])), [
     ['Project', 'project', true],
     ['app', 'folder', false],
     ['api · demo', 'worktree', true],
     ['"odd" <name>', 'folder', true],
   ]);
   assert.deepEqual(plain(tab.envEntries(project, { entries: null })), [], 'nothing before main answers');
-  assert.deepEqual(plain(tab.envEntries(project, { entries: entries.slice(0, 1) }).map(r => r.label)), ['Project'], 'only what main knows');
+  assert.deepEqual(plain(tab.envEntries(project, { entries: entries.slice(0, 1) }).map((r) => r.label)), ['Project'], 'only what main knows');
 });
 
 test('a row: + where the file is missing, a warning where Git would commit it, quotes kept out of attributes', () => {
@@ -107,7 +109,8 @@ test('the rules at the top, and the load order above the editor, are the shared 
 test('the IPC of the tab is in the preload, in main, and Env opens in a window of its own', () => {
   const preload = require('../testing/preload-source').preloadSource();
   // main.js's handlers, in ipc/project-files.ts since WP-24.
-  const main = read('src/main/ipc/project-files.ts');
+  // Prettier may put the channel on the line after the bracket.
+  const main = read('src/main/ipc/project-files.ts').replace(/\(\s+/g, '(');
   for (const channel of ['project-env-files', 'create-project-env-file', 'exclude-project-env-file']) {
     assert.ok(preload.includes(`ipcRenderer.invoke('${channel}'`), `preload calls ${channel}`);
     assert.ok(main.includes(`ipcMain.handle('${channel}'`), `main handles ${channel}`);

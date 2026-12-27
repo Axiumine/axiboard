@@ -27,10 +27,17 @@ async function reject(run: Run, entry: StoredEntry, failure: Failure): Promise<v
   const now = Date.now();
   await updateState(run.repo.dir, (state, emit) => {
     // It is in verification, so nothing has taken it away.
-    const found = present(state.entries.find(one => one.id === entry.id), `entry ${entry.id}`);
+    const found = present(
+      state.entries.find((one) => one.id === entry.id),
+      `entry ${entry.id}`,
+    );
     Object.assign(found, {
-      state: 'rejected', reason, summary: failure.summary, finishedAt: now,
-      owner: found.owner ?? found.submittedBy, ownerExpiresAt: now + run.config.ownerTtlMs,
+      state: 'rejected',
+      reason,
+      summary: failure.summary,
+      finishedAt: now,
+      owner: found.owner ?? found.submittedBy,
+      ownerExpiresAt: now + run.config.ownerTtlMs,
       card: { ...card, baseCommit: run.base, at: now },
     });
     emit({ kind: 'rejected', entryId: found.id, batch: run.batch, commit: found.commit, detail: `${reason}: ${failure.summary}` });
@@ -40,7 +47,9 @@ async function reject(run: Run, entry: StoredEntry, failure: Failure): Promise<v
 
 /** Shows how the search goes, in the batch of the state. */
 async function show(run: Run, tree: BisectionNode): Promise<void> {
-  await updateState(run.repo.dir, (state) => { present(state.batch, 'batch').bisection = tree; });
+  await updateState(run.repo.dir, (state) => {
+    present(state.batch, 'batch').bisection = tree;
+  });
 }
 
 interface Search {
@@ -54,7 +63,7 @@ async function split(search: Search, entries: StoredEntry[], node: BisectionNode
   const middle = Math.floor(entries.length / 2);
   const halves = [entries.slice(0, middle), entries.slice(middle)];
   node.outcome = 'split';
-  node.children = halves.map(half => ({ entries: half.map(entry => entry.id), outcome: 'testing' as const, children: [] }));
+  node.children = halves.map((half) => ({ entries: half.map((entry) => entry.id), outcome: 'testing' as const, children: [] }));
   const children = node.children;
   for (const [at, half] of halves.entries()) await isolate(search, half, present(children.at(at), 'half'));
 }
@@ -81,7 +90,7 @@ async function isolate(search: Search, entries: StoredEntry[], node: BisectionNo
 
 /** Lands what passes of the batch and rejects what fails. */
 export async function bisect(run: Run, entries: StoredEntry[]): Promise<'held' | 'moved' | null> {
-  const tree: BisectionNode = { entries: entries.map(entry => entry.id), outcome: 'testing', children: [] };
+  const tree: BisectionNode = { entries: entries.map((entry) => entry.id), outcome: 'testing', children: [] };
   const search: Search = { run, tree, stop: null };
   await isolate(search, entries, tree);
   await show(run, tree);

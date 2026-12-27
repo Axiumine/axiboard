@@ -14,7 +14,7 @@ let page: SidebarPage | null = null;
 beforeEach(() => {
   frame = document.createElement('iframe');
   document.body.append(frame);
-  target = (unchecked<Document>(frame.contentDocument));
+  target = unchecked<Document>(frame.contentDocument);
   source = document.implementation.createHTMLDocument('Axiboard');
 });
 
@@ -26,7 +26,10 @@ afterEach(() => {
 });
 
 /** Lets the observers of the page run. */
-const settle = () => new Promise<void>(done => { setTimeout(done, 0); });
+const settle = () =>
+  new Promise<void>((done) => {
+    setTimeout(done, 0);
+  });
 
 describe('copyStyle', () => {
   test('a <style> is copied into the document and is ready at once', async () => {
@@ -43,7 +46,9 @@ describe('copyStyle', () => {
       link.rel = 'stylesheet';
       link.href = 'https://example.test/app.css';
       let settled = false;
-      const ready = copyStyle(target, link).then(() => { settled = true; });
+      const ready = copyStyle(target, link).then(() => {
+        settled = true;
+      });
       const copy = [...target.head.querySelectorAll('link')].at(-1);
       expect(copy?.href).toBe('https://example.test/app.css');
       await settle();
@@ -56,7 +61,7 @@ describe('copyStyle', () => {
 });
 
 describe('copyLook', () => {
-  test('the root attributes and the body classes of the source, in the window\'s body', () => {
+  test("the root attributes and the body classes of the source, in the window's body", () => {
     source.documentElement.setAttribute('data-theme', 'dark');
     source.documentElement.setAttribute('data-accent', 'blue');
     source.body.className = 'one two sidebar-detached';
@@ -116,7 +121,9 @@ describe('buildSidebarPage', () => {
     source.head.append(link);
     page = buildSidebarPage(target, source, window);
     let ready = false;
-    void page.ready.then(() => { ready = true; });
+    void page.ready.then(() => {
+      ready = true;
+    });
     await vi.advanceTimersByTimeAsync(2999);
     expect(ready).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -159,7 +166,7 @@ describe('buildSidebarPage', () => {
     expect(target.head.querySelector('script')).toBeNull();
   });
 
-  test('the theme\'s variables follow the theme change, and are not copied as a style', async () => {
+  test("the theme's variables follow the theme change, and are not copied as a style", async () => {
     const vars = source.createElement('style');
     vars.setAttribute('data-app-theme-vars', '');
     vars.textContent = ':root { --a: 1 }';
@@ -206,8 +213,16 @@ describe('keepScroll', () => {
     const still = document.createElement('div');
     root.append(scrolled, still);
     let top = 40;
-    Object.defineProperty(scrolled, 'scrollTop', { get: () => top, set: (value: number) => { top = value; }, configurable: true });
-    const move = vi.fn(() => { top = 0; });
+    Object.defineProperty(scrolled, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+      configurable: true,
+    });
+    const move = vi.fn(() => {
+      top = 0;
+    });
     keepScroll(root, move);
     expect(move).toHaveBeenCalledOnce();
     expect(top).toBe(40);

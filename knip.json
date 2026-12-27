@@ -1,11 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": [
-    "testing/classic/**",
-    "test/fixtures/**",
-    "templates/**",
-    "src/renderer/legacy/**"
-  ],
+  "ignore": ["testing/classic/**", "test/fixtures/**", "templates/**", "src/renderer/legacy/**"],
   "ignoreBinaries": ["qodana"],
   "ignoreExportsUsedInFile": true,
   "workspaces": {
@@ -31,23 +26,11 @@
         "src/renderer/test-setup.ts",
         ".claude/skills/run-desktop/driver.mjs"
       ],
-      "project": [
-        "src/**/*.{ts,tsx}",
-        "shared/src/**/*.ts",
-        "scripts/**/*.{js,mjs,ts}",
-        "testing/**/*.{js,mjs,ts,tsx}",
-        "test/**/*.js",
-        "e2e/**/*.ts",
-        "*.{js,mjs,mts}"
-      ]
+      "project": ["src/**/*.{ts,tsx}", "shared/src/**/*.ts", "scripts/**/*.{js,mjs,ts}", "testing/**/*.{js,mjs,ts,tsx}", "test/**/*.js", "e2e/**/*.ts", "*.{js,mjs,mts}"]
     },
     "shared": {
-      "entry": [
-        "src/**/*.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/**/*.ts"],
+      "project": ["src/**/*.ts"]
     }
   }
 }

@@ -61,8 +61,7 @@ export function validHost(host: unknown): host is string {
 
 /** Whether `endpoint` stays on the host: a relative path of safe characters, with no `..` and no second host. */
 export function validEndpoint(endpoint: unknown): endpoint is string {
-  return typeof endpoint === 'string' && endpoint.length <= 2000 && ENDPOINT.test(endpoint)
-    && !endpoint.startsWith('-') && !endpoint.includes('..') && !endpoint.includes('//') && !endpoint.includes(':/');
+  return typeof endpoint === 'string' && endpoint.length <= 2000 && ENDPOINT.test(endpoint) && !endpoint.startsWith('-') && !endpoint.includes('..') && !endpoint.includes('//') && !endpoint.includes(':/');
 }
 
 /** `projects/<encoded path>` and what follows it: the REST endpoint of a project. */
@@ -93,7 +92,11 @@ function numberHeader(headers: Record<string, string>, name: string): number | n
 
 function parseJson(text: string): { json: unknown } | null {
   if (!text.trim()) return { json: null };
-  try { return { json: JSON.parse(text) as unknown }; } catch { return null; }
+  try {
+    return { json: JSON.parse(text) as unknown };
+  } catch {
+    return null;
+  }
 }
 
 /**

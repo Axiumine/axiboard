@@ -12,7 +12,10 @@ declare const window: Record<string, unknown> | undefined;
 declare const module: { exports: unknown } | undefined;
 
 /** A repository found inside a folder: its path, and where it is relative to the folder. */
-interface FoundRepo { path: string; rel: string }
+interface FoundRepo {
+  path: string;
+  rel: string;
+}
 
 /** A folder of the New project dialog, as far as this model reads it. */
 interface DialogFolder {
@@ -25,18 +28,24 @@ interface DialogFolder {
   foundSelected: Set<string>;
 }
 
-interface ProjectFolder { path: string; mode: string | null; branch: string; copyEnv: string[]; nested: boolean }
+interface ProjectFolder {
+  path: string;
+  mode: string | null;
+  branch: string;
+  copyEnv: string[];
+  nested: boolean;
+}
 
 (function (root: Record<string, unknown>) {
   /** The repositories found inside a folder that are not in the list as folders of their own. */
   function foundRepos(folder: { found?: FoundRepo[] }, folders: Array<{ path: string }>): FoundRepo[] {
-    return (folder.found || []).filter(repo => !folders.some(f => f.path === repo.path));
+    return (folder.found || []).filter((repo) => !folders.some((f) => f.path === repo.path));
   }
 
   /** Of `envFiles` (relative to a folder), those inside `rel`, relative to it. */
   function envFilesInside(envFiles: string[], rel: string): string[] {
     const prefix = `${rel}/`;
-    return envFiles.filter(name => name.replace(/\\/g, '/').startsWith(prefix)).map(name => name.slice(prefix.length));
+    return envFiles.filter((name) => name.replace(/\\/g, '/').startsWith(prefix)).map((name) => name.slice(prefix.length));
   }
 
   /**
@@ -49,7 +58,7 @@ interface ProjectFolder { path: string; mode: string | null; branch: string; cop
   function projectFolders(folders: DialogFolder[]): ProjectFolder[] {
     const out: ProjectFolder[] = [];
     for (const folder of folders) {
-      const env = (folder.envFiles || []).filter(name => folder.copyEnv.has(name));
+      const env = (folder.envFiles || []).filter((name) => folder.copyEnv.has(name));
       out.push({ path: folder.path, mode: folder.mode, branch: folder.branch || '', copyEnv: env, nested: false });
       for (const repo of foundRepos(folder, folders)) {
         if (!folder.foundSelected.has(repo.path)) continue;

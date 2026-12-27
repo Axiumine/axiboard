@@ -8,10 +8,7 @@ import type { ImproveResult, PromptImproverInfo } from '@axiboard/shared/remote/
 // here only the steps of the button and what they say.
 
 /** The button's step: nothing, a run for `sent`, or a rewrite that Undo can take back. */
-export type ImproveStep =
-  | { phase: 'idle' }
-  | { phase: 'running'; sent: string }
-  | { phase: 'done'; original: string; improved: string };
+export type ImproveStep = { phase: 'idle' } | { phase: 'running'; sent: string } | { phase: 'done'; original: string; improved: string };
 
 export type { ImproveResult, PromptImproverInfo };
 

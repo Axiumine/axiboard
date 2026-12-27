@@ -6,20 +6,30 @@ import type * as React from 'react';
 import { useValue } from '../../state/useStore';
 import { dictationNews } from './dictate';
 
-const close = (): void => { dictationNews.set(null); };
+const close = (): void => {
+  dictationNews.set(null);
+};
 
 export function DictationNotice(): React.ReactElement | null {
   const news = useValue(dictationNews);
   if (!news) return null;
   const { why, words } = news;
-  const copy = (): void => { void navigator.clipboard.writeText(words).then(close); };
+  const copy = (): void => {
+    void navigator.clipboard.writeText(words).then(close);
+  };
   return (
     <div className="dictation-notice" role="status">
       <div>{why}</div>
       {words ? <div className="dictation-words">{words}</div> : null}
       <div className="dictation-actions">
-        {words ? <button type="button" className="settings-check-updates-btn" onClick={copy}>Copy</button> : null}
-        <button type="button" className="settings-check-updates-btn" onClick={close}>Close</button>
+        {words ? (
+          <button type="button" className="settings-check-updates-btn" onClick={copy}>
+            Copy
+          </button>
+        ) : null}
+        <button type="button" className="settings-check-updates-btn" onClick={close}>
+          Close
+        </button>
       </div>
     </div>
   );

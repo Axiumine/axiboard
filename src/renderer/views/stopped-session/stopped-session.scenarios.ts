@@ -32,7 +32,9 @@ export const api = {
 export const activityModule = { clearNotifications: m.clearNotifications };
 export const openSessionModule = { openSession: m.openSession, unarchiveSession: m.unarchiveSession };
 export const stateModule = {
-  get app() { return m.app; },
+  get app() {
+    return m.app;
+  },
   el: (id: string) => must(document.getElementById(id)),
   openSessions: m.openSessions,
   sessionMap: () => m.sessions,

@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 describe('saveActivitySetting', () => {
-  it('sends the switch, keeps the settings the computer answers with, and reads the project\'s activity again', async () => {
+  it("sends the switch, keeps the settings the computer answers with, and reads the project's activity again", async () => {
     const kept = settings({ cost: false });
     mockAct.mockResolvedValue(kept);
     queryClient.setQueryData(['activity', 'p1', 'overview', '30'], { stale: true });
@@ -41,8 +41,8 @@ describe('reviewActivity', () => {
     expect(mockAct).toHaveBeenCalledWith('review-activity', ['p1'], { timeoutMs: 60_000 });
   });
 
-  it('throws the computer\'s refusal', async () => {
-    mockAct.mockRejectedValue(new Error('Turn on the review of the harness in the project\'s settings first.'));
+  it("throws the computer's refusal", async () => {
+    mockAct.mockRejectedValue(new Error("Turn on the review of the harness in the project's settings first."));
     await expect(reviewActivity('p1')).rejects.toThrow(/Turn on the review/);
   });
 });

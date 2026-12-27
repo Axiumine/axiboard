@@ -13,7 +13,9 @@ const { categoriesOfPrograms } = require(srcPaths.file('src/main/hands/desktop-e
 
 function entries(t, files) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'entries-'));
-  t.after(() => { fs.rmSync(home, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(home, { recursive: true, force: true });
+  });
   for (const [file, text] of Object.entries(files)) {
     const at = path.join(home, file);
     fs.mkdirSync(path.dirname(at), { recursive: true });
@@ -37,10 +39,15 @@ test('a program is known by the name of its entry, by the class it says its wind
 
 test('two entries of one program are both true, but its settings alone do not make it the settings, and one that says nothing is none', (t) => {
   const home = entries(t, {
-    'applications/one.desktop': entry('Exec=thing', 'Categories=Utility;'), 'applications/two.desktop': entry('Exec=thing --settings', 'Categories=Settings;'),
-    'applications/panel.desktop': entry('Exec=panel', 'Categories=Settings;Qt;'), 'applications/panel-network.desktop': entry('Exec=panel network', 'Categories=Settings;'),
-    'applications/shell.desktop': entry('Exec=shell', 'Categories=Utility;'), 'applications/shell-window.desktop': entry('Exec=shell -w', 'Categories=TerminalEmulator;'),
-    'applications/three.desktop': entry('Exec='), 'applications/notes.txt': entry('Exec=thing', 'Categories=IDE;'), 'applications/odd.desktop/x': '',
+    'applications/one.desktop': entry('Exec=thing', 'Categories=Utility;'),
+    'applications/two.desktop': entry('Exec=thing --settings', 'Categories=Settings;'),
+    'applications/panel.desktop': entry('Exec=panel', 'Categories=Settings;Qt;'),
+    'applications/panel-network.desktop': entry('Exec=panel network', 'Categories=Settings;'),
+    'applications/shell.desktop': entry('Exec=shell', 'Categories=Utility;'),
+    'applications/shell-window.desktop': entry('Exec=shell -w', 'Categories=TerminalEmulator;'),
+    'applications/three.desktop': entry('Exec='),
+    'applications/notes.txt': entry('Exec=thing', 'Categories=IDE;'),
+    'applications/odd.desktop/x': '',
   });
   const of = categoriesOfPrograms({ XDG_DATA_HOME: home, XDG_DATA_DIRS: path.join(home, 'none') });
   assert.deepEqual(of('thing'), ['Utility']);

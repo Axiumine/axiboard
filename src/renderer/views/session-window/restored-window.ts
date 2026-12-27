@@ -11,7 +11,10 @@ const WINDOW_SCOPE = 'window:';
 /** Kept through a reload of the page, which must not take back a session that has left the window since. */
 const RESTORED_KEY = 'sessionWindow.restored';
 
-export interface RestoredWindow { scope: string; others: string[] }
+export interface RestoredWindow {
+  scope: string;
+  others: string[];
+}
 
 /** What this session window was before a restart: null for one the user has just opened; no `others` once it has loaded. */
 export function restoredWindow(): RestoredWindow | null {
@@ -26,14 +29,19 @@ export function restoredWindow(): RestoredWindow | null {
 /** The scopes of the session windows the settings list as open. */
 async function openScopes(): Promise<Set<unknown>> {
   const { openWindows } = fieldsOf(await window.api.getSetting('global'));
-  return new Set((isList(openWindows) ? openWindows : []).map(fieldsOf).filter(entry => entry.kind === 'session').map(entry => entry.scope));
+  return new Set(
+    (isList(openWindows) ? openWindows : [])
+      .map(fieldsOf)
+      .filter((entry) => entry.kind === 'session')
+      .map((entry) => entry.scope),
+  );
 }
 
 /** At a main window's first load, `drop` takes the layouts of the session windows that are not to come back. */
 export async function dropClosedWindowLayouts(drop: (stale: (scope: string) => boolean) => void): Promise<void> {
   try {
     const open = await openScopes();
-    drop(scope => scope.startsWith(WINDOW_SCOPE) && !open.has(scope.slice(WINDOW_SCOPE.length)));
+    drop((scope) => scope.startsWith(WINDOW_SCOPE) && !open.has(scope.slice(WINDOW_SCOPE.length)));
   } catch (err) {
     console.warn('[session window] Could not read which windows come back; every layout is kept:', err);
   }

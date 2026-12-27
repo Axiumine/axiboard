@@ -18,7 +18,9 @@ beforeEach(() => {
   isLocked.mockClear();
   onChange.mockClear();
 });
-afterEach(() => { jest.useRealTimers(); });
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 it('asks only while a dictation can last, and again with the next one', async () => {
   const opened = watchLock({ isLocked, onChange });

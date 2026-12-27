@@ -30,7 +30,10 @@ test('a rules file that cannot be replaced throws, and leaves no temporary file 
     // A folder in the place of the file, with something in it: the rename of the finished text onto it fails.
     const file = path.join(dir, 'rules');
     fs.mkdirSync(path.join(file, 'inside'), { recursive: true });
-    assert.throws(() => writeGuardRules(file, 'rm -rf'), (err) => err.code === 'EISDIR' || err.code === 'ENOTEMPTY' || err.code === 'EEXIST');
+    assert.throws(
+      () => writeGuardRules(file, 'rm -rf'),
+      (err) => err.code === 'EISDIR' || err.code === 'ENOTEMPTY' || err.code === 'EEXIST',
+    );
     assert.deepEqual(leftovers(dir, 'rules'), []);
     assert.deepEqual(fs.readdirSync(file), ['inside']);
   });
@@ -47,7 +50,10 @@ test('a temporary file that cannot be removed does not hide the error of the wri
       throw new Error('cannot remove');
     };
     try {
-      assert.throws(() => writeGuardRules(file, 'rm -rf'), (err) => err.message !== 'cannot remove');
+      assert.throws(
+        () => writeGuardRules(file, 'rm -rf'),
+        (err) => err.message !== 'cannot remove',
+      );
     } finally {
       fs.rmSync = realRemove;
     }

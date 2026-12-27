@@ -19,30 +19,52 @@ import { callsOf, must } from '../../../../testing/must';
 let api: Api;
 let controller: SettingsController | undefined;
 
-beforeEach(() => { api = resetPage(); });
-afterEach(() => { controller?.dispose(); controller = undefined; dropPage(); vi.restoreAllMocks(); vi.useRealTimers(); });
+beforeEach(() => {
+  api = resetPage();
+});
+afterEach(() => {
+  controller?.dispose();
+  controller = undefined;
+  dropPage();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 async function open(scope = 'global', path?: string): Promise<void> {
   const opened = new SettingsController(body());
   controller = opened;
   await act(() => opened.openSettingsViewer(scope, path));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
 }
-const settle = (): Promise<void> => act(async () => { await flushAll(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await flushAll();
+  });
 const patches = (): unknown[][] => (api.patchSetting ? callsOf(api.patchSetting) : []).map((call): unknown[] => [call[1]]);
 
 // Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
 // suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
 vi.setConfig({ testTimeout: 30_000 });
-await drawOnce(open, () => { controller?.dispose(); controller = undefined; });
+await drawOnce(open, () => {
+  controller?.dispose();
+  controller = undefined;
+});
 
 test('one follower per page: a listener whose page is gone removes only itself', () => {
   let emit: (event: number) => void = () => {};
   const off = vi.fn();
-  const follower = createChangeFollower<number>((cb) => { emit = cb; return off; });
+  const follower = createChangeFollower<number>((cb) => {
+    emit = cb;
+    return off;
+  });
   const seen: number[] = [];
   let live = true;
-  follower.follow(event => seen.push(event), () => live);
+  follower.follow(
+    (event) => seen.push(event),
+    () => live,
+  );
   emit(1);
   live = false;
   emit(2);
@@ -54,10 +76,21 @@ test('one follower per page: a listener whose page is gone removes only itself',
   // A newer follow replaced the one that goes: the newer stays.
   const offs: ReturnType<typeof vi.fn>[] = [];
   const emits: ((event: number) => void)[] = [];
-  const two = createChangeFollower<number>((cb) => { emits.push(cb); const o = vi.fn(); offs.push(o); return o; });
+  const two = createChangeFollower<number>((cb) => {
+    emits.push(cb);
+    const o = vi.fn();
+    offs.push(o);
+    return o;
+  });
   let firstLive = true;
-  two.follow(() => {}, () => firstLive);
-  two.follow(() => {}, () => true);
+  two.follow(
+    () => {},
+    () => firstLive,
+  );
+  two.follow(
+    () => {},
+    () => true,
+  );
   expect(offs[0]).toHaveBeenCalledTimes(1);
   firstLive = false;
   emits[0]?.(1);
@@ -120,7 +153,7 @@ test('a refusal without a reason says "Not saved", and the field goes back to wh
   expect(q('#sv-visible-count').closest('.settings-field')?.querySelector('.settings-field-note')?.textContent).toBe('Not saved');
 });
 
-test('a save that fails to reach main is refused with the error\'s message; one that answers nonsense is passed over', async () => {
+test("a save that fails to reach main is refused with the error's message; one that answers nonsense is passed over", async () => {
   await open();
   api.patchSetting?.mockRejectedValueOnce(new Error('main is gone'));
   setValue(q('#sv-visible-count'), '30');
@@ -150,18 +183,24 @@ test('turning the last CLI off is refused: kept on; an IDE port that changed say
 test('a harness list that follows another window turns the toggles to what it says', async () => {
   const on = followers(api);
   await open();
-  act(() => { on.settings({ settings: { disabledHarnesses: ['codex'] }, changed: ['disabledHarnesses'] }); });
+  act(() => {
+    on.settings({ settings: { disabledHarnesses: ['codex'] }, changed: ['disabledHarnesses'] });
+  });
   expect(qi('.sv-harness-toggle[data-harness="codex"]').checked).toBe(false);
   expect(qi('.sv-harness-toggle[data-harness="claude"]').checked).toBe(true);
   expect(q('.sv-harness-toggle[data-harness="claude"]').closest('.settings-field')?.textContent).toContain('Kept on');
-  act(() => { on.settings({ settings: {}, changed: ['disabledHarnesses'] }); });
+  act(() => {
+    on.settings({ settings: {}, changed: ['disabledHarnesses'] });
+  });
   expect(qi('.sv-harness-toggle[data-harness="codex"]').checked).toBe(true);
 });
 
 test('the theme, the accent and the fonts follow another window and show at once', async () => {
   const on = followers(api);
   await open();
-  act(() => { on.settings({ settings: { appTheme: 'dracula', uiFont: 'system', codeFont: 'mono', accentColor: '#112233' }, changed: ['appTheme', 'uiFont', 'codeFont', 'accentColor'] }); });
+  act(() => {
+    on.settings({ settings: { appTheme: 'dracula', uiFont: 'system', codeFont: 'mono', accentColor: '#112233' }, changed: ['appTheme', 'uiFont', 'codeFont', 'accentColor'] });
+  });
   const theme = must(w.AppTheme);
   const font = must(w.AppFont);
   expect(theme.apply).toHaveBeenCalledWith('dracula');
@@ -169,9 +208,11 @@ test('the theme, the accent and the fonts follow another window and show at once
   expect(font.apply).toHaveBeenCalledWith('codeFont', 'mono');
   expect(q('#sv-accent-field').hidden).toBe(true);
   const swatches = [...body().querySelectorAll<HTMLElement>('.sv-accent-swatch')];
-  expect(swatches.every(s => s.getAttribute('aria-pressed') === 'false')).toBe(true);
+  expect(swatches.every((s) => s.getAttribute('aria-pressed') === 'false')).toBe(true);
   expect(qi('#sv-accent-color').value).toBe('#112233');
-  act(() => { on.settings({ settings: { accentColor: '#8088ff' }, changed: ['accentColor'] }); });
+  act(() => {
+    on.settings({ settings: { accentColor: '#8088ff' }, changed: ['accentColor'] });
+  });
   expect(swatches[0]?.classList.contains('on')).toBe(true);
 });
 
@@ -180,7 +221,9 @@ test('a control that left the page cannot be written, and an accent that left it
   await open();
   q('#sv-ui-font').remove();
   q('.sv-accent').remove();
-  act(() => { on.settings({ settings: { uiFont: 'system', accentColor: '#112233' }, changed: ['uiFont', 'accentColor'] }); });
+  act(() => {
+    on.settings({ settings: { uiFont: 'system', accentColor: '#112233' }, changed: ['uiFont', 'accentColor'] });
+  });
   expect(must(w.AppFont).apply).toHaveBeenCalledWith('uiFont', 'system');
 });
 
@@ -199,7 +242,7 @@ test('the accent: a swatch, the picker while it moves and when it is let go, and
   picker.value = '#445566';
   picker.dispatchEvent(new Event('input', { bubbles: true }));
   expect(accent.apply).toHaveBeenCalledWith('#445566');
-  expect(patches().some(p => JSON.stringify(p).includes('accentColor'))).toBe(false);
+  expect(patches().some((p) => JSON.stringify(p).includes('accentColor'))).toBe(false);
   picker.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
   expect(patches().at(-1)).toEqual([{ accentColor: '#445566' }]);
@@ -231,15 +274,22 @@ test('the tabs: a key that goes nowhere does nothing; the arrows wrap', async ()
 
 test('a tab that is missing when its section is drawn again is passed over', async () => {
   let redraw: (settings: unknown) => void = () => {};
-  api.onPromptImproverSettingsChanged = vi.fn((cb: (settings: unknown) => void) => { redraw = cb; return () => {}; });
+  api.onPromptImproverSettingsChanged = vi.fn((cb: (settings: unknown) => void) => {
+    redraw = cb;
+    return () => {};
+  });
   await open();
   q('#sv-tab-improver').remove();
-  act(() => { redraw({ enabled: false, confirm: false, engine: 'session', context: 'recent', recentTurns: 1, models: {}, timeoutSec: 60, template: null }); });
+  act(() => {
+    redraw({ enabled: false, confirm: false, engine: 'session', context: 'recent', recentTurns: 1, models: {}, timeoutSec: 60, template: null });
+  });
   expect(body().querySelector('#sv-tab-improver')).toBeNull();
 });
 
 test('a prompt improver that cannot even say it changed leaves the rest of the page alone', async () => {
-  api.onPromptImproverSettingsChanged = vi.fn(() => { throw new Error('no api'); });
+  api.onPromptImproverSettingsChanged = vi.fn(() => {
+    throw new Error('no api');
+  });
   await open();
   expect(body().querySelector('#sv-tab-application')).not.toBeNull();
 });
@@ -272,10 +322,16 @@ test('a CLI turned off that main keeps on says so; a save that answers with no l
 test('settings changed elsewhere reach the page: nothing when the event is empty, and what is not drawn is passed over', async () => {
   const on = followers(api);
   await open();
-  act(() => { on.settings({}); });
-  act(() => { on.settings({ changed: ['visibleSessionCount'] }); });
+  act(() => {
+    on.settings({});
+  });
+  act(() => {
+    on.settings({ changed: ['visibleSessionCount'] });
+  });
   expect(qi('#sv-visible-count').value).toBe('5'.length ? qi('#sv-visible-count').value : '');
-  act(() => { on.settings({ settings: { visibleSessionCount: 40, nothingDrawn: 1 }, changed: ['visibleSessionCount', 'nothingDrawn'] }); });
+  act(() => {
+    on.settings({ settings: { visibleSessionCount: 40, nothingDrawn: 1 }, changed: ['visibleSessionCount', 'nothingDrawn'] });
+  });
   expect(qi('#sv-visible-count').value).toBe('40');
 });
 
@@ -287,7 +343,9 @@ test('a field being typed in keeps what is typed until it is left, then shows wh
   const field = qi('#sv-projects-root');
   field.focus();
   field.value = 'typing';
-  act(() => { on.settings({ settings: { projectsRoot: 'elsewhere' }, changed: ['projectsRoot'] }); });
+  act(() => {
+    on.settings({ settings: { projectsRoot: 'elsewhere' }, changed: ['projectsRoot'] });
+  });
   expect(field.value).toBe('typing');
   field.blur();
   await vi.advanceTimersByTimeAsync(10);
@@ -295,7 +353,9 @@ test('a field being typed in keeps what is typed until it is left, then shows wh
 
   field.focus();
   field.value = 'elsewhere';
-  act(() => { on.settings({ settings: { projectsRoot: 'elsewhere' }, changed: ['projectsRoot'] }); });
+  act(() => {
+    on.settings({ settings: { projectsRoot: 'elsewhere' }, changed: ['projectsRoot'] });
+  });
   field.value = 'elsewhere';
   field.blur();
   await vi.advanceTimersByTimeAsync(10);

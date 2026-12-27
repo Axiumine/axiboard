@@ -20,10 +20,17 @@ import { FactoryEnableConsent } from './FactoryEnableConsent';
 export function FactorySettingsConsents({ project, settings }: { project: Project; settings: FactorySettings }) {
   const [asking, setAsking] = useState<ConsentWhat | null>(null);
   const { busy, error, run } = useFactoryRequest(project.id);
-  const turnOff = () => Alert.alert(TURN_OFF_TEXT.question, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: TURN_OFF_TEXT.button, style: 'destructive', onPress: () => { void run(revokeAction('enable')); } },
-  ]);
+  const turnOff = () =>
+    Alert.alert(TURN_OFF_TEXT.question, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: TURN_OFF_TEXT.button,
+        style: 'destructive',
+        onPress: () => {
+          void run(revokeAction('enable'));
+        },
+      },
+    ]);
   return (
     <View style={styles.box}>
       <View style={styles.buttons}>

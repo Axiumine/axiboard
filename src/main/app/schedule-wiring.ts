@@ -70,7 +70,7 @@ function lookIn({ db, projects }: ScheduleWiringDeps, row: PlaceRow): Place | { 
   const context = projects.resolveScheduleContext(row);
   if (context.error !== undefined) return { error: context.error };
   const cwd = context.target.projectPath;
-  const attached = row.projectId ? db.listProjectFolders(row.projectId).map(folder => folder.path) : [];
+  const attached = row.projectId ? db.listProjectFolders(row.projectId).map((folder) => folder.path) : [];
   return { cwd, folders: [cwd, ...attached] };
 }
 
@@ -88,7 +88,10 @@ async function testCheck(deps: ScheduleWiringDeps, watch: Watch, spec: unknown):
   const condition = normalizeCondition(given.condition);
   if (!condition) return { error: 'Choose what to wait for' };
   const place = lookIn(deps, {
-    projectId: textOrNull(given.projectId), trackId: textOrNull(given.trackId), cwd: textOrNull(given.cwd), cli: textOrNull(given.cli),
+    projectId: textOrNull(given.projectId),
+    trackId: textOrNull(given.trackId),
+    cwd: textOrNull(given.cwd),
+    cli: textOrNull(given.cli),
   });
   if ('error' in place) return place;
   return watch.test(place, condition, textOrNull(given.scheduleId));
@@ -98,9 +101,9 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
   const { activeSessions, db, env, notify, log } = deps;
   return createWatch({
     store: createCheckStore(db.database),
-    session: id => sessionNow(activeSessions.get(id)),
-    placeOf: id => placeOf(deps, id),
-    lastSession: id => db.getSchedule(id)?.lastSessionId ?? null,
+    session: (id) => sessionNow(activeSessions.get(id)),
+    placeOf: (id) => placeOf(deps, id),
+    lastSession: (id) => db.getSchedule(id)?.lastSessionId ?? null,
     off: () => fieldsOf(db.getSetting('global')).scheduleConditions === false,
     read: (condition, place) => readSignals(condition, place, env),
     unseen: unseenCommits,
@@ -113,11 +116,15 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
 /** Tells the user of tasks that arrived off, from no session. */
 function tellImported({ notifications }: ScheduleWiringDeps, names: string[]): void {
   const one = names.length === 1;
-  notifications?.send('', {
-    kind: 'agent',
-    title: one ? 'A new scheduled task is off' : `${names.length} new scheduled tasks are off`,
-    body: `Axiboard found ${names.map(quoted).join(', ')} in ${one ? 'a schedule file' : 'schedule files'}. Turn ${one ? 'it' : 'them'} on in the scheduled tasks to let ${one ? 'it' : 'them'} run.`,
-  }, { always: true });
+  notifications?.send(
+    '',
+    {
+      kind: 'agent',
+      title: one ? 'A new scheduled task is off' : `${names.length} new scheduled tasks are off`,
+      body: `Axiboard found ${names.map(quoted).join(', ')} in ${one ? 'a schedule file' : 'schedule files'}. Turn ${one ? 'it' : 'them'} on in the scheduled tasks to let ${one ? 'it' : 'them'} run.`,
+    },
+    { always: true },
+  );
 }
 
 type Schedules = ReturnType<typeof createScheduleClock> & {
@@ -129,11 +136,21 @@ type Schedules = ReturnType<typeof createScheduleClock> & {
 export function createSchedules(deps: ScheduleWiringDeps): Schedules {
   const { activeSessions, addSink, db, projects, emit, windowReady, log } = deps;
   const watch = watchOf(deps);
-  addSink((channel, args) => { watch.sessionEvent(channel, args); });
-  onConditionSaved((id) => { watch.saved(id); });
-  onSchedulesImported((names) => { tellImported(deps, names); });
+  addSink((channel, args) => {
+    watch.sessionEvent(channel, args);
+  });
+  onConditionSaved((id) => {
+    watch.saved(id);
+  });
+  onSchedulesImported((names) => {
+    tellImported(deps, names);
+  });
   const clock = createScheduleClock({
-    projects, watch, emit, windowReady, log,
+    projects,
+    watch,
+    emit,
+    windowReady,
+    log,
     pausedReason: (id) => {
       const row = db.getSchedule(id);
       return row ? projects.schedulePausedReason(row) : null;

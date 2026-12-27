@@ -54,19 +54,21 @@ function askService({ agentState, setTimer }: WaitSources, asked: Asked, session
   if (!asking) return false;
   const entry: { answer?: Exclude<AgentAnswer, undefined> } = {};
   answers.set(sessionId, entry);
-  void Promise.resolve(asking).catch(() => 'unknown').then((answer) => {
-    if (asked.isOver || answers.get(sessionId) !== entry) return;
-    entry.answer = answer ?? null;
-    if (!withAgent(entry.answer, { state: 'idle' })) {
-      const timer = setTimer(() => {
-        later.delete(timer);
-        if (answers.get(sessionId) === entry) answers.delete(sessionId);
-        recheck();
-      }, AGENT_RECHECK_MS);
-      later.add(timer);
-    }
-    recheck();
-  });
+  void Promise.resolve(asking)
+    .catch(() => 'unknown')
+    .then((answer) => {
+      if (asked.isOver || answers.get(sessionId) !== entry) return;
+      entry.answer = answer ?? null;
+      if (!withAgent(entry.answer, { state: 'idle' })) {
+        const timer = setTimer(() => {
+          later.delete(timer);
+          if (answers.get(sessionId) === entry) answers.delete(sessionId);
+          recheck();
+        }, AGENT_RECHECK_MS);
+        later.add(timer);
+      }
+      recheck();
+    });
   return true;
 }
 
@@ -93,7 +95,9 @@ function createServiceCheck(sources: WaitSources, until: string | undefined, rec
   return {
     confirmed,
     /** A session's event: what the service said before it is not what it does now. */
-    forget: (sessionId: string): void => { asked.answers.delete(sessionId); },
+    forget: (sessionId: string): void => {
+      asked.answers.delete(sessionId);
+    },
     stop: (): void => {
       asked.isOver = true;
       for (const asking of asked.later) clearTimer(asking);
@@ -105,15 +109,42 @@ type ServiceCheck = ReturnType<typeof createServiceCheck>;
 
 /** Where the sessions of a wait are now. */
 function checkWait(targets: FollowedSession[], { look, until, service }: { look: WaitSessions['look']; until: string | undefined; service: ServiceCheck }, isFinal: boolean): WaitResult {
-  const currentIds = [...new Set(targets.map(target => target.id))];
-  const sessions = currentIds.map(sessionId => ({ sessionId, ...look(sessionId) }));
-  const done = sessions.filter(session => isDone(session, until))
-    .map(session => service.confirmed(session, isFinal)).filter((session): session is NonNullable<typeof session> => Boolean(session));
-  const isDoneId = new Set(done.map(session => session.sessionId));
+  const currentIds = [...new Set(targets.map((target) => target.id))];
+  const sessions = currentIds.map((sessionId) => ({ sessionId, ...look(sessionId) }));
+  const done = sessions
+    .filter((session) => isDone(session, until))
+    .map((session) => service.confirmed(session, isFinal))
+    .filter((session): session is NonNullable<typeof session> => Boolean(session));
+  const isDoneId = new Set(done.map((session) => session.sessionId));
   return {
     done: done.map(({ sessionId, state }) => ({ sessionId, state })),
-    pending: sessions.filter(session => !isDoneId.has(session.sessionId)).map(session => session.sessionId),
+    pending: sessions.filter((session) => !isDoneId.has(session.sessionId)).map((session) => session.sessionId),
     timedOut: done.length === 0,
+  };
+}
+
+/** Ends a wait once: with a result that is enough, with the error of a check, or with null when it is aborted. */
+function createEnding(check: (isFinal: boolean) => WaitResult, release: () => void, { resolve, reject }: { resolve: (result: WaitResult | null) => void; reject: (err: unknown) => void }) {
+  let isOver = false;
+  const end = <T>(settle: (value: T) => void, value: T): void => {
+    isOver = true;
+    release();
+    settle(value);
+  };
+  return {
+    // An error ends this wait only: it must not reach the event or the timer.
+    endIf: (isOverNow: (result: WaitResult) => boolean, isFinal = false): void => {
+      if (isOver) return;
+      try {
+        const result = check(isFinal);
+        if (isOverNow(result)) end(resolve, result);
+      } catch (err) {
+        end(reject, err);
+      }
+    },
+    abort: (): void => {
+      end(resolve, null);
+    },
   };
 }
 
@@ -124,44 +155,43 @@ function checkWait(targets: FollowedSession[], { look, until, service }: { look:
  */
 export function waitForDone(sources: WaitSources, { follow, look, rechecks }: WaitSessions, ids: string[], { until, seconds, signal }: WaitOptions): Promise<WaitResult | null> {
   const { setTimer, clearTimer } = sources;
-  const targets = ids.map(id => follow(id));
+  const targets = ids.map((id) => follow(id));
   let recheck = () => {};
-  const service = createServiceCheck(sources, until, () => { recheck(); });
+  const service = createServiceCheck(sources, until, () => {
+    recheck();
+  });
 
   return new Promise<WaitResult | null>((resolve, reject) => {
     let timer: Timer | undefined = undefined;
-    const end = <T>(settle: (value: T) => void, value: T): void => {
+    const release = (): void => {
       service.stop();
       clearTimer(timer);
       signal?.removeEventListener('abort', onAbort);
       rechecks.delete(afterEvent);
       for (const target of targets) target.release();
-      settle(value);
     };
-    let isOver = false;
-    // An error ends this wait only: it must not reach the event or the timer.
-    const endIf = (isOverNow: (result: WaitResult) => boolean, isFinal = false): void => {
-      if (isOver) return;
-      try {
-        const result = checkWait(targets, { look, until, service }, isFinal);
-        if (isOverNow(result)) { isOver = true; end(resolve, result); }
-      } catch (err) {
-        isOver = true;
-        end(reject, err);
-      }
+    const ending = createEnding((isFinal) => checkWait(targets, { look, until, service }, isFinal), release, { resolve, reject });
+    recheck = () => {
+      ending.endIf((result) => result.done.length > 0);
     };
-    recheck = () => { endIf(result => result.done.length > 0); };
     // What the service said before a session's new event is not what it does now.
     const afterEvent = (changedId?: string | null): void => {
       if (changedId) service.forget(changedId);
       recheck();
     };
-    const onAbort = (): void => { isOver = true; end(resolve, null); };
+    const onAbort = (): void => {
+      ending.abort();
+    };
 
-    if (signal?.aborted) { onAbort(); return; }
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
     signal?.addEventListener('abort', onAbort);
     rechecks.add(afterEvent);
-    timer = setTimer(() => { endIf(() => true, true); }, seconds * 1000);
+    timer = setTimer(() => {
+      ending.endIf(() => true, true);
+    }, seconds * 1000);
     recheck();
   });
 }

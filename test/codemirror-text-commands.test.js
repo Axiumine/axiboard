@@ -16,8 +16,13 @@ async function run(name, doc, ranges, { readOnly = false } = {}) {
     selection: EditorSelection.create(ranges.map(([from, to = from]) => EditorSelection.range(from, to))),
     extensions: [EditorState.allowMultipleSelections.of(true), EditorState.readOnly.of(readOnly)],
   });
-  const done = cmd({ state, dispatch: (tr) => { state = tr.state; } });
-  return { done, doc: state.doc.toString(), sel: state.selection.ranges.map(r => [r.from, r.to]) };
+  const done = cmd({
+    state,
+    dispatch: (tr) => {
+      state = tr.state;
+    },
+  });
+  return { done, doc: state.doc.toString(), sel: state.selection.ranges.map((r) => [r.from, r.to]) };
 }
 
 test('sort lines: the selected lines, or the whole document with only a cursor', async () => {
@@ -40,7 +45,20 @@ test('join lines: one space between them, the indentation of the joined one gone
 
 test('upper, lower and title case: the selection, or the word at a cursor, every cursor', async () => {
   assert.deepEqual(await run('upperCase', 'hello straße world', [[8]]), { done: true, doc: 'hello STRASSE world', sel: [[8, 8]] });
-  assert.deepEqual(await run('lowerCase', 'ABC DEF', [[0, 3], [4, 7]]), { done: true, doc: 'abc def', sel: [[0, 3], [4, 7]] });
+  assert.deepEqual(
+    await run('lowerCase', 'ABC DEF', [
+      [0, 3],
+      [4, 7],
+    ]),
+    {
+      done: true,
+      doc: 'abc def',
+      sel: [
+        [0, 3],
+        [4, 7],
+      ],
+    },
+  );
   assert.equal((await run('toTitleCase', "hello world it's", [[0, 16]])).doc, "Hello World It's");
   // The selection stays on the text when it grows (ß is SS).
   assert.deepEqual((await run('upperCase', 'ß x', [[0, 1]])).sel, [[0, 2]]);

@@ -15,8 +15,10 @@ function EnvironmentFilter({ store }: Readonly<{ store: PipelinesStore }>): Reac
   const state = store.manageFilters.environments.state;
   return (
     <div className="act-env-chips" role="group" aria-label="State of the environments">
-      {['available', 'stopped'].map(value => (
-        <button key={value} type="button" className={`act-chip${state === value ? ' is-on' : ''}`} data-act="environments-state" data-state={value} aria-pressed={state === value} onClick={() => store.setManage('environments', { state: value })}>{value === 'available' ? 'Available' : 'Stopped'}</button>
+      {['available', 'stopped'].map((value) => (
+        <button key={value} type="button" className={`act-chip${state === value ? ' is-on' : ''}`} data-act="environments-state" data-state={value} aria-pressed={state === value} onClick={() => store.setManage('environments', { state: value })}>
+          {value === 'available' ? 'Available' : 'Stopped'}
+        </button>
       ))}
     </div>
   );
@@ -24,25 +26,46 @@ function EnvironmentFilter({ store }: Readonly<{ store: PipelinesStore }>): Reac
 
 function DeploymentFilter({ store }: Readonly<{ store: PipelinesStore }>): ReactElement {
   const [typed, setTyped] = useState(store.manageFilters.deployments.environment);
-  const apply = (): void => { if (typed.trim() !== store.manageFilters.deployments.environment) store.setManage('deployments', { environment: typed.trim() }); };
+  const apply = (): void => {
+    if (typed.trim() !== store.manageFilters.deployments.environment) store.setManage('deployments', { environment: typed.trim() });
+  };
   return (
-    <label className="pr-search act-search act-search--small">{PICONS.search(12)}
-      <input type="search" placeholder="Environment" aria-label="Environment" autoComplete="off" spellCheck={false} value={typed} onChange={e => setTyped(e.target.value)} onBlur={apply} onKeyDown={(e) => { if (e.key === 'Enter') apply(); }} />
+    <label className="pr-search act-search act-search--small">
+      {PICONS.search(12)}
+      <input
+        type="search"
+        placeholder="Environment"
+        aria-label="Environment"
+        autoComplete="off"
+        spellCheck={false}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') apply();
+        }}
+      />
     </label>
   );
 }
 
 /** The items of the section asked for: what main answers for a section is that section's items (the overload says so). */
 function itemsOf<S extends Section>(data: ManageAnswer, section: S): { schedules: Schedule[]; runners: Runner[]; environments: Environment[]; deployments: Deployment[] }[S];
-function itemsOf(data: ManageAnswer): object { return data.items; }
+function itemsOf(data: ManageAnswer): object {
+  return data.items;
+}
 
 function Body({ section, data, store }: Readonly<{ section: Section; data: ManageAnswer; store: PipelinesStore }>): ReactElement {
   const now = new Date();
   switch (section) {
-    case 'schedules': return <Schedules items={itemsOf(data, 'schedules')} store={store} now={now} />;
-    case 'runners': return <Runners items={itemsOf(data, 'runners')} />;
-    case 'environments': return <Environments items={itemsOf(data, 'environments')} store={store} />;
-    case 'deployments': return <Deployments items={itemsOf(data, 'deployments')} store={store} now={now} />;
+    case 'schedules':
+      return <Schedules items={itemsOf(data, 'schedules')} store={store} now={now} />;
+    case 'runners':
+      return <Runners items={itemsOf(data, 'runners')} />;
+    case 'environments':
+      return <Environments items={itemsOf(data, 'environments')} store={store} />;
+    case 'deployments':
+      return <Deployments items={itemsOf(data, 'deployments')} store={store} now={now} />;
   }
 }
 
@@ -56,14 +79,24 @@ export function ManagePage({ store, section }: Readonly<{ store: PipelinesStore;
   return (
     <>
       <PageHead title={title} sub={section === 'runners' ? 'The runners that can take the jobs of this project' : undefined}>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="refresh" title="Read again" aria-label="Read again" onClick={() => void store.loadManage(section)}>{PICONS.refresh(13)}</button>
-        {section === 'schedules' ? <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" data-act="schedule-new" onClick={() => store.openDialog({ kind: 'schedule', schedule: null })}>New schedule</button> : null}
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="refresh" title="Read again" aria-label="Read again" onClick={() => void store.loadManage(section)}>
+          {PICONS.refresh(13)}
+        </button>
+        {section === 'schedules' ? (
+          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" data-act="schedule-new" onClick={() => store.openDialog({ kind: 'schedule', schedule: null })}>
+            New schedule
+          </button>
+        ) : null}
       </PageHead>
       {section === 'environments' ? <EnvironmentFilter store={store} /> : null}
       {section === 'deployments' ? <DeploymentFilter store={store} /> : null}
-      {entry.error && entry.data ? <div className="act-banner act-banner--warn"><span>{entry.error}</span></div> : null}
+      {entry.error && entry.data ? (
+        <div className="act-banner act-banner--warn">
+          <span>{entry.error}</span>
+        </div>
+      ) : null}
       {body}
-      {entry.data ? <Pager page={entry.data.page} nextPage={entry.data.nextPage} onPage={page => store.setManage(section, { page })} /> : null}
+      {entry.data ? <Pager page={entry.data.page} nextPage={entry.data.nextPage} onPage={(page) => store.setManage(section, { page })} /> : null}
     </>
   );
 }

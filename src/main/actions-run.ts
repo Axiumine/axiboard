@@ -5,9 +5,7 @@
 import * as pr from './pull-requests';
 import { runAnnotations, type JobAnnotations } from './actions-annotations';
 import { bad, isSha, isWorkflowPath, validId, validInt } from './actions-checks';
-import {
-  normalizeApproval, normalizeArtifact, normalizeConcurrency, normalizeJob, normalizePending, normalizeRun, present,
-} from './actions-normalize';
+import { normalizeApproval, normalizeArtifact, normalizeConcurrency, normalizeJob, normalizePending, normalizeRun, present } from './actions-normalize';
 import { repoPath, restJson, restPages, reword } from './actions-rest';
 import { rateNow } from './actions-state';
 import { withTarget } from './actions-target';
@@ -29,12 +27,7 @@ function attemptOf(attempt: unknown): number | null | undefined {
 async function readRunOnce(target: Target, base: string, attemptNo: number | null) {
   const runPath = attemptNo ? `${base}/attempts/${attemptNo}` : base;
   const jobsPath = attemptNo ? `${base}/attempts/${attemptNo}/jobs` : `${base}/jobs?filter=latest`;
-  const [runAnswer, latest, jobs, artifacts] = await Promise.all([
-    restJson<GhRun>(target, runPath),
-    attemptNo ? restJson<GhRun>(target, base) : null,
-    restPages<GhJob>(target, jobsPath, 'jobs'),
-    restPages<GhArtifact>(target, `${base}/artifacts`, 'artifacts', { max: 3 }),
-  ]);
+  const [runAnswer, latest, jobs, artifacts] = await Promise.all([restJson<GhRun>(target, runPath), attemptNo ? restJson<GhRun>(target, base) : null, restPages<GhJob>(target, jobsPath, 'jobs'), restPages<GhArtifact>(target, `${base}/artifacts`, 'artifacts', { max: 3 })]);
   return { runAnswer, latest, jobs, artifacts };
 }
 
@@ -44,7 +37,7 @@ type Reads = Awaited<ReturnType<typeof readRunOnce>>;
 async function readRun(target: Target, base: string, attemptNo: number | null): Promise<Reads> {
   let reads = await readRunOnce(target, base, attemptNo);
   for (let i = 1; i < RUN_RETRY.tries && (reads.runAnswer.code === 'not-found' || reads.jobs.code === 'not-found'); i++) {
-    await new Promise(resolve => setTimeout(resolve, RUN_RETRY.delayMs));
+    await new Promise((resolve) => setTimeout(resolve, RUN_RETRY.delayMs));
     reads = await readRunOnce(target, base, attemptNo);
   }
   return reads;
@@ -65,7 +58,7 @@ function resultOf(theRun: ReturnType<typeof normalizeRun>, attemptNo: number | n
     attempts: attemptsOf(reads.latest, theRun),
     jobs: jobs.items.map(normalizeJob),
     jobsTruncated: jobs.truncated,
-    artifacts: reads.artifacts.ok ? reads.artifacts.items.map(normalizeArtifact).filter(a => !a.expired) : [],
+    artifacts: reads.artifacts.ok ? reads.artifacts.items.map(normalizeArtifact).filter((a) => !a.expired) : [],
     pendingDeployments: [] as ReturnType<typeof normalizePending>[],
     approvals: [] as ReturnType<typeof normalizeApproval>[],
     concurrency: [] as ReturnType<typeof normalizeConcurrency>,
@@ -94,7 +87,7 @@ async function addConcurrency(target: Target, base: string, result: Result): Pro
 
 async function addAnnotations(target: Target, result: Result): Promise<void> {
   const byJob = await runAnnotations(target, result.run.checkSuiteNodeId);
-  const ids = new Set(result.jobs.map(j => j.id));
+  const ids = new Set(result.jobs.map((j) => j.id));
   for (const [jobId, list] of Object.entries(byJob)) if (ids.has(Number(jobId))) result.annotations[jobId] = list;
 }
 
@@ -110,7 +103,7 @@ function extraReads(target: Target, base: string, result: Result): Promise<void>
   const extra: Promise<void>[] = [];
   if (status === 'waiting') extra.push(addPending(target, base, result), addApprovals(target, base, result));
   if (status === 'pending' || status === 'queued') extra.push(addConcurrency(target, base, result));
-  if (result.jobs.some(j => j.status === 'completed')) extra.push(addAnnotations(target, result));
+  if (result.jobs.some((j) => j.status === 'completed')) extra.push(addAnnotations(target, result));
   if (!result.workflow.dynamic && isSha(sha)) extra.push(addWorkflowJobs(target, result));
   return extra;
 }

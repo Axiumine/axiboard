@@ -13,9 +13,18 @@ function windowFactory() {
   const createPageWindow = (kind, spec, options) => {
     const win = new EventEmitter();
     Object.assign(win, {
-      kind, spec, options, sent: [], destroyed: false, loaded: null,
-      isDestroyed() { return win.destroyed; },
-      loadFile(file, opts) { win.loaded = [file, opts.query]; },
+      kind,
+      spec,
+      options,
+      sent: [],
+      destroyed: false,
+      loaded: null,
+      isDestroyed() {
+        return win.destroyed;
+      },
+      loadFile(file, opts) {
+        win.loaded = [file, opts.query];
+      },
       webContents: { send: (...args) => win.sent.push(args) },
     });
     created.push(win);
@@ -29,9 +38,15 @@ function commands() {
   const handlers = new Map();
   const sinks = [];
   const forward = [];
-  const made = createCommandsWindow({ handle: (channel, fn) => handlers.set(channel, fn) }, (sink) => sinks.push(sink), () => ({
-    bringForward: (win) => forward.push(win), createPageWindow, appPaths: { page: (name) => `/out/${name}` },
-  }));
+  const made = createCommandsWindow(
+    { handle: (channel, fn) => handlers.set(channel, fn) },
+    (sink) => sinks.push(sink),
+    () => ({
+      bringForward: (win) => forward.push(win),
+      createPageWindow,
+      appPaths: { page: (name) => `/out/${name}` },
+    }),
+  );
   return { ...made, created, handlers, sink: sinks[0], forward };
 }
 
@@ -92,7 +107,10 @@ function web(isWebPageUrl = () => true) {
   const handlers = new Map();
   const forward = [];
   const made = createWebWindow({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({
-    webPage: { isWebPageUrl }, bringForward: (win) => forward.push(win), createPageWindow, appPaths: { page: (name) => `/out/${name}` },
+    webPage: { isWebPageUrl },
+    bringForward: (win) => forward.push(win),
+    createPageWindow,
+    appPaths: { page: (name) => `/out/${name}` },
   }));
   return { ...made, created, handlers, forward };
 }
@@ -101,7 +119,13 @@ test('a page opens in a window of its own, titled by the page or GitHub, a littl
   const w = web();
   assert.equal(w.openWebWindow('https://github.com/a/b/pull/1', '  Fix   the\nparser '), true);
   assert.equal(w.openWebWindow('https://github.com/a/b/pull/2', null), true);
-  assert.deepEqual(w.created.map((win) => [win.spec.title, win.options.offset]), [['Fix the parser', 0], ['GitHub', 24]]);
+  assert.deepEqual(
+    w.created.map((win) => [win.spec.title, win.options.offset]),
+    [
+      ['Fix the parser', 0],
+      ['GitHub', 24],
+    ],
+  );
   assert.deepEqual(w.created[0].loaded, ['/out/web-window.html', { url: 'https://github.com/a/b/pull/1', title: 'Fix the parser' }]);
   assert.equal(w.handlers.get('open-web-window')(null, 'https://github.com/a/b/pull/3', 'x'), true);
 });

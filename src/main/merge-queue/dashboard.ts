@@ -28,8 +28,7 @@ export interface Dashboards {
 const MAX_OPEN = 8;
 const NO_COLOURS = new Set(['NO_COLOR', 'FORCE_COLOR', 'CLICOLOR']);
 
-const within = (value: unknown, min: number, max: number, otherwise: number): number =>
-  (typeof value === 'number' && Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : otherwise);
+const within = (value: unknown, min: number, max: number, otherwise: number): number => (typeof value === 'number' && Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : otherwise);
 
 function sizeOf(value: unknown): { cols: number; rows: number } {
   const { cols, rows } = fieldsOf(value);
@@ -50,7 +49,11 @@ function start(deps: DashboardDeps, program: string, root: string, size: unknown
 }
 
 function end(child: TaskProcess): void {
-  try { child.kill(); } catch { /* gone already */ }
+  try {
+    child.kill();
+  } catch {
+    /* gone already */
+  }
 }
 
 export function createDashboards(deps: DashboardDeps): Dashboards {
@@ -59,8 +62,12 @@ export function createDashboards(deps: DashboardDeps): Dashboards {
 
   function follow(id: string, child: TaskProcess): void {
     running.set(id, child);
-    child.onData((data) => { if (running.has(id)) deps.emit('merge-queue-dashboard-data', id, data); });
-    child.onExit(() => { if (running.delete(id)) deps.emit('merge-queue-dashboard-exit', id); });
+    child.onData((data) => {
+      if (running.has(id)) deps.emit('merge-queue-dashboard-data', id, data);
+    });
+    child.onExit(() => {
+      if (running.delete(id)) deps.emit('merge-queue-dashboard-exit', id);
+    });
   }
 
   return {

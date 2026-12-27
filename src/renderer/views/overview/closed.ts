@@ -71,59 +71,9 @@ import { overviewLeaveOutItems } from './panel';
 import { overviewCliOf } from './session-overview-model';
 import { ClosedCard, OlderCard } from './ClosedParts';
 import type { ClosedCardProps } from './ClosedParts';
+import type { ClosedModelCard, ClosedPrefs, ClosedState, DrawnModelCard, OlderModelCard, Previews } from './closed-types';
 import { present } from '../../../common/present';
 import type { OverviewMenuItem, OverviewSession } from './overview';
-
-// ---- Types ----
-
-/** A closed card of the model: the card of a session, or of the earlier ones of its slug too. */
-interface ClosedModelCard {
-  id: string;
-  kind?: undefined;
-  session: OverviewSession;
-  sortTime?: number;
-  earlier?: number;
-  earlierIds?: string[];
-}
-
-/** A group's "+ N older" card. */
-interface OlderModelCard {
-  kind: 'older';
-  groupKey: string;
-  count: number;
-}
-
-type DrawnModelCard = ClosedModelCard | OlderModelCard;
-
-interface ClosedPrefs {
-  group: { by: string };
-}
-
-/** A card while drawn: its element and the model's card. */
-interface DrawnClosed {
-  el: HTMLElement;
-  card: ClosedModelCard;
-}
-
-/** What getSessionPreviews said for a session: the text, for which `modified`, and when. */
-interface KeptPreview {
-  modified: string | undefined;
-  text: string;
-  at: number;
-}
-type Previews = Map<string, KeptPreview>;
-
-interface ClosedState {
-  cards: Map<string, DrawnClosed>;
-  olderCards: Map<string, HTMLButtonElement>;
-  previews: Previews;
-  asking: Set<string>;
-  queue: Map<string, string | undefined>;
-  inView: Set<string>;
-  resuming: Set<string>;
-  observer: IntersectionObserver | null;
-  timer: ReturnType<typeof setTimeout> | 0;
-}
 
 /** The session's title (the project helpers' sessionTitle, read when called). */
 const sessionTitle = (session: OverviewSession): string => projectHelpers().sessionTitle(session);
@@ -186,12 +136,7 @@ export function closedPreviewWanted(previews: Previews, session: OverviewSession
  * modified }). No text, or an empty one, is "no preview yet" (the index has
  * not read the session): kept as that, with the time, so it is asked again later.
  */
-export function keepClosedPreviews(
-  previews: Previews,
-  asked: { id: string; modified: string | undefined }[],
-  answer: Record<string, unknown> | null | undefined,
-  now: number,
-): void {
+export function keepClosedPreviews(previews: Previews, asked: { id: string; modified: string | undefined }[], answer: Record<string, unknown> | null | undefined, now: number): void {
   for (const { id, modified } of asked) {
     const raw = answer ? answer[id] : undefined;
     const text = answer && typeof raw === 'string' ? raw : '';
@@ -219,7 +164,7 @@ export async function flushClosedPreviews(): Promise<void> {
     const batch = asked.slice(i, i + OVC_PREVIEW_BATCH);
     let answer: Record<string, unknown> | null | undefined = null;
     try {
-      answer = await api.getSessionPreviews(batch.map(item => item.id));
+      answer = await api.getSessionPreviews(batch.map((item) => item.id));
     } catch (err) {
       // Kept as "none yet": asked again after OVC_EMPTY_RETRY_MS, when the card is in view.
       console.warn('[overview] Could not read session previews:', err);
@@ -244,7 +189,10 @@ export function fillClosedPreview(el: HTMLElement, session: OverviewSession): vo
 export function onClosedCardsSeen(entries: IntersectionObserverEntry[]): void {
   for (const entry of entries) {
     const id = String(entry.target.getAttribute('data-session-id'));
-    if (!entry.isIntersecting) { ovClosed.inView.delete(id); continue; }
+    if (!entry.isIntersecting) {
+      ovClosed.inView.delete(id);
+      continue;
+    }
     ovClosed.inView.add(id);
     const drawn = ovClosed.cards.get(id);
     if (drawn) own.wantClosedPreview(drawn.card.session);
@@ -314,8 +262,8 @@ export function buildOverviewClosedCard(id: string): HTMLElement {
     playIcon: PICONS.play(10),
     moreIcon: PICONS.dots(12),
     onResume: () => own.resumeOverviewSession(id),
-    onMore: anchor => showContextMenu(own.overviewClosedMenuItems(sessionOf()), { anchor }),
-    onEarlier: anchor => showContextMenu(own.overviewEarlierMenuItems(latest()), { anchor }),
+    onMore: (anchor) => showContextMenu(own.overviewClosedMenuItems(sessionOf()), { anchor }),
+    onEarlier: (anchor) => showContextMenu(own.overviewEarlierMenuItems(latest()), { anchor }),
   };
   ovClosedViews.set(el, view);
   paintClosedCard(el, view);
@@ -324,12 +272,12 @@ export function buildOverviewClosedCard(id: string): HTMLElement {
   el.addEventListener('focusin', () => {
     for (const card of ovState.cards.values()) card.classList.remove('focused');
   });
-  el.addEventListener('keydown', e => {
+  el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.target !== el) return;
     e.preventDefault();
     own.resumeOverviewSession(id);
   });
-  el.addEventListener('contextmenu', e => {
+  el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     showContextMenu(own.overviewClosedMenuItems(sessionOf()), { x: e.clientX, y: e.clientY });
   });
@@ -460,9 +408,9 @@ export function overviewClosedMenuItems(session: OverviewSession | undefined): O
 /** "+n earlier": the other closed sessions of the card's slug, newest first, each resumed here. */
 export function overviewEarlierMenuItems(card: ClosedModelCard | undefined): OverviewMenuItem[] {
   return (card?.earlierIds || [])
-    .map(id => sessionMap().get(id))
-    .filter(session => !!session)
-    .map(session => ({
+    .map((id) => sessionMap().get(id))
+    .filter((session) => !!session)
+    .map((session) => ({
       label: sessionTitle(session),
       hint: formatDate(new Date(sessionEventTime(session))),
       icon: PICONS.play(13),
@@ -474,11 +422,27 @@ export function overviewEarlierMenuItems(card: ClosedModelCard | undefined): Ove
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  overviewOlderLabel, overviewEarlierLabel, overviewMessagesLabel, closedPreviewText, closedPreviewWanted,
-  keepClosedPreviews, wantClosedPreview, flushClosedPreviews, fillClosedPreview, onClosedCardsSeen,
-  drawOverviewClosedCard, buildOverviewClosedCard, drawOverviewOlderCard, expandOverviewGroup,
-  pruneOverviewClosedCards, unmountOverviewClosedCards, overviewClosedCardOf, focusOverviewClosedCard,
-  resumeOverviewSession, overviewClosedMenuItems, overviewEarlierMenuItems,
+  overviewOlderLabel,
+  overviewEarlierLabel,
+  overviewMessagesLabel,
+  closedPreviewText,
+  closedPreviewWanted,
+  keepClosedPreviews,
+  wantClosedPreview,
+  flushClosedPreviews,
+  fillClosedPreview,
+  onClosedCardsSeen,
+  drawOverviewClosedCard,
+  buildOverviewClosedCard,
+  drawOverviewOlderCard,
+  expandOverviewGroup,
+  pruneOverviewClosedCards,
+  unmountOverviewClosedCards,
+  overviewClosedCardOf,
+  focusOverviewClosedCard,
+  resumeOverviewSession,
+  overviewClosedMenuItems,
+  overviewEarlierMenuItems,
 };
 
 type ClosedPage = typeof functions;
@@ -488,7 +452,11 @@ const own: ClosedPage = { ...functions };
 
 /** The constants and the state the classic script declared. */
 const constants = {
-  OVC_PREVIEW_BATCH, OVC_PREVIEW_DELAY_MS, OVC_EMPTY_RETRY_MS, overviewExpanded, ovClosed,
+  OVC_PREVIEW_BATCH,
+  OVC_PREVIEW_DELAY_MS,
+  OVC_EMPTY_RETRY_MS,
+  overviewExpanded,
+  ovClosed,
 };
 
 /** What the tests' page names publish (testing/page-names/views/overview): the functions, the table the calls between them go through, and the constants. */

@@ -14,7 +14,9 @@ const { getFolderIndexMtimeMs } = require(srcPaths.file('folder-index-state'));
 function writeNamedSession(folderPath, cwd, sessionId, timestamp) {
   fs.mkdirSync(folderPath, { recursive: true });
   const line = JSON.stringify({
-    type: 'user', cwd, timestamp,
+    type: 'user',
+    cwd,
+    timestamp,
     message: { role: 'user', content: 'hello' },
   });
   fs.writeFileSync(path.join(folderPath, sessionId + '.jsonl'), line + '\n', 'utf8');
@@ -27,8 +29,7 @@ test('refreshFolder upgrades only new or changed transcripts to full conversatio
     const folderPath = path.join(projectsDir, folder);
     fs.mkdirSync(folderPath);
     const oldText = 'original conversation '.repeat(500) + ' move_fna_lines';
-    const write = (id, text) => fs.writeFileSync(path.join(folderPath, `${id}.jsonl`),
-      JSON.stringify({ type: 'user', cwd: '/tmp/project', message: { content: text } }) + '\n');
+    const write = (id, text) => fs.writeFileSync(path.join(folderPath, `${id}.jsonl`), JSON.stringify({ type: 'user', cwd: '/tmp/project', message: { content: text } }) + '\n');
     write('changed', oldText);
     write('unchanged', oldText);
 
@@ -36,29 +37,27 @@ test('refreshFolder upgrades only new or changed transcripts to full conversatio
     const searchEntries = new Map();
     const writes = [];
     for (const id of ['changed', 'unchanged']) {
-      const row = require(srcPaths.file('harnesses/claude')).readSessionFile(
-        path.join(folderPath, `${id}.jsonl`), folder, '/tmp/project');
+      const row = require(srcPaths.file('harnesses/claude')).readSessionFile(path.join(folderPath, `${id}.jsonl`), folder, '/tmp/project');
       fake.cachedRows.push({ ...row, headHash: 'v2:' + row.headHash.slice(3), textContent: 'legacy excerpt' });
       searchEntries.set(id, 'legacy excerpt');
     }
-    fake.db.getCachedByFolder = key => fake.cachedRows.filter(row => row.folder === key);
-    fake.db.getCachedSession = id => fake.cachedRows.find(row => row.sessionId === id) || null;
-    fake.db.upsertCachedSessions = sessions => {
+    fake.db.getCachedByFolder = (key) => fake.cachedRows.filter((row) => row.folder === key);
+    fake.db.getCachedSession = (id) => fake.cachedRows.find((row) => row.sessionId === id) || null;
+    fake.db.upsertCachedSessions = (sessions) => {
       for (const session of sessions) {
-        const old = fake.cachedRows.find(row => row.sessionId === session.sessionId);
+        const old = fake.cachedRows.find((row) => row.sessionId === session.sessionId);
         if (old) Object.assign(old, session);
         else fake.cachedRows.push(session);
       }
     };
-    fake.db.deleteSearchSession = id => searchEntries.delete(id);
-    fake.db.upsertSearchEntries = entries => {
+    fake.db.deleteSearchSession = (id) => searchEntries.delete(id);
+    fake.db.upsertSearchEntries = (entries) => {
       for (const entry of entries) {
         writes.push(entry.id);
         searchEntries.set(entry.id, entry.body);
       }
     };
-    sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db });
+    sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(), getMainWindow: () => null, log: console, db: fake.db });
 
     sessionCache.refreshFolder(folder);
     assert.deepEqual(writes, [], 'deploying the parser must not reindex unchanged files');
@@ -94,7 +93,8 @@ test('reconcileCacheFromFilesystem indexes new and stale folders but skips up-to
     const metaMap = new Map();
     metaMap.set('proj-stale', { folder: 'proj-stale', projectPath: '/tmp/proj-stale', indexMtimeMs: 0 });
     metaMap.set('proj-current', {
-      folder: 'proj-current', projectPath: '/tmp/proj-current',
+      folder: 'proj-current',
+      projectPath: '/tmp/proj-current',
       indexMtimeMs: getFolderIndexMtimeMs(path.join(projectsDir, 'proj-current')),
     });
 
@@ -131,9 +131,8 @@ test('an append arriving during refresh remains eligible for the next reconcilia
     const metaMap = new Map();
     const fake = makeFakeDb(metaMap, { disabledHarnesses: ['codex'] });
     fake.db.getCachedByFolder = () => fake.cachedRows;
-    fake.db.getCachedSession = id => fake.cachedRows.find(r => r.sessionId === id) || null;
-    sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db });
+    fake.db.getCachedSession = (id) => fake.cachedRows.find((r) => r.sessionId === id) || null;
+    sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(), getMainWindow: () => null, log: console, db: fake.db });
     claude.readSessionFile = (...args) => {
       const row = originalRead(...args);
       fs.appendFileSync(file, JSON.stringify({ type: 'assistant', message: 'arrived during refresh' }) + '\n');
@@ -166,14 +165,14 @@ test('a new session restores a hidden project', () => {
   };
 
   try {
-    writeNamedSession(
-      path.join(projectsDir, folder), projectPath, 'new-session',
-      new Date(hiddenAt + 1000).toISOString(),
-    );
+    writeNamedSession(path.join(projectsDir, folder), projectPath, 'new-session', new Date(hiddenAt + 1000).toISOString());
     const fake = makeFakeDb(new Map(), settings);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.refreshFolder(folder);
@@ -192,24 +191,28 @@ test('activity in an old session does not restore a hidden project', () => {
 
   try {
     const oldCreatedAt = Date.now() - 1000;
-    writeNamedSession(
-      path.join(projectsDir, folder), projectPath, 'old-session',
-      new Date(oldCreatedAt).toISOString(),
-    );
+    writeNamedSession(path.join(projectsDir, folder), projectPath, 'old-session', new Date(oldCreatedAt).toISOString());
     const sessionFile = path.join(projectsDir, folder, 'old-session.jsonl');
     const hiddenAt = Math.max(Date.now(), fs.statSync(sessionFile).birthtimeMs + 1);
     const settings = {
       hiddenProjects: [projectPath],
       hiddenProjectTimestamps: { [projectPath]: hiddenAt },
     };
-    fs.appendFileSync(sessionFile, JSON.stringify({
-      type: 'assistant', timestamp: new Date(hiddenAt + 1000).toISOString(),
-      message: { role: 'assistant', content: 'new activity' },
-    }) + '\n');
+    fs.appendFileSync(
+      sessionFile,
+      JSON.stringify({
+        type: 'assistant',
+        timestamp: new Date(hiddenAt + 1000).toISOString(),
+        message: { role: 'assistant', content: 'new activity' },
+      }) + '\n',
+    );
     const fake = makeFakeDb(new Map(), settings);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.refreshFolder(folder);
@@ -224,8 +227,11 @@ test('hidden projects from older settings receive a baseline timestamp', () => {
   const settings = { hiddenProjects: ['/tmp/legacy-hidden'] };
   const fake = makeFakeDb(new Map(), settings);
   sessionCache.init({
-    PROJECTS_DIR: EMPTY, activeSessions: new Map(),
-    getMainWindow: () => null, log: console, db: fake.db,
+    PROJECTS_DIR: EMPTY,
+    activeSessions: new Map(),
+    getMainWindow: () => null,
+    log: console,
+    db: fake.db,
   });
 
   sessionCache.initializeHiddenProjectTimestamps(12345);
@@ -236,22 +242,27 @@ test('hidden projects from older settings receive a baseline timestamp', () => {
 test('a live plain terminal keeps its project filing across renderer reloads', () => {
   const fake = makeFakeDb(new Map());
   sessionCache.init({
-    PROJECTS_DIR: EMPTY, activeSessions: new Map([['terminal-1', {
-      exited: false,
-      isPlainTerminal: true,
-      projectPath: '/tmp/attached-repo',
-      projectId: 'project-1',
-      trackId: 'track-1',
-      _openedAt: 12345,
-    }]]),
+    PROJECTS_DIR: EMPTY,
+    activeSessions: new Map([
+      [
+        'terminal-1',
+        {
+          exited: false,
+          isPlainTerminal: true,
+          projectPath: '/tmp/attached-repo',
+          projectId: 'project-1',
+          trackId: 'track-1',
+          _openedAt: 12345,
+        },
+      ],
+    ]),
     getMainWindow: () => null,
     log: console,
     db: fake.db,
   });
 
   const projects = sessionCache.buildProjectsFromCache(false);
-  const terminal = projects.flatMap(project => project.sessions)
-    .find(session => session.sessionId === 'terminal-1');
+  const terminal = projects.flatMap((project) => project.sessions).find((session) => session.sessionId === 'terminal-1');
   assert.equal(terminal.projectId, 'project-1');
   assert.equal(terminal.trackId, 'track-1');
 });
@@ -260,7 +271,8 @@ test('a CLI session with no transcript yet is listed once, under its real id', (
   const fake = makeFakeDb(new Map());
   const forked = { exited: false, runtime: 'claude', realSessionId: 'real-fork', projectPath: '/tmp/app', _openedAt: 20 };
   sessionCache.init({
-    PROJECTS_DIR: EMPTY, activeSessions: new Map([
+    PROJECTS_DIR: EMPTY,
+    activeSessions: new Map([
       ['phone-1', { exited: false, runtime: 'codex', projectPath: '/tmp/app', projectId: 'p1', trackId: null, _openedAt: 10 }],
       ['temp-fork', forked],
       ['real-fork', forked],
@@ -271,9 +283,9 @@ test('a CLI session with no transcript yet is listed once, under its real id', (
     db: fake.db,
   });
 
-  const sessions = sessionCache.buildProjectsFromCache(false).flatMap(project => project.sessions);
-  assert.deepEqual(sessions.map(s => s.sessionId).sort(), ['phone-1', 'real-fork']);
-  const fromPhone = sessions.find(s => s.sessionId === 'phone-1');
+  const sessions = sessionCache.buildProjectsFromCache(false).flatMap((project) => project.sessions);
+  assert.deepEqual(sessions.map((s) => s.sessionId).sort(), ['phone-1', 'real-fork']);
+  const fromPhone = sessions.find((s) => s.sessionId === 'phone-1');
   assert.equal(fromPhone.runtime, 'codex');
   assert.equal(fromPhone.projectId, 'p1');
   assert.equal(fromPhone.summary, 'New session');
@@ -281,12 +293,14 @@ test('a CLI session with no transcript yet is listed once, under its real id', (
 
 test('a CLI session with no transcript yet keeps the name it was given and shows the CLI title', () => {
   const fake = makeFakeDb(new Map());
-  fake.db.getAllMeta = () => new Map([
-    ['named', { sessionId: 'named', name: 'Sw app', starred: 1, archived: 0, projectId: 'p1', trackId: 't1' }],
-    ['hidden', { sessionId: 'hidden', name: null, archived: 1 }],
-  ]);
+  fake.db.getAllMeta = () =>
+    new Map([
+      ['named', { sessionId: 'named', name: 'Sw app', starred: 1, archived: 0, projectId: 'p1', trackId: 't1' }],
+      ['hidden', { sessionId: 'hidden', name: null, archived: 1 }],
+    ]);
   sessionCache.init({
-    PROJECTS_DIR: EMPTY, activeSessions: new Map([
+    PROJECTS_DIR: EMPTY,
+    activeSessions: new Map([
       ['named', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 10, _cliTitle: 'Files tab explorer' }],
       ['titled', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 20, _cliTitle: 'Fix the rename' }],
       ['hidden', { exited: false, runtime: 'claude', projectPath: '/tmp/app', _openedAt: 30 }],
@@ -296,17 +310,26 @@ test('a CLI session with no transcript yet keeps the name it was given and shows
     db: fake.db,
   });
 
-  const sessions = sessionCache.buildProjectsFromCache(false).flatMap(project => project.sessions);
-  const named = sessions.find(s => s.sessionId === 'named');
+  const sessions = sessionCache.buildProjectsFromCache(false).flatMap((project) => project.sessions);
+  const named = sessions.find((s) => s.sessionId === 'named');
   // Renamed by hand before the CLI wrote anything: the name wins, as for any session.
   assert.equal(named.name, 'Sw app');
   assert.equal(named.aiTitle, 'Files tab explorer');
   assert.equal(named.starred, 1);
   assert.equal(named.projectId, 'p1');
   assert.equal(named.trackId, 't1');
-  const titled = sessions.find(s => s.sessionId === 'titled');
+  const titled = sessions.find((s) => s.sessionId === 'titled');
   assert.equal(titled.name, null);
   assert.equal(titled.aiTitle, 'Fix the rename');
-  assert.equal(sessions.some(s => s.sessionId === 'hidden'), false);
-  assert.equal(sessionCache.buildProjectsFromCache(true).flatMap(p => p.sessions).some(s => s.sessionId === 'hidden'), true);
+  assert.equal(
+    sessions.some((s) => s.sessionId === 'hidden'),
+    false,
+  );
+  assert.equal(
+    sessionCache
+      .buildProjectsFromCache(true)
+      .flatMap((p) => p.sessions)
+      .some((s) => s.sessionId === 'hidden'),
+    true,
+  );
 });

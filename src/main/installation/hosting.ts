@@ -56,10 +56,10 @@ async function ghSignIn(run: RunCli): Promise<SignIn> {
 async function glabSignIn(glabHosts: HostingDeps['glabHosts']): Promise<SignIn> {
   const answer = await glabHosts({ timeoutMs: LIMIT_MS });
   if (!('hosts' in answer)) return 'unknown';
-  if (answer.hosts.some(host => host.signedIn)) return 'yes';
-  const withToken = answer.hosts.filter(host => host.tokenSource !== null);
+  if (answer.hosts.some((host) => host.signedIn)) return 'yes';
+  const withToken = answer.hosts.filter((host) => host.tokenSource !== null);
   if (withToken.length === 0) return 'never';
-  return withToken.every(host => isNetworkFailure(host.error ?? '')) ? 'unknown' : 'refused';
+  return withToken.every((host) => isNetworkFailure(host.error ?? '')) ? 'unknown' : 'refused';
 }
 
 /** The sign-in of a copy that works. */
@@ -81,17 +81,25 @@ async function checkCli(cli: Cli, computer: Computer): Promise<InstallationFindi
   if ('isLate' in answer && answer.isLate) return { ...LATE, source };
   const version = answer.code === 0 ? versionIn(answer.stdout) : undefined;
   if (version === undefined) return withInstall({ state: 'fix', source, text: 'It is on this computer, but it does not start. Installing it again may repair it.' }, name, computer);
-  return { version, source, ...await signInOf(cli, copy, computer) };
+  return { version, source, ...(await signInOf(cli, copy, computer)) };
 }
 
 export function hostingParts(deps: HostingDeps): PartCheck[] {
   const gh: Cli = {
-    name: 'gh', locate: deps.locateGh, run: deps.runGh, signIn: () => ghSignIn(deps.runGh),
-    use: 'Pull requests, issues, Actions and the software factory', withoutSignIn: 'fix',
+    name: 'gh',
+    locate: deps.locateGh,
+    run: deps.runGh,
+    signIn: () => ghSignIn(deps.runGh),
+    use: 'Pull requests, issues, Actions and the software factory',
+    withoutSignIn: 'fix',
   };
   const glab: Cli = {
-    name: 'glab', locate: deps.locateGlab, run: deps.runGlab, signIn: () => glabSignIn(deps.glabHosts),
-    use: 'Projects on GitLab', withoutSignIn: 'optional',
+    name: 'glab',
+    locate: deps.locateGlab,
+    run: deps.runGlab,
+    signIn: () => glabSignIn(deps.glabHosts),
+    use: 'Projects on GitLab',
+    withoutSignIn: 'optional',
   };
   return [
     { id: 'gh', label: 'GitHub CLI (gh)', check: () => checkCli(gh, deps.computer) },

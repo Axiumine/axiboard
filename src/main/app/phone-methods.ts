@@ -101,8 +101,7 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
     'create-folder': (_client: ClientHandle, dir: unknown, name: unknown) => createFolder(dir, name),
     'get-memories': () => phoneMemories(),
     // A phone pins only a file the lists already hold; unpinning is always allowed.
-    'set-file-pinned': (_client: ClientHandle, filePath: string, pinned: boolean) =>
-      listedFiles.change(pinned ? filePath : null, () => present(getHandler('set-file-pinned'), 'handler of set-file-pinned').fn(null, filePath, pinned)),
+    'set-file-pinned': (_client: ClientHandle, filePath: string, pinned: boolean) => listedFiles.change(pinned ? filePath : null, () => present(getHandler('set-file-pinned'), 'handler of set-file-pinned').fn(null, filePath, pinned)),
     // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
     'get-opened-files': () => describeOpenedFilesState(),
     'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
@@ -137,10 +136,12 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
   // A phone's change to a line of the plan, only if the line still holds the
   // text the phone saw there (remote-plan.ts), checked and made in one go on
   // the plan in the database (projects.ts changePlanLine).
-  const remotePlanEdit = (channel: string) => (_client: ClientHandle, projectId: string, ...rest: [kind: string, line: number, value: unknown, expected: unknown]) => {
-    const [kind, line, value, expected] = rest;
-    return projects.changePlanLine(projectId, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
-  };
+  const remotePlanEdit =
+    (channel: string) =>
+    (_client: ClientHandle, projectId: string, ...rest: [kind: string, line: number, value: unknown, expected: unknown]) => {
+      const [kind, line, value, expected] = rest;
+      return projects.changePlanLine(projectId, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+    };
 
   const localMethods = {
     ...terminalMethods(deps),
@@ -152,8 +153,10 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...files.phonePlanFiles,
     'add-project-file-bytes': (_client: ClientHandle, projectId: string, name: string, base64: string) => projects.addProjectFileBytes(projectId, name, Buffer.from(base64, 'base64')),
     'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
-    ...phoneTasks.methods, ...deps.notificationMethods,
-    'set-plan-item': remotePlanEdit('set-plan-item'), 'edit-plan-item': remotePlanEdit('edit-plan-item'),
+    ...phoneTasks.methods,
+    ...deps.notificationMethods,
+    'set-plan-item': remotePlanEdit('set-plan-item'),
+    'edit-plan-item': remotePlanEdit('edit-plan-item'),
   };
 
   const onClientClosed = (client: ClientHandle) => {

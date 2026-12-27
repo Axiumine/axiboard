@@ -11,8 +11,11 @@ test('the defaults and the sorts the menu offers', () => {
   assert.equal(q.DEFAULT_QUERY, 'is:open');
   assert.equal(q.DEFAULT_SORT, 'created-desc');
   assert.equal(q.MAX_QUERY_LENGTH, 300);
-  assert.deepEqual(q.SORTS.map(sort => sort.key), ['created-desc', 'created-asc', 'comments-desc', 'comments-asc', 'updated-desc', 'updated-asc']);
-  assert.ok(q.SORTS.every(sort => sort.label));
+  assert.deepEqual(
+    q.SORTS.map((sort) => sort.key),
+    ['created-desc', 'created-asc', 'comments-desc', 'comments-asc', 'updated-desc', 'updated-asc'],
+  );
+  assert.ok(q.SORTS.every((sort) => sort.label));
   assert.equal(q.SORTS[0].label, 'Newest');
 });
 
@@ -105,8 +108,7 @@ test('scopedQuery names the repository, asks for issues, and drops what would le
   assert.equal(q.scopedQuery('is:open label:bug', 'acme/widgets'), 'repo:acme/widgets is:issue is:open label:bug');
   assert.equal(q.scopedQuery('', 'acme/widgets'), 'repo:acme/widgets is:issue');
   assert.equal(q.scopedQuery('some words "in quotes"', 'acme/widgets'), 'repo:acme/widgets is:issue some words "in quotes"');
-  for (const dropped of ['repo:other/thing', 'org:other', 'user:ann', 'owner:ann', 'type:pr', 'archived:true', 'REPO:other/thing', '-repo:other/thing',
-    'is:pr', 'is:pull-request', 'is:merged', 'is:draft', 'is:PR', 'is:Draft']) {
+  for (const dropped of ['repo:other/thing', 'org:other', 'user:ann', 'owner:ann', 'type:pr', 'archived:true', 'REPO:other/thing', '-repo:other/thing', 'is:pr', 'is:pull-request', 'is:merged', 'is:draft', 'is:PR', 'is:Draft']) {
     assert.equal(q.scopedQuery(`${dropped} label:bug`, 'acme/widgets'), 'repo:acme/widgets is:issue label:bug', dropped);
   }
   assert.equal(q.scopedQuery('is:closed is:public -label:wip author:ann', 'acme/widgets'), 'repo:acme/widgets is:issue is:closed is:public -label:wip author:ann');

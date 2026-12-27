@@ -50,7 +50,10 @@ function steady(config: string): string {
     if (line.trimStart().startsWith('[')) sections.push([line]);
     else sections.at(-1)?.push(line);
   }
-  return sections.filter((lines) => !written(lines)).map((lines) => lines.join('\n')).join('\n');
+  return sections
+    .filter((lines) => !written(lines))
+    .map((lines) => lines.join('\n'))
+    .join('\n');
 }
 
 /** Whether a section is one of those: a plain header of a branch or a submodule, and known keys only. */
@@ -106,10 +109,13 @@ function linkOf(file: string): string {
 
 /** The names of a hooks folder, with what the first of them hold. */
 function folderState(dir: string): unknown[] {
-  return [dir, ...namesIn(dir).map((name, at) => {
-    const file = path.join(dir, name);
-    return at < MAX_FILES ? [name, linkOf(file), textOf(file)] : [name];
-  })];
+  return [
+    dir,
+    ...namesIn(dir).map((name, at) => {
+      const file = path.join(dir, name);
+      return at < MAX_FILES ? [name, linkOf(file), textOf(file)] : [name];
+    }),
+  ];
 }
 
 /** A header at the start of a line, with its section and its subsection. */
@@ -174,10 +180,7 @@ function gitFingerprint(worktree: string): string {
   const config = textOf(path.join(common, 'config'));
   const local = textOf(path.join(own, 'config.worktree'));
   const chosen = [config, local, ...globalConfigs().map(textOf)].flatMap(hooksPathsIn);
-  const state = [
-    link, steady(config), local, textOf(path.join(common, 'info', 'attributes')), chosen,
-    ...[path.join(common, 'hooks'), ...chosen.flatMap((value) => hookFolders(worktree, value))].map(folderState),
-  ];
+  const state = [link, steady(config), local, textOf(path.join(common, 'info', 'attributes')), chosen, ...[path.join(common, 'hooks'), ...chosen.flatMap((value) => hookFolders(worktree, value))].map(folderState)];
   return createHash('sha256').update(JSON.stringify(state)).digest('hex');
 }
 

@@ -42,11 +42,13 @@ interface PreviewContent {
 
 /** The preview's label, the message and the "continues" line (the box itself is the root's element). */
 function PreviewParts({ html, clipped, more }: PreviewContent): ReactElement {
-  return h(Fragment, null,
+  return h(
+    Fragment,
+    null,
     h('div', { className: 'session-turn-preview-label' }, 'Last AI message'),
-    h('div', { className: 'session-turn-preview-body' + (clipped ? ' clipped' : '') },
-      h('div', { className: 'session-turn-preview-text', dangerouslySetInnerHTML: { __html: html } })),
-    h('div', { className: 'session-turn-preview-more', hidden: !more }, '… message continues'));
+    h('div', { className: 'session-turn-preview-body' + (clipped ? ' clipped' : '') }, h('div', { className: 'session-turn-preview-text', dangerouslySetInnerHTML: { __html: html } })),
+    h('div', { className: 'session-turn-preview-more', hidden: !more }, '… message continues'),
+  );
 }
 
 /** What the preview keeps between the pointer's moves. */
@@ -69,7 +71,11 @@ function paint(box: PreviewBox, el: HTMLElement, next: Partial<PreviewContent>):
 /** The session's last message as the reader gives it, or null when it gives none. */
 async function fetchTurn(sessionId: string, eventTime: number): Promise<CachedTurn | null> {
   let result: Awaited<ReturnType<typeof window.api.getSessionLastMessage>>;
-  try { result = await window.api.getSessionLastMessage(sessionId); } catch { return null; }
+  try {
+    result = await window.api.getSessionLastMessage(sessionId);
+  } catch {
+    return null;
+  }
   if (result?.error) return null;
   return { eventTime, text: result?.text || '', truncated: !!result?.truncated };
 }

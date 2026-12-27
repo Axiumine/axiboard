@@ -43,11 +43,16 @@ function fakeWorkers(t) {
       Object.assign(this, { file, options });
       made.push(this);
     }
-    terminate() { this.terminated += 1; return Promise.resolve(0); }
+    terminate() {
+      this.terminated += 1;
+      return Promise.resolve(0);
+    }
   }
   const real = workerThreads.Worker;
   workerThreads.Worker = FakeWorker;
-  t.after(() => { workerThreads.Worker = real; });
+  t.after(() => {
+    workerThreads.Worker = real;
+  });
   return made;
 }
 
@@ -115,7 +120,10 @@ test('a file that cannot be written whole stays as it was, with no piece of the 
   const root = replaceFolder(t, { 'a.txt': 'foo here\n', 'b.txt': 'foo there\n' });
   const write = fs.writeFileSync;
   t.mock.method(fs, 'writeFileSync', (file, data, ...rest) => {
-    if (String(file).includes('a.txt')) { write(file, String(data).slice(0, 3), ...rest); throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }); }
+    if (String(file).includes('a.txt')) {
+      write(file, String(data).slice(0, 3), ...rest);
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    }
     return write(file, data, ...rest);
   });
   const result = search.replaceInRoot(root, { query: 'foo', replace: 'bar', files: [{ path: 'a.txt' }, { path: 'b.txt' }] });
@@ -145,7 +153,10 @@ test('a replace past its deadline stops between two files, says so and tells wha
   t.mock.method(Date, 'now', () => realNow() + (looks++ >= 1 ? 10_000 : 0));
   const result = search.replaceInRoot(root, { query: 'foo', replace: 'bar', files }, { deadline: realNow() + 5000 });
   assert.deepEqual(result, { ok: true, replaced: 1, files: 1, skipped: [], timedOut: true });
-  assert.deepEqual(['a.txt', 'b.txt', 'c.txt'].map((name) => fs.readFileSync(path.join(root, name), 'utf8')), ['bar\n', 'foo\n', 'foo\n']);
+  assert.deepEqual(
+    ['a.txt', 'b.txt', 'c.txt'].map((name) => fs.readFileSync(path.join(root, name), 'utf8')),
+    ['bar\n', 'foo\n', 'foo\n'],
+  );
 });
 
 test('a replace asked to stop by the other thread writes nothing more and says so', (t) => {
@@ -195,7 +206,9 @@ test('a write that does not end is waited for ten seconds more, and then the wor
   const made = fakeWorkers(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let answer = null;
-  const running = search.replace(here, { query: 'a', replace: 'b' }).then((result) => { answer = result; });
+  const running = search.replace(here, { query: 'a', replace: 'b' }).then((result) => {
+    answer = result;
+  });
   const { workerData } = made[0].options;
   replaceGate.endWrite(workerData.gate, 0);
   assert.equal(replaceGate.beginWrite(workerData.gate), true);

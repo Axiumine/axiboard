@@ -85,8 +85,12 @@ function installStandIns(page: Record<string, unknown>, project: GgProject): voi
   page.selectedProject = () => project;
   page.projectTab = () => 'git';
   // The commit dialog and the terminal, recorded by name.
-  page.openCommitDialog = (...args: unknown[]) => { calls.push({ openCommitDialog: args }); };
-  page.launchTerminalSession = (...args: unknown[]) => { calls.push({ launchTerminalSession: args }); };
+  page.openCommitDialog = (...args: unknown[]) => {
+    calls.push({ openCommitDialog: args });
+  };
+  page.launchTerminalSession = (...args: unknown[]) => {
+    calls.push({ launchTerminalSession: args });
+  };
   // CodeMirror's viewers (not loaded in jsdom): a marker with what they were asked to show.
   page.createUnifiedMergeViewer = (host: HTMLElement, before: string, after: string, { filename: path, ...opts }: { filename: string }) => {
     calls.push({ createUnifiedMergeViewer: [path, before, after, opts] });
@@ -110,7 +114,9 @@ function exposePageFunctions(view: View): () => void {
     Object.defineProperty(globalThis, name, { configurable: true, enumerable: false, get: () => win[name] });
     added.push(name);
   }
-  return () => { for (const name of added) Reflect.deleteProperty(globalThis, name); };
+  return () => {
+    for (const name of added) Reflect.deleteProperty(globalThis, name);
+  };
 }
 
 /** A ViewerPanel whose every method does nothing. */
@@ -166,13 +172,19 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
   installGitGraphParts();
   const { pageDeps } = await import('./page-deps');
   // The legacy pages of these goldens have no knowledge links (project-knowledge-links.js): no items of theirs.
-  bindPageDeps(pageDeps, pageLacking(() => drive.window, { knGitMenuItems: () => [] }));
+  bindPageDeps(
+    pageDeps,
+    pageLacking(() => drive.window, { knGitMenuItems: () => [] }),
+  );
   // On the page globalThis is window: give the test's globalThis the page's
   // functions, the island's included.
   const unexpose = exposePageFunctions(drive);
   // renderReact gives every env its unmount.
   const unmount = present(drive.unmount, 'unmount of renderReact').bind(drive);
-  drive.unmount = async () => { unexpose(); await unmount(); };
+  drive.unmount = async () => {
+    unexpose();
+    await unmount();
+  };
   drive.fake.take();
   await drive.run((win) => {
     const doc = win.document as Document;
@@ -191,7 +203,11 @@ function storedPrefs(view: View): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(view.localStorage.dump())) {
     if (!key.startsWith('gitGraph.')) continue;
-    try { out[key] = JSON.parse(value); } catch { out[key] = value; }
+    try {
+      out[key] = JSON.parse(value);
+    } catch {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -199,7 +215,7 @@ function storedPrefs(view: View): Record<string, unknown> {
 function overlayMarkup(view: View): string {
   const parts: string[] = [];
   for (const selector of OVERLAYS) {
-    view.document.querySelectorAll(selector).forEach(el => parts.push(harness.normalizeHtml(el)));
+    view.document.querySelectorAll(selector).forEach((el) => parts.push(harness.normalizeHtml(el)));
   }
   return parts.join('\n');
 }
@@ -237,7 +253,7 @@ function snapshotsInto(view: View, out: Snapshot[]): (step: string) => Promise<v
       step,
       html: view.html(ROOT),
       overlayHtml: overlayMarkup(view),
-      calls: view.fake.take().filter(call => OWN.test(call.method)),
+      calls: view.fake.take().filter((call) => OWN.test(call.method)),
       stubCalls: JSON.parse(JSON.stringify(stubs.splice(0))),
       localStorage: storedPrefs(view),
     });
@@ -260,8 +276,8 @@ function scrollTableToEnd(win: PageWindow): void {
 /** Clicks the item of the open context menu with this label. */
 async function clickMenuItem(view: View, label: string): Promise<unknown> {
   const items = [...view.document.querySelectorAll<HTMLElement>('.ctx-menu .ctx-item')];
-  const item = items.find(el => el.querySelector('.ctx-label')?.textContent === label);
-  if (!item) throw new Error(`no menu item ${label} among ${items.map(el => el.textContent).join(' | ')}`);
+  const item = items.find((el) => el.querySelector('.ctx-label')?.textContent === label);
+  if (!item) throw new Error(`no menu item ${label} among ${items.map((el) => el.textContent).join(' | ')}`);
   return view.click(item);
 }
 
@@ -269,19 +285,21 @@ async function clickMenuItem(view: View, label: string): Promise<unknown> {
 function driverOf(view: View, project: GgProject, snap: Driver['snap']): Driver {
   const withEl = (selector: string | Element): string | Element => selector;
   return {
-    view, project, snap,
-    click: s => view.click(withEl(s)),
+    view,
+    project,
+    snap,
+    click: (s) => view.click(withEl(s)),
     input: (s, v) => view.input(withEl(s), v),
     change: (s, v) => view.change(withEl(s), v),
     key: (key, init, selector = 'body') => view.keydown(selector, key, init),
     dispatch: (s, type, init, ctor) => view.dispatch(withEl(s), type, init, ctor),
-    rightClick: s => view.dispatch(withEl(s), 'contextmenu', { clientX: 40, clientY: 60 }, 'MouseEvent'),
-    tick: ms => view.tick(ms),
+    rightClick: (s) => view.dispatch(withEl(s), 'contextmenu', { clientX: 40, clientY: 60 }, 'MouseEvent'),
+    tick: (ms) => view.tick(ms),
     emit: (method, ...args) => view.emit(method, ...args),
-    run: fn => view.run(fn),
+    run: (fn) => view.run(fn),
     setResult: (method, result) => view.fake.setResult(method, result),
-    menuItem: label => clickMenuItem(view, label),
-    closeMenu: () => view.run(win => invoke(win, 'closeContextMenu')),
+    menuItem: (label) => clickMenuItem(view, label),
+    closeMenu: () => view.run((win) => invoke(win, 'closeContextMenu')),
     scrollToEnd: () => view.run(scrollTableToEnd),
     row: (id, tag) => commitRow(id, tag),
   };

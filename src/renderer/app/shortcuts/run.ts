@@ -25,22 +25,26 @@ type Run = () => boolean | Promise<boolean>;
 const onScreen = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
 
 /** A row of the session's menu; one with a submenu, its first row. */
-const inSession = (label: RegExp): Run => () => {
-  const place = currentPlace();
-  if (place?.kind !== 'session') return false;
-  const row = sessionMenuItems(place.session).find((item: MenuItem) => label.test(String(item.label)));
-  const first = row?.submenu?.[0] || row;
-  if (!first?.onClick) return false;
-  first.onClick();
-  return true;
-};
+const inSession =
+  (label: RegExp): Run =>
+  () => {
+    const place = currentPlace();
+    if (place?.kind !== 'session') return false;
+    const row = sessionMenuItems(place.session).find((item: MenuItem) => label.test(String(item.label)));
+    const first = row?.submenu?.[0] || row;
+    if (!first?.onClick) return false;
+    first.onClick();
+    return true;
+  };
 
-const forSession = (run: (sessionId: string) => unknown): Run => () => {
-  const place = currentPlace();
-  if (place?.kind !== 'session') return false;
-  run(place.session.sessionId);
-  return true;
-};
+const forSession =
+  (run: (sessionId: string) => unknown): Run =>
+  () => {
+    const place = currentPlace();
+    if (place?.kind !== 'session') return false;
+    run(place.session.sessionId);
+    return true;
+  };
 
 const inProject = (run: (project: PProject) => boolean) => (): boolean => {
   const project = projectOf(currentPlace());
@@ -48,10 +52,11 @@ const inProject = (run: (project: PProject) => boolean) => (): boolean => {
 };
 
 /** What is always there for a project: its forms, its note. */
-const forProject = (open: (project: PProject) => unknown): Run => inProject((project) => {
-  open(project);
-  return true;
-});
+const forProject = (open: (project: PProject) => unknown): Run =>
+  inProject((project) => {
+    open(project);
+    return true;
+  });
 
 const click = (button: HTMLElement | null): boolean => {
   button?.click();
@@ -59,16 +64,17 @@ const click = (button: HTMLElement | null): boolean => {
 };
 
 /** A tab of the project where the user is. */
-export const goToProjectTab = (tab: string): (() => boolean) => inProject((project) => {
-  // A project's own window has a strip of its own.
-  const button = (): HTMLElement | null => queryInPage(`.ws-tab[data-tab="${tab}"], .ws-window-tab-btn[data-window-tab="${tab}"]`);
-  // No page of the project on screen: it opens on the tab, or, for its sessions, on the one it was left on.
-  if (!onScreen(button()) && !projectWindow() && !sessionWindow()) {
-    withReveal('selectProject', selectProject)(project.id, tab === 'session' ? {} : { tab });
-    if (tab !== 'session') return true;
-  }
-  return click(button());
-});
+export const goToProjectTab = (tab: string): (() => boolean) =>
+  inProject((project) => {
+    // A project's own window has a strip of its own.
+    const button = (): HTMLElement | null => queryInPage(`.ws-tab[data-tab="${tab}"], .ws-window-tab-btn[data-window-tab="${tab}"]`);
+    // No page of the project on screen: it opens on the tab, or, for its sessions, on the one it was left on.
+    if (!onScreen(button()) && !projectWindow() && !sessionWindow()) {
+      withReveal('selectProject', selectProject)(project.id, tab === 'session' ? {} : { tab });
+      if (tab !== 'session') return true;
+    }
+    return click(button());
+  });
 
 /** The Overview of the project where the user is, open for editing. A tab's own window moves to it, unless the Overview has a window too, which then does it. */
 const editOverview = forProject(async (project) => {
@@ -79,7 +85,10 @@ const editOverview = forProject(async (project) => {
   askEdit(project.id);
 });
 
-const inMainWindow = (run: Run): Run => () => !projectWindow() && !sessionWindow() && run();
+const inMainWindow =
+  (run: Run): Run =>
+  () =>
+    !projectWindow() && !sessionWindow() && run();
 const press = (selector: string): Run => inMainWindow(() => click(queryInPage<HTMLElement>(selector)));
 
 const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains('collapsed');
@@ -124,10 +133,10 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   unread: inSession(/^Mark as unread$/),
   messages: inSession(/^View messages$/),
 
-  'new-track': forProject(project => E.promptNewTrack(project)),
-  'new-schedule': forProject(project => E.showScheduleDialog({ projectId: project.id, trackId: null, project })),
-  'new-squad': forProject(project => E.showSquadDialog(project)),
-  'project-note': forProject(project => E.openProjectNote(project)),
+  'new-track': forProject((project) => E.promptNewTrack(project)),
+  'new-schedule': forProject((project) => E.showScheduleDialog({ projectId: project.id, trackId: null, project })),
+  'new-squad': forProject((project) => E.showSquadDialog(project)),
+  'project-note': forProject((project) => E.openProjectNote(project)),
   'edit-overview': editOverview,
 
   'project-overview': goToProjectTab('overview'),

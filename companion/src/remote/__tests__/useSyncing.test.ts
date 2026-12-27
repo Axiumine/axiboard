@@ -19,7 +19,10 @@ function play(busy: [number, number][], until = 3000): [number, number][] {
     // Until nothing more happens at this instant: a timer of 0 ms fires now.
     for (;;) {
       if (timer && t >= timer.at) {
-        if (timer.to) { shownAt = t; seen.push([t, until]); } else seen[seen.length - 1][1] = t;
+        if (timer.to) {
+          shownAt = t;
+          seen.push([t, until]);
+        } else seen[seen.length - 1][1] = t;
         shown = timer.to;
         timer = null;
       }
@@ -47,7 +50,12 @@ describe('syncChange', () => {
   });
 
   test('a reload starting while the line holds keeps it on, without a blink', () => {
-    expect(play([[0, 400], [700, 1500]])).toEqual([[SHOW_AFTER_MS, 1500]]);
+    expect(
+      play([
+        [0, 400],
+        [700, 1500],
+      ]),
+    ).toEqual([[SHOW_AFTER_MS, 1500]]);
   });
 
   test('nothing changes while idle or while shown and still busy', () => {

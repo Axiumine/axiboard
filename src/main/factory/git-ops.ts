@@ -161,10 +161,10 @@ async function packageFiles(git: Git, dir: string, baseRef: string): Promise<str
 async function packageFileChanges(git: Git, dir: string, baseRef: string, file: string): Promise<PackageChanges> {
   const [before, after] = await Promise.all([packageFileAt(git, dir, baseRef, file), packageFileAt(git, dir, 'HEAD', file)]);
   const both = before !== null && after !== null;
-  const scripts = both && SCRIPT_FIELDS.some(field => fingerprint(before[field]) !== fingerprint(after[field]));
+  const scripts = both && SCRIPT_FIELDS.some((field) => fingerprint(before[field]) !== fingerprint(after[field]));
   const version = both && JSON.stringify(before.version) !== JSON.stringify(after.version);
   const either = before !== null || after !== null;
-  const dependencies = either && DEPENDENCY_FIELDS.some(field => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
+  const dependencies = either && DEPENDENCY_FIELDS.some((field) => fingerprint(before?.[field]) !== fingerprint(after?.[field]));
   const sharedRef = either && fingerprint(before?.sharedRef) !== fingerprint(after?.sharedRef);
   return { dependencies, scripts, version, sharedRef };
 }
@@ -176,12 +176,12 @@ async function packageFileChanges(git: Git, dir: string, baseRef: string, file: 
  */
 async function packageChanges(git: Git, dir: string, baseRef: string): Promise<PackageChanges> {
   const files = await packageFiles(git, dir, baseRef);
-  const each = await Promise.all(files.map(file => packageFileChanges(git, dir, baseRef, file)));
+  const each = await Promise.all(files.map((file) => packageFileChanges(git, dir, baseRef, file)));
   return {
-    dependencies: each.some(one => one.dependencies),
-    scripts: each.some(one => one.scripts),
-    version: each.some(one => one.version),
-    sharedRef: each.some(one => one.sharedRef),
+    dependencies: each.some((one) => one.dependencies),
+    scripts: each.some((one) => one.scripts),
+    version: each.some((one) => one.version),
+    sharedRef: each.some((one) => one.sharedRef),
   };
 }
 
@@ -196,7 +196,6 @@ async function treeNames(git: Git, dir: string, ref: string, folder: string): Pr
 
 /** The mode git gives a submodule in `git diff --raw`. */
 const SUBMODULE_MODE = '160000';
-
 
 /**
  * The submodules whose commit the branch moved (or that it added or removed): the paths of the entries of
@@ -230,7 +229,10 @@ async function diff(git: Git, dir: string, baseRef: string, { maxBytes, without 
 /** The full messages of the commits of `base..HEAD`, oldest first (without the signature lines a `log.showSignature` of the person would add). */
 async function commitMessages(git: Git, dir: string, baseRef: string): Promise<string[]> {
   const out = await must(git, ['log', '--reverse', '--no-show-signature', '--format=%B%x00', `${baseRef}..HEAD`], dir);
-  return out.split('\0').map(message => message.trim()).filter(Boolean);
+  return out
+    .split('\0')
+    .map((message) => message.trim())
+    .filter(Boolean);
 }
 
 /** Every path a commit of the branch added, also one that a later commit took away again: what a push would send. A merge counts for what it added itself. */
@@ -248,9 +250,16 @@ interface NewWorktree {
 
 /** The git commands of the factory over `git`, the one the wiring builds from git-exec.ts; a read of the remote that the network fails is tried again after `sleep`. */
 function createGitOps(git: Git, sleep?: Sleep) {
-  const read: Git = (args, cwd) => askAgain(() => git(args, cwd), (result) => (result.code === 0 ? null : result.stderr), sleep);
+  const read: Git = (args, cwd) =>
+    askAgain(
+      () => git(args, cwd),
+      (result) => (result.code === 0 ? null : result.stderr),
+      sleep,
+    );
   return {
-    fetch: async (repoDir: string, refs: string[]): Promise<void> => { await must(read, ['fetch', 'origin', ...refs], repoDir); },
+    fetch: async (repoDir: string, refs: string[]): Promise<void> => {
+      await must(read, ['fetch', 'origin', ...refs], repoDir);
+    },
     addWorktree: async ({ repoDir, path, branch, startPoint }: NewWorktree): Promise<void> => {
       await must(git, ['worktree', 'add', '-b', branch, path, startPoint], repoDir);
     },
@@ -261,12 +270,16 @@ function createGitOps(git: Git, sleep?: Sleep) {
     commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
     addedPaths: (dir: string, baseRef: string) => addedPaths(git, dir, baseRef),
     isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',
-    push: async (dir: string, branch: string): Promise<void> => { await must(git, ['push', '-u', 'origin', branch], dir); },
+    push: async (dir: string, branch: string): Promise<void> => {
+      await must(git, ['push', '-u', 'origin', branch], dir);
+    },
     remoteHead: (repoDir: string, branch: string) => remoteHead(read, repoDir, branch),
     isAncestor: (dir: string, a: string, b: string) => isAncestor(git, dir, a, b),
     merge: (dir: string, ref: string, options?: { keep?: boolean }) => merge(git, dir, ref, options),
     openMerge: (dir: string) => openMerge(git, dir),
-    abortMerge: async (dir: string): Promise<void> => { await must(git, ['merge', '--abort'], dir); },
+    abortMerge: async (dir: string): Promise<void> => {
+      await must(git, ['merge', '--abort'], dir);
+    },
     packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
     submoduleChanges: (dir: string, baseRef: string) => submoduleChanges(git, dir, baseRef),
     treeNames: (dir: string, ref: string, folder: string) => treeNames(git, dir, ref, folder),

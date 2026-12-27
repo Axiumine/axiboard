@@ -11,7 +11,9 @@ const logFile = require.resolve('electron-log');
 const warnings = [];
 require.cache[logFile] = { id: logFile, filename: logFile, loaded: true, children: [], paths: [], exports: { warn: (...args) => warnings.push(args) } };
 const W = require(srcPaths.file('src/main/app/project-windows.ts'));
-afterEach(() => { warnings.length = 0; });
+afterEach(() => {
+  warnings.length = 0;
+});
 
 function setup({ loadFails = null } = {}) {
   const sinks = [];
@@ -20,18 +22,35 @@ function setup({ loadFails = null } = {}) {
   const createPageWindow = (kind, spec, options) => {
     const win = new EventEmitter();
     Object.assign(win, {
-      kind, spec, options, sent: [], destroyed: false, loaded: null,
-      isDestroyed() { return win.destroyed; },
-      loadFile(file, opts) { win.loaded = [file, opts.query]; return loadFails ? Promise.reject(loadFails) : Promise.resolve(); },
+      kind,
+      spec,
+      options,
+      sent: [],
+      destroyed: false,
+      loaded: null,
+      isDestroyed() {
+        return win.destroyed;
+      },
+      loadFile(file, opts) {
+        win.loaded = [file, opts.query];
+        return loadFails ? Promise.reject(loadFails) : Promise.resolve();
+      },
       webContents: { send: (...args) => win.sent.push(args) },
     });
     created.push(win);
     return win;
   };
-  const { projectWindows, openProjectWindow } = W.createProjectWindows((sink) => sinks.push(sink), () => ({
-    bringForward: (win) => calls.forward.push(win), createPageWindow, appPaths: { page: (name) => `/out/${name}` },
-    rememberOpenWindows: () => { calls.remembered += 1; },
-  }));
+  const { projectWindows, openProjectWindow } = W.createProjectWindows(
+    (sink) => sinks.push(sink),
+    () => ({
+      bringForward: (win) => calls.forward.push(win),
+      createPageWindow,
+      appPaths: { page: (name) => `/out/${name}` },
+      rememberOpenWindows: () => {
+        calls.remembered += 1;
+      },
+    }),
+  );
   return { projectWindows, openProjectWindow, sink: sinks[0], created, calls };
 }
 
@@ -49,7 +68,10 @@ test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('activity-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('session-changes-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('confirmations-changed'), true);
-  assert.deepEqual(['openConversation', 'openStartedSession'].map(name => W.PROJECT_WINDOW_RUN.has(name)), [true, true]);
+  assert.deepEqual(
+    ['openConversation', 'openStartedSession'].map((name) => W.PROJECT_WINDOW_RUN.has(name)),
+    [true, true],
+  );
 });
 
 test('a window opens for a project and a tab, a little lower for each of the same tab, and the note is a smaller one', () => {
@@ -57,7 +79,14 @@ test('a window opens for a project and a tab, a little lower for each of the sam
   assert.equal(s.openProjectWindow('p1', 'plan'), true);
   assert.equal(s.openProjectWindow('p2', 'plan', { bounds: { x: 1 }, inactive: true }), true);
   assert.equal(s.openProjectWindow('p1', 'note'), true);
-  assert.deepEqual(s.created.map((w) => [w.kind, w.options.offset, w.spec === W.NOTE_WINDOW_SPEC]), [['project-plan', 0, false], ['project-plan', 24, false], ['project-note', 0, true]]);
+  assert.deepEqual(
+    s.created.map((w) => [w.kind, w.options.offset, w.spec === W.NOTE_WINDOW_SPEC]),
+    [
+      ['project-plan', 0, false],
+      ['project-plan', 24, false],
+      ['project-note', 0, true],
+    ],
+  );
   assert.deepEqual(s.created[1].options, { offset: 24, bounds: { x: 1 }, inactive: true });
   assert.deepEqual(s.created[0].loaded, ['/out/index.html', { projectWindow: 'p1', tab: 'plan' }]);
   assert.equal(s.calls.remembered, 3);
@@ -76,7 +105,13 @@ test('a project and tab that already have a window bring it forward; a destroyed
 
 test('a project id or tab that is not valid opens nothing', () => {
   const s = setup();
-  for (const [id, tab] of [[null, 'plan'], ['', 'plan'], [7, 'plan'], ['x'.repeat(201), 'plan'], ['p1', 'nope']]) {
+  for (const [id, tab] of [
+    [null, 'plan'],
+    ['', 'plan'],
+    [7, 'plan'],
+    ['x'.repeat(201), 'plan'],
+    ['p1', 'nope'],
+  ]) {
     assert.equal(s.openProjectWindow(id, tab), false, String(id));
   }
   assert.equal(s.created.length, 0);
@@ -107,7 +142,12 @@ test('the events of a project page reach the project windows that are still ther
 test('a session row of a project window gets its context as it changes, goes and moves to a new id', () => {
   const s = setup();
   s.openProjectWindow('p1', 'overview');
-  const events = [['session-context', 's1', { tokens: 9, window: null }], ['session-forked', 's1', 's2'], ['session-detected', 't', 's3'], ['session-context', 's2', null]];
+  const events = [
+    ['session-context', 's1', { tokens: 9, window: null }],
+    ['session-forked', 's1', 's2'],
+    ['session-detected', 't', 's3'],
+    ['session-context', 's2', null],
+  ];
   for (const [channel, ...args] of events) s.sink(channel, args);
   assert.deepEqual(s.created[0].sent, events);
 });
@@ -116,6 +156,8 @@ test('a page that does not load is logged with the name of the window, not left 
   const failure = new Error('ERR_FILE_NOT_FOUND');
   const s = setup({ loadFails: failure });
   s.openProjectWindow('p1', 'git');
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(warnings, [['[window] the git window of a project did not load', failure]]);
 });

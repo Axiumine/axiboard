@@ -22,9 +22,7 @@ test('when nobody knows how it is paid it is as with a plan', () => {
 });
 
 test('a plan and a key in one week are two figures, never one sum', () => {
-  assert.deepEqual(figures([part('claude', 27.2, 'plan'), part('codex', 10, 'api'), part('opencode', 2.1, 'own')]), [
-    'cost: $12.10 cost · week', 'estimated: ($27.20) estimated · week',
-  ]);
+  assert.deepEqual(figures([part('claude', 27.2, 'plan'), part('codex', 10, 'api'), part('opencode', 2.1, 'own')]), ['cost: $12.10 cost · week', 'estimated: ($27.20) estimated · week']);
 });
 
 test('with nothing spent the cost is zero, and with the sessions still being read it is not known', () => {
@@ -42,12 +40,8 @@ test('what leaves something out is a minimum, and with nothing priced it is not 
 test('the hint says what the number is, what it leaves out and what it cannot know', () => {
   const hint = (parts, period = WEEK) => Cost.costFigures(parts, period).map((figure) => figure.hint);
   const NOW_PAID = 'All of it counts as paid the way it is now, and a key that is only in a file the shell reads is not seen.';
-  assert.deepEqual(hint([part('claude', 5, 'plan', ['new-model', 'other-model']), part('claude', 1, 'plan', ['new-model'])]), [
-    `Claude Code: what the tokens would cost at the prices of the API, not what the plan costs. + 2 models without a price: new-model, other-model. ${NOW_PAID}`,
-  ]);
-  assert.deepEqual(hint([part('codex', 5, 'api', ['new-model']), part('opencode', 1, 'own')]), [
-    `Codex: counted from the tokens at the prices of the API, not from the bill. OpenCode: the cost it declares. + 1 model without a price: new-model. ${NOW_PAID}`,
-  ]);
+  assert.deepEqual(hint([part('claude', 5, 'plan', ['new-model', 'other-model']), part('claude', 1, 'plan', ['new-model'])]), [`Claude Code: what the tokens would cost at the prices of the API, not what the plan costs. + 2 models without a price: new-model, other-model. ${NOW_PAID}`]);
+  assert.deepEqual(hint([part('codex', 5, 'api', ['new-model']), part('opencode', 1, 'own')]), [`Codex: counted from the tokens at the prices of the API, not from the bill. OpenCode: the cost it declares. + 1 model without a price: new-model. ${NOW_PAID}`]);
   assert.match(hint([part('claude', 5, 'unknown')])[0], /How Claude Code is paid is not known\./);
   assert.deepEqual(hint([part('opencode', 1, 'own')], { when: 'week', isPartial: true }), ['OpenCode: the cost it declares. The sessions of before are still being read: there may be more.']);
   assert.deepEqual(hint([], { when: 'week', isPartial: true }), ['The sessions are still being read.']);

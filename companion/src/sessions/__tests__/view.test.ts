@@ -5,10 +5,7 @@ import { describe, expect, test } from '@jest/globals';
 import { defaults, type SessionFilters, type SessionView } from '@axiboard/shared/session-view-model';
 import { launchIndex } from '../launches';
 import type { Folder, LiveState, Notices, Session } from '../model';
-import {
-  appliedView, buildSessionList, choicesOn, cliChoices, countLabel, emptyLabel, filterChips, folderOf,
-  placeChoices, projectOf, resortKey, samePlace, samePlaces, type ListOptions, type PlaceProject, type SessionFacts,
-} from '../view';
+import { appliedView, buildSessionList, choicesOn, cliChoices, countLabel, emptyLabel, filterChips, folderOf, placeChoices, projectOf, resortKey, samePlace, samePlaces, type ListOptions, type PlaceProject, type SessionFacts } from '../view';
 
 const NOW = new Date(2026, 10, 15, 15, 0, 0).getTime();
 const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60000).toISOString();
@@ -47,8 +44,7 @@ const view = (patch: Patch = {}): SessionView => {
   return { ...base, ...patch, filters: { ...base.filters, ...patch.filters }, sort: { ...base.sort, ...patch.sort }, group: patch.group ?? base.group };
 };
 
-const build = (v: SessionView, options: Partial<ListOptions> = {}, facts = factsOf(), sessions = all) =>
-  buildSessionList(sessions, v, facts, { visibleCount: 5, maxAgeDays: 3, now: NOW, ...options });
+const build = (v: SessionView, options: Partial<ListOptions> = {}, facts = factsOf(), sessions = all) => buildSessionList(sessions, v, facts, { visibleCount: 5, maxAgeDays: 3, now: NOW, ...options });
 const ids = (list: ReturnType<typeof build>) => list.groups.flatMap((g) => g.cards.map((c) => c.id));
 const groups = (list: ReturnType<typeof build>) => list.groups.map((g) => [g.label, g.cards.map((c) => c.id)]);
 
@@ -87,7 +83,7 @@ describe('filters', () => {
     expect(ids(build(view({ filters: { status: 'stopped' } })))).toEqual(['closed', 'pinned-closed']);
   });
 
-  test('needs input also from the desktop\'s mark and from a change to review', () => {
+  test("needs input also from the desktop's mark and from a change to review", () => {
     const asked = view({ filters: { status: 'attention' } });
     expect(ids(build(asked, {}, factsOf({ live: { run: live() }, notices: { ready: new Set(), attention: new Set(['run']) } })))).toEqual(['run']);
     expect(ids(build(asked, {}, factsOf({ live: { run: live() }, reviewing: new Set(['run']) })))).toEqual(['run']);
@@ -137,22 +133,28 @@ describe('groups', () => {
   });
 
   test('by project, "No project" last', () => {
-    expect(grouped('project')).toEqual([['Shop', ['closed', 'run', 'pinned-closed']], ['No project', ['ask', 'shell']]]);
+    expect(grouped('project')).toEqual([
+      ['Shop', ['closed', 'run', 'pinned-closed']],
+      ['No project', ['ask', 'shell']],
+    ]);
   });
 
   test('by CLI, kind, status and pinned', () => {
     expect(grouped('cli').map(([label]) => label)).toEqual(['Claude Code', 'Codex', 'Terminal']);
     expect(grouped('kind').map(([label]) => label)).toEqual(['Agent', 'Terminal']);
-    expect(grouped('status')).toEqual([['Needs input', ['ask']], ['Idle', ['run', 'shell']], ['Not running', ['closed', 'pinned-closed']]]);
-    expect(grouped('pinned')).toEqual([['Pinned', ['ask', 'pinned-closed']], ['Others', ['closed', 'run', 'shell']]]);
+    expect(grouped('status')).toEqual([
+      ['Needs input', ['ask']],
+      ['Idle', ['run', 'shell']],
+      ['Not running', ['closed', 'pinned-closed']],
+    ]);
+    expect(grouped('pinned')).toEqual([
+      ['Pinned', ['ask', 'pinned-closed']],
+      ['Others', ['closed', 'run', 'shell']],
+    ]);
   });
 
   test('by who started them', () => {
-    const squad = [
-      session('lead', { modified: at(10) }),
-      session('helper', { modified: at(5), launchedBy: 'lead' }),
-      session('own', { modified: at(1) }),
-    ];
+    const squad = [session('lead', { modified: at(10) }), session('helper', { modified: at(5), launchedBy: 'lead' }), session('own', { modified: at(1) })];
     const facts = factsOf({ live: { lead: live(), helper: live(), own: live() } }, squad);
     expect(groups(build(view({ group: { by: 'launcher' } }), {}, facts, squad))).toEqual([
       ['lead and the sessions it started', ['helper', 'lead']],
@@ -160,7 +162,7 @@ describe('groups', () => {
     ]);
   });
 
-  test('a project\'s own list neither groups nor filters by project', () => {
+  test("a project's own list neither groups nor filters by project", () => {
     const own = all.filter((s) => projectOf(s, projects)?.id === 'p1');
     const v = view({ includeClosed: true, group: { by: 'project' }, filters: { place: { kind: 'project', id: 'other' } } });
     const list = build(v, { inProject: true }, factsOf(), own);
@@ -210,13 +212,13 @@ describe('places kept until a re-sort', () => {
       resortKey(view({ showArchived: true }), '', 0),
       resortKey(view(), 'x', 0),
       resortKey(view(), '', 1),
-    ]) expect(other).not.toBe(base);
+    ])
+      expect(other).not.toBe(base);
   });
 });
 
 describe('closed sessions', () => {
-  const closed = (n: number, over: (i: number) => Partial<Session> = () => ({})) =>
-    Array.from({ length: n }, (_, i) => session(`c${i + 1}`, { modified: at((i + 1) * 10), ...over(i) }));
+  const closed = (n: number, over: (i: number) => Partial<Session> = () => ({})) => Array.from({ length: n }, (_, i) => session(`c${i + 1}`, { modified: at((i + 1) * 10), ...over(i) }));
   const none = factsOf({ live: {} });
 
   test('beyond the visible count or the age they wait behind "+ N older", pinned ones not', () => {
@@ -237,13 +239,7 @@ describe('closed sessions', () => {
   });
 
   test('those of one conversation (one slug) stand as the latest, the others "earlier"', () => {
-    const sessions = [
-      session('new', { modified: at(1), slug: 's' }),
-      session('mid', { modified: at(2), slug: 's' }),
-      session('first', { modified: at(3), slug: 's' }),
-      session('open', { modified: at(4), slug: 's' }),
-      session('other', { modified: at(5) }),
-    ];
+    const sessions = [session('new', { modified: at(1), slug: 's' }), session('mid', { modified: at(2), slug: 's' }), session('first', { modified: at(3), slug: 's' }), session('open', { modified: at(4), slug: 's' }), session('other', { modified: at(5) })];
     const list = build(view({ includeClosed: true }), {}, factsOf({ live: { open: live() } }), sessions);
     expect(ids(list)).toEqual(['new', 'open', 'other']);
     expect(list.groups[0].cards[0].earlier.map((s) => s.sessionId)).toEqual(['mid', 'first']);

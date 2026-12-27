@@ -8,9 +8,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { firstArgs } from '../../../../testing/page-doubles/cov12-files-page';
 import type { FakePanel } from '../../../../testing/page-doubles/cov12-files-page';
-import {
-  alertOnTarget, api, page, view, file, NONE, fresh, rowFor, editor, settle, setUpFilesView,
-} from '../../../../testing/page-doubles/cov12-files-view';
+import { alertOnTarget, api, page, view, file, NONE, fresh, rowFor, editor, settle, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
 import type { EditorTab } from './page';
 import { callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
@@ -96,7 +94,13 @@ describe('openFileHere', () => {
   test('when two files are asked for, only the last is shown', async () => {
     await fresh(NONE);
     let slow: (value: unknown) => void = () => {};
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { slow = resolve; })).mockResolvedValueOnce(ok('second'));
+    api.readFileForPanel
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          slow = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(ok('second'));
     const first = view.openFileHere('/p/first.md');
     const second = view.openFileHere('/p/second.md');
     await expect(second).resolves.not.toBeNull();
@@ -122,10 +126,14 @@ describe('the editor of the main area', () => {
     await made.onSave?.('/h/CLAUDE.md', 'new', { create: true });
     await made.onSave?.('/h/data.json', '{}', undefined);
     await made.onSave?.('/other/x.md', 'x', undefined);
-    expect(callsOf(api.saveFileForPanel)).toEqual([['/h/CLAUDE.md', 'new', { create: true }], ['/h/data.json', '{}', undefined], ['/other/x.md', 'x', undefined]]);
+    expect(callsOf(api.saveFileForPanel)).toEqual([
+      ['/h/CLAUDE.md', 'new', { create: true }],
+      ['/h/data.json', '{}', undefined],
+      ['/other/x.md', 'x', undefined],
+    ]);
   });
 
-  test('a panel\'s pop-out saves what is typed first, and a panel with no file does nothing', async () => {
+  test("a panel's pop-out saves what is typed first, and a panel with no file does nothing", async () => {
     await fresh(NONE);
     api.readFileForPanel.mockResolvedValue(ok());
     await view.openFileHere('/p/a.md');
@@ -156,7 +164,7 @@ describe('the editor of the main area', () => {
     expect(tabOf('/p/b.md').panel.goToLocation).toHaveBeenCalledWith(3, 1);
   });
 
-  test('selecting a tab opens its file; the tab\'s project is named by the page; activating marks the row', async () => {
+  test("selecting a tab opens its file; the tab's project is named by the page; activating marks the row", async () => {
     await fresh({ ...NONE, opened: { opened: [file('/p/a.md')], pinned: [], pinnedProjects: [] } });
     await view.loadFiles();
     api.readFileForPanel.mockResolvedValue(ok());
@@ -273,7 +281,16 @@ describe('files dropped on the sidebar', () => {
     api.addOpenedFiles.mockResolvedValueOnce(dropped({ added: [], rejected: [{ filePath: '/d/x.bin', reason: 'Too big' }] }));
     await view.openDroppedFiles(['/d/x.bin'], 'here');
     expect(alertOnTarget).toHaveBeenLastCalledWith('This item could not be opened:\n\nx.bin: Too big');
-    api.addOpenedFiles.mockResolvedValueOnce(dropped({ added: [], opened: [], rejected: [{ filePath: '/d/x.bin', reason: 'Too big' }, { filePath: '/d/y.bin', reason: 'Not a file' }] }));
+    api.addOpenedFiles.mockResolvedValueOnce(
+      dropped({
+        added: [],
+        opened: [],
+        rejected: [
+          { filePath: '/d/x.bin', reason: 'Too big' },
+          { filePath: '/d/y.bin', reason: 'Not a file' },
+        ],
+      }),
+    );
     await view.openDroppedFiles(['/d/x.bin', '/d/y.bin'], 'here');
     expect(alertOnTarget).toHaveBeenLastCalledWith('These items could not be opened:\n\nx.bin: Too big\ny.bin: Not a file');
     api.addOpenedFiles.mockResolvedValueOnce({ opened: [], pinned: [] });

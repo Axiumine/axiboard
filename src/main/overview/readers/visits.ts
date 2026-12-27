@@ -25,7 +25,7 @@ export interface VisitsDeps {
 const isAtWork = (state: SessionState | undefined): boolean => !!state && !state.exited && (state.busy || state.subagents);
 
 /** One with no conversation on disk yet has said nothing: its time is that of its terminal. */
-const lastMessageOf = ({ at, isOnlyTerminal }: ListedRow): number => (isOnlyTerminal ? 0 : at ?? 0);
+const lastMessageOf = ({ at, isOnlyTerminal }: ListedRow): number => (isOnlyTerminal ? 0 : (at ?? 0));
 
 const finishedAt = (row: ListedRow, mark: SessionMark | undefined): number => Math.max(mark?.finishedAt ? Date.parse(mark.finishedAt) : 0, lastMessageOf(row));
 
@@ -38,10 +38,12 @@ export function visitsReader({ visits, marks, listed, pendingDiffs, sessions }: 
       const sinceAt = visits.of(id);
       const from = countsFrom(sinceAt, now());
       // One that works again did not finish, nor did one that asks: that is told where it waits.
-      const still = listed(id).filter(row => !row.isArchived && !asking.has(row.id) && !isAtWork(states.get(row.id)));
-      const known = marks.of(new Set(still.map(row => row.id)));
-      const finished = still.map((row): FinishedItem => ({ sessionId: row.id, title: row.title, at: finishedAt(row, known.get(row.id)) }))
-        .filter(({ at }) => at > from).sort((a, b) => b.at - a.at);
+      const still = listed(id).filter((row) => !row.isArchived && !asking.has(row.id) && !isAtWork(states.get(row.id)));
+      const known = marks.of(new Set(still.map((row) => row.id)));
+      const finished = still
+        .map((row): FinishedItem => ({ sessionId: row.id, title: row.title, at: finishedAt(row, known.get(row.id)) }))
+        .filter(({ at }) => at > from)
+        .sort((a, b) => b.at - a.at);
       return { value: { sinceAt, finished: finished.slice(0, LISTED) } };
     },
   };

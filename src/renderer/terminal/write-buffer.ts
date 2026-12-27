@@ -32,7 +32,10 @@ export const LEFT_OUT_NOTICE = '\r\n\x1b[33m── output was left out ──\x1
 const BOUNDARY_WINDOW = 4096;
 
 /** What a flush needs of a buffer: its frame, its timer, and nothing of its text. */
-interface Arming { rafId: number; timerId: ReturnType<typeof setTimeout> | number }
+interface Arming {
+  rafId: number;
+  timerId: ReturnType<typeof setTimeout> | number;
+}
 
 /** What is written to: xterm's terminal as far as write goes. */
 type Writable = Pick<Terminal, 'write'>;
@@ -42,7 +45,14 @@ type Writable = Pick<Terminal, 'write'>;
  * for room, in order, with what to call when it is parsed; whether the oldest of it was left out; and whether the
  * terminal was told so since the parser last caught up.
  */
-interface Backlog { unparsed: number; parts: string[]; size: number; dones: (() => void)[]; cut: boolean; told: boolean }
+interface Backlog {
+  unparsed: number;
+  parts: string[];
+  size: number;
+  dones: (() => void)[];
+  cut: boolean;
+  told: boolean;
+}
 
 // Per terminal, so a re-keyed session carries its backlog along.
 const backlogs = new WeakMap<Writable, Backlog>();
@@ -68,7 +78,7 @@ function keptFrom(data: string, from: number): number {
   const near = data.slice(from, from + BOUNDARY_WINDOW);
   const line = near.indexOf('\n');
   const escape = near.indexOf('\x1b');
-  const starts = [line === -1 ? -1 : line + 1, escape].filter(at => at !== -1);
+  const starts = [line === -1 ? -1 : line + 1, escape].filter((at) => at !== -1);
   if (starts.length) return from + Math.min(...starts);
   return /[\udc00-\udfff]/.test(data.charAt(from)) ? from + 1 : from;
 }

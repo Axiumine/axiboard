@@ -23,11 +23,12 @@ let alerts: ReturnType<typeof hearAlerts>;
 let onAction: jest.Mock<RunAction>;
 
 type Shown = { id?: WidgetId; h?: number; width?: number; grows?: boolean; size?: number };
-const card = (view: WidgetView, { id = 'prs', h = 5, width = 420, grows = false, size = 1 }: Shown = {}) => screen.draw(
-  <CardScaleContext.Provider value={cardScaleFor(size)}>
-    <WidgetCard def={WIDGETS[id]} view={view} h={h} grows={grows} width={width} now={now} onAction={onAction} />
-  </CardScaleContext.Provider>,
-);
+const card = (view: WidgetView, { id = 'prs', h = 5, width = 420, grows = false, size = 1 }: Shown = {}) =>
+  screen.draw(
+    <CardScaleContext.Provider value={cardScaleFor(size)}>
+      <WidgetCard def={WIDGETS[id]} view={view} h={h} grows={grows} width={width} now={now} onAction={onAction} />
+    </CardScaleContext.Provider>,
+  );
 const does = () => onAction.mock.calls.map(([action]) => action);
 
 const rows = (...texts: string[]): Row[] => texts.map((text) => ({ key: text, icon: 'pull', text }));

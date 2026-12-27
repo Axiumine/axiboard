@@ -26,7 +26,7 @@ describe('the session row components', () => {
 });
 
 describe('the environment', () => {
-  test('is the page\'s, read when used, and a page that has not installed the list has none', async () => {
+  test("is the page's, read when used, and a page that has not installed the list has none", async () => {
     const env = await load();
     expect(() => env.E.searchMatchIds).toThrow('the project list is not installed');
     env.setPageListEnv(unchecked({ searchMatchIds: 'rows' }));

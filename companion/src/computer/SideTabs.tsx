@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router, TabRouter, withLayoutContext } from 'expo-router';
-import {
-  CommonActions, createNavigatorFactory, getHeaderTitle, Header, TabActions, useNavigationBuilder,
-  type DefaultNavigatorOptions, type ParamListBase, type TabNavigationState, type TabRouterOptions,
-} from 'expo-router/react-navigation';
+import { CommonActions, createNavigatorFactory, getHeaderTitle, Header, TabActions, useNavigationBuilder, type DefaultNavigatorOptions, type ParamListBase, type TabNavigationState, type TabRouterOptions } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
@@ -39,10 +36,15 @@ async function mayLeaveScreens(): Promise<boolean> {
   if (!(await leaveOverviews())) return false;
   if (useReloadHolds.getState().count === 0) return true;
   return new Promise((resolve) => {
-    Alert.alert('Leave this screen?', 'It has edits that were not saved. They are lost when it closes.', [
-      { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Leave', style: 'destructive', onPress: () => resolve(true) },
-    ], { cancelable: false });
+    Alert.alert(
+      'Leave this screen?',
+      'It has edits that were not saved. They are lost when it closes.',
+      [
+        { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Leave', style: 'destructive', onPress: () => resolve(true) },
+      ],
+      { cancelable: false },
+    );
   });
 }
 
@@ -51,7 +53,9 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
   const hinge = useHinge();
   const width = useAreaWidth();
   const focused = state.routes[state.index].name;
-  const focus = (name: string) => { if (focused !== name) navigation.dispatch(TabActions.jumpTo(name)); };
+  const focus = (name: string) => {
+    if (focused !== name) navigation.dispatch(TabActions.jumpTo(name));
+  };
 
   // The list in the sidebar, and what the workspace shows with no screen over it.
   const [side, setSide] = useState(() => (isSideTab(focused) ? focused : 'projects'));
@@ -96,22 +100,22 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
       <View style={styles.fill}>
         {/* A list has its name in the strip, and its main action under it. */}
         {isSideTab(route.name) ? null : (
-          <Header
-            title={getHeaderTitle(options as any, route.name)}
-            headerTitle={o.headerTitle as any}
-            headerRight={o.headerRight as any}
-            headerStyle={o.headerStyle}
-            headerTintColor={o.headerTintColor}
-            headerTitleStyle={o.headerTitleStyle}
-            headerRightContainerStyle={o.headerRightContainerStyle}
-          />
+          <Header title={getHeaderTitle(options as any, route.name)} headerTitle={o.headerTitle as any} headerRight={o.headerRight as any} headerStyle={o.headerStyle} headerTintColor={o.headerTintColor} headerTitleStyle={o.headerTitleStyle} headerRightContainerStyle={o.headerRightContainerStyle} />
         )}
         <View style={[styles.fill, o.sceneStyle]}>{render()}</View>
       </View>
     );
   };
 
-  const strip = <SideStrip side={wide ? side : focused} main={free ? main : null} onTab={(name) => { void pick(name); }} />;
+  const strip = (
+    <SideStrip
+      side={wide ? side : focused}
+      main={free ? main : null}
+      onTab={(name) => {
+        void pick(name);
+      }}
+    />
+  );
   return (
     <NavigationContent>
       <View style={styles.fill}>
@@ -123,11 +127,7 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
             const visible = shown.includes(name);
             const left = wide && name === side;
             return (
-              <View
-                key={name}
-                style={!visible ? styles.hidden : left ? { width: hinge!.x } : wide ? [styles.workspace, { left: hinge!.x + hinge!.width }] : styles.fill}
-                {...(wide ? onTouch(() => focus(name)) : {})}
-              >
+              <View key={name} style={!visible ? styles.hidden : left ? { width: hinge!.x } : wide ? [styles.workspace, { left: hinge!.x + hinge!.width }] : styles.fill} {...(wide ? onTouch(() => focus(name)) : {})}>
                 {left ? strip : null}
                 <TabShown.Provider value={visible}>{route ? scene(route.key) : null}</TabShown.Provider>
               </View>
@@ -136,7 +136,9 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
           {free && !main ? (
             // The Sessions list's page is the Session Overview, as on the desktop; the other lists have nothing yet.
             side === 'index' ? (
-              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage beside /></View>
+              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}>
+                <OverviewPage beside />
+              </View>
             ) : (
               <View style={[styles.workspace, styles.nothing, { left: hinge.x + hinge.width }]}>
                 <Text style={styles.hint}>Select a session from the sidebar to begin.</Text>

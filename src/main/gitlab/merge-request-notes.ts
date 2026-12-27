@@ -35,7 +35,10 @@ export type TimelineItem =
   | { kind: 'event'; id: string; type: string; actor: Person; createdAt: string | null; body: string }
   | { kind: 'thread'; id: string; resolvable: boolean; resolved: boolean; resolvedBy: Person | null; resolvedAt: string | null; notes: NoteView[]; position: DiffPosition | null };
 
-const starts = (...prefixes: string[]) => (body: string): boolean => prefixes.some(prefix => body.startsWith(prefix));
+const starts =
+  (...prefixes: string[]) =>
+  (body: string): boolean =>
+    prefixes.some((prefix) => body.startsWith(prefix));
 
 /** What a system note says it is, by what its words begin with; the first row that fits wins. */
 const EVENTS: [type: string, fits: (body: string) => boolean][] = [
@@ -46,11 +49,11 @@ const EVENTS: [type: string, fits: (body: string) => boolean][] = [
   ['closed', starts('closed')],
   ['reopened', starts('reopened')],
   ['draft', starts('marked this merge request as', 'marked as a draft', 'marked as ready')],
-  ['commit', body => /^added \d+ commits?/.test(body)],
+  ['commit', (body) => /^added \d+ commits?/.test(body)],
   ['commit', starts('added 1 commit', 'force pushed', 'rebased')],
   ['assignee', starts('assigned to', 'unassigned', 'reassigned')],
   ['reviewer', starts('requested review', 'removed review request')],
-  ['label', body => starts('added ', 'removed ')(body) && body.includes(' label')],
+  ['label', (body) => starts('added ', 'removed ')(body) && body.includes(' label')],
   ['milestone', starts('changed milestone', 'removed milestone')],
   ['title', starts('changed title')],
   ['description', starts('changed the description')],
@@ -98,10 +101,10 @@ function positionOf(note: Node | undefined): DiffPosition | null {
 }
 
 function threadOf(discussion: Node, notes: Node[], me: string | null, base: string): TimelineItem {
-  const views = notes.map(note => noteOf(note, me, base));
-  const resolvable = views.some(view => view.resolvable);
-  const resolved = resolvable && views.filter(view => view.resolvable).every(view => view.resolved);
-  const last = [...notes].reverse().find(note => bool(note.resolvable));
+  const views = notes.map((note) => noteOf(note, me, base));
+  const resolvable = views.some((view) => view.resolvable);
+  const resolved = resolvable && views.filter((view) => view.resolvable).every((view) => view.resolved);
+  const last = [...notes].reverse().find((note) => bool(note.resolvable));
   return {
     kind: 'thread',
     id: str(discussion.id),
@@ -128,5 +131,7 @@ function itemOf(discussion: Node, me: string | null, base: string): TimelineItem
 
 /** The discussions of a merge request as timeline items, in the order GitLab gave them. */
 export function timelineOf(discussions: unknown, me: string | null, base: string): TimelineItem[] {
-  return rows(discussions).map(discussion => itemOf(discussion, me, base)).filter((item): item is TimelineItem => item !== null);
+  return rows(discussions)
+    .map((discussion) => itemOf(discussion, me, base))
+    .filter((item): item is TimelineItem => item !== null);
 }

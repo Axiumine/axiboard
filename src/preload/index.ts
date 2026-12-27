@@ -41,15 +41,18 @@ function fromTable(entry: IpcMember): Forwarded {
     case 'sendSync':
       return (...args) => ipcRenderer.sendSync(channel, ...take(args, count));
     case 'on':
-      return (callback) => listen(channel, (_event, ...args) => {
-        if (!isCallback(callback)) throw new TypeError('callback is not a function');
-        callback(...take(args, count));
-      });
+      return (callback) =>
+        listen(channel, (_event, ...args) => {
+          if (!isCallback(callback)) throw new TypeError('callback is not a function');
+          callback(...take(args, count));
+        });
   }
 }
 
 const table = Object.fromEntries(
-  Object.keys(API_TABLE).filter(isMemberName).map((name): [string, Forwarded] => [name, fromTable(API_TABLE[name])]),
+  Object.keys(API_TABLE)
+    .filter(isMemberName)
+    .map((name): [string, Forwarded] => [name, fromTable(API_TABLE[name])]),
 );
 
 const licenseDocuments: LicenseDocumentsApi = {

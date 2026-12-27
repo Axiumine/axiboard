@@ -92,16 +92,13 @@ interface AutonomyChange {
 
 /** What changes when the level goes from `from` to `to`: what will run without the user, or what will stop. */
 function autonomyChange(from: FactoryAutonomy, to: FactoryAutonomy): AutonomyChange {
-  const gained = CAPABILITY_KEYS.filter(key => CAPABILITIES[to][key] && !CAPABILITIES[from][key]);
-  const lost = CAPABILITY_KEYS.filter(key => CAPABILITIES[from][key] && !CAPABILITIES[to][key]);
+  const gained = CAPABILITY_KEYS.filter((key) => CAPABILITIES[to][key] && !CAPABILITIES[from][key]);
+  const lost = CAPABILITY_KEYS.filter((key) => CAPABILITIES[from][key] && !CAPABILITIES[to][key]);
   const label = autonomyLabel(to);
-  const extras = [
-    ...(gained.includes('starts') ? [{ title: 'While it runs by itself', points: AUTOPILOT_POINTS }] : []),
-    ...(gained.includes('merges') ? [{ title: 'Merging alone', points: MERGE_POINTS }, MERGE_RISKS] : []),
-  ];
+  const extras = [...(gained.includes('starts') ? [{ title: 'While it runs by itself', points: AUTOPILOT_POINTS }] : []), ...(gained.includes('merges') ? [{ title: 'Merging alone', points: MERGE_POINTS }, MERGE_RISKS] : [])];
   return {
     intro: gained.length > 0 ? `Going up to ${label} changes what runs without you:` : `Going down to ${label} changes what stops:`,
-    points: gained.length > 0 ? gained.map(key => GAINS[key]) : lost.map(key => LOSSES[key]),
+    points: gained.length > 0 ? gained.map((key) => GAINS[key]) : lost.map((key) => LOSSES[key]),
     extras,
     typed: to === 'merge',
   };
@@ -114,7 +111,7 @@ const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
     points: [
       'The agents run without asking for permission prompts.',
       'Builders work in separate worktrees, with full permissions there. The CLI is told with tool rules not to run git push or gh, and the factory checks every branch and tag of the remote after every build and stops the job if something of it was pushed. That is a strong deterrent, not a sandbox: a builder runs code and your scripts with your own credentials.',
-      'Judges only read: the folder they work in and the job\'s own files, never the usual credential files.',
+      "Judges only read: the folder they work in and the job's own files, never the usual credential files.",
       'A job stops where the level of autonomy you choose says: after the spec (L0), at the pull request (L1, L2) or after the merge (L3).',
       "It uses this project's Claude account, and pauses when the quota reaches the threshold you set.",
       'You can turn it off at any time in the Factory settings.',
@@ -137,11 +134,7 @@ const CONSENT_TEXT: Readonly<Record<ConsentWhat, ConsentText>> = {
   unprotected: {
     title: 'Work without branch protection',
     intro: 'The base branch has no protection:',
-    points: [
-      'A builder could, in theory, push to the base branch.',
-      'The factory checks every branch and tag of the remote after every build and stops the job if that happened, but it cannot prevent it.',
-      'At L3 With merge the factory merges into it by itself, as into any other.',
-    ],
+    points: ['A builder could, in theory, push to the base branch.', 'The factory checks every branch and tag of the remote after every build and stops the job if that happened, but it cannot prevent it.', 'At L3 With merge the factory merges into it by itself, as into any other.'],
     typed: true,
   },
 };
@@ -197,7 +190,5 @@ function fromLine(from: FactoryAutonomy, change: Pick<AutonomyChange, 'intro'>):
   return `From ${autonomyLabel(from)}. ${change.intro}`;
 }
 
-export {
-  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
-};
+export { AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel };
 export type { AutonomyChange, ConsentRowText, ConsentText, ConsentWhat, TextBlock };

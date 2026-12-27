@@ -23,12 +23,10 @@ export function GraphLines({ row, lanes, palette, isHead = false, special = fals
   const { node, segments } = row;
   return (
     <Svg width={Math.max(lanes, 1) * LANE_WIDTH} height={height}>
-      {segments.map((segment, i) => <Path key={i} d={segment.d} transform={height === ROW_HEIGHT ? undefined : `scale(1 ${height / ROW_HEIGHT})`} stroke={colour(segment.colorIndex)} strokeWidth={2} fill="none" />)}
-      <Circle
-        cx={node.x} cy={height / 2} r={isHead ? 5 : 4}
-        fill={special ? colors.background : colour(node.colorIndex)}
-        stroke={colour(node.colorIndex)} strokeWidth={special || isHead ? 2 : 0}
-      />
+      {segments.map((segment, i) => (
+        <Path key={i} d={segment.d} transform={height === ROW_HEIGHT ? undefined : `scale(1 ${height / ROW_HEIGHT})`} stroke={colour(segment.colorIndex)} strokeWidth={2} fill="none" />
+      ))}
+      <Circle cx={node.x} cy={height / 2} r={isHead ? 5 : 4} fill={special ? colors.background : colour(node.colorIndex)} stroke={colour(node.colorIndex)} strokeWidth={special || isHead ? 2 : 0} />
     </Svg>
   );
 }

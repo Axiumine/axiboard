@@ -16,28 +16,59 @@ function setup() {
   const made = [];
   const forward = [];
   const watched = [];
-  const ipcMain = { handle: (channel, fn) => { handlers[channel] = fn; } };
+  const ipcMain = {
+    handle: (channel, fn) => {
+      handlers[channel] = fn;
+    },
+  };
   const createPageWindow = (kind, spec, options) => {
     const listeners = {};
     const win = {
-      kind, spec, options, loaded: null, sent: [], destroyed: false,
-      loadFile(file, opts) { this.loaded = { file, query: opts.query }; },
-      on(name, fn) { listeners[name] = fn; },
-      isDestroyed() { return this.destroyed; },
+      kind,
+      spec,
+      options,
+      loaded: null,
+      sent: [],
+      destroyed: false,
+      loadFile(file, opts) {
+        this.loaded = { file, query: opts.query };
+      },
+      on(name, fn) {
+        listeners[name] = fn;
+      },
+      isDestroyed() {
+        return this.destroyed;
+      },
       focus() {},
-      close() { this.destroyed = true; listeners.closed?.(); },
-      webContents: { send(...args) { win.sent.push(args); } },
+      close() {
+        this.destroyed = true;
+        listeners.closed?.();
+      },
+      webContents: {
+        send(...args) {
+          win.sent.push(args);
+        },
+      },
     };
     made.push(win);
     return win;
   };
-  const windows = createGitWindows(ipcMain, () => ({
-    createPageWindow,
-    appPaths: { page: (name) => `/app/out/${name}` },
-    bringForward: (win) => forward.push(win),
-    watchRepo: (dir) => { watched.push(dir); return Promise.resolve(); },
-  }), (sink) => sinks.push(sink));
-  const send = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  const windows = createGitWindows(
+    ipcMain,
+    () => ({
+      createPageWindow,
+      appPaths: { page: (name) => `/app/out/${name}` },
+      bringForward: (win) => forward.push(win),
+      watchRepo: (dir) => {
+        watched.push(dir);
+        return Promise.resolve();
+      },
+    }),
+    (sink) => sinks.push(sink),
+  );
+  const send = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
   return { handlers, made, forward, watched, windows, send };
 }
 
@@ -69,7 +100,14 @@ test('a project and one of its repositories open a Changes window on index.html,
 
 test('what is not a project id or a repository path opens nothing', () => {
   const { handlers, made } = setup();
-  for (const [projectId, repoPath] of [['', '/r'], [null, '/r'], ['x'.repeat(201), '/r'], ['p1', ''], ['p1', 42], ['p1', 'x'.repeat(4097)]]) {
+  for (const [projectId, repoPath] of [
+    ['', '/r'],
+    [null, '/r'],
+    ['x'.repeat(201), '/r'],
+    ['p1', ''],
+    ['p1', 42],
+    ['p1', 'x'.repeat(4097)],
+  ]) {
     assert.equal(handlers['open-git-changes-window']({}, projectId, repoPath), false, `${projectId} ${repoPath}`);
   }
   assert.equal(made.length, 0);

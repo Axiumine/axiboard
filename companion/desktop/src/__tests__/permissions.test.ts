@@ -10,7 +10,7 @@ import { MICROPHONE_SETTINGS, pagePermission } from '../permissions';
 const desktop = path.join(__dirname, '..', '..');
 const plist = (file: string) => fs.readFileSync(path.join(desktop, file), 'utf8');
 
-it('the app\'s own page has the camera, the microphone and the clipboard, and nothing framed in it does', () => {
+it("the app's own page has the camera, the microphone and the clipboard, and nothing framed in it does", () => {
   const asks = (permission: string, mediaTypes?: string[]) => [true, false].map((isOwnPage) => pagePermission({ permission, isOwnPage, ...(mediaTypes ? { mediaTypes } : {}) }));
   expect(asks('media', ['video'])).toEqual(['yes', 'no']);
   expect(asks('media', ['audio'])).toEqual(['ask-for-microphone', 'no']);
@@ -22,7 +22,7 @@ it('the app\'s own page has the camera, the microphone and the clipboard, and no
   expect(asks('display-capture')).toEqual(['no', 'no']);
 });
 
-it('the settings of the microphone are the system\'s, where it has them', () => {
+it("the settings of the microphone are the system's, where it has them", () => {
   expect(MICROPHONE_SETTINGS.darwin).toMatch(/Privacy_Microphone$/);
   expect(MICROPHONE_SETTINGS.win32).toMatch(/^ms-settings:/);
   expect(MICROPHONE_SETTINGS.linux).toBeUndefined();

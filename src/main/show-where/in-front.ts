@@ -18,7 +18,10 @@ const LOOK_MS = 200;
 /** Before another picture of the same: a cursor blinks about twice a second. */
 const SAME_MS = 150;
 
-export interface Clock { now: () => number; sleep: (ms: number, signal: AbortSignal) => Promise<void> }
+export interface Clock {
+  now: () => number;
+  sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+}
 
 interface InFrontDeps {
   looks: Pick<Looks, 'shoot' | 'findInFront'>;
@@ -33,7 +36,11 @@ interface InFrontDeps {
 }
 
 /** What the window is waited for. */
-interface For { behind: string; covered: string; nothing: string }
+interface For {
+  behind: string;
+  covered: string;
+  nothing: string;
+}
 
 /** To look for the place in it. */
 export const toLook = (app: string): For => ({
@@ -101,8 +108,6 @@ export class InFront {
   #checkTime(why: NotYet, { nothing }: For, until: number): void {
     if (this.#deps.clock.now() < until) return;
     const app = quoted(this.#deps.app);
-    refuse(why === 'behind'
-      ? `The window of ${app} did not come to the front in ${FRONT_SECONDS} seconds, so ${nothing}. Ask again.`
-      : `A window of Axiboard stayed over ${app}, so ${nothing}. Move it aside, then ask again.`);
+    refuse(why === 'behind' ? `The window of ${app} did not come to the front in ${FRONT_SECONDS} seconds, so ${nothing}. Ask again.` : `A window of Axiboard stayed over ${app}, so ${nothing}. Move it aside, then ask again.`);
   }
 }

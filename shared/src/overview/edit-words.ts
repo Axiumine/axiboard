@@ -35,7 +35,11 @@ function scopeHint(scope: EditScope, isOwn: boolean, project: string): string {
 const followText = (project: string): string => `${project} will show the common Overview. Its own is removed, with what you changed in it now. This cannot be undone.`;
 
 /** The compositions to start from, in the order they are offered. */
-const START_NAMES: readonly (readonly [StartFrom, string])[] = [['default', 'Suggested'], ['before', 'Classic'], ['empty', 'Empty']];
+const START_NAMES: readonly (readonly [StartFrom, string])[] = [
+  ['default', 'Suggested'],
+  ['before', 'Classic'],
+  ['empty', 'Empty'],
+];
 
 const START_SAID: Readonly<Record<StartFrom, string>> = {
   default: 'The suggested Overview',
@@ -65,7 +69,4 @@ const UNREADABLE: Readonly<Record<EditScope, string>> = {
   project: 'The Overview saved for this project could not be read: it may be of a newer version of Axiboard. Done replaces it.',
 };
 
-export {
-  titleOf, placeText, sizeText, movedText, resizedText, addedText, removedText, stayedText, startedText, editName, scopeHint, followText,
-  ALREADY, SCOPES, START_NAMES, CHANGED_ELSEWHERE, CHANGED_HINT, UNREADABLE,
-};
+export { titleOf, placeText, sizeText, movedText, resizedText, addedText, removedText, stayedText, startedText, editName, scopeHint, followText, ALREADY, SCOPES, START_NAMES, CHANGED_ELSEWHERE, CHANGED_HINT, UNREADABLE };

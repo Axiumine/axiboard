@@ -7,8 +7,22 @@ import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { NO_JOBS_REDUCED, OPEN_APP_NOTE_SHOWN_ON, REDUCED_NOTE, REDUCED_MISSING, closesJob, emptyJobsText, factoryViews, fullStateOf, isFullState, jobBesideList, openAppNote, pauseLine, reducedText, runView, shownView, type FactoryView } from '../run-model';
 
 const state = (over: Partial<FactoryStateDto> = {}): FactoryStateDto => ({
-  projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [],
-  settings: { ...defaultFactorySettings(), enabled: true }, marks: [], folders: [], ...over,
+  projectId: 'p1',
+  rev: '1',
+  enabled: true,
+  level: 'pr',
+  paused: false,
+  autopilot: false,
+  running: 0,
+  concurrency: 3,
+  startedToday: 0,
+  dailyJobs: 5,
+  quota: null,
+  jobs: [],
+  settings: { ...defaultFactorySettings(), enabled: true },
+  marks: [],
+  folders: [],
+  ...over,
 });
 
 describe('the full tab or the reduced one', () => {
@@ -85,7 +99,8 @@ describe('runView', () => {
 
   it('says the quota, the day, and the providers that take no new stage', () => {
     const view = full({
-      quota: { sessionPercent: 42, weekPercent: 10, resetsAt: null, pausedBy: null }, startedToday: 2,
+      quota: { sessionPercent: 42, weekPercent: 10, resetsAt: null, pausedBy: null },
+      startedToday: 2,
       providerPause: { codex: { reason: 'login' }, opencode: { reason: 'quota used up', until: '2026-12-20T18:00:00.000Z' } },
     });
     expect(view.quota).toBe('Quota 5h 42% · week 10%');

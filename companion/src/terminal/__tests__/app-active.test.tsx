@@ -9,19 +9,30 @@ import { PICKING_LIMIT_MS, useAppActive, whilePicking } from '../app-active';
 
 const mockListeners = new Set<() => void>();
 jest.mock('@/store/connection', () => ({
-  onDesktopEvent: (listener: () => void) => { mockListeners.add(listener); return () => mockListeners.delete(listener); },
+  onDesktopEvent: (listener: () => void) => {
+    mockListeners.add(listener);
+    return () => mockListeners.delete(listener);
+  },
 }));
 
 let change: (state: string) => void = () => {};
 let active: boolean;
-const keep = (value: boolean) => { active = value; };
+const keep = (value: boolean) => {
+  active = value;
+};
 function Probe({ on }: { on: (value: boolean) => void }) {
   on(useAppActive());
   return null;
 }
 
-const goes = (state: string) => act(async () => { change(state); });
-const passes = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+const goes = (state: string) =>
+  act(async () => {
+    change(state);
+  });
+const passes = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
 
 let renderer: ReturnType<typeof createRoot>;
 beforeEach(async () => {
@@ -31,11 +42,15 @@ beforeEach(async () => {
     return { remove: () => {} } as never;
   });
   renderer = createRoot();
-  await act(async () => { renderer.render(<Probe on={keep} />); });
+  await act(async () => {
+    renderer.render(<Probe on={keep} />);
+  });
 });
 afterEach(async () => {
   await passes(PICKING_LIMIT_MS);
-  await act(async () => { renderer.unmount(); });
+  await act(async () => {
+    renderer.unmount();
+  });
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -45,8 +60,22 @@ function open() {
   let close: (value: string) => void = () => {};
   let picked!: Promise<string>;
   return {
-    async start() { await act(async () => { picked = whilePicking(() => new Promise<string>((resolve) => { close = resolve; })); }); },
-    async close() { await act(async () => { close('photo'); }); return picked; },
+    async start() {
+      await act(async () => {
+        picked = whilePicking(
+          () =>
+            new Promise<string>((resolve) => {
+              close = resolve;
+            }),
+        );
+      });
+    },
+    async close() {
+      await act(async () => {
+        close('photo');
+      });
+      return picked;
+    },
   };
 }
 
@@ -90,10 +119,14 @@ describe('the app in front, for a terminal', () => {
     await picker.start();
     await goes('background');
     const later = Date.now() + PICKING_LIMIT_MS;
-    await act(async () => { for (const listener of mockListeners) listener(); });
+    await act(async () => {
+      for (const listener of mockListeners) listener();
+    });
     expect(active).toBe(true);
     jest.setSystemTime(later);
-    await act(async () => { for (const listener of mockListeners) listener(); });
+    await act(async () => {
+      for (const listener of mockListeners) listener();
+    });
     expect(active).toBe(false);
     await picker.close();
   });

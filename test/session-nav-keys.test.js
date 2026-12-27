@@ -15,11 +15,12 @@ const navSource = require('../testing/renderer-classic').rendererScript({
 // setupTerminalKeyBindings (src/renderer/terminal/terminal-manager.ts), as the classic script declared it.
 const keysSource = require('../testing/terminal-classic').terminalScript({ names: ['setupTerminalKeyBindings'] });
 
-const rows = ids => ({ querySelectorAll: () => ids.map(sessionId => ({ dataset: { sessionId } })) });
+const rows = (ids) => ({ querySelectorAll: () => ids.map((sessionId) => ({ dataset: { sessionId } })) });
 
 /** The navigation code against a sidebar and a project list in different orders. */
 function navContext({ tab = 'sessions', working = true, grid = false, mac = true } = {}) {
-  const shown = [], sent = [];
+  const shown = [],
+    sent = [];
   const context = vm.createContext({
     isMac: mac,
     activeTab: tab,
@@ -29,11 +30,11 @@ function navContext({ tab = 'sessions', working = true, grid = false, mac = true
     // projects-view.js picks the Projects tab's list: the open project's
     // drawer while a session shows, the page's track cards otherwise.
     projectsTabNavRows: () => (working ? rows(['s3', 's1', 's2']) : rows(['s2', 's1'])).querySelectorAll(),
-    openSessions: new Map(['s1', 's2', 's3', 's9'].map(id => [id, { closed: false }])),
+    openSessions: new Map(['s1', 's2', 's3', 's9'].map((id) => [id, { closed: false }])),
     activeSessionId: 's1',
     gridFocusedSessionId: null,
-    showSession: id => shown.push(id),
-    focusGridCard: id => shown.push(`grid:${id}`),
+    showSession: (id) => shown.push(id),
+    focusGridCard: (id) => shown.push(`grid:${id}`),
     window: { api: { sendInput: (id, data) => sent.push([id, data]) } },
   });
   vm.runInContext(navSource + keysSource, context);
@@ -45,7 +46,15 @@ const key = (k, extra = {}) => ({ key: k, type: 'keydown', metaKey: true, ctrlKe
 /** The xterm key handler setupTerminalKeyBindings installs. */
 function terminalHandler(context) {
   let handler;
-  context.setupTerminalKeyBindings({ attachCustomKeyEventHandler: fn => { handler = fn; } }, { querySelector: () => null, addEventListener() {} }, () => 'sess');
+  context.setupTerminalKeyBindings(
+    {
+      attachCustomKeyEventHandler: (fn) => {
+        handler = fn;
+      },
+    },
+    { querySelector: () => null, addEventListener() {} },
+    () => 'sess',
+  );
   return handler;
 }
 
@@ -79,7 +88,10 @@ test('in a terminal, Cmd+Left/Right go to the line start and end instead of swit
   assert.equal(handle(key('ArrowLeft')), false);
   assert.equal(handle(key('ArrowRight')), false);
   assert.equal(handle(key('ArrowRight', { type: 'keyup' })), false, 'keyup is swallowed without sending');
-  assert.deepEqual(sent, [['sess', '\x01'], ['sess', '\x05']]);
+  assert.deepEqual(sent, [
+    ['sess', '\x01'],
+    ['sess', '\x05'],
+  ]);
   assert.deepEqual(shown, []);
 
   handle(key('ArrowDown'));
@@ -89,7 +101,7 @@ test('in a terminal, Cmd+Left/Right go to the line start and end instead of swit
 test('the grid keeps Cmd+Arrow for moving between cards', () => {
   const { context, sent } = navContext({ grid: true });
   const moves = [];
-  context.navigateGrid = dir => moves.push(dir);
+  context.navigateGrid = (dir) => moves.push(dir);
   assert.equal(terminalHandler(context)(key('ArrowLeft')), false);
   assert.deepEqual(moves, ['left']);
   assert.deepEqual(sent, []);

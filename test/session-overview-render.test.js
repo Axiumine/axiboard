@@ -17,19 +17,38 @@ const source = legacyScript('session-overview.js');
 
 function fakeDocument({ moveBefore = true } = {}) {
   const doc = { activeElement: null, moves: [] };
-  const blurIfInside = node => { if (doc.activeElement && node.contains(doc.activeElement)) doc.activeElement = doc.body; };
-  const classesOf = el => el.className.split(/\s+/).filter(Boolean);
+  const blurIfInside = (node) => {
+    if (doc.activeElement && node.contains(doc.activeElement)) doc.activeElement = doc.body;
+  };
+  const classesOf = (el) => el.className.split(/\s+/).filter(Boolean);
   const matches = (el, selector) => classesOf(el).includes(selector.slice(1));
 
   function element(tag) {
     const el = {
-      tagName: tag.toUpperCase(), className: '', textContent: '', title: '', hidden: false,
-      dataset: {}, style: {}, children: [], parentNode: null, listeners: {},
+      tagName: tag.toUpperCase(),
+      className: '',
+      textContent: '',
+      title: '',
+      hidden: false,
+      dataset: {},
+      style: {},
+      children: [],
+      parentNode: null,
+      listeners: {},
       classList: {
-        add: (...names) => { el.className = [...new Set([...classesOf(el), ...names])].join(' '); },
-        remove: (...names) => { el.className = classesOf(el).filter(n => !names.includes(n)).join(' '); },
-        contains: name => classesOf(el).includes(name),
-        toggle: (name, on = !classesOf(el).includes(name)) => { (on ? el.classList.add : el.classList.remove)(name); return on; },
+        add: (...names) => {
+          el.className = [...new Set([...classesOf(el), ...names])].join(' ');
+        },
+        remove: (...names) => {
+          el.className = classesOf(el)
+            .filter((n) => !names.includes(n))
+            .join(' ');
+        },
+        contains: (name) => classesOf(el).includes(name),
+        toggle: (name, on = !classesOf(el).includes(name)) => {
+          (on ? el.classList.add : el.classList.remove)(name);
+          return on;
+        },
       },
       get isConnected() {
         let node = el;
@@ -37,7 +56,9 @@ function fakeDocument({ moveBefore = true } = {}) {
         return node === doc.documentElement;
       },
       set innerHTML(html) {
-        el.children.forEach(child => { child.parentNode = null; });
+        el.children.forEach((child) => {
+          child.parentNode = null;
+        });
         el.children = [];
         for (const [, name, className, text] of html.matchAll(/<(\w+) class="([^"]*)">([^<]*)<\/\1>/g)) {
           const child = element(name);
@@ -46,7 +67,9 @@ function fakeDocument({ moveBefore = true } = {}) {
           el.appendChild(child);
         }
       },
-      addEventListener(type, fn) { (el.listeners[type] ||= []).push(fn); },
+      addEventListener(type, fn) {
+        (el.listeners[type] ||= []).push(fn);
+      },
       // The bundle's React DOM probes an element for the events it supports when it loads.
       setAttribute() {},
       contains(other) {
@@ -57,16 +80,22 @@ function fakeDocument({ moveBefore = true } = {}) {
         for (let node = el; node; node = node.parentNode) if (node.className !== undefined && matches(node, selector)) return node;
         return null;
       },
-      querySelector(selector) { return el.querySelectorAll(selector)[0] || null; },
+      querySelector(selector) {
+        return el.querySelectorAll(selector)[0] || null;
+      },
       querySelectorAll(selector) {
         const found = [];
-        const walk = node => node.children.forEach(child => { if (matches(child, selector)) found.push(child); walk(child); });
+        const walk = (node) =>
+          node.children.forEach((child) => {
+            if (matches(child, selector)) found.push(child);
+            walk(child);
+          });
         walk(el);
         return found;
       },
       detach(node) {
         if (!node.parentNode) return;
-        node.parentNode.children = node.parentNode.children.filter(child => child !== node);
+        node.parentNode.children = node.parentNode.children.filter((child) => child !== node);
         node.parentNode = null;
       },
       insertBefore(node, ref) {
@@ -78,13 +107,19 @@ function fakeDocument({ moveBefore = true } = {}) {
         node.parentNode = el;
         return node;
       },
-      appendChild(node) { return el.insertBefore(node, null); },
-      append(...nodes) { nodes.forEach(node => el.appendChild(node)); },
+      appendChild(node) {
+        return el.insertBefore(node, null);
+      },
+      append(...nodes) {
+        nodes.forEach((node) => el.appendChild(node));
+      },
       remove() {
         blurIfInside(el);
         el.parentNode?.detach(el);
       },
-      focus() { doc.activeElement = el; },
+      focus() {
+        doc.activeElement = el;
+      },
     };
     if (moveBefore) {
       el.moveBefore = (node, ref) => {
@@ -112,10 +147,17 @@ function harness(options) {
   const document = fakeDocument(options);
   const cards = new Map();
   const context = vm.createContext({
-    console, Map, Set, WeakSet, JSON, document,
-    gridCards: new Map(), activeSessionId: null, openSessions: new Map(),
+    console,
+    Map,
+    Set,
+    WeakSet,
+    JSON,
+    document,
+    gridCards: new Map(),
+    activeSessionId: null,
+    openSessions: new Map(),
     // Closed cards (views/overview/closed.ts, the classic session-overview-closed.js before R18b): one element per session, with a field to type into.
-    drawOverviewClosedCard: card => {
+    drawOverviewClosedCard: (card) => {
       if (!cards.has(card.id)) {
         const el = document.createElement('div');
         el.className = 'ov-card ov-closed-card';
@@ -141,17 +183,15 @@ function harness(options) {
   document.body.appendChild(root);
   vm.runInContext('(root, cardsEl) => { ovState.root = root; ovState.cardsEl = cardsEl; }', context)(root, cardsEl);
   const prefs = { layout: { mode: 'grid-scroll' }, group: { axis: 'across', fit: false } };
-  const draw = groups => {
+  const draw = (groups) => {
     document.moves.length = 0;
     const shown = groups.map(([key, ids]) => {
-      const cards = ids.map(id => ({ id, live: false, session: { sessionId: id } }));
+      const cards = ids.map((id) => ({ id, live: false, session: { sessionId: id } }));
       return { group: { key, label: key, cards }, cards, collapsed: false };
     });
     context.drawOverviewCards(shown, { grouped: true, carousels: false, prefs });
   };
-  const layout = () => cardsEl.children.map(group => [
-    group.dataset.groupKey, group.querySelector('.ov-group-cards').children.map(card => card.dataset.id),
-  ]);
+  const layout = () => cardsEl.children.map((group) => [group.dataset.groupKey, group.querySelector('.ov-group-cards').children.map((card) => card.dataset.id)]);
   return { document, cards, draw, layout };
 }
 
@@ -160,18 +200,30 @@ for (const moveBefore of [true, false]) {
 
   test(`a card that changes group keeps the keyboard (${how})`, () => {
     const { document, cards, draw, layout } = harness({ moveBefore });
-    draw([['working', ['a']], ['idle', ['b', 'c']]]);
+    draw([
+      ['working', ['a']],
+      ['idle', ['b', 'c']],
+    ]);
     const field = cards.get('b').children[0];
     field.focus();
     // Enter made b Working: its card moves to the other group.
-    draw([['working', ['b', 'a']], ['idle', ['c']]]);
-    assert.deepEqual(layout(), [['working', ['b', 'a']], ['idle', ['c']]]);
+    draw([
+      ['working', ['b', 'a']],
+      ['idle', ['c']],
+    ]);
+    assert.deepEqual(layout(), [
+      ['working', ['b', 'a']],
+      ['idle', ['c']],
+    ]);
     assert.equal(document.activeElement, field);
   });
 
   test(`a group above the focused card going away keeps the keyboard (${how})`, () => {
     const { document, cards, draw, layout } = harness({ moveBefore });
-    draw([['one', ['a']], ['two', ['b']]]);
+    draw([
+      ['one', ['a']],
+      ['two', ['b']],
+    ]);
     const field = cards.get('b').children[0];
     field.focus();
     draw([['two', ['b']]]);
@@ -205,23 +257,31 @@ test('a new terminal alone does not join a search: a schedule or a phone may hav
   const { document } = harness();
   const kept = [];
   const context = vm.createContext({
-    console, Map, Set, WeakSet, JSON, document,
-    pendingSessions: new Map([['n1', {}], ['old', { restored: true }]]),
+    console,
+    Map,
+    Set,
+    WeakSet,
+    JSON,
+    document,
+    pendingSessions: new Map([
+      ['n1', {}],
+      ['old', { restored: true }],
+    ]),
     activePtyIds: new Set(),
-    keepInOverviewSearch: id => kept.push(id),
+    keepInOverviewSearch: (id) => kept.push(id),
   });
   context.window = context;
   Object.assign(context, { self: context, top: context, navigator: { userAgent: '' } }); // read by the bundle's React DOM when it loads
   vm.runInContext(source, context);
-  const terminal = id => {
+  const terminal = (id) => {
     const element = document.createElement('div');
     element.className = 'terminal-container';
     return { session: { sessionId: id }, element };
   };
   const entries = ['n1', 'old', 'live'].map(terminal);
   context.activePtyIds.add('live');
-  context.openSessions = new Map(entries.map(entry => [entry.session.sessionId, entry]));
-  context.noteNewTerminals([{ addedNodes: entries.map(entry => entry.element) }]);
+  context.openSessions = new Map(entries.map((entry) => [entry.session.sessionId, entry]));
+  context.noteNewTerminals([{ addedNodes: entries.map((entry) => entry.element) }]);
   // On top of its group all the same; only one the page is then asked to show joins the results (showSession).
   assert.deepEqual(kept, []);
 });

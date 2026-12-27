@@ -112,7 +112,10 @@ interface LoadOptions {
 }
 
 // A LanguageSupport, not the bare Language: a Markdown code block reads its .language.
-const legacy = <S,>(mode: StreamParser<S>): LanguageSource => () => new LanguageSupport(StreamLanguage.define(mode));
+const legacy =
+  <S>(mode: StreamParser<S>): LanguageSource =>
+  () =>
+    new LanguageSupport(StreamLanguage.define(mode));
 
 const CODE_LANGUAGES: CodeLanguage[] = [
   { name: 'JavaScript', alias: ['js', 'ecmascript', 'node'], extensions: ['js', 'mjs', 'cjs'], support: () => javascript() },
@@ -174,7 +177,17 @@ shareModules();
 
 // A code block of a language whose grammar is not in the page yet waits for it.
 const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ name, alias, extensions, filename, support }) =>
-  LanguageDescription.of({ name, alias, extensions, filename, load: async () => { if (support.addon) await whenLoaded(support.addon); return support() as LanguageSupport; } }));
+  LanguageDescription.of({
+    name,
+    alias,
+    extensions,
+    filename,
+    load: async () => {
+      if (support.addon) await whenLoaded(support.addon);
+      return support() as LanguageSupport;
+    },
+  }),
+);
 
 function markdownSupport() {
   return markdown({ base: markdownLanguage, codeLanguages: CODE_BLOCK_LANGUAGES });
@@ -184,9 +197,7 @@ function markdownSupport() {
 function languageEntry(filename: string | null | undefined): CodeLanguage | null {
   const base = (filename || '').split(/[\\/]/).pop() as string;
   const ext = base.includes('.') ? base.split('.').pop()!.toLowerCase() : '';
-  return CODE_LANGUAGES.find((l) => l.filename && l.filename.test(base))
-    || CODE_LANGUAGES.find((l) => l.extensions && l.extensions.includes(ext))
-    || null;
+  return CODE_LANGUAGES.find((l) => l.filename && l.filename.test(base)) || CODE_LANGUAGES.find((l) => l.extensions && l.extensions.includes(ext)) || null;
 }
 
 /** The language of a file; none (plain text) when it has none, or its grammar is not in the page yet (asked for then). */
@@ -199,18 +210,23 @@ function languageFor(filename: string | null | undefined): Extension {
 // Dracula's colours for the code, on the app's own background (src/theme.ts),
 // unless the app has a theme (setLook).
 
-const appTheme = Prec.highest(EditorView.theme({
-  '&': { height: '100%', backgroundColor: '#111118', color: '#d0d0e0' },
-  '.cm-scroller': { fontFamily: 'ui-monospace, Menlo, monospace', lineHeight: '1.5', overscrollBehavior: 'contain' },
-  '.cm-content': { padding: '12px 0 40vh', caretColor: '#8088ff' },
-  '.cm-line': { padding: '0 16px 0 8px' },
-  '.cm-gutters': { backgroundColor: '#111118', color: '#666677', border: 'none', borderRight: '1px solid rgba(255,255,255,0.08)' },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 6px 0 10px', minWidth: '24px' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-cursor': { borderLeftColor: '#8088ff' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(128,136,255,0.35)' },
-  '.cm-marked-line': { backgroundColor: 'rgba(128,136,255,0.28)' },
-}, { dark: true }));
+const appTheme = Prec.highest(
+  EditorView.theme(
+    {
+      '&': { height: '100%', backgroundColor: '#111118', color: '#d0d0e0' },
+      '.cm-scroller': { fontFamily: 'ui-monospace, Menlo, monospace', lineHeight: '1.5', overscrollBehavior: 'contain' },
+      '.cm-content': { padding: '12px 0 40vh', caretColor: '#8088ff' },
+      '.cm-line': { padding: '0 16px 0 8px' },
+      '.cm-gutters': { backgroundColor: '#111118', color: '#666677', border: 'none', borderRight: '1px solid rgba(255,255,255,0.08)' },
+      '.cm-lineNumbers .cm-gutterElement': { padding: '0 6px 0 10px', minWidth: '24px' },
+      '&.cm-focused': { outline: 'none' },
+      '.cm-cursor': { borderLeftColor: '#8088ff' },
+      '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(128,136,255,0.35)' },
+      '.cm-marked-line': { backgroundColor: 'rgba(128,136,255,0.28)' },
+    },
+    { dark: true },
+  ),
+);
 
 const OWN_LOOK = [dracula, appTheme];
 let look: Extension = OWN_LOOK;
@@ -255,9 +271,7 @@ let original = '';
 let shown: { filename: string; wrap: boolean; base: string | null } = { filename: '', wrap: false, base: null };
 
 /** The changes from `base` in the text itself, as they are typed: added lines marked, removed ones shown between. */
-const compareWith = (base?: string | null) => (typeof base === 'string'
-  ? unifiedMergeView({ original: base, mergeControls: false, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true })
-  : []);
+const compareWith = (base?: string | null) => (typeof base === 'string' ? unifiedMergeView({ original: base, mergeControls: false, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true }) : []);
 let lastState = '';
 
 const editableExtension = (on: boolean) => [EditorView.editable.of(on), EditorState.readOnly.of(!on)];
@@ -297,7 +311,16 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       indentOnInput(),
       bracketMatching(),
       // Shortcuts for a hardware keyboard; Cmd/Ctrl+F opens the app's find bar.
-      keymap.of([{ key: 'Mod-f', run: () => { post({ type: 'openFind' }); return true; }, preventDefault: true }]),
+      keymap.of([
+        {
+          key: 'Mod-f',
+          run: () => {
+            post({ type: 'openFind' });
+            return true;
+          },
+          preventDefault: true,
+        },
+      ]),
       keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
       findExtension(),
       multipleCursors(),
@@ -435,9 +458,18 @@ function saved(text?: unknown) {
   getText: (id: unknown) => post({ type: 'text', id, text: view.state.doc.toString() }),
   find,
   findNext: (direction?: number) => postFind(findNext(view, direction)),
-  replace: (text: unknown, options?: Partial<FindOptions> | null) => { withOptions(options); postFind(replaceOne(view, String(text ?? ''))); },
-  replaceAll: (text: unknown, options?: Partial<FindOptions> | null) => { withOptions(options); postFind(replaceAll(view, String(text ?? ''))); },
-  clearFind: () => { currentFind = null; postFind(setFind(view, null)); },
+  replace: (text: unknown, options?: Partial<FindOptions> | null) => {
+    withOptions(options);
+    postFind(replaceOne(view, String(text ?? '')));
+  },
+  replaceAll: (text: unknown, options?: Partial<FindOptions> | null) => {
+    withOptions(options);
+    postFind(replaceAll(view, String(text ?? '')));
+  },
+  clearFind: () => {
+    currentFind = null;
+    postFind(setFind(view, null));
+  },
   languageReady,
 };
 

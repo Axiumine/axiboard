@@ -11,14 +11,18 @@ const calls = vi.hoisted(() => ({ reload: 0, alerts: [] as unknown[] }));
 
 vi.mock('./tabs-calls', () => ({
   own: {
-    reloadPlanAndRender: async () => { calls.reload += 1; },
+    reloadPlanAndRender: async () => {
+      calls.reload += 1;
+    },
     loadProjectPlan: async () => undefined,
   },
 }));
 vi.mock('./shell-page', () => ({ call: { sessionTitle: (session: { title: string }) => session.title, showContextMenu: () => undefined } }));
 vi.mock('./tabs-page', () => ({ lexical: { sessionMap: () => new Map([['s1', { title: 'Fix the login' }]]) } }));
 vi.mock('../../ui/overlay-target', () => ({
-  alertOnTarget: (message: unknown) => { calls.alerts.push(message); },
+  alertOnTarget: (message: unknown) => {
+    calls.alerts.push(message);
+  },
   confirmOnTarget: () => true,
 }));
 
@@ -39,8 +43,22 @@ type Methods = Partial<Pick<WindowApi, 'retryPlanMigration' | 'applyPlanOps'>>;
 function fakeApi({ retryPlanMigration, applyPlanOps }: Methods): { seen: Array<[string, unknown[]]> } {
   const seen: Array<[string, unknown[]]> = [];
   window.api = partly<typeof window.api>({
-    ...(retryPlanMigration ? { retryPlanMigration: (...args: Parameters<typeof retryPlanMigration>) => { seen.push(['retryPlanMigration', args]); return retryPlanMigration(...args); } } : {}),
-    ...(applyPlanOps ? { applyPlanOps: (...args: Parameters<typeof applyPlanOps>) => { seen.push(['applyPlanOps', args]); return applyPlanOps(...args); } } : {}),
+    ...(retryPlanMigration
+      ? {
+          retryPlanMigration: (...args: Parameters<typeof retryPlanMigration>) => {
+            seen.push(['retryPlanMigration', args]);
+            return retryPlanMigration(...args);
+          },
+        }
+      : {}),
+    ...(applyPlanOps
+      ? {
+          applyPlanOps: (...args: Parameters<typeof applyPlanOps>) => {
+            seen.push(['applyPlanOps', args]);
+            return applyPlanOps(...args);
+          },
+        }
+      : {}),
   });
   return { seen };
 }
@@ -54,10 +72,19 @@ function newState(data: Partial<PlanData> | null = null): PlanTabState {
   };
 }
 
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
-beforeEach(() => { calls.reload = 0; calls.alerts = []; });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+beforeEach(() => {
+  calls.reload = 0;
+  calls.alerts = [];
+});
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('Plan banners', () => {
   test('nothing to say: nothing drawn', () => {
@@ -88,9 +115,21 @@ describe('Plan banners', () => {
   test('the sessions that still write the old files are named, and the banner can be dismissed', () => {
     fakeApi({});
     const state = newState({ store: 'db' });
-    state.writers = [{ file: 'plan-tracker.md', sessionId: 's1' }, { file: 'todos.md', sessionId: 'gone' }];
+    state.writers = [
+      { file: 'plan-tracker.md', sessionId: 's1' },
+      { file: 'todos.md', sessionId: 'gone' },
+    ];
     let draws = 0;
-    const view = render(<PlanBanners project={project} state={state} tab="plan" redraw={() => { draws += 1; }} />);
+    const view = render(
+      <PlanBanners
+        project={project}
+        state={state}
+        tab="plan"
+        redraw={() => {
+          draws += 1;
+        }}
+      />,
+    );
     const text = pick(view.container, '#plan-writers-banner').textContent;
     expect(text).toContain('Fix the login still writes plan-tracker.md.');
     expect(text).toContain('A session still writes todos.md.');
@@ -120,7 +159,7 @@ describe('the Plan tab has no plan text', () => {
   test('no "Plan text" button on the card', () => {
     fakeApi({});
     const view = render(<PhasesView project={project} state={newState({ store: 'db' })} redraw={() => undefined} />);
-    expect([...view.container.querySelectorAll('button')].map(b => b.textContent)).not.toContain('Plan text');
+    expect([...view.container.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Plan text');
     expect(pick(view.container, '.ws-card-title').textContent).toBe('Plan');
   });
 

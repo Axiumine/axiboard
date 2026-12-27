@@ -27,7 +27,9 @@ export interface EngineRules {
 type Engine = SpeechEngines['engines'][number];
 type Failure = NonNullable<Engine['error']>;
 /** Why it was not done, or null. */
-interface Done { error: string | null }
+interface Done {
+  error: string | null;
+}
 
 const isId = isString(64);
 const DONE: Done = { error: null };
@@ -86,7 +88,9 @@ export function offerEngines(engines: EngineChoices, { keepClosed, saveSettings,
 
   /** It goes on without the phone that asked for it. What stops it is in the list, for every device. */
   const bring = (id: string): Done => {
-    engines.download(id).catch((err: unknown) => { log.error('[speech]', messageOf(err)); });
+    engines.download(id).catch((err: unknown) => {
+      log.error('[speech]', messageOf(err));
+    });
     return DONE;
   };
 

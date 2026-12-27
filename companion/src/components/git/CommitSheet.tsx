@@ -24,7 +24,10 @@ export function CommitSheet(props: CommitSheetProps) {
 }
 
 type CommitSheetProps = {
-  visible: boolean; projectId: string; folder: string; branch: string;
+  visible: boolean;
+  projectId: string;
+  folder: string;
+  branch: string;
   /** A line under the title: what is committed ("3 staged files"). */
   summary?: string;
   onClose: () => void;
@@ -56,7 +59,15 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
     else setError(answer.empty ? 'Nothing is staged to write a message for.' : answer.error || 'No message could be written.');
   };
   const writeButton = canWrite ? (
-    <Pressable onPress={() => { void write(); }} disabled={running || writing} style={[styles.write, (running || writing) && styles.off]} accessibilityRole="button" accessibilityState={{ busy: writing }}>
+    <Pressable
+      onPress={() => {
+        void write();
+      }}
+      disabled={running || writing}
+      style={[styles.write, (running || writing) && styles.off]}
+      accessibilityRole="button"
+      accessibilityState={{ busy: writing }}
+    >
       {writing ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       <Text style={styles.buttonText}>{writing ? 'Writing…' : 'Write commit message'}</Text>
     </Pressable>
@@ -68,14 +79,19 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
     setError('');
     const outcome = await commitStaged(projectId, folder, message.trim(), branch);
     setRunning(false);
-    if (!outcome.ok) { setError(outcome.error); return; }
+    if (!outcome.ok) {
+      setError(outcome.error);
+      return;
+    }
     clearCommitDraft(projectId, folder);
     setMessage('');
     onClose();
     onCommitted();
   };
 
-  const close = () => { if (!running) onClose(); };
+  const close = () => {
+    if (!running) onClose();
+  };
   const ready = canCommitWith(message) && !running && !writing;
 
   const buttons = (
@@ -93,7 +109,14 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
     <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
       <ModalKeyboard style={[styles.backdrop, tight && styles.backdropTight]}>
         <View style={[styles.dialog, tight && styles.dialogTight]}>
-          {tight ? <View style={styles.head}><Text style={styles.title}>Commit</Text>{buttons}</View> : <Text style={styles.title}>Commit</Text>}
+          {tight ? (
+            <View style={styles.head}>
+              <Text style={styles.title}>Commit</Text>
+              {buttons}
+            </View>
+          ) : (
+            <Text style={styles.title}>Commit</Text>
+          )}
           {summary && !tight ? <Text style={styles.summary}>{summary}</Text> : null}
           <TextInput
             value={message}
@@ -110,7 +133,11 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
             accessibilityLabel="Commit message"
           />
           {writeButton}
-          {error ? <Text style={styles.error} accessibilityRole="alert" numberOfLines={tight ? 1 : undefined}>{error}</Text> : null}
+          {error ? (
+            <Text style={styles.error} accessibilityRole="alert" numberOfLines={tight ? 1 : undefined}>
+              {error}
+            </Text>
+          ) : null}
           {tight ? null : buttons}
         </View>
       </ModalKeyboard>

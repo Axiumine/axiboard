@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Renderer-logic tests for the Git Graph tab: its pure render helpers, and what carries a lane or repository colour.
 const srcPaths = require('../testing/paths');
-const {
-  fakeElement, GG_API, GG_WEB, ggNoRefs, ggCommit, ggMulti, ggFill, flush, bodyWithMenu, anchorStub,
-} = require('./helpers/git-graph-view-rig');
+const { fakeElement, GG_API, GG_WEB, ggNoRefs, ggCommit, ggMulti, ggFill, flush, bodyWithMenu, anchorStub } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody } = require('../testing/git-graph/dom');
 const { test } = require('node:test');
@@ -19,9 +17,7 @@ const view = require(GG_VIEW);
 
 // What these tests ran with when they shared one file: no project on screen, so no load paints by itself.
 global.selectedProject = () => null;
-const {
-  gitGraphHeaderHtml, gitGraphRowsHtml,
-} = require('../testing/git-graph/markup.tsx');
+const { gitGraphHeaderHtml, gitGraphRowsHtml } = require('../testing/git-graph/markup.tsx');
 
 // === Pure helpers: git-graph-render.js ===
 
@@ -45,9 +41,9 @@ test('gitGraphBuildLayoutInput always puts Uncommitted at the top and attaches s
   assert.equal(merged[0].kind, 'uncommitted');
   assert.equal(merged[0].hash, '#uncommitted');
   assert.equal(merged[0].parents[0], 'c2');
-  assert.ok(merged.some(r => r.kind === 'stash' && r.hash === 's1' && r.parents[0] === 'c1'));
+  assert.ok(merged.some((r) => r.kind === 'stash' && r.hash === 's1' && r.parents[0] === 'c1'));
   // Real commits are untouched (still 'commit' kind) and still present.
-  assert.ok(merged.some(r => r.hash === 'c2' && r.kind === 'commit'));
+  assert.ok(merged.some((r) => r.hash === 'c2' && r.kind === 'commit'));
 });
 
 test('gitGraphBuildLayoutInput keeps git order, so a rebased parent with a newer author date never lands above its child', () => {
@@ -57,7 +53,7 @@ test('gitGraphBuildLayoutInput keeps git order, so a rebased parent with a newer
   ];
   const stashes = [{ hash: 's1', index: 0, baseCommitHash: 'parent', message: 'WIP', date: '2024-01-06T00:00:00Z' }];
   const merged = render.gitGraphBuildLayoutInput(commits, stashes, null, 'child');
-  const at = hash => merged.findIndex(r => r.hash === hash);
+  const at = (hash) => merged.findIndex((r) => r.hash === hash);
   assert.ok(at('child') < at('parent'));
   assert.ok(at('s1') < at('parent'), 'a stash stays above the commit it was taken from');
 });
@@ -66,17 +62,31 @@ test('gitGraphBuildLayoutInput holds back a stash until the commit it was taken 
   const commits = [{ hash: 'c1', parents: ['c0'], commitDate: '2024-01-02T00:00:00Z', refs: { heads: [], remotes: [], tags: [] } }];
   const stashes = [{ hash: 's-old', index: 0, baseCommitHash: 'not-loaded', message: 'WIP', date: '2024-01-03T00:00:00Z' }];
   const merged = render.gitGraphBuildLayoutInput(commits, stashes, null, 'c1');
-  assert.equal(merged.some(r => r.hash === 's-old'), false);
+  assert.equal(
+    merged.some((r) => r.hash === 's-old'),
+    false,
+  );
 });
 
 test('gitGraphFallbackLayout: a minimal one-lane-no-edges stand-in, used only when the real layout function is not loaded', () => {
   const commits = [
-    { hash: 'c', parents: ['b'] }, { hash: 'b', parents: ['a'] }, { hash: 'a', parents: [] },
+    { hash: 'c', parents: ['b'] },
+    { hash: 'b', parents: ['a'] },
+    { hash: 'a', parents: [] },
   ];
   const layout = render.gitGraphFallbackLayout(commits);
-  assert.deepEqual(layout.map(r => r.hash), ['c', 'b', 'a']);
-  assert.deepEqual(layout.map(r => r.lane), [0, 0, 0]);
-  assert.deepEqual(layout.map(r => r.edges), [[], [], []]);
+  assert.deepEqual(
+    layout.map((r) => r.hash),
+    ['c', 'b', 'a'],
+  );
+  assert.deepEqual(
+    layout.map((r) => r.lane),
+    [0, 0, 0],
+  );
+  assert.deepEqual(
+    layout.map((r) => r.edges),
+    [[], [], []],
+  );
 });
 
 test('gitGraphResolveLayoutFn picks the real computeGitGraphLayout when it is loaded, the fallback otherwise', () => {
@@ -91,7 +101,8 @@ test('gitGraphResolveLayoutFn picks the real computeGitGraphLayout when it is lo
 
 test('gitGraphRenderRefPills: combined local+remote pill carries the two independently-hit-testable regions', () => {
   const commit = {
-    hash: 'abc123', isHead: true,
+    hash: 'abc123',
+    isHead: true,
     refs: { heads: ['main'], remotes: [{ remote: 'origin', name: 'main' }], tags: [] },
   };
   const html = render.gitGraphRenderRefPills(commit, { headBranchName: 'main' });
@@ -154,11 +165,20 @@ test('a stash message with \', ", <, >, & is escaped as inert text, both in the 
   state.rawCommits = [];
   state.stashes = [];
   state.uncommitted = null;
-  state.rows = [{
-    hash: 's0', shortHash: 's0', kind: 'stash', stashIndex: 0, parents: [],
-    authorName: '', authorDate: '2024-01-01T00:00:00Z', commitDate: '2024-01-01T00:00:00Z',
-    subject: GG_HOSTILE_REF, refs: { heads: [], remotes: [], tags: [] },
-  }];
+  state.rows = [
+    {
+      hash: 's0',
+      shortHash: 's0',
+      kind: 'stash',
+      stashIndex: 0,
+      parents: [],
+      authorName: '',
+      authorDate: '2024-01-01T00:00:00Z',
+      commitDate: '2024-01-01T00:00:00Z',
+      subject: GG_HOSTILE_REF,
+      refs: { heads: [], remotes: [], tags: [] },
+    },
+  ];
   state.layout = [{ lane: 0, colorIndex: 0, edges: [] }];
   const body = realBody();
   view.gitGraphPaint(project, state, body);
@@ -250,12 +270,23 @@ test('the Branches dropdown of several repositories has a section for each, with
   const patched = [];
   const asked = [];
   global.document = { addEventListener() {}, removeEventListener() {} };
-  global.localStorage = { setItem() {}, getItem() { return null; } };
+  global.localStorage = {
+    setItem() {},
+    getItem() {
+      return null;
+    },
+  };
   global.window = {
     innerHeight: 900,
     api: {
-      setGitGraphRepoConfig: (_id, folder, patch) => { patched.push([folder, patch]); return Promise.resolve({ ok: true, config: patch }); },
-      getProjectGitGraph: (_id, folder, opts) => { asked.push([folder, opts.branches]); return Promise.resolve({ ok: true, commits: [], refs: ggNoRefs(), hasMore: false }); },
+      setGitGraphRepoConfig: (_id, folder, patch) => {
+        patched.push([folder, patch]);
+        return Promise.resolve({ ok: true, config: patch });
+      },
+      getProjectGitGraph: (_id, folder, opts) => {
+        asked.push([folder, opts.branches]);
+        return Promise.resolve({ ok: true, commits: [], refs: ggNoRefs(), hasMore: false });
+      },
     },
   };
   // A real menu element (D2b: the dropdown is a live React root, drawn into an element; its style reads `--repo-color: #…;`).
@@ -275,7 +306,7 @@ test('the Branches dropdown of several repositories has a section for each, with
   view.gitGraphCommitSelections({ project, state, body: fakeElement() }, 'branches', [{ path: GG_API, next: [] }]);
   await flush();
   assert.deepEqual(state.slices.get(GG_API).branchSelection, []);
-  assert.deepEqual(state.branchSelection, [], 'the primary\'s own field follows');
+  assert.deepEqual(state.branchSelection, [], "the primary's own field follows");
   assert.deepEqual(state.slices.get(GG_WEB).branchSelection, ['ui']);
   assert.deepEqual(patched, [[GG_API, { branchDropdownSelection: [] }]]);
   assert.deepEqual(asked, [[GG_API, []]], 'the other repository is not read again');

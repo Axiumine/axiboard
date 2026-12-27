@@ -11,11 +11,18 @@ import { FactoryButton } from './FactoryButton';
 /** What a job of a folder without GitHub waits for: the user merges its branch by hand. The note says how, and copies the command. */
 export function FactoryJobMerge({ hint }: { hint: { text: string; command: string } }) {
   const [copied, setCopied] = useState(false);
-  const copy = () => { Clipboard.setStringAsync(hint.command).then(() => setCopied(true), () => setCopied(false)); };
+  const copy = () => {
+    Clipboard.setStringAsync(hint.command).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  };
   return (
     <View style={styles.box}>
       <Text style={styles.text}>{hint.text}</Text>
-      <Text style={styles.command} selectable>{hint.command}</Text>
+      <Text style={styles.command} selectable>
+        {hint.command}
+      </Text>
       <FactoryButton label={copied ? 'Copied' : 'Copy command'} onPress={copy} />
     </View>
   );

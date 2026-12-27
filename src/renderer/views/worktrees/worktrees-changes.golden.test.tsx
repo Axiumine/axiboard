@@ -18,14 +18,11 @@ import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
 import { GOLDENS, hasLegacy, loadLegacyWorktrees } from '../../../../testing/worktrees-legacy';
 
-
-type Helpers = Pick<typeof twin, 'wtChangeLetter' | 'wtChangeState' | 'wtUnpushedBase' | 'wtChangesVerdict' | 'wtStatsText' | 'wtChangeRowHtml'
-  | 'wtChangesSectionHtml' | 'wtCommitRowHtml' | 'wtCommitsSectionHtml' | 'wtChangesBodyHtml' | 'wtDiffHtml' | 'wtPatternsText'> & {
+type Helpers = Pick<typeof twin, 'wtChangeLetter' | 'wtChangeState' | 'wtUnpushedBase' | 'wtChangesVerdict' | 'wtStatsText' | 'wtChangeRowHtml' | 'wtChangesSectionHtml' | 'wtCommitRowHtml' | 'wtCommitsSectionHtml' | 'wtChangesBodyHtml' | 'wtDiffHtml' | 'wtPatternsText'> & {
   wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live?: Map<string, LiveSession[]>): string;
 };
 
-const EXPORTS = ['wtChangeLetter', 'wtChangeState', 'wtUnpushedBase', 'wtChangesVerdict', 'wtStatsText', 'wtChangeRowHtml', 'wtChangesSectionHtml',
-  'wtCommitRowHtml', 'wtCommitsSectionHtml', 'wtChangesBodyHtml', 'wtDiffHtml', 'wtMergedListHtml', 'wtPatternsText'];
+const EXPORTS = ['wtChangeLetter', 'wtChangeState', 'wtUnpushedBase', 'wtChangesVerdict', 'wtStatsText', 'wtChangeRowHtml', 'wtChangesSectionHtml', 'wtCommitRowHtml', 'wtCommitsSectionHtml', 'wtChangesBodyHtml', 'wtDiffHtml', 'wtMergedListHtml', 'wtPatternsText'];
 
 let legacy: Helpers | null = null;
 
@@ -54,9 +51,11 @@ beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   const toLocaleString = Date.prototype.toLocaleString;
-  spies.push(vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
-    return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
-  }));
+  spies.push(
+    vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
+      return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
+    }),
+  );
   if (hasLegacy) legacy = loadLegacy();
   setGit(true);
 });
@@ -150,7 +149,7 @@ describe('words', () => {
   });
 
   test('wtChangesVerdict: every case', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map(name => [name, h.wtChangesVerdict(clone(infos[name]))]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesVerdict(clone(infos[name]))]));
     check('verdict', legacy ? () => run(L()) : null, () => run(twin));
   });
 });
@@ -167,26 +166,26 @@ describe('markup', () => {
   });
 
   test('wtCommitRowHtml', () => {
-    const run = (h: Helpers) => COMMITS.map(c => h.wtCommitRowHtml(clone(c)));
+    const run = (h: Helpers) => COMMITS.map((c) => h.wtCommitRowHtml(clone(c)));
     check('commit-row', legacy ? () => run(L()) : null, () => run(twin));
   });
 
   test('wtChangesSectionHtml and wtCommitsSectionHtml', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map(name => [name, [h.wtChangesSectionHtml(clone(infos[name])), h.wtCommitsSectionHtml(clone(infos[name]))]]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, [h.wtChangesSectionHtml(clone(infos[name])), h.wtCommitsSectionHtml(clone(infos[name]))]]));
     check('sections', legacy ? () => run(L()) : null, () => run(twin));
   });
 
   test('wtChangesBodyHtml', () => {
-    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map(name => [name, h.wtChangesBodyHtml(clone(infos[name]))]));
+    const run = (h: Helpers) => Object.fromEntries(INFO_NAMES.map((name) => [name, h.wtChangesBodyHtml(clone(infos[name]))]));
     check('body', legacy ? () => run(L()) : null, () => run(twin));
   });
 
   test('wtDiffHtml', () => {
     const diff = 'diff --git a/x b/x\n@@ -1 +1 @@\n-a <b>\n+c & d';
     const run = (h: Helpers) => {
-      const withGit = [null, '', diff].map(d => h.wtDiffHtml(d));
+      const withGit = [null, '', diff].map((d) => h.wtDiffHtml(d));
       setGit(false);
-      const without = [null, diff].map(d => h.wtDiffHtml(d));
+      const without = [null, diff].map((d) => h.wtDiffHtml(d));
       setGit(true);
       return { withGit, without };
     };
@@ -206,7 +205,11 @@ describe('wtMergedListHtml', () => {
       { path: '/elsewhere/other', branch: 'other', eligible: false, reason: 'the current branch', fresh: true },
     ],
   };
-  const live = () => new Map<string, LiveSession[]>([['/work/demo/app.worktrees/running', [{ sessionId: 'a' }, { sessionId: 'b' }]], ['/elsewhere/other', [{ sessionId: 'c' }]]]);
+  const live = () =>
+    new Map<string, LiveSession[]>([
+      ['/work/demo/app.worktrees/running', [{ sessionId: 'a' }, { sessionId: 'b' }]],
+      ['/elsewhere/other', [{ sessionId: 'c' }]],
+    ]);
 
   test('the list, an empty one, no live map', () => {
     const run = (h: Helpers) => ({

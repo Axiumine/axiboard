@@ -25,8 +25,12 @@ test('the thread, the last message, the tokens and the end of the turn are read'
   const reader = createCodexReader();
   reader.push(GOOD.map(line).join(''));
   assert.deepEqual(reader.result(), {
-    threadId: '01a2898e', message: '{"status":"READY"}', usage: { input: 7028, cachedInput: 700, output: 350, reasoning: 70 },
-    completed: true, failure: null, denials: [],
+    threadId: '01a2898e',
+    message: '{"status":"READY"}',
+    usage: { input: 7028, cachedInput: 700, output: 350, reasoning: 70 },
+    completed: true,
+    failure: null,
+    denials: [],
   });
 });
 
@@ -103,7 +107,7 @@ test('why a run failed, from the words of the CLI', () => {
     ['unexpected status 401 Unauthorized: Incorrect API key provided, url: x', 'auth'],
     ['Please log in again', 'auth'],
     ['you are not logged in', 'auth'],
-    ['We\'re currently experiencing high demand, which may cause temporary errors.', 'transient'],
+    ["We're currently experiencing high demand, which may cause temporary errors.", 'transient'],
     ['unexpected status 503 Service Unavailable', 'transient'],
     ['stream disconnected before completion', 'transient'],
     ['The model refused', 'other'],

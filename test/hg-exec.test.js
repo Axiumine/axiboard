@@ -58,8 +58,14 @@ test('without hg the error says so, under its name on Windows too', async (t) =>
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   t.after(() => Object.defineProperty(process, 'platform', platform));
   const looked = [];
-  t.mock.method(fs, 'existsSync', (file) => { looked.push(file); return false; });
-  for (const [system, name] of [['linux', 'hg'], ['win32', 'hg.exe']]) {
+  t.mock.method(fs, 'existsSync', (file) => {
+    looked.push(file);
+    return false;
+  });
+  for (const [system, name] of [
+    ['linux', 'hg'],
+    ['win32', 'hg.exe'],
+  ]) {
     Object.defineProperty(process, 'platform', { ...platform, value: system });
     looked.length = 0;
     await assert.rejects(runHg(['root'], undefined), { message: HG_MISSING, code: 'hg-missing' });

@@ -15,7 +15,11 @@ import { callPage, json, jsonList } from '../read';
 type Json = Record<string, unknown>;
 /** What a project is running: what Stop all asks about. */
 type Work = World['runningWork'][string];
-const project = (d: Driver, id: string): Json => need(d.world.cachedProjectTreeAll.projects.find(p => p.id === id), `project ${id}`);
+const project = (d: Driver, id: string): Json =>
+  need(
+    d.world.cachedProjectTreeAll.projects.find((p) => p.id === id),
+    `project ${id}`,
+  );
 const sessionIn = (d: Driver, id: string): Json => need(d.world.sessionMap.get(id), `session ${id}`);
 const menu = async (d: Driver, fn: string, ...args: unknown[]): Promise<unknown> => d.call(fn, ...args);
 const plain = (items: unknown): unknown => plainMenu(items);
@@ -31,12 +35,34 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('from the project page', { items: plain(await menu(d, 'projectMenuItems', shop, { fromPage: true })) });
       d.snap('a snoozed and finished project', { items: plain(await menu(d, 'projectMenuItems', { ...project(d, 'p4'), status: 'done' })) });
       d.snap('a snoozed one', { items: plain(await menu(d, 'projectMenuItems', project(d, 'p4'))) });
-      for (const labels of [['Open overview'], ['New track…'], ['New squad…'], ['Note'], ['Rename…'], ['Attach folder…'], ['New scheduled task…'], ['Files'], ['GitHub'], ['Settings'], ['Open project folder'], ['Unstar project'], ['Stop all'], ['Mark as done'], ['Remove project…'], ['New session', 'Claude'], ['New session', 'Terminal'], ['New session', 'Codex, configure…']]) {
+      for (const labels of [
+        ['Open overview'],
+        ['New track…'],
+        ['New squad…'],
+        ['Note'],
+        ['Rename…'],
+        ['Attach folder…'],
+        ['New scheduled task…'],
+        ['Files'],
+        ['GitHub'],
+        ['Settings'],
+        ['Open project folder'],
+        ['Unstar project'],
+        ['Stop all'],
+        ['Mark as done'],
+        ['Remove project…'],
+        ['New session', 'Claude'],
+        ['New session', 'Terminal'],
+        ['New session', 'Codex, configure…'],
+      ]) {
         await pressItem(items, ...labels);
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);
       }
-      const tab = need(jsonList(items).find(i => i.label === 'GitHub'), 'the Git row');
+      const tab = need(
+        jsonList(items).find((i) => i.label === 'GitHub'),
+        'the Git row',
+      );
       await callPage(json(tab.side), 'onClick');
       d.snap('the button at the right of the Git row opens it in a window of its own');
     },
@@ -50,7 +76,12 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('a track with sessions', { items: plain(items) });
       d.snap('a finished track without a folder or a cli', { items: plain(await menu(d, 'trackMenuItems', { ...shop, defaultCwd: `${HOME}/shop/lib` }, t2)) });
       for (const labels of [['Resume latest'], ['New session', 'Claude'], ['New scheduled task…'], ['Show all sessions'], ['Rename…'], ['Mark as done'], ['Delete track…'], ['Sessions start in', 'Project default (shop)'], ['Sessions start in', 'shop'], ['CLI', 'Ask each time'], ['CLI', 'Codex']]) {
-        try { await pressItem(items, ...labels); } catch (error) { d.snap(`no row ${labels.join(' > ')}`, { error: saidBy(error).slice(0, 40) }); continue; }
+        try {
+          await pressItem(items, ...labels);
+        } catch (error) {
+          d.snap(`no row ${labels.join(' > ')}`, { error: saidBy(error).slice(0, 40) });
+          continue;
+        }
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);
       }
@@ -235,7 +266,13 @@ export const SCENARIOS: Record<string, Scenario> = {
         ['new worktree', async () => d.click('.np-ask-btn[data-mode="worktree"]')],
         ['cancel', async () => d.click('.add-project-cancel-btn')],
         ['escape', async () => d.keydown('.add-project-dialog', 'Escape')],
-        ['another key', async () => { await d.keydown('.add-project-dialog', 'a'); await d.click('.add-project-cancel-btn'); }],
+        [
+          'another key',
+          async () => {
+            await d.keydown('.add-project-dialog', 'a');
+            await d.click('.add-project-cancel-btn');
+          },
+        ],
       ] as Array<[string, () => Promise<void>]>) {
         const run = await d.start('attachFolderAsk', shop);
         await d.settle();
@@ -247,7 +284,12 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
   },
   'attach-folder-git-error': {
-    results: { browseFolders: [`${HOME}/repo`], getFolderGitStatus: () => { throw new Error('no git'); } },
+    results: {
+      browseFolders: [`${HOME}/repo`],
+      getFolderGitStatus: () => {
+        throw new Error('no git');
+      },
+    },
     async run(d) {
       await d.call('attachFolderAsk', project(d, 'p1'));
       d.snap('a failing git check is a plain folder');

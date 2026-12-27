@@ -86,11 +86,9 @@ export function titleOf(pipeline: Pipeline): string {
 /** The branch or tag of a pipeline; a merge request pipeline has none of its own. */
 export const refOf = (pipeline: Pick<Pipeline, 'ref' | 'mrIid'>): string => (pipeline.mrIid === null ? pipeline.ref : `!${pipeline.mrIid}`);
 
-export const STATUS_FILTERS: { value: string; label: string }[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing']
-  .map(value => ({ value, label: stateOf(value).label }));
+export const STATUS_FILTERS: { value: string; label: string }[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing'].map((value) => ({ value, label: stateOf(value).label }));
 
-export const SOURCE_FILTERS: { value: string; label: string }[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external']
-  .map(value => ({ value, label: sourceWords(value) }));
+export const SOURCE_FILTERS: { value: string; label: string }[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external'].map((value) => ({ value, label: sourceWords(value) }));
 
 export const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : word + 's'}`;
 

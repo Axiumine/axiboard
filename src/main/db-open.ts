@@ -46,7 +46,11 @@ export function openDatabase(file: string, open: Open = (path) => new Database(p
     db.prepare('SELECT count(*) FROM sqlite_master').get();
     return db;
   } catch (err) {
-    try { db?.close(); } catch { /* it did not open */ }
+    try {
+      db?.close();
+    } catch {
+      /* it did not open */
+    }
     throw new StartupProblem(explainDatabaseProblem('Axiboard could not open its database.', file, err), err);
   }
 }

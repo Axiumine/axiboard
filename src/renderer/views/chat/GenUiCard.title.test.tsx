@@ -24,7 +24,10 @@ describe('the title of the card', () => {
   test('stays when the interface says another one, or is not drawn', () => {
     const { rerender } = render(<GenUiCard ui={ui({ source: 'h = CardHeader("Budget")\nt = TextContent("Plan")' })} sessionId="s1" />);
     expect(head()).toBe('Plan');
-    for (const extra of [{ running: true, id: null }, { error: 'Parse error', id: null }]) {
+    for (const extra of [
+      { running: true, id: null },
+      { error: 'Parse error', id: null },
+    ]) {
       rerender(<GenUiCard ui={ui({ source: 'h = CardHeader("Plan")', ...extra })} sessionId="s1" />);
       expect(head()).toBe('Plan');
     }

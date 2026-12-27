@@ -17,7 +17,9 @@ import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import { first } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const original = { ...pageDeps };
 const confirm = vi.fn<(question: { title: string; detail: string; confirm: string }) => Promise<boolean>>(() => Promise.resolve(true));
 const showContextMenu = vi.fn();
@@ -43,18 +45,39 @@ async function mount(short = true, changes: GitChange[] = CHANGES) {
   discarded = [];
   discardAnswer = { ok: true };
   const repo: GitRepo & { untrackedFolded?: boolean } = {
-    path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes,
+    path: '/work/shop',
+    git: true,
+    branch: 'main',
+    ahead: 0,
+    behind: 0,
+    commits: [],
+    stats: { insertions: 0, deletions: 0 },
+    changes,
     ...(short ? { untrackedFolded: true } : {}),
   };
-  Object.assign(window, { api: {
-    getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [repo] }),
-    getProjectGitDiff: (_id: unknown, _root: unknown, file: unknown) => { diffs.push(file); return Promise.resolve({ ok: true, diff: '', diffId: 'd1' }); },
-    stageProjectGitFiles: (...args: unknown[]) => { staged.push(args[2]); return Promise.resolve({ ok: true }); },
-    // The editor is there: a file's diff offers Edit.
-    readProjectGitEditFile: () => Promise.resolve({ ok: false }),
-    discardProjectGitFiles: (...args: unknown[]) => { discarded.push(args[2]); return Promise.resolve(discardAnswer); },
-    ignoreProjectGitPaths: (...args: unknown[]) => { calls.push(args.slice(2)); return Promise.resolve(args.length > 4 ? { ok: true } : REFUSED); },
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [repo] }),
+      getProjectGitDiff: (_id: unknown, _root: unknown, file: unknown) => {
+        diffs.push(file);
+        return Promise.resolve({ ok: true, diff: '', diffId: 'd1' });
+      },
+      stageProjectGitFiles: (...args: unknown[]) => {
+        staged.push(args[2]);
+        return Promise.resolve({ ok: true });
+      },
+      // The editor is there: a file's diff offers Edit.
+      readProjectGitEditFile: () => Promise.resolve({ ok: false }),
+      discardProjectGitFiles: (...args: unknown[]) => {
+        discarded.push(args[2]);
+        return Promise.resolve(discardAnswer);
+      },
+      ignoreProjectGitPaths: (...args: unknown[]) => {
+        calls.push(args.slice(2));
+        return Promise.resolve(args.length > 4 ? { ok: true } : REFUSED);
+      },
+    },
+  });
   const body = document.createElement('div');
   document.body.appendChild(body);
   renderProjectGitTab({ id: `folder-entry-${++n}` }, body);
@@ -62,16 +85,14 @@ async function mount(short = true, changes: GitChange[] = CHANGES) {
   return body;
 }
 
-const rowOf = (body: HTMLElement, path: string): HTMLElement => (
-  unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-file-row')].find(row => row.dataset.key === `unstaged\0${path}`))
-);
+const rowOf = (body: HTMLElement, path: string): HTMLElement => unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-file-row')].find((row) => row.dataset.key === `unstaged\0${path}`));
 const text = (row: HTMLElement): (string | null | undefined)[] => [row.querySelector('.git-file-path')?.textContent, row.querySelector('.git-file-dir')?.textContent];
 
 /** The row's menu, and its entry for .gitignore. */
 function ignoreEntry(body: HTMLElement, path: string): { label: string; onClick: () => void } {
   fireEvent.contextMenu(rowOf(body, path));
   const items = showContextMenu.mock.lastCall?.[0] as { label?: string; onClick: () => void }[];
-  return unchecked<{ label: string; onClick: () => void }>(items.find(item => item.label?.includes('.gitignore')));
+  return unchecked<{ label: string; onClick: () => void }>(items.find((item) => item.label?.includes('.gitignore')));
 }
 
 beforeEach(() => {
@@ -82,12 +103,15 @@ beforeEach(() => {
   showContextMenu.mockClear();
   Object.assign(window, { createUnifiedMergeViewer: () => ({}) });
   Object.assign(pageDeps, {
-    gitChangesConfirm: confirm, showContextMenu, gitGraphRefreshAfterCommit: vi.fn(), knIsAttached: () => false,
+    gitChangesConfirm: confirm,
+    showContextMenu,
+    gitGraphRefreshAfterCommit: vi.fn(),
+    knIsAttached: () => false,
     fileIconHtml: (name: string, opts?: { dir: boolean }) => `<i class="fi" data-name="${name}" data-dir="${!!opts?.dir}"></i>`,
   });
 });
 afterEach(() => {
-  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
+  delete unchecked<{ createUnifiedMergeViewer?: unknown }>(window).createUnifiedMergeViewer;
   Object.assign(pageDeps, original);
   document.body.replaceChildren();
 });
@@ -110,8 +134,7 @@ test('a folder shown as one entry is a folder on its row, in the tree and in the
 });
 
 test('the tab says in words that the list is the short one, and only then', async () => {
-  expect((await mount()).querySelector('.git-folded-note')?.textContent)
-    .toBe('Too many untracked files to list them one by one: each untracked folder is shown as one entry.');
+  expect((await mount()).querySelector('.git-folded-note')?.textContent).toBe('Too many untracked files to list them one by one: each untracked folder is shown as one entry.');
   expect((await mount(false)).querySelector('.git-folded-note')).toBeNull();
 });
 
@@ -132,7 +155,10 @@ test('ignoring a folder asks first, with what it reaches, and only then is writt
     detail: '“build/” is a whole folder: ignoring it hides everything in it (3 files now) and every file put there later.',
     confirm: 'Ignore Folder',
   });
-  expect(calls).toEqual([[['build/'], false], [['build/'], false, ['build/']]]);
+  expect(calls).toEqual([
+    [['build/'], false],
+    [['build/'], false, ['build/']],
+  ]);
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
 });
 
@@ -146,7 +172,7 @@ test('a question answered no writes nothing and is no error', async () => {
 });
 
 const pane = (body: HTMLElement): HTMLElement => first(body, '#git-diff-pane');
-const buttons = (body: HTMLElement): (string | null)[] => [...pane(body).querySelectorAll('button')].map(button => button.textContent);
+const buttons = (body: HTMLElement): (string | null)[] => [...pane(body).querySelectorAll('button')].map((button) => button.textContent);
 
 test('a folder row asks for no diff, not even as the one selected when the tab opens; its pane says what it is', async () => {
   const body = await mount();
@@ -175,7 +201,7 @@ test('a folder row asks for no diff, not even as the one selected when the tab o
 function discards(body: HTMLElement, path: string): boolean[] {
   fireEvent.contextMenu(rowOf(body, path));
   const items = showContextMenu.mock.lastCall?.[0] as { label?: string }[];
-  return [!!rowOf(body, path).querySelector('[data-act="discard"]'), items.some(item => item.label === 'Discard Changes…')];
+  return [!!rowOf(body, path).querySelector('[data-act="discard"]'), items.some((item) => item.label === 'Discard Changes…')];
 }
 
 test('Discard is offered for a folder row only where the computer takes the folder: not with the short list', async () => {
@@ -187,9 +213,7 @@ test('Discard is offered for a folder row only where the computer takes the fold
 });
 
 const modified = (path: string): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' });
-const folderRowOf = (body: HTMLElement, name: string): HTMLElement => (
-  unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-folder-row')].find(row => row.dataset.key === `unstaged/${name}`))
-);
+const folderRowOf = (body: HTMLElement, name: string): HTMLElement => unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-folder-row')].find((row) => row.dataset.key === `unstaged/${name}`));
 const MIXED = [modified('a/x.txt'), untracked('a/newdir/'), untracked('only/new/')];
 const LEFT_TWO = '2 folders with too many new files to list are left as they are.';
 
@@ -232,7 +256,7 @@ test('with the short list nothing is offered to discard where only folders shown
   expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
   expect(body.querySelector('[data-act="discard-all"]')).toBeNull();
   fireEvent.contextMenu(folderRowOf(body, 'only'));
-  expect((showContextMenu.mock.lastCall?.[0] as { label?: string }[]).some(item => item.label === 'Discard Changes…')).toBe(false);
+  expect((showContextMenu.mock.lastCall?.[0] as { label?: string }[]).some((item) => item.label === 'Discard Changes…')).toBe(false);
 
   const whole = await mount(false, [untracked('only/new/')]);
   expect(folderRowOf(whole, 'only').querySelector('[data-act="discard"]')).not.toBeNull();
@@ -242,15 +266,19 @@ test('with the short list nothing is offered to discard where only folders shown
 test('a short list is read once for all its folder rows, not once per row, and each row still says what a Discard of its folder would do', async () => {
   const COUNT = 120;
   let reads = 0;
-  const counted = (path: string): GitChange => Object.defineProperty(unchecked<GitChange>({ path, indexStatus: ' ', worktreeStatus: 'M' }), 'status', {
-    enumerable: true,
-    get: () => { reads++; return 'modified'; },
-  });
+  const counted = (path: string): GitChange =>
+    Object.defineProperty(unchecked<GitChange>({ path, indexStatus: ' ', worktreeStatus: 'M' }), 'status', {
+      enumerable: true,
+      get: () => {
+        reads++;
+        return 'modified';
+      },
+    });
   const changes = [...Array.from({ length: COUNT }, (_, i) => counted(`d${i}/sub/f.txt`)), untracked('d0/new/'), untracked('only/new/')];
   const body = await mount(true, changes);
   const rows = [...body.querySelectorAll<HTMLElement>('.git-folder-row')];
   expect(rows.length).toBeGreaterThan(COUNT);
-  expect(rows.filter(row => !row.querySelector('[data-act="discard"]')).map(row => row.dataset.key)).toEqual(['unstaged/only']);
+  expect(rows.filter((row) => !row.querySelector('[data-act="discard"]')).map((row) => row.dataset.key)).toEqual(['unstaged/only']);
   expect(folderRowOf(body, 'only').querySelector('[data-act="discard"]')).toBeNull();
   // A few dozen reads of each change in all, while a pass per folder row would add COUNT passes (about a thousand reads of each change).
   expect(reads).toBeLessThan(150 * COUNT);

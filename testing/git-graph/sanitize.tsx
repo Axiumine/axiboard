@@ -12,7 +12,7 @@ export function sanitize(value: unknown, seen = new WeakSet<object>()): unknown 
   if (seen.has(value)) return '[cycle]';
   seen.add(value);
   if (isMap(value)) return new Map([...value].map(([k, v]) => [k, sanitize(v, seen)]));
-  if (isSet(value)) return new Set([...value].map(v => sanitize(v, seen)));
-  if (isList(value)) return value.map(v => sanitize(v, seen));
+  if (isSet(value)) return new Set([...value].map((v) => sanitize(v, seen)));
+  if (isList(value)) return value.map((v) => sanitize(v, seen));
   return Object.fromEntries(Object.entries(fieldsIn(value)).map(([k, v]) => [k, sanitize(v, seen)]));
 }

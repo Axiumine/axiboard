@@ -13,7 +13,7 @@ import { OVERVIEW_LAYOUTS, OVERVIEW_LIMITS } from './session-overview-model';
 
 /** The CLIs the filter offers: the switched-on ones (all of them until main says), Terminal, and any already chosen. */
 export function overviewCliChoices(enabled: string[] | null | undefined, chosen: string[]): string[] {
-  return SessionViewModel.CLIS.filter(cli => cli === 'terminal' || !enabled || enabled.includes(cli) || chosen.includes(cli));
+  return SessionViewModel.CLIS.filter((cli) => cli === 'terminal' || !enabled || enabled.includes(cli) || chosen.includes(cli));
 }
 
 /** The projects and folders that hold sessions, each by its id or path, with its name. */
@@ -29,7 +29,7 @@ function sessionPlaces(): { projects: Map<string, string>; folders: Map<string, 
   return { projects, folders };
 }
 
-const projectName = (id: string): string => (outer.projectTreeAll()?.projects || []).find(p => p.id === id)?.name || 'Project';
+const projectName = (id: string): string => (outer.projectTreeAll()?.projects || []).find((p) => p.id === id)?.name || 'Project';
 
 const byLabel = (a: [string, string], b: [string, string]): number => a[1].localeCompare(b[1]);
 
@@ -81,7 +81,7 @@ function overviewPanelProps(): OverviewPanelProps {
     layouts: OVERVIEW_LAYOUTS,
     sorts: SessionViewModel.sortChoices(inProject),
     groups: SessionViewModel.groupChoices(inProject, true),
-    clis: own.overviewCliChoices(ovPanel.clis, f.clis).map(cli => [cli, cliLabel(cli)] as const),
+    clis: own.overviewCliChoices(ovPanel.clis, f.clis).map((cli) => [cli, cliLabel(cli)] as const),
     place: { all: inProject ? 'All folders' : 'All places', projects: inProject ? [] : choices.projects, folders: choices.folders },
     limits: { n: limit('n'), cols: limit('cols'), rows: limit('rows'), cardWidth: limit('cardWidth'), cardHeight: limit('cardHeight') },
   };

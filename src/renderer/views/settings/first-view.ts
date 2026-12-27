@@ -8,12 +8,14 @@ import * as React from 'react';
 function whenSeen(element: Element | null, seen: () => void): (() => void) | undefined {
   if (typeof IntersectionObserver === 'undefined' || !element) return undefined;
   const observer = new IntersectionObserver((entries) => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
+    if (!entries.some((entry) => entry.isIntersecting)) return;
     observer.disconnect();
     seen();
   });
   observer.observe(element);
-  return () => { observer.disconnect(); };
+  return () => {
+    observer.disconnect();
+  };
 }
 
 /** Calls `seen` once, when the element first comes into view. */
@@ -24,6 +26,12 @@ export function useFirstView(element: React.RefObject<HTMLElement | null>, seen:
 /** Whether the tab of this section was looked at since the page opened; the section itself, in a page without tabs. */
 export function useTabSeen(section: React.RefObject<HTMLElement | null>): boolean {
   const [isSeen, setSeen] = React.useState(false);
-  React.useEffect(() => whenSeen(section.current?.closest('.settings-pane') ?? section.current, () => { setSeen(true); }), [section]);
+  React.useEffect(
+    () =>
+      whenSeen(section.current?.closest('.settings-pane') ?? section.current, () => {
+        setSeen(true);
+      }),
+    [section],
+  );
   return isSeen;
 }

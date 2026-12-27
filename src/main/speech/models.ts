@@ -23,7 +23,12 @@ import type { OtherApp, Shared } from './other-apps';
 type EngineState = 'missing' | 'partial' | 'waiting' | DownloadStep['phase'] | 'ready';
 
 /** Why the last download of an engine failed. `needed` and `free` are bytes, for a full disk. */
-interface EngineFailure { code: DownloadError['code'] | 'failed'; message: string; needed: number | null; free: number | null }
+interface EngineFailure {
+  code: DownloadError['code'] | 'failed';
+  message: string;
+  needed: number | null;
+  free: number | null;
+}
 
 export interface EngineStatus {
   id: string;
@@ -128,7 +133,9 @@ export class SpeechModels {
     if (running) return running.done;
     const job: Job = { controller: new AbortController(), discard: false, state: 'waiting', bytes: 0, done: Promise.resolve() };
     job.done = this.last.then(() => this.perform(engine, job));
-    this.last = job.done.catch(() => { /* the one who asked is told */ });
+    this.last = job.done.catch(() => {
+      /* the one who asked is told */
+    });
     this.jobs.set(id, job);
     this.failures.delete(id);
     // One with no file to download in its place is given another try.
@@ -169,7 +176,7 @@ export class SpeechModels {
     if (!this.pathsOf(id)) return false;
     let intact = true;
     for (const file of this.neededBy(engine)) {
-      if (await sha256Of(this.placeOf(file)) === file.sha256) continue;
+      if ((await sha256Of(this.placeOf(file))) === file.sha256) continue;
       fs.rmSync(this.placeOf(file), { force: true });
       intact = false;
     }
@@ -261,7 +268,7 @@ export class SpeechModels {
     const onProgress = (step: DownloadStep): void => {
       job.state = step.phase;
       job.bytes = before + step.bytes;
-      const now = `${step.phase} ${Math.floor(step.bytes * 100 / file.bytes)}`;
+      const now = `${step.phase} ${Math.floor((step.bytes * 100) / file.bytes)}`;
       if (now === shown) return;
       shown = now;
       this.deps.onChange();

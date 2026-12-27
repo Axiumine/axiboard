@@ -54,6 +54,8 @@ export function setHtml(el: Element, html: string): void {
 /** A promise and the function that settles it, for a test that decides when an answer arrives. */
 export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   const settle: { resolve: (value: T) => void } = { resolve: () => undefined };
-  const promise = new Promise<T>(resolve => { settle.resolve = resolve; });
-  return { promise, resolve: value => settle.resolve(value) };
+  const promise = new Promise<T>((resolve) => {
+    settle.resolve = resolve;
+  });
+  return { promise, resolve: (value) => settle.resolve(value) };
 }

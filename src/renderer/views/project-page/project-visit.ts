@@ -26,7 +26,9 @@ function inView(): string | null {
 
 function tell(projectId: string, isInView: boolean): void {
   // The next minute tells it again: an answer that failed is not for the user.
-  optionalApi()?.seeProject?.(projectId, isInView).catch(() => {});
+  optionalApi()
+    ?.seeProject?.(projectId, isInView)
+    .catch(() => {});
 }
 
 function follow(next: string | null): void {
@@ -52,7 +54,9 @@ export function followVisit(): void {
 export function installProjectVisit(visited: VisitedPage): void {
   page = visited;
   document.addEventListener('visibilitychange', followVisit);
-  window.addEventListener('pagehide', () => { follow(null); });
+  window.addEventListener('pagehide', () => {
+    follow(null);
+  });
   setInterval(() => {
     const before = seen;
     follow(inView());

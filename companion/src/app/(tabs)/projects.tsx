@@ -12,9 +12,7 @@ import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DonateBox } from '@/components/DonateBox';
 import { HeaderButton } from '@/components/HeaderButton';
 import { ProjectActions } from '@/components/project/ProjectActions';
-import {
-  ArchivedToggle, CardEnd, DrawerSessionRow, FolderHead, GroupHead, MoreRow, NoneRow, ProjectListRow, SectionLabel, SectionToggle,
-} from '@/components/projects/ListRows';
+import { ArchivedToggle, CardEnd, DrawerSessionRow, FolderHead, GroupHead, MoreRow, NoneRow, ProjectListRow, SectionLabel, SectionToggle } from '@/components/projects/ListRows';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { ReorderCell, ReorderItem, ReorderProvider } from '@/components/reorder/Reorder';
 import { SearchStopBar } from '@/components/SearchStopBar';
@@ -94,23 +92,28 @@ export default function ProjectsScreen() {
   const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions);
   const isRunning = useCallback((id: string) => isLive(live[id]), [live]);
   const clearSearchOverrides = useListUi((s) => s.clearSearchOverrides);
-  useEffect(() => { if (!matchIds) clearSearchOverrides(); }, [matchIds, clearSearchOverrides]);
+  useEffect(() => {
+    if (!matchIds) clearSearchOverrides();
+  }, [matchIds, clearSearchOverrides]);
 
-  const stateOf = useCallback((id: string): DrawerState => {
-    if (rowState(id, live[id], notices) === 'attention') return 'attention';
-    return isLive(live[id]) ? 'running' : '';
-  }, [live, notices]);
+  const stateOf = useCallback(
+    (id: string): DrawerState => {
+      if (rowState(id, live[id], notices) === 'attention') return 'attention';
+      return isLive(live[id]) ? 'running' : '';
+    },
+    [live, notices],
+  );
 
   const rows = useMemo(() => {
-    const found = matchIds
-      ? new Map(projectSearchResults(projects, { query: search, matchIds, excludedProjects, excludedSessions, isRunning }).map((r) => [r.project.id, r.sessions]))
-      : null;
-    const other = matchIds
-      ? sessionsWithoutProject(folders.data || [], projects, (s) => matchIds.has(s.sessionId) && !excludedSessions.has(s.sessionId))
-      : otherAll;
+    const found = matchIds ? new Map(projectSearchResults(projects, { query: search, matchIds, excludedProjects, excludedSessions, isRunning }).map((r) => [r.project.id, r.sessions])) : null;
+    const other = matchIds ? sessionsWithoutProject(folders.data || [], projects, (s) => matchIds.has(s.sessionId) && !excludedSessions.has(s.sessionId)) : otherAll;
     const archivedOf = (projectId: string) => {
       const full = treeAll.data?.projects.find((p) => p.id === projectId);
-      return full ? projectSessions(full).filter((s) => s.archived).sort((a, b) => sessionEventTime(b) - sessionEventTime(a)) : [];
+      return full
+        ? projectSessions(full)
+            .filter((s) => s.archived)
+            .sort((a, b) => sessionEventTime(b) - sessionEventTime(a))
+        : [];
     };
     return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now });
   }, [projects, folders.data, otherAll, treeAll.data, matchIds, search, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf]);
@@ -132,9 +135,12 @@ export default function ProjectsScreen() {
 
   const openProject = useCallback((project: Project) => router.push({ pathname: '/project/[id]', params: { id: project.id } }), []);
   // A session opens on its project's Session tab, here on any phone (the list is its project's).
-  const openSession = useCallback((session: Session, project: Project | null) => {
-    openSessionFromTabs(navigation, session, project?.id ?? null, { inProject: true });
-  }, [navigation]);
+  const openSession = useCallback(
+    (session: Session, project: Project | null) => {
+      openSessionFromTabs(navigation, session, project?.id ?? null, { inProject: true });
+    },
+    [navigation],
+  );
 
   // The session open on the right: highlighted, and scrolled into sight when it changes.
   const selected = useListUi((s) => s.selectedSession);
@@ -168,16 +174,24 @@ export default function ProjectsScreen() {
             onOpen={openProject}
             onLongPress={setProjectActionsFor}
             onNewSession={() => newSession(`p:${item.project.id}`)}
-            onPickIcon={canSetIcon ? () => {
-              chooseProjectIcon(item.project.id).catch((err: Error) => Alert.alert('Could not change the icon', err.message));
-            } : undefined}
+            onPickIcon={
+              canSetIcon
+                ? () => {
+                    chooseProjectIcon(item.project.id).catch((err: Error) => Alert.alert('Could not change the icon', err.message));
+                  }
+                : undefined
+            }
             onLeaveOut={searching ? () => leaveOut({ projectId: item.project.id }) : undefined}
             handle={ordered}
           />
         );
-        return ordered
-          ? <ReorderItem group={STARRED} id={item.project.id} ids={orderIds.get(STARRED) || []} rowKey={item.key}>{row}</ReorderItem>
-          : row;
+        return ordered ? (
+          <ReorderItem group={STARRED} id={item.project.id} ids={orderIds.get(STARRED) || []} rowKey={item.key}>
+            {row}
+          </ReorderItem>
+        ) : (
+          row
+        );
       }
       case 'head': {
         const { project, group } = item;
@@ -205,23 +219,18 @@ export default function ProjectsScreen() {
         );
         if (!ordered || !item.project) return row;
         const group = pinnedGroup(item.project.id);
-        return <ReorderItem group={group} id={item.session.sessionId} ids={orderIds.get(group) || []} rowKey={item.key}>{row}</ReorderItem>;
+        return (
+          <ReorderItem group={group} id={item.session.sessionId} ids={orderIds.get(group) || []} rowKey={item.key}>
+            {row}
+          </ReorderItem>
+        );
       }
       case 'more':
         return <MoreRow label={item.label} onPress={() => ui.showWhole(item.listKey)} />;
       case 'archived':
         return <ArchivedToggle count={item.count} open={item.open} onPress={() => ui.toggleArchived(item.project.id)} />;
       case 'folder':
-        return (
-          <FolderHead
-            projectPath={item.projectPath}
-            count={item.count}
-            open={item.open}
-            top={rows[index - 1]?.kind === 'toggle'}
-            onPress={() => ui.toggleFolder(item.projectPath, item.open)}
-            onPlus={() => newSession(`f:${item.projectPath}`)}
-          />
-        );
+        return <FolderHead projectPath={item.projectPath} count={item.count} open={item.open} top={rows[index - 1]?.kind === 'toggle'} onPress={() => ui.toggleFolder(item.projectPath, item.open)} onPlus={() => newSession(`f:${item.projectPath}`)} />;
       case 'end':
         return <CardEnd />;
       case 'found':
@@ -265,22 +274,8 @@ export default function ProjectsScreen() {
       <ConnectionBanner />
       <View style={styles.controls}>
         <View style={styles.searchRow}>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search projects and sessions…"
-            placeholderTextColor={colors.textFaint}
-            style={styles.search}
-            autoCorrect={false}
-            autoCapitalize="none"
-            clearButtonMode="while-editing"
-          />
-          <Pressable
-            onPress={() => setGrouping(true)}
-            style={({ pressed }) => [styles.group, pressed && styles.groupPressed]}
-            accessibilityRole="button"
-            accessibilityLabel={`Group sessions by ${mode.label}`}
-          >
+          <TextInput value={query} onChangeText={setQuery} placeholder="Search projects and sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" />
+          <Pressable onPress={() => setGrouping(true)} style={({ pressed }) => [styles.group, pressed && styles.groupPressed]} accessibilityRole="button" accessibilityLabel={`Group sessions by ${mode.label}`}>
             <Text style={styles.groupText}>{mode.label}</Text>
             <Ionicons name="chevron-down" size={13} color={colors.textDim} />
           </Pressable>
@@ -289,7 +284,12 @@ export default function ProjectsScreen() {
       </View>
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
       {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
-      <ReorderProvider onOrder={(group, ids) => { saveOrder(group as OrderGroup, ids); }} onDragChange={setDragging}>
+      <ReorderProvider
+        onOrder={(group, ids) => {
+          saveOrder(group as OrderGroup, ids);
+        }}
+        onDragChange={setDragging}
+      >
         <FlatList
           ref={listRef}
           data={rows}
@@ -311,12 +311,7 @@ export default function ProjectsScreen() {
       </ReorderProvider>
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
       {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
-      <Sheet
-        visible={grouping}
-        title="Group each project's sessions by"
-        options={GROUP_MODES.map((m) => ({ label: m.label, hint: m.key === ui.groupMode ? 'current' : undefined, onPress: () => ui.setGroupMode(m.key) }))}
-        onClose={() => setGrouping(false)}
-      />
+      <Sheet visible={grouping} title="Group each project's sessions by" options={GROUP_MODES.map((m) => ({ label: m.label, hint: m.key === ui.groupMode ? 'current' : undefined, onPress: () => ui.setGroupMode(m.key) }))} onClose={() => setGrouping(false)} />
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
     </View>
@@ -324,7 +319,18 @@ export default function ProjectsScreen() {
 }
 
 /** A project row with what it needs read: its plan's numbers, its state and running sessions. */
-function ProjectRow({ project, open, now, onToggle, onOpen, onLongPress, onNewSession, onPickIcon, onLeaveOut, handle }: {
+function ProjectRow({
+  project,
+  open,
+  now,
+  onToggle,
+  onOpen,
+  onLongPress,
+  onNewSession,
+  onPickIcon,
+  onLeaveOut,
+  handle,
+}: {
   project: Project;
   open: boolean;
   now: number;
@@ -342,9 +348,7 @@ function ProjectRow({ project, open, now, onToggle, onOpen, onLongPress, onNewSe
   const plan = planQuery.data && !planQuery.data.error ? planQuery.data : planQuery.isError || planQuery.data?.error ? null : undefined;
   const sessions = projectSessions(project);
   const snoozed = projectSnoozed(project, now);
-  const tail = snoozed && project.snoozedUntil
-    ? `snoozed until ${snoozeWakeDescription(project.snoozedUntil)}`
-    : relativeTime(project.lastActivity || project.modified);
+  const tail = snoozed && project.snoozedUntil ? `snoozed until ${snoozeWakeDescription(project.snoozedUntil)}` : relativeTime(project.lastActivity || project.modified);
   return (
     <ProjectListRow
       project={project}

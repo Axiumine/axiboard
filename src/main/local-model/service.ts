@@ -22,7 +22,10 @@ export interface LocalModelDeps {
 }
 
 /** What every command begins with, to the letter: the words for the model, and its tools. */
-export interface Beginning { system: string; tools: readonly Tool[] }
+export interface Beginning {
+  system: string;
+  tools: readonly Tool[];
+}
 export interface Question {
   system: string;
   user: string;
@@ -32,7 +35,10 @@ export interface Question {
   format?: object;
   maxTokens?: number;
 }
-export interface Step { messages: readonly ChatMessage[]; tools: readonly Tool[] }
+export interface Step {
+  messages: readonly ChatMessage[];
+  tools: readonly Tool[];
+}
 
 const KEPT = '10m';
 const KEPT_MS = 10 * 60_000;
@@ -88,7 +94,10 @@ export class LocalModel {
 
   /** One question with no tools, and its answer. Whatever goes wrong is a ModelProblem, with a sentence for the user. */
   async answer({ system, user, images, format, maxTokens = ANSWER_TOKENS }: Question, signal: AbortSignal): Promise<string> {
-    const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: user, ...(images && { images }) }];
+    const messages: ChatMessage[] = [
+      { role: 'system', content: system },
+      { role: 'user', content: user, ...(images && { images }) },
+    ];
     const { text, isCut } = await this.#ask({ messages, maxTokens, ...(format && { format }) }, signal, ANSWER_MS);
     if (isCut) throw new ModelProblem('too-long', 'The answer was cut');
     return text;
@@ -120,7 +129,10 @@ export class LocalModel {
 
   /** What it saw of the screen leaves the memory, and the model with it: nothing less does. Without a picture it stays, for the next command. Null when it never saw one; never rejects. */
   forgetPictures(): Promise<void> | null {
-    if (this.#hasSeen) this.#forgetting = this.#letGo().catch((err: unknown) => { this.#deps.log.error('[voice] the model could not be let go of:', err); });
+    if (this.#hasSeen)
+      this.#forgetting = this.#letGo().catch((err: unknown) => {
+        this.#deps.log.error('[voice] the model could not be let go of:', err);
+      });
     return this.#forgetting;
   }
 
@@ -144,7 +156,18 @@ export class LocalModel {
       await this.#lookAtMemory();
       // Loaded only to be let go of again, it would take the memory for nothing.
       if (this.#isShort) return false;
-      await this.#ask({ messages: [{ role: 'system', content: system }, { role: 'user', content: FILLER }], tools, maxTokens: 1 }, new AbortController().signal, STEP_MS);
+      await this.#ask(
+        {
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: FILLER },
+          ],
+          tools,
+          maxTokens: 1,
+        },
+        new AbortController().signal,
+        STEP_MS,
+      );
       return true;
     } catch (err) {
       if (!(err instanceof ModelProblem)) this.#deps.log.error('[voice] the model could not be made ready:', err);
@@ -169,7 +192,7 @@ export class LocalModel {
     const model = this.#deps.chosen();
     if (!model) throw new ModelProblem('missing', 'No model is chosen');
     await this.#letGoOfOther(model);
-    this.#hasSeen ||= request.messages.some(message => 'images' in message);
+    this.#hasSeen ||= request.messages.some((message) => 'images' in message);
     this.#askedAt = this.#deps.now();
     const inTime = AbortSignal.timeout(withinMs);
     try {

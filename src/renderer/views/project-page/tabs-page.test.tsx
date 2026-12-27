@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const spies = vi.hoisted(() => {
   const make = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
-  const table = (...names: string[]): Record<string, ReturnType<typeof make>> => Object.fromEntries(names.map(name => [name, make(name)]));
+  const table = (...names: string[]): Record<string, ReturnType<typeof make>> => Object.fromEntries(names.map((name) => [name, make(name)]));
   const sessions = new Map([['s1', { sessionId: 's1' }]]);
   return { make, table, sessions };
 });

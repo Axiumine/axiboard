@@ -22,7 +22,10 @@ import { effectsOf } from './effects';
 /** What the Vim add-on exports (editor/addons/vim.ts). */
 type VimAddon = typeof VimAddonModule;
 /** What Vim says on a mode change. */
-interface VimModeChange { mode?: string; subMode?: string }
+interface VimModeChange {
+  mode?: string;
+  subMode?: string;
+}
 
 const setVimMode = StateEffect.define<string | null>();
 
@@ -54,28 +57,36 @@ function modeName(e: VimModeChange | null | undefined): string {
 }
 
 /** Follows Vim's mode for the status bar. */
-const modeTracker = ViewPlugin.fromClass(class {
-  declare view: EditorView;
-  declare cm: ReturnType<VimAddon['getCM']> | null;
-  declare onMode: (e: VimModeChange) => void;
-  constructor(view: EditorView) {
-    this.view = view;
-    const addon = loadedAddon<VimAddon>('vim');
-    this.cm = addon && addon.getCM(view);
-    this.onMode = e => this.show(modeName(e));
-    if (this.cm) this.cm.on('vim-mode-change', this.onMode);
-    this.show('NORMAL');
-  }
-  show(mode: string) {
-    Promise.resolve().then(() => { if (this.view.state.field(vimMode, false) !== mode) this.view.dispatch({ effects: setVimMode.of(mode) }); });
-  }
-  destroy() {
-    if (this.cm) this.cm.off('vim-mode-change', this.onMode);
-    // The field outlives the plugin (Vim off): show nothing.
-    const view = this.view;
-    Promise.resolve().then(() => { try { if (view.state.field(vimMode, false)) view.dispatch({ effects: setVimMode.of(null) }); } catch {} });
-  }
-});
+const modeTracker = ViewPlugin.fromClass(
+  class {
+    declare view: EditorView;
+    declare cm: ReturnType<VimAddon['getCM']> | null;
+    declare onMode: (e: VimModeChange) => void;
+    constructor(view: EditorView) {
+      this.view = view;
+      const addon = loadedAddon<VimAddon>('vim');
+      this.cm = addon && addon.getCM(view);
+      this.onMode = (e) => this.show(modeName(e));
+      if (this.cm) this.cm.on('vim-mode-change', this.onMode);
+      this.show('NORMAL');
+    }
+    show(mode: string) {
+      Promise.resolve().then(() => {
+        if (this.view.state.field(vimMode, false) !== mode) this.view.dispatch({ effects: setVimMode.of(mode) });
+      });
+    }
+    destroy() {
+      if (this.cm) this.cm.off('vim-mode-change', this.onMode);
+      // The field outlives the plugin (Vim off): show nothing.
+      const view = this.view;
+      Promise.resolve().then(() => {
+        try {
+          if (view.state.field(vimMode, false)) view.dispatch({ effects: setVimMode.of(null) });
+        } catch {}
+      });
+    }
+  },
+);
 
 /**
  * The editor's Vim extensions for the preference: Vim when it is on and its

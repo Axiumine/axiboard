@@ -3,9 +3,7 @@
 // The viewers that fill the Git Graph's slots (file-viewers.ts): destroyed when another takes the slot, when the slot is
 // drawn again or has left the page, and when the viewer kept out of a panel is not put back.
 import { afterEach, expect, test, vi } from 'vitest';
-import {
-  dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer,
-} from './file-viewers';
+import { dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer } from './file-viewers';
 
 const slots: HTMLElement[] = [];
 const slot = (): HTMLElement => {
@@ -43,7 +41,9 @@ test('what the editor does not give back is not held, and a viewer that cannot b
   const noSlot = viewer();
   expect(holdFileViewer(undefined, noSlot)).toBe(noSlot);
   expect(holdFileViewer(null, noSlot)).toBe(noSlot);
-  expect(() => { releaseFileViewer(el); }).not.toThrow();
+  expect(() => {
+    releaseFileViewer(el);
+  }).not.toThrow();
 });
 
 test('the viewers inside a container that is drawn again are destroyed, those outside it are not', () => {

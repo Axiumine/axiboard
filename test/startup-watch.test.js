@@ -20,10 +20,10 @@ function watched(t, more = {}) {
   const session = { _startup: {}, ...more };
   const deps = { emit: (...event) => events.push(event), log: { info() {} } };
   const output = () => watchStartup('s1', session, deps);
-  return { session, events, output, wait: ms => t.mock.timers.tick(ms) };
+  return { session, events, output, wait: (ms) => t.mock.timers.tick(ms) };
 }
 
-test('a CLI quiet for long without having started waits for the user, told once', t => {
+test('a CLI quiet for long without having started waits for the user, told once', (t) => {
   const { session, events, output, wait } = watched(t);
   output();
   wait(STARTUP_QUIET_MS - 1);
@@ -38,7 +38,7 @@ test('a CLI quiet for long without having started waits for the user, told once'
   assert.deepEqual(events, [ASKED]);
 });
 
-test('when it starts after all, what was raised is taken back and the watch ends', t => {
+test('when it starts after all, what was raised is taken back and the watch ends', (t) => {
   const { session, events, output, wait } = watched(t);
   output();
   wait(STARTUP_QUIET_MS);
@@ -51,7 +51,7 @@ test('when it starts after all, what was raised is taken back and the watch ends
   assert.equal(events.length, 2);
 });
 
-test('a question the CLI says itself is not taken back', t => {
+test('a question the CLI says itself is not taken back', (t) => {
   const { session, events, output, wait } = watched(t);
   output();
   wait(STARTUP_QUIET_MS);
@@ -61,7 +61,7 @@ test('a question the CLI says itself is not taken back', t => {
   assert.equal(session._needsAttention, true);
 });
 
-test('any sign of a CLI at work, or its transcript, means that it has started', t => {
+test('any sign of a CLI at work, or its transcript, means that it has started', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const events = [];
   const deps = { emit: (...event) => events.push(event), log: { info() {} } };
@@ -74,7 +74,7 @@ test('any sign of a CLI at work, or its transcript, means that it has started', 
   assert.deepEqual(events, []);
 });
 
-test('one that ended, or started with no more output, is not told of; a session that is not watched is left alone', t => {
+test('one that ended, or started with no more output, is not told of; a session that is not watched is left alone', (t) => {
   const { session, events, output, wait } = watched(t, { pendingLaunch: {} });
   output();
   session.exited = true;
@@ -90,11 +90,23 @@ test('one that ended, or started with no more output, is not told of; a session 
 function wire(more) {
   const events = [];
   let onData = null;
-  const session = { pty: { onData: fn => { onData = fn; }, onExit() {} }, outputBuffer: [], outputBufferSize: 0, ...more };
+  const session = {
+    pty: {
+      onData: (fn) => {
+        onData = fn;
+      },
+      onExit() {},
+    },
+    outputBuffer: [],
+    outputBufferSize: 0,
+    ...more,
+  };
   const context = {
     ...require(srcPaths.file('cli-state')),
     progressBusyState: require(srcPaths.file('harnesses')).progressBusyState,
-    emit: (channel, ...args) => { if (channel !== 'terminal-data') events.push([channel, ...args]); },
+    emit: (channel, ...args) => {
+      if (channel !== 'terminal-data') events.push([channel, ...args]);
+    },
     log: { debug() {}, info() {}, warn() {}, error() {} },
     sendTerminalBusy() {},
     getCachedSession: () => null,
@@ -105,10 +117,10 @@ function wire(more) {
   };
   Object.assign(context, createWireSessionPty({ data: () => context, exit: () => context, sessions: () => context.activeSessions }));
   context.wireSessionPty('s1', session, require(srcPaths.file('harnesses')).getHarness('claude'));
-  return { feed: data => onData(data), events, session };
+  return { feed: (data) => onData(data), events, session };
 }
 
-test('over a PTY: the dialog of a folder Claude does not trust is told of, and its title takes that back', t => {
+test('over a PTY: the dialog of a folder Claude does not trust is told of, and its title takes that back', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { feed, events, session } = wire({ _startup: {} });
   feed(DIALOG);
@@ -119,7 +131,7 @@ test('over a PTY: the dialog of a folder Claude does not trust is told of, and i
   assert.equal(session._cliStarted, true);
 });
 
-test('over a PTY: a CLI that writes nothing is watched from the start, one that was adopted is not', t => {
+test('over a PTY: a CLI that writes nothing is watched from the start, one that was adopted is not', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const silent = wire({ _startup: {} });
   const adopted = wire({});

@@ -21,7 +21,9 @@ function bar(metrics: Metrics = {}): HTMLElement {
 }
 
 const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 10, width: right - left, height: 10, x: left, y: 0, toJSON: () => ({}) });
-const placeAt = (el: Element, left: number, right: number) => { el.getBoundingClientRect = () => rect(left, right); };
+const placeAt = (el: Element, left: number, right: number) => {
+  el.getBoundingClientRect = () => rect(left, right);
+};
 
 class FakeObserver {
   static readonly all: FakeObserver[] = [];
@@ -32,8 +34,12 @@ class FakeObserver {
     this.callback = callback;
     FakeObserver.all.push(this);
   }
-  observe(el: Element) { this.observed.push(el); }
-  disconnect() { this.disconnected = true; }
+  observe(el: Element) {
+    this.observed.push(el);
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
 }
 
 beforeEach(() => {
@@ -88,7 +94,7 @@ describe('revealActiveTab', () => {
     expect(tabs.scrollLeft).toBe(100 - 40 - 28);
   });
 
-  test('scrolls right to a tab that ends after the bar, and follows the tab\'s group when it has one', () => {
+  test("scrolls right to a tab that ends after the bar, and follows the tab's group when it has one", () => {
     const tabs = tabsWith({ left: 250, right: 340 }, true);
     revealActiveTab(tabs, '.active');
     expect(tabs.scrollLeft).toBe(100 + 40 + 28);
@@ -123,11 +129,15 @@ describe('scrollByArrow', () => {
   function withScrollBy(width: number) {
     const tabs = bar({ clientWidth: width });
     const calls: unknown[] = [];
-    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
+    Object.defineProperty(tabs, 'scrollBy', {
+      value: (options: ScrollToOptions) => {
+        calls.push(options);
+      },
+    });
     return { tabs, calls };
   }
 
-  test('moves 60% of the bar\'s width, smoothly', () => {
+  test("moves 60% of the bar's width, smoothly", () => {
     const { tabs, calls } = withScrollBy(200);
     scrollByArrow(tabs, -1);
     expect(calls).toEqual([{ left: -120, behavior: 'smooth' }]);
@@ -154,7 +164,11 @@ describe('addScrollArrows and bindScrollingTabs', () => {
   test('puts the bar in a box with an arrow at each end, once', () => {
     const { parent, tabs } = barInPage();
     const calls: unknown[] = [];
-    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
+    Object.defineProperty(tabs, 'scrollBy', {
+      value: (options: ScrollToOptions) => {
+        calls.push(options);
+      },
+    });
     addScrollArrows(tabs);
     addScrollArrows(tabs);
     const box = need(parent.querySelector('.tabs-scroll'), 'box');
@@ -162,7 +176,10 @@ describe('addScrollArrows and bindScrollingTabs', () => {
     expect(parent.querySelectorAll('.tabs-scroll')).toHaveLength(1);
     need(box.querySelector<HTMLElement>('.tabs-arrow--right'), 'right').click();
     need(box.querySelector<HTMLElement>('.tabs-arrow--left'), 'left').click();
-    expect(calls).toEqual([{ left: 60, behavior: 'smooth' }, { left: -60, behavior: 'smooth' }]);
+    expect(calls).toEqual([
+      { left: 60, behavior: 'smooth' },
+      { left: -60, behavior: 'smooth' },
+    ]);
   });
 
   test('binding a bar starts it where it was, reveals the open tab, and follows its scroll, wheel and size', () => {
@@ -188,9 +205,9 @@ describe('addScrollArrows and bindScrollingTabs', () => {
     const { tabs } = barInPage();
     bindScrollingTabs(tabs, '.kind');
     bindScrollingTabs(tabs, '.kind');
-    expect(FakeObserver.all.map(o => o.disconnected)).toEqual([true, false]);
+    expect(FakeObserver.all.map((o) => o.disconnected)).toEqual([true, false]);
     bindScrollingTabs(null, '.kind');
-    expect(FakeObserver.all.map(o => o.disconnected)).toEqual([true, true]);
+    expect(FakeObserver.all.map((o) => o.disconnected)).toEqual([true, true]);
     bindScrollingTabs(undefined, '.other');
     expect(FakeObserver.all).toHaveLength(2);
   });
@@ -206,7 +223,11 @@ describe('addScrollArrows and bindScrollingTabs', () => {
 describe('<ScrollingTabs>', () => {
   test('starts the bar where it was and shows the open tab', () => {
     const scrolled: number[] = [];
-    const view = render(<ScrollingTabs className="ws-tabs" role="tablist" activeSelector=".on" scrollLeft={30}><span className="on">a</span></ScrollingTabs>);
+    const view = render(
+      <ScrollingTabs className="ws-tabs" role="tablist" activeSelector=".on" scrollLeft={30}>
+        <span className="on">a</span>
+      </ScrollingTabs>,
+    );
     const tabs = need(view.container.querySelector<HTMLElement>('.ws-tabs'), 'bar');
     expect(tabs.getAttribute('role')).toBe('tablist');
     expect(tabs.scrollLeft).toBe(30);
@@ -216,21 +237,31 @@ describe('<ScrollingTabs>', () => {
 
   test('gives the bar to its parent, and takes it back at unmount', () => {
     const seen: (HTMLDivElement | null)[] = [];
-    const view = render(<ScrollingTabs className="ws-tabs" activeSelector=".on" barRef={el => seen.push(el)} />);
+    const view = render(<ScrollingTabs className="ws-tabs" activeSelector=".on" barRef={(el) => seen.push(el)} />);
     expect(seen[0]).toBe(view.container.querySelector('.ws-tabs'));
     view.unmount();
     expect(seen.at(-1)).toBeNull();
   });
 
   test('the wheel moves it sideways, the fades follow its scroll, and the arrows scroll it', () => {
-    const view = render(<ScrollingTabs className="ws-tabs" activeSelector=".on"><span className="on">a</span></ScrollingTabs>);
+    const view = render(
+      <ScrollingTabs className="ws-tabs" activeSelector=".on">
+        <span className="on">a</span>
+      </ScrollingTabs>,
+    );
     const tabs = need(view.container.querySelector<HTMLElement>('.ws-tabs'), 'bar');
     Object.defineProperty(tabs, 'scrollWidth', { value: 500, configurable: true });
     Object.defineProperty(tabs, 'clientWidth', { value: 100, configurable: true });
     const calls: unknown[] = [];
-    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
+    Object.defineProperty(tabs, 'scrollBy', {
+      value: (options: ScrollToOptions) => {
+        calls.push(options);
+      },
+    });
     const wheel = new WheelEvent('wheel', { deltaY: 25, cancelable: true });
-    act(() => { tabs.dispatchEvent(wheel); });
+    act(() => {
+      tabs.dispatchEvent(wheel);
+    });
     expect(wheel.defaultPrevented).toBe(true);
     expect(tabs.scrollLeft).toBe(25);
     tabs.scrollLeft = 50;
@@ -238,12 +269,20 @@ describe('<ScrollingTabs>', () => {
     expect(tabs.classList.contains('more-left')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Scroll the tabs right' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scroll the tabs left' }));
-    expect(calls).toEqual([{ left: 60, behavior: 'smooth' }, { left: -60, behavior: 'smooth' }]);
+    expect(calls).toEqual([
+      { left: 60, behavior: 'smooth' },
+      { left: -60, behavior: 'smooth' },
+    ]);
   });
 
   test('follows the size of the bar and of its tabs, and lets go at unmount', () => {
     vi.stubGlobal('ResizeObserver', FakeObserver);
-    const view = render(<ScrollingTabs className="ws-tabs" activeSelector=".on"><span className="on">a</span><span>b</span></ScrollingTabs>);
+    const view = render(
+      <ScrollingTabs className="ws-tabs" activeSelector=".on">
+        <span className="on">a</span>
+        <span>b</span>
+      </ScrollingTabs>,
+    );
     const tabs = need(view.container.querySelector<HTMLElement>('.ws-tabs'), 'bar');
     const observer = need(FakeObserver.all.at(-1), 'observer');
     expect(observer.observed).toEqual([tabs, ...tabs.children]);
@@ -273,6 +312,9 @@ describe('<ScrollingTabs>', () => {
     const onScroll = reactHandler(tabs, 'onScroll');
     const onClick = reactHandler(arrowButton, 'onClick');
     view.unmount();
-    expect(() => { onScroll(); onClick(); }).not.toThrow();
+    expect(() => {
+      onScroll();
+      onClick();
+    }).not.toThrow();
   });
 });

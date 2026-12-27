@@ -71,10 +71,14 @@ export function adoptPlan(projectId: string, filename: unknown, { dir }: { dir?:
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
   // `dir`: the plans folder of another Claude account, one of the known ones.
-  const source = path.join(state.claudePlanDirs().find(known => known === dir) || state.plansDir, path.basename(shown(filename || '')));
+  const source = path.join(state.claudePlanDirs().find((known) => known === dir) || state.plansDir, path.basename(shown(filename || '')));
   if (!fs.existsSync(source)) return { error: 'That plan file no longer exists' };
   let body: string;
-  try { body = fs.readFileSync(source, 'utf8'); } catch (err) { return { error: errMessage(err) }; }
+  try {
+    body = fs.readFileSync(source, 'utf8');
+  } catch (err) {
+    return { error: errMessage(err) };
+  }
   const phases = readPlanSteps(body, path.basename(source, '.md'));
   if (!phases.length) return { error: 'This plan has no steps to make phases of: no list under a heading.' };
   // As the files were read at the move: a plan's steps may be many, and long.

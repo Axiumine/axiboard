@@ -15,8 +15,21 @@ const h = require('./boot');
 
 /** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
-const fresh = (/** @type {Record<string, unknown>} */ stubs = {}, /** @type {import('./types').BootOptions} */ more = {}) => h.bootMain({ stubs, ...more, before: (ctx) => { db().setSetting('global', {}); db().deleteSetting('remoteAccess'); more.before?.(ctx); } });
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const fresh = (/** @type {Record<string, unknown>} */ stubs = {}, /** @type {import('./types').BootOptions} */ more = {}) =>
+  h.bootMain({
+    stubs,
+    ...more,
+    before: (ctx) => {
+      db().setSetting('global', {});
+      db().deleteSetting('remoteAccess');
+      more.before?.(ctx);
+    },
+  });
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 // The last one asked for: the schedule clock's first timer, which depends on the second of the minute, may have the same delay as another.
@@ -26,7 +39,15 @@ const sweepTimer = (/** @type {Ctx} */ ctx) => timer(ctx, (t) => t.ms === 30_000
 
 /** A packaged build with an update feed, at its start; on Linux, so that the computer's own codesign is not asked. */
 const released = async (/** @type {Record<string, unknown>} */ stubs = {}, /** @type {import('./types').BootOptions} */ more = {}) => {
-  const ctx = await fresh(stubs, { packaged: true, platform: 'linux', before: (c) => { fs.mkdirSync(path.join(c.root, 'resources'), { recursive: true }); fs.writeFileSync(path.join(c.root, 'resources', 'app-update.yml'), 'provider: generic'); }, ...more });
+  const ctx = await fresh(stubs, {
+    packaged: true,
+    platform: 'linux',
+    before: (c) => {
+      fs.mkdirSync(path.join(c.root, 'resources'), { recursive: true });
+      fs.writeFileSync(path.join(c.root, 'resources', 'app-update.yml'), 'provider: generic');
+    },
+    ...more,
+  });
   await ctx.flush();
   return ctx;
 };
@@ -46,7 +67,8 @@ test('a packaged build with an update feed looks for a new version and tells the
   updater.emit('update-available', { version: '2.0.0' });
   updater.emit('error', new Error('feed down'));
   assert.deepEqual(updaterEvents(ctx), [
-    { mode: 'auto', phase: 'checking' }, { mode: 'auto', phase: 'available', version: '2.0.0' },
+    { mode: 'auto', phase: 'checking' },
+    { mode: 'auto', phase: 'available', version: '2.0.0' },
     { mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'feed down' },
   ]);
   assert.ok(ctx.logCalls.some(([level, tag, text]) => level === 'error' && tag === '[updater]' && text === 'feed down'));
@@ -108,7 +130,16 @@ test('each platform gets its own start: the Windows app id, and the macOS quit f
   const mac = await fresh({}, { platform: 'darwin' });
   const window = mainOf(mac);
   mac.fakes.remote.running = true;
-  const closeEvent = () => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; window.emit('close', event); return event.prevented; };
+  const closeEvent = () => {
+    const event = {
+      prevented: false,
+      preventDefault() {
+        event.prevented = true;
+      },
+    };
+    window.emit('close', event);
+    return event.prevented;
+  };
   assert.equal(closeEvent(), true);
   mac.electron.autoUpdater.emit('before-quit-for-update');
   assert.equal(closeEvent(), false);
@@ -117,7 +148,12 @@ test('each platform gets its own start: the Windows app id, and the macOS quit f
 test('a copy that starts later is told by the first (the lock is taken before main.ts loads: app/entry.ts)', async () => {
   /** @type {unknown[] & { get?: unknown }} */
   const opened = [];
-  const ctx = await fresh({ 'app/open-with.createOpenWith': (/** @type {unknown} */ get) => { opened.get = get; return { open: (/** @type {string[]} */ files) => opened.push(files), ready: () => opened.push('ready') }; } });
+  const ctx = await fresh({
+    'app/open-with.createOpenWith': (/** @type {unknown} */ get) => {
+      opened.get = get;
+      return { open: (/** @type {string[]} */ files) => opened.push(files), ready: () => opened.push('ready') };
+    },
+  });
   assert.equal(opened[0], 'ready');
   const win = mainOf(ctx);
   ctx.app.emit('second-instance', {}, ['/app', '/work/note.md', '--flag'], '/cwd');
@@ -129,7 +165,12 @@ test('a copy that starts later is told by the first (the lock is taken before ma
   const count = opened.length;
   ctx.app.emit('second-instance', {}, ['/app'], '/cwd');
   assert.equal(opened.length, count);
-  const event = { prevented: false, preventDefault() { event.prevented = true; } };
+  const event = {
+    prevented: false,
+    preventDefault() {
+      event.prevented = true;
+    },
+  };
   ctx.app.emit('open-file', event, '/Users/x/doc.md');
   assert.equal(event.prevented, true);
   assert.deepEqual(opened.at(-1), ['/Users/x/doc.md']);
@@ -160,11 +201,21 @@ test('what was left for the start runs at ready: remote access, the search index
   const swept = [];
   const stubs = {
     'db.searchFtsRecreated': true,
-    'session-cache.populateCacheViaWorker': () => { swept.push('populate'); },
-    'knowledge.sweepOrphans': async () => { swept.push('sweep'); },
-    'knowledge.applyConfigDefaults': async () => { throw new Error('no defaults'); },
-    'knowledge.reconcileExclusions': async () => { throw new Error('no exclusions'); },
-    'knowledge.refreshProjectFolders': () => { swept.push('refresh'); },
+    'session-cache.populateCacheViaWorker': () => {
+      swept.push('populate');
+    },
+    'knowledge.sweepOrphans': async () => {
+      swept.push('sweep');
+    },
+    'knowledge.applyConfigDefaults': async () => {
+      throw new Error('no defaults');
+    },
+    'knowledge.reconcileExclusions': async () => {
+      throw new Error('no exclusions');
+    },
+    'knowledge.refreshProjectFolders': () => {
+      swept.push('refresh');
+    },
     'projects.importLegacySchedules': () => 2,
   };
   const ctx = await fresh(stubs, { before: () => db().setSetting('remoteAccess', { enabled: true, port: 47333 }) });
@@ -179,7 +230,11 @@ test('what was left for the start runs at ready: remote access, the search index
   assert.deepEqual(swept, ['populate', 'sweep', 'refresh']);
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[knowledge] could not apply the CBM defaults' && why === 'no defaults'));
   assert.ok(ctx.logCalls.some(([, text, why]) => text === '[knowledge] exclusions' && why === 'no exclusions'));
-  const rejecting = await fresh({ 'knowledge.sweepOrphans': async () => { throw new Error('sweep broke'); } });
+  const rejecting = await fresh({
+    'knowledge.sweepOrphans': async () => {
+      throw new Error('sweep broke');
+    },
+  });
   await h.need(sweepTimer(rejecting)).fn();
   await rejecting.flush();
   assert.ok(rejecting.logCalls.some(([, text, why]) => text === '[knowledge] sweep failed' && why === 'sweep broke'));
@@ -188,17 +243,29 @@ test('what was left for the start runs at ready: remote access, the search index
 test('the legacy schedules that cannot be imported are logged, and nothing imported is not', async () => {
   const none = await fresh({ 'projects.importLegacySchedules': () => 0 });
   assert.ok(!none.logCalls.some(([, text]) => /Imported/.test(String(text))));
-  const broken = await fresh({ 'projects.importLegacySchedules': () => { throw new Error('bad file'); } });
+  const broken = await fresh({
+    'projects.importLegacySchedules': () => {
+      throw new Error('bad file');
+    },
+  });
   assert.ok(broken.logCalls.some(([level, text, err]) => level === 'error' && text === '[schedule] legacy import failed' && h.record(err).message === 'bad file'));
 });
 
 test('the schedule clock fires the due schedules on the minute and the missed ones once at the start', async () => {
   /** @type {{ due: string[], missed: string[], busy: ((id: string) => boolean)[], missedError?: Error | null }} */
   const state = { due: [], missed: [], busy: [] };
-  const failWith = (/** @type {Error} */ error) => { throw error; };
+  const failWith = (/** @type {Error} */ error) => {
+    throw error;
+  };
   const stubs = {
-    'projects.dueSchedules': (/** @type {Date} */ when, /** @type {(id: string) => boolean} */ isBusy) => { state.busy.push(isBusy); return state.due; },
-    'projects.missedSchedules': (/** @type {Date} */ when, /** @type {(id: string) => boolean} */ isBusy) => { state.busy.push(isBusy); return state.missedError ? failWith(state.missedError) : state.missed; },
+    'projects.dueSchedules': (/** @type {Date} */ when, /** @type {(id: string) => boolean} */ isBusy) => {
+      state.busy.push(isBusy);
+      return state.due;
+    },
+    'projects.missedSchedules': (/** @type {Date} */ when, /** @type {(id: string) => boolean} */ isBusy) => {
+      state.busy.push(isBusy);
+      return state.missedError ? failWith(state.missedError) : state.missed;
+    },
     'projects.resolveScheduleLaunch': (/** @type {string} */ id) => (id === 'bad' ? { error: 'folder is gone' } : { schedule: { name: `schedule ${id}` }, id }),
   };
   const ctx = await fresh(stubs);
@@ -209,14 +276,20 @@ test('the schedule clock fires the due schedules on the minute and the missed on
   events.length = 0;
   state.due = ['a', 'bad'];
   await first.fn();
-  assert.deepEqual(events.filter(([channel]) => channel === 'schedule-due').map(([, launch]) => h.record(launch).id), ['a']);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'schedule-due').map(([, launch]) => h.record(launch).id),
+    ['a'],
+  );
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'warn' && text === '[schedule] bad: folder is gone'));
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'info' && text === '[schedule] due: schedule a'));
   const minute = h.need(timer(ctx, (t) => t.repeat && t.ms === 60_000));
   state.due = [];
   events.length = 0;
   minute.fn();
-  assert.deepEqual(events.filter(([channel]) => channel === 'schedule-due'), []);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'schedule-due'),
+    [],
+  );
   state.due = ['b'];
   minute.fn();
   assert.equal(events.filter(([channel]) => channel === 'schedule-due').length, 1);
@@ -237,8 +310,13 @@ test('the schedule clock fires the due schedules on the minute and the missed on
   mainOf(ctx).state.destroyed = true;
   events.length = 0;
   minute.fn();
-  assert.deepEqual(events.filter(([channel]) => channel === 'schedule-due'), []);
-  ctx.stubs['projects.dueSchedules'] = () => { throw new Error('tick broke'); };
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'schedule-due'),
+    [],
+  );
+  ctx.stubs['projects.dueSchedules'] = () => {
+    throw new Error('tick broke');
+  };
   minute.fn();
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && text === '[schedule] tick failed'));
 });
@@ -284,13 +362,20 @@ test('a launch that comes due while the main window has not loaded waits for it,
 
 test('a step of the start that fails, or whose promise rejects, is logged, and the others still run', async () => {
   const stubs = {
-    'web-page.setupWebPages': () => { throw new Error('no session'); },
-    'knowledge.startWatching': async () => { throw new Error('no watcher'); },
+    'web-page.setupWebPages': () => {
+      throw new Error('no session');
+    },
+    'knowledge.startWatching': async () => {
+      throw new Error('no watcher');
+    },
   };
   const ctx = await fresh(stubs, { before: () => db().setSetting('remoteAccess', { enabled: true, port: 47333 }) });
   await ctx.until(() => ctx.logCalls.some(([, text]) => text === '[start] code graph failed'), 'the rejection to be logged');
   const failures = ctx.logCalls.filter(([level, text]) => level === 'error' && /^\[start]/.test(String(text))).map(([, text, err]) => [text, h.record(err).message]);
-  assert.deepEqual(failures, [['[start] web pages failed', 'no session'], ['[start] code graph failed', 'no watcher']]);
+  assert.deepEqual(failures, [
+    ['[start] web pages failed', 'no session'],
+    ['[start] code graph failed', 'no watcher'],
+  ]);
   assert.ok(mainOf(ctx), 'the window was made');
   assert.ok(timer(ctx, 20_000), 'the schedule clock started');
   assert.ok(sweepTimer(ctx), 'the graph sweep was planned');
@@ -300,7 +385,16 @@ test('a step of the start that fails, or whose promise rejects, is logged, and t
 test('a main window that cannot be made is a start that failed: nothing after it runs', async () => {
   /** @type {Ctx | undefined} */
   let ctx;
-  const refuse = (/** @type {Ctx} */ c) => { ctx = c; Object.assign(c.electron, { BrowserWindow: class { constructor() { throw new Error('no display'); } } }); };
+  const refuse = (/** @type {Ctx} */ c) => {
+    ctx = c;
+    Object.assign(c.electron, {
+      BrowserWindow: class {
+        constructor() {
+          throw new Error('no display');
+        }
+      },
+    });
+  };
   await assert.rejects(fresh({}, { before: refuse }), /no display/);
   const booted = h.need(ctx);
   assert.ok(!timer(booted, 20_000), 'the schedule clock did not start');

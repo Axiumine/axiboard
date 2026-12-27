@@ -33,9 +33,7 @@ import type { MergedClaim } from './worktree-merged';
 import { leaveEveryProject, moveInEveryProject, worktreeUses } from './worktree-folders';
 import { hookEnv, hookFailure, runUserCommand } from './worktree-command';
 import { isProjectFolder, repositoryName, requireProjectRepository, requireProjectWorktree } from './worktree-repos';
-import {
-  git, given, isDirectory, messageOf, requireProject, resolveUserPath, samePath, SETTINGS_PREFIX, settingsFor,
-} from './worktree-state';
+import { git, given, isDirectory, messageOf, requireProject, resolveUserPath, samePath, SETTINGS_PREFIX, settingsFor } from './worktree-state';
 import type { RepositoryContext } from './worktree-types';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
@@ -85,7 +83,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     if (status?.dirty) return { error: 'The worktree has uncommitted changes', dirty: true };
   }
   const claim = opts.deleteBranch && opts.merged;
-  const kept = claim && await mergedNoMore(mainPath, worktree, claim);
+  const kept = claim && (await mergedNoMore(mainPath, worktree, claim));
   if (kept) return { error: kept };
   const command = settingsFor(projectId).preRemoveCmd;
   if (exists && command && !opts.skipPreRemove) {
@@ -137,20 +135,24 @@ async function removeMissingRecord(context: RepositoryContext): Promise<void> {
   for (const name of fs.readdirSync(adminRoot)) {
     const admin = path.join(adminRoot, name);
     let gitdir = '';
-    try { gitdir = fs.readFileSync(path.join(admin, 'gitdir'), 'utf8').trim(); } catch { continue; }
+    try {
+      gitdir = fs.readFileSync(path.join(admin, 'gitdir'), 'utf8').trim();
+    } catch {
+      continue;
+    }
     if (!samePath(path.resolve(admin, gitdir), expected)) continue;
     fs.rmSync(admin, { recursive: true, force: true });
     return;
   }
-  throw new Error('Could not find git\'s record of that worktree');
+  throw new Error("Could not find git's record of that worktree");
 }
 
 /** Delete a branch no worktree has checked out (after "not fully merged"). */
 export async function deleteBranch(projectId: string, repoPath: unknown, branch: unknown, { force = false }: { force?: boolean } = {}) {
   const context = await requireProjectRepository(projectId, repoPath);
   const name = typeof branch === 'string' ? branch.trim() : '';
-  if (!name || !await git.branchExists(context.mainPath, name)) return { error: `No local branch named ${name || '(empty)'}` };
-  const holder = context.list.find(item => item.branch === name);
+  if (!name || !(await git.branchExists(context.mainPath, name))) return { error: `No local branch named ${name || '(empty)'}` };
+  const holder = context.list.find((item) => item.branch === name);
   if (holder) return { error: `${name} is checked out in ${holder.path}` };
   try {
     await git.deleteBranch(context.mainPath, name, { force });
@@ -170,7 +172,13 @@ export async function mergedWorktrees(projectId: string, repoPath: unknown, base
 export async function lockWorktree(projectId: string, worktreePath: unknown, reason: unknown = '') {
   const context = await requireProjectWorktree(projectId, worktreePath);
   if (context.worktree.locked) return { ok: true };
-  await git.worktreeLock(context.mainPath, context.worktree.path, String(reason || '').trim().slice(0, LOCK_REASON_MAX));
+  await git.worktreeLock(
+    context.mainPath,
+    context.worktree.path,
+    String(reason || '')
+      .trim()
+      .slice(0, LOCK_REASON_MAX),
+  );
   return { ok: true };
 }
 
@@ -225,12 +233,15 @@ export async function repairWorktrees(projectId: string, repoPath: unknown, path
   const context = await requireProjectRepository(projectId, repoPath);
   const wanted: string[] = isList(paths) ? paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
   for (const candidate of wanted) {
-    const known = context.list.some(item => samePath(item.path, candidate));
+    const known = context.list.some((item) => samePath(item.path, candidate));
     if (!known && !pointsAtRepository(candidate, context.group.commonDir)) {
       return { error: `${candidate} is not a worktree of ${repositoryName(context.mainPath)}` };
     }
   }
-  const output = await git.worktreeRepair(context.mainPath, wanted.map(p => path.resolve(p)));
+  const output = await git.worktreeRepair(
+    context.mainPath,
+    wanted.map((p) => path.resolve(p)),
+  );
   return { ok: true, output };
 }
 
@@ -240,12 +251,9 @@ export async function repairWorktrees(projectId: string, repoPath: unknown, path
  */
 export async function prunePreview(projectId: string, repoPath: unknown) {
   const context = await requireProjectRepository(projectId, repoPath);
-  const worktrees = context.list.filter(item => item.prunable)
-    .map(item => ({ path: item.path, branch: item.branch, reason: item.prunableReason }));
-  const repoPaths = context.list.map(item => item.path);
-  const staleFolders = context.folders
-    .filter(f => f.mode === 'worktree' && !isDirectory(f.path) && repoPaths.some(p => samePath(p, f.sourcePath || '') || samePath(p, f.path)))
-    .map(f => ({ path: f.path, branch: f.branch || '' }));
+  const worktrees = context.list.filter((item) => item.prunable).map((item) => ({ path: item.path, branch: item.branch, reason: item.prunableReason }));
+  const repoPaths = context.list.map((item) => item.path);
+  const staleFolders = context.folders.filter((f) => f.mode === 'worktree' && !isDirectory(f.path) && repoPaths.some((p) => samePath(p, f.sourcePath || '') || samePath(p, f.path))).map((f) => ({ path: f.path, branch: f.branch || '' }));
   return { ok: true, worktrees, staleFolders };
 }
 
@@ -272,7 +280,9 @@ export async function attachToProject(projectId: string, worktreePath: unknown) 
   if (isProjectFolder(context.project, context.worktree.path)) return { error: 'The project folder is part of the project already' };
   if (context.worktree.isMain) return given.projects.attachFolder(projectId, { path: context.worktree.path, mode: 'in-place' });
   return given.projects.registerWorktreeFolder(projectId, {
-    path: context.worktree.path, sourcePath: context.mainPath, branch: context.worktree.branch,
+    path: context.worktree.path,
+    sourcePath: context.mainPath,
+    branch: context.worktree.branch,
   });
 }
 
@@ -300,10 +310,7 @@ export async function worktreeChanges(projectId: string, worktreePath: unknown) 
   const main = list[0];
   // With no remote at all, "unpushed" means not in the main worktree's branch.
   const fallbackBase = !worktree.isMain && main?.branch && main.branch !== worktree.branch ? main.branch : '';
-  const [snap, unpushed] = await Promise.all([
-    git.snapshot(worktree.path, { commitLimit: 1 }),
-    git.unpushedCommits(worktree.path, { fallbackBase }),
-  ]);
+  const [snap, unpushed] = await Promise.all([git.snapshot(worktree.path, { commitLimit: 1 }), git.unpushedCommits(worktree.path, { fallbackBase })]);
   if (!snap.git) throw new Error('That folder is not a git checkout');
   const changes = snap.changes;
   return {
@@ -337,14 +344,10 @@ export { copyMatchingFiles } from './worktree-copy';
 export { createWorktree, listRepoBranches, suggestPathFor, suggestWorktreePath } from './worktree-create';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { refFolderName, renderPathTemplate } from './worktree-create';
-export {
-  createdAt, lastModifiedAt, listProjectWorktrees, mapLimit, requireProjectRepository, worktreeKind
-} from './worktree-repos';
+export { createdAt, lastModifiedAt, listProjectWorktrees, mapLimit, requireProjectRepository, worktreeKind } from './worktree-repos';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { requireProjectWorktree } from './worktree-repos';
 export { init, resolveUserPath } from './worktree-state';
-export type {
-  CreateWorktreeSpec, GitWorktree, WorktreeInitContext
-} from './worktree-types';
+export type { CreateWorktreeSpec, GitWorktree, WorktreeInitContext } from './worktree-types';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { findNestedRepos };

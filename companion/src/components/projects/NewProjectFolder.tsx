@@ -7,10 +7,18 @@ import { baseName } from '@/files/computer-path';
 import type { NewFolder } from '@/projects/new-project';
 import { colors, spacing } from '@/theme';
 
-const MODES = [{ mode: 'in-place', label: 'As it is' }, { mode: 'worktree', label: 'New worktree' }] as const;
+const MODES = [
+  { mode: 'in-place', label: 'As it is' },
+  { mode: 'worktree', label: 'New worktree' },
+] as const;
 
 /** A folder of New project: how the project works in it, the env files a worktree copies, and its branch. */
-export function NewProjectFolder({ folder, ownBranch, onChange, onRemove }: {
+export function NewProjectFolder({
+  folder,
+  ownBranch,
+  onChange,
+  onRemove,
+}: {
   folder: NewFolder;
   /** Each worktree names its own branch. */
   ownBranch: boolean;
@@ -26,8 +34,12 @@ export function NewProjectFolder({ folder, ownBranch, onChange, onRemove }: {
     <View style={styles.folder}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text style={styles.name} numberOfLines={1}>{name}</Text>
-          <Text style={styles.path} numberOfLines={1}>{folder.git?.branch ? `on ${folder.git.branch} · ${folder.path}` : folder.path}</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.path} numberOfLines={1}>
+            {folder.git?.branch ? `on ${folder.git.branch} · ${folder.path}` : folder.path}
+          </Text>
         </View>
         <Pressable onPress={onRemove} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Remove ${name}`}>
           <Ionicons name="close" size={20} color={colors.textDim} />
@@ -38,7 +50,9 @@ export function NewProjectFolder({ folder, ownBranch, onChange, onRemove }: {
         <>
           {folder.mode === null ? <Text style={styles.ask}>This is a git repository. How should the project work in it?</Text> : null}
           <View style={styles.chips}>
-            {MODES.map((m) => <Chip key={m.mode} label={m.label} on={folder.mode === m.mode} onPress={() => onChange({ mode: m.mode })} />)}
+            {MODES.map((m) => (
+              <Chip key={m.mode} label={m.label} on={folder.mode === m.mode} onPress={() => onChange({ mode: m.mode })} />
+            ))}
           </View>
         </>
       ) : null}
@@ -46,13 +60,13 @@ export function NewProjectFolder({ folder, ownBranch, onChange, onRemove }: {
         <>
           <Text style={styles.note}>Environment files copied into the new worktree:</Text>
           <View style={styles.chips}>
-            {folder.envFiles.map((file) => <Chip key={file} label={file} on={folder.copyEnv.includes(file)} onPress={() => toggle(file)} />)}
+            {folder.envFiles.map((file) => (
+              <Chip key={file} label={file} on={folder.copyEnv.includes(file)} onPress={() => toggle(file)} />
+            ))}
           </View>
         </>
       ) : null}
-      {worktree && ownBranch ? (
-        <TextInput value={folder.branch} onChangeText={(branch) => onChange({ branch })} placeholder="Branch (empty: the project name)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
-      ) : null}
+      {worktree && ownBranch ? <TextInput value={folder.branch} onChangeText={(branch) => onChange({ branch })} placeholder="Branch (empty: the project name)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} /> : null}
     </View>
   );
 }

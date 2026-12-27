@@ -62,7 +62,7 @@ class Reader {
   }
 
   private unfinished(start: number): ShellCommand[] {
-    const whole = this.commands.filter(command => command.start < start);
+    const whole = this.commands.filter((command) => command.start < start);
     return [...whole, { words: [], line: this.lineAt(start), raw: this.text.slice(start), runs: false, unfinished: true }];
   }
 
@@ -316,7 +316,11 @@ class Reader {
 
 /** Null when the reader cannot follow: nesting deep enough overflows it. */
 function readAll(text: string): ShellCommand[] | null {
-  try { return new Reader(text).read(); } catch { return null; }
+  try {
+    return new Reader(text).read();
+  } catch {
+    return null;
+  }
 }
 
 export function shellCommands(content: string): ShellCommand[] {

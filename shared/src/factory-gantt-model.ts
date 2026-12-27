@@ -103,7 +103,12 @@ function endOf(job: GanttJob, span: StageSpan, now: number): number {
 function pipelineStage(job: GanttJob): FactoryStage | null {
   if (isOver(job) || job.stage === 'merging') return null;
   if (PIPELINE.includes(job.stage)) return job.stage;
-  const back = [job.resumeStage, ...spansOf(job).map(span => span.stage).reverse()];
+  const back = [
+    job.resumeStage,
+    ...spansOf(job)
+      .map((span) => span.stage)
+      .reverse(),
+  ];
   return back.find((stage): stage is FactoryStage => stage !== undefined && PIPELINE.includes(stage)) ?? null;
 }
 
@@ -116,7 +121,9 @@ function plannedStages(job: GanttJob): readonly FactoryStage[] {
 function realBars(job: GanttJob, now: number, axis: { start: number; total: number }): GanttBar[] {
   const { start, total } = axis;
   // A bar that ended before the window is not drawn, one that began before it starts at its edge (its title keeps the whole time).
-  const inWindow = spansOf(job).map((span, index) => ({ span, index })).filter(({ span }) => endOf(job, span, now) >= start);
+  const inWindow = spansOf(job)
+    .map((span, index) => ({ span, index }))
+    .filter(({ span }) => endOf(job, span, now) >= start);
   return inWindow.map(({ span, index }) => {
     const whole = time(span.startedAt);
     const from = Math.max(whole, start);
@@ -142,7 +149,7 @@ function realBars(job: GanttJob, now: number, axis: { start: number; total: numb
  * The title of each bar keeps the real time.
  */
 function readable(bars: GanttBar[]): GanttBar[] {
-  const wide = bars.map(bar => ({ ...bar, span: Math.max(bar.span, MIN_SPAN) }));
+  const wide = bars.map((bar) => ({ ...bar, span: Math.max(bar.span, MIN_SPAN) }));
   let end = 0;
   for (const bar of wide) {
     bar.from = Math.max(bar.from, end);
@@ -153,12 +160,20 @@ function readable(bars: GanttBar[]): GanttBar[] {
     bar.from = Math.max(0, Math.min(bar.from, limit - bar.span));
     limit = bar.from;
   }
-  return wide.map(bar => ({ ...bar, labelled: bar.span >= LABEL_SPAN }));
+  return wide.map((bar) => ({ ...bar, labelled: bar.span >= LABEL_SPAN }));
 }
 
 function plannedBars(job: GanttJob): GanttBar[] {
   return plannedStages(job).map((stage, slot) => ({
-    key: `planned-${stage}`, stage, kind: 'planned', label: STAGE_LABELS[stage], labelled: true, from: 0, span: 0, slot, title: `${STAGE_LABELS[stage]}: still to come`,
+    key: `planned-${stage}`,
+    stage,
+    kind: 'planned',
+    label: STAGE_LABELS[stage],
+    labelled: true,
+    from: 0,
+    span: 0,
+    slot,
+    title: `${STAGE_LABELS[stage]}: still to come`,
   }));
 }
 
@@ -170,13 +185,16 @@ function byRecency(a: GanttJob, b: GanttJob): number {
 /** The jobs the view draws: every one that is not over, and the newest finished ones that ended within the window. */
 function shownJobs<J extends GanttJob>(jobs: readonly J[], now: number): J[] {
   const endedAt = (job: GanttJob): number => time(job.endedAt ?? job.updatedAt);
-  const finished = jobs.filter(job => isOver(job) && now - endedAt(job) <= WINDOW_MS).sort((a, b) => endedAt(b) - endedAt(a)).slice(0, FINISHED_SHOWN);
-  return [...jobs.filter(job => !isOver(job)), ...finished];
+  const finished = jobs
+    .filter((job) => isOver(job) && now - endedAt(job) <= WINDOW_MS)
+    .sort((a, b) => endedAt(b) - endedAt(a))
+    .slice(0, FINISHED_SHOWN);
+  return [...jobs.filter((job) => !isOver(job)), ...finished];
 }
 
 /** When the first job drawn was created, but not before the window starts; `now` when there is none. */
 function axisStart(jobs: readonly GanttJob[], now: number): number {
-  return Math.max(now - WINDOW_MS, Math.min(now, ...jobs.map(job => time(createdOf(job)))));
+  return Math.max(now - WINDOW_MS, Math.min(now, ...jobs.map((job) => time(createdOf(job)))));
 }
 
 /** The marks of the axis: from the start of the window to now. */
@@ -193,12 +211,12 @@ function ganttModel<J extends GanttJob>(jobs: readonly J[], now: number): GanttM
   const start = axisStart(shown, now);
   const total = Math.max(now - start, MIN_AXIS_MS);
   // Not toSorted: the phone's engine does not have it.
-  const rows = [...shown].sort(byRecency).map(job => ({
+  const rows = [...shown].sort(byRecency).map((job) => ({
     job,
     running: !isOver(job),
     bars: [...readable(realBars(job, now, { start, total })), ...plannedBars(job)],
   }));
-  const slots = Math.max(0, ...rows.map(row => row.bars.filter(bar => bar.kind === 'planned').length));
+  const slots = Math.max(0, ...rows.map((row) => row.bars.filter((bar) => bar.kind === 'planned').length));
   return { rows, ticks: ticksOf(total), slots };
 }
 

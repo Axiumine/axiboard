@@ -40,11 +40,7 @@ import { actionArgs, doneMessage, repoArg, validNumber } from './pull-requests-a
 import { cleanGhText, GH_MISSING, ghFailure, thrownFailure } from './pull-requests-errors';
 import { parseFileLines } from './pull-requests-files';
 import { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
-import type {
-  ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult,
-  InitContext, Logger, NormalizedPullRequest, ParsedRemote, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget,
-  RunGh, TargetResult, TargetSummary,
-} from './pull-requests-types';
+import type { ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult, InitContext, Logger, NormalizedPullRequest, ParsedRemote, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget, RunGh, TargetResult, TargetSummary } from './pull-requests-types';
 
 // find-binary is still CommonJS: a typed require keeps its load order.
 interface FindBinaryApi {
@@ -146,21 +142,31 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
     const errOut: Buffer[] = [];
     let size = 0;
     let failure: Error | null = null;
-    const stop = (err: Error) => { if (!failure) failure = err; try { child.kill('SIGTERM'); } catch {} };
+    const stop = (err: Error) => {
+      if (!failure) failure = err;
+      try {
+        child.kill('SIGTERM');
+      } catch {}
+    };
     const timer = setTimeout(() => stop(new Error(`gh did not answer within ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
     child.stdout.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_OUTPUT_BYTES) stop(new Error('gh answered with more data than the app reads'));
       else out.push(chunk);
     });
-    child.stderr.on('data', (chunk: Buffer) => { if (errOut.length < 256) errOut.push(chunk); });
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (errOut.length < 256) errOut.push(chunk);
+    });
     child.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       reject(err.code === 'ENOENT' ? missingError() : err);
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (failure) { reject(failure); return; }
+      if (failure) {
+        reject(failure);
+        return;
+      }
       const stdout = Buffer.concat(out);
       resolve({ stdout: binary ? stdout : stdout.toString('utf8'), stderr: Buffer.concat(errOut).toString('utf8'), code, gh });
     });
@@ -209,28 +215,34 @@ export async function resolveRepo(dir: string, remoteName?: string | null): Prom
     if (parsed && isGitHubHost(parsed.host)) remotes.push({ name: remote.name, ...parsed });
   }
   if (!remotes.length) return null;
-  let chosen: (ParsedRemote & { name: string }) | null | undefined = remoteName ? remotes.find(r => r.name === remoteName) : null;
+  let chosen: (ParsedRemote & { name: string }) | null | undefined = remoteName ? remotes.find((r) => r.name === remoteName) : null;
   if (!chosen) {
     const config = await Promise.resolve(g.configListIncludes(dir)).catch(() => [] as { key: string; value: string }[]);
     for (const entry of config || []) {
       const m = /^remote\.(.+)\.gh-resolved$/.exec(entry.key || '');
       if (!m) continue;
-      const remote = remotes.find(r => r.name === m[1]);
+      const remote = remotes.find((r) => r.name === m[1]);
       if (!remote) continue;
       const value = String(entry.value || '').trim();
-      if (value === 'base') { chosen = remote; break; }
+      if (value === 'base') {
+        chosen = remote;
+        break;
+      }
       // gh repo set-default can also name another repository on that host.
       const other = /^([\w.-]+)\/([\w.-]+)$/.exec(value);
-      if (other) { chosen = { ...remote, owner: other[1], repo: other[2] }; break; }
+      if (other) {
+        chosen = { ...remote, owner: other[1], repo: other[2] };
+        break;
+      }
     }
   }
-  if (!chosen) chosen = remotes.find(r => r.name === 'origin') || remotes.find(r => r.name === 'upstream') || remotes[0];
+  if (!chosen) chosen = remotes.find((r) => r.name === 'origin') || remotes.find((r) => r.name === 'upstream') || remotes[0];
   return {
     remote: chosen.name,
     host: chosen.host,
     owner: chosen.owner,
     repo: chosen.repo,
-    remotes: remotes.map(r => ({ name: r.name, host: r.host, slug: `${r.owner}/${r.repo}` })),
+    remotes: remotes.map((r) => ({ name: r.name, host: r.host, slug: `${r.owner}/${r.repo}` })),
   };
 }
 
@@ -262,24 +274,34 @@ export const LIST_QUERY = `query($owner: String!, $repo: String!, $states: [Pull
  * starts at `repository` and fails without one; a mutation passes
  * `{ repository: false }`. `env` is for a login that is not gh's own (GH_TOKEN).
  */
-export async function graphql<T = GqlData>(
-  target: { host: string }, query: string, variables: Record<string, unknown>,
-  ...rest: [timeoutMs?: number, options?: { repository?: boolean; env?: Record<string, string> }]
-): Promise<GraphqlResult<T>> {
+export async function graphql<T = GqlData>(target: { host: string }, query: string, variables: Record<string, unknown>, ...rest: [timeoutMs?: number, options?: { repository?: boolean; env?: Record<string, string> }]): Promise<GraphqlResult<T>> {
   const [timeoutMs = READ_TIMEOUT_MS, { repository = true, env } = {}] = rest;
   let result: GhResult;
   try {
     result = await runGh(['api', 'graphql', '--hostname', target.host, '--input', '-'], {
-      input: JSON.stringify({ query, variables }), timeoutMs, ...(env && { env }),
+      input: JSON.stringify({ query, variables }),
+      timeoutMs,
+      ...(env && { env }),
     });
   } catch (err) {
     return thrownFailure(err);
   }
   // The shape of `data` is the one the caller's query asks GitHub for.
   let json: { errors?: ({ message?: string } | null)[]; data?: T | null } | null = null;
-  try { json = JSON.parse(result.stdout); } catch {}
+  try {
+    json = JSON.parse(result.stdout);
+  } catch {}
   if (json && Array.isArray(json.errors) && json.errors.length) {
-    return ghFailure({ code: 1, stderr: json.errors.map(e => e && e.message).filter(Boolean).join('\n') }, target);
+    return ghFailure(
+      {
+        code: 1,
+        stderr: json.errors
+          .map((e) => e && e.message)
+          .filter(Boolean)
+          .join('\n'),
+      },
+      target,
+    );
   }
   if (result.code !== 0) return ghFailure(result, target);
   if (!json || !json.data) return { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' };
@@ -312,7 +334,11 @@ export async function listOpen(dir: string, { remote = null }: { remote?: string
   let size = OPEN_PAGE_SIZE;
   for (let request = 0; request < MAX_OPEN_REQUESTS && items.length < MAX_OPEN; request++) {
     const answer: GraphqlResult<{ repository: RepositoryNode }> = await graphql(target, LIST_QUERY, {
-      owner: target.owner, repo: target.repo, states: ['OPEN'], first: Math.min(size, MAX_OPEN - items.length), after,
+      owner: target.owner,
+      repo: target.repo,
+      states: ['OPEN'],
+      first: Math.min(size, MAX_OPEN - items.length),
+      after,
     });
     // A busy repository can make GitHub give up on 100 at once (a 502 or 504
     // after about ten seconds): the same page again, in smaller ones.
@@ -344,15 +370,19 @@ export function validCursor(value: unknown): boolean {
 
 /** One page of closed and/or merged pull requests, newest first. */
 export async function listPage(dir: string, { remote = null, states = PAGE_STATES, first = 10, after = null }: { remote?: string | null; states?: unknown; first?: unknown; after?: unknown } = {}) {
-  const wanted = Array.isArray(states) ? [...new Set((states as unknown[]).map(s => String(s).toUpperCase()))] : [];
-  if (!wanted.length || !wanted.every(s => PAGE_STATES.includes(s))) return { error: 'Only closed and merged pull requests come in pages', code: 'bad-request' };
+  const wanted = Array.isArray(states) ? [...new Set((states as unknown[]).map((s) => String(s).toUpperCase()))] : [];
+  if (!wanted.length || !wanted.every((s) => PAGE_STATES.includes(s))) return { error: 'Only closed and merged pull requests come in pages', code: 'bad-request' };
   const size = Number(first);
   if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) return { error: 'A page holds 1 to 100 pull requests', code: 'bad-request' };
   if (!validCursor(after)) return { error: 'Not a page cursor', code: 'bad-request' };
   const { target, failure } = await targetFor(dir, remote);
   if (failure) return failure;
   const answer = await graphql<{ repository: RepositoryNode }>(target, LIST_QUERY, {
-    owner: target.owner, repo: target.repo, states: wanted, first: size, after: after || null,
+    owner: target.owner,
+    repo: target.repo,
+    states: wanted,
+    first: size,
+    after: after || null,
   });
   if (!answer.ok) return { ...answer, ...targetSummary(target) };
   const connection = answer.data.repository.pullRequests || {};
@@ -377,11 +407,7 @@ export async function files(dir: string, { remote = null, number }: { remote?: s
   if (failure) return failure;
   let result: GhResult;
   try {
-    result = await runGh([
-      'api', '--hostname', target.host, '--paginate',
-      `repos/${target.owner}/${target.repo}/pulls/${n}/files?per_page=100`,
-      '--jq', '.[] | {filename, previous_filename, status, additions, deletions, patch}',
-    ], { timeoutMs: FILES_TIMEOUT_MS });
+    result = await runGh(['api', '--hostname', target.host, '--paginate', `repos/${target.owner}/${target.repo}/pulls/${n}/files?per_page=100`, '--jq', '.[] | {filename, previous_filename, status, additions, deletions, patch}'], { timeoutMs: FILES_TIMEOUT_MS });
   } catch (err) {
     return thrownFailure(err);
   }

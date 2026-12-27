@@ -12,21 +12,44 @@ const { wireSessionsLater, LOOK_EVERY_MS } = require(paths.file('src/main/app/se
 
 const HOUR = 3_600_000;
 const START = Date.UTC(2027, 0, 4, 9);
-const inHours = hours => new Date(START + hours * HOUR).toISOString();
+const inHours = (hours) => new Date(START + hours * HOUR).toISOString();
 
-beforeEach(() => { mock.timers.enable({ apis: ['setInterval', 'Date'], now: START }); });
-afterEach(() => { mock.timers.reset(); });
+beforeEach(() => {
+  mock.timers.enable({ apis: ['setInterval', 'Date'], now: START });
+});
+afterEach(() => {
+  mock.timers.reset();
+});
 
 function rig({ database = memoryDatabase(), settings = {}, live = {}, meta = {}, rows = ['a', 'b'] } = {}) {
   const ipc = fakeIpc();
   const sinks = [];
   const h = { database, settings, changes: 0, opened: [], returned: [] };
-  wireSessionsLater({
-    addSink: (sink) => { sinks.push(sink); }, ipcMain: ipc.ipcMain, store: { database }, settings: () => settings,
-    emit: (channel) => { if (channel === 'sessions-later-changed') h.changes += 1; },
-    sessions: { live: id => live[id], row: id => (rows.includes(id) ? { sessionId: id } : null), meta: id => meta[id] },
-  }, { opened: (id) => { h.opened.push(id); }, returned: (id, words) => { h.returned.push([id, words.body, words.plain]); } });
-  h.say = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  wireSessionsLater(
+    {
+      addSink: (sink) => {
+        sinks.push(sink);
+      },
+      ipcMain: ipc.ipcMain,
+      store: { database },
+      settings: () => settings,
+      emit: (channel) => {
+        if (channel === 'sessions-later-changed') h.changes += 1;
+      },
+      sessions: { live: (id) => live[id], row: (id) => (rows.includes(id) ? { sessionId: id } : null), meta: (id) => meta[id] },
+    },
+    {
+      opened: (id) => {
+        h.opened.push(id);
+      },
+      returned: (id, words) => {
+        h.returned.push([id, words.body, words.plain]);
+      },
+    },
+  );
+  h.say = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
   h.set = (id, until, note = '') => ipc.invoke('set-session-later', id, until && { until, note });
   h.invoke = ipc.invoke;
   h.aside = async () => (await ipc.invoke('get-sessions-later')).bySession;
@@ -76,7 +99,10 @@ test('a date that came while the app was closed counts at the next start', async
   const h = rig({ database: before.database });
   assert.deepEqual([await h.aside(), h.returned], [{}, []], 'the lists have it at once');
   mock.timers.tick(LOOK_EVERY_MS);
-  assert.deepEqual(h.returned.map(([id]) => id), ['a']);
+  assert.deepEqual(
+    h.returned.map(([id]) => id),
+    ['a'],
+  );
 });
 
 test('one that was archived, or that no list has any more, comes back in silence; one that runs with no transcript yet is told of', async () => {
@@ -122,7 +148,10 @@ test('a session that takes another id stays aside under it', async () => {
   h.say('session-forked', 'x', 'y');
   assert.deepEqual([Object.keys(await h.aside()), h.changes], [['a3'], 3]);
   mock.timers.tick(HOUR);
-  assert.deepEqual(h.returned.map(([id]) => id), ['a3']);
+  assert.deepEqual(
+    h.returned.map(([id]) => id),
+    ['a3'],
+  );
 });
 
 test('with the switch in Features off the lists have every session, and nothing is said', async () => {

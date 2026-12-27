@@ -29,46 +29,9 @@ import * as yaml from 'js-yaml';
 import { firstSentences, slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
 import { fieldsOf, isRecord, isList } from '../common/unknown-values';
+import type { ActivePlugin, ClaudeConfig, FrontmatterData, FsImpl, InstalledPlugins, LocalEntry, McpSpec, PluginInstall, PluginManifest, ScanOptions, Settings } from './claude-local-commands-types';
 
-/** The parts of `fs` this module reads with (a fake can stand in for it). */
-export type FsImpl = Pick<typeof fs, 'openSync' | 'readSync' | 'closeSync' | 'readFileSync' | 'readdirSync' | 'statSync' | 'existsSync'>;
-
-/** A frontmatter as an object: anything a YAML file can hold. */
-export type FrontmatterData = Record<string, unknown>;
-
-/** One command of the user's own, as the catalog shows it. */
-export interface LocalEntry {
-  id: string;
-  cli: string;
-  kind: string;
-  command: string;
-  name: string;
-  inputArgs?: string;
-  acceptedValues?: string[];
-  description: string;
-  outputBehavior?: string;
-  source: string;
-  origin?: string;
-  /** The file on this computer: never part of the catalog, which a phone reads too. */
-  file?: string;
-  _addedPrefix?: string;
-}
-
-interface ScanOptions {
-  source: string;
-  origin: (name: string) => string;
-  prefix?: string;
-  fsImpl: FsImpl;
-  skip?: RegExp | null;
-}
-
-interface PluginManifest { name?: unknown; skills?: unknown; commands?: unknown }
-interface ActivePlugin { key: string; name: string; dir: string; manifest: PluginManifest }
-interface PluginInstall { scope?: string; projectPath?: string; installPath?: string }
-interface InstalledPlugins { plugins?: Record<string, unknown> }
-interface Settings { enabledPlugins?: unknown }
-interface ClaudeConfig { projects?: Record<string, { mcpServers?: unknown } | undefined>; mcpServers?: unknown }
-interface McpSpec { url?: string; type?: string; command?: string }
+export type { FsImpl, LocalEntry };
 
 const HEAD_BYTES = 16 * 1024;
 const MAX_ENTRIES = 600;
@@ -85,20 +48,35 @@ export function readHead(file: string, fsImpl: FsImpl): string | null {
   } catch {
     return null;
   } finally {
-    if (fd !== undefined) try { fsImpl.closeSync(fd); } catch {}
+    if (fd !== undefined)
+      try {
+        fsImpl.closeSync(fd);
+      } catch {}
   }
 }
 
 function readJson<T = unknown>(file: string, fsImpl: FsImpl): T | null {
-  try { return JSON.parse(fsImpl.readFileSync(file, 'utf8')) as T; } catch { return null; }
+  try {
+    return JSON.parse(fsImpl.readFileSync(file, 'utf8')) as T;
+  } catch {
+    return null;
+  }
 }
 
 export function listDir(dir: string, fsImpl: FsImpl): fs.Dirent[] {
-  try { return fsImpl.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  try {
+    return fsImpl.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }
 
 function isDir(p: string, fsImpl: FsImpl): boolean {
-  try { return fsImpl.statSync(p).isDirectory(); } catch { return false; }
+  try {
+    return fsImpl.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** The `key: value` lines at the top level of a frontmatter, as written (quotes taken off). */
@@ -139,7 +117,9 @@ export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: 
 export function boolField(value: unknown): boolean | undefined {
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return value === 1 ? true : value === 0 ? false : undefined;
-  const v = String(value ?? '').trim().toLowerCase();
+  const v = String(value ?? '')
+    .trim()
+    .toLowerCase();
   if (['true', 'yes', 'on', '1'].includes(v)) return true;
   if (['false', 'no', 'off', '0'].includes(v)) return false;
   return undefined;
@@ -149,7 +129,15 @@ const oneLine = (value: unknown): string => (typeof value === 'string' ? value.r
 
 /** What the skill says it does: its description, or the first line of its text. */
 export function describe(data: FrontmatterData, body: string): string {
-  const text = oneLine(data.description) || oneLine((String(body).split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#')) || '').replace(/^[-*>\s]+/, ''));
+  const text =
+    oneLine(data.description) ||
+    oneLine(
+      (
+        String(body)
+          .split(/\r?\n/)
+          .find((l) => l.trim() && !l.startsWith('#')) || ''
+      ).replace(/^[-*>\s]+/, ''),
+    );
   return firstSentences(text, 2) || 'No description.';
 }
 
@@ -163,7 +151,9 @@ export function repoOf(dir: string, fsImpl: FsImpl = fs): { root: string | null;
   for (;;) {
     const dotGit = path.join(at, '.git');
     let stat: fs.Stats | null = null;
-    try { stat = fsImpl.statSync(dotGit); } catch {}
+    try {
+      stat = fsImpl.statSync(dotGit);
+    } catch {}
     if (stat && stat.isDirectory()) return { root: at, mainRoot: null };
     if (stat && stat.isFile()) {
       const m = /gitdir:\s*(.+)/.exec(readHead(dotGit, fsImpl) || '');
@@ -212,18 +202,7 @@ function makeEntry({ kind, name, data, body, source, origin, file }: { kind: str
   const safe = safeName(name);
   if (!safe) return null;
   const hint = oneLine(data['argument-hint']);
-  return {
-    id: `claude:${kind}:${slug(source)}:${slug(safe)}`,
-    cli: 'claude',
-    kind,
-    command: `/${safe}`,
-    name: safe,
-    ...(hint ? { inputArgs: hint.slice(0, 200) } : {}),
-    description: describe(data, body),
-    source,
-    origin,
-    file,
-  };
+  return { id: `claude:${kind}:${slug(source)}:${slug(safe)}`, cli: 'claude', kind, command: `/${safe}`, name: safe, ...(hint ? { inputArgs: hint.slice(0, 200) } : {}), description: describe(data, body), source, origin, file };
 }
 
 /** The skills in a `skills/` folder: one per subfolder with a SKILL.md. */
@@ -245,7 +224,10 @@ function scanCommands(dir: string, { source, origin, prefix = '', fsImpl }: Scan
     if (parts.length > MAX_COMMAND_DEPTH) return;
     for (const d of listDir(at, fsImpl)) {
       const full = path.join(at, d.name);
-      if (d.isDirectory()) { walk(full, [...parts, d.name]); continue; }
+      if (d.isDirectory()) {
+        walk(full, [...parts, d.name]);
+        continue;
+      }
       if (!/\.md$/i.test(d.name)) continue;
       const base = d.name.replace(/\.md$/i, '');
       if (RESERVED.test(base)) continue;

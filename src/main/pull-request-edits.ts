@@ -85,19 +85,25 @@ export const UPDATE_METHODS = ['MERGE', 'REBASE'];
 
 // --- Checks of the fields ---
 
-export const isNodeId: Check = v => typeof v === 'string' && /^[A-Za-z0-9_=+/-]{1,200}$/.test(v);
-export const isTitle: Check = v => typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_TITLE && !/[\r\n]/.test(v);
+export const isNodeId: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9_=+/-]{1,200}$/.test(v);
+export const isTitle: Check = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_TITLE && !/[\r\n]/.test(v);
 export const isBody = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_BODY;
-export const isText: Check = v => isBody(v) && v.trim().length > 0;
-const isHash: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
-const isPath: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 4096 && !v.includes('\0');
-export const isBool: Check = v => typeof v === 'boolean';
-const isJobId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
-export const oneOf = (...values: string[]): Check => v => values.some(known => known === v);
-export const listOf = (check: Check): Check => v => isList(v) && v.length <= MAX_LIST && v.every(check);
+export const isText: Check = (v) => isBody(v) && v.trim().length > 0;
+const isHash: Check = (v) => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
+const isPath: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 4096 && !v.includes('\0');
+export const isBool: Check = (v) => typeof v === 'boolean';
+const isJobId: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+export const oneOf =
+  (...values: string[]): Check =>
+  (v) =>
+    values.some((known) => known === v);
+export const listOf =
+  (check: Check): Check =>
+  (v) =>
+    isList(v) && v.length <= MAX_LIST && v.every(check);
 // A GitHub login (a bot's ends in [bot]) and a team's slug.
-const isLogin: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
-const isTeamSlug: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);
+const isLogin: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/.test(v);
+const isTeamSlug: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(v);
 
 /** A branch name git itself would take (git check-ref-format, for refs/heads/<name>). */
 export function isBranchName(v: unknown): boolean {
@@ -105,7 +111,7 @@ export function isBranchName(v: unknown): boolean {
   if (v === '@' || v.startsWith('-') || v.startsWith('/') || v.endsWith('/') || v.endsWith('.') || v.endsWith('.lock')) return false;
   if (v.includes('..') || v.includes('//') || v.includes('@{')) return false;
   if (/[\x00-\x20\x7f~^:?*[\\]/.test(v)) return false;
-  return v.split('/').every(part => part && !part.startsWith('.') && !part.endsWith('.lock'));
+  return v.split('/').every((part) => part && !part.startsWith('.') && !part.endsWith('.lock'));
 }
 
 // --- What may be changed ---
@@ -121,21 +127,19 @@ const COMMENT_KINDS = {
   'comment-edit': {
     // A review's own text may be emptied; a comment's may not.
     fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT, REVIEW), id: isNodeId, body: isBody },
-    check: p => (p.type === REVIEW || p.body.trim() ? null : 'A comment cannot be empty.'),
-    mutation: p => {
+    check: (p) => (p.type === REVIEW || p.body.trim() ? null : 'A comment cannot be empty.'),
+    mutation: (p) => {
       if (p.type === ISSUE_COMMENT) return 'mutation($id: ID!, $body: String!) { updateIssueComment(input: { id: $id, body: $body }) { clientMutationId } }';
       if (p.type === REVIEW_COMMENT) return 'mutation($id: ID!, $body: String!) { updatePullRequestReviewComment(input: { pullRequestReviewCommentId: $id, body: $body }) { clientMutationId } }';
       return 'mutation($id: ID!, $body: String!) { updatePullRequestReview(input: { pullRequestReviewId: $id, body: $body }) { clientMutationId } }';
     },
-    variables: p => ({ id: p.id, body: p.body }),
+    variables: (p) => ({ id: p.id, body: p.body }),
     done: () => 'Comment saved.',
   },
   'comment-delete': {
     fields: { type: oneOf(ISSUE_COMMENT, REVIEW_COMMENT), id: isNodeId },
-    mutation: p => (p.type === ISSUE_COMMENT
-      ? 'mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }'
-      : 'mutation($id: ID!) { deletePullRequestReviewComment(input: { id: $id }) { clientMutationId } }'),
-    variables: p => ({ id: p.id }),
+    mutation: (p) => (p.type === ISSUE_COMMENT ? 'mutation($id: ID!) { deleteIssueComment(input: { id: $id }) { clientMutationId } }' : 'mutation($id: ID!) { deletePullRequestReviewComment(input: { id: $id }) { clientMutationId } }'),
+    variables: (p) => ({ id: p.id }),
     done: () => 'Comment deleted.',
   },
   'comment-hide': {
@@ -176,7 +180,7 @@ export const KINDS: Record<string, Kind> = {
   title: {
     fields: { pullRequestId: isNodeId, title: isTitle },
     mutation: 'mutation($pullRequestId: ID!, $title: String!) { updatePullRequest(input: { pullRequestId: $pullRequestId, title: $title }) { pullRequest { id } } }',
-    variables: p => ({ pullRequestId: p.pullRequestId, title: p.title.trim() }),
+    variables: (p) => ({ pullRequestId: p.pullRequestId, title: p.title.trim() }),
     done: () => 'Title saved.',
   },
   body: {
@@ -187,13 +191,13 @@ export const KINDS: Record<string, Kind> = {
   create: {
     fields: { base: isBranchName, head: isBranchName, title: isTitle, body: isBody, draft: isBool },
     optional: ['body', 'draft'],
-    check: p => (p.base === p.head ? 'Choose two different branches.' : null),
+    check: (p) => (p.base === p.head ? 'Choose two different branches.' : null),
     needsRepositoryId: true,
     mutation: `mutation($repositoryId: ID!, $base: String!, $head: String!, $title: String!, $body: String, $draft: Boolean) {
   createPullRequest(input: { repositoryId: $repositoryId, baseRefName: $base, headRefName: $head, title: $title, body: $body, draft: $draft }) { pullRequest { id number url } }
 }`,
-    variables: p => ({ repositoryId: p.repositoryId, base: p.base, head: p.head, title: p.title.trim(), body: p.body || null, draft: !!p.draft }),
-    extra: data => {
+    variables: (p) => ({ repositoryId: p.repositoryId, base: p.base, head: p.head, title: p.title.trim(), body: p.body || null, draft: !!p.draft }),
+    extra: (data) => {
       const made = fieldsOf(fieldsOf(data.createPullRequest).pullRequest);
       return { number: made.number ?? null, url: made.url ?? null };
     },
@@ -207,7 +211,7 @@ export const KINDS: Record<string, Kind> = {
     fields: { pullRequestId: isNodeId, base: isBranchName },
     repository: true,
     mutation: 'mutation($pullRequestId: ID!, $base: String!) { updatePullRequest(input: { pullRequestId: $pullRequestId, baseRefName: $base }) { pullRequest { id } } }',
-    done: p => `The base is ${p.base} now.`,
+    done: (p) => `The base is ${p.base} now.`,
   },
   comment: {
     fields: { pullRequestId: isNodeId, body: isText },
@@ -235,20 +239,19 @@ export const KINDS: Record<string, Kind> = {
     // A review the account started on GitHub and left pending is the one submitted.
     fields: { pullRequestId: isNodeId, event: oneOf(...REVIEW_EVENTS), body: isBody, pendingReviewId: isNodeId },
     optional: ['body', 'pendingReviewId'],
-    check: p => (p.event !== 'APPROVE' && !String(p.body || '').trim() ? 'Write what the review says.' : null),
-    mutation: p => (p.pendingReviewId
-      ? 'mutation($pendingReviewId: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: { pullRequestReviewId: $pendingReviewId, event: $event, body: $body }) { clientMutationId } }'
-      : 'mutation($pullRequestId: ID!, $event: PullRequestReviewEvent!, $body: String) { addPullRequestReview(input: { pullRequestId: $pullRequestId, event: $event, body: $body }) { clientMutationId } }'),
-    variables: p => (p.pendingReviewId
-      ? { pendingReviewId: p.pendingReviewId, event: p.event, body: p.body || null }
-      : { pullRequestId: p.pullRequestId, event: p.event, body: p.body || null }),
-    done: p => ({ APPROVE: 'Review submitted: approved.', REQUEST_CHANGES: 'Review submitted: changes requested.', COMMENT: 'Review submitted.' } as Record<string, string>)[p.event],
+    check: (p) => (p.event !== 'APPROVE' && !String(p.body || '').trim() ? 'Write what the review says.' : null),
+    mutation: (p) =>
+      p.pendingReviewId
+        ? 'mutation($pendingReviewId: ID!, $event: PullRequestReviewEvent!, $body: String) { submitPullRequestReview(input: { pullRequestReviewId: $pendingReviewId, event: $event, body: $body }) { clientMutationId } }'
+        : 'mutation($pullRequestId: ID!, $event: PullRequestReviewEvent!, $body: String) { addPullRequestReview(input: { pullRequestId: $pullRequestId, event: $event, body: $body }) { clientMutationId } }',
+    variables: (p) => (p.pendingReviewId ? { pendingReviewId: p.pendingReviewId, event: p.event, body: p.body || null } : { pullRequestId: p.pullRequestId, event: p.event, body: p.body || null }),
+    done: (p) => (({ APPROVE: 'Review submitted: approved.', REQUEST_CHANGES: 'Review submitted: changes requested.', COMMENT: 'Review submitted.' }) as Record<string, string>)[p.event],
   },
   'update-branch': {
     fields: { pullRequestId: isNodeId, headOid: isHash, method: oneOf(...UPDATE_METHODS) },
     repository: true,
     mutation: 'mutation($pullRequestId: ID!, $headOid: GitObjectID!, $method: PullRequestBranchUpdateMethod!) { updatePullRequestBranch(input: { pullRequestId: $pullRequestId, expectedHeadOid: $headOid, updateMethod: $method }) { clientMutationId } }',
-    done: p => (p.method === 'REBASE' ? 'The branch is rebased on its base.' : 'The base is merged into the branch.'),
+    done: (p) => (p.method === 'REBASE' ? 'The branch is rebased on its base.' : 'The base is merged into the branch.'),
   },
   viewed: {
     fields: { pullRequestId: isNodeId, path: isPath },
@@ -268,22 +271,22 @@ export const KINDS: Record<string, Kind> = {
   },
   labels: {
     fields: { pullRequestId: isNodeId, add: listOf(isNodeId), remove: listOf(isNodeId) },
-    check: p => (p.add.length || p.remove.length ? null : 'Nothing to change.'),
+    check: (p) => (p.add.length || p.remove.length ? null : 'Nothing to change.'),
     mutation: `mutation($pullRequestId: ID!, $add: [ID!]!, $remove: [ID!]!, $adding: Boolean!, $removing: Boolean!) {
   added: addLabelsToLabelable(input: { labelableId: $pullRequestId, labelIds: $add }) @include(if: $adding) { clientMutationId }
   removed: removeLabelsFromLabelable(input: { labelableId: $pullRequestId, labelIds: $remove }) @include(if: $removing) { clientMutationId }
 }`,
-    variables: p => ({ pullRequestId: p.pullRequestId, add: p.add, remove: p.remove, adding: p.add.length > 0, removing: p.remove.length > 0 }),
+    variables: (p) => ({ pullRequestId: p.pullRequestId, add: p.add, remove: p.remove, adding: p.add.length > 0, removing: p.remove.length > 0 }),
     done: () => 'Labels saved.',
   },
   assignees: {
     fields: { pullRequestId: isNodeId, add: listOf(isNodeId), remove: listOf(isNodeId) },
-    check: p => (p.add.length || p.remove.length ? null : 'Nothing to change.'),
+    check: (p) => (p.add.length || p.remove.length ? null : 'Nothing to change.'),
     mutation: `mutation($pullRequestId: ID!, $add: [ID!]!, $remove: [ID!]!, $adding: Boolean!, $removing: Boolean!) {
   added: addAssigneesToAssignable(input: { assignableId: $pullRequestId, assigneeIds: $add }) @include(if: $adding) { clientMutationId }
   removed: removeAssigneesFromAssignable(input: { assignableId: $pullRequestId, assigneeIds: $remove }) @include(if: $removing) { clientMutationId }
 }`,
-    variables: p => ({ pullRequestId: p.pullRequestId, add: p.add, remove: p.remove, adding: p.add.length > 0, removing: p.remove.length > 0 }),
+    variables: (p) => ({ pullRequestId: p.pullRequestId, add: p.add, remove: p.remove, adding: p.add.length > 0, removing: p.remove.length > 0 }),
     done: () => 'Assignees saved.',
   },
   rerun: {
@@ -291,7 +294,7 @@ export const KINDS: Record<string, Kind> = {
     fields: { runId: isJobId, failedOnly: isBool },
     optional: ['failedOnly'],
     rest: (p, repo) => `repos/${repo}/actions/runs/${p.runId}/${p.failedOnly === false ? 'rerun' : 'rerun-failed-jobs'}`,
-    done: p => (p.failedOnly === false ? 'The workflow runs again.' : 'The failed jobs run again.'),
+    done: (p) => (p.failedOnly === false ? 'The workflow runs again.' : 'The failed jobs run again.'),
   },
   'rerun-job': {
     fields: { jobId: isJobId },
@@ -326,7 +329,7 @@ function readFields(checks: Record<string, (v: unknown) => boolean>, input: Reco
 }
 
 /** The first field the kind needs that `values` does not have. */
-const missingOf = (kind: CheckableKind<never>, values: Record<string, unknown>): string | undefined => Object.keys(kind.fields).find(key => values[key] === undefined && !(kind.optional || []).includes(key));
+const missingOf = (kind: CheckableKind<never>, values: Record<string, unknown>): string | undefined => Object.keys(kind.fields).find((key) => values[key] === undefined && !(kind.optional || []).includes(key));
 
 /** Whether `values`, which readFields gave (each one passed its check), has every field the kind needs: what Fields says it has. */
 const hasEveryField = <Fields>(kind: CheckableKind<Fields>, values: Record<string, unknown>): values is Record<string, unknown> & Fields => missingOf(kind, values) === undefined;

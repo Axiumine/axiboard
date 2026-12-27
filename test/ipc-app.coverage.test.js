@@ -14,12 +14,23 @@ const { createClaudeAccounts } = require(srcPaths.file('claude-accounts'));
 const app = require(srcPaths.file('ipc/app'));
 
 let home, work, accounts, settings;
-const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+const write = (file, text) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+};
 
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-app-')));
   settings = {};
-  accounts = createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  accounts = createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
   work = accounts.add('~/.claude-work').id;
 });
@@ -30,7 +41,10 @@ afterEach(() => {
 
 function scanMdFiles(dir) {
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => ({ filename: f, filePath: path.join(dir, f), modified: fs.statSync(path.join(dir, f)).mtime.toISOString() }));
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => ({ filename: f, filePath: path.join(dir, f), modified: fs.statSync(path.join(dir, f)).mtime.toISOString() }));
 }
 
 /** register() with fakes for everything the handlers get from main.ts; `over` replaces any of them. */
@@ -47,29 +61,36 @@ function world(over = {}) {
     BrowserWindow: { fromWebContents: () => null },
     CLAUDE_DIR: claudeDir,
     cleanPtyEnv: { PATH: '/bin' },
-    clipboard: { writeText: text => log.clip = text },
+    clipboard: { writeText: (text) => (log.clip = text) },
     codexAuth: { fetchAndTransformUsage: async () => ({ codex: 1 }) },
     console: { error: (...args) => consoleErrors.push(args[0]) },
     dbModule: { getSlugSessions: () => ['slug'], listProjects: () => ['row'] },
     DEFAULT_HARNESS: 'claude',
-    deleteSearchType: type => log.deleted.push(type),
+    deleteSearchType: (type) => log.deleted.push(type),
     deriveProjectPath: (folderPath, folder) => (folder === '-no-path' ? null : `/derived${folder}`),
     describeOpenedFilesState: async () => ({ described: true }),
-    dialog: { showMessageBox: async (...args) => { log.boxes.push(args); return { response: log.response ?? 0 }; } },
-    fetchAndTransformUsage: async dir => ({ usage: dir ?? null }),
-    folderToShortPath: folder => `short${folder}`,
+    dialog: {
+      showMessageBox: async (...args) => {
+        log.boxes.push(args);
+        return { response: log.response ?? 0 };
+      },
+    },
+    fetchAndTransformUsage: async (dir) => ({ usage: dir ?? null }),
+    folderToShortPath: (folder) => `short${folder}`,
     fs,
     getSetting: () => ({}),
     harnessEnabled: () => true,
-    indexOpenedFiles: state => { log.indexed = state; },
-    licenseDocuments: { list: () => ['l'], read: id => `read ${id}`, open: id => `open ${id}` },
+    indexOpenedFiles: (state) => {
+      log.indexed = state;
+    },
+    licenseDocuments: { list: () => ['l'], read: (id) => `read ${id}`, open: (id) => `open ${id}` },
     linkPlans: (plans, slugs, resolver) => ({ plans, slugs, resolver }),
     log: { error: (...args) => log.errors.push(args[0]), warn: (...args) => log.warns.push(args[0]) },
     mainWindow: { id: 'main-window', isDestroyed: () => false },
     openedFiles: {
-      checkDroppedPaths: paths => ({ files: paths.filter(p => p.startsWith('/')), rejected: paths.filter(p => !p.startsWith('/')) }),
+      checkDroppedPaths: (paths) => ({ files: paths.filter((p) => p.startsWith('/')), rejected: paths.filter((p) => !p.startsWith('/')) }),
       addOpened: (state, files) => ({ ...state, added: files }),
-      isFilePath: file => typeof file === 'string' && file.startsWith('/'),
+      isFilePath: (file) => typeof file === 'string' && file.startsWith('/'),
       removeOpened: (state, file) => ({ ...state, removed: file }),
       setPinned: (state, file, pinned) => ({ ...state, pinned: [file, pinned] }),
       movePinned: (state, file, to) => ({ ...state, moved: [file, to] }),
@@ -82,18 +103,23 @@ function world(over = {}) {
     projectResolver: (rows, forCwd) => ({ rows, forCwd }),
     projects: { projectForCwd: () => 'project' },
     PROJECTS_DIR: path.join(claudeDir, 'projects'),
-    pty: { spawn: (...args) => { log.spawned = args; return 'pty'; } },
+    pty: {
+      spawn: (...args) => {
+        log.spawned = args;
+        return 'pty';
+      },
+    },
     readOpenedFilesState: () => ({ state: true }),
-    readPlans: dir => (fs.existsSync(dir) ? fs.readdirSync(dir).map(f => ({ filename: f, title: f, content: `body of ${f}`, modified: fs.statSync(path.join(dir, f)).mtime.toISOString() })) : []),
+    readPlans: (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => ({ filename: f, title: f, content: `body of ${f}`, modified: fs.statSync(path.join(dir, f)).mtime.toISOString() })) : []),
     refreshStatsCache: async (file, run) => ({ file, ran: run(), statsError: log.statsError }),
-    resolveShell: name => ({ path: `/bin/${name || 'default-shell'}`, args: ['-l'] }),
-    runStatsCommand: options => options,
+    resolveShell: (name) => ({ path: `/bin/${name || 'default-shell'}`, args: ['-l'] }),
+    runStatsCommand: (options) => options,
     saveOpenedFilesState: (state, options) => ({ saved: state, options }),
     scanMdFiles,
     SETTING_DEFAULTS: { shellProfile: 'bash' },
     shellArgs: (shell, command, extra) => [shell, command, ...extra],
     STATS_CACHE_PATH: path.join(claudeDir, 'stats-cache.json'),
-    upsertSearchEntries: entries => log.upserted.push(...entries),
+    upsertSearchEntries: (entries) => log.upserted.push(...entries),
     ...over,
   };
   app.register(ipc.ipcMain, ctx);
@@ -143,20 +169,38 @@ test('the plans of every account are listed newest first and linked; a search in
   const older = write(path.join(home, '.claude', 'plans', 'a.md'), '# A');
   write(path.join(work, 'plans', 'b.md'), '# B');
   fs.utimesSync(older, new Date('2020-01-01'), new Date('2020-01-01'));
-  const w = world({ upsertSearchEntries: () => { throw new Error('no index'); } });
+  const w = world({
+    upsertSearchEntries: () => {
+      throw new Error('no index');
+    },
+  });
   const linked = w.invoke('get-plans');
-  assert.deepEqual(linked.plans.map(p => p.filename), ['b.md', 'a.md']);
+  assert.deepEqual(
+    linked.plans.map((p) => p.filename),
+    ['b.md', 'a.md'],
+  );
   assert.equal(linked.plans[0].dir, path.join(work, 'plans'));
   assert.equal(linked.plans[1].dir, undefined);
   assert.deepEqual([linked.slugs, linked.resolver.rows], [['slug'], ['row']]);
-  const failing = world({ dbModule: { getSlugSessions: () => { throw new Error('locked'); }, listProjects: () => [] } });
+  const failing = world({
+    dbModule: {
+      getSlugSessions: () => {
+        throw new Error('locked');
+      },
+      listProjects: () => [],
+    },
+  });
   const unlinked = failing.invoke('get-plans');
   assert.deepEqual(unlinked.slugs, []);
   assert.deepEqual(failing.consoleErrors, ['Error linking plans to sessions:']);
 });
 
 test('a plan list that cannot be read is an empty list, and a plan that cannot be read is empty', () => {
-  const w = world({ readPlans: () => { throw new Error('unreadable'); } });
+  const w = world({
+    readPlans: () => {
+      throw new Error('unreadable');
+    },
+  });
   assert.deepEqual(w.invoke('get-plans'), []);
   assert.deepEqual(w.consoleErrors, ['Error reading plans:']);
   assert.deepEqual(w.invoke('read-plan', 'missing.md'), { content: '', filePath: '' });
@@ -169,7 +213,14 @@ test('a plan is saved inside a plans folder only, and a write that fails answers
   assert.deepEqual(w.invoke('save-plan', inside, 'new'), { ok: true });
   assert.equal(fs.readFileSync(inside, 'utf8'), 'new');
   assert.deepEqual(w.invoke('save-plan', path.join(home, 'x.md'), 'new'), { ok: false, error: 'path outside plans directory' });
-  const failing = world({ fs: { ...fs, writeFileSync: () => { throw new Error('read-only'); } } });
+  const failing = world({
+    fs: {
+      ...fs,
+      writeFileSync: () => {
+        throw new Error('read-only');
+      },
+    },
+  });
   assert.deepEqual(failing.invoke('save-plan', inside, 'new'), { ok: false, error: 'read-only' });
   assert.deepEqual(failing.consoleErrors, ['Error saving plan:']);
 });
@@ -204,7 +255,13 @@ test('a stats refresh runs the CLI in a terminal of its own, with the account fo
 });
 
 test("the app's own stats refresh has no config folder or prefix, uses the default shell profile, and a failing usage is {}", async () => {
-  const w = world({ getSetting: () => null, fetchAndTransformUsage: async () => { throw new Error('offline'); }, resolveShell: () => ({ path: '/bin/sh' }) });
+  const w = world({
+    getSetting: () => null,
+    fetchAndTransformUsage: async () => {
+      throw new Error('offline');
+    },
+    resolveShell: () => ({ path: '/bin/sh' }),
+  });
   const result = await w.invoke('refresh-stats');
   assert.equal(result.file, path.join(home, '.claude', 'stats-cache.json'));
   assert.deepEqual(result.usage, {});
@@ -213,15 +270,27 @@ test("the app's own stats refresh has no config folder or prefix, uses the defau
   const empty = world({ fetchAndTransformUsage: async () => null });
   assert.deepEqual((await empty.invoke('refresh-stats')).usage, {});
   const shells = [];
-  const named = world({ resolveShell: name => { shells.push(name); return { path: '/bin/x', args: [] }; } });
+  const named = world({
+    resolveShell: (name) => {
+      shells.push(name);
+      return { path: '/bin/x', args: [] };
+    },
+  });
   await named.invoke('refresh-stats');
   assert.deepEqual(shells, ['bash'], 'the default profile of the settings');
 });
 
 test('a stats refresh that is running is joined, an error of the refresh is logged, and disabled or unknown accounts have none', async () => {
   let release;
-  const gate = new Promise(resolve => { release = resolve; });
-  const w = world({ refreshStatsCache: async (file) => { await gate; return { file, statsError: 'tty failed' }; } });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const w = world({
+    refreshStatsCache: async (file) => {
+      await gate;
+      return { file, statsError: 'tty failed' };
+    },
+  });
   const first = w.invoke('refresh-stats');
   const second = w.invoke('refresh-stats');
   assert.equal(await Promise.race([second, Promise.resolve('pending')]), 'pending');
@@ -247,30 +316,52 @@ async function withUsage(transformed, fn) {
 
 test('the usage is asked of the shared cache for the account folder, forced only by a literal true, and a failure answers {}', async () => {
   const asked = [];
-  await withUsage(async (dir, force) => { asked.push([dir ?? null, force]); return dir ? { usage: dir } : null; }, async () => {
-    const w = world();
-    assert.deepEqual(await w.invoke('get-usage'), {}, 'the app own account: nothing from the API is {}');
-    assert.deepEqual(await w.invoke('get-usage', work), { usage: path.join(home, '.claude-work') });
-    await w.invoke('get-usage', work, true);
-    await w.invoke('get-usage', work, 'yes');
-    const folder = path.join(home, '.claude-work');
-    assert.deepEqual(asked, [[null, false], [folder, false], [folder, true], [folder, false]]);
-    assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
-    assert.equal(asked.length, 4, 'an account that is gone is not asked for');
-    assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
-  });
-  await withUsage(async () => { throw new Error('limit'); }, async () => {
-    const failing = world();
-    assert.deepEqual(await failing.invoke('get-usage', work), {});
-    assert.deepEqual(failing.log.errors, ['Error fetching usage:']);
-  });
+  await withUsage(
+    async (dir, force) => {
+      asked.push([dir ?? null, force]);
+      return dir ? { usage: dir } : null;
+    },
+    async () => {
+      const w = world();
+      assert.deepEqual(await w.invoke('get-usage'), {}, 'the app own account: nothing from the API is {}');
+      assert.deepEqual(await w.invoke('get-usage', work), { usage: path.join(home, '.claude-work') });
+      await w.invoke('get-usage', work, true);
+      await w.invoke('get-usage', work, 'yes');
+      const folder = path.join(home, '.claude-work');
+      assert.deepEqual(asked, [
+        [null, false],
+        [folder, false],
+        [folder, true],
+        [folder, false],
+      ]);
+      assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
+      assert.equal(asked.length, 4, 'an account that is gone is not asked for');
+      assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
+    },
+  );
+  await withUsage(
+    async () => {
+      throw new Error('limit');
+    },
+    async () => {
+      const failing = world();
+      assert.deepEqual(await failing.invoke('get-usage', work), {});
+      assert.deepEqual(failing.log.errors, ['Error fetching usage:']);
+    },
+  );
 });
 
 test('the codex usage is fetched only for a CLI that is on, and a failure answers {}', async () => {
   assert.deepEqual(await world().invoke('get-codex-usage'), { codex: 1 });
   assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-codex-usage'), {});
   assert.deepEqual(await world({ codexAuth: { fetchAndTransformUsage: async () => null } }).invoke('get-codex-usage'), {});
-  const failing = world({ codexAuth: { fetchAndTransformUsage: async () => { throw new Error('signed out'); } } });
+  const failing = world({
+    codexAuth: {
+      fetchAndTransformUsage: async () => {
+        throw new Error('signed out');
+      },
+    },
+  });
   assert.deepEqual(await failing.invoke('get-codex-usage'), {});
   assert.deepEqual(failing.log.errors, ['Error fetching codex usage:']);
 });
@@ -289,7 +380,14 @@ test('a memory is read when it is a .md file under ~/.claude or one that exists,
   assert.equal(fs.readFileSync(inside, 'utf8'), 'new rules');
   assert.deepEqual(w.invoke('save-memory', path.join(home, 'x.txt'), 'x'), { ok: false, error: 'not a .md file' });
   assert.deepEqual(w.invoke('save-memory', path.join(home, 'gone.md'), 'x'), { ok: false, error: 'file does not exist' });
-  const failing = world({ fs: { ...fs, writeFileSync: () => { throw new Error('read-only'); } } });
+  const failing = world({
+    fs: {
+      ...fs,
+      writeFileSync: () => {
+        throw new Error('read-only');
+      },
+    },
+  });
   assert.deepEqual(failing.invoke('save-memory', inside, 'x'), { ok: false, error: 'read-only' });
 });
 
@@ -348,40 +446,53 @@ test('the memories: global files per account, project files from the folder, the
     getSetting: () => ({ hiddenProjects: ['/hidden/project'] }),
   });
   const { global, projects } = w.invoke('get-memories');
-  assert.deepEqual(global.files.map(f => [f.filename, f.displayPath]), [['CLAUDE.md', '~/.claude']]);
-  assert.deepEqual(projects.map(p => p.shortName).sort(), ['old/project', 'short-no-path', 'work/app', 'work/other']);
-  const group = projects.find(p => p.shortName === 'work/app');
+  assert.deepEqual(
+    global.files.map((f) => [f.filename, f.displayPath]),
+    [['CLAUDE.md', '~/.claude']],
+  );
+  assert.deepEqual(projects.map((p) => p.shortName).sort(), ['old/project', 'short-no-path', 'work/app', 'work/other']);
+  const group = projects.find((p) => p.shortName === 'work/app');
   assert.equal(group.projectPath, proj);
   assert.equal(group.folder, '-app');
-  const sources = group.files.map(f => `${f.source}:${f.filename}:${f.displayPath}`);
-  assert.deepEqual(sources.sort(), [
-    'claude-home:MEMORY.md:~/.claude', 'claude-home:recent.md:~/.claude', 'project:CLAUDE.md:work/app/',
-    'project:extra.md:work/app/.claude/', 'project:run.md:work/app/.claude/commands/',
-  ]);
-  assert.equal(projects.find(p => p.shortName === 'short-no-path').projectPath, '');
+  const sources = group.files.map((f) => `${f.source}:${f.filename}:${f.displayPath}`);
+  assert.deepEqual(sources.sort(), ['claude-home:MEMORY.md:~/.claude', 'claude-home:recent.md:~/.claude', 'project:CLAUDE.md:work/app/', 'project:extra.md:work/app/.claude/', 'project:run.md:work/app/.claude/commands/']);
+  assert.equal(projects.find((p) => p.shortName === 'short-no-path').projectPath, '');
   assert.equal(projects.at(-1).shortName, 'old/project', 'the project whose newest file is the oldest is last');
   assert.deepEqual(w.log.deleted, ['memory']);
-  assert.ok(w.log.upserted.some(e => e.title === 'work/app CLAUDE.md'));
-  assert.ok(w.log.upserted.some(e => e.title === 'Global CLAUDE.md' && e.body === 'global'));
+  assert.ok(w.log.upserted.some((e) => e.title === 'work/app CLAUDE.md'));
+  assert.ok(w.log.upserted.some((e) => e.title === 'Global CLAUDE.md' && e.body === 'global'));
 });
 
 test('a project of two accounts is one group, a root that is gone is skipped, and a failing scan or index is logged or ignored', () => {
   write(path.join(home, '.claude', 'projects', '-app', 'a.md'), 'a');
   write(path.join(work, 'projects', '-app', 'b.md'), 'b');
   write(path.join(work, 'projects', '-app', 'a.md'), 'same name');
-  const w = world({ getSetting: () => null, deriveProjectPath: () => '/shared/app', upsertSearchEntries: () => { throw new Error('no index'); } });
+  const w = world({
+    getSetting: () => null,
+    deriveProjectPath: () => '/shared/app',
+    upsertSearchEntries: () => {
+      throw new Error('no index');
+    },
+  });
   const { projects } = w.invoke('get-memories');
   assert.equal(projects.length, 1);
   assert.equal(projects[0].files.length, 3);
   assert.equal(projects[0].folder, '-app', 'the folder name for the app own projects folder');
   fs.rmSync(path.join(work, 'projects'), { recursive: true });
   assert.equal(world({ deriveProjectPath: () => '/shared/app' }).invoke('get-memories').projects.length, 1);
-  const failing = world({ fs: { ...fs, readdirSync: () => { throw new Error('denied'); } } });
+  const failing = world({
+    fs: {
+      ...fs,
+      readdirSync: () => {
+        throw new Error('denied');
+      },
+    },
+  });
   assert.deepEqual(failing.invoke('get-memories').projects, []);
   assert.deepEqual(failing.consoleErrors, ['Error scanning memories:']);
   const second = path.join(work, 'projects', '-app');
   write(path.join(second, 'c.md'), 'c');
   const again = world({ deriveProjectPath: () => null });
-  const folders = again.invoke('get-memories').projects.map(p => p.folder);
+  const folders = again.invoke('get-memories').projects.map((p) => p.folder);
   assert.ok(folders.includes(second), 'a folder of another account is named by its path');
 });

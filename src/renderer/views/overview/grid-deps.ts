@@ -13,7 +13,10 @@ import type { ActionFrom } from './bodies/parts';
 export type ActionOrigin = ActionFrom & { sources: readonly SourceName[] };
 
 /** Of a row, and of a lane beside it, in pixels. */
-export interface LineSize { rowHeight: number; laneWidth: number }
+export interface LineSize {
+  rowHeight: number;
+  laneWidth: number;
+}
 
 export const gridDeps: {
   /** actions.ts. It never rejects: false when it was not done, after telling the user why. */

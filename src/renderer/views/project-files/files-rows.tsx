@@ -23,7 +23,13 @@ export interface RowBase {
   contextMenu: FileRowView['onContextMenu'];
   keyDown: FileRowView['onKeyDown'];
 }
-export interface TreePaint { state: FilesState; rows: RowBase[]; selecting: boolean; selected: string | null | undefined; refreshed: boolean }
+export interface TreePaint {
+  state: FilesState;
+  rows: RowBase[];
+  selecting: boolean;
+  selected: string | null | undefined;
+  refreshed: boolean;
+}
 const treePaints = new WeakMap<HTMLElement, TreePaint>();
 
 function rowView(base: RowBase, paint: TreePaint): FileRowView {
@@ -31,18 +37,31 @@ function rowView(base: RowBase, paint: TreePaint): FileRowView {
   const { entry, isDir } = base;
   const picked = refreshed ? state.picked.has(entry.relativePath) : selecting && state.picked.has(entry.relativePath);
   return {
-    rel: entry.relativePath, isDir, binary: !isDir && entry.type !== 'file', selected: paint.selected === entry.relativePath, cut: base.cut, picked, tickedAtDraw: base.ticked,
-    checkbox: selecting, ariaSelected: selecting || refreshed, expanded: isDir ? base.open : null,
+    rel: entry.relativePath,
+    isDir,
+    binary: !isDir && entry.type !== 'file',
+    selected: paint.selected === entry.relativePath,
+    cut: base.cut,
+    picked,
+    tickedAtDraw: base.ticked,
+    checkbox: selecting,
+    ariaSelected: selecting || refreshed,
+    expanded: isDir ? base.open : null,
     // With selection on, a column of checkboxes comes first, before the indent.
     paddingLeft: 4 + (selecting ? 20 : 0) + base.depth * 12,
-    title: base.title, name: entry.name, twistie: base.twistie, icon: base.icon,
-    onClick: base.click, onContextMenu: base.contextMenu, onKeyDown: base.keyDown,
+    title: base.title,
+    name: entry.name,
+    twistie: base.twistie,
+    icon: base.icon,
+    onClick: base.click,
+    onContextMenu: base.contextMenu,
+    onKeyDown: base.keyDown,
   };
 }
 
 /** The rows of a tree on screen, in the React root of its list. */
 function paintTree(list: HTMLElement, paint: TreePaint): void {
-  const rows = paint.rows.map(base => rowView(base, paint));
+  const rows = paint.rows.map((base) => rowView(base, paint));
   mountIsland(list, <FileRows rows={rows} />, { sync: true });
 }
 
@@ -64,7 +83,7 @@ export function paintListNote(list: HTMLElement, text: string): void {
 }
 
 export function markSelectedRow(rel: string | null | undefined): void {
-  env.projectViewer?.querySelectorAll<HTMLElement>('.ws-files-list').forEach(list => {
+  env.projectViewer?.querySelectorAll<HTMLElement>('.ws-files-list').forEach((list) => {
     const paint = treePaints.get(list);
     if (!paint) return;
     paint.selected = rel;
@@ -75,7 +94,8 @@ export function markSelectedRow(rel: string | null | undefined): void {
 /** Tick or untick one row, without rebuilding the tree. */
 export function setFilePicked(list: HTMLElement, state: FilesState, rel: string, on: boolean): void {
   const next = new Set(state.picked);
-  if (on) next.add(rel); else next.delete(rel);
+  if (on) next.add(rel);
+  else next.delete(rel);
   state.picked = next;
   refreshPicks(list, state);
 }

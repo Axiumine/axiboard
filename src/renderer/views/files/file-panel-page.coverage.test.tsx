@@ -25,11 +25,17 @@ const calls = vi.hoisted(() => ({
   editorGlobal: vi.fn<(name: string) => unknown>(),
 }));
 vi.mock('../viewer/editor-tabs', () => ({
-  EditorTabs: calls.EditorTabs, editorProjectName: calls.editorProjectName, editorProjectRoot: calls.editorProjectRoot, editorRelativePath: calls.editorRelativePath,
+  EditorTabs: calls.EditorTabs,
+  editorProjectName: calls.editorProjectName,
+  editorProjectRoot: calls.editorProjectRoot,
+  editorRelativePath: calls.editorRelativePath,
 }));
 vi.mock('../viewer/file-actions', () => ({
-  bindFileEntryMenu: calls.bindFileEntryMenu, openUnsupportedFile: calls.openUnsupportedFile, projectEntryPath: calls.projectEntryPath,
-  remapFileActionPath: calls.remapFileActionPath, remapFileActionRelative: calls.remapFileActionRelative,
+  bindFileEntryMenu: calls.bindFileEntryMenu,
+  openUnsupportedFile: calls.openUnsupportedFile,
+  projectEntryPath: calls.projectEntryPath,
+  remapFileActionPath: calls.remapFileActionPath,
+  remapFileActionRelative: calls.remapFileActionRelative,
 }));
 vi.mock('../viewer/viewer-panel', () => ({ ViewerPanel: calls.ViewerPanel, flushViewerDrafts: calls.flushViewerDrafts }));
 vi.mock('../viewer/viewer-toolbar', () => ({ flashButtonText: calls.flashButtonText }));
@@ -45,14 +51,18 @@ import { page } from './file-panel-page';
 import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
-  openSessions.clear(); pendingSessions.clear(); sessionMap().clear();
+  openSessions.clear();
+  pendingSessions.clear();
+  sessionMap().clear();
   for (const fn of Object.values(calls)) if (typeof fn === 'function' && 'mockReset' in fn) (fn as { mockReset(): void }).mockReset();
 });
 
 describe('page: the calls that go out', () => {
   test('the hooks index.html has, and the viewers the panel opens files in', () => {
     expect(page.indexHooks()).toEqual({
-      applyProjectFileAction: calls.applyProjectFileAction, projectTreeReveal: calls.projectTreeReveal, gitChangesConfirm: calls.gitChangesConfirm,
+      applyProjectFileAction: calls.applyProjectFileAction,
+      projectTreeReveal: calls.projectTreeReveal,
+      gitChangesConfirm: calls.gitChangesConfirm,
     });
     expect(page.editorTabs()).toBe(calls.EditorTabs);
     expect(page.viewerPanel()).toBe(calls.ViewerPanel);
@@ -97,7 +107,7 @@ describe('page: the calls that go out', () => {
     expect(page.projectTreeReveal({ path: '/x', data: { root: '/x' } })).toBeNull();
   });
 
-  test('the diff views are the editor bundle\'s', () => {
+  test("the diff views are the editor bundle's", () => {
     const parent = document.createElement('div');
     const merge = { dom: parent };
     const unified = { dom: parent };
@@ -109,7 +119,7 @@ describe('page: the calls that go out', () => {
     expect(calls.createUnifiedMergeViewer).toHaveBeenCalledWith(parent, 'old', 'new', { filename: 'a.ts' });
   });
 
-  test('the text of a diff editor keeps its file\'s line breaks when the bundle can say them, else the document\'s', () => {
+  test("the text of a diff editor keeps its file's line breaks when the bundle can say them, else the document's", () => {
     const view = { dom: document.createElement('div'), destroy: vi.fn(), state: { doc: { toString: () => 'a\nb' } } };
     calls.editorGlobal.mockReturnValue((v: unknown) => (v === view ? 'a\r\nb' : ''));
     expect(page.diffEditorText(view)).toBe('a\r\nb');

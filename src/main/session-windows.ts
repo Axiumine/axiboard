@@ -49,7 +49,10 @@ export type { SessionWindowsDeps, WindowedSession };
 
 /** A window with its sessions that still run, the one it was opened for first; that one alone when it has taken none yet. */
 function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions: Map<string, WindowedSession>, idOf: (session: WindowedSession) => string | null): OpenSessionWindow {
-  const ids = [...new Set(sessions.values())].filter(s => s.owner === win.webContents.id && !s.exited).map(s => idOf(s)).filter(id => id !== null);
+  const ids = [...new Set(sessions.values())]
+    .filter((s) => s.owner === win.webContents.id && !s.exited)
+    .map((s) => idOf(s))
+    .filter((id) => id !== null);
   ids.sort((a, b) => Number(b === sessionId) - Number(a === sessionId));
   return { win, scope, sessionIds: ids.length ? ids : [sessionId] };
 }
@@ -77,7 +80,7 @@ export function createSessionWindows(deps: SessionWindowsDeps) {
   const { run, move, viewing } = createWindowRequests(deps.sessionNotices, windows, lookup);
 
   /** The open windows as the next start opens them again. */
-  const describe = (): OpenSessionWindow[] => [...windows.values()].filter(e => live(e.win)).map(e => describeWindow(e, deps.activeSessions, idOf));
+  const describe = (): OpenSessionWindow[] => [...windows.values()].filter((e) => live(e.win)).map((e) => describeWindow(e, deps.activeSessions, idOf));
   const runs = (sessionId: string): boolean => sessionFor(sessionId)?.exited === false;
 
   function focus(sessionId: unknown): boolean {
@@ -99,10 +102,7 @@ export function createSessionWindows(deps: SessionWindowsDeps) {
     for (const { win } of [...windows.values()]) if (!win.isDestroyed()) win.close();
   }
 
-  return {
-    ownerOf, ownerWindow, windowFor, isSessionWindow, takeOwnership, reattach, mayControl, routesAway, windowSink,
-    open, openAgain: (kept: KeptWindow) => open(kept.sessionIds?.[0], kept), describe, runs, focus, close, closeAll, onClosed, run, move, viewing,
-  };
+  return { ownerOf, ownerWindow, windowFor, isSessionWindow, takeOwnership, reattach, mayControl, routesAway, windowSink, open, openAgain: (kept: KeptWindow) => open(kept.sessionIds?.[0], kept), describe, runs, focus, close, closeAll, onClosed, run, move, viewing };
 }
 
 /**
@@ -110,12 +110,20 @@ export function createSessionWindows(deps: SessionWindowsDeps) {
  * windows know them by. A main window that was loaded again asks, so it shows
  * them as being in their windows instead of taking them back.
  */
-export function registerSessionOwners(ipcMain: HandleTarget, { activeSessions, sessionWindows }: {
-  activeSessions: Map<string, WindowedSession>;
-  sessionWindows: { ownerOf(session: WindowedSession): WebContents | typeof RETURNING | null };
-}): void {
-  handle(ipcMain, 'getSessionOwners', () => [...activeSessions].flatMap(([key, session]) => {
-    const owner = sessionWindows.ownerOf(session);
-    return owner && owner !== RETURNING ? [session.realSessionId || key] : [];
-  }));
+export function registerSessionOwners(
+  ipcMain: HandleTarget,
+  {
+    activeSessions,
+    sessionWindows,
+  }: {
+    activeSessions: Map<string, WindowedSession>;
+    sessionWindows: { ownerOf(session: WindowedSession): WebContents | typeof RETURNING | null };
+  },
+): void {
+  handle(ipcMain, 'getSessionOwners', () =>
+    [...activeSessions].flatMap(([key, session]) => {
+      const owner = sessionWindows.ownerOf(session);
+      return owner && owner !== RETURNING ? [session.realSessionId || key] : [];
+    }),
+  );
 }

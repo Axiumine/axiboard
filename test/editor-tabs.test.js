@@ -6,45 +6,77 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup } = require('./helpers/editor-tabs-rig');
 
-const labels = files => {
+const labels = (files) => {
   const { context } = setup();
   return Array.from(context.editorTabLabels(files.map(([filePath, project]) => ({ filePath, project }))));
 };
 
 test('a name only one open file has is the whole label', () => {
   assert.deepEqual(labels([['/w/app/src/main.js', 'App']]), ['main.js']);
-  assert.deepEqual(labels([['/w/app/src/main.js', 'App'], ['/w/lib/readme.md', 'Lib']]), ['main.js', 'readme.md']);
+  assert.deepEqual(
+    labels([
+      ['/w/app/src/main.js', 'App'],
+      ['/w/lib/readme.md', 'Lib'],
+    ]),
+    ['main.js', 'readme.md'],
+  );
 });
 
 test('files of one name in one project get folders back to where their paths differ', () => {
   assert.deepEqual(
-    labels([['/w/app/apps/desktop/package.json', 'App'], ['/w/app/apps/mobile/package.json', 'App']]),
+    labels([
+      ['/w/app/apps/desktop/package.json', 'App'],
+      ['/w/app/apps/mobile/package.json', 'App'],
+    ]),
     ['desktop/package.json', 'mobile/package.json'],
   );
   assert.deepEqual(
-    labels([['/w/app/x/src/foo.js', 'App'], ['/w/app/y/src/foo.js', 'App']]),
+    labels([
+      ['/w/app/x/src/foo.js', 'App'],
+      ['/w/app/y/src/foo.js', 'App'],
+    ]),
     ['x/src/foo.js', 'y/src/foo.js'],
   );
-  assert.deepEqual(labels([['/w/app/p/foo.js', 'App'], ['/w/app/a/foo.js', 'App']]), ['p/foo.js', 'a/foo.js']);
+  assert.deepEqual(
+    labels([
+      ['/w/app/p/foo.js', 'App'],
+      ['/w/app/a/foo.js', 'App'],
+    ]),
+    ['p/foo.js', 'a/foo.js'],
+  );
 });
 
 test('files of one name in different projects get the project, and folders only when it takes more', () => {
   assert.deepEqual(
-    labels([['/w/app/package.json', 'App'], ['/w/lib/package.json', 'Lib']]),
+    labels([
+      ['/w/app/package.json', 'App'],
+      ['/w/lib/package.json', 'Lib'],
+    ]),
     ['App · package.json', 'Lib · package.json'],
   );
   assert.deepEqual(
-    labels([['/w/app/a/index.js', 'App'], ['/w/app/b/index.js', 'App'], ['/w/lib/a/index.js', 'Lib']]),
+    labels([
+      ['/w/app/a/index.js', 'App'],
+      ['/w/app/b/index.js', 'App'],
+      ['/w/lib/a/index.js', 'Lib'],
+    ]),
     ['App · a/index.js', 'App · b/index.js', 'Lib · index.js'],
   );
   // A file of no project is told apart by its path.
   assert.deepEqual(
-    labels([['/w/app/notes.md', 'App'], ['/home/u/notes.md', '']]),
+    labels([
+      ['/w/app/notes.md', 'App'],
+      ['/home/u/notes.md', ''],
+    ]),
     ['App · notes.md', 'u/notes.md'],
   );
   // Two projects of the same name.
   assert.deepEqual(
-    labels([['/a/app/x.js', 'App'], ['/b/web/x.js', 'App'], ['/c/x.js', 'Lib']]),
+    labels([
+      ['/a/app/x.js', 'App'],
+      ['/b/web/x.js', 'App'],
+      ['/c/x.js', 'Lib'],
+    ]),
     ['App · app/x.js', 'App · web/x.js', 'Lib · x.js'],
   );
 });
@@ -72,11 +104,14 @@ test('every file keeps its viewer and its text while another tab is shown', asyn
   assert.equal(tabs.tabs.length, 2);
   a.panel.answer = 'discard';
   assert.equal(await tabs.close(a), true);
-  assert.deepEqual(Array.from(tabs.tabs, t => t.path), ['/b.js']);
+  assert.deepEqual(
+    Array.from(tabs.tabs, (t) => t.path),
+    ['/b.js'],
+  );
   assert.equal(tabs.active, b);
 });
 
-test('a tab says whether its file\'s syntax is valid: a green check, or a yellow triangle with a black !', () => {
+test("a tab says whether its file's syntax is valid: a green check, or a yellow triangle with a black !", () => {
   const { context, panels } = setup();
   const host = context.document.createElement();
   const tabs = new context.EditorTabs(host, { createPanel: (el, _tab, shared) => new context.ViewerPanel(el, shared) });
@@ -87,9 +122,12 @@ test('a tab says whether its file\'s syntax is valid: a green check, or a yellow
   tabs.fill(js, 'a');
   tabs.activate(env);
   // Where the status sits: between the label and the close button.
-  const statusOf = i => tabs.bar.children[i].children.find(child => /editor-tab-syntax/.test(child.className));
+  const statusOf = (i) => tabs.bar.children[i].children.find((child) => /editor-tab-syntax/.test(child.className));
   const [envPanel] = panels;
-  const syntax = found => { envPanel.syntax = found; envPanel.opts.onSyntaxChange(found); };
+  const syntax = (found) => {
+    envPanel.syntax = found;
+    envPanel.opts.onSyntaxChange(found);
+  };
 
   assert.equal(statusOf(0), undefined, 'a file without a check shows nothing');
   syntax({ errors: 0, warnings: 0, first: '' });
@@ -116,15 +154,23 @@ test('a tab says whether its file\'s syntax is valid: a green check, or a yellow
 test('the open files come back after a restart, unread, marking those with unsaved text', () => {
   const stored = new Map();
   const first = setup({ stored });
-  const open = ({ context }) => new context.EditorTabs(context.document.createElement(), {
-    storageKey: 'tabs', createPanel: (el, _tab, shared) => new context.ViewerPanel(el, shared),
-  });
+  const open = ({ context }) =>
+    new context.EditorTabs(context.document.createElement(), {
+      storageKey: 'tabs',
+      createPanel: (el, _tab, shared) => new context.ViewerPanel(el, shared),
+    });
   const before = open(first);
   for (const file of ['/a.js', '/b.js']) before.activate(before.add(file));
 
   const second = setup({ stored, drafts: new Map([['/a.js', { content: 'typed', base: 'a' }]]) });
   const after = open(second);
-  assert.deepEqual(Array.from(after.tabs, t => [t.path, t.loaded, after.isDirty(t)]), [['/a.js', false, true], ['/b.js', false, false]]);
+  assert.deepEqual(
+    Array.from(after.tabs, (t) => [t.path, t.loaded, after.isDirty(t)]),
+    [
+      ['/a.js', false, true],
+      ['/b.js', false, false],
+    ],
+  );
   assert.equal(after.lastUsed().path, '/b.js');
   assert.equal(second.panels.length, 0);
 });
@@ -184,12 +230,12 @@ test('a session shown after a restart brings its files back with their unsaved t
   assert.equal(second.state('s1').editors.find('/p/a.js').panel.content, 'typed');
 });
 
-test('a rename moves a session\'s tab, a trash drops it with its unsaved text', async () => {
+test("a rename moves a session's tab, a trash drops it with its unsaved text", async () => {
   const { context, state, tabsOf, settle } = setup({ panel: true, files: { '/p/a.js': 'a', '/p/b.js': 'b' } });
   context.switchPanel('s1');
   const a = await context.openFileInPanel('s1', '/p/a.js');
   const b = await context.openFileInPanel('s1', '/p/b.js');
-  const entry = relativePath => ({ projectPath: '/p', relativePath, filePath: `/p/${relativePath}` });
+  const entry = (relativePath) => ({ projectPath: '/p', relativePath, filePath: `/p/${relativePath}` });
   await context.applyBrowserFileAction({ ...entry('a.js'), action: 'rename', newRelativePath: 'c.js', newFilePath: '/p/c.js' });
   assert.deepEqual(Array.from(tabsOf('s1')), ['/p/c.js', '/p/b.js']);
   assert.equal(a.filePath, '/p/c.js');
@@ -226,7 +272,7 @@ test('each project keeps its own tabs in its Files tab, brought back after a res
   assert.deepEqual(second.pathsOf('a'), ['/w/a/notes.txt', '/w/a/src/main.js']);
 });
 
-test('a file read after the page changed stays out of the other project\'s page', async () => {
+test("a file read after the page changed stays out of the other project's page", async () => {
   const { context, pages, editor, openIn } = setup({ project: true, files: { '/w/a/x.js': 'x' } });
   await openIn('a', 'x.js');
   const ed = editor('a');
@@ -238,10 +284,10 @@ test('a file read after the page changed stays out of the other project\'s page'
 });
 
 test('a rename and a trash reach the tabs of a project not shown since the start', async () => {
-  const tab = rel => ({ path: `/w/b/${rel}`, data: { projectId: 'b', root: '/w/b', rel }, used: 1 });
+  const tab = (rel) => ({ path: `/w/b/${rel}`, data: { projectId: 'b', root: '/w/b', rel }, used: 1 });
   const stored = new Map([['editorTabs:project:b', JSON.stringify({ files: [tab('x.js'), tab('y.js')] })]]);
   const { context, editor, pathsOf } = setup({ project: true, stored });
-  const entry = relativePath => ({ projectPath: '/w/b', relativePath, filePath: `/w/b/${relativePath}` });
+  const entry = (relativePath) => ({ projectPath: '/w/b', relativePath, filePath: `/w/b/${relativePath}` });
   await context.applyProjectFileAction({ ...entry('x.js'), action: 'rename', newRelativePath: 'z.js', newFilePath: '/w/b/z.js' });
   assert.deepEqual(pathsOf('b'), ['/w/b/z.js', '/w/b/y.js']);
   assert.equal(editor('b').tabs.tabs[0].data.rel, 'z.js');
@@ -252,12 +298,21 @@ test('a rename and a trash reach the tabs of a project not shown since the start
 
 test('a file closed from the list leaves every editor, those not made yet too', async () => {
   const stored = new Map([
-    ['other', JSON.stringify({ files: [{ path: '/a.js', data: {}, used: 1 }, { path: '/b.js', data: {}, used: 2 }] })],
+    [
+      'other',
+      JSON.stringify({
+        files: [
+          { path: '/a.js', data: {}, used: 1 },
+          { path: '/b.js', data: {}, used: 2 },
+        ],
+      }),
+    ],
     ['only', JSON.stringify({ files: [{ path: '/a.js', data: {}, used: 1 }] })],
   ]);
   const { context } = setup({ stored });
   const tabs = new context.EditorTabs(context.document.createElement(), {
-    storageKey: 'here', createPanel: (el, _tab, shared) => new context.ViewerPanel(el, shared),
+    storageKey: 'here',
+    createPanel: (el, _tab, shared) => new context.ViewerPanel(el, shared),
   });
   const a = tabs.add('/a.js');
   tabs.fill(a, 'a');
@@ -272,6 +327,9 @@ test('a file closed from the list leaves every editor, those not made yet too', 
   a.panel.answer = 'discard';
   assert.equal(await context.closeFileInEditors('/a.js', ['here', 'other', 'only']), true);
   assert.equal(tabs.tabs.length, 0);
-  assert.deepEqual(Array.from(context.storedEditorTabs('other'), file => file.path), ['/b.js']);
+  assert.deepEqual(
+    Array.from(context.storedEditorTabs('other'), (file) => file.path),
+    ['/b.js'],
+  );
   assert.equal(stored.has('only'), false);
 });

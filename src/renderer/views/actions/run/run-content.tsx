@@ -25,29 +25,77 @@ interface Content {
 
 /** "Try again": the tab's own way when it has one, else the page reads itself again. */
 function retryWith(host: RunViewProps['host'], reload: () => void): () => void {
-  return () => { if (host.retry) host.retry(); else reload(); };
+  return () => {
+    if (host.retry) host.retry();
+    else reload();
+  };
 }
 
 function runContent({ page, host, canWrite, store, runEntry, onAct, reloadRun }: Content): React.ReactElement {
-  const back = (): void => { host.back(); };
-  if (!runEntry || (!runEntry.data && runEntry.loading)) return <><BackHead title="Workflow run" onBack={back} /><Loading text="Reading the workflow run…" /></>;
-  if (!runEntry.data) return <><BackHead title="Workflow run" onBack={back} /><ErrorBlock entry={runEntry} what="The workflow run" onRetry={retryWith(host, reloadRun)} /></>;
+  const back = (): void => {
+    host.back();
+  };
+  if (!runEntry || (!runEntry.data && runEntry.loading))
+    return (
+      <>
+        <BackHead title="Workflow run" onBack={back} />
+        <Loading text="Reading the workflow run…" />
+      </>
+    );
+  if (!runEntry.data)
+    return (
+      <>
+        <BackHead title="Workflow run" onBack={back} />
+        <ErrorBlock entry={runEntry} what="The workflow run" onRetry={retryWith(host, reloadRun)} />
+      </>
+    );
   const tab = page.kind === 'run' ? page.tab || 'summary' : 'summary';
   return <RunPage answer={runEntry.data} tab={tab} canWrite={canWrite} now={store.now} graphOpen={store.graphOpen} zoom={store.zoom} onAct={onAct} />;
 }
 
 function jobContent({ host, canWrite, store, run, onAct, search, reloadJob }: Content, jobId: number): React.ReactElement {
-  const back = (): void => { host.back(); };
+  const back = (): void => {
+    host.back();
+  };
   const jobEntry = store.jobs.get(String(jobId));
-  if (!jobEntry || (!jobEntry.data && jobEntry.loading)) return <><BackHead title="Job" onBack={back} /><Loading text="Reading the job…" /></>;
-  if (!jobEntry.data) return <><BackHead title="Job" onBack={back} /><ErrorBlock entry={jobEntry} what="The job" onRetry={retryWith(host, () => { reloadJob(jobId); })} /></>;
+  if (!jobEntry || (!jobEntry.data && jobEntry.loading))
+    return (
+      <>
+        <BackHead title="Job" onBack={back} />
+        <Loading text="Reading the job…" />
+      </>
+    );
+  if (!jobEntry.data)
+    return (
+      <>
+        <BackHead title="Job" onBack={back} />
+        <ErrorBlock
+          entry={jobEntry}
+          what="The job"
+          onRetry={retryWith(host, () => {
+            reloadJob(jobId);
+          })}
+        />
+      </>
+    );
   const { job } = jobEntry.data;
   return (
     <JobPage
-      job={job} run={run} canWrite={canWrite} now={store.now} onAct={onAct}
-      open={store.openSteps.get(String(job.id)) || new Set()} logs={store.stepLogs} folded={store.folded}
-      timestamps={store.timestamps} search={store.logSearch}
-      jobAnnotations={jobEntry.data.annotations || []} searchRef={search.searchRef} onSearchText={search.onSearchText} onSearchKey={search.onSearchKey} hitsLabel={search.hitsLabel}
+      job={job}
+      run={run}
+      canWrite={canWrite}
+      now={store.now}
+      onAct={onAct}
+      open={store.openSteps.get(String(job.id)) || new Set()}
+      logs={store.stepLogs}
+      folded={store.folded}
+      timestamps={store.timestamps}
+      search={store.logSearch}
+      jobAnnotations={jobEntry.data.annotations || []}
+      searchRef={search.searchRef}
+      onSearchText={search.onSearchText}
+      onSearchKey={search.onSearchKey}
+      hitsLabel={search.hitsLabel}
     />
   );
 }

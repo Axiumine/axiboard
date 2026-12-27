@@ -120,7 +120,7 @@ describe('the conversation', () => {
     ctl.bump();
     await flush();
     expect(pick('#iss-timeline-more').textContent).toBe('Loading…');
-    expect((unchecked<HTMLButtonElement>(pick('#iss-timeline-more'))).disabled).toBe(true);
+    expect(unchecked<HTMLButtonElement>(pick('#iss-timeline-more')).disabled).toBe(true);
   });
 
   test('no Load more at the end of the notes, and a failure to read more is told under them', () => {
@@ -139,7 +139,7 @@ describe('the top of the page', () => {
     detail.loading = true;
     ctl.bump();
     await flush();
-    expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(true);
+    expect(unchecked<HTMLButtonElement>(pick('#iss-refresh')).disabled).toBe(true);
     fireEvent.click(pick('#iss-back'));
     expect(ctl.data.view).toEqual({ kind: 'list' });
   });

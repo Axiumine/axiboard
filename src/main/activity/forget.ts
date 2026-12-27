@@ -56,9 +56,11 @@ async function deleteActions(db: Database.Database, { sessionId, before = EVER }
 /** Deletes all there is of the sessions that were given up. */
 export async function forgetGone(db: Database.Database, rest: Rest): Promise<void> {
   const next = db.prepare<[], { sessionId: string }>('SELECT sessionId FROM activity_gone LIMIT 1');
-  const others = ['activity_agents', 'activity_usage', 'activity_files', 'activity_sessions', 'activity_gone'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE sessionId = ?`));
+  const others = ['activity_agents', 'activity_usage', 'activity_files', 'activity_sessions', 'activity_gone'].map((table) => db.prepare<[string]>(`DELETE FROM ${table} WHERE sessionId = ?`));
   // The cursors go with the last actions: a transcript with none is read again from its start, if a project takes its session back.
-  const finish = db.transaction((sessionId: string) => { for (const table of others) table.run(sessionId); });
+  const finish = db.transaction((sessionId: string) => {
+    for (const table of others) table.run(sessionId);
+  });
   for (let gone = next.get(); gone; gone = next.get()) {
     await deleteActions(db, gone, rest);
     finish(gone.sessionId);
@@ -69,9 +71,13 @@ type Did = Pick<OldData, 'actions' | 'sessions'>;
 
 /** What some sessions did before a time, and the reviews of their project. */
 export function countBefore(db: Database.Database, { projectId, sessionIds, before }: { projectId: string; sessionIds: readonly string[]; before: string }): Did & Pick<OldData, 'reviews'> {
-  const did = db.prepare<[string, string], Did>(`
+  const did = db
+    .prepare<[string, string], Did>(
+      `
     SELECT COUNT(*) AS actions, COUNT(DISTINCT sessionId) AS sessions FROM activity_actions
-    WHERE sessionId IN (SELECT value FROM json_each(?)) AND at < ?`).get(JSON.stringify(sessionIds), before);
+    WHERE sessionId IN (SELECT value FROM json_each(?)) AND at < ?`,
+    )
+    .get(JSON.stringify(sessionIds), before);
   const asked = db.prepare<[string, string], Pick<OldData, 'reviews'>>('SELECT COUNT(*) AS reviews FROM activity_reviews WHERE projectId = ? AND at < ?').get(projectId, before);
   const { actions, sessions } = present(did, 'count of the actions');
   return { actions, sessions, reviews: present(asked, 'count of the reviews').reviews };

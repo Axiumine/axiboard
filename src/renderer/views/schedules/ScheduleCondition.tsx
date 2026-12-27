@@ -18,8 +18,7 @@ const SIGNALS = [
 export { FIRST };
 const NOTHING_TICKED = 'Tick what to wait for, or choose Every time.';
 
-const isEmpty = (condition: ScheduleCondition): boolean =>
-  !condition.commits && !condition.checks && !condition.pulls && !condition.command?.trim();
+const isEmpty = (condition: ScheduleCondition): boolean => !condition.commits && !condition.checks && !condition.pulls && !condition.command?.trim();
 
 /** The switches of Settings › Features that the dialog follows: `off` (Conditions) is null and `templates` false until they are read. */
 function useSwitches(): { off: boolean | null; templates: boolean } {
@@ -35,7 +34,9 @@ function useSwitches(): { off: boolean | null; templates: boolean } {
     };
     Promise.resolve()
       .then(() => window.api.getSetting('global'))
-      .then(read, () => { read(null); });
+      .then(read, () => {
+        read(null);
+      });
   }, []);
   return switches;
 }
@@ -54,10 +55,22 @@ function useTest() {
     const mine = ++asked.current;
     setState({ busy: true, text: 'Checking…' });
     let text: string;
-    try { text = said(await window.api.testScheduleCheck(spec)); } catch (err) { text = messageOf(err); }
+    try {
+      text = said(await window.api.testScheduleCheck(spec));
+    } catch (err) {
+      text = messageOf(err);
+    }
     if (mine === asked.current) setState({ busy: false, text });
   };
-  return { ...state, forget, run, say: (text: string) => { asked.current++; setState({ busy: false, text }); } };
+  return {
+    ...state,
+    forget,
+    run,
+    say: (text: string) => {
+      asked.current++;
+      setState({ busy: false, text });
+    },
+  };
 }
 
 /** What the dialog holds of the condition. */
@@ -67,13 +80,27 @@ export function useScheduleCondition(schedule: Schedule | null) {
   const [changed, setChanged] = useState(!!schedule?.condition);
   const [condition, setCondition] = useState<ScheduleCondition>(schedule?.condition ?? FIRST);
   return {
-    off, templates, changed, condition, test,
+    off,
+    templates,
+    changed,
+    condition,
+    test,
     has: !!schedule?.condition,
     forget: test.forget,
-    choose(next: boolean): void { test.forget(); setChanged(next); },
-    set(patch: Partial<ScheduleCondition>): void { test.forget(); setCondition(before => ({ ...before, ...patch })); },
+    choose(next: boolean): void {
+      test.forget();
+      setChanged(next);
+    },
+    set(patch: Partial<ScheduleCondition>): void {
+      test.forget();
+      setCondition((before) => ({ ...before, ...patch }));
+    },
     /** Both at once, as a template fills them. */
-    put(next: boolean, wanted: ScheduleCondition): void { test.forget(); setChanged(next); setCondition(wanted); },
+    put(next: boolean, wanted: ScheduleCondition): void {
+      test.forget();
+      setChanged(next);
+      setCondition(wanted);
+    },
     /** What saving sends: nothing when it is not offered, else the condition, or null for every time. */
     forSave(every: string): { error: string; patch?: undefined } | { error?: undefined; patch: { condition?: ScheduleCondition | null } } {
       if (every === 'once' || off !== false) return { patch: {} };
@@ -88,7 +115,14 @@ export type Run = ReturnType<typeof useScheduleCondition>;
 function Choice({ run, changed, label }: Readonly<{ run: Run; changed: boolean; label: string }>): ReactElement {
   const selected = run.changed === changed;
   return (
-    <button type="button" className={`permission-option sd-preset${selected ? ' selected' : ''}`} aria-pressed={selected} onClick={() => { run.choose(changed); }}>
+    <button
+      type="button"
+      className={`permission-option sd-preset${selected ? ' selected' : ''}`}
+      aria-pressed={selected}
+      onClick={() => {
+        run.choose(changed);
+      }}
+    >
       <span className="perm-name">{label}</span>
     </button>
   );
@@ -103,8 +137,15 @@ function Advanced({ run }: Readonly<{ run: Run }>): ReactElement {
       <label className="sd-command">
         <span>Command</span>
         <input
-          type="text" className="settings-input" id="sd-command" spellCheck={false} placeholder="e.g. curl -s https://example.com/version"
-          value={run.condition.command ?? ''} onChange={e => { run.set({ command: e.target.value || null }); }}
+          type="text"
+          className="settings-input"
+          id="sd-command"
+          spellCheck={false}
+          placeholder="e.g. curl -s https://example.com/version"
+          value={run.condition.command ?? ''}
+          onChange={(e) => {
+            run.set({ command: e.target.value || null });
+          }}
         />
       </label>
       <div className="settings-description">Starts the task when what this command prints changes. It runs on this computer, in the task&apos;s folder, without asking.</div>
@@ -120,16 +161,30 @@ function Signals({ run, place }: Readonly<Omit<FieldProps, 'every'>>): ReactElem
   };
   return (
     <>
-      {SIGNALS.map(signal => (
+      {SIGNALS.map((signal) => (
         <label key={signal.key} className="sd-signal">
-          <input type="checkbox" id={`sd-on-${signal.key}`} checked={run.condition[signal.key]} onChange={e => { run.set({ [signal.key]: e.target.checked }); }} />
-          <span>{signal.label}<small>{signal.help}</small></span>
+          <input
+            type="checkbox"
+            id={`sd-on-${signal.key}`}
+            checked={run.condition[signal.key]}
+            onChange={(e) => {
+              run.set({ [signal.key]: e.target.checked });
+            }}
+          />
+          <span>
+            {signal.label}
+            <small>{signal.help}</small>
+          </span>
         </label>
       ))}
       <Advanced run={run} />
       <div className="sd-test">
-        <button type="button" className="new-session-cancel-btn" id="sd-test" disabled={run.test.busy} onClick={check}>Test check</button>
-        <span className="sd-test-result" id="sd-test-result" role="status">{run.test.text}</span>
+        <button type="button" className="new-session-cancel-btn" id="sd-test" disabled={run.test.busy} onClick={check}>
+          Test check
+        </button>
+        <span className="sd-test-result" id="sd-test-result" role="status">
+          {run.test.text}
+        </span>
       </div>
     </>
   );
@@ -140,7 +195,11 @@ function OffNote({ has }: Readonly<{ has: boolean }>): ReactElement | null {
   if (!has) return null;
   return (
     <div className="settings-field">
-      <div className="settings-field-info"><div className="settings-description" id="sd-run-off">Conditions are off in Settings › Features, so this task does not start.</div></div>
+      <div className="settings-field-info">
+        <div className="settings-description" id="sd-run-off">
+          Conditions are off in Settings › Features, so this task does not start.
+        </div>
+      </div>
     </div>
   );
 }
@@ -160,11 +219,7 @@ export function ScheduleConditionField({ run, every, place }: Readonly<FieldProp
     <div className="settings-field settings-field-wide" id="sd-run">
       <div className="settings-field-info">
         <span className="settings-label">Run</span>
-        <div className="settings-description">
-          {run.changed
-            ? 'At each of those times it checks first, and starts only if one of these is new since its last run. Starts at most 8 times a day.'
-            : 'Starts a session at each of those times.'}
-        </div>
+        <div className="settings-description">{run.changed ? 'At each of those times it checks first, and starts only if one of these is new since its last run. Starts at most 8 times a day.' : 'Starts a session at each of those times.'}</div>
       </div>
       <div className="settings-field-control sd-run">
         <div className="sd-presets">

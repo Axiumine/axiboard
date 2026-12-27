@@ -14,13 +14,18 @@ import { partly } from '../../../../testing/stand-in';
 import { showContextMenu } from '../../ui/context-menu';
 import { popOutSession, sessionWindowsHere } from '../session-window/host';
 
-const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
 const pane = (id: string): NonNullable<ReturnType<typeof dock.overviewDockPaneOf>> => {
   const found = dock.ovDock.panes.get(id);
   if (!found) throw new Error(`No pane for ${id}`);
   return found;
 };
-const press = (id: string, name: string): void => { pane(id).querySelector<HTMLElement>(`.tile-btn-${name}`)?.click(); };
+const press = (id: string, name: string): void => {
+  pane(id).querySelector<HTMLElement>(`.tile-btn-${name}`)?.click();
+};
 /** Two sessions docked side by side, S3 among the cards. */
 function sideBySide(): void {
   demoSessions(3);
@@ -55,7 +60,11 @@ test('the button beside New session opens each session on screen in a window of 
   const all = document.querySelector<HTMLButtonElement>('.ov-pop-out-all');
   expect(all?.hidden).toBe(false);
   all?.click();
-  const asked = (): string[] => vi.mocked(popOutSession).mock.calls.map(([id]) => id).sort((a, b) => a.localeCompare(b));
+  const asked = (): string[] =>
+    vi
+      .mocked(popOutSession)
+      .mock.calls.map(([id]) => id)
+      .sort((a, b) => a.localeCompare(b));
   expect(asked()).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
   mocks.popOutSession.mockClear();
   press('S2-0000', 'max');
@@ -120,18 +129,20 @@ describe('a docked pane', () => {
     expect(dock.overviewDockPaneOf('S2-0000')).toBeNull();
   });
 
-  test('⋯ and a right click on its header show the session\'s menu', () => {
+  test("⋯ and a right click on its header show the session's menu", () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S1-0000');
     app.activeSessionId = 'S1-0000';
     press('S1-0000', 'more');
     expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ label: 'Remove from split' })]), expect.anything());
-    pane('S1-0000').querySelector('.tile-pane-header')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 6 }));
+    pane('S1-0000')
+      .querySelector('.tile-pane-header')
+      ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 6 }));
     expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.any(Array), { x: 5, y: 6 });
   });
 
-  test('the menu of a docked session that the lists no longer hold is the one of its terminal\'s session', () => {
+  test("the menu of a docked session that the lists no longer hold is the one of its terminal's session", () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S1-0000');
@@ -146,7 +157,9 @@ describe('a docked pane', () => {
     dock.dockInOverview('S1-0000');
     dock.dockInOverview('S2-0000');
     mocks.setActiveSession.mockClear();
-    pane('S1-0000').querySelector('.tile-pane-body')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    pane('S1-0000')
+      .querySelector('.tile-pane-body')
+      ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
     expect(mocks.setActiveSession).toHaveBeenCalledWith('S1-0000');
     const same = pane('S1-0000');
     ov.renderSessionOverview();
@@ -350,7 +363,7 @@ describe('a session that changes id', () => {
   });
 });
 
-describe('the window\'s events', () => {
+describe("the window's events", () => {
   /** What the dock registered for each of the window's events. */
   interface Heard {
     onSessionDetected: (tempId: string, realId: string) => void;
@@ -360,9 +373,18 @@ describe('the window\'s events', () => {
   function installApi(): Heard {
     const heard: Heard = { onSessionDetected: () => undefined, onSessionForked: () => undefined, onCliBusyState: () => undefined };
     window.api = partly<typeof window.api>({
-      onSessionDetected: callback => { heard.onSessionDetected = callback; return () => undefined; },
-      onSessionForked: callback => { heard.onSessionForked = callback; return () => undefined; },
-      onCliBusyState: callback => { heard.onCliBusyState = callback; return () => undefined; },
+      onSessionDetected: (callback) => {
+        heard.onSessionDetected = callback;
+        return () => undefined;
+      },
+      onSessionForked: (callback) => {
+        heard.onSessionForked = callback;
+        return () => undefined;
+      },
+      onCliBusyState: (callback) => {
+        heard.onCliBusyState = callback;
+        return () => undefined;
+      },
     });
     dock.installOverviewDock();
     return heard;
@@ -379,7 +401,7 @@ describe('the window\'s events', () => {
     expect([dock.isOverviewDocked('S1-real'), dock.isOverviewDocked('S2-fork')]).toEqual([true, true]);
   });
 
-  test('a docked session\'s busy state repaints its pane, and another session\'s does not', () => {
+  test("a docked session's busy state repaints its pane, and another session's does not", () => {
     vi.useFakeTimers();
     demoSessions(2);
     ov.openSessionOverview();
@@ -414,7 +436,7 @@ describe('the window\'s events', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  test('the address of a project window or a session window says so before the window\'s own state does', () => {
+  test("the address of a project window or a session window says so before the window's own state does", () => {
     const spy = vi.fn();
     window.api = partly<typeof window.api>({ onSessionDetected: spy });
     for (const query of ['?projectWindow=p1', '?sessionWindow=s1']) {

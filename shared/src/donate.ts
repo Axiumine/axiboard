@@ -87,18 +87,4 @@ function markDonated(state: unknown): DonateState {
 
 export type { DonateState };
 
-export {
-  DONATE_AMOUNTS,
-  DONATE_DEFAULT_AMOUNT,
-  DONATE_CURRENCY,
-  DONATE_EVERY_MS,
-  DONATE_REAPPEAR_MS,
-  DONATE_MAX_STEP_MS,
-  donateUrl,
-  donateLabel,
-  donateState,
-  donateBoxDue,
-  addDonateUsage,
-  closeDonateBox,
-  markDonated,
-};
+export { DONATE_AMOUNTS, DONATE_DEFAULT_AMOUNT, DONATE_CURRENCY, DONATE_EVERY_MS, DONATE_REAPPEAR_MS, DONATE_MAX_STEP_MS, donateUrl, donateLabel, donateState, donateBoxDue, addDonateUsage, closeDonateBox, markDonated };

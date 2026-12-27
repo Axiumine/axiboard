@@ -65,16 +65,7 @@ interface ClaudeStageSpec {
 }
 
 /** Where credentials live: a judge reads text written by anyone, so it may not read them (a Read rule covers Grep and Glob too). */
-const CREDENTIAL_READS = [
-  '~/.ssh/**',
-  '~/.aws/**',
-  '~/.config/gh/**',
-  '~/.netrc',
-  '~/.gnupg/**',
-  '~/.claude/.credentials.json',
-  '**/.env',
-  '**/.env.*',
-].map((path) => `Read(${path})`);
+const CREDENTIAL_READS = ['~/.ssh/**', '~/.aws/**', '~/.config/gh/**', '~/.netrc', '~/.gnupg/**', '~/.claude/.credentials.json', '**/.env', '**/.env.*'].map((path) => `Read(${path})`);
 
 /** The Read rule of a folder: absolute (`//` is the root of the file system) and the whole tree under it. */
 function folderRead(folder: string): string {
@@ -99,10 +90,7 @@ function mcpFlags(graph: GraphAccess | null | undefined): string[] {
 /** A judge's tools: the three that read, allowed only in its working folder and the folders it was given, and the graph's reading tools. */
 function judgeMode(spec: ClaudeStageSpec): string[] {
   const reads = [...new Set([spec.cwd, ...spec.addDirs].map(folderRead)), ...(spec.graph ? GRAPH_READ_TOOLS : [])];
-  return [
-    '--permission-mode', 'dontAsk', '--tools', 'Read', 'Grep', 'Glob',
-    '--allowedTools', ...reads, '--disallowedTools', ...CREDENTIAL_READS, '--permission-prompts', 'none',
-  ];
+  return ['--permission-mode', 'dontAsk', '--tools', 'Read', 'Grep', 'Glob', '--allowedTools', ...reads, '--disallowedTools', ...CREDENTIAL_READS, '--permission-prompts', 'none'];
 }
 
 const BUILDER_DENIED = ['Bash(git push:*)', 'Bash(gh:*)', 'Bash(git remote:*)'];
@@ -118,10 +106,7 @@ const SANDBOXED_TOOLS = ['Bash', 'Read', 'Grep', 'Glob', 'Skill', 'Agent', 'Todo
 function sandboxedMode(spec: ClaudeStageSpec, sandbox: string): string[] {
   const writes = folderRead(spec.cwd).replace(/^Read/, 'Edit');
   const home = CREDENTIAL_READS.filter((rule) => rule.startsWith('Read(~/'));
-  return [
-    '--permission-mode', 'dontAsk', '--allowedTools', ...SANDBOXED_TOOLS, writes, ...(spec.graph ? GRAPH_READ_TOOLS : []),
-    '--disallowedTools', ...BUILDER_DENIED, ...home, ...(spec.graph ? GRAPH_WRITE_TOOLS : []), '--setting-sources', 'project,local', '--settings', sandbox,
-  ];
+  return ['--permission-mode', 'dontAsk', '--allowedTools', ...SANDBOXED_TOOLS, writes, ...(spec.graph ? GRAPH_READ_TOOLS : []), '--disallowedTools', ...BUILDER_DENIED, ...home, ...(spec.graph ? GRAPH_WRITE_TOOLS : []), '--setting-sources', 'project,local', '--settings', sandbox];
 }
 
 /** A builder edits and runs commands: it may not push, and it may not change or delete a code graph. */
@@ -139,10 +124,19 @@ function builderSession(spec: ClaudeStageSpec): string[] {
 function claudeArgs(spec: ClaudeStageSpec): string[] {
   const judge = spec.mode === 'judge';
   return [
-    '-p', '--output-format', 'stream-json', '--verbose', '--model', spec.model,
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--model',
+    spec.model,
     ...(spec.effort ? ['--effort', spec.effort] : []),
     ...(judge ? judgeMode(spec) : builderMode(spec)),
-    '--json-schema', spec.jsonSchema, '--max-budget-usd', String(spec.maxBudgetUsd), ...mcpFlags(spec.graph),
+    '--json-schema',
+    spec.jsonSchema,
+    '--max-budget-usd',
+    String(spec.maxBudgetUsd),
+    ...mcpFlags(spec.graph),
     ...(judge ? ['--no-session-persistence'] : builderSession(spec)),
     ...spec.addDirs.flatMap((dir) => ['--add-dir', dir]),
   ];

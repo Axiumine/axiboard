@@ -19,16 +19,11 @@ const pkg = JSON.parse(read(root, 'package.json'));
 const lock = JSON.parse(read(root, 'package-lock.json'));
 const entry = (name) => LICENSES.find((l) => l.name === name);
 
-test('the packages come from Metro\'s source maps, in sections or not, nested and scoped', () => {
+test("the packages come from Metro's source maps, in sections or not, nested and scoped", () => {
   const map = {
-    sections: [
-      { map: { sources: ['/node_modules/react/index.js', '/src/app/index.tsx', null] } },
-      { map: { sources: ['/node_modules/a/node_modules/@s/b/lib/i.js'] } },
-    ],
+    sections: [{ map: { sources: ['/node_modules/react/index.js', '/src/app/index.tsx', null] } }, { map: { sources: ['/node_modules/a/node_modules/@s/b/lib/i.js'] } }],
   };
-  expect([...mapPlaces([map, { sources: ['/node_modules/zustand/index.js'] }])].sort()).toEqual([
-    'node_modules/a/node_modules/@s/b', 'node_modules/react', 'node_modules/zustand',
-  ]);
+  expect([...mapPlaces([map, { sources: ['/node_modules/zustand/index.js'] }])].sort()).toEqual(['node_modules/a/node_modules/@s/b', 'node_modules/react', 'node_modules/zustand']);
 });
 
 test('the list starts with the app, word for word, and the modules it shares with the desktop app', () => {
@@ -38,12 +33,12 @@ test('the list starts with the app, word for word, and the modules it shares wit
   expect(LICENSES[1].url).toBe('https://github.com/Axiumine/axiboard/blob/main/LICENSE');
 });
 
-test('the app\'s notices carry the licence of the icons it copied', () => {
+test("the app's notices carry the licence of the icons it copied", () => {
   const notices = read(root, 'THIRD_PARTY_NOTICES.md');
   expect(notices).toContain(read(desktop, 'scripts', 'licenses', 'Lucide.txt').trimEnd());
 });
 
-test('the themes\' notices are the ones of the shared theme data', () => {
+test("the themes' notices are the ones of the shared theme data", () => {
   const { LICENSE_NOTICES } = require('@axiboard/shared/app-theme-data');
   expect(entry('Colour themes').text).toBe(LICENSE_NOTICES.trimEnd());
 });
@@ -68,9 +63,11 @@ test('every entry has its licence and its whole text, once', () => {
 });
 
 test('the list has the versions installed', () => {
-  const installed = new Set(Object.entries(lock.packages)
-    .filter(([place]) => place)
-    .map(([place, { name, version }]) => `${name || place.replace(/^.*node_modules\//, '')}@${version}`));
+  const installed = new Set(
+    Object.entries(lock.packages)
+      .filter(([place]) => place)
+      .map(([place, { name, version }]) => `${name || place.replace(/^.*node_modules\//, '')}@${version}`),
+  );
   expect(LICENSES.filter((l) => l.version && !installed.has(`${l.name}@${l.version}`)).map((l) => `${l.name}@${l.version}`)).toEqual([]);
 });
 
@@ -81,7 +78,7 @@ test('each dependency is in the list, or is known to stay out of the app', () =>
   expect([...NOT_IN_APP].filter((name) => listed.has(name) || !named.includes(name))).toEqual([]);
 });
 
-test('what only Axiboard Remote has is in its own list: the web\'s packages, the Electron side\'s and Electron', () => {
+test("what only Axiboard Remote has is in its own list: the web's packages, the Electron side's and Electron", () => {
   const { COMPUTER_LICENSES } = require('../../src/licenses/computer-licenses.generated');
   const names = new Set(COMPUTER_LICENSES.map((l) => l.name));
   for (const name of ['Electron', 'barcode-detector', 'react-dom', 'react-native-web', 'ws', 'zxing-wasm']) expect([name, names.has(name)]).toEqual([name, true]);

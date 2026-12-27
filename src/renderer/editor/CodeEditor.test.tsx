@@ -39,14 +39,28 @@ function fakeBundle() {
     dom.className = 'cm-editor';
     parent.appendChild(dom);
     const view: FakeView = {
-      parent, options, text, destroyed: false, focused: 0, dom,
-      destroy() { this.destroyed = true; dom.remove(); },
-      focus() { this.focused++; },
+      parent,
+      options,
+      text,
+      destroyed: false,
+      focused: 0,
+      dom,
+      destroy() {
+        this.destroyed = true;
+        dom.remove();
+      },
+      focus() {
+        this.focused++;
+      },
     };
     made.push(view);
     return view;
   };
-  const setText = vi.fn((view: FakeView, text: string) => { const changed = view.text !== text; view.text = text; return changed; });
+  const setText = vi.fn((view: FakeView, text: string) => {
+    const changed = view.text !== text;
+    view.text = text;
+    return changed;
+  });
   const createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, String(options.doc ?? '')));
   const createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, options: Record<string, unknown> = {}) => make(parent, { original, ...options }, modified));
   const createMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string) => {
@@ -56,7 +70,11 @@ function fakeBundle() {
   Reflect.set(window, 'createCodeEditor', createCodeEditor);
   Reflect.set(window, 'createUnifiedMergeViewer', createUnifiedMergeViewer);
   Reflect.set(window, 'createMergeViewer', createMergeViewer);
-  Reflect.set(window, 'cmGetText', vi.fn((view: FakeView | { b: FakeView }) => ('b' in view ? view.b.text : view.text)));
+  Reflect.set(
+    window,
+    'cmGetText',
+    vi.fn((view: FakeView | { b: FakeView }) => ('b' in view ? view.b.text : view.text)),
+  );
   Reflect.set(window, 'cmSetText', setText);
   return { made, setText, createCodeEditor, createUnifiedMergeViewer, createMergeViewer };
 }
@@ -117,9 +135,15 @@ describe('<CodeEditor>', () => {
     const bundle = fakeBundle();
     const onSave = vi.fn();
     const outside = vi.fn();
-    const view = render(<div onClick={() => {}}><CodeEditor doc="" onSave={onSave} /></div>);
+    const view = render(
+      <div onClick={() => {}}>
+        <CodeEditor doc="" onSave={onSave} />
+      </div>,
+    );
     view.container.addEventListener('cm-save', outside);
-    act(() => { nth(bundle.made, 0).dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
+    act(() => {
+      nth(bundle.made, 0).dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
+    });
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(outside).not.toHaveBeenCalled();
   });
@@ -160,7 +184,7 @@ describe('<MergeView>', () => {
     expect(nth(bundle.made, 0).destroyed).toBe(true);
   });
 
-  test("two columns: createMergeViewer, and the handle reads the edited side", () => {
+  test('two columns: createMergeViewer, and the handle reads the edited side', () => {
     const bundle = fakeBundle();
     const ref = createRef<EditorHandle>();
     const view = render(<MergeView original="old" modified="new" filename="f.md" layout="split" ref={ref} />);

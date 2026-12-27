@@ -19,7 +19,7 @@ function run(activeTab) {
     activeTab,
     gridViewActive: false,
     sessionMap: sessions,
-    projectForSession: session => (session?.projectPath === '/work/demo' ? { project: { id: 'demo' } } : null),
+    projectForSession: (session) => (session?.projectPath === '/work/demo' ? { project: { id: 'demo' } } : null),
     enterWorking: (project, session) => calls.push(['enter', project.id, session.sessionId]),
     leaveWorking: () => calls.push(['leave']),
   });
@@ -28,7 +28,7 @@ function run(activeTab) {
   return { context, calls, sessions };
 }
 
-test('from the Sessions tab a project\'s session opens on its project\'s Session tab', () => {
+test("from the Sessions tab a project's session opens on its project's Session tab", () => {
   const { context, calls, sessions } = run('sessions');
   context.onSessionShown('in-project');
   context.onSessionShown('loose');

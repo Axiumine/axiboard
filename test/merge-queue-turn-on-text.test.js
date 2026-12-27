@@ -10,14 +10,14 @@ const text = require(paths.file('shared/src/merge-queue-text'));
 const repository = (more = {}) => ({ root: '/work/shop', branch: 'main', check: 'npm test', gate: 'cd shop && npm test', ownConfig: null, noHooks: null, shared: null, ...more });
 const NONE = 'This repository has hooks of its own.';
 
-test('it can be turned on with a branch to start from and a check, its own file\'s too', () => {
+test("it can be turned on with a branch to start from and a check, its own file's too", () => {
   assert.equal(text.canTurnOn(repository()), true);
   assert.equal(text.canTurnOn(repository({ branch: null })), false);
   assert.equal(text.canTurnOn(repository({ check: '' })), false);
   assert.equal(text.canTurnOn(repository({ check: '', ownConfig: '[gate]' })), true);
 });
 
-test('what checks the batches is the command found, the repository\'s own file, or nothing yet', () => {
+test("what checks the batches is the command found, the repository's own file, or nothing yet", () => {
   assert.deepEqual(text.gateText(repository(), 'this computer'), { text: 'Each batch is checked on this computer with this command:', code: 'cd shop && npm test' });
   const own = text.gateText(repository({ ownConfig: '[gate]' }), 'the computer');
   assert.match(own.text, /its own \.mq\.toml.*run on the computer\.$/);
@@ -58,14 +58,14 @@ test('the effects say what is written, what the hooks stop and what turning it o
 });
 
 test('a repository with a file or hooks of its own gets only what is missing', () => {
-  const first = more => text.turnOnEffects(repository(more), 'direct', 'merge-queue')[0];
+  const first = (more) => text.turnOnEffects(repository(more), 'direct', 'merge-queue')[0];
   assert.equal(first({ ownConfig: '[gate]' }), 'Installs two git hooks in the repository.');
   assert.equal(first({ noHooks: NONE }), 'Writes .mq.toml in the main folder, kept out of git.');
   assert.equal(first({ ownConfig: '[gate]', noHooks: NONE }), NONE);
 });
 
 test('before it is turned off, the question names who keeps it on and the commits that will not land', () => {
-  const state = (items, sharedWith = []) => ({ items: items.map(one => ({ state: one })), sharedWith });
+  const state = (items, sharedWith = []) => ({ items: items.map((one) => ({ state: one })), sharedWith });
   assert.equal(text.turnOffQuestion(state(['landed'])), 'Turn off the merge queue of this project? Its hooks and its .mq.toml are taken back, and sessions push again as before.');
   assert.match(text.turnOffQuestion(state(['queued'])), /\? 1 commit is waiting: it will not land\. .* as before\.$/);
   assert.match(text.turnOffQuestion(state(['queued', 'verifying'])), /\? 2 commits are waiting: they will not land\./);

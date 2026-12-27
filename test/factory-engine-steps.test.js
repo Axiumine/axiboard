@@ -8,7 +8,7 @@ const path = require('node:path');
 const { createRig } = require('../testing/factory-engine-rig');
 
 const READY_JOB = { stage: 'build', round: 1, roundLimit: 3, worktree: '/wt/job', branch: 'job/001-job' };
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('an item goes through every stage to a ready pull request on GitHub', async () => {
   const h = createRig();
@@ -32,9 +32,7 @@ test('an item goes through every stage to a ready pull request on GitHub', async
   assert.deepEqual(h.names('fetch'), [['fetch', '/repo', ['main']]]);
   assert.deepEqual(h.names('addWorktree')[0][1], { repoDir: '/repo', path: job.worktree, branch: job.branch, startPoint: 'origin/main' });
   assert.deepEqual(h.names('push'), [['push', job.worktree, job.branch]]);
-  assert.deepEqual(h.names('createDraftPr'), [[
-    'createDraftPr', 'o/r', { base: 'main', head: job.branch, title: 'Spec title', body: 'What changes:\n- one\n\nCloses #5' },
-  ]]);
+  assert.deepEqual(h.names('createDraftPr'), [['createDraftPr', 'o/r', { base: 'main', head: job.branch, title: 'Spec title', body: 'What changes:\n- one\n\nCloses #5' }]]);
   assert.deepEqual(h.names('markReady'), [['markReady', 'o/r', 7]]);
   assert.deepEqual(h.notices(), ['pr-ready|Pull request ready: Fix the thing']);
   assert.equal(h.deps.files.read(h.P, job.id, 'round-1/checks.md').startsWith('GATE: PASS'), true);
@@ -71,7 +69,9 @@ test('intake sets the risk, the surfaces and the reviewers it routes', async () 
     output: { decision: 'ACCEPT', risk: 'high', surfaces: ['ui', 'security'], dependsOn: ['todo:other'] },
     costUsd: 1,
   });
-  h.deps.stages.impl.spec = async () => { throw new Error('stop here'); };
+  h.deps.stages.impl.spec = async () => {
+    throw new Error('stop here');
+  };
   h.job();
   await h.settle();
   const job = h.get('001-job');
@@ -96,9 +96,7 @@ test('intake needs information: the questions go to the person, and on an issue 
   await h.settle();
   assert.equal(h.stage('001-job'), 'needs-info');
   assert.equal(h.get('001-job').question, '1. Which page?');
-  assert.deepEqual(h.names('commentIssue'), [[
-    'commentIssue', 'o/r', 5, 'More information is needed before this can be built:\n\n1. Which page?',
-  ]]);
+  assert.deepEqual(h.names('commentIssue'), [['commentIssue', 'o/r', 5, 'More information is needed before this can be built:\n\n1. Which page?']]);
   assert.deepEqual(h.notices(), ['needs-info|Needs your answer: 1. Which page?', 'needs-info|Needs your answer: 1. Which page?']);
   h.cleanup();
 
@@ -117,7 +115,9 @@ test('intake needs information: the questions go to the person, and on an issue 
   const failing = createRig();
   failing.enable();
   failing.deps.stages.impl.intake = needInfo;
-  failing.deps.github.commentIssue = async () => { throw new Error('gh is down'); };
+  failing.deps.github.commentIssue = async () => {
+    throw new Error('gh is down');
+  };
   failing.job({ item: failing.item('issue:5') });
   await failing.settle();
   assert.equal(failing.stage('001-job'), 'needs-info');
@@ -176,7 +176,10 @@ test('an accepted job that depends on a job still being built waits for it', asy
   h.enable({ concurrency: 3 });
   const parent = h.job({ seq: 1, item: h.item('todo:parent'), ...READY_JOB, pr: { number: 3, url: 'https://example.test/pull/3' } });
   const gate = h.gate();
-  h.deps.stages.impl.build = async () => { await gate.promise; throw new Error('the parent build is cut'); };
+  h.deps.stages.impl.build = async () => {
+    await gate.promise;
+    throw new Error('the parent build is cut');
+  };
   h.deps.stages.impl.intake = async () => ({
     outcome: { stage: 'intake', decision: 'ACCEPT' },
     output: { decision: 'ACCEPT', risk: 'low', surfaces: [], dependsOn: ['todo:parent', 'todo:unrelated'] },
@@ -229,7 +232,9 @@ test('a stacked job in local mode starts from its parent branch', async () => {
   h.enable({ concurrency: 3 });
   h.job({ seq: 1, item: h.item('todo:parent'), stage: 'pr-ready', worktree: '/wt/p', branch: 'job/001-job' });
   h.job({ seq: 2, stage: 'spec', parentJobId: '001-job' });
-  h.deps.stages.impl.spec = async () => { throw new Error('stop'); };
+  h.deps.stages.impl.spec = async () => {
+    throw new Error('stop');
+  };
   await h.settle();
   assert.equal(h.names('addWorktree')[0][1].startPoint, 'job/001-job');
   h.cleanup();
@@ -238,11 +243,17 @@ test('a stacked job in local mode starts from its parent branch', async () => {
 test('a folder that fails its preflight keeps jobs out of a worktree, and the answer is cached for ten minutes', async () => {
   const h = createRig();
   h.enable({ concurrency: 1 });
-  h.state.preflight = () => ({ ok: false, local: false, maxLevel: null, repo: 'o/r', items: [
-    { key: 'gh', ok: true, text: 'gh works' },
-    { key: 'checks', ok: false, text: 'No check command is set.' },
-    { key: 'claude', ok: false, text: 'claude is not installed.' },
-  ] });
+  h.state.preflight = () => ({
+    ok: false,
+    local: false,
+    maxLevel: null,
+    repo: 'o/r',
+    items: [
+      { key: 'gh', ok: true, text: 'gh works' },
+      { key: 'checks', ok: false, text: 'No check command is set.' },
+      { key: 'claude', ok: false, text: 'claude is not installed.' },
+    ],
+  });
   h.job({ seq: 1, stage: 'spec' });
   h.job({ seq: 2, stage: 'spec' });
   await h.settle();
@@ -271,7 +282,12 @@ test('a folder that fails its preflight keeps jobs out of a worktree, and the an
 });
 
 test('a worktree whose setup fails is removed again, and the person can retry', async () => {
-  for (const failure of [async () => ({ error: 'npm ci failed' }), async () => { throw new Error('no shell'); }]) {
+  for (const failure of [
+    async () => ({ error: 'npm ci failed' }),
+    async () => {
+      throw new Error('no shell');
+    },
+  ]) {
     const h = createRig();
     h.enable();
     h.deps.setupWorktree = failure;
@@ -292,10 +308,12 @@ test('a worktree that cannot be removed again is logged', async () => {
   const h = createRig();
   h.enable();
   h.deps.setupWorktree = async () => ({ error: 'broken' });
-  h.deps.gitOps.removeWorktree = async () => { throw new Error('locked'); };
+  h.deps.gitOps.removeWorktree = async () => {
+    throw new Error('locked');
+  };
   h.job({ stage: 'spec' });
   await h.settle();
-  assert.equal(h.logs().filter(l => l.includes('locked')).length, 1);
+  assert.equal(h.logs().filter((l) => l.includes('locked')).length, 1);
   assert.equal(h.stage('001-job'), 'needs-human');
   h.cleanup();
 });
@@ -320,8 +338,12 @@ test('a stage that fails to run, with any kind of error, waits for a person and 
   h.deps.stages.impl.intake = async () => {
     throw Object.assign(new Error('claude exited with 1'), { costUsd: 0.75 });
   };
-  h.deps.stages.impl.spec = async () => { throw 'a plain string'; };
-  h.deps.stages.impl.review = async () => { throw Object.assign(new Error('odd cost'), { costUsd: 'free' }); };
+  h.deps.stages.impl.spec = async () => {
+    throw 'a plain string';
+  };
+  h.deps.stages.impl.review = async () => {
+    throw Object.assign(new Error('odd cost'), { costUsd: 'free' });
+  };
   h.job({ seq: 1 });
   h.job({ seq: 2, stage: 'spec' });
   h.job({ seq: 3, ...READY_JOB, stage: 'review', worktree: '/wt/c', branch: 'job/003-job' });
@@ -334,9 +356,17 @@ test('a stage that fails to run, with any kind of error, waits for a person and 
   assert.equal(second.question, 'a plain string');
   assert.equal(second.costUsd, 0);
   assert.equal(third.costUsd, 0);
-  assert.equal(h.engine.state(h.P).jobs.some(j => j.active), false);
+  assert.equal(
+    h.engine.state(h.P).jobs.some((j) => j.active),
+    false,
+  );
   // Three failed jobs in a row also trip the breaker, which says so once.
-  assert.ok(h.notices().filter(n => !n.startsWith('paused|')).every(n => n.startsWith('needs-human|Needs your decision: ')));
+  assert.ok(
+    h
+      .notices()
+      .filter((n) => !n.startsWith('paused|'))
+      .every((n) => n.startsWith('needs-human|Needs your decision: ')),
+  );
   h.cleanup();
 });
 
@@ -363,7 +393,9 @@ test('a job at a stage that needs its worktree fails clearly when it has none', 
 test('a pull request that cannot be made is an error that retries the gate', async () => {
   const h = createRig();
   h.enable();
-  h.deps.github.createDraftPr = async () => { throw new Error('gh pr create failed: no commits'); };
+  h.deps.github.createDraftPr = async () => {
+    throw new Error('gh pr create failed: no commits');
+  };
   h.job({ stage: 'gate', round: 1, worktree: '/wt/job', branch: 'job/001-job' });
   await h.settle();
   assert.equal(h.get('001-job').humanReason, 'error');
@@ -386,7 +418,9 @@ test('a stage is killed through the function it handed over, and what the killed
   let killed = 0;
   const gate = h.gate();
   h.deps.stages.impl.intake = async (job, opts) => {
-    opts.onKill(() => { killed += 1; });
+    opts.onKill(() => {
+      killed += 1;
+    });
     await gate.promise;
     throw new Error('killed');
   };
@@ -430,7 +464,10 @@ test('what a stage reports after a person stopped the job is dropped without an 
   h.enable();
   const gate = h.gate();
   const intake = h.deps.stages.impl.intake;
-  h.deps.stages.impl.intake = async (job) => { await gate.promise; return intake(job); };
+  h.deps.stages.impl.intake = async (job) => {
+    await gate.promise;
+    return intake(job);
+  };
   h.job();
   await h.engine.tick();
   await tick();

@@ -29,7 +29,11 @@ const { gitMqTarget, checkoutSource, GIT_MQ_REV, LOCK } = require(path.join(__di
 /** @typedef {import('./after-pack-git-mq').Run} Run */
 
 const LIST = path.join(__dirname, 'git-mq', 'crates.json');
-const TARGETS = [['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64']].map(([platform = '', arch = '']) => String(gitMqTarget(platform, arch)));
+const TARGETS = [
+  ['darwin', 'arm64'],
+  ['linux', 'arm64'],
+  ['linux', 'x64'],
+].map(([platform = '', arch = '']) => String(gitMqTarget(platform, arch)));
 
 /**
  * A crate of cargo metadata, as far as this file reads it.
@@ -49,19 +53,19 @@ const TARGETS = [['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64']].map(
  * @returns {CargoPackage[]}
  */
 function linkedCrates({ packages, resolve }) {
-  const byId = new Map(packages.map(p => [p.id, p]));
-  const nodes = new Map(resolve.nodes.map(n => [n.id, n]));
-  const root = packages.find(p => p.name === 'git-mq' && p.source === null);
+  const byId = new Map(packages.map((p) => [p.id, p]));
+  const nodes = new Map(resolve.nodes.map((n) => [n.id, n]));
+  const root = packages.find((p) => p.name === 'git-mq' && p.source === null);
   if (!root) throw new Error('cargo metadata does not name git-mq');
   const seen = new Set([root.id]);
   for (const id of seen) {
     for (const { pkg, dep_kinds: kinds } of nodes.get(id)?.deps ?? []) {
-      const macro = byId.get(pkg)?.targets.some(t => t.kind.includes('proc-macro'));
-      if (!macro && kinds.some(k => k.kind === null)) seen.add(pkg);
+      const macro = byId.get(pkg)?.targets.some((t) => t.kind.includes('proc-macro'));
+      if (!macro && kinds.some((k) => k.kind === null)) seen.add(pkg);
     }
   }
   seen.delete(root.id);
-  return [...seen].map(id => /** @type {CargoPackage} */ (byId.get(id)));
+  return [...seen].map((id) => /** @type {CargoPackage} */ (byId.get(id)));
 }
 
 /**
@@ -73,8 +77,8 @@ function chooseLicense({ name, license }) {
   // Loaded here: third-party-notices.js loads third-party-extra.js, which loads this file.
   const { decideLicense } = require('./third-party-notices');
   const offered = String(license || '').replaceAll('/', ' OR ');
-  const options = offered.split(' OR ').map(option => option.trim());
-  const used = ['MIT', 'Apache-2.0'].find(id => options.includes(id)) ?? String(options[0]);
+  const options = offered.split(' OR ').map((option) => option.trim());
+  const used = ['MIT', 'Apache-2.0'].find((id) => options.includes(id)) ?? String(options[0]);
   return { license: decideLicense(name, offered, { [name]: used }), offered };
 }
 
@@ -86,12 +90,15 @@ function chooseLicense({ name, license }) {
  * @returns {string[]}
  */
 function textFiles(dir, license) {
-  const all = fs.readdirSync(dir).filter(file => /^(un)?(licen[sc]e|copying|notice)/i.test(file)).sort();
-  const licenses = all.filter(file => !/^notice/i.test(file));
+  const all = fs
+    .readdirSync(dir)
+    .filter((file) => /^(un)?(licen[sc]e|copying|notice)/i.test(file))
+    .sort();
+  const licenses = all.filter((file) => !/^notice/i.test(file));
   const wanted = String(license.split('-')[0]).toLowerCase();
-  const own = licenses.filter(file => file.toLowerCase().includes(wanted));
+  const own = licenses.filter((file) => file.toLowerCase().includes(wanted));
   const chosen = own.length ? own : licenses;
-  return all.filter(file => chosen.includes(file) || /^notice/i.test(file));
+  return all.filter((file) => chosen.includes(file) || /^notice/i.test(file));
 }
 
 /**
@@ -100,7 +107,7 @@ function textFiles(dir, license) {
  * @returns {CrateList}
  */
 function crateList(metadata) {
-  const crates = new Map(metadata.flatMap(linkedCrates).map(crate => [`${crate.name}@${crate.version}`, crate]));
+  const crates = new Map(metadata.flatMap(linkedCrates).map((crate) => [`${crate.name}@${crate.version}`, crate]));
   /** @type {Record<string, string>} */
   const texts = {};
   const listed = [...crates.keys()].sort().map((key) => {
@@ -125,7 +132,7 @@ function crateList(metadata) {
  */
 
 /** @param {string} name */
-const licenceFile = name => fs.readFileSync(path.join(__dirname, 'licenses', name), 'utf8');
+const licenceFile = (name) => fs.readFileSync(path.join(__dirname, 'licenses', name), 'utf8');
 
 /**
  * What is compiled into the git-mq of an app built on `platform`: nothing on Windows, whose app has none.
@@ -135,23 +142,33 @@ const licenceFile = name => fs.readFileSync(path.join(__dirname, 'licenses', nam
  */
 function components(platform = process.platform, list = JSON.parse(fs.readFileSync(LIST, 'utf8'))) {
   if (platform === 'win32') return [];
-  const libraries = [{
-    name: 'Rust standard library', license: 'MIT', url: 'https://github.com/rust-lang/rust',
-    note: 'Built into git-mq; offered under MIT OR Apache-2.0.', text: licenceFile('Rust.txt'),
-  }];
+  const libraries = [
+    {
+      name: 'Rust standard library',
+      license: 'MIT',
+      url: 'https://github.com/rust-lang/rust',
+      note: 'Built into git-mq; offered under MIT OR Apache-2.0.',
+      text: licenceFile('Rust.txt'),
+    },
+  ];
   if (platform === 'linux') libraries.push({ name: 'musl', license: 'MIT', url: 'https://musl.libc.org', note: 'The C library built into git-mq on Linux.', text: licenceFile('musl.txt') });
   /** @param {[string, string]} text */
   const withName = ([file, hash]) => `${file}:\n\n${String(list.texts[hash]).trimEnd()}`;
-  return [...libraries, ...list.crates.map(({ name, version, license, offered, texts }) => {
-    const choice = offered === license ? '' : `; offered under ${offered}`;
-    return {
-      name, version, license,
-      url: `https://crates.io/crates/${name}/${version}`,
-      note: `Rust crate built into git-mq${choice}.`,
-      purl: `pkg:cargo/${name}@${version}`,
-      text: texts.map(withName).join('\n\n'),
-    };
-  })];
+  return [
+    ...libraries,
+    ...list.crates.map(({ name, version, license, offered, texts }) => {
+      const choice = offered === license ? '' : `; offered under ${offered}`;
+      return {
+        name,
+        version,
+        license,
+        url: `https://crates.io/crates/${name}/${version}`,
+        note: `Rust crate built into git-mq${choice}.`,
+        purl: `pkg:cargo/${name}@${version}`,
+        text: texts.map(withName).join('\n\n'),
+      };
+    }),
+  ];
 }
 
 /**
@@ -181,7 +198,7 @@ function writeList({ update = false, run = execFileSync, read = askCargo, env = 
     } else {
       fs.copyFileSync(lock, inSource);
     }
-    const list = crateList(TARGETS.map(target => JSON.parse(read(['metadata', '--format-version', '1', '--locked', '--filter-platform', target], tmp))));
+    const list = crateList(TARGETS.map((target) => JSON.parse(read(['metadata', '--format-version', '1', '--locked', '--filter-platform', target], tmp))));
     fs.writeFileSync(out, `${JSON.stringify(list, null, 2)}\n`);
     return list;
   } finally {

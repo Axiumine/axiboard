@@ -26,10 +26,7 @@
 // history can hold hundreds of them.
 
 import { isList } from '../common/unknown-values';
-import {
-  BAD_EFFORT, BAD_MODEL, EFFORT_ALONE, dataOf, isDone, isGiven, isObject, isSessionData, listedModels,
-  modelOf, nameOf, noEffort, noModel, textOf, type ListedModel, type ModelRef, type SessionData,
-} from './opencode-sessions-data';
+import { BAD_EFFORT, BAD_MODEL, EFFORT_ALONE, dataOf, isDone, isGiven, isObject, isSessionData, listedModels, modelOf, nameOf, noEffort, noModel, textOf, type ListedModel, type ModelRef, type SessionData } from './opencode-sessions-data';
 
 export { newMessageId } from './opencode-sessions-data';
 
@@ -94,21 +91,25 @@ type ChooseOptions = {
   waitMs?: number;
 } & Partial<{ isNew: boolean | undefined; signal: AbortSignal | undefined }>;
 
-const sleep = ({ timers }: Sessions, ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
+const sleep = ({ timers }: Sessions, ms: number): Promise<void> =>
+  new Promise<void>((resolve) => {
+    timers.setTimeout(resolve, ms);
+  });
 /** A wait that ends early when `signal` is aborted, and at once when it already is. */
-const pause = ({ timers }: Sessions, ms: number, signal?: AbortSignal): Promise<void> => new Promise<void>((resolve) => {
-  if (signal?.aborted) {
-    resolve();
-    return;
-  }
-  const timer = timers.setTimeout(done, ms);
-  function done() {
-    timers.clearTimeout?.(timer);
-    signal?.removeEventListener('abort', done);
-    resolve();
-  }
-  signal?.addEventListener('abort', done);
-});
+const pause = ({ timers }: Sessions, ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise<void>((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const timer = timers.setTimeout(done, ms);
+    function done() {
+      timers.clearTimeout?.(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    }
+    signal?.addEventListener('abort', done);
+  });
 
 /**
  * Create a new session under `id`, in `directory`, with its model and effort
@@ -131,9 +132,7 @@ async function create({ service }: Sessions, { id, directory, model, variant, si
   const { status, body: answer } = await service.request('POST', '/api/session', { directory, body, signal });
   if (status !== 200) return { ok: false, error: `the service answered ${status} to the creation` };
   const session = dataOf(answer);
-  const isAsked = isSessionData(session) && session.id === id
-    && (!body.model || (session.model?.providerID === body.model.providerID && session.model?.id === body.model.id))
-    && (!body.model?.variant || session.model?.variant === body.model.variant);
+  const isAsked = isSessionData(session) && session.id === id && (!body.model || (session.model?.providerID === body.model.providerID && session.model?.id === body.model.id)) && (!body.model?.variant || session.model?.variant === body.model.variant);
   return isAsked ? { ok: true } : { ok: false, error: 'the service created another session than the one asked for' };
 }
 
@@ -141,9 +140,7 @@ async function create({ service }: Sessions, { id, directory, model, variant, si
 async function setInstructions({ service }: Sessions, { id, directory, text, signal }: { id: unknown; directory: string; text: string | null; signal: AbortSignal | undefined }): Promise<Done> {
   if (!SESSION_ID.test(String(id))) return { ok: false, error: 'not an OpenCode session id' };
   const entry = `/api/experimental/session/${id}/instructions/entries/${INSTRUCTIONS_ENTRY}`;
-  const { status } = text === null
-    ? await service.request('DELETE', entry, { directory, signal })
-    : await service.request('PUT', entry, { directory, body: { value: text }, signal });
+  const { status } = text === null ? await service.request('DELETE', entry, { directory, signal }) : await service.request('PUT', entry, { directory, body: { value: text }, signal });
   const isDone = (status >= 200 && status < 300) || (text === null && status === 404);
   return isDone ? { ok: true } : { ok: false, error: `the service answered ${status} to the instructions` };
 }
@@ -189,7 +186,7 @@ async function choose(sessions: Sessions, { id, directory, isNew, model, variant
   let list: ListedModel[] | null;
   for (;;) {
     list = await models(sessions, directory, { signal });
-    const isThere = list && (!asked || list.some(listedModel => listedModel.id === asked));
+    const isThere = list && (!asked || list.some((listedModel) => listedModel.id === asked));
     if (isThere || signal?.aborted || timers.now() >= giveUpAt) break;
     await sleep(sessions, Math.min(MODEL_RETRY_MS, giveUpAt - timers.now()));
   }
@@ -198,8 +195,17 @@ async function choose(sessions: Sessions, { id, directory, isNew, model, variant
   if (!name && !isNew) name = nameOf((await sessionInfo(sessions, id))?.model);
   if (!name) name = await defaultModel(sessions, directory);
   if (!name) return refused('there is no model to set the effort of');
-  const found = list.find(listedModel => listedModel.id === name);
-  if (!found) return asked ? refused('the model is not in the list', noModel(asked, list.map(listedModel => listedModel.id))) : refused('its model is not in the list');
+  const found = list.find((listedModel) => listedModel.id === name);
+  if (!found)
+    return asked
+      ? refused(
+          'the model is not in the list',
+          noModel(
+            asked,
+            list.map((listedModel) => listedModel.id),
+          ),
+        )
+      : refused('its model is not in the list');
   if (effort && !found.variants.includes(effort)) return refused('the effort is not in the list', noEffort(name, effort, found.variants));
   return { ok: true, model: name, variant: effort };
 }
@@ -285,13 +291,13 @@ async function state(sessions: Sessions, id: unknown, directory: string): Promis
   if (!SESSION_ID.test(String(id))) return 'unknown';
   const isLate = deadlineIn(sessions, STATE_TIME_LIMIT_MS);
   const active = await activeIds(sessions);
-  const permissions = active && active.size <= MAX_RUNNING && await pending(sessions, '/api/permission/request', directory);
-  const forms = permissions && await pending(sessions, '/api/form', directory);
+  const permissions = active && active.size <= MAX_RUNNING && (await pending(sessions, '/api/permission/request', directory));
+  const forms = permissions && (await pending(sessions, '/api/form', directory));
   if (!forms) return 'unknown';
   const walk = familyWalk(sessions, id, { isLate });
   const isOurs = async (sessionId: unknown): Promise<boolean> => (await walk.depthOf(sessionId)) >= 0;
   try {
-    for (const item of [...(permissions as unknown[]), ...forms]) if (isObject(item) && await isOurs(item.sessionID)) return 'waiting';
+    for (const item of [...(permissions as unknown[]), ...forms]) if (isObject(item) && (await isOurs(item.sessionID))) return 'waiting';
     for (const running of active as Set<string>) if (await isOurs(running)) return 'working';
     return isLate() ? 'unknown' : 'idle';
   } catch (err) {
@@ -332,7 +338,7 @@ async function runningIn(sessions: Sessions, walk: Walk, signal?: AbortSignal): 
     if (err instanceof Unreadable) return null;
     throw err;
   }
-  return running.sort((a, b) => b.depth - a.depth).map(entry => entry.sessionId);
+  return running.sort((a, b) => b.depth - a.depth).map((entry) => entry.sessionId);
 }
 
 /**
@@ -407,7 +413,7 @@ async function findPrompt({ service }: Sessions, id: unknown, messageId: unknown
   const inbox = await service.request('GET', `/api/session/${id}/inbox`);
   const inboxData = dataOf(inbox.body);
   const waiting = inbox.status === 200 && isList(inboxData) ? inboxData : null;
-  if (waiting?.some(item => isObject(item) && item.id === messageId)) return 'found';
+  if (waiting?.some((item) => isObject(item) && item.id === messageId)) return 'found';
   const { status } = await service.request('GET', `/api/session/${id}/message/${messageId}`);
   if (status === 200) return 'found';
   return status === 404 && waiting ? 'missing' : 'unknown';

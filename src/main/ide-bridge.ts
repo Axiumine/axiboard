@@ -57,17 +57,22 @@ const bridge = createIdeBridge({
 });
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.on(signal, () => { void bridge.shutdown(true); });
+  process.on(signal, () => {
+    void bridge.shutdown(true);
+  });
 }
 process.on('uncaughtException', (err) => log.error('uncaught', err));
 process.on('unhandledRejection', (err) => log.error('unhandled', err));
 
-bridge.start().then((started) => {
-  if (!started) {
-    log.info('another bridge already runs for this data folder');
-    process.exit(0);
-  }
-}, (err: unknown) => {
-  log.error('could not start', err);
-  process.exit(1);
-});
+bridge.start().then(
+  (started) => {
+    if (!started) {
+      log.info('another bridge already runs for this data folder');
+      process.exit(0);
+    }
+  },
+  (err: unknown) => {
+    log.error('could not start', err);
+    process.exit(1);
+  },
+);

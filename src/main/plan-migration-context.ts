@@ -8,7 +8,7 @@ import type { PlanStore } from './plan-store';
 
 export const BACKUP_DIR = '.axiboard-backup';
 export const PLAN_FILES = ['plan.md', 'plan-tracker.md', 'todos.md'] as const;
-export type PlanFile = typeof PLAN_FILES[number];
+export type PlanFile = (typeof PLAN_FILES)[number];
 
 /** The user's notes pad of a project (projects.ts NOTE_FILE): where text that is not a phase, an item or a todo goes. */
 export const NOTE_FILE = 'note.md';
@@ -36,7 +36,4 @@ export interface MigrationContext extends Required<PlanMigrationDeps> {
   errors: Map<string, string>;
 }
 
-export type MigrationResult =
-  | { ok: true; migrated: boolean; backupDir: string | null }
-  | { ok: false; retry: true }
-  | { ok: false; retry?: false; error: string };
+export type MigrationResult = { ok: true; migrated: boolean; backupDir: string | null } | { ok: false; retry: true } | { ok: false; retry?: false; error: string };

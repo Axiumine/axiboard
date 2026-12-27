@@ -22,7 +22,10 @@ function fakeSpawn() {
     child.args = args;
     child.env = options.env;
     child.killed = false;
-    child.kill = () => { child.killed = true; setImmediate(() => child.emit('exit', null, 'SIGTERM')); };
+    child.kill = () => {
+      child.killed = true;
+      setImmediate(() => child.emit('exit', null, 'SIGTERM'));
+    };
     child.print = (text, stream = 'stdout') => child[stream].emit('data', Buffer.from(text));
     children.push(child);
     return child;
@@ -56,7 +59,11 @@ function setup({ fetch, binaries = { cloudflared: '/opt/homebrew/bin/cloudflared
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
     secrets: fakeSecrets().secrets,
     spawn,
-    fetch: fetch || (async () => { throw new Error('no network in this test'); }),
+    fetch:
+      fetch ||
+      (async () => {
+        throw new Error('no network in this test');
+      }),
     log: { info() {}, warn() {}, error() {} },
     port: () => 47100,
     configDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ax-tunnels-')),
@@ -126,7 +133,10 @@ test('Cloudflare: the tunnel and its DNS record are made with the API token, whi
   await tunnels.setupCloudflare({ apiToken: 'api-token', domain: 'example.com', name: 'ax' });
 
   assert.ok(cf.calls.every((c) => c.auth === 'Bearer api-token'));
-  assert.ok(cf.calls.filter((c) => c.method === 'GET').every((c) => c.body === undefined), 'no body on a GET');
+  assert.ok(
+    cf.calls.filter((c) => c.method === 'GET').every((c) => c.body === undefined),
+    'no body on a GET',
+  );
   const create = cf.calls.find((c) => c.method === 'POST' && c.path === '/accounts/acc1/cfd_tunnel');
   assert.deepEqual(create.body, { name: 'axiboard-ax.example.com', config_src: 'cloudflare' });
   const ingress = cf.calls.find((c) => c.method === 'PUT').body.config.ingress;

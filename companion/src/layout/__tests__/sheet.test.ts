@@ -29,11 +29,11 @@ describe('sheetBounds', () => {
 });
 
 describe('roomUnder', () => {
-  it('is the gesture bar\'s room while no keyboard is up', () => {
+  it("is the gesture bar's room while no keyboard is up", () => {
     expect(roomUnder(24, 0)).toBe(24);
   });
 
-  it('is the keyboard\'s height once that is deeper, since it already counts the gesture bar', () => {
+  it("is the keyboard's height once that is deeper, since it already counts the gesture bar", () => {
     expect(roomUnder(24, 336)).toBe(336);
   });
 
@@ -70,7 +70,7 @@ describe('typedFirst', () => {
     expect(typedFirst({ keyboard: 0, room: 100 })).toBe(false);
   });
 
-  it('is true when the keyboard leaves less room than the dialog\'s text needs: a phone of 411 by 731 dp in portrait', () => {
+  it("is true when the keyboard leaves less room than the dialog's text needs: a phone of 411 by 731 dp in portrait", () => {
     expect(typedFirst({ keyboard: 283, room: 424 })).toBe(true);
   });
 

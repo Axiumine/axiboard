@@ -29,12 +29,18 @@ vi.mock('./viewer-panel', () => ({
       if (!made.noControls) el.append(controls);
       this.toolbar = {
         el,
-        setTitle: (title) => { this.calls.push(['title', title]); },
-        setPath: (path) => { this.calls.push(['path', path]); },
+        setTitle: (title) => {
+          this.calls.push(['title', title]);
+        },
+        setPath: (path) => {
+          this.calls.push(['path', path]);
+        },
       };
       made.panels.push({ host, options, calls: this.calls, toolbar: this.toolbar });
     }
-    open(...args: unknown[]): void { this.calls.push(['open', ...args]); }
+    open(...args: unknown[]): void {
+      this.calls.push(['open', ...args]);
+    }
   },
 }));
 vi.mock('./file-actions', () => ({ openUnsupportedFile: () => Promise.resolve(made.unsupported) }));
@@ -145,7 +151,10 @@ describe('a file that does not open', () => {
     api.readFileForPanel.mockResolvedValue({ ok: false, code: 'PREVIEW_UNAVAILABLE' });
     made.unsupported = true;
     await startFileWindow();
-    expect(panel().calls).toEqual([['title', 'a.bin'], ['path', '/repo/a.bin']]);
+    expect(panel().calls).toEqual([
+      ['title', 'a.bin'],
+      ['path', '/repo/a.bin'],
+    ]);
     expect(message()).toBe('This file has no preview here: it opened in its default application.');
   });
 
@@ -153,7 +162,10 @@ describe('a file that does not open', () => {
     buildPage('?file=%2Frepo%2Fa.md');
     api.readFileForPanel.mockResolvedValue({ ok: false, error: 'Permission denied' });
     await startFileWindow();
-    expect(panel().calls).toEqual([['title', 'a.md'], ['path', '/repo/a.md']]);
+    expect(panel().calls).toEqual([
+      ['title', 'a.md'],
+      ['path', '/repo/a.md'],
+    ]);
     expect(message()).toBe('Permission denied');
     cleanup();
     document.body.replaceChildren();

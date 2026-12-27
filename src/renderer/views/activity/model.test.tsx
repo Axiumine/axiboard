@@ -14,7 +14,9 @@ import { HISTORY_SECTIONS } from '../../../../shared/src/activity-text';
 import { unchecked } from '../../../../testing/stand-in';
 import type { HistorySection } from '../../../../shared/src/activity-types';
 
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('api', () => {
   test('the part of window.api that is there', () => {
@@ -48,7 +50,7 @@ describe('periods', () => {
     expect(sinceOf('all', now)).toBeUndefined();
     expect(sinceOf('month')).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(sinceOf(unchecked<Period>('nothing'), now)).toBeUndefined();
-    expect(PERIODS.map(one => one.label)).toEqual(['Last 7 days', 'Last 30 days', 'All']);
+    expect(PERIODS.map((one) => one.label)).toEqual(['Last 7 days', 'Last 30 days', 'All']);
   });
 
   test('a day is the local midnight before it, and the next one after it', () => {
@@ -106,7 +108,7 @@ describe('the filter', () => {
 });
 
 describe('the history request', () => {
-  const all = new Set(HISTORY_SECTIONS.map(one => one.id));
+  const all = new Set(HISTORY_SECTIONS.map((one) => one.id));
   const choice = (patch: Partial<HistoryChoice> = {}): HistoryChoice => ({ ticked: all, period: 'all', from: '', to: '', ...patch });
 
   test('a section needs the index, and the use it names, except the brief and the legend', () => {
@@ -121,7 +123,7 @@ describe('the history request', () => {
   });
 
   test('the sections written are the ticked ones that can be had, in the order of the history', () => {
-    expect(sectionsOf(choice(), ALL_ON)).toEqual(HISTORY_SECTIONS.map(one => one.id));
+    expect(sectionsOf(choice(), ALL_ON)).toEqual(HISTORY_SECTIONS.map((one) => one.id));
     expect(sectionsOf(choice({ ticked: new Set(['legend', 'prd', 'signals']) }), { ...ALL_ON, review: false })).toEqual(['prd', 'legend']);
     expect(sectionsOf(choice(), { ...ALL_ON, index: false })).toEqual(['prd', 'legend']);
     expect(sectionsOf(choice({ ticked: new Set() }), null)).toEqual([]);
@@ -132,11 +134,13 @@ describe('the history request', () => {
     expect(requestOf(choice({ ticked }), null)).toEqual({ sections: ['prd'] });
     expect(requestOf(choice({ ticked, period: 'week' }), null).since).toMatch(/^\d{4}-/);
     expect(requestOf(choice({ ticked, period: 'range', from: '2026-12-01', to: '2026-12-10' }), null)).toEqual({
-      sections: ['prd'], since: new Date(2026, 11, 1).toISOString(), until: new Date(2026, 11, 11).toISOString(),
+      sections: ['prd'],
+      since: new Date(2026, 11, 1).toISOString(),
+      until: new Date(2026, 11, 11).toISOString(),
     });
     expect(requestOf(choice({ ticked, period: 'range', from: '', to: '2026-12-10' }), null)).toEqual({ sections: ['prd'], until: new Date(2026, 11, 11).toISOString() });
     expect(requestOf(choice({ ticked, period: 'range', from: '2026-12-01', to: '' }), null)).toEqual({ sections: ['prd'], since: new Date(2026, 11, 1).toISOString() });
-    expect(HISTORY_PERIODS.map(one => one.period)).toEqual(['all', 'week', 'month', 'range']);
+    expect(HISTORY_PERIODS.map((one) => one.period)).toEqual(['all', 'week', 'month', 'range']);
   });
 
   test('days the wrong way round', () => {

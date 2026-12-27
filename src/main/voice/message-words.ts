@@ -16,7 +16,11 @@ import { likeness, type Likeness } from './names';
 import { AROUND, BEFORE, past, phrases, plain, without, type Words } from './words';
 
 /** `session`: the words it was called with; `id`: the one it is, where one alone is called so. */
-export interface Message { session: string; id?: string; text: string }
+export interface Message {
+  session: string;
+  id?: string;
+  text: string;
+}
 /** What a sentence that is for a session comes to. */
 export type Told =
   | { is: 'message'; message: Message }
@@ -24,17 +28,15 @@ export type Told =
   /** A name, and nothing to say to it. */
   | { is: 'no-text'; name: string };
 
-const each = (first: readonly string[], second: readonly string[]): string[] => first.flatMap(one => second.map(two => `${one} ${two}`));
+const each = (first: readonly string[], second: readonly string[]): string[] => first.flatMap((one) => second.map((two) => `${one} ${two}`));
 
 const CAN_YOU = phrases('puoi', 'mi puoi', 'potresti', 'can you', 'could you', 'would you');
-const LEAD = [...CAN_YOU, ...phrases(...AROUND, ...BEFORE, 'adesso', 'ora', 'now', 'vorrei', 'voglio', 'I want to', 'I\'d like to')];
+const LEAD = [...CAN_YOU, ...phrases(...AROUND, ...BEFORE, 'adesso', 'ora', 'now', 'vorrei', 'voglio', 'I want to', "I'd like to")];
 const TO = ['a', 'ad', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle'];
 const NOTE = ['un messaggio', 'questo messaggio'];
 /** The verb already says that a message comes. */
 const SEND = phrases(...each(['manda', 'mandare', ...each(['scrivi', 'manda', 'invia', 'mandare', 'inviare'], NOTE)], TO), 'send a message to', 'send this message to');
-const TELL = [
-  ...SEND, ...phrases(...each(['di', 'dire', 'scrivi', 'scrivere', 'rispondi', 'rispondere', 'comunica', 'fai sapere'], TO), 'tell', 'say to', 'write to', 'reply to', 'message'),
-];
+const TELL = [...SEND, ...phrases(...each(['di', 'dire', 'scrivi', 'scrivere', 'rispondi', 'rispondere', 'comunica', 'fai sapere'], TO), 'tell', 'say to', 'write to', 'reply to', 'message')];
 const ASK = phrases(...each(['chiedi', 'chiedere', 'domanda', 'domandare'], TO), 'ask');
 /** These are nobody's name. */
 const ANYONE = phrases('me', 'mi', 'us', 'noi', 'him', 'her', 'them', 'it', 'lui', 'lei', 'loro', 'tutti', 'everyone', 'everybody', 'all');
@@ -50,10 +52,7 @@ const WHETHER = phrases('se', 'if', 'whether');
 /** No name goes on after these; after the others it may: "la migrazione | di | database". */
 const ENDS = [...WHETHER, ...phrases('che', 'to', 'that')];
 /** What a question begins with, and stays in it. */
-const QUESTIONS = phrases(
-  'che', 'a che', 'in che', 'di che', 'cosa', 'quanto', 'quanta', 'quanti', 'quante', 'quale', 'quali', 'a quale', 'quando', 'perche', 'dove', 'come', 'chi',
-  'what', 'when', 'where', 'why', 'which', 'who', 'how',
-);
+const QUESTIONS = phrases('che', 'a che', 'in che', 'di che', 'cosa', 'quanto', 'quanta', 'quanti', 'quante', 'quale', 'quali', 'a quale', 'quando', 'perche', 'dove', 'come', 'chi', 'what', 'when', 'where', 'why', 'which', 'who', 'how');
 /** Of the message, and not in it: "manda a Menu | un messaggio: | ciao". */
 const A_MESSAGE = phrases(...NOTE, 'il messaggio', 'il seguente messaggio', 'il messaggio seguente', 'a message', 'this message', 'the message');
 const THE_MESSAGE = phrases('il messaggio');
@@ -70,13 +69,31 @@ const STOP = /[:,;–—]|[.!?]\s/u;
 const BETWEEN = /^(?:[\s,:;–—]|[.!?](?=\s))+/u;
 
 /** `gap`: what is between it and the word before. */
-interface Token { word: string; end: number; gap: string }
+interface Token {
+  word: string;
+  end: number;
+  gap: string;
+}
 /** One way to cut the sentence. `ends`: whether the words say that the name ends there, for sure or maybe. */
-interface Cut { names: readonly string[]; text: string; ends: 'sure' | 'maybe' | null }
+interface Cut {
+  names: readonly string[];
+  text: string;
+  ends: 'sure' | 'maybe' | null;
+}
 /** A cut whose name is that of these sessions: all of it, or part. */
-interface Reading extends Cut { session: string; isWhole: boolean; called: readonly Thing[]; first: Thing }
+interface Reading extends Cut {
+  session: string;
+  isWhole: boolean;
+  called: readonly Thing[];
+  first: Thing;
+}
 /** What is told to whom, after the verb. `isSent`: the verb says that it is a message. */
-interface ToldTo { text: string; tokens: readonly Token[]; isAsk: boolean; isSent: boolean }
+interface ToldTo {
+  text: string;
+  tokens: readonly Token[];
+  isAsk: boolean;
+  isSent: boolean;
+}
 
 /** The words as they are compared, each with its place in what was said. */
 function tokensOf(text: string): Token[] {
@@ -91,10 +108,10 @@ const wordsOf = (tokens: readonly Token[]): Words => tokens.map(({ word }) => wo
 
 /** A name as it was said, and without what is said around names and in them. After a small word the name goes on: "la migrazione del". */
 function namesIn(words: Words): string[] {
-  if (words.slice(-1).some(word => SMALL.has(word))) return [words.join(' ')];
-  const kept = words.filter(word => !SMALL.has(word));
+  if (words.slice(-1).some((word) => SMALL.has(word))) return [words.join(' ')];
+  const kept = words.filter((word) => !SMALL.has(word));
   const own = kept.filter((word, at) => !NOUNS.has(word) || (at > 0 && at < kept.length - 1));
-  return [words, own].filter(name => name.length > 0).map(name => name.join(' '));
+  return [words, own].filter((name) => name.length > 0).map((name) => name.join(' '));
 }
 
 /** How many words of the rest only say that a message comes. "Un messaggio di benvenuto" is what was said. */
@@ -175,13 +192,13 @@ function meant(readings: readonly Reading[]): Reading[] {
   const sure = whole.findLastIndex(({ ends }) => ends === 'sure');
   if (sure >= 0) {
     const all = whole.slice(0, sure + 1);
-    return all.filter((one, at) => !all.slice(at + 1).some(({ called }) => called.every(session => one.called.includes(session))));
+    return all.filter((one, at) => !all.slice(at + 1).some(({ called }) => called.every((session) => one.called.includes(session))));
   }
   const longest = whole.at(0);
   const other = part.findLast(({ ends }) => ends === 'sure') ?? part.at(0);
-  if (!longest || !other) return [longest ?? other].filter(one => one !== undefined);
+  if (!longest || !other) return [longest ?? other].filter((one) => one !== undefined);
   const isShorter = readings.indexOf(other) > readings.indexOf(longest);
-  const isNoOther = isShorter && (other.ends !== 'sure' || other.called.every(session => longest.called.includes(session)));
+  const isNoOther = isShorter && (other.ends !== 'sure' || other.called.every((session) => longest.called.includes(session)));
   return isNoOther ? [longest] : [longest, other];
 }
 
@@ -208,9 +225,12 @@ export async function messageToSession(sentence: string, finder: Pick<Finder, 'f
   if (!told || wasCut(told.text) || past(wordsOf(told.tokens), ANYONE)) return null;
   const inFront = toFront(told);
   if (inFront) return inFront;
-  const cuts = told.tokens.slice(0, MAX_NAME_WORDS).map((_, at) => cutAfter(told, at + 1)).reverse();
+  const cuts = told.tokens
+    .slice(0, MAX_NAME_WORDS)
+    .map((_, at) => cutAfter(told, at + 1))
+    .reverse();
   const { same, part } = await finder.find({ names: cuts.flatMap(({ names }) => names), kinds: ['session'], projectId: null });
-  const readings = cuts.map(cut => readingOf(cut, [...same, ...part])).filter(reading => reading !== null);
+  const readings = cuts.map((cut) => readingOf(cut, [...same, ...part])).filter((reading) => reading !== null);
   const silent = readings.find(({ text }) => !text);
   return silent ? { is: 'no-text', name: silent.first.name } : toldBy(meant(readings));
 }

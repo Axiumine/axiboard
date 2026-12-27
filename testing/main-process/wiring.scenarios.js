@@ -128,19 +128,26 @@ test('the Node Knowledge tab follows the git graph, the brief and the OpenCode s
   const watched = [];
   /** @type {typeof import('../../src/main/git-graph-service')} */
   const gitGraph = require(h.src('git-graph-service.ts'));
-  ctx.stubs['git-graph-service.ensureRepoWatch'] = (/** @type {string} */ dir) => { watched.push(dir); };
+  ctx.stubs['git-graph-service.ensureRepoWatch'] = (/** @type {string} */ dir) => {
+    watched.push(dir);
+  };
   options.watchRepo('/repo/one');
   assert.deepEqual(watched, ['/repo/one']);
   delete ctx.stubs['git-graph-service.ensureRepoWatch'];
   assert.equal(typeof gitGraph.ensureRepoWatch, 'function');
   /** @type {string[]} */
   const calls = [];
-  ctx.stubs['projects.syncProjectBrief'] = (/** @type {string} */ id) => { calls.push(id); };
+  ctx.stubs['projects.syncProjectBrief'] = (/** @type {string} */ id) => {
+    calls.push(id);
+  };
   options.syncBrief('p1');
   assert.deepEqual(calls, ['p1']);
   delete ctx.stubs['projects.syncProjectBrief'];
   options.onGraphOff('p1', ['/a'], ['/b']);
-  assert.deepEqual(ctx.fakes.opencode.calls.find(([name]) => name === 'graphOff'), ['graphOff', ['/a'], ['/b']]);
+  assert.deepEqual(
+    ctx.fakes.opencode.calls.find(([name]) => name === 'graphOff'),
+    ['graphOff', ['/a'], ['/b']],
+  );
 });
 
 test('the OpenCode tools are given the harness, the caller check, the settings and the stored text', async () => {
@@ -168,6 +175,15 @@ test('the windows are told when the scheduled tasks changed by themselves', asyn
   const told = () => ctx.windows.flatMap((w) => w.webContents.sent).filter(([channel]) => channel === 'projects-changed').length;
   const before = told();
   wired.args[0].notify();
+  assert.equal(told(), before + 1);
+});
+
+test('the windows are told that the sessions changed when a side question was asked', async () => {
+  const ctx = await boot();
+  const [options] = ctx.first('createClaudeHome', 'app/claude-accounts-wiring').args;
+  const told = () => ctx.windows.flatMap((w) => w.webContents.sent).filter(([channel, scope]) => channel === 'projects-changed' && scope === 'sessions').length;
+  const before = told();
+  options.sideQuestionsChanged();
   assert.equal(told(), before + 1);
 });
 

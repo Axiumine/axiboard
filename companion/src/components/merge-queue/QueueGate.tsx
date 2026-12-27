@@ -20,10 +20,41 @@ type OnTurnedOn = (warnings: readonly string[]) => void;
 /** What turning it on meets on the computer, read when the screen shows and on "Check again". */
 function Setup({ project, onTurnedOn }: { project: Project; onTurnedOn: OnTurnedOn }) {
   const { data, error, isFetching, refetch } = useQueueSetup(project.id);
-  const again = (label: string) => <View style={styles.actions}><FactoryButton label={label} disabled={isFetching} onPress={() => { void refetch(); }} /></View>;
-  if (error) return <><ErrorText>{error.message}</ErrorText>{again('Try again')}</>;
-  if (!data) return <View style={styles.wait}><ActivityIndicator color={colors.accent} /><Text style={styles.text}>{"Looking at the project's repositories..."}</Text></View>;
-  if (!data.installed) return <><Text style={styles.text}>{MISSING}</Text><Text style={styles.code} selectable>{data.installCommand}</Text>{again('Check again')}</>;
+  const again = (label: string) => (
+    <View style={styles.actions}>
+      <FactoryButton
+        label={label}
+        disabled={isFetching}
+        onPress={() => {
+          void refetch();
+        }}
+      />
+    </View>
+  );
+  if (error)
+    return (
+      <>
+        <ErrorText>{error.message}</ErrorText>
+        {again('Try again')}
+      </>
+    );
+  if (!data)
+    return (
+      <View style={styles.wait}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.text}>{"Looking at the project's repositories..."}</Text>
+      </View>
+    );
+  if (!data.installed)
+    return (
+      <>
+        <Text style={styles.text}>{MISSING}</Text>
+        <Text style={styles.code} selectable>
+          {data.installCommand}
+        </Text>
+        {again('Check again')}
+      </>
+    );
   return <QueueSetupForm project={project} setup={data} onTurnedOn={onTurnedOn} />;
 }
 

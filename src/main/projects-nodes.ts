@@ -26,9 +26,14 @@ interface TrackNode {
 
 export function trackNode(row: TrackRow): TrackNode {
   return {
-    id: row.id, projectId: row.projectId, name: row.name,
-    cwd: orNull(row.cwd), cli: orNull(row.cli), status: row.status || 'active',
-    sortOrder: row.sortOrder || 0, created: row.created,
+    id: row.id,
+    projectId: row.projectId,
+    name: row.name,
+    cwd: orNull(row.cwd),
+    cli: orNull(row.cli),
+    status: row.status || 'active',
+    sortOrder: row.sortOrder || 0,
+    created: row.created,
     sessions: [],
   };
 }
@@ -95,19 +100,27 @@ function sidebarFields(row: ProjectRow) {
 }
 
 const folderNode = (f: ProjectFolderRow) => ({
-  path: f.path, mode: f.mode || 'in-place', sourcePath: orNull(f.sourcePath),
-  branch: orNull(f.branch), sortOrder: f.sortOrder || 0,
+  path: f.path,
+  mode: f.mode || 'in-place',
+  sourcePath: orNull(f.sourcePath),
+  branch: orNull(f.branch),
+  sortOrder: f.sortOrder || 0,
 });
 
 export function projectNode(row: ProjectRow, folderRows: ProjectFolderRow[] = [], trackRows: TrackRow[] = [], scheduleRows: ScheduleRow[] = []): ProjectNode {
   const added = addedFilesAtRoot(row.root);
   return {
-    id: row.id, name: row.name, slug: row.slug, root: row.root,
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    root: row.root,
     ...iconFields(row),
     ...workFields(row),
     ...sidebarFields(row),
-    created: row.created, modified: row.modified,
-    lastActivity: null, sessionCount: 0,
+    created: row.created,
+    modified: row.modified,
+    lastActivity: null,
+    sessionCount: 0,
     addedFilesPath: added.dirPath,
     addedFiles: added.files,
     // The page marks its Note button while this holds.

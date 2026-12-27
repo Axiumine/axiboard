@@ -177,7 +177,9 @@ describe('keeping a new order', () => {
     window.api = partly<typeof window.api>({ setStarredOrder: vi.fn(() => Promise.resolve(undefined)), setPinnedOrder: vi.fn(() => Promise.resolve(undefined)) });
   });
 
-  afterEach(() => { setListEnv(restore); });
+  afterEach(() => {
+    setListEnv(restore);
+  });
 
   test('treeCopiesOf finds the project in both trees and skips a tree that has none', () => {
     const inSidebar = project('p1');
@@ -205,7 +207,7 @@ describe('keeping a new order', () => {
   });
 
   test('setStarredOrder shows the error main answers with', async () => {
-    (vi.mocked(window.api.setStarredOrder)).mockResolvedValue({ error: 'no way' });
+    vi.mocked(window.api.setStarredOrder).mockResolvedValue({ error: 'no way' });
     await setStarredOrder([]);
     expect(alertOnTarget).toHaveBeenCalledWith('no way');
   });
@@ -226,7 +228,7 @@ describe('keeping a new order', () => {
   });
 
   test('setPinnedOrder shows the error main answers with', async () => {
-    (vi.mocked(window.api.setPinnedOrder)).mockResolvedValue({ error: 'nope' });
+    vi.mocked(window.api.setPinnedOrder).mockResolvedValue({ error: 'nope' });
     await setPinnedOrder([], 'pinned:p1');
     expect(alertOnTarget).toHaveBeenCalledWith('nope');
   });

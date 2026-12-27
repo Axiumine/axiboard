@@ -52,23 +52,22 @@ export function SyncBar() {
     }
   }, [syncing, still, opacity, progress, sliding]);
 
-  useEffect(() => () => {
-    cancelAnimation(opacity);
-    cancelAnimation(progress);
-  }, [opacity, progress]);
+  useEffect(
+    () => () => {
+      cancelAnimation(opacity);
+      cancelAnimation(progress);
+    },
+    [opacity, progress],
+  );
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -segment + progress.value * (width + segment) }] }));
 
   return (
-    <Animated.View
-      style={[styles.bar, { top: insets.top }, fade]}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-    >
-      {still ? <View style={styles.still} /> : width > 0 ? (
+    <Animated.View style={[styles.bar, { top: insets.top }, fade]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {still ? (
+        <View style={styles.still} />
+      ) : width > 0 ? (
         <Animated.View style={[{ width: segment, height: HEIGHT }, slide]}>
           <Svg width={segment} height={HEIGHT}>
             <Defs>

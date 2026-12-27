@@ -3,56 +3,28 @@
 // Moving through the source in an editor (navigation.ts and its parts): usages, implementations, types and supers from the
 // server or the code graph, their list, the last edits, methods, problems, the hover link and the usage hints.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { EditorState } from '@codemirror/state';
-import { EditorView, runScopeHandlers } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { setDiagnostics } from '@codemirror/lint';
-import { history, undo } from '@codemirror/commands';
-import { javascript } from '@codemirror/lang-javascript';
+import { undo } from '@codemirror/commands';
 import { noRects } from '../../../testing/editor/rects';
 import { addApi, clearApi, setApi } from '../../../testing/editor/window-api';
 import { nth } from '../../../testing/nth';
+import { FILE, DOC, views, settle, makeHooks, open, caret, headLine, flashed, press, rows, field, type, place, answering, server } from '../../../testing/editor/navigation-page';
 import { partly } from '../../../testing/stand-in';
-import type { WindowApi } from '../../common/ipc/types';
-import type { EditorContext, EditorHooks } from './prefs';
 import type { Place } from './places';
 
-vi.hoisted(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true }); });
+vi.hoisted(() => {
+  Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true });
+});
 const link = vi.hoisted((): { connection: unknown } => ({ connection: null }));
-vi.mock('./lsp-hook', async original => ({ ...await original<typeof import('./lsp-hook')>(), linkOf: () => (link.connection ? { connection: link.connection } : null) }));
+vi.mock('./lsp-hook', async (original) => ({ ...(await original<typeof import('./lsp-hook')>()), linkOf: () => (link.connection ? { connection: link.connection } : null) }));
 
-import { editorContext, prefExtensions, setPref } from './prefs';
-import { navigate, navigationSupport } from './navigation';
+import { editorContext, setPref } from './prefs';
+import { navigate } from './navigation';
 import { goToRelated } from './go-to';
 import { filterPlaces, shortFile, showPlaceList } from './place-list';
 import { flash, isAtCursor } from './places';
 import { goToScreenBottom, goToScreenTop } from './jumps';
-
-const FILE = '/proj/src/a.ts';
-const DOC = 'function alpha() {}\nfunction beta() { alpha(); }\nclass Gamma {\n  delta() {}\n}\n';
-type Places = NonNullable<Awaited<ReturnType<WindowApi['editorFindUsages']>>>;
-
-const views: EditorView[] = [];
-const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
-const makeHooks = () => ({ remember: vi.fn(), openLocation: vi.fn(() => Promise.resolve(null)), edits: [] as NonNullable<EditorHooks['edits']> });
-
-function open(context: EditorContext = { file: FILE }, doc = DOC): EditorView {
-  const host = document.body.appendChild(document.createElement('div'));
-  const view = new EditorView({
-    state: EditorState.create({ doc, extensions: [prefExtensions(context), history(), javascript({ typescript: true }), navigationSupport()] }), parent: host,
-  });
-  views.push(view);
-  return view;
-}
-const caret = (view: EditorView, text: string): void => { view.dispatch({ selection: { anchor: view.state.doc.toString().indexOf(text) } }); };
-const headLine = (view: EditorView): number => view.state.doc.lineAt(view.state.selection.main.head).number;
-const flashed = (view: EditorView): string => view.dom.querySelector('.cm-ax-flash')?.textContent ?? '';
-const press = (view: EditorView, key: string, over: KeyboardEventInit = {}): boolean => runScopeHandlers(view, new KeyboardEvent('keydown', { key, ...over }), 'editor');
-const rows = (): string[] => [...document.querySelectorAll('.cm-place-list .cm-symbol-row')].map(row => row.textContent);
-const field = (): HTMLInputElement => nth(document.querySelectorAll<HTMLInputElement>('.cm-place-list input'), 0);
-const type = (key: string): void => { field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); };
-const place = (file: string, line: number, over: object = {}) => ({ file, line, column: 1, name: 'run', label: 'Function', text: 'alpha();', ...over });
-const answering = (answer: Places | null) => vi.fn(() => Promise.resolve(answer));
-const server = (places: unknown) => ({ placesAt: vi.fn(() => Promise.resolve(places)), setOpener: vi.fn<(opener: (file: string) => unknown) => void>(), definitionAt: vi.fn(() => Promise.resolve(places)) });
 
 beforeEach(() => {
   localStorage.clear();
@@ -91,7 +63,11 @@ describe('what is tied to the symbol at the cursor', () => {
   });
 
   test('the server answers first; its places show their lines, read from the editor and from the files', async () => {
-    const connection = server([{ file: FILE, line: 1, character: 18 }, { file: '/proj/b.ts', line: 1, character: 0 }, { file: '/proj/gone.ts', line: 0, character: 0 }]);
+    const connection = server([
+      { file: FILE, line: 1, character: 18 },
+      { file: '/proj/b.ts', line: 1, character: 0 },
+      { file: '/proj/gone.ts', line: 0, character: 0 },
+    ]);
     link.connection = connection;
     const readFileForPanel = vi.fn((file: unknown) => (file === '/proj/b.ts' ? Promise.resolve({ ok: true, content: 'x\n  alpha(2);\n' }) : Promise.reject(new Error('gone'))));
     setApi({ readFileForPanel });
@@ -110,7 +86,10 @@ describe('what is tied to the symbol at the cursor', () => {
     expect(press(view, 'F12', { ctrlKey: true })).toBe(true);
     navigate(view, 'super');
     await settle();
-    expect(editorFindRelatives.mock.calls).toEqual([[FILE, { word: 'function', line: 1 }, 'implementations'], [FILE, { word: 'function', line: 1 }, 'supers']]);
+    expect(editorFindRelatives.mock.calls).toEqual([
+      [FILE, { word: 'function', line: 1 }, 'implementations'],
+      [FILE, { word: 'function', line: 1 }, 'supers'],
+    ]);
     navigate(view, 'type');
     await settle();
     expect(flashed(view)).toContain('needs a language server');
@@ -169,7 +148,9 @@ test('the message goes away after a few seconds, also when the editor went befor
     expect(flashed(view)).toBe('');
     flash(view, 'Gone soon');
     view.destroy();
-    expect(() => { vi.advanceTimersByTime(3500); }).not.toThrow();
+    expect(() => {
+      vi.advanceTimersByTime(3500);
+    }).not.toThrow();
   } finally {
     vi.useRealTimers();
   }
@@ -220,7 +201,15 @@ describe('the list of places', () => {
     expect(document.querySelector('.cm-place-list')).not.toBeNull();
     type('Escape');
     expect(document.querySelector('.cm-place-list')).toBeNull();
-    expect(filterPlaces([{ file: 'a', line: 0, name: 'run' }, { file: 'b', line: 0 }], 'run')).toHaveLength(1);
+    expect(
+      filterPlaces(
+        [
+          { file: 'a', line: 0, name: 'run' },
+          { file: 'b', line: 0 },
+        ],
+        'run',
+      ),
+    ).toHaveLength(1);
   });
 
   test('a click opens a place, losing the focus closes it, and a second list takes the place of the first', async () => {
@@ -242,7 +231,10 @@ describe('the list of places', () => {
     showPlaceList(open({ file: FILE, hooks }), PLACES, 'Usages');
     const box = nth(document.querySelectorAll<HTMLElement>('.cm-place-list'), 0);
     const input = field();
-    const remove = vi.spyOn(box, 'remove').mockImplementation(() => { input.dispatchEvent(new FocusEvent('blur')); box.parentElement?.removeChild(box); });
+    const remove = vi.spyOn(box, 'remove').mockImplementation(() => {
+      input.dispatchEvent(new FocusEvent('blur'));
+      box.parentElement?.removeChild(box);
+    });
     type('Enter');
     await settle();
     expect(remove).toHaveBeenCalledTimes(1);
@@ -270,7 +262,9 @@ describe('the list of places', () => {
 });
 
 describe('the last edits', () => {
-  const edit = (view: EditorView, at: number, insert = 'x', userEvent = 'input.type'): void => { view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent }); };
+  const edit = (view: EditorView, at: number, insert = 'x', userEvent = 'input.type'): void => {
+    view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent });
+  };
 
   test('are kept one for each line, and the key goes to the last, then to the one before, round and round', async () => {
     const hooks = makeHooks();
@@ -278,7 +272,10 @@ describe('the last edits', () => {
     edit(view, 0);
     edit(view, 1);
     edit(view, view.state.doc.line(3).from);
-    expect(hooks.edits).toEqual([{ filePath: FILE, line: 1, column: 3 }, { filePath: FILE, line: 3, column: 2 }]);
+    expect(hooks.edits).toEqual([
+      { filePath: FILE, line: 1, column: 3 },
+      { filePath: FILE, line: 3, column: 2 },
+    ]);
     caret(view, 'delta');
     expect(press(view, 'Backspace', { ctrlKey: true, shiftKey: true })).toBe(true);
     await settle();
@@ -355,8 +352,12 @@ describe('in the file', () => {
 
 describe('the name under the pointer', () => {
   const linked = (view: EditorView): string | undefined => view.dom.querySelector('.cm-definition-link')?.textContent;
-  const move = (view: EditorView, over: MouseEventInit = {}): void => { view.contentDOM.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5, ...over })); };
-  const key = (name: string, ctrlKey: boolean, kind = 'keydown'): void => { window.dispatchEvent(new KeyboardEvent(kind, { key: name, ctrlKey })); };
+  const move = (view: EditorView, over: MouseEventInit = {}): void => {
+    view.contentDOM.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5, ...over }));
+  };
+  const key = (name: string, ctrlKey: boolean, kind = 'keydown'): void => {
+    window.dispatchEvent(new KeyboardEvent(kind, { key: name, ctrlKey }));
+  };
 
   test('looks like a link while Ctrl is held, until the key, the pointer, the window or the text goes', () => {
     const view = open();
@@ -403,11 +404,16 @@ describe('the name under the pointer', () => {
 });
 
 describe('the usage hints', () => {
-  const COUNTS = { symbols: [
-    { name: 'alpha', line: 1, users: 3, implementers: 0 }, { name: 'Gamma', line: 3, users: 2, implementers: 1 },
-    { name: 'moved', line: 2, users: 5, implementers: 0 }, { name: 'delta', line: 4, users: 0, implementers: 1 }, { name: 'past', line: 99, users: 1, implementers: 0 },
-  ] };
-  const hints = (view: EditorView): (string | null)[] => [...view.dom.querySelectorAll('.cm-usage-hint')].map(hint => hint.textContent);
+  const COUNTS = {
+    symbols: [
+      { name: 'alpha', line: 1, users: 3, implementers: 0 },
+      { name: 'Gamma', line: 3, users: 2, implementers: 1 },
+      { name: 'moved', line: 2, users: 5, implementers: 0 },
+      { name: 'delta', line: 4, users: 0, implementers: 1 },
+      { name: 'past', line: 99, users: 1, implementers: 0 },
+    ],
+  };
+  const hints = (view: EditorView): (string | null)[] => [...view.dom.querySelectorAll('.cm-usage-hint')].map((hint) => hint.textContent);
 
   test('say how many use and implement each symbol still on its line; a click lists them', async () => {
     const editorFindUsages = answering({ locations: [place('/proj/src/b.ts', 4), place('/proj/src/c.ts', 5)] });
@@ -429,7 +435,15 @@ describe('the usage hints', () => {
     const changed: { run: (() => void) | null } = { run: null };
     const stop = vi.fn();
     const editorUsageCounts = vi.fn(() => Promise.resolve<typeof COUNTS | null>(COUNTS));
-    setApi({ editorUsageCounts, onKnowledgeChanged: (callback) => { changed.run = () => { callback({}); }; return stop; } });
+    setApi({
+      editorUsageCounts,
+      onKnowledgeChanged: (callback) => {
+        changed.run = () => {
+          callback({});
+        };
+        return stop;
+      },
+    });
     const view = open();
     await settle();
     view.dispatch({ changes: { from: 0, insert: '\n' } });

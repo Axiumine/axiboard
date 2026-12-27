@@ -27,10 +27,13 @@ let kit: Kit;
 beforeEach(() => {
   frame.hide = false;
   frame.onSubmit = null;
-  kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, {
-    getActionsRefs: { ok: true, branches: [] },
-    editActions: { ok: true },
-  });
+  kit = installKit(
+    { id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] },
+    {
+      getActionsRefs: { ok: true, branches: [] },
+      editActions: { ok: true },
+    },
+  );
 });
 afterEach(() => {
   cleanup();

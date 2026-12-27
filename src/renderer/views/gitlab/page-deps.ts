@@ -40,7 +40,9 @@ export interface GitlabPageDeps {
   gitDiffLines: (diff: string, options: { filename: string }) => string;
 }
 
-const absent = (): never => { throw new Error('The GitLab views are not set up'); };
+const absent = (): never => {
+  throw new Error('The GitLab views are not set up');
+};
 
 /** A diff as it is, safe to put in a page: what shows until the page has set up its own. */
 const plainDiff = (diff: string): string => diff.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

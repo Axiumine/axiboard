@@ -35,12 +35,18 @@ test('a window that is minimised, on another desktop, or a part of the desktop i
     6: windowOf('Here', { _NET_WM_DESKTOP: [1], _NET_WM_STATE: atomsOf('_NET_WM_STATE_FOCUSED'), _NET_WM_WINDOW_TYPE: atomsOf('_NET_WM_WINDOW_TYPE_NORMAL') }),
     7: windowOf('Everywhere', { _NET_WM_DESKTOP: [0xffffffff] }),
   });
-  assert.deepEqual(x11Windows(koffi)().map(({ app }) => app), ['Everywhere', 'Here']);
+  assert.deepEqual(
+    x11Windows(koffi)().map(({ app }) => app),
+    ['Everywhere', 'Here'],
+  );
 });
 
 test('a window that says little of itself is still one, and one that went meanwhile is not', () => {
   const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2, 3, 4] }, windows: { 2: { properties: {}, area: AREA }, 3: { properties: { WM_NAME: 'xterm' }, area: AREA } } });
-  assert.deepEqual(x11Windows(koffi)(), [{ id: '3', app: '', title: 'xterm', pid: null, area: AREA }, { id: '2', app: '', title: '', pid: null, area: AREA }]);
+  assert.deepEqual(x11Windows(koffi)(), [
+    { id: '3', app: '', title: 'xterm', pid: null, area: AREA },
+    { id: '2', app: '', title: '', pid: null, area: AREA },
+  ]);
 });
 
 test('a window that goes while its place is read is not one, and a property that does not come is not there', () => {
@@ -50,9 +56,15 @@ test('a window that goes while its place is read is not one, and a property that
 
 test('the window the user works in is told, where the window manager says which it is', () => {
   const windows = { 7: windowOf('Gimp'), 9: windowOf('Firefox') };
-  const told = root => x11Windows(fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [7, 9], ...root }, windows }).koffi)().map(({ app, isActive }) => [app, isActive]);
-  assert.deepEqual(told({ _NET_ACTIVE_WINDOW: [7] }), [['Firefox', undefined], ['Gimp', true]]);
-  assert.deepEqual(told({}), [['Firefox', undefined], ['Gimp', undefined]]);
+  const told = (root) => x11Windows(fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [7, 9], ...root }, windows }).koffi)().map(({ app, isActive }) => [app, isActive]);
+  assert.deepEqual(told({ _NET_ACTIVE_WINDOW: [7] }), [
+    ['Firefox', undefined],
+    ['Gimp', true],
+  ]);
+  assert.deepEqual(told({}), [
+    ['Firefox', undefined],
+    ['Gimp', undefined],
+  ]);
 });
 
 test('an old title, which is not in UTF-8, is read as it was written', () => {

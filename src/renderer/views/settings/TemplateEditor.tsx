@@ -22,17 +22,79 @@ export interface TemplateEditorProps {
   children: React.ReactNode;
 }
 
-interface Written { text(): string; setText(text: string): void; focus(): void }
+interface Written {
+  text(): string;
+  setText(text: string): void;
+  focus(): void;
+}
 
 /** The editor in `host`, or the textarea already there. */
 function editorIn(host: HTMLElement, text: string): Written {
   const area = host.querySelector('textarea');
   if (area) {
     area.value = text;
-    return { text: () => area.value, setText: (next) => { area.value = next; }, focus: () => { area.focus(); } };
+    return {
+      text: () => area.value,
+      setText: (next) => {
+        area.value = next;
+      },
+      focus: () => {
+        area.focus();
+      },
+    };
   }
   const view = editor.createCodeEditor(host, { doc: text, language: 'markdown', wrap: true });
-  return { text: () => editor.getText(view), setText: (next) => { editor.setText(view, next); }, focus: () => { (view as { focus(): void }).focus(); } };
+  return {
+    text: () => editor.getText(view),
+    setText: (next) => {
+      editor.setText(view, next);
+    },
+    focus: () => {
+      (view as { focus(): void }).focus();
+    },
+  };
+}
+
+/** Escape closes and the editor's own Save saves, wherever the dialog's window is. */
+function useCloseAndSave(host: HTMLElement, onClose: () => void, submit: () => Promise<void>): void {
+  // Bound again at each draw, so that they save and close as the last one does.
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        event.preventDefault();
+        onClose();
+      }
+    };
+    const onSave = (event: Event): void => {
+      event.stopPropagation();
+      void submit();
+    };
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
+    host.addEventListener('cm-save', onSave);
+    return () => {
+      stopKeys();
+      host.removeEventListener('cm-save', onSave);
+    };
+  });
+}
+
+/** The row of the dialog's buttons. */
+function Actions({ onReset, onCancel, onSave }: Readonly<{ onReset: () => void; onCancel: () => void; onSave: () => void }>): React.ReactElement {
+  return (
+    <div className="add-project-actions">
+      <button type="button" className="add-project-cancel-btn" data-act="default" onClick={onReset}>
+        Reset to default
+      </button>
+      <span className="pi-spacer"></span>
+      <button type="button" className="add-project-cancel-btn" data-act="cancel" onClick={onCancel}>
+        Cancel
+      </button>
+      <button type="button" className="add-project-add-btn" data-act="save" onClick={onSave}>
+        Save
+      </button>
+    </div>
+  );
 }
 
 /** The buttons, once there is an element to write in; with Escape and the editor's own Save. */
@@ -49,24 +111,24 @@ function Buttons({ host, title, text, usual, max, save, onClose }: Readonly<Omit
       else onClose();
     }
   };
-  React.useEffect(() => { written.focus(); }, [written]);
-  // Bound again at each draw, so that they save and close as the last one does.
   React.useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); onClose(); } };
-    const onSave = (event: Event): void => { event.stopPropagation(); void submit(); };
-    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
-    host.addEventListener('cm-save', onSave);
-    return () => { stopKeys(); host.removeEventListener('cm-save', onSave); };
-  });
+    written.focus();
+  }, [written]);
+  useCloseAndSave(host, onClose, submit);
   return (
     <>
-      <div className="gg-dialog-error" role="alert" hidden={error === null}>{error}</div>
-      <div className="add-project-actions">
-        <button type="button" className="add-project-cancel-btn" data-act="default" onClick={() => { written.setText(usual); }}>Reset to default</button>
-        <span className="pi-spacer"></span>
-        <button type="button" className="add-project-cancel-btn" data-act="cancel" onClick={onClose}>Cancel</button>
-        <button type="button" className="add-project-add-btn" data-act="save" onClick={() => { void submit(); }}>Save</button>
+      <div className="gg-dialog-error" role="alert" hidden={error === null}>
+        {error}
       </div>
+      <Actions
+        onReset={() => {
+          written.setText(usual);
+        }}
+        onCancel={onClose}
+        onSave={() => {
+          void submit();
+        }}
+      />
     </>
   );
 }
@@ -79,7 +141,9 @@ export function TemplateEditor({ children, ...editing }: Readonly<TemplateEditor
         <div className="add-project-dialog gg-dialog pi-dialog pi-template-dialog" role="dialog" aria-modal="true" aria-label={editing.title}>
           <h3>{editing.title}</h3>
           <div className="gg-dialog-body">
-            <div className="pi-template-host" ref={setHost}>{editorAvailable() ? null : <textarea className="gg-field-input pi-text"></textarea>}</div>
+            <div className="pi-template-host" ref={setHost}>
+              {editorAvailable() ? null : <textarea className="gg-field-input pi-text"></textarea>}
+            </div>
             <div className="pi-placeholders">{children}</div>
           </div>
           {host ? <Buttons host={host} {...editing} /> : null}

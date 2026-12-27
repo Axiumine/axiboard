@@ -47,9 +47,17 @@ export class GenUiStore {
   private opener: (Element & { focus?(): void }) | null = null;
   private copyTimer: number | null = null;
   private readonly listeners = new Set<() => void>();
-  subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => {
+      this.listeners.delete(l);
+    };
+  };
   get = () => this.snap;
-  private set(next: Snap) { this.snap = next; for (const l of [...this.listeners]) l(); }
+  private set(next: Snap) {
+    this.snap = next;
+    for (const l of [...this.listeners]) l();
+  }
   // Stops the Escape listener (on this document and the sidebar window's), while open.
   private stopKeys: (() => void) | null = null;
   private readonly onKey = (e: KeyboardEvent) => {
@@ -130,7 +138,10 @@ export class GenUiStore {
     this.set({ open: false });
     this.stopKeys?.();
     this.stopKeys = null;
-    if (this.copyTimer !== null) { window.clearTimeout(this.copyTimer); this.copyTimer = null; }
+    if (this.copyTimer !== null) {
+      window.clearTimeout(this.copyTimer);
+      this.copyTimer = null;
+    }
     const opener = this.opener;
     this.opener = null;
     if (opener && opener.focus) opener.focus();
@@ -141,24 +152,41 @@ export class GenUiStore {
 export const genUiStore = new GenUiStore();
 
 // What open.ts's openGenUiDialog calls, once this module is loaded (the page's islands load it).
-setGenUiOpener(opts => genUiStore.open(opts));
+setGenUiOpener((opts) => genUiStore.open(opts));
 
 export function GenUiDialog({ store = genUiStore }: { store?: GenUiStore }): React.ReactElement | null {
   const snap = React.useSyncExternalStore(store.subscribe, store.get);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const isOpen = snap.open;
-  React.useLayoutEffect(() => { if (isOpen) closeRef.current?.focus(); }, [isOpen]);
+  React.useLayoutEffect(() => {
+    if (isOpen) closeRef.current?.focus();
+  }, [isOpen]);
   if (!snap.open) return null;
   return (
     <OverlayPortal kind="dialog">
-      <div className="genui-overlay" data-react-owned="" onMouseDown={e => { if (e.target === e.currentTarget) store.close(); }}>
+      <div
+        className="genui-overlay"
+        data-react-owned=""
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) store.close();
+        }}
+      >
         <div className="genui-dialog" role="dialog" aria-modal="true" aria-label={snap.title || 'Interface'}>
           <div className="genui-head">
             <h3 className="genui-title">{snap.title}</h3>
-            <button className="settings-check-updates-btn genui-copy" type="button" disabled={snap.status !== 'ready'} onClick={() => { void store.copy(); }}>
+            <button
+              className="settings-check-updates-btn genui-copy"
+              type="button"
+              disabled={snap.status !== 'ready'}
+              onClick={() => {
+                void store.copy();
+              }}
+            >
               {snap.copied ? 'Copied' : 'Copy source'}
             </button>
-            <button className="settings-check-updates-btn genui-close" type="button" ref={closeRef} onClick={store.close}>Close</button>
+            <button className="settings-check-updates-btn genui-close" type="button" ref={closeRef} onClick={store.close}>
+              Close
+            </button>
           </div>
           <div className="genui-body">
             {snap.status === 'loading' && <p className="genui-note">Loading…</p>}

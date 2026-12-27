@@ -27,8 +27,7 @@ interface GraphsApi {
 const api = (): GraphsApi => window.api;
 
 /** An api call's answer, or its failure as one. */
-const orError = <T>(call: Promise<T>): Promise<T | { ok: false; error: string }> =>
-  call.catch((err: unknown) => ({ ok: false as const, error: saidBy(err) }));
+const orError = <T>(call: Promise<T>): Promise<T | { ok: false; error: string }> => call.catch((err: unknown) => ({ ok: false as const, error: saidBy(err) }));
 
 export class GraphStore {
   private usage: GraphUsage | null = null;
@@ -48,7 +47,9 @@ export class GraphStore {
 
   /** The graphs as main has them now; an answer that does not come leaves the last one. */
   async load(force = false): Promise<void> {
-    this.usage = await api().getGraphUsage(force).catch(() => this.usage);
+    this.usage = await api()
+      .getGraphUsage(force)
+      .catch(() => this.usage);
   }
 
   toggle(key: string): void {
@@ -60,7 +61,7 @@ export class GraphStore {
   async remove(graphs: readonly Graph[], state: GraphState, format: (bytes: number) => string): Promise<void> {
     const { title, text } = deleteQuestion(graphs, state, format);
     if (!confirmOnTarget(`${title}\n\n${text}`)) return;
-    const names = graphs.map(graph => graph.name);
+    const names = graphs.map((graph) => graph.name);
     const answer = await this.during(this.deleting, names, () => orError(api().deleteGraphs(state, names)));
     const left = notDeleted(answer, names.length);
     if (left) alertOnTarget(left);

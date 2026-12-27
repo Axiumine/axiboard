@@ -13,7 +13,9 @@ import { nth } from '../../../testing/nth';
 
 // CodeMirror reads the platform once, as it loads: the keymap's win and linux bindings (Alt+Left, Alt+Right) are
 // the ones of a Linux computer.
-vi.hoisted(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true }); });
+vi.hoisted(() => {
+  Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true });
+});
 
 type Hook = typeof import('./lsp-hook');
 type Prefs = typeof import('./prefs');
@@ -35,7 +37,9 @@ interface FakeHooks {
 }
 const makeHooks = (): FakeHooks => ({ remember: vi.fn(), openLocation: vi.fn(() => Promise.resolve(null)), back: vi.fn(() => true), forward: vi.fn(() => true) });
 
-const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const settle = async () => {
+  for (let i = 0; i < 8; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 function open(context: Record<string, unknown> = { file: FILE }, extra: Extension[] = [], doc = DOC): EditorView {
   const host = document.createElement('div');
@@ -64,7 +68,7 @@ async function joined(connection: ReturnType<typeof connectionAnswering>, contex
   return view;
 }
 
-const menuLabels = () => [...document.querySelectorAll('.cm-editor-menu .ctx-label')].map(label => label.textContent);
+const menuLabels = () => [...document.querySelectorAll('.cm-editor-menu .ctx-label')].map((label) => label.textContent);
 
 beforeEach(async () => {
   localStorage.clear();
@@ -80,7 +84,7 @@ beforeEach(async () => {
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
-  document.querySelectorAll('.cm-editor-menu').forEach(menu => menu.remove());
+  document.querySelectorAll('.cm-editor-menu').forEach((menu) => menu.remove());
   document.body.innerHTML = '';
   clearApi();
   vi.useRealTimers();
@@ -193,8 +197,14 @@ describe('Go to Definition with a server', () => {
     expect(focus).toHaveBeenCalled();
   });
 
-  test('a file path that is not in the editor\'s folder is named by its last two folders', async () => {
-    const view = await joined(connectionAnswering([{ file: '/x/y/z/deep.ts', line: 0 }, { file: '/proj/src/b.ts', line: 0 }]), { file: '/other/place/lone.ts' });
+  test("a file path that is not in the editor's folder is named by its last two folders", async () => {
+    const view = await joined(
+      connectionAnswering([
+        { file: '/x/y/z/deep.ts', line: 0 },
+        { file: '/proj/src/b.ts', line: 0 },
+      ]),
+      { file: '/other/place/lone.ts' },
+    );
     vi.spyOn(view, 'coordsAtPos').mockReturnValue(null);
     hook.goToDefinition(view);
     await settle();
@@ -222,7 +232,14 @@ describe('Go to Definition by the code graph', () => {
   });
 
   test('several places are a menu, with their names and labels', async () => {
-    setApi({ editorFindDefinition: find({ locations: [{ file: '/proj/src/b.ts', line: 3, name: 'alpha', label: 'Function' }, { file: FILE, line: 1 }] }) });
+    setApi({
+      editorFindDefinition: find({
+        locations: [
+          { file: '/proj/src/b.ts', line: 3, name: 'alpha', label: 'Function' },
+          { file: FILE, line: 1 },
+        ],
+      }),
+    });
     const view = open();
     vi.spyOn(view, 'coordsAtPos').mockReturnValue(null);
     hook.goToDefinition(view);
@@ -272,7 +289,7 @@ describe('Go to Definition by the code graph', () => {
     expect(editorFindDefinition).not.toHaveBeenCalled();
   });
 
-  test('a window without the graph\'s API does nothing', async () => {
+  test("a window without the graph's API does nothing", async () => {
     const view = open();
     hook.goToDefinition(view);
     await settle();
@@ -285,7 +302,7 @@ describe('Go to Definition by the code graph', () => {
 });
 
 describe('Rename, Back and Forward', () => {
-  test('rename is the server\'s, in an editable editor that has joined one', async () => {
+  test("rename is the server's, in an editable editor that has joined one", async () => {
     const connection = connectionAnswering([]);
     const view = await joined(connection);
     expect(hook.renameSymbol(view)).toBe(true);
@@ -307,7 +324,7 @@ describe('Rename, Back and Forward', () => {
     expect(hook.renameSymbol(readOnly)).toBe(false);
   });
 
-  test('back and forward are the host\'s, and are no command without one or when it has nowhere to go', () => {
+  test("back and forward are the host's, and are no command without one or when it has nowhere to go", () => {
     const hooks = makeHooks();
     const view = open({ file: FILE, hooks });
     expect(hook.goBack(view)).toBe(true);

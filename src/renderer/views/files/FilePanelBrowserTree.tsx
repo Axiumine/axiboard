@@ -45,11 +45,14 @@ interface RowProps {
 }
 
 function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
-  const ref = useCallback((row: HTMLButtonElement | null) => {
-    if (!row || bound.has(row)) return;
-    bound.add(row);
-    handlers.bindRow(row, entry);
-  }, [handlers, entry]);
+  const ref = useCallback(
+    (row: HTMLButtonElement | null) => {
+      if (!row || bound.has(row)) return;
+      bound.add(row);
+      handlers.bindRow(row, entry);
+    },
+    [handlers, entry],
+  );
   const paddingLeft = `${8 + depth * 14}px`;
 
   if (entry.type === 'directory') {
@@ -57,21 +60,19 @@ function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
     const children = expanded ? model.directoryCache.get(entry.relativePath) : undefined;
     return (
       <>
-        <button
-          ref={ref}
-          className="project-file-tree-row directory"
-          style={{ paddingLeft }}
-          data-path={entry.relativePath}
-          aria-expanded={expanded ? 'true' : 'false'}
-          onClick={() => handlers.onToggleFolder(entry, expanded)}
-        >
+        <button ref={ref} className="project-file-tree-row directory" style={{ paddingLeft }} data-path={entry.relativePath} aria-expanded={expanded ? 'true' : 'false'} onClick={() => handlers.onToggleFolder(entry, expanded)}>
           <span className="project-file-tree-chevron">{expanded ? '⌄' : '›'}</span>
           <span className="project-file-tree-icon">{expanded ? '📂' : '📁'}</span>
           <span className="project-file-tree-name">{entry.name}</span>
         </button>
-        {expanded && (children
-          ? <Entries entries={children} depth={depth + 1} model={model} handlers={handlers} />
-          : <div className="project-file-tree-loading" style={{ paddingLeft: `${12 + (depth + 1) * 14}px` }}>Loading…</div>)}
+        {expanded &&
+          (children ? (
+            <Entries entries={children} depth={depth + 1} model={model} handlers={handlers} />
+          ) : (
+            <div className="project-file-tree-loading" style={{ paddingLeft: `${12 + (depth + 1) * 14}px` }}>
+              Loading…
+            </div>
+          ))}
       </>
     );
   }
@@ -80,14 +81,7 @@ function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
   const title = entry.viewable ? entry.relativePath : isFile ? `${entry.relativePath}\nOpen in default application` : 'This item cannot be opened';
   const className = ['project-file-tree-row', 'file', model.selectedPath === entry.relativePath ? 'selected' : '', isFile ? '' : 'preview-unavailable'].filter(Boolean).join(' ');
   return (
-    <button
-      ref={ref}
-      className={className}
-      style={{ paddingLeft }}
-      data-path={entry.relativePath}
-      title={title}
-      onClick={isFile ? () => handlers.onOpenFile(entry) : undefined}
-    >
+    <button ref={ref} className={className} style={{ paddingLeft }} data-path={entry.relativePath} title={title} onClick={isFile ? () => handlers.onOpenFile(entry) : undefined}>
       <span className="project-file-tree-spacer" />
       <span className="project-file-tree-icon">📄</span>
       <span className="project-file-tree-name">{entry.name}</span>
@@ -98,7 +92,9 @@ function Row({ entry, depth, model, handlers }: RowProps): ReactElement {
 function Entries({ entries, depth, model, handlers }: { entries: FileEntry[]; depth: number; model: BrowserTreeModel; handlers: BrowserTreeHandlers }): ReactElement {
   return (
     <>
-      {entries.map(entry => <Row key={entry.relativePath} entry={entry} depth={depth} model={model} handlers={handlers} />)}
+      {entries.map((entry) => (
+        <Row key={entry.relativePath} entry={entry} depth={depth} model={model} handlers={handlers} />
+      ))}
     </>
   );
 }
@@ -106,8 +102,10 @@ function Entries({ entries, depth, model, handlers }: { entries: FileEntry[]; de
 export function FilePanelBrowserTree({ model, handlers }: { model: BrowserTreeModel; handlers: BrowserTreeHandlers }): ReactElement {
   return (
     <Fragment>
-      {model.messages.map(message => (
-        <div key={message.kind} className={`project-file-browser-message ${message.kind}`}>{message.text}</div>
+      {model.messages.map((message) => (
+        <div key={message.kind} className={`project-file-browser-message ${message.kind}`}>
+          {message.text}
+        </div>
       ))}
       {model.entries && <Entries entries={model.entries} depth={0} model={model} handlers={handlers} />}
     </Fragment>

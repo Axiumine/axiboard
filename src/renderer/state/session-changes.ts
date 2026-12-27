@@ -8,7 +8,9 @@ let changed: ReadonlySet<string> = new Set();
 export const hasSessionChanges = (sessionId: string): boolean => changed.has(sessionId);
 
 export function watchSessionChanges(): void {
-  const take = (sessionIds: string[]): void => { changed = new Set(sessionIds); };
+  const take = (sessionIds: string[]): void => {
+    changed = new Set(sessionIds);
+  };
   void window.api.getChangedSessions().then(take);
   window.api.onSessionChangesChanged(take);
 }

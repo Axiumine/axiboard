@@ -24,9 +24,19 @@ const ITSELF: CardDef = { ...DEF, tab: 'overview' };
 
 /** What each press asked, which waits for the test to say how it went. */
 let asked: { action: Action; from: Parameters<RunAction>[1]; end: (isDone: boolean) => Promise<void> }[] = [];
-const onAction: RunAction = (action, from) => new Promise((resolve) => {
-  asked.push({ action, from, end: async (isDone) => { await act(async () => { resolve(isDone); await Promise.resolve(); }); } });
-});
+const onAction: RunAction = (action, from) =>
+  new Promise((resolve) => {
+    asked.push({
+      action,
+      from,
+      end: async (isDone) => {
+        await act(async () => {
+          resolve(isDone);
+          await Promise.resolve();
+        });
+      },
+    });
+  });
 const actions = (): Action[] => asked.map(({ action }) => action);
 
 const card = (view: WidgetView, over: { h?: number; def?: CardDef; field?: string; grows?: boolean } = {}) => (
@@ -36,8 +46,12 @@ const card = (view: WidgetView, over: { h?: number; def?: CardDef; field?: strin
 );
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
 
-beforeEach(() => { asked = []; });
-afterEach(() => { vi.restoreAllMocks(); });
+beforeEach(() => {
+  asked = [];
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('a button', () => {
   const OPEN = readyOf(BODIES['rows with buttons'] ?? { kind: 'own' });
@@ -88,7 +102,11 @@ describe('a button', () => {
     await open();
     rerender(card({ ...OPEN, opens: { op: 'open-url', url: 'https://example.com' } }, { def: { ...DEF, opens: { op: 'pick-task' } } }));
     await open();
-    expect(actions()).toEqual([{ op: 'open-tab', tab: 'git' }, { op: 'open-page', page: 'stats' }, { op: 'open-url', url: 'https://example.com' }]);
+    expect(actions()).toEqual([
+      { op: 'open-tab', tab: 'git' },
+      { op: 'open-page', page: 'stats' },
+      { op: 'open-url', url: 'https://example.com' },
+    ]);
     rerender(card(OPEN, { def: ITSELF }));
     expect(screen.queryByRole('button', { name: /^Open/ })).toBeNull();
   });
@@ -137,8 +155,12 @@ describe('a box to tick', () => {
 describe('the field for a todo', () => {
   const view = readyOf({ kind: 'rows', rows: [], addTodo: true, none: 'No open todos' });
   const input = (): HTMLInputElement => screen.getByRole('textbox', { name: 'Add a todo' });
-  const write = (value: string): void => { fireEvent.change(input(), { target: { value } }); };
-  const enter = (): void => { fireEvent.submit(queryOf(document, 'form', HTMLFormElement)); };
+  const write = (value: string): void => {
+    fireEvent.change(input(), { target: { value } });
+  };
+  const enter = (): void => {
+    fireEvent.submit(queryOf(document, 'form', HTMLFormElement));
+  };
 
   test('adds what is written, and is ready for the next one', async () => {
     render(card(view, { field: 'p1:one' }));
@@ -184,18 +206,34 @@ describe('figures', () => {
   /** The card says how wide it is. */
   let resize: (width: number) => void;
   beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(heard: ResizeObserverCallback) {
-        resize = width => act(() => { heard([partly<ResizeObserverEntry>({ contentRect: new DOMRect(0, 0, width, 40) })], partly<ResizeObserver>(this)); });
-      }
-      observe(): void { /* The test says when. */ }
-      disconnect(): void { resize = () => undefined; }
-    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(heard: ResizeObserverCallback) {
+          resize = (width) =>
+            act(() => {
+              heard([partly<ResizeObserverEntry>({ contentRect: new DOMRect(0, 0, width, 40) })], partly<ResizeObserver>(this));
+            });
+        }
+        observe(): void {
+          /* The test says when. */
+        }
+        disconnect(): void {
+          resize = () => undefined;
+        }
+      },
+    );
   });
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   const SEVEN: Body = { kind: 'figures', figures: SEVEN_FIGURES.map((figure, index): Figure => (index === 6 ? { ...figure, isFirst: true } : figure)) };
-  const names = (): (string | null)[] => screen.getAllByRole('button').filter(one => one.classList.contains('ov-w-figure')).map(one => one.getAttribute('aria-label'));
+  const names = (): (string | null)[] =>
+    screen
+      .getAllByRole('button')
+      .filter((one) => one.classList.contains('ov-w-figure'))
+      .map((one) => one.getAttribute('aria-label'));
 
   test('are as many as have room, the ones that matter first, and all of them where there is', () => {
     render(card(readyOf(SEVEN), { h: 3 }));
@@ -232,7 +270,12 @@ describe('figures', () => {
     const lines = entries.map((_, index) => menuRow(entries, index));
     expect(at?.anchor).toBe(more);
     // The last one opens nothing.
-    expect(lines.map(({ label, disabled }) => [label, !!disabled])).toEqual([['9 todos open', false], ['4 pull requests', false], ['1 checks failed', false], ['$39.30 this week', true]]);
+    expect(lines.map(({ label, disabled }) => [label, !!disabled])).toEqual([
+      ['9 todos open', false],
+      ['4 pull requests', false],
+      ['1 checks failed', false],
+      ['$39.30 this week', true],
+    ]);
     nth(lines, 0).onClick?.();
     expect(actions()).toEqual([SEVEN_FIGURES[3]?.open]);
     expect(nth(asked, 0).from.anchor).toBe(more);
@@ -260,13 +303,24 @@ test('a body of its own is drawn in the room there is, and nothing where there i
 
 describe('the keyboard', () => {
   const row = (key: string, over: Partial<Row> = {}): Row => ({ key, icon: 'todo', text: key, check: { done: false, action: { op: 'set-plan-item', id: key, done: true } }, ...over });
-  const waiting = (key: string): Row => ({ key, icon: 'shield', text: key, detail: 'It asks', buttons: [{ label: "Don't allow", action: { op: 'pick-task' } }, { label: 'Allow', action: { op: 'pick-task' } }] });
+  const waiting = (key: string): Row => ({
+    key,
+    icon: 'shield',
+    text: key,
+    detail: 'It asks',
+    buttons: [
+      { label: "Don't allow", action: { op: 'pick-task' } },
+      { label: 'Allow', action: { op: 'pick-task' } },
+    ],
+  });
   const show = (rows: Row[]) => card(readyOf({ kind: 'rows', rows }), { h: 8 });
   const boxOf = (name: string): HTMLElement => screen.getByRole('checkbox', { name });
 
   test('goes to the row that takes the place of the one that went', () => {
     const { rerender } = render(show([row('a'), row('b'), row('c')]));
-    act(() => { boxOf('b').focus(); });
+    act(() => {
+      boxOf('b').focus();
+    });
     rerender(show([row('a'), row('c')]));
     expect(boxOf('c')).toHaveFocus();
     // The last one: to the one before.
@@ -279,7 +333,9 @@ describe('the keyboard', () => {
 
   test('goes past a row where nothing can be pressed', () => {
     const { rerender } = render(show([waiting('one'), waiting('two'), waiting('three')]));
-    act(() => { button('Allow: two').focus(); });
+    act(() => {
+      button('Allow: two').focus();
+    });
     rerender(show([waiting('one'), { key: 'x', icon: 'note', text: 'x' }, waiting('three')]));
     expect(button("Don't allow: three")).toHaveFocus();
     rerender(show([waiting('one'), { key: 'x', icon: 'note', text: 'x' }]));
@@ -288,7 +344,9 @@ describe('the keyboard', () => {
 
   test('follows its row when that moves', () => {
     const { rerender } = render(show([row('a'), row('b'), row('c')]));
-    act(() => { boxOf('a').focus(); });
+    act(() => {
+      boxOf('a').focus();
+    });
     rerender(show([row('b'), row('c'), row('a')]));
     expect(boxOf('a')).toHaveFocus();
     rerender(show([row('b'), row('c'), row('d')]));
@@ -296,30 +354,69 @@ describe('the keyboard', () => {
   });
 
   test('stays where the user took it', () => {
-    const { rerender } = render(<><input aria-label="elsewhere" />{show([row('a'), row('b')])}</>);
-    act(() => { boxOf('a').focus(); });
-    act(() => { screen.getByLabelText('elsewhere').focus(); });
-    rerender(<><input aria-label="elsewhere" />{show([row('b')])}</>);
+    const { rerender } = render(
+      <>
+        <input aria-label="elsewhere" />
+        {show([row('a'), row('b')])}
+      </>,
+    );
+    act(() => {
+      boxOf('a').focus();
+    });
+    act(() => {
+      screen.getByLabelText('elsewhere').focus();
+    });
+    rerender(
+      <>
+        <input aria-label="elsewhere" />
+        {show([row('b')])}
+      </>,
+    );
     expect(screen.getByLabelText('elsewhere')).toHaveFocus();
     // On no row, as on the button of the head, there is nothing to keep.
-    act(() => { button('Open Pull requests').focus(); });
-    rerender(<><input aria-label="elsewhere" />{show([row('c')])}</>);
+    act(() => {
+      button('Open Pull requests').focus();
+    });
+    rerender(
+      <>
+        <input aria-label="elsewhere" />
+        {show([row('c')])}
+      </>,
+    );
     expect(button('Open Pull requests')).toHaveFocus();
   });
 
   test('is not taken from something that took it while the row went', () => {
-    const { rerender } = render(<div><dialog open><input aria-label="asked" /></dialog>{show([row('a'), row('b')])}</div>);
-    act(() => { boxOf('a').focus(); });
+    const { rerender } = render(
+      <div>
+        <dialog open>
+          <input aria-label="asked" />
+        </dialog>
+        {show([row('a'), row('b')])}
+      </div>,
+    );
+    act(() => {
+      boxOf('a').focus();
+    });
     // The row goes, and says nothing of it, when the focus is in a dialog already.
     vi.spyOn(document, 'activeElement', 'get').mockReturnValue(screen.getByLabelText('asked'));
-    rerender(<div><dialog open><input aria-label="asked" /></dialog>{show([row('b')])}</div>);
+    rerender(
+      <div>
+        <dialog open>
+          <input aria-label="asked" />
+        </dialog>
+        {show([row('b')])}
+      </div>,
+    );
     vi.restoreAllMocks();
     expect(boxOf('b')).not.toHaveFocus();
   });
 
   test('is still in its row when another window comes in front', () => {
     const { rerender } = render(show([row('a'), row('b')]));
-    act(() => { boxOf('a').focus(); });
+    act(() => {
+      boxOf('a').focus();
+    });
     // The window loses the focus, and its element does not.
     fireEvent.focusOut(boxOf('a'));
     rerender(show([row('b')]));
@@ -328,7 +425,9 @@ describe('the keyboard', () => {
 
   test('has nowhere to go in a card with nothing to press', () => {
     const { rerender } = render(card(readyOf({ kind: 'rows', rows: [row('a')] }), { def: ITSELF }));
-    act(() => { boxOf('a').focus(); });
+    act(() => {
+      boxOf('a').focus();
+    });
     rerender(card({ state: 'empty', text: 'No open todos' }, { def: ITSELF }));
     expect(document.body).toHaveFocus();
   });

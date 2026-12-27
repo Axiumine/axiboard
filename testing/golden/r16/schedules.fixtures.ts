@@ -32,17 +32,21 @@ export function installStubs(page: Win, effects: unknown[], hold: Hold): void {
     launchNewSession: async (target: unknown, options: unknown, behavior: unknown) => {
       effects.push({ launchNewSession: { target: plain(target), options: plain(options), behavior: plain(behavior) } });
     },
-    loadProjects: () => { effects.push({ loadProjects: true }); },
-  });
-  Object.assign(page, { SessionConfigForm: {
-    mount(container: HTMLElement, options: { runtime: string; defaults?: unknown; overrides?: Record<string, unknown>; inherit?: boolean; onChange?: (values: Record<string, unknown>) => void }) {
-      const entry = { runtime: options.runtime, onChange: options.onChange || (() => {}), current: { ...(options.overrides || {}) } };
-      hold.mounts.push(entry);
-      effects.push({ SessionConfigForm: { runtime: options.runtime, defaults: plain(options.defaults), overrides: plain(options.overrides), inherit: options.inherit } });
-      container.innerHTML = `<div class="stub-config-form" data-runtime="${options.runtime}"></div>`;
-      return { getOverrides: () => ({ ...entry.current }) };
+    loadProjects: () => {
+      effects.push({ loadProjects: true });
     },
-  } });
+  });
+  Object.assign(page, {
+    SessionConfigForm: {
+      mount(container: HTMLElement, options: { runtime: string; defaults?: unknown; overrides?: Record<string, unknown>; inherit?: boolean; onChange?: (values: Record<string, unknown>) => void }) {
+        const entry = { runtime: options.runtime, onChange: options.onChange || (() => {}), current: { ...(options.overrides || {}) } };
+        hold.mounts.push(entry);
+        effects.push({ SessionConfigForm: { runtime: options.runtime, defaults: plain(options.defaults), overrides: plain(options.overrides), inherit: options.inherit } });
+        container.innerHTML = `<div class="stub-config-form" data-runtime="${options.runtime}"></div>`;
+        return { getOverrides: () => ({ ...entry.current }) };
+      },
+    },
+  });
 }
 
 /** Make the form stub's last mount change its values, as typing in the real form does. */
@@ -74,11 +78,7 @@ export interface Env {
 }
 
 /** Plays a scenario on an env whose page functions are already installed; returns what the goldens keep. */
-export async function playScenario(
-  env: Env,
-  scenario: Scenario,
-  normalize: (element: unknown) => string,
-): Promise<unknown[]> {
+export async function playScenario(env: Env, scenario: Scenario, normalize: (element: unknown) => string): Promise<unknown[]> {
   const effects: unknown[] = [];
   const hold: Hold = { menu: [], mounts: [] };
   const steps: unknown[] = [];
@@ -88,33 +88,49 @@ export async function playScenario(
     async call(name, ...args) {
       return await pageFunction(env.window, name)(...args);
     },
-    async open(args) { await env.run(w => callPage(w, 'showScheduleDialog', args)); },
-    click: async sel => { await env.click(sel); },
-    input: async (sel, value) => { await env.input(sel, value); },
-    change: async (sel, value) => { await env.change(sel, value); },
-    keydown: async (sel, key, mods = {}) => { await env.keydown(sel, key, mods); },
+    async open(args) {
+      await env.run((w) => callPage(w, 'showScheduleDialog', args));
+    },
+    click: async (sel) => {
+      await env.click(sel);
+    },
+    input: async (sel, value) => {
+      await env.input(sel, value);
+    },
+    change: async (sel, value) => {
+      await env.change(sel, value);
+    },
+    keydown: async (sel, key, mods = {}) => {
+      await env.keydown(sel, key, mods);
+    },
     check: async (sel, on) => {
-      await env.run(w => {
+      await env.run((w) => {
         const el = element(w.document.querySelector(sel));
         Reflect.set(el, 'checked', on);
         el.dispatchEvent(new w.Event('change', { bubbles: true }));
       });
     },
-    tick: async ms => { await env.tick(ms); },
+    tick: async (ms) => {
+      await env.tick(ms);
+    },
     settle: () => env.settle(),
-    emit: async (method, ...args) => { await env.emit(method, ...args); },
+    emit: async (method, ...args) => {
+      await env.emit(method, ...args);
+    },
     button(html = '') {
       const button = env.document.createElement('button');
       button.innerHTML = html;
       env.document.body.appendChild(button);
       return button;
     },
-    outer: element => normalize(element),
+    outer: (element) => normalize(element),
     listenWindowKeydown() {
-      env.window.addEventListener('keydown', e => { effects.push({ windowKeydown: e.key }); });
+      env.window.addEventListener('keydown', (e) => {
+        effects.push({ windowKeydown: e.key });
+      });
     },
     menu: () => hold.menu,
-    form: () => ({ change: values => changeForm(hold, values), mounts: () => hold.mounts.length }),
+    form: () => ({ change: (values) => changeForm(hold, values), mounts: () => hold.mounts.length }),
     snap(label) {
       const overlay = env.document.querySelector('.new-session-overlay');
       const active = env.document.activeElement;
@@ -125,11 +141,13 @@ export async function playScenario(
         effects: effects.splice(0),
         dialogs: env.dialogs.splice(0),
         console: env.console.splice(0),
-        focus: active && active !== env.document.body ? (active.id || active.className) : null,
+        focus: active && active !== env.document.body ? active.id || active.className : null,
         overlays: env.document.querySelectorAll('.new-session-overlay').length,
       });
     },
-    record(label, value) { steps.push({ label, value: plain(value) }); },
+    record(label, value) {
+      steps.push({ label, value: plain(value) });
+    },
   };
   await scenario.run(driver);
   await env.settle();
@@ -171,7 +189,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       d.snap('end');
     },
   }),
-  'labels': () => ({
+  labels: () => ({
     async run(d) {
       const off = { ...FOLDER_DAILY, enabled: false };
       d.record('pause-off', await d.call('schedulePauseLabel', off));
@@ -335,7 +353,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
 
   // --- Launching ---
 
-  'launch': () => ({
+  launch: () => ({
     results: dialogResults({
       getEffectiveSettings: (folder: string) => Promise.resolve({ permissionMode: 'plan', chrome: true, codexSandbox: 'workspace-write', codexModel: `model-of-${folder}` }),
     }),
@@ -397,7 +415,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       d.snap('deleted');
     },
   }),
-  'refresh': () => ({
+  refresh: () => ({
     results: dialogResults({ listSchedules: () => Promise.resolve([FOLDER_OFF]) }),
     async run(d) {
       await d.call('refreshSchedules');

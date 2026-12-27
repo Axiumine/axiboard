@@ -38,7 +38,9 @@ function fakeWorkers(t) {
   }
   const real = workerThreads.Worker;
   workerThreads.Worker = FakeWorker;
-  t.after(() => { workerThreads.Worker = real; });
+  t.after(() => {
+    workerThreads.Worker = real;
+  });
   return made;
 }
 
@@ -50,7 +52,9 @@ function makeDb(metas = new Map()) {
   const db = {
     getCachedByFolder: (folder) => [...rows.values()].filter((row) => row.folder === folder),
     getCachedSession: (id) => rows.get(id) || null,
-    upsertCachedSessions(sessions) { for (const s of sessions) rows.set(s.sessionId, { ...s }); },
+    upsertCachedSessions(sessions) {
+      for (const s of sessions) rows.set(s.sessionId, { ...s });
+    },
     deleteCachedSession: (id) => rows.delete(id),
     getAllFolderMeta: () => new Map(),
     getAllMeta: () => new Map(),
@@ -60,7 +64,8 @@ function makeDb(metas = new Map()) {
     getMeta: (id) => metas.get(id) || null,
     setFolderMeta: (...args) => calls.folderMeta.push(args),
     deleteCachedFolder: (folder) => calls.deletedFolders.push(folder),
-    deleteSearchFolder: none, deleteSearchSession: none,
+    deleteSearchFolder: none,
+    deleteSearchSession: none,
     upsertSearchEntries: (entries) => calls.searchEntries.push(...entries),
     setName: (id, name) => calls.names.push([id, name]),
   };
@@ -77,8 +82,11 @@ function start(t, { inlineReadLimitBytes, files = {}, metas } = {}) {
   const made = makeDb(metas);
   const logged = [];
   sessionCache.init({
-    PROJECTS_DIR: dir, activeSessions: new Map(), log: { info: (...a) => logged.push(a.join(' ')), error: (...a) => logged.push(a.join(' ')) },
-    db: made.db, inlineReadLimitBytes,
+    PROJECTS_DIR: dir,
+    activeSessions: new Map(),
+    log: { info: (...a) => logged.push(a.join(' ')), error: (...a) => logged.push(a.join(' ')) },
+    db: made.db,
+    inlineReadLimitBytes,
   });
   return { ...made, logged, dir };
 }
@@ -143,20 +151,39 @@ test('the scan of all the projects tells its progress, and writes what the worke
   made[0].emit('message', {
     ok: true,
     results: [
-      { folder: 'one', projectPath: '/work/one', indexMtimeMs: 5, sessions: [
-        { sessionId: 's1', folder: 'one', projectPath: '/work/one', customTitle: 'Mine', aiTitle: 'AI', summary: 'First', textContent: 'text', modified: '2026-06-01T00:00:00.000Z' },
-        { sessionId: 's2', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Second', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
-        { sessionId: 's3', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: 'Only AI', summary: 'Third', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
-        { sessionId: 's4', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Fourth', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
-      ] },
+      {
+        folder: 'one',
+        projectPath: '/work/one',
+        indexMtimeMs: 5,
+        sessions: [
+          { sessionId: 's1', folder: 'one', projectPath: '/work/one', customTitle: 'Mine', aiTitle: 'AI', summary: 'First', textContent: 'text', modified: '2026-06-01T00:00:00.000Z' },
+          { sessionId: 's2', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Second', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
+          { sessionId: 's3', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: 'Only AI', summary: 'Third', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
+          { sessionId: 's4', folder: 'one', projectPath: '/work/one', customTitle: null, aiTitle: null, summary: 'Fourth', textContent: '', modified: '2026-06-01T00:00:00.000Z' },
+        ],
+      },
       { folder: 'empty', projectPath: '/work/empty', indexMtimeMs: 6, sessions: [] },
     ],
   });
   assert.deepEqual([...rows.keys()].sort(), ['s1', 's2', 's3', 's4']);
   assert.deepEqual(calls.names, [['s1', 'Mine']]);
-  assert.deepEqual(calls.searchEntries.map((entry) => [entry.id, entry.title]), [['s1', 'Mine First'], ['s2', 'Renamed Second'], ['s3', 'Only AI Third'], ['s4', 'Fourth']]);
+  assert.deepEqual(
+    calls.searchEntries.map((entry) => [entry.id, entry.title]),
+    [
+      ['s1', 'Mine First'],
+      ['s2', 'Renamed Second'],
+      ['s3', 'Only AI Third'],
+      ['s4', 'Fourth'],
+    ],
+  );
   assert.deepEqual(calls.deletedFolders, ['one', 'empty']);
-  assert.deepEqual(calls.folderMeta.map((args) => args.slice(0, 3)), [['one', '/work/one', 5], ['empty', '/work/empty', 6]]);
+  assert.deepEqual(
+    calls.folderMeta.map((args) => args.slice(0, 3)),
+    [
+      ['one', '/work/one', 5],
+      ['empty', '/work/empty', 6],
+    ],
+  );
   assert.ok(logged.some((line) => line.includes('Indexed 4 sessions across 2 projects')));
   made[0].emit('exit', 0);
   t.mock.timers.tick(5000);

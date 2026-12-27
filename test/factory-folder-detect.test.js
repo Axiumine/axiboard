@@ -13,7 +13,9 @@ const { defaultFolderSettings } = require(srcPaths.file('src/common/factory/sett
 const { builtInProtectedPaths } = require(srcPaths.file('src/common/factory/protected-paths.ts'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 /** A folder holding these files (name: text). */
 function folder(files = {}) {
@@ -81,21 +83,40 @@ test('the check command that is set wins, trimmed; a blank one is found in the r
 test('a folder is resolved from what is set and, where nothing is, from the repository', async () => {
   const dir = folder({ 'go.mod': '', '.gitmodules': '' });
   const asked = [];
-  const baseOf = async (asking) => { asked.push(asking); return 'master'; };
+  const baseOf = async (asking) => {
+    asked.push(asking);
+    return 'master';
+  };
   assert.deepEqual(await resolveFolder(dir, undefined, baseOf), {
-    path: dir, baseBranch: 'master', baseAuto: true, checkCommand: 'go test ./...', checkAuto: true, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true, screenshots: true,
+    path: dir,
+    baseBranch: 'master',
+    baseAuto: true,
+    checkCommand: 'go test ./...',
+    checkAuto: true,
+    submodules: true,
+    builtInPaths: builtInProtectedPaths(),
+    reviewSwitches: true,
+    screenshots: true,
   });
   assert.deepEqual(asked, [dir]);
   const set = { ...defaultFolderSettings(), baseBranch: 'develop', checkCommand: 'make ci' };
   assert.deepEqual(await resolveFolder(dir, set, baseOf), {
-    path: dir, baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: true, builtInPaths: builtInProtectedPaths(), reviewSwitches: true, screenshots: true,
+    path: dir,
+    baseBranch: 'develop',
+    baseAuto: false,
+    checkCommand: 'make ci',
+    checkAuto: false,
+    submodules: true,
+    builtInPaths: builtInProtectedPaths(),
+    reviewSwitches: true,
+    screenshots: true,
   });
   assert.deepEqual(asked, [dir], 'a base branch that is set is not looked for');
   const partial = await resolveFolder(folder(), { checkCommand: 'npm test' }, baseOf);
   assert.deepEqual([partial.baseBranch, partial.baseAuto, partial.submodules], ['master', true, false]);
 });
 
-test('the folder shows the paths that are protected in it: the built-in ones, and the repository\'s own files that it has', async () => {
+test("the folder shows the paths that are protected in it: the built-in ones, and the repository's own files that it has", async () => {
   const dir = folder({ 'local.sh': '', '.knip-baseline.json': '', 'README.md': '' });
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.writeFileSync(path.join(dir, 'scripts', 'hooks.ts'), '');

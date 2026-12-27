@@ -53,20 +53,14 @@ function editorOn({ doc = 'hello world', ranges = [[0, 0]], readOnly = false, ed
   const view = new EditorView({
     doc,
     selection: EditorSelection.create(ranges.map(([anchor, head]) => EditorSelection.range(anchor, head))),
-    extensions: [
-      EditorState.allowMultipleSelections.of(true),
-      EditorState.readOnly.of(readOnly),
-      EditorView.editable.of(editable),
-      editorContextMenu,
-      ...(file ? [editorContext.of({ file })] : []),
-    ],
+    extensions: [EditorState.allowMultipleSelections.of(true), EditorState.readOnly.of(readOnly), EditorView.editable.of(editable), editorContextMenu, ...(file ? [editorContext.of({ file })] : [])],
     parent: host,
   });
   views.push(view);
   return view;
 }
 
-const labels = (items: MenuItem[]): string[] => items.filter((item): item is MenuEntry => !!item && !item.sep).map(item => item.label);
+const labels = (items: MenuItem[]): string[] => items.filter((item): item is MenuEntry => !!item && !item.sep).map((item) => item.label);
 const entry = (items: MenuItem[], label: string): MenuEntry => {
   const found = items.find((item): item is MenuEntry => !!item && !item.sep && item.label === label);
   if (!found) throw new Error(`no entry ${label}`);
@@ -94,11 +88,33 @@ describe('the entries', () => {
   test('of an editable editor that is not a file on disk', () => {
     const items = menuItems(editorOn());
     expect(labels(items)).toEqual([
-      'Go to Symbol…', 'Go to Line…', 'Find', 'Replace', 'Change All Occurrences', 'Cut', 'Copy', 'Paste',
-      'Format Document', 'Format Selection', 'Toggle Line Comment', 'Toggle Block Comment',
-      'Sort Lines Ascending', 'Sort Lines Descending', 'Delete Duplicate Lines', 'Join Lines', 'Trim Trailing Whitespace',
-      'Transform to Uppercase', 'Transform to Lowercase', 'Transform to Title Case',
-      'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
+      'Go to Symbol…',
+      'Go to Line…',
+      'Find',
+      'Replace',
+      'Change All Occurrences',
+      'Cut',
+      'Copy',
+      'Paste',
+      'Format Document',
+      'Format Selection',
+      'Toggle Line Comment',
+      'Toggle Block Comment',
+      'Sort Lines Ascending',
+      'Sort Lines Descending',
+      'Delete Duplicate Lines',
+      'Join Lines',
+      'Trim Trailing Whitespace',
+      'Transform to Uppercase',
+      'Transform to Lowercase',
+      'Transform to Title Case',
+      'Fold All',
+      'Unfold All',
+      'Minimap',
+      'Sticky Scroll',
+      'Show Whitespace',
+      'Usages',
+      'Vim Mode',
     ]);
   });
 
@@ -115,9 +131,7 @@ describe('the entries', () => {
   test('of a read-only editor: no editing entry', () => {
     for (const options of [{ readOnly: true }, { editable: false }]) {
       const items = menuItems(editorOn(options));
-      expect(labels(items)).toEqual([
-        'Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
-      ]);
+      expect(labels(items)).toEqual(['Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode']);
     }
   });
 
@@ -146,8 +160,10 @@ describe('the entries', () => {
   });
 
   test.each([
-    ['Find Usages', 'findUsages'], ['Go to Implementation', 'goToImplementation'],
-    ['Go to Type Declaration', 'goToTypeDeclaration'], ['Go to What It Implements', 'goToSuper'],
+    ['Find Usages', 'findUsages'],
+    ['Go to Implementation', 'goToImplementation'],
+    ['Go to Type Declaration', 'goToTypeDeclaration'],
+    ['Go to What It Implements', 'goToSuper'],
   ] as const)('%s runs its command; the type needs a language server', (label, command) => {
     const view = editorOn({ file: '/tmp/example.ts' });
     expect(labels(menuItems(view)).includes(label)).toBe(command !== 'goToTypeDeclaration');
@@ -209,7 +225,7 @@ describe('what the entries run', () => {
     expect(doubles.formatSelection).toHaveBeenCalledWith(view);
   });
 
-  test('the commands on lines and on case, on the editor\'s text', () => {
+  test("the commands on lines and on case, on the editor's text", () => {
     const run = (doc: string, label: string, ranges: [number, number][] = [[0, doc.length]]) => {
       const view = editorOn({ doc, ranges });
       entry(menuItems(view), label).run();
@@ -235,7 +251,13 @@ describe('what the entries run', () => {
 
 describe('the clipboard', () => {
   test('Copy writes the selected text, the ranges joined by a line break, through the app when it has the API', () => {
-    const view = editorOn({ doc: 'one two three', ranges: [[0, 3], [8, 13]] });
+    const view = editorOn({
+      doc: 'one two three',
+      ranges: [
+        [0, 3],
+        [8, 13],
+      ],
+    });
     entry(menuItems(view), 'Copy').run();
     expect(clipboard.writeText).toHaveBeenCalledWith('one\nthree');
     const writeClipboard = vi.fn(() => Promise.resolve());

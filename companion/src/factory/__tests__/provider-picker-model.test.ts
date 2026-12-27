@@ -6,7 +6,15 @@ import type { FactoryModels, ProviderModel } from '@axiboard/shared/factory-type
 import { pickerView, loadedOf } from '../provider-picker-model';
 
 const model = (over: Partial<ProviderModel> = {}): ProviderModel => ({
-  id: 'acme/coder', name: 'Acme Coder', free: false, contextLength: 128_000, promptUsd: 0.4, completionUsd: 1.2, tools: true, structuredOutputs: true, ...over,
+  id: 'acme/coder',
+  name: 'Acme Coder',
+  free: false,
+  contextLength: 128_000,
+  promptUsd: 0.4,
+  completionUsd: 1.2,
+  tools: true,
+  structuredOutputs: true,
+  ...over,
 });
 const list = (models: ProviderModel[], over: Partial<FactoryModels> = {}): FactoryModels => ({ models, readAt: '2026-12-18T10:00:00.000Z', stale: false, ...over });
 
@@ -17,11 +25,28 @@ describe('pickerView', () => {
     const view = pickerView(models, { freeOnly: false, query: '', current: 'acme/coder' });
     expect(view.rows).toEqual([
       {
-        id: 'acme/coder', name: 'Acme Coder', input: '$0.40', output: '$1.20', context: '128k', tools: 'yes', chosen: true, button: 'Chosen', reason: null, expires: null,
+        id: 'acme/coder',
+        name: 'Acme Coder',
+        input: '$0.40',
+        output: '$1.20',
+        context: '128k',
+        tools: 'yes',
+        chosen: true,
+        button: 'Chosen',
+        reason: null,
+        expires: null,
       },
       {
-        id: 'beta/chat:free', name: 'Beta Chat', input: 'free', output: 'free', context: '128k', tools: 'no', chosen: false, button: 'Choose',
-        reason: 'This model cannot call tools, which a stage needs to read files and give its answer', expires: 'Expires 2026-12-31',
+        id: 'beta/chat:free',
+        name: 'Beta Chat',
+        input: 'free',
+        output: 'free',
+        context: '128k',
+        tools: 'no',
+        chosen: false,
+        button: 'Choose',
+        reason: 'This model cannot call tools, which a stage needs to read files and give its answer',
+        expires: 'Expires 2026-12-31',
       },
     ]);
     expect(view.empty).toBeNull();

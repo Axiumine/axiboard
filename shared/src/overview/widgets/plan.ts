@@ -52,7 +52,7 @@ function phaseView(plan: ProjectPlan): WidgetView {
   if (!current) return { state: 'empty', text: noPhaseText(plan) };
   const canChange = !isReadOnly(plan);
   const closing = canChange ? closingRow(current) : undefined;
-  const rows = [...current.items.map(item => entryRow(item, { file: 'plan', canChange })), ...(closing ? [closing] : [])];
+  const rows = [...current.items.map((item) => entryRow(item, { file: 'plan', canChange })), ...(closing ? [closing] : [])];
   const count = current.items.length;
   return {
     state: 'ready',
@@ -79,12 +79,19 @@ function phasesView(plan: ProjectPlan): WidgetView {
   const phases = active(plan.plan.phases);
   if (!phases.length) return { state: 'empty', text: noPhaseText(plan) };
   const current = currentPhase(plan);
-  const waiting = phases.filter(phase => !phase.done && phase !== current).length;
-  const counts: [number, string][] = [[plan.plan.done, 'done'], [current ? 1 : 0, 'active'], [waiting, 'to do']];
+  const waiting = phases.filter((phase) => !phase.done && phase !== current).length;
+  const counts: [number, string][] = [
+    [plan.plan.done, 'done'],
+    [current ? 1 : 0, 'active'],
+    [waiting, 'to do'],
+  ];
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: phases.map(phase => phaseRow(phase, phase === current)) },
-    count: counts.filter(([count]) => count > 0).map(([count, word]) => `${count} ${word}`).join(', '),
+    body: { kind: 'rows', rows: phases.map((phase) => phaseRow(phase, phase === current)) },
+    count: counts
+      .filter(([count]) => count > 0)
+      .map(([count, word]) => `${count} ${word}`)
+      .join(', '),
     total: phases.length,
     ...(isReadOnly(plan) && { note: readOnlyNote('plan') }),
   };
@@ -102,7 +109,11 @@ function sessionRow({ sessionId, title, state, item, startedAt }: PlanSession, n
   const open: Action = { op: 'open-session', id: sessionId };
   const when = agoText(startedAt, now);
   return {
-    key: sessionId, icon: 'session', ...said, text: nameOf(title), open,
+    key: sessionId,
+    icon: 'session',
+    ...said,
+    text: nameOf(title),
+    open,
     ...(item !== null && { detail: item }),
     ...(when && { meta: when }),
     buttons: [{ label: button, action: open }],
@@ -114,18 +125,25 @@ function sessionsView({ sessions, total }: PlanSessionsSource, now: number): Wid
   const working = sessions.filter(({ state }) => state === 'working').length;
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: sessions.map(session => sessionRow(session, now)) },
+    body: { kind: 'rows', rows: sessions.map((session) => sessionRow(session, now)) },
     ...(working > 0 && { count: `${working} working` }),
     total,
   };
 }
 
 /** A phase or an item that was closed, with its time. */
-interface Closed { key: string; phase: Phase; text: string; isPhase: boolean; at: number; by: string | null }
+interface Closed {
+  key: string;
+  phase: Phase;
+  text: string;
+  isPhase: boolean;
+  at: number;
+  by: string | null;
+}
 
 /** The last closed first. A phase that was closed with its last item comes before it. */
 function closedIn({ plan }: ProjectPlan): Closed[] {
-  const all = plan.phases.flatMap(phase => [
+  const all = plan.phases.flatMap((phase) => [
     { key: `phase:${phase.id}`, phase, text: phase.title, isPhase: true, done: phase.done, doneAt: phase.doneAt, by: phase.doneBy ?? null },
     ...phase.items.map(({ id, text, done, doneAt, doneBy }) => ({ key: `item:${id}`, phase, text, isPhase: false, done, doneAt, by: doneBy ?? null })),
   ]);
@@ -147,13 +165,18 @@ const phaseText = (title: string): string => `Phase: ${title}`;
 
 function closedRow({ key, phase, text, isPhase, at, by }: Closed, { closers }: PlanSource, now: number): Row {
   return {
-    key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: isPhase ? phaseText(text) : text,
-    detail: by === null ? 'you' : closers[by] ?? 'a session', lines: 1, meta: agoText(at, now), open: openPhase(phase),
+    key,
+    icon: isPhase ? 'phase' : 'check',
+    tone: 'good',
+    text: isPhase ? phaseText(text) : text,
+    detail: by === null ? 'you' : (closers[by] ?? 'a session'),
+    lines: 1,
+    meta: agoText(at, now),
+    open: openPhase(phase),
   };
 }
 
-const undatedRow = (phase: Phase): Row =>
-  ({ key: `phase:${phase.id ?? phase.line}`, icon: 'phase', tone: 'good', text: phaseText(phase.title), state: 'done', open: openPhase(phase) });
+const undatedRow = (phase: Phase): Row => ({ key: `phase:${phase.id ?? phase.line}`, icon: 'phase', tone: 'good', text: phaseText(phase.title), state: 'done', open: openPhase(phase) });
 
 /** Why nothing is told, when some items may be done. */
 function noneText(plan: PlanSource): string {
@@ -176,7 +199,7 @@ function doneView(plan: PlanSource, now: number): WidgetView {
   const lately = closed.filter(({ at }) => at >= week).length;
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: [...closed.map(entry => closedRow(entry, plan, now)), ...undated.map(undatedRow)].slice(0, LISTED) },
+    body: { kind: 'rows', rows: [...closed.map((entry) => closedRow(entry, plan, now)), ...undated.map(undatedRow)].slice(0, LISTED) },
     ...(lately > 0 && { count: `${lately} this week` }),
     total: closed.length + undated.length,
     ...doneNote(plan, closed.length),
@@ -187,35 +210,35 @@ const plan: WidgetDef = {
   ...CATALOG.plan,
   sources: ['plan'],
   shape: 'bars',
-  view: input => fromSources(input, ['plan'], sources => planView(sources.plan)),
+  view: (input) => fromSources(input, ['plan'], (sources) => planView(sources.plan)),
 };
 
 const phase: WidgetDef = {
   ...CATALOG.phase,
   sources: ['plan'],
   shape: 'rows',
-  view: input => fromSources(input, ['plan'], sources => phaseView(sources.plan)),
+  view: (input) => fromSources(input, ['plan'], (sources) => phaseView(sources.plan)),
 };
 
 const phases: WidgetDef = {
   ...CATALOG.phases,
   sources: ['plan'],
   shape: 'rows',
-  view: input => fromSources(input, ['plan'], sources => phasesView(sources.plan)),
+  view: (input) => fromSources(input, ['plan'], (sources) => phasesView(sources.plan)),
 };
 
 const plansessions: WidgetDef = {
   ...CATALOG.plansessions,
   sources: ['planSessions'],
   shape: 'rows',
-  view: input => fromSources(input, ['planSessions'], sources => sessionsView(sources.planSessions, input.now)),
+  view: (input) => fromSources(input, ['planSessions'], (sources) => sessionsView(sources.planSessions, input.now)),
 };
 
 const plandone: WidgetDef = {
   ...CATALOG.plandone,
   sources: ['plan'],
   shape: 'rows',
-  view: input => fromSources(input, ['plan'], sources => doneView(sources.plan, input.now)),
+  view: (input) => fromSources(input, ['plan'], (sources) => doneView(sources.plan, input.now)),
 };
 
 export { closedIn, openPhase, phase, phases, plan, plandone, plansessions };

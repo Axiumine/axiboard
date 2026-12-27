@@ -86,7 +86,9 @@ function answer(res, step, n) {
 function bodyOf(req) {
   return new Promise((resolve) => {
     let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { body += chunk; });
+    req.on('data', (/** @type {Buffer} */ chunk) => {
+      body += chunk;
+    });
     req.on('end', () => resolve(body));
   });
 }
@@ -164,10 +166,7 @@ export function startMockServer(steps = []) {
  * @param {string} url
  */
 export function mockProviderArgs(url) {
-  return [
-    '-c', 'model_provider="mock"',
-    '-c', `model_providers.mock={name="mock",base_url="${url}",wire_api="responses",requires_openai_auth=false,supports_websockets=false}`,
-  ];
+  return ['-c', 'model_provider="mock"', '-c', `model_providers.mock={name="mock",base_url="${url}",wire_api="responses",requires_openai_auth=false,supports_websockets=false}`];
 }
 
 export { MODEL };

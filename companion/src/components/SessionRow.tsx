@@ -56,7 +56,11 @@ export function RamText({ bytes }: { bytes?: number }) {
 
 /** Who started the session, when another session did (launches.ts launchLabel): a chip on its row's last line. */
 export function LaunchChip({ label }: { label?: string | null }) {
-  return label ? <Text style={styles.launch} numberOfLines={1}>{label}</Text> : null;
+  return label ? (
+    <Text style={styles.launch} numberOfLines={1}>
+      {label}
+    </Text>
+  ) : null;
 }
 
 /** The star at the right of a row's title, as on the desktop: outlined, or in the session's own colour when pinned; a tap pins or unpins. */
@@ -72,17 +76,8 @@ export function StarButton({ session }: { session: Session }) {
     }
   };
   return (
-    <Pressable
-      onPress={toggle}
-      hitSlop={10}
-      style={styles.starButton}
-      accessibilityRole="button"
-      accessibilityLabel={session.starred ? 'Unpin' : 'Pin'}
-      accessibilityState={{ selected: !!session.starred }}
-    >
-      <Text style={[styles.star, { color: session.starred ? paint(starTintColor(session.starTint, session.sessionId)) : colors.textFaint }]}>
-        {session.starred ? '★' : '☆'}
-      </Text>
+    <Pressable onPress={toggle} hitSlop={10} style={styles.starButton} accessibilityRole="button" accessibilityLabel={session.starred ? 'Unpin' : 'Pin'} accessibilityState={{ selected: !!session.starred }}>
+      <Text style={[styles.star, { color: session.starred ? paint(starTintColor(session.starTint, session.sessionId)) : colors.textFaint }]}>{session.starred ? '★' : '☆'}</Text>
     </Pressable>
   );
 }
@@ -101,25 +96,30 @@ export function StopButton({ session }: { session: Session }) {
       refreshSessionLists();
     }
   };
-  const ask = () => Alert.alert('Stop this terminal?', `“${sessionTitle(session)}” ends, with everything that runs in it.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Stop', style: 'destructive', onPress: () => { void stop(); } },
-  ]);
+  const ask = () =>
+    Alert.alert('Stop this terminal?', `“${sessionTitle(session)}” ends, with everything that runs in it.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop',
+        style: 'destructive',
+        onPress: () => {
+          void stop();
+        },
+      },
+    ]);
   return (
-    <Pressable
-      onPress={ask}
-      hitSlop={10}
-      style={({ pressed }) => [styles.stopButton, pressed && styles.stopPressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`Stop ${sessionTitle(session)}`}
-    >
+    <Pressable onPress={ask} hitSlop={10} style={({ pressed }) => [styles.stopButton, pressed && styles.stopPressed]} accessibilityRole="button" accessibilityLabel={`Stop ${sessionTitle(session)}`}>
       <Ionicons name="stop" size={14} color={colors.danger} />
     </Pressable>
   );
 }
 
 type Props = {
-  session: Session; state: RowState; onPress: (session: Session) => void; onLongPress: (session: Session) => void; inset?: boolean;
+  session: Session;
+  state: RowState;
+  onPress: (session: Session) => void;
+  onLongPress: (session: Session) => void;
+  inset?: boolean;
   /** While searching: the X that leaves this row out of this search. */
   onLeaveOut?: (session: Session) => void;
   /** The folder it runs in, short ("Code/axiboard"): shown in a list that has no folder headers. */
@@ -149,10 +149,7 @@ type Props = {
  * it uses at the right; its state, CLI, age and size, and who started it. The
  * second line shows only when it has something to say.
  */
-export const SessionRow = memo(function SessionRow({
-  session, state, onPress, onLongPress, inset, onLeaveOut, folder, project, ram, handle, launch,
-  closed, preview, earlier, earlierOpen, onToggleEarlier, onResume,
-}: Props) {
+export const SessionRow = memo(function SessionRow({ session, state, onPress, onLongPress, inset, onLeaveOut, folder, project, ram, handle, launch, closed, preview, earlier, earlierOpen, onToggleEarlier, onResume }: Props) {
   const lit = state !== 'idle';
   const context = useContextUsage(session.sessionId);
   const extra = !!preview || !!earlier || !!onResume;
@@ -179,9 +176,19 @@ export const SessionRow = memo(function SessionRow({
         </View>
         {middle ? (
           <View style={styles.line}>
-            {project ? <Text style={styles.project} numberOfLines={1}>{project}</Text> : null}
+            {project ? (
+              <Text style={styles.project} numberOfLines={1}>
+                {project}
+              </Text>
+            ) : null}
             {/* The folder comes after the project, so a long path is what gets cut short. */}
-            {folder ? <Text style={styles.folder} numberOfLines={1}>{folder}</Text> : <View style={styles.fill} />}
+            {folder ? (
+              <Text style={styles.folder} numberOfLines={1}>
+                {folder}
+              </Text>
+            ) : (
+              <View style={styles.fill} />
+            )}
             <RamText bytes={ram} />
           </View>
         ) : null}
@@ -196,27 +203,20 @@ export const SessionRow = memo(function SessionRow({
         </View>
         {extra ? (
           <View style={styles.line}>
-            {preview ? <Text style={styles.preview} numberOfLines={1}>{preview}</Text> : <View style={styles.fill} />}
+            {preview ? (
+              <Text style={styles.preview} numberOfLines={1}>
+                {preview}
+              </Text>
+            ) : (
+              <View style={styles.fill} />
+            )}
             {earlier ? (
-              <Pressable
-                onPress={() => onToggleEarlier?.(session)}
-                hitSlop={8}
-                style={styles.action}
-                accessibilityRole="button"
-                accessibilityLabel={`${earlier} earlier of ${sessionTitle(session)}`}
-                accessibilityState={{ expanded: !!earlierOpen }}
-              >
+              <Pressable onPress={() => onToggleEarlier?.(session)} hitSlop={8} style={styles.action} accessibilityRole="button" accessibilityLabel={`${earlier} earlier of ${sessionTitle(session)}`} accessibilityState={{ expanded: !!earlierOpen }}>
                 <Text style={styles.actionText}>{`+${earlier} earlier`}</Text>
               </Pressable>
             ) : null}
             {onResume ? (
-              <Pressable
-                onPress={() => onResume(session)}
-                hitSlop={8}
-                style={styles.action}
-                accessibilityRole="button"
-                accessibilityLabel={`Resume ${sessionTitle(session)}`}
-              >
+              <Pressable onPress={() => onResume(session)} hitSlop={8} style={styles.action} accessibilityRole="button" accessibilityLabel={`Resume ${sessionTitle(session)}`}>
                 <Text style={styles.actionText}>Resume</Text>
               </Pressable>
             ) : null}
@@ -249,8 +249,16 @@ const styles = StyleSheet.create({
   unread: { color: colors.unread, fontWeight: '600' },
   // As the desktop's project label: the accent, on a faint tint of it.
   project: {
-    flexShrink: 1, maxWidth: '60%', color: colors.accent, backgroundColor: 'rgba(128,136,255,0.14)',
-    fontSize: 11, fontWeight: '600', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden',
+    flexShrink: 1,
+    maxWidth: '60%',
+    color: colors.accent,
+    backgroundColor: 'rgba(128,136,255,0.14)',
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
   },
   folder: { flex: 1, color: colors.textFaint, fontSize: 11.5 },
   ram: { fontSize: 11, fontVariant: ['tabular-nums'] },
@@ -259,8 +267,16 @@ const styles = StyleSheet.create({
   meta: { flexShrink: 1, color: colors.textFaint, fontSize: 12 },
   // As the desktop's launch chip: the accent, on a faint tint of it.
   launch: {
-    flexShrink: 1, maxWidth: '60%', color: colors.accent, backgroundColor: 'rgba(128,136,255,0.14)',
-    fontSize: 11, fontWeight: '600', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, overflow: 'hidden',
+    flexShrink: 1,
+    maxWidth: '60%',
+    color: colors.accent,
+    backgroundColor: 'rgba(128,136,255,0.14)',
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
   },
   closedDot: { backgroundColor: colors.textFaint },
   preview: { flex: 1, color: colors.textFaint, fontSize: 12 },

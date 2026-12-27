@@ -15,23 +15,46 @@ const { keepWindowOnClose, showWindow, createPowerSaveGuard } = require(srcPaths
 function fakeWindow({ fullScreen = false } = {}) {
   const win = new EventEmitter();
   Object.assign(win, {
-    visible: true, minimized: false, fullScreen, focused: 0,
+    visible: true,
+    minimized: false,
+    fullScreen,
+    focused: 0,
     isDestroyed: () => false,
     isVisible: () => win.visible,
     isMinimized: () => win.minimized,
     isFullScreen: () => win.fullScreen,
-    setFullScreen(on) { win.fullScreen = on; if (!on) win.emit('leave-full-screen'); },
-    hide() { win.visible = false; },
-    show() { win.visible = true; },
-    minimize() { win.minimized = true; win.emit('minimize'); },
-    restore() { win.minimized = false; win.emit('restore'); },
-    focus() { win.focused++; },
+    setFullScreen(on) {
+      win.fullScreen = on;
+      if (!on) win.emit('leave-full-screen');
+    },
+    hide() {
+      win.visible = false;
+    },
+    show() {
+      win.visible = true;
+    },
+    minimize() {
+      win.minimized = true;
+      win.emit('minimize');
+    },
+    restore() {
+      win.minimized = false;
+      win.emit('restore');
+    },
+    focus() {
+      win.focused++;
+    },
   });
   return win;
 }
 
 function close(win) {
-  const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+  const event = {
+    defaultPrevented: false,
+    preventDefault() {
+      this.defaultPrevented = true;
+    },
+  };
   win.emit('close', event);
   return event.defaultPrevented;
 }
@@ -120,7 +143,10 @@ test('the Mac stays awake only while it is wanted', () => {
   const calls = [];
   let nextId = 1;
   const powerSaveBlocker = {
-    start: (type) => { calls.push(['start', type]); return nextId++; },
+    start: (type) => {
+      calls.push(['start', type]);
+      return nextId++;
+    },
     stop: (id) => calls.push(['stop', id]),
   };
   let wanted = false;
@@ -135,5 +161,9 @@ test('the Mac stays awake only while it is wanted', () => {
   guard.update();
   wanted = true;
   guard.update();
-  assert.deepEqual(calls, [['start', 'prevent-app-suspension'], ['stop', 1], ['start', 'prevent-app-suspension']]);
+  assert.deepEqual(calls, [
+    ['start', 'prevent-app-suspension'],
+    ['stop', 1],
+    ['start', 'prevent-app-suspension'],
+  ]);
 });

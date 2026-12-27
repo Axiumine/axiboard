@@ -21,7 +21,7 @@ test('a link to a line keeps the line in its path', () => {
   assert.equal(parseMarkdownLink('README.md:3').path, 'README.md:3');
 });
 
-test('file URLs are local paths; another computer\'s is nothing', () => {
+test("file URLs are local paths; another computer's is nothing", () => {
   assert.equal(parseMarkdownLink('file:///Users/me/My%20Plan.md').path, '/Users/me/My Plan.md');
   assert.equal(parseMarkdownLink('file://localhost/tmp/a.md').path, '/tmp/a.md');
   assert.equal(parseMarkdownLink('file:///C:/work/a.md').path, 'C:/work/a.md');

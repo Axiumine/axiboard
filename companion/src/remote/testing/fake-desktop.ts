@@ -95,13 +95,23 @@ export class FakeSocket {
   onclose: ((event: { code: number; reason: string }) => void) | null = null;
   onerror: ((event: any) => void) | null = null;
 
-  constructor(url: string, private desktop: FakeDesktop) {
+  constructor(
+    url: string,
+    private desktop: FakeDesktop,
+  ) {
     this.address = new URL(url.replace(/^ws:/, 'http:')).hostname;
     if (!desktop.reachable.has(this.address)) {
-      tick(() => { this.onerror?.({}); this.closed = true; this.onclose?.({ code: 1006, reason: '' }); });
+      tick(() => {
+        this.onerror?.({});
+        this.closed = true;
+        this.onclose?.({ code: 1006, reason: '' });
+      });
       return;
     }
-    tick(() => { this.readyState = 1; this.onopen?.({}); });
+    tick(() => {
+      this.readyState = 1;
+      this.onopen?.({});
+    });
   }
 
   send(data: string | Uint8Array) {
@@ -117,13 +127,17 @@ export class FakeSocket {
   }
 
   serverSendText(text: string) {
-    tick(() => { if (!this.closed) this.onmessage?.({ data: text }); });
+    tick(() => {
+      if (!this.closed) this.onmessage?.({ data: text });
+    });
   }
 
   serverSendFrame(value: unknown) {
     const frame = this.channel!.seal(value);
     const buffer = frame.buffer.slice(frame.byteOffset, frame.byteOffset + frame.byteLength);
-    tick(() => { if (!this.closed) this.onmessage?.({ data: buffer }); });
+    tick(() => {
+      if (!this.closed) this.onmessage?.({ data: buffer });
+    });
   }
 
   serverClose(code: number, reason: string) {

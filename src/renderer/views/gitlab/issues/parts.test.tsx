@@ -11,7 +11,9 @@ import { callsOf, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const source = { project: PROJECT, repoPath: PATH, target: TARGET };
@@ -28,7 +30,7 @@ test('the confidential mark says who can see the issue', () => {
   expect(container.querySelector('span')?.title).toContain('members');
 });
 
-test('the tools copy, open here, open in a window and in the browser; Start opens the menu with the issue\'s text', () => {
+test("the tools copy, open here, open in a window and in the browser; Start opens the menu with the issue's text", () => {
   const { container } = render(<IssueTools source={source} issue={issue(7)} />);
   const tool = (act: string): HTMLButtonElement => must(container.querySelector<HTMLButtonElement>(`[data-act="${act}"]`));
   fireEvent.click(tool('copy-url'));
@@ -49,5 +51,5 @@ test('the tools copy, open here, open in a window and in the browser; Start open
 
 test('an address that is not https can be copied and opened in the browser, not in the app', () => {
   const { container } = render(<IssueTools source={source} issue={issue(7, { url: 'http://git.example.com/a/b/-/issues/7' })} />);
-  expect([...container.querySelectorAll('[data-act]')].map(button => button.getAttribute('data-act'))).toEqual(['copy-url', 'browser']);
+  expect([...container.querySelectorAll('[data-act]')].map((button) => button.getAttribute('data-act'))).toEqual(['copy-url', 'browser']);
 });

@@ -122,7 +122,10 @@ async function readState(launchFolder: string, { files, timers, signal }: { file
   }
 }
 
-const sleep = (timers: Timers, ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
+const sleep = (timers: Timers, ms: number): Promise<void> =>
+  new Promise<void>((resolve) => {
+    timers.setTimeout(resolve, ms);
+  });
 
 /** The time the preparation has, from the moment the script has spoken. */
 function clockOf(timers: Timers, deadlineMs: number) {
@@ -137,10 +140,17 @@ function clockOf(timers: Timers, deadlineMs: number) {
     }
   };
   /** A promise's value, or false once the time is over (`spareMs` before the deadline, and at most `forMs` from now). */
-  const inTime = (promise: Promise<unknown>, { spareMs = 0, forMs = Infinity }: { spareMs?: number; forMs?: number } = {}): Promise<unknown> => new Promise((resolve) => {
-    const timer = timers.setTimeout(() => resolve(false), Math.max(0, Math.min(left() - spareMs, forMs)));
-    promise.then((value) => { timers.clearTimeout(timer); resolve(value); }, () => resolve(false));
-  });
+  const inTime = (promise: Promise<unknown>, { spareMs = 0, forMs = Infinity }: { spareMs?: number; forMs?: number } = {}): Promise<unknown> =>
+    new Promise((resolve) => {
+      const timer = timers.setTimeout(() => resolve(false), Math.max(0, Math.min(left() - spareMs, forMs)));
+      promise.then(
+        (value) => {
+          timers.clearTimeout(timer);
+          resolve(value);
+        },
+        () => resolve(false),
+      );
+    });
   const graphUntil = timers.now() + OPTIONAL_DEADLINE_MS - GRAPH_SPARE_MS;
   return { left, untilDone, inTime, graphUntil };
 }
@@ -164,7 +174,10 @@ type Connected = { ok: true; folder: string; graphDone: Promise<unknown> | null 
 
 /** The session's folder, connected for its tools once the service says it has the route. */
 async function toolsFolder({ options, clock, link }: Preparation): Promise<AtFolder> {
-  const support = await clock.untilDone(() => link.service.supportsClientMcp(), answer => answer !== 'unknown');
+  const support = await clock.untilDone(
+    () => link.service.supportsClientMcp(),
+    (answer) => answer !== 'unknown',
+  );
   if (support === 'no') {
     link.tooOld();
     return failed('the service has no route for the tools');
@@ -184,7 +197,11 @@ function realFolder(directory: string, realpath: (path: string) => string): AtFo
 
 /** The folder of the session, with the tools connected to it when it gets them, and the code graph asked for. */
 async function connectFolder(preparation: Preparation, realpath: (path: string) => string): Promise<Connected> {
-  const { options: { directory, tools, graph = false }, clock, link } = preparation;
+  const {
+    options: { directory, tools, graph = false },
+    clock,
+    link,
+  } = preparation;
   const at = tools ? await toolsFolder(preparation) : realFolder(directory, realpath);
   if (!at.ok) return at;
   const { folder } = at;
@@ -309,7 +326,10 @@ export async function prepareOpencodeLaunch(options: PrepareOptions, { fs: files
     return failed('OpenCode is older than 2.4.1');
   }
   if (state.kind !== 'recent') return failed(NOT_WAITING[state.kind]);
-  const found = await clock.untilDone(() => link.service.discover(), answer => answer.ok);
+  const found = await clock.untilDone(
+    () => link.service.discover(),
+    (answer) => answer.ok,
+  );
   if (!found.ok) return failed('the service was not found in time');
   return prepareIn({ options, stateHome: state.stateHome, clock, link, timers }, { files, realpath });
 }

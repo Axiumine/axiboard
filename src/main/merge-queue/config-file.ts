@@ -14,10 +14,18 @@ export const INTEGRATION_BRANCH = 'merge-queue';
 const CORES = 4;
 /** What the usual runners read to keep to a number of cores, and what keeps colour codes out of a failure. */
 const LIMITS = [
-  'NO_COLOR=1', 'FORCE_COLOR=0',
-  `CARGO_BUILD_JOBS=${CORES}`, `RUST_TEST_THREADS=${CORES}`, `MAKEFLAGS=-j${CORES}`, `GOMAXPROCS=${CORES}`, `GOFLAGS=-p=${CORES}`,
-  `PYTEST_XDIST_AUTO_NUM_WORKERS=${CORES}`, `DOTNET_PROCESSOR_COUNT=${CORES}`,
-  `VITEST_MAX_WORKERS=${CORES}`, `VITEST_MAX_THREADS=${CORES}`, `VITEST_MAX_FORKS=${CORES}`,
+  'NO_COLOR=1',
+  'FORCE_COLOR=0',
+  `CARGO_BUILD_JOBS=${CORES}`,
+  `RUST_TEST_THREADS=${CORES}`,
+  `MAKEFLAGS=-j${CORES}`,
+  `GOMAXPROCS=${CORES}`,
+  `GOFLAGS=-p=${CORES}`,
+  `PYTEST_XDIST_AUTO_NUM_WORKERS=${CORES}`,
+  `DOTNET_PROCESSOR_COUNT=${CORES}`,
+  `VITEST_MAX_WORKERS=${CORES}`,
+  `VITEST_MAX_THREADS=${CORES}`,
+  `VITEST_MAX_FORKS=${CORES}`,
 ].join(' ');
 
 const INSTALLS = new Map([
@@ -41,7 +49,9 @@ function workerFlag(root: string, command: string): string {
 
 /** The same for the command processor of Windows, which the app's own engine runs the check with there. */
 function windowsCommand(command: string, node: { lock: string; install: string } | undefined): string {
-  const limits = LIMITS.split(' ').map(limit => `set "${limit}"`).join(' && ');
+  const limits = LIMITS.split(' ')
+    .map((limit) => `set "${limit}"`)
+    .join(' && ');
   if (!node) return `${limits} && ${command}`;
   const stamp = 'node_modules\\.merge-queue-lock';
   const made = '(if not exist node_modules mkdir node_modules)';

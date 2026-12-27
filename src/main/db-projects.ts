@@ -24,11 +24,7 @@ export function projectStore(db: Database.Database, stmts: Statements) {
   }
 
   function insertProject(row: ProjectInput): void {
-    stmts.projectInsert.run(
-      row.id, row.name, row.slug, row.root,
-      row.status || 'active', row.sharedBranch === false ? 0 : 1, row.branchName || null,
-      row.created, row.modified
-    );
+    stmts.projectInsert.run(row.id, row.name, row.slug, row.root, row.status || 'active', row.sharedBranch === false ? 0 : 1, row.branchName || null, row.created, row.modified);
   }
 
   function updateProject(id: string, patch: Record<string, unknown>): number {
@@ -46,7 +42,8 @@ export function projectStore(db: Database.Database, stmts: Statements) {
     stmts.planRevisionsDeleteByProject.run(id);
     stmts.planEntriesDeleteByProject.run(id);
     stmts.planImportsDeleteByProject.run(id);
-    stmts.projectDelete.run(id); clean?.();
+    stmts.projectDelete.run(id);
+    clean?.();
   });
 
   function deleteProject(id: string, clean?: () => void): void {
@@ -65,7 +62,11 @@ export function folderStore(db: Database.Database, stmts: Statements) {
   function getProjectLspServers(id: string): unknown {
     const row = db.prepare<[string], { lspServers: string | null }>('SELECT lspServers FROM projects WHERE id = ?').get(id);
     if (!row || !row.lspServers) return null;
-    try { return JSON.parse(row.lspServers); } catch { return null; }
+    try {
+      return JSON.parse(row.lspServers);
+    } catch {
+      return null;
+    }
   }
 
   function setProjectLspServers(id: string, value: unknown): number {
@@ -77,10 +78,7 @@ export function folderStore(db: Database.Database, stmts: Statements) {
   }
 
   function upsertProjectFolder(row: ProjectFolderInput): void {
-    stmts.projectFolderUpsert.run(
-      row.projectId, row.path, row.mode || 'in-place',
-      row.sourcePath || null, row.branch || null, row.sortOrder || 0
-    );
+    stmts.projectFolderUpsert.run(row.projectId, row.path, row.mode || 'in-place', row.sourcePath || null, row.branch || null, row.sortOrder || 0);
   }
 
   function deleteProjectFolder(projectId: string, folderPath: string): void {
@@ -104,10 +102,7 @@ export function trackStore(db: Database.Database, stmts: Statements) {
   }
 
   function insertTrack(row: TrackInput): void {
-    stmts.trackInsert.run(
-      row.id, row.projectId, row.name, row.cwd || null, row.cli || null,
-      row.status || 'active', row.sortOrder || 0, row.created
-    );
+    stmts.trackInsert.run(row.id, row.projectId, row.name, row.cwd || null, row.cli || null, row.status || 'active', row.sortOrder || 0, row.created);
   }
 
   function updateTrack(id: string, patch: Record<string, unknown>): number {
@@ -117,9 +112,14 @@ export function trackStore(db: Database.Database, stmts: Statements) {
   const deleteTrackTx = db.transaction((id: string, archiveSessions: boolean): string[] => {
     const track = stmts.trackGet.get(id);
     if (!track) return [];
-    const sessionIds = db.prepare<[string], { sessionId: string }>('SELECT sessionId FROM session_meta WHERE trackId = ?').all(id).map(row => row.sessionId);
-    db.prepare<[string, number, string]>(`UPDATE session_meta SET formerTrackName = ?, trackId = NULL,
-    archived = CASE WHEN ? THEN 1 ELSE archived END WHERE trackId = ?`).run(track.name, archiveSessions ? 1 : 0, id);
+    const sessionIds = db
+      .prepare<[string], { sessionId: string }>('SELECT sessionId FROM session_meta WHERE trackId = ?')
+      .all(id)
+      .map((row) => row.sessionId);
+    db.prepare<[string, number, string]>(
+      `UPDATE session_meta SET formerTrackName = ?, trackId = NULL,
+    archived = CASE WHEN ? THEN 1 ELSE archived END WHERE trackId = ?`,
+    ).run(track.name, archiveSessions ? 1 : 0, id);
     stmts.trackDelete.run(id);
     // Its schedules stay in the project, under General, like its sessions.
     stmts.schedulesClearTrack.run(id);

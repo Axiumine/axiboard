@@ -16,7 +16,15 @@ let mockSupported = true;
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/git/DiffLines', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { DiffLines: ({ lines }: { lines: { text: string }[] }) => <>{lines.map((line, i) => <Text key={i}>{line.text}</Text>)}</> };
+  return {
+    DiffLines: ({ lines }: { lines: { text: string }[] }) => (
+      <>
+        {lines.map((line, i) => (
+          <Text key={i}>{line.text}</Text>
+        ))}
+      </>
+    ),
+  };
 });
 jest.mock('@/store/connection', () => ({
   request: (method: string, params: unknown[]) => mockRequest(method, params),
@@ -37,22 +45,28 @@ beforeEach(() => {
   files = [file('prompt.txt')];
   diffs = { 'prompt.txt': { ok: true, patch: '@@ -1 +1 @@\n-old\n+new' } };
   mockRequest.mockReset();
-  mockRequest.mockImplementation(async (method, params) => (method === 'get-pull-request-file-diff'
-    ? diffs[(params[2] as { path: string }).path]
-    : { ok: true, files }));
+  mockRequest.mockImplementation(async (method, params) => (method === 'get-pull-request-file-diff' ? diffs[(params[2] as { path: string }).path] : { ok: true, files }));
 });
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   queryClient.clear();
 });
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 async function show(element: React.ReactElement) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
+  });
   await settle();
   return renderer;
 }
@@ -114,24 +128,28 @@ describe('a file GitHub gives no patch for', () => {
     files = [file('huge.txt', { tooLarge: true }), file('moved.txt', { status: 'renamed', oldPath: 'was.txt' })];
     const renderer = await show(pull);
     await openFile(renderer, 'huge.txt');
-    expect(await openFile(renderer, 'moved.txt')).toEqual(expect.arrayContaining(['This pull request\'s diffs are too large to show them all here.', 'Renamed, nothing else changed.']));
+    expect(await openFile(renderer, 'moved.txt')).toEqual(expect.arrayContaining(["This pull request's diffs are too large to show them all here.", 'Renamed, nothing else changed.']));
     expect(asked()).toEqual([]);
   });
 
   it('reads three at a time when all are opened at once', async () => {
     files = ['a', 'b', 'c', 'd'].map((name) => file(name));
     const waiting: (() => void)[] = [];
-    mockRequest.mockImplementation((method) => (method === 'get-pull-request-file-diff'
-      ? new Promise((resolve) => waiting.push(() => resolve({ ok: true, patch: '' })))
-      : Promise.resolve({ ok: true, files })));
+    mockRequest.mockImplementation((method) => (method === 'get-pull-request-file-diff' ? new Promise((resolve) => waiting.push(() => resolve({ ok: true, patch: '' }))) : Promise.resolve({ ok: true, files })));
     const renderer = await show(pull);
     const expand = renderer.container.queryAll((node) => node.props.accessibilityLabel === 'Expand all')[0]!;
-    await act(async () => { (expand.props.onClick as (event: unknown) => void)({}); });
+    await act(async () => {
+      (expand.props.onClick as (event: unknown) => void)({});
+    });
     await settle();
     expect(asked()).toHaveLength(3);
-    await act(async () => { waiting.shift()!(); });
+    await act(async () => {
+      waiting.shift()!();
+    });
     await settle();
     expect(asked()).toHaveLength(4);
-    await act(async () => { for (const done of waiting.splice(0)) done(); });
+    await act(async () => {
+      for (const done of waiting.splice(0)) done();
+    });
   });
 });

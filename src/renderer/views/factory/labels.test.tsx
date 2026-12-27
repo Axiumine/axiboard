@@ -3,15 +3,13 @@
 import { describe, expect, test } from 'vitest';
 import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
 import { AUTONOMY_LEVELS, MODEL_DEFAULTS, PHASE_HELP, PROVIDER_LABELS, PROVIDER_ORDER, STAGE_HELP, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
-import {
-  AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel,
-} from '../../../../shared/src/factory-consent-text';
+import { AGREE_LABEL, AUTOPILOT_POINTS, CONSENT_ROW_TEXT, CONSENT_TEXT, INTRO_TEXT, LEVEL_CHANGED, MERGE_POINTS, MERGE_RISKS, NOTHING_MARKED, TURN_OFF_TEXT, TYPED_LABEL, autonomyChange, fromLine, runLabel } from '../../../../shared/src/factory-consent-text';
 
 describe('the levels of autonomy', () => {
   test('are four, from L0 to L3, each with its words', () => {
-    expect(AUTONOMY_LEVELS.map(level => autonomyLabel(level.value))).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
+    expect(AUTONOMY_LEVELS.map((level) => autonomyLabel(level.value))).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
     expect(autonomyInfo('merge').description).toMatch(/full autopilot/);
-    expect(AUTONOMY_LEVELS.every(level => level.description.length > 40)).toBe(true);
+    expect(AUTONOMY_LEVELS.every((level) => level.description.length > 40)).toBe(true);
   });
 });
 
@@ -27,13 +25,13 @@ describe('the phases', () => {
 describe('the stages that have a provider', () => {
   test('are five, review included, each with what it is for', () => {
     expect(PROVIDER_STAGES).toEqual(['intake', 'spec', 'build', 'review', 'approve']);
-    expect(PROVIDER_STAGES.every(stage => STAGE_HELP[stage].length > 20)).toBe(true);
+    expect(PROVIDER_STAGES.every((stage) => STAGE_HELP[stage].length > 20)).toBe(true);
     expect(STAGE_HELP.build).toBe(PHASE_HELP.build);
     expect(STAGE_HELP.review).toMatch(/every reviewer/);
   });
 
   test('name their providers, Claude Code first', () => {
-    expect(PROVIDER_ORDER.map(provider => PROVIDER_LABELS[provider])).toEqual(['Claude Code', 'Codex', 'OpenCode']);
+    expect(PROVIDER_ORDER.map((provider) => PROVIDER_LABELS[provider])).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });
 });
 
@@ -49,7 +47,7 @@ describe('what a change of level does', () => {
     expect(change.points).toHaveLength(3);
     expect(change.intro).toBe('Going up to L3 With merge changes what runs without you:');
     expect(change.typed).toBe(true);
-    expect(change.extras.map(extra => extra.title)).toEqual(['While it runs by itself', 'Merging alone', 'The risks']);
+    expect(change.extras.map((extra) => extra.title)).toEqual(['While it runs by itself', 'Merging alone', 'The risks']);
     expect(change.extras[0]?.points).toBe(AUTOPILOT_POINTS);
     expect(change.extras[1]?.points).toBe(MERGE_POINTS);
     expect(change.extras[2]).toBe(MERGE_RISKS);
@@ -83,9 +81,7 @@ describe('the risks of merging alone', () => {
       'A merge is undone with git revert. Each merge sends you a notice that says how to undo it.',
     ]);
     expect(MERGE_POINTS.join(' ')).not.toMatch(/\b10\b|ten /);
-    expect(autonomyInfo('merge').description).toBe(
-      'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first.',
-    );
+    expect(autonomyInfo('merge').description).toBe('The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first.');
   });
 });
 
@@ -105,9 +101,9 @@ describe('the words around the consents', () => {
   });
 
   test('the settings offer to give and to take back the typed consents, and the autopilot one only to take back', () => {
-    expect(CONSENT_ROW_TEXT.map(row => row.what)).toEqual(['merge', 'unprotected', 'autopilot']);
-    expect(CONSENT_ROW_TEXT.map(row => row.allow)).toEqual(['Allow merging alone...', 'Work without branch protection...', null]);
-    expect(CONSENT_ROW_TEXT.map(row => row.revoke)).toEqual(['Revoke merging alone', 'Revoke working without branch protection', 'Revoke the autopilot consent']);
+    expect(CONSENT_ROW_TEXT.map((row) => row.what)).toEqual(['merge', 'unprotected', 'autopilot']);
+    expect(CONSENT_ROW_TEXT.map((row) => row.allow)).toEqual(['Allow merging alone...', 'Work without branch protection...', null]);
+    expect(CONSENT_ROW_TEXT.map((row) => row.revoke)).toEqual(['Revoke merging alone', 'Revoke working without branch protection', 'Revoke the autopilot consent']);
   });
 
   test('Apply and run counts the marked items, and says why it is off when none is marked', () => {

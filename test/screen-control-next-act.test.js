@@ -21,7 +21,14 @@ test('the local model gets every picture 1440 long, also of a small window, and 
   assert.match(large.units, /from 0 to 1000 on both axes/);
   assert.deepEqual(frameOf({ part: part(640, 2), area: AREA }, true).image, { width: 1440, height: 5 });
   assert.deepEqual(frameOf({ part: part(420, 680), area: AREA }, true).image, { width: 889, height: 1440 }, 'by its long side');
-  assert.deepEqual([rounded(read({ x: 0, y: 0 }).act.at), rounded(read({ x: 500, y: 500 }).act.at), rounded(read({ x: 1000, y: 1000 }).act.at)], [[-900, 50], [-500, 350], [-100, 650]]);
+  assert.deepEqual(
+    [rounded(read({ x: 0, y: 0 }).act.at), rounded(read({ x: 500, y: 500 }).act.at), rounded(read({ x: 1000, y: 1000 }).act.at)],
+    [
+      [-900, 50],
+      [-500, 350],
+      [-100, 650],
+    ],
+  );
   assert.throws(() => read({ x: 1001 }), /outside the image/);
 });
 
@@ -79,6 +86,10 @@ test('it is told the step, its apps and the last things done, and that a picture
 });
 
 test('in a program for files it is told how to move them with the keys, which in Finder are others, and nowhere else', () => {
-  const told = app => /press "(ctrl\+x|cmd\+c)", go to the folder they belong in and press "(ctrl\+v|cmd\+alt\+v)"/.exec(nextMessage({ goal: 'g', step: { text: 't', apps: [app] }, app, before: [], frame: { units: '' } }))?.slice(1).join() ?? null;
+  const told = (app) =>
+    /press "(ctrl\+x|cmd\+c)", go to the folder they belong in and press "(ctrl\+v|cmd\+alt\+v)"/
+      .exec(nextMessage({ goal: 'g', step: { text: 't', apps: [app] }, app, before: [], frame: { units: '' } }))
+      ?.slice(1)
+      .join() ?? null;
   assert.deepEqual(['explorer', 'org.gnome.Nautilus', 'dolphin', 'Finder', 'ForkLift', 'Numbers'].map(told), ['ctrl+x,ctrl+v', 'ctrl+x,ctrl+v', 'ctrl+x,ctrl+v', 'cmd+c,cmd+alt+v', null, null]);
 });

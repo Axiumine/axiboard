@@ -113,7 +113,7 @@ test('a .cbmignore that cannot be read is left alone', async () => {
   assert.equal(fs.statSync(path.join(rig.outer, '.cbmignore')).isDirectory(), true);
 });
 
-test('a .cbmignore that git tracks is the team\'s: it is not written, with or without something to leave out', async () => {
+test("a .cbmignore that git tracks is the team's: it is not written, with or without something to leave out", async () => {
   const asked = [];
   const runGit = async (cwd, args) => {
     asked.push(args[0]);
@@ -135,7 +135,7 @@ test('a .cbmignore that git tracks is the team\'s: it is not written, with or wi
 // --- a new .cbmignore in a repository ---
 
 /** A git that answers by what is asked: `answers` by the first argument. */
-const git = (answers) => async (cwd, args) => (typeof answers[args[0]] === 'function' ? answers[args[0]](args) : answers[args[0]] ?? null);
+const git = (answers) => async (cwd, args) => (typeof answers[args[0]] === 'function' ? answers[args[0]](args) : (answers[args[0]] ?? null));
 
 test('a .cbmignore made in a repository is kept out of its changes through info/exclude', async () => {
   const rig = nested({ runGit: git({ 'check-ignore': null, 'rev-parse': '.git/info/exclude\n' }) });
@@ -202,7 +202,10 @@ test('the plan backup folder of a project stays out of its graph, and a folder w
 test('reconcileExclusions rewrites the block of every indexed folder, reads again the ones that changed, and names the project that has a name', async () => {
   const rig = nested();
   const reads = [];
-  rig.client.handlers.index_repository = (args) => { reads.push(args.repo_path); return { state: 'succeeded' }; };
+  rig.client.handlers.index_repository = (args) => {
+    reads.push(args.repo_path);
+    return { state: 'succeeded' };
+  };
   const result = await knowledge.reconcileExclusions();
   assert.deepEqual(result, { ok: true, refreshed: [rig.outer] });
   assert.equal(fs.readFileSync(path.join(rig.outer, '.cbmignore'), 'utf8'), `${START}\n/in\\[ner\\]\\ /\n${END}\n`);
@@ -219,7 +222,10 @@ test('reconcileExclusions asks the first project when none of them has named the
   await knowledge.reconcileExclusions();
   assert.equal(fs.existsSync(path.join(rig.outer, '.cbmignore')), true);
   await waitUntil(() => rig.client.calls.some((c) => c.tool === 'index_repository'));
-  assert.equal(rig.client.calls.some((c) => c.tool === 'index_repository' && c.args.repo_path === rig.outer), true);
+  assert.equal(
+    rig.client.calls.some((c) => c.tool === 'index_repository' && c.args.repo_path === rig.outer),
+    true,
+  );
   assert.equal(knowledge.settingsFor('p1').names[rig.outer], 'outer', 'the folder was named for the first project');
   if (!isRoot) {
     const locked = nested({ extra: { log: { warn: (...a) => warned.push(a) } } });
@@ -252,7 +258,10 @@ test('without a git of its own to ask, the module runs the git program, and what
     const rig = nested({ runGit: undefined });
     fs.mkdirSync(path.join(rig.outer, '.git'));
     await index(rig);
-    assert.deepEqual(runs.slice(0, 2).map((r) => r.slice(0, 2).join(' ')), ['git check-ignore', 'git rev-parse']);
+    assert.deepEqual(
+      runs.slice(0, 2).map((r) => r.slice(0, 2).join(' ')),
+      ['git check-ignore', 'git rev-parse'],
+    );
     assert.ok(runs.every((r) => r[2] === rig.outer));
     assert.equal(fs.readFileSync(path.join(rig.outer, '.git', 'info', 'exclude'), 'utf8'), '# codebase-memory-mcp rules, kept by Axiboard\n/.cbmignore\n');
     // A git that prints nothing: no common dir is known, no submodule either.

@@ -21,7 +21,8 @@ function home() {
   return dir;
 }
 afterEach(() => {
-  if (previousHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = previousHome;
+  if (previousHome === undefined) delete process.env.CODEX_HOME;
+  else process.env.CODEX_HOME = previousHome;
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -39,12 +40,15 @@ test('an index that cannot be read as a file is no index at all', () => {
 
 test('index lines that name nothing are skipped, an empty title clears, the newest record wins', () => {
   const dir = home();
-  fs.writeFileSync(path.join(dir, 'session_index.jsonl'), jsonl(
-    '', 'not json', 'null', { id: 5, thread_name: 'numeric id' }, { id: 'no-name' },
-    { id: 'a', thread_name: ' Old ' }, { id: 'c', thread_name: '   ' }, { id: 'a', thread_name: 'Newest' },
-  ));
+  fs.writeFileSync(path.join(dir, 'session_index.jsonl'), jsonl('', 'not json', 'null', { id: 5, thread_name: 'numeric id' }, { id: 'no-name' }, { id: 'a', thread_name: ' Old ' }, { id: 'c', thread_name: '   ' }, { id: 'a', thread_name: 'Newest' }));
   const titles = codex.readSessionTitles();
-  assert.deepEqual([...titles], [['a', 'Newest'], ['c', null]]);
+  assert.deepEqual(
+    [...titles],
+    [
+      ['a', 'Newest'],
+      ['c', null],
+    ],
+  );
 });
 
 // --- the date folders ---
@@ -73,12 +77,7 @@ test('a file whose name has no session id is no session', () => {
 });
 
 test('a rollout with no timestamps takes its dates from the file; a payload-less line is skipped', () => {
-  const { row, file } = read(jsonl(
-    { type: 'event_msg' },
-    { type: 'session_meta', payload: { cwd: '/p' } },
-    message('user', 'hello'),
-    { type: 'response_item', payload: { type: 'message', role: 'assistant' } },
-  ));
+  const { row, file } = read(jsonl({ type: 'event_msg' }, { type: 'session_meta', payload: { cwd: '/p' } }, message('user', 'hello'), { type: 'response_item', payload: { type: 'message', role: 'assistant' } }));
   const born = fs.statSync(file).birthtime.toISOString();
   assert.equal(row.created, born);
   assert.equal(row.modified, born);
@@ -87,10 +86,7 @@ test('a rollout with no timestamps takes its dates from the file; a payload-less
 });
 
 test('a rollout whose messages carry no time is modified when it was first written to', () => {
-  const { row } = read(jsonl(
-    { timestamp: '2026-08-26T10:00:00.000Z', type: 'session_meta', payload: { cwd: '/p' } },
-    message('user', 'hello'),
-  ));
+  const { row } = read(jsonl({ timestamp: '2026-08-26T10:00:00.000Z', type: 'session_meta', payload: { cwd: '/p' } }, message('user', 'hello')));
   assert.equal(row.created, '2026-08-26T10:00:00.000Z');
   assert.equal(row.modified, '2026-08-26T10:00:00.000Z');
 });
@@ -100,21 +96,13 @@ test('a rollout whose messages carry no time is modified when it was first writt
 const item = (payload) => ({ timestamp: 'T', type: 'response_item', payload });
 
 test('a reasoning record shows only the parts that have text', () => {
-  const out = codex.toViewerEntries([
-    item({ type: 'reasoning' }),
-    item({ type: 'reasoning', summary: [null, { type: 'summary_text', text: 'weighed' }, { type: 'summary_text' }] }),
-  ]);
+  const out = codex.toViewerEntries([item({ type: 'reasoning' }), item({ type: 'reasoning', summary: [null, { type: 'summary_text', text: 'weighed' }, { type: 'summary_text' }] })]);
   assert.equal(out.length, 1);
   assert.equal(out[0].message.content[0].thinking, 'weighed');
 });
 
 test('tool records fall back from call_id to id, to nothing, and from input to arguments, to empty', () => {
-  const out = codex.toViewerEntries([
-    item({ type: 'function_call', id: 'fc_1', name: 'shell', arguments: '{"cmd":"ls"}' }),
-    item({ type: 'custom_tool_call' }),
-    item({ type: 'function_call_output', id: 'fc_1', output: 'ok' }),
-    item({ type: 'custom_tool_call_output' }),
-  ]).map((entry) => entry.message.content[0]);
+  const out = codex.toViewerEntries([item({ type: 'function_call', id: 'fc_1', name: 'shell', arguments: '{"cmd":"ls"}' }), item({ type: 'custom_tool_call' }), item({ type: 'function_call_output', id: 'fc_1', output: 'ok' }), item({ type: 'custom_tool_call_output' })]).map((entry) => entry.message.content[0]);
   assert.deepEqual(out[0], { type: 'tool_use', id: 'fc_1', name: 'shell', input: '{"cmd":"ls"}' });
   assert.deepEqual(out[1], { type: 'tool_use', id: null, name: 'tool', input: '' });
   assert.deepEqual(out[2], { type: 'tool_result', tool_use_id: 'fc_1', content: 'ok' });
@@ -136,8 +124,7 @@ test('a first line that is not a record, or says little, gives little', () => {
     return codex.readLaunchSignals(file);
   };
   assert.equal(signals('{"type":\n'), null);
-  assert.deepEqual(signals('{"type":"session_meta"}\n'),
-    { sessionId: ID, originator: null, forkedFrom: null, cwd: null, startedAt: null, isSubagent: false });
+  assert.deepEqual(signals('{"type":"session_meta"}\n'), { sessionId: ID, originator: null, forkedFrom: null, cwd: null, startedAt: null, isSubagent: false });
   const stamped = signals('{"type":"session_meta","timestamp":"2026-08-26T10:00:00Z","payload":{"cwd":"/p"}}\n');
   assert.equal(stamped.startedAt, '2026-08-26T10:00:00Z');
   assert.equal(stamped.cwd, '/p');

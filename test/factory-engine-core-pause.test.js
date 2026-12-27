@@ -15,7 +15,11 @@ const CONSENT_AT = '2026-12-01T00:00:00.000Z';
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const PAUSED_TEXT = 'Paused after 3 failed jobs in a row.';
 
-const failing = (message = 'claude exited with 1') => async () => { throw new Error(message); };
+const failing =
+  (message = 'claude exited with 1') =>
+  async () => {
+    throw new Error(message);
+  };
 
 test('the pause is saved: a new engine on the same store is still paused, and resuming removes it', async () => {
   const h = createRig();
@@ -45,7 +49,11 @@ test('stop all pauses the project, so the autopilot does not queue new work behi
   assert.equal(h.engine.state(h.P).settings.pausedWhy, 'Paused by Stop all.');
   h.engine.setMark(h.P, 'todo:marked', true);
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['pr-ready'], 'a branch that waits for review stays ready');
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.stage),
+    ['pr-ready'],
+    'a branch that waits for review stays ready',
+  );
   h.cleanup();
 });
 
@@ -64,20 +72,32 @@ test('stopping the engine kills every run, keeps the stage of its job and goes o
   h.job({ seq: 2 });
   await h.engine.tick();
   await tick();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.active), [true, true]);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.active),
+    [true, true],
+  );
   h.engine.stop();
   assert.deepEqual(killed, ['001-job'], 'a run that told how to be killed is killed');
   gate.release();
   await tick();
   await tick();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => [job.stage, job.error]), [['intake', undefined], ['intake', undefined]]);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => [job.stage, job.error]),
+    [
+      ['intake', undefined],
+      ['intake', undefined],
+    ],
+  );
   await h.engine.tick();
   await tick();
   assert.equal(h.names('stage:intake').length, 2, 'a stopped engine starts nothing');
   h.deps.stages.impl.intake = intake;
   h.engine.start();
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['pr-ready', 'pr-ready']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.stage),
+    ['pr-ready', 'pr-ready'],
+  );
   h.engine.stop();
   h.cleanup();
 });
@@ -87,7 +107,10 @@ test('a tick that was already past its checks does not start a run once the engi
   h.enable();
   h.job({ stage: 'intake' });
   const quota = h.gate();
-  h.state.quota = async () => { await quota.promise; return { sessionPercent: 1, weekPercent: 1, resetsAt: null, pausedBy: null }; };
+  h.state.quota = async () => {
+    await quota.promise;
+    return { sessionPercent: 1, weekPercent: 1, resetsAt: null, pausedBy: null };
+  };
   const ticking = h.engine.tick();
   await tick();
   h.engine.stop();
@@ -103,7 +126,10 @@ test('three jobs in a row that end needing a person for a failure pause the proj
   h.deps.stages.impl.intake = failing();
   for (let seq = 1; seq <= 4; seq += 1) h.job({ seq });
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['needs-human', 'needs-human', 'needs-human', 'queued']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.stage),
+    ['needs-human', 'needs-human', 'needs-human', 'queued'],
+  );
   const settings = h.engine.state(h.P).settings;
   assert.equal(settings.paused, true);
   assert.equal('failedInARow' in settings, false, 'the count starts again once the breaker tripped');

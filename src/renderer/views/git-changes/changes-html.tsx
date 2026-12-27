@@ -42,8 +42,7 @@ export function htmlNodes(html: string): React.ReactNode {
   return out;
 }
 
-const svg = (s: number, stroke: string, extra: string, body: string): string =>
-  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round"${extra}>${body}</svg>`;
+const svg = (s: number, stroke: string, extra: string, body: string): string => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round"${extra}>${body}</svg>`;
 
 /** The Git tab's own icons (project-git-view.js GICONS). */
 export const GICONS = {

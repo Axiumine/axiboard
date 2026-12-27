@@ -11,14 +11,31 @@ const ID = 'aB3dE6gH9j';
 /** A one-row xterm that holds `text`. */
 function oneRow(text: string) {
   type Cell = { chars: string; getWidth(): number; getChars(): string };
-  const nullCell = (): Cell => ({ chars: '', getWidth() { return 1; }, getChars() { return this.chars; } });
-  const line = { isWrapped: false, length: 80, getCell: (x: number, cell: Cell = nullCell()) => { cell.chars = text[x] ?? ''; return cell; } };
+  const nullCell = (): Cell => ({
+    chars: '',
+    getWidth() {
+      return 1;
+    },
+    getChars() {
+      return this.chars;
+    },
+  });
+  const line = {
+    isWrapped: false,
+    length: 80,
+    getCell: (x: number, cell: Cell = nullCell()) => {
+      cell.chars = text[x] ?? '';
+      return cell;
+    },
+  };
   return { cols: 80, buffer: { active: { length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: nullCell } } };
 }
 
 const links = (provider: ReturnType<typeof createGenUiLinkProvider>, y: number) => {
   let got: Parameters<Parameters<typeof provider.provideLinks>[1]>[0];
-  provider.provideLinks(y, found => { got = found; });
+  provider.provideLinks(y, (found) => {
+    got = found;
+  });
   return got;
 };
 
@@ -28,7 +45,12 @@ describe('createGenUiLinkProvider without tooltip callbacks', () => {
     const provider = createGenUiLinkProvider(oneRow(`axiboard-ui://${ID}`), open);
     const link = need(links(provider, 1)?.[0], 'link');
     const event = new MouseEvent('mouseover');
-    expect(() => { link.hover?.(event, link.text); link.leave?.(event, link.text); link.dispose?.(); provider.dispose(); }).not.toThrow();
+    expect(() => {
+      link.hover?.(event, link.text);
+      link.leave?.(event, link.text);
+      link.dispose?.();
+      provider.dispose();
+    }).not.toThrow();
     link.activate(event, link.text);
     expect(open).not.toHaveBeenCalled();
   });

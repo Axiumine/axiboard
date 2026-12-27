@@ -35,8 +35,13 @@ type Answer = NonNullable<Awaited<ReturnType<typeof window.api.readSessionTail>>
 
 export function newFollow(sessionId: string | null): Follow {
   return {
-    epoch: 0, current: sessionId, transcript: new Transcript({ thinking: true }),
-    cursor: 0, reading: false, again: false, readingEarlier: false,
+    epoch: 0,
+    current: sessionId,
+    transcript: new Transcript({ thinking: true }),
+    cursor: 0,
+    reading: false,
+    again: false,
+    readingEarlier: false,
   };
 }
 
@@ -85,9 +90,7 @@ function take(follow: Follow, show: Show, result: Answer, first: boolean): void 
 async function readOnce(follow: Follow, show: Show, id: string, live: () => boolean): Promise<void> {
   try {
     const first = follow.cursor === 0;
-    const result = first
-      ? await window.api.readSessionTail(id, FIRST_ENTRIES)
-      : await window.api.readSessionEntries(id, follow.cursor);
+    const result = first ? await window.api.readSessionTail(id, FIRST_ENTRIES) : await window.api.readSessionEntries(id, follow.cursor);
     if (!live()) return;
     if (result) take(follow, show, result, first);
   } catch (err) {
@@ -101,7 +104,10 @@ async function readOnce(follow: Follow, show: Show, id: string, live: () => bool
 export async function readLatest(follow: Follow, show: Show): Promise<void> {
   const id = follow.current;
   if (!id) return;
-  if (follow.reading) { follow.again = true; return; }
+  if (follow.reading) {
+    follow.again = true;
+    return;
+  }
   follow.reading = true;
   const mine = follow.epoch;
   const live = () => follow.epoch === mine;
@@ -116,7 +122,10 @@ export async function readLatest(follow: Follow, show: Show): Promise<void> {
 }
 
 function addEarlier(into: Transcript, show: Show, result: Answer): void {
-  if (result.error) { show.setError(result.error); return; }
+  if (result.error) {
+    show.setError(result.error);
+    return;
+  }
   show.setItems(into.prepend(result.entries || []));
   show.setLeft({ earlier: result.earlier ?? 0, before: result.before });
   show.setError('');

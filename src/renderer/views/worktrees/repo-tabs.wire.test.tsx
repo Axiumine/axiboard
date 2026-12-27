@@ -22,7 +22,9 @@ function tabs(): HTMLElement {
 const names = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLButtonElement>('.gg-repo-name'));
 const boxes = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLInputElement>('.gg-repo-check'));
 
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 test('no container, nothing to wire', () => {
   expect(() => gitWireRepoTabs(null, repos)).not.toThrow();
@@ -33,19 +35,19 @@ test('a tab whose repository is not in the list is left as it is', () => {
   const container = tabs();
   const onOnly = vi.fn<(repo: RepoTabRepo) => void>();
   gitWireRepoTabs(container, repos, { onOnly, onToggle: () => true });
-  expect(names(container).map(button => button.onclick !== null)).toEqual([true, true, false]);
-  expect(boxes(container).map(box => box.onclick !== null)).toEqual([true, true, false]);
-  names(container).forEach(button => button.click());
+  expect(names(container).map((button) => button.onclick !== null)).toEqual([true, true, false]);
+  expect(boxes(container).map((box) => box.onclick !== null)).toEqual([true, true, false]);
+  names(container).forEach((button) => button.click());
   expect(onOnly.mock.calls.map(([repo]) => repo.path)).toEqual(['/work/shop', '/work/api']);
   const none = tabs();
   gitWireRepoTabs(none, null, { onOnly });
-  expect(names(none).every(button => button.onclick === null)).toBe(true);
+  expect(names(none).every((button) => button.onclick === null)).toBe(true);
 });
 
 test('with no handlers a name does nothing and a checkbox goes back as it was', () => {
   const container = tabs();
   gitWireRepoTabs(container, repos);
-  names(container).forEach(button => button.click());
+  names(container).forEach((button) => button.click());
   const first = boxes(container).at(0);
   first?.click();
   expect(first?.checked).toBe(true);

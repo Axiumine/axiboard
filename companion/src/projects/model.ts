@@ -63,7 +63,12 @@ export function groupProjects(projects: Project[], { now = Date.now(), live = {}
     else (project.starred ? groups.starred : groups.active).push(project);
   }
   const starFirst = (a: Project, b: Project) => Number(!!b.starred) - Number(!!a.starred);
-  groups.starred.sort(compareByRank((p: Project) => p.starRank, () => 0));
+  groups.starred.sort(
+    compareByRank(
+      (p: Project) => p.starRank,
+      () => 0,
+    ),
+  );
   groups.snoozed.sort(starFirst);
   groups.done.sort(starFirst);
   return groups;
@@ -85,13 +90,19 @@ export function phasePrompt(plan: Pick<ProjectPlan, 'trackerPath' | 'planPath' |
   if (plan.store === 'db') {
     const text = [`Work on this phase of the project's plan: "${phase.title}"${idNote(phase)}. Axiboard keeps the plan: read it with read_plan.`];
     const left = phase.items.filter((item) => !item.done);
-    if (left.length) { text.push('', 'Open items:'); for (const item of left) text.push(`- ${item.text}${idNote(item)}`); }
+    if (left.length) {
+      text.push('', 'Open items:');
+      for (const item of left) text.push(`- ${item.text}${idNote(item)}`);
+    }
     text.push('', 'When an item is finished, tick it with update_plan (set_done). Tick the phase itself once the whole phase is done.');
     return text.join('\n');
   }
   const lines = [`Work on this phase of the plan. The tracker is ${plan.trackerPath}` + (plan.hasPlan ? ` and the plan itself is ${plan.planPath}.` : '.'), '', `Phase: ${phase.title}`];
   const open = phase.items.filter((item) => !item.done);
-  if (open.length) { lines.push('', 'Open items:'); for (const item of open) lines.push(`- ${item.text}`); }
+  if (open.length) {
+    lines.push('', 'Open items:');
+    for (const item of open) lines.push(`- ${item.text}`);
+  }
   lines.push('', 'When an item is finished, tick it in the tracker. Tick the phase heading once the whole phase is done.');
   return lines.join('\n');
 }
@@ -119,26 +130,34 @@ function localMinute(iso: string): string {
 /** "Every day at 09:30", "Mondays at 09:00"… */
 export function scheduleSummary(schedule: Schedule): string {
   const at = `${pad(schedule.atHour ?? 9)}:${pad(schedule.atMinute)}`;
-  const when = {
-    '15m': 'Every 15 minutes',
-    '30m': 'Every 30 minutes',
-    hour: `Every hour at :${pad(schedule.atMinute)}`,
-    day: `Every day at ${at}`,
-    weekdays: `Weekdays at ${at}`,
-    week: `${WEEKDAYS[schedule.weekday ?? 1]} at ${at}`,
-    cron: `Cron ${schedule.cron || ''}`.trim(),
-    once: schedule.runAt ? `Once on ${localMinute(schedule.runAt)}` : 'Once',
-  }[schedule.every] || schedule.every;
+  const when =
+    {
+      '15m': 'Every 15 minutes',
+      '30m': 'Every 30 minutes',
+      hour: `Every hour at :${pad(schedule.atMinute)}`,
+      day: `Every day at ${at}`,
+      weekdays: `Weekdays at ${at}`,
+      week: `${WEEKDAYS[schedule.weekday ?? 1]} at ${at}`,
+      cron: `Cron ${schedule.cron || ''}`.trim(),
+      once: schedule.runAt ? `Once on ${localMinute(schedule.runAt)}` : 'Once',
+    }[schedule.every] || schedule.every;
   const waits = schedule.condition ? `${when}, only when something changed` : when;
   return schedule.enabled ? waits : `${waits} (paused)`;
 }
 
 export type ScheduleForm = {
-  name: string; prompt: string; every: Exclude<Schedule['every'], 'cron'>;
+  name: string;
+  prompt: string;
+  every: Exclude<Schedule['every'], 'cron'>;
   /** A one-time task's date and time, in the phone's time ("2026-12-24 09:30"). */
   date?: string;
   catchUp?: boolean;
-  time: string; minute: string; weekday: number; trackId: string | null; cli: string | null; enabled: boolean;
+  time: string;
+  minute: string;
+  weekday: number;
+  trackId: string | null;
+  cli: string | null;
+  enabled: boolean;
   /** Whether the timing was touched: a schedule's own timing (a cron or a date, say) is kept otherwise. */
   timingChanged: boolean;
 };

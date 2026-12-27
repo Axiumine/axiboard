@@ -84,7 +84,7 @@ class SessionLaunches {
     const engine = engineKept(before, started);
     if (!given && before && before.engine === engine) return;
     // Set again, it is the newest.
-    const kept = { options: given ? rest : before?.options ?? null, engine };
+    const kept = { options: given ? rest : (before?.options ?? null), engine };
     this.#kept.delete(sessionId);
     this.#kept.set(sessionId, kept);
     this.#store?.save(sessionId, kept.options, engine);

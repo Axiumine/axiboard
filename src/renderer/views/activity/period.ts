@@ -13,7 +13,7 @@ const DAY_MS = 86_400_000;
 
 /** The ISO time a period starts at, or undefined for all of it. */
 export function sinceOf(period: Period, now: Date = new Date()): string | undefined {
-  const { days } = PERIODS.find(one => one.period === period) ?? { days: null };
+  const { days } = PERIODS.find((one) => one.period === period) ?? { days: null };
   return days === null ? undefined : new Date(now.getTime() - days * DAY_MS).toISOString();
 }
 

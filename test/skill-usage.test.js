@@ -103,7 +103,10 @@ test('the catalog, which a phone reads too, has no path; ownEntries has them', (
   const sent = catalog.forSession(context);
   assert.equal(sent.entries.length, 1);
   assert.equal(JSON.stringify(sent).includes(root), false);
-  assert.deepEqual(catalog.ownEntries(context).map((e) => e.file), [file]);
+  assert.deepEqual(
+    catalog.ownEntries(context).map((e) => e.file),
+    [file],
+  );
   assert.deepEqual(catalog.ownEntries({ ...context, isPlainTerminal: true }), []);
   assert.equal(catalog.ownEntries({ ...context, runtime: 'claude' }).length, 1);
   // A CLI with no scanner of its own has none.
@@ -128,11 +131,17 @@ test('two names that give one id keep a use and a file each', (t) => {
   assert.equal(of('git-commit').used.count, 0);
   assert.equal(of('git-commit').file, path.join(root, '.claude', 'commands', 'git-commit.md'));
   // The list the window shows has the same ids.
-  assert.deepEqual(catalog.forSession(context).entries.map((e) => e.id), own.map((e) => e.id));
+  assert.deepEqual(
+    catalog.forSession(context).entries.map((e) => e.id),
+    own.map((e) => e.id),
+  );
 });
 
 test('an entry a scanner gives no id is left without one', () => {
-  const entries = [{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b' }];
+  const entries = [
+    { kind: 'skill', name: 'a' },
+    { kind: 'skill', name: 'b' },
+  ];
   const catalog = createCommandCatalog({ localScanners: { claude: () => entries } });
   assert.deepEqual(catalog.ownEntries({ projectPath: '/work' }), entries);
 });
@@ -153,7 +162,9 @@ test('every scanner says which file a skill or command comes from', (t) => {
   write(path.join(etc, 'shared', 'SKILL.md'), SKILL);
   assert.ok(scanCodexLocal({ home, env: {}, etc }).some((e) => e.file === path.join(etc, 'shared', 'SKILL.md')));
   const found = (entries) => entries.filter((e) => e.file).map((e) => e.file);
-  const has = (entries, wanted) => { for (const file of wanted) assert.ok(found(entries).includes(path.join(home, file)), file); };
+  const has = (entries, wanted) => {
+    for (const file of wanted) assert.ok(found(entries).includes(path.join(home, file)), file);
+  };
   has(scanClaudeLocal({ home, env: {} }), files.claude);
   has(scanCodexLocal({ home, env: {}, etc: '' }), files.codex);
   has(scanOpencodeLocal({ home, env: {} }), files.opencode);
@@ -163,13 +174,21 @@ test("the window's call reads the session's own entries, and needs a session", (
   const ipc = fakeIpc();
   const asked = [];
   commands.register(ipc.ipcMain, () => ({
-    commandCatalog: { ownEntries: (context) => { asked.push(context); return [{ id: 'a', kind: 'skill', name: 'x', file: '/x' }]; } },
+    commandCatalog: {
+      ownEntries: (context) => {
+        asked.push(context);
+        return [{ id: 'a', kind: 'skill', name: 'x', file: '/x' }];
+      },
+    },
     commandCatalogContext: (sessionId, hint) => ({ sessionId, runtime: hint ?? 'codex' }),
     getSetting: () => null,
   }));
   assert.deepEqual(ipc.invoke('get-skill-usage', 's1', 'opencode'), { a: { file: '/x' } });
   assert.deepEqual(ipc.invoke('get-skill-usage', 's1', 4), { a: { file: '/x' } });
-  assert.deepEqual(asked, [{ sessionId: 's1', runtime: 'opencode' }, { sessionId: 's1', runtime: 'codex' }]);
+  assert.deepEqual(asked, [
+    { sessionId: 's1', runtime: 'opencode' },
+    { sessionId: 's1', runtime: 'codex' },
+  ]);
   assert.equal(ipc.invoke('get-skill-usage', '', 'claude'), null);
 });
 

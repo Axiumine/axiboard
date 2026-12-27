@@ -6,8 +6,18 @@ const assert = require('node:assert/strict');
 const { lspServersHtml, lspFoundText } = require('../src/renderer/views/project-env/project-lsp-settings.ts');
 
 const row = (over = {}) => ({
-  id: 'go', label: 'Go', languages: ['go'], enabled: false, found: null, installed: false, path: null,
-  command: 'gopls', install: 'go install golang.org/x/tools/gopls@latest', runsProjectCode: true, weight: 'medium', ...over,
+  id: 'go',
+  label: 'Go',
+  languages: ['go'],
+  enabled: false,
+  found: null,
+  installed: false,
+  path: null,
+  command: 'gopls',
+  install: 'go install golang.org/x/tools/gopls@latest',
+  runsProjectCode: true,
+  weight: 'medium',
+  ...over,
 });
 
 test('the counts read as the extensions found, most first', () => {
@@ -16,10 +26,7 @@ test('the counts read as the extensions found, most first', () => {
 });
 
 test('the servers found come first; the others are folded under "Other languages"', () => {
-  const html = lspServersHtml([
-    row({ id: 'go', found: { files: 3, extensions: { '.go': 3 } }, enabled: true, installed: true, path: '/bin/gopls' }),
-    row({ id: 'rust', label: 'Rust', languages: ['rust'], command: 'rust-analyzer', weight: 'heavy' }),
-  ]);
+  const html = lspServersHtml([row({ id: 'go', found: { files: 3, extensions: { '.go': 3 } }, enabled: true, installed: true, path: '/bin/gopls' }), row({ id: 'rust', label: 'Rust', languages: ['rust'], command: 'rust-analyzer', weight: 'heavy' })]);
   const others = html.indexOf('ws-lsp-others');
   assert.ok(html.indexOf('data-server="go"') < others && html.indexOf('data-server="rust"') > others);
   assert.match(html, /Found here: \.go 3/);

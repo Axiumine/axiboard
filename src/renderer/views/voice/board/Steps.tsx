@@ -19,11 +19,24 @@ function Session({ session: { details, sessionId, state }, act }: Readonly<{ ses
       {sessionId ? (
         <div className="voice-session-now">
           <span className={`voice-state voice-state--${state}`}>{SESSION_STATES[String(state)] ?? state}</span>
-          <button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'open-session', sessionId }); }}>Open</button>
+          <button
+            type="button"
+            className="ws-btn ws-btn--sm"
+            onClick={() => {
+              act({ act: 'open-session', sessionId });
+            }}
+          >
+            Open
+          </button>
         </div>
       ) : null}
       <dl>
-        {details.map(({ label, value }, index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {details.map(({ label, value }, index) => (
+          <div key={index}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
     </li>
   );
@@ -36,13 +49,43 @@ function StepButtons({ plan, step, place, act }: Readonly<{ plan: VoicePlan; ste
   if (!OPEN.has(plan.state) || step.state === 'done') return null;
   const hasFailed = step.state === 'failed';
   const canGo = plan.steps.length > 1 && step.state !== 'running';
-  const onThis = (what: 'step-done' | 'remove-step') => once(() => { act({ act: what, plan: { id: plan.id, revision: plan.revision, hash: plan.hash }, stepId: step.id }); });
+  const onThis = (what: 'step-done' | 'remove-step') =>
+    once(() => {
+      act({ act: what, plan: { id: plan.id, revision: plan.revision, hash: plan.hash }, stepId: step.id });
+    });
   return (
     <div className="voice-buttons">
-      {step.isYours || hasFailed ? <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={onThis('step-done')}>Done</button> : null}
-      {hasFailed && !step.isYours ? <button type="button" className="ws-btn ws-btn--sm" onClick={once(() => { act({ act: 'try-again' }); })}>Try again</button> : null}
-      <button type="button" className="ws-btn ws-btn--sm" aria-label={`Explain step ${place}`} onClick={() => { act({ act: 'explain', step: place }); }}>Explain</button>
-      {canGo ? <button type="button" className="ws-btn ws-btn--sm" aria-label={`Take out step ${place}`} onClick={onThis('remove-step')}>Take out</button> : null}
+      {step.isYours || hasFailed ? (
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={onThis('step-done')}>
+          Done
+        </button>
+      ) : null}
+      {hasFailed && !step.isYours ? (
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          onClick={once(() => {
+            act({ act: 'try-again' });
+          })}
+        >
+          Try again
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="ws-btn ws-btn--sm"
+        aria-label={`Explain step ${place}`}
+        onClick={() => {
+          act({ act: 'explain', step: place });
+        }}
+      >
+        Explain
+      </button>
+      {canGo ? (
+        <button type="button" className="ws-btn ws-btn--sm" aria-label={`Take out step ${place}`} onClick={onThis('remove-step')}>
+          Take out
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -55,10 +98,23 @@ function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: Voic
       <p className="voice-tags">
         {STATES[state] ? <span className={`voice-state voice-state--${state}`}>{STATES[state]}</span> : null}
         {isNew ? <span className="voice-tag voice-tag--new">New</span> : null}
-        {marks.map(mark => <span key={mark} className="voice-tag voice-tag--mark">{MARKS[mark] ?? mark}</span>)}
-        {apps.map(app => <span key={app} className="voice-tag">{'Uses the screen of '}<span className="voice-name">{app}</span></span>)}
+        {marks.map((mark) => (
+          <span key={mark} className="voice-tag voice-tag--mark">
+            {MARKS[mark] ?? mark}
+          </span>
+        ))}
+        {apps.map((app) => (
+          <span key={app} className="voice-tag">
+            {'Uses the screen of '}
+            <span className="voice-name">{app}</span>
+          </span>
+        ))}
       </p>
-      {never.map(({ app, why }) => <p key={app} className="voice-step-note">Axiboard never uses <span className="voice-name">{app}</span>: this step is yours. {why}</p>)}
+      {never.map(({ app, why }) => (
+        <p key={app} className="voice-step-note">
+          Axiboard never uses <span className="voice-name">{app}</span>: this step is yours. {why}
+        </p>
+      ))}
       {note ? <p className="voice-step-note">{note}</p> : null}
       {where ? <Where plan={plan} stepId={step.id} where={where} act={act} /> : null}
       {/* Before the sessions, which are long: what failed is tried again from here. */}
@@ -66,7 +122,11 @@ function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: Voic
       {sessions.length ? (
         <>
           <h4 className="voice-heading">{sessions.length === 1 ? 'It starts a session' : `It starts ${sessions.length} sessions, together`}</h4>
-          <ul className="voice-sessions">{sessions.map((session, index) => <Session key={index} session={session} act={act} />)}</ul>
+          <ul className="voice-sessions">
+            {sessions.map((session, index) => (
+              <Session key={index} session={session} act={act} />
+            ))}
+          </ul>
         </>
       ) : null}
     </li>
@@ -77,12 +137,20 @@ export function Steps({ plan, act }: Readonly<{ plan: VoicePlan; act: Doing['act
   return (
     <>
       <ol className="voice-steps" aria-label="Steps">
-        {plan.steps.map((step, index) => <Step key={step.id} plan={plan} step={step} place={index + 1} act={act} />)}
+        {plan.steps.map((step, index) => (
+          <Step key={step.id} plan={plan} step={step} place={index + 1} act={act} />
+        ))}
       </ol>
       {plan.gone.length ? (
         <section aria-label="Taken out" className="voice-plan-list">
           <h4 className="voice-heading">No longer in the plan</h4>
-          <ul>{plan.gone.map((text, index) => <li key={index}><del>{text}</del></li>)}</ul>
+          <ul>
+            {plan.gone.map((text, index) => (
+              <li key={index}>
+                <del>{text}</del>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
     </>

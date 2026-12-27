@@ -48,7 +48,7 @@ export function useProjectIcon({ id, icon }: Pick<Project, 'id' | 'icon'>): stri
     enabled: online && !!icon,
     gcTime: Infinity,
   });
-  return icon ? query.data ?? null : null;
+  return icon ? (query.data ?? null) : null;
 }
 
 /** Call the computer; a returned { error } becomes a thrown one. `timeoutMs` for a call known to be slow. */

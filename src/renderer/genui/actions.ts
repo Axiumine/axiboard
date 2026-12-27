@@ -23,9 +23,15 @@ function valueText(value: unknown): string {
   if (isList(value)) return value.map(valueText).filter(Boolean).join(', ');
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
   if (typeof value === 'object') {
-    try { return JSON.stringify(value) ?? ''; } catch { return ''; }
+    try {
+      return JSON.stringify(value) ?? '';
+    } catch {
+      return '';
+    }
   }
-  return String(value).replace(/\s*[\r\n]+\s*/g, ' / ').trim();
+  return String(value)
+    .replace(/\s*[\r\n]+\s*/g, ' / ')
+    .trim();
 }
 
 /** A form field is stored as `{ value, componentType }`; a `$variable` holds its value as it is. */

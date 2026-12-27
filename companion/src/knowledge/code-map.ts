@@ -54,7 +54,9 @@ export function layout(nodes: Hub[], links: MapEdge[], size: number): MapNode[] 
       moves[j].x -= dx * f;
       moves[j].y -= dy * f;
     };
-    placed.forEach((_, i) => { for (let j = i + 1; j < placed.length; j++) pull(i, j, (d) => -(ideal * ideal) / d); });
+    placed.forEach((_, i) => {
+      for (let j = i + 1; j < placed.length; j++) pull(i, j, (d) => -(ideal * ideal) / d);
+    });
     for (const { from, to } of links) pull(from, to, (d) => (d * d) / ideal / 3);
     const limit = ideal * (1 - step / 200);
     placed.forEach((node, i) => {

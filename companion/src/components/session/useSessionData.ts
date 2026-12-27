@@ -56,30 +56,42 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
   const diffs = useConnection((s) => s.diffs);
   const waiting = Object.values(diffs).filter((d) => d.sessionId === sessionId);
 
-  useEffect(() => onDesktopEvent((event, args) => {
-    if ((event === 'session-detected' || event === 'session-forked') && args[0] === sessionId) {
-      setSessionId(args[1]);
-      onIdChange?.(args[1]);
-    }
-  }), [sessionId, onIdChange]);
+  useEffect(
+    () =>
+      onDesktopEvent((event, args) => {
+        if ((event === 'session-detected' || event === 'session-forked') && args[0] === sessionId) {
+          setSessionId(args[1]);
+          onIdChange?.(args[1]);
+        }
+      }),
+    [sessionId, onIdChange],
+  );
 
-  const send = useCallback((data: string) => { void typeIn(sessionId, data); }, [sessionId]);
+  const send = useCallback(
+    (data: string) => {
+      void typeIn(sessionId, data);
+    },
+    [sessionId],
+  );
 
   /** Resume or fork; the session that runs now, or null when it did not start (already said). */
-  const launch = useCallback(async (mode: 'resume' | 'fork'): Promise<string | null> => {
-    setStarting(true);
-    try {
-      const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{ mode, sessionId }]);
-      if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
-      await refreshLive();
-      return result.sessionId;
-    } catch (err: any) {
-      Alert.alert(mode === 'fork' ? 'Could not fork' : 'Could not resume', err.message);
-      return null;
-    } finally {
-      setStarting(false);
-    }
-  }, [sessionId, refreshLive]);
+  const launch = useCallback(
+    async (mode: 'resume' | 'fork'): Promise<string | null> => {
+      setStarting(true);
+      try {
+        const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{ mode, sessionId }]);
+        if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
+        await refreshLive();
+        return result.sessionId;
+      } catch (err: any) {
+        Alert.alert(mode === 'fork' ? 'Could not fork' : 'Could not resume', err.message);
+        return null;
+      } finally {
+        setStarting(false);
+      }
+    },
+    [sessionId, refreshLive],
+  );
 
   return { sessionId, session, isTerminal, state, running, track, transcript, working, waiting, send, launch, starting };
 }

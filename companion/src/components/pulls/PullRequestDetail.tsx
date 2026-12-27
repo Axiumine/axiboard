@@ -19,16 +19,45 @@ import { diffLines } from '@/git/model';
 import { useAreaWidth } from '@/layout/size';
 import { useGoneRow } from '@/overview/gone-rows';
 import {
-  ACTION_COPY, badges, canEdit, checkDuration, checkFinishedJob, checkGroups, checksSummaryText, commentType, commitDays, DETAIL_TABS, detailCounts,
-  eventText, HIDE_REASONS, hunkTail, labelColor, logLines, mergeBlock, messageActions, messageVerb, prStatus, quoteText, REACTIONS, statusRows,
-  timelineBlocks, titleProblem, toggleReaction, webUrl,
-  type Check, type CheckBucket, type ConfirmAction, type DetailTab, type Message, type PullRequestHead, type ReactionContent,
-  type ReviewThread, type TimelineCommit, type TimelineEvent,
+  ACTION_COPY,
+  badges,
+  canEdit,
+  checkDuration,
+  checkFinishedJob,
+  checkGroups,
+  checksSummaryText,
+  commentType,
+  commitDays,
+  DETAIL_TABS,
+  detailCounts,
+  eventText,
+  HIDE_REASONS,
+  hunkTail,
+  labelColor,
+  logLines,
+  mergeBlock,
+  messageActions,
+  messageVerb,
+  prStatus,
+  quoteText,
+  REACTIONS,
+  statusRows,
+  timelineBlocks,
+  titleProblem,
+  toggleReaction,
+  webUrl,
+  type Check,
+  type CheckBucket,
+  type ConfirmAction,
+  type DetailTab,
+  type Message,
+  type PullRequestHead,
+  type ReactionContent,
+  type ReviewThread,
+  type TimelineCommit,
+  type TimelineEvent,
 } from '@/pulls/model';
-import {
-  editPullRequest, patchConversationMessage, reloadPullRequestDetail, reloadPullRequestTab, runPullRequestAction, setPullDraft,
-  setPullNotice, setViewedState, useChecks, useCommits, useConversation, useJobLog, useOpenPullRequests, usePullNotice, useViewed, type PullRef,
-} from '@/pulls/queries';
+import { editPullRequest, patchConversationMessage, reloadPullRequestDetail, reloadPullRequestTab, runPullRequestAction, setPullDraft, setPullNotice, setViewedState, useChecks, useCommits, useConversation, useJobLog, useOpenPullRequests, usePullNotice, useViewed, type PullRef } from '@/pulls/queries';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -52,11 +81,7 @@ const BUCKET_ICONS: Record<CheckBucket, { name: keyof typeof Ionicons.glyphMap; 
   cancelled: { name: 'stop-circle-outline', color: colors.textFaint },
 };
 
-type Menu =
-  | { kind: 'more' }
-  | { kind: 'message'; message: Message }
-  | { kind: 'react'; message: Message }
-  | { kind: 'hide'; message: Message };
+type Menu = { kind: 'more' } | { kind: 'message'; message: Message } | { kind: 'react'; message: Message } | { kind: 'hide'; message: Message };
 
 function routeParams(ref: PullRef) {
   return { projectId: ref.projectId, folder: ref.folder, remote: ref.remote ?? '', number: String(ref.number) };
@@ -99,10 +124,13 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
   const saveTitle = async (text: string) => {
     if (!head) return;
     const problem = titleProblem(text);
-    if (problem) { notify('error', problem); return; }
+    if (problem) {
+      notify('error', problem);
+      return;
+    }
     if (text.trim() === head.title) return;
     const answer = await editPullRequest(pullRef, { kind: 'title', pullRequestId: head.id, title: text.trim() });
-    notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Title saved.') : (answer.error || 'GitHub did not take the title.'));
+    notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Title saved.' : answer.error || 'GitHub did not take the title.');
   };
 
   const runAction = (action: ConfirmAction) => {
@@ -115,7 +143,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         style: copy.destructive ? 'destructive' : 'default',
         onPress: async () => {
           const answer = await runPullRequestAction(pullRef.projectId, pullRef.folder, pullRef.remote, { number: head.number, action });
-          notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Done.') : (answer.error || 'GitHub did not do it.'));
+          notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Done.' : answer.error || 'GitHub did not do it.');
           reloadPullRequestDetail(pullRef).catch(() => {});
         },
       },
@@ -138,46 +166,61 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
     });
   };
 
-  const messageMenu = (message: Message): SheetOption[] => messageActions(message).map((action): SheetOption => {
-    switch (action) {
-      case 'copy': return { label: 'Copy link', onPress: () => { Clipboard.setStringAsync(message.url).catch(() => {}); } };
-      case 'quote': {
-        const thread = message.kind === 'review-comment' ? (pages?.[0]?.threads || []).find((t) => t.comments.some((c) => c.id === message.id)) : undefined;
-        return thread?.can.reply
-          ? { label: 'Quote reply', onPress: () => openEditor({ mode: 'reply', threadId: thread.id }, `reply:${thread.id}`, quoteText(message.body)) }
-          : { label: 'Quote reply', onPress: () => openEditor({ mode: 'comment', close: head?.can.close ? '1' : '', reopen: head?.can.reopen ? '1' : '' }, `composer:${pullRef.number}`, quoteText(message.body)) };
-      }
-      case 'edit': return message.kind === 'description'
-        ? { label: 'Edit description', onPress: () => openEditor({ mode: 'description' }, `edit:description:${pullRef.number}`, message.body) }
-        : { label: 'Edit', onPress: () => openEditor({ mode: 'edit', id: message.id, type: commentType(message) }, `edit:${message.id}`, message.body) };
-      case 'hide': return { label: 'Hide…', onPress: () => setTimeout(() => setMenu({ kind: 'hide', message }), 300) };
-      case 'unhide': return {
-        label: 'Unhide',
-        onPress: async () => {
-          const answer = await editPullRequest(pullRef, { kind: 'comment-unhide', id: message.id });
-          notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Done.') : (answer.error || 'GitHub did not do it.'));
-        },
-      };
-      case 'web': return { label: 'Open on GitHub', onPress: () => openInAppBrowser(message.url) };
-      case 'delete': return {
-        label: 'Delete…',
-        destructive: true,
-        onPress: () => Alert.alert('Delete comment', `The comment by ${message.author} is deleted on GitHub. It cannot be brought back.`, [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Delete', style: 'destructive',
-            onPress: async () => {
-              const type = commentType(message);
-              if (type === 'review') return;
-              const answer = await editPullRequest(pullRef, { kind: 'comment-delete', type, id: message.id });
-              notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Comment deleted.') : (answer.error || 'GitHub did not delete it.'));
+  const messageMenu = (message: Message): SheetOption[] =>
+    messageActions(message).map((action): SheetOption => {
+      switch (action) {
+        case 'copy':
+          return {
+            label: 'Copy link',
+            onPress: () => {
+              Clipboard.setStringAsync(message.url).catch(() => {});
             },
-          },
-        ]),
-      };
-      default: return { label: action, onPress: () => {} };
-    }
-  });
+          };
+        case 'quote': {
+          const thread = message.kind === 'review-comment' ? (pages?.[0]?.threads || []).find((t) => t.comments.some((c) => c.id === message.id)) : undefined;
+          return thread?.can.reply
+            ? { label: 'Quote reply', onPress: () => openEditor({ mode: 'reply', threadId: thread.id }, `reply:${thread.id}`, quoteText(message.body)) }
+            : { label: 'Quote reply', onPress: () => openEditor({ mode: 'comment', close: head?.can.close ? '1' : '', reopen: head?.can.reopen ? '1' : '' }, `composer:${pullRef.number}`, quoteText(message.body)) };
+        }
+        case 'edit':
+          return message.kind === 'description'
+            ? { label: 'Edit description', onPress: () => openEditor({ mode: 'description' }, `edit:description:${pullRef.number}`, message.body) }
+            : { label: 'Edit', onPress: () => openEditor({ mode: 'edit', id: message.id, type: commentType(message) }, `edit:${message.id}`, message.body) };
+        case 'hide':
+          return { label: 'Hide…', onPress: () => setTimeout(() => setMenu({ kind: 'hide', message }), 300) };
+        case 'unhide':
+          return {
+            label: 'Unhide',
+            onPress: async () => {
+              const answer = await editPullRequest(pullRef, { kind: 'comment-unhide', id: message.id });
+              notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Done.' : answer.error || 'GitHub did not do it.');
+            },
+          };
+        case 'web':
+          return { label: 'Open on GitHub', onPress: () => openInAppBrowser(message.url) };
+        case 'delete':
+          return {
+            label: 'Delete…',
+            destructive: true,
+            onPress: () =>
+              Alert.alert('Delete comment', `The comment by ${message.author} is deleted on GitHub. It cannot be brought back.`, [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const type = commentType(message);
+                    if (type === 'review') return;
+                    const answer = await editPullRequest(pullRef, { kind: 'comment-delete', type, id: message.id });
+                    notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Comment deleted.' : answer.error || 'GitHub did not delete it.');
+                  },
+                },
+              ]),
+          };
+        default:
+          return { label: action, onPress: () => {} };
+      }
+    });
 
   const moreMenu = (): SheetOption[] => {
     if (!head) return [];
@@ -193,7 +236,12 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
     }
     if (head.state === 'CLOSED' && head.can.reopen) options.push({ label: ACTION_COPY.reopen.menu, onPress: () => runAction('reopen') });
     if (webUrl(head)) {
-      options.push({ label: 'Copy the address', onPress: () => { Clipboard.setStringAsync(head.url).catch(() => {}); } });
+      options.push({
+        label: 'Copy the address',
+        onPress: () => {
+          Clipboard.setStringAsync(head.url).catch(() => {});
+        },
+      });
       options.push({ label: 'Open in the browser', onPress: () => openInAppBrowser(head.url) });
     }
     return options;
@@ -214,7 +262,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
       label: reason.label,
       onPress: async () => {
         const answer = await editPullRequest(pullRef, { kind: 'comment-hide', id: menu.message.id, reason: reason.key });
-        notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Comment hidden.') : (answer.error || 'GitHub did not hide it.'));
+        notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Comment hidden.' : answer.error || 'GitHub did not hide it.');
       },
     }));
   };
@@ -227,14 +275,19 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
 
   let body;
   if (!head) {
-    body = conversation.error
-      ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>{(conversation.error as Error).message}</Text>
-          <Pressable onPress={() => conversation.refetch()} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
-        </View>
-      )
-      : <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.emptyText}>Reading the pull request…</Text></View>;
+    body = conversation.error ? (
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>{(conversation.error as Error).message}</Text>
+        <Pressable onPress={() => conversation.refetch()} accessibilityRole="button">
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
+      </View>
+    ) : (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.emptyText}>Reading the pull request…</Text>
+      </View>
+    );
   } else if (tab === 'conversation') {
     body = (
       <ConversationView
@@ -251,16 +304,18 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
           const answer = await editPullRequest(pullRef, { kind: resolve ? 'thread-resolve' : 'thread-unresolve', threadId: thread.id });
           if (!answer.ok) notify('error', answer.error || 'GitHub did not do it.');
         }}
-        onUpdateBranch={(method) => Alert.alert(method === 'MERGE' ? 'Update with merge commit' : 'Update with rebase', `The latest changes from ${head.base} go into ${head.head}, on GitHub.`, [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Update branch',
-            onPress: async () => {
-              const answer = await editPullRequest(pullRef, { kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method });
-              notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Done.') : (answer.error || 'GitHub did not update it.'));
+        onUpdateBranch={(method) =>
+          Alert.alert(method === 'MERGE' ? 'Update with merge commit' : 'Update with rebase', `The latest changes from ${head.base} go into ${head.head}, on GitHub.`, [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Update branch',
+              onPress: async () => {
+                const answer = await editPullRequest(pullRef, { kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method });
+                notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Done.' : answer.error || 'GitHub did not update it.');
+              },
             },
-          },
-        ])}
+          ])
+        }
         onComment={() => openEditor({ mode: 'comment', close: head.can.close ? '1' : '', reopen: head.can.reopen ? '1' : '' }, `composer:${pullRef.number}`, null)}
         onSideEdit={(side) => router.push({ pathname: '/pulls/side', params: { ...routeParams(pullRef), side } })}
       />
@@ -274,7 +329,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         query={checks}
         onRerun={async (params) => {
           const answer = await editPullRequest(pullRef, params);
-          notify(answer.ok ? 'ok' : 'error', answer.ok ? (answer.message || 'Started again.') : (answer.error || 'GitHub did not start it again.'));
+          notify(answer.ok ? 'ok' : 'error', answer.ok ? answer.message || 'Started again.' : answer.error || 'GitHub did not start it again.');
         }}
       />
     );
@@ -286,15 +341,19 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         remote={pullRef.remote}
         number={pullRef.number}
         headOid={head.headOid}
-        viewed={viewed.data?.ok ? (viewed.data.viewed || {}) : undefined}
-        onToggleViewed={viewed.data?.ok ? (file, on) => {
-          setViewedState(pullRef, file.path, on);
-          editPullRequest(pullRef, { kind: on ? 'viewed' : 'unviewed', pullRequestId: head.id, path: file.path }).then((answer) => {
-            if (answer.ok) return;
-            notify('error', answer.error || 'GitHub did not take it.');
-            reloadPullRequestTab(pullRef, 'pull-request-viewed').catch(() => {});
-          });
-        } : undefined}
+        viewed={viewed.data?.ok ? viewed.data.viewed || {} : undefined}
+        onToggleViewed={
+          viewed.data?.ok
+            ? (file, on) => {
+                setViewedState(pullRef, file.path, on);
+                editPullRequest(pullRef, { kind: on ? 'viewed' : 'unviewed', pullRequestId: head.id, path: file.path }).then((answer) => {
+                  if (answer.ok) return;
+                  notify('error', answer.error || 'GitHub did not take it.');
+                  reloadPullRequestTab(pullRef, 'pull-request-viewed').catch(() => {});
+                });
+              }
+            : undefined
+        }
       />
     );
   }
@@ -306,18 +365,30 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         <View style={styles.head}>
           <View style={styles.titleRow}>
             <Ionicons name={icon.name} size={18} color={icon.color} style={styles.titleIcon} accessibilityLabel={icon.label} />
-            <Text style={styles.title} selectable>{shownTitle}</Text>
+            <Text style={styles.title} selectable>
+              {shownTitle}
+            </Text>
             {head?.can.update ? (
               <Pressable onPress={() => setEditingTitle(true)} hitSlop={8} style={({ pressed }) => [styles.pencil, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Edit title">
                 <Ionicons name="pencil" size={16} color={colors.textDim} />
               </Pressable>
             ) : null}
           </View>
-          <Text style={styles.meta}>#{pullRef.number} · {head ? `${head.author} opened ${relativeTime(head.createdAt)}` : item ? `by ${item.author}` : ''}</Text>
-          {head || item ? <Text style={styles.branches} numberOfLines={2}>{(head ?? item)!.head} → {(head ?? item)!.base}</Text> : null}
+          <Text style={styles.meta}>
+            #{pullRef.number} · {head ? `${head.author} opened ${relativeTime(head.createdAt)}` : item ? `by ${item.author}` : ''}
+          </Text>
+          {head || item ? (
+            <Text style={styles.branches} numberOfLines={2}>
+              {(head ?? item)!.head} → {(head ?? item)!.base}
+            </Text>
+          ) : null}
           {item ? (
             <View style={styles.badges}>
-              {badges(item).map((badge) => <Text key={badge.text} style={[styles.badge, { color: TONE_BADGES[badge.tone] }]}>{badge.text}</Text>)}
+              {badges(item).map((badge) => (
+                <Text key={badge.text} style={[styles.badge, { color: TONE_BADGES[badge.tone] }]}>
+                  {badge.text}
+                </Text>
+              ))}
             </View>
           ) : null}
           <View style={styles.actions}>
@@ -332,11 +403,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
                   <Ionicons name="git-merge" size={15} color={block ? colors.textFaint : colors.accent} />
                   <Text style={[styles.actionText, { color: block ? colors.textFaint : colors.accent }]}>Merge</Text>
                 </Pressable>
-                <Pressable
-                  onPress={() => router.push({ pathname: '/pulls/review', params: { ...routeParams(pullRef), id: head.id, pending: head.pendingReviewId ?? '', mine: head.mine ? '1' : '' } })}
-                  style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                >
+                <Pressable onPress={() => router.push({ pathname: '/pulls/review', params: { ...routeParams(pullRef), id: head.id, pending: head.pendingReviewId ?? '', mine: head.mine ? '1' : '' } })} style={({ pressed }) => [styles.action, pressed && styles.pressed]} accessibilityRole="button">
                   <Ionicons name="chatbubble-ellipses-outline" size={15} color={colors.textDim} />
                   <Text style={styles.actionText}>Review</Text>
                 </Pressable>
@@ -370,14 +437,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
       </ScrollView>
 
       <Sheet visible={!!menu} title={sheetTitle} options={sheetOptions()} onClose={() => setMenu(null)} />
-      <TextPrompt
-        visible={editingTitle}
-        title="Edit title"
-        initialValue={head?.title ?? ''}
-        confirm="Save"
-        onSubmit={saveTitle}
-        onClose={() => setEditingTitle(false)}
-      />
+      <TextPrompt visible={editingTitle} title="Edit title" initialValue={head?.title ?? ''} confirm="Save" onSubmit={saveTitle} onClose={() => setEditingTitle(false)} />
     </View>
   );
 }
@@ -397,10 +457,7 @@ function Avatar({ login, url, size = 22 }: { login: string; url: string | null; 
   );
 }
 
-const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMenu, onReact, onAddReaction }: {
-  message: Message; prAuthor: string; compact?: boolean;
-  onMenu: (message: Message) => void; onReact: (message: Message, content: ReactionContent) => void; onAddReaction: (message: Message) => void;
-}) {
+const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMenu, onReact, onAddReaction }: { message: Message; prAuthor: string; compact?: boolean; onMenu: (message: Message) => void; onReact: (message: Message, content: ReactionContent) => void; onAddReaction: (message: Message) => void }) {
   const width = useAreaWidth();
   const [showHidden, setShowHidden] = useState(false);
   const hidden = !!message.minimized && !showHidden;
@@ -409,10 +466,19 @@ const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMe
     <View style={[styles.card, compact && styles.cardCompact]}>
       <View style={styles.cardHead}>
         <Avatar login={message.author} url={message.avatar} size={compact ? 18 : 22} />
-        <Text style={styles.cardAuthor} numberOfLines={1}>{message.author}</Text>
-        <Text style={styles.cardVerb} numberOfLines={1}>{messageVerb(message)} {relativeTime(message.submittedAt || message.createdAt)}{message.editedAt ? ' · edited' : ''}</Text>
+        <Text style={styles.cardAuthor} numberOfLines={1}>
+          {message.author}
+        </Text>
+        <Text style={styles.cardVerb} numberOfLines={1}>
+          {messageVerb(message)} {relativeTime(message.submittedAt || message.createdAt)}
+          {message.editedAt ? ' · edited' : ''}
+        </Text>
         <View style={styles.flex} />
-        {tags.map((tag) => <Text key={tag} style={styles.tag}>{tag}</Text>)}
+        {tags.map((tag) => (
+          <Text key={tag} style={styles.tag}>
+            {tag}
+          </Text>
+        ))}
         <Pressable onPress={() => onMenu(message)} hitSlop={8} style={styles.cardMore} accessibilityRole="button" accessibilityLabel="More for this message">
           <Ionicons name="ellipsis-horizontal" size={16} color={colors.textDim} />
         </Pressable>
@@ -422,8 +488,12 @@ const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMe
           <Text style={styles.hiddenText}>This comment was hidden as {String(message.minimized).replace(/_/g, ' ')}. Show it</Text>
         </Pressable>
       ) : message.body.trim() ? (
-        <View style={styles.cardBody}><ChatMarkdown text={message.body} width={width - spacing.lg * 2 - spacing.md * 2} /></View>
-      ) : message.kind === 'description' ? <Text style={styles.noBody}>No description provided.</Text> : null}
+        <View style={styles.cardBody}>
+          <ChatMarkdown text={message.body} width={width - spacing.lg * 2 - spacing.md * 2} />
+        </View>
+      ) : message.kind === 'description' ? (
+        <Text style={styles.noBody}>No description provided.</Text>
+      ) : null}
       {!hidden && (message.reactions.length || message.can.react) ? (
         <View style={styles.reactions}>
           {message.reactions.map((r) => (
@@ -436,7 +506,9 @@ const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMe
               accessibilityState={{ selected: r.mine }}
               accessibilityLabel={`${REACTIONS.find((x) => x.content === r.content)?.label}, ${r.count}`}
             >
-              <Text style={styles.reactionText}>{REACTIONS.find((x) => x.content === r.content)?.emoji} {r.count}</Text>
+              <Text style={styles.reactionText}>
+                {REACTIONS.find((x) => x.content === r.content)?.emoji} {r.count}
+              </Text>
             </Pressable>
           ))}
           {message.can.react ? (
@@ -452,10 +524,22 @@ const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMe
 
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Owner', MEMBER: 'Member', COLLABORATOR: 'Collaborator', CONTRIBUTOR: 'Contributor', FIRST_TIME_CONTRIBUTOR: 'First-time contributor', FIRST_TIMER: 'First-time contributor' };
 
-function ThreadCard({ thread, prAuthor, onMenu, onReact, onAddReaction, onReply, onResolve }: {
-  thread: ReviewThread; prAuthor: string;
-  onMenu: (message: Message) => void; onReact: (message: Message, content: ReactionContent) => void; onAddReaction: (message: Message) => void;
-  onReply: (thread: ReviewThread) => void; onResolve: (thread: ReviewThread, resolve: boolean) => void;
+function ThreadCard({
+  thread,
+  prAuthor,
+  onMenu,
+  onReact,
+  onAddReaction,
+  onReply,
+  onResolve,
+}: {
+  thread: ReviewThread;
+  prAuthor: string;
+  onMenu: (message: Message) => void;
+  onReact: (message: Message, content: ReactionContent) => void;
+  onAddReaction: (message: Message) => void;
+  onReply: (thread: ReviewThread) => void;
+  onResolve: (thread: ReviewThread, resolve: boolean) => void;
 }) {
   const [open, setOpen] = useState(!thread.resolved);
   const lines = useMemo(() => (open ? diffLines(hunkTail(thread.diffHunk)) : []), [open, thread.diffHunk]);
@@ -463,20 +547,41 @@ function ThreadCard({ thread, prAuthor, onMenu, onReact, onAddReaction, onReply,
     <View style={styles.thread}>
       <Pressable onPress={() => setOpen(!open)} disabled={!thread.resolved} style={styles.threadHead} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         {thread.resolved ? <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={12} color={colors.textFaint} /> : null}
-        <Text style={styles.threadPath} numberOfLines={1} ellipsizeMode="head">{thread.path}{thread.line != null ? `:${thread.line}` : ''}</Text>
+        <Text style={styles.threadPath} numberOfLines={1} ellipsizeMode="head">
+          {thread.path}
+          {thread.line != null ? `:${thread.line}` : ''}
+        </Text>
         {thread.outdated ? <Text style={styles.tag}>Outdated</Text> : null}
         {thread.resolved ? <Text style={[styles.tag, { color: colors.running }]}>Resolved</Text> : null}
       </Pressable>
       {open ? (
         <>
           <ScrollView horizontal style={styles.hunk} contentContainerStyle={styles.hunkContent}>
-            <View><DiffLines lines={lines} filename={thread.path} style={styles.hunkLine} /></View>
+            <View>
+              <DiffLines lines={lines} filename={thread.path} style={styles.hunkLine} />
+            </View>
           </ScrollView>
-          {thread.comments.map((comment) => <MessageCard key={comment.id} message={comment} prAuthor={prAuthor} compact onMenu={onMenu} onReact={onReact} onAddReaction={onAddReaction} />)}
+          {thread.comments.map((comment) => (
+            <MessageCard key={comment.id} message={comment} prAuthor={prAuthor} compact onMenu={onMenu} onReact={onReact} onAddReaction={onAddReaction} />
+          ))}
           <View style={styles.threadActions}>
-            {thread.can.reply ? <Pressable onPress={() => onReply(thread)} style={styles.replyButton} accessibilityRole="button"><Text style={styles.replyText}>Reply…</Text></Pressable> : <View style={styles.flex} />}
-            {thread.resolved && thread.can.unresolve ? <Pressable onPress={() => onResolve(thread, false)} accessibilityRole="button"><Text style={styles.link}>Unresolve</Text></Pressable> : null}
-            {!thread.resolved && thread.can.resolve ? <Pressable onPress={() => onResolve(thread, true)} accessibilityRole="button"><Text style={styles.link}>Resolve</Text></Pressable> : null}
+            {thread.can.reply ? (
+              <Pressable onPress={() => onReply(thread)} style={styles.replyButton} accessibilityRole="button">
+                <Text style={styles.replyText}>Reply…</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.flex} />
+            )}
+            {thread.resolved && thread.can.unresolve ? (
+              <Pressable onPress={() => onResolve(thread, false)} accessibilityRole="button">
+                <Text style={styles.link}>Unresolve</Text>
+              </Pressable>
+            ) : null}
+            {!thread.resolved && thread.can.resolve ? (
+              <Pressable onPress={() => onResolve(thread, true)} accessibilityRole="button">
+                <Text style={styles.link}>Resolve</Text>
+              </Pressable>
+            ) : null}
           </View>
         </>
       ) : null}
@@ -488,16 +593,31 @@ function EventLine({ event }: { event: TimelineEvent }) {
   return (
     <View style={styles.event}>
       <Ionicons name={EVENT_ICONS[event.type] || 'ellipse-outline'} size={14} color={colors.textFaint} />
-      <Text style={styles.eventText}>{eventText(event)} <Text style={styles.eventWhen}>{relativeTime(event.createdAt)}</Text></Text>
+      <Text style={styles.eventText}>
+        {eventText(event)} <Text style={styles.eventWhen}>{relativeTime(event.createdAt)}</Text>
+      </Text>
     </View>
   );
 }
 
 const EVENT_ICONS: Partial<Record<TimelineEvent['type'], keyof typeof Ionicons.glyphMap>> = {
-  'force-pushed': 'push-outline', 'base-changed': 'git-branch-outline', renamed: 'pencil-outline', closed: 'close-circle-outline', reopened: 'refresh-outline',
-  merged: 'git-merge-outline', ready: 'eye-outline', draft: 'create-outline', 'review-requested': 'chatbubble-outline', 'review-request-removed': 'chatbubble-outline',
-  'review-dismissed': 'close-outline', labeled: 'pricetag-outline', unlabeled: 'pricetag-outline', assigned: 'person-outline', unassigned: 'person-outline',
-  'branch-deleted': 'trash-outline', 'branch-restored': 'git-branch-outline',
+  'force-pushed': 'push-outline',
+  'base-changed': 'git-branch-outline',
+  renamed: 'pencil-outline',
+  closed: 'close-circle-outline',
+  reopened: 'refresh-outline',
+  merged: 'git-merge-outline',
+  ready: 'eye-outline',
+  draft: 'create-outline',
+  'review-requested': 'chatbubble-outline',
+  'review-request-removed': 'chatbubble-outline',
+  'review-dismissed': 'close-outline',
+  labeled: 'pricetag-outline',
+  unlabeled: 'pricetag-outline',
+  assigned: 'person-outline',
+  unassigned: 'person-outline',
+  'branch-deleted': 'trash-outline',
+  'branch-restored': 'git-branch-outline',
 };
 
 function CommitsLine({ commits }: { commits: TimelineCommit[] }) {
@@ -506,8 +626,14 @@ function CommitsLine({ commits }: { commits: TimelineCommit[] }) {
     <View style={styles.event}>
       <Ionicons name="git-commit-outline" size={14} color={colors.textFaint} />
       <View style={styles.flex}>
-        <Text style={styles.eventText}>{author} added {commits.length} commit{commits.length === 1 ? '' : 's'}</Text>
-        {commits.map((c) => <Text key={c.oid} style={styles.commitLine} numberOfLines={1}>{c.short}  {c.headline}</Text>)}
+        <Text style={styles.eventText}>
+          {author} added {commits.length} commit{commits.length === 1 ? '' : 's'}
+        </Text>
+        {commits.map((c) => (
+          <Text key={c.oid} style={styles.commitLine} numberOfLines={1}>
+            {c.short} {c.headline}
+          </Text>
+        ))}
       </View>
     </View>
   );
@@ -518,7 +644,11 @@ function SideSummary({ head, onEdit }: { head: PullRequestHead; onEdit: (side: '
     <View style={styles.sideRow}>
       <View style={styles.sideHead}>
         <Text style={styles.sideLabel}>{label}</Text>
-        {editable ? <Pressable onPress={() => onEdit(side)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${label.toLowerCase()}`}><Ionicons name="settings-outline" size={15} color={colors.textDim} /></Pressable> : null}
+        {editable ? (
+          <Pressable onPress={() => onEdit(side)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${label.toLowerCase()}`}>
+            <Ionicons name="settings-outline" size={15} color={colors.textDim} />
+          </Pressable>
+        ) : null}
       </View>
       {content}
     </View>
@@ -526,33 +656,91 @@ function SideSummary({ head, onEdit }: { head: PullRequestHead; onEdit: (side: '
   const STATE_WORDS: Record<string, string> = { APPROVED: 'approved', CHANGES_REQUESTED: 'requested changes', COMMENTED: 'commented', DISMISSED: 'dismissed', REQUESTED: 'awaiting review', PENDING: 'awaiting review' };
   return (
     <View style={styles.side}>
-      {row('reviewers', 'Reviewers', head.can.update && head.state === 'OPEN', head.reviewers.length
-        ? head.reviewers.map((r) => <Text key={`${r.kind}:${r.login}`} style={styles.sideValue}>{r.name} <Text style={styles.sideFaint}>· {STATE_WORDS[r.state] || r.state.toLowerCase()}</Text></Text>)
-        : <Text style={styles.sideFaint}>No reviews</Text>)}
-      {row('assignees', 'Assignees', head.can.assign, head.assignees.length
-        ? <Text style={styles.sideValue}>{head.assignees.map((a) => a.login).join(', ')}</Text>
-        : <Text style={styles.sideFaint}>No one assigned</Text>)}
-      {row('labels', 'Labels', head.can.label, head.labels.length
-        ? <View style={styles.labels}>{head.labels.map((l) => <Text key={l.id} style={[styles.label, { borderColor: labelColor(l.color), color: labelColor(l.color) }]}>{l.name}</Text>)}</View>
-        : <Text style={styles.sideFaint}>None yet</Text>)}
+      {row(
+        'reviewers',
+        'Reviewers',
+        head.can.update && head.state === 'OPEN',
+        head.reviewers.length ? (
+          head.reviewers.map((r) => (
+            <Text key={`${r.kind}:${r.login}`} style={styles.sideValue}>
+              {r.name} <Text style={styles.sideFaint}>· {STATE_WORDS[r.state] || r.state.toLowerCase()}</Text>
+            </Text>
+          ))
+        ) : (
+          <Text style={styles.sideFaint}>No reviews</Text>
+        ),
+      )}
+      {row('assignees', 'Assignees', head.can.assign, head.assignees.length ? <Text style={styles.sideValue}>{head.assignees.map((a) => a.login).join(', ')}</Text> : <Text style={styles.sideFaint}>No one assigned</Text>)}
+      {row(
+        'labels',
+        'Labels',
+        head.can.label,
+        head.labels.length ? (
+          <View style={styles.labels}>
+            {head.labels.map((l) => (
+              <Text key={l.id} style={[styles.label, { borderColor: labelColor(l.color), color: labelColor(l.color) }]}>
+                {l.name}
+              </Text>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.sideFaint}>None yet</Text>
+        ),
+      )}
     </View>
   );
 }
 
-function ConversationView({ head, pages, hasMore, loadingMore, onMore, onMessageMenu, onReact, onAddReaction, onReply, onResolve, onUpdateBranch, onComment, onSideEdit }: {
-  head: PullRequestHead; pages: { timeline?: { items: import('@/pulls/model').TimelineItem[] }; threads?: ReviewThread[] }[];
-  hasMore: boolean; loadingMore: boolean; onMore: () => void;
-  onMessageMenu: (message: Message) => void; onReact: (message: Message, content: ReactionContent) => void; onAddReaction: (message: Message) => void;
-  onReply: (thread: ReviewThread) => void; onResolve: (thread: ReviewThread, resolve: boolean) => void;
-  onUpdateBranch: (method: 'MERGE' | 'REBASE') => void; onComment: () => void; onSideEdit: (side: 'reviewers' | 'assignees' | 'labels') => void;
+function ConversationView({
+  head,
+  pages,
+  hasMore,
+  loadingMore,
+  onMore,
+  onMessageMenu,
+  onReact,
+  onAddReaction,
+  onReply,
+  onResolve,
+  onUpdateBranch,
+  onComment,
+  onSideEdit,
+}: {
+  head: PullRequestHead;
+  pages: { timeline?: { items: import('@/pulls/model').TimelineItem[] }; threads?: ReviewThread[] }[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onMore: () => void;
+  onMessageMenu: (message: Message) => void;
+  onReact: (message: Message, content: ReactionContent) => void;
+  onAddReaction: (message: Message) => void;
+  onReply: (thread: ReviewThread) => void;
+  onResolve: (thread: ReviewThread, resolve: boolean) => void;
+  onUpdateBranch: (method: 'MERGE' | 'REBASE') => void;
+  onComment: () => void;
+  onSideEdit: (side: 'reviewers' | 'assignees' | 'labels') => void;
 }) {
   const items = useMemo(() => pages.flatMap((page) => page.timeline?.items || []), [pages]);
   const blocks = useMemo(() => timelineBlocks(items, pages[0]?.threads || [], !hasMore), [items, pages, hasMore]);
-  const description: Message = useMemo(() => ({
-    kind: 'description', id: head.id, url: head.url, author: head.author, avatar: head.avatar, association: head.association, body: head.body, bodyHtml: head.bodyHtml,
-    createdAt: head.createdAt, editedAt: head.editedAt, mine: head.mine, can: { update: head.can.update, delete: false, minimize: false, react: head.can.react },
-    minimized: null, reactions: head.reactions,
-  }), [head]);
+  const description: Message = useMemo(
+    () => ({
+      kind: 'description',
+      id: head.id,
+      url: head.url,
+      author: head.author,
+      avatar: head.avatar,
+      association: head.association,
+      body: head.body,
+      bodyHtml: head.bodyHtml,
+      createdAt: head.createdAt,
+      editedAt: head.editedAt,
+      mine: head.mine,
+      can: { update: head.can.update, delete: false, minimize: false, react: head.can.react },
+      minimized: null,
+      reactions: head.reactions,
+    }),
+    [head],
+  );
   const status = statusRows(head);
   const cardProps = { prAuthor: head.author, onMenu: onMessageMenu, onReact, onAddReaction };
   return (
@@ -565,7 +753,9 @@ function ConversationView({ head, pages, hasMore, loadingMore, onMore, onMessage
           return (
             <View key={block.key} style={styles.event}>
               <Ionicons name="chatbubble-ellipses-outline" size={14} color={colors.textFaint} />
-              <Text style={styles.eventText}>{block.message.author} reviewed <Text style={styles.eventWhen}>{relativeTime(block.message.submittedAt || block.message.createdAt)}</Text></Text>
+              <Text style={styles.eventText}>
+                {block.message.author} reviewed <Text style={styles.eventWhen}>{relativeTime(block.message.submittedAt || block.message.createdAt)}</Text>
+              </Text>
             </View>
           );
         }
@@ -588,8 +778,12 @@ function ConversationView({ head, pages, hasMore, loadingMore, onMore, onMessage
           ))}
           {status.canUpdateBranch ? (
             <View style={styles.statusActions}>
-              <Pressable onPress={() => onUpdateBranch('MERGE')} style={styles.action} accessibilityRole="button"><Text style={styles.actionText}>Update with merge commit</Text></Pressable>
-              <Pressable onPress={() => onUpdateBranch('REBASE')} style={styles.action} accessibilityRole="button"><Text style={styles.actionText}>Update with rebase</Text></Pressable>
+              <Pressable onPress={() => onUpdateBranch('MERGE')} style={styles.action} accessibilityRole="button">
+                <Text style={styles.actionText}>Update with merge commit</Text>
+              </Pressable>
+              <Pressable onPress={() => onUpdateBranch('REBASE')} style={styles.action} accessibilityRole="button">
+                <Text style={styles.actionText}>Update with rebase</Text>
+              </Pressable>
             </View>
           ) : null}
         </View>
@@ -607,9 +801,29 @@ function ConversationView({ head, pages, hasMore, loadingMore, onMore, onMessage
 function CommitsView({ pullRef, query }: { pullRef: PullRef; query: ReturnType<typeof useCommits> }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const data = query.data;
-  if (query.isLoading || !data) return <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.emptyText}>Reading the commits…</Text></View>;
-  if (!data.ok) return <View style={styles.center}><Text style={styles.emptyText}>{data.error}</Text><Pressable onPress={() => query.refetch()}><Text style={styles.link}>Try again</Text></Pressable></View>;
-  const flip = (oid: string) => setOpen((previous) => { const next = new Set(previous); if (next.has(oid)) next.delete(oid); else next.add(oid); return next; });
+  if (query.isLoading || !data)
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.emptyText}>Reading the commits…</Text>
+      </View>
+    );
+  if (!data.ok)
+    return (
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>{data.error}</Text>
+        <Pressable onPress={() => query.refetch()}>
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  const flip = (oid: string) =>
+    setOpen((previous) => {
+      const next = new Set(previous);
+      if (next.has(oid)) next.delete(oid);
+      else next.add(oid);
+      return next;
+    });
   return (
     <View>
       {commitDays(data.commits || []).map(({ day, commits }) => (
@@ -620,18 +834,38 @@ function CommitsView({ pullRef, query }: { pullRef: PullRef; query: ReturnType<t
               <Pressable onPress={() => flip(c.oid)} style={styles.commitRow} accessibilityRole="button" accessibilityState={{ expanded: open.has(c.oid) }}>
                 <Ionicons name={open.has(c.oid) ? 'chevron-down' : 'chevron-forward'} size={12} color={colors.textFaint} />
                 <View style={styles.flex}>
-                  <Text style={styles.commitTitle} numberOfLines={2}>{c.headline}</Text>
-                  <Text style={styles.meta}>{c.author} committed {relativeTime(c.date)}</Text>
+                  <Text style={styles.commitTitle} numberOfLines={2}>
+                    {c.headline}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {c.author} committed {relativeTime(c.date)}
+                  </Text>
                 </View>
                 {c.checks ? <View style={[styles.dot, { backgroundColor: c.checks === 'SUCCESS' ? colors.running : c.checks === 'FAILURE' || c.checks === 'ERROR' ? colors.danger : colors.attention }]} /> : null}
-                <Pressable onPress={() => { Clipboard.setStringAsync(c.oid).catch(() => {}); }} hitSlop={6} style={styles.sha} accessibilityRole="button" accessibilityLabel={`Copy the hash ${c.short}`}>
+                <Pressable
+                  onPress={() => {
+                    Clipboard.setStringAsync(c.oid).catch(() => {});
+                  }}
+                  hitSlop={6}
+                  style={styles.sha}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Copy the hash ${c.short}`}
+                >
                   <Text style={styles.shaText}>{c.short}</Text>
                 </Pressable>
               </Pressable>
               {open.has(c.oid) ? (
                 <>
-                  {c.body ? <Text style={styles.commitBody} selectable>{c.body}</Text> : null}
-                  {/^https?:\/\//i.test(c.url) ? <Pressable onPress={() => openInAppBrowser(c.url)} accessibilityRole="button"><Text style={[styles.link, { paddingHorizontal: spacing.lg }]}>Open on GitHub</Text></Pressable> : null}
+                  {c.body ? (
+                    <Text style={styles.commitBody} selectable>
+                      {c.body}
+                    </Text>
+                  ) : null}
+                  {/^https?:\/\//i.test(c.url) ? (
+                    <Pressable onPress={() => openInAppBrowser(c.url)} accessibilityRole="button">
+                      <Text style={[styles.link, { paddingHorizontal: spacing.lg }]}>Open on GitHub</Text>
+                    </Pressable>
+                  ) : null}
                   <CommitFiles pullRef={pullRef} sha={c.oid} />
                 </>
               ) : null}
@@ -646,39 +880,64 @@ function CommitsView({ pullRef, query }: { pullRef: PullRef; query: ReturnType<t
 
 // --- Checks ---
 
-function ChecksView({ pullRef, query, onRerun }: {
-  pullRef: PullRef; query: ReturnType<typeof useChecks>;
-  onRerun: (params: { kind: 'rerun'; runId: number; failedOnly: boolean } | { kind: 'rerun-job'; jobId: number }) => void;
-}) {
+function ChecksView({ pullRef, query, onRerun }: { pullRef: PullRef; query: ReturnType<typeof useChecks>; onRerun: (params: { kind: 'rerun'; runId: number; failedOnly: boolean } | { kind: 'rerun-job'; jobId: number }) => void }) {
   const [logs, setLogs] = useState<ReadonlySet<number>>(() => new Set());
   const data = query.data;
-  if (query.isLoading || !data) return <View style={styles.center}><ActivityIndicator color={colors.accent} /><Text style={styles.emptyText}>Reading the checks…</Text></View>;
-  if (!data.ok) return <View style={styles.center}><Text style={styles.emptyText}>{data.error}</Text><Pressable onPress={() => query.refetch()}><Text style={styles.link}>Try again</Text></Pressable></View>;
+  if (query.isLoading || !data)
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.emptyText}>Reading the checks…</Text>
+      </View>
+    );
+  if (!data.ok)
+    return (
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>{data.error}</Text>
+        <Pressable onPress={() => query.refetch()}>
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
+      </View>
+    );
   const list = data.checks || [];
-  if (!list.length) return <View style={styles.center}><Text style={styles.emptyText}>No checks on the last commit.</Text></View>;
-  const flip = (id: number) => setLogs((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  if (!list.length)
+    return (
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>No checks on the last commit.</Text>
+      </View>
+    );
+  const flip = (id: number) =>
+    setLogs((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   return (
     <View>
       <Text style={styles.checksHead}>{checksSummaryText(data.summary)}</Text>
       {checkGroups(list).map((group) => (
         <View key={group.name} style={styles.checkGroup}>
           <View style={styles.checkGroupHead}>
-            <Text style={styles.checkGroupName} numberOfLines={1}>{group.name}</Text>
+            <Text style={styles.checkGroupName} numberOfLines={1}>
+              {group.name}
+            </Text>
             {group.failedRuns.map((runId) => (
-              <Pressable key={runId} onPress={() => onRerun({ kind: 'rerun', runId, failedOnly: true })} accessibilityRole="button"><Text style={styles.link}>Re-run failed</Text></Pressable>
+              <Pressable key={runId} onPress={() => onRerun({ kind: 'rerun', runId, failedOnly: true })} accessibilityRole="button">
+                <Text style={styles.link}>Re-run failed</Text>
+              </Pressable>
             ))}
           </View>
-          {group.checks.map((check, index) => <CheckRow key={`${check.id ?? check.name}:${index}`} pullRef={pullRef} check={check} logOpen={!!check.id && logs.has(check.id)} onLog={() => check.id && flip(check.id)} onRerun={onRerun} />)}
+          {group.checks.map((check, index) => (
+            <CheckRow key={`${check.id ?? check.name}:${index}`} pullRef={pullRef} check={check} logOpen={!!check.id && logs.has(check.id)} onLog={() => check.id && flip(check.id)} onRerun={onRerun} />
+          ))}
         </View>
       ))}
     </View>
   );
 }
 
-function CheckRow({ pullRef, check, logOpen, onLog, onRerun }: {
-  pullRef: PullRef; check: Check; logOpen: boolean; onLog: () => void;
-  onRerun: (params: { kind: 'rerun-job'; jobId: number }) => void;
-}) {
+function CheckRow({ pullRef, check, logOpen, onLog, onRerun }: { pullRef: PullRef; check: Check; logOpen: boolean; onLog: () => void; onRerun: (params: { kind: 'rerun-job'; jobId: number }) => void }) {
   const icon = BUCKET_ICONS[check.bucket];
   const finished = checkFinishedJob(check);
   return (
@@ -686,14 +945,31 @@ function CheckRow({ pullRef, check, logOpen, onLog, onRerun }: {
       <View style={styles.checkRow}>
         <Ionicons name={icon.name} size={16} color={icon.color} />
         <View style={styles.flex}>
-          <Text style={styles.checkName} numberOfLines={2}>{check.name}{check.required ? '  · required' : ''}</Text>
-          <Text style={styles.meta} numberOfLines={1}>{[check.title || (check.event ? `on ${check.event}` : ''), checkDuration(check.startedAt, check.completedAt)].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.checkName} numberOfLines={2}>
+            {check.name}
+            {check.required ? '  · required' : ''}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {[check.title || (check.event ? `on ${check.event}` : ''), checkDuration(check.startedAt, check.completedAt)].filter(Boolean).join(' · ')}
+          </Text>
         </View>
       </View>
       <View style={styles.checkActions}>
-        {finished ? <Pressable onPress={onLog} accessibilityRole="button" accessibilityState={{ expanded: logOpen }}><Text style={styles.link}>{logOpen ? 'Hide log' : 'Log'}</Text></Pressable> : null}
-        {finished && check.id ? <Pressable onPress={() => onRerun({ kind: 'rerun-job', jobId: check.id! })} accessibilityRole="button"><Text style={styles.link}>Re-run</Text></Pressable> : null}
-        {/^https?:\/\//i.test(check.url) ? <Pressable onPress={() => openInAppBrowser(check.url)} accessibilityRole="button"><Text style={styles.link}>Details</Text></Pressable> : null}
+        {finished ? (
+          <Pressable onPress={onLog} accessibilityRole="button" accessibilityState={{ expanded: logOpen }}>
+            <Text style={styles.link}>{logOpen ? 'Hide log' : 'Log'}</Text>
+          </Pressable>
+        ) : null}
+        {finished && check.id ? (
+          <Pressable onPress={() => onRerun({ kind: 'rerun-job', jobId: check.id! })} accessibilityRole="button">
+            <Text style={styles.link}>Re-run</Text>
+          </Pressable>
+        ) : null}
+        {/^https?:\/\//i.test(check.url) ? (
+          <Pressable onPress={() => openInAppBrowser(check.url)} accessibilityRole="button">
+            <Text style={styles.link}>Details</Text>
+          </Pressable>
+        ) : null}
       </View>
       {logOpen && check.id ? <JobLog pullRef={pullRef} jobId={check.id} /> : null}
     </View>
@@ -705,7 +981,13 @@ function JobLog({ pullRef, jobId }: { pullRef: PullRef; jobId: number }) {
   // The log scrolls in its own box, from its end, where a failure says why.
   const box = useRef<ScrollViewInstance>(null);
   const shown = useMemo(() => (log.data?.ok ? logLines(log.data.text || '') : null), [log.data]);
-  if (log.isLoading) return <View style={styles.logNote}><ActivityIndicator size="small" color={colors.accent} /><Text style={styles.emptyText}>Reading the log…</Text></View>;
+  if (log.isLoading)
+    return (
+      <View style={styles.logNote}>
+        <ActivityIndicator size="small" color={colors.accent} />
+        <Text style={styles.emptyText}>Reading the log…</Text>
+      </View>
+    );
   if (!log.data?.ok || !shown) return <Text style={[styles.logNote, { color: colors.danger }]}>{log.data?.error || 'The log could not be read.'}</Text>;
   return (
     <View>
@@ -714,7 +996,9 @@ function JobLog({ pullRef, jobId }: { pullRef: PullRef; jobId: number }) {
         <ScrollView horizontal nestedScrollEnabled contentContainerStyle={styles.logContent}>
           <View>
             {shown.lines.map((line, i) => (
-              <Text key={i} style={[styles.logLine, line.tone === 'group' && { color: colors.accent, fontWeight: '700' }, line.tone === 'error' && { color: colors.danger }, line.tone === 'warning' && { color: colors.attention }]}>{line.text || ' '}</Text>
+              <Text key={i} style={[styles.logLine, line.tone === 'group' && { color: colors.accent, fontWeight: '700' }, line.tone === 'error' && { color: colors.danger }, line.tone === 'warning' && { color: colors.attention }]}>
+                {line.text || ' '}
+              </Text>
             ))}
           </View>
         </ScrollView>

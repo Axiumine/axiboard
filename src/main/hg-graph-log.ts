@@ -14,15 +14,30 @@ const FIELDS = 'node=node, short=node|short, p1=p1node, p2=p2node, user=author, 
 const ROW_TEMPLATE = `--template={dict(${FIELDS})|json}\\n`;
 const DETAIL_TEMPLATE = `--template={dict(${FIELDS}, desc=desc)|json}\\n`;
 
-interface Row { node: string; short: string; p1: string; p2: string; user: string; date: string; subject: string; desc?: string }
+interface Row {
+  node: string;
+  short: string;
+  p1: string;
+  p2: string;
+  user: string;
+  date: string;
+  subject: string;
+  desc?: string;
+}
 
 /** hg has one author and one date: they are git's committer too. */
 function commitOf(row: Row): GraphCommit {
   const { name, email } = splitUser(row.user);
   return {
-    hash: row.node, shortHash: row.short, parents: [row.p1, row.p2].filter((parent) => parent !== NULL_NODE),
-    authorName: name, authorEmail: email, authorDate: row.date,
-    committerName: name, committerEmail: email, commitDate: row.date,
+    hash: row.node,
+    shortHash: row.short,
+    parents: [row.p1, row.p2].filter((parent) => parent !== NULL_NODE),
+    authorName: name,
+    authorEmail: email,
+    authorDate: row.date,
+    committerName: name,
+    committerEmail: email,
+    commitDate: row.date,
     subject: row.subject,
   };
 }
@@ -46,7 +61,9 @@ async function pageHashes(root: string, opts: GraphOptions, selected: GraphRefs,
   const dag = await readDag(root);
   const shown = reachable(startsOf(dag, opts, selected), !!opts.firstParentOnly);
   const order = opts.order === 'topo' ? 'topo' : 'date';
-  return ordered(shown, order, page.skip + page.take).slice(page.skip).map((node) => node.hash);
+  return ordered(shown, order, page.skip + page.take)
+    .slice(page.skip)
+    .map((node) => node.hash);
 }
 
 /** The commits of `hashes`, in that order. */

@@ -19,14 +19,57 @@ const srcPaths = require('./paths');
 const VIEW = 'src/renderer/views/projects';
 /** What the helpers read from the page (HelpersEnv), looked up in the context when used. */
 const ENV_NAMES = [
-  'cachedProjectTree', 'cachedProjectTreeAll', 'showArchived', 'searchMatchIds', 'activeSessionId', 'activePtyIds', 'attentionSessions',
-  'responseReadySessions', 'sessionBusyState', 'sessionSubagentState', 'openSessions', 'tasksByPath', 'sidebarBridge', 'projectsUi', 'PICONS',
-  'sessionMap', 'openFileInWindow', 'refreshProjectViews', 'noteScreen', 'stoppedSessionShown', 'showStoppedSession', 'showSession',
-  'schedulesForProject', 'scheduleChipHtml', 'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionMenu', 'isSessionRunning',
-  'sessionEventTime', 'projectWokeAt', 'syncProjectSide', 'applyProjectSubline', 'refreshProjectDrawers', 'projectSnoozedKey',
-  'renderProjectList', 'refreshSessionsBar', 'forgetTerminalHistory', 'isDismissibleSession', 'dismissSession', 'forkSessionInPlace',
-  'toggleSessionStar', 'sessionStarColor', 'starIconSvg', 'sessionMemoryElement', 'paintSessionMemory', 'selectSession', 'showContextMenu',
-  'sessionMenuItems', 'renderJsonlText', 'pollActiveSessions', 'loadProjects',
+  'cachedProjectTree',
+  'cachedProjectTreeAll',
+  'showArchived',
+  'searchMatchIds',
+  'activeSessionId',
+  'activePtyIds',
+  'attentionSessions',
+  'responseReadySessions',
+  'sessionBusyState',
+  'sessionSubagentState',
+  'openSessions',
+  'tasksByPath',
+  'sidebarBridge',
+  'projectsUi',
+  'PICONS',
+  'sessionMap',
+  'openFileInWindow',
+  'refreshProjectViews',
+  'noteScreen',
+  'stoppedSessionShown',
+  'showStoppedSession',
+  'showSession',
+  'schedulesForProject',
+  'scheduleChipHtml',
+  'resolveDefaultSessionOptions',
+  'launchNewSession',
+  'showNewSessionMenu',
+  'isSessionRunning',
+  'sessionEventTime',
+  'projectWokeAt',
+  'syncProjectSide',
+  'applyProjectSubline',
+  'refreshProjectDrawers',
+  'projectSnoozedKey',
+  'renderProjectList',
+  'refreshSessionsBar',
+  'forgetTerminalHistory',
+  'isDismissibleSession',
+  'dismissSession',
+  'forkSessionInPlace',
+  'toggleSessionStar',
+  'sessionStarColor',
+  'starIconSvg',
+  'sessionMemoryElement',
+  'paintSessionMemory',
+  'selectSession',
+  'showContextMenu',
+  'sessionMenuItems',
+  'renderJsonlText',
+  'pollActiveSessions',
+  'loadProjects',
 ];
 
 /** @type {import('jsdom').JSDOM | null} */
@@ -115,7 +158,9 @@ function wrapper(context, fn) {
     const win = windowOf(context);
     if (!context.document) context.document = dom().window.document;
     const restores = [override('window', win), override('document', context.document)];
-    const done = () => { for (const restore of restores.reverse()) restore(); };
+    const done = () => {
+      for (const restore of restores.reverse()) restore();
+    };
     /** @type {unknown} */
     let result;
     try {
@@ -150,8 +195,9 @@ function installProjectHelpers(context) {
   for (const name of Object.keys(helpers)) {
     const stub = context[name];
     // A stub that is no function (a test never makes one) is left for the callers to trip on.
-    if (name in context) { if (isFn(stub)) helpers[name] = stub; }
-    else context[name] = wrapper(context, helpers[name]);
+    if (name in context) {
+      if (isFn(stub)) helpers[name] = stub;
+    } else context[name] = wrapper(context, helpers[name]);
   }
   for (const name of ['PROJECT_WORKSPACE_TABS', 'PLAN_TABS', 'GROUP_STATE_ORDER', 'GROUP_STATE_LABEL', 'PROJECT_DOT_STATES']) {
     if (!(name in context)) context[name] = state[name];
@@ -203,9 +249,9 @@ function installSessionLaunches(context) {
 }
 
 /** node:vm types a context with string keys only; any object holds unknown values under any key. @param {object} value @returns {value is VmContext} */
-const isVmContext = value => value !== null;
+const isVmContext = (value) => value !== null;
 
 /** installSessionLaunches into the context of a jsdom window. @param {import('node:vm').Context} context */
-const installLaunchesInWindow = context => (isVmContext(context) ? installSessionLaunches(context) : undefined);
+const installLaunchesInWindow = (context) => (isVmContext(context) ? installSessionLaunches(context) : undefined);
 
 module.exports = { installProjectHelpers, installSessionLaunches, installLaunchesInWindow };

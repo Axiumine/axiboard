@@ -64,5 +64,5 @@ export function taskStateText(run: TaskRun | null | undefined): string {
 
 /** How many of a project's tasks are running. */
 export function runningTaskCount(project: TaskProject | null | undefined): number {
-  return (project?.tasks || []).filter(task => task.run?.running).length;
+  return (project?.tasks || []).filter((task) => task.run?.running).length;
 }

@@ -30,8 +30,12 @@ async function readLinks(projectId: string): Promise<IssueLink[]> {
 }
 
 const countsOf = (answer: IssuesAnswer) => ({
-  nameWithOwner: answer.nameWithOwner || '', totalCount: answer.totalCount || 0, openCount: answer.openCount || 0,
-  closedCount: answer.closedCount || 0, hasNextPage: !!answer.hasNextPage, endCursor: answer.endCursor || null,
+  nameWithOwner: answer.nameWithOwner || '',
+  totalCount: answer.totalCount || 0,
+  openCount: answer.openCount || 0,
+  closedCount: answer.closedCount || 0,
+  hasNextPage: !!answer.hasNextPage,
+  endCursor: answer.endCursor || null,
 });
 
 function applyAnswer(data: IssuesRepoData, answer: IssuesAnswer, more: boolean): void {
@@ -42,8 +46,8 @@ function applyAnswer(data: IssuesRepoData, answer: IssuesAnswer, more: boolean):
   }
   // From here on the changes name it too: what is written is for this one, also when another is chosen meanwhile.
   data.remote ??= answer.remote ?? null;
-  const known = new Set(more ? data.items.map(issue => issue.number) : []);
-  const added = (answer.items || []).filter(issue => !known.has(issue.number));
+  const known = new Set(more ? data.items.map((issue) => issue.number) : []);
+  const added = (answer.items || []).filter((issue) => !known.has(issue.number));
   data.items = more ? [...data.items, ...added] : added;
   data.repoId = answer.repoId || data.repoId;
   Object.assign(data, countsOf(answer), { error: null, loadedAt: Date.now() });
@@ -64,7 +68,9 @@ export class IssuesController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -76,7 +82,7 @@ export class IssuesController {
 
   selectedRepo(): IssuesRepository | null {
     const repos = this.state.repositories || [];
-    return repos.find(repo => repo.path === this.state.selectedRepo) || repos[0] || null;
+    return repos.find((repo) => repo.path === this.state.selectedRepo) || repos[0] || null;
   }
 
   repoData(path: string): IssuesRepoData {
@@ -101,7 +107,10 @@ export class IssuesController {
 
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
-    void readLinks(this.project.id).then(links => { this.state.links = links; this.bump(); });
+    void readLinks(this.project.id).then((links) => {
+      this.state.links = links;
+      this.bump();
+    });
     await readRepositories(pageDeps, this.project, this.state);
     this.ready = true;
     this.bump();
@@ -125,7 +134,9 @@ export class IssuesController {
         const { page } = this.repoData(path);
         return page.kind === 'issue' && page.number === number;
       },
-      say: (text) => { this.notice(path, { kind: 'error', text }); },
+      say: (text) => {
+        this.notice(path, { kind: 'error', text });
+      },
     });
   }
 

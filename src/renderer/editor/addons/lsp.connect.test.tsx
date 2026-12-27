@@ -46,11 +46,13 @@ async function joined(doc = 'let name = 1;', options: { readOnly?: boolean; extr
   return { connection, view };
 }
 
-beforeEach(async () => { await start(); });
+beforeEach(async () => {
+  await start();
+});
 afterEach(async () => {
   for (const view of views.splice(0)) view.destroy();
   document.body.replaceChildren();
-  await new Promise(resolve => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 5));
   Reflect.deleteProperty(window, 'api');
 });
 
@@ -62,7 +64,7 @@ describe('joining a client', () => {
     expect(viewer.extension[2]).toEqual([]);
     editable.release();
     await joined();
-    expect(server.sent.filter(message => message.method === 'initialize')).toHaveLength(1);
+    expect(server.sent.filter((message) => message.method === 'initialize')).toHaveLength(1);
   });
 
   test('reports what the server can rename, once it said so', async () => {
@@ -84,7 +86,7 @@ describe('Go to Definition', () => {
     const { connection, view } = await joined();
     server.responders['textDocument/definition'] = () => [{ uri: 'file:///proj/b.ts', range: range(3, 2, 5) }];
     expect(await connection.definitionAt(view)).toEqual([{ file: '/proj/b.ts', line: 3, character: 2 }]);
-    expect(server.sent.find(message => message.method === 'textDocument/definition')?.params).toMatchObject({ position: { line: 0, character: 5 } });
+    expect(server.sent.find((message) => message.method === 'textDocument/definition')?.params).toMatchObject({ position: { line: 0, character: 5 } });
   });
 
   test('the usages, implementations and type are asked for the same way, the usages without the declaration', async () => {
@@ -94,7 +96,7 @@ describe('Go to Definition', () => {
       server.responders[`textDocument/${relation}`] = () => [{ uri: 'file:///proj/b.ts', range: range(3, 2, 5) }];
       expect(await connection.placesAt(view, relation)).toEqual([{ file: '/proj/b.ts', line: 3, character: 2 }]);
     }
-    const params = (method: string) => server.sent.find(message => message.method === method)?.params;
+    const params = (method: string) => server.sent.find((message) => message.method === method)?.params;
     expect(params('textDocument/references')).toMatchObject({ context: { includeDeclaration: false } });
     expect(params('textDocument/implementation')).not.toHaveProperty('context');
   });
@@ -102,7 +104,9 @@ describe('Go to Definition', () => {
   test('is unknown for an editor that has no client, for a server that cannot say, and for one that fails', async () => {
     const { connection, view } = await joined();
     expect(await connection.definitionAt(new EditorView({ doc: '' }))).toBeNull();
-    server.responders['textDocument/definition'] = () => { throw new Error('no'); };
+    server.responders['textDocument/definition'] = () => {
+      throw new Error('no');
+    };
     expect(await connection.definitionAt(view)).toBeNull();
 
     await start({});
@@ -122,12 +126,15 @@ describe('Go to Definition', () => {
 });
 
 describe('formatting', () => {
-  test('puts the server\'s edits in the document, with the editor\'s tab size and indentation', async () => {
+  test("puts the server's edits in the document, with the editor's tab size and indentation", async () => {
     const { connection, view } = await joined('let   a=1', { extra: [indentUnit.of('\t')] });
-    server.responders['textDocument/formatting'] = () => [{ range: range(0, 3, 6), newText: ' ' }, { range: range(0, 7, 8), newText: ' = ' }];
+    server.responders['textDocument/formatting'] = () => [
+      { range: range(0, 3, 6), newText: ' ' },
+      { range: range(0, 7, 8), newText: ' = ' },
+    ];
     expect(await connection.format(view)).toBe(true);
     expect(view.state.doc.toString()).toBe('let a = 1');
-    expect(server.sent.find(message => message.method === 'textDocument/formatting')?.params).toMatchObject({ options: { insertSpaces: false } });
+    expect(server.sent.find((message) => message.method === 'textDocument/formatting')?.params).toMatchObject({ options: { insertSpaces: false } });
   });
 
   test('formats only a range when it is given one, with spaces when the editor indents with spaces', async () => {
@@ -135,7 +142,7 @@ describe('formatting', () => {
     server.responders['textDocument/rangeFormatting'] = () => [{ range: range(1, 1, 3), newText: ' ' }];
     expect(await connection.format(view, { from: 5, to: 9 })).toBe(true);
     expect(view.state.doc.toString()).toBe('a  b\nc d');
-    const request = server.sent.find(message => message.method === 'textDocument/rangeFormatting');
+    const request = server.sent.find((message) => message.method === 'textDocument/rangeFormatting');
     expect(request?.params).toMatchObject({ range: range(1, 0, 4), options: { insertSpaces: true } });
   });
 
@@ -158,7 +165,9 @@ describe('formatting', () => {
     expect(await connection.format(view)).toBe(true);
     server.responders['textDocument/formatting'] = () => [];
     expect(await connection.format(view)).toBe(true);
-    server.responders['textDocument/formatting'] = () => { throw new Error('crashed'); };
+    server.responders['textDocument/formatting'] = () => {
+      throw new Error('crashed');
+    };
     expect(await connection.format(view)).toBe(true);
     server.responders['textDocument/formatting'] = () => [{ range: range(0, 1, 3), newText: ' ' }];
     const pending = connection.format(view);
@@ -187,11 +196,16 @@ describe('Rename Symbol', () => {
   test('asks for the new name, and applies the edits the server answers with in the open files', async () => {
     const { connection, view } = await joined('let name = name + 1;');
     server.responders['textDocument/rename'] = () => ({
-      changes: { 'file:///proj/a.ts': [{ range: range(0, 4, 8), newText: 'title' }, { range: range(0, 11, 15), newText: 'title' }] },
+      changes: {
+        'file:///proj/a.ts': [
+          { range: range(0, 4, 8), newText: 'title' },
+          { range: range(0, 11, 15), newText: 'title' },
+        ],
+      },
     });
     await rename(connection, view, ' title ');
     await vi.waitFor(() => expect(view.state.doc.toString()).toBe('let title = title + 1;'));
-    expect(server.sent.find(message => message.method === 'textDocument/rename')?.params).toMatchObject({ newName: 'title', position: { line: 0, character: 5 } });
+    expect(server.sent.find((message) => message.method === 'textDocument/rename')?.params).toMatchObject({ newName: 'title', position: { line: 0, character: 5 } });
     expect(server.api.lspApplyEdits).not.toHaveBeenCalled();
   });
 
@@ -211,12 +225,14 @@ describe('Rename Symbol', () => {
 
   test('says so when the server fails, and does nothing for an answer with no edit', async () => {
     const { connection, view } = await joined();
-    server.responders['textDocument/rename'] = () => { throw new Error('cannot rename here'); };
+    server.responders['textDocument/rename'] = () => {
+      throw new Error('cannot rename here');
+    };
     await rename(connection, view, 'other');
     await vi.waitFor(() => expect(view.dom.textContent).toContain('cannot rename here'));
     server.responders['textDocument/rename'] = () => null;
     await rename(connection, view, 'other');
-    await vi.waitFor(() => expect(server.sent.filter(message => message.method === 'textDocument/rename')).toHaveLength(2));
+    await vi.waitFor(() => expect(server.sent.filter((message) => message.method === 'textDocument/rename')).toHaveLength(2));
     expect(server.api.lspApplyEdits).not.toHaveBeenCalled();
     expect(view.state.doc.toString()).toBe('let name = 1;');
   });

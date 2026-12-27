@@ -37,15 +37,16 @@ function harness(t, files = { 'local.sh': 'echo one\n' }) {
   const state = { on: true };
   const told = [];
   const setup = new AgentSetup({
-    database: memoryDatabase(), dataDir: path.join(base, 'data'),
-    projects: { byId: id => ({ id, name: 'Shop', root }), folders: () => [] },
+    database: memoryDatabase(),
+    dataDir: path.join(base, 'data'),
+    projects: { byId: (id) => ({ id, name: 'Shop', root }), folders: () => [] },
     isOn: () => state.on,
     projectOf: () => 'p1',
     tell: (_sessionId, _project, names) => told.push(names),
-    log: { warn: message => assert.fail(message) },
+    log: { warn: (message) => assert.fail(message) },
   });
-  setOwnWriteWatch(written => setup.watch(written));
-  const at = name => path.join(root, name);
+  setOwnWriteWatch((written) => setup.watch(written));
+  const at = (name) => path.join(root, name);
   const write = (name, content) => {
     fs.mkdirSync(path.dirname(at(name)), { recursive: true });
     fs.writeFileSync(at(name), content);
@@ -81,14 +82,14 @@ test('a save from a phone is not warned of', (t) => {
   quietThenWarned(h);
 });
 
-test('a save of the Git tab\'s editor is not warned of', async (t) => {
+test("a save of the Git tab's editor is not warned of", async (t) => {
   const h = harness(t);
   await git.run(['init', '-q'], h.root);
   assert.equal((await git.saveEditedFile(h.root, 'local.sh', 'echo of the editor\n')).ok, true);
   quietThenWarned(h);
 });
 
-test('a save of the Mercurial tab\'s editor is not warned of', { skip: hgFixtures.skip }, async (t) => {
+test("a save of the Mercurial tab's editor is not warned of", { skip: hgFixtures.skip }, async (t) => {
   const h = harness(t);
   hgFixtures.hg(h.root, ['init']);
   assert.equal((await hgEdit.saveEditedFile(h.root, 'local.sh', 'echo of the editor\n')).ok, true);
@@ -114,11 +115,17 @@ test('a new untitled file saved as a setup file is not warned of', async (t) => 
   const handlers = new Map();
   const hear = (channel, run) => handlers.set(channel, run);
   const page = { isDestroyed: () => true };
-  const windows = new UntitledWindows({ handle: hear, on: hear }, {
-    files: { openWindow: () => Object.assign(new EventEmitter(), { webContents: page }), shows: () => {} },
-    dialog: { showSaveDialog: async () => ({ filePath: h.at('.mcp.json') }) },
-    isPlace: () => false, mainWindow: () => null, places: {}, projectsRoot: () => h.root,
-  });
+  const windows = new UntitledWindows(
+    { handle: hear, on: hear },
+    {
+      files: { openWindow: () => Object.assign(new EventEmitter(), { webContents: page }), shows: () => {} },
+      dialog: { showSaveDialog: async () => ({ filePath: h.at('.mcp.json') }) },
+      isPlace: () => false,
+      mainWindow: () => null,
+      places: {},
+      projectsRoot: () => h.root,
+    },
+  );
   handlers.get('open-untitled-file')({ sender: page });
   assert.equal((await handlers.get('save-untitled-file')({ sender: page }, '{"a":"b"}')).ok, true);
   assert.deepEqual([h.check(), windows.anyUnsaved()], [[], false]);
@@ -162,11 +169,20 @@ test('a file the app makes or removes is accepted, and one written through a lin
 
 test('a write that fails is still followed, and a write outside every folder reads nothing', async (t) => {
   const h = harness(t);
-  assert.throws(() => ownWrite([h.at('local.sh')], () => {
-    h.write('local.sh', 'echo half written\n');
-    throw new Error('disk full');
-  }), /disk full/);
-  await assert.rejects(ownWriteAsync([h.at('local.sh')], async () => { throw new Error('no space'); }), /no space/);
+  assert.throws(
+    () =>
+      ownWrite([h.at('local.sh')], () => {
+        h.write('local.sh', 'echo half written\n');
+        throw new Error('disk full');
+      }),
+    /disk full/,
+  );
+  await assert.rejects(
+    ownWriteAsync([h.at('local.sh')], async () => {
+      throw new Error('no space');
+    }),
+    /no space/,
+  );
   assert.deepEqual(h.check(), []);
   const reads = t.mock.method(fs, 'readdirSync');
   ownWrite([path.join(h.base, 'elsewhere.txt')], () => {});
@@ -184,14 +200,21 @@ test('switched off, a write reads nothing', (t) => {
 test('a watch that fails never stops the write', async (t) => {
   t.after(() => setOwnWriteWatch(null));
   const warned = t.mock.method(console, 'warn', () => {});
-  setOwnWriteWatch(() => { throw new Error('before'); });
-  assert.equal(ownWrite(['a'], () => 1), 1);
-  setOwnWriteWatch(() => () => { throw new Error('after'); });
+  setOwnWriteWatch(() => {
+    throw new Error('before');
+  });
+  assert.equal(
+    ownWrite(['a'], () => 1),
+    1,
+  );
+  setOwnWriteWatch(() => () => {
+    throw new Error('after');
+  });
   assert.equal(await ownWriteAsync(['a'], async () => 2), 2);
-  assert.deepEqual(warned.mock.calls.map(call => call.arguments[0]), [
-    '[agent-setup] a write of the app was not followed: before',
-    '[agent-setup] a write of the app was not followed: after',
-  ]);
+  assert.deepEqual(
+    warned.mock.calls.map((call) => call.arguments[0]),
+    ['[agent-setup] a write of the app was not followed: before', '[agent-setup] a write of the app was not followed: after'],
+  );
 });
 
 test('the files of a replace are those it names', () => {

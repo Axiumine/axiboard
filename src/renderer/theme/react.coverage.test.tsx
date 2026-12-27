@@ -32,7 +32,7 @@ function Probe() {
 }
 
 describe('without the head script', () => {
-  test('a page draws the app\'s own look, with no accent and no font', () => {
+  test("a page draws the app's own look, with no accent and no font", () => {
     expect(renderToString(<Probe />)).toContain('>none||||#e94560<');
   });
 
@@ -48,7 +48,9 @@ describe('without the head script', () => {
 
 describe('subscriptions', () => {
   test('a window that cannot add listeners has no change to follow, and unmounts cleanly', () => {
-    vi.spyOn(window, 'addEventListener').mockImplementation(() => { throw new Error('closed'); });
+    vi.spyOn(window, 'addEventListener').mockImplementation(() => {
+      throw new Error('closed');
+    });
     const container = document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<Probe />));
@@ -57,7 +59,9 @@ describe('subscriptions', () => {
   });
 
   test('a window that cannot remove listeners is left alone at unmount', () => {
-    vi.spyOn(window, 'removeEventListener').mockImplementation(() => { throw new Error('closed'); });
+    vi.spyOn(window, 'removeEventListener').mockImplementation(() => {
+      throw new Error('closed');
+    });
     const container = document.createElement('div');
     const root = createRoot(container);
     act(() => root.render(<Probe />));
@@ -70,28 +74,46 @@ describe('Painted', () => {
     expect(renderToString(<Painted tag="hr" props={{ className: 'rule' }} />)).toBe('<hr class="rule"/>');
   });
 
-  test('keeps a style, a fill and a stroke of the app\'s own look, and gives children to the element', () => {
+  test("keeps a style, a fill and a stroke of the app's own look, and gives children to the element", () => {
     const html = renderToString(<Painted tag="g" props={{ style: { color: '#e94560' }, fill: '#e94560', stroke: 3 }} children={['a', 'b']} />);
     expect(html).toContain('style="color:#e94560"');
     expect(html).toContain('fill="#e94560"');
     expect(html).toMatch(/a(<!-- -->)?b/);
   });
 
-  test('paints them in the theme\'s terms under a theme, and not inside RawColors', () => {
+  test("paints them in the theme's terms under a theme, and not inside RawColors", () => {
     win.AppTheme = { current: () => theme };
     win.AppThemes = { ...AppThemes };
     const recolor = AppThemes.createRecolor(theme);
     const painted = renderToString(<Painted tag="circle" props={{ fill: '#e94560' }} />);
     expect(painted).toContain(`fill="${recolor.color('#e94560', 'fill')}"`);
-    const raw = renderToString(<RawColors><Painted tag="circle" props={{ fill: '#e94560' }} /></RawColors>);
+    const raw = renderToString(
+      <RawColors>
+        <Painted tag="circle" props={{ fill: '#e94560' }} />
+      </RawColors>,
+    );
     expect(raw).toContain('fill="#e94560"');
   });
 
-  test('usePainter inside RawColors is the app\'s own look under any theme', () => {
+  test("usePainter inside RawColors is the app's own look under any theme", () => {
     win.AppTheme = { current: () => theme };
     win.AppThemes = { ...AppThemes };
-    function Color() { return <i>{usePainter().color('#e94560')}</i>; }
-    expect(renderToString(<RawColors><Color /></RawColors>)).toContain('#e94560');
-    expect(renderToString(<ThemeProvider><Color /></ThemeProvider>)).not.toContain('>#e94560<');
+    function Color() {
+      return <i>{usePainter().color('#e94560')}</i>;
+    }
+    expect(
+      renderToString(
+        <RawColors>
+          <Color />
+        </RawColors>,
+      ),
+    ).toContain('#e94560');
+    expect(
+      renderToString(
+        <ThemeProvider>
+          <Color />
+        </ThemeProvider>,
+      ),
+    ).not.toContain('>#e94560<');
   });
 });

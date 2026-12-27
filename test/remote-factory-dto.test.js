@@ -33,52 +33,103 @@ function keysOf(source, name) {
 const desktop = parse('shared/src/factory-types.ts');
 const phone = parse('shared/src/remote/dto-factory.ts');
 
-test('every field of a job is either made into fields of the phone\'s job or left out on purpose', () => {
+test("every field of a job is either made into fields of the phone's job or left out on purpose", () => {
   assert.deepEqual(Object.keys(JOB_FIELDS).sort(), keysOf(desktop, 'FactoryJobView'));
 });
 
-test('the phone\'s job has the fields the desktop makes, and no other', () => {
+test("the phone's job has the fields the desktop makes, and no other", () => {
   assert.deepEqual([...new Set(Object.values(JOB_FIELDS).flat())].sort(), keysOf(phone, 'FactoryJobDto'));
 });
 
 test('what a phone may not read stays out of its job', () => {
-  const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
+  const left = Object.entries(JOB_FIELDS)
+    .filter(([, made]) => made.length === 0)
+    .map(([key]) => key)
+    .sort();
   assert.deepEqual(left, ['builderBaseline', 'dependsOn', 'projectId', 'recovery', 'startedAt', 'surfaces', 'touches']);
 });
 
 test('the report and the quota are the same on both sides', () => {
   assert.deepEqual(keysOf(phone, 'FactoryReportDto'), keysOf(desktop, 'FactoryReport'));
   assert.deepEqual(keysOf(phone, 'FactoryQuotaDto'), keysOf(desktop, 'QuotaView'));
-  for (const [dto, own] of [['FactoryStageDto', 'FactoryStage'], ['FactoryLevelDto', 'FactoryLevel'], ['FactoryHumanReasonDto', 'HumanReason']]) {
-    const members = (source, name) => source.statements.find((node) => node.name?.text === name).type.types.map((type) => type.literal.text).sort();
+  for (const [dto, own] of [
+    ['FactoryStageDto', 'FactoryStage'],
+    ['FactoryLevelDto', 'FactoryLevel'],
+    ['FactoryHumanReasonDto', 'HumanReason'],
+  ]) {
+    const members = (source, name) =>
+      source.statements
+        .find((node) => node.name?.text === name)
+        .type.types.map((type) => type.literal.text)
+        .sort();
     assert.deepEqual(members(phone, dto), members(desktop, own), dto);
   }
 });
 
 test('the state a phone reads has the keys of FactoryStateDto, and a job made from every field has them all', () => {
   const full = {
-    id: 'j', projectId: 'p', seq: 1, item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
-    folder: '/f', stage: 'build', resumeStage: 'gate', waitsFor: 'checks', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
-    stages: [{ stage: 'build', startedAt: 'b' }], builderProvider: 'codex',
-    baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
-    question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,
+    id: 'j',
+    projectId: 'p',
+    seq: 1,
+    item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
+    folder: '/f',
+    stage: 'build',
+    resumeStage: 'gate',
+    waitsFor: 'checks',
+    level: 'pr',
+    round: 1,
+    roundLimit: 3,
+    risk: 'low',
+    surfaces: [],
+    reviewers: { code: 'opus' },
+    reviews: { code: 'PASS' },
+    gate: 'PASS',
+    stages: [{ stage: 'build', startedAt: 'b' }],
+    builderProvider: 'codex',
+    baseBranch: 'main',
+    branch: 'job/j',
+    worktree: '/w',
+    parentJobId: 'q',
+    dependsOn: [],
+    pr: { number: 4, url: 'https://x/pull/4' },
+    builderSessionId: 's',
+    question: 'Q?',
+    humanReason: 'error',
+    error: 'failed in /w and /f',
+    costUsd: 1,
+    createdAt: 'a',
+    startedAt: 'b',
+    updatedAt: 'c',
+    endedAt: 'd',
+    active: true,
     runs: [{ stage: 'build', provider: 'codex', model: 'gpt-x', costUsd: 0.1, costEstimated: true, at: 'e' }],
   };
   assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
   const state = toStateDto({
-    projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
-    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources', spentToday: 3,
+    projectId: 'p',
+    settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 },
+    paused: false,
+    jobs: [full],
+    marks: [],
+    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null },
+    running: 1,
+    startedToday: 1,
+    mergedCount: 2,
+    waitingFor: 'resources',
+    spentToday: 3,
     providerPause: { codex: { reason: 'Quota used up', until: 'later' } },
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
-    defaultFolder: '/f', folders: [{ path: '/f', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }],
+    defaultFolder: '/f',
+    folders: [{ path: '/f', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }],
     providers: { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: false },
-    providerQuota: { codex: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null } }, resources: { load: 1, cpus: 2, freeMb: 3 },
+    providerQuota: { codex: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null } },
+    resources: { load: 1, cpus: 2, freeMb: 3 },
   });
   assert.equal(state.platform, process.platform);
   assert.deepEqual(Object.keys(state).sort(), keysOf(phone, 'FactoryStateDto'));
 });
 
-test('a job\'s texts are cut, and the computer\'s folders are taken out of its error', () => {
+test("a job's texts are cut, and the computer's folders are taken out of its error", () => {
   const base = { id: 'j', seq: 1, item: { source: 'todo', title: 'T' }, stage: 'queued', level: 'pr', round: 0, roundLimit: 1, reviews: {}, costUsd: 0, updatedAt: 'u', active: false };
   const dto = toJobDto({ ...base, folder: '/repo', worktree: '/wt/j', question: 'q'.repeat(5000), error: `x /wt/j/a /repo/b ${'e'.repeat(700)}` });
   assert.equal(dto.question.length, 4000);
@@ -129,7 +180,14 @@ test('32: a Windows folder, as git prints it with forward slashes, and any other
 
 test('33: the reason of a provider pause and the why of a stopped job in the report lose the paths of the computer too', () => {
   const state = {
-    projectId: 'p', settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0,
+    projectId: 'p',
+    settings: { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5 },
+    paused: false,
+    jobs: [],
+    marks: [],
+    quota: null,
+    running: 0,
+    startedToday: 0,
     providerPause: { codex: { reason: 'Sign in again: cannot read /Users/me/.codex/auth.json', until: 'later' } },
     report: { since: 's', merged: [{ jobId: 'a', title: 'A' }], prReady: [], needsYou: [], decided: [], stopped: [{ jobId: 'b', title: 'B', why: 'It failed in /home/me/repo/src.' }], recovered: [{ jobId: 'c', title: 'C', why: 'Ran again: no /home/me/repo/x.' }] },
   };

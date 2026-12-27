@@ -56,14 +56,22 @@ async function keptBecause(projectId: string, found: CheckoutContext, branch: st
 async function removeFolder(projectId: string, found: CheckoutContext, branch: string, opts: RemoveWorktreeOptions) {
   const kept = await keptBecause(projectId, found, branch, opts);
   if (kept) return kept;
-  try { removeShareFolder(found.path, found.source); } catch (err) { return { error: messageOf(err) }; }
+  try {
+    removeShareFolder(found.path, found.source);
+  } catch (err) {
+    return { error: messageOf(err) };
+  }
   return null;
 }
 
 /** Delete the removed share's bookmark when asked: what worktrees.ts answers about the branch. */
 async function alsoDelete({ source, checkouts, path: share }: CheckoutContext, name: string, wanted: boolean) {
   if (!wanted) return { branchDeleted: false, branchError: null };
-  const error = await deleteBookmark(source, checkouts.filter((item) => item !== share), name);
+  const error = await deleteBookmark(
+    source,
+    checkouts.filter((item) => item !== share),
+    name,
+  );
   return { branchDeleted: !error, branchError: error || null };
 }
 
@@ -115,10 +123,9 @@ async function mergedWorktrees(projectId: string, repoPath: unknown, wanted?: un
   const ancestors = await readHg([SHARE_EXTENSION, 'log', `--rev=bookmark() and ::${node}`, '--template={node}\\n'], source);
   // No '' among them: it is what a name the repository does not have stands at.
   const merged = new Set(ancestors.split('\n').filter(Boolean));
-  const held = [...await holdersOf(checkouts.filter((item) => item !== source))];
+  const held = [...(await holdersOf(checkouts.filter((item) => item !== source)))];
   // A share with bookmarks of its own holds names the repository does not have.
-  const candidates = held.map(([name, share]) => ({ name, share, at: nodes.get(name) ?? '' }))
-    .filter(({ name, at }) => name !== base && merged.has(at));
+  const candidates = held.map(([name, share]) => ({ name, share, at: nodes.get(name) ?? '' })).filter(({ name, at }) => name !== base && merged.has(at));
   const worktrees = await mapLimit(candidates, CONCURRENCY, ({ name, share, at }) => mergedEntry(source, share, name, at));
   return { ok: true, base, worktrees };
 }

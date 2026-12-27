@@ -51,37 +51,96 @@ beforeEach(() => {
   alerts = hearAlerts();
 });
 
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('what a widget opens in a screen', () => {
   const place = { projectId: 'p', folder: '/work/shop', remote: '' };
   const cases: [Action, unknown][] = [
-    [{ op: 'open-file', path: 'src/cart.ts' }, { pathname: '/file', params: { root: '/work/shop', path: 'src/cart.ts' } }],
-    [{ op: 'open-file', path: '/work/api/readme.md' }, { pathname: '/file', params: { root: '/work/api', path: 'readme.md' } }],
+    [
+      { op: 'open-file', path: 'src/cart.ts' },
+      { pathname: '/file', params: { root: '/work/shop', path: 'src/cart.ts' } },
+    ],
+    [
+      { op: 'open-file', path: '/work/api/readme.md' },
+      { pathname: '/file', params: { root: '/work/api', path: 'readme.md' } },
+    ],
     // The innermost folder: its own page can save it.
-    [{ op: 'open-file', path: '/work/shop/site/index.html' }, { pathname: '/file', params: { root: '/work/shop/site', path: 'index.html' } }],
-    [{ op: 'open-pull-request', repoPath: '/work/shop', number: 12 }, { pathname: '/pulls/[number]', params: { ...place, number: '12' } }],
-    [{ op: 'open-merge-request', repoPath: '/work/shop', iid: 3 }, { pathname: '/gitlab/mr/[iid]', params: { ...place, iid: '3', title: '' } }],
-    [{ op: 'open-issue', repoPath: '/work/shop', number: 7 }, { pathname: '/issues/[number]', params: { ...place, number: '7' } }],
-    [{ op: 'open-issue', repoPath: '/work/shop', number: 7, service: 'gitlab' }, { pathname: '/gitlab/issue/[number]', params: { ...place, number: '7', title: '' } }],
-    [{ op: 'open-run', repoPath: '/work/shop', runId: 81 }, { pathname: '/actions/run/[id]', params: { ...place, id: '81' } }],
-    [{ op: 'open-run', repoPath: '/work/shop', runId: 81, service: 'gitlab' }, { pathname: '/gitlab/pipeline/[id]', params: { ...place, id: '81', title: '' } }],
-    [{ op: 'open-deployments', repoPath: '/work/shop' }, { pathname: '/actions/deployments', params: place }],
-    [{ op: 'open-symbol', folder: '/work/shop', name: 'shop.cart.add' }, { pathname: '/knowledge/symbol', params: { projectId: 'p', folder: '/work/shop', qn: 'shop.cart.add' } }],
-    [{ op: 'open-schedule', id: 'n1' }, { pathname: '/schedule', params: { projectId: 'p', id: 'n1' } }],
-    [{ op: 'open-page', page: 'schedules' }, { pathname: '/schedules', params: { projectId: 'p' } }],
+    [
+      { op: 'open-file', path: '/work/shop/site/index.html' },
+      { pathname: '/file', params: { root: '/work/shop/site', path: 'index.html' } },
+    ],
+    [
+      { op: 'open-pull-request', repoPath: '/work/shop', number: 12 },
+      { pathname: '/pulls/[number]', params: { ...place, number: '12' } },
+    ],
+    [
+      { op: 'open-merge-request', repoPath: '/work/shop', iid: 3 },
+      { pathname: '/gitlab/mr/[iid]', params: { ...place, iid: '3', title: '' } },
+    ],
+    [
+      { op: 'open-issue', repoPath: '/work/shop', number: 7 },
+      { pathname: '/issues/[number]', params: { ...place, number: '7' } },
+    ],
+    [
+      { op: 'open-issue', repoPath: '/work/shop', number: 7, service: 'gitlab' },
+      { pathname: '/gitlab/issue/[number]', params: { ...place, number: '7', title: '' } },
+    ],
+    [
+      { op: 'open-run', repoPath: '/work/shop', runId: 81 },
+      { pathname: '/actions/run/[id]', params: { ...place, id: '81' } },
+    ],
+    [
+      { op: 'open-run', repoPath: '/work/shop', runId: 81, service: 'gitlab' },
+      { pathname: '/gitlab/pipeline/[id]', params: { ...place, id: '81', title: '' } },
+    ],
+    [
+      { op: 'open-deployments', repoPath: '/work/shop' },
+      { pathname: '/actions/deployments', params: place },
+    ],
+    [
+      { op: 'open-symbol', folder: '/work/shop', name: 'shop.cart.add' },
+      { pathname: '/knowledge/symbol', params: { projectId: 'p', folder: '/work/shop', qn: 'shop.cart.add' } },
+    ],
+    [
+      { op: 'open-schedule', id: 'n1' },
+      { pathname: '/schedule', params: { projectId: 'p', id: 'n1' } },
+    ],
+    [
+      { op: 'open-page', page: 'schedules' },
+      { pathname: '/schedules', params: { projectId: 'p' } },
+    ],
     [{ op: 'open-page', page: 'stats' }, '/(tabs)/stats'],
     [{ op: 'open-page', page: 'task-manager' }, '/(tabs)/processes'],
     [{ op: 'commit' }, { pathname: '/git', params: { projectId: 'p', title: 'Shop' } }],
-    [{ op: 'commit', repoPath: '/work/api' }, { pathname: '/git', params: { projectId: 'p', title: 'Shop', folder: '/work/api' } }],
+    [
+      { op: 'commit', repoPath: '/work/api' },
+      { pathname: '/git', params: { projectId: 'p', title: 'Shop', folder: '/work/api' } },
+    ],
     [{ op: 'open-agent-setup' }, { pathname: '/agent-setup', params: { id: 'p' } }],
     [{ op: 'new-session' }, { pathname: '/new', params: { target: 'p:p' } }],
     [{ op: 'pick-task' }, { pathname: '/tasks', params: { projectId: 'p' } }],
-    [{ op: 'write-file', name: 'memory.md' }, { pathname: '/file', params: { root: '/work/shop', path: 'memory.md', isNew: '1' } }],
-    [{ op: 'open-commit', vcs: 'git', repoPath: '/work/api', hash: 'abc' }, { pathname: '/graph', params: { projectId: 'p', folder: '/work/api', commit: 'abc' } }],
-    [{ op: 'open-commit', vcs: 'hg', repoPath: '/work/api', hash: 'abc' }, { pathname: '/graph', params: { projectId: 'hg:p', folder: '/work/api', commit: 'abc' } }],
-    [{ op: 'open-changes', vcs: 'git', repoPath: '/work/api' }, { pathname: '/git', params: { projectId: 'p', folder: '/work/api' } }],
-    [{ op: 'open-merged', repoPath: '/work/api', mainPath: '/work/api-main' }, { pathname: '/worktrees/merged', params: { projectId: 'p', repo: '/work/api-main' } }],
+    [
+      { op: 'write-file', name: 'memory.md' },
+      { pathname: '/file', params: { root: '/work/shop', path: 'memory.md', isNew: '1' } },
+    ],
+    [
+      { op: 'open-commit', vcs: 'git', repoPath: '/work/api', hash: 'abc' },
+      { pathname: '/graph', params: { projectId: 'p', folder: '/work/api', commit: 'abc' } },
+    ],
+    [
+      { op: 'open-commit', vcs: 'hg', repoPath: '/work/api', hash: 'abc' },
+      { pathname: '/graph', params: { projectId: 'hg:p', folder: '/work/api', commit: 'abc' } },
+    ],
+    [
+      { op: 'open-changes', vcs: 'git', repoPath: '/work/api' },
+      { pathname: '/git', params: { projectId: 'p', folder: '/work/api' } },
+    ],
+    [
+      { op: 'open-merged', repoPath: '/work/api', mainPath: '/work/api-main' },
+      { pathname: '/worktrees/merged', params: { projectId: 'p', repo: '/work/api-main' } },
+    ],
   ];
 
   it.each(cases)('%j', async (action, where) => {
@@ -113,12 +172,14 @@ describe('the remote a row was read from', () => {
   const part = (service: string, repoPath: string, remote?: string) => ({ key: repoPath, name: repoPath, service, repoPath, items: [], total: 0, readAt: 1, ...(remote && { remote }) });
   const remoteOf = () => (mockPush.mock.calls.at(-1)?.[0] as { params: { remote: string } }).params.remote;
 
-  beforeEach(() => shows({
-    pulls: { parts: [part('github', '/work/api', 'fork'), part('github', '/work/shop', 'upstream'), part('gitlab', '/work/shop', 'lab')] },
-    issues: { parts: [part('github', '/work/shop', 'other')] },
-    runs: { parts: [part('github', '/work/shop')] },
-    factory: { jobs: [{ id: 'j1', folder: '/work/shop', prNumber: 40 }] },
-  }));
+  beforeEach(() =>
+    shows({
+      pulls: { parts: [part('github', '/work/api', 'fork'), part('github', '/work/shop', 'upstream'), part('gitlab', '/work/shop', 'lab')] },
+      issues: { parts: [part('github', '/work/shop', 'other')] },
+      runs: { parts: [part('github', '/work/shop')] },
+      factory: { jobs: [{ id: 'j1', folder: '/work/shop', prNumber: 40 }] },
+    }),
+  );
 
   it('is kept by the page it opens, for its repository and its service', async () => {
     const cases: [Action, SourceName[], string][] = [
@@ -235,15 +296,28 @@ describe('what the computer is asked before it opens', () => {
     { id: 'f1', title: 'Cart', items: [{ id: 'i1', text: 'Add to the cart', done: false }], archivedAt: null },
     { id: 'f0', title: 'Old', items: [{ id: 'i0', text: 'Before', done: true }], archivedAt: '2026-01-01T00:00:00Z' },
   ];
-  const todos = [{ id: 'd1', text: 'Write the guide', done: false, archivedAt: null }, { id: 'd0', text: 'Old one', done: true, archivedAt: '2026-01-01T00:00:00Z' }];
+  const todos = [
+    { id: 'd1', text: 'Write the guide', done: false, archivedAt: null },
+    { id: 'd0', text: 'Old one', done: true, archivedAt: '2026-01-01T00:00:00Z' },
+  ];
   const plan = { store: 'db', plan: { phases, done: 0, total: 1, next: null }, todos };
   const file = { path: 'src/a.ts', oldPath: null, code: 'M', kind: 'modified' as const, side: 'staged' as const };
-  const repositories = [{ path: '/work/shop', github: true, gitlab: false }, { path: '/work/api', github: true, gitlab: true }, { path: '/work/none', github: false, gitlab: false }];
+  const repositories = [
+    { path: '/work/shop', github: true, gitlab: false },
+    { path: '/work/api', github: true, gitlab: true },
+    { path: '/work/none', github: false, gitlab: false },
+  ];
 
   beforeEach(() => {
     computer.answers({
       'get-project-plan': () => plan,
-      'get-factory-state': () => ({ jobs: [{ id: 'j1', stage: 'needs-info' }, { id: 'j2', stage: 'needs-human', humanReason: 'spec-review' }, { id: 'j3', stage: 'building' }] }),
+      'get-factory-state': () => ({
+        jobs: [
+          { id: 'j1', stage: 'needs-info' },
+          { id: 'j2', stage: 'needs-human', humanReason: 'spec-review' },
+          { id: 'j3', stage: 'building' },
+        ],
+      }),
       'get-project-forges': () => ({ repositories }),
       'review-activity': () => ({ sessionId: 'review' }),
       'get-project-git-diff': () => ({ diff: '' }),
@@ -275,7 +349,12 @@ describe('what the computer is asked before it opens', () => {
     expect(phase).toContain('Work on this phase');
     expect(item).toContain('from phase "Cart"');
     expect(todo).toContain('Work on this todo');
-    for (const [from, id] of [['plan', 'i0'], ['plan', 'f0'], ['plan', 'x']] as const) expect(await run({ op: 'start-plan-item', file: from, id }, { page })).toBe(false);
+    for (const [from, id] of [
+      ['plan', 'i0'],
+      ['plan', 'f0'],
+      ['plan', 'x'],
+    ] as const)
+      expect(await run({ op: 'start-plan-item', file: from, id }, { page })).toBe(false);
     expect(alerts.texts().at(-1)).toBe('That did not work: This item is no longer in the plan.');
     expect(await run({ op: 'start-plan-item', file: 'todos', id: 'd0' }, { page })).toBe(false);
     expect(alerts.texts().at(-1)).toBe('That did not work: This todo is no longer there.');
@@ -295,14 +374,14 @@ describe('what the computer is asked before it opens', () => {
     expect(page.selectTab.mock.calls).toEqual([['factory'], ['factory'], ['factory']]);
 
     for (const action of [{ jobId: 'gone' }, { jobId: 'j3', at: 'answer' }, { jobId: 'j1', at: 'spec' }] as const) expect(await run({ op: 'open-job', ...action }, { page, sources: ['factory'] })).toBe(false);
-    expect(alerts.texts()).toEqual([
-      'That did not work: This job is no longer there.',
-      'That did not work: This question is no longer open: it was answered, or the job went on.',
-      'That did not work: This spec no longer waits for your approval.',
-    ]);
+    expect(alerts.texts()).toEqual(['That did not work: This job is no longer there.', 'That did not work: This question is no longer open: it was answered, or the job went on.', 'That did not work: This spec no longer waits for your approval.']);
     expect(forced()).toEqual(['p:factory!', 'p:factory!', 'p:factory!']);
     // A computer that does not answer: the tab says it.
-    computer.answers({ 'get-factory-state': () => { throw new Error('busy'); } });
+    computer.answers({
+      'get-factory-state': () => {
+        throw new Error('busy');
+      },
+    });
     expect(await run({ op: 'open-job', jobId: 'gone' }, { page })).toBe(true);
     expect(page.selectTab).toHaveBeenCalledTimes(4);
   });
@@ -377,10 +456,16 @@ describe('what the computer is asked before it opens', () => {
 
   it('opens nothing over another screen when the user went elsewhere meanwhile', async () => {
     const actions: Action[] = [
-      { op: 'open-tab', tab: 'plan', view: 'f1' }, { op: 'start-plan-item', file: 'plan', id: 'i1' }, { op: 'open-job', jobId: 'j1' }, { op: 'new-pull-request' },
-      { op: 'new-pull-request', repoPath: '/work/shop' }, { op: 'open-changes', vcs: 'git', repoPath: '/work/api', file }, { op: 'review-activity' },
+      { op: 'open-tab', tab: 'plan', view: 'f1' },
+      { op: 'start-plan-item', file: 'plan', id: 'i1' },
+      { op: 'open-job', jobId: 'j1' },
+      { op: 'new-pull-request' },
+      { op: 'new-pull-request', repoPath: '/work/shop' },
+      { op: 'open-changes', vcs: 'git', repoPath: '/work/api', file },
+      { op: 'review-activity' },
       // Gone too: the message would be of what is not on screen.
-      { op: 'open-tab', tab: 'plan', view: 'gone' }, { op: 'open-job', jobId: 'gone' },
+      { op: 'open-tab', tab: 'plan', view: 'gone' },
+      { op: 'open-job', jobId: 'gone' },
     ];
     for (const action of actions) {
       const page = pageOf({ isInView: () => false });

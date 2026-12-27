@@ -30,7 +30,8 @@ export interface SettingsPatcherWiring {
 function createPatcher(deps: SettingsPatcherWiring) {
   const { getSetting, setSetting, dbModule, opencodeTools, guardRulesChanged, launchableHarnessIds, shellProfileIds, onHarnessesChanged, lspManager, webContents, emit, log } = deps;
   return createSettingsPatcher({
-    getSetting, withTransaction: fn => dbModule.withImmediateTransaction(fn),
+    getSetting,
+    withTransaction: (fn) => dbModule.withImmediateTransaction(fn),
     // An OpenCode session follows its folder's setting at once (opencode-tools.ts).
     setSetting: (key, value) => {
       setSetting(key, value);
@@ -74,7 +75,11 @@ function harnessSetChangedOf({ stopHarnessWatchers, startHarnessWatchers, restar
     stopHarnessWatchers();
     startHarnessWatchers();
     restartProjectsWatcher();
-    try { reconcileCacheFromFilesystem(); } catch (err) { log.error('[harness-toggle]', messageIn(err)); }
+    try {
+      reconcileCacheFromFilesystem();
+    } catch (err) {
+      log.error('[harness-toggle]', messageIn(err));
+    }
     notifyRendererProjectsChanged();
     // The status bar quota gauge only re-reads on a 5-minute timer, so
     // without this a switched-off CLI keeps its bars until the next tick.
@@ -82,9 +87,7 @@ function harnessSetChangedOf({ stopHarnessWatchers, startHarnessWatchers, restar
   };
 }
 
-export type SettingsIpcState = Pick<SettingsDeps,
-  'allHarnesses' | 'deleteSetting' | 'disabledHarnessIds' | 'effectiveSettings' | 'getHarness' | 'getSetting' | 'shellProfileChoices'
-  | 'keepOneHarnessOn' | 'log' | 'projects' | 'setSetting' | 'SETTING_DEFAULTS' | 'SettingsModel'>;
+export type SettingsIpcState = Pick<SettingsDeps, 'allHarnesses' | 'deleteSetting' | 'disabledHarnessIds' | 'effectiveSettings' | 'getHarness' | 'getSetting' | 'shellProfileChoices' | 'keepOneHarnessOn' | 'log' | 'projects' | 'setSetting' | 'SETTING_DEFAULTS' | 'SettingsModel'>;
 
 export interface SettingsWiringDeps {
   ipcMain: Parameters<typeof registerSettings>[0];
@@ -101,10 +104,15 @@ export function createSettingsWiring({ ipcMain, state, late, launchableHarnessId
   const settingsPatcher = createPatcher({ ...patcher, launchableHarnessIds, onHarnessesChanged: harnessSetChanged });
   registerSettings(ipcMain, {
     ...state,
-    harnessSetChanged, launchableHarnessIds,
+    harnessSetChanged,
+    launchableHarnessIds,
     settingsPatcher,
-    get opencodeTools() { return late().opencodeTools; },
-    get terminalEngineStatus() { return late().terminalEngineStatus; },
+    get opencodeTools() {
+      return late().opencodeTools;
+    },
+    get terminalEngineStatus() {
+      return late().terminalEngineStatus;
+    },
   });
   return { settingsPatcher };
 }

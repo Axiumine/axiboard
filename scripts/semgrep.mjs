@@ -206,9 +206,7 @@ function fail(/** @type {string} */ message) {
 
 const NO_ENGINE = 'neither semgrep (pipx install semgrep, brew install semgrep) nor Docker with a running daemon is available';
 const NO_DOCKER = 'Docker is not installed or its daemon is not running';
-const NO_BASELINE =
-  'no release tag (vX.Y.Z) before this commit to compare to: fetch the tags and the history (git fetch --tags --unshallow), ' +
-  'name a commit with --baseline REF, or measure with --report';
+const NO_BASELINE = 'no release tag (vX.Y.Z) before this commit to compare to: fetch the tags and the history (git fetch --tags --unshallow), ' + 'name a commit with --baseline REF, or measure with --report';
 
 /**
  * The engine and what to compare to (nothing with --report, else --baseline, else the previous release), or a problem.

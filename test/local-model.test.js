@@ -17,7 +17,11 @@ const { VOICE_FIELDS } = require(srcPaths.file('shared/src/settings-voice'));
 
 const HERE = [{ address: '127.0.0.1', family: 4 }];
 const never = () => new AbortController().signal;
-const hasCode = (code) => (err) => { assert.equal(err.name, 'ModelProblem', err.stack); assert.equal(err.code, code); return true; };
+const hasCode = (code) => (err) => {
+  assert.equal(err.name, 'ModelProblem', err.stack);
+  assert.equal(err.code, code);
+  return true;
+};
 const at = (ollama) => new Ollama({ address: () => ollama.address });
 const TOOL = { name: 'find', description: 'Finds.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: {} };
 const ask = (more = {}) => ({ model: MODEL, messages: [{ role: 'user', content: 'ciao' }], keepAlive: '10m', maxTokens: 100, ...more });
@@ -26,7 +30,10 @@ const ask = (more = {}) => ({ model: MODEL, messages: [{ role: 'user', content: 
 
 const asked = async (given, found = HERE) => {
   const names = [];
-  const endpoint = await endpointOf(given, async (name) => { names.push(name); return found; });
+  const endpoint = await endpointOf(given, async (name) => {
+    names.push(name);
+    return found;
+  });
   return { ...endpoint, names };
 };
 
@@ -49,7 +56,12 @@ test('an address that is not of this computer is refused, whatever its name says
   await assert.rejects(asked('http://user@127.0.0.1'), hasCode('elsewhere'));
   await assert.rejects(asked('http://:secret@127.0.0.1'), hasCode('elsewhere'));
   await assert.rejects(asked('not an address'), hasCode('elsewhere'));
-  await assert.rejects(endpointOf('nowhere', async () => { throw new Error('ENOTFOUND'); }), hasCode('offline'));
+  await assert.rejects(
+    endpointOf('nowhere', async () => {
+      throw new Error('ENOTFOUND');
+    }),
+    hasCode('offline'),
+  );
 });
 
 test('the connection goes to the number that was checked, and a name is resolved by the system', async (t) => {
@@ -136,7 +148,10 @@ test('a model of the cloud is refused before anything is asked about it', async 
   await assert.rejects(app.download('not a name', { signal: never(), onProgress: () => {} }), hasCode('cloud'));
   assert.deepEqual(ollama.seen, []);
   await assert.rejects(app.chat(ask({ model: 'mine' }), { signal: never() }), hasCode('cloud'));
-  assert.deepEqual(ollama.seen.map(({ path }) => path), ['/api/tags']);
+  assert.deepEqual(
+    ollama.seen.map(({ path }) => path),
+    ['/api/tags'],
+  );
   await assert.rejects(app.chat(ask({ model: 'hidden' }), { signal: never() }), hasCode('cloud'));
   assert.deepEqual(ollama.asked('/api/chat'), []);
 });
@@ -149,7 +164,11 @@ test('only a model in GGUF keeps what it is asked in the memory alone', () => {
 });
 
 test('a model that would leave on the disk what it is asked is refused before anything is sent to it, and is not listed', async (t) => {
-  const kept = [{ name: 'apple:4b', format: 'safetensors' }, { name: 'new:4b', format: 'one of tomorrow' }, { name: 'silent:4b', format: null }];
+  const kept = [
+    { name: 'apple:4b', format: 'safetensors' },
+    { name: 'new:4b', format: 'one of tomorrow' },
+    { name: 'silent:4b', format: null },
+  ];
   const ollama = await startOllama(t, [{ name: MODEL, size: 7 }, ...kept]);
   const app = at(ollama);
   for (const { name } of kept) {
@@ -171,7 +190,11 @@ test('a model whose files are changed under the same name is looked at again, ea
 
 test('an answer that comes from a server is cut at its first piece', async (t) => {
   const ollama = await startOllama(t);
-  ollama.chats = [(response) => { writeLines(response, { remote_host: 'https://ollama.com', message: { content: 'x' }, done: false }); }];
+  ollama.chats = [
+    (response) => {
+      writeLines(response, { remote_host: 'https://ollama.com', message: { content: 'x' }, done: false });
+    },
+  ];
   const heard = [];
   await assert.rejects(at(ollama).chat(ask(), { signal: never(), onText: (text) => heard.push(text) }), hasCode('cloud'));
   assert.deepEqual(heard, []);
@@ -194,7 +217,11 @@ test('an answer is put together from its pieces, with the calls and whether all 
 
 test('a version of Ollama that does not say what it had kept is judged by the time it took', async (t) => {
   const ollama = await startOllama(t);
-  for (const [ns, isReadAgain] of [[2.7e9, true], [9e7, false], [undefined, false]]) {
+  for (const [ns, isReadAgain] of [
+    [2.7e9, true],
+    [9e7, false],
+    [undefined, false],
+  ]) {
     ollama.chats = [said({ more: { prompt_eval_cached_count: undefined, prompt_eval_duration: ns } })];
     assert.equal((await at(ollama).chat(ask(), { signal: never() })).isReadAgain, isReadAgain, String(ns));
   }
@@ -202,23 +229,35 @@ test('a version of Ollama that does not say what it had kept is judged by the ti
 
 test('a call that is written badly has no name and no arguments, and is for who runs it to refuse', async (t) => {
   const ollama = await startOllama(t);
-  ollama.chats = [(response) => { writeLines(response, { message: { tool_calls: [null, { function: { name: 3, arguments: 'x' } }] }, done: true }); response.end(); }];
-  assert.deepEqual((await at(ollama).chat(ask(), { signal: never() })).calls, [{ name: '', args: {} }, { name: '', args: {} }]);
+  ollama.chats = [
+    (response) => {
+      writeLines(response, { message: { tool_calls: [null, { function: { name: 3, arguments: 'x' } }] }, done: true });
+      response.end();
+    },
+  ];
+  assert.deepEqual((await at(ollama).chat(ask(), { signal: never() })).calls, [
+    { name: '', args: {} },
+    { name: '', args: {} },
+  ]);
 });
 
 test('what is asked says every time what Ollama would otherwise choose', () => {
   const messages = [
-    { role: 'system', content: 'S' }, { role: 'user', content: 'U', images: ['AAAA'] },
-    { role: 'assistant', content: '', calls: [{ name: 'find', args: { query: 'x' } }] }, { role: 'tool', name: 'find', content: '{}' }, { role: 'assistant', content: 'Fine.' },
+    { role: 'system', content: 'S' },
+    { role: 'user', content: 'U', images: ['AAAA'] },
+    { role: 'assistant', content: '', calls: [{ name: 'find', args: { query: 'x' } }] },
+    { role: 'tool', name: 'find', content: '{}' },
+    { role: 'assistant', content: 'Fine.' },
   ];
   assert.deepEqual(bodyOf(ask({ messages, tools: [TOOL], format: { type: 'object' } })), {
-    model: MODEL, stream: true, think: false, keep_alive: '10m',
-    messages: [
-      messages[0], messages[1], { role: 'assistant', content: '', tool_calls: [{ function: { name: 'find', arguments: { query: 'x' } } }] },
-      { role: 'tool', tool_name: 'find', content: '{}' }, { role: 'assistant', content: 'Fine.' },
-    ],
+    model: MODEL,
+    stream: true,
+    think: false,
+    keep_alive: '10m',
+    messages: [messages[0], messages[1], { role: 'assistant', content: '', tool_calls: [{ function: { name: 'find', arguments: { query: 'x' } } }] }, { role: 'tool', tool_name: 'find', content: '{}' }, { role: 'assistant', content: 'Fine.' }],
     tools: [{ type: 'function', function: { name: 'find', description: 'Finds.', parameters: TOOL.inputSchema } }],
-    format: { type: 'object' }, options: { temperature: 0, seed: 1, num_ctx: 8192, num_batch: 1024, num_predict: 100 },
+    format: { type: 'object' },
+    options: { temperature: 0, seed: 1, num_ctx: 8192, num_batch: 1024, num_predict: 100 },
   });
   assert.equal(bodyOf(ask({ think: true })).think, true);
 });
@@ -234,10 +273,21 @@ test('what goes wrong has a code: a call nobody can read, a model that is gone, 
   await code(refused(500, 'out of memory'), 'failed');
   await code(refused(404, 'model not found'), 'missing');
   await code((response) => response.writeHead(500).end(), 'failed');
-  await code((response) => { writeLines(response, { error: 'XML syntax error on line 1' }); response.end(); }, 'bad-call');
-  await code((response) => { writeLines(response, { message: { content: 'a' }, done: false }); response.end(); }, 'failed');
-  await code((response) => { writeLines(response, { message: { content: 'a' }, done: false }); response.destroy(); }, 'offline');
-  await code((response) => { response.end('x'.repeat(4_000_001)); }, 'too-long');
+  await code((response) => {
+    writeLines(response, { error: 'XML syntax error on line 1' });
+    response.end();
+  }, 'bad-call');
+  await code((response) => {
+    writeLines(response, { message: { content: 'a' }, done: false });
+    response.end();
+  }, 'failed');
+  await code((response) => {
+    writeLines(response, { message: { content: 'a' }, done: false });
+    response.destroy();
+  }, 'offline');
+  await code((response) => {
+    response.end('x'.repeat(4_000_001));
+  }, 'too-long');
   await code(said({ texts: ['x'.repeat(100_001)] }), 'too-long');
   await code(said({ calls: Array.from({ length: 9 }, () => ['find', {}]) }), 'too-long');
   await assert.rejects(app.chat(ask({ model: 'other' }), { signal: never() }), hasCode('missing'));
@@ -247,9 +297,22 @@ test('what is cancelled closes the connection, and Ollama stops writing', async 
   const ollama = await startOllama(t);
   const cancel = new AbortController();
   const closed = new Promise((resolve) => {
-    ollama.chats = [(response) => { response.on('close', resolve); writeLines(response, { message: { content: 'a' }, done: false }); }];
+    ollama.chats = [
+      (response) => {
+        response.on('close', resolve);
+        writeLines(response, { message: { content: 'a' }, done: false });
+      },
+    ];
   });
-  await assert.rejects(at(ollama).chat(ask(), { signal: cancel.signal, onText: () => { cancel.abort(); } }), hasCode('cancelled'));
+  await assert.rejects(
+    at(ollama).chat(ask(), {
+      signal: cancel.signal,
+      onText: () => {
+        cancel.abort();
+      },
+    }),
+    hasCode('cancelled'),
+  );
   await closed;
 });
 
@@ -266,7 +329,14 @@ test('a model is taken out of the memory only when it is in it', async (t) => {
   ollama.instead['/api/ps'] = (response) => response.end('{}');
   await app.unload(MODEL);
   await new Ollama({ address: () => '127.0.0.1:1' }).unload(MODEL);
-  await assert.rejects(new Ollama({ address: () => { throw new Error('a bug'); } }).unload(MODEL), /a bug/);
+  await assert.rejects(
+    new Ollama({
+      address: () => {
+        throw new Error('a bug');
+      },
+    }).unload(MODEL),
+    /a bug/,
+  );
 });
 
 test('a download says how much of all its files has come, and is over when Ollama says so', async (t) => {
@@ -274,9 +344,17 @@ test('a download says how much of all its files has come, and is over when Ollam
   const app = at(ollama);
   const steps = [];
   await app.download(MODEL, { signal: never(), onProgress: (step) => steps.push(step) });
-  assert.deepEqual(steps, [{ done: 0, total: 0 }, { done: 100, total: 300 }, { done: 100, total: 400 }, { done: 300, total: 400 }]);
+  assert.deepEqual(steps, [
+    { done: 0, total: 0 },
+    { done: 100, total: 300 },
+    { done: 100, total: 400 },
+    { done: 300, total: 400 },
+  ]);
   assert.deepEqual(ollama.asked('/api/pull'), [{ model: MODEL, stream: true }]);
-  ollama.instead['/api/pull'] = (response) => { writeLines(response, { status: 'x', digest: 'd' }); response.end(); };
+  ollama.instead['/api/pull'] = (response) => {
+    writeLines(response, { status: 'x', digest: 'd' });
+    response.end();
+  };
   await assert.rejects(app.download(MODEL, { signal: never(), onProgress: () => {} }), hasCode('failed'));
   ollama.instead['/api/pull'] = refused(500, 'pull model manifest: file does not exist');
   await assert.rejects(app.download(MODEL, { signal: never(), onProgress: () => {} }), hasCode('failed'));

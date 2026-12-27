@@ -35,16 +35,36 @@ function bootProjectsWatcher(host: WatchHost, { detectSessionTransitions }: Tran
   // (app/projects-watcher.ts). main.ts's state is read when it starts, on each
   // event and when the changes are flushed, and each watcher is handed back.
   const projectsWatching = createProjectsWatcher(() => ({
-    fs, path, PROJECTS_DIR, DEFAULT_HARNESS, harnessEnabled, claudeHarness, hasPendingLaunches, resolvePendingLaunches,
-    detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged, setTimeout, clearTimeout, console,
+    fs,
+    path,
+    PROJECTS_DIR,
+    DEFAULT_HARNESS,
+    harnessEnabled,
+    claudeHarness,
+    hasPendingLaunches,
+    resolvePendingLaunches,
+    detectSessionTransitions,
+    refreshFolder,
+    notifyRendererProjectsChanged,
+    setTimeout,
+    clearTimeout,
+    console,
     claudeRoots: () => claudeAccounts.projectsRoots().map(({ root }) => root),
-    setProjectsWatcher: (watcher: import('fs').FSWatcher) => { projectsWatchers.push(watcher); },
+    setProjectsWatcher: (watcher: import('fs').FSWatcher) => {
+      projectsWatchers.push(watcher);
+    },
   }));
   function startProjectsWatcher() {
     projectsWatching.startProjectsWatcher();
   }
   function stopProjectsWatcher() {
-    for (const watcher of projectsWatchers) { try { watcher.close(); } catch { /* it is closed already */ } }
+    for (const watcher of projectsWatchers) {
+      try {
+        watcher.close();
+      } catch {
+        /* it is closed already */
+      }
+    }
     projectsWatchers = [];
   }
   function restartProjectsWatcher() {
@@ -59,8 +79,20 @@ function bootPendingLaunches(host: WatchHost, { claimSessionId, isSessionIdClaim
   // Pending launches (app/pending-launch.ts): a session started under a temporary
   // id gets its real one when its transcript turns up. main.ts's state is read when they run.
   const pendingLaunch = createPendingLaunch(() => ({
-    activeSessions, getHarness, DEFAULT_HARNESS, PROJECTS_DIR, fs, path, log, emit, dbModule,
-    claimSessionId, isSessionIdClaimed, rekeyMcpServer, moveSessionAssignment, rekeyPlanLinks,
+    activeSessions,
+    getHarness,
+    DEFAULT_HARNESS,
+    PROJECTS_DIR,
+    fs,
+    path,
+    log,
+    emit,
+    dbModule,
+    claimSessionId,
+    isSessionIdClaimed,
+    rekeyMcpServer,
+    moveSessionAssignment,
+    rekeyPlanLinks,
   }));
   const { resolvePendingLaunches, sweepPendingLaunches, pendingLaunchTags, hasPendingLaunches } = pendingLaunch;
   return { resolvePendingLaunches, sweepPendingLaunches, pendingLaunchTags, hasPendingLaunches };
@@ -73,9 +105,24 @@ function bootPendingLaunches(host: WatchHost, { claimSessionId, isSessionIdClaim
 function bootHarnessWatchers(host: WatchHost, { resolvePendingLaunches, pendingLaunchTags, hasPendingLaunches }: ReturnType<typeof bootPendingLaunches>) {
   const { availableHarnesses, harnessEnabled, getHarnessForFolder, sessionCache, refreshFolder, refreshHarnessTitles, notifyRendererProjectsChanged, opencodeTools, log, allHarnesses, emit } = host;
   return watchLateHarnesses(createHarnessWatchers, () => ({
-    fs, path, availableHarnesses, harnessEnabled, getHarnessForFolder, hasPendingLaunches, resolvePendingLaunches,
-    pendingLaunchTags, sessionCache, refreshFolder, refreshHarnessTitles, notifyRendererProjectsChanged, opencodeTools, log,
-    setTimeout, clearTimeout, allHarnesses, emit,
+    fs,
+    path,
+    availableHarnesses,
+    harnessEnabled,
+    getHarnessForFolder,
+    hasPendingLaunches,
+    resolvePendingLaunches,
+    pendingLaunchTags,
+    sessionCache,
+    refreshFolder,
+    refreshHarnessTitles,
+    notifyRendererProjectsChanged,
+    opencodeTools,
+    log,
+    setTimeout,
+    clearTimeout,
+    allHarnesses,
+    emit,
   }));
 }
 

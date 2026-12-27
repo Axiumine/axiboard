@@ -14,7 +14,10 @@ const COMMITS = { commits: true, checks: false, pulls: false, command: null };
 const REPO = '/repo';
 
 /** Lets what is queued run: the fake reads answer at once. */
-const flush = () => new Promise<void>((resolve) => { setImmediate(resolve); });
+const flush = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
 
 interface World {
   local: string[];
@@ -41,18 +44,28 @@ function watchRig(t: TestContext, tasks = ['task']) {
     store.saveCondition(id, COMMITS);
   }
   const world: World = {
-    local: ['base'], remote: ['base'], remoteDown: false, off: false, cannotCompare: false, hold: null, holdCompare: null,
-    now: new Date(2026, 11, 1, 9, 0), reads: 0, notified: 0,
+    local: ['base'],
+    remote: ['base'],
+    remoteDown: false,
+    off: false,
+    cannotCompare: false,
+    hold: null,
+    holdCompare: null,
+    now: new Date(2026, 11, 1, 9, 0),
+    reads: 0,
+    notified: 0,
   };
   const sessions = new Map<string, SessionNow>();
   const errors: unknown[][] = [];
-  const column = (name: string, table: string, id: string): unknown =>
-    fieldsOf(database.prepare(`SELECT ${name} AS value FROM ${table} WHERE ${table === 'schedules' ? 'id' : 'scheduleId'} = ?`).get(id)).value;
+  const column = (name: string, table: string, id: string): unknown => fieldsOf(database.prepare(`SELECT ${name} AS value FROM ${table} WHERE ${table === 'schedules' ? 'id' : 'scheduleId'} = ?`).get(id)).value;
   const watch = createWatch({
     store,
     session: (id) => sessions.get(id) || null,
     placeOf: () => ({ cwd: REPO, folders: [REPO] }),
-    lastSession: (id) => { const last = column('lastSessionId', 'schedules', id); return typeof last === 'string' ? last : null; },
+    lastSession: (id) => {
+      const last = column('lastSessionId', 'schedules', id);
+      return typeof last === 'string' ? last : null;
+    },
     off: () => world.off,
     read: async () => {
       world.reads += 1;
@@ -65,7 +78,9 @@ function watchRig(t: TestContext, tasks = ['task']) {
       return world.cannotCompare ? null : fresh.length > 0;
     },
     now: () => world.now,
-    notify: () => { world.notified += 1; },
+    notify: () => {
+      world.notified += 1;
+    },
     log: { error: (...args) => errors.push(args) },
   });
   const kept = (name: string, id: string): unknown => column(name, 'schedule_checks', id);
@@ -81,17 +96,40 @@ function watchRig(t: TestContext, tasks = ['task']) {
     return sessionId;
   }
   const session = (id: string, over: Partial<SessionNow>) => Object.assign(present(sessions.get(id), `session ${id}`), over);
-  const event = (channel: string, ...args: unknown[]) => { watch.sessionEvent(channel, args); };
-  const work = (id: string) => { session(id, { busy: true, asking: false, worked: true }); event('cli-busy-state', id, true); };
-  const idle = (id: string) => { session(id, { busy: false }); event('cli-busy-state', id, false); };
+  const event = (channel: string, ...args: unknown[]) => {
+    watch.sessionEvent(channel, args);
+  };
+  const work = (id: string) => {
+    session(id, { busy: true, asking: false, worked: true });
+    event('cli-busy-state', id, true);
+  };
+  const idle = (id: string) => {
+    session(id, { busy: false });
+    event('cli-busy-state', id, false);
+  };
   /** The wait after a turn, over. */
-  const settle = async () => { t.mock.timers.tick(SETTLE_MS); await flush(); };
-  const finish = async (id: string) => { idle(id); await settle(); };
-  const exit = async (id: string) => { session(id, { exited: true }); event('process-exited', id, 0); sessions.delete(id); await flush(); };
-  const commit = (name: string) => { world.local.push(name); };
+  const settle = async () => {
+    t.mock.timers.tick(SETTLE_MS);
+    await flush();
+  };
+  const finish = async (id: string) => {
+    idle(id);
+    await settle();
+  };
+  const exit = async (id: string) => {
+    session(id, { exited: true });
+    event('process-exited', id, 0);
+    sessions.delete(id);
+    await flush();
+  };
+  const commit = (name: string) => {
+    world.local.push(name);
+  };
   /** A check as the clock makes it: the news it would start for, or null. */
   const check = (id = 'task') => watch.check(id);
-  const tick = (ms: number) => { t.mock.timers.tick(ms); };
+  const tick = (ms: number) => {
+    t.mock.timers.tick(ms);
+  };
   return { watch, store, database, world, sessions, errors, text, awaiting, state, run, session, event, work, idle, settle, finish, exit, commit, check, flush, tick };
 }
 

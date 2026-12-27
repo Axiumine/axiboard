@@ -74,10 +74,7 @@ export interface SpokenControlDeps {
 }
 
 /** What waits for the user's yes now, and since when. */
-type Open =
-  | { what: 'question'; id: string; since: number; isClickOnly: boolean }
-  | { what: 'plan'; plan: PlanView; since: number }
-  | { what: 'both' };
+type Open = { what: 'question'; id: string; since: number; isClickOnly: boolean } | { what: 'plan'; plan: PlanView; since: number } | { what: 'both' };
 
 /** The words that answer what is open; the other yeses begin something by themselves. */
 const APPROVES: ReadonlySet<Control['kind']> = new Set(['yes', 'do-it', 'guide']);
@@ -122,16 +119,16 @@ export class SpokenControl {
   }
 
   readonly #decisions: Readonly<Record<Exclude<Word, 'undo' | 'pause'>, (at: number) => Heard | null>> = {
-    yes: at => this.#yes(null, at),
-    'do-it': at => this.#yes('do-it', at),
-    guide: at => this.#yes('guide', at),
-    no: at => this.#no(at),
+    yes: (at) => this.#yes(null, at),
+    'do-it': (at) => this.#yes('do-it', at),
+    guide: (at) => this.#yes('guide', at),
+    no: (at) => this.#no(at),
     stop: () => this.#end(),
     cancel: () => this.#end(),
     resume: () => (this.#deps.plans.resume() ? { did: 'resumed' } : null),
     explain: () => this.#explain(),
-    'step-done': at => STEP_DONE[this.#deps.work.stepDoneByVoice(at)],
-    'show-where': at => heardOf(this.#deps.where.showByVoice(at)),
+    'step-done': (at) => STEP_DONE[this.#deps.work.stepDoneByVoice(at)],
+    'show-where': (at) => heardOf(this.#deps.where.showByVoice(at)),
     again: () => this.#again(),
   };
 
@@ -167,7 +164,10 @@ export class SpokenControl {
   }
 
   #open(): Open | null {
-    const asked = this.#deps.confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID);
+    const asked = this.#deps
+      .confirmations()
+      .list()
+      .find(({ sessionId }) => sessionId === VOICE_ID);
     const plan = this.#deps.plans.current();
     const isPlanOpen = plan?.state === 'proposed';
     // A plan that is being written again takes no yes: what is said is for the question.

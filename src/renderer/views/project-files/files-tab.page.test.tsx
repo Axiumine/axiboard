@@ -5,13 +5,25 @@
 import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface MenuRow { label?: string; head?: string; sep?: boolean; onClick?: () => unknown }
+interface MenuRow {
+  label?: string;
+  head?: string;
+  sep?: boolean;
+  onClick?: () => unknown;
+}
 const h = vi.hoisted((): { alerts: unknown[]; menus: Array<{ items: MenuRow[]; at: unknown }> } => ({ alerts: [], menus: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('../../ui/context-menu', async (original) => ({
   ...(await original<typeof import('../../ui/context-menu')>()),
-  showContextMenu: (items: MenuRow[], at: unknown) => { h.menus.push({ items, at }); },
+  showContextMenu: (items: MenuRow[], at: unknown) => {
+    h.menus.push({ items, at });
+  },
 }));
 
 import { must, pick } from '../../../../testing/dom-query';
@@ -20,8 +32,19 @@ import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
 import { callsOf } from '../../../../testing/must';
 
-const flush = async () => { for (let i = 0; i < 16; i += 1) await Promise.resolve(); };
-const LISTING = (_root: string, rel: string) => ({ ok: true, entries: rel === '' ? [{ name: 'docs', relativePath: 'docs', type: 'directory' }, { name: 'top.md', relativePath: 'top.md', type: 'file', viewable: true }] : [{ name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true }] });
+const flush = async () => {
+  for (let i = 0; i < 16; i += 1) await Promise.resolve();
+};
+const LISTING = (_root: string, rel: string) => ({
+  ok: true,
+  entries:
+    rel === ''
+      ? [
+          { name: 'docs', relativePath: 'docs', type: 'directory' },
+          { name: 'top.md', relativePath: 'top.md', type: 'file', viewable: true },
+        ]
+      : [{ name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true }],
+});
 
 let world: TabWorld;
 let body: HTMLElement;
@@ -32,10 +55,15 @@ beforeEach(async () => {
   world = await loadTab();
   body = must(world.viewer.querySelector<HTMLElement>('#ws-body'));
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const stateOf = () => world.tab.filesState(world.project, ROOT);
-const draw = async () => { await world.tab.renderFilesTab(world.project, body); await flush(); };
+const draw = async () => {
+  await world.tab.renderFilesTab(world.project, body);
+  await flush();
+};
 const lastMenu = () => must(h.menus.at(-1));
 const act = (name: string): HTMLElement => pick(body, `[data-act="${name}"]`);
 
@@ -45,14 +73,14 @@ describe('the header and the roots', () => {
     await draw();
     expect(body.classList.contains('ws-body--files')).toBe(true);
     const roots = [...body.querySelectorAll<HTMLElement>('.ws-files-root')];
-    expect(roots.map(root => root.dataset.root)).toEqual([ROOT, APP, '/code/app.worktrees/feature']);
-    expect(roots.map(root => root.classList.contains('active'))).toEqual([true, false, false]);
+    expect(roots.map((root) => root.dataset.root)).toEqual([ROOT, APP, '/code/app.worktrees/feature']);
+    expect(roots.map((root) => root.classList.contains('active'))).toEqual([true, false, false]);
     expect(body.querySelector('.ws-files-hint')).not.toBeNull();
     expect(pick(body, '.ws-files-title').textContent).toBe('Project folder');
     expect([...body.querySelectorAll('.ws-file-row')]).toHaveLength(2);
   });
 
-  test('a click on another folder\'s tab shows it; on the one shown does nothing', async () => {
+  test("a click on another folder's tab shows it; on the one shown does nothing", async () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();
     const before = pick(body, '.ws-files');
@@ -88,8 +116,8 @@ describe('the header and the roots', () => {
   });
 
   test('the header actions of the two views', () => {
-    expect(world.tab.filesHeadActions('explorer').map(action => action.act)).toEqual(['new-file', 'new-folder', 'refresh', 'collapse', 'open']);
-    expect(world.tab.filesHeadActions('search').map(action => action.act)).toEqual(['search-refresh', 'search-clear', 'search-collapse']);
+    expect(world.tab.filesHeadActions('explorer').map((action) => action.act)).toEqual(['new-file', 'new-folder', 'refresh', 'collapse', 'open']);
+    expect(world.tab.filesHeadActions('search').map((action) => action.act)).toEqual(['search-refresh', 'search-clear', 'search-collapse']);
   });
 });
 
@@ -112,7 +140,7 @@ describe('the side panel views', () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();
     fireEvent.click(pick(body, '.ws-files-view[data-view="explorer"]'));
-    expect(world.log.filter(entry => entry[0] === 'focusFilesSearch')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'focusFilesSearch')).toEqual([]);
     fireEvent.click(pick(body, '.ws-files-view[data-view="search"]'));
     await flush();
     expect(world.tab.filesSideView(world.project)).toBe('search');
@@ -126,7 +154,7 @@ describe('the side panel views', () => {
     world.tab.filesUi(world.project).view = 'search';
     await draw();
     fireEvent.click(act('search-refresh'));
-    expect(world.log.filter(entry => entry[0] === 'search-refresh')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry[0] === 'search-refresh')).toHaveLength(1);
     world.globals.filesSearchHeadHandlers = () => ({});
     await draw();
     world.log.length = 0;
@@ -140,7 +168,7 @@ describe('More Actions', () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();
     fireEvent.click(act('more'));
-    const labels = lastMenu().items.map(row => row.label ?? (row.sep ? '-' : row.head));
+    const labels = lastMenu().items.map((row) => row.label ?? (row.sep ? '-' : row.head));
     expect(labels).toEqual(['Refresh Explorer', 'Open Folder', '-', 'Expand All', 'Collapse All', '-', 'Enable Selection']);
     expect(lastMenu().at).toEqual({ anchor: act('more') });
   });
@@ -150,8 +178,8 @@ describe('More Actions', () => {
     await draw();
     for (const name of ['refresh', 'open']) Object.defineProperty(act(name), 'offsetParent', { value: body, configurable: true });
     fireEvent.click(act('more'));
-    expect(lastMenu().items.map(row => row.label ?? row.head)).not.toContain('Refresh Explorer');
-    expect(lastMenu().items.map(row => row.label ?? row.head)).toContain('Expand All');
+    expect(lastMenu().items.map((row) => row.label ?? row.head)).not.toContain('Refresh Explorer');
+    expect(lastMenu().items.map((row) => row.label ?? row.head)).toContain('Expand All');
   });
 
   test('in Search: only what was folded, and no menu when nothing is', async () => {
@@ -159,7 +187,7 @@ describe('More Actions', () => {
     world.tab.filesUi(world.project).view = 'search';
     await draw();
     fireEvent.click(act('more'));
-    expect(lastMenu().items.map(row => row.label)).toEqual(['Clear Search Results', 'Collapse All']);
+    expect(lastMenu().items.map((row) => row.label)).toEqual(['Clear Search Results', 'Collapse All']);
     h.menus.length = 0;
     for (const name of ['search-clear', 'search-collapse']) Object.defineProperty(act(name), 'offsetParent', { value: body, configurable: true });
     fireEvent.click(act('more'));
@@ -173,13 +201,13 @@ describe('More Actions', () => {
     const rows = lastMenu().items;
     const stateBefore = stateOf();
     stateBefore.expanded.add('docs');
-    await must(rows.find(row => row.label === 'Collapse All')).onClick?.();
+    await must(rows.find((row) => row.label === 'Collapse All')).onClick?.();
     expect(stateOf().expanded.size).toBe(0);
   });
 });
 
 describe('the explorer in the page', () => {
-  test('the empty part of the tree has its own menu, a row keeps the row\'s; the keys on the tree itself are the empty tree\'s', async () => {
+  test("the empty part of the tree has its own menu, a row keeps the row's; the keys on the tree itself are the empty tree's", async () => {
     installApi({ listProjectDirectory: LISTING });
     await draw();
     const list = pick(body, '#ws-files-list');

@@ -138,7 +138,6 @@ export function bindPageVendors(from: (() => object) | null): void {
   source = from;
 }
 
-
 /** The editor's API, or null when the page has none (a member can still be missing from a test's world). */
 export function pageEditor(): PageEditor | null {
   return source ? source() : (installed.editor ?? null);

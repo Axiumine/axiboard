@@ -19,7 +19,13 @@ test('a database from before has no table: it is made, empty, and an older datab
   db.prepare('INSERT INTO session_meta (sessionId, name) VALUES (?, ?)').run('old', 'Kept');
   const store = createLaunchStore(db, log);
   assert.deepEqual(store.load(), []);
-  assert.deepEqual(db.prepare('SELECT sessionId, name FROM session_meta').all().map(r => ({ ...r })), [{ sessionId: 'old', name: 'Kept' }]);
+  assert.deepEqual(
+    db
+      .prepare('SELECT sessionId, name FROM session_meta')
+      .all()
+      .map((r) => ({ ...r })),
+    [{ sessionId: 'old', name: 'Kept' }],
+  );
   // Opened again, the table is there: nothing is lost.
   store.save('a', { initialPrompt: 'go' }, 'hc');
   assert.deepEqual(createLaunchStore(db, log).load(), [['a', { initialPrompt: 'go' }, 'hc']]);
@@ -33,7 +39,10 @@ test('the table of the first app that kept launches has no engine: it is added, 
   assert.deepEqual(store.load(), [['before', { initialPrompt: 'go' }, null]]);
   store.save('after', null, 'inside');
   store.save('before', { initialPrompt: 'go' }, 'hc');
-  assert.deepEqual(createLaunchStore(db, log).load(), [['after', null, 'inside'], ['before', { initialPrompt: 'go' }, 'hc']]);
+  assert.deepEqual(createLaunchStore(db, log).load(), [
+    ['after', null, 'inside'],
+    ['before', { initialPrompt: 'go' }, 'hc'],
+  ]);
 });
 
 test('an engine that is none of the two is read as not known', () => {
@@ -49,12 +58,22 @@ test('a launch is saved whole, one with no options as none, and one saved again 
   store.save('a', options, 'hc');
   store.save('b', null, 'inside');
   store.save('c', { model: 'opus' }, null);
-  assert.deepEqual(store.load(), [['a', options, 'hc'], ['b', null, 'inside'], ['c', { model: 'opus' }, null]]);
+  assert.deepEqual(store.load(), [
+    ['a', options, 'hc'],
+    ['b', null, 'inside'],
+    ['c', { model: 'opus' }, null],
+  ]);
   store.save('a', { model: 'sonnet' }, 'inside');
-  assert.deepEqual(store.load().map(([id]) => id), ['b', 'c', 'a']);
+  assert.deepEqual(
+    store.load().map(([id]) => id),
+    ['b', 'c', 'a'],
+  );
   store.remove('b');
   store.remove('nobody');
-  assert.deepEqual(store.load(), [['c', { model: 'opus' }, null], ['a', { model: 'sonnet' }, 'inside']]);
+  assert.deepEqual(store.load(), [
+    ['c', { model: 'opus' }, null],
+    ['a', { model: 'sonnet' }, 'inside'],
+  ]);
 });
 
 test('a row that is not a launch is dropped, and the others are read', () => {
@@ -67,20 +86,33 @@ test('a row that is not a launch is dropped, and the others are read', () => {
   put.run('null', 'null');
   put.run('good', '{"model":"opus"}');
   assert.deepEqual(store.load(), [['good', { model: 'opus' }, null]]);
-  assert.deepEqual(db.prepare('SELECT sessionId FROM session_launches').all().map(r => r.sessionId), ['good'], 'the others are gone from the table');
+  assert.deepEqual(
+    db
+      .prepare('SELECT sessionId FROM session_launches')
+      .all()
+      .map((r) => r.sessionId),
+    ['good'],
+    'the others are gone from the table',
+  );
 });
 
 test('a database that fails is logged, without the launch, and the session starts as it would', () => {
   logged.length = 0;
-  const broken = { exec: () => {}, prepare: () => ({ all: () => { throw new Error('disk I/O error'); }, run: () => { throw new Error('database is locked'); } }) };
+  const broken = {
+    exec: () => {},
+    prepare: () => ({
+      all: () => {
+        throw new Error('disk I/O error');
+      },
+      run: () => {
+        throw new Error('database is locked');
+      },
+    }),
+  };
   const store = createLaunchStore(broken, log);
   assert.deepEqual(store.load(), []);
   store.save('a', { initialPrompt: 'my secret first prompt' }, 'hc');
   store.remove('a');
-  assert.deepEqual(logged, [
-    '[session-launches] could not read them disk I/O error',
-    '[session-launches] could not save one database is locked',
-    '[session-launches] could not drop one database is locked',
-  ]);
+  assert.deepEqual(logged, ['[session-launches] could not read them disk I/O error', '[session-launches] could not save one database is locked', '[session-launches] could not drop one database is locked']);
   assert.equal(logged.join('').includes('secret'), false);
 });

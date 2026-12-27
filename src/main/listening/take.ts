@@ -50,8 +50,15 @@ export class Take {
   constructor(mode: TakeMode, open: OpenEngine, handlers: TakeHandlers) {
     this.mode = mode;
     this.handlers = handlers;
-    this.longest = setTimeout(() => { this.finish(); }, TIMES[mode].longest);
-    this.engine = open({ mode: 'dictation', onEvent: (event) => { this.hear(event); } });
+    this.longest = setTimeout(() => {
+      this.finish();
+    }, TIMES[mode].longest);
+    this.engine = open({
+      mode: 'dictation',
+      onEvent: (event) => {
+        this.hear(event);
+      },
+    });
   }
 
   push(samples: Float32Array): void {
@@ -62,7 +69,14 @@ export class Take {
   finish(): void {
     if (this.isClosed) return;
     this.stopHearing();
-    this.engine.close().then((text) => { this.end(text, this.cutBy); }, () => { /* told by its `failed` event */ });
+    this.engine.close().then(
+      (text) => {
+        this.end(text, this.cutBy);
+      },
+      () => {
+        /* told by its `failed` event */
+      },
+    );
     this.handlers.onChange();
   }
 
@@ -90,10 +104,19 @@ export class Take {
   private hear(event: MicrophoneEvent): void {
     if (this.isOver) return;
     switch (event.type) {
-      case 'opened': this.isReady = true; this.closeAfter(TIMES[this.mode].noVoice); break;
-      case 'voice': this.hearVoice(event.speaking); break;
-      case 'skipped': this.problem = TOO_SLOW; break;
-      case 'failed': this.fail(event.message); return;
+      case 'opened':
+        this.isReady = true;
+        this.closeAfter(TIMES[this.mode].noVoice);
+        break;
+      case 'voice':
+        this.hearVoice(event.speaking);
+        break;
+      case 'skipped':
+        this.problem = TOO_SLOW;
+        break;
+      case 'failed':
+        this.fail(event.message);
+        return;
       default:
         this.startedAt ??= event.startedAt;
         this.handlers.onText?.(event.text);
@@ -109,7 +132,10 @@ export class Take {
 
   private closeAfter(ms: number): void {
     clearTimeout(this.silence);
-    if (!this.isClosed) this.silence = setTimeout(() => { this.finish(); }, ms);
+    if (!this.isClosed)
+      this.silence = setTimeout(() => {
+        this.finish();
+      }, ms);
   }
 
   private stopHearing(): void {

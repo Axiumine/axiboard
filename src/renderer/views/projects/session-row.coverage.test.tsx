@@ -64,7 +64,9 @@ function setup(envExtra: Record<string, unknown> = {}) {
   return { env, helpers, launches, hover, views, memory, sessionMap };
 }
 
-beforeEach(() => { document.body.innerHTML = ''; });
+beforeEach(() => {
+  document.body.innerHTML = '';
+});
 
 describe('what a row shows', () => {
   test('the context of the session ends the meta line, and only while it is known', () => {
@@ -105,7 +107,7 @@ describe('what a row shows', () => {
     s.env.isSessionRunning.mockReturnValue(true);
     s.helpers.sessionState.mockReturnValue('running');
     const running = render(<s.views.SessionRow project={project()} session={session()} className="mine" extraClass="extra" />).container;
-    expect((first(running, ':scope > *')).className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
+    expect(first(running, ':scope > *').className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
     expect(running.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
 
     s.helpers.sessionState.mockReturnValue('attention');
@@ -116,7 +118,7 @@ describe('what a row shows', () => {
   test('a row of a page without the shell state has none of its classes', () => {
     const s = setup({ attentionSessions: undefined, responseReadySessions: undefined, sessionBusyState: undefined, sessionSubagentState: undefined });
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
-    expect((first(container, ':scope > *')).className).toBe('pane-session has-fork');
+    expect(first(container, ':scope > *').className).toBe('pane-session has-fork');
   });
 
   test('the track of the session: its tag, or Formerly after a deleted track, or nothing without showTrack', () => {
@@ -171,7 +173,10 @@ describe('what a row shows', () => {
 
   test('an archived session offers Unarchive, a starred one Unstar in its colour, a session with memory has-ram', () => {
     const s = setup();
-    s.env.paintSessionMemory.mockImplementation((el: HTMLElement) => { el.parentElement?.classList.add('has-ram'); el.textContent = '120 MB'; });
+    s.env.paintSessionMemory.mockImplementation((el: HTMLElement) => {
+      el.parentElement?.classList.add('has-ram');
+      el.textContent = '120 MB';
+    });
     const { container } = render(<s.views.SessionRow project={project()} session={session({ archived: 1, starred: 1 })} />);
     const row = first(container, ':scope > *');
     expect(row.querySelector('.pane-row-archive')?.getAttribute('title')).toBe('Unarchive');
@@ -281,14 +286,16 @@ describe('what a row asks of the page', () => {
   });
 });
 
-describe('a row that follows the sessions\' states', () => {
+describe("a row that follows the sessions' states", () => {
   test('a row of a React tree draws its state again when the sessions change', () => {
     const s = setup();
     s.helpers.sessionState.mockReturnValue('idle');
     const { container } = render(<s.views.SessionRow project={project()} session={session()} />);
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
     s.helpers.sessionState.mockReturnValue('running');
-    act(() => { bumpSessionRowStatus(); });
+    act(() => {
+      bumpSessionRowStatus();
+    });
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
   });
 
@@ -303,20 +310,26 @@ describe('a row that follows the sessions\' states', () => {
     s.helpers.sessionTitle.mockReturnValue('Changed elsewhere');
     s.helpers.sessionState.mockReturnValue('attention');
     target.starred = 1;
-    act(() => { bumpSessionRowStatus(); });
+    act(() => {
+      bumpSessionRowStatus();
+    });
     expect(container.querySelector('.pane-title')?.textContent).toBe('First title');
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.pane-pin')?.getAttribute('title')).toBe('Unpin session');
 
     // Nothing changed: the same model again.
-    act(() => { bumpSessionRowStatus(); });
+    act(() => {
+      bumpSessionRowStatus();
+    });
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
 
     // The star taken off again, the dot back to running.
     target.starred = 0;
     s.helpers.sessionState.mockReturnValue('running');
-    act(() => { bumpSessionRowStatus(); });
+    act(() => {
+      bumpSessionRowStatus();
+    });
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('false');
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot running');
   });
@@ -326,7 +339,9 @@ describe('a row that follows the sessions\' states', () => {
     const props = { project: project(), session: session(), statusPatch: true as const };
     const { container } = render(<s.views.SessionRow {...props} />);
     s.helpers.sessionState.mockReturnValue('running');
-    act(() => { bumpSessionRowStatus(); });
+    act(() => {
+      bumpSessionRowStatus();
+    });
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot');
   });
 
@@ -380,7 +395,7 @@ describe('the Archived section', () => {
   test('the parts of the section draw the rows they were given models for', () => {
     const s = setup();
     s.env.projectsUi.archivedOpen['card:p1:t1'] = true;
-    const models = archived.map(a => s.views.sessionRowModel(project(), a, {}));
+    const models = archived.map((a) => s.views.sessionRowModel(project(), a, {}));
     const { container } = render(<s.views.ArchivedSectionParts project={project()} sessions={archived} sectionKey="card:p1:t1" options={options} rowModels={models} />);
     expect(container.querySelectorAll('[data-session-id]')).toHaveLength(2);
     expect(container.querySelector('[data-session-id="a1"] .pane-title')?.textContent).toBe('Old one');

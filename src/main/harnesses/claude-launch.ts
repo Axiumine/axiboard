@@ -21,7 +21,10 @@ function listArgs(options: LaunchOptions | null | undefined): string[] {
   // agent has none of its own: knowledge.js sessionLaunch).
   if (options?.mcpConfig) args.push('--mcp-config', asText(options.mcpConfig));
   if (options?.addDirs) {
-    const dirs = asText(options.addDirs).split(',').map(d => d.trim()).filter(Boolean);
+    const dirs = asText(options.addDirs)
+      .split(',')
+      .map((d) => d.trim())
+      .filter(Boolean);
     for (const dir of dirs) args.push('--add-dir', dir);
   }
   return args;

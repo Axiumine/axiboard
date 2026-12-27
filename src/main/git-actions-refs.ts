@@ -27,7 +27,7 @@ const STASH_REF_RE = /^stash@\{\d+}$/;
 // execFile's argv-array form is what keeps such a name from ever being read
 // as shell syntax, not character rejection here.
 const REF_BASELINE_INVALID_RE = /\.\.|@\{|(^\/)|(\/$)|(\.lock$)/;
-const isRefName = (value: string): boolean => !Array.from(value).some(c => c < ' ' || c === '\x7f') && !REF_BASELINE_INVALID_RE.test(value);
+const isRefName = (value: string): boolean => !Array.from(value).some((c) => c < ' ' || c === '\x7f') && !REF_BASELINE_INVALID_RE.test(value);
 /** The kinds that have a shape of their own; every other one is a reference's name. */
 const SHAPES: ReadonlyMap<string, { pattern: RegExp; what: string }> = new Map([
   ['hash', { pattern: HASH_RE, what: 'a valid commit hash' }],
@@ -56,8 +56,12 @@ export function assertSafePositionalArg(value: unknown, kind?: string): string {
   return value;
 }
 
-export function fullyQualifyBranch(name: unknown): string { return `refs/heads/${assertSafePositionalArg(name, 'branch')}`; }
-export function fullyQualifyTag(name: unknown): string { return `refs/tags/${assertSafePositionalArg(name, 'tag')}`; }
+export function fullyQualifyBranch(name: unknown): string {
+  return `refs/heads/${assertSafePositionalArg(name, 'branch')}`;
+}
+export function fullyQualifyTag(name: unknown): string {
+  return `refs/tags/${assertSafePositionalArg(name, 'tag')}`;
+}
 export function fullyQualifyRemoteBranch(remote: unknown, name: unknown): string {
   const from = assertSafePositionalArg(remote, 'remote');
   return `refs/remotes/${from}/${assertSafePositionalArg(name, 'branch')}`;
@@ -94,13 +98,20 @@ export async function assertValidNewRefName(name: unknown, ctx: GitCommandOption
 }
 
 export async function currentBranch(dir: string, ctx?: ActionContext | null): Promise<string | null> {
-  try { return (await execGit(['rev-parse', '--abbrev-ref', 'HEAD'], gitCtx(dir, ctx))).trim(); } catch { return null; }
+  try {
+    return (await execGit(['rev-parse', '--abbrev-ref', 'HEAD'], gitCtx(dir, ctx))).trim();
+  } catch {
+    return null;
+  }
 }
 
 /** All parent hashes of a commit, via `<rev>^@` — empty for a root commit. */
 export async function parentHashes(dir: string, commit: string, ctx?: ActionContext | null): Promise<string[]> {
   const out = await execGit(['rev-parse', `${commit}^@`], gitCtx(dir, ctx));
-  return out.split('\n').map(s => s.trim()).filter(Boolean);
+  return out
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -137,7 +148,9 @@ async function firstConfigValue(dir: string, keys: string[], ctx?: ActionContext
     try {
       const value = (await execGit(['config', '--get', key], gitCtx(dir, ctx))).trim();
       if (value) return value;
-    } catch { /* key unset — try the next tier */ }
+    } catch {
+      /* key unset — try the next tier */
+    }
   }
   return null;
 }

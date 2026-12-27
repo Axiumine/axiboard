@@ -25,7 +25,8 @@ function labelsText(labels: readonly string[]): string {
 function issueRow(issue: IssueItem, part: RepoPart<IssueItem>, { told, now, meta }: { told: Told; now: number; meta: string }): Row {
   const { service, repoPath, number, title, labels } = issue;
   return {
-    key: `${service}:${part.key}:${number}`, icon: iconOf(service, told, 'issue'),
+    key: `${service}:${part.key}:${number}`,
+    icon: iconOf(service, told, 'issue'),
     text: `#${number} ${title}`,
     detail: joined([told.repository && part.name, partTime(part, now), labelsText(labels)]),
     ...(meta && { meta }),
@@ -35,36 +36,48 @@ function issueRow(issue: IssueItem, part: RepoPart<IssueItem>, { told, now, meta
 
 const newestFirst = (a: IssueItem, b: IssueItem): number => timeIn(b.createdAt) - timeIn(a.createdAt);
 
-const issuesView = ({ parts }: IssuesSource, now: number): WidgetView => rowsView({
-  parts, source: 'issues', noun: 'open', none: 'No open issues', order: newestFirst,
-  row: (issue, part, told) => issueRow(issue, part, { told, now, meta: issue.comments ? countText(issue.comments, 'comment') : '' }),
-});
+const issuesView = ({ parts }: IssuesSource, now: number): WidgetView =>
+  rowsView({
+    parts,
+    source: 'issues',
+    noun: 'open',
+    none: 'No open issues',
+    order: newestFirst,
+    row: (issue, part, told) => issueRow(issue, part, { told, now, meta: issue.comments ? countText(issue.comments, 'comment') : '' }),
+  });
 
 const issues: WidgetDef = {
   ...CATALOG.issues,
   sources: ['issues'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'issues' },
-  view: input => fromSources(input, ['issues'], ({ issues: source }) => issuesView(source, input.now)),
+  view: (input) => fromSources(input, ['issues'], ({ issues: source }) => issuesView(source, input.now)),
 };
 
-const myIssuesView = ({ parts }: IssuesSource, now: number): WidgetView => rowsView({
-  parts, source: 'myIssues', noun: 'open', none: 'Nothing assigned to you', order: newestFirst,
-  row: (issue, part, told) => issueRow(issue, part, { told, now, meta: agoText(issue.createdAt, now) }),
-});
+const myIssuesView = ({ parts }: IssuesSource, now: number): WidgetView =>
+  rowsView({
+    parts,
+    source: 'myIssues',
+    noun: 'open',
+    none: 'Nothing assigned to you',
+    order: newestFirst,
+    row: (issue, part, told) => issueRow(issue, part, { told, now, meta: agoText(issue.createdAt, now) }),
+  });
 
 const myissues: WidgetDef = {
   ...CATALOG.myissues,
   sources: ['myIssues'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'issues' },
-  view: input => fromSources(input, ['myIssues'], ({ myIssues }) => myIssuesView(myIssues, input.now)),
+  view: (input) => fromSources(input, ['myIssues'], ({ myIssues }) => myIssuesView(myIssues, input.now)),
 };
 
 function overlapRow({ service, repoPath, first, second, files }: OverlapItem, part: RepoPart<OverlapItem>, { told, now }: { told: Told; now: number }): Row {
   const sign = service === 'github' ? '#' : '!';
   return {
-    key: `${service}:${part.key}:${first.number}:${second.number}`, icon: iconOf(service, told, 'pull'), tone: 'warn',
+    key: `${service}:${part.key}:${first.number}:${second.number}`,
+    icon: iconOf(service, told, 'pull'),
+    tone: 'warn',
     text: `${sign}${first.number} and ${sign}${second.number}`,
     detail: joined([told.repository && part.name, partTime(part, now), first.title, second.title]),
     state: `${countText(files, 'file')} in common`,
@@ -76,9 +89,13 @@ function overlapRow({ service, repoPath, first, second, files }: OverlapItem, pa
 const mostFirst = (a: OverlapItem, b: OverlapItem): number => b.files - a.files || b.second.number - a.second.number || b.first.number - a.first.number;
 
 function overlapView({ parts }: OverlapsSource, now: number): WidgetView {
-  const isCut = parts.some(part => part.isCut);
+  const isCut = parts.some((part) => part.isCut);
   const view = rowsView({
-    parts, source: 'overlaps', noun: 'pairs', none: isCut ? 'No overlaps found so far' : 'No overlaps', order: mostFirst,
+    parts,
+    source: 'overlaps',
+    noun: 'pairs',
+    none: isCut ? 'No overlaps found so far' : 'No overlaps',
+    order: mostFirst,
     row: (pair, part, told) => overlapRow(pair, part, { told, now }),
   });
   if (view.state !== 'ready') return view;
@@ -94,7 +111,7 @@ const overlap: WidgetDef = {
   sources: ['overlaps'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'pulls' },
-  view: input => fromSources(input, ['overlaps'], ({ overlaps }) => overlapView(overlaps, input.now)),
+  view: (input) => fromSources(input, ['overlaps'], ({ overlaps }) => overlapView(overlaps, input.now)),
 };
 
 export { issues, myissues, overlap };

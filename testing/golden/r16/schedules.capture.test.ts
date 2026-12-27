@@ -46,12 +46,15 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
   test(`schedules legacy golden: ${name}`, { skip }, async () => {
     const scenario = make();
     const legacy = await golden.loadLegacy({
-      html: PAGE, results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
-      beforeScripts: env => {
+      html: PAGE,
+      results: scenario.results,
+      time: NOW,
+      dialogs: { confirm: scenario.confirm ?? true },
+      beforeScripts: (env) => {
         new vm.Script(scheduleTime()).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy, scenario, element => golden.normalizeHtml(htmlInput(element)));
+    const steps = await playScenario(legacy, scenario, (element) => golden.normalizeHtml(htmlInput(element)));
     golden.expectGolden(`schedules-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

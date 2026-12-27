@@ -144,7 +144,11 @@ abstract class ViewerNavigation extends ViewerEditing {
   async openHere(filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<ViewerEditorView | null> {
     if (!(await this.confirmLeave())) return null;
     let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
-    try { result = await readForPanel(filePath); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+    try {
+      result = await readForPanel(filePath);
+    } catch (err) {
+      result = { ok: false, error: messageOf(err) };
+    }
     if (!result?.ok || typeof result.content !== 'string') {
       alertOnTarget(result?.error || `Could not open ${filePath}`);
       return null;
@@ -169,16 +173,31 @@ abstract class ViewerNavigation extends ViewerEditing {
    */
   async openLink(href: string | null): Promise<void> {
     const link = parseMarkdownLink(href);
-    if (link.kind === 'anchor') { this.showAnchor(link.anchor); return; }
+    if (link.kind === 'anchor') {
+      this.showAnchor(link.anchor);
+      return;
+    }
     // The main process opens web addresses only.
-    if (link.kind === 'external') { await api().openExternal(link.url); return; }
+    if (link.kind === 'external') {
+      await api().openExternal(link.url);
+      return;
+    }
     if (link.kind !== 'file') return;
     const from = this.filePath;
     const target = await api().resolveDocumentLink(link.path, from);
     if (this.filePath !== from) return;
-    if (!target) { alertOnTarget(`${link.path} was not found`); return; }
-    if (target.directory) { await api().openPath(target.filePath); return; }
-    if (!target.viewable) { await api().revealFile(target.filePath); return; }
+    if (!target) {
+      alertOnTarget(`${link.path} was not found`);
+      return;
+    }
+    if (target.directory) {
+      await api().openPath(target.filePath);
+      return;
+    }
+    if (!target.viewable) {
+      await api().revealFile(target.filePath);
+      return;
+    }
     const { filePath, line, column } = target;
     if (filePath === from) {
       if (line) this.goToLocation(line, column);
@@ -235,7 +254,9 @@ export class ViewerPanel extends ViewerNavigation {
 
     this._followFontStep();
     // Listen for Cmd/Ctrl+S from CM editors
-    container.addEventListener('cm-save', () => { void this._save(); });
+    container.addEventListener('cm-save', () => {
+      void this._save();
+    });
 
     // The editor's keys from the toolbar and the preview; this panel as the last one used.
     container.addEventListener('keydown', (e) => this._onKeyDown(e));
@@ -266,7 +287,11 @@ export class ViewerPanel extends ViewerNavigation {
     const version = this._openVersion;
     this._presentationBytes = null;
     return {
-      kind: 'frame', key, title: `PowerPoint preview: ${name}`, src: this.previewUrl, isolated: true,
+      kind: 'frame',
+      key,
+      title: `PowerPoint preview: ${name}`,
+      src: this.previewUrl,
+      isolated: true,
       // Once the frame loaded (its listener fires once).
       onLoad: (frame) => {
         if (version !== this._openVersion || !frame.contentWindow) return;

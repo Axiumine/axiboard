@@ -247,7 +247,7 @@ export const SETTINGS_SCENARIOS: Record<string, Scenario> = {
       await d.dialogCancel();
       d.snap('cancelled');
       await d.click(`.kn-set-folder[data-kn-folder="${API}"] [data-kn-act="delete"]`);
-      d.status(withFolder(fullStatus(), API, f => folderStatus(String(f.path), { mode: 'in-place' })));
+      d.status(withFolder(fullStatus(), API, (f) => folderStatus(String(f.path), { mode: 'in-place' })));
       await d.dialogSubmit();
       await flush(d);
       d.snap('deleted');
@@ -269,7 +269,11 @@ export const SETTINGS_SCENARIOS: Record<string, Scenario> = {
   },
   'settings-busy-folder': {
     async run(d) {
-      await ready(d, 'settings', withFolder(fullStatus(), API, f => ({ ...f, job: { state: 'running', kind: 'refresh' } })));
+      await ready(
+        d,
+        'settings',
+        withFolder(fullStatus(), API, (f) => ({ ...f, job: { state: 'running', kind: 'refresh' } })),
+      );
       d.snap('busy-folder');
     },
   },

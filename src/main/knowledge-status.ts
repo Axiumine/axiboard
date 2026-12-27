@@ -17,10 +17,13 @@ export function binaryStatus() {
   const found = deps.client.refresh();
   if (!memory.latestAsked) {
     memory.latestAsked = true;
-    deps.locator.latestCbm({ fetchImpl: deps.fetchImpl }).then((v) => {
-      memory.latestVersion = v;
-      if (v) deps.emit('knowledge-changed', { projectId: null, reason: 'latest' });
-    }).catch(() => {});
+    deps.locator
+      .latestCbm({ fetchImpl: deps.fetchImpl })
+      .then((v) => {
+        memory.latestVersion = v;
+        if (v) deps.emit('knowledge-changed', { projectId: null, reason: 'latest' });
+      })
+      .catch(() => {});
   }
   const asset = deps.locator.assetFor();
   const { latestVersion, download } = memory;
@@ -81,8 +84,8 @@ function ownerOf(root: string, known: { path: string; real: string }[]): { path:
  * deletes one when asked (deleteInnerGraph), never on its own: it did not make them.
  */
 function innerGraphs(listed: CbmProject[]): Map<string, InnerGraph[]> {
-  const known = [...allKnowledgeFolders().keys()].map(p => ({ path: p, real: realOrResolved(p) }));
-  const knownReal = new Set(known.map(k => k.real));
+  const known = [...allKnowledgeFolders().keys()].map((p) => ({ path: p, real: realOrResolved(p) }));
+  const knownReal = new Set(known.map((k) => k.real));
   const out = new Map<string, InnerGraph[]>();
   for (const graph of listed) {
     const { root_path: rootPath, name: given } = fieldsIn(graph);
@@ -101,7 +104,7 @@ function innerGraphs(listed: CbmProject[]): Map<string, InnerGraph[]> {
 
 /** The graph of one folder as CBM lists it now, and what it says of its index. */
 async function readGraph(projectId: string, folder: StatusFolder, { listed, settings }: Listed): Promise<void> {
-  const existing = listed.find(p => (folder.name ? p.name === folder.name : samePath(p.root_path, folder.path)));
+  const existing = listed.find((p) => (folder.name ? p.name === folder.name : samePath(p.root_path, folder.path)));
   if (!existing) {
     // Deleted outside the app (CBM's own tools, a cleared cache).
     if (settings.indexed[folder.path]) markIndexed(folder.path, false);
@@ -138,7 +141,7 @@ export async function status(projectId: string) {
   requireProject(projectId);
   const settings = settingsFor(projectId);
   const binary = binaryStatus();
-  const folders = knowledgeFolders(projectId).map(f => statusFolder(f, settings));
+  const folders = knowledgeFolders(projectId).map((f) => statusFolder(f, settings));
   const usable = !!(binary.found && binary.found.ok);
   const error = usable ? await readGraphs(projectId, folders, settings) : null;
   return { ok: true, binary, client: deps.client.status(), agents: usable ? agentsStatus() : null, settings, folders, error };
@@ -148,7 +151,7 @@ export async function status(projectId: string) {
 export async function deleteInnerGraph(projectId: string, folderPath: string, name: string) {
   requireFolder(projectId, folderPath);
   const listed = await listProjects();
-  const match = (innerGraphs(listed).get(folderPath) || []).find(g => g.name === name);
+  const match = (innerGraphs(listed).get(folderPath) || []).find((g) => g.name === name);
   if (!match) throw new Error('That graph is not one inside this folder');
   await deps.client.call('delete_project', { project: match.name });
   changed(projectId, folderPath, 'inner-deleted');

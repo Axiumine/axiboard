@@ -15,7 +15,7 @@ import type { DeviceInstaller, DeviceInstallerRun, DeviceInstallers, DeviceInsta
 // this session or in the background, remove it from the list.
 
 const CLIS = ['claude', 'codex', 'opencode'] as const;
-const CLI_NAMES: Record<string, string> = { session: 'The session\'s CLI', claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
+const CLI_NAMES: Record<string, string> = { session: "The session's CLI", claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 const RUNS: Record<DeviceInstallerRun['status'], { badge?: string; words: string }> = {
   waiting: { badge: 'Waiting', words: 'Waiting for another install to end.' },
   running: { badge: 'Installing…', words: 'Installing' },
@@ -50,12 +50,18 @@ export function InstallersPanel(target: InstallerTarget) {
   const [category, setCategory] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const data = list.data;
-  if (!data) return list.error ? <View style={kstyles.page}><KError error={list.error} /></View> : <KLoading text="Loading installers…" />;
+  if (!data)
+    return list.error ? (
+      <View style={kstyles.page}>
+        <KError error={list.error} />
+      </View>
+    ) : (
+      <KLoading text="Loading installers…" />
+    );
 
   const categories = [...new Set(data.installers.map((i) => i.category))].sort((a, b) => a.localeCompare(b));
   const words = query.trim().toLowerCase().split(/\s+/);
-  const shown = data.installers.filter((i) => (!category || i.category === category)
-    && words.every((w) => `${i.name} ${i.owner} ${i.category} ${i.description}`.toLowerCase().includes(w)));
+  const shown = data.installers.filter((i) => (!category || i.category === category) && words.every((w) => `${i.name} ${i.owner} ${i.category} ${i.description}`.toLowerCase().includes(w)));
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={kstyles.page} keyboardShouldPersistTaps="handled">
@@ -76,9 +82,15 @@ function Entry({ entry, data, target, open, onToggle }: { entry: DeviceInstaller
   return (
     <View style={styles.entry}>
       <Text style={styles.name} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-        {entry.name} <Text style={kstyles.help}>{entry.owner}{badge ? ` · ${badge}` : ''}</Text>
+        {entry.name}{' '}
+        <Text style={kstyles.help}>
+          {entry.owner}
+          {badge ? ` · ${badge}` : ''}
+        </Text>
       </Text>
-      <Text style={kstyles.help} numberOfLines={open ? undefined : 1} onPress={onToggle}>{entry.description}</Text>
+      <Text style={kstyles.help} numberOfLines={open ? undefined : 1} onPress={onToggle}>
+        {entry.description}
+      </Text>
       {open ? <Details entry={entry} data={data} target={target} /> : null}
     </View>
   );
@@ -96,39 +108,76 @@ function Details({ entry, data, target }: { entry: DeviceInstaller; data: Device
     const { prompt } = await act<{ prompt: string }>('get-installer-prompt', [entry.id, sessionCli]);
     then(prompt);
   };
-  const insert = () => { withPrompt((prompt) => target.insert?.(prompt)).catch(fail('Not inserted')); };
-  const runHere = () => Alert.alert(
-    `Run the install of ${entry.name}?`,
-    `The install prompt is typed in this session and sent. ${CLI_NAMES[sessionCli]} follows the steps of ${entry.url}.`,
-    [{ text: 'Cancel', style: 'cancel' }, { text: 'Run', onPress: () => { withPrompt((prompt) => target.run?.(prompt)).catch(fail('Not run')); } }],
-  );
-  const background = () => Alert.alert(
-    `${installed ? 'Update' : 'Install'} ${entry.name} in the background?`,
-    `${CLI_NAMES[engine]} follows the steps of ${entry.url} in this session's folder, on the computer, out of sight and with every permission given. It cannot ask you anything. It is stopped after ${data.settings.timeoutMin} minutes.`,
-    [{ text: 'Cancel', style: 'cancel' }, { text: installed ? 'Update' : 'Install', onPress: () => { installerAction('run-installer', [entry.id, { sessionId: target.sessionId, cli: sessionCli }]).catch(fail('Not started')); } }],
-  );
-  const remove = () => Alert.alert(
-    `Delete ${entry.name} from the list?`,
-    entry.origin === 'own' ? 'It cannot be brought back.' : 'Restore defaults brings it back.',
-    [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { installerAction('delete-installer', [entry.id]).catch(fail('Not deleted')); } }],
-  );
+  const insert = () => {
+    withPrompt((prompt) => target.insert?.(prompt)).catch(fail('Not inserted'));
+  };
+  const runHere = () =>
+    Alert.alert(`Run the install of ${entry.name}?`, `The install prompt is typed in this session and sent. ${CLI_NAMES[sessionCli]} follows the steps of ${entry.url}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Run',
+        onPress: () => {
+          withPrompt((prompt) => target.run?.(prompt)).catch(fail('Not run'));
+        },
+      },
+    ]);
+  const background = () =>
+    Alert.alert(
+      `${installed ? 'Update' : 'Install'} ${entry.name} in the background?`,
+      `${CLI_NAMES[engine]} follows the steps of ${entry.url} in this session's folder, on the computer, out of sight and with every permission given. It cannot ask you anything. It is stopped after ${data.settings.timeoutMin} minutes.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: installed ? 'Update' : 'Install',
+          onPress: () => {
+            installerAction('run-installer', [entry.id, { sessionId: target.sessionId, cli: sessionCli }]).catch(fail('Not started'));
+          },
+        },
+      ],
+    );
+  const remove = () =>
+    Alert.alert(`Delete ${entry.name} from the list?`, entry.origin === 'own' ? 'It cannot be brought back.' : 'Restore defaults brings it back.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          installerAction('delete-installer', [entry.id]).catch(fail('Not deleted'));
+        },
+      },
+    ]);
 
   return (
     <View style={styles.details}>
-      <Text style={kstyles.help} selectable>{entry.category} · {entry.url}</Text>
+      <Text style={kstyles.help} selectable>
+        {entry.category} · {entry.url}
+      </Text>
       {run ? (
         <Text style={styles.run} selectable>
-          {RUNS[run.status].words}{run.endedAt === null ? '' : ` · ${new Date(run.endedAt).toLocaleString()} · ${CLI_NAMES[run.cli] ?? run.cli} · ${run.folder}`}
+          {RUNS[run.status].words}
+          {run.endedAt === null ? '' : ` · ${new Date(run.endedAt).toLocaleString()} · ${CLI_NAMES[run.cli] ?? run.cli} · ${run.folder}`}
           {run.summary ? `\n${run.summary}` : ''}
         </Text>
       ) : null}
       <View style={styles.buttons}>
         {target.insert ? <KButton label="Insert" primary onPress={insert} /> : null}
         {target.insert ? <KButton label="Run" disabled={!target.run} onPress={runHere} /> : null}
-        {busy
-          ? <KButton label="Cancel install" onPress={() => { installerAction('cancel-installer', [entry.id]).catch(fail('Not cancelled')); }} />
-          : <KButton label={installed ? 'Update in background' : 'Run in background'} onPress={background} />}
-        <KButton label="Open link" onPress={() => { Linking.openURL(entry.url).catch(() => {}); }} />
+        {busy ? (
+          <KButton
+            label="Cancel install"
+            onPress={() => {
+              installerAction('cancel-installer', [entry.id]).catch(fail('Not cancelled'));
+            }}
+          />
+        ) : (
+          <KButton label={installed ? 'Update in background' : 'Run in background'} onPress={background} />
+        )}
+        <KButton
+          label="Open link"
+          onPress={() => {
+            Linking.openURL(entry.url).catch(() => {});
+          }}
+        />
         <KButton label="Delete" danger onPress={remove} />
       </View>
     </View>
@@ -138,12 +187,26 @@ function Details({ entry, data, target }: { entry: DeviceInstaller; data: Device
 function Settings({ data }: { data: DeviceInstallers }) {
   const [open, setOpen] = useState(false);
   const { settings } = data;
-  const save = (changes: Partial<DeviceInstallerSettings>) => { installerAction('set-installer-settings', [changes]).catch(fail('Not saved')); };
-  const restore = () => Alert.alert('Restore the app\'s installers?', 'What you changed in them is lost. Your own installers stay.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Restore', style: 'destructive', onPress: () => { installerAction('restore-default-installers', []).catch(fail('Not restored')); } },
-  ]);
-  if (!open) return <View style={styles.buttons}><KButton label="Installer settings…" onPress={() => setOpen(true)} /></View>;
+  const save = (changes: Partial<DeviceInstallerSettings>) => {
+    installerAction('set-installer-settings', [changes]).catch(fail('Not saved'));
+  };
+  const restore = () =>
+    Alert.alert("Restore the app's installers?", 'What you changed in them is lost. Your own installers stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Restore',
+        style: 'destructive',
+        onPress: () => {
+          installerAction('restore-default-installers', []).catch(fail('Not restored'));
+        },
+      },
+    ]);
+  if (!open)
+    return (
+      <View style={styles.buttons}>
+        <KButton label="Installer settings…" onPress={() => setOpen(true)} />
+      </View>
+    );
   return (
     <View style={styles.entry}>
       <SwitchRow label="Ask before running" help="On the computer, Run and Run in background ask first. From here they always do." value={settings.confirm} onChange={(confirm) => save({ confirm })} />
@@ -154,7 +217,11 @@ function Settings({ data }: { data: DeviceInstallers }) {
       <Text style={kstyles.help}>Time limit of an install in the background</Text>
       <Chips items={TIMEOUTS.map((m) => ({ key: String(m), label: `${m} min` }))} selected={String(settings.timeoutMin)} onSelect={(m) => save({ timeoutMin: Number(m) })} />
       <Text style={kstyles.help}>Adding and editing entries, the install prompt and the list&apos;s files are on the computer.</Text>
-      {data.changedDefaults ? <View style={styles.buttons}><KButton label="Restore defaults" onPress={restore} /></View> : null}
+      {data.changedDefaults ? (
+        <View style={styles.buttons}>
+          <KButton label="Restore defaults" onPress={restore} />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -14,7 +14,10 @@ const { ModelProblem } = require(srcPaths.file('src/main/local-model/problem'));
 
 const LOCAL = { provider: 'local', model: '', effort: '' };
 const TASK = 'Aiutami con i test della pagina che ho fatto';
-const PROJECTS = [{ ref: 'p1', name: 'Sito', id: 'id-of-site' }, { ref: 'p2', name: 'App', id: 'id-of-app' }];
+const PROJECTS = [
+  { ref: 'p1', name: 'Sito', id: 'id-of-site' },
+  { ref: 'p2', name: 'App', id: 'id-of-app' },
+];
 const ENGLISH = planSaid({ goal: 'The page has the tests it needs', steps: [step({ text: 'Write the tests of the page and run all of them' })] });
 
 /** Whoever thinks gives these answers, one after the other; one that is an error is thrown. */
@@ -27,7 +30,7 @@ function thinkerWith(...answers) {
     return typeof answer === 'string' ? answer : JSON.stringify(answer);
   };
   const thinker = new Thinker({ local: { answer: next('local') }, cli: { ask: next('cli') }, resolve });
-  const plan = (more = {}, who = LOCAL) => thinker.plan({ task: TASK, projects: PROJECTS, inFront: 'p1', change: null, ...more }, { who, signal: world.signal, sent: message => world.sent.push(message) });
+  const plan = (more = {}, who = LOCAL) => thinker.plan({ task: TASK, projects: PROJECTS, inFront: 'p1', change: null, ...more }, { who, signal: world.signal, sent: (message) => world.sent.push(message) });
   return Object.assign(world, { plan });
 }
 
@@ -54,9 +57,9 @@ test('a CLI gets the same with its model and effort; with no project it is told 
 });
 
 test('a picture goes to the local model as text, and to a CLI as it is', async () => {
-  const thinker = new Thinker({ local: { answer: async question => question.images }, cli: { ask: async question => question.images }, resolve });
+  const thinker = new Thinker({ local: { answer: async (question) => question.images }, cli: { ask: async (question) => question.images }, resolve });
   const images = [Buffer.from('picture')];
-  const ask = provider => thinker.ask({ system: 's', user: 'u', images }, { who: { ...LOCAL, provider }, signal: new AbortController().signal, sent() {} });
+  const ask = (provider) => thinker.ask({ system: 's', user: 'u', images }, { who: { ...LOCAL, provider }, signal: new AbortController().signal, sent() {} });
   assert.deepEqual([await ask('local'), await ask('claude')], [['cGljdHVyZQ=='], images]);
 });
 
@@ -73,7 +76,7 @@ test('an answer that is no plan is asked for once more, with what was wrong; the
   assert.ok(world.asked[1].user.startsWith(world.asked[0].user));
   assert.equal(world.sent.length, 2);
   const twice = thinkerWith(planSaid({ steps: [] }), planSaid({ goal: '' }));
-  await assert.rejects(twice.plan(), err => err instanceof ReasoningProblem && /^Local model gave back no plan that can be used, twice\. /.test(err.message));
+  await assert.rejects(twice.plan(), (err) => err instanceof ReasoningProblem && /^Local model gave back no plan that can be used, twice\. /.test(err.message));
   assert.equal(twice.asked.length, 2);
 });
 
@@ -93,7 +96,10 @@ test('a change sends the plan as it was written, and what is wanted', async () =
   await world.plan({ change: { plan: first.content, wanted: 'usa Codex per tutto' } });
   const [{ user }] = world.asked;
   const plan = JSON.parse(/The plan as it is now:\n(.*)\n/.exec(user)[1]);
-  assert.deepEqual(plan.steps.map(({ does }) => does), [['deletes'], [], ['adds']]);
+  assert.deepEqual(
+    plan.steps.map(({ does }) => does),
+    [['deletes'], [], ['adds']],
+  );
   assert.deepEqual(plan.steps[0].sessions, [{ project: 'p1', cli: 'codex', model: '', effort: '', prompt: 'Fai' }]);
   assert.match(user, /What the user wants changed, in their words:\nusa Codex per tutto\n/);
   const elsewhere = thinkerWith(planSaid());
@@ -102,9 +108,15 @@ test('a change sends the plan as it was written, and what is wanted', async () =
 });
 
 test('what goes wrong is told in words for the user; what nobody foresaw is not hidden', async () => {
-  await assert.rejects(thinkerWith(new ModelProblem('offline', 'x')).plan(), err => err instanceof ReasoningProblem && err.message === 'Ollama does not answer. Open it, or install it from ollama.com.');
+  await assert.rejects(thinkerWith(new ModelProblem('offline', 'x')).plan(), (err) => err instanceof ReasoningProblem && err.message === 'Ollama does not answer. Open it, or install it from ollama.com.');
   await assert.rejects(thinkerWith(new TypeError('a bug')).plan(), TypeError);
-  const broken = new Thinker({ local: { answer: async () => JSON.stringify(planSaid({ steps: [step({ sessions: [session('p1', 'x')] })] })) }, cli: null, resolve: () => { throw new TypeError('a bug'); } });
+  const broken = new Thinker({
+    local: { answer: async () => JSON.stringify(planSaid({ steps: [step({ sessions: [session('p1', 'x')] })] })) },
+    cli: null,
+    resolve: () => {
+      throw new TypeError('a bug');
+    },
+  });
   await assert.rejects(broken.plan({ task: TASK, projects: PROJECTS, inFront: null, change: null }, { who: LOCAL, signal: null, sent() {} }), TypeError);
 });
 

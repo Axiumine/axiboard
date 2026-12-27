@@ -2,10 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  COLORS, formatBytes, formatDisk, formatPercent, memoryTotals, assignColors, memorySlices,
-  diskLevel, diskSlices, donutPaths, resourceStatus, ramLevel, memoryLevel, sessionMemory,
-} = require('../shared/src/usage-chart.ts');
+const { COLORS, formatBytes, formatDisk, formatPercent, memoryTotals, assignColors, memorySlices, diskLevel, diskSlices, donutPaths, resourceStatus, ramLevel, memoryLevel, sessionMemory } = require('../shared/src/usage-chart.ts');
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
@@ -67,8 +64,14 @@ test('memoryTotals works with a desktop too old to send used memory or its own t
 
 test('memorySlices draws the app, each owner, other apps and free, adding up to the installed memory', () => {
   const { slices, total } = memorySlices(usage(), { labelFor: (o) => `S ${o.id}` });
-  assert.deepEqual(slices.map(s => s.key), ['app', 'session:a', 'task:b', 'other-apps', 'free']);
-  assert.deepEqual(slices.map(s => s.label), ['Axiboard', 'S a', 'S b', 'Other apps', 'Free']);
+  assert.deepEqual(
+    slices.map((s) => s.key),
+    ['app', 'session:a', 'task:b', 'other-apps', 'free'],
+  );
+  assert.deepEqual(
+    slices.map((s) => s.label),
+    ['Axiboard', 'S a', 'S b', 'Other apps', 'Free'],
+  );
   assert.equal(slices[0].bytes, GB, 'the app is Axiboard minus its sessions');
   assert.equal(slices[3].bytes, 27.4 * GB - 4 * GB);
   assert.equal(sum(slices), 36 * GB);
@@ -78,11 +81,11 @@ test('memorySlices draws the app, each owner, other apps and free, adding up to 
 });
 
 test('memorySlices folds the owners past the largest five into one slice', () => {
-  const owners = [1, 2, 3, 4, 5, 6, 7].map(n => owner(`s${n}`, n / 10));
+  const owners = [1, 2, 3, 4, 5, 6, 7].map((n) => owner(`s${n}`, n / 10));
   const { slices } = memorySlices(usage({ owners, axiboard: { rssBytes: 4 * GB, processCount: 20 } }));
-  const keys = slices.map(s => s.key);
+  const keys = slices.map((s) => s.key);
   assert.deepEqual(keys.slice(1, 6), ['session:s7', 'session:s6', 'session:s5', 'session:s4', 'session:s3']);
-  const other = slices.find(s => s.key === 'other-owners');
+  const other = slices.find((s) => s.key === 'other-owners');
   assert.equal(other.label, '2 others');
   assert.ok(Math.abs(other.bytes - 0.3 * GB) < 1);
   assert.equal(other.color, COLORS.otherOwners);
@@ -91,13 +94,16 @@ test('memorySlices folds the owners past the largest five into one slice', () =>
 
 test('memorySlices without used memory has no other apps and frees the rest', () => {
   const { slices } = memorySlices(usage({ usedMemBytes: undefined }));
-  assert.equal(slices.some(s => s.key === 'other-apps'), false);
+  assert.equal(
+    slices.some((s) => s.key === 'other-apps'),
+    false,
+  );
   assert.equal(slices.at(-1).bytes, 36 * GB - 4 * GB);
 });
 
 test('a session keeps its colour when its rank changes, a new one takes a free colour', () => {
   const first = memorySlices(usage({ owners: [owner('a', 2), owner('b', 1)] }));
-  const colorOf = (result, key) => result.slices.find(s => s.key === key).color;
+  const colorOf = (result, key) => result.slices.find((s) => s.key === key).color;
   const second = memorySlices(usage({ owners: [owner('b', 3), owner('a', 2), owner('c', 1)] }), { previous: first.colors });
   assert.equal(colorOf(second, 'session:a'), colorOf(first, 'session:a'));
   assert.equal(colorOf(second, 'session:b'), colorOf(first, 'session:b'));
@@ -108,7 +114,13 @@ test('a session keeps its colour when its rank changes, a new one takes a free c
 
 test('diskSlices: used then free, coloured by how full the disk is', () => {
   const ok = diskSlices({ totalBytes: 100, freeBytes: 60 });
-  assert.deepEqual(ok.slices.map(s => [s.key, s.bytes]), [['used', 40], ['free', 60]]);
+  assert.deepEqual(
+    ok.slices.map((s) => [s.key, s.bytes]),
+    [
+      ['used', 40],
+      ['free', 60],
+    ],
+  );
   assert.equal(ok.slices[0].color, COLORS.diskLow);
   assert.equal(diskSlices({ totalBytes: 100, freeBytes: 15 }).slices[0].color, COLORS.diskMid);
   assert.equal(diskSlices({ totalBytes: 100, freeBytes: 5 }).level, 'high');
@@ -116,8 +128,18 @@ test('diskSlices: used then free, coloured by how full the disk is', () => {
 });
 
 test('donutPaths: one path per visible slice, none for zero, a whole ring in two halves', () => {
-  const paths = donutPaths([{ key: 'a', bytes: 1 }, { key: 'b', bytes: 0 }, { key: 'c', bytes: 3 }], { size: 100, thickness: 10 });
-  assert.deepEqual(paths.map(p => p.key), ['a', 'c']);
+  const paths = donutPaths(
+    [
+      { key: 'a', bytes: 1 },
+      { key: 'b', bytes: 0 },
+      { key: 'c', bytes: 3 },
+    ],
+    { size: 100, thickness: 10 },
+  );
+  assert.deepEqual(
+    paths.map((p) => p.key),
+    ['a', 'c'],
+  );
   for (const { d } of paths) assert.match(d, /^M[\d. -]+A50 50 0 [01] 1 [\d. -]+L[\d. -]+A40 40 0 [01] 0 [\d. -]+Z$/);
   // The quarter starts at the top, just after the gap.
   assert.match(paths[0].d, /^M51 0/);
@@ -146,33 +168,45 @@ test('resourceStatus with an old desktop, a big disk, and nothing to say', () =>
 });
 
 test('donutPaths keeps a sliver for a tiny slice, taken from the large ones', () => {
-  const paths = donutPaths([{ key: 'big', bytes: 1000 }, { key: 'tiny', bytes: 1 }, { key: 'rest', bytes: 999 }], { size: 120, thickness: 14 });
-  assert.deepEqual(paths.map(p => p.key), ['big', 'tiny', 'rest']);
+  const paths = donutPaths(
+    [
+      { key: 'big', bytes: 1000 },
+      { key: 'tiny', bytes: 1 },
+      { key: 'rest', bytes: 999 },
+    ],
+    { size: 120, thickness: 14 },
+  );
+  assert.deepEqual(
+    paths.map((p) => p.key),
+    ['big', 'tiny', 'rest'],
+  );
 });
 
 test('diskSlices with project sizes: the largest projects, the others, other files and free', () => {
-  const projects = [
-    { id: 'a', name: 'Alpha', bytes: 120, ringBytes: 120 },
-    { id: 'b', name: 'Beta', bytes: 80, ringBytes: 30 },
-    ...[1, 2, 3, 4, 5].map(n => ({ id: `x${n}`, name: `X${n}`, bytes: n, ringBytes: n })),
-  ];
+  const projects = [{ id: 'a', name: 'Alpha', bytes: 120, ringBytes: 120 }, { id: 'b', name: 'Beta', bytes: 80, ringBytes: 30 }, ...[1, 2, 3, 4, 5].map((n) => ({ id: `x${n}`, name: `X${n}`, bytes: n, ringBytes: n }))];
   const { slices, colors } = diskSlices({ totalBytes: 1000, freeBytes: 600 }, { projects });
-  assert.deepEqual(slices.map(s => s.key), ['project:a', 'project:b', 'project:x5', 'project:x4', 'project:x3', 'other-projects', 'other-files', 'free']);
+  assert.deepEqual(
+    slices.map((s) => s.key),
+    ['project:a', 'project:b', 'project:x5', 'project:x4', 'project:x3', 'other-projects', 'other-files', 'free'],
+  );
   assert.equal(slices[1].bytes, 30, 'the ring counts a shared folder once');
-  assert.equal(slices[1].display, 80, 'the legend shows the project\'s own size');
-  assert.equal(slices.find(s => s.key === 'other-projects').label, '2 other projects');
-  assert.equal(slices.find(s => s.key === 'other-files').bytes, 400 - (120 + 30 + 5 + 4 + 3 + 3));
+  assert.equal(slices[1].display, 80, "the legend shows the project's own size");
+  assert.equal(slices.find((s) => s.key === 'other-projects').label, '2 other projects');
+  assert.equal(slices.find((s) => s.key === 'other-files').bytes, 400 - (120 + 30 + 5 + 4 + 3 + 3));
   assert.equal(sum(slices), 1000);
   const again = diskSlices({ totalBytes: 1000, freeBytes: 600 }, { projects: [projects[1], { ...projects[0], ringBytes: 10 }], previous: colors });
-  assert.equal(again.slices.find(s => s.key === 'project:a').color, slices[0].color, 'colours follow the project');
+  assert.equal(again.slices.find((s) => s.key === 'project:a').color, slices[0].color, 'colours follow the project');
 });
 
 test('diskSlices never lets projects take more than what is used', () => {
   const { slices } = diskSlices({ totalBytes: 100, freeBytes: 90 }, { projects: [{ id: 'a', name: 'A', bytes: 40, ringBytes: 40 }] });
   assert.equal(slices[0].bytes, 10);
-  assert.equal(slices.find(s => s.key === 'other-files').bytes, 0);
+  assert.equal(slices.find((s) => s.key === 'other-files').bytes, 0);
   assert.equal(sum(slices), 100);
-  assert.deepEqual(diskSlices({ totalBytes: 100, freeBytes: 90 }, { projects: [] }).slices.map(s => s.key), ['used', 'free']);
+  assert.deepEqual(
+    diskSlices({ totalBytes: 100, freeBytes: 90 }, { projects: [] }).slices.map((s) => s.key),
+    ['used', 'free'],
+  );
 });
 
 test('the status bar turns amber, then red, near the limits', () => {
@@ -198,7 +232,13 @@ test('memoryLevel turns amber from 1 GB and red from 2 GB, as the Task Manager b
 
 test('sessionMemory keeps the live sessions by id and leaves tasks out', () => {
   const byId = sessionMemory(usage({ owners: [owner('a', 2), owner('b', 1, { kind: 'task' }), owner('c', 0.5), { kind: 'session', id: 'd' }] }));
-  assert.deepEqual([...byId.entries()], [['a', 2 * GB], ['c', 0.5 * GB]]);
+  assert.deepEqual(
+    [...byId.entries()],
+    [
+      ['a', 2 * GB],
+      ['c', 0.5 * GB],
+    ],
+  );
   assert.equal(sessionMemory(null).size, 0);
   assert.equal(sessionMemory({}).size, 0);
 });
@@ -213,34 +253,71 @@ test('a size under a megabyte is in kilobytes, and a disk of ten terabytes or mo
 test('memoryTotals counts what a desktop leaves out as nothing', () => {
   const none = memoryTotals(null);
   assert.deepEqual([none.installed, none.used, none.free, none.ours, none.processes, none.sessions, none.tasks], [0, null, null, 0, 0, 0, 0]);
-  const bare = memoryTotals({ usedMemBytes: 5 * GB, owners: [{ kind: 'session', id: 'x' }, { kind: 'task', id: 'y', rssBytes: GB, processCount: 3 }] });
+  const bare = memoryTotals({
+    usedMemBytes: 5 * GB,
+    owners: [
+      { kind: 'session', id: 'x' },
+      { kind: 'task', id: 'y', rssBytes: GB, processCount: 3 },
+    ],
+  });
   assert.equal(bare.installed, 0);
   assert.equal(bare.used, 5 * GB, 'with no installed size, nothing caps what is in use');
   assert.deepEqual([bare.ours, bare.ownersBytes, bare.processes, bare.sessions, bare.tasks], [GB, GB, 3, 1, 1]);
 });
 
 test('memorySlices and diskSlices without data, and the others read in the singular', () => {
-  assert.deepEqual(memorySlices({}).slices.map(s => [s.key, s.bytes]), [['app', 0], ['free', 0]]);
+  assert.deepEqual(
+    memorySlices({}).slices.map((s) => [s.key, s.bytes]),
+    [
+      ['app', 0],
+      ['free', 0],
+    ],
+  );
   const two = memorySlices(usage({ owners: [owner('a', 3), owner('b', 2)] }), { maxOwners: 1 });
-  assert.equal(two.slices.find(s => s.kind === 'other-owners').label, '1 other');
+  assert.equal(two.slices.find((s) => s.kind === 'other-owners').label, '1 other');
   const three = memorySlices(usage({ owners: [owner('a', 3), owner('b', 2), owner('c', 1)] }), { maxOwners: 1 });
-  assert.equal(three.slices.find(s => s.kind === 'other-owners').label, '2 others');
+  assert.equal(three.slices.find((s) => s.kind === 'other-owners').label, '2 others');
   const nothing = diskSlices(null);
   assert.deepEqual([nothing.total, nothing.level], [0, 'low']);
-  assert.deepEqual(nothing.slices.map(s => [s.key, s.bytes]), [['used', 0], ['free', 0]]);
-  assert.deepEqual(diskSlices({ totalBytes: 100 }).slices.map(s => [s.key, s.bytes]), [['used', 100], ['free', 0]], 'no free size is no free space');
-  assert.deepEqual(diskSlices({ totalBytes: 100, freeBytes: 40 }, { projects: null }).slices.map(s => s.key), ['used', 'free']);
+  assert.deepEqual(
+    nothing.slices.map((s) => [s.key, s.bytes]),
+    [
+      ['used', 0],
+      ['free', 0],
+    ],
+  );
+  assert.deepEqual(
+    diskSlices({ totalBytes: 100 }).slices.map((s) => [s.key, s.bytes]),
+    [
+      ['used', 100],
+      ['free', 0],
+    ],
+    'no free size is no free space',
+  );
+  assert.deepEqual(
+    diskSlices({ totalBytes: 100, freeBytes: 40 }, { projects: null }).slices.map((s) => s.key),
+    ['used', 'free'],
+  );
   const project = (id, ringBytes, bytes) => ({ id, name: id, ringBytes, bytes });
   const ranked = diskSlices({ totalBytes: 1000, freeBytes: 100 }, { projects: [project('a', 0, 50), project('b', 100, 10), project('c', 100, 30), project('d', 0, 0)], maxProjects: 1 });
-  assert.deepEqual(ranked.slices.map(s => s.key).slice(0, 2), ['project:c', 'other-projects'], 'a tie goes to the bigger folder, and a folder with no size is left out');
+  assert.deepEqual(ranked.slices.map((s) => s.key).slice(0, 2), ['project:c', 'other-projects'], 'a tie goes to the bigger folder, and a folder with no size is left out');
   assert.equal(ranked.slices[1].label, '2 other projects');
   const roomy = diskSlices({ totalBytes: 1000, freeBytes: 100 }, { projects: [project('a', 0, 50), project('b', 100, 10), project('c', 100, 30)], maxProjects: 2 });
-  assert.equal(roomy.slices.find(s => s.kind === 'other-projects').label, '1 other project');
+  assert.equal(roomy.slices.find((s) => s.kind === 'other-projects').label, '1 other project');
 });
 
 test('donutPaths drops a slice that the gaps leave nothing of, and resourceStatus reads sparse data', () => {
-  const paths = donutPaths([{ key: 'big', bytes: 1000 }, { key: 'tiny', bytes: 1 }], { minAngle: 0, gap: 4 });
-  assert.deepEqual(paths.map(p => p.key), ['big']);
+  const paths = donutPaths(
+    [
+      { key: 'big', bytes: 1000 },
+      { key: 'tiny', bytes: 1 },
+    ],
+    { minAngle: 0, gap: 4 },
+  );
+  assert.deepEqual(
+    paths.map((p) => p.key),
+    ['big'],
+  );
   assert.equal(resourceStatus({}).ram, '');
   assert.equal(resourceStatus({}).ramLevel, 'low');
   const noUsed = resourceStatus({ totalMemBytes: 8 * GB, app: { rssBytes: GB } });

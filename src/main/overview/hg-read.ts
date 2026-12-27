@@ -41,7 +41,7 @@ async function firstLineOf(folder: string, name: string): Promise<string> {
 /** The bookmark that is active, else the branch, as Mercurial keeps them: a repository where neither was ever set is on `default`. */
 async function branchOf(root: string): Promise<string> {
   const kept = path.join(root, '.hg');
-  return await firstLineOf(kept, 'bookmarks.current') || await firstLineOf(kept, 'branch') || 'default';
+  return (await firstLineOf(kept, 'bookmarks.current')) || (await firstLineOf(kept, 'branch')) || 'default';
 }
 
 function changesetOf(line: string): HgChangeset {

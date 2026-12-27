@@ -16,16 +16,16 @@ interface NumberField {
 }
 
 const NUMBER_FIELDS: readonly NumberField[] = [
-  { name: FIELD_NAMES.concurrency, sent: patch => patch.concurrency, stored: settings => settings.concurrency },
-  { name: FIELD_NAMES.maxConcurrency, sent: patch => patch.maxConcurrency, stored: settings => settings.maxConcurrency },
-  { name: FIELD_NAMES.maxLoadPerCpu, sent: patch => patch.resources?.maxLoadPerCpu, stored: settings => settings.resources?.maxLoadPerCpu },
-  { name: FIELD_NAMES.minFreeMemoryMb, sent: patch => patch.resources?.minFreeMemoryMb, stored: settings => settings.resources?.minFreeMemoryMb },
-  { name: FIELD_NAMES.maxRounds, sent: patch => patch.maxRounds, stored: settings => settings.maxRounds },
-  { name: FIELD_NAMES.dailyJobs, sent: patch => patch.dailyJobs, stored: settings => settings.dailyJobs },
-  { name: FIELD_NAMES.quotaPausePercent, sent: patch => patch.quotaPausePercent, stored: settings => settings.quotaPausePercent },
-  { name: FIELD_NAMES.judgeUsd, sent: patch => patch.budgets?.judgeUsd, stored: settings => settings.budgets.judgeUsd },
-  { name: FIELD_NAMES.buildUsd, sent: patch => patch.budgets?.buildUsd, stored: settings => settings.budgets.buildUsd },
-  ...RULE_NUMBERS.map(({ key, label }): NumberField => ({ name: label, sent: patch => patch.rules?.[key], stored: settings => settings.rules?.[key] })),
+  { name: FIELD_NAMES.concurrency, sent: (patch) => patch.concurrency, stored: (settings) => settings.concurrency },
+  { name: FIELD_NAMES.maxConcurrency, sent: (patch) => patch.maxConcurrency, stored: (settings) => settings.maxConcurrency },
+  { name: FIELD_NAMES.maxLoadPerCpu, sent: (patch) => patch.resources?.maxLoadPerCpu, stored: (settings) => settings.resources?.maxLoadPerCpu },
+  { name: FIELD_NAMES.minFreeMemoryMb, sent: (patch) => patch.resources?.minFreeMemoryMb, stored: (settings) => settings.resources?.minFreeMemoryMb },
+  { name: FIELD_NAMES.maxRounds, sent: (patch) => patch.maxRounds, stored: (settings) => settings.maxRounds },
+  { name: FIELD_NAMES.dailyJobs, sent: (patch) => patch.dailyJobs, stored: (settings) => settings.dailyJobs },
+  { name: FIELD_NAMES.quotaPausePercent, sent: (patch) => patch.quotaPausePercent, stored: (settings) => settings.quotaPausePercent },
+  { name: FIELD_NAMES.judgeUsd, sent: (patch) => patch.budgets?.judgeUsd, stored: (settings) => settings.budgets.judgeUsd },
+  { name: FIELD_NAMES.buildUsd, sent: (patch) => patch.budgets?.buildUsd, stored: (settings) => settings.budgets.buildUsd },
+  ...RULE_NUMBERS.map(({ key, label }): NumberField => ({ name: label, sent: (patch) => patch.rules?.[key], stored: (settings) => settings.rules?.[key] })),
 ];
 
 /** The hours, which the engine turns into "any time" when they are not whole hours of the day. */

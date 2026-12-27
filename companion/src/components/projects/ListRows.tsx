@@ -32,7 +32,11 @@ function Chevron({ open, size = 14, color = colors.textFaint }: { open: boolean;
 
 /** "ACTIVE" over the projects that are. */
 export function SectionLabel({ title }: { title: string }) {
-  return <Text style={styles.section} accessibilityRole="header">{title}</Text>;
+  return (
+    <Text style={styles.section} accessibilityRole="header">
+      {title}
+    </Text>
+  );
 }
 
 /** "▸ SNOOZED · 3", "▸ DONE · 12", "▸ NO PROJECT · 40": a section that folds. */
@@ -49,12 +53,7 @@ export function SectionToggle({ title, count, open, onPress }: { title: string; 
  * The project's mark: its own picture, else two letters on its own colour. With
  * `onPress` it is a button of its own, which picks that picture.
  */
-export function ProjectMark({ project, size = 30, onPress, onLongPress }: {
-  project: Pick<Project, 'id' | 'name' | 'icon'>;
-  size?: number;
-  onPress?: () => void;
-  onLongPress?: () => void;
-}) {
+export function ProjectMark({ project, size = 30, onPress, onLongPress }: { project: Pick<Project, 'id' | 'name' | 'icon'>; size?: number; onPress?: () => void; onLongPress?: () => void }) {
   const tint = markTint(project.id);
   const picture = useProjectIcon(project);
   const box = { width: size, height: size, borderRadius: size * 0.25 };
@@ -67,14 +66,7 @@ export function ProjectMark({ project, size = 30, onPress, onLongPress }: {
   );
   if (!onPress) return mark;
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress}
-      hitSlop={HIT}
-      style={({ pressed }) => pressed && styles.markPressed}
-      accessibilityRole="button"
-      accessibilityLabel={`Change the icon of ${project.name}`}
-    >
+    <Pressable onPress={onPress} onLongPress={onLongPress} hitSlop={HIT} style={({ pressed }) => pressed && styles.markPressed} accessibilityRole="button" accessibilityLabel={`Change the icon of ${project.name}`}>
       {mark}
     </Pressable>
   );
@@ -89,7 +81,22 @@ export function ProjectMark({ project, size = 30, onPress, onLongPress }: {
  * Starred section a handle at its end drags it among the others
  * (components/reorder).
  */
-export const ProjectListRow = memo(function ProjectListRow({ project, open, dim, state, running, stats, tail, onToggle, onOpen, onLongPress, onNewSession, onPickIcon, onLeaveOut, handle }: {
+export const ProjectListRow = memo(function ProjectListRow({
+  project,
+  open,
+  dim,
+  state,
+  running,
+  stats,
+  tail,
+  onToggle,
+  onOpen,
+  onLongPress,
+  onNewSession,
+  onPickIcon,
+  onLeaveOut,
+  handle,
+}: {
   project: Project;
   open: boolean;
   /** Snoozed or done: quieter, as on the desktop. */
@@ -112,27 +119,16 @@ export const ProjectListRow = memo(function ProjectListRow({ project, open, dim,
   const spoken = [...stats.map((stat) => `${stat.label} ${stat.value}`), tail].filter(Boolean).join(', ');
   return (
     <View style={[styles.projectWrap, open && styles.projectOpen]}>
-      <Pressable
-        onPress={onToggle}
-        hitSlop={HIT}
-        style={({ pressed }) => [styles.expand, pressed && styles.expandPressed]}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={open ? `Hide the sessions of ${project.name}` : `Show the sessions of ${project.name}`}
-      >
+      <Pressable onPress={onToggle} hitSlop={HIT} style={({ pressed }) => [styles.expand, pressed && styles.expandPressed]} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? `Hide the sessions of ${project.name}` : `Show the sessions of ${project.name}`}>
         <Chevron open={open} size={16} color={open ? '#a6abff' : colors.textFaint} />
       </Pressable>
-      <Pressable
-        onPress={onOpen}
-        onLongPress={onLongPress}
-        style={({ pressed }) => [styles.projectRow, dim && styles.dim, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${project.name}${project.starred ? ', starred' : ''}, ${spoken}`}
-      >
+      <Pressable onPress={onOpen} onLongPress={onLongPress} style={({ pressed }) => [styles.projectRow, dim && styles.dim, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${project.name}${project.starred ? ', starred' : ''}, ${spoken}`}>
         <ProjectMark project={project} onPress={onPickIcon} onLongPress={onLongPress} />
         <View style={styles.text}>
           <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={1}>{project.name}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {project.name}
+            </Text>
             {project.starred ? <Text style={styles.projectStar}>★</Text> : null}
           </View>
           <View style={styles.metaRow}>
@@ -197,7 +193,9 @@ export function GroupHead({ project, group, onPlus }: { project: Project; group:
   return (
     <Card>
       <View style={[styles.head, group.done && styles.dim]}>
-        <Text style={[styles.headTitle, { color }]} numberOfLines={1}>{group.title}</Text>
+        <Text style={[styles.headTitle, { color }]} numberOfLines={1}>
+          {group.title}
+        </Text>
         <Text style={styles.headCount}>{group.sessions.length}</Text>
         <View style={styles.flex} />
         {onPlus ? <Plus label={group.track ? `New session in ${group.track.name}` : 'New session'} onPress={onPlus} /> : null}
@@ -246,7 +244,9 @@ export function FolderHead({ projectPath, count, open, top, onPress, onPlus }: {
     <Card top={top}>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.head, styles.folder, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${projectPath}, ${count}`}>
         <Chevron open={open} size={12} />
-        <Text style={styles.folderTitle} numberOfLines={1}>{shortProjectPath(projectPath)}</Text>
+        <Text style={styles.folderTitle} numberOfLines={1}>
+          {shortProjectPath(projectPath)}
+        </Text>
         <Text style={styles.headCount}>{count}</Text>
         <View style={styles.flex} />
         <Plus label="New session in this folder" onPress={onPlus} />
@@ -264,7 +264,19 @@ const STATE_WORDS: Partial<Record<RowState, string>> = { attention: 'waiting for
  * started it, and at its right what it uses. In a drawer (DrawerSessionRow)
  * and in the project's Overview alike.
  */
-export const ProjectSessionRow = memo(function ProjectSessionRow({ session, project, here, state, showTrack, archived, ram, onPress, onLongPress, handle, launch }: {
+export const ProjectSessionRow = memo(function ProjectSessionRow({
+  session,
+  project,
+  here,
+  state,
+  showTrack,
+  archived,
+  ram,
+  onPress,
+  onLongPress,
+  handle,
+  launch,
+}: {
   session: Session;
   project: Project | null;
   /** The session open on the right: highlighted, as the desktop marks the one on screen. */
@@ -281,7 +293,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
   /** Who started it, when another session did (launches.ts launchLabel). */
   launch?: string | null;
 }) {
-  const track = project && session.trackId ? project.tracks.find((t) => t.id === session.trackId) ?? null : null;
+  const track = project && session.trackId ? (project.tracks.find((t) => t.id === session.trackId) ?? null) : null;
   const tint = project ? trackTint(project, track) : null;
   const when = relativeTime(session.modified || session.created);
   const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null];
@@ -298,14 +310,18 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
     >
       <View style={styles.sessionText}>
         <View style={styles.sessionLine}>
-          <Text style={[styles.sessionTitle, state === 'unread' && styles.unread]} numberOfLines={1}>{sessionTitle(session)}</Text>
+          <Text style={[styles.sessionTitle, state === 'unread' && styles.unread]} numberOfLines={1}>
+            {sessionTitle(session)}
+          </Text>
           <StopButton session={session} />
           <StarButton session={session} />
         </View>
         <View style={styles.sessionMeta}>
           {lit ? <View style={[styles.smallDot, { backgroundColor: STATE_COLORS[state] }]} /> : null}
           {showTrack && tint ? (
-            <Text style={[styles.tag, { color: tint.fg, backgroundColor: tint.bg }]} numberOfLines={1}>{track?.name ?? 'General'}</Text>
+            <Text style={[styles.tag, { color: tint.fg, backgroundColor: tint.bg }]} numberOfLines={1}>
+              {track?.name ?? 'General'}
+            </Text>
           ) : null}
           <Text style={[styles.sessionMetaText, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
             {[lit ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
@@ -324,7 +340,11 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
 
 /** A session in a project's drawer: the project's row, in the drawer's card. */
 export const DrawerSessionRow = memo(function DrawerSessionRow(props: ComponentProps<typeof ProjectSessionRow>) {
-  return <Card><ProjectSessionRow {...props} /></Card>;
+  return (
+    <Card>
+      <ProjectSessionRow {...props} />
+    </Card>
+  );
 });
 
 const styles = StyleSheet.create({
@@ -337,8 +357,12 @@ const styles = StyleSheet.create({
   toggleOpen: { color: colors.textDim },
 
   projectWrap: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.sm, borderRadius: 10,
-    borderWidth: 1, borderColor: 'transparent',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   projectOpen: { borderColor: CARD_BORDER, borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, backgroundColor: 'rgba(255,255,255,0.03)' },
   expand: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginStart: 2 },
@@ -365,8 +389,16 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: spacing.sm, backgroundColor: CARD_FILL, borderLeftWidth: 1, borderRightWidth: 1, borderColor: CARD_BORDER, paddingHorizontal: 4 },
   cardTop: { borderTopWidth: 1, borderTopLeftRadius: 10, borderTopRightRadius: 10, paddingTop: 2 },
   cardEnd: {
-    marginHorizontal: spacing.sm, marginBottom: spacing.sm, height: 6, backgroundColor: CARD_FILL,
-    borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: CARD_BORDER, borderBottomLeftRadius: 10, borderBottomRightRadius: 10,
+    marginHorizontal: spacing.sm,
+    marginBottom: spacing.sm,
+    height: 6,
+    backgroundColor: CARD_FILL,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: CARD_BORDER,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm + 2, paddingTop: 10, paddingBottom: 4, minHeight: 34 },
   headTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase', flexShrink: 1 },

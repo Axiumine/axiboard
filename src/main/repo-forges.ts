@@ -49,7 +49,7 @@ async function askGlab(fresh: boolean): Promise<GlabWord> {
   const logins = listed.ok ? listed.hosts : [];
   const hosts = knownHosts(logins);
   const named = [...logins.map(({ host }) => host), ...word.hosts, ...word.signedOut];
-  return { hosts, signedOut: new Set(named.filter(host => !hosts.has(host))), isSilent: false };
+  return { hosts, signedOut: new Set(named.filter((host) => !hosts.has(host))), isSilent: false };
 }
 
 /** The last thing glab said, without asking. */
@@ -73,7 +73,12 @@ async function hearGlab(fresh = false): Promise<GlabWord> {
 }
 
 /** The last word, in a while. */
-const lastWordIn = (ms: number): Promise<GlabWord> => new Promise((resolve) => { setTimeout(() => { resolve(word); }, ms).unref(); });
+const lastWordIn = (ms: number): Promise<GlabWord> =>
+  new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(word);
+    }, ms).unref();
+  });
 
 export interface GlabQuestion {
   /** The user has just signed in to a server: only a new answer will do. */
@@ -96,7 +101,7 @@ const nextWord = (): Promise<GlabWord> => asking ?? hearGlab();
  */
 export async function glabWord({ fresh = false, about = [], patience = PATIENCE_MS }: GlabQuestion = {}): Promise<GlabWord> {
   if (fresh) return hearGlab(true);
-  const isTold = about.every(host => word.hosts.has(host));
+  const isTold = about.every((host) => word.hosts.has(host));
   if (isRecent(isTold)) return word;
   const next = nextWord();
   return about.length && isTold ? word : Promise.race([next, lastWordIn(patience)]);
@@ -106,7 +111,10 @@ export async function glabWord({ fresh = false, about = [], patience = PATIENCE_
 export async function readForges(path: string): Promise<RepoForges> {
   const forges: RepoForges = { path, github: false, gitlab: false, otherHosts: [] };
   for (const { url } of await git.remoteList(path)) {
-    if (isGitHubHost(parseGitHubRemote(url)?.host)) { forges.github = true; continue; }
+    if (isGitHubHost(parseGitHubRemote(url)?.host)) {
+      forges.github = true;
+      continue;
+    }
     const host = parseGitLabRemote(url)?.host;
     if (!host || isGitHubHost(host)) continue;
     if (isGitLabHost(host)) forges.gitlab = true;
@@ -117,7 +125,7 @@ export async function readForges(path: string): Promise<RepoForges> {
 
 /** The same, once glab has said which of the other hosts are GitLab servers. */
 export function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): RepoForges {
-  const otherHosts = forges.otherHosts.filter(host => !hosts.has(host));
+  const otherHosts = forges.otherHosts.filter((host) => !hosts.has(host));
   return { ...forges, gitlab: forges.gitlab || otherHosts.length < forges.otherHosts.length, otherHosts };
 }
 
@@ -130,7 +138,7 @@ export async function projectForges(folders: readonly string[], { fresh = false 
   const about = [...new Set(read.flatMap(({ otherHosts }) => otherHosts))];
   if (!about.length) return { ok: true, repositories: read };
   const { hosts } = await glabWord({ fresh, about });
-  const repositories = read.map(forges => withTrusted(forges, hosts));
+  const repositories = read.map((forges) => withTrusted(forges, hosts));
   const isOpen = asking !== null && repositories.some(({ otherHosts }) => otherHosts.length);
   return { ok: true, repositories, ...(isOpen && { isAsking: true }) };
 }

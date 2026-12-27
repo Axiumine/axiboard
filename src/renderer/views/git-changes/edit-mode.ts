@@ -28,7 +28,10 @@ export type { GitEditSession };
 
 export const GIT_DRAFT_DELAY_MS = 300;
 
-interface Draft { content: string; base: string }
+interface Draft {
+  content: string;
+  base: string;
+}
 interface EditApi {
   platform?: string;
   readProjectGitEditFile(projectId: string, repoPath: string, path: string): Promise<GitEditFileAnswer | null | undefined>;
@@ -39,7 +42,9 @@ interface EditApi {
 }
 /** window.api as the edit mode reads it: what a page may lack is optional (the overload says so). */
 function api(): EditApi;
-function api(): object { return window.api; }
+function api(): object {
+  return window.api;
+}
 
 /** Every file in edit mode in this window. */
 export const gitEditSessions = new Set<GitEditSession>();
@@ -150,7 +155,9 @@ export function gitWatchEdit(session: GitEditSession, listener: () => void): () 
   const watchers = editWatchers.get(session) ?? new Set();
   editWatchers.set(session, watchers);
   watchers.add(listener);
-  return () => { watchers.delete(listener); };
+  return () => {
+    watchers.delete(listener);
+  };
 }
 
 function gitEditChanged(session: GitEditSession): void {
@@ -174,12 +181,28 @@ function repaintDiff(store: GitTabStore, state: GitTabState, repo: GitRepo, item
 
 // --- Start, save, exit ---
 
+/** Unsaved text kept for this file comes back. */
+function gitRestoreDraft(session: GitEditSession, filePath: string): void {
+  const draft = api().getDraft?.(filePath);
+  if (draft) {
+    const plain = (text: unknown): string => String(text).replace(/\r\n/g, '\n');
+    session.kept = draft.content;
+    if (plain(draft.content) !== plain(session.saved)) editorGlobal('cmSetText')?.(session.view, draft.content);
+    // The file changed since those edits began: saving asks before overwriting it.
+    if (plain(draft.base) !== plain(session.saved)) session.version = 'changed-since-draft';
+  }
+}
+
 export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item): Promise<void> {
   const state = tabState(store.project.id);
   const key = gitEditKey(repo, item.change.path);
   if (state.editors.has(key)) return;
   let result: GitEditFileAnswer | null | undefined;
-  try { result = await api().readProjectGitEditFile(store.project.id, repo.path, item.change.path); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+  try {
+    result = await api().readProjectGitEditFile(store.project.id, repo.path, item.change.path);
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
   if (!result || !result.ok) {
     alertOnTarget(result?.error || 'Could not open this file.');
     return;
@@ -191,7 +214,9 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   const { base = '', content = '' } = result;
   const view = editor.createUnifiedMergeViewer(host, base, content, {
     filename: item.change.path,
-    readOnly: false, mergeControls: false, collapse: false,
+    readOnly: false,
+    mergeControls: false,
+    collapse: false,
     onDocChange: () => {
       gitEditChanged(session);
       gitStopDraftTimer(session);
@@ -203,15 +228,7 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   session.saved = gitEditText(session.view);
   gitEditSessions.add(session);
   bindGitEditEvents();
-  // Unsaved text kept for this file comes back.
-  const draft = api().getDraft?.(filePath);
-  if (draft) {
-    const plain = (text: unknown): string => String(text).replace(/\r\n/g, '\n');
-    session.kept = draft.content;
-    if (plain(draft.content) !== plain(session.saved)) editorGlobal('cmSetText')?.(session.view, draft.content);
-    // The file changed since those edits began: saving asks before overwriting it.
-    if (plain(draft.base) !== plain(session.saved)) session.version = 'changed-since-draft';
-  }
+  gitRestoreDraft(session, filePath);
   // ⌘S in the editor.
   host.addEventListener('cm-save', (event) => {
     event.stopPropagation();
@@ -224,7 +241,10 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
 }
 
 /** The edit to save; `force` writes over what changed on disk. */
-export interface SaveRequest { session: GitEditSession; force?: boolean }
+export interface SaveRequest {
+  session: GitEditSession;
+  force?: boolean;
+}
 
 export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item, { session, force = false }: SaveRequest): Promise<void> {
   if (session.busy || (!force && !gitEditDirty(session))) return;
@@ -232,7 +252,11 @@ export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item,
   session.busy = true;
   gitEditChanged(session);
   let result: GitEditFileAnswer | null | undefined;
-  try { result = await api().saveProjectGitEditFile(store.project.id, repo.path, item.change.path, text, force ? null : session.version); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+  try {
+    result = await api().saveProjectGitEditFile(store.project.id, repo.path, item.change.path, text, force ? null : session.version);
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
   session.busy = false;
   if (result && result.ok) {
     session.version = result.version;

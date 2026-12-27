@@ -28,7 +28,10 @@ export function NoteEditor({ projectId, floating = false }: { projectId: string;
   const [raw, setRaw] = useState(true);
   const [findOpen, setFindOpen] = useState(false);
   const [found, setFound] = useState<FindResult | null>(null);
-  const closeFind = () => { setFindOpen(false); setFound(null); };
+  const closeFind = () => {
+    setFindOpen(false);
+    setFound(null);
+  };
   /** The text shown formatted: taken from the editor when the toggle is pressed. */
   const [preview, setPreview] = useState('');
   const root = project?.root;
@@ -38,7 +41,11 @@ export function NoteEditor({ projectId, floating = false }: { projectId: string;
 
   const toggle = async () => {
     if (raw) {
-      try { setPreview(await editor.current?.getText() ?? ''); } catch { return; }
+      try {
+        setPreview((await editor.current?.getText()) ?? '');
+      } catch {
+        return;
+      }
     }
     setRaw(!raw);
   };
@@ -47,10 +54,14 @@ export function NoteEditor({ projectId, floating = false }: { projectId: string;
   if (note.phase !== 'ready') {
     return (
       <View style={styles.center}>
-        {note.phase === 'loading' ? <ActivityIndicator color={colors.accent} /> : (
+        {note.phase === 'loading' ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
           <>
             <Text style={styles.error}>{note.message}</Text>
-            <Pressable onPress={retry} accessibilityRole="button"><Text style={styles.retry}>Try again</Text></Pressable>
+            <Pressable onPress={retry} accessibilityRole="button">
+              <Text style={styles.retry}>Try again</Text>
+            </Pressable>
           </>
         )}
       </View>
@@ -61,18 +72,25 @@ export function NoteEditor({ projectId, floating = false }: { projectId: string;
     <View style={styles.fill}>
       <View style={styles.toolbar}>
         <FontSizeButtons />
-        <HeaderButton
-          icon={raw ? 'code-slash-outline' : 'document-text-outline'}
-          accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'}
-          onPress={toggle}
-        />
+        <HeaderButton icon={raw ? 'code-slash-outline' : 'document-text-outline'} accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'} onPress={toggle} />
         {raw ? <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in note'} onPress={() => (findOpen ? closeFind() : setFindOpen(true))} /> : null}
-        {root ? <ShareButton root={root} path={NOTE_FILE} name={NOTE_FILE} known={async () => ({ text: await editor.current?.getText() ?? '' })} /> : null}
+        {root ? <ShareButton root={root} path={NOTE_FILE} name={NOTE_FILE} known={async () => ({ text: (await editor.current?.getText()) ?? '' })} /> : null}
         <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!raw || !edit.canUndo} />
         <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!raw || !edit.canRedo} />
-        <HeaderButton icon="save-outline" accessibilityLabel="Save" onPress={() => { flush(); }} disabled={!canSave} />
+        <HeaderButton
+          icon="save-outline"
+          accessibilityLabel="Save"
+          onPress={() => {
+            flush();
+          }}
+          disabled={!canSave}
+        />
       </View>
-      {problem ? <Text style={styles.problem} numberOfLines={2}>Not saved: {problem}</Text> : null}
+      {problem ? (
+        <Text style={styles.problem} numberOfLines={2}>
+          Not saved: {problem}
+        </Text>
+      ) : null}
       <View style={styles.fill}>
         {/* Kept while the formatted text shows, with its edits and history. */}
         <View style={[styles.fill, !raw && styles.hidden]}>

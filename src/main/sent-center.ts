@@ -41,7 +41,10 @@ export interface OutgoingFromHere {
 }
 
 /** An agent that sends: its session, or its app outside Axiboard, and the name it goes by. */
-interface Agent { sessionId: string; name: string }
+interface Agent {
+  sessionId: string;
+  name: string;
+}
 
 export class SentCenter {
   readonly #deps: SentCenterDeps;
@@ -54,10 +57,7 @@ export class SentCenter {
   targets(sender: string): SendTarget[] {
     const { desktopName, devices, online } = this.#deps;
     const connected = new Set(online());
-    return [
-      { id: DESKTOP, name: desktopName, online: true, ready: true },
-      ...devices().map(({ id, name, takesSent }) => ({ id, name, online: connected.has(id), ready: takesSent === true })),
-    ].filter(target => target.id !== sender);
+    return [{ id: DESKTOP, name: desktopName, online: true, ready: true }, ...devices().map(({ id, name, takesSent }) => ({ id, name, online: connected.has(id), ready: takesSent === true }))].filter((target) => target.id !== sender);
   }
 
   /** From a device, or from here once its files are in. */
@@ -85,7 +85,11 @@ export class SentCenter {
     if (!sent) return { error: 'A file did not arrive. Try again.' };
     const text = outgoing.text.trim();
     const got = center().receive(chosen.ids, {
-      title: sentTitle(agent?.name ?? this.#nameOf(sender)), body: text, summary: sentSummary(text, sent), shareId, ...(agent ? { sessionId: agent.sessionId } : {}),
+      title: sentTitle(agent?.name ?? this.#nameOf(sender)),
+      body: text,
+      summary: sentSummary(text, sent),
+      shareId,
+      ...(agent ? { sessionId: agent.sessionId } : {}),
     });
     for (const [device, notification] of got) if (device !== DESKTOP) tell(device, notification);
     return { sent: got.size };
@@ -96,7 +100,7 @@ export class SentCenter {
     if ('error' in chosen) return chosen;
     const { files } = this.#deps;
     const copied: SentFile[] = [];
-    const ids = (): string[] => copied.map(file => file.id);
+    const ids = (): string[] => copied.map((file) => file.id);
     try {
       for (const path of paths) copied.push(await files.copyIn(DESKTOP, path));
     } catch (err) {
@@ -109,18 +113,18 @@ export class SentCenter {
   }
 
   #nameOf(sender: string): string {
-    return sender === DESKTOP ? this.#deps.desktopName : this.#deps.devices().find(device => device.id === sender)?.name ?? 'a device';
+    return sender === DESKTOP ? this.#deps.desktopName : (this.#deps.devices().find((device) => device.id === sender)?.name ?? 'a device');
   }
 
   /** Who gets it, or why it cannot go. The size of each file was checked as it came in. */
   #receivers(sender: string, { to, text, files }: Outgoing): { ids: string[] } | { error: string } {
-    const problem = sendProblem({ to, text, files: files.map(name => ({ name, size: 0 })) });
+    const problem = sendProblem({ to, text, files: files.map((name) => ({ name, size: 0 })) });
     if (problem) return { error: problem };
     const targets = this.targets(sender);
-    const chosen = to === 'all' ? targets.filter(target => target.ready) : targets.filter(target => to.includes(target.id));
+    const chosen = to === 'all' ? targets.filter((target) => target.ready) : targets.filter((target) => to.includes(target.id));
     if (to !== 'all' && chosen.length < new Set(to).size) return { error: 'One of these devices is not paired any more' };
-    const old = chosen.find(target => !target.ready);
+    const old = chosen.find((target) => !target.ready);
     if (old) return { error: `The app on ${old.name} has to be updated to receive this` };
-    return chosen.length ? { ids: chosen.map(target => target.id) } : { error: 'There is no device to send it to' };
+    return chosen.length ? { ids: chosen.map((target) => target.id) } : { error: 'There is no device to send it to' };
   }
 }

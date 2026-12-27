@@ -32,18 +32,25 @@ export function ActivitySettings({ project }: { project: Project }) {
     }
   };
   const choose = (use: ActivityUse, on: boolean) => {
-    if (!needsConfirm(use, on)) { void change(use, on); return; }
+    if (!needsConfirm(use, on)) {
+      void change(use, on);
+      return;
+    }
     Alert.alert(INDEX_OFF_CONFIRM.title, INDEX_OFF_CONFIRM.message, [
       { text: 'Cancel', style: 'cancel' },
-      { text: INDEX_OFF_CONFIRM.confirm, style: 'destructive', onPress: () => { void change(use, on); } },
+      {
+        text: INDEX_OFF_CONFIRM.confirm,
+        style: 'destructive',
+        onPress: () => {
+          void change(use, on);
+        },
+      },
     ]);
   };
 
   return (
     <Section title="Activity">
-      {settings ? settingRows(settings, memoryUpdates).map(({ use, label, hint, on, disabled }) => (
-        <SwitchRow key={use} label={label} help={hint} value={on && !disabled} disabled={disabled} onChange={(value) => choose(use, value)} />
-      )) : null}
+      {settings ? settingRows(settings, memoryUpdates).map(({ use, label, hint, on, disabled }) => <SwitchRow key={use} label={label} help={hint} value={on && !disabled} disabled={disabled} onChange={(value) => choose(use, value)} />) : null}
       <Failure error={error ?? query.error} />
     </Section>
   );

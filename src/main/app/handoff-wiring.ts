@@ -75,7 +75,12 @@ async function planOf(deps: HandoffWiringDeps, files: HandoffFiles, sessionId: u
   if (!path) return NO_CONVERSATION;
   const meta = deps.db.getMeta(id);
   return {
-    title, cli, projectPath, projectId: meta?.projectId ?? null, trackId: meta?.trackId ?? null, running: await isRunning(id),
+    title,
+    cli,
+    projectPath,
+    projectId: meta?.projectId ?? null,
+    trackId: meta?.trackId ?? null,
+    running: await isRunning(id),
     head: headOf({ title, cli: label, sessionId: id, path, hasActions: hasActions(deps.service, id) }),
   };
 }
@@ -108,15 +113,22 @@ function keepLink({ db, service }: HandoffWiringDeps, sessionId: string, from: u
   const cached = db.getCachedSessionInfo(from);
   if (!cached) return false;
   service.store.addHandoff({
-    sessionId, fromSessionId: from, projectId: createOwnership(db)(from, cached.projectPath),
-    title: redact(service.titleOf({ sessionId: from, title: null })), at: new Date().toISOString(),
+    sessionId,
+    fromSessionId: from,
+    projectId: createOwnership(db)(from, cached.projectPath),
+    title: redact(service.titleOf({ sessionId: from, title: null })),
+    at: new Date().toISOString(),
   });
   return true;
 }
 
 /** What is kept of the links: at each start, and at each change of id. */
 function followLinks(deps: HandoffWiringDeps): void {
-  const { service: { store }, emit, addSink } = deps;
+  const {
+    service: { store },
+    emit,
+    addSink,
+  } = deps;
   continuations.keepWith((sessionId, { continueFrom, forkFrom }) => {
     const kept = keepLink(deps, sessionId, continueFrom) || (typeof forkFrom === 'string' && store.copyHandoffs(forkFrom, sessionId));
     if (kept) emit(CHANGED);
@@ -128,16 +140,29 @@ function followLinks(deps: HandoffWiringDeps): void {
 }
 
 export function wireHandoffs(ipcMain: IpcMainLike, deps: HandoffWiringDeps): void {
-  const { db, service, wrappers: { guarded } } = deps;
+  const {
+    db,
+    service,
+    wrappers: { guarded },
+  } = deps;
   const files = createHandoffFiles(db.DATA_DIR);
   files.removeOlderThan(KEPT_MS, Date.now());
   followLinks(deps);
   offerContinuation({
-    plan: sessionId => planOf(deps, files, sessionId),
-    write: sessionId => writeCopy(deps, files, sessionId),
+    plan: (sessionId) => planOf(deps, files, sessionId),
+    write: (sessionId) => writeCopy(deps, files, sessionId),
     launch: (spec, trusted) => deps.launcher.launch(spec, trusted),
   });
-  ipcMain.handle('get-handoffs', guarded(() => linksOf(service.store)));
-  ipcMain.handle('plan-handoff', guarded((sessionId: unknown) => planOf(deps, files, sessionId)));
-  ipcMain.handle('write-handoff', guarded((sessionId: unknown) => writeCopy(deps, files, sessionId)));
+  ipcMain.handle(
+    'get-handoffs',
+    guarded(() => linksOf(service.store)),
+  );
+  ipcMain.handle(
+    'plan-handoff',
+    guarded((sessionId: unknown) => planOf(deps, files, sessionId)),
+  );
+  ipcMain.handle(
+    'write-handoff',
+    guarded((sessionId: unknown) => writeCopy(deps, files, sessionId)),
+  );
 }

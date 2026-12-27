@@ -16,7 +16,9 @@ export function LabelPills({ labels }: { labels: readonly { name: string; color:
         const tint = labelColor(label.color);
         return (
           <View key={label.name} style={[styles.pill, { backgroundColor: tint ? `${tint}33` : 'rgba(255,255,255,0.07)', borderColor: tint ?? 'transparent', borderWidth: tint ? StyleSheet.hairlineWidth : 0 }]}>
-            <Text style={[styles.pillText, { color: colors.text }]} numberOfLines={1}>{label.name}</Text>
+            <Text style={[styles.pillText, { color: colors.text }]} numberOfLines={1}>
+              {label.name}
+            </Text>
           </View>
         );
       })}
@@ -25,7 +27,12 @@ export function LabelPills({ labels }: { labels: readonly { name: string; color:
 }
 
 export function Loading({ text }: { text: string }) {
-  return <View style={s.loading}><ActivityIndicator color={colors.accent} /><Text style={s.emptyText}>{text}</Text></View>;
+  return (
+    <View style={s.loading}>
+      <ActivityIndicator color={colors.accent} />
+      <Text style={s.emptyText}>{text}</Text>
+    </View>
+  );
 }
 
 export function Problem({ title, text, onRetry }: { title: string; text: string; onRetry?: () => void }) {
@@ -33,7 +40,11 @@ export function Problem({ title, text, onRetry }: { title: string; text: string;
     <View style={s.center}>
       <Text style={s.emptyTitle}>{title}</Text>
       <Text style={s.emptyText}>{text}</Text>
-      {onRetry ? <Pressable onPress={onRetry} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable> : null}
+      {onRetry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

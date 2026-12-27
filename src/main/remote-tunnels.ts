@@ -31,11 +31,28 @@ const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 
 /** What setting a tunnel up stores. What is read back is not trusted to have this shape: it is read field by field. */
 interface CloudflareSettings {
-  hostname: string; accountId: string; zoneId: string; tunnelId: string; recordId?: string; port: number; token: string;
+  hostname: string;
+  accountId: string;
+  zoneId: string;
+  tunnelId: string;
+  recordId?: string;
+  port: number;
+  token: string;
 }
-interface NgrokSettings { domain: string | null; token: string }
-interface TunnelSettings { cloudflare?: CloudflareSettings; ngrok?: NgrokSettings }
-interface NgrokEntry { msg?: string; url?: unknown; lvl?: string; err?: unknown }
+interface NgrokSettings {
+  domain: string | null;
+  token: string;
+}
+interface TunnelSettings {
+  cloudflare?: CloudflareSettings;
+  ngrok?: NgrokSettings;
+}
+interface NgrokEntry {
+  msg?: string;
+  url?: unknown;
+  lvl?: string;
+  err?: unknown;
+}
 
 /** The address each running tunnel publishes, as the phone dials it. */
 function routesOf(agents: Record<string, Supervisor>): Record<string, string> {
@@ -76,9 +93,11 @@ function createTokens({ secrets, config, keep, active, log }: TokenDeps): (name:
   }
   return async (name) => {
     const stored = narrowed(fieldsOf(config()[name]).token, isText, 'an encrypted token');
-    const opened = await secrets().open(stored).catch((error: unknown) => {
-      throw new Error(`The ${name === 'cloudflare' ? 'Cloudflare' : 'ngrok'} token could not be read (${messageOf(error)}). Allow the keychain when it asks, or set the tunnel up again.`);
-    });
+    const opened = await secrets()
+      .open(stored)
+      .catch((error: unknown) => {
+        throw new Error(`The ${name === 'cloudflare' ? 'Cloudflare' : 'ngrok'} token could not be read (${messageOf(error)}). Allow the keychain when it asks, or set the tunnel up again.`);
+      });
     if (opened.reseal) void sealAgain(name, stored, opened.plain);
     return opened.plain;
   };
@@ -103,7 +122,8 @@ type Patch = { [K in keyof TunnelSettings]?: TunnelSettings[K] | undefined };
 /** The tunnels' settings, read and written. */
 function createConfig({ getSetting, setSetting }: Pick<TunnelOptions, 'getSetting' | 'setSetting'>) {
   const config = () => fieldsOf(getSetting('remoteTunnels'));
-  const save = (patch: Patch) => { // a key set to undefined is removed
+  const save = (patch: Patch) => {
+    // a key set to undefined is removed
     const next: Record<string, unknown> = { ...config(), ...patch };
     for (const key of Object.keys(next)) if (next[key] === undefined) Reflect.deleteProperty(next, key);
     setSetting('remoteTunnels', next);
@@ -136,7 +156,11 @@ function cloudflaredLine(tunnels: Tunnels, line: string): ParseResult | null {
 function cloudflaredAgent(tunnels: Tunnels): Supervisor {
   const { spawn, log, onChange, restartDelaysMs, port } = tunnels;
   return supervise({
-    name: 'cloudflared', spawn, log, onChange, restartDelaysMs,
+    name: 'cloudflared',
+    spawn,
+    log,
+    onChange,
+    restartDelaysMs,
     command: async () => {
       const cf = fieldsOf(tunnels.config().cloudflare);
       if (cf.port !== port()) throw new Error(`The tunnel points to port ${String(cf.port)}: set Cloudflare up again for port ${port()}.`);
@@ -158,7 +182,10 @@ function ngrokConfig(configDir: string): string {
 
 /** What a complaint of ngrok's says, and whether it turned the authtoken down. */
 function ngrokError(err: unknown): ParseResult {
-  const text = String(err).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const text = String(err)
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   // A complaint of blank lines says nothing, and is no reason to stop reading the agent.
   const first = text[0] ?? '';
   const code = text.find((l) => /^ERR_NGROK_\d+$/.test(l));
@@ -169,7 +196,11 @@ function ngrokError(err: unknown): ParseResult {
 
 function ngrokLine(line: string): ParseResult | null {
   let entry: NgrokEntry;
-  try { entry = JSON.parse(line) as NgrokEntry; } catch { return null; }
+  try {
+    entry = JSON.parse(line) as NgrokEntry;
+  } catch {
+    return null;
+  }
   if (entry.msg === 'started tunnel' && typeof entry.url === 'string') return { url: entry.url.replace(/^https?:/, 'wss:'), error: null };
   if (entry.lvl === 'eror' && entry.err && entry.err !== '<nil>') return ngrokError(entry.err);
   return null;
@@ -178,7 +209,11 @@ function ngrokLine(line: string): ParseResult | null {
 function ngrokAgent(tunnels: Tunnels): Supervisor {
   const { spawn, log, onChange, restartDelaysMs, port, configDir } = tunnels;
   return supervise({
-    name: 'ngrok', spawn, log, onChange, restartDelaysMs,
+    name: 'ngrok',
+    spawn,
+    log,
+    onChange,
+    restartDelaysMs,
     command: async () => {
       const ng = fieldsOf(tunnels.config().ngrok);
       const bin = binaryOf(tunnels, 'ngrok');
@@ -199,8 +234,13 @@ interface CloudflareParams {
 
 /** The domain and the host name a setup asks for, as Cloudflare takes them. */
 function hostOf({ apiToken, domain, name }: CloudflareParams): { apiToken: string; zoneName: string; hostname: string } {
-  const zoneName = String(domain || '').trim().toLowerCase().replace(/\.$/, '');
-  const label = String(name || '').trim().toLowerCase();
+  const zoneName = String(domain || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, '');
+  const label = String(name || '')
+    .trim()
+    .toLowerCase();
   if (!apiToken) throw new Error('Paste a Cloudflare API token.');
   if (!DOMAIN_RE.test(zoneName)) throw new Error('Write the domain, like example.com.');
   if (!NAME_RE.test(label)) throw new Error('The name must be one word of letters, digits and dashes, like axiboard (no dots).');
@@ -226,7 +266,11 @@ async function setUpNgrok(tunnels: Tunnels, agent: Supervisor, { authtoken, doma
   const { save, secrets } = tunnels;
   const token = String(authtoken || '').trim();
   if (!token) throw new Error('Paste your ngrok authtoken.');
-  const own = String(domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const own = String(domain || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '');
   if (own && !DOMAIN_RE.test(own)) throw new Error('Write the domain alone, like name.ngrok-free.app, or leave it empty.');
   save({ ngrok: { domain: own || null, token: await secrets().seal(token) } });
   agent.reset();
@@ -277,7 +321,15 @@ function settingUp(tunnels: Tunnels, agents: Record<keyof TunnelSettings, Superv
 function createRemoteTunnels({ findBinary: find = findBinary, restartDelaysMs = RESTART_DELAYS_MS, onChange = () => {}, ...options }: TunnelOptions) {
   let active = false;
   const { config, save } = createConfig(options);
-  const tokenOf = createTokens({ secrets: options.secrets, config, active: () => active, log: options.log, keep: (name, token) => { save({ [name]: { ...fieldsOf(config()[name]), token } }); } });
+  const tokenOf = createTokens({
+    secrets: options.secrets,
+    config,
+    active: () => active,
+    log: options.log,
+    keep: (name, token) => {
+      save({ [name]: { ...fieldsOf(config()[name]), token } });
+    },
+  });
   const tunnels: Tunnels = { ...options, config, save, restartDelaysMs, onChange, findBinary: find, isActive: () => active, tokenOf };
   const agents: Record<keyof TunnelSettings, Supervisor> = { cloudflare: cloudflaredAgent(tunnels), ngrok: ngrokAgent(tunnels) };
 

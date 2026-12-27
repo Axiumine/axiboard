@@ -19,20 +19,35 @@ export function FactoryRunSectionReduced({ project, state }: { project: Project;
   const { busy, send } = useFactorySend(project.id);
   const ask = useFactoryAsk(project.id, send, busy);
 
-  const stopAll = () => Alert.alert('Stop everything?', 'Every job of this project stops, and the factory is paused. A stopped job can be retried.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Stop all', style: 'destructive', onPress: () => { void send(STOP_ALL); } },
-  ]);
+  const stopAll = () =>
+    Alert.alert('Stop everything?', 'Every job of this project stops, and the factory is paused. A stopped job can be retried.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop all',
+        style: 'destructive',
+        onPress: () => {
+          void send(STOP_ALL);
+        },
+      },
+    ]);
 
   return (
     <>
       <Section title="Factory">
         <Text style={styles.status}>{stateLine(state)}</Text>
-        <Text style={styles.meta}>{LEVEL_LABELS[state.level]} · {autopilotLine(state.autopilot)}</Text>
+        <Text style={styles.meta}>
+          {LEVEL_LABELS[state.level]} · {autopilotLine(state.autopilot)}
+        </Text>
         {!state.enabled ? <Text style={styles.meta}>Turn the factory on from the Factory tab on the computer: it asks for your consent there.</Text> : null}
         {state.enabled ? (
           <View style={styles.actions}>
-            <FactoryButton label={state.paused ? 'Resume' : 'Pause'} disabled={busy} onPress={() => { void send(pauseRequest(!state.paused)); }} />
+            <FactoryButton
+              label={state.paused ? 'Resume' : 'Pause'}
+              disabled={busy}
+              onPress={() => {
+                void send(pauseRequest(!state.paused));
+              }}
+            />
             <FactoryButton label="Stop all" danger disabled={busy || !canStopAll(state.jobs)} onPress={stopAll} />
             {ask.button}
           </View>

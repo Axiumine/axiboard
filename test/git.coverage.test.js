@@ -45,7 +45,10 @@ async function makeRepo({ commit = true, files = { 'f.txt': 'one\ntwo\nthree\n' 
 /** Puts a `git` of this script first on the PATH; `exec "$REAL_GIT"` runs the real one. */
 function fakeGit(script) {
   const bin = tmp('axiboard-fake-git-');
-  const real = realPath.split(path.delimiter).map(dir => path.join(dir, 'git')).find(file => fs.existsSync(file));
+  const real = realPath
+    .split(path.delimiter)
+    .map((dir) => path.join(dir, 'git'))
+    .find((file) => fs.existsSync(file));
   fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nREAL_GIT='${real}'\n${script}\n`, { mode: 0o755 });
   process.env.PATH = `${bin}${path.delimiter}${realPath}`;
 }
@@ -134,14 +137,19 @@ test('an untracked file that cannot go to the Trash is reported as failed, the o
   };
   const result = await git.discardFiles(repo, null, { trash });
   assert.deepEqual(result, {
-    restored: 0, trashed: 1,
-    failed: [{ path: 'a.txt', error: 'permission denied' }, { path: 'b.txt', error: 'Error' }], left: [],
+    restored: 0,
+    trashed: 1,
+    failed: [
+      { path: 'a.txt', error: 'permission denied' },
+      { path: 'b.txt', error: 'Error' },
+    ],
+    left: [],
   });
   assert.equal(fs.existsSync(path.join(repo, 'c.txt')), false);
 });
 
 test('a file under a plain file cannot be edited, and the error is the file system own', async () => {
   const repo = await makeRepo();
-  await assert.rejects(git.readEditableFile(repo, 'f.txt/inside'), error => error.code === 'ENOTDIR');
-  await assert.rejects(git.readEditableFile(repo, 'gone.txt'), error => error.code === 'MISSING');
+  await assert.rejects(git.readEditableFile(repo, 'f.txt/inside'), (error) => error.code === 'ENOTDIR');
+  await assert.rejects(git.readEditableFile(repo, 'gone.txt'), (error) => error.code === 'MISSING');
 });

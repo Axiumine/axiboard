@@ -54,15 +54,20 @@ const isCounted = ({ billing }: CostPart): boolean => billing !== 'own';
 function saidOf(parts: readonly CostPart[], estimate: boolean): string[] {
   return [
     sayOf(parts.filter(isCounted), (names) => `${names}: ${estimate ? ESTIMATED : COUNTED}.`),
-    sayOf(parts.filter(({ billing }) => billing === 'own'), (names) => `${names}: the cost it declares.`),
-    sayOf(parts.filter(({ billing }) => billing === 'unknown'), (names) => `How ${names} is paid is not known.`),
+    sayOf(
+      parts.filter(({ billing }) => billing === 'own'),
+      (names) => `${names}: the cost it declares.`,
+    ),
+    sayOf(
+      parts.filter(({ billing }) => billing === 'unknown'),
+      (names) => `How ${names} is paid is not known.`,
+    ),
     sayOf(parts.filter(hasUnpriced), () => `+ ${unpricedModels(parts)}.`),
   ];
 }
 
 /** How a CLI is paid is not in its transcripts: it is how it is paid now. */
-const paidNow = (parts: readonly CostPart[]): string =>
-  sayOf(parts.filter(isCounted), () => 'All of it counts as paid the way it is now, and a key that is only in a file the shell reads is not seen.');
+const paidNow = (parts: readonly CostPart[]): string => sayOf(parts.filter(isCounted), () => 'All of it counts as paid the way it is now, and a key that is only in a file the shell reads is not seen.');
 
 /** What the number is, and what it leaves out. */
 function hintOf(parts: readonly CostPart[], estimate: boolean, isPartial: boolean): string {
@@ -71,7 +76,8 @@ function hintOf(parts: readonly CostPart[], estimate: boolean, isPartial: boolea
 
 /** What was paid for by use, and what is an estimate; without what cost nothing. */
 const byKind = (parts: readonly CostPart[]): { paid: CostPart[]; estimated: CostPart[] } => ({
-  paid: parts.filter((part) => hasCost(part) && !isEstimate(part)), estimated: parts.filter((part) => hasCost(part) && isEstimate(part)),
+  paid: parts.filter((part) => hasCost(part) && !isEstimate(part)),
+  estimated: parts.filter((part) => hasCost(part) && isEstimate(part)),
 });
 
 /** What the costs of some parts, of either kind, are and leave out. */
@@ -122,7 +128,10 @@ function costLine(part: CostPart): string {
 }
 
 const PAID_BY: Readonly<Record<Billing, string>> = {
-  api: 'paid by use, as it is now', plan: 'an estimate, as a plan pays for it now', own: 'the cost it declares', unknown: 'an estimate, as how it is paid is not known',
+  api: 'paid by use, as it is now',
+  plan: 'an estimate, as a plan pays for it now',
+  own: 'the cost it declares',
+  unknown: 'an estimate, as how it is paid is not known',
 };
 
 /** What a cost is, in a few words: the CLI, how it is paid, and the models without a price. */
@@ -133,7 +142,11 @@ const WHOLE_FROM = 10;
 const shortCost = (usd: number): string => (usd >= WHOLE_FROM ? `$${Math.round(usd).toLocaleString('en-US')}` : formatCost(usd));
 
 /** `text` is in a few letters, for a column, and `all` in full: “$61.20 paid”. */
-interface KindTotal { usd: number; text: string; all: string }
+interface KindTotal {
+  usd: number;
+  text: string;
+  all: string;
+}
 
 /** What some parts of one kind cost together. */
 function kindTotal(parts: readonly CostPart[], estimate: boolean): KindTotal {

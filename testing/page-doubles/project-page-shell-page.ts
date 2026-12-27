@@ -140,22 +140,52 @@ export const call = {
 
 /** Functions a window may not have (a `typeof x === 'function'` guard in the legacy code): looked up when read, undefined when absent. */
 export const maybe = {
-  get repoWebLinkHtml() { return optional<(folderPath: string) => string>('repoWebLinkHtml'); },
-  get bindRepoWebLinks() { return optional<(root: Element | null) => void>('bindRepoWebLinks'); },
-  get leaveFilesViewForWindow() { return optional<(project: PProject) => void>('leaveFilesViewForWindow'); },
+  get repoWebLinkHtml() {
+    return optional<(folderPath: string) => string>('repoWebLinkHtml');
+  },
+  get bindRepoWebLinks() {
+    return optional<(root: Element | null) => void>('bindRepoWebLinks');
+  },
+  get leaveFilesViewForWindow() {
+    return optional<(project: PProject) => void>('leaveFilesViewForWindow');
+  },
   // sessions-tab.js
-  get sessionsTabMode() { return optional<(project: PProject) => string>('sessionsTabMode'); },
-  get setSessionsTabMode() { return optional<(project: PProject, mode: string) => void>('setSessionsTabMode'); },
-  get projectHasOpenSessions() { return optional<(project: PProject) => boolean>('projectHasOpenSessions'); },
-  get showProjectCards() { return optional<(project: PProject) => void>('showProjectCards'); },
-  get showProjectChat() { return optional<(project: PProject) => void>('showProjectChat'); },
-  get showProjectTerminal() { return optional<(project: PProject) => void>('showProjectTerminal'); },
-  get syncSessionsBar() { return optional<() => void>('syncSessionsBar'); },
+  get sessionsTabMode() {
+    return optional<(project: PProject) => string>('sessionsTabMode');
+  },
+  get setSessionsTabMode() {
+    return optional<(project: PProject, mode: string) => void>('setSessionsTabMode');
+  },
+  get projectHasOpenSessions() {
+    return optional<(project: PProject) => boolean>('projectHasOpenSessions');
+  },
+  get showProjectCards() {
+    return optional<(project: PProject) => void>('showProjectCards');
+  },
+  get showProjectChat() {
+    return optional<(project: PProject) => void>('showProjectChat');
+  },
+  get showProjectTerminal() {
+    return optional<(project: PProject) => void>('showProjectTerminal');
+  },
+  get syncSessionsBar() {
+    return optional<() => void>('syncSessionsBar');
+  },
   // The Session Overview (views/overview, R18a)
-  get closeSessionOverview() { return optional<(reason: string) => void>('closeSessionOverview'); },
-  get overviewProjectScope() { return optional<() => unknown>('overviewProjectScope'); },
-  get isSessionOverviewOpen() { return optional<() => boolean>('isSessionOverviewOpen'); },
+  get closeSessionOverview() {
+    return optional<(reason: string) => void>('closeSessionOverview');
+  },
+  get overviewProjectScope() {
+    return optional<() => unknown>('overviewProjectScope');
+  },
+  get isSessionOverviewOpen() {
+    return optional<() => boolean>('isSessionOverviewOpen');
+  },
   // The Git tab
-  get projectGitView() { return optional<(project: PProject) => string>('projectGitView'); },
-  get applyWorktreeSessionCounts() { return optional<(project: PProject) => void>('applyWorktreeSessionCounts'); },
+  get projectGitView() {
+    return optional<(project: PProject) => string>('projectGitView');
+  },
+  get applyWorktreeSessionCounts() {
+    return optional<(project: PProject) => void>('applyWorktreeSessionCounts');
+  },
 };

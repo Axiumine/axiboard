@@ -25,13 +25,19 @@ function load(execImpl) {
   execCalls = [];
   childProcess.execFile = (file, args, options, callback) => {
     execCalls.push([file, args, options]);
-    try { callback(null, execImpl(file, args, options)); } catch (err) { callback(err); }
+    try {
+      callback(null, execImpl(file, args, options));
+    } catch (err) {
+      callback(err);
+    }
   };
   delete require.cache[require.resolve(MODULE)];
   return require(MODULE);
 }
 
-const noKeychain = () => { throw new Error('The specified item could not be found in the keychain.'); };
+const noKeychain = () => {
+  throw new Error('The specified item could not be found in the keychain.');
+};
 
 function writeCreds(obj) {
   fs.writeFileSync(path.join(tmp, '.credentials.json'), JSON.stringify(obj));
@@ -39,13 +45,18 @@ function writeCreds(obj) {
 
 function fakeFetch(reply) {
   const calls = [];
-  global.fetch = async (url, opts) => { calls.push({ url, opts }); return reply(); };
+  global.fetch = async (url, opts) => {
+    calls.push({ url, opts });
+    return reply();
+  };
   return calls;
 }
 
 function jsonResponse(status, body, headers = {}) {
   return {
-    status, ok: status >= 200 && status < 300, statusText: `status ${status}`,
+    status,
+    ok: status >= 200 && status < 300,
+    statusText: `status ${status}`,
     headers: { get: (k) => headers[k.toLowerCase()] ?? null },
     json: async () => body,
   };
@@ -62,7 +73,8 @@ afterEach(() => {
   childProcess.execFile = realExecFile;
   global.fetch = realFetch;
   console.error = realConsoleError;
-  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
+  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+  else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -132,7 +144,7 @@ test('fetchUsage sends the token and the beta headers to the usage endpoint', as
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://api.anthropic.com/api/oauth/usage');
   assert.deepEqual(calls[0].opts.headers, {
-    'Authorization': 'Bearer tok',
+    Authorization: 'Bearer tok',
     'Content-Type': 'application/json',
     'User-Agent': 'claude-code/2.1.74',
     'anthropic-beta': 'oauth-2025-04-20',
@@ -165,27 +177,24 @@ test('another API error is no usage', async () => {
 
 test('a thrown fetch error becomes an error result with its message', async () => {
   writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
-  fakeFetch(() => { throw new Error('network down'); });
+  fakeFetch(() => {
+    throw new Error('network down');
+  });
   const { fetchAndTransformUsage } = load(noKeychain);
   assert.deepEqual(await fetchAndTransformUsage(), { _error: true, message: 'network down' });
 });
 
 test('the flat buckets and the limits rows are mapped, percentages floored', async () => {
   writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
-  fakeFetch(() => jsonResponse(200, {
-    five_hour: { utilization: 12.9 },
-    seven_day: { utilization: 40.2 },
-    seven_day_sonnet: null,
-    seven_day_opus: { utilization: null },
-    limits: [
-      { kind: 'session', percent: 12.9 },
-      { kind: 'weekly_all', percent: 40.2, severity: 'warning' },
-      { kind: 'weekly_model', percent: 3.7, scope: { model: { display_name: 'Opus' } } },
-      { kind: 'weekly_other', percent: 1 },
-      { kind: 'skipped', percent: null },
-      null,
-    ],
-  }));
+  fakeFetch(() =>
+    jsonResponse(200, {
+      five_hour: { utilization: 12.9 },
+      seven_day: { utilization: 40.2 },
+      seven_day_sonnet: null,
+      seven_day_opus: { utilization: null },
+      limits: [{ kind: 'session', percent: 12.9 }, { kind: 'weekly_all', percent: 40.2, severity: 'warning' }, { kind: 'weekly_model', percent: 3.7, scope: { model: { display_name: 'Opus' } } }, { kind: 'weekly_other', percent: 1 }, { kind: 'skipped', percent: null }, null],
+    }),
+  );
   const { fetchAndTransformUsage } = load(noKeychain);
   assert.deepEqual(await fetchAndTransformUsage(), {
     session: 12,
@@ -203,12 +212,14 @@ test('the legacy keys are backfilled from limits, resets included', async () => 
   writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
   const at = new Date(Date.now() + 2 * 3600 * 1000);
   at.setMinutes(0, 0, 0);
-  fakeFetch(() => jsonResponse(200, {
-    limits: [
-      { kind: 'session', percent: 5, resets_at: at.toISOString() },
-      { kind: 'weekly_all', percent: 9 },
-    ],
-  }));
+  fakeFetch(() =>
+    jsonResponse(200, {
+      limits: [
+        { kind: 'session', percent: 5, resets_at: at.toISOString() },
+        { kind: 'weekly_all', percent: 9 },
+      ],
+    }),
+  );
   const { fetchAndTransformUsage } = load(noKeychain);
   const usage = await fetchAndTransformUsage();
   assert.equal(usage.session, 5);
@@ -222,12 +233,14 @@ test('the legacy keys are backfilled from limits, resets included', async () => 
 test('flat bucket resets are formatted, from seconds, milliseconds or ISO strings', async () => {
   writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
   const far = new Date(2031, 0, 15, 14, 30, 0);
-  fakeFetch(() => jsonResponse(200, {
-    five_hour: { utilization: 1, resets_at: Math.floor(far.getTime() / 1000) },
-    seven_day: { utilization: 2, resets_at: far.getTime() },
-    seven_day_sonnet: { utilization: 3, resets_at: far.toISOString() },
-    seven_day_opus: { utilization: 4, resets_at: 'not a date' },
-  }));
+  fakeFetch(() =>
+    jsonResponse(200, {
+      five_hour: { utilization: 1, resets_at: Math.floor(far.getTime() / 1000) },
+      seven_day: { utilization: 2, resets_at: far.getTime() },
+      seven_day_sonnet: { utilization: 3, resets_at: far.toISOString() },
+      seven_day_opus: { utilization: 4, resets_at: 'not a date' },
+    }),
+  );
   const { fetchAndTransformUsage } = load(noKeychain);
   const usage = await fetchAndTransformUsage();
   assert.match(usage.sessionReset, /^Jan 15 at 2:30pm \(.*\)$/);
@@ -248,12 +261,11 @@ test('a row of limits with no kind keeps a null kind, and a weekly_all row with 
   writeCreds({ claudeAiOauth: { accessToken: 'tok' } });
   const at = new Date(Date.now() + 2 * 3600 * 1000);
   at.setMinutes(0, 0, 0);
-  fakeFetch(() => jsonResponse(200, {
-    limits: [
-      { percent: 3.7 },
-      { kind: 'weekly_all', percent: 9, resets_at: at.toISOString() },
-    ],
-  }));
+  fakeFetch(() =>
+    jsonResponse(200, {
+      limits: [{ percent: 3.7 }, { kind: 'weekly_all', percent: 9, resets_at: at.toISOString() }],
+    }),
+  );
   const { fetchAndTransformUsage } = load(noKeychain);
   const usage = await fetchAndTransformUsage();
   assert.equal(usage.limits[0].kind, null);
@@ -284,9 +296,14 @@ test('a folder written with and without the final slash finds the keychain entry
   Object.defineProperty(process, 'platform', { value: 'darwin' });
   t.after(() => Object.defineProperty(process, 'platform', platform));
   const serviceOf = (dir) => `Claude Code-credentials-${crypto.createHash('sha256').update(dir).digest('hex').slice(0, 8)}`;
-  const absent = () => { throw Object.assign(new Error('not found'), { code: 44 }); };
+  const absent = () => {
+    throw Object.assign(new Error('not found'), { code: 44 });
+  };
   const entryOf = (dir) => (_file, args) => (args.at(-1) === serviceOf(dir) ? JSON.stringify({ claudeAiOauth: { accessToken: dir } }) : absent());
-  for (const [written, kept] of [[tmp, `${tmp}/`], [`${tmp}/`, tmp]]) {
+  for (const [written, kept] of [
+    [tmp, `${tmp}/`],
+    [`${tmp}/`, tmp],
+  ]) {
     const { getOAuthToken } = load(entryOf(kept));
     assert.deepEqual(await getOAuthToken(written), { accessToken: kept });
     assert.equal(execCalls.length, 2);

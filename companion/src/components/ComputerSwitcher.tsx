@@ -27,7 +27,11 @@ export function ComputerChoices({ visible, onClose }: { visible: boolean; onClos
         ...desktops.map((d) => ({
           label: d.name,
           hint: d.deviceId === desktop?.deviceId ? `${placeOf(d)} · in use` : placeOf(d),
-          onPress: () => { setTimeout(() => { switchComputer(d.deviceId).catch(() => {}); }, AFTER_SHEET_MS); },
+          onPress: () => {
+            setTimeout(() => {
+              switchComputer(d.deviceId).catch(() => {});
+            }, AFTER_SHEET_MS);
+          },
         })),
         { label: COMPUTER.add, onPress: () => router.push('/pair') },
       ]}
@@ -49,16 +53,14 @@ export function ComputerSwitcher() {
   if (!desktop || desktops.length < 2) return null;
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`Computer: ${desktop.name}, ${online ? 'connected' : 'not connected'}`}
-        accessibilityHint="Chooses another computer"
-      >
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.bar, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Computer: ${desktop.name}, ${online ? 'connected' : 'not connected'}`} accessibilityHint="Chooses another computer">
         <View style={[styles.dot, { backgroundColor: online ? colors.running : colors.textFaint }]} />
-        <Text style={styles.name} numberOfLines={1}>{desktop.name}</Text>
-        <Text style={styles.place} numberOfLines={1}>{placeOf(desktop)}</Text>
+        <Text style={styles.name} numberOfLines={1}>
+          {desktop.name}
+        </Text>
+        <Text style={styles.place} numberOfLines={1}>
+          {placeOf(desktop)}
+        </Text>
         <Ionicons name="chevron-down" size={14} color={colors.textDim} />
       </Pressable>
       <ComputerChoices visible={open} onClose={() => setOpen(false)} />
@@ -68,8 +70,14 @@ export function ComputerSwitcher() {
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40, paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 40,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   pressed: { opacity: 0.7 },
   dot: { width: 8, height: 8, borderRadius: 4 },

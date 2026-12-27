@@ -42,8 +42,8 @@ export function encodeForGolden(value: unknown, seen: WeakSet<object> = new Weak
   seen.add(value);
   try {
     if (isMap(value)) return { $map: [...value].map(([k, v]) => [encodeForGolden(k, seen), encodeForGolden(v, seen)]) };
-    if (isSet(value)) return { $set: [...value].map(v => encodeForGolden(v, seen)) };
-    if (isList(value)) return Array.from(value, v => encodeForGolden(v, seen));
+    if (isSet(value)) return { $set: [...value].map((v) => encodeForGolden(v, seen)) };
+    if (isList(value)) return Array.from(value, (v) => encodeForGolden(v, seen));
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(fieldsIn(value))) if (v !== undefined) out[k] = encodeForGolden(v, seen);
     return out;
@@ -98,7 +98,7 @@ function writeGoldens(file: string, captured: Record<string, unknown[]>): void {
 /** The recorder of one equivalence test file; `files` are the legacy files it needs. */
 export function equivGolden(name: string, files: string[]): EquivGolden {
   const legacyDir = process.env.GIT_GRAPH_LEGACY_DIR || path.join(import.meta.dirname, '../../legacy');
-  const capturing = files.every(file => fs.existsSync(path.join(legacyDir, file)));
+  const capturing = files.every((file) => fs.existsSync(path.join(legacyDir, file)));
   const file = path.join(GOLDEN_DIR, `${name}.json`);
   const captured: Record<string, unknown[]> = {};
   let stored: Record<string, unknown[]> | null = null;

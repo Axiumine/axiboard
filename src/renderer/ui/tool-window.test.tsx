@@ -32,182 +32,154 @@ type Snapshot = ReturnType<typeof snapshot>;
 
 /** What tool-window.js did, per [window on top, setWindowOnTop resolves]: recorded from the script. */
 const RECORDED: Record<string, Run> = {
-  "false,false": {
-    "initial": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": null,
-      "title": "",
-      "ariaLabel": null
+  'false,false': {
+    initial: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: null,
+      title: '',
+      ariaLabel: null,
     },
-    "afterLoad": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterLoad: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "afterClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "afterSecondClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterSecondClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "getCalls": 1,
-    "setCalls": [
-      [
-        true
-      ],
-      [
-        true
-      ]
-    ]
+    getCalls: 1,
+    setCalls: [[true], [true]],
   },
-  "false,true": {
-    "initial": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": null,
-      "title": "",
-      "ariaLabel": null
+  'false,true': {
+    initial: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: null,
+      title: '',
+      ariaLabel: null,
     },
-    "afterLoad": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterLoad: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "afterClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "afterSecondClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterSecondClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "getCalls": 1,
-    "setCalls": [
-      [
-        true
-      ],
-      [
-        false
-      ]
-    ]
+    getCalls: 1,
+    setCalls: [[true], [false]],
   },
-  "true,false": {
-    "initial": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": null,
-      "title": "",
-      "ariaLabel": null
+  'true,false': {
+    initial: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: null,
+      title: '',
+      ariaLabel: null,
     },
-    "afterLoad": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterLoad: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "afterClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "afterSecondClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": "false",
-      "title": "Keep above other windows",
-      "ariaLabel": "Keep above other windows"
+    afterSecondClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: 'false',
+      title: 'Keep above other windows',
+      ariaLabel: 'Keep above other windows',
     },
-    "getCalls": 1,
-    "setCalls": [
-      [
-        false
-      ],
-      [
-        true
-      ]
-    ]
+    getCalls: 1,
+    setCalls: [[false], [true]],
   },
-  "true,true": {
-    "initial": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "",
-      "on": false,
-      "ariaPressed": null,
-      "title": "",
-      "ariaLabel": null
+  'true,true': {
+    initial: {
+      html: '<svg pin="" 14=""></svg>',
+      className: '',
+      on: false,
+      ariaPressed: null,
+      title: '',
+      ariaLabel: null,
     },
-    "afterLoad": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterLoad: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "afterClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "afterSecondClick": {
-      "html": "<svg pin=\"\" 14=\"\"></svg>",
-      "className": "on",
-      "on": true,
-      "ariaPressed": "true",
-      "title": "Kept above other windows: click to let it go behind them",
-      "ariaLabel": "Kept above other windows: click to let it go behind them"
+    afterSecondClick: {
+      html: '<svg pin="" 14=""></svg>',
+      className: 'on',
+      on: true,
+      ariaPressed: 'true',
+      title: 'Kept above other windows: click to let it go behind them',
+      ariaLabel: 'Kept above other windows: click to let it go behind them',
     },
-    "getCalls": 1,
-    "setCalls": [
-      [
-        false
-      ],
-      [
-        false
-      ]
-    ]
-  }
+    getCalls: 1,
+    setCalls: [[false], [false]],
+  },
 };
 
 /** A getWindowOnTop that rejects: the pin as drawn, as tool-window.js left it. */
-const FAILING: Snapshot = {"html": "<svg pin=\"\" 14=\"\"></svg>", "className": "", "on": false, "ariaPressed": null, "title": "", "ariaLabel": null};
+const FAILING: Snapshot = { html: '<svg pin="" 14=""></svg>', className: '', on: false, ariaPressed: null, title: '', ariaLabel: null };
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 

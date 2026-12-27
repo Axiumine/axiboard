@@ -17,7 +17,10 @@ export async function exportPlan(project: Project, what: 'save' | 'plan-tracker.
       await shareProjectFile(project.root, what, what);
       return;
     }
-    const outcome = await downloadProjectFiles(project.root, FILES.map((name) => ({ relativePath: name, name, folders: [] })));
+    const outcome = await downloadProjectFiles(
+      project.root,
+      FILES.map((name) => ({ relativePath: name, name, folders: [] })),
+    );
     const failed = outcome?.failed[0];
     if (failed) throw new Error(failed.error);
   } catch (err: any) {

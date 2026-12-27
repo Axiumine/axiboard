@@ -22,20 +22,30 @@ export function useConfirmations(): Confirmation[] {
     setOpen(next);
   });
   useEffect(() => {
-    void optionalApi()?.getConfirmations?.().then((first) => { if (!heard.current && first.length) setOpen(first); });
+    void optionalApi()
+      ?.getConfirmations?.()
+      .then((first) => {
+        if (!heard.current && first.length) setOpen(first);
+      });
   }, []);
   return open;
 }
 
 function Answers({ id, held }: Readonly<{ id: string; held: boolean }>): ReactElement {
-  const answer = (yes: boolean) => (event: MouseEvent): void => {
-    // The second press of a double click may land on the question that slid under it.
-    if (event.detail < 2) void window.api.answerConfirmation(id, yes);
-  };
+  const answer =
+    (yes: boolean) =>
+    (event: MouseEvent): void => {
+      // The second press of a double click may land on the question that slid under it.
+      if (event.detail < 2) void window.api.answerConfirmation(id, yes);
+    };
   return (
     <>
-      <button key="no" type="button" className="ws-btn ws-btn--sm" onClick={answer(false)}>Don&apos;t allow</button>
-      <button key="yes" type="button" className="ws-btn ws-btn--sm ws-btn--primary" disabled={held} onClick={answer(true)}>Allow</button>
+      <button key="no" type="button" className="ws-btn ws-btn--sm" onClick={answer(false)}>
+        Don&apos;t allow
+      </button>
+      <button key="yes" type="button" className="ws-btn ws-btn--sm ws-btn--primary" disabled={held} onClick={answer(true)}>
+        Allow
+      </button>
     </>
   );
 }
@@ -65,7 +75,15 @@ type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: bool
 
 /** Says that a question is in sight, where a spoken yes may answer it. */
 function useQuestionInSight({ id, answers }: Confirmation): ((isInSight: boolean) => void) | null {
-  return useMemo(() => (answers === 'voice-or-click' ? (isInSight) => { void optionalApi()?.confirmationInSight?.(id, isInSight); } : null), [id, answers]);
+  return useMemo(
+    () =>
+      answers === 'voice-or-click'
+        ? (isInSight) => {
+            void optionalApi()?.confirmationInSight?.(id, isInSight);
+          }
+        : null,
+    [id, answers],
+  );
 }
 
 export function QuestionCard({ question, full, settled, onShow }: CardProps): ReactElement {
@@ -88,15 +106,17 @@ export function QuestionCard({ question, full, settled, onShow }: CardProps): Re
               </div>
             ))}
           </dl>
-          <div className="confirm-note">
-            {unread ? 'There is more below: scroll to the end to allow.' : <Note question={question} />}
-          </div>
+          <div className="confirm-note">{unread ? 'There is more below: scroll to the end to allow.' : <Note question={question} />}</div>
         </>
       ) : null}
       <div className="confirm-actions">
-        {full
-          ? <Answers id={question.id} held={!settled || unread} />
-          : <button key="show" type="button" className="ws-btn ws-btn--sm" onClick={onShow}>Show</button>}
+        {full ? (
+          <Answers id={question.id} held={!settled || unread} />
+        ) : (
+          <button key="show" type="button" className="ws-btn ws-btn--sm" onClick={onShow}>
+            Show
+          </button>
+        )}
       </div>
     </section>
   );

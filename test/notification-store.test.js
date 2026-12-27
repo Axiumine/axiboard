@@ -14,7 +14,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const alert = (sessionId, extra = {}) => ({ sessionId, kind: 'finished', title: 'Fix the build', body: 'Finished', session: 'Fix the build', project: 'Shop', at: 1000, ...extra });
 const agent = (sessionId, extra = {}) => alert(sessionId, { kind: 'agent', title: 'Tests pass', body: '', ...extra });
 const setup = () => new NotificationStore(memoryDatabase());
-const ids = (store, box, before) => store.page(box, before).items.map(item => item.id);
+const ids = (store, box, before) => store.page(box, before).items.map((item) => item.id);
 
 test('a notification as it was added', () => {
   const store = setup();
@@ -43,7 +43,11 @@ test("a session's own alerts share one unread line: the last one, counted", () =
   assert.equal(again, first);
   const item = store.get(first);
   assert.deepEqual([item.count, item.kind, item.body, item.title, item.diffId, item.createdAt, item.lastAt], [2, 'attention', 'Allow Bash?', 'New name', 'd2', 1000, 2000]);
-  assert.deepEqual(store.page('unread').items.map(i => i.sessionId), ['a', 'b'], 'the last raised comes first');
+  assert.deepEqual(
+    store.page('unread').items.map((i) => i.sessionId),
+    ['a', 'b'],
+    'the last raised comes first',
+  );
   store.add(alert('a', { at: 3000 }));
   assert.equal('diffId' in store.get(first), false, 'the change of before is not the one of now');
 });
@@ -124,7 +128,7 @@ test('a long box comes a page at a time, also when many came at the same moment'
   const rest = store.page('unread', { lastAt: last.lastAt, id: last.id });
   assert.equal(rest.items.length, 5);
   assert.equal(rest.more, false);
-  assert.equal(new Set([...first.items, ...rest.items].map(i => i.id)).size, PAGE_SIZE + 5);
+  assert.equal(new Set([...first.items, ...rest.items].map((i) => i.id)).size, PAGE_SIZE + 5);
 });
 
 test('a session whose id changes keeps its notifications, and one unread line', () => {
@@ -179,9 +183,15 @@ test('each device moves and deletes its own, and what all of them show', () => {
   const [here, there] = [store.add(sent('desktop')), store.add(sent('phone'))];
   const phone = store.seenBy('phone');
   assert.equal(phone.move([shared, here, there], 'unread', 'read', 2000), 2);
-  assert.deepEqual([store.counts(), phone.counts()], [{ unread: 1, read: 1, archived: 0 }, { unread: 0, read: 2, archived: 0 }]);
+  assert.deepEqual(
+    [store.counts(), phone.counts()],
+    [
+      { unread: 1, read: 1, archived: 0 },
+      { unread: 0, read: 2, archived: 0 },
+    ],
+  );
   assert.equal(phone.remove([here, there], 'read'), 1);
-  assert.equal(store.seenBy(null).moveAll('unread', 'read', 9000, 2000), 0, 'it is the computer\'s');
+  assert.equal(store.seenBy(null).moveAll('unread', 'read', 9000, 2000), 0, "it is the computer's");
   assert.equal(store.seenBy(null).removeAll('unread', 9000), 0);
   assert.equal(store.moveAll('unread', 'read', 9000, 2000), 1);
   assert.equal(store.removeAll('read', 9000), 2);

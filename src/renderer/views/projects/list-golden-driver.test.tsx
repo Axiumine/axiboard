@@ -15,17 +15,21 @@ describe('runTwin', () => {
   test('moves the fake clock with the scenario and ends with a step of what it left', { skip, timeout: TIMEOUT }, async () => {
     const matched = vi.spyOn(golden, 'matchGolden').mockReturnValue({ file: 'none' });
     let ticked = 0;
-    await runTwin('clock', {
-      run: async (driver) => {
-        await driver.tick(25);
-        ticked += 25;
-        await driver.settle();
+    await runTwin(
+      'clock',
+      {
+        run: async (driver) => {
+          await driver.tick(25);
+          ticked += 25;
+          await driver.settle();
+        },
       },
-    }, 'list');
+      'list',
+    );
     expect(ticked).toBe(25);
     expect(matched).toHaveBeenCalledTimes(1);
     const [name, value] = must(matched.mock.calls[0]);
     expect(name).toBe('list-clock');
-    expect(unchecked<{ steps: Array<{ label: string }> }>(value).steps.map(step => step.label)).toEqual(['end']);
+    expect(unchecked<{ steps: Array<{ label: string }> }>(value).steps.map((step) => step.label)).toEqual(['end']);
   });
 });

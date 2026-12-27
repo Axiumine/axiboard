@@ -82,7 +82,7 @@ describe('installProjectHelpers', () => {
     expect(callsOf(asked)).toEqual([['s1']]);
   });
 
-  test('gives the helpers an environment that is read from the page\'s own, when they use it', async () => {
+  test("gives the helpers an environment that is read from the page's own, when they use it", async () => {
     const island = await load();
     island.installProjectHelpers();
     const env = fieldsOf(callArg(mocks.createSessionLaunches, 0, 0));

@@ -20,7 +20,10 @@ interface ConsentsDeps {
 }
 
 /** A session that looks, for as long as its call goes on: its id may change meanwhile. */
-export interface Follower { id: string; isAsking: boolean }
+export interface Follower {
+  id: string;
+  isAsking: boolean;
+}
 
 export class Consents {
   private readonly deps: ConsentsDeps;
@@ -37,12 +40,12 @@ export class Consents {
 
   /** Whether there is any that still lasts, or the user is asked for one. */
   get isAny(): boolean {
-    return [...this.given.keys()].some(id => this.hasSome(id)) || [...this.followed].some(({ isAsking }) => isAsking);
+    return [...this.given.keys()].some((id) => this.hasSome(id)) || [...this.followed].some(({ isAsking }) => isAsking);
   }
 
   /** Whether this session may look at anything. */
   hasSome(sessionId: string): boolean {
-    return [...this.given.get(sessionId)?.values() ?? []].some(until => this.now() < until);
+    return [...(this.given.get(sessionId)?.values() ?? [])].some((until) => this.now() < until);
   }
 
   /** The same, or it waits for the user to say so: what is written to it now it may read with their yes. */
@@ -54,7 +57,11 @@ export class Consents {
   async during<T>(sessionId: string, todo: (who: Follower) => Promise<T>): Promise<T> {
     const who = { id: sessionId, isAsking: false };
     this.followed.add(who);
-    try { return await todo(who); } finally { this.followed.delete(who); }
+    try {
+      return await todo(who);
+    } finally {
+      this.followed.delete(who);
+    }
   }
 
   /** The user is asked for it. */

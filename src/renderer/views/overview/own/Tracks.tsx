@@ -10,7 +10,15 @@ export function Tracks({ project }: OwnProps): ReactElement {
   return (
     <div className="ov-w-tracks">
       <TrackCards project={project} />
-      <button type="button" className="ov-w-link ov-w-new-track" onClick={() => { newTrack(project); }}>New track…</button>
+      <button
+        type="button"
+        className="ov-w-link ov-w-new-track"
+        onClick={() => {
+          newTrack(project);
+        }}
+      >
+        New track…
+      </button>
     </div>
   );
 }

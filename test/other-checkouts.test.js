@@ -14,7 +14,11 @@ const { withoutOtherCheckouts } = require(srcPaths.file('other-checkouts'));
 function layout(t) {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'checkouts-')));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
-  const dir = (...parts) => { const d = path.join(base, ...parts); fs.mkdirSync(d, { recursive: true }); return d; };
+  const dir = (...parts) => {
+    const d = path.join(base, ...parts);
+    fs.mkdirSync(d, { recursive: true });
+    return d;
+  };
   const file = (at, text) => fs.writeFileSync(at, text);
   const app = dir('app');
   dir('app', '.git');

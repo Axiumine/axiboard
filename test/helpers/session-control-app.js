@@ -22,28 +22,69 @@ const MESSAGE_AT = Date.UTC(2026, 11, 2, 10, 0, 0);
 
 // A folder's settings: what the tools read, and every kind of option a CLI takes.
 const SETTINGS = {
-  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10,
-  permissionMode: 'acceptEdits', dangerouslySkipPermissions: false, allowedTools: 'Read', customArgs: '--verbose',
-  preLaunchCmd: 'nice', addDirs: '/Users/demo/docs', model: 'opus', effort: 'high', worktree: true, worktreeName: '',
-  codexSandbox: 'workspace-write', codexApproval: 'on-request', codexModel: 'gpt-demo', codexEffort: 'low',
+  agentSessions: true,
+  agentSessionsMaxChildren: 6,
+  agentSessionsMaxDepth: 2,
+  agentSessionsMaxRunning: 10,
+  permissionMode: 'acceptEdits',
+  dangerouslySkipPermissions: false,
+  allowedTools: 'Read',
+  customArgs: '--verbose',
+  preLaunchCmd: 'nice',
+  addDirs: '/Users/demo/docs',
+  model: 'opus',
+  effort: 'high',
+  worktree: true,
+  worktreeName: '',
+  codexSandbox: 'workspace-write',
+  codexApproval: 'on-request',
+  codexModel: 'gpt-demo',
+  codexEffort: 'low',
 };
 
 const PROJECTS = [
-  { id: 'p1', name: 'App', root: '/Users/demo/app', status: 'active', defaultCwd: null,
-    folders: [{ path: '/Users/demo/app-api', mode: 'in-place' }, { path: '/Users/demo/shared', mode: 'in-place' }],
-    tracks: [{ id: 't1', name: 'Web', cwd: null }, { id: 't2', name: 'Api', cwd: '/Users/demo/app-api' }] },
-  { id: 'p2', name: 'other', root: '/Users/demo/other', status: 'active', defaultCwd: '/Users/demo/other-code',
-    folders: [{ path: '/Users/demo/other-code', mode: 'in-place' }, { path: '/Users/demo/other-wt', mode: 'worktree' },
-      { path: '/Users/demo/shared', mode: 'in-place' }, { path: '/Users/demo/common', mode: 'in-place' }],
-    tracks: [{ id: 't3', name: 'Web', cwd: '/Users/demo/other-wt' }] },
-  { id: 'p3', name: 'third', root: '/Users/demo/third', status: 'active', defaultCwd: null,
-    folders: [{ path: '/Users/demo/common', mode: 'in-place' }], tracks: [] },
-  { id: 'p4', name: 'Finished', root: '/Users/demo/finished', status: 'done', defaultCwd: null,
-    folders: [{ path: '/Users/demo/third', mode: 'in-place' }], tracks: [] },
+  {
+    id: 'p1',
+    name: 'App',
+    root: '/Users/demo/app',
+    status: 'active',
+    defaultCwd: null,
+    folders: [
+      { path: '/Users/demo/app-api', mode: 'in-place' },
+      { path: '/Users/demo/shared', mode: 'in-place' },
+    ],
+    tracks: [
+      { id: 't1', name: 'Web', cwd: null },
+      { id: 't2', name: 'Api', cwd: '/Users/demo/app-api' },
+    ],
+  },
+  {
+    id: 'p2',
+    name: 'other',
+    root: '/Users/demo/other',
+    status: 'active',
+    defaultCwd: '/Users/demo/other-code',
+    folders: [
+      { path: '/Users/demo/other-code', mode: 'in-place' },
+      { path: '/Users/demo/other-wt', mode: 'worktree' },
+      { path: '/Users/demo/shared', mode: 'in-place' },
+      { path: '/Users/demo/common', mode: 'in-place' },
+    ],
+    tracks: [{ id: 't3', name: 'Web', cwd: '/Users/demo/other-wt' }],
+  },
+  { id: 'p3', name: 'third', root: '/Users/demo/third', status: 'active', defaultCwd: null, folders: [{ path: '/Users/demo/common', mode: 'in-place' }], tracks: [] },
+  { id: 'p4', name: 'Finished', root: '/Users/demo/finished', status: 'done', defaultCwd: null, folders: [{ path: '/Users/demo/third', mode: 'in-place' }], tracks: [] },
 ];
 
-const emptyRow = sessionId => ({
-  sessionId, name: null, archived: 0, projectId: null, trackId: null, launchedBy: null, squadId: null, squadName: null,
+const emptyRow = (sessionId) => ({
+  sessionId,
+  name: null,
+  archived: 0,
+  projectId: null,
+  trackId: null,
+  launchedBy: null,
+  squadId: null,
+  squadName: null,
 });
 
 /**
@@ -59,32 +100,49 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
   let ids = 0;
 
   const projectDb = {
-    listProjects: () => projectRows.map((project) => {
-      const row = { ...project };
-      delete row.folders;
-      delete row.tracks;
-      return row;
-    }),
-    getProject: id => projectRows.find(p => p.id === id) || null,
-    listProjectFolders: id => projectRows.find(p => p.id === id)?.folders || [],
-    listTracks: id => (projectRows.find(p => p.id === id)?.tracks || []).map(t => ({ ...t, projectId: id })),
-    getTrack: id => projectRows.flatMap(p => p.tracks.map(t => ({ ...t, projectId: p.id }))).find(t => t.id === id) || null,
+    listProjects: () =>
+      projectRows.map((project) => {
+        const row = { ...project };
+        delete row.folders;
+        delete row.tracks;
+        return row;
+      }),
+    getProject: (id) => projectRows.find((p) => p.id === id) || null,
+    listProjectFolders: (id) => projectRows.find((p) => p.id === id)?.folders || [],
+    listTracks: (id) => (projectRows.find((p) => p.id === id)?.tracks || []).map((t) => ({ ...t, projectId: id })),
+    getTrack: (id) => projectRows.flatMap((p) => p.tracks.map((t) => ({ ...t, projectId: p.id }))).find((t) => t.id === id) || null,
   };
 
-  const setRow = (id, values) => { rows.set(id, { ...emptyRow(id), ...rows.get(id), ...values }); };
+  const setRow = (id, values) => {
+    rows.set(id, { ...emptyRow(id), ...rows.get(id), ...values });
+  };
   // The projects' plans, in memory (read_plan, edit_plan, update_plan).
   const planDb = makeMemoryPlanDb();
   let planIds = 0;
   const planStore = createPlanStore({ db: planDb, newId: () => `entry-${++planIds}` });
 
   const app = {
-    rows, cached, live, timers,
-    launches: [], saved: [], stops: [], errors: [], sessionFolders: new Set(), projectSessions: {},
+    rows,
+    cached,
+    live,
+    timers,
+    launches: [],
+    saved: [],
+    stops: [],
+    errors: [],
+    sessionFolders: new Set(),
+    projectSessions: {},
     clisOff: new Set(),
-    planDb, planStore,
-    beforeOpen: async () => {}, afterOpen: async () => {}, launchFails: () => null,
+    planDb,
+    planStore,
+    beforeOpen: async () => {},
+    afterOpen: async () => {},
+    launchFails: () => null,
     tail: async () => ({ messages: [] }),
-    stop: async (id) => { app.exit(id); return { ok: true }; },
+    stop: async (id) => {
+      app.exit(id);
+      return { ok: true };
+    },
     agentState: () => null, // what OpenCode's service says (opencode-tools.js state); none here
     stopEnded: () => null, // the stop of an ended session in OpenCode's service (opencode-tools.js stopEnded); none here
     endedStops: [],
@@ -98,13 +156,26 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     carry: async () => ({ ok: true, keys: [] }),
     /** As createWorktree: a new branch's worktree next to its repository, attached to the project. */
     makeWorktree: async (_projectId, { repoPath, branch }) => ({
-      ok: true, worktree: { path: `${repoPath}.worktrees/${branch.replace(/\//g, '-')}`, branch, mainPath: repoPath }, attached: true,
+      ok: true,
+      worktree: { path: `${repoPath}.worktrees/${branch.replace(/\//g, '-')}`, branch, mainPath: repoPath },
+      attached: true,
     }),
 
     open(id, state = {}) {
       live.set(id, {
-        sessionId: id, type: 'cli', runtime: 'claude', projectPath: '/Users/demo/app', projectId: null, trackId: null,
-        busy: false, subagents: false, attention: false, exited: false, starting: false, startedAt: 1, ...state,
+        sessionId: id,
+        type: 'cli',
+        runtime: 'claude',
+        projectPath: '/Users/demo/app',
+        projectId: null,
+        trackId: null,
+        busy: false,
+        subagents: false,
+        attention: false,
+        exited: false,
+        starting: false,
+        startedAt: 1,
+        ...state,
       });
     },
     /** A session of a squad, running unless `state` is null. */
@@ -142,7 +213,10 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
       live.delete(id);
     },
     fireTimers() {
-      for (const [timer, fn] of [...timers]) { timers.delete(timer); fn(); }
+      for (const [timer, fn] of [...timers]) {
+        timers.delete(timer);
+        fn();
+      }
     },
     link(id) {
       const { launchedBy, squadId, squadName } = rows.get(id) || emptyRow(id);
@@ -167,10 +241,12 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
   };
 
   /** A function of the real projects.js, over this app's projects. */
-  const realProject = name => (...args) => {
-    realProjects.init({ db: projectDb });
-    return realProjects[name](...args);
-  };
+  const realProject =
+    (name) =>
+    (...args) => {
+      realProjects.init({ db: projectDb });
+      return realProjects[name](...args);
+    };
   app.launchContext = realProject('launchContext');
 
   app.launch = async (spec, trusted) => {
@@ -182,8 +258,11 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     const id = `new-${ids}`;
     // open-terminal, in one step: the live session, its filing and its link.
     app.open(id, {
-      runtime: spec.runtime, projectPath: spec.projectPath, projectId: spec.projectId || null,
-      trackId: spec.trackId || null, starting: spec.runtime !== 'claude',
+      runtime: spec.runtime,
+      projectPath: spec.projectPath,
+      projectId: spec.projectId || null,
+      trackId: spec.trackId || null,
+      starting: spec.runtime !== 'claude',
     });
     setRow(id, { projectId: spec.projectId || null, trackId: spec.trackId || null, ...trusted.launch });
     await app.afterOpen(id);
@@ -193,48 +272,89 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
   app.control = createSessionControl({
     launcher: { launch: (...args) => app.launch(...args) },
     db: {
-      getMeta: id => (rows.has(id) ? { ...rows.get(id) } : null),
-      getCachedSessionInfo: id => cached.get(id) || null,
+      getMeta: (id) => (rows.has(id) ? { ...rows.get(id) } : null),
+      getCachedSessionInfo: (id) => cached.get(id) || null,
       setSessionLaunch(id, { launchedBy, squadId, squadName } = {}) {
         const link = { launchedBy: launchedBy || null, squadId: squadId || null, squadName: squadName || null };
         app.saved.push([id, link]);
         setRow(id, link);
       },
-      countLaunchedBy: id => [...rows.values()].filter(row => row.launchedBy === id).length,
-      squadMembers: squadId => [...rows.values()].filter(row => row.squadId === squadId)
-        .map(({ sessionId, squadName, launchedBy }) => ({ sessionId, squadName, launchedBy })),
+      countLaunchedBy: (id) => [...rows.values()].filter((row) => row.launchedBy === id).length,
+      squadMembers: (squadId) => [...rows.values()].filter((row) => row.squadId === squadId).map(({ sessionId, squadName, launchedBy }) => ({ sessionId, squadName, launchedBy })),
     },
     projects: {
       listProjects: projectDb.listProjects,
       listProjectFolders: projectDb.listProjectFolders,
       listTracks: projectDb.listTracks,
       resolveScheduleContext: realProject('resolveScheduleContext'),
-      isInside: realProjects.isInside, listSchedules: () => [], createSchedule: spec => ({ ok: true, schedule: { id: 'task', runAt: spec.runAt } }),
-      listProjectSessions: id => app.projectSessions[id] || [],
-      hasSessions: folder => app.sessionFolders.has(folder),
+      isInside: realProjects.isInside,
+      listSchedules: () => [],
+      createSchedule: (spec) => ({ ok: true, schedule: { id: 'task', runAt: spec.runAt } }),
+      listProjectSessions: (id) => app.projectSessions[id] || [],
+      hasSessions: (folder) => app.sessionFolders.has(folder),
     },
-    liveState: id => live.get(id) || null,
+    liveState: (id) => live.get(id) || null,
     liveStates: () => [...live.values()],
     readTail: (id, n) => app.tail(id, n),
-    stopSession: (id) => { app.stops.push(id); return app.stop(id); },
-    agentState: id => app.agentState(id),
-    stopEnded: (id, folder) => { app.endedStops.push([id, folder]); return app.stopEnded(id, folder); },
-    settingsFor: folder => ({ ...SETTINGS, ...settings, ...folders[folder] }),
-    isCliEnabled: cli => !app.clisOff.has(cli),
+    stopSession: (id) => {
+      app.stops.push(id);
+      return app.stop(id);
+    },
+    agentState: (id) => app.agentState(id),
+    stopEnded: (id, folder) => {
+      app.endedStops.push([id, folder]);
+      return app.stopEnded(id, folder);
+    },
+    settingsFor: (folder) => ({ ...SETTINGS, ...settings, ...folders[folder] }),
+    isCliEnabled: (cli) => !app.clisOff.has(cli),
     newId: () => `squad-${++ids}`,
-    app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {}, ask: () => ({}), screen: { isLooking: () => false }, devices: { targets: () => [{ id: 'p1', name: 'Phone', online: true, ready: true }], send: async () => ({ sent: 1 }) }, schedules: () => [], changes: require('../../testing/manage-app').lazyChanges(), activity: require('../../testing/activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: id => rows.get(id) ?? null, getCachedSessionInfo: id => cached.get(id) ?? null }) }, log: { error: (...args) => app.errors.push(args) },
-    setTimer: (fn) => { const timer = {}; timers.set(timer, fn); return timer; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    app: {
+      unread: () => [],
+      runningTasks: () => [],
+      findText: () => [],
+      markAgentPrompt: () => {},
+      ask: () => ({}),
+      screen: { isLooking: () => false },
+      devices: { targets: () => [{ id: 'p1', name: 'Phone', online: true, ready: true }], send: async () => ({ sent: 1 }) },
+      schedules: () => [],
+      changes: require('../../testing/manage-app').lazyChanges(),
+      activity: require('../../testing/activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: (id) => rows.get(id) ?? null, getCachedSessionInfo: (id) => cached.get(id) ?? null }),
+    },
+    log: { error: (...args) => app.errors.push(args) },
+    setTimer: (fn) => {
+      const timer = {};
+      timers.set(timer, fn);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
     squads: createSquadStore({ dir: app.squadsDir, now: () => MESSAGE_AT }),
-    wake: (id, line) => { app.woken.push([id, line]); },
-    hasTools: id => !!live.get(id) && !live.get(id).exited && !app.noTools.has(id),
-    notify: (id, sent) => { app.notified.push([id, sent]); return { id: 1 }; },
-    createWorktree: (projectId, spec) => { app.worktrees.push([projectId, spec]); return app.makeWorktree(projectId, spec); },
-    carryClaudeAnswers: (from, to) => { app.carried.push([from, to, app.launches.length]); return app.carry(from, to); },
+    wake: (id, line) => {
+      app.woken.push([id, line]);
+    },
+    hasTools: (id) => !!live.get(id) && !live.get(id).exited && !app.noTools.has(id),
+    notify: (id, sent) => {
+      app.notified.push([id, sent]);
+      return { id: 1 };
+    },
+    createWorktree: (projectId, spec) => {
+      app.worktrees.push([projectId, spec]);
+      return app.makeWorktree(projectId, spec);
+    },
+    carryClaudeAnswers: (from, to) => {
+      app.carried.push([from, to, app.launches.length]);
+      return app.carry(from, to);
+    },
     // show_ui keeps nothing on the disk unless a test brings the real store (genUiFolder).
-    genUi: genUi || { save: input => { app.shown.push(input); return { ...input, id: 'AAAAAAAAAA', createdAt: 1 }; } },
+    genUi: genUi || {
+      save: (input) => {
+        app.shown.push(input);
+        return { ...input, id: 'AAAAAAAAAA', createdAt: 1 };
+      },
+    },
     plans: {
-      read: id => {
+      read: (id) => {
         const shot = planStore.snapshot(id);
         return { ok: true, text: shot.body, revision: shot.revision, phases: shot.plan.phases, todos: shot.todos };
       },
@@ -249,7 +369,10 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
   return app;
 }
 
-const soon = () => new Promise(resolve => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 const NOT_OPEN = 'This session is not open in Axiboard. Open it there to use these tools.';
 const TURNED_OFF = 'Starting sessions is turned off for this folder.';

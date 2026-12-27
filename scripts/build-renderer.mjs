@@ -116,19 +116,39 @@ const DEVICE_GENUI_STYLES = ['node_modules/@openuidev/react-ui/dist/styles/index
  */
 export async function buildDeviceGenUi() {
   const result = await build({
-    absWorkingDir: APP_DIR, entryPoints: ['src/renderer/genui/device-page.tsx'], bundle: true, format: 'iife', platform: 'browser',
-    target: 'es2020', minify: true, write: false, metafile: true, outdir: 'out/renderer', jsx: 'automatic',
-    tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error', plugins: [THEME_ALONE],
+    absWorkingDir: APP_DIR,
+    entryPoints: ['src/renderer/genui/device-page.tsx'],
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2020',
+    minify: true,
+    write: false,
+    metafile: true,
+    outdir: 'out/renderer',
+    jsx: 'automatic',
+    tsconfig: 'tsconfig.renderer.json',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    logLevel: 'error',
+    plugins: [THEME_ALONE],
   });
   const script = (result.outputFiles[0]?.text ?? '').replace(/<\/script/gi, '<\\/script');
-  const styles = DEVICE_GENUI_STYLES.map(file => fs.readFileSync(path.join(APP_DIR, file), 'utf8')).join('\n').replace(/<\/style/gi, '<\\/style');
+  const styles = DEVICE_GENUI_STYLES.map((file) => fs.readFileSync(path.join(APP_DIR, file), 'utf8'))
+    .join('\n')
+    .replace(/<\/style/gi, '<\\/style');
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
-  fs.writeFileSync(path.join(OUT_DIR, 'genui-device.html'), [
-    '<!doctype html><html><head><meta charset="utf-8">', `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
-    '<meta name="viewport" content="width=device-width, initial-scale=1">', `<style>${styles}</style>`,
-    '<style>html, body { margin: 0; background: var(--genui-bg, #111118); } #root { padding: 12px; }</style>',
-    '</head><body><div id="root"></div>', `<script>${script}</script></body></html>`,
-  ].join('\n'));
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'genui-device.html'),
+    [
+      '<!doctype html><html><head><meta charset="utf-8">',
+      `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      `<style>${styles}</style>`,
+      '<style>html, body { margin: 0; background: var(--genui-bg, #111118); } #root { padding: 12px; }</style>',
+      '</head><body><div id="root"></div>',
+      `<script>${script}</script></body></html>`,
+    ].join('\n'),
+  );
   fs.writeFileSync(path.join(META_DIR, 'genui-device.json'), JSON.stringify(result.metafile));
 }
 
@@ -138,7 +158,10 @@ export async function buildPages() {
   await viteBuild({ configFile: path.join(APP_DIR, 'vite.config.mts'), logLevel: 'warn' });
   /** @type {{ outputs: Record<string, { inputs: Record<string, unknown> }> }} */
   const meta = JSON.parse(fs.readFileSync(path.join(META_DIR, 'renderer.json'), 'utf8'));
-  const addons = fs.readdirSync(path.join(APP_DIR, 'src/renderer/editor/addons')).filter(f => f.endsWith('.ts')).map(f => f.replace(/\.ts$/, ''));
+  const addons = fs
+    .readdirSync(path.join(APP_DIR, 'src/renderer/editor/addons'))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => f.replace(/\.ts$/, ''));
   const problems = editorChunkProblems(meta, addons);
   if (problems.length) throw new Error(`The renderer build's editor chunks are wrong:\n${problems.join('\n')}`);
 }
@@ -150,13 +173,16 @@ export async function buildRenderer() {
   await buildThemeBoot();
   await buildDeviceGenUi();
   const common = copyCommon();
-  const pages = fs.readdirSync(OUT_DIR).filter(f => f.endsWith('.html'));
+  const pages = fs.readdirSync(OUT_DIR).filter((f) => f.endsWith('.html'));
   return { pages, common };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   buildRenderer().then(
     ({ pages, common }) => console.log(`renderer: ${pages.length} pages (${pages.join(', ')}) and ${common} classic script built apart in out/renderer`),
-    (/** @type {Error} */ err) => { console.error(err.message); process.exit(1); },
+    (/** @type {Error} */ err) => {
+      console.error(err.message);
+      process.exit(1);
+    },
   );
 }

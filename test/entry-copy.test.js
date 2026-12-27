@@ -80,7 +80,9 @@ test('a folder copy that fails half way removes what it made, and only that', as
 test('a file copy that fails leaves nothing of it; one whose name was taken meanwhile leaves that file alone', async (t) => {
   const dir = folder(t);
   tree(dir, { 'big.bin': 'content' });
-  t.mock.method(fs.promises, 'copyFile', async () => { throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }); });
+  t.mock.method(fs.promises, 'copyFile', async () => {
+    throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' });
+  });
   await assert.rejects(copyEntry(path.join(dir, 'big.bin'), path.join(dir, 'big copy.bin')), { code: 'EIO' });
   assert.deepEqual(names(dir), ['big.bin']);
   t.mock.restoreAll();
@@ -94,8 +96,12 @@ test('what a failed copy made that cannot be removed is told, and the error of t
   tree(dir, { 'src/a.txt': 'a' });
   const told = [];
   t.mock.method(console, 'error', (...args) => told.push(args.map(String).join(' ')));
-  t.mock.method(fs.promises, 'copyFile', async () => { throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' }); });
-  t.mock.method(fs.promises, 'rmdir', async () => { throw new Error('EBUSY'); });
+  t.mock.method(fs.promises, 'copyFile', async () => {
+    throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+  });
+  t.mock.method(fs.promises, 'rmdir', async () => {
+    throw new Error('EBUSY');
+  });
   await assert.rejects(copyEntry(path.join(dir, 'src'), path.join(dir, 'src copy')), { code: 'ENOSPC' });
   assert.equal(told.length, 1);
   assert.match(told[0], /could not remove what a copy that failed had made: .*src copy.*EBUSY/);
@@ -107,7 +113,9 @@ test('a move is a rename; across volumes it is a copy and then the removal of th
   tree(dir, { 'one.txt': 'one', 'src/a.txt': 'a', 'src/b.txt': 'b' });
   await moveEntry(path.join(dir, 'one.txt'), path.join(dir, 'moved.txt'));
   assert.deepEqual(names(dir), ['moved.txt', 'src']);
-  const rename = t.mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' }); });
+  const rename = t.mock.method(fs.promises, 'rename', async () => {
+    throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+  });
   await moveEntry(path.join(dir, 'src'), path.join(dir, 'across'));
   assert.deepEqual(names(dir), ['across', 'moved.txt']);
   assert.equal(fs.readFileSync(path.join(dir, 'across', 'b.txt'), 'utf8'), 'b');
@@ -120,16 +128,32 @@ test('a move is a rename; across volumes it is a copy and then the removal of th
   });
   await assert.rejects(moveEntry(path.join(dir, 'across'), path.join(dir, 'again')), { code: 'ENOSPC' });
   assert.deepEqual(names(dir), ['across', 'moved.txt'], 'the original stays, and nothing of the copy');
-  rename.mock.mockImplementation(async () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); });
+  rename.mock.mockImplementation(async () => {
+    throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+  });
   await assert.rejects(moveEntry(path.join(dir, 'moved.txt'), path.join(dir, 'x.txt')), { code: 'EACCES' });
 });
 
 test('tasks of one key run one after the other, even after one that failed; other keys do not wait', async () => {
   const order = [];
-  const slow = inOrder('a', async () => { order.push('a1 start'); await new Promise((resolve) => setTimeout(resolve, 30)); order.push('a1 end'); return 1; });
-  const failing = inOrder('a', async () => { order.push('a2 start'); throw new Error('no'); });
-  const third = inOrder('a', async () => { order.push('a3'); return 3; });
-  const other = inOrder('b', async () => { order.push('b'); return 4; });
+  const slow = inOrder('a', async () => {
+    order.push('a1 start');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    order.push('a1 end');
+    return 1;
+  });
+  const failing = inOrder('a', async () => {
+    order.push('a2 start');
+    throw new Error('no');
+  });
+  const third = inOrder('a', async () => {
+    order.push('a3');
+    return 3;
+  });
+  const other = inOrder('b', async () => {
+    order.push('b');
+    return 4;
+  });
   assert.deepEqual(await Promise.all([slow, failing.catch((err) => err.message), third, other]), [1, 'no', 3, 4]);
   assert.deepEqual(order, ['a1 start', 'b', 'a1 end', 'a2 start', 'a3']);
   assert.equal(await inOrder('a', async () => 'again'), 'again');
@@ -166,10 +190,14 @@ test('the app keeps answering while a big folder is copied: the loop of the thre
   for (let n = 0; n < 300; n += 1) files[`big/f${n}.txt`] = 'x'.repeat(100);
   tree(dir, files);
   let ticks = 0;
-  const timer = setInterval(() => { ticks += 1; }, 0);
+  const timer = setInterval(() => {
+    ticks += 1;
+  }, 0);
   try {
     await duplicateProjectEntry(dir, 'big');
-  } finally { clearInterval(timer); }
+  } finally {
+    clearInterval(timer);
+  }
   assert.equal(fs.readdirSync(path.join(dir, 'big copy')).length, 300);
   assert.ok(ticks > 2, `the loop ran ${ticks} times during the copy`);
 });
@@ -179,7 +207,10 @@ test('a file whose target became a folder meanwhile is not copied, and the folde
   gone(t);
   tree(dir, { 'note.txt': 'note' });
   const target = path.join(dir, 'note copy.txt');
-  takenOnTheWay(t, path.join(dir, 'note.txt'), () => { fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'mine.txt'), 'mine'); });
+  takenOnTheWay(t, path.join(dir, 'note.txt'), () => {
+    fs.mkdirSync(target);
+    fs.writeFileSync(path.join(target, 'mine.txt'), 'mine');
+  });
   await assert.rejects(copyEntry(path.join(dir, 'note.txt'), target), { code: 'EEXIST' });
   assert.equal(fs.readFileSync(path.join(target, 'mine.txt'), 'utf8'), 'mine');
 });
@@ -212,9 +243,14 @@ test('a move across volumes whose target someone took meanwhile stops: the origi
   const dir = folder(t);
   gone(t);
   tree(dir, { 'src/a.txt': 'a', 'src/deep/b.txt': 'b', 'one.txt': 'one' });
-  t.mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' }); });
+  t.mock.method(fs.promises, 'rename', async () => {
+    throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+  });
   const target = path.join(dir, 'one moved.txt');
-  takenOnTheWay(t, path.join(dir, 'one.txt'), () => { fs.mkdirSync(target); fs.writeFileSync(path.join(target, 'mine.txt'), 'mine'); });
+  takenOnTheWay(t, path.join(dir, 'one.txt'), () => {
+    fs.mkdirSync(target);
+    fs.writeFileSync(path.join(target, 'mine.txt'), 'mine');
+  });
   await assert.rejects(moveEntry(path.join(dir, 'one.txt'), target), { code: 'EEXIST' });
   assert.equal(fs.readFileSync(path.join(dir, 'one.txt'), 'utf8'), 'one');
   assert.equal(fs.readFileSync(path.join(target, 'mine.txt'), 'utf8'), 'mine');

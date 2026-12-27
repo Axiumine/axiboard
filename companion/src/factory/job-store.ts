@@ -44,10 +44,11 @@ export const useJobStore = create<JobStore>((set) => ({
   view: (projectId, view) => set((store) => ({ views: { ...store.views, [projectId]: view } })),
   writing: {},
   write: (projectId, writing) => set((store) => ({ writing: { ...store.writing, [projectId]: writing } })),
-  say: (projectId, text) => set((store) => {
-    const writing = store.writing[projectId];
-    return writing ? { writing: { ...store.writing, [projectId]: { ...writing, text } } } : store;
-  }),
+  say: (projectId, text) =>
+    set((store) => {
+      const writing = store.writing[projectId];
+      return writing ? { writing: { ...store.writing, [projectId]: { ...writing, text } } } : store;
+    }),
   asked: {},
   seek: (projectId, asked) => set((store) => ({ asked: { ...store.asked, [projectId]: asked } })),
   asking: {},

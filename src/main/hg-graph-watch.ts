@@ -13,8 +13,7 @@ import type { GraphLogger, GraphServiceInitContext } from './git-graph-service';
 import { present } from '../common/present';
 import { statusOnce } from './status-once';
 
-type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs'
-  | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchIdleMaxMs'>;
+type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs' | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchIdleMaxMs'>;
 
 const CHANNEL = 'git-graph-repo-changed';
 const times = { poll: 1500, debounce: 300, sweep: 5 * 60_000, status: 700, idle: 15 * 60_000 };
@@ -54,22 +53,34 @@ const watches = new Map<string, WatchState>();
 let idleSweepTimer: NodeJS.Timeout | null = null;
 
 function readText(file: string): string {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return ''; }
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 function markOf(files: readonly string[]): string {
-  return files.map((file) => {
-    try {
-      const stat = fs.statSync(file);
-      return `${stat.mtimeMs}:${stat.size}`;
-    } catch { return ''; }
-  }).join('|');
+  return files
+    .map((file) => {
+      try {
+        const stat = fs.statSync(file);
+        return `${stat.mtimeMs}:${stat.size}`;
+      } catch {
+        return '';
+      }
+    })
+    .join('|');
 }
 
 /** The two parents at the start of the dirstate, in either of its formats: an update changes only them. */
 function parentsOf(hgDir: string): string {
   let bytes: Buffer;
-  try { bytes = fs.readFileSync(path.join(hgDir, 'dirstate')); } catch { return ''; }
+  try {
+    bytes = fs.readFileSync(path.join(hgDir, 'dirstate'));
+  } catch {
+    return '';
+  }
   const v2 = bytes.subarray(0, 12).toString('latin1') === 'dirstate-v2\n';
   return (v2 ? bytes.subarray(12, 76) : bytes.subarray(0, 40)).toString('hex');
 }
@@ -79,17 +90,17 @@ function graphFilesOf(hgDir: string): string[] {
   const shared = readText(path.join(hgDir, 'sharedpath')).trim();
   const source = shared ? path.resolve(hgDir, shared) : hgDir;
   const marks = readText(path.join(hgDir, 'shared')).split('\n').includes('bookmarks') ? source : hgDir;
-  return [
-    path.join(marks, 'bookmarks'),
-    ...['bookmarks.current', 'branch', 'localtags', 'shelved'].map((name) => path.join(hgDir, name)),
-    ...['00changelog.i', 'phaseroots', 'obsstore', 'bookmarks'].map((name) => path.join(source, 'store', name)),
-  ];
+  return [path.join(marks, 'bookmarks'), ...['bookmarks.current', 'branch', 'localtags', 'shelved'].map((name) => path.join(hgDir, name)), ...['00changelog.i', 'phaseroots', 'obsstore', 'bookmarks'].map((name) => path.join(source, 'store', name))];
 }
 
 const graphMarkOf = (state: Pick<WatchState, 'hgDir' | 'graphFiles'>): string => `${markOf(state.graphFiles)}|${parentsOf(state.hgDir)}`;
 
 function emit(folderPath: string, ...detail: unknown[]): void {
-  try { send(CHANNEL, folderPath, ...detail); } catch { /* the window is gone */ }
+  try {
+    send(CHANNEL, folderPath, ...detail);
+  } catch {
+    /* the window is gone */
+  }
 }
 
 async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
@@ -169,9 +180,19 @@ function startRepoWatch(dir: string, root: string): void {
   const timer = setInterval(() => pollOnce(dir), times.poll);
   timer.unref();
   const state: WatchState = {
-    hgDir, graphFiles, treeFiles, graphMark: graphMarkOf({ hgDir, graphFiles }), treeMark: markOf(treeFiles), timer,
-    debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined,
-    statusRunning: false, statusAsked: 0, treeWatcher: null,
+    hgDir,
+    graphFiles,
+    treeFiles,
+    graphMark: graphMarkOf({ hgDir, graphFiles }),
+    treeMark: markOf(treeFiles),
+    timer,
+    debounceTimer: undefined,
+    until: 0,
+    statusSignature: null,
+    statusTimer: undefined,
+    statusRunning: false,
+    statusAsked: 0,
+    treeWatcher: null,
   };
   watches.set(dir, state);
   void checkWorkingTree(dir); // the working tree's first status, which sends nothing
@@ -197,7 +218,10 @@ function ensureRepoWatch(dir: string, keepMs?: number): Promise<void> {
 
 function stopAllRepoWatches(): void {
   for (const folderPath of [...watches.keys()]) stopRepoWatch(folderPath);
-  if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null; }
+  if (idleSweepTimer) {
+    clearInterval(idleSweepTimer);
+    idleSweepTimer = null;
+  }
 }
 
 export { configureWatch, ensureRepoWatch, stopAllRepoWatches };

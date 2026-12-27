@@ -23,14 +23,17 @@ function indexOf(sessions) {
   return createSessionTextIndex(db);
 }
 
-const ids = hits => hits.map(hit => hit.id).sort();
+const ids = (hits) => hits.map((hit) => hit.id).sort();
 
 test('a word is found in a title or in the messages, in any case, with the text around it', () => {
   const find = indexOf({ a: ['Fix the Parser', 'nothing here'], b: ['Other', `${'x'.repeat(500)} the PARSER is slow ${'y'.repeat(500)}`], c: ['Third', 'no'] });
   const hits = find({ query: 'parser', limit: 10 });
   assert.deepEqual(ids(hits), ['a', 'b']);
-  assert.deepEqual(hits.find(hit => hit.id === 'a'), { id: 'a', inTitle: true, text: '' });
-  const { inTitle, text } = hits.find(hit => hit.id === 'b');
+  assert.deepEqual(
+    hits.find((hit) => hit.id === 'a'),
+    { id: 'a', inTitle: true, text: '' },
+  );
+  const { inTitle, text } = hits.find((hit) => hit.id === 'b');
   assert.equal(inTitle, false);
   assert.ok(text.includes('the PARSER is slow') && text.length <= 400, text);
 });

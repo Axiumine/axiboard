@@ -58,7 +58,8 @@ function scopeOf({ readsContent }: ExternalClient, sees: (projectId: string | nu
   const mayRead = (callerId: string, id: string): boolean => readsContent && mayName(callerId, id);
   return {
     level: () => 'project',
-    mayName, mayRead,
+    mayName,
+    mayRead,
     idToRead: (callerId, _givenId, id) => (mayRead(callerId, id) ? id : null),
     mayReadProject: (_callerId, projectId) => readsContent && sees(projectId),
     mayLookInto: (_callerId, projectId) => sees(projectId),
@@ -74,7 +75,7 @@ function scopeOf({ readsContent }: ExternalClient, sees: (projectId: string | nu
 function folderRule(projects: ControlDeps['projects'], sees: (projectId: string) => boolean): (folder: string) => boolean {
   let known: { own: string; isSeen: boolean }[] | null = null;
   return (folder) => {
-    known ??= projects.listProjects().flatMap(({ id, root }) => [root, ...projects.listProjectFolders(id).map(({ path }) => path)].map(own => ({ own, isSeen: sees(id) })));
+    known ??= projects.listProjects().flatMap(({ id, root }) => [root, ...projects.listProjectFolders(id).map(({ path }) => path)].map((own) => ({ own, isSeen: sees(id) })));
     const holding = known.filter(({ own }) => projects.isInside(folder, own));
     const nearest = Math.max(...holding.map(({ own }) => own.length));
     return holding.length === 0 || holding.some(({ own, isSeen }) => isSeen && own.length === nearest);
@@ -94,21 +95,38 @@ export function viewFor({ host, core }: ExternalSources, client: ExternalClient)
   const own: ControlDeps['projects'] = {
     ...projects,
     listProjects: () => projects.listProjects().filter(({ id }) => sees(id)),
-    listProjectSessions: (id, archived) => projects.listProjectSessions(id, archived).filter(row => ownerOf(row) === id),
+    listProjectSessions: (id, archived) => projects.listProjectSessions(id, archived).filter((row) => ownerOf(row) === id),
   };
   const projectOf = (id: string, folder: string | null | undefined): Project | null => ifSeen(placeOf(id, folder).project);
-  const scope = scopeOf(client, sees, id => reads.projectOfSession(id));
+  const scope = scopeOf(client, sees, (id) => reads.projectOfSession(id));
   const callerId = clientIdOf(client.id);
-  const reads: SessionReads = new ClientReads({
-    db: host.db, squads: host.squads, liveState: host.liveState, liveStates: host.liveStates, readTail: host.readTail, unread: () => host.app.unread(),
-    projects: own, projectOf, scope, refuse, currentId: live.currentId, stateOf: live.stateOf,
-    mayNameFolder: folderRule(projects, sees),
-    mayNameLauncher: id => id === callerId || scope.mayName(callerId, id),
-    projectByFolder: (_rows, folder) => ifSeen(projectByFolder(projects.listProjects(), folder)),
-    ...(client.readsContent ? {} : { titleOf: givenTitle }),
-  }, folder => ifSeen(holderOf(projects, folder)));
+  const reads: SessionReads = new ClientReads(
+    {
+      db: host.db,
+      squads: host.squads,
+      liveState: host.liveState,
+      liveStates: host.liveStates,
+      readTail: host.readTail,
+      unread: () => host.app.unread(),
+      projects: own,
+      projectOf,
+      scope,
+      refuse,
+      currentId: live.currentId,
+      stateOf: live.stateOf,
+      mayNameFolder: folderRule(projects, sees),
+      mayNameLauncher: (id) => id === callerId || scope.mayName(callerId, id),
+      projectByFolder: (_rows, folder) => ifSeen(projectByFolder(projects.listProjects(), folder)),
+      ...(client.readsContent ? {} : { titleOf: givenTitle }),
+    },
+    (folder) => ifSeen(holderOf(projects, folder)),
+  );
   return {
-    client, caller: { id: callerId }, projects: own, scope, reads,
-    project: given => projectNamed(own.listProjects(), given) ?? refuse(`No project named "${given}".`),
+    client,
+    caller: { id: callerId },
+    projects: own,
+    scope,
+    reads,
+    project: (given) => projectNamed(own.listProjects(), given) ?? refuse(`No project named "${given}".`),
   };
 }

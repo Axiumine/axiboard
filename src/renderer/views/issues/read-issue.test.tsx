@@ -44,9 +44,18 @@ describe('readIssuePage', () => {
   test('marks the page as being read, tells the view, reads, then gives the answer and tells the view again', async () => {
     const detail = reading();
     const seen: string[] = [];
-    const view = { bump: vi.fn(() => { seen.push(`bump ${detail.loading}/${detail.loadingMore}/${detail.error}`); }) };
-    const fetch = vi.fn(() => { seen.push('fetch'); return Promise.resolve('answer'); });
-    const apply = vi.fn((answer: string) => { seen.push(`apply ${answer} ${detail.loading}/${detail.loadingMore}`); });
+    const view = {
+      bump: vi.fn(() => {
+        seen.push(`bump ${detail.loading}/${detail.loadingMore}/${detail.error}`);
+      }),
+    };
+    const fetch = vi.fn(() => {
+      seen.push('fetch');
+      return Promise.resolve('answer');
+    });
+    const apply = vi.fn((answer: string) => {
+      seen.push(`apply ${answer} ${detail.loading}/${detail.loadingMore}`);
+    });
     await readIssuePage(view, detail, false, { fetch, apply });
     expect(seen).toEqual(['bump true/false/null', 'fetch', 'apply answer false/false', 'bump false/false/null']);
     expect(detail.request).toBe(1);
@@ -55,9 +64,16 @@ describe('readIssuePage', () => {
   test('reading the next page marks it as more being read', async () => {
     const detail = reading();
     const marks: boolean[][] = [];
-    const view = { bump: () => { marks.push([detail.loading, detail.loadingMore]); } };
+    const view = {
+      bump: () => {
+        marks.push([detail.loading, detail.loadingMore]);
+      },
+    };
     await readIssuePage(view, detail, true, { fetch: () => Promise.resolve(1), apply: () => {} });
-    expect(marks).toEqual([[false, true], [false, false]]);
+    expect(marks).toEqual([
+      [false, true],
+      [false, false],
+    ]);
   });
 
   test('an answer that a newer read has overtaken is dropped, and the newer read keeps its marks', async () => {
@@ -65,7 +81,13 @@ describe('readIssuePage', () => {
     const view = { bump: vi.fn() };
     const apply = vi.fn();
     let finish: (value: string) => void = () => {};
-    const first = readIssuePage(view, detail, false, { fetch: () => new Promise<string>(resolve => { finish = resolve; }), apply });
+    const first = readIssuePage(view, detail, false, {
+      fetch: () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+      apply,
+    });
     detail.request++;
     finish('late');
     await first;

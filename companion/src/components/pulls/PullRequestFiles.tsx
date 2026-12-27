@@ -22,15 +22,12 @@ type Viewed = Record<string, 'VIEWED' | 'DISMISSED'>;
  * diff closed at first; with `viewed`, a box on each file marks it as viewed,
  * as on GitHub, and a viewed file's diff closes.
  */
-export function PullRequestFiles({ projectId, folder, remote, number, headOid, viewed, onToggleViewed }: {
-  projectId: string; folder: string; remote: string | undefined; number: number; headOid: string;
-  viewed?: Viewed; onToggleViewed?: (file: PullRequestFile, on: boolean) => void;
-}) {
+export function PullRequestFiles({ projectId, folder, remote, number, headOid, viewed, onToggleViewed }: { projectId: string; folder: string; remote: string | undefined; number: number; headOid: string; viewed?: Viewed; onToggleViewed?: (file: PullRequestFile, on: boolean) => void }) {
   const files = usePullRequestFiles(projectId, folder, remote, number, headOid);
   return (
     <FileList
       loading={files.isLoading}
-      error={files.data && !files.data.ok ? (files.data.error || 'The changed files could not be read.') : null}
+      error={files.data && !files.data.ok ? files.data.error || 'The changed files could not be read.' : null}
       files={files.data?.files}
       truncated={!!files.data?.truncated}
       onRetry={() => files.refetch()}
@@ -47,7 +44,7 @@ export function CommitFiles({ pullRef, sha }: { pullRef: PullRef; sha: string })
   return (
     <FileList
       loading={files.isLoading}
-      error={files.data && !files.data.ok ? (files.data.error || 'The commit\'s files could not be read.') : null}
+      error={files.data && !files.data.ok ? files.data.error || "The commit's files could not be read." : null}
       files={files.data?.files}
       truncated={!!files.data?.truncated}
       onRetry={() => files.refetch()}
@@ -57,9 +54,24 @@ export function CommitFiles({ pullRef, sha }: { pullRef: PullRef; sha: string })
 }
 
 /** Files and their diffs, with Expand all, Collapse all, Tree and List (the names show on a long press). */
-export function FileList({ loading, error, files: list, truncated, onRetry, diffOf, viewed, onToggleViewed }: {
-  loading: boolean; error: string | null; files: PullRequestFile[] | undefined; truncated: boolean; onRetry: () => void;
-  diffOf: DiffOf; viewed?: Viewed; onToggleViewed?: (file: PullRequestFile, on: boolean) => void;
+export function FileList({
+  loading,
+  error,
+  files: list,
+  truncated,
+  onRetry,
+  diffOf,
+  viewed,
+  onToggleViewed,
+}: {
+  loading: boolean;
+  error: string | null;
+  files: PullRequestFile[] | undefined;
+  truncated: boolean;
+  onRetry: () => void;
+  diffOf: DiffOf;
+  viewed?: Viewed;
+  onToggleViewed?: (file: PullRequestFile, on: boolean) => void;
 }) {
   const view = usePullFileView((s) => s.view);
   // Every diff starts closed; folders start open, so every file is in sight.
@@ -75,31 +87,53 @@ export function FileList({ loading, error, files: list, truncated, onRetry, diff
   const rows = useMemo(() => (list ? fileRows(list, view, collapsed) : []), [list, view, collapsed]);
   const flip = (set: ReadonlySet<string>, key: string) => {
     const next = new Set(set);
-    if (next.has(key)) next.delete(key); else next.add(key);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
     return next;
   };
 
-  if (loading) return <View style={styles.filesNote}><ActivityIndicator size="small" color={colors.accent} /><Text style={styles.footerText}>Reading the changed files…</Text></View>;
+  if (loading)
+    return (
+      <View style={styles.filesNote}>
+        <ActivityIndicator size="small" color={colors.accent} />
+        <Text style={styles.footerText}>Reading the changed files…</Text>
+      </View>
+    );
   if (error || !list) {
     return (
       <View style={styles.filesNote}>
         <Text style={[styles.footerText, { color: colors.danger, flex: 1 }]}>{error || 'The changed files could not be read.'}</Text>
-        <Pressable onPress={onRetry} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+        <Pressable onPress={onRetry} accessibilityRole="button">
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
-  if (!list.length) return <View style={styles.filesNote}><Text style={styles.footerText}>No files changed.</Text></View>;
+  if (!list.length)
+    return (
+      <View style={styles.filesNote}>
+        <Text style={styles.footerText}>No files changed.</Text>
+      </View>
+    );
   const insertions = list.reduce((n, file) => n + (file.insertions || 0), 0);
   const deletions = list.reduce((n, file) => n + (file.deletions || 0), 0);
   const viewedCount = viewed ? list.filter((file) => viewed[file.path] === 'VIEWED').length : 0;
   // Expand all opens every folder and every diff; Collapse all closes the diffs only.
-  const expandAll = () => { setCollapsed(new Set()); setOpened(new Set(list.map((file) => file.path))); };
+  const expandAll = () => {
+    setCollapsed(new Set());
+    setOpened(new Set(list.map((file) => file.path)));
+  };
   const collapseAll = () => setOpened(new Set());
   return (
     <View style={styles.files}>
       <View style={styles.filesHead}>
         <Text style={[styles.filesSummary, hint ? styles.filesHint : null]} numberOfLines={1} accessibilityLiveRegion="polite">
-          {hint ?? <>{list.length} file{list.length === 1 ? '' : 's'}  <Text style={styles.add}>+{insertions}</Text> <Text style={styles.del}>−{deletions}</Text>{viewed ? `  ${viewedCount}/${list.length} viewed` : ''}</>}
+          {hint ?? (
+            <>
+              {list.length} file{list.length === 1 ? '' : 's'} <Text style={styles.add}>+{insertions}</Text> <Text style={styles.del}>−{deletions}</Text>
+              {viewed ? `  ${viewedCount}/${list.length} viewed` : ''}
+            </>
+          )}
         </Text>
         <View style={styles.toolGroup}>
           <ToolButton icon="chevron-expand-outline" label={FILE_TOOLS.expandAll} onPress={expandAll} onHint={setHint} />
@@ -111,65 +145,65 @@ export function FileList({ loading, error, files: list, truncated, onRetry, diff
         </View>
       </View>
       {truncated ? <Text style={styles.filesWarn}>GitHub lists the first 3000 files.</Text> : null}
-      {rows.map((row) => (row.kind === 'folder' ? (
-        <Pressable
-          key={`d:${row.key}`}
-          onPress={() => setCollapsed((previous) => flip(previous, row.key))}
-          style={({ pressed }) => [styles.folder, { paddingLeft: spacing.lg + row.depth * INDENT }, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: !row.collapsed }}
-          accessibilityLabel={`Folder ${row.key}, ${row.count} file${row.count === 1 ? '' : 's'}`}
-        >
-          <Ionicons name={row.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
-          <Ionicons name={row.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
-          {/* A compacted chain loses its start first: the deepest folder says the most. */}
-          <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">{row.name}</Text>
-          <Text style={styles.folderCount}>{row.count}</Text>
-        </Pressable>
-      ) : (
-        <FileDiff
-          key={`f:${row.key}`}
-          file={row.item}
-          diffOf={diffOf}
-          tree={view === 'tree'}
-          depth={row.depth}
-          open={opened.has(row.item.path)}
-          onToggle={() => setOpened((previous) => flip(previous, row.item.path))}
-          viewed={viewed ? viewed[row.item.path] ?? null : undefined}
-          onToggleViewed={onToggleViewed ? (on) => {
-            // A viewed file's diff closes, as on GitHub.
-            if (on) setOpened((previous) => { const next = new Set(previous); next.delete(row.item.path); return next; });
-            onToggleViewed(row.item, on);
-          } : undefined}
-        />
-      )))}
+      {rows.map((row) =>
+        row.kind === 'folder' ? (
+          <Pressable
+            key={`d:${row.key}`}
+            onPress={() => setCollapsed((previous) => flip(previous, row.key))}
+            style={({ pressed }) => [styles.folder, { paddingLeft: spacing.lg + row.depth * INDENT }, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !row.collapsed }}
+            accessibilityLabel={`Folder ${row.key}, ${row.count} file${row.count === 1 ? '' : 's'}`}
+          >
+            <Ionicons name={row.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
+            <Ionicons name={row.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
+            {/* A compacted chain loses its start first: the deepest folder says the most. */}
+            <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">
+              {row.name}
+            </Text>
+            <Text style={styles.folderCount}>{row.count}</Text>
+          </Pressable>
+        ) : (
+          <FileDiff
+            key={`f:${row.key}`}
+            file={row.item}
+            diffOf={diffOf}
+            tree={view === 'tree'}
+            depth={row.depth}
+            open={opened.has(row.item.path)}
+            onToggle={() => setOpened((previous) => flip(previous, row.item.path))}
+            viewed={viewed ? (viewed[row.item.path] ?? null) : undefined}
+            onToggleViewed={
+              onToggleViewed
+                ? (on) => {
+                    // A viewed file's diff closes, as on GitHub.
+                    if (on)
+                      setOpened((previous) => {
+                        const next = new Set(previous);
+                        next.delete(row.item.path);
+                        return next;
+                      });
+                    onToggleViewed(row.item, on);
+                  }
+                : undefined
+            }
+          />
+        ),
+      )}
     </View>
   );
 }
 
 /** An icon for a tool over the files; a long press shows its name, as the desktop's tooltip does. */
-function ToolButton({ icon, label, selected, onPress, onHint }: {
-  icon: keyof typeof Ionicons.glyphMap; label: string; selected?: boolean; onPress: () => void; onHint: (label: string) => void;
-}) {
+function ToolButton({ icon, label, selected, onPress, onHint }: { icon: keyof typeof Ionicons.glyphMap; label: string; selected?: boolean; onPress: () => void; onHint: (label: string) => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={() => onHint(label)}
-      hitSlop={4}
-      style={({ pressed }) => [styles.tool, selected && styles.toolOn, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
-    >
+    <Pressable onPress={onPress} onLongPress={() => onHint(label)} hitSlop={4} style={({ pressed }) => [styles.tool, selected && styles.toolOn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={selected === undefined ? undefined : { selected }}>
       <Ionicons name={icon} size={17} color={selected ? colors.accent : colors.textDim} />
     </Pressable>
   );
 }
 
-function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleViewed }: {
-  file: PullRequestFile; diffOf: DiffOf; tree: boolean; depth: number; open: boolean; onToggle: () => void;
-  viewed?: 'VIEWED' | 'DISMISSED' | null; onToggleViewed?: (on: boolean) => void;
-}) {
+function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleViewed }: { file: PullRequestFile; diffOf: DiffOf; tree: boolean; depth: number; open: boolean; onToggle: () => void; viewed?: 'VIEWED' | 'DISMISSED' | null; onToggleViewed?: (on: boolean) => void }) {
   const name = file.path.split('/').pop() || file.path;
   const dir = file.path.slice(0, Math.max(0, file.path.length - name.length - 1));
   // In the tree the folders say where a file is; the list says it under the name.
@@ -188,10 +222,18 @@ function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleV
           <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={12} color={colors.textFaint} />
           <Text style={[styles.fileLetter, { color: FILE_COLORS[file.status] }]}>{fileLetter(file)}</Text>
           <View style={styles.flex}>
-            <Text style={[styles.fileName, isViewed && { color: colors.textDim }]} numberOfLines={1}>{name}</Text>
-            {where ? <Text style={styles.fileDir} numberOfLines={1}>{where}</Text> : null}
+            <Text style={[styles.fileName, isViewed && { color: colors.textDim }]} numberOfLines={1}>
+              {name}
+            </Text>
+            {where ? (
+              <Text style={styles.fileDir} numberOfLines={1}>
+                {where}
+              </Text>
+            ) : null}
           </View>
-          <Text style={styles.fileStats}><Text style={styles.add}>+{file.insertions}</Text> <Text style={styles.del}>−{file.deletions}</Text></Text>
+          <Text style={styles.fileStats}>
+            <Text style={styles.add}>+{file.insertions}</Text> <Text style={styles.del}>−{file.deletions}</Text>
+          </Text>
         </Pressable>
         {onToggleViewed ? (
           <Pressable
@@ -206,9 +248,7 @@ function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleV
           </Pressable>
         ) : null}
       </View>
-      {open ? (
-        file.patch ? <Patch patch={file.patch} filename={file.path} /> : <NoPatch file={file} diffOf={diffOf} />
-      ) : null}
+      {open ? file.patch ? <Patch patch={file.patch} filename={file.path} /> : <NoPatch file={file} diffOf={diffOf} /> : null}
     </View>
   );
 }
@@ -239,7 +279,9 @@ function NoPatch({ file, diffOf }: { file: PullRequestFile; diffOf: DiffOf }) {
       return (
         <View style={styles.filesNote}>
           <Text style={[styles.footerText, { color: colors.danger, flex: 1 }]}>{diff.error.message}</Text>
-          <Pressable onPress={() => diff.refetch()} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+          <Pressable onPress={() => diff.refetch()} accessibilityRole="button">
+            <Text style={styles.link}>Try again</Text>
+          </Pressable>
         </View>
       );
     }
@@ -259,8 +301,14 @@ const styles = StyleSheet.create({
   filesNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, backgroundColor: 'rgba(0,0,0,0.15)' },
   filesWarn: { color: colors.attention, fontSize: 12, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   filesHead: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.md, paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
+    paddingVertical: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   filesSummary: { flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12.5 },
   filesHint: { color: colors.text, fontWeight: '600' },

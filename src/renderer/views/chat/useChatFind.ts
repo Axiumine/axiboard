@@ -33,34 +33,8 @@ type Searched = {
   moves: RefObject<number>;
 };
 
-export function useChatFind({ content, scroller, folds, loading, moves }: Searched) {
-  const view = useRef<HTMLDivElement>(null);
-  const [opened, setOpened] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const foldsRef = useRef(folds);
-  foldsRef.current = folds;
-  const focusBack = useRef<HTMLElement | null>(null);
-  const [find] = useState(() => {
-    const engine = createChatFindEngine({
-      column: () => content.current,
-      scroller: () => scroller.current,
-      folds: () => foldsRef.current,
-      moved: () => { moves.current++; },
-      open: (ids) => setOpened((prev) => {
-        const next = new Map(prev);
-        for (const id of ids) next.set(id, (next.get(id) || 0) + 1);
-        return next;
-      }),
-      focus: () => {
-        const back = focusBack.current;
-        if (back && back.isConnected) back.focus({ preventScroll: true });
-      },
-    });
-    return { engine, controller: createFindController(engine, { delay: 100 }) };
-  });
-  // Leaving the conversation takes its marks away (the highlight registry is the page's).
-  useEffect(() => () => find.controller.close({ focus: false }), [find]);
-  // The rows' element is new once the conversation has loaded: search it.
-  useEffect(() => { find.engine.contentChanged(); }, [find, loading]);
+/** The find shortcut, for a press in the conversation; `focusBack` keeps what had the focus there. */
+function useFindShortcut(view: RefObject<HTMLDivElement | null>, focusBack: RefObject<HTMLElement | null>, controller: ReturnType<typeof createFindController>): void {
   useKeyBinding({
     id: 'chat-find',
     target: 'document',
@@ -75,10 +49,46 @@ export function useChatFind({ content, scroller, folds, loading, moves }: Search
       event.preventDefault();
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && panel.contains(focused) && !focused.closest('.chat-find-bar')) focusBack.current = focused;
-      find.controller.open();
+      controller.open();
       return true;
     },
   });
+}
+
+export function useChatFind({ content, scroller, folds, loading, moves }: Searched) {
+  const view = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const foldsRef = useRef(folds);
+  foldsRef.current = folds;
+  const focusBack = useRef<HTMLElement | null>(null);
+  const [find] = useState(() => {
+    const engine = createChatFindEngine({
+      column: () => content.current,
+      scroller: () => scroller.current,
+      folds: () => foldsRef.current,
+      moved: () => {
+        moves.current++;
+      },
+      open: (ids) =>
+        setOpened((prev) => {
+          const next = new Map(prev);
+          for (const id of ids) next.set(id, (next.get(id) || 0) + 1);
+          return next;
+        }),
+      focus: () => {
+        const back = focusBack.current;
+        if (back && back.isConnected) back.focus({ preventScroll: true });
+      },
+    });
+    return { engine, controller: createFindController(engine, { delay: 100 }) };
+  });
+  // Leaving the conversation takes its marks away (the highlight registry is the page's).
+  useEffect(() => () => find.controller.close({ focus: false }), [find]);
+  // The rows' element is new once the conversation has loaded: search it.
+  useEffect(() => {
+    find.engine.contentChanged();
+  }, [find, loading]);
+  useFindShortcut(view, focusBack, find.controller);
 
   return { view, opened, controller: find.controller };
 }

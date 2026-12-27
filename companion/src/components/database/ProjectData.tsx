@@ -8,9 +8,7 @@ import { Section, SectionLink } from '@/components/project/Section';
 import { deleteOldData, useDatabaseSupported, useProjectData } from '@/database/queries';
 import type { Project } from '@/projects/model';
 import { spacing } from '@/theme';
-import {
-  OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, deletedText, oldPartText, projectSpaceText,
-} from '@axiboard/shared/maintenance-text';
+import { OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, deletedText, oldPartText, projectSpaceText } from '@axiboard/shared/maintenance-text';
 import type { OldDataDeleted, OldDataPart } from '@axiboard/shared/maintenance-types';
 import { OLD_PARTS, dayMonthsAgo } from '@axiboard/shared/old-data';
 import { CompactButton } from './DatabaseSection';
@@ -37,10 +35,17 @@ function OldData({ project, onDeleted, onCancel }: { project: Project; onDeleted
       setBusy(false);
     }
   };
-  const ask = () => Alert.alert(`Delete what is from before ${day}?`, `${parts.map(countOf).join(', ')}.\n\n${OLD_DATA_WARNING}`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => { void run(); } },
-  ]);
+  const ask = () =>
+    Alert.alert(`Delete what is from before ${day}?`, `${parts.map(countOf).join(', ')}.\n\n${OLD_DATA_WARNING}`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void run();
+        },
+      },
+    ]);
 
   return (
     <>
@@ -49,16 +54,7 @@ function OldData({ project, onDeleted, onCancel }: { project: Project; onDeleted
       <Hint>{`Before ${day}`}</Hint>
       {OLD_DATA_PARTS.map(({ part, label, hint }) => {
         const count = countOf(part);
-        return (
-          <SwitchRow
-            key={part}
-            label={`${label}: ${count === null ? 'counting…' : count || 'nothing that old'}`}
-            help={hint}
-            value={!left.includes(part) && count !== ''}
-            disabled={busy || count === ''}
-            onChange={(on) => setLeft((before) => (on ? before.filter((one) => one !== part) : [...before, part]))}
-          />
-        );
+        return <SwitchRow key={part} label={`${label}: ${count === null ? 'counting…' : count || 'nothing that old'}`} help={hint} value={!left.includes(part) && count !== ''} disabled={busy || count === ''} onChange={(on) => setLeft((before) => (on ? before.filter((one) => one !== part) : [...before, part]))} />;
       })}
       <ErrorText>{error || query.error?.message}</ErrorText>
       <View style={styles.actions}>

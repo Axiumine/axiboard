@@ -15,10 +15,7 @@ vi.mock('./tabs-calls', () => ({ own: mocks.own }));
 vi.mock('./tabs-page', () => ({ lexical: { sessionMap: () => mocks.sessions } }));
 vi.mock('./project-files', () => ({ rememberPlanFiles: mocks.remember }));
 
-import {
-  active, changePlan, itemPrompt, keepShowsArchived, linkedSessions, linksFor, loadProjectPlan, phaseKey, phasePrompt, planReadOnly,
-  planSignature, planState, planTabState, showsArchived, todoPrompt,
-} from './plan-model';
+import { active, changePlan, itemPrompt, keepShowsArchived, linkedSessions, linksFor, loadProjectPlan, phaseKey, phasePrompt, planReadOnly, planSignature, planState, planTabState, showsArchived, todoPrompt } from './plan-model';
 import type { PlanData, PlanLink, PlanPhase } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -28,8 +25,16 @@ const api = { getProjectPlan: vi.fn(), applyPlanOps: vi.fn() };
 
 const paths = { trackerPath: '/t.md', planPath: '/p.md', todosPath: '/d.md' };
 const phase: PlanPhase = {
-  id: 'ph1', line: 3, title: 'Build', done: false, ticked: 1,
-  items: [{ id: 'i1', line: 4, text: 'first', done: true }, { id: 'i2', line: 5, text: 'second', done: false }, { line: 6, text: 'third', done: false }],
+  id: 'ph1',
+  line: 3,
+  title: 'Build',
+  done: false,
+  ticked: 1,
+  items: [
+    { id: 'i1', line: 4, text: 'first', done: true },
+    { id: 'i2', line: 5, text: 'second', done: false },
+    { line: 6, text: 'third', done: false },
+  ],
 };
 const link = (itemText: string, sessionId: string, file = 'plan'): PlanLink => ({ file, itemText, sessionId, kind: 'start', at: '1' });
 
@@ -59,8 +64,12 @@ describe('the archive choice', () => {
   });
 
   test('stays yes, and loses nothing, when the storage is not there', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(showsArchived()).toBe(true);
     expect(() => keepShowsArchived(false)).not.toThrow();
   });
@@ -157,7 +166,7 @@ describe('links', () => {
   const data: PlanData = { ...paths, links: [link('first', 's1'), link('first', 's2'), link('first', 's1'), link('other', 's3'), link('first', 's4', 'todos')] };
 
   test('linksFor keeps the links of one item of one file', () => {
-    expect(linksFor(data, 'plan', 'first').map(l => l.sessionId)).toEqual(['s1', 's2', 's1']);
+    expect(linksFor(data, 'plan', 'first').map((l) => l.sessionId)).toEqual(['s1', 's2', 's1']);
     expect(linksFor(null, 'plan', 'first')).toEqual([]);
     expect(linksFor({ ...paths }, 'plan', 'first')).toEqual([]);
   });
@@ -167,10 +176,10 @@ describe('links', () => {
     const s2 = { sessionId: 's2' };
     mocks.sessions.set('s1', s1);
     mocks.sessions.set('s2', s2);
-    expect(linkedSessions(data, 'plan', 'first').map(entry => entry.session)).toEqual([s1, s2]);
+    expect(linkedSessions(data, 'plan', 'first').map((entry) => entry.session)).toEqual([s1, s2]);
     expect(must(linkedSessions(data, 'plan', 'first')[0]).link).toBe(must(data.links)[2]);
     mocks.sessions.delete('s1');
-    expect(linkedSessions(data, 'plan', 'first').map(entry => entry.session)).toEqual([s2]);
+    expect(linkedSessions(data, 'plan', 'first').map((entry) => entry.session)).toEqual([s2]);
     expect(linkedSessions(null, 'plan', 'first')).toEqual([]);
   });
 });
@@ -201,8 +210,8 @@ describe('the prompts', () => {
   });
 
   test('an item, in the database or in the files', () => {
-    expect(itemPrompt({ ...paths }, phase, must(phase.items[1]))).toContain('of the project\'s plan (id i2). Axiboard keeps the plan');
-    expect(itemPrompt({ ...paths }, phase, must(phase.items[2]))).toContain('of the project\'s plan. Axiboard');
+    expect(itemPrompt({ ...paths }, phase, must(phase.items[1]))).toContain("of the project's plan (id i2). Axiboard keeps the plan");
+    expect(itemPrompt({ ...paths }, phase, must(phase.items[2]))).toContain("of the project's plan. Axiboard");
     const files = itemPrompt({ ...paths, store: 'files' }, phase, must(phase.items[1]));
     expect(files).toContain('The tracker is /t.md.\n\nsecond');
   });
@@ -220,8 +229,12 @@ describe('planSignature', () => {
   Reflect.deleteProperty(noItems, 'items');
   const plan = { phases: [phase, noItems], done: 0, total: 2, next: null };
   const data: PlanData = {
-    ...paths, plan, todos: [{ id: 't1', line: 1, text: 'call', done: false }],
-    links: [link('first', 's1'), link('call', 's2', 'todos')], store: 'db', migrationError: null,
+    ...paths,
+    plan,
+    todos: [{ id: 't1', line: 1, text: 'call', done: false }],
+    links: [link('first', 's1'), link('call', 's2', 'todos')],
+    store: 'db',
+    migrationError: null,
   };
   const state = (value: PlanData | null, error: string | null = null) => ({ data: value, error });
 
@@ -233,7 +246,17 @@ describe('planSignature', () => {
   test('the Plan tab signs the phases, their items and its own links', () => {
     const signature = JSON.parse(planSignature(state(data), 'plan')) as unknown[][];
     expect(signature[0]).toEqual([
-      ['ph1', 3, 'Build', false, [['i1', 4, 'first', true], ['i2', 5, 'second', false], [null, 6, 'third', false]]],
+      [
+        'ph1',
+        3,
+        'Build',
+        false,
+        [
+          ['i1', 4, 'first', true],
+          ['i2', 5, 'second', false],
+          [null, 6, 'third', false],
+        ],
+      ],
       ['ph2', 3, 'Build', false, []],
     ]);
     expect(signature[1]).toEqual([['first', 's1', 'start']]);

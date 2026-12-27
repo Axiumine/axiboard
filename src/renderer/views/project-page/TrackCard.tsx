@@ -52,16 +52,7 @@ interface TrackCardPartsProps {
 /** A session's row in a card (the archived ones dimmed). */
 function CardSessionRow({ project, session, archived = false }: { project: ShellProject; session: ShellSession; archived?: boolean }): ReactElement {
   const SessionRow = sessionRowViews().SessionRow;
-  return (
-    <SessionRow
-      project={project}
-      session={session}
-      showTrack={false}
-      className={archived ? 'pane-session tcard-session pane-session--archived' : 'pane-session tcard-session'}
-      hoverPreview
-      statusPatch
-    />
-  );
+  return <SessionRow project={project} session={session} showTrack={false} className={archived ? 'pane-session tcard-session pane-session--archived' : 'pane-session tcard-session'} hoverPreview statusPatch />;
 }
 
 /** The heading's buttons keep their own jobs: a click on one is not a click on the heading. */
@@ -73,9 +64,16 @@ function CardTitle({ model }: Readonly<{ model: TrackCardModel }>): ReactElement
   const { track, sessions, done, collapsed, cwdLabel, stateDotHtml, color } = model;
   return (
     <>
-      {done ? <span className="tcard-chevron"><Icon svg={collapsed ? PICONS.chevronRight(10) : PICONS.chevronDown(10)} /></span> : null}
+      {done ? (
+        <span className="tcard-chevron">
+          <Icon svg={collapsed ? PICONS.chevronRight(10) : PICONS.chevronDown(10)} />
+        </span>
+      ) : null}
       {htmlElements(stateDotHtml)}
-      <span className="tcard-name" style={painter.style({ color })}>{track ? track.name : 'General'}{done ? <span className="project-done-chip">done</span> : null}</span>
+      <span className="tcard-name" style={painter.style({ color })}>
+        {track ? track.name : 'General'}
+        {done ? <span className="project-done-chip">done</span> : null}
+      </span>
       <span className="tcard-meta mono">{track ? cwdLabel : 'sessions not in a track'}</span>
       {collapsed && sessions.length ? <span className="tcard-meta">{`${sessions.length} session${sessions.length === 1 ? '' : 's'}`}</span> : null}
     </>
@@ -87,8 +85,18 @@ function CardButtons({ model }: Readonly<{ model: TrackCardModel }>): ReactEleme
   const { project, track } = model;
   return (
     <>
-      {track?.cli ? <span className={`ws-chip ws-chip--cli ${track.cli}`} title={harnessLabel(track.cli)}>{htmlElements(harnessIcon(track.cli, 12))}</span> : null}
-      <button type="button" className="ws-ghost ws-ghost--sm tcard-new" onClick={(e) => { void call.launchFromTrack(project, track, e.currentTarget); }}>
+      {track?.cli ? (
+        <span className={`ws-chip ws-chip--cli ${track.cli}`} title={harnessLabel(track.cli)}>
+          {htmlElements(harnessIcon(track.cli, 12))}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--sm tcard-new"
+        onClick={(e) => {
+          void call.launchFromTrack(project, track, e.currentTarget);
+        }}
+      >
         <Icon svg={PICONS.plus(11)} />
         <span>New session</span>
       </button>
@@ -97,7 +105,10 @@ function CardButtons({ model }: Readonly<{ model: TrackCardModel }>): ReactEleme
           type="button"
           className="tcard-more"
           title="Track menu"
-          onClick={(e) => { e.stopPropagation(); call.showContextMenu(call.trackMenuItems(project, track), { anchor: e.currentTarget }); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            call.showContextMenu(call.trackMenuItems(project, track), { anchor: e.currentTarget });
+          }}
         >
           <Icon svg={PICONS.dots(13)} />
         </button>
@@ -111,7 +122,13 @@ function CardHead({ model, onToggle }: Readonly<Pick<TrackCardPartsProps, 'model
   return (
     <div
       className={`tcard-h${done ? ' tcard-h--toggle' : ''}`}
-      onClick={done ? (e) => { if (!fromButton(e)) onToggle(); } : undefined}
+      onClick={
+        done
+          ? (e) => {
+              if (!fromButton(e)) onToggle();
+            }
+          : undefined
+      }
     >
       <CardTitle model={model} />
       <span className="ws-flex"></span>
@@ -144,7 +161,9 @@ function CardBody({ model, onArchived }: Readonly<Pick<TrackCardPartsProps, 'mod
   const { project, track, sessions, shown, archived, archivedOpen } = model;
   return (
     <>
-      {sessions.slice(0, shown).map(s => <CardSessionRow key={s.sessionId} project={project} session={s} />)}
+      {sessions.slice(0, shown).map((s) => (
+        <CardSessionRow key={s.sessionId} project={project} session={s} />
+      ))}
       {sessions.length ? null : <div className="tcard-empty">{track ? 'No sessions yet.' : 'Nothing here. Sessions started from the header land here.'}</div>}
       {sessions.length > shown || archived.length ? (
         // Nothing left to show in the foot once New session moved up to the head.
@@ -152,7 +171,9 @@ function CardBody({ model, onArchived }: Readonly<Pick<TrackCardPartsProps, 'mod
       ) : null}
       {archived.length && archivedOpen ? (
         <div className="tcard-archived-list">
-          {archived.map(s => <CardSessionRow key={s.sessionId} project={project} session={s} archived />)}
+          {archived.map((s) => (
+            <CardSessionRow key={s.sessionId} project={project} session={s} archived />
+          ))}
         </div>
       ) : null}
     </>
@@ -179,13 +200,13 @@ function trackCwdLabel(project: ShellProject, track: ShellTrack | null): string 
 
 /** The ids and states of a track's sessions: what a session-only refresh compares to tell whether the card has to be rebuilt. */
 export function cardSessionKey(sessions: ShellSession[]): string {
-  return sessions.map(s => s.sessionId + ':' + call.sessionState(s)).join('|');
+  return sessions.map((s) => s.sessionId + ':' + call.sessionState(s)).join('|');
 }
 
 /** A track's live sessions, the most recent first and those set aside until later after the others ('general' is the project's sessions outside every track). */
 export function sessionsOfTrack(project: ShellProject, trackKey: string): ShellSession[] {
-  const list = trackKey === 'general' || !trackKey ? project.sessions : (present(project.tracks, 'tracks').find(t => t.id === trackKey)?.sessions || []);
-  return list.filter(s => !s.archived).sort((a, b) => Number(isSetAside(a)) - Number(isSetAside(b)) || call.sessionEventTime(b) - call.sessionEventTime(a));
+  const list = trackKey === 'general' || !trackKey ? project.sessions : present(project.tracks, 'tracks').find((t) => t.id === trackKey)?.sessions || [];
+  return list.filter((s) => !s.archived).sort((a, b) => Number(isSetAside(a)) - Number(isSetAside(b)) || call.sessionEventTime(b) - call.sessionEventTime(a));
 }
 
 export function buildCardSessionRow(project: ShellProject, session: ShellSession): HTMLElement {
@@ -217,7 +238,15 @@ function trackCardDraw(project: ShellProject, track: ShellTrack | null): TrackCa
   const archived = collapsed ? [] : call.archivedSessionsOf(project, key);
   const archivedOpen = !!ui().archivedOpen[archivedKey];
   const model: TrackCardModel = {
-    project, track, key, sessions, done, collapsed, shown, archived, archivedOpen,
+    project,
+    track,
+    key,
+    sessions,
+    done,
+    collapsed,
+    shown,
+    archived,
+    archivedOpen,
     cwdLabel: trackCwdLabel(project, track),
     stateDotHtml: call.stateDot(call.groupState(sessions)),
     color: call.trackColors(project, track).fg,
@@ -227,12 +256,14 @@ function trackCardDraw(project: ShellProject, track: ShellTrack | null): TrackCa
 
 /** Open or close a done card. */
 function toggleDone(doneKey: string, collapsed: boolean): void {
-  if (collapsed) ui().doneCardsOpen[doneKey] = true; else delete ui().doneCardsOpen[doneKey];
+  if (collapsed) ui().doneCardsOpen[doneKey] = true;
+  else delete ui().doneCardsOpen[doneKey];
 }
 
 /** Open or close a card's archived list; the page is drawn again. */
 function toggleArchived(archivedKey: string, archivedOpen: boolean): void {
-  if (archivedOpen) delete ui().archivedOpen[archivedKey]; else ui().archivedOpen[archivedKey] = true;
+  if (archivedOpen) delete ui().archivedOpen[archivedKey];
+  else ui().archivedOpen[archivedKey] = true;
   call.saveProjectsUi();
   // A sessions-only refresh just patches status; the card has to be drawn again.
   own.refreshProjectViews();
@@ -244,7 +275,10 @@ function trackMenuAt(project: ShellProject, track: ShellTrack, e: { preventDefau
 }
 
 /** What a card is of. */
-interface CardOf { project: ShellProject; track: ShellTrack | null }
+interface CardOf {
+  project: ShellProject;
+  track: ShellTrack | null;
+}
 
 /** The page's cards drawn by React, by element: how to draw one again in place, with the project as it is now when that is given. */
 const cardRedraws = new WeakMap<Element, (now?: CardOf) => void>();
@@ -256,32 +290,37 @@ export function TrackCard(given: CardOf): ReactElement {
   const [fresh, setFresh] = useState<{ now: CardOf; from: ShellProject } | null>(null);
   const { project, track } = fresh?.from === given.project ? fresh.now : given;
   const from = useRef(given.project);
-  useLayoutEffect(() => { from.current = given.project; });
+  useLayoutEffect(() => {
+    from.current = given.project;
+  });
   const card = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const el = card.current;
     /* v8 ignore if -- the card is attached before its layout effect runs */
     if (!el) return undefined;
-    cardRedraws.set(el, now => flushSync(() => {
-      redraw(n => n + 1);
-      if (now) setFresh({ now, from: from.current });
-    }));
-    return () => { cardRedraws.delete(el); };
+    cardRedraws.set(el, (now) =>
+      flushSync(() => {
+        redraw((n) => n + 1);
+        if (now) setFresh({ now, from: from.current });
+      }),
+    );
+    return () => {
+      cardRedraws.delete(el);
+    };
   }, []);
   const { model, className, sessionKey, doneKey, archivedKey } = trackCardDraw(project, track);
   return (
-    <div
-      ref={card}
-      className={className}
-      data-track-key={model.key}
-      data-project-id={project.id}
-      data-session-key={sessionKey}
-      onContextMenu={track ? (e) => trackMenuAt(project, track, e) : undefined}
-    >
+    <div ref={card} className={className} data-track-key={model.key} data-project-id={project.id} data-session-key={sessionKey} onContextMenu={track ? (e) => trackMenuAt(project, track, e) : undefined}>
       <TrackCardParts
         model={model}
-        onToggle={() => { toggleDone(doneKey, model.collapsed); redraw(n => n + 1); }}
-        onArchived={() => { toggleArchived(archivedKey, model.archivedOpen); redraw(n => n + 1); }}
+        onToggle={() => {
+          toggleDone(doneKey, model.collapsed);
+          redraw((n) => n + 1);
+        }}
+        onArchived={() => {
+          toggleArchived(archivedKey, model.archivedOpen);
+          redraw((n) => n + 1);
+        }}
       />
     </div>
   );
@@ -290,11 +329,13 @@ export function TrackCard(given: CardOf): ReactElement {
 /** The Overview's cards: General first, then the live tracks, the finished ones below, each in its own order. */
 export function TrackCards({ project }: { project: ShellProject }): ReactNode {
   const tracks = project.tracks || [];
-  const byDoneLast = [...tracks.filter(t => t.status !== 'done'), ...tracks.filter(t => t.status === 'done')];
+  const byDoneLast = [...tracks.filter((t) => t.status !== 'done'), ...tracks.filter((t) => t.status === 'done')];
   return (
     <>
       <TrackCard key="general" project={project} track={null} />
-      {byDoneLast.map(track => <TrackCard key={track.id} project={project} track={track} />)}
+      {byDoneLast.map((track) => (
+        <TrackCard key={track.id} project={project} track={track} />
+      ))}
     </>
   );
 }
@@ -314,7 +355,8 @@ export function buildTrackCard(project: ShellProject, track: ShellTrack | null):
   card.dataset.trackKey = model.key;
   card.dataset.projectId = project.id;
   card.dataset.sessionKey = sessionKey;
-  mountIsland(card, (
+  mountIsland(
+    card,
     <TrackCardParts
       model={model}
       onToggle={() => {
@@ -322,8 +364,9 @@ export function buildTrackCard(project: ShellProject, track: ShellTrack | null):
         card.replaceWith(own.buildTrackCard(project, track));
       }}
       onArchived={() => toggleArchived(archivedKey, model.archivedOpen)}
-    />
-  ), { sync: true });
+    />,
+    { sync: true },
+  );
   if (track) card.oncontextmenu = (e) => trackMenuAt(project, track, e);
   return card;
 }

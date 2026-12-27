@@ -8,8 +8,7 @@ import { PR_ICONS } from '../pull-requests/list-helpers';
 
 const SIZE = 14;
 
-const lucide = (paths: string): string =>
-  `<svg width="${SIZE}" height="${SIZE}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const lucide = (paths: string): string => `<svg width="${SIZE}" height="${SIZE}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 /** `dot` has none: the stylesheet draws it. */
 export const WIDGET_ICONS: Readonly<Record<Exclude<IconName, 'dot'>, string>> = {

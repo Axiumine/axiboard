@@ -14,8 +14,14 @@ test('saveSettings merges a patch, clamps it and never lets it set a consent or 
   const merged = Array.from({ length: 10 }, (_, i) => h.job({ seq: i + 1, stage: 'merged' }));
   assert.equal(merged.length, 10);
   const saved = h.engine.saveSettings(h.P, {
-    concurrency: 9, issueLabel: 'ship', mergeConsentAt: CONSENT_AT, enabledAt: CONSENT_AT, extra: 1,
-    paused: true, seenAt: CONSENT_AT, failedInARow: 2,
+    concurrency: 9,
+    issueLabel: 'ship',
+    mergeConsentAt: CONSENT_AT,
+    enabledAt: CONSENT_AT,
+    extra: 1,
+    paused: true,
+    seenAt: CONSENT_AT,
+    failedInARow: 2,
   });
   assert.equal(saved.ok, true);
   assert.equal(saved.settings.concurrency, 8, 'clamped to the ceiling');
@@ -53,7 +59,10 @@ test('merging alone needs the typed consent and nothing else: no merged job, and
   assert.equal(h.engine.saveSettings(h.P, { concurrency: 2 }).ok, true, 'concurrency needs no merged job');
   assert.equal(h.names('notifyProject').length, 0, 'a save that does not raise the level tells nobody');
   assert.equal(h.engine.saveSettings(h.P, { level: 'merge' }).settings.autonomy, 'merge', 'no merged job is needed');
-  assert.deepEqual(h.names('notifyProject').map(call => call[1]), [h.P]);
+  assert.deepEqual(
+    h.names('notifyProject').map((call) => call[1]),
+    [h.P],
+  );
   assert.equal(h.engine.saveSettings(h.P, { autonomy: 'merge', issueLabel: 'x' }).ok, true);
   assert.equal(h.names('notifyProject').length, 1, 'saved again at the same level: nothing changed');
   assert.equal(h.engine.saveSettings(h.P, { concurrency: 1, level: 'spec' }).ok, true);
@@ -122,7 +131,11 @@ test('a consent is taken back: the timestamp goes, and what stood on it is switc
   assert.deepEqual(h.engine.revoke(h.P, 'autopilot'), { ok: true });
   let settings = h.engine.state(h.P).settings;
   assert.deepEqual([settings.autopilot, settings.autopilotConsentAt, settings.autonomy, settings.level], [false, undefined, 'assisted', 'pr'], 'no autopilot: the person starts the jobs, and merging alone goes too');
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.level), ['pr', 'pr', 'merge', 'pr'], 'open jobs lose the level (the one merging too), the merged one keeps it');
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.level),
+    ['pr', 'pr', 'merge', 'pr'],
+    'open jobs lose the level (the one merging too), the merged one keeps it',
+  );
   assert.deepEqual(h.engine.revoke(h.P, 'merge'), { ok: true });
   settings = h.engine.state(h.P).settings;
   assert.deepEqual([settings.level, settings.mergeConsentAt], ['pr', undefined]);
@@ -178,7 +191,7 @@ test('a bot is trusted once, by the exact login GitHub shows', () => {
   h.cleanup();
 });
 
-test('a consent given or taken back makes the project read its folders\' preflights again, and no other project\'s', async () => {
+test("a consent given or taken back makes the project read its folders' preflights again, and no other project's", async () => {
   const h = createRig();
   h.enable();
   const read = () => h.names('preflight').filter((call) => call[1] === h.P).length;
@@ -237,4 +250,3 @@ test('seen sets the moment the user last looked, and tells the window', () => {
   assert.equal(h.names('emit').length, before + 1);
   h.cleanup();
 });
-

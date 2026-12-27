@@ -35,7 +35,7 @@ SCRIPTS
 const REAL = ['session-config.js', 'icons.js', 'utils.js', 'plan-parser.js', 'snooze.js'];
 
 /** @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /** See the header. @returns {'legacy' | 'mixed' | 'converted'} */
 function mode() {
@@ -47,7 +47,7 @@ function mode() {
 const legacyMode = () => mode() === 'legacy';
 
 /** @param {string} code */
-const inline = code => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
+const inline = (code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
 
 /**
  * projects-view.js (from "Main area" to the end) for the mixed mode: every top-level declaration
@@ -66,7 +66,7 @@ function withoutConverted(source, exists) {
     let drop = false;
     if (ts.isFunctionDeclaration(st) && st.name) drop = exists(st.name.text);
     else if (ts.isVariableStatement(st)) {
-      const names = st.declarationList.declarations.flatMap(d => (ts.isIdentifier(d.name) ? [d.name.text] : []));
+      const names = st.declarationList.declarations.flatMap((d) => (ts.isIdentifier(d.name) ? [d.name.text] : []));
       drop = names.length > 0 && names.every(exists);
     } else if (ts.isExpressionStatement(st)) {
       drop = planStripped && /^window\.api\.on(ProjectPlanChanged|ProjectNoteChanged)\?\.\(/.test(text);
@@ -107,8 +107,22 @@ function makeSession(id, more = {}) {
 function makeProject(id, more = {}) {
   const root = more.root || `/demo/${id}`;
   return {
-    id, name: `Project ${id}`, slug: `project-${id}`, root, status: 'active', hasNote: false, sharedBranch: true, branchName: '',
-    defaultCwd: null, icon: null, iconUrl: null, folders: [], tracks: [], sessions: [], addedFiles: [], addedFilesPath: `${root}/added-files`,
+    id,
+    name: `Project ${id}`,
+    slug: `project-${id}`,
+    root,
+    status: 'active',
+    hasNote: false,
+    sharedBranch: true,
+    branchName: '',
+    defaultCwd: null,
+    icon: null,
+    iconUrl: null,
+    folders: [],
+    tracks: [],
+    sessions: [],
+    addedFiles: [],
+    addedFilesPath: `${root}/added-files`,
     ...more,
   };
 }
@@ -118,7 +132,6 @@ function svgHash(golden, node) {
   const text = golden.normalizeHtml(node, { whitespace: 'collapse' });
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
 }
-
 
 /** The harnesses getHarnesses answers. */
 const HARNESSES = [
@@ -132,7 +145,12 @@ function planResult(root, more = {}) {
   return {
     ok: true,
     plan: { phases: [], done: 0, total: 0, next: null },
-    todos: [], links: [], trackerPath: `${root}/plan-tracker.md`, planPath: `${root}/plan.md`, todosPath: `${root}/todos.md`, hasPlan: false,
+    todos: [],
+    links: [],
+    trackerPath: `${root}/plan-tracker.md`,
+    planPath: `${root}/plan.md`,
+    todosPath: `${root}/todos.md`,
+    hasPlan: false,
     ...more,
   };
 }

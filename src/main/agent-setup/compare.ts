@@ -25,7 +25,10 @@ export interface SetupChange {
 
 /** One text for a version of a file: its entries in their order. A file that is not there has none. */
 export function fingerprint(entries: readonly SetupEntry[]): string {
-  return crypto.createHash('sha256').update(entries.map(entry => entry.h).join('\n')).digest('hex');
+  return crypto
+    .createHash('sha256')
+    .update(entries.map((entry) => entry.h).join('\n'))
+    .digest('hex');
 }
 
 /** The entries of `from` that `other` does not have, each of them counted once. */
@@ -44,12 +47,12 @@ const lineOf = (sign: SetupLine['sign'], { n, t }: SetupEntry): SetupLine => ({ 
 /** A line taken out and one put in that read the same are one line whose hidden value changed. */
 function linesOf(removed: SetupEntry[], added: SetupEntry[]): SetupLine[] {
   const gone = [...removed];
-  const kept = added.map(entry => {
-    const same = entry.t === undefined ? -1 : gone.findIndex(old => old.t === entry.t);
+  const kept = added.map((entry) => {
+    const same = entry.t === undefined ? -1 : gone.findIndex((old) => old.t === entry.t);
     if (same >= 0) gone.splice(same, 1);
     return lineOf(same >= 0 ? '~' : '+', entry);
   });
-  return [...gone.map(entry => lineOf('-', entry)), ...kept];
+  return [...gone.map((entry) => lineOf('-', entry)), ...kept];
 }
 
 function statusOf(base: readonly SetupEntry[], current: readonly SetupEntry[]): SetupChange['status'] {

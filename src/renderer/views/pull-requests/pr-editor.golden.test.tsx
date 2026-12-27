@@ -25,7 +25,6 @@ import type { EditorButton, PrEditorPreviewResult } from './pr-editor';
 import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -50,18 +49,21 @@ interface Cfg {
 }
 
 type Step =
-  | { do: 'type'; text: string }
-  | { do: 'tab'; mode: 'write' | 'preview' }
-  | { do: 'key'; key: string; mods?: Record<string, boolean> }
-  | { do: 'click'; sel: string }
-  | { do: 'resolve'; what: 'preview' | 'action'; value?: unknown }
-  | { do: 'reject'; what: 'preview' | 'action'; message: string }
-  | { do: 'repaint' };
+  { do: 'type'; text: string } | { do: 'tab'; mode: 'write' | 'preview' } | { do: 'key'; key: string; mods?: Record<string, boolean> } | { do: 'click'; sel: string } | { do: 'resolve'; what: 'preview' | 'action'; value?: unknown } | { do: 'reject'; what: 'preview' | 'action'; message: string } | { do: 'repaint' };
 
 const ONE: EditorButton[] = [{ act: 'comment', label: 'Comment', primary: true }];
-const TWO: EditorButton[] = [{ act: 'close', label: 'Close with comment' }, { act: 'comment', label: 'Comment', primary: true }];
-const TWO_PRIMARY: EditorButton[] = [{ act: 'first', label: 'First', primary: true }, { act: 'second', label: 'Second <b>', primary: true }];
-const DANGER: EditorButton[] = [{ act: 'delete', label: 'Delete', danger: true }, { act: 'save', label: 'Save', primary: true }];
+const TWO: EditorButton[] = [
+  { act: 'close', label: 'Close with comment' },
+  { act: 'comment', label: 'Comment', primary: true },
+];
+const TWO_PRIMARY: EditorButton[] = [
+  { act: 'first', label: 'First', primary: true },
+  { act: 'second', label: 'Second <b>', primary: true },
+];
+const DANGER: EditorButton[] = [
+  { act: 'delete', label: 'Delete', danger: true },
+  { act: 'save', label: 'Save', primary: true },
+];
 
 const CMD = { metaKey: true };
 const CTRL = { ctrlKey: true };
@@ -203,24 +205,33 @@ const SCENARIOS: Record<string, { cfg: Cfg; steps: Step[] }> = {
 
 // ---- Handlers both sides are given ----
 
-interface Deferred { resolve(value: unknown): void; reject(error: Error): void }
+interface Deferred {
+  resolve(value: unknown): void;
+  reject(error: Error): void;
+}
 type Log = unknown[];
 
 function harness(cfg: Cfg) {
   const log: Log = [];
   const pending = { preview: unchecked<Deferred[]>([]), action: unchecked<Deferred[]>([]) };
   const drafts = new Map<string, string>(Object.entries(cfg.drafts ?? {}));
-  const deferred = (list: Deferred[]) => new Promise<unknown>((resolve, reject) => { list.push({ resolve, reject }); });
+  const deferred = (list: Deferred[]) =>
+    new Promise<unknown>((resolve, reject) => {
+      list.push({ resolve, reject });
+    });
   const mode = cfg.preview ?? 'none';
-  const preview = mode === 'none' ? undefined : (text: string): Promise<PrEditorPreviewResult> => {
-    log.push(['preview', text]);
-    if (mode === 'deferred') return unchecked<Promise<PrEditorPreviewResult>>(deferred(pending.preview));
-    if (mode === 'ok') return Promise.resolve({ ok: true, html: '<p>Hello <strong>world</strong> <a href="https://example.com/x">a link</a> <a href="#local">local</a></p><script>bad()</script>' });
-    if (mode === 'error') return Promise.resolve({ error: 'Rate <limited>' });
-    if (mode === 'notok') return Promise.resolve({ ok: false });
-    if (mode === 'empty-html') return Promise.resolve({ ok: true, html: '' });
-    return Promise.resolve(null);
-  };
+  const preview =
+    mode === 'none'
+      ? undefined
+      : (text: string): Promise<PrEditorPreviewResult> => {
+          log.push(['preview', text]);
+          if (mode === 'deferred') return unchecked<Promise<PrEditorPreviewResult>>(deferred(pending.preview));
+          if (mode === 'ok') return Promise.resolve({ ok: true, html: '<p>Hello <strong>world</strong> <a href="https://example.com/x">a link</a> <a href="#local">local</a></p><script>bad()</script>' });
+          if (mode === 'error') return Promise.resolve({ error: 'Rate <limited>' });
+          if (mode === 'notok') return Promise.resolve({ ok: false });
+          if (mode === 'empty-html') return Promise.resolve({ ok: true, html: '' });
+          return Promise.resolve(null);
+        };
   const onAction = async (name: string, text: string, ui: { setError(text: string): void }): Promise<void> => {
     log.push(['action', name, text]);
     const how = cfg.action ?? 'ok';
@@ -231,7 +242,9 @@ function harness(cfg: Cfg) {
       if (typeof value === 'string') ui.setError(value);
     }
   };
-  const onCancel = (): void => { log.push(['cancel']); };
+  const onCancel = (): void => {
+    log.push(['cancel']);
+  };
   const settle = (list: Deferred[], step: { value?: unknown; message?: string }, reject: boolean): void => {
     const next = list.shift();
     if (!next) throw new Error('nothing is waiting');
@@ -257,27 +270,50 @@ interface Env {
   errors: Error[];
 }
 
-interface Driver { env: Env; repaint(): Promise<void>; end(): Promise<void> }
+interface Driver {
+  env: Env;
+  repaint(): Promise<void>;
+  end(): Promise<void>;
+}
 
 const fakePurify = {
-  addHook(): void { /* the hooks are not run */ },
-  sanitize(html: string): string { return html.replace(/<script[\s\S]*?<\/script>/gi, ''); },
+  addHook(): void {
+    /* the hooks are not run */
+  },
+  sanitize(html: string): string {
+    return html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  },
 };
 
 async function reactDriver(cfg: Cfg, h: ReturnType<typeof harness>): Promise<Driver> {
   let paints = 0;
-  const element = () => createElement(PrEditor, {
-    key: `paint-${paints}`,
-    editorKey: cfg.key, text: cfg.text, placeholder: cfg.placeholder, hint: cfg.hint, buttons: cfg.buttons, cancel: cfg.cancel, focus: cfg.focus,
-    drafts: h.drafts, preview: h.preview, onAction: h.onAction, onCancel: h.onCancel,
-  });
+  const element = () =>
+    createElement(PrEditor, {
+      key: `paint-${paints}`,
+      editorKey: cfg.key,
+      text: cfg.text,
+      placeholder: cfg.placeholder,
+      hint: cfg.hint,
+      buttons: cfg.buttons,
+      cancel: cfg.cancel,
+      focus: cfg.focus,
+      drafts: h.drafts,
+      preview: h.preview,
+      onAction: h.onAction,
+      onCancel: h.onCancel,
+    });
   const base: Env = golden.createEnv({ time: 1_700_000_000_000, globals: cfg.purify ? { DOMPurify: fakePurify } : {} });
   const env: Env = await golden.renderReact(element(), { env: base });
   return {
     env,
     // A new key: the editor is painted again, as the legacy view paints it again.
-    repaint: async () => { paints += 1; await must(env.rerender)(element()); },
-    end: async () => { await must(env.unmount)(); },
+    repaint: async () => {
+      paints += 1;
+      await must(env.rerender)(element());
+    },
+    end: async () => {
+      await must(env.unmount)();
+    },
   };
 }
 
@@ -287,7 +323,10 @@ async function reactDriver(cfg: Cfg, h: ReturnType<typeof harness>): Promise<Dri
 function describeActive(doc: Document): string {
   const el = doc.activeElement;
   if (!el || el === doc.body) return 'body';
-  const classes = String(el.getAttribute('class') || '').split(/\s+/).filter(Boolean).join('.');
+  const classes = String(el.getAttribute('class') || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .join('.');
   return `${el.localName}${classes ? '.' + classes : ''}${el.getAttribute('data-editor-act') ? `[${el.getAttribute('data-editor-act')}]` : ''}${el.getAttribute('data-mode') ? `[${el.getAttribute('data-mode')}]` : ''}`;
 }
 
@@ -335,12 +374,16 @@ async function runScenario(cfg: Cfg, steps: Step[]): Promise<unknown[]> {
     else if (step.do === 'click') await press(step.sel);
     else if (step.do === 'repaint') await driver.repaint();
     else if (step.do === 'resolve' || step.do === 'reject') {
-      await env.run(() => { h.settle(h.pending[step.what], step, step.do === 'reject'); });
+      await env.run(() => {
+        h.settle(h.pending[step.what], step, step.do === 'reject');
+      });
     } else {
       extra = await env.run((win) => {
         const area = first(env.document, '.pr-editor-input');
         let reached = false;
-        const spy = (): void => { reached = true; };
+        const spy = (): void => {
+          reached = true;
+        };
         env.document.body.addEventListener('keydown', spy);
         const event = new win.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, ...step.mods });
         const notPrevented = area.dispatchEvent(event);
@@ -367,7 +410,7 @@ describe('the message editor', () => {
   });
 
   test('the scenarios cover each interaction', () => {
-    const used = new Set(Object.values(SCENARIOS).flatMap(s => s.steps.map(step => step.do)));
+    const used = new Set(Object.values(SCENARIOS).flatMap((s) => s.steps.map((step) => step.do)));
     expect([...used].sort()).toEqual(['click', 'key', 'rejec' + 't', 'repaint', 'resolve', 'tab', 'type'].sort());
   });
 });

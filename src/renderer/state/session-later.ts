@@ -38,8 +38,12 @@ export function followSessionsLater(redraw: () => void): void {
       const { isOn, bySession } = await window.api.getSessionsLater();
       sessionsLater.set({ isOn, bySession });
       redraw();
-    } catch { /* what there is stays */ }
+    } catch {
+      /* what there is stays */
+    }
   };
-  window.api.onSessionsLaterChanged(() => { void load(); });
+  window.api.onSessionsLaterChanged(() => {
+    void load();
+  });
   void load();
 }

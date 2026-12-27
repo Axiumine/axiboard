@@ -15,7 +15,13 @@ import type { OpenedFilesState } from './opened-files';
 const READ_TIMEOUT_MS = 30000;
 
 /** A search entry of an opened file: `folder` is none, which the database takes an empty one for. */
-interface IndexedFile { id: string; type: string; folder: string; title: string; body: string }
+interface IndexedFile {
+  id: string;
+  type: string;
+  folder: string;
+  title: string;
+  body: string;
+}
 interface OpenedIndexDeps {
   deleteSearchType: (type: string) => void;
   upsertSearchEntries: (entries: IndexedFile[]) => void;
@@ -27,7 +33,7 @@ async function entryOf(filePath: string, lookup: FileLookup): Promise<IndexedFil
   if (!['text', 'html'].includes(previewType(filePath))) return null;
   try {
     const stat = await lookup.stat(filePath);
-    const body = await lookup.run(filePath, async () => (await isViewableFileAsync(filePath, stat) ? fs.promises.readFile(filePath, 'utf8') : null), { timeoutMs: READ_TIMEOUT_MS });
+    const body = await lookup.run(filePath, async () => ((await isViewableFileAsync(filePath, stat)) ? fs.promises.readFile(filePath, 'utf8') : null), { timeoutMs: READ_TIMEOUT_MS });
     if (body === null) return null;
     return { id: filePath, type: 'opened', folder: '', title: `${path.basename(filePath)} ${path.dirname(filePath)}`, body };
   } catch {
@@ -54,7 +60,9 @@ function createOpenedIndex({ deleteSearchType, upsertSearchEntries, lookup = fil
       try {
         deleteSearchType('opened');
         upsertSearchEntries(entries);
-      } catch { /* the index stays as it was */ }
+      } catch {
+        /* the index stays as it was */
+      }
     }
     running = null;
   }

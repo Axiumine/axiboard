@@ -76,19 +76,39 @@ function alertWindows(deps: AlertsBootDeps, sessionWindows: ReturnType<typeof cr
       const focused = focusedWindow();
       return sidebarWindow.isSidebarWindow(focused) ? mainWindow() : focused;
     },
-    main: mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'), openNotifications: () => openToolWindow('notifications'),
-    bringForward, showMain: showWindow, createMain: createWindow,
+    main: mainWindow,
+    ofSession: (id) => sessionWindows.windowFor(id),
+    ofNotifications: () => toolWindows.get('notifications'),
+    openNotifications: () => openToolWindow('notifications'),
+    bringForward,
+    showMain: showWindow,
+    createMain: createWindow,
   };
 }
 
 function createAlerts(deps: AlertsBootDeps, { sessionNotices, sessionWindows }: ReturnType<typeof createWindows>) {
   const { ipcMain, emit, addSink, log, database, sentDir, desktopName, remote, transcripts, getHarness, store, settings, projects } = deps;
   const { createCenter, phoneMethods, agentSends } = deps.createNotifications(ipcMain, {
-    db: database, sentDir, desktopName, remote,
-    dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
+    db: database,
+    sentDir,
+    desktopName,
+    remote,
+    dialog,
+    BrowserWindow,
+    downloads: () => app.getPath('downloads'),
   });
   const { sessionAlerts, notifications, isLooking } = deps.createAlertCentre({
-    app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts, getHarness, ipcMain, store,
+    app,
+    Notification,
+    powerMonitor,
+    emit,
+    addSink,
+    log,
+    createCenter,
+    transcripts,
+    getHarness,
+    ipcMain,
+    store,
     settings,
     windows: alertWindows(deps, sessionWindows),
     sessions: { front: deps.front, onPhone: sessionNotices.viewedByPhone, all: () => deps.activeSessions, live: deps.liveSession, row: deps.getCachedSession, meta: deps.getMeta },

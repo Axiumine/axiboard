@@ -9,7 +9,13 @@ import { resetTabState } from '../factory/tab-state';
 
 const h = vi.hoisted(() => ({ opened: vi.fn<(...args: unknown[]) => void>() }));
 vi.mock('../activity/openers', () => ({ openStartedSession: h.opened }));
-vi.mock('./Dashboard', () => ({ Dashboard: ({ onClose }: { onClose: () => void }) => <button type="button" onClick={onClose}>stub dashboard</button> }));
+vi.mock('./Dashboard', () => ({
+  Dashboard: ({ onClose }: { onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      stub dashboard
+    </button>
+  ),
+}));
 
 const onChanged = vi.fn();
 let confirmed = true;
@@ -27,7 +33,14 @@ afterEach(() => {
 });
 
 const failure = (over: Partial<QueueFailure> = {}): QueueFailure => ({
-  reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true, retry: true, ...over,
+  reason: 'check-failed',
+  summary: 'the check failed',
+  gate: 'check',
+  failedTest: 'adds',
+  files: [],
+  hasLog: true,
+  retry: true,
+  ...over,
 });
 
 function show(over: Partial<MergeQueueState> = {}, apiOver: Record<string, unknown> = {}) {
@@ -55,7 +68,11 @@ describe('the queue of a project', () => {
     expect(section('Being checked').textContent).toContain('Fix login, 2m ago');
     expect(section('Waiting').textContent).toContain('a session');
     expect(section('Waiting').textContent).toContain('Waits behind a rejected commit: feat: a.');
-    expect(within(section('Landed recently')).getAllByRole('listitem').map(row => row.textContent)).toEqual(['feat: esecond', 'feat: dfirst']);
+    expect(
+      within(section('Landed recently'))
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['feat: esecond', 'feat: dfirst']);
     fireEvent.click(button('Fix login'));
     fireEvent.click(button('second'));
     expect(h.opened.mock.calls).toEqual([['s1'], ['s2']]);
@@ -100,7 +117,10 @@ describe('the queue of a project', () => {
     await settle();
     fireEvent.click(button('Withdraw feat: a'));
     await settle();
-    expect(api.mergeQueueAction.mock.calls).toEqual([['p1', { op: 'retry', entryId: 'a' }], ['p1', { op: 'cancel', entryId: 'a' }]]);
+    expect(api.mergeQueueAction.mock.calls).toEqual([
+      ['p1', { op: 'retry', entryId: 'a' }],
+      ['p1', { op: 'cancel', entryId: 'a' }],
+    ]);
     fireEvent.click(button('Show the log'));
     await settle();
     expect(screen.getByLabelText('Output of the check of feat: a').textContent).toBe('not ok 1 - adds');
@@ -148,7 +168,10 @@ describe('the queue of a project', () => {
     view.rerender(<QueueView project={project} state={stateOf({ autoFixer: true })} onChanged={onChanged} />);
     fireEvent.click(box());
     await settle();
-    expect(api.mergeQueueAction.mock.calls.map((call): unknown => call[1])).toEqual([{ op: 'auto-fixer', on: true }, { op: 'auto-fixer', on: false }]);
+    expect(api.mergeQueueAction.mock.calls.map((call): unknown => call[1])).toEqual([
+      { op: 'auto-fixer', on: true },
+      { op: 'auto-fixer', on: false },
+    ]);
   });
 
   test('it pauses, resumes and is turned off after a yes', async () => {

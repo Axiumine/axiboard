@@ -23,7 +23,9 @@ export function writePrivately(file: string, data: string): void {
   } catch (err) {
     try {
       fs.rmSync(temporary, { force: true });
-    } catch { /* The first error is the one that counts. */ }
+    } catch {
+      /* The first error is the one that counts. */
+    }
     throw err;
   }
 }
@@ -38,13 +40,14 @@ export function removeInfo(file: string, secret: string): void {
   try {
     const info = JSON.parse(fs.readFileSync(file, 'utf8')) as BridgeInfo;
     if (sameSecret(info.secret, secret)) fs.rmSync(file, { force: true });
-  } catch { /* No file, or not one of a bridge. */ }
+  } catch {
+    /* No file, or not one of a bridge. */
+  }
 }
 
 function isSaved(value: unknown): value is SavedServer {
   const v = fieldsOf(value);
-  return typeof v.key === 'string' && typeof v.port === 'number' && Number.isInteger(v.port) && v.port > 0 && v.port < 65536
-    && typeof v.token === 'string' && v.token.length > 0 && isList(v.folders) && v.folders.every(f => typeof f === 'string');
+  return typeof v.key === 'string' && typeof v.port === 'number' && Number.isInteger(v.port) && v.port > 0 && v.port < 65536 && typeof v.token === 'string' && v.token.length > 0 && isList(v.folders) && v.folders.every((f) => typeof f === 'string');
 }
 
 export function createStore(stateFile: string, ideDir: string) {
@@ -69,14 +72,7 @@ export function createStore(stateFile: string, ideDir: string) {
   }
 
   function writeLock(server: SavedServer): void {
-    const lock = {
-      pid: process.pid,
-      workspaceFolders: server.folders,
-      ideName: 'Axiboard',
-      transport: 'ws',
-      runningInWindows: false,
-      authToken: server.token,
-    };
+    const lock = { pid: process.pid, workspaceFolders: server.folders, ideName: 'Axiboard', transport: 'ws', runningInWindows: false, authToken: server.token };
     writePrivately(lockPath(server.port), JSON.stringify(lock));
   }
 
@@ -85,10 +81,20 @@ export function createStore(stateFile: string, ideDir: string) {
     try {
       const lock = JSON.parse(fs.readFileSync(lockPath(server.port), 'utf8')) as { authToken?: unknown };
       if (lock.authToken === server.token) fs.unlinkSync(lockPath(server.port));
-    } catch { /* No lock file, or not one that can be read: not this server's. */ }
+    } catch {
+      /* No lock file, or not one that can be read: not this server's. */
+    }
   }
 
-  return { save, read, clear: () => { fs.rmSync(stateFile, { force: true }); }, writeLock, removeLock };
+  return {
+    save,
+    read,
+    clear: () => {
+      fs.rmSync(stateFile, { force: true });
+    },
+    writeLock,
+    removeLock,
+  };
 }
 
 export type BridgeStore = ReturnType<typeof createStore>;

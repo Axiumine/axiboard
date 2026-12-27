@@ -6,12 +6,7 @@
 // Plain data, with no imports: the build script reads it in Node.
 
 /** The packages a grammar takes from the page instead of carrying its own copy (languages.js gives them). */
-export const SHARED_MODULE_NAMES: string[] = [
-  '@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/autocomplete',
-  '@lezer/common', '@lezer/highlight', '@lezer/lr',
-  '@codemirror/lang-html', '@codemirror/lang-css', '@codemirror/lang-javascript',
-  '@lezer/javascript', '@lezer/html', '@lezer/css',
-];
+export const SHARED_MODULE_NAMES: string[] = ['@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/autocomplete', '@lezer/common', '@lezer/highlight', '@lezer/lr', '@codemirror/lang-html', '@codemirror/lang-css', '@codemirror/lang-javascript', '@lezer/javascript', '@lezer/html', '@lezer/css'];
 
 /**
  * Each grammar script (its add-on is lang-<key>): the package, the function
@@ -36,7 +31,9 @@ export const GRAMMARS: Record<string, { module: string; fn: string; languages: R
 /** The source of a grammar's script: it registers window.__axEditorAddons['lang-<key>']. */
 export function grammarSource(key: string): string {
   const { module, fn, languages } = GRAMMARS[key];
-  const table = Object.entries(languages).map(([name, args]) => `  ${JSON.stringify(name)}: () => ${fn}(${args}),`).join('\n');
+  const table = Object.entries(languages)
+    .map(([name, args]) => `  ${JSON.stringify(name)}: () => ${fn}(${args}),`)
+    .join('\n');
   return `import { ${fn} } from ${JSON.stringify(module)};
 const LANGUAGES = {
 ${table}

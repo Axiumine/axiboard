@@ -13,7 +13,11 @@ type ToolProps = Readonly<{ label: string; keys: string; isOff: boolean; onPress
 
 /** It keeps the focus when there is nothing left to undo, so it is not `disabled`. */
 function Tool({ label, keys, isOff, onPress, children }: ToolProps): ReactElement {
-  return <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" title={`${label} (${keys})`} aria-label={label} aria-disabled={isOff || undefined} onClick={onPress}>{children}</button>;
+  return (
+    <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" title={`${label} (${keys})`} aria-label={label} aria-disabled={isOff || undefined} onClick={onPress}>
+      {children}
+    </button>
+  );
 }
 
 function History({ edit }: Readonly<{ edit: EditNow }>): ReactElement {
@@ -21,8 +25,12 @@ function History({ edit }: Readonly<{ edit: EditNow }>): ReactElement {
   const mac = platformIsMac();
   return (
     <>
-      <Tool label="Undo" keys={mac ? '⌘Z' : 'Ctrl+Z'} isOff={!past.length || edit.isSaving} onPress={edit.undo}><Icon svg={EDIT_ICONS.undo} /></Tool>
-      <Tool label="Redo" keys={mac ? '⇧⌘Z' : 'Ctrl+Shift+Z'} isOff={!future.length || edit.isSaving} onPress={edit.redo}><Icon svg={EDIT_ICONS.redo} /></Tool>
+      <Tool label="Undo" keys={mac ? '⌘Z' : 'Ctrl+Z'} isOff={!past.length || edit.isSaving} onPress={edit.undo}>
+        <Icon svg={EDIT_ICONS.undo} />
+      </Tool>
+      <Tool label="Redo" keys={mac ? '⇧⌘Z' : 'Ctrl+Shift+Z'} isOff={!future.length || edit.isSaving} onPress={edit.redo}>
+        <Icon svg={EDIT_ICONS.redo} />
+      </Tool>
     </>
   );
 }
@@ -31,8 +39,12 @@ function History({ edit }: Readonly<{ edit: EditNow }>): ReactElement {
 function End({ edit: { isSaving, cancel, save } }: Readonly<{ edit: EditNow }>): ReactElement {
   return (
     <span className="ov-e-end">
-      <button type="button" className="ws-btn ws-btn--sm" onClick={cancel}>Cancel</button>
-      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} onClick={save}>{isSaving ? 'Saving…' : 'Done'}</button>
+      <button type="button" className="ws-btn ws-btn--sm" onClick={cancel}>
+        Cancel
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} onClick={save}>
+        {isSaving ? 'Saving…' : 'Done'}
+      </button>
     </span>
   );
 }
@@ -66,7 +78,11 @@ export function EditBar({ edit, onScope, picker, isNarrow }: EditBarProps): Reac
         ) : null}
         <End edit={edit} />
       </div>
-      {error ? <p className="ov-e-error" role="alert">It could not be saved: {error}</p> : null}
+      {error ? (
+        <p className="ov-e-error" role="alert">
+          It could not be saved: {error}
+        </p>
+      ) : null}
     </div>
   );
 }

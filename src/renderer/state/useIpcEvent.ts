@@ -11,10 +11,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 export type IpcUnsubscribe = () => void;
 export type IpcSubscribe<A extends unknown[]> = (callback: (...args: A) => void) => IpcUnsubscribe | void | undefined;
 
-export function useIpcEvent<A extends unknown[]>(
-  subscribe: IpcSubscribe<A> | undefined | null,
-  handler: (...args: A) => void,
-): void {
+export function useIpcEvent<A extends unknown[]>(subscribe: IpcSubscribe<A> | undefined | null, handler: (...args: A) => void): void {
   const latest = useRef(handler);
   useLayoutEffect(() => {
     latest.current = handler;

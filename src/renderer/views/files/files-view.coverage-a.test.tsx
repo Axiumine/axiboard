@@ -6,10 +6,7 @@
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
-import {
-  confirmOnTarget, api, page, view, file, OPENED, fresh, rows, paths, rowFor, labels, lastMenu, item, setPlatform,
-  setUpFilesView,
-} from '../../../../testing/page-doubles/cov12-files-view';
+import { confirmOnTarget, api, page, view, file, OPENED, fresh, rows, paths, rowFor, labels, lastMenu, item, setPlatform, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
 
 setUpFilesView();
 
@@ -102,7 +99,10 @@ describe('loading and drawing', () => {
 });
 
 describe('files with unsaved changes', () => {
-  const DRAFTS = [{ filePath: '/work/demo/notes.md', updatedAt: Date.UTC(2026, 0, 2), exists: true }, { filePath: '/gone/file.txt', updatedAt: Date.UTC(2026, 0, 3), exists: false }];
+  const DRAFTS = [
+    { filePath: '/work/demo/notes.md', updatedAt: Date.UTC(2026, 0, 2), exists: true },
+    { filePath: '/gone/file.txt', updatedAt: Date.UTC(2026, 0, 3), exists: false },
+  ];
 
   test('come first, the sidebar tab shows a dot, and one that is gone says so', async () => {
     const tab = document.createElement('button');

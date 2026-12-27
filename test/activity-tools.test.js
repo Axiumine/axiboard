@@ -23,19 +23,14 @@ async function setup(settings = {}, { actionTexts } = {}) {
   await app.use('read_activity');
   const { store } = world.activity.service;
   const seed = (sessionId, projectPath, events) => commit(store, { sessionId, projectPath, title: `Work of ${sessionId}` }, events);
-  seed('lead', APP, [
-    call('l1', at(1, 10), 'Bash', 'npm test'), result('l1', at(1, 10, 0, 3), 'error'),
-    call('l2', at(1, 10, 1), 'Read', `${APP}/CLAUDE.md`), result('l2', at(1, 10, 1, 1)),
-    call('l3', at(1, 10, 2), 'Bash', `${'x'.repeat(400)}`),
-    usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000 }),
-  ]);
+  seed('lead', APP, [call('l1', at(1, 10), 'Bash', 'npm test'), result('l1', at(1, 10, 0, 3), 'error'), call('l2', at(1, 10, 1), 'Read', `${APP}/CLAUDE.md`), result('l2', at(1, 10, 1, 1)), call('l3', at(1, 10, 2), 'Bash', `${'x'.repeat(400)}`), usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000 })]);
   seed('child', APP, [by('worker', call('c1', at(1, 11), 'Bash', 'npm test')), result('c1', at(1, 11, 0, 2))]);
   seed('neighbour', APP, [call('n1', at(1, 12), 'Bash', 'npm test'), result('n1', at(1, 12, 0, 1), 'error'), call('n2', at(2, 12), 'Edit', `${APP}/a.ts`)]);
   seed('stranger', SHOP, [call('s1', at(1, 13), 'Bash', 'ls'), call('s2', at(1, 13, 1), 'Read', `${SHOP}/x`)]);
   return { app, world, store, service: world.activity.service };
 }
 
-const targets = answer => answer.actions.map(action => action.target);
+const targets = (answer) => answer.actions.map((action) => action.target);
 
 test('search_actions: the actions of the sessions the caller may read in its project', async () => {
   const { app } = await setup();
@@ -43,9 +38,9 @@ test('search_actions: the actions of the sessions the caller may read in its pro
   assert.equal(answer.sessionsSearched, 2);
   assert.equal(answer.more, false);
   assert.deepEqual(answer.actions.map(({ sessionId }) => sessionId).sort(), ['child', 'lead', 'lead', 'lead']);
-  assert.equal(answer.actions.find(action => action.sessionId === 'child').subagent, 'worker');
+  assert.equal(answer.actions.find((action) => action.sessionId === 'child').subagent, 'worker');
   assert.ok(!('agent' in answer.actions[0]));
-  assert.equal(answer.actions.find(action => action.target.startsWith('xxx')).target, `${'x'.repeat(300)}…`);
+  assert.equal(answer.actions.find((action) => action.target.startsWith('xxx')).target, `${'x'.repeat(300)}…`);
 });
 
 test('search_actions: with the project level the neighbours count, with every project another project may be named', async () => {
@@ -109,7 +104,10 @@ test('read_activity: the numbers of the sessions the caller may read', async () 
   const { app } = await setup();
   const answer = await app.use('read_activity', {});
   assert.deepEqual(answer.totals, { sessions: 2, actions: 4, errors: 1, agents: 1 });
-  assert.deepEqual(answer.tools, [{ tool: 'Bash', count: 3, errors: 1 }, { tool: 'Read', count: 1, errors: 0 }]);
+  assert.deepEqual(answer.tools, [
+    { tool: 'Bash', count: 3, errors: 1 },
+    { tool: 'Read', count: 1, errors: 0 },
+  ]);
   assert.deepEqual(answer.repeatedCommands, [{ target: 'npm test', count: 2, errors: 1, sessions: 2 }]);
   assert.equal(answer.usage[0].costUsd, 5);
   assert.deepEqual(answer.signals, []);
@@ -117,7 +115,11 @@ test('read_activity: the numbers of the sessions the caller may read', async () 
 
 test('read_activity: a session of its own, a span, and the signals with the ids of their actions', async () => {
   const { app, store } = await setup({ agentSessionsRead: 'project' });
-  commit(store, { sessionId: 'neighbour', projectPath: APP }, Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(3, 9, i), 'Read', `${APP}/CLAUDE.md`)));
+  commit(
+    store,
+    { sessionId: 'neighbour', projectPath: APP },
+    Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(3, 9, i), 'Read', `${APP}/CLAUDE.md`)),
+  );
   const own = await app.use('read_activity', { sessionId: 'neighbour' });
   assert.equal(own.totals.sessions, 1);
   const [signal] = own.signals;
@@ -130,10 +132,13 @@ test('read_activity: a session of its own, a span, and the signals with the ids 
 
 test('the size of the outputs: in the numbers, in the largest ones and in each action, when it is known', async () => {
   const { app, store } = await setup();
-  assert.ok(!('largestOutputs' in await app.use('read_activity', {})));
+  assert.ok(!('largestOutputs' in (await app.use('read_activity', {}))));
   commit(store, { sessionId: 'lead', projectPath: APP }, [{ kind: 'output', id: 'l2', at: at(1, 10, 1, 2), outputChars: 42 }]);
   const answer = await app.use('read_activity', {});
-  assert.deepEqual(answer.largestOutputs.map(({ tool, outputChars }) => [tool, outputChars]), [['Read', 42]]);
+  assert.deepEqual(
+    answer.largestOutputs.map(({ tool, outputChars }) => [tool, outputChars]),
+    [['Read', 42]],
+  );
   assert.equal(answer.tools.find(({ tool }) => tool === 'Read').outputChars, 42);
   const found = await app.use('search_actions', { tool: 'Read' });
   assert.equal(found.actions[0].outputChars, 42);
@@ -175,7 +180,15 @@ test('read_action: what an action was given and answered, from its transcript', 
   const { app, service } = await setup({}, { actionTexts: { l1: { input: '{"command":"npm test"}', output: 'FAIL' } } });
   const { id } = service.queries.search(['lead'], { sessionId: 'lead', limit: 1 }).actions[0];
   assert.deepEqual(await app.use('read_action', { id }), {
-    id, sessionId: 'lead', at: at(1, 10), tool: 'Bash', target: 'npm test', state: 'error', durationMs: 3000, input: '{"command":"npm test"}', output: 'FAIL',
+    id,
+    sessionId: 'lead',
+    at: at(1, 10),
+    tool: 'Bash',
+    target: 'npm test',
+    state: 'error',
+    durationMs: 3000,
+    input: '{"command":"npm test"}',
+    output: 'FAIL',
   });
   const longId = service.queries.search(['lead'], { text: 'xxxx' }).actions[0].id;
   assert.deepEqual(await app.use('read_action', { id: longId }).then(({ input, output }) => [input, output]), [null, null]);
@@ -201,14 +214,14 @@ test('a review reads the sessions it was given, and no others', async () => {
 
 test('the read scope: a session given by the user is readable whatever the level', () => {
   const given = new Set(['a>b']);
-  const scope = isGiven => new ReadScope({ squadOf: () => null, projectOf: () => null, exists: () => false, levelOf: () => 'squad', ...(isGiven && { isGiven }) });
+  const scope = (isGiven) => new ReadScope({ squadOf: () => null, projectOf: () => null, exists: () => false, levelOf: () => 'squad', ...(isGiven && { isGiven }) });
   assert.equal(scope().mayRead('a', 'b'), false);
   assert.equal(scope((caller, id) => given.has(`${caller}>${id}`)).mayRead('a', 'b'), true);
   assert.equal(scope((caller, id) => given.has(`${caller}>${id}`)).mayRead('a', 'c'), false);
 });
 
 test('whether a review gave a session to another: only when there is an app to ask', () => {
-  const store = { reviewed: id => (id === 'reviewer' ? ['a', 'b'] : []), continuedFrom: id => (id === 'continuing' ? ['c'] : []) };
+  const store = { reviewed: (id) => (id === 'reviewer' ? ['a', 'b'] : []), continuedFrom: (id) => (id === 'continuing' ? ['c'] : []) };
   const app = { activity: () => ({ service: { store } }) };
   assert.equal(isGivenBy(app, 'reviewer', 'a'), true);
   assert.equal(isGivenBy(app, 'reviewer', 'z'), false);
@@ -242,7 +255,7 @@ test('a session that changed id before it was continued is read as the one that 
     world.rows.set('branch', { ...world.rows.get('neighbour'), sessionId: 'branch' });
     app.control.onLiveEvent('session-forked', ['neighbour', 'branch']);
     service.store.addHandoff({ sessionId: 'lead', fromSessionId: 'neighbour', projectId: 'app', title: 'Before', at: at(1) });
-    const read = async sessionId => (await app.control.call('lead', 'read_session', { sessionId })).value;
+    const read = async (sessionId) => (await app.control.call('lead', 'read_session', { sessionId })).value;
     assert.deepEqual(await read('neighbour'), world.messages.neighbour, agentSessionsRead);
     assert.equal((await app.use('search_actions', { sessionId: 'neighbour' })).actions.length, 2, agentSessionsRead);
     // A change after the link is followed, as the link follows it (activity/store.ts, changeHandoffId).
@@ -252,7 +265,7 @@ test('a session that changed id before it was continued is read as the one that 
 });
 
 test('the three tools are described for the agents that read them', () => {
-  const tools = Object.fromEntries(MANAGE_TOOLS.map(tool => [tool.name, tool]));
+  const tools = Object.fromEntries(MANAGE_TOOLS.map((tool) => [tool.name, tool]));
   assert.deepEqual(Object.keys(tools.search_actions.inputSchema.properties).sort(), ['after', 'failed', 'limit', 'project', 'sessionId', 'since', 'text', 'tool', 'until']);
   assert.deepEqual(Object.keys(tools.read_activity.inputSchema.properties).sort(), ['project', 'sessionId', 'since', 'until']);
   assert.deepEqual(tools.read_action.inputSchema.required, ['id']);
@@ -264,7 +277,7 @@ test('a session whose transcript is gone is still read by those who may read its
     const { app, store, service } = await setup(settings);
     commit(store, { sessionId: 'gone', projectPath: APP }, [call('g1', at(3), 'Bash', 'make gone'), result('g1', at(3, 11))]);
     commit(store, { sessionId: 'gone-shop', projectPath: SHOP }, [call('g2', at(3), 'Bash', 'make shop')]);
-    const idOf = sessionId => service.queries.search([sessionId], {}).actions[0].id;
+    const idOf = (sessionId) => service.queries.search([sessionId], {}).actions[0].id;
     return { app, id: idOf('gone'), shopId: idOf('gone-shop') };
   };
   const squad = await gone({});

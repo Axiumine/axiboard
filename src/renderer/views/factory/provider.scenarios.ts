@@ -15,18 +15,27 @@ export function statusOf(over: Partial<ProviderStatus> = {}): ProviderStatus {
 }
 
 /** Settings where the project offers OpenCode and agreed to Codex and OpenCode. */
-export const consentedSettings = (over: Partial<FactorySettings> = {}): FactorySettings =>
-  settingsOf({ opencodeOffered: true, providerConsents: { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' }, ...over });
+export const consentedSettings = (over: Partial<FactorySettings> = {}): FactorySettings => settingsOf({ opencodeOffered: true, providerConsents: { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' }, ...over });
 
 export function modelOf(over: Partial<ProviderModel> = {}): ProviderModel {
   return {
-    id: 'acme/coder', name: 'Acme Coder', free: false, contextLength: 128_000, promptUsd: 0.4, completionUsd: 1.2, tools: true, structuredOutputs: true, ...over,
+    id: 'acme/coder',
+    name: 'Acme Coder',
+    free: false,
+    contextLength: 128_000,
+    promptUsd: 0.4,
+    completionUsd: 1.2,
+    tools: true,
+    structuredOutputs: true,
+    ...over,
   };
 }
 
 /** A promise the test settles when it wants to. */
 export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }

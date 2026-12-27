@@ -61,7 +61,9 @@ export class MergeQueueService {
   start(): void {
     if (this.#timer || queueUnsupportedReason(this.#deps.platform)) return;
     this.#stopped = false;
-    const look = (): void => { this.tick().catch((err: unknown) => this.#deps.warn(messageOf(err))); };
+    const look = (): void => {
+      this.tick().catch((err: unknown) => this.#deps.warn(messageOf(err)));
+    };
     this.#timer = setInterval(look, this.#deps.intervalMs ?? INTERVAL_MS);
     this.#timer.unref();
     look();
@@ -79,23 +81,27 @@ export class MergeQueueService {
 
   /** Follows the repositories of the projects that have the queue on, and looks at each. */
   tick(): Promise<void> {
-    this.#looking ??= this.#look().finally(() => { this.#looking = null; });
+    this.#looking ??= this.#look().finally(() => {
+      this.#looking = null;
+    });
     return this.#looking;
   }
 
   async #look(): Promise<void> {
     const wanted = this.#wanted();
     this.#unfollow(wanted);
-    await Promise.all([...wanted].map(async ([root, projectIds]) => {
-      const queue = this.#queues.get(root) ?? await this.#follow(root);
-      if (!queue) {
-        this.#lose(root, projectIds);
-        return;
-      }
-      this.#gone.delete(root);
-      queue.projectIds = projectIds;
-      await queue.tick();
-    }));
+    await Promise.all(
+      [...wanted].map(async ([root, projectIds]) => {
+        const queue = this.#queues.get(root) ?? (await this.#follow(root));
+        if (!queue) {
+          this.#lose(root, projectIds);
+          return;
+        }
+        this.#gone.delete(root);
+        queue.projectIds = projectIds;
+        await queue.tick();
+      }),
+    );
     if (!this.#stopped) this.#deps.looked?.();
   }
 
@@ -172,19 +178,19 @@ export class MergeQueueService {
   }
 
   async pause(projectId: string): Promise<void> {
-    await this.#act(projectId, root => this.#deps.engine.pause(root));
+    await this.#act(projectId, (root) => this.#deps.engine.pause(root));
   }
 
   async resume(projectId: string): Promise<void> {
-    await this.#act(projectId, root => this.#deps.engine.resume(root));
+    await this.#act(projectId, (root) => this.#deps.engine.resume(root));
   }
 
   async cancel(projectId: string, entryId: string): Promise<void> {
-    await this.#act(projectId, root => this.#deps.engine.cancel(root, entryId));
+    await this.#act(projectId, (root) => this.#deps.engine.cancel(root, entryId));
   }
 
   async retry(projectId: string, entryId: string): Promise<void> {
-    await this.#act(projectId, root => this.#deps.engine.retry(root, entryId));
+    await this.#act(projectId, (root) => this.#deps.engine.retry(root, entryId));
   }
 
   /** Starts the push of what was verified and waits for approval: `shown` are the entries the user said yes to. */
@@ -199,7 +205,7 @@ export class MergeQueueService {
 
   async #turnOff(projectId: string): Promise<void> {
     const { enabled, repository, status } = this.view(projectId);
-    const waiting = status?.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').map(entry => entry.id) ?? [];
+    const waiting = status?.entries.filter((entry) => entry.state === 'queued' || entry.state === 'verifying').map((entry) => entry.id) ?? [];
     await deactivate(this.#deps, projectId);
     const wanted = this.#wanted();
     this.#unfollow(wanted);
@@ -262,7 +268,11 @@ export class MergeQueueService {
     const { engine, git, store, emit, delays, resyncMs } = this.#deps;
     const event: RepoQueueDeps['event'] = (projectIds, folder, happened) => {
       for (const listener of this.#listeners) {
-        try { listener(projectIds, folder, happened); } catch (err) { this.#deps.warn(messageOf(err)); }
+        try {
+          listener(projectIds, folder, happened);
+        } catch (err) {
+          this.#deps.warn(messageOf(err));
+        }
       }
     };
     const queue = new RepoQueue({ engine, git, store, emit, event, delays, resyncMs }, repository);

@@ -15,11 +15,23 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-global.escapeHtml = (value) => String(value == null ? '' : value)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-global.escapeAttr = (value) => String(value == null ? '' : value)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-global.pathBasename = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
+global.escapeHtml = (value) =>
+  String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+global.escapeAttr = (value) =>
+  String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+global.pathBasename = (p) =>
+  String(p || '')
+    .split('/')
+    .filter(Boolean)
+    .pop() || '';
 global.gitGraphIcon = () => '';
 global.alert = () => {};
 global.document = { createElement: () => ({ classList: { add() {} } }), body: { appendChild() {} } };
@@ -33,10 +45,19 @@ const { gitGraphCodeReviewControlsHtml } = require('../testing/git-graph/setting
 
 function fakeElement() {
   return {
-    style: {}, dataset: {}, innerHTML: '', textContent: '', isConnected: true,
-    appendChild() {}, insertAdjacentElement() {},
-    querySelector() { return fakeElement(); },
-    querySelectorAll() { return []; },
+    style: {},
+    dataset: {},
+    innerHTML: '',
+    textContent: '',
+    isConnected: true,
+    appendChild() {},
+    insertAdjacentElement() {},
+    querySelector() {
+      return fakeElement();
+    },
+    querySelectorAll() {
+      return [];
+    },
   };
 }
 
@@ -53,13 +74,25 @@ function withViewGlobals(overrides = {}) {
 
 test('gitGraphSortRepositories: name/fullPath sort, attachmentOrder leaves order alone', () => {
   const repos = [{ path: '/z/beta' }, { path: '/a/alpha' }];
-  assert.deepEqual(settings.gitGraphSortRepositories(repos, 'attachmentOrder').map(r => r.path), ['/z/beta', '/a/alpha']);
-  assert.deepEqual(settings.gitGraphSortRepositories(repos, 'name').map(r => r.path), ['/a/alpha', '/z/beta']);
-  assert.deepEqual(settings.gitGraphSortRepositories(repos, 'fullPath').map(r => r.path), ['/a/alpha', '/z/beta']);
+  assert.deepEqual(
+    settings.gitGraphSortRepositories(repos, 'attachmentOrder').map((r) => r.path),
+    ['/z/beta', '/a/alpha'],
+  );
+  assert.deepEqual(
+    settings.gitGraphSortRepositories(repos, 'name').map((r) => r.path),
+    ['/a/alpha', '/z/beta'],
+  );
+  assert.deepEqual(
+    settings.gitGraphSortRepositories(repos, 'fullPath').map((r) => r.path),
+    ['/a/alpha', '/z/beta'],
+  );
 });
 
 test('gitGraphVisibleRemotes hides a remote only when perRemoteVisibility explicitly sets it false', () => {
-  const remotes = [{ remote: 'origin', name: 'main' }, { remote: 'fork', name: 'main' }];
+  const remotes = [
+    { remote: 'origin', name: 'main' },
+    { remote: 'fork', name: 'main' },
+  ];
   assert.equal(settings.gitGraphVisibleRemotes(remotes, {}).length, 2);
   assert.equal(settings.gitGraphVisibleRemotes(remotes, { fork: false }).length, 1);
   assert.equal(settings.gitGraphVisibleRemotes(remotes, { fork: false })[0].remote, 'origin');
@@ -112,9 +145,16 @@ test('gitGraphHydrateCodeReviewForDetails rehydrates a stored review record into
 test('gitGraphApplyRepoConfigToState copies the filter-affecting fields onto working state', () => {
   const state = { branchSelection: 'all', showRemoteBranches: true, order: 'date', firstParentOnly: false, muteMergeCommits: true, muteNonAncestors: false, columnWidths: {} };
   settings.gitGraphApplyRepoConfigToState(state, {
-    branchDropdownSelection: ['main'], showRemoteBranches: false, commitsOrder: 'topo',
-    onlyFollowFirstParent: true, muteMergeCommits: false, muteNonAncestors: true,
-    columnWidths: { date: 90 }, showTags: false, showStashes: false, showUncommittedChanges: false,
+    branchDropdownSelection: ['main'],
+    showRemoteBranches: false,
+    commitsOrder: 'topo',
+    onlyFollowFirstParent: true,
+    muteMergeCommits: false,
+    muteNonAncestors: true,
+    columnWidths: { date: 90 },
+    showTags: false,
+    showStashes: false,
+    showUncommittedChanges: false,
     includeCommitsMentionedByReflogs: true,
   });
   assert.deepEqual(state.branchSelection, ['main']);
@@ -134,10 +174,19 @@ test('gitGraphApplyRepoConfigToState copies the filter-affecting fields onto wor
 test('gitGraphApplyGlobalPrefsToState copies date/graph/columns/loading preferences onto working state', () => {
   const state = { columns: { date: true, author: true, commit: true } };
   settings.gitGraphApplyGlobalPrefsToState(state, {
-    dateFormat: 'iso', dateType: 'commit', graphStyle: 'angular', graphColours: ['#111', '#222'],
-    columnVisibility: { date: false, author: true, commit: true }, combineLocalAndRemoteBranchLabels: false,
-    fileViewType: 'list', compactFolders: false, initialLoad: 500, loadMore: 50, loadMoreAutomatically: false,
-    markdownRendering: false, fetchAvatars: true,
+    dateFormat: 'iso',
+    dateType: 'commit',
+    graphStyle: 'angular',
+    graphColours: ['#111', '#222'],
+    columnVisibility: { date: false, author: true, commit: true },
+    combineLocalAndRemoteBranchLabels: false,
+    fileViewType: 'list',
+    compactFolders: false,
+    initialLoad: 500,
+    loadMore: 50,
+    loadMoreAutomatically: false,
+    markdownRendering: false,
+    fetchAvatars: true,
   });
   assert.equal(state.dateFormat, 'iso');
   assert.equal(state.dateType, 'commit');
@@ -155,11 +204,16 @@ test('gitGraphApplyGlobalPrefsToState copies date/graph/columns/loading preferen
 });
 
 test('gitGraphAdvancedPrefsJson serializes exactly the five advanced fields', () => {
-  const parsed = JSON.parse(settings.gitGraphAdvancedPrefsJson({
-    dialogDefaults: { addTag: { type: 'annotated' } }, contextMenuActionsVisibility: {},
-    customBranchGlobPatterns: [], customPullRequestProviders: [], customEmojiShortcodeMappings: {},
-    dateFormat: 'iso', // not one of the five — must not leak into the advanced blob
-  }));
+  const parsed = JSON.parse(
+    settings.gitGraphAdvancedPrefsJson({
+      dialogDefaults: { addTag: { type: 'annotated' } },
+      contextMenuActionsVisibility: {},
+      customBranchGlobPatterns: [],
+      customPullRequestProviders: [],
+      customEmojiShortcodeMappings: {},
+      dateFormat: 'iso', // not one of the five — must not leak into the advanced blob
+    }),
+  );
   assert.deepEqual(Object.keys(parsed).sort(), ['contextMenuActionsVisibility', 'customBranchGlobPatterns', 'customEmojiShortcodeMappings', 'customPullRequestProviders', 'dialogDefaults']);
 });
 
@@ -191,7 +245,9 @@ test('gitGraphClearAvatarCache empties the local avatar cache and repaints', asy
   let painted = false;
   withViewGlobals({
     gitGraphApi: async () => ({ ok: true }),
-    gitGraphPaint: () => { painted = true; },
+    gitGraphPaint: () => {
+      painted = true;
+    },
   });
   const state = { avatarCache: new Map([['a@b.com', 'url']]) };
   await settings.gitGraphClearAvatarCache({ id: 'p1' }, state, fakeElement());
@@ -233,7 +289,11 @@ test('gitGraphSetFileReviewed adds/removes a path from the active review and per
 });
 
 test('gitGraphMarkFileReviewedIfActive is a no-op with no active review or an already-reviewed path', () => {
-  withViewGlobals({ gitGraphApi: async () => { throw new Error('should not be called'); } });
+  withViewGlobals({
+    gitGraphApi: async () => {
+      throw new Error('should not be called');
+    },
+  });
   settings.gitGraphMarkFileReviewedIfActive({ id: 'p1' }, { codeReview: null }, fakeElement(), 'a.js'); // no active review
   const reviewedState = { codeReview: { key: 'abc', reviewedPaths: new Set(['a.js']) } };
   settings.gitGraphMarkFileReviewedIfActive({ id: 'p1' }, reviewedState, fakeElement(), 'a.js'); // already reviewed
@@ -251,7 +311,10 @@ test('gitGraphCodeReviewControlsHtml offers Start when no review is active, End 
 
 test('gitGraphMaybePromptTrust asks at most once per repository, and never when already trusted', async () => {
   let dialogCalls = 0;
-  global.gitGraphShowTrustRepoConfigDialog = async () => { dialogCalls++; return false; };
+  global.gitGraphShowTrustRepoConfigDialog = async () => {
+    dialogCalls++;
+    return false;
+  };
   withViewGlobals({
     gitGraphApi: async (name) => {
       if (name === 'readProjectFile') return { ok: true, content: JSON.stringify({ customDisplayName: 'Shared Name' }) };
@@ -269,7 +332,10 @@ test('gitGraphMaybePromptTrust asks at most once per repository, and never when 
 
 test('gitGraphMaybePromptTrust never prompts once trustedExternalConfig is already true', async () => {
   let dialogCalls = 0;
-  global.gitGraphShowTrustRepoConfigDialog = async () => { dialogCalls++; return true; };
+  global.gitGraphShowTrustRepoConfigDialog = async () => {
+    dialogCalls++;
+    return true;
+  };
   withViewGlobals({ gitGraphApi: async () => ({ ok: true, content: '{}' }) });
   const state = { repoConfig: { trustedExternalConfig: true }, trustPromptShownFor: new Set(), selectedRepo: '/repo' };
   await settings.gitGraphMaybePromptTrust({ id: 'p1' }, state, fakeElement(), { path: '/repo' });
@@ -279,7 +345,10 @@ test('gitGraphMaybePromptTrust never prompts once trustedExternalConfig is alrea
 
 test('gitGraphMaybePromptTrust never prompts when no external config file is present', async () => {
   let dialogCalls = 0;
-  global.gitGraphShowTrustRepoConfigDialog = async () => { dialogCalls++; return true; };
+  global.gitGraphShowTrustRepoConfigDialog = async () => {
+    dialogCalls++;
+    return true;
+  };
   withViewGlobals({ gitGraphApi: async (name) => (name === 'readProjectFile' ? { ok: false, error: 'ENOENT' } : { ok: true }) });
   const state = { repoConfig: { trustedExternalConfig: false }, trustPromptShownFor: new Set(), selectedRepo: '/repo' };
   await settings.gitGraphMaybePromptTrust({ id: 'p1' }, state, fakeElement(), { path: '/repo' });
@@ -315,10 +384,18 @@ test('the settings drawer opens under the toolbar and still ends 12px above the 
 test('a config applied to a slice sets what the slice asks git for, and a patch to the primary reaches its slice', () => {
   const slice = { branchSelection: 'all', showTags: true, showStashesPref: true, showUncommittedChangesPref: true, includeReflogCommits: false };
   settings.gitGraphApplyRepoConfigToSlice(slice, {
-    branchDropdownSelection: ['main'], showTags: false, showStashes: false, showUncommittedChanges: false, includeCommitsMentionedByReflogs: true,
+    branchDropdownSelection: ['main'],
+    showTags: false,
+    showStashes: false,
+    showUncommittedChanges: false,
+    includeCommitsMentionedByReflogs: true,
   });
   assert.deepEqual(slice, {
-    branchSelection: ['main'], showTags: false, showStashesPref: false, showUncommittedChangesPref: false, includeReflogCommits: true,
+    branchSelection: ['main'],
+    showTags: false,
+    showStashesPref: false,
+    showUncommittedChangesPref: false,
+    includeReflogCommits: true,
     repoConfig: slice.repoConfig,
   });
   assert.equal(slice.repoConfig.showTags, false);
@@ -329,7 +406,7 @@ test('a config applied to a slice sets what the slice asks git for, and a patch 
   assert.deepEqual(state.slices.get('/code/api').branchSelection, ['dev']);
 });
 
-test('the code review of a record is kept under plain hashes, in the config of the record\'s repository', async () => {
+test("the code review of a record is kept under plain hashes, in the config of the record's repository", async () => {
   global.gitGraphPlainHash = (key) => String(key).replace(/^r\d+:/, '');
   try {
     assert.equal(settings.gitGraphCodeReviewKeyFor({ mode: 'single', kind: 'commit', hash: 'r1:abc' }), 'abc');

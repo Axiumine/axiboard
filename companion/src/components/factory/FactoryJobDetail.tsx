@@ -36,8 +36,14 @@ export function FactoryJobDetail({ projectId, job, messages, watching, onBack }:
           <View key={fact.label} style={styles.fact}>
             <Text style={styles.label}>{fact.label}</Text>
             {fact.url ? (
-              <Pressable onPress={() => openInAppBrowser(fact.url ?? '')} accessibilityRole="link"><Text style={[styles.value, styles.link]}>{fact.value}</Text></Pressable>
-            ) : <Text style={styles.value} selectable>{fact.value}</Text>}
+              <Pressable onPress={() => openInAppBrowser(fact.url ?? '')} accessibilityRole="link">
+                <Text style={[styles.value, styles.link]}>{fact.value}</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.value} selectable>
+                {fact.value}
+              </Text>
+            )}
           </View>
         ))}
       </Section>
@@ -45,13 +51,21 @@ export function FactoryJobDetail({ projectId, job, messages, watching, onBack }:
         <Section title="Runs">
           {detail.runs.map((run) => (
             <View key={run.key} style={styles.run}>
-              <Text style={styles.runStage}>{run.stage} · {run.provider}</Text>
-              <Text style={styles.label}>{run.model} · {run.cost}</Text>
+              <Text style={styles.runStage}>
+                {run.stage} · {run.provider}
+              </Text>
+              <Text style={styles.label}>
+                {run.model} · {run.cost}
+              </Text>
             </View>
           ))}
         </Section>
       ) : null}
-      {detail.merge ? <Section title="Merge"><FactoryJobMerge hint={detail.merge} /></Section> : null}
+      {detail.merge ? (
+        <Section title="Merge">
+          <FactoryJobMerge hint={detail.merge} />
+        </Section>
+      ) : null}
       <Section title="Actions">
         <View style={styles.actions}>
           {detail.buttons.map((button) => (

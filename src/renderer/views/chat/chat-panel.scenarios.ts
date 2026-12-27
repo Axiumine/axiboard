@@ -6,9 +6,7 @@ import type { chatEventHub } from './chat-test-events';
 
 /** The number of the last entry made, which gives each one its own uuid. */
 export const ids = { last: 0 };
-export const message = (type: 'user' | 'assistant', content: unknown[], time = '2026-12-07T10:00:00Z') => (
-  { type, uuid: `u${++ids.last}`, timestamp: time, message: { content } }
-);
+export const message = (type: 'user' | 'assistant', content: unknown[], time = '2026-12-07T10:00:00Z') => ({ type, uuid: `u${++ids.last}`, timestamp: time, message: { content } });
 export const text = (value: string) => ({ type: 'text', text: value });
 export const call = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input });
 export const result = (id: string, content: string, is_error = false) => ({ type: 'tool_result', tool_use_id: id, content, is_error });
@@ -32,20 +30,7 @@ const TRANSCRIPT = [
 ];
 
 export type Api = Record<
-  | 'readSessionTail'
-  | 'readSessionEntries'
-  | 'readSessionBefore'
-  | 'onProjectsChanged'
-  | 'onCliBusyState'
-  | 'onTerminalNotification'
-  | 'onProcessExited'
-  | 'onSessionDetected'
-  | 'sendInput'
-  | 'getSetting'
-  | 'onGlobalSettingsChanged'
-  | 'writeClipboard'
-  | 'openExternal'
-  | 'resolveTerminalFiles',
+  'readSessionTail' | 'readSessionEntries' | 'readSessionBefore' | 'onProjectsChanged' | 'onCliBusyState' | 'onTerminalNotification' | 'onProcessExited' | 'onSessionDetected' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'writeClipboard' | 'openExternal' | 'resolveTerminalFiles',
   ReturnType<typeof vi.fn>
 >;
 
@@ -60,7 +45,9 @@ export function fakeApi(on: ReturnType<typeof chatEventHub>['on']): Api {
     onTerminalNotification: on('notice'),
     onProcessExited: on('exit'),
     onSessionDetected: on('detected'),
-    sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
+    sendInput: vi.fn(),
+    getSetting: vi.fn(() => Promise.resolve(null)),
+    onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
     writeClipboard: vi.fn(() => Promise.resolve()),
     openExternal: vi.fn(() => Promise.resolve()),
     resolveTerminalFiles: vi.fn(() => Promise.resolve([{ filePath: '/work/src/app.ts', line: 12 }])),

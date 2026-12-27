@@ -36,13 +36,17 @@ const EARLIER = path.join(import.meta.dirname, '../../../../testing/classic/earl
 // sessionMap(), el(name) and the Maps are what the viewer read by name.
 vi.mock('../../app/shell/state', async (actual) => {
   const read = (name: PropertyKey): unknown => Reflect.get(globalThis, name);
-  const live = (name: string): unknown => new Proxy({}, {
-    get: (_t, key) => {
-      const held: object = Object(read(name));
-      const value: unknown = Reflect.get(held, key);
-      return typeof value === 'function' ? value.bind(held) : value;
-    },
-  });
+  const live = (name: string): unknown =>
+    new Proxy(
+      {},
+      {
+        get: (_t, key) => {
+          const held: object = Object(read(name));
+          const value: unknown = Reflect.get(held, key);
+          return typeof value === 'function' ? value.bind(held) : value;
+        },
+      },
+    );
   return {
     ...(await actual()),
     app: new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? read(key) : undefined) }),
@@ -61,25 +65,46 @@ vi.mock('../projects/menus-items', async () => (await import('../../../../testin
 vi.mock('../plans/controller', async () => ({
   currentPlan: {},
   ...(await import('../../../../testing/window-forward')).callsToWindow([
-    'loadPlans', 'setPlansSearchMatch', 'setPlanListPref', 'clearPlanFilters', 'fillPlanSelect', 'planFilterSummary',
-    'syncPlanListControls', 'planFilterMenuItems', 'showPlanFilterMenu', 'initPlans', 'renderPlans', 'markActivePlan',
-    'adoptPlanInto', 'openPlan', 'hideViewerPanels', 'hideAllViewers', 'hidePlanViewer',
+    'loadPlans',
+    'setPlansSearchMatch',
+    'setPlanListPref',
+    'clearPlanFilters',
+    'fillPlanSelect',
+    'planFilterSummary',
+    'syncPlanListControls',
+    'planFilterMenuItems',
+    'showPlanFilterMenu',
+    'initPlans',
+    'renderPlans',
+    'markActivePlan',
+    'adoptPlanInto',
+    'openPlan',
+    'hideViewerPanels',
+    'hideAllViewers',
+    'hidePlanViewer',
   ]),
 }));
 vi.mock('../project-page/routing', async () => (await import('../../../../testing/module-calls')).callsForModule('src/renderer/views/project-page/routing.ts'));
 vi.mock('../task-runner/task-runner', async () => (await import('../../../../testing/module-calls')).callsForModule('src/renderer/views/task-runner/task-runner.ts'));
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('message viewer and stopped session, TypeScript twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
-        html: golden.legacyPageHtml('index'), results: scenario.results, time: NOW, lexical: PAGE_LEXICAL,
+        html: golden.legacyPageHtml('index'),
+        results: scenario.results,
+        time: NOW,
+        lexical: PAGE_LEXICAL,
       });
       // The page's console, as the legacy page's jsdom console was recorded.
-      vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => { env.console.push({ level: 'warn', args: args.map(String) }); });
+      vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
+        env.console.push({ level: 'warn', args: args.map(String) });
+      });
       const context = env.dom.getInternalVMContext();
       new vm.Script(PAGE_STUBS).runInContext(context);
       new vm.Script(fs.readFileSync(EARLIER, 'utf8')).runInContext(context);
@@ -87,7 +112,7 @@ describe('message viewer and stopped session, TypeScript twin against the legacy
       installStoppedSession();
       publishTranscriptNames();
       publishStoppedSessionNames();
-      const steps = await playScenario(env, scenario, element => golden.normalizeHtml(instance(element, Node)));
+      const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
       golden.matchGolden(name, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

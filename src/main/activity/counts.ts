@@ -38,7 +38,13 @@ export interface ActivityCounts {
 const COSTLY = 30;
 
 export const NOTHING_COUNTED: ActivityCounts = {
-  totals: { sessions: 0, actions: 0, errors: 0, agents: 0 }, tools: [], commands: [], signals: [], weeks: [], models: [], costly: { sessions: [], total: 0 },
+  totals: { sessions: 0, actions: 0, errors: 0, agents: 0 },
+  tools: [],
+  commands: [],
+  signals: [],
+  weeks: [],
+  models: [],
+  costly: { sessions: [], total: 0 },
 };
 
 export function countActivity(db: Database.Database, { sessionIds, since, firstWeek, cost, review, output }: CountAsk): ActivityCounts {
@@ -48,7 +54,9 @@ export function countActivity(db: Database.Database, { sessionIds, since, firstW
   const find = createSignals(db);
   const { weeks, models, costly } = NOTHING_COUNTED;
   return {
-    totals: queries.totals(range), tools: queries.tools(range), commands: queries.commands(range, TOP_COMMANDS),
+    totals: queries.totals(range),
+    tools: queries.tools(range),
+    commands: queries.commands(range, TOP_COMMANDS),
     signals: review ? [...find(range, TOLD_FIRST), ...(output ? find(range, ['large-output']) : [])] : [],
     ...(cost ? { weeks: costs.weeks({ sessionIds, since: firstWeek }), models: costs.models(range), costly: costs.sessions(range, COSTLY) } : { weeks, models, costly }),
   };

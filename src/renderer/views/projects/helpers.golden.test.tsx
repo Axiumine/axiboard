@@ -29,13 +29,17 @@ const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r20a/
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
-afterEach(() => { Reflect.deleteProperty(globalThis, 'ICONS'); });
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, 'ICONS');
+});
 
 async function runTwin(name: string, scenario: Scenario | { results?: Record<string, unknown>; run(d: Driver): Promise<void> }, prefix: string): Promise<void> {
   const env = await golden.renderReact(React.createElement('div'), {
     html: `<!doctype html><html><body>${PAGE_BODY}</body></html>`,
-    results: scenario.results, time: NOW,
-    localStorage: 'localStorage' in scenario ? scenario.localStorage : undefined, sessionStorage: 'sessionStorage' in scenario ? scenario.sessionStorage : undefined,
+    results: scenario.results,
+    time: NOW,
+    localStorage: 'localStorage' in scenario ? scenario.localStorage : undefined,
+    sessionStorage: 'sessionStorage' in scenario ? scenario.sessionStorage : undefined,
   });
   // icons.js is a classic script of the page: harnessIcon reads its global.
   Object.assign(globalThis, { ICONS });
@@ -49,9 +53,13 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
   const fns = unchecked<Record<string, (...args: unknown[]) => unknown>>({ ...helpers, ...launches, ...hover });
   const fnOf = (name: string): ((...args: unknown[]) => unknown) => must(fns[name], name);
   const consts: Consts = {
-    projectsUi: unchecked<Consts['projectsUi']>(world.projectsUi), PICONS: unchecked<Consts['PICONS']>(PICONS),
-    PROJECT_WORKSPACE_TABS: new Set<string>(PROJECT_WORKSPACE_TABS), PLAN_TABS: new Set<string>(PLAN_TABS),
-    GROUP_STATE_ORDER: [...GROUP_STATE_ORDER], GROUP_STATE_LABEL: { ...GROUP_STATE_LABEL }, PROJECT_DOT_STATES: [...PROJECT_DOT_STATES],
+    projectsUi: unchecked<Consts['projectsUi']>(world.projectsUi),
+    PICONS: unchecked<Consts['PICONS']>(PICONS),
+    PROJECT_WORKSPACE_TABS: new Set<string>(PROJECT_WORKSPACE_TABS),
+    PLAN_TABS: new Set<string>(PLAN_TABS),
+    GROUP_STATE_ORDER: [...GROUP_STATE_ORDER],
+    GROUP_STATE_LABEL: { ...GROUP_STATE_LABEL },
+    PROJECT_DOT_STATES: [...PROJECT_DOT_STATES],
   };
   const steps: unknown[] = [];
   const driver: Driver = {
@@ -60,12 +68,16 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
     consts,
     async call(fn, ...args) {
       let out: unknown;
-      await env.run(() => { out = fnOf(fn)(...args); });
+      await env.run(() => {
+        out = fnOf(fn)(...args);
+      });
       return out;
     },
     callSync: (fn, ...args) => fnOf(fn)(...args),
     async fire(el, type, init = {}) {
-      await env.run((w: Window & typeof globalThis) => { el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+      await env.run((w: Window & typeof globalThis) => {
+        el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+      });
     },
     click: (el) => driver.fire(el, 'click'),
     tick: (ms) => env.tick(ms),

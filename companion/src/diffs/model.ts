@@ -5,8 +5,12 @@
 // rejects it, in the window or on a phone (the first answer wins).
 
 export type PendingDiff = {
-  sessionId: string; diffId: string;
-  oldFilePath: string; oldContent: string; newContent: string; tabName: string;
+  sessionId: string;
+  diffId: string;
+  oldFilePath: string;
+  oldContent: string;
+  newContent: string;
+  tabName: string;
   openedAt?: number;
 };
 export type PendingDiffs = Record<string, PendingDiff>;

@@ -18,7 +18,11 @@ export interface CaptureDeps {
 }
 
 /** `name`: the one that was asked for; `isIt`: it is that one, and not another in its place. */
-interface Open { name: string; isIt: boolean; letGo: () => void }
+interface Open {
+  name: string;
+  isIt: boolean;
+  letGo: () => void;
+}
 
 const LOSSES: Readonly<Record<string, MicrophoneLoss>> = { NotAllowedError: 'denied', NotFoundError: 'missing' };
 const lossOf = (err: unknown): MicrophoneLoss => LOSSES[String(fieldsOf(err).name)] ?? 'failed';
@@ -65,7 +69,10 @@ export class Capture {
   /** Open the microphone that is wanted, in the place of the one that is open. `why`: what to say when it does not. */
   private async take(why: (err: unknown) => MicrophoneLoss): Promise<void> {
     this.letGo();
-    const { turn, wanted: { name } } = this;
+    const {
+      turn,
+      wanted: { name },
+    } = this;
     try {
       const deviceId = await this.idOf(name);
       // The engines were made for voices as they are: cleaned of their noise they are written worse.
@@ -90,7 +97,9 @@ export class Capture {
       for (const track of tracks) track.stop();
       throw err;
     }
-    const unplugged = (): void => { void this.take(() => 'unplugged'); };
+    const unplugged = (): void => {
+      void this.take(() => 'unplugged');
+    };
     for (const track of tracks) track.addEventListener('ended', unplugged);
     return () => {
       stopReading();
@@ -104,7 +113,7 @@ export class Capture {
   /** The microphone the user chose is there again. */
   private async takeBack(): Promise<void> {
     const { open } = this;
-    if (!open || open.isIt || await this.idOf(open.name) === undefined || this.open !== open) return;
+    if (!open || open.isIt || (await this.idOf(open.name)) === undefined || this.open !== open) return;
     await this.take(lossOf);
   }
 }

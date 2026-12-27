@@ -63,9 +63,11 @@ const terminalLinksJs = createRequire(import.meta.url)('esbuild').buildSync({
 // about 360 KB to under 100 KB per weight.
 const TERMINAL_FONT_FAMILY = 'Adwaita Mono';
 const FONT_RANGES = [
-  [0x0020, 0x007e], [0x00a0, 0x024f], // Latin, Latin-1, Latin Extended A and B
+  [0x0020, 0x007e],
+  [0x00a0, 0x024f], // Latin, Latin-1, Latin Extended A and B
   [0x0300, 0x036f], // combining accents
-  [0x0370, 0x03ff], [0x0400, 0x04ff], // Greek, Cyrillic
+  [0x0370, 0x03ff],
+  [0x0400, 0x04ff], // Greek, Cyrillic
   [0x2000, 0x20cf], // punctuation (… • ›), super- and subscripts, currency
   [0x2100, 0x21ff], // letterlike, number forms, arrows
   [0x2200, 0x23ff], // math operators, technical (⌘ ⏎ ⏵ ⏺ ⏸ ⎿)
@@ -73,7 +75,8 @@ const FONT_RANGES = [
   [0x2500, 0x25ff], // box drawing, block elements, geometric shapes (● ○ ■ ▶)
   [0x2600, 0x27bf], // symbols, dingbats (⚠ ★ ✓ ✗ ✻ ✳ ✶ ✢ ❯)
   [0x27c0, 0x28ff], // arrows, braille (spinners)
-  [0x2900, 0x297f], [0x2b00, 0x2bff], // more arrows and symbols
+  [0x2900, 0x297f],
+  [0x2b00, 0x2bff], // more arrows and symbols
   [0xe0a0, 0xe0d7], // powerline
   [0xfffd, 0xfffd],
   [0x1fb00, 0x1fbff], // legacy computing (sextants)
@@ -104,15 +107,22 @@ async function fontStyles() {
     console.warn('terminal page: @fontsource/adwaita-mono is not installed; the terminal uses the system font');
     return '';
   }
-  const faces = await Promise.all([400, 700].map(async (weight) => `@font-face {
+  const faces = await Promise.all(
+    [400, 700].map(
+      async (weight) => `@font-face {
   font-family: '${TERMINAL_FONT_FAMILY}';
   font-style: normal;
   font-weight: ${weight};
   font-display: block;
   src: url(data:font/woff2;base64,${(await terminalFont(weight)).toString('base64')}) format('woff2');
-}`));
+}`,
+    ),
+  );
   // The LICENSE starts with the copyright lines, then a blank line.
-  const copyright = readFileSync(join(fontDir, 'LICENSE'), 'utf8').split(/\r?\n\s*\r?\n/)[0].split(/\r?\n/).join('; ');
+  const copyright = readFileSync(join(fontDir, 'LICENSE'), 'utf8')
+    .split(/\r?\n\s*\r?\n/)[0]
+    .split(/\r?\n/)
+    .join('; ');
   return `/* ${TERMINAL_FONT_FAMILY}, licensed under the SIL Open Font License 1.1 (https://openfontlicense.org). ${copyright} */\n${faces.join('\n')}`;
 }
 const fontFaces = await fontStyles();

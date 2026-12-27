@@ -13,8 +13,22 @@ import { colors, spacing } from '@/theme';
  * queries as the compare screen, so they are already in the cache.
  */
 export default function CompareDiffScreen() {
-  const { projectId, folder, hashes, labels: labelsParam, path, step: stepParam, n } = useLocalSearchParams<{
-    projectId: string; folder: string; hashes: string; labels: string; path: string; step?: string; n?: string;
+  const {
+    projectId,
+    folder,
+    hashes,
+    labels: labelsParam,
+    path,
+    step: stepParam,
+    n,
+  } = useLocalSearchParams<{
+    projectId: string;
+    folder: string;
+    hashes: string;
+    labels: string;
+    path: string;
+    step?: string;
+    n?: string;
   }>();
   return (
     <View style={styles.screen}>
@@ -25,9 +39,7 @@ export default function CompareDiffScreen() {
   );
 }
 
-function Host({ projectId, folder, hashes, labelsParam, path, stepParam }: {
-  projectId: string; folder: string; hashes: string; labelsParam: string; path: string; stepParam?: string;
-}) {
+function Host({ projectId, folder, hashes, labelsParam, path, stepParam }: { projectId: string; folder: string; hashes: string; labelsParam: string; path: string; stepParam?: string }) {
   const labels = splitParam(labelsParam);
   const { steps, matrix, loading, error } = useCompareSteps(projectId, folder, hashes);
   const [step, setStep] = useState(Math.max(0, parseInt(stepParam || '0', 10) || 0));

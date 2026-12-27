@@ -111,7 +111,7 @@ export function rekeySessionActivity(oldId: string, newId: string): void {
 // A session row can be on screen twice: under its folder in the Sessions tab
 // and in a project's pane or track card. State classes go to every copy.
 export function forEachSessionItem(sessionId: string, fn: (item: Element) => void): void {
-  queryAllInPage(`.session-item[data-session-id="${sessionId}"], .pane-session[data-session-id="${sessionId}"]`).forEach(item => fn(item));
+  queryAllInPage(`.session-item[data-session-id="${sessionId}"], .pane-session[data-session-id="${sessionId}"]`).forEach((item) => fn(item));
 }
 
 // Someone is looking at this session, so a turn ending or a question does not
@@ -146,7 +146,7 @@ export function setActivity(sessionId: string, active: boolean): void {
   }
 
   // Activity and unread are independent: a reminder must not stop the spinner.
-  forEachSessionItem(sessionId, item => {
+  forEachSessionItem(sessionId, (item) => {
     item.classList.toggle('cli-busy', active);
     item.classList.toggle('response-ready', responseReadySessions.has(sessionId));
   });
@@ -157,7 +157,7 @@ export function setActivity(sessionId: string, active: boolean): void {
 
 export function clearUnread(sessionId: string): void {
   responseReadySessions.delete(sessionId);
-  forEachSessionItem(sessionId, item => item.classList.remove('response-ready'));
+  forEachSessionItem(sessionId, (item) => item.classList.remove('response-ready'));
   projectHelpers().updateProjectStatusDots();
   saveSessionNotices();
 }
@@ -166,7 +166,7 @@ export function clearUnread(sessionId: string): void {
 export function markUnread(sessionId: string): void {
   if (responseReadySessions.has(sessionId)) return;
   responseReadySessions.add(sessionId);
-  forEachSessionItem(sessionId, item => item.classList.add('response-ready'));
+  forEachSessionItem(sessionId, (item) => item.classList.add('response-ready'));
   projectHelpers().updateProjectStatusDots();
   saveSessionNotices();
 }
@@ -181,7 +181,7 @@ export function clearNotifications(sessionId: string): void {
 /** The session waits for the user no more. */
 export function clearAttention(sessionId: string): void {
   attentionSessions.delete(sessionId);
-  forEachSessionItem(sessionId, item => item.classList.remove('needs-attention'));
+  forEachSessionItem(sessionId, (item) => item.classList.remove('needs-attention'));
   projectHelpers().updateProjectStatusDots();
   saveSessionNotices();
 }
@@ -198,14 +198,23 @@ export function clearAttention(sessionId: string): void {
 export function setSubagentActivity(sessionId: string, running: boolean): void {
   if (running) sessionSubagentState.set(sessionId, true);
   else sessionSubagentState.delete(sessionId);
-  forEachSessionItem(sessionId, item => item.classList.toggle('subagent-busy', !!running));
+  forEachSessionItem(sessionId, (item) => item.classList.toggle('subagent-busy', !!running));
   projectHelpers().updateProjectStatusDots();
 }
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */
 export const globals = {
-  bumpSessionEvent, sessionEventTime, sessionNotices, saveSessionNotices, forEachSessionItem, isSessionSeen,
-  setActivity, clearUnread, markUnread, clearNotifications, setSubagentActivity,
+  bumpSessionEvent,
+  sessionEventTime,
+  sessionNotices,
+  saveSessionNotices,
+  forEachSessionItem,
+  isSessionSeen,
+  setActivity,
+  clearUnread,
+  markUnread,
+  clearNotifications,
+  setSubagentActivity,
 };
 
 /** What app.js ran at load in lines 136-312, in order: restore the saved notices, tell main about them. */

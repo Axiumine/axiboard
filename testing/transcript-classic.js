@@ -26,32 +26,45 @@ let built = null;
 /** The IIFE that sets `__axTranscriptModules` to the modules' exports (built once). */
 function modulesScript() {
   if (built) return built;
-  const present = MODULES.filter(name => ['.ts', '.tsx'].some(ext => fs.existsSync(path.join(VIEWS, name + ext))));
+  const present = MODULES.filter((name) => ['.ts', '.tsx'].some((ext) => fs.existsSync(path.join(VIEWS, name + ext))));
   // Both install modules export names of their own; the others are re-exported as they are.
   const lines = present.map((name, i) => `import * as m${i} from './${name}';\nObject.assign(all, m${i});`);
   // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own name.
-  const mirrors = present.map(name => require('./page-names').mirrorOf(`views/${name}`)).filter(Boolean)
-    .map((mirror, i) => `import * as p${i} from ${JSON.stringify(path.relative(VIEWS, /** @type {string} */ (mirror)).split(path.sep).join('/'))};\npages.push(p${i});`);
+  const mirrors = present
+    .map((name) => require('./page-names').mirrorOf(`views/${name}`))
+    .filter(Boolean)
+    .map(
+      (mirror, i) =>
+        `import * as p${i} from ${JSON.stringify(
+          path
+            .relative(VIEWS, /** @type {string} */ (mirror))
+            .split(path.sep)
+            .join('/'),
+        )};\npages.push(p${i});`,
+    );
   // Built with the page global imports' plugin (testing/renderer-classic.js): the modules' imports of what were page
   // globals read the test page's globals, as the bare names did.
-  built = require('./renderer-classic').buildWithPageGlobals({
-    stdin: {
-      contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
-      resolveDir: VIEWS,
-      loader: 'tsx',
-      sourcefile: 'transcript-classic.tsx',
+  built = require('./renderer-classic').buildWithPageGlobals(
+    {
+      stdin: {
+        contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
+        resolveDir: VIEWS,
+        loader: 'tsx',
+        sourcefile: 'transcript-classic.tsx',
+      },
+      absWorkingDir: path.resolve(__dirname, '..'),
+      bundle: true,
+      format: 'iife',
+      globalName: GLOBAL,
+      platform: 'browser',
+      target: 'es2022',
+      jsx: 'automatic',
+      tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
+      define: { 'process.env.NODE_ENV': '"production"' },
+      logLevel: 'silent',
     },
-    absWorkingDir: path.resolve(__dirname, '..'),
-    bundle: true,
-    format: 'iife',
-    globalName: GLOBAL,
-    platform: 'browser',
-    target: 'es2022',
-    jsx: 'automatic',
-    tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'silent',
-  }, present.map(name => `views/${name}`));
+    present.map((name) => `views/${name}`),
+  );
   return built;
 }
 

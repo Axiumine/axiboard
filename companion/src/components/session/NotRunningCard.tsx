@@ -8,7 +8,14 @@ import { chrome, colors, spacing } from '@/theme';
  * In place of the composer when the session is not running: resume it, resume
  * it with options, or fork it. A plain terminal that ended has nothing to resume.
  */
-export function NotRunningCard({ terminal, starting, forkable = true, onResume, onOptions, onFork }: {
+export function NotRunningCard({
+  terminal,
+  starting,
+  forkable = true,
+  onResume,
+  onOptions,
+  onFork,
+}: {
   terminal: boolean;
   starting: boolean;
   /** False for a CLI whose sessions cannot be forked yet (OpenCode). */
@@ -28,7 +35,9 @@ export function NotRunningCard({ terminal, starting, forkable = true, onResume, 
     <View style={styles.card}>
       <Text style={styles.title}>Not running</Text>
       <Text style={styles.text}>{forkable ? 'Resume it to continue, or fork it into a new session.' : 'Resume it to continue.'}</Text>
-      {starting ? <ActivityIndicator color={colors.accent} style={styles.spinner} /> : (
+      {starting ? (
+        <ActivityIndicator color={colors.accent} style={styles.spinner} />
+      ) : (
         <View style={styles.actions}>
           <Pressable onPress={onResume} style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.primaryText}>Resume</Text>

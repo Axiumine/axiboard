@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const scrolling = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 
-vi.mock('../../ui/scrolling-tabs', () => ({ bindScrollingTabs: (...args: unknown[]) => { scrolling.calls.push(args); } }));
+vi.mock('../../ui/scrolling-tabs', () => ({
+  bindScrollingTabs: (...args: unknown[]) => {
+    scrolling.calls.push(args);
+  },
+}));
 vi.mock('../../ui/context-menu', () => ({ showContextMenu: () => {} }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: () => {} }));
 
@@ -66,7 +70,10 @@ describe('render', () => {
 
   test('shows the dirt and the pin of a tab, and the syntax mark only of a tab that was read', () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a/.env', '/b/.env'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a/.env', '/b/.env'].map((path) => tabs.add(path)),
+    );
     tabs.fill(a, 'x');
     nth(world.panels, 0).syntax = { errors: 1, first: 'bad' };
     nth(world.panels, 0).dirty = true;
@@ -97,17 +104,25 @@ describe('the bar', () => {
     tabs.add('/a');
     tabs.render();
     must(world.host.querySelector<HTMLElement>('.editor-tab-close')).click();
-    await vi.waitFor(() => { expect(tabs.tabs).toEqual([]); });
+    await vi.waitFor(() => {
+      expect(tabs.tabs).toEqual([]);
+    });
   });
 });
 
 describe('what is remembered', () => {
   test('keeps the open files with their order of use, and forgets them when the last one goes', () => {
     const tabs = make({ storageKey: 'tabs' });
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     tabs.activate(b);
     tabs.setPinned(a, true);
-    expect(stored('tabs')).toEqual([{ path: '/a', data: {}, used: 0, pinned: true }, { path: '/b', data: {}, used: 1 }]);
+    expect(stored('tabs')).toEqual([
+      { path: '/a', data: {}, used: 0, pinned: true },
+      { path: '/b', data: {}, used: 1 },
+    ]);
     tabs.remove(a);
     tabs.remove(b);
     expect(localStorage.getItem('tabs')).toBeNull();
@@ -117,7 +132,9 @@ describe('what is remembered', () => {
     const heard = vi.fn();
     window.addEventListener('editor-tabs-changed', heard);
     const tabs = make({ storageKey: 'tabs' });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
     tabs.add('/a');
     window.removeEventListener('editor-tabs-changed', heard);
     expect(heard).toHaveBeenCalled();
@@ -147,14 +164,21 @@ describe('mirror', () => {
 
   test('shows the files of another bar in its order, keeps the viewers of the ones it has, and lets none be shown', () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     tabs.fill(a, 'x');
     tabs.fill(b, 'y');
     tabs.activate(a);
     tabs.mirror([file('/b', { used: 4, data: { root: '/r' } }), file('/a', { pinned: true, used: 2 }), file('/b'), file('/c', { used: 9 }), null]);
     expect(paths(tabs)).toEqual(['/a', '/b', '/c']);
     expect(tabs.active).toBeNull();
-    expect(tabs.tabs.map((tab) => [tab.pinned, tab.used])).toEqual([[true, 2], [false, 4], [false, 9]]);
+    expect(tabs.tabs.map((tab) => [tab.pinned, tab.used])).toEqual([
+      [true, 2],
+      [false, 4],
+      [false, 9],
+    ]);
     expect(b.data).toEqual({ root: '/r' });
     expect(nth(tabs.tabs, 1).panel).toBe(b.panel);
     expect(a.scroll).toBeDefined();
@@ -167,7 +191,10 @@ describe('mirror', () => {
 
   test('keeps a tab the other bar lacks only for its unsaved changes, and lets the others go', () => {
     const tabs = make({ storageKey: 'mine' });
-    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
+    const [a, b, c] = exactly(
+      3,
+      ['/a', '/b', '/c'].map((path) => tabs.add(path)),
+    );
     tabs.fill(a, 'x');
     tabs.fill(b, 'y');
     nth(world.panels, 1).dirty = true;
@@ -209,7 +236,10 @@ describe('mirror', () => {
 describe('going away', () => {
   test('empties the bar, lets every viewer go with its draft, and leaves the page', () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     tabs.fill(a, 'x');
     tabs.activate(a);
     tabs.destroy();
@@ -223,7 +253,9 @@ describe('going away', () => {
 });
 
 describe('the drafts of the window', () => {
-  const dispatchDrafts = (detail: unknown): void => { window.dispatchEvent(new CustomEvent('viewer-drafts-changed', { detail })); };
+  const dispatchDrafts = (detail: unknown): void => {
+    window.dispatchEvent(new CustomEvent('viewer-drafts-changed', { detail }));
+  };
 
   test('marks a tab not read yet as kept while its file has a draft, and draws it again', () => {
     const tabs = make();
@@ -253,7 +285,10 @@ describe('the drafts of the window', () => {
     const key = 'editorTabs:project-window:7';
     const tabs = make({ storageKey: key });
     const others = make({ storageKey: 'editorTabs:project-window:8' });
-    const [a, b, c] = exactly(3, ['/a', '/b', '/c'].map((path) => tabs.add(path)));
+    const [a, b, c] = exactly(
+      3,
+      ['/a', '/b', '/c'].map((path) => tabs.add(path)),
+    );
     others.add('/a');
     b.kept = true;
     localStorage.setItem(key, JSON.stringify({ files: [{ path: '/a' }] }));
@@ -283,7 +318,10 @@ describe('scroll', () => {
     must(panel.previewEl).scrollTop = 11;
     panel.scroller.scrollTop = 22;
     tabs._saveScroll(a);
-    expect(a.scroll).toEqual([[22, 0], [11, 0]]);
+    expect(a.scroll).toEqual([
+      [22, 0],
+      [11, 0],
+    ]);
     panel.editorView = null;
     tabs._saveScroll(a);
     expect(a.scroll).toEqual([[11, 0]]);

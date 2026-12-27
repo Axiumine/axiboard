@@ -11,7 +11,7 @@ import { collectTree, friendlyName, summarizeTree, type TreeProcess } from './pr
 function appTree(table: ProcessTable, appPid: number | null, ownerPids: Set<number>): TreeProcess[] {
   if (!appPid) return [];
   // The `ps` of this very snapshot is a child of the app too.
-  return collectTree(table, appPid).filter(proc => !ownerPids.has(proc.pid) && !(proc.name === 'ps' && proc.ppid === appPid));
+  return collectTree(table, appPid).filter((proc) => !ownerPids.has(proc.pid) && !(proc.name === 'ps' && proc.ppid === appPid));
 }
 
 /** The terminal hosts above the owners' trees count as the app, but not the other programs they run. */
@@ -68,12 +68,17 @@ function totals<O extends { pid?: number | null }>(owners: MeasuredOwner<O>[], a
  */
 export async function usage<O extends { pid?: number | null }>(ctx: MonitorContext, owners: O[], { appPid = null, hostNames = [] }: { appPid?: number | null; hostNames?: string[] } = {}): Promise<Usage<O>> {
   const table = await snapshot(ctx);
-  const trees = owners.map(owner => ({ owner, tree: collectTree(table, owner.pid) }));
+  const trees = owners.map((owner) => ({ owner, tree: collectTree(table, owner.pid) }));
   const ownerProcs = trees.flatMap(({ tree }) => tree);
-  const ownerPids = new Set(ownerProcs.map(proc => proc.pid));
+  const ownerPids = new Set(ownerProcs.map((proc) => proc.pid));
   const appProcs = appTree(table, appPid, ownerPids);
-  const taken = new Set([...ownerPids, ...appProcs.map(proc => proc.pid)]);
-  addHosts(table, trees.map(({ tree }) => tree.at(0)), hostNames, { app: appProcs, taken });
+  const taken = new Set([...ownerPids, ...appProcs.map((proc) => proc.pid)]);
+  addHosts(
+    table,
+    trees.map(({ tree }) => tree.at(0)),
+    hostNames,
+    { app: appProcs, taken },
+  );
 
   const sizes = await footprints(ctx, [...ownerProcs, ...appProcs]);
   for (const proc of [...ownerProcs, ...appProcs]) {

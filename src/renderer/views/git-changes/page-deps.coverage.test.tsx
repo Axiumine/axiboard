@@ -28,7 +28,9 @@ vi.mock('../git-graph/dialogs/dialogs', () => ({ gitGraphOpenDialog: mocks.gitGr
 vi.mock('../git-graph/data', () => ({ gitGraphRefreshAfterCommit: mocks.gitGraphRefreshAfterCommit }));
 vi.mock('../git-workspace/workspace', () => ({ gitChangesConfirm: mocks.gitChangesConfirm, projectGitView: mocks.projectGitView }));
 vi.mock('../knowledge/links', () => ({
-  knImpactButtonHtml: mocks.knImpactButtonHtml, knIsAttached: mocks.knIsAttached, knOpenImpact: mocks.knOpenImpact,
+  knImpactButtonHtml: mocks.knImpactButtonHtml,
+  knIsAttached: mocks.knIsAttached,
+  knOpenImpact: mocks.knOpenImpact,
 }));
 vi.mock('../projects/helpers-island', () => ({
   projectHelpers: () => ({ selectedProject: mocks.selectedProject, projectTab: mocks.projectTab }),

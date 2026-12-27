@@ -15,7 +15,11 @@ import type { OpenEngine, TakeHandlers, TakeMode } from './take';
 /** How the microphone was opened for what was said. 'hand': the user pressed the keys, or the button. 'name': it was open already, and a sound of the computer can say the app's name too. */
 export type OpenedBy = 'hand' | 'name';
 
-export interface VoiceCommand { text: string; startedAt: number; by: OpenedBy }
+export interface VoiceCommand {
+  text: string;
+  startedAt: number;
+  by: OpenedBy;
+}
 
 export interface ListenerDeps {
   /** The page that has the computer's microphone, and shows that it is open. */
@@ -64,7 +68,15 @@ export class Listener {
   constructor(deps: ListenerDeps) {
     this.deps = deps;
     this.now = deps.now ?? Date.now;
-    this.watch = new NameWatch({ open: deps.open, onCommand: (said) => { deps.onCommand({ ...said, by: 'name' }); }, onChange: () => { this.update(); } });
+    this.watch = new NameWatch({
+      open: deps.open,
+      onCommand: (said) => {
+        deps.onCommand({ ...said, by: 'name' });
+      },
+      onChange: () => {
+        this.update();
+      },
+    });
   }
 
   get state(): ListeningState {
@@ -200,13 +212,16 @@ export class Listener {
 
   private openFor(mode: TakeMode, { onText, onCut, onEnd }: DictationHandlers): () => void {
     const take = this.begin(mode, {
-      onText, onCut,
+      onText,
+      onCut,
       onEnd: ({ problem }) => {
         this.problem = problem;
         onEnd(problem);
       },
     });
-    return () => { take.finish(); };
+    return () => {
+      take.finish();
+    };
   }
 
   private begin(mode: TakeMode, { onEnd, ...others }: Omit<TakeHandlers, 'onChange'>): Take {
@@ -223,7 +238,9 @@ export class Listener {
         onEnd(end);
         this.update();
       },
-      onChange: () => { this.update(); },
+      onChange: () => {
+        this.update();
+      },
     });
     this.take = take;
     this.update();

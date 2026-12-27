@@ -20,7 +20,19 @@ export function KnIcon({ name, size }: { name: KnIconName; size?: number }) {
 
 /** An option that carries the `selected` attribute when it is the one chosen, as the legacy markup did. */
 export function KnOption({ value, label, selected }: { value: string; label: string; selected: boolean }) {
-  return <option value={value} ref={(el) => { if (el) { if (selected) el.setAttribute('selected', ''); else el.removeAttribute('selected'); } }}>{label}</option>;
+  return (
+    <option
+      value={value}
+      ref={(el) => {
+        if (el) {
+          if (selected) el.setAttribute('selected', '');
+          else el.removeAttribute('selected');
+        }
+      }}
+    >
+      {label}
+    </option>
+  );
 }
 
 export function KnBusy() {
@@ -28,11 +40,19 @@ export function KnBusy() {
 }
 
 export function KnWorktreeTag({ folder }: { folder: KnFolderRow | null | undefined }) {
-  return folder && folder.mode === 'worktree' ? <span className="kn-label kn-label--muted" title={knWorktreeTitle(folder)}>worktree</span> : null;
+  return folder && folder.mode === 'worktree' ? (
+    <span className="kn-label kn-label--muted" title={knWorktreeTitle(folder)}>
+      worktree
+    </span>
+  ) : null;
 }
 
 export function KnProjectTag({ folder }: { folder: KnFolderRow | null | undefined }) {
-  return folder && folder.mode === 'project' ? <span className="kn-label kn-label--muted" title={knProjectTitle(folder)}>project folder</span> : null;
+  return folder && folder.mode === 'project' ? (
+    <span className="kn-label kn-label--muted" title={knProjectTitle(folder)}>
+      project folder
+    </span>
+  ) : null;
 }
 
 /** A page's notice: a title, a text and the actions under them (legacy knNoticeHtml). */
@@ -64,14 +84,24 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
     <>
       <div className="kn-table-wrap">
         <table className="kn-table">
-          <thead><tr>{columns.map(c => <th key={c}>{KN_COLUMN_LABELS[c] || c.replace(/_/g, ' ')}</th>)}</tr></thead>
+          <thead>
+            <tr>
+              {columns.map((c) => (
+                <th key={c}>{KN_COLUMN_LABELS[c] || c.replace(/_/g, ' ')}</th>
+              ))}
+            </tr>
+          </thead>
           <tbody>
             {rows.slice(0, max).map((row, i) => (
               <tr key={i} className={linked ? 'kn-row-link' : undefined} data-kn-row={linked ? String(i) : undefined} onClick={linked && onRow ? () => onRow(row, i) : undefined}>
-                {columns.map(c => {
+                {columns.map((c) => {
                   const v = row[c];
                   const text = c === qnColumn ? KnowledgeModel.shortName(v) : KnowledgeModel.cellText(isList(v) ? v.join(', ') : v);
-                  return <td key={c} title={c === qnColumn ? String(v) : undefined}>{text}</td>;
+                  return (
+                    <td key={c} title={c === qnColumn ? String(v) : undefined}>
+                      {text}
+                    </td>
+                  );
                 })}
               </tr>
             ))}
@@ -85,7 +115,7 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
 
 /** Bars by a value (legacy knBarsHtml). */
 export function KnBars({ rows, labelKey, valueKey }: { rows: Record<string, unknown>[]; labelKey: string; valueKey: string }) {
-  const max = Math.max(1, ...rows.map(r => Number(r[valueKey]) || 0));
+  const max = Math.max(1, ...rows.map((r) => Number(r[valueKey]) || 0));
   return (
     <div className="kn-bars">
       {rows.slice(0, 12).map((r, i) => {
@@ -93,7 +123,9 @@ export function KnBars({ rows, labelKey, valueKey }: { rows: Record<string, unkn
         return (
           <div className="kn-bar-row" key={i}>
             <span className="kn-bar-label">{String(r[labelKey])}</span>
-            <span className="kn-bar"><span className="kn-bar-fill" style={{ width: `${Math.max(2, Math.round(value / max * 100))}%` }} /></span>
+            <span className="kn-bar">
+              <span className="kn-bar-fill" style={{ width: `${Math.max(2, Math.round((value / max) * 100))}%` }} />
+            </span>
             <span className="kn-bar-value">{knNumber(value)}</span>
           </div>
         );

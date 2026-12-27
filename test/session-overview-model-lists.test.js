@@ -8,14 +8,10 @@ const { plain, lib, constant, fn, s, build, cardIds, allIds } = require('./helpe
 const { installSessionLaunches } = require('../testing/project-helpers-vm');
 
 test('closed sessions sharing a slug show the latest with the earlier count', () => {
-  const sessions = [
-    s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }),
-    s('y1', { slug: 'other', days: 1 }),
-    s('o1', { slug: 'job', days: 4 }), s('o2', { slug: 'job', days: 5 }),
-  ];
+  const sessions = [s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }), s('y1', { slug: 'other', days: 1 }), s('o1', { slug: 'job', days: 4 }), s('o2', { slug: 'job', days: 5 })];
   const open = new Set(['o1', 'o2']);
-  const group = build(sessions, { includeClosed: true }, { isOpen: id => open.has(id) }).groups[0];
-  const byId = Object.fromEntries(group.cards.map(c => [c.id, c]));
+  const group = build(sessions, { includeClosed: true }, { isOpen: (id) => open.has(id) }).groups[0];
+  const byId = Object.fromEntries(group.cards.map((c) => [c.id, c]));
   assert.deepEqual(Object.keys(byId).sort(), ['o1', 'o2', 'x2', 'y1']);
   assert.equal(byId.x2.earlier, 2);
   assert.equal(byId.y1.earlier, 0);
@@ -23,12 +19,9 @@ test('closed sessions sharing a slug show the latest with the earlier count', ()
 });
 
 test('a card lists the earlier sessions of its slug, newest first', () => {
-  const sessions = [
-    s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }),
-    s('y1', { slug: 'other', days: 1 }),
-  ];
+  const sessions = [s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }), s('y1', { slug: 'other', days: 1 })];
   const group = build(sessions, { includeClosed: true }, { isOpen: () => false }).groups[0];
-  const byId = Object.fromEntries(group.cards.map(c => [c.id, c]));
+  const byId = Object.fromEntries(group.cards.map((c) => [c.id, c]));
   assert.deepEqual(byId.x2.earlierIds, ['x3', 'x1']);
   assert.equal(byId.x2.earlier, 2);
   assert.deepEqual(byId.y1.earlierIds, []);
@@ -42,7 +35,7 @@ test('a resumed session keeps its place', () => {
   assert.deepEqual(cardIds(first.groups[0]), ['a', 'b', 'c']);
   const previousOrder = new Map([[first.groups[0].key, ['a', 'b', 'c']]]);
   const resumed = [s('a', { days: 1 }), s('b', { days: 0 }), s('c', { days: 3 })];
-  const ctx = { isOpen: id => id === 'b', isRunning: id => id === 'b', previousOrder };
+  const ctx = { isOpen: (id) => id === 'b', isRunning: (id) => id === 'b', previousOrder };
   const later = build(resumed, { includeClosed: true }, ctx).groups[0];
   assert.deepEqual(cardIds(later), ['a', 'b', 'c']);
   assert.equal(later.cards[1].live, true);
@@ -51,11 +44,14 @@ test('a resumed session keeps its place', () => {
   const previousGroups = ['/Users/demo/alpha', '/Users/demo/beta'];
   const moved = [folders[0], s('b', { days: 0, projectPath: '/Users/demo/beta' })];
   const groups = build(moved, { includeClosed: true, group: { by: 'folder' } }, { ...ctx, previousGroups }).groups;
-  assert.deepEqual(groups.map(g => g.key), previousGroups);
+  assert.deepEqual(
+    groups.map((g) => g.key),
+    previousGroups,
+  );
 });
 
 test('a session just started goes on top of its group, also with closed cards shown', () => {
-  const places = result => fn('overviewPlaces')(result.groups);
+  const places = (result) => fn('overviewPlaces')(result.groups);
   const closed = [s('c1', { days: 1 }), s('c2', { days: 2 })];
   const first = build(closed, { includeClosed: true }, { isOpen: () => false });
   assert.deepEqual(cardIds(first.groups[0]), ['c1', 'c2']);
@@ -67,7 +63,7 @@ test('a session just started goes on top of its group, also with closed cards sh
   assert.deepEqual(cardIds(gap.groups[0]), ['c1', 'c2', 'n']);
 
   // Its terminal is there and it is new: on top, the known cards in their places.
-  const live = { isOpen: id => id === 'n', isRunning: id => id === 'n' };
+  const live = { isOpen: (id) => id === 'n', isRunning: (id) => id === 'n' };
   const onTop = build(started, { includeClosed: true }, { ...live, previousOrder: places(gap), newIds: new Set(['n']) });
   assert.deepEqual(cardIds(onTop.groups[0]), ['n', 'c1', 'c2']);
   assert.equal(onTop.groups[0].cards[0].live, true);
@@ -87,7 +83,7 @@ test('closed sessions a search brings in go after the live ones, and a new live 
   const live = [s('live1', { days: 2 }), s('live2', { days: 3 })];
   const closed = [s('c0', { days: 0.1 }), s('c1', { days: 0.2 }), s('c2', { days: 0.3 })];
   const open = new Set(['live1', 'live2']);
-  const ctx = { isOpen: id => open.has(id) };
+  const ctx = { isOpen: (id) => open.has(id) };
   const first = build(live, {}, ctx);
   assert.deepEqual(cardIds(first.groups[0]), ['live1', 'live2']);
   const previousOrder = new Map([[first.groups[0].key, ['live1', 'live2']]]);
@@ -107,13 +103,10 @@ test('closed sessions a search brings in go after the live ones, and a new live 
 
 test('held-back and earlier sessions keep their places from one render to the next', () => {
   // overviewPlaces is what the page passes back as previousOrder.
-  const places = result => fn('overviewPlaces')(result.groups);
+  const places = (result) => fn('overviewPlaces')(result.groups);
   const placesIn = (result, key) => Array.from(places(result).get(key));
-  const sessions = [
-    s('open', { days: 0.5 }),
-    s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 }),
-  ];
-  const ctx = { isOpen: id => id === 'open', visibleCount: 2 };
+  const sessions = [s('open', { days: 0.5 }), s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 })];
+  const ctx = { isOpen: (id) => id === 'open', visibleCount: 2 };
   const first = build(sessions, { includeClosed: true }, ctx);
   assert.deepEqual(cardIds(first.groups[0]), ['open', 'c1', 'c2']);
   const key = first.groups[0].key;
@@ -121,7 +114,10 @@ test('held-back and earlier sessions keep their places from one render to the ne
   // The held-back ones are not new cards: they stay behind "+ N older".
   const second = build(sessions, { includeClosed: true }, { ...ctx, previousOrder: places(first) });
   assert.deepEqual(cardIds(second.groups[0]), ['open', 'c1', 'c2']);
-  assert.deepEqual(second.groups[0].older.map(c => c.id), ['c3', 'c4']);
+  assert.deepEqual(
+    second.groups[0].older.map((c) => c.id),
+    ['c3', 'c4'],
+  );
   // Shown all ("+ N older"), they come after the others.
   const expanded = build(sessions, { includeClosed: true }, { ...ctx, previousOrder: places(first), expanded: new Set([key]) });
   assert.deepEqual(cardIds(expanded.groups[0]), ['open', 'c1', 'c2', 'c3', 'c4']);
@@ -132,7 +128,7 @@ test('held-back and earlier sessions keep their places from one render to the ne
   assert.deepEqual(cardIds(before.groups[0]), ['a', 'x2', 'c']);
   assert.deepEqual(placesIn(before, key), ['a', 'x2', 'x1', 'c']);
   const resumed = [slugged[0], s('x2', { slug: 'job', days: 0 }), slugged[2], slugged[3]];
-  const after = build(resumed, { includeClosed: true }, { isOpen: id => id === 'x2', previousOrder: places(before) });
+  const after = build(resumed, { includeClosed: true }, { isOpen: (id) => id === 'x2', previousOrder: places(before) });
   assert.deepEqual(cardIds(after.groups[0]), ['a', 'x2', 'x1', 'c']);
 });
 
@@ -194,8 +190,13 @@ test('the lifecycle ignores the close its own mount causes', () => {
   const calls = [];
   let lifecycle;
   lifecycle = fn('createOverviewLifecycle')({
-    mount() { calls.push('mount'); lifecycle.close('page'); },
-    unmount(reason) { calls.push('unmount:' + reason); },
+    mount() {
+      calls.push('mount');
+      lifecycle.close('page');
+    },
+    unmount(reason) {
+      calls.push('unmount:' + reason);
+    },
   });
   assert.equal(lifecycle.isOpen(), false);
   lifecycle.close('tab');
@@ -224,28 +225,45 @@ test('Launched by: a launcher with the sessions it started, those of a launcher 
     s('other', { summary: 'More', days: 5 }),
   ];
   const index = launches.buildLaunchIndex(sessions);
-  const ctx = { launchGroupOf: session => launches.launchGroupOf(session, index) };
+  const ctx = { launchGroupOf: (session) => launches.launchGroupOf(session, index) };
   const groups = build(sessions, { group: { by: 'launcher' } }, ctx).groups;
-  assert.deepEqual(groups.map(g => [g.key, g.label, g.kind]), [
-    ['p', 'Fix parser and the sessions it started', 'other'],
-    ['c1', 'Started by Write the tests', 'other'],
-    ['none', 'Not started by a session', 'other'],
-  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.key, g.label, g.kind]),
+    [
+      ['p', 'Fix parser and the sessions it started', 'other'],
+      ['c1', 'Started by Write the tests', 'other'],
+      ['none', 'Not started by a session', 'other'],
+    ],
+  );
   assert.deepEqual(groups.map(cardIds), [['c1', 'p', 'c2'], ['g'], ['alone', 'other']]);
   // Last also when the last render had it first.
   const again = build(sessions, { group: { by: 'launcher' } }, { ...ctx, previousGroups: ['none', 'c1', 'p'] }).groups;
-  assert.deepEqual(again.map(g => g.key), ['c1', 'p', 'none']);
+  assert.deepEqual(
+    again.map((g) => g.key),
+    ['c1', 'p', 'none'],
+  );
   assert.equal(fn('normalizeOverviewPrefs')({ group: { by: 'launcher' } }).group.by, 'launcher', 'a choice that is kept');
 });
 
-test('every name of the model is declared, with the shared model\'s values for the shared constants', () => {
-  const functions = ['overviewDefaults', 'overviewClamp', 'normalizeOverviewPrefs', 'loadOverviewPrefs', 'saveOverviewPrefs',
-    'overviewFiltersActive', 'periodOf', 'passesPeriod', 'liveStateOf', 'overviewCliOf', 'orderCards', 'buildOverview',
-    'overviewPlaces', 'layoutGeometry', 'pageSlice', 'createOverviewLifecycle'];
+test("every name of the model is declared, with the shared model's values for the shared constants", () => {
+  const functions = ['overviewDefaults', 'overviewClamp', 'normalizeOverviewPrefs', 'loadOverviewPrefs', 'saveOverviewPrefs', 'overviewFiltersActive', 'periodOf', 'passesPeriod', 'liveStateOf', 'overviewCliOf', 'orderCards', 'buildOverview', 'overviewPlaces', 'layoutGeometry', 'pageSlice', 'createOverviewLifecycle'];
   for (const name of functions) assert.equal(vm.runInContext(`typeof ${name}`, lib), 'function', name);
-  const constants = ['OVERVIEW_PREFS_KEY', 'OVERVIEW_PROJECT_PREFS_KEY', 'OVERVIEW_CLIS', 'OVERVIEW_CLI_LABELS', 'OVERVIEW_LAYOUTS',
-    'OVERVIEW_SORTS', 'OVERVIEW_GROUPS', 'OVERVIEW_PERIODS', 'OVERVIEW_PERIOD_BUCKETS', 'OVERVIEW_STATUS_BUCKETS', 'OVERVIEW_LIMITS',
-    'OVERVIEW_DEFAULTS', 'OVERVIEW_ALL_KEY', 'OVERVIEW_DAY_MS'];
+  const constants = [
+    'OVERVIEW_PREFS_KEY',
+    'OVERVIEW_PROJECT_PREFS_KEY',
+    'OVERVIEW_CLIS',
+    'OVERVIEW_CLI_LABELS',
+    'OVERVIEW_LAYOUTS',
+    'OVERVIEW_SORTS',
+    'OVERVIEW_GROUPS',
+    'OVERVIEW_PERIODS',
+    'OVERVIEW_PERIOD_BUCKETS',
+    'OVERVIEW_STATUS_BUCKETS',
+    'OVERVIEW_LIMITS',
+    'OVERVIEW_DEFAULTS',
+    'OVERVIEW_ALL_KEY',
+    'OVERVIEW_DAY_MS',
+  ];
   for (const name of constants) assert.notEqual(vm.runInContext(`typeof ${name}`, lib), 'undefined', name);
   assert.deepEqual(constant('OVERVIEW_CLI_LABELS'), { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', terminal: 'Terminal' });
   assert.equal(constant('OVERVIEW_ALL_KEY'), '__all__');
@@ -279,7 +297,7 @@ test('overviewClamp rounds, clamps and falls back on anything that is not a fini
 });
 
 test('overviewCliOf names the CLI of a session', () => {
-  const cliOf = session => fn('overviewCliOf')(session);
+  const cliOf = (session) => fn('overviewCliOf')(session);
   assert.equal(cliOf({ type: 'terminal', runtime: 'codex' }), 'terminal');
   assert.equal(cliOf({ runtime: 'codex' }), 'codex');
   assert.equal(cliOf({ runtime: 'opencode' }), 'opencode');
@@ -289,7 +307,7 @@ test('overviewCliOf names the CLI of a session', () => {
 
 test('orderCards: sorted without an earlier order, kept places with one, new live cards on top, brought-in closed ones last', () => {
   const card = (id, sortTime, live = true) => ({ id, sortTime, live, pinned: false, running: false, session: { sessionId: id } });
-  const order = (cards, options) => plain(fn('orderCards')(cards, options).map(c => c.id));
+  const order = (cards, options) => plain(fn('orderCards')(cards, options).map((c) => c.id));
   const sort = { by: 'activity', dir: 'desc' };
   const cards = [card('a', 1), card('b', 3), card('c', 2)];
   assert.deepEqual(order(cards, { sort }), ['b', 'c', 'a']);

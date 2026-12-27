@@ -17,7 +17,7 @@ const SUPPORT = ['session-config.js', 'utils.js', 'repo-colors.js', 'repo-select
 
 /** The page: the supporting scripts, then `own` (the legacy tab's files, or none for the React side). */
 export function pageHtml(own: string[]): string {
-  return `<!doctype html><html><body>${[...SUPPORT, ...own].map(src => `<script src="${src}"></script>`).join('')}</body></html>`;
+  return `<!doctype html><html><body>${[...SUPPORT, ...own].map((src) => `<script src="${src}"></script>`).join('')}</body></html>`;
 }
 
 export const LEGACY_SCRIPTS = ['git-repo-tabs.js', 'project-worktrees-view.js'];
@@ -42,23 +42,31 @@ const DIALOG_LIST_HTML = `function dialogListHtml(lines, max = 8) {
 export const TIME = NOW;
 
 /** The dialogs and page actions the tab opens, recorded by name instead of run. */
-const STAND_INS = [
-  'wtCreateDialog', 'wtMergedDialog', 'wtPruneDialog', 'wtSettingsDialog', 'wtChangesDialog', 'attachFolderAsk',
-  'selectSession', 'showNewSessionDialog', 'knOpenImpact',
-];
+const STAND_INS = ['wtCreateDialog', 'wtMergedDialog', 'wtPruneDialog', 'wtSettingsDialog', 'wtChangesDialog', 'attachFolderAsk', 'selectSession', 'showNewSessionDialog', 'knOpenImpact'];
 
-interface MenuItem { label?: string; head?: string; sep?: boolean; hint?: string; disabled?: boolean; danger?: boolean; muted?: boolean; submenu?: MenuItem[]; onClick?: () => unknown }
+interface MenuItem {
+  label?: string;
+  head?: string;
+  sep?: boolean;
+  hint?: string;
+  disabled?: boolean;
+  danger?: boolean;
+  muted?: boolean;
+  submenu?: MenuItem[];
+  onClick?: () => unknown;
+}
 
-const describe = (items: MenuItem[]): unknown[] => items.map(item => ({
-  ...(item.head !== undefined ? { head: item.head } : {}),
-  ...(item.sep ? { sep: true } : {}),
-  ...(item.label !== undefined ? { label: item.label } : {}),
-  ...(item.hint ? { hint: item.hint } : {}),
-  ...(item.disabled ? { disabled: true } : {}),
-  ...(item.danger ? { danger: true } : {}),
-  ...(item.muted ? { muted: true } : {}),
-  ...(item.submenu ? { submenu: describe(item.submenu) } : {}),
-}));
+const describe = (items: MenuItem[]): unknown[] =>
+  items.map((item) => ({
+    ...(item.head !== undefined ? { head: item.head } : {}),
+    ...(item.sep ? { sep: true } : {}),
+    ...(item.label !== undefined ? { label: item.label } : {}),
+    ...(item.hint ? { hint: item.hint } : {}),
+    ...(item.disabled ? { disabled: true } : {}),
+    ...(item.danger ? { danger: true } : {}),
+    ...(item.muted ? { muted: true } : {}),
+    ...(item.submenu ? { submenu: describe(item.submenu) } : {}),
+  }));
 
 const plain = (value: unknown): unknown => (value === undefined ? '(undefined)' : JSON.parse(JSON.stringify(value)));
 
@@ -145,22 +153,53 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
   const state = (): Record<string, unknown> => fieldsIn(callPage(win, 'wtTabState', projectId));
 
   const driver: Driver = {
-    answers(list) { answers.list.splice(0, answers.list.length, ...list); },
-    async render() { await env.run(w => { callPage(w, 'renderProjectWorktreesTab', project, body); }); },
-    async sessionCounts() { await env.run(w => { callPage(w, 'applyWorktreeSessionCounts', project); }); },
-    state(fn) { fn(state()); },
-    screen(tab, view) { screen.tab = tab; screen.view = view; },
-    async click(selector) { await env.click(selector); },
-    async input(selector, value) { await env.input(selector, value); },
-    async change(selector, value) { await env.change(selector, value); },
-    async contextmenu(selector) { await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent'); },
-    async focus() { await env.run(w => { w.dispatchEvent(new w.Event('focus')); }); },
-    async menuClick(label) {
-      const item = lastMenu?.find(entry => entry.label === label);
-      if (!item?.onClick) throw new Error(`no menu item ${label}`);
-      await env.run(() => { item.onClick?.(); });
+    answers(list) {
+      answers.list.splice(0, answers.list.length, ...list);
     },
-    async settle() { await env.settle(); },
+    async render() {
+      await env.run((w) => {
+        callPage(w, 'renderProjectWorktreesTab', project, body);
+      });
+    },
+    async sessionCounts() {
+      await env.run((w) => {
+        callPage(w, 'applyWorktreeSessionCounts', project);
+      });
+    },
+    state(fn) {
+      fn(state());
+    },
+    screen(tab, view) {
+      screen.tab = tab;
+      screen.view = view;
+    },
+    async click(selector) {
+      await env.click(selector);
+    },
+    async input(selector, value) {
+      await env.input(selector, value);
+    },
+    async change(selector, value) {
+      await env.change(selector, value);
+    },
+    async contextmenu(selector) {
+      await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent');
+    },
+    async focus() {
+      await env.run((w) => {
+        w.dispatchEvent(new w.Event('focus'));
+      });
+    },
+    async menuClick(label) {
+      const item = lastMenu?.find((entry) => entry.label === label);
+      if (!item?.onClick) throw new Error(`no menu item ${label}`);
+      await env.run(() => {
+        item.onClick?.();
+      });
+    },
+    async settle() {
+      await env.settle();
+    },
     snap(label) {
       const s = state();
       steps.push({
@@ -170,10 +209,16 @@ export function createDriver(env: GoldenEnv, projectId: string, answers: { list:
         calls: env.fake.take(),
         effects: effects.splice(0),
         state: plain({
-          selectedRepo: s.selectedRepo, selectedRepos: s.selectedRepos, query: s.query, filter: s.filter, notice: s.notice,
-          settings: s.settings, dialogOpen: s.dialogOpen, tabsHtml: s.tabsHtml,
+          selectedRepo: s.selectedRepo,
+          selectedRepos: s.selectedRepos,
+          query: s.query,
+          filter: s.filter,
+          notice: s.notice,
+          settings: s.settings,
+          dialogOpen: s.dialogOpen,
+          tabsHtml: s.tabsHtml,
           rows: entriesOf(s.rows).map(([key, row]) => `${String(key)}:${String(fieldOf(fieldOf(row, 'wt'), 'path'))}`),
-          repositories: isList(s.repositories) ? s.repositories.map(r => fieldOf(r, 'name')) : null,
+          repositories: isList(s.repositories) ? s.repositories.map((r) => fieldOf(r, 'name')) : null,
         }),
         focus: nameOf(env.document.activeElement === env.document.body ? null : env.document.activeElement),
       });

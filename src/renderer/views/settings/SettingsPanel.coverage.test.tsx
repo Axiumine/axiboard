@@ -16,8 +16,13 @@ import { openSessions } from '../../app/shell/state';
 import { byId, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-beforeEach(() => { resetPage(); });
-afterEach(() => { dropPage(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  resetPage();
+});
+afterEach(() => {
+  dropPage();
+  vi.restoreAllMocks();
+});
 
 const display = (id: string): string => byId(id).style.display;
 
@@ -35,7 +40,7 @@ test('opening the global settings hides the other pages, shows the viewer and na
   controller.dispose();
 });
 
-test('a folder\'s settings are named by its path and read with the global ones', async () => {
+test("a folder's settings are named by its path and read with the global ones", async () => {
   const api = must(w.api);
   const controller = new SettingsController(body());
   await act(() => controller.openSettingsViewer('project', '/home/u/demo'));
@@ -48,7 +53,7 @@ test('a folder\'s settings are named by its path and read with the global ones',
   controller.dispose();
 });
 
-test('settings that cannot be read are an empty page: the app\'s defaults, harnesses and shell profiles are left out', async () => {
+test("settings that cannot be read are an empty page: the app's defaults, harnesses and shell profiles are left out", async () => {
   const api = must(w.api);
   api.getSetting?.mockResolvedValue(null);
   api.getEffectiveSettings?.mockRejectedValue(new Error('no'));
@@ -68,20 +73,36 @@ test('a page whose open was overtaken is not drawn: by another open, or by closi
   const controller = new SettingsController(body());
   const api = must(w.api);
   let release: (value: unknown) => void = () => {};
-  api.getEffectiveSettings?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  api.getEffectiveSettings?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
   const slow = controller.openSettingsViewer('global');
   const fast = controller.openSettingsViewer('global');
-  await act(async () => { await fast; });
+  await act(async () => {
+    await fast;
+  });
   const drawn = body().querySelector('.settings-form');
-  await act(async () => { release({}); await slow; });
+  await act(async () => {
+    release({});
+    await slow;
+  });
   expect(body().querySelector('.settings-form')).toBe(drawn);
 
   let late: (value: unknown) => void = () => {};
-  api.getHarnesses?.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+  api.getHarnesses?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      late = resolve;
+    }),
+  );
   const opening = controller.openSettingsViewer('global');
   await flushAll(12);
   controller.closeSettingsViewer();
-  await act(async () => { late([]); await opening; });
+  await act(async () => {
+    late([]);
+    await opening;
+  });
   expect(body().querySelector('.settings-form')).toBe(drawn);
   controller.dispose();
 });

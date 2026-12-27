@@ -57,7 +57,7 @@ async function startIndex(folderPath: string, job: Job, { settings, folder }: { 
 /** The name CBM gave a folder indexed without one (the project folder), kept like any other. */
 async function adoptName(folderPath: string): Promise<string | null> {
   const listed = await listProjects();
-  const existing = listed.find(p => samePath(p.root_path, folderPath));
+  const existing = listed.find((p) => samePath(p.root_path, folderPath));
   const name = existing ? cleanName(existing.name) : null;
   if (!name) return null;
   for (const id of projectsWithFolder(folderPath)) {
@@ -131,7 +131,9 @@ export async function index(projectId: string, folderPath: string, opts: IndexOp
   const job = newJob(projectId, opts, settings);
   // Settles when the job ends, from the start: a call that joins it while it starts can wait for it.
   let settle!: (job: Job) => void;
-  job.done = new Promise((resolve) => { settle = resolve; });
+  job.done = new Promise((resolve) => {
+    settle = resolve;
+  });
   memory.jobs.set(folderPath, job);
   announceJob(folderPath);
   let repoArgs: Dict;
@@ -145,7 +147,7 @@ export async function index(projectId: string, folderPath: string, opts: IndexOp
     throw err;
   }
   announceJob(folderPath);
-  const done = pollJob(folderPath, job, repoArgs).then(finished => finishJob(projectId, folderPath, finished));
+  const done = pollJob(folderPath, job, repoArgs).then((finished) => finishJob(projectId, folderPath, finished));
   done.then(settle, () => settle(job));
   if (opts.wait) await done;
   else done.catch(() => {});
@@ -155,7 +157,7 @@ export async function index(projectId: string, folderPath: string, opts: IndexOp
 /** Index every folder of the project (the project folder first), one job after the other. */
 export async function indexAll(projectId: string, opts: IndexOpts = {}) {
   requireProject(projectId);
-  const folders = knowledgeFolders(projectId).map(f => f.path);
+  const folders = knowledgeFolders(projectId).map((f) => f.path);
   const run = async () => {
     for (const folder of folders) {
       try {
@@ -177,10 +179,12 @@ export async function indexAll(projectId: string, opts: IndexOpts = {}) {
  * turned on and automatic refresh kept, where it was indexed already.
  */
 function refreshOwner(folderPath: string): string | null {
-  return projectsWithFolder(folderPath).find((id) => {
-    const s = settingsFor(id);
-    return s.enabled && s.autoRefresh && s.names[folderPath] && s.indexed[folderPath];
-  }) || null;
+  return (
+    projectsWithFolder(folderPath).find((id) => {
+      const s = settingsFor(id);
+      return s.enabled && s.autoRefresh && s.names[folderPath] && s.indexed[folderPath];
+    }) || null
+  );
 }
 
 /** Refresh a folder's index soon (its git state moved). */
@@ -189,10 +193,13 @@ export function scheduleRefresh(folderPath: string): boolean {
   if (!owner) return false;
   const pendingTimer = memory.refreshTimers.get(folderPath);
   if (pendingTimer) deps.timers.clearTimeout(pendingTimer);
-  memory.refreshTimers.set(folderPath, deps.timers.setTimeout(() => {
-    memory.refreshTimers.delete(folderPath);
-    index(owner, folderPath, { kind: 'refresh' }).catch((err: unknown) => deps.log.warn?.('[knowledge] refresh failed', messageIn(err)));
-  }, REFRESH_DEBOUNCE_MS));
+  memory.refreshTimers.set(
+    folderPath,
+    deps.timers.setTimeout(() => {
+      memory.refreshTimers.delete(folderPath);
+      index(owner, folderPath, { kind: 'refresh' }).catch((err: unknown) => deps.log.warn?.('[knowledge] refresh failed', messageIn(err)));
+    }, REFRESH_DEBOUNCE_MS),
+  );
   return true;
 }
 
@@ -230,8 +237,7 @@ export function refreshProjectFolders() {
     const owner = root && refreshOwner(root.path);
     if (owner) roots.push({ owner, path: root.path });
   }
-  const run = roots.reduce<Promise<unknown>>((chain, r) => chain.then(() => index(r.owner, r.path, { kind: 'refresh', wait: true })
-    .catch((err: unknown) => deps.log.warn?.('[knowledge] refresh failed', r.path, messageIn(err)))), Promise.resolve());
+  const run = roots.reduce<Promise<unknown>>((chain, r) => chain.then(() => index(r.owner, r.path, { kind: 'refresh', wait: true }).catch((err: unknown) => deps.log.warn?.('[knowledge] refresh failed', r.path, messageIn(err)))), Promise.resolve());
   return { count: roots.length, done: run };
 }
 
@@ -278,7 +284,7 @@ async function reconcileEntry(entry: FolderEntry, known: Map<string, FolderEntry
     return false;
   }
   if (!result.changed) return false;
-  const owner = textOf(entry.projectIds.find(id => settingsFor(id).names[entry.path]) || entry.projectIds[0]);
+  const owner = textOf(entry.projectIds.find((id) => settingsFor(id).names[entry.path]) || entry.projectIds[0]);
   index(owner, entry.path, { kind: 'refresh' }).catch((err: unknown) => deps.log.warn?.('[knowledge] refresh failed', entry.path, messageIn(err)));
   return true;
 }
@@ -288,7 +294,7 @@ async function reconcileAll(): Promise<{ ok: true; refreshed: string[] }> {
   const refreshed: string[] = [];
   for (const entry of known.values()) {
     // A folder without a graph gets its block with its first index, which writes it first.
-    if (entry.indexed && await reconcileEntry(entry, known)) refreshed.push(entry.path);
+    if (entry.indexed && (await reconcileEntry(entry, known))) refreshed.push(entry.path);
   }
   for (const entry of known.values()) for (const id of entry.projectIds) if (refreshed.includes(entry.path)) changed(id, entry.path, 'exclusions');
   return { ok: true, refreshed };

@@ -3,19 +3,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { Folder, Session } from '@/sessions/model';
-import {
-  DEFAULT_LIST_UI,
-  drawerGroups,
-  pinnedSessions,
-  projectInitials,
-  projectListRows,
-  sessionsWithoutProject,
-  timeBucket,
-  trackTint,
-  type DrawerState,
-  type ListInput,
-  type ListRow,
-} from '../drawer';
+import { DEFAULT_LIST_UI, drawerGroups, pinnedSessions, projectInitials, projectListRows, sessionsWithoutProject, timeBucket, trackTint, type DrawerState, type ListInput, type ListRow } from '../drawer';
 import type { Project, Track } from '../model';
 
 const NOW = new Date(2026, 10, 13, 15, 0).getTime();
@@ -33,8 +21,17 @@ function track(id: string, sessions: Session[], patch: Partial<Track> = {}): Tra
 
 function project(id: string, patch: Partial<Project> = {}): Project {
   return {
-    id, name: id, root: `/code/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null,
-    folders: [], tracks: [], schedules: [], sessions: [], ...patch,
+    id,
+    name: id,
+    root: `/code/${id}`,
+    status: 'active',
+    snoozedUntil: null,
+    defaultCwd: null,
+    folders: [],
+    tracks: [],
+    schedules: [],
+    sessions: [],
+    ...patch,
   };
 }
 
@@ -68,14 +65,21 @@ describe('drawerGroups', () => {
 
   it('by track: each track, then General; an empty track keeps its heading', () => {
     const groups = drawerGroups(p, 'track', quiet, NOW);
-    expect(groups.map((g) => [g.title, g.sessions.length, !!g.done])).toEqual([['T1', 2, false], ['T2', 0, true], ['General', 2, false]]);
+    expect(groups.map((g) => [g.title, g.sessions.length, !!g.done])).toEqual([
+      ['T1', 2, false],
+      ['T2', 0, true],
+      ['General', 2, false],
+    ]);
     expect(groups[2].track).toBeNull();
     expect(drawerGroups(project('bare'), 'track', quiet, NOW).map((g) => g.title)).toEqual(['General']);
   });
 
   it('by state: needs input, running, idle, only those with sessions', () => {
     const groups = drawerGroups(p, 'state', (id) => (id === 'b' ? 'attention' : ''), NOW);
-    expect(groups.map((g) => [g.title, g.tone, g.sessions.length])).toEqual([['Needs input', 'attention', 1], ['Idle', undefined, 3]]);
+    expect(groups.map((g) => [g.title, g.tone, g.sessions.length])).toEqual([
+      ['Needs input', 'attention', 1],
+      ['Idle', undefined, 3],
+    ]);
   });
 });
 
@@ -199,10 +203,11 @@ describe('projectListRows', () => {
 });
 
 describe('the pinned sessions of a project', () => {
-  const pinnedProject = () => project('app', {
-    sessions: [session('loose', HOUR), session('pin-b', HOUR, { starred: 1, pinRank: 1 }), session('old-pin', 40 * DAY, { starred: 1 })],
-    tracks: [track('api', [session('pin-a', 2 * HOUR, { starred: 1, pinRank: 0 }), session('api-1', HOUR), session('gone', HOUR, { starred: 1, archived: 1 })])],
-  });
+  const pinnedProject = () =>
+    project('app', {
+      sessions: [session('loose', HOUR), session('pin-b', HOUR, { starred: 1, pinRank: 1 }), session('old-pin', 40 * DAY, { starred: 1 })],
+      tracks: [track('api', [session('pin-a', 2 * HOUR, { starred: 1, pinRank: 0 }), session('api-1', HOUR), session('gone', HOUR, { starred: 1, archived: 1 })])],
+    });
 
   it('lists them in their order, then the ones without a place newest first, without the archived', () => {
     expect(pinnedSessions(pinnedProject()).map((s) => s.sessionId)).toEqual(['pin-a', 'pin-b', 'old-pin']);
@@ -225,8 +230,13 @@ describe('the pinned sessions of a project', () => {
 
   it('show their track in the drawer, as in the other groups but Track', () => {
     const rows = projectListRows({
-      groups: { active: [pinnedProject()], snoozed: [], done: [] }, found: null, other: [],
-      ui: { ...DEFAULT_LIST_UI, groupMode: 'track', expanded: { app: true } }, stateOf: quiet, archivedOf: () => [], now: NOW,
+      groups: { active: [pinnedProject()], snoozed: [], done: [] },
+      found: null,
+      other: [],
+      ui: { ...DEFAULT_LIST_UI, groupMode: 'track', expanded: { app: true } },
+      stateOf: quiet,
+      archivedOf: () => [],
+      now: NOW,
     });
     const pinRows = rows.filter((r): r is Extract<ListRow, { kind: 'session' }> => r.kind === 'session' && r.key.includes(':pinned:'));
     expect(pinRows.map((r) => r.session.sessionId)).toEqual(['pin-a', 'pin-b', 'old-pin']);
@@ -239,7 +249,12 @@ describe('the pinned sessions of a project', () => {
 describe('the rows ordered by dragging', () => {
   const input = (found: ListInput['found']): ListInput => ({
     groups: { starred: [project('s1', { starred: true }), project('s2', { starred: true })], active: [project('a1'), project('a2'), project('a3')], snoozed: [], done: [] },
-    found, other: [], ui: DEFAULT_LIST_UI, stateOf: quiet, archivedOf: () => [], now: NOW,
+    found,
+    other: [],
+    ui: DEFAULT_LIST_UI,
+    stateOf: quiet,
+    archivedOf: () => [],
+    now: NOW,
   });
   const ordered = (rows: ListRow[]) => rows.filter((r) => r.kind === 'project' && r.ordered).map((r) => r.key);
 
@@ -248,6 +263,18 @@ describe('the rows ordered by dragging', () => {
   });
 
   it('are none while a search shows only some', () => {
-    expect(ordered(projectListRows(input(new Map([['s1', []], ['s2', []], ['a2', []]]))))).toEqual([]);
+    expect(
+      ordered(
+        projectListRows(
+          input(
+            new Map([
+              ['s1', []],
+              ['s2', []],
+              ['a2', []],
+            ]),
+          ),
+        ),
+      ),
+    ).toEqual([]);
   });
 });

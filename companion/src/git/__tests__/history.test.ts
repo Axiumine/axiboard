@@ -24,10 +24,7 @@ test('two versions of a file become a unified diff with context', () => {
   const before = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].join('\n');
   const after = ['a', 'b', 'c', 'D', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].join('\n');
   const lines = lineDiff(before, after, 2);
-  expect(lines.map((l) => l.text)).toEqual([
-    '@@ -2,5 +2,5 @@', ' b', ' c', '-d', '+D', ' e', ' f',
-    '@@ -9,2 +9,3 @@', ' i', ' j', '+k',
-  ]);
+  expect(lines.map((l) => l.text)).toEqual(['@@ -2,5 +2,5 @@', ' b', ' c', '-d', '+D', ' e', ' f', '@@ -9,2 +9,3 @@', ' i', ' j', '+k']);
   expect(lines.map((l) => l.kind).slice(0, 5)).toEqual(['hunk', 'context', 'context', 'del', 'add']);
 });
 
@@ -44,14 +41,24 @@ test('files too different to compare here say so instead of hanging', () => {
 
 test('the diff rebuilds both versions, for any two texts', () => {
   let seed = 7;
-  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const random = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
   const text = () => Array.from({ length: Math.floor(random() * 40) }, () => 'abcde'[Math.floor(random() * 5)]).join('\n');
   for (let run = 0; run < 300; run++) {
     const before = text();
     const after = text();
     const lines = lineDiff(before, after, 1e9);
-    const side = (keep: string) => lines.filter((l) => l.kind !== 'hunk' && l.text[0] !== keep).map((l) => l.text.slice(1)).join('\n');
-    if (before === after) { expect(lines).toEqual([]); continue; }
+    const side = (keep: string) =>
+      lines
+        .filter((l) => l.kind !== 'hunk' && l.text[0] !== keep)
+        .map((l) => l.text.slice(1))
+        .join('\n');
+    if (before === after) {
+      expect(lines).toEqual([]);
+      continue;
+    }
     expect(side('+')).toBe(before);
     expect(side('-')).toBe(after);
   }

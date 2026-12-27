@@ -25,9 +25,7 @@ import type { Form } from '@axiboard/shared/factory-settings-draft';
 import { useTabScroll } from '../useTabScroll';
 
 /** The Factory tab of a computer that has the whole of it: the bar of views, and under it the jobs, the timeline or the settings. */
-function Full({ project, state, now, active, view, onView, form, onForm, onReveal }: {
-  project: Project; state: FullState; now: number; active: boolean; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void; onReveal: (row: ViewInstance) => void;
-}) {
+function Full({ project, state, now, active, view, onView, form, onForm, onReveal }: { project: Project; state: FullState; now: number; active: boolean; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void; onReveal: (row: ViewInstance) => void }) {
   const views = factoryViews(state.settings, true);
   const queue = useQueueSheet(project, state);
   const [openId, open] = useOpenJob(project.id);
@@ -45,7 +43,12 @@ function Full({ project, state, now, active, view, onView, form, onForm, onRevea
       <FactoryViewBar views={views} active={shown} onChange={change} />
       {shown === 'settings' ? <FactorySettings project={project} state={state} form={form} onForm={onForm} /> : null}
       {shown === 'timeline' ? <FactoryTimeline project={project} state={state} now={now} active={active} /> : null}
-      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} full active={active} onReveal={onReveal} /></> : null}
+      {shown === 'jobs' ? (
+        <>
+          {run}
+          <FactoryJobsSection project={project} state={state} now={now} full active={active} onReveal={onReveal} />
+        </>
+      ) : null}
       {queue.element}
     </>
   );
@@ -70,7 +73,11 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   const [form, setForm] = useFormDraft(project.id);
 
   if (!supported) {
-    return <View style={styles.page}><Text style={styles.empty}>{reducedText(false)}</Text></View>;
+    return (
+      <View style={styles.page}>
+        <Text style={styles.empty}>{reducedText(false)}</Text>
+      </View>
+    );
   }
 
   const reveal = (row: ViewInstance) => {
@@ -81,7 +88,11 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   return (
     <>
       <ScrollView
-        {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        {...scroll}
+        refreshControl={pull}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         // On a computer any scroll would take the focus from the box, also the one that brings its job into sight.
         keyboardDismissMode={ON_COMPUTER ? 'none' : 'on-drag'}
       >

@@ -51,7 +51,8 @@ function hgFolders(db: HgDb, projectId: string): HgFolder[] {
 function keepProjectHgignore(db: HgDb, projectId: string): void {
   const root = db.getProject(projectId)?.root;
   if (!root || !path.isAbsolute(root)) return;
-  const inside = db.listProjectFolders(projectId)
+  const inside = db
+    .listProjectFolders(projectId)
     .map((folder) => path.relative(root, folder.path).split(path.sep).join('/'))
     .filter((rel) => rel && rel !== '..' && !rel.startsWith('../') && !path.isAbsolute(rel) && rel !== REPOS_DIR && !rel.startsWith(`${REPOS_DIR}/`));
   ensureHgignore(root, [ENV_FILE_NAME, LEGACY_ENV_FILE_NAME, REPOS_DIR, ...new Set(inside)]);

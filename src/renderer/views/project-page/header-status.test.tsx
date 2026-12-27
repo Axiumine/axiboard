@@ -28,7 +28,9 @@ const h = vi.hoisted(() => {
     groupState: (sessions) => live().groupState(sessions),
     projectSessionsAll: (project) => live().projectSessionsAll(project),
     findTreeProject: (id) => live().findTreeProject(id),
-    updateProjectStatusDots: () => { live().updateProjectStatusDots(); },
+    updateProjectStatusDots: () => {
+      live().updateProjectStatusDots();
+    },
   };
   return {
     helpers,
@@ -52,7 +54,11 @@ vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: {} }));
 vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: {} }));
 vi.mock('./folder-git', () => ({ FolderChip: () => null }));
-vi.mock('../projects/list-render', () => ({ batchListUpdates: (run: () => void) => { run(); } }));
+vi.mock('../projects/list-render', () => ({
+  batchListUpdates: (run: () => void) => {
+    run();
+  },
+}));
 vi.mock('../../app/mount', () => ({ mountIsland: vi.fn() }));
 vi.mock('../../theme/paint', () => ({ currentPainter: () => ({ style: (style: object) => style }), INLINE_COLORED: '.never-matches' }));
 
@@ -72,12 +78,29 @@ const busy = new Map<string, boolean>();
 
 function makeEnv(): HelpersEnv {
   return partly<HelpersEnv>({
-    cachedProjectTree: tree, cachedProjectTreeAll: tree, showArchived: false, searchMatchIds: null,
+    cachedProjectTree: tree,
+    cachedProjectTreeAll: tree,
+    showArchived: false,
+    searchMatchIds: null,
     projectsUi: partly<ProjectsUi>({ navigationByProject: new Map<string, ProjectNavigation>(), selectedProjectId: 'p1', snoozedKey: 'none', archivedOpen: {} }),
-    sessionMap: new Map<string, PSession>(), tasksByPath: new Map<string, TaskEntry>(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: busy,
-    sessionSubagentState: undefined, isSessionRunning: (id: string) => running.has(id), sessionEventTime: () => 0,
-    selectSession: vi.fn(), showContextMenu: vi.fn(), sessionMenuItems: vi.fn(() => []), refreshProjectDrawers: vi.fn(),
-    projectSnoozedKey: () => 'none', renderProjectList: vi.fn(), syncProjectSide: vi.fn(), applyProjectSubline: vi.fn(), refreshSessionsBar: undefined, projectWokeAt: () => null,
+    sessionMap: new Map<string, PSession>(),
+    tasksByPath: new Map<string, TaskEntry>(),
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: busy,
+    sessionSubagentState: undefined,
+    isSessionRunning: (id: string) => running.has(id),
+    sessionEventTime: () => 0,
+    selectSession: vi.fn(),
+    showContextMenu: vi.fn(),
+    sessionMenuItems: vi.fn(() => []),
+    refreshProjectDrawers: vi.fn(),
+    projectSnoozedKey: () => 'none',
+    renderProjectList: vi.fn(),
+    syncProjectSide: vi.fn(),
+    applyProjectSubline: vi.fn(),
+    refreshSessionsBar: undefined,
+    projectWokeAt: () => null,
   });
 }
 
@@ -91,7 +114,7 @@ function header(of: ShellProject = project): ReactElement {
 }
 
 let view: ReturnType<typeof render>;
-const dots = (): string[] => [...view.container.querySelectorAll('.ws-title-status .proj-dot')].map(dot => [...dot.classList].sort((a, b) => a.localeCompare(b)).join(' '));
+const dots = (): string[] => [...view.container.querySelectorAll('.ws-title-status .proj-dot')].map((dot) => [...dot.classList].sort((a, b) => a.localeCompare(b)).join(' '));
 
 beforeEach(() => {
   tree.projects = [alpha];
@@ -112,11 +135,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the project header\'s status dot when the sessions change under it', () => {
+describe("the project header's status dot when the sessions change under it", () => {
   test('a session that stops takes the dot away, and the next draw of the page goes through', () => {
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
     running.clear();
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     expect(dots()).toEqual([]);
     expect(() => view.rerender(header())).not.toThrow();
     expect(dots()).toEqual([]);
@@ -124,11 +149,15 @@ describe('the project header\'s status dot when the sessions change under it', (
 
   test('a session that starts after a quiet draw shows one dot, and the next draw does not add a second', () => {
     running.clear();
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     view.rerender(header());
     expect(dots()).toEqual([]);
     running.add('s1');
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
     view.rerender(header());
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
@@ -136,7 +165,9 @@ describe('the project header\'s status dot when the sessions change under it', (
 
   test('a state that changes from one to another is the same dot, with the new state', () => {
     busy.set('s1', false);
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     expect(dots()).toEqual(['idle proj-dot proj-dot--lg']);
     view.rerender(header());
     expect(dots()).toEqual(['idle proj-dot proj-dot--lg']);
@@ -150,13 +181,15 @@ describe('the project header\'s status dot when the sessions change under it', (
     tree.projects = [{ ...alpha, sessions: [{ sessionId: 's1' }, { sessionId: 's2' }] }];
     running.add('s2');
     busy.set('s2', true);
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
     expect(() => view.rerender(header(drawnFrom))).not.toThrow();
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
   });
 
-  test('a project that is not in the tree (a task\'s) follows its own sessions', () => {
+  test("a project that is not in the tree (a task's) follows its own sessions", () => {
     running.clear();
     const task: PProject = { id: 'task:t1', name: 'Task', root: '/demo/task', sessions: [], tracks: [] };
     view.rerender(header(task));
@@ -164,7 +197,9 @@ describe('the project header\'s status dot when the sessions change under it', (
     task.sessions = [{ sessionId: 's3' }];
     running.add('s3');
     busy.set('s3', true);
-    act(() => { h.helpers.updateProjectStatusDots(); });
+    act(() => {
+      h.helpers.updateProjectStatusDots();
+    });
     expect(dots()).toEqual(['proj-dot proj-dot--lg running']);
   });
 

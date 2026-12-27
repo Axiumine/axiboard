@@ -90,7 +90,7 @@ export const SCRIPT = [
   '      *) break ;;',
   '    esac',
   '  done',
-  "  printf '%s' \"$ax_text\"",
+  '  printf \'%s\' "$ax_text"',
   '}',
   '',
   '# What `opencode --version` printed, $1, by its last word: 0 for 2.4.1 or',
@@ -240,7 +240,11 @@ const OWN_SERVER = /(^|[\s;&|()<>])--(server|standalone)(?=$|[=\s;&|()<>])/;
  * shell: quotes and backslashes may be anywhere in an option.
  */
 export function runsOwnServer(customArgs?: string | null): boolean {
-  return OWN_SERVER.test(String(customArgs || '').replace(/\$(?=['"])/g, '').replace(/['"\\]/g, ''));
+  return OWN_SERVER.test(
+    String(customArgs || '')
+      .replace(/\$(?=['"])/g, '')
+      .replace(/['"\\]/g, ''),
+  );
 }
 
 /**
@@ -248,9 +252,7 @@ export function runsOwnServer(customArgs?: string | null): boolean {
  * run it, never on Windows or in WSL, where its service and files are not the
  * app's, and not when OpenCode runs its own server.
  */
-export function canUseScript(
-  { shell, platform = process.platform, customArgs = '' }: { shell: string; platform?: NodeJS.Platform | string; customArgs?: string },
-): boolean {
+export function canUseScript({ shell, platform = process.platform, customArgs = '' }: { shell: string; platform?: NodeJS.Platform | string; customArgs?: string }): boolean {
   return platform !== 'win32' && isPosixShell(shell) && !runsOwnServer(customArgs);
 }
 
@@ -263,23 +265,14 @@ export function canUseScript(
  * script could not run: then the command runs it as before, without the
  * script, and a required start ends with the sentence and exit status 1.
  */
-export function launchCommand(
-  { shell, binary, args, customArgs, preLaunchCmd, script, launchFolder, mode }: LaunchCommandOptions,
-): string {
+export function launchCommand({ shell, binary, args, customArgs, preLaunchCmd, script, launchFolder, mode }: LaunchCommandOptions): string {
   const quote = (value: unknown): string => quoteArgForShell(shell, value);
   const custom = customArgs ? ` ${customArgs}` : '';
   const wrapper = `/bin/sh ${quote(script)} ${quote(launchFolder)} ${mode}`;
   if (preLaunchCmd) return `${preLaunchCmd} ${wrapper} ${binary} ${args.map(quote).join(' ')}${custom}`;
   // The app need not wait for the script: it is told at once that the script is not used.
   const told = path.join(launchFolder, 'state.plain');
-  const tellApp = `{ command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-\$HOME/.local/state}" plain >${quote(told)}`
-    + ` && command mv -f ${quote(told)} ${quote(path.join(launchFolder, 'state'))}; } 2>/dev/null; `;
+  const tellApp = `{ command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-\$HOME/.local/state}" plain >${quote(told)}` + ` && command mv -f ${quote(told)} ${quote(path.join(launchFolder, 'state'))}; } 2>/dev/null; `;
   const fallback = mode === 'required' ? `printf '%s\\n' ${quote(NOT_STARTED)} >&2; exit 1` : `${tellApp}${binary} "$@"${custom}`;
-  return [
-    `{ set -- ${args.map(quote).join(' ')}`,
-    `case "$(command -v ${quote(binary)})" in /*) ${wrapper} ${binary} "$@"${custom}`,
-    `;; *) ${fallback}`,
-    ';; esac',
-    '}',
-  ].join('\n');
+  return [`{ set -- ${args.map(quote).join(' ')}`, `case "$(command -v ${quote(binary)})" in /*) ${wrapper} ${binary} "$@"${custom}`, `;; *) ${fallback}`, ';; esac', '}'].join('\n');
 }

@@ -36,22 +36,23 @@ const LIST_TTL_MS = 30000;
 const MAX_CACHED_FOLDERS = 64;
 export const MAX_MATCHES = 20;
 // Left out of a folder that is not a Git checkout.
-const SKIPPED_NAMES = new Set([
-  '.git', '.svn', '.hg', 'CVS', 'node_modules', 'bower_components', '.DS_Store',
-  '.next', '.expo', '.gradle', '.cache', 'Pods', 'DerivedData', '__pycache__', '.venv', 'venv',
-]);
+const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', 'node_modules', 'bower_components', '.DS_Store', '.next', '.expo', '.gradle', '.cache', 'Pods', 'DerivedData', '__pycache__', '.venv', 'venv']);
 
 const lists = new Map<string, { at: number; promise: Promise<string[]> }>();
 
-
 /** What git lists, nothing when it did not answer in time (a walk would wait on the same folder), null when it cannot list. */
 function gitFiles(folder: string, which: string[]): Promise<string[] | null> {
-  return new Promise<string[] | null>(resolve => {
+  return new Promise<string[] | null>((resolve) => {
     // Somebody waits for the file a link names: no longer than for a quick read, though the list can be long.
-    execGit(['ls-files', '-z', ...which, '--exclude-standard'], folder, (err, stdout) => {
-      if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
-      else resolve(didNotAnswer(err) ? [] : null);
-    }, { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS });
+    execGit(
+      ['ls-files', '-z', ...which, '--exclude-standard'],
+      folder,
+      (err, stdout) => {
+        if (!err) resolve([...new Set(String(stdout).split('\0').filter(Boolean))]);
+        else resolve(didNotAnswer(err) ? [] : null);
+      },
+      { maxBuffer: 256 * 1024 * 1024, readTimeoutMs: GIT_READ_TIMEOUT_MS },
+    );
   });
 }
 
@@ -60,7 +61,10 @@ async function hgFiles(folder: string, which: string[]): Promise<string[] | null
   if (hgRootOf(folder) === null) return null;
   try {
     const listed = await readHg(['status', ...which, '--no-status', '--print0', '.'], folder, { timeoutMs: GIT_READ_TIMEOUT_MS });
-    return listed.split('\0').filter(Boolean).map(file => file.split(path.sep).join('/'));
+    return listed
+      .split('\0')
+      .filter(Boolean)
+      .map((file) => file.split(path.sep).join('/'));
   } catch {
     return null;
   }
@@ -69,7 +73,7 @@ async function hgFiles(folder: string, which: string[]): Promise<string[] | null
 /** Git's list, else Mercurial's; `ignored` asks for what they leave out. */
 async function listedFiles(folder: string, ignored: boolean): Promise<string[] | null> {
   const git = await gitFiles(folder, ignored ? ['--others', '--ignored'] : ['--cached', '--others']);
-  return git ?? await hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']);
+  return git ?? (await hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']));
 }
 
 async function walkFiles(folder: string): Promise<string[]> {
@@ -79,7 +83,11 @@ async function walkFiles(folder: string): Promise<string[]> {
   while (queue.length && out.length < MAX_FILES && Date.now() < deadline) {
     const rel = String(queue.shift());
     let entries: fs.Dirent[];
-    try { entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = await fs.promises.readdir(path.join(folder, rel), { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const entry of entries) {
       if (SKIPPED_NAMES.has(entry.name)) continue;
       const child = rel ? `${rel}/${entry.name}` : entry.name;
@@ -96,7 +104,7 @@ export async function readFolderFiles(folder: string, { ignored = false }: { ign
   const [known, more] = await Promise.all([listedFiles(folder, false), ignored ? listedFiles(folder, true) : null]);
   const files = known ? known.concat(outsideToolFolders(more)) : await walkFiles(folder);
   // A path that ends with a slash is a repository inside this one.
-  return files.filter(rel => !rel.endsWith('/') && !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES);
+  return files.filter((rel) => !rel.endsWith('/') && !rel.split('/').some((part) => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES);
 }
 
 /** The folder's files, relative with '/' separators; cached for a while. */
@@ -122,7 +130,7 @@ export function wantedSuffix(reference: unknown): string | null {
   if (value.startsWith('/') || value.startsWith('~') || /^[a-z][a-z\d+.-]*:/i.test(value)) return null;
   value = value.replace(/^(?:\.\.?\/)+/, '');
   const parts = value.split('/');
-  if (!value || parts.some(part => !part || part === '.' || part === '..')) return null;
+  if (!value || parts.some((part) => !part || part === '.' || part === '..')) return null;
   return value;
 }
 
@@ -144,20 +152,20 @@ export async function findFilesByName(reference: unknown, folders: unknown): Pro
     if (resolved === home || resolved === path.parse(resolved).root) continue;
     usable.push(folder);
   }
-  const listed = await Promise.all(usable.map(folder => folderFiles(folder)));
+  const listed = await Promise.all(usable.map((folder) => folderFiles(folder)));
   const seen = new Set();
   const found: FileNameMatch[] = [];
   for (let i = 0; i < usable.length; i++) {
-    const matches = listed[i]
-      .filter(rel => rel === wanted || rel.endsWith(`/${wanted}`))
-      .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+    const matches = listed[i].filter((rel) => rel === wanted || rel.endsWith(`/${wanted}`)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
     for (const rel of matches) {
       const filePath = path.join(usable[i], ...rel.split('/'));
       let real: string;
       try {
         if (!(await fs.promises.stat(filePath)).isFile()) continue;
         real = await fs.promises.realpath(filePath);
-      } catch { continue; }
+      } catch {
+        continue;
+      }
       if (seen.has(real)) continue;
       seen.add(real);
       found.push({ filePath, folder: usable[i], relativePath: rel });

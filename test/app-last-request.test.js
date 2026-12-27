@@ -14,7 +14,21 @@ const { lastRequest } = require(srcPaths.file('src/main/app/last-request'));
 function quitting(ask) {
   const did = [];
   const request = lastRequest(ask);
-  const end = () => { request.end({ preventDefault: () => { did.push('held'); } }, () => { did.push('closed'); }, () => { did.push('gone'); }); };
+  const end = () => {
+    request.end(
+      {
+        preventDefault: () => {
+          did.push('held');
+        },
+      },
+      () => {
+        did.push('closed');
+      },
+      () => {
+        did.push('gone');
+      },
+    );
+  };
   return { did, request, end };
 }
 

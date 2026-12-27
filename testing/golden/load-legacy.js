@@ -50,12 +50,7 @@ function builtScript(/** @type {string} */ src, /** @type {boolean | undefined} 
  * Vendor scripts that cannot run in jsdom (canvas, WebGL, workers): skipped
  * unless listed in `allow`. A view that needs them gets a stub through `globals`.
  */
-const DEFAULT_DENY = [
-  /(^|\/)@xterm\//,
-  /(^|\/)codemirror-bundle\.js$/,
-  /(^|\/)editor-(lang-[\w-]+|languages|lsp|vim)\.js$/,
-  /(^|\/)pptx-preview-bundle\.js$/,
-];
+const DEFAULT_DENY = [/(^|\/)@xterm\//, /(^|\/)codemirror-bundle\.js$/, /(^|\/)editor-(lang-[\w-]+|languages|lsp|vim)\.js$/, /(^|\/)pptx-preview-bundle\.js$/];
 
 /** @typedef {import('./types').ScriptTag} ScriptTag */
 
@@ -129,22 +124,29 @@ async function loadLegacy(opts = {}) {
   const skipped = [];
   /** @type {string[]} */
   const missing = [];
-  const env = Object.assign(withView(core, () => core.document, fn => fn()), { loaded, skipped, missing });
+  const env = Object.assign(
+    withView(
+      core,
+      () => core.document,
+      (fn) => fn(),
+    ),
+    { loaded, skipped, missing },
+  );
 
   let tags = scriptTags(html, root);
   const { upTo } = opts;
   if (upTo) {
-    const at = tags.findIndex(t => sameScript(t.src, upTo));
+    const at = tags.findIndex((t) => sameScript(t.src, upTo));
     if (at < 0) throw new Error(`loadLegacy: ${upTo} is not a script of ${page}`);
     tags = tags.slice(0, at + 1);
   }
   const { scripts } = opts;
-  if (typeof scripts === 'function') tags = tags.filter(t => scripts(t.src));
+  if (typeof scripts === 'function') tags = tags.filter((t) => scripts(t.src));
   else if (Array.isArray(scripts)) {
     for (const wanted of scripts) {
-      if (!tags.some(t => sameScript(t.src, wanted))) throw new Error(`loadLegacy: ${wanted} is not a script of ${page}`);
+      if (!tags.some((t) => sameScript(t.src, wanted))) throw new Error(`loadLegacy: ${wanted} is not a script of ${page}`);
     }
-    tags = tags.filter(t => scripts.some(w => sameScript(t.src, w)));
+    tags = tags.filter((t) => scripts.some((w) => sameScript(t.src, w)));
   }
   const deny = opts.deny || DEFAULT_DENY;
   const allow = opts.allow || [];
@@ -153,7 +155,7 @@ async function loadLegacy(opts = {}) {
   // page's scripts call by global name (RF2) run in the page before them (and
   // before beforeScripts, whose stand-ins replace them).
   // A stand-in the test gives in `globals` stays in place.
-  if (opts.primitives !== false && scriptTags(html, root).some(t => sameScript(t.src, 'islands-index.js'))) {
+  if (opts.primitives !== false && scriptTags(html, root).some((t) => sameScript(t.src, 'islands-index.js'))) {
     new vm.Script(legacyPrimitivesScript(), { filename: 'ui/legacy-primitives.ts' }).runInContext(context);
     for (const [name, value] of Object.entries(opts.globals || {})) {
       Object.defineProperty(env.window, name, { value, configurable: true, writable: true, enumerable: true });
@@ -163,11 +165,11 @@ async function loadLegacy(opts = {}) {
 
   for (const tag of tags) {
     // A script listed in `scripts` or `allow` runs even when the deny list would skip it.
-    const asked = Array.isArray(scripts) && scripts.some(w => sameScript(tag.src, w));
+    const asked = Array.isArray(scripts) && scripts.some((w) => sameScript(tag.src, w));
     // With its islands bundle, the page has these globals already (testing/islands-build.js publishes them from
     // testing/page-names/app/page-globals.ts): their old tag stays out.
     if (tag.removed && opts.islands && !asked) continue;
-    if (!tag.inline && !asked && deny.some(re => re.test(tag.src)) && !allow.some(w => sameScript(tag.src, w))) {
+    if (!tag.inline && !asked && deny.some((re) => re.test(tag.src)) && !allow.some((w) => sameScript(tag.src, w))) {
       env.skipped.push(tag.src);
       continue;
     }
@@ -175,11 +177,14 @@ async function loadLegacy(opts = {}) {
     const built = tag.inline ? null : builtScript(tag.src, opts.islands, tag.file);
     if (!tag.inline && !built && !fs.existsSync(file)) {
       // Built files (the *-bundle.js of `npm run bundle`) are not in a fresh checkout.
-      if (opts.missing === 'throw') { env.close(); throw new Error(`loadLegacy: ${tag.src} does not exist (${tag.file})`); }
+      if (opts.missing === 'throw') {
+        env.close();
+        throw new Error(`loadLegacy: ${tag.src} does not exist (${tag.file})`);
+      }
       env.missing.push(tag.src);
       continue;
     }
-    const code = tag.inline ? tag.code ?? '' : built ? built() : fs.readFileSync(file, 'utf8');
+    const code = tag.inline ? (tag.code ?? '') : built ? built() : fs.readFileSync(file, 'utf8');
     try {
       new vm.Script(code, { filename: tag.inline ? `${page}#${tag.src}` : tag.file }).runInContext(context);
     } catch (error) {
@@ -195,7 +200,7 @@ async function loadLegacy(opts = {}) {
 
   // jsdom fires DOMContentLoaded and load on its own, after construction.
   if (env.document.readyState !== 'complete') {
-    await new Promise(resolve => env.window.addEventListener('load', resolve, { once: true }));
+    await new Promise((resolve) => env.window.addEventListener('load', resolve, { once: true }));
   }
   await env.settle();
   return env;
@@ -211,7 +216,8 @@ function legacyPrimitivesScript() {
   if (primitivesScript == null) {
     const { spawnSync } = require('node:child_process');
     const islands = path.join(__dirname, '..', '..', 'src', 'renderer', 'ui');
-    const script = "require('esbuild').build({ stdin: { contents: \"import { installLegacyPrimitives } from './legacy-primitives';\\ninstallLegacyPrimitives();\\nimport { installLegacyPrimitives as publishNames } from '../../../testing/page-names/ui/legacy-primitives';\\npublishNames(window);\\n\", resolveDir: process.cwd(), sourcefile: 'legacy-primitives-entry.ts', loader: 'ts' }, bundle: true, format: 'iife', platform: 'browser', write: false, logLevel: 'silent' }).then(r => process.stdout.write(r.outputFiles[0].text), e => { console.error(e.message); process.exit(1); });";
+    const script =
+      "require('esbuild').build({ stdin: { contents: \"import { installLegacyPrimitives } from './legacy-primitives';\\ninstallLegacyPrimitives();\\nimport { installLegacyPrimitives as publishNames } from '../../../testing/page-names/ui/legacy-primitives';\\npublishNames(window);\\n\", resolveDir: process.cwd(), sourcefile: 'legacy-primitives-entry.ts', loader: 'ts' }, bundle: true, format: 'iife', platform: 'browser', write: false, logLevel: 'silent' }).then(r => process.stdout.write(r.outputFiles[0].text), e => { console.error(e.message); process.exit(1); });";
     const run = spawnSync(process.execPath, ['-e', script], { cwd: islands, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_OPTIONS: '' } });
     if (run.status !== 0) throw new Error(`loadLegacy: cannot build islands/legacy-primitives.ts: ${run.stderr}`);
     primitivesScript = run.stdout;

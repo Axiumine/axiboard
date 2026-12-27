@@ -23,17 +23,21 @@ async function answerClose(): Promise<void> {
  * navigates once they are there.
  */
 export function ShellCommands() {
-  useEffect(() => shell?.onCommand((command) => {
-    if (command.type === 'open-path') router.navigate(command.path as Href);
-    else if (command.type === 'push') router.push(command.path as Href);
-    else if (command.type === 'notification') notificationClicked(command.data);
-    else if (command.type === 'notification-failed') {
-      const alert = readShown(command.data);
-      if (alert) useAlertBanner.getState().show(alert);
-    }
-    else if (command.type === 'back') { if (router.canGoBack()) router.back(); }
-    else if (command.type === 'close') void answerClose();
-    else if (command.type === 'resumed') useConnection.getState().checkConnection();
-  }), []);
+  useEffect(
+    () =>
+      shell?.onCommand((command) => {
+        if (command.type === 'open-path') router.navigate(command.path as Href);
+        else if (command.type === 'push') router.push(command.path as Href);
+        else if (command.type === 'notification') notificationClicked(command.data);
+        else if (command.type === 'notification-failed') {
+          const alert = readShown(command.data);
+          if (alert) useAlertBanner.getState().show(alert);
+        } else if (command.type === 'back') {
+          if (router.canGoBack()) router.back();
+        } else if (command.type === 'close') void answerClose();
+        else if (command.type === 'resumed') useConnection.getState().checkConnection();
+      }),
+    [],
+  );
   return null;
 }

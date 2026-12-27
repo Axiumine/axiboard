@@ -22,7 +22,11 @@ const REASON_CHARS = 200;
 
 /** The stages of a job that a provider is chosen for. */
 const PROVIDER_STAGE_OF: Partial<Record<FactoryStage, ProviderStage>> = {
-  intake: 'intake', spec: 'spec', build: 'build', review: 'review', approve: 'approve',
+  intake: 'intake',
+  spec: 'spec',
+  build: 'build',
+  review: 'review',
+  approve: 'approve',
 };
 const PROVIDER_STAGES = Object.values(PROVIDER_STAGE_OF);
 
@@ -152,8 +156,7 @@ function startPause(ctx: EngineCtx, target: { provider: StageProvider; projectId
 const NOTE = 'pauses';
 
 /** A pause as the note keeps it: its key, then what it is. */
-const isKeptPause = (one: unknown): one is [string, Pause] => isList(one) && typeof one[0] === 'string'
-  && holdsTexts(one[1], ['reason', 'until']) && isWhole(fieldsOf(one[1]).strikes);
+const isKeptPause = (one: unknown): one is [string, Pause] => isList(one) && typeof one[0] === 'string' && holdsTexts(one[1], ['reason', 'until']) && isWhole(fieldsOf(one[1]).strikes);
 
 /** Keeps the pauses across restarts: the ones of the whole app with every project, the one of an account with its own. */
 function keepPauses(ctx: EngineCtx): void {

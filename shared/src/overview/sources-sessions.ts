@@ -117,16 +117,11 @@ type VisitsSource = {
 };
 
 /** What a session at work is doing: the command it waits for, or the last thing it did. */
-type Doing =
-  | { kind: 'command'; text: string; since: number; ofSubagent: boolean }
-  | { kind: 'action'; text: string; at: number };
+type Doing = { kind: 'command'; text: string; since: number; ofSubagent: boolean } | { kind: 'action'; text: string; at: number };
 
 /** `doing` is null when its actions are not known, or not kept; `cliTitle` is what its CLI says of itself. */
 type WorkSign = { sessionId: string; doing: Doing | null; cliTitle: string | null };
 
 type SignsSource = { signs: WorkSign[] };
 
-export type {
-  ChangeItem, ChangesSource, Doing, FinishedItem, LaterItem, LaterSource, ListedItem, MarksSource, OpenSession, SessionPullsSource, SessionsSource, SignsSource,
-  SquadMember, TreeSource, UnreadItem, VisitsSource, WaitingItem, WaitingSource, WorkSign,
-};
+export type { ChangeItem, ChangesSource, Doing, FinishedItem, LaterItem, LaterSource, ListedItem, MarksSource, OpenSession, SessionPullsSource, SessionsSource, SignsSource, SquadMember, TreeSource, UnreadItem, VisitsSource, WaitingItem, WaitingSource, WorkSign };

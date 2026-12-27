@@ -32,5 +32,5 @@ export function agentMetaOf(transcript: string): ActivityAgent | null {
     return null;
   }
   const known = { type: lineOf(meta.agentType, NAME_MAX), task: lineOf(meta.description, TASK_MAX), model: lineOf(meta.model, NAME_MAX) };
-  return Object.values(known).some(value => value !== null) ? known : null;
+  return Object.values(known).some((value) => value !== null) ? known : null;
 }

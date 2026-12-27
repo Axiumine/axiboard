@@ -64,7 +64,9 @@ export function register(ipcMain: IpcMainLike, get: () => PromptImproverDeps): v
     if (!checked.ok) return { ok: false, error: checked.error };
     const current = promptImproverSettings();
     const next = PromptImproverModel.normalizeSettings({
-      ...current, ...changes, models: { ...current.models, ...((changes && changes.models) || {}) },
+      ...current,
+      ...changes,
+      models: { ...current.models, ...((changes && changes.models) || {}) },
     });
     setSetting('global', { ...(getSetting('global') || {}), promptImprover: next });
     emit('prompt-improver-settings-changed', next);

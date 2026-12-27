@@ -82,13 +82,13 @@ export function register(ipcMain: IpcMainLike, get: () => ClaudeAccountsDeps): v
   ipcMain.handle('forget-claude-folder', (_event: unknown, id: string) => {
     const { accounts, liveSessions, listProjects, listSchedules, indexedFolders, removeIndexedFolder, accountsChanged } = get();
     if (!accounts.has(id) || id === accounts.fallback() || accounts.configDir(id) === null) return { ok: false, error: 'This folder cannot be forgotten' };
-    const project = listProjects().find(p => p.claudeConfigDir === id);
+    const project = listProjects().find((p) => p.claudeConfigDir === id);
     if (project) return { ok: false, error: `The project ${project.name} uses it. Choose another account there first.` };
-    const schedule = listSchedules().find(s => Object.values(s?.sessionConfig || {}).some(options => isObject(options) && options.claudeConfigDir === id));
+    const schedule = listSchedules().find((s) => Object.values(s?.sessionConfig || {}).some((options) => isObject(options) && options.claudeConfigDir === id));
     if (schedule) return { ok: false, error: `The scheduled task ${schedule.name} uses it. Choose another account there first.` };
-    if ([...liveSessions()].some(session => session.claudeAccount === id)) return { ok: false, error: 'A running session uses it. Stop it first.' };
+    if ([...liveSessions()].some((session) => session.claudeAccount === id)) return { ok: false, error: 'A running session uses it. Stop it first.' };
     // Its conversations leave the list: resuming one would bring the account back.
-    const folders = [...indexedFolders()].filter(folder => path.isAbsolute(folder) && accounts.idOfFolder(folder) === id);
+    const folders = [...indexedFolders()].filter((folder) => path.isAbsolute(folder) && accounts.idOfFolder(folder) === id);
     accounts.forget(id);
     for (const folder of folders) removeIndexedFolder(folder);
     accountsChanged();

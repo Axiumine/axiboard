@@ -71,8 +71,7 @@ function looksLikeFile(value: unknown): boolean {
   // Recognize path-shaped relative tokens, not arbitrary prose or URLs.
   // Existence is checked only for the hovered logical line by the main process.
   if (/^[~\/\\-]/.test(value) || /[=@]/.test(value) || /^[a-z][a-z\d+.-]*:(?!\d+(?::\d+)?$)/i.test(value)) return false;
-  return /[/\\]|\.[\p{L}\p{N}_-]+(?::\d+(?::\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)?$|:\d+(?::\d+)?$/iu.test(value)
-    || /^(?:README|LICENSE|Makefile|Dockerfile)$/i.test(value);
+  return /[/\\]|\.[\p{L}\p{N}_-]+(?::\d+(?::\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)?$|:\d+(?::\d+)?$/iu.test(value) || /^(?:README|LICENSE|Makefile|Dockerfile)$/i.test(value);
 }
 
 function findFileReferences(text: string): FileReference[] {
@@ -81,9 +80,14 @@ function findFileReferences(text: string): FileReference[] {
   const add = (value: string, start: number, quoted = false) => {
     if (!quoted) {
       const leading = value.match(/^[([{*]+/)?.[0].length || 0;
-      value = value.slice(leading); start += leading;
+      value = value.slice(leading);
+      start += leading;
       value = value.replace(/[.,;:!?*]+$/, '');
-      for (const [open, close] of [['(', ')'], ['[', ']'], ['{', '}']]) {
+      for (const [open, close] of [
+        ['(', ')'],
+        ['[', ']'],
+        ['{', '}'],
+      ]) {
         while (value.endsWith(close) && value.split(close).length > value.split(open).length) value = value.slice(0, -1);
       }
     }
@@ -101,7 +105,7 @@ function findFileReferences(text: string): FileReference[] {
   const tokens = /(?<![\p{L}\p{N}])(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|<([^<>\r\n]+)>)|[^\s"'`<>]+/gu;
   for (const match of text.matchAll(tokens)) {
     if (occupied.some(([start, end]) => match.index < end && match.index + match[0].length > start)) continue;
-    const quoted = match.slice(1).find(value => value !== undefined);
+    const quoted = match.slice(1).find((value) => value !== undefined);
     add(quoted ?? match[0], match.index + (quoted !== undefined ? 1 : 0), quoted !== undefined);
   }
   return references.sort((a, b) => a.start - b.start).slice(0, 32);
@@ -142,73 +146,125 @@ function openTarget(target: FileTarget, event: LinkEvent, { getSession, openFile
 }
 
 type ResolvedTargets = Promise<(FileTarget | null | undefined)[] | null | undefined>;
+type LineCache = Map<string, { promise: ResolvedTargets; until: number }>;
+type ProvidedLink = { text: string; range: CellRange; activate(event: LinkEvent): unknown; hover(event: LinkEvent): unknown; leave(): void; dispose(): void };
+type LinkActions = { open: (target: FileTarget, event: LinkEvent) => unknown; showTooltip: (event: LinkEvent, text: string) => void; hideTooltip: () => void };
+
+/** What a line's references lead to, kept 1.5 seconds and for 128 lines at most: a hover asks again and again. */
+function lineTargets(cache: LineCache, key: string, references: string[], resolve: LinkOptions['resolve']): ResolvedTargets {
+  let cached = cache.get(key);
+  if (!cached || cached.until < Date.now()) {
+    let promise: ResolvedTargets;
+    if (references.length)
+      promise = Promise.resolve()
+        .then(() => resolve(references))
+        .catch(() => []);
+    else promise = Promise.resolve([]);
+    cached = { promise, until: Date.now() + 1500 };
+    cache.set(key, cached);
+    for (const oldest of [...cache.keys()].slice(0, -128)) cache.delete(oldest);
+  }
+  return cached.promise;
+}
+
+/** A link for each reference of a line that the computer has a file for. */
+function lineLinks(context: LogicalLine, matches: FileReference[], targets: Awaited<ResolvedTargets>, { open, showTooltip, hideTooltip }: LinkActions): ProvidedLink[] {
+  return matches.flatMap((match, index) => {
+    const target = targets?.[index];
+    if (!target?.filePath && !target?.choices?.length) return [];
+    return [
+      {
+        text: match.reference,
+        range: { start: context.positions[match.start].start, end: context.positions[match.end - 1].end },
+        activate: (event: LinkEvent) => {
+          hideTooltip();
+          return open(target, event);
+        },
+        hover: (event: LinkEvent) => showTooltip(event, formatTarget(target)),
+        leave: hideTooltip,
+        dispose: hideTooltip,
+      },
+    ];
+  });
+}
 
 function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContext = () => null, resolve, openFile, chooseFile, showTooltip = () => {}, hideTooltip = () => {} }: LinkOptions) {
-  const cache = new Map<string, { promise: ResolvedTargets; until: number }>();
+  const cache: LineCache = new Map();
   let disposed = false;
+  const actions: LinkActions = { open: (target, event) => openTarget(target, event, { getSession, openFile, chooseFile }), showTooltip, hideTooltip };
   return {
-    dispose() { disposed = true; cache.clear(); hideTooltip(); },
-    async provideLinks(y: number, callback: (links: { text: string; range: CellRange; activate(event: LinkEvent): unknown; hover(event: LinkEvent): unknown; leave(): void; dispose(): void }[]) => void) {
-      if (disposed) { callback([]); return; }
-      const context = logicalLine(terminal, y);
-      if (!context || disposed) { callback([]); return; }
-      const matches = findFileReferences(context.text).filter(match =>
-        context.positions[match.start]?.start.y <= y && context.positions[match.end - 1]?.end.y >= y);
-      const resolutionContext = JSON.stringify(getContext());
-      const key = JSON.stringify([resolutionContext, matches.map(match => match.reference)]);
-      let cached = cache.get(key);
-      if (!cached || cached.until < Date.now()) {
-        let promise: ResolvedTargets;
-        if (matches.length) promise = Promise.resolve().then(() => resolve(matches.map(match => match.reference))).catch(() => []);
-        else promise = Promise.resolve([]);
-        cached = { promise, until: Date.now() + 1500 };
-        cache.set(key, cached);
-        for (const oldest of [...cache.keys()].slice(0, -128)) cache.delete(oldest);
+    dispose() {
+      disposed = true;
+      cache.clear();
+      hideTooltip();
+    },
+    async provideLinks(y: number, callback: (links: ProvidedLink[]) => void) {
+      if (disposed) {
+        callback([]);
+        return;
       }
-      const targets = await cached.promise;
-      if (disposed || JSON.stringify(getContext()) !== resolutionContext) { callback([]); return; }
+      const context = logicalLine(terminal, y);
+      if (!context || disposed) {
+        callback([]);
+        return;
+      }
+      const matches = findFileReferences(context.text).filter((match) => context.positions[match.start]?.start.y <= y && context.positions[match.end - 1]?.end.y >= y);
+      const resolutionContext = JSON.stringify(getContext());
+      const references = matches.map((match) => match.reference);
+      const key = JSON.stringify([resolutionContext, references]);
+      const targets = await lineTargets(cache, key, references, resolve);
+      if (disposed || JSON.stringify(getContext()) !== resolutionContext) {
+        callback([]);
+        return;
+      }
       const current = logicalLine(terminal, y);
-      if (disposed || !current || current.text !== context.text ||
-          current.first !== context.first || current.cols !== context.cols || current.buffer !== context.buffer) { callback([]); return; }
-      callback(matches.flatMap((match, index) => {
-        const target = targets?.[index];
-        if (!target?.filePath && !target?.choices?.length) return [];
-        return [{ text: match.reference,
-          range: { start: context.positions[match.start].start, end: context.positions[match.end - 1].end },
-          activate: (event: LinkEvent) => { hideTooltip(); return openTarget(target, event, { getSession, openFile, chooseFile }); },
-          hover: (event: LinkEvent) => showTooltip(event, formatTarget(target)),
-          leave: hideTooltip,
-          dispose: hideTooltip,
-        }];
-      }));
+      if (disposed || !current || current.text !== context.text || current.first !== context.first || current.cols !== context.cols || current.buffer !== context.buffer) {
+        callback([]);
+        return;
+      }
+      callback(lineLinks(context, matches, targets, actions));
     },
   };
 }
 
 function formatTarget(target: FileTarget): string {
-  if (target.choices?.length) return target.choices.map(choice => `${choice.label}: ${formatTarget(choice)}`).join('\n');
+  if (target.choices?.length) return target.choices.map((choice) => `${choice.label}: ${formatTarget(choice)}`).join('\n');
   return String(target.filePath) + (target.line ? `:${target.line}${target.column ? ':' + target.column : ''}` : '');
+}
+
+type UriCache = Map<string, { until: number; promise: Promise<FileTarget | null> }>;
+
+/** What a handler's link leads to, kept 1.5 seconds and for 64 links at most: the hover's answer is the click's. */
+function uriTarget(cache: UriCache, uri: string, getContext: () => unknown, resolve: LinkOptions['resolve']): Promise<FileTarget | null> {
+  if (/^https?:\/\//i.test(uri)) return Promise.resolve({ url: uri });
+  if (!looksLikeFile(uri)) return Promise.resolve(null);
+  const key = JSON.stringify([uri, getContext()]);
+  let cached = cache.get(key);
+  if (!cached || cached.until < Date.now()) {
+    cached = {
+      until: Date.now() + 1500,
+      promise: Promise.resolve()
+        .then(() => resolve([uri]))
+        .then((targets) => targets?.[0] || null)
+        .catch(() => null),
+    };
+    cache.set(key, cached);
+    for (const oldest of [...cache.keys()].slice(0, -64)) cache.delete(oldest);
+  }
+  return cached.promise;
 }
 
 function createLinkHandler({ getSession, getContext = () => null, resolve, openFile, chooseFile, openExternal, showTooltip, hideTooltip }: LinkHandlerOptions) {
   let generation = 0;
   let disposed = false;
   let hovered: { uri: string; promise: Promise<FileTarget | null> } | null = null;
-  const cache = new Map<string, { until: number; promise: Promise<FileTarget | null> }>();
-  const targetFor = (uri: string): Promise<FileTarget | null> => {
-    if (/^https?:\/\//i.test(uri)) return Promise.resolve({ url: uri });
-    if (!looksLikeFile(uri)) return Promise.resolve(null);
-    const key = JSON.stringify([uri, getContext()]);
-    let cached = cache.get(key);
-    if (!cached || cached.until < Date.now()) {
-      cached = { until: Date.now() + 1500,
-        promise: Promise.resolve().then(() => resolve([uri])).then(targets => targets?.[0] || null).catch(() => null) };
-      cache.set(key, cached);
-      for (const oldest of [...cache.keys()].slice(0, -64)) cache.delete(oldest);
-    }
-    return cached.promise;
+  const cache: UriCache = new Map();
+  const targetFor = (uri: string) => uriTarget(cache, uri, getContext, resolve);
+  const leave = () => {
+    generation++;
+    hovered = null;
+    hideTooltip();
   };
-  const leave = () => { generation++; hovered = null; hideTooltip(); };
   return {
     async activate(_event: LinkEvent, uri: string) {
       if (disposed) return;
@@ -234,7 +290,11 @@ function createLinkHandler({ getSession, getContext = () => null, resolve, openF
       else if (looksLikeFile(uri)) showTooltip(event, `File unavailable: ${uri}`);
     },
     leave,
-    dispose() { disposed = true; leave(); cache.clear(); },
+    dispose() {
+      disposed = true;
+      leave();
+      cache.clear();
+    },
   };
 }
 
@@ -243,7 +303,10 @@ function createTooltip<E extends TooltipElement>(container: TooltipContainer<E>)
   const view = doc.defaultView;
   let element: E | null = null;
   let disposed = false;
-  const hide = () => { element?.remove(); element = null; };
+  const hide = () => {
+    element?.remove();
+    element = null;
+  };
   return {
     show(event: LinkEvent, text: string) {
       hide();
@@ -263,17 +326,13 @@ function createTooltip<E extends TooltipElement>(container: TooltipContainer<E>)
       element.style.top = `${Math.max(8, y)}px`;
     },
     hide,
-    dispose() { disposed = true; hide(); },
+    dispose() {
+      disposed = true;
+      hide();
+    },
   };
 }
 
 export type { XtermCell, XtermLine, XtermBuffer, XtermTerminal, CellPosition, CellRange, FileReference, LogicalLine, FileTarget, LinkEvent, LinkCallbacks, LinkOptions, LinkHandlerOptions, TooltipElement, TooltipContainer };
 
-export {
-  findFileReferences,
-  logicalLine,
-  createFileLinkProvider,
-  createLinkHandler,
-  createTooltip,
-  formatTarget,
-};
+export { findFileReferences, logicalLine, createFileLinkProvider, createLinkHandler, createTooltip, formatTarget };

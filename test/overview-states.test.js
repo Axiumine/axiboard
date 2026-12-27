@@ -39,7 +39,10 @@ test('with every source it is what was built of them', () => {
 
 test('a source that failed is an error with its reason, and never nothing', () => {
   assert.deepEqual(view({ plan: failed('The disk is full.'), waiting: ready(0) }), {
-    state: 'error', text: 'Could not read the plan', why: 'The disk is full.', act: retry('plan'),
+    state: 'error',
+    text: 'Could not read the plan',
+    why: 'The disk is full.',
+    act: retry('plan'),
   });
   assert.deepEqual(view({ plan: failed(''), waiting: ready(0) }), { state: 'error', text: 'Could not read the plan', act: retry('plan') });
   // What was there before had nothing to show: that is not said as if it were of now.
@@ -49,7 +52,11 @@ test('a source that failed is an error with its reason, and never nothing', () =
 test('what failed shows the last there was, with the oldest time of what failed, and reads all of it again', () => {
   const older = { state: 'error', message: 'Slow', last: { value: 1, readAt: NOW - 3 * HOUR } };
   assert.deepEqual(view({ plan: failed('No', 2), waiting: older }), {
-    state: 'error', text: 'Could not read the plan', why: 'No\nSlow', act: retry('plan', 'waiting'), last: { state: 'ready', body: rowsOf(3), asOf: NOW - 3 * HOUR },
+    state: 'error',
+    text: 'Could not read the plan',
+    why: 'No\nSlow',
+    act: retry('plan', 'waiting'),
+    last: { state: 'ready', body: rowsOf(3), asOf: NOW - 3 * HOUR },
   });
   assert.equal(view({ plan: failed('No', 2), waiting: failed('No', 1) }).why, 'No', 'the same reason is said once');
   assert.equal(view({ plan: failed('No', 2), waiting: failed('No') }).last, undefined, 'one of them never was read');
@@ -77,10 +84,18 @@ test('what is from an earlier visit is told with its time, once it is more than 
 test('a widget that breaks says so and tells who draws it, and nothing it throws goes further', () => {
   const broken = inputOf(Object.fromEntries(Object.keys(SOURCE_KINDS).map((name) => [name, ready(null)])));
   const told = [];
-  assert.deepEqual(viewOf('phases', broken, (id, error) => told.push([id, error instanceof TypeError])), { state: 'error', text: 'Could not show this widget.' });
+  assert.deepEqual(
+    viewOf('phases', broken, (id, error) => told.push([id, error instanceof TypeError])),
+    { state: 'error', text: 'Could not show this widget.' },
+  );
   assert.deepEqual(told, [['phases', true]]);
   assert.equal(viewOf('phases', broken).state, 'error');
-  assert.equal(viewOf('phases', broken, () => { throw new Error('the report fails too'); }).state, 'error');
+  assert.equal(
+    viewOf('phases', broken, () => {
+      throw new Error('the report fails too');
+    }).state,
+    'error',
+  );
 });
 
 test('every widget with sources is being read before they answer, and tells their time after', () => {
@@ -104,13 +119,12 @@ test('repositories put together: their items, how many there are, and only the l
 });
 
 test('a repository that failed keeps its items with their time, and what failed is said', () => {
-  const parts = [
-    part('shop', { items: ['a'], total: 1, ...down('The limit is used up.', { readAt: NOW - HOUR }) }),
-    part('api', down('The limit is used up.', { readAt: null })),
-    part('web', { items: ['b'], total: 1 }),
-  ];
+  const parts = [part('shop', { items: ['a'], total: 1, ...down('The limit is used up.', { readAt: NOW - HOUR }) }), part('api', down('The limit is used up.', { readAt: null })), part('web', { items: ['b'], total: 1 })];
   assert.deepEqual(Parts.partsSummary(parts, 'pulls', 'open'), {
-    count: '2+ open', total: 2, isLeast: true, asOf: NOW - HOUR,
+    count: '2+ open',
+    total: 2,
+    isLeast: true,
+    asOf: NOW - HOUR,
     trouble: { text: '2 of 3 repositories could not be read', why: 'shop, api: The limit is used up.', act: retry('pulls') },
   });
   assert.equal(Parts.partTime(parts[0], NOW), 'as of 13:05');
@@ -176,7 +190,13 @@ test('the rows there are come with what is missing', () => {
   const trouble = { text: 'The plan could not be read', act: retry('plan') };
   assert.deepEqual(joinedView({ rows, none: '', count: '2' }, { reading: [] }), { state: 'ready', body: { kind: 'rows', rows }, count: '2', total: 2 });
   assert.deepEqual(joinedView({ rows, none: '', note: 'Last 24 hours', isLeast: true }, { reading: ['queue', 'plan'], todo: 'Sign in', trouble, asOf: 5 }), {
-    state: 'ready', body: { kind: 'rows', rows }, total: 2, isLeast: true, note: 'Last 24 hours · Still reading the merge queue and the plan · Sign in', trouble, asOf: 5,
+    state: 'ready',
+    body: { kind: 'rows', rows },
+    total: 2,
+    isLeast: true,
+    note: 'Last 24 hours · Still reading the merge queue and the plan · Sign in',
+    trouble,
+    asOf: 5,
   });
   assert.deepEqual([[], ['a'], ['a', 'b'], ['a', 'b', 'c']].map(listed), ['', 'a', 'a and b', 'a, b and c']);
 });

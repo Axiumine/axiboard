@@ -63,7 +63,11 @@ function relay(name: string): (...args: unknown[]) => unknown {
 
 /** A query value that holds JSON: parsed, or null when it is not. */
 function queryJson(query: URLSearchParams, name: string): unknown {
-  try { return JSON.parse(query.get(name) || 'null'); } catch { return null; }
+  try {
+    return JSON.parse(query.get(name) || 'null');
+  } catch {
+    return null;
+  }
 }
 
 // The query's values come from main, which writes them: what is asked of them is what the window cannot do without.
@@ -83,7 +87,9 @@ export function parseProjectWindow(search: string): ProjectWindowInfo | null {
     const { repo } = fieldsOf(queryJson(query, 'changes'));
     const changes: ProjectWindowChanges | null = typeof repo === 'string' && repo ? { repo } : null;
     return { projectId, tab: query.get('tab') || 'overview', compare, file, ...(changes ? { changes } : {}) };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** The page's project window state as it is now (null in the main window): what project-window.js left as PROJECT_WINDOW, made by installProjectWindow; read when used. */
@@ -102,14 +108,18 @@ export function installProjectWindow(): ProjectWindowInfo | null {
     window.api.onRelayedStartFailed((startId, error) => startFailedElsewhere(startId, error));
     // Every script has run by now: their functions are replaced where they are
     // looked up, so every caller reaches the main window.
-    document.addEventListener('DOMContentLoaded', () => {
-      // The owners' chains (R23c, R23e): from now on every caller of these reaches the main window.
-      wrapOpenSession(() => relay('openSession'));
-      wrapSelectSession(() => relay('selectSession'));
-      wrapShowSession(() => relay('showSession'));
-      wrapLaunchNewSession(() => relay('launchNewSession'));
-      wrapOpenRawTerminalSession(() => relay('openRawTerminalSession'));
-    }, { once: true });
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        // The owners' chains (R23c, R23e): from now on every caller of these reaches the main window.
+        wrapOpenSession(() => relay('openSession'));
+        wrapSelectSession(() => relay('selectSession'));
+        wrapShowSession(() => relay('showSession'));
+        wrapLaunchNewSession(() => relay('launchNewSession'));
+        wrapOpenRawTerminalSession(() => relay('openRawTerminalSession'));
+      },
+      { once: true },
+    );
   }
   return info;
 }
@@ -123,9 +133,13 @@ export function installProjectWindow(): ProjectWindowInfo | null {
 export async function switchProjectWindowTab(project: ShellProject, tab: string): Promise<void> {
   const win = projectWindow();
   if (!win || win.tab === tab || !PROJECT_WINDOW_TAB_LABELS[tab]) return;
-  if (isOverviewUnsaved() && !await leaveOverview()) return;
+  if (isOverviewUnsaved() && !(await leaveOverview())) return;
   let result: unknown;
-  try { result = await window.api.switchProjectWindowTab(tab); } catch { return; }
+  try {
+    result = await window.api.switchProjectWindowTab(tab);
+  } catch {
+    return;
+  }
   if (!fieldsOf(result).switched) return;
   win.tab = tab;
   // A reload of the window shows the tab it is on now.
@@ -133,7 +147,9 @@ export async function switchProjectWindowTab(project: ShellProject, tab: string)
     const url = new URL(location.href);
     url.searchParams.set('tab', tab);
     history.replaceState(null, '', url.href);
-  } catch { /* the address is a nicety */ }
+  } catch {
+    /* the address is a nicety */
+  }
   call.setProjectTab(project, tab);
   own.renderOverview();
 }
@@ -165,7 +181,9 @@ export function renderGitFileWindow(project: ShellProject, body: HTMLElement): v
 }
 
 /** What the Overview in another window asked for while this one was loading comes now (views/overview/grid-island.ts). */
-const tellReady = (): void => { optionalApi()?.tabWindowReady?.(); };
+const tellReady = (): void => {
+  optionalApi()?.tabWindowReady?.();
+};
 
 /** A project window's page, once the projects are loaded: its project on its tab. */
 export function showProjectWindow(): void {

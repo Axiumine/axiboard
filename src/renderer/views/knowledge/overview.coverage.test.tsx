@@ -35,7 +35,7 @@ describe('the folder card', () => {
     expect(card({ path: '/work/api' }, null).container.querySelector('.kn-folder-line')?.textContent).toBe('Not indexed');
   });
 
-  test('a graph without a date, with a name codebase-memory-mcp knows it by, and one that is the same as the folder\'s', () => {
+  test("a graph without a date, with a name codebase-memory-mcp knows it by, and one that is the same as the folder's", () => {
     const noDate = card({ path: '/work/api' }, { folders: [{ path: '/work/api', indexed: true, index: { nodes: 5, edges: 7 }, name: 'work-api' }] });
     expect(noDate.container.querySelector('.kn-folder-line')?.textContent).toBe('5 nodes · 7 links');
     expect(noDate.container.querySelector('.ws-card-meta.mono')?.textContent).toBe('work-api');
@@ -86,7 +86,7 @@ describe('the folder card', () => {
 });
 
 describe('reading the architecture', () => {
-  test('both answers are kept; an error in either is the view\'s error and keeps the other away', async () => {
+  test("both answers are kept; an error in either is the view's error and keeps the other away", async () => {
     h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'get_architecture' ? table(['x'], []) : { node_labels: [], edge_types: [] });
     const d: KnOverviewData = {};
     await knLoadOverview(P, '/work/api', d, 'g1');
@@ -106,15 +106,25 @@ describe('reading the architecture', () => {
 
 describe('the view', () => {
   const arch = {
-    total_nodes: 9, total_edges: 12,
+    total_nodes: 9,
+    total_edges: 12,
     languages: table(['language', 'files'], [['ts', 4]]),
     clusters: table(['label', 'members', 'top_nodes'], [['c1', 3, ['a', 'b']]]),
-    entry_points: table(['qn', 'file'], [['x.main', 'main.ts'], ['', 'only-a-file.ts'], ['', '']]),
+    entry_points: table(
+      ['qn', 'file'],
+      [
+        ['x.main', 'main.ts'],
+        ['', 'only-a-file.ts'],
+        ['', ''],
+      ],
+    ),
     hotspots: table(['qn', 'fan_in'], [['x.hot', 9]]),
     routes: table(['method', 'path'], [['GET', '/a']]),
     node_labels: table(['label', 'count'], [['Function', 3]]),
   };
-  const withStatus = () => { knState(P).status = { binary: { found: { path: '/x', version: '1', ok: true } }, folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false }] }; };
+  const withStatus = () => {
+    knState(P).status = { binary: { found: { path: '/x', version: '1', ok: true } }, folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false }] };
+  };
   const answerArch = (extra: Record<string, unknown> = {}) => {
     h.answers.knowledgeQuery = (_p, _f, tool, args) => {
       if (tool === 'get_graph_schema') return { node_labels: [{ label: 'Function', count: 3 }], edge_types: [{ type: 'CALLS', count: 7 }] };
@@ -136,7 +146,7 @@ describe('the view', () => {
     answerArch();
     const view = await draw();
     expect(view.container.querySelector('.kn-section-title')?.textContent).toBe('Folders');
-    expect([...view.container.querySelectorAll('[data-kn-section]')].map(e => e.getAttribute('data-kn-section'))).toEqual(['languages', 'entry_points', 'hotspots', 'routes', 'clusters']);
+    expect([...view.container.querySelectorAll('[data-kn-section]')].map((e) => e.getAttribute('data-kn-section'))).toEqual(['languages', 'entry_points', 'hotspots', 'routes', 'clusters']);
     expect(view.container.querySelector('[data-kn-section="languages"] .kn-bar-label')?.textContent).toBe('ts');
     expect(view.container.querySelector('.kn-chips--edges')?.textContent).toContain('CALLS7');
     const one = renderKnowledgeView(KnowledgeOverview, { project: { id: 'one', root: '/r', folders: [] } });
@@ -162,7 +172,7 @@ describe('the view', () => {
     StateModule.setKnSymbolPanel(null);
   });
 
-  test('an answer without a schema, a section nobody described, and the folder\'s generation read again when the graph is read again', async () => {
+  test("an answer without a schema, a section nobody described, and the folder's generation read again when the graph is read again", async () => {
     answerArch();
     h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'get_graph_schema' ? { error: 'no schema' } : arch);
     const view = await draw();
@@ -174,10 +184,10 @@ describe('the view', () => {
     const again = await draw();
     expect(again.container.querySelector('[data-kn-section="layers"] .ws-card-meta')?.textContent).toBe('How the code splits into layers');
     knState(P).status = { folders: [{ ...ready('/work/api', 'api'), index: { ...ready('/work/api', 'api').index, indexed_at: 'later' } }] };
-    const before = h.calls.filter(c => c[1][2] === 'get_architecture').length;
+    const before = h.calls.filter((c) => c[1][2] === 'get_architecture').length;
     again.unmount();
     await draw();
-    expect(h.calls.filter(c => c[1][2] === 'get_architecture').length).toBeGreaterThanOrEqual(before);
+    expect(h.calls.filter((c) => c[1][2] === 'get_architecture').length).toBeGreaterThanOrEqual(before);
   });
 
   test('an architecture that was read without a schema is drawn without it', async () => {
@@ -187,7 +197,7 @@ describe('the view', () => {
     const view = await draw();
     expect(view.container.querySelector('[data-kn-section="languages"]')).not.toBeNull();
     expect(view.container.querySelector('.kn-arch-card--wide')).toBeNull();
-    expect(h.calls.filter(c => c[0] === 'knowledgeQuery')).toEqual([]);
+    expect(h.calls.filter((c) => c[0] === 'knowledgeQuery')).toEqual([]);
   });
 
   test('a graph that was read again while the architecture is being read does not start a second read', async () => {
@@ -195,10 +205,10 @@ describe('the view', () => {
     Object.assign(data, { loading: true, generation: 'older', arch: null });
     const view = await draw();
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Reading the architecture…');
-    expect(h.calls.filter(c => c[0] === 'knowledgeQuery')).toEqual([]);
+    expect(h.calls.filter((c) => c[0] === 'knowledgeQuery')).toEqual([]);
   });
 
-  test('the call cycles are asked for once, drawn with a button for each member, and an error is the view\'s', async () => {
+  test("the call cycles are asked for once, drawn with a button for each member, and an error is the view's", async () => {
     answerArch();
     const panel = vi.fn();
     StateModule.setKnSymbolPanel(panel);
@@ -228,10 +238,17 @@ describe('the view', () => {
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('timeout');
     const gone = await draw();
     const pending: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { pending.push(() => { resolve({ cycles: [] }); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        pending.push(() => {
+          resolve({ cycles: [] });
+        });
+      });
     fireEvent.click(pick(gone.container, '[data-kn-act="cycles"]'));
     gone.unmount();
-    pending.forEach(done => { done(); });
+    pending.forEach((done) => {
+      done();
+    });
     await settle();
     expect(gone.props.redraw).toHaveBeenCalled();
   });

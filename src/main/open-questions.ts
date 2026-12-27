@@ -95,13 +95,17 @@ function createOpenQuestions(deps: OpenQuestionsDeps) {
     const sessions = candidates(deps);
     const keys = new Set(sessions.map(({ state }) => keyOf(state)));
     for (const key of cache.keys()) if (!keys.has(key)) cache.delete(key);
-    const found = await Promise.all(sessions.map(async (candidate) => {
-      const question = await questionOf(deps, cache, candidate).catch(() => null);
-      return question ? [{ sessionId: candidate.state.sessionId, question }] : [];
-    }));
+    const found = await Promise.all(
+      sessions.map(async (candidate) => {
+        const question = await questionOf(deps, cache, candidate).catch(() => null);
+        return question ? [{ sessionId: candidate.state.sessionId, question }] : [];
+      }),
+    );
     // Asked after the reads: one dismissed while they ran is not shown.
     const gone = new Set(dismissed());
-    return found.flat().filter(({ question }) => withDismissed || !gone.has(question.callId))
+    return found
+      .flat()
+      .filter(({ question }) => withDismissed || !gone.has(question.callId))
       .map(({ sessionId, question }): OpenQuestion => ({ ...shown(sessionId, question), ...(gone.has(question.callId) ? { isDismissed: true } : {}) }))
       .sort((a, b) => b.at - a.at);
   }
@@ -117,7 +121,9 @@ function createOpenQuestions(deps: OpenQuestionsDeps) {
 /** The handlers of the windows. `open` brings a live session to the front, and says whether there was one. */
 function registerOpenQuestions(ipcMain: IpcMainLike, questions: ReturnType<typeof createOpenQuestions>, open: (sessionId: string) => boolean): void {
   ipcMain.handle('get-open-questions', (_event: unknown, withDismissed?: unknown) => questions.list(withDismissed === true));
-  ipcMain.handle('dismiss-open-question', (_event: unknown, callId: unknown) => { questions.dismiss(callId); });
+  ipcMain.handle('dismiss-open-question', (_event: unknown, callId: unknown) => {
+    questions.dismiss(callId);
+  });
   ipcMain.handle('open-question-session', (_event: unknown, sessionId: unknown) => ({ opened: typeof sessionId === 'string' && open(sessionId) }));
 }
 

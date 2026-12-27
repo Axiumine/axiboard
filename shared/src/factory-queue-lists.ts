@@ -19,7 +19,7 @@ type Lists<I extends Listed = Listed> = Partial<Record<FactorySource, Loaded<I>>
 
 /** The source a work item key belongs to (`plan:<id>`), or undefined for a key of no source. */
 function sourceOf(key: string): FactorySource | undefined {
-  return SOURCES.find(source => key.startsWith(`${source}:`));
+  return SOURCES.find((source) => key.startsWith(`${source}:`));
 }
 
 /**
@@ -29,14 +29,14 @@ function sourceOf(key: string): FactorySource | undefined {
 function orderedKeys(lists: Lists, picked: ReadonlySet<string>): string[] {
   return SOURCES.flatMap((source) => {
     const loaded = lists[source];
-    return loaded?.status === 'ready' ? loaded.items.map(item => item.key) : [];
-  }).filter(key => picked.has(key));
+    return loaded?.status === 'ready' ? loaded.items.map((item) => item.key) : [];
+  }).filter((key) => picked.has(key));
 }
 
 /** `keys` with the ones the user ordered first, in their order, then the rest as they were. */
 function inOrder(keys: readonly string[], order: readonly string[]): string[] {
-  const first = order.filter(key => keys.includes(key));
-  return [...first, ...keys.filter(key => !first.includes(key))];
+  const first = order.filter((key) => keys.includes(key));
+  return [...first, ...keys.filter((key) => !first.includes(key))];
 }
 
 /** `keys` with `key` moved `delta` places (-1 up, 1 down); the same order when it cannot move. */
@@ -53,7 +53,7 @@ function moveKey(keys: readonly string[], key: string, delta: -1 | 1): string[] 
 /** The title of the item with `key` in the lists read so far, or the key itself. */
 function titleOf(lists: Lists, key: string): string {
   for (const loaded of Object.values(lists)) {
-    const item = loaded.status === 'ready' ? loaded.items.find(one => one.key === key) : undefined;
+    const item = loaded.status === 'ready' ? loaded.items.find((one) => one.key === key) : undefined;
     if (item) return item.title;
   }
   return key;
@@ -93,7 +93,7 @@ const ISSUE_FOLDER_HINT = 'An issue is built in the folder of its repository (th
 
 /** The hint under the folder choice, or null: it applies to a folder chosen for a run that has an issue in it. */
 function issueFolderHint(folder: string, keys: readonly string[]): string | null {
-  return folder === '' || !keys.some(key => key.startsWith('issue:')) ? null : ISSUE_FOLDER_HINT;
+  return folder === '' || !keys.some((key) => key.startsWith('issue:')) ? null : ISSUE_FOLDER_HINT;
 }
 
 /** Whose label of an issue is not trusted, and who opened an issue from outside. */
@@ -130,11 +130,41 @@ function toggled(picked: ReadonlySet<string>, key: string, radio: boolean): Set<
 /** The items whose title has the filter's words in it, the case of the letters aside. */
 function matching<I extends Listed>(items: readonly I[], filter: string): I[] {
   const needle = filter.trim().toLowerCase();
-  return items.filter(item => item.title.toLowerCase().includes(needle));
+  return items.filter((item) => item.title.toLowerCase().includes(needle));
 }
 
 export {
-  DEFAULT_FOLDER, EMPTY, FILTER_PLACEHOLDER, FOLDER_LABEL, INSIDERS, ISSUE_FOLDER_HINT, JOB_TITLE, LEVEL_FIELD, LOADING, NO_MATCH, OUTSIDE_AUTHOR, SOURCES, TAB_LABELS, TRUST_BUTTON, TRY_AGAIN,
-  canTrust, fromOutside, inOrder, issueFolderHint, issueMeta, labeledByText, levelsUpTo, matching, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled, trustQuestion, untrustedLabeler,
+  DEFAULT_FOLDER,
+  EMPTY,
+  FILTER_PLACEHOLDER,
+  FOLDER_LABEL,
+  INSIDERS,
+  ISSUE_FOLDER_HINT,
+  JOB_TITLE,
+  LEVEL_FIELD,
+  LOADING,
+  NO_MATCH,
+  OUTSIDE_AUTHOR,
+  SOURCES,
+  TAB_LABELS,
+  TRUST_BUTTON,
+  TRY_AGAIN,
+  canTrust,
+  fromOutside,
+  inOrder,
+  issueFolderHint,
+  issueMeta,
+  labeledByText,
+  levelsUpTo,
+  matching,
+  moveKey,
+  orderedKeys,
+  queueTitle,
+  runLabel,
+  sourceOf,
+  titleOf,
+  toggled,
+  trustQuestion,
+  untrustedLabeler,
 };
 export type { Listed, Loaded, Lists };

@@ -13,7 +13,11 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('./plan-model', () => ({ changePlan: h.changePlan }));
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('./tabs-calls', async () => {
   const { editItemInline } = await import('./InlineEdit');
   return { own: { editItemInline: (...args: Parameters<typeof editItemInline>) => editItemInline(...args) } };
@@ -26,7 +30,11 @@ import { must, pick, pickOf } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha' });
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 let api: { editPlanItem: Mock };
 beforeEach(() => {
@@ -35,10 +43,16 @@ beforeEach(() => {
   api = { editPlanItem: vi.fn() };
   window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 function open(item: PlanItem, afterSave?: () => unknown): { view: ReturnType<typeof render>; field(): HTMLInputElement } {
-  const view = render(<div id="row"><EditableText project={project} kind="todos" item={item} {...(afterSave ? { afterSave } : {})} /></div>);
+  const view = render(
+    <div id="row">
+      <EditableText project={project} kind="todos" item={item} {...(afterSave ? { afterSave } : {})} />
+    </div>,
+  );
   fireEvent.doubleClick(pick(view.container, '.ws-todo-text'));
   return { view, field: () => pickOf(view.container, '.ws-todo-edit', HTMLInputElement) };
 }
@@ -66,7 +80,11 @@ describe('EditableText', () => {
 
   test('editItemInline opens the field of a span React drew, and does nothing for a row that has one', () => {
     const item: PlanItem = { id: 'e1', line: 3, text: 'Write tests', done: false };
-    const view = render(<div><EditableText project={project} kind="todos" item={item} /></div>);
+    const view = render(
+      <div>
+        <EditableText project={project} kind="todos" item={item} />
+      </div>,
+    );
     const span = pick(view.container, '.ws-todo-text');
     editItemInline({ project, kind: 'todos', item }, span);
     expect(view.container.querySelector('.ws-todo-edit')).not.toBeNull();
@@ -172,7 +190,7 @@ describe('EditableText', () => {
       const input = field();
       fireEvent.keyDown(input, { key: 'Escape' });
       expect(view.container.querySelector('.ws-todo-text')?.textContent).toBe('Keep');
-      const heard = must(listeners.find(entry => entry.node === input));
+      const heard = must(listeners.find((entry) => entry.node === input));
       input.addEventListener('blur', heard.listener);
       input.dispatchEvent(new FocusEvent('blur'));
       expect(view.container.querySelector('.ws-todo-text')?.textContent).toBe('Keep');
@@ -184,7 +202,12 @@ describe('EditableText', () => {
 
   test('a blur while the save is under way keeps the field', async () => {
     const gate: { finish(value: string | null): void } = { finish: () => undefined };
-    h.changePlan.mockImplementation(() => new Promise<string | null>(resolve => { gate.finish = resolve; }));
+    h.changePlan.mockImplementation(
+      () =>
+        new Promise<string | null>((resolve) => {
+          gate.finish = resolve;
+        }),
+    );
     const item: PlanItem = { id: 'e1', line: 3, text: 'Old', done: false };
     const { view, field } = open(item);
     field().value = 'New';
@@ -214,7 +237,9 @@ describe('TodoInput', () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(must(submit.mock.calls.at(0))[0]).toBe('Ship it');
     expect(input.disabled).toBe(true);
-    act(() => { must(submit.mock.calls.at(0))[1](); });
+    act(() => {
+      must(submit.mock.calls.at(0))[1]();
+    });
     expect(input.disabled).toBe(false);
     expect(cancel).not.toHaveBeenCalled();
   });

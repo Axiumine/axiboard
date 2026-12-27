@@ -44,19 +44,28 @@ test('stopping asks the server to shut down, then terminates it, then kills it, 
   const [child] = rig.children;
   let ended = 0;
   const realEnd = child.stdin.end.bind(child.stdin);
-  child.stdin.end = () => { ended++; return realEnd(); };
+  child.stdin.end = () => {
+    ended++;
+    return realEnd();
+  };
   const closing = rig.manager.close(1, sessionId);
   assert.equal(ended, 1);
   assert.deepEqual(methods(child).slice(-2), ['shutdown', 'exit']);
   const kills = rig.timers.filter((timer) => timer.ms === GRACE_MS || timer.ms === GRACE_MS * 2);
-  assert.deepEqual(kills.map((timer) => timer.ms), [GRACE_MS, GRACE_MS * 2]);
+  assert.deepEqual(
+    kills.map((timer) => timer.ms),
+    [GRACE_MS, GRACE_MS * 2],
+  );
   assert.equal(rig.manager.list()[0].sessionId, sessionId, 'the session stays listed until the process exits');
   kills[0].fn();
   kills[1].fn();
   assert.deepEqual(child.killed, ['SIGTERM', 'SIGKILL']);
   await closing;
   assert.deepEqual(states(rig.sent).at(-1), { state: 'stopped', message: 'Closed' });
-  assert.ok(kills.every((timer) => timer.cleared), 'the exit cancels the kill timers');
+  assert.ok(
+    kills.every((timer) => timer.cleared),
+    'the exit cancels the kill timers',
+  );
   assert.deepEqual(rig.manager.list(), []);
 });
 
@@ -76,8 +85,12 @@ test('a server that cannot be told to stop, or killed, does not make the stop fa
   const rig = makeManager();
   const sessionId = await openFor(rig, 1);
   const [child] = rig.children;
-  child.stdin.end = () => { throw new Error('already closed'); };
-  child.kill = () => { throw new Error('already gone'); };
+  child.stdin.end = () => {
+    throw new Error('already closed');
+  };
+  child.kill = () => {
+    throw new Error('already gone');
+  };
   const closing = rig.manager.close(1, sessionId);
   for (const timer of rig.timers.filter((t) => t.ms === GRACE_MS || t.ms === GRACE_MS * 2)) timer.fn();
   child.emit('exit', 0, null);
@@ -85,8 +98,12 @@ test('a server that cannot be told to stop, or killed, does not make the stop fa
   assert.equal(rig.manager.sessionFor(sessionId), null);
 });
 
-test('closing a session that has no process, or is not the window\'s, changes nothing or just ends it', async () => {
-  const failing = makeManager({ spawn: () => { throw new Error('ENOENT'); } });
+test("closing a session that has no process, or is not the window's, changes nothing or just ends it", async () => {
+  const failing = makeManager({
+    spawn: () => {
+      throw new Error('ENOENT');
+    },
+  });
   const info = await failing.manager.open({ ownerId: 1, filePath: '/code/a.go' });
   await failing.manager.close(2, info.sessionId);
   await failing.manager.close(1, 'lsp-404');
@@ -110,10 +127,16 @@ test('when MAX_SERVERS run, the idle one used least recently makes room, and non
   rig.clock.now += 1000;
   const extra = await rig.manager.open({ ownerId: 99, filePath: '/code/a.go' });
   assert.ok(extra.sessionId);
-  assert.deepEqual(rig.children[1].received.slice(-2).map((message) => message.method), ['shutdown', 'exit']);
+  assert.deepEqual(
+    rig.children[1].received.slice(-2).map((message) => message.method),
+    ['shutdown', 'exit'],
+  );
   assert.equal(methods(rig.children[0]).includes('shutdown'), false, 'the first one was used again, so it stays');
   rig.children[1].emit('exit', 0, null);
-  assert.deepEqual(states(rig.sent).filter((s) => s.state === 'stopped'), [{ state: 'stopped', message: 'Closed to make room for another language server' }]);
+  assert.deepEqual(
+    states(rig.sent).filter((s) => s.state === 'stopped'),
+    [{ state: 'stopped', message: 'Closed to make room for another language server' }],
+  );
 });
 
 test('no room is made when every server has a file open', async () => {
@@ -154,7 +177,10 @@ test('crashes older than a minute do not count against the limit', async () => {
     rig.clock.now += CRASH_WINDOW_MS + 1;
   }
   assert.equal(rig.children.length, CRASH_LIMIT * 2 + 1);
-  assert.equal(states(rig.sent).some((s) => s.state === 'error'), false);
+  assert.equal(
+    states(rig.sent).some((s) => s.state === 'error'),
+    false,
+  );
 });
 
 test('after CRASH_LIMIT crashes in a minute the server stays down, until a restart', async () => {
@@ -167,13 +193,16 @@ test('after CRASH_LIMIT crashes in a minute the server stays down, until a resta
   }
   assert.equal(rig.children.length, CRASH_LIMIT);
   assert.deepEqual(states(rig.sent).at(-1), { state: 'error', message: `The server exited with code 1 ${CRASH_LIMIT} times in a minute` });
-  assert.ok(rig.timers.filter((timer) => timer.ms === IDLE_MS).every((timer) => timer.cleared), 'no idle stop for a server that is down');
+  assert.ok(
+    rig.timers.filter((timer) => timer.ms === IDLE_MS).every((timer) => timer.cleared),
+    'no idle stop for a server that is down',
+  );
   assert.deepEqual(await rig.manager.restart(1, sessionId), { ok: true });
   assert.equal(rig.children.length, CRASH_LIMIT + 1);
   assert.deepEqual(states(rig.sent).at(-1), { state: 'restarted', message: 'Started again' });
 });
 
-test('the exit of a process that is not the session\'s any more is not a crash', async () => {
+test("the exit of a process that is not the session's any more is not a crash", async () => {
   const rig = makeManager();
   const sessionId = await openFor(rig, 1);
   const old = rig.children[0];
@@ -186,12 +215,14 @@ test('the exit of a process that is not the session\'s any more is not a crash',
   assert.equal(states(rig.sent).filter((s) => s.state === 'restarted').length, 1);
 });
 
-test('restart of a server that is not the window\'s, or is not there, is an error; a process that cannot be killed is let go', async () => {
+test("restart of a server that is not the window's, or is not there, is an error; a process that cannot be killed is let go", async () => {
   const rig = makeManager();
   const sessionId = await openFor(rig, 1);
   assert.deepEqual(await rig.manager.restart(2, sessionId), { error: 'No such language server' });
   assert.deepEqual(await rig.manager.restart(1, 'lsp-404'), { error: 'No such language server' });
-  rig.children[0].kill = () => { throw new Error('already gone'); };
+  rig.children[0].kill = () => {
+    throw new Error('already gone');
+  };
   assert.deepEqual(await rig.manager.restart(1, sessionId), { ok: true });
   assert.equal(rig.children.length, 2);
 });
@@ -221,12 +252,20 @@ test('stopAll waits for every server to exit, or gives up after the time it was 
   for (const child of polite.children) child.emit('exit', 0, null);
   await done;
   assert.deepEqual(polite.manager.list(), []);
-  assert.deepEqual(states(polite.sent).filter((s) => s.state === 'stopped'), [{ state: 'stopped', message: 'Quit' }, { state: 'stopped', message: 'Quit' }]);
+  assert.deepEqual(
+    states(polite.sent).filter((s) => s.state === 'stopped'),
+    [
+      { state: 'stopped', message: 'Quit' },
+      { state: 'stopped', message: 'Quit' },
+    ],
+  );
 
   const stubborn = makeManager();
   await openFor(stubborn, 1);
   let finished = false;
-  const waiting = stubborn.manager.stopAll(1234).then(() => { finished = true; });
+  const waiting = stubborn.manager.stopAll(1234).then(() => {
+    finished = true;
+  });
   await tick();
   assert.equal(finished, false);
   stubborn.timers.find((timer) => timer.ms === 1234).fn();
@@ -243,7 +282,9 @@ test('killAll terminates what is running at once, whatever it can do, and nothin
   const running = await openFor(rig, 1);
   await openFor(rig, 2);
   await openFor(rig, 3);
-  rig.children[1].kill = () => { throw new Error('already gone'); };
+  rig.children[1].kill = () => {
+    throw new Error('already gone');
+  };
   rig.manager.killAll();
   assert.deepEqual(rig.children[0].killed, ['SIGTERM']);
   assert.deepEqual(rig.children[2].killed, ['SIGTERM']);
@@ -253,7 +294,11 @@ test('killAll terminates what is running at once, whatever it can do, and nothin
   assert.deepEqual(states(rig.sent).at(-1), { state: 'stopped', message: '' });
   const reopened = await rig.manager.open({ ownerId: 2, filePath: '/code/a.go' });
   assert.notEqual(reopened.sessionId, 'lsp-2', 'a session that is being killed is not reused');
-  const failing = makeManager({ spawn: () => { throw new Error('ENOENT'); } });
+  const failing = makeManager({
+    spawn: () => {
+      throw new Error('ENOENT');
+    },
+  });
   await failing.manager.open({ ownerId: 1, filePath: '/code/a.go' });
   failing.manager.killAll();
   assert.equal(failing.manager.list()[0].state, 'error');

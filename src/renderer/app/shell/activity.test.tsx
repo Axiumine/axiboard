@@ -19,14 +19,8 @@ vi.mock('../../views/projects/helpers-island', () => ({
   projectHelpers: () => ({ hideSessionHoverPreview: mocks.hideSessionHoverPreview, updateProjectStatusDots: mocks.updateProjectStatusDots }),
 }));
 
-import {
-  bumpSessionEvent, clearNotifications, clearUnread, forEachSessionItem, globals, isSessionSeen, markUnread, rekeySessionActivity,
-  saveSessionNotices, sessionEventTime, sessionNotices, setActivity, setSubagentActivity, startActivity,
-} from './activity';
-import {
-  app, attentionSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState,
-  setProjectWindowInfo, setSessionWindowInfo,
-} from './state';
+import { bumpSessionEvent, clearNotifications, clearUnread, forEachSessionItem, globals, isSessionSeen, markUnread, rekeySessionActivity, saveSessionNotices, sessionEventTime, sessionNotices, setActivity, setSubagentActivity, startActivity } from './activity';
+import { app, attentionSessions, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState, setProjectWindowInfo, setSessionWindowInfo } from './state';
 import type { AppSession } from './state';
 
 const publishSessionNotices = vi.fn();
@@ -108,7 +102,9 @@ describe('the notices that outlive the app', () => {
   });
 
   test('a storage that cannot be written does not stop the phones from being told, and a project or session window saves nothing', () => {
-    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
     saveSessionNotices();
     set.mockRestore();
     expect(publishSessionNotices).toHaveBeenCalledTimes(1);

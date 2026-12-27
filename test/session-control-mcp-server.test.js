@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-control-mcp.ts: time limits, starting, stopping and the port, and what is never logged.
 const srcPaths = require('../testing/paths');
-const {
-  opened, test, within, newServer, request, toolCall, toolResult, fakeControl, createLog, until, serve, connect, rawRequest, rawMessage, exchange, post, PING, assertRefused, CHUNKED, startApp, captureServers,
-} = require('./helpers/session-control-mcp-rig');
+const { opened, test, within, newServer, request, toolCall, toolResult, fakeControl, createLog, until, serve, connect, rawRequest, rawMessage, exchange, post, PING, assertRefused, CHUNKED, startApp, captureServers } = require('./helpers/session-control-mcp-rig');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const net = require('node:net');
@@ -25,8 +23,11 @@ test('no timeout limits an answer, and Node still limits how long a request may 
 test('with every limit shortened, a long wait still gets its answer and a slow request is cut off', async (t) => {
   const limit = 400;
   captureServers(t, {
-    requestTimeout: limit, headersTimeout: limit, connectionsCheckingInterval: 20,
-    keepAliveTimeout: limit, keepAliveTimeoutBuffer: 0, // Node adds a second to it
+    requestTimeout: limit,
+    headersTimeout: limit,
+    connectionsCheckingInterval: 20,
+    keepAliveTimeout: limit,
+    keepAliveTimeoutBuffer: 0, // Node adds a second to it
   });
   const held = [];
   const control = fakeControl({
@@ -53,19 +54,17 @@ test('with every limit shortened, a long wait still gets its answer and a slow r
   idle.write(rawMessage(port, toolCall(1, 'list_sessions')));
   await idle.answer();
 
-  const slow = [
-    rawMessage(port, request(1, 'ping')).slice(0, -1),
-    rawRequest(port, { headers: CHUNKED, body: '5\r\n{"id"\r\n' }),
-    rawRequest(port).slice(0, 40),
-    '',
-  ].map((text) => {
+  const slow = [rawMessage(port, request(1, 'ping')).slice(0, -1), rawRequest(port, { headers: CHUNKED, body: '5\r\n{"id"\r\n' }), rawRequest(port).slice(0, 40), ''].map((text) => {
     const connection = connect(port);
     connection.write(text);
     return connection;
   });
-  await Promise.all([idle, ...slow].map(connection => connection.closed()));
+  await Promise.all([idle, ...slow].map((connection) => connection.closed()));
   await delay(limit);
-  assert.deepEqual([alone, kept, used].map(connection => connection.isClosed()), [false, false, false]);
+  assert.deepEqual(
+    [alone, kept, used].map((connection) => connection.isClosed()),
+    [false, false, false],
+  );
   for (const release of held) release();
   for (const connection of [alone, kept, used]) {
     assert.deepEqual(JSON.parse((await connection.answer()).body), toolResult(1, '"in the end"'));
@@ -77,7 +76,7 @@ test('with every limit shortened, a long wait still gets its answer and a slow r
 
 /** Another program, on a free port; its port. */
 async function listenOnPort() {
-  const other = net.createServer(socket => socket.destroy());
+  const other = net.createServer((socket) => socket.destroy());
   opened.add(other);
   other.listen(0, '127.0.0.1');
   await within(once(other, 'listening'), 'the other program listens');
@@ -191,12 +190,18 @@ test('stop can come first, more than once and together, and then it can start ag
 });
 
 test('a stop while it starts keeps it from listening, however far it was', async (t) => {
-  const tick = () => new Promise((resolve) => { process.nextTick(resolve); });
+  const tick = () =>
+    new Promise((resolve) => {
+      process.nextTick(resolve);
+    });
   for (const wanted of [0, await listenOnPort()]) {
     for (let ticks = 0; ticks < 12; ticks++) {
       const servers = captureServers(t);
       const server = newServer();
-      const started = server.start(wanted).then(() => 'started', err => err.name);
+      const started = server.start(wanted).then(
+        () => 'started',
+        (err) => err.name,
+      );
       for (let i = 0; i < ticks; i++) await tick();
       const stopped = server.stop();
       assert.equal(server.url(), '');
@@ -204,7 +209,11 @@ test('a stop while it starts keeps it from listening, however far it was', async
       const outcome = await started;
       await delay(1);
       const what = `${wanted ? 'a port in use' : 'a free port'}, after ${ticks} ticks: ${outcome}`;
-      assert.deepEqual(servers.map(one => one.listening), [false], what);
+      assert.deepEqual(
+        servers.map((one) => one.listening),
+        [false],
+        what,
+      );
       assert.equal(server.url(), '', what);
       assert.ok(outcome === 'AbortError' || (outcome === 'started' && ticks > 0), what);
       t.mock.restoreAll();
@@ -237,7 +246,7 @@ test('stop closes every connection, whatever it was doing', async () => {
   waiting.write(rawMessage(port, toolCall(1, 'wait_for_sessions')));
   await until(() => control.checked.length === 1, 'the call starts');
   await server.stop();
-  await Promise.all([silent, idle, sending, refused, waiting].map(connection => connection.closed()));
+  await Promise.all([silent, idle, sending, refused, waiting].map((connection) => connection.closed()));
   assert.equal(waiting.hasAnswer(), false);
   assert.deepEqual(log.entries, []);
 });
@@ -254,7 +263,7 @@ test('a restarted server needs no initialize, and knows the tokens issued before
 // --- Nothing leaks ---
 
 test('no token, header, body, argument or result is ever in a log or in a refusal', async (t) => {
-  const printed = ['log', 'info', 'warn', 'error', 'debug'].map(name => t.mock.method(console, name, () => {}));
+  const printed = ['log', 'info', 'warn', 'error', 'debug'].map((name) => t.mock.method(console, name, () => {}));
   const app = await startApp();
   const token = app.open('s1');
   app.squad('s1', 'other');
@@ -263,7 +272,9 @@ test('no token, header, body, argument or result is ever in a log or in a refusa
   const headers = ['X-Private: secret-header'];
   const args = { prompt: 'secret-argument', sessionId: 'secret-argument', sessionIds: ['secret-argument'] };
   const refusals = [];
-  const send = async (changes) => { refusals.push(await exchange(app.port, rawRequest(app.port, { token, headers, ...changes }))); };
+  const send = async (changes) => {
+    refusals.push(await exchange(app.port, rawRequest(app.port, { token, headers, ...changes })));
+  };
   const body = JSON.stringify(toolCall('secret-id', 'start_session', args));
 
   await send({ body, host: 'example.com' });
@@ -273,9 +284,14 @@ test('no token, header, body, argument or result is ever in a log or in a refusa
   await send({ body: `${body}{` });
   await send({ headers: [...headers, 'Content-Length: 1048577'] });
   await send({ headers: [...headers, 'Content-Length: 5', 'Transfer-Encoding: chunked'] }); // Node's own refusal
-  assert.deepEqual(refusals.map(answer => answer.status), [403, 404, 405, 401, 400, 413, 400]);
+  assert.deepEqual(
+    refusals.map((answer) => answer.status),
+    [403, 404, 405, 401, 400, 413, 400],
+  );
   const { resolve } = app.tokens;
-  app.tokens.resolve = () => { throw new Error('database is locked'); };
+  app.tokens.resolve = () => {
+    throw new Error('database is locked');
+  };
   await send({ body });
   app.tokens.resolve = resolve;
   for (const answer of refusals) {
@@ -288,15 +304,23 @@ test('no token, header, body, argument or result is ever in a log or in a refusa
   await half.closed();
 
   const answers = [];
-  const answerOf = async (message) => { answers.push((await post(app.port, message, { token, headers: { 'X-Private': 'secret-header' } })).text); };
+  const answerOf = async (message) => {
+    answers.push((await post(app.port, message, { token, headers: { 'X-Private': 'secret-header' } })).text);
+  };
   for (const { name } of TOOLS) await answerOf(toolCall(1, name, args));
   await answerOf(request(1, 'secret-method', args));
   await answerOf(request(1, 'tools/call', { name: 5, arguments: args }));
-  app.launch = async () => { throw new Error('could not start'); };
+  app.launch = async () => {
+    throw new Error('could not start');
+  };
   await answerOf(toolCall(1, 'start_session', { prompt: 'secret-argument' }));
-  app.readTail = async () => { throw new Error("EACCES: permission denied, open '/Users/demo/transcript'"); };
+  app.readTail = async () => {
+    throw new Error("EACCES: permission denied, open '/Users/demo/transcript'");
+  };
   await answerOf(toolCall(1, 'read_session', { sessionId: 'other' }));
-  app.foldersOff.has = () => { throw new Error('database is locked'); }; // while the caller is checked
+  app.foldersOff.has = () => {
+    throw new Error('database is locked');
+  }; // while the caller is checked
   const before = app.log.entries.length;
   await answerOf(toolCall('a', 'start_session', args));
   assert.match(answers.at(-1), /-32603/);

@@ -26,11 +26,15 @@ interface FolderSpec {
 }
 
 /** A folder asked for, checked. */
-export interface NewFolder { error?: undefined; path: string; mode: string; branch: string; copyEnv: string[] }
+export interface NewFolder {
+  error?: undefined;
+  path: string;
+  mode: string;
+  branch: string;
+  copyEnv: string[];
+}
 
-type NormalizedFolder =
-  | { error: string; path?: undefined; mode?: undefined; branch?: undefined; copyEnv?: undefined }
-  | NewFolder;
+type NormalizedFolder = { error: string; path?: undefined; mode?: undefined; branch?: undefined; copyEnv?: undefined } | NewFolder;
 
 /** Only a worktree needs .env copied; an in-place folder already has its own. */
 function envNames(mode: string, copyEnv: unknown): string[] {
@@ -57,7 +61,7 @@ const nextSortOrder = (folders: ProjectFolderRow[]): number => folders.reduce((m
 function worktreeBranchFor(project: ProjectRow, requested: unknown): string {
   const shared: unknown = project.sharedBranch;
   if (shared === undefined || shared) return project.branchName || project.slug;
-  return (typeof requested === 'string' && requested.trim()) ? requested.trim() : project.slug;
+  return typeof requested === 'string' && requested.trim() ? requested.trim() : project.slug;
 }
 
 interface WorktreeSpec {
@@ -72,7 +76,11 @@ async function worktreeSource(project: ProjectRow, spec: WorktreeSpec): Promise<
   const source = path.resolve(spec.path.trim());
   if (!isDirectory(source)) return { error: `Not a directory: ${source}` };
   let top: string;
-  try { top = await git.repoRoot(source); } catch { return { error: `${source} is not inside a git repository` }; }
+  try {
+    top = await git.repoRoot(source);
+  } catch {
+    return { error: `${source} is not inside a git repository` };
+  }
   if (realOrResolved(top) !== realOrResolved(source)) {
     return { error: `${source} is not the root of a git repository (${top} is)` };
   }
@@ -83,9 +91,9 @@ async function worktreeSource(project: ProjectRow, spec: WorktreeSpec): Promise<
 
 /** Why the checkout cannot go to `target`, or null. */
 function targetProblem(existing: ProjectFolderRow[], source: string, target: string): string | null {
-  if (existing.some(f => f.sourcePath === source)) return 'That repository is already attached on a branch';
+  if (existing.some((f) => f.sourcePath === source)) return 'That repository is already attached on a branch';
   if (fs.existsSync(target)) return `${target} already exists`;
-  return existing.some(f => f.path === target) ? 'That folder is already attached' : null;
+  return existing.some((f) => f.path === target) ? 'That folder is already attached' : null;
 }
 
 async function addWorktree(project: ProjectRow, source: string, target: string, branch: string): Promise<{ error: string } | null> {
@@ -119,12 +127,12 @@ function bringEnvFiles(source: string, target: string, names: unknown): string[]
 type WorktreeResult =
   | { error: string; ok?: never; project?: never; folder?: never; copiedEnv?: never }
   | {
-    ok: boolean;
-    project: ReturnType<typeof loadProjectNode>;
-    folder: { path: string; mode: string; sourcePath: string; branch: string };
-    copiedEnv: string[];
-    error?: never;
-  };
+      ok: boolean;
+      project: ReturnType<typeof loadProjectNode>;
+      folder: { path: string; mode: string; sourcePath: string; branch: string };
+      copiedEnv: string[];
+      error?: never;
+    };
 
 export async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { notify = true } = {}): Promise<WorktreeResult> {
   const asked = await worktreeSource(project, spec);
@@ -155,7 +163,7 @@ export async function attachFolder(id: string, spec: FolderSpec | null | undefin
   if (normalized.error !== undefined) return { error: normalized.error };
   if (normalized.mode === 'worktree') return attachWorktree(row, normalized);
   const existing = state.db.listProjectFolders(id);
-  if (existing.some(f => f.path === normalized.path)) return { ok: true, project: loadProjectNode(id) };
+  if (existing.some((f) => f.path === normalized.path)) return { ok: true, project: loadProjectNode(id) };
   state.db.upsertProjectFolder({ projectId: id, path: normalized.path, mode: 'in-place', sortOrder: nextSortOrder(existing) });
   state.db.updateProject(id, { modified: new Date().toISOString() });
   await syncProjectBrief(id);
@@ -182,7 +190,7 @@ function forgetCwds(row: ProjectRow, folderPath: string): void {
 export async function detachFolder(id: string, folderPath: string, opts: { removeWorktree?: boolean; force?: boolean } = {}) {
   const row = state.db.getProject(id);
   if (!row) return { error: 'Project not found' };
-  const folder = state.db.listProjectFolders(id).find(f => f.path === folderPath) || null;
+  const folder = state.db.listProjectFolders(id).find((f) => f.path === folderPath) || null;
   let worktreeRemoved = false;
   if (folder?.mode === 'worktree' && opts.removeWorktree && fs.existsSync(folder.path)) {
     try {
@@ -205,7 +213,7 @@ export async function detachFolder(id: string, folderPath: string, opts: { remov
 /** Source repository of a project worktree folder, for task inheritance. */
 export function worktreeParentFor(folderPath: string | null | undefined): string | null {
   if (!folderPath) return null;
-  const folder = state.db.listAllProjectFolders().find(f => f.mode === 'worktree' && f.path === folderPath);
+  const folder = state.db.listAllProjectFolders().find((f) => f.mode === 'worktree' && f.path === folderPath);
   return folder?.sourcePath || null;
 }
 
@@ -225,7 +233,7 @@ export async function registerWorktreeFolder(projectId: string, { path: folderPa
   if (!target || !isDirectory(target)) return { error: `Not a directory: ${shown(folderPath)}` };
   if (!source || !isDirectory(source)) return { error: `Not a directory: ${shown(sourcePath)}` };
   const existing = state.db.listProjectFolders(projectId);
-  if (existing.some(f => realOrResolved(f.path) === realOrResolved(target))) return { error: 'That folder is already attached' };
+  if (existing.some((f) => realOrResolved(f.path) === realOrResolved(target))) return { error: 'That folder is already attached' };
   const folder = { path: target, mode: 'worktree', sourcePath: source, branch: typeof branch === 'string' ? branch : '' };
   state.db.upsertProjectFolder({ projectId, ...folder, sortOrder: nextSortOrder(existing) });
   state.db.updateProject(projectId, { modified: new Date().toISOString() });
@@ -262,7 +270,7 @@ export async function moveFolderPath(projectId: string, fromPath: unknown, toPat
   if (!row) return { error: 'Project not found' };
   const from = path.resolve(shown(fromPath || ''));
   const to = path.resolve(shown(toPath || ''));
-  const folder = state.db.listProjectFolders(projectId).find(f => path.resolve(f.path) === from);
+  const folder = state.db.listProjectFolders(projectId).find((f) => path.resolve(f.path) === from);
   if (folder) {
     state.db.deleteProjectFolder(projectId, folder.path);
     state.db.upsertProjectFolder({ ...folder, projectId, path: to });

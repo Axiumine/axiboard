@@ -50,14 +50,20 @@ test('other arguments start the app as usual', () => {
 test('writes the answer and exits with 0', () => {
   const app = fakeApp('4.5.6');
   const written = [];
-  assert.strictEqual(answerCliFlags(['app', '--version'], app, (text) => written.push(text)), true);
+  assert.strictEqual(
+    answerCliFlags(['app', '--version'], app, (text) => written.push(text)),
+    true,
+  );
   assert.deepStrictEqual(written, ['4.5.6\n']);
   assert.deepStrictEqual(app.exits, [0]);
 });
 
 test('without a writer of its own the answer goes to standard output, on file descriptor 1', (t) => {
   const written = [];
-  t.mock.method(fs, 'writeSync', (fd, text) => { written.push([fd, text]); return text.length; });
+  t.mock.method(fs, 'writeSync', (fd, text) => {
+    written.push([fd, text]);
+    return text.length;
+  });
   const app = fakeApp('4.5.6');
   assert.strictEqual(answerCliFlags(['app', '-v'], app), true);
   assert.deepStrictEqual(written, [[1, '4.5.6\n']]);
@@ -67,7 +73,10 @@ test('without a writer of its own the answer goes to standard output, on file de
 test('does nothing without a flag', () => {
   const app = fakeApp();
   const written = [];
-  assert.strictEqual(answerCliFlags(['app'], app, (text) => written.push(text)), false);
+  assert.strictEqual(
+    answerCliFlags(['app'], app, (text) => written.push(text)),
+    false,
+  );
   assert.deepStrictEqual(written, []);
   assert.deepStrictEqual(app.exits, []);
 });
@@ -75,8 +84,14 @@ test('does nothing without a flag', () => {
 test('the entry answers the flags before the data folder, the single-instance lock and main.ts', () => {
   const entry = fs.readFileSync(srcPaths.file('src/main/app/entry.ts'), 'utf8');
   const calls = ['answerCliFlags(proc.argv', 'applyDataDir(app)', 'app.requestSingleInstanceLock()', 'loadMain()'].map((call) => entry.indexOf(call, entry.indexOf('export function runEntry')));
-  assert.ok(calls.every((at) => at > 0), 'each call is in runEntry');
-  assert.deepStrictEqual([...calls].sort((a, b) => a - b), calls);
+  assert.ok(
+    calls.every((at) => at > 0),
+    'each call is in runEntry',
+  );
+  assert.deepStrictEqual(
+    [...calls].sort((a, b) => a - b),
+    calls,
+  );
   const main = fs.readFileSync(srcPaths.file('main.ts'), 'utf8');
   assert.ok(!main.includes('answerCliFlags'), 'main.ts is only loaded when the app is to start');
 });

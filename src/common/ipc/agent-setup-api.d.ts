@@ -20,9 +20,7 @@ export interface AgentSetupFile {
 }
 
 /** `hash` names this state of the files: accepting it is refused once they say something else. */
-export type AgentSetupChanges =
-  | { ok: true; project: string; hash: string; files: AgentSetupFile[] }
-  | { ok: false; error: string };
+export type AgentSetupChanges = { ok: true; project: string; hash: string; files: AgentSetupFile[] } | { ok: false; error: string };
 
 /** `error` is CHANGED when the files are no longer those that were shown. */
 export type AgentSetupAccepted = { ok: true } | { ok: false; error: string };

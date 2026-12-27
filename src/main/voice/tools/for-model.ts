@@ -11,7 +11,10 @@ import type { RefKind, VoiceConversation } from '../conversation';
 export const LINE = 200;
 
 /** The ids the model gets a reference for, under the name it knows them by. */
-const REFS = new Map<string, RefKind>([['sessionId', 'session'], ['projectId', 'project']]);
+const REFS = new Map<string, RefKind>([
+  ['sessionId', 'session'],
+  ['projectId', 'project'],
+]);
 /** What it cannot say aloud, and has no use for. */
 const LEFT_OUT = new Set(['id', 'folder', 'root', 'folders', 'defaultFolder', 'tracks', 'launchedBy', 'cwd', 'claims', 'account', 'trackId']);
 
@@ -33,10 +36,14 @@ export function cutMiddle(text: string, max: number): string {
 
 export function forModel(value: unknown, conversation: VoiceConversation): unknown {
   if (typeof value === 'string') return cut(value, LINE);
-  if (isList(value)) return value.map(one => forModel(one, conversation));
+  if (isList(value)) return value.map((one) => forModel(one, conversation));
   if (!isRecord(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([key, one]) => !LEFT_OUT.has(key) && !isEmpty(one)).map(([key, one]) => {
-    const kind = REFS.get(key);
-    return kind ? [`${kind}Ref`, conversation.refOf({ kind, id: String(one) })] : [key, forModel(one, conversation)];
-  }));
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key, one]) => !LEFT_OUT.has(key) && !isEmpty(one))
+      .map(([key, one]) => {
+        const kind = REFS.get(key);
+        return kind ? [`${kind}Ref`, conversation.refOf({ kind, id: String(one) })] : [key, forModel(one, conversation)];
+      }),
+  );
 }

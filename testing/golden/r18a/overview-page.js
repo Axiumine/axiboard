@@ -27,29 +27,7 @@ const path = require('node:path');
 
 const { loadPage, sessionIds } = require('./page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
-
-const PAGE = `<!doctype html><html><head></head><body>
-<div id="app-container">
-<div id="sidebar">
-  <div id="sidebar-tabs">
-    <button class="sidebar-tab" data-tab="projects"></button>
-    <button class="sidebar-tab active" data-tab="sessions"></button>
-  </div>
-  <div id="session-filters"></div><div id="search-bar"></div><div id="sidebar-content"></div><div id="overview-panel" hidden></div>
-</div>
-<div id="main">
-  <div id="placeholder"></div>
-  <div id="jsonl-viewer" style="display:none;"></div>
-  <div id="terminal-area">
-    <div id="terminal-header" style="display:none;"><span id="terminal-header-id"></span><div id="terminal-header-controls"><button id="terminal-stop-btn">Stop</button></div></div>
-    <div id="terminals"></div>
-  </div>
-</div>
-</div>
-<div id="bar-popover"></div>
-<input id="elsewhere">
-SCRIPTS
-</body></html>`;
+const { PAGE, fakeGeometry, mouse, key } = require('./overview-page-dom');
 
 const { FAMILY, R17, legacyExists, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash } = require('./overview-page-setup');
 /** @typedef {import('./overview-page-setup').SessionState} SessionState */
@@ -86,24 +64,21 @@ async function loadOverviewPage(golden, opts = {}) {
   if (opts.sessionsTab && !tabSource) throw new Error('r18a overview page: no sessions-tab.js (legacy file or LEGACY entry)');
 
   // Converted: installed before every classic script, as the islands bundle is.
-  const converted = [...R17, ...FAMILY.filter(n => sources[n] === 'converted'), ...(tabSource === 'converted' ? ['sessions-tab.js'] : [])];
+  const converted = [...R17, ...FAMILY.filter((n) => sources[n] === 'converted'), ...(tabSource === 'converted' ? ['sessions-tab.js'] : [])];
   const convertedScript = rendererScript({
-    modules: converted.flatMap(name => LEGACY[name].modules),
-    install: converted.flatMap(name => LEGACY[name].install || []),
-    globals: converted.flatMap(name => LEGACY[name].globals || []),
+    modules: converted.flatMap((name) => LEGACY[name].modules),
+    install: converted.flatMap((name) => LEGACY[name].install || []),
+    globals: converted.flatMap((name) => LEGACY[name].globals || []),
   });
   // Classic scripts, in the tag order of index.html (the model, the panel and the dock came last).
-  const order = [
-    'icons.js', 'search-results.js', 'session-view-model.js', 'session-list.js',
-    ...(legacyExists('session-launches.js') ? ['session-launches.js'] : []), ...FAMILY,
-  ];
+  const order = ['icons.js', 'search-results.js', 'session-view-model.js', 'session-list.js', ...(legacyExists('session-launches.js') ? ['session-launches.js'] : []), ...FAMILY];
   const /** @type {string[]} */ tags = [];
   for (const name of order) {
     if (!sources[name] || sources[name] === 'legacy') tags.push(`<script src="${name}"></script>`);
     else if (sources[name] === 'typescript') tags.push(inline(typescriptScript(name)));
   }
   if (tabSource === 'legacy') tags.push('<script src="sessions-tab.js"></script>');
-  const html = (opts.pageHtml || (h => h))(PAGE).replace('SCRIPTS', tags.join('\n'));
+  const html = (opts.pageHtml || ((h) => h))(PAGE).replace('SCRIPTS', tags.join('\n'));
 
   /** @type {string[]} */
   const log = [];
@@ -111,246 +86,260 @@ async function loadOverviewPage(golden, opts = {}) {
   const ids = sessionIds(sessions);
   /** What the scenarios change in the page's geometry. */
   const geometry = { cols: 2, width: 0, height: 0 };
-  const harnesses = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: false }];
+  const harnesses = [
+    { id: 'claude', enabled: true },
+    { id: 'codex', enabled: true },
+    { id: 'opencode', enabled: false },
+  ];
 
   const /** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ env = await loadPage({
-    html,
-    primitives: false,
-    localStorage: opts.localStorage || {},
-    results: { getHarnesses: () => Promise.resolve(harnesses), ...(opts.results || {}) },
-    beforeScripts: (/** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ page) => {
-      const w = page.window;
-      const doc = w.document;
-      if (kind === 'project') w.PROJECT_WINDOW = { projectId: 'p1' };
-      if (kind === 'session') w.SESSION_WINDOW = true;
+      html,
+      primitives: false,
+      localStorage: opts.localStorage || {},
+      results: { getHarnesses: () => Promise.resolve(harnesses), ...(opts.results || {}) },
+      beforeScripts: (/** @type {import('./types').PageEnv<import('./types').OverviewWindow>} */ page) => {
+        const w = page.window;
+        const doc = w.document;
+        if (kind === 'project') w.PROJECT_WINDOW = { projectId: 'p1' };
+        if (kind === 'session') w.SESSION_WINDOW = true;
 
-      // ---- geometry: jsdom has none ----
-      const /** @type {{ getBoundingClientRect(this: import('./types').PageElement): Omit<DOMRect, 'toJSON'> }} */ proto = w.HTMLElement.prototype;
-      const zero = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 };
-      proto.getBoundingClientRect = function () {
-        if (this.classList.contains('ov-card') && this.closest('.ov-cards')) {
-          const cards = [...this.closest('.ov-cards').querySelectorAll('.ov-card')];
-          const i = cards.indexOf(this);
-          const left = (i % geometry.cols) * 300;
-          const top = Math.floor(i / geometry.cols) * 200;
-          return { left, top, width: 280, height: 180, right: left + 280, bottom: top + 180, x: left, y: top };
-        }
-        return { ...zero };
-      };
-      Object.defineProperty(proto, 'clientWidth', { configurable: true, get: /** @this {HTMLElement} */ function () { return this.classList.contains('ov-cards') ? geometry.width : 0; } });
-      Object.defineProperty(proto, 'clientHeight', { configurable: true, get: /** @this {HTMLElement} */ function () { return this.classList.contains('ov-cards') ? geometry.height : 0; } });
-      Object.defineProperty(proto, 'offsetHeight', { configurable: true, get: /** @this {HTMLElement} */ function () { return this.classList.contains('ov-group-header') ? 28 : 0; } });
-      const realComputedStyle = w.getComputedStyle.bind(w);
-      w.getComputedStyle = (el, ...rest) => (el && el.classList && el.classList.contains('ov-cards')
-        ? { paddingLeft: '8px', paddingRight: '8px', paddingTop: '8px', paddingBottom: '8px' }
-        : realComputedStyle(el, ...rest));
-      w.CSS = { escape: s => String(s) };
+        fakeGeometry(w, geometry);
 
-      // ---- sessions and terminals ----
-      w.sessionMap = new w.Map();
-      w.openSessions = new w.Map();
-      w.activePtyIds = new w.Set();
-      w.attentionSessions = new w.Set();
-      w.responseReadySessions = new w.Set();
-      w.sessionBusyState = new w.Map();
-      w.pendingSessions = new w.Map();
-      w.ideLostSessions = new w.Set();
-      w.cachedAllProjects = [];
-      w.cachedProjects = [];
-      w.cachedProjectTree = { projects: PROJECTS.map(p => ({ ...p })) };
-      w.cachedProjectTreeAll = w.cachedProjectTree;
-      w.sessionEventTime = s => Date.parse(String(s.modified));
-      w.visibleSessionCount = visibleCount;
-      w.sessionMaxAgeDays = 365;
-      w.activeSessionId = null;
-      w.activeTab = tab;
-      w.projectsChangedWhileAway = false;
-      w.terminalsEl = doc.getElementById('terminals');
-      w.terminalArea = doc.getElementById('terminal-area');
-      w.terminalHeader = doc.getElementById('terminal-header');
-      w.placeholder = doc.getElementById('placeholder');
-      w.jsonlViewer = doc.getElementById('jsonl-viewer');
-      w.sessionFilters = doc.getElementById('session-filters');
-      w.searchBar = doc.getElementById('search-bar');
-      w.sidebarContent = doc.getElementById('sidebar-content');
-      w.gridViewActive = false;
-      w.isMac = true;
-      w.filePanelState = new w.Map();
-      w.currentPanelSessionId = null;
-      w.commandPalette = null;
-      w.innerWidth = 1000;
+        // ---- sessions and terminals ----
+        w.sessionMap = new w.Map();
+        w.openSessions = new w.Map();
+        w.activePtyIds = new w.Set();
+        w.attentionSessions = new w.Set();
+        w.responseReadySessions = new w.Set();
+        w.sessionBusyState = new w.Map();
+        w.pendingSessions = new w.Map();
+        w.ideLostSessions = new w.Set();
+        w.cachedAllProjects = [];
+        w.cachedProjects = [];
+        w.cachedProjectTree = { projects: PROJECTS.map((p) => ({ ...p })) };
+        w.cachedProjectTreeAll = w.cachedProjectTree;
+        w.sessionEventTime = (s) => Date.parse(String(s.modified));
+        w.visibleSessionCount = visibleCount;
+        w.sessionMaxAgeDays = 365;
+        w.activeSessionId = null;
+        w.activeTab = tab;
+        w.projectsChangedWhileAway = false;
+        w.terminalsEl = doc.getElementById('terminals');
+        w.terminalArea = doc.getElementById('terminal-area');
+        w.terminalHeader = doc.getElementById('terminal-header');
+        w.placeholder = doc.getElementById('placeholder');
+        w.jsonlViewer = doc.getElementById('jsonl-viewer');
+        w.sessionFilters = doc.getElementById('session-filters');
+        w.searchBar = doc.getElementById('search-bar');
+        w.sidebarContent = doc.getElementById('sidebar-content');
+        w.gridViewActive = false;
+        w.isMac = true;
+        w.filePanelState = new w.Map();
+        w.currentPanelSessionId = null;
+        w.commandPalette = null;
+        w.innerWidth = 1000;
 
-      /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
-      w.__openTerminal = (id, session, closed = false) => {
-        const element = doc.createElement('div');
-        element.className = 'terminal-container';
-        element.dataset.sessionId = id;
-        const xterm = doc.createElement('textarea');
-        xterm.className = 'xterm-helper-textarea';
-        element.appendChild(xterm);
-        doc.getElementById('terminals').appendChild(element);
-        w.sessionMap.set(id, session);
-        const entry = {
-          session, element, closed,
-          terminal: { focus: () => { log.push(`focus ${short(id)}`); xterm.focus(); }, scrollToBottom: () => log.push(`bottom ${short(id)}`) },
+        /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
+        w.__openTerminal = (id, session, closed = false) => {
+          const element = doc.createElement('div');
+          element.className = 'terminal-container';
+          element.dataset.sessionId = id;
+          const xterm = doc.createElement('textarea');
+          xterm.className = 'xterm-helper-textarea';
+          element.appendChild(xterm);
+          doc.getElementById('terminals').appendChild(element);
+          w.sessionMap.set(id, session);
+          const entry = {
+            session,
+            element,
+            closed,
+            terminal: {
+              focus: () => {
+                log.push(`focus ${short(id)}`);
+                xterm.focus();
+              },
+              scrollToBottom: () => log.push(`bottom ${short(id)}`),
+            },
+          };
+          w.openSessions.set(id, entry);
+          return entry;
         };
-        w.openSessions.set(id, entry); return entry;
-      };
-      /** A session in the state a scenario wants. */
-      w.__setState = (id, next) => {
-        const live = next !== 'stopped' && next !== 'closed';
-        if (live) w.activePtyIds.add(id); else w.activePtyIds.delete(id);
-        if (next === 'busy') w.sessionBusyState.set(id, true); else w.sessionBusyState.delete(id);
-        if (next === 'attention') w.attentionSessions.add(id); else w.attentionSessions.delete(id);
-        if (next === 'ready') w.responseReadySessions.add(id); else w.responseReadySessions.delete(id);
-        const entry = w.openSessions.get(id);
-        if (entry) entry.closed = next === 'stopped';
-      };
-      /** A session record: folders, runtimes and times in a fixed pattern. */
-      w.__makeSession = (i, more = {}) => ({
-        sessionId: `S${i + 1}-0000-aaaa-bbbb`,
-        name: `Session ${i + 1}`,
-        projectPath: String(FOLDERS[i % FOLDERS.length]),
-        runtime: i % 3 === 2 ? 'codex' : 'claude',
-        modified: new Date(BASE_TIME - i * 3600_000).toISOString(),
-        starred: i === 1,
-        messageCount: 3 + i,
-        commands: i % 2 === 0,
-        improve: i % 2 === 1,
-        ...more,
-      });
-      for (let i = 0; i < sessions; i++) {
-        const session = w.__makeSession(i);
-        const next = state(i);
-        w.sessionMap.set(session.sessionId, session);
-        if (next !== 'closed') w.__openTerminal(session.sessionId, session, next === 'stopped');
-        w.__setState(session.sessionId, next);
-      }
-      /** The folder lists app.js keeps (cachedAllProjects), rebuilt from the known sessions. */
-      w.__syncFolders = () => {
-        const all = [...w.sessionMap.values()];
-        const folders = [...new Set(all.map(s => s.projectPath))].map(projectPath => ({
-          projectPath, folder: String(projectPath).replace(/\//g, '-'), sessions: all.filter(s => s.projectPath === projectPath),
-        }));
-        w.cachedAllProjects = folders;
-        w.cachedProjects = folders;
-      };
-      w.__syncFolders();
-
-      // ---- what app.js and its neighbours give the page (stand-ins that record) ----
-      w.isSessionRunning = id => w.activePtyIds.has(id);
-      w.formatDate = d => `d${d.toISOString().slice(5, 16)}`;
-      w.cleanDisplayName = s => s;
-      w.escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      w.escapeAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-      w.projectForSession = s => {
-        const project = w.cachedProjectTreeAll.projects.find(p => s.projectPath === p.path || String(s.projectPath).startsWith(`${p.path}/`));
-        return project ? { project } : null;
-      };
-      w.projectRootLabel = () => null;
-      w.sessionTitle = s => `${s.name}`;
-      w.sessionMenuItems = s => [
-        { label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }, { label: 'Split right', splitItem: true },
-      ];
-      w.sessionWindowMenuItems = s => [{ label: 'Open in new window', onClick: () => log.push(`openInWindow ${short(s.sessionId)}`) }];
-      w.showContextMenu = (items, at) => {
-        const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-        const /** @type {(item: import('./types').MenuItem) => string} */ text = item => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.submenu ? ` > ${item.submenu.length}` : ''));
-        log.push(`menu [${items.map(text).join(' | ')}] ${where}`);
-        w.lastMenu = items;
-      };
-      w.PICONS = new Proxy({}, { get: (_, name) => (/** @type {number} */ size) => `<svg data-picon="${String(name)}" width="${size}"></svg>` });
-      w.hideAllViewers = () => log.push('hideAllViewers');
-      w.updateRunningIndicators = () => log.push('updateRunningIndicators');
-      w.setActiveSession = id => { log.push(`setActiveSession ${short(id)}`); w.activeSessionId = id; };
-      w.clearNotifications = id => log.push(`clearNotifications ${short(id)}`);
-      w.confirmAndStopSession = id => log.push(`confirmAndStopSession ${short(id)}`);
-      w.popOutSession = id => log.push(`popOutSession ${short(id)}`);
-      w.showSessionWindow = id => log.push(`showSessionWindow ${short(id)}`);
-      w.fitAndScroll = e => log.push(`fitAndScroll ${short(e.session.sessionId)}`);
-      w.safeFit = e => log.push(`safeFit ${short(e.session.sessionId)}`);
-      w.isAtBottom = () => true;
-      w.showTerminalHeader = s => log.push(`showTerminalHeader ${short(s.sessionId)}`);
-      w.sessionHasCommandCatalog = s => !!s.commands;
-      w.sessionCanImprove = s => !!s.improve;
-      w.openCommandPalette = () => log.push('openCommandPalette');
-      w.closeCommandPalette = () => log.push('closeCommandPalette');
-      w.openPromptImprover = () => log.push('openPromptImprover');
-      w.toggleProjectBrowser = () => log.push('toggleProjectBrowser');
-      w.refreshSidebar = () => log.push('refreshSidebar');
-      w.restoreTerminalArea = () => log.push('restoreTerminalArea');
-      w.loadProjects = () => { log.push('loadProjects'); return Promise.resolve(); };
-      w.refreshSessionsBar = () => log.push('refreshSessionsBar');
-      w.leaveTaskLogView = () => log.push('leaveTaskLogView');
-      w.openSession = s => { log.push(`openSession ${short(s.sessionId)}`); return Promise.resolve(); };
-      w.LAUNCH_CLIS = ['claude', 'codex', 'opencode'];
-      w.harnessLabel = id => id;
-      w.terminalGpu = { touch: id => log.push(`gpu.touch ${short(id)}`) };
-      let launched = 0;
-      w.resolveDefaultSessionOptions = async () => ({ model: 'sonnet' });
-      w.launchNewSession = async (project, options) => {
-        launched++;
-        const id = `N${launched}-0000-aaaa-bbbb`;
-        log.push(`launchNewSession ${project.projectPath} ${options.runtime}`);
-        w.__openTerminal(id, { sessionId: id, name: `New ${launched}`, projectPath: project.projectPath, runtime: options.runtime, modified: new Date(BASE_TIME + launched * 1000).toISOString() });
-        w.activePtyIds.add(id);
-        return id;
-      };
-      w.launchTerminalSession = async project => {
-        launched++;
-        const id = `T${launched}-0000-aaaa-bbbb`;
-        log.push(`launchTerminalSession ${project.projectPath}`);
-        w.__openTerminal(id, { sessionId: id, name: `Terminal ${launched}`, type: 'terminal', projectPath: project.projectPath, modified: new Date(BASE_TIME + launched * 1000).toISOString() });
-        w.activePtyIds.add(id);
-        return id;
-      };
-      let uuid = 0;
-      try { Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } }); } catch {}
-
-      // The panel's own stand-ins (projects-view.js and dialogs).
-      w.projectListGroups = (list, o) => ({
-        starred: list.filter(p => p.starred),
-        active: list.filter(p => !p.starred && !o.isSnoozed(p)),
-        snoozed: list.filter(p => !p.starred && o.isSnoozed(p)),
-      });
-      w.isProjectSnoozed = p => !!p.snoozed;
-      w.projectSortTime = () => 0;
-      w.encodeProjectPath = p => p.replace(/\//g, '-');
-      w.newSessionItems = project => [{ label: `Claude in ${project.name}` }, { label: `Codex in ${project.name}` }];
-      w.showAddProjectDialog = () => log.push('showAddProjectDialog');
-      w.showNewSessionPopover = folder => log.push(`showNewSessionPopover ${folder.projectPath}`);
-      w.confirmStopWork = async () => true;
-      w.stopRunningWork = async () => {};
-      w.findTreeProject = id => w.cachedProjectTreeAll.projects.find(p => p.id === id) || null;
-
-      // The sidebar tabs: app.js's handler sets activeTab; the Projects tab shows what it remembers (showProjectHome).
-      w.projectsUi = { selectedProjectId: null, remembered: new w.Map() };
-      w.rememberProjectSession = (projectId, id) => { log.push(`rememberProjectSession ${projectId} ${short(id)}`); w.projectsUi.remembered.set(projectId, id); };
-      w.saveProjectsUi = () => log.push('saveProjectsUi');
-      w.showProjectHome = () => log.push('showProjectHome');
-      for (const el of doc.querySelectorAll('.sidebar-tab')) {
-        el.addEventListener('click', () => {
-          const name = el.dataset.tab;
-          log.push(`tab ${name}${w.activeTab === name ? ' (already)' : ''}`);
-          w.activeTab = name;
-          doc.querySelectorAll('.sidebar-tab').forEach(t => t.classList.toggle('active', t === el));
-          // The Projects tab shows what the selected project remembers.
-          if (name === 'projects') {
-            const remembered = w.projectsUi.selectedProjectId && w.projectsUi.remembered.get(w.projectsUi.selectedProjectId);
-            if (remembered) w.showSession(remembered);
-          }
+        /** A session in the state a scenario wants. */
+        w.__setState = (id, next) => {
+          const live = next !== 'stopped' && next !== 'closed';
+          if (live) w.activePtyIds.add(id);
+          else w.activePtyIds.delete(id);
+          if (next === 'busy') w.sessionBusyState.set(id, true);
+          else w.sessionBusyState.delete(id);
+          if (next === 'attention') w.attentionSessions.add(id);
+          else w.attentionSessions.delete(id);
+          if (next === 'ready') w.responseReadySessions.add(id);
+          else w.responseReadySessions.delete(id);
+          const entry = w.openSessions.get(id);
+          if (entry) entry.closed = next === 'stopped';
+        };
+        /** A session record: folders, runtimes and times in a fixed pattern. */
+        w.__makeSession = (i, more = {}) => ({
+          sessionId: `S${i + 1}-0000-aaaa-bbbb`,
+          name: `Session ${i + 1}`,
+          projectPath: String(FOLDERS[i % FOLDERS.length]),
+          runtime: i % 3 === 2 ? 'codex' : 'claude',
+          modified: new Date(BASE_TIME - i * 3600_000).toISOString(),
+          starred: i === 1,
+          messageCount: 3 + i,
+          commands: i % 2 === 0,
+          improve: i % 2 === 1,
+          ...more,
         });
-      }
-      // The window's own showSession, which the Overview wraps on DOMContentLoaded.
-      w.showSession = id => { log.push(`showSession ${short(id)}`); if (id) w.activeSessionId = id; };
+        for (let i = 0; i < sessions; i++) {
+          const session = w.__makeSession(i);
+          const next = state(i);
+          w.sessionMap.set(session.sessionId, session);
+          if (next !== 'closed') w.__openTerminal(session.sessionId, session, next === 'stopped');
+          w.__setState(session.sessionId, next);
+        }
+        /** The folder lists app.js keeps (cachedAllProjects), rebuilt from the known sessions. */
+        w.__syncFolders = () => {
+          const all = [...w.sessionMap.values()];
+          const folders = [...new Set(all.map((s) => s.projectPath))].map((projectPath) => ({
+            projectPath,
+            folder: String(projectPath).replace(/\//g, '-'),
+            sessions: all.filter((s) => s.projectPath === projectPath),
+          }));
+          w.cachedAllProjects = folders;
+          w.cachedProjects = folders;
+        };
+        w.__syncFolders();
 
-      Object.assign(w, typeof extra === 'function' ? extra(w, { log, short, doc }) : extra);
-      // session-launches.js is an island since R20a (views/projects/session-launches.ts): its names
-      // (launchChip, launchMenuItems...) come in here, as islands-index.js gives them on the page.
-      if (!legacyExists('session-launches.js')) require('../../project-helpers-vm').installLaunchesInWindow(page.dom.getInternalVMContext());
-      w.eval(convertedScript);
-    },
-  });
+        // ---- what app.js and its neighbours give the page (stand-ins that record) ----
+        w.isSessionRunning = (id) => w.activePtyIds.has(id);
+        w.formatDate = (d) => `d${d.toISOString().slice(5, 16)}`;
+        w.cleanDisplayName = (s) => s;
+        w.escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        w.escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        w.projectForSession = (s) => {
+          const project = w.cachedProjectTreeAll.projects.find((p) => s.projectPath === p.path || String(s.projectPath).startsWith(`${p.path}/`));
+          return project ? { project } : null;
+        };
+        w.projectRootLabel = () => null;
+        w.sessionTitle = (s) => `${s.name}`;
+        w.sessionMenuItems = (s) => [{ label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }, { label: 'Split right', splitItem: true }];
+        w.sessionWindowMenuItems = (s) => [{ label: 'Open in new window', onClick: () => log.push(`openInWindow ${short(s.sessionId)}`) }];
+        w.showContextMenu = (items, at) => {
+          const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
+          const /** @type {(item: import('./types').MenuItem) => string} */ text = (item) => (item.sep ? '-' : item.head ? `# ${item.head}` : item.label + (item.submenu ? ` > ${item.submenu.length}` : ''));
+          log.push(`menu [${items.map(text).join(' | ')}] ${where}`);
+          w.lastMenu = items;
+        };
+        w.PICONS = new Proxy({}, { get: (_, name) => (/** @type {number} */ size) => `<svg data-picon="${String(name)}" width="${size}"></svg>` });
+        w.hideAllViewers = () => log.push('hideAllViewers');
+        w.updateRunningIndicators = () => log.push('updateRunningIndicators');
+        w.setActiveSession = (id) => {
+          log.push(`setActiveSession ${short(id)}`);
+          w.activeSessionId = id;
+        };
+        w.clearNotifications = (id) => log.push(`clearNotifications ${short(id)}`);
+        w.confirmAndStopSession = (id) => log.push(`confirmAndStopSession ${short(id)}`);
+        w.popOutSession = (id) => log.push(`popOutSession ${short(id)}`);
+        w.showSessionWindow = (id) => log.push(`showSessionWindow ${short(id)}`);
+        w.fitAndScroll = (e) => log.push(`fitAndScroll ${short(e.session.sessionId)}`);
+        w.safeFit = (e) => log.push(`safeFit ${short(e.session.sessionId)}`);
+        w.isAtBottom = () => true;
+        w.showTerminalHeader = (s) => log.push(`showTerminalHeader ${short(s.sessionId)}`);
+        w.sessionHasCommandCatalog = (s) => !!s.commands;
+        w.sessionCanImprove = (s) => !!s.improve;
+        w.openCommandPalette = () => log.push('openCommandPalette');
+        w.closeCommandPalette = () => log.push('closeCommandPalette');
+        w.openPromptImprover = () => log.push('openPromptImprover');
+        w.toggleProjectBrowser = () => log.push('toggleProjectBrowser');
+        w.refreshSidebar = () => log.push('refreshSidebar');
+        w.restoreTerminalArea = () => log.push('restoreTerminalArea');
+        w.loadProjects = () => {
+          log.push('loadProjects');
+          return Promise.resolve();
+        };
+        w.refreshSessionsBar = () => log.push('refreshSessionsBar');
+        w.leaveTaskLogView = () => log.push('leaveTaskLogView');
+        w.openSession = (s) => {
+          log.push(`openSession ${short(s.sessionId)}`);
+          return Promise.resolve();
+        };
+        w.LAUNCH_CLIS = ['claude', 'codex', 'opencode'];
+        w.harnessLabel = (id) => id;
+        w.terminalGpu = { touch: (id) => log.push(`gpu.touch ${short(id)}`) };
+        let launched = 0;
+        w.resolveDefaultSessionOptions = async () => ({ model: 'sonnet' });
+        w.launchNewSession = async (project, options) => {
+          launched++;
+          const id = `N${launched}-0000-aaaa-bbbb`;
+          log.push(`launchNewSession ${project.projectPath} ${options.runtime}`);
+          w.__openTerminal(id, { sessionId: id, name: `New ${launched}`, projectPath: project.projectPath, runtime: options.runtime, modified: new Date(BASE_TIME + launched * 1000).toISOString() });
+          w.activePtyIds.add(id);
+          return id;
+        };
+        w.launchTerminalSession = async (project) => {
+          launched++;
+          const id = `T${launched}-0000-aaaa-bbbb`;
+          log.push(`launchTerminalSession ${project.projectPath}`);
+          w.__openTerminal(id, { sessionId: id, name: `Terminal ${launched}`, type: 'terminal', projectPath: project.projectPath, modified: new Date(BASE_TIME + launched * 1000).toISOString() });
+          w.activePtyIds.add(id);
+          return id;
+        };
+        let uuid = 0;
+        try {
+          Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } });
+        } catch {}
+
+        // The panel's own stand-ins (projects-view.js and dialogs).
+        w.projectListGroups = (list, o) => ({
+          starred: list.filter((p) => p.starred),
+          active: list.filter((p) => !p.starred && !o.isSnoozed(p)),
+          snoozed: list.filter((p) => !p.starred && o.isSnoozed(p)),
+        });
+        w.isProjectSnoozed = (p) => !!p.snoozed;
+        w.projectSortTime = () => 0;
+        w.encodeProjectPath = (p) => p.replace(/\//g, '-');
+        w.newSessionItems = (project) => [{ label: `Claude in ${project.name}` }, { label: `Codex in ${project.name}` }];
+        w.showAddProjectDialog = () => log.push('showAddProjectDialog');
+        w.showNewSessionPopover = (folder) => log.push(`showNewSessionPopover ${folder.projectPath}`);
+        w.confirmStopWork = async () => true;
+        w.stopRunningWork = async () => {};
+        w.findTreeProject = (id) => w.cachedProjectTreeAll.projects.find((p) => p.id === id) || null;
+
+        // The sidebar tabs: app.js's handler sets activeTab; the Projects tab shows what it remembers (showProjectHome).
+        w.projectsUi = { selectedProjectId: null, remembered: new w.Map() };
+        w.rememberProjectSession = (projectId, id) => {
+          log.push(`rememberProjectSession ${projectId} ${short(id)}`);
+          w.projectsUi.remembered.set(projectId, id);
+        };
+        w.saveProjectsUi = () => log.push('saveProjectsUi');
+        w.showProjectHome = () => log.push('showProjectHome');
+        for (const el of doc.querySelectorAll('.sidebar-tab')) {
+          el.addEventListener('click', () => {
+            const name = el.dataset.tab;
+            log.push(`tab ${name}${w.activeTab === name ? ' (already)' : ''}`);
+            w.activeTab = name;
+            doc.querySelectorAll('.sidebar-tab').forEach((t) => t.classList.toggle('active', t === el));
+            // The Projects tab shows what the selected project remembers.
+            if (name === 'projects') {
+              const remembered = w.projectsUi.selectedProjectId && w.projectsUi.remembered.get(w.projectsUi.selectedProjectId);
+              if (remembered) w.showSession(remembered);
+            }
+          });
+        }
+        // The window's own showSession, which the Overview wraps on DOMContentLoaded.
+        w.showSession = (id) => {
+          log.push(`showSession ${short(id)}`);
+          if (id) w.activeSessionId = id;
+        };
+
+        Object.assign(w, typeof extra === 'function' ? extra(w, { log, short, doc }) : extra);
+        // session-launches.js is an island since R20a (views/projects/session-launches.ts): its names
+        // (launchChip, launchMenuItems...) come in here, as islands-index.js gives them on the page.
+        if (!legacyExists('session-launches.js')) require('../../project-helpers-vm').installLaunchesInWindow(page.dom.getInternalVMContext());
+        w.eval(convertedScript);
+      },
+    });
   const w = env.window;
   const doc = env.window.document;
   if (!opts.keepLoad) {
@@ -368,51 +357,66 @@ async function loadOverviewPage(golden, opts = {}) {
   }
 
   /** The place of each open terminal: where its container is and its classes. */
-  const terminals = () => Object.fromEntries([...w.openSessions].map(([id, entry]) => {
-    const el = entry.element;
-    const parent = el.parentNode;
-    let where = 'detached';
-    if (parent) {
-      if (parent.id === 'terminals') where = 'terminals';
-      else if (parent.classList && parent.classList.contains('ov-card')) where = `card ${short(parent.dataset.sessionId)}`;
-      else if (parent.classList && parent.classList.contains('ov-dock-pane')) where = `dock pane ${short(parent.dataset.sessionId)}`;
-      else where = `${parent.localName}${parent.id ? '#' + parent.id : ''}${parent.className ? '.' + String(parent.className).split(/\s+/).join('.') : ''}`;
-    }
-    return [short(id), `${where} [${[...el.classList].filter(c => c !== 'terminal-container').sort().join(' ')}]`];
-  }));
+  const terminals = () =>
+    Object.fromEntries(
+      [...w.openSessions].map(([id, entry]) => {
+        const el = entry.element;
+        const parent = el.parentNode;
+        let where = 'detached';
+        if (parent) {
+          if (parent.id === 'terminals') where = 'terminals';
+          else if (parent.classList && parent.classList.contains('ov-card')) where = `card ${short(parent.dataset.sessionId)}`;
+          else if (parent.classList && parent.classList.contains('ov-dock-pane')) where = `dock pane ${short(parent.dataset.sessionId)}`;
+          else where = `${parent.localName}${parent.id ? '#' + parent.id : ''}${parent.className ? '.' + String(parent.className).split(/\s+/).join('.') : ''}`;
+        }
+        return [
+          short(id),
+          `${where} [${[...el.classList]
+            .filter((c) => c !== 'terminal-container')
+            .sort()
+            .join(' ')}]`,
+        ];
+      }),
+    );
 
   /** What the page's own state says, beside the HTML. */
   const /** @type {() => unknown} */ overviewState = () => {
-    const ov = env.window.eval('ovState');
-    const scope = env.window.eval('typeof overviewScope === "undefined" ? undefined : overviewScope');
-    return JSON.parse(JSON.stringify({
-      open: !!ov.root,
-      isOpen: !!env.window.eval('typeof isSessionOverviewOpen === "function" && isSessionOverviewOpen()'),
-      page: ov.page,
-      pages: ov.pages,
-      order: [...ov.order].map(short),
-      pageOf: Object.fromEntries([...ov.pageOf].map(([id, p]) => [short(id), p])),
-      maximized: ov.maximized ? short(ov.maximized.session.sessionId) : null,
-      adopted: [...ov.adopted].map(short),
-      newIds: [...ov.newIds].map(short),
-      covered: ov.covered,
-      exit: ov.exit,
-      results: ov.results && { total: ov.results.total, runningIds: ov.results.runningIds.map(short) },
-      cards: [...ov.cards.values()].map(c => short(c.dataset.sessionId)),
-      groups: [...ov.groupEls.keys()],
-      layout: ov.layout && { grouped: ov.layout.grouped, carousels: ov.layout.carousels, paged: ov.layout.paged, shown: ov.layout.shown.map(s => `${s.group.key}${s.collapsed ? ' (collapsed)' : ''}: ${s.cards.map(c => (c.id ? short(c.id) : `older ${c.count}`)).join(',')}`) },
-      timer: !!ov.timer,
-      frame: !!ov.frame,
-      observers: { terminals: !!ov.terminalsObserver, cards: !!ov.cardsObserver, resize: !!ov.resizeObserver },
-      scope,
-      ready: env.window.eval('typeof sessionOverviewReady === "undefined" ? undefined : sessionOverviewReady'),
-    }));
-  };
+      const ov = env.window.eval('ovState');
+      const scope = env.window.eval('typeof overviewScope === "undefined" ? undefined : overviewScope');
+      return JSON.parse(
+        JSON.stringify({
+          open: !!ov.root,
+          isOpen: !!env.window.eval('typeof isSessionOverviewOpen === "function" && isSessionOverviewOpen()'),
+          page: ov.page,
+          pages: ov.pages,
+          order: [...ov.order].map(short),
+          pageOf: Object.fromEntries([...ov.pageOf].map(([id, p]) => [short(id), p])),
+          maximized: ov.maximized ? short(ov.maximized.session.sessionId) : null,
+          adopted: [...ov.adopted].map(short),
+          newIds: [...ov.newIds].map(short),
+          covered: ov.covered,
+          exit: ov.exit,
+          results: ov.results && { total: ov.results.total, runningIds: ov.results.runningIds.map(short) },
+          cards: [...ov.cards.values()].map((c) => short(c.dataset.sessionId)),
+          groups: [...ov.groupEls.keys()],
+          layout: ov.layout && { grouped: ov.layout.grouped, carousels: ov.layout.carousels, paged: ov.layout.paged, shown: ov.layout.shown.map((s) => `${s.group.key}${s.collapsed ? ' (collapsed)' : ''}: ${s.cards.map((c) => (c.id ? short(c.id) : `older ${c.count}`)).join(',')}`) },
+          timer: !!ov.timer,
+          frame: !!ov.frame,
+          observers: { terminals: !!ov.terminalsObserver, cards: !!ov.cardsObserver, resize: !!ov.resizeObserver },
+          scope,
+          ready: env.window.eval('typeof sessionOverviewReady === "undefined" ? undefined : sessionOverviewReady'),
+        }),
+      );
+    };
 
   const storedPrefs = (/** @type {string} */ key) => {
     const text = env.localStorage.getItem(key);
     if (!text) return null;
-    try { return JSON.stringify(JSON.parse(text)); } catch { return text; }
+    try {
+      return JSON.stringify(JSON.parse(text));
+    } catch {
+      return text;
+    }
   };
 
   /**
@@ -420,7 +424,7 @@ async function loadOverviewPage(golden, opts = {}) {
    * icons are many and long, and a change of one still shows).
    * @param {string} selector
    */
-  const htmlOf = selector => {
+  const htmlOf = (selector) => {
     const node = doc.querySelector(selector);
     if (!node) return '';
     const copy = node.cloneNode(true);
@@ -436,9 +440,14 @@ async function loadOverviewPage(golden, opts = {}) {
   const sidebar = () => {
     const shown = (/** @type {string} */ id) => doc.getElementById(id).style.display || 'shown';
     const bar = doc.querySelector('#overview-panel .ovp-results');
-    const text = (/** @type {string} */ sel) => { const el = bar && bar.querySelector(sel); return el && !el.hidden ? el.textContent : null; };
+    const text = (/** @type {string} */ sel) => {
+      const el = bar && bar.querySelector(sel);
+      return el && !el.hidden ? el.textContent : null;
+    };
     return {
-      filters: shown('session-filters'), search: shown('search-bar'), content: shown('sidebar-content'),
+      filters: shown('session-filters'),
+      search: shown('search-bar'),
+      content: shown('sidebar-content'),
       panel: doc.getElementById('overview-panel').hidden ? 'hidden' : 'shown',
       results: bar && !bar.hidden ? { count: text('.ovp-results-count'), restore: text('.ovp-restore'), stop: text('.ovp-stop') } : null,
     };
@@ -467,19 +476,9 @@ async function loadOverviewPage(golden, opts = {}) {
   };
 
   /** The card of a session on the page (live or closed). @param {string} id */
-  const card = id => doc.querySelector(`.ov-card[data-session-id="${id}"]`);
+  const card = (id) => doc.querySelector(`.ov-card[data-session-id="${id}"]`);
 
   return { env, w, doc, log, snap, htmlOf, ids, short, card, geometry, terminals, sources, legacy: legacyOverview() };
-}
-
-function mouse(/** @type {Element} */ el, /** @type {string} */ type, /** @type {import('./types').OverviewWindow} */ w, /** @type {MouseEventInit} */ init = {}) {
-  el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
-}
-
-function key(/** @type {EventTarget} */ target, /** @type {string} */ keyName, /** @type {import('./types').OverviewWindow} */ w, /** @type {KeyboardEventInit} */ mods = {}) {
-  const event = new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods });
-  target.dispatchEvent(event);
-  return event;
 }
 
 module.exports = { loadOverviewPage, mouse, key, GOLDENS, legacyOverview, sourcesOfFamily, BASE_TIME, FOLDERS, PROJECTS };

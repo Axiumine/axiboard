@@ -22,7 +22,10 @@ const TIMEOUT_MS = 5000;
 /** A file the user opens: a permission asked and answered late, a drive that wakes. */
 const ASKED_TIMEOUT_MS = 30000;
 
-interface Held { busy: number; hung: number }
+interface Held {
+  busy: number;
+  hung: number;
+}
 interface Job {
   place: string;
   timeoutMs: number;
@@ -34,8 +37,17 @@ interface Job {
   /** Over for good: its thread is free again, or it never took one. */
   done(): void;
 }
-interface FileLookupOptions { atOnce?: number; perPlace?: number; timeoutMs?: number; askedTimeoutMs?: number }
-interface RunOptions { key?: string; timeoutMs?: number; spare?: number }
+interface FileLookupOptions {
+  atOnce?: number;
+  perPlace?: number;
+  timeoutMs?: number;
+  askedTimeoutMs?: number;
+}
+interface RunOptions {
+  key?: string;
+  timeoutMs?: number;
+  spare?: number;
+}
 /** How a lookup failed; `later` on one refused without being tried: calls `then` once it can be. */
 type Refusal = NodeJS.ErrnoException & { later?: (then: () => void) => void };
 
@@ -93,7 +105,7 @@ class Threads {
   /** A lookup that waits its turn: what the user opens ahead of the lists'. */
   add(job: Job): void {
     const queue = (): void => {
-      this.waiting.splice(job.spare ? this.waiting.filter(each => each.spare).length : this.waiting.length, 0, job);
+      this.waiting.splice(job.spare ? this.waiting.filter((each) => each.spare).length : this.waiting.length, 0, job);
       this.pump();
     };
     // A place that did not answer last time takes the last thread only after the others asked with it.
@@ -109,7 +121,7 @@ class Threads {
 
   private tell(): void {
     for (const [then, places] of this.asking) {
-      if ([...places].every(place => this.stuck(place))) continue;
+      if ([...places].every((place) => this.stuck(place))) continue;
       this.asking.delete(then);
       queueMicrotask(then);
     }
@@ -135,8 +147,8 @@ class Threads {
   }
 
   private giveUp(): void {
-    const lost = this.waiting.filter(job => this.stuck(job.place, job.spare));
-    this.waiting = this.waiting.filter(job => !lost.includes(job));
+    const lost = this.waiting.filter((job) => this.stuck(job.place, job.spare));
+    this.waiting = this.waiting.filter((job) => !lost.includes(job));
     for (const job of lost) {
       job.done();
       job.reject(this.refusal(job.place));
@@ -163,14 +175,20 @@ class Threads {
     };
     // Inside an async function: a `work` that throws frees its thread too.
     void (async () => job.work())().then(
-      (value) => { free(); job.resolve(value); },
-      (err: unknown) => { free(); job.reject(err); },
+      (value) => {
+        free();
+        job.resolve(value);
+      },
+      (err: unknown) => {
+        free();
+        job.reject(err);
+      },
     );
   }
 
   private pump(): void {
     for (;;) {
-      const next = this.waiting.findIndex(job => this.all.busy < this.atOnce + job.spare && this.at(job.place).busy < this.perPlace + job.spare);
+      const next = this.waiting.findIndex((job) => this.all.busy < this.atOnce + job.spare && this.at(job.place).busy < this.perPlace + job.spare);
       if (next < 0) return;
       for (const job of this.waiting.splice(next, 1)) this.start(job);
     }
@@ -193,7 +211,9 @@ function createFileLookup({ atOnce = AT_ONCE, perPlace = PER_PLACE, timeoutMs = 
     if (threads.stuck(place, spare)) return Promise.reject(threads.refusal(place));
     // `done` is only ever called later, so the key is set before it can be forgotten.
     const answer = new Promise<unknown>((resolve, reject) => {
-      const done = (): void => { if (key !== undefined) asked.delete(key); };
+      const done = (): void => {
+        if (key !== undefined) asked.delete(key);
+      };
       threads.add({ place, timeoutMs: limit, spare, work, resolve, reject, done });
     });
     if (key !== undefined) asked.set(key, answer);
@@ -223,9 +243,13 @@ const fileLookup = createFileLookup();
 async function lookEach<T, R>(paths: () => readonly string[], look: (filePath: string) => Promise<T>, answer: (looked: Map<string, T>) => R): Promise<R> {
   const looked = new Map<string, T>();
   for (;;) {
-    const fresh = [...new Set(paths())].filter(filePath => !looked.has(filePath));
+    const fresh = [...new Set(paths())].filter((filePath) => !looked.has(filePath));
     if (!fresh.length) return answer(looked);
-    await Promise.all(fresh.map(async (filePath) => { looked.set(filePath, await look(filePath)); }));
+    await Promise.all(
+      fresh.map(async (filePath) => {
+        looked.set(filePath, await look(filePath));
+      }),
+    );
   }
 }
 

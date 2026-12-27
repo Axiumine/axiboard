@@ -6,7 +6,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 const setup = vi.hoisted(() => ({ calls: 0, licenses: { name: 'store' } }));
 
 vi.mock('./SettingsPanel', () => ({
-  setupSettings: () => { setup.calls++; return { licenses: setup.licenses }; },
+  setupSettings: () => {
+    setup.calls++;
+    return { licenses: setup.licenses };
+  },
 }));
 vi.mock('./LicensesDialog', () => ({
   LicensesDialog: ({ store }: { store: { name: string } }) => <p id="licenses-dialog">{store.name}</p>,

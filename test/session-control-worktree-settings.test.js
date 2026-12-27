@@ -29,7 +29,10 @@ after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 /** What stays when the app closes: the settings, the sessions' rows and the project's folders. */
 function createStore({ global = {}, repo = {} } = {}) {
   return {
-    settings: new Map([['global', global], [`project:${REPO}`, repo]]),
+    settings: new Map([
+      ['global', global],
+      [`project:${REPO}`, repo],
+    ]),
     rows: new Map([['lead', {}]]),
     folders: [],
     live: new Map([['lead', REPO]]), // a running session and its folder
@@ -41,24 +44,33 @@ function startApp(store) {
   const launches = [];
   const given = { texts: null };
   const nothing = () => {};
-  const settingsFor = folder => ({ ...DEFAULTS, ...store.settings.get('global'), ...store.settings.get(`project:${folder}`) });
+  const settingsFor = (folder) => ({ ...DEFAULTS, ...store.settings.get('global'), ...store.settings.get(`project:${folder}`) });
   const project = { id: 'p1', name: 'App', root: REPO };
   const wiring = new SessionControlWiring({
     make: {
-      createSessionControl, createControlTokens, createSquadStore, createSquadDelivery,
+      createSessionControl,
+      createControlTokens,
+      createSquadStore,
+      createSquadDelivery,
       createMcpHttpServer: () => ({ start: async () => 1, stop: async () => {}, url: () => 'http://127.0.0.1:1/mcp' }),
       createRpcHandler: () => nothing,
-      createOpencodeTools: (options) => { given.texts = options.texts; return { rekey: nothing, state: () => null, hasTools: () => false }; },
+      createOpencodeTools: (options) => {
+        given.texts = options.texts;
+        return { rekey: nothing, state: () => null, hasTools: () => false };
+      },
     },
-    app: { getVersion: () => '1.2.3' }, ipcMain: { handle: nothing },
+    app: { getVersion: () => '1.2.3' },
+    ipcMain: { handle: nothing },
     log: { info: nothing, warn: nothing, error: (...args) => assert.fail(args.join(' ')) },
     db: {
       DATA_DIR: dataDir,
-      getMeta: id => store.rows.get(id) ?? null,
+      getMeta: (id) => store.rows.get(id) ?? null,
       getCachedSessionInfo: () => null,
-      setSessionLaunch: (id, link) => { store.rows.set(id, { ...store.rows.get(id), ...link }); },
-      countLaunchedBy: id => [...store.rows.values()].filter(row => row.launchedBy === id).length,
-      squadMembers: squadId => [...store.rows].filter(([, row]) => row.squadId === squadId).map(([sessionId, row]) => ({ sessionId, squadName: row.squadName })),
+      setSessionLaunch: (id, link) => {
+        store.rows.set(id, { ...store.rows.get(id), ...link });
+      },
+      countLaunchedBy: (id) => [...store.rows.values()].filter((row) => row.launchedBy === id).length,
+      squadMembers: (squadId) => [...store.rows].filter(([, row]) => row.squadId === squadId).map(([sessionId, row]) => ({ sessionId, squadName: row.squadName })),
       listProjects: () => [project],
       listProjectFolders: () => store.folders,
       listTracks: () => [],
@@ -79,9 +91,13 @@ function startApp(store) {
         return { sessionId };
       },
     },
-    emit: nothing, addSink: nothing, getHarness: nothing,
-    getSetting: key => store.settings.get(key) ?? null,
-    setSetting: (key, value) => { store.settings.set(key, value); },
+    emit: nothing,
+    addSink: nothing,
+    getHarness: nothing,
+    getSetting: (key) => store.settings.get(key) ?? null,
+    setSetting: (key, value) => {
+      store.settings.set(key, value);
+    },
     settingsFor,
     isCliEnabled: () => true,
     createWorktree: async (_projectId, { branch }) => {
@@ -94,7 +110,9 @@ function startApp(store) {
     buildProjectsFromCache: () => [],
   });
   return {
-    launches, store, given,
+    launches,
+    store,
+    given,
     /** Start a session that must start; its id. */
     async start(caller, args = {}) {
       const result = await wiring.control.call(caller, 'start_session', { prompt: 'Do the work', ...args });
@@ -107,7 +125,7 @@ function startApp(store) {
       assert.equal(result.ok, false);
       return result.error;
     },
-    mayCall: id => wiring.control.checkCaller(id),
+    mayCall: (id) => wiring.control.checkCaller(id),
   };
 }
 
@@ -117,7 +135,10 @@ test('a session in a worktree starts others with the settings of the folder the 
   const app = startApp(createStore(STRICT));
   const child = await app.start('lead', { worktree: 'feat/parser' });
   await app.start(child);
-  assert.deepEqual(app.launches, [{ folder: TREE, permissionMode: 'plan' }, { folder: TREE, permissionMode: 'plan' }]);
+  assert.deepEqual(app.launches, [
+    { folder: TREE, permissionMode: 'plan' },
+    { folder: TREE, permissionMode: 'plan' },
+  ]);
 });
 
 test('the same after a restart of the app', async () => {
@@ -134,7 +155,10 @@ test('a worktree made from a worktree keeps to the first folder', async () => {
   const child = await app.start('lead', { worktree: 'feat/parser' });
   const grandchild = await app.start(child, { worktree: 'feat/lexer' });
   await app.start(grandchild);
-  assert.deepEqual(app.launches.map(launch => launch.permissionMode), ['plan', 'plan', 'plan']);
+  assert.deepEqual(
+    app.launches.map((launch) => launch.permissionMode),
+    ['plan', 'plan', 'plan'],
+  );
 });
 
 test('what the user sets for the worktree itself comes first, one setting at a time', async () => {
@@ -144,7 +168,10 @@ test('what the user sets for the worktree itself comes first, one setting at a t
   await app.start(child);
   app.store.settings.set(`project:${TREE}`, { permissionMode: 'acceptEdits' });
   await app.start(child);
-  assert.deepEqual(app.launches.slice(1).map(launch => launch.permissionMode), ['plan', 'acceptEdits']);
+  assert.deepEqual(
+    app.launches.slice(1).map((launch) => launch.permissionMode),
+    ['plan', 'acceptEdits'],
+  );
 });
 
 test("in a worktree the user made, the settings are the ones the user's own sessions get there", async () => {
@@ -167,7 +194,10 @@ test("the tools' switch of the first folder holds in its worktrees too", async (
 
 test('two worktrees that replaced each other do not go round in a circle', async () => {
   const store = createStore(STRICT);
-  store.settings.set('agentSessions:worktrees', [[TREE, `${REPO}.worktrees/old`], [`${REPO}.worktrees/old`, TREE]]);
+  store.settings.set('agentSessions:worktrees', [
+    [TREE, `${REPO}.worktrees/old`],
+    [`${REPO}.worktrees/old`, TREE],
+  ]);
   store.live.set('own', TREE);
   store.rows.set('own', {});
   const app = startApp(store);
@@ -177,7 +207,10 @@ test('two worktrees that replaced each other do not go round in a circle', async
 
 test('only the last 500 are remembered, and not one that could not be made', async () => {
   const store = createStore(STRICT);
-  store.settings.set('agentSessions:worktrees', Array.from({ length: 500 }, (_, i) => [`/trees/${i}`, REPO]));
+  store.settings.set(
+    'agentSessions:worktrees',
+    Array.from({ length: 500 }, (_, i) => [`/trees/${i}`, REPO]),
+  );
   const app = startApp(store);
   await app.start('lead', { worktree: 'feat/parser' });
   const kept = store.settings.get('agentSessions:worktrees');

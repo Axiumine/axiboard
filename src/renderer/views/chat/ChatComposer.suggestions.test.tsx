@@ -17,12 +17,21 @@ let settingsChanged: ((change: SettingsChange) => void)[] = [];
 const api = {
   sendInput: vi.fn<(sessionId: string, data: string) => void>(),
   getSetting: vi.fn<() => Promise<unknown>>(),
-  onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => { settingsChanged.push(callback); }),
+  onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => {
+    settingsChanged.push(callback);
+  }),
   getCommandCatalog: vi.fn<(sessionId: string, options: { runtime: string }) => Promise<CommandCatalog | null>>(),
 };
 
 const command = (name: string, extra: Partial<CommandDoc> = {}): CommandDoc => ({
-  id: `codex:slash:${name}`, cli: 'codex', kind: 'slash', command: `/${name}`, name, description: `Does ${name}`, source: 'official-docs', ...extra,
+  id: `codex:slash:${name}`,
+  cli: 'codex',
+  kind: 'slash',
+  command: `/${name}`,
+  name,
+  description: `Does ${name}`,
+  source: 'official-docs',
+  ...extra,
 });
 const catalog = partly<CommandCatalog>({ cli: 'codex', target: 'agent', entries: [command('compact', { inputArgs: '[instructions]' }), command('config'), command('model')] });
 
@@ -96,7 +105,9 @@ describe('the list', () => {
   });
 
   test('the active command is scrolled into view', async () => {
-    const scrolled = vi.fn<(this: Element) => void>(function scroll(this: Element) { expect(this.getAttribute('aria-selected')).toBe('true'); });
+    const scrolled = vi.fn<(this: Element) => void>(function scroll(this: Element) {
+      expect(this.getAttribute('aria-selected')).toBe('true');
+    });
     Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true });
     await show();
     await type('/');
@@ -146,7 +157,7 @@ describe('the list', () => {
     dropChatDraft('s2');
   });
 
-  test('keys with a modifier stay the field\'s', async () => {
+  test("keys with a modifier stay the field's", async () => {
     await show();
     await type('/co');
     for (const init of [{ shiftKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true }]) expect(press('ArrowDown', init)).toBe(false);
@@ -155,7 +166,7 @@ describe('the list', () => {
     expect(getChatDraft('s1')).toBe('/co');
   });
 
-  test('keys that are not the list\'s are left alone', async () => {
+  test("keys that are not the list's are left alone", async () => {
     await show();
     await type('/co');
     expect(press('a')).toBe(false);
@@ -188,11 +199,13 @@ describe('nothing to suggest', () => {
   test('turning the switch off closes the list', async () => {
     await show();
     await type('/');
-    act(() => { for (const changed of settingsChanged) changed({ settings: { commandSuggestions: false }, changed: ['commandSuggestions'] }); });
+    act(() => {
+      for (const changed of settingsChanged) changed({ settings: { commandSuggestions: false }, changed: ['commandSuggestions'] });
+    });
     expect(list()).toBeNull();
   });
 
-  test('a session from before the CLI was recorded is asked about as Claude\'s', async () => {
+  test("a session from before the CLI was recorded is asked about as Claude's", async () => {
     sessionMap().set('s1', { sessionId: 's1' });
     await show();
     await type('/');

@@ -18,11 +18,15 @@ const STATE_COLORS: Readonly<Record<string, string>> = { ok: colors.running, fix
 /** A command to run on the computer, to select or to copy. */
 function Command({ label, command }: { label: string; command: string }) {
   const [copied, setCopied] = useState('');
-  const copy = () => { void Clipboard.setStringAsync(command).then(() => setCopied(command)); };
+  const copy = () => {
+    void Clipboard.setStringAsync(command).then(() => setCopied(command));
+  };
   const isCopied = copied === command;
   return (
     <View style={styles.command}>
-      <Text style={styles.commandText} selectable><Code>{command}</Code></Text>
+      <Text style={styles.commandText} selectable>
+        <Code>{command}</Code>
+      </Text>
       <FactoryButton label={isCopied ? 'Copied' : 'Copy'} accessibilityLabel={`${isCopied ? 'Copied: the' : 'Copy the'} command for ${label}`} onPress={copy} />
     </View>
   );
@@ -45,7 +49,10 @@ function PartRow({ part, row, isWaiting }: PartNow) {
 }
 
 function summaryOf(parts: NonNullable<InstallationNow['parts']>): string {
-  return installationSummary(parts.flatMap(({ row, isWaiting }) => (row && !isWaiting ? [row] : [])), parts.length);
+  return installationSummary(
+    parts.flatMap(({ row, isWaiting }) => (row && !isWaiting ? [row] : [])),
+    parts.length,
+  );
 }
 
 /**
@@ -59,7 +66,10 @@ export function InstallationSection() {
   const [open, setOpen] = useState(false);
   const { parts, problem } = useInstallation(open);
   if (!supported) return null;
-  const check = () => { setOpen(true); checkAgain(); };
+  const check = () => {
+    setOpen(true);
+    checkAgain();
+  };
   const isChecking = open && !problem && (!parts || parts.some(({ isWaiting }) => isWaiting));
   return (
     <Section title="Installation" action={isChecking ? 'Checking…' : open ? 'Check again' : 'Check'} onAction={isChecking ? () => {} : check}>

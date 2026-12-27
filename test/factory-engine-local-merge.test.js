@@ -12,7 +12,10 @@ test('a ready branch the person merged into the base ends the job: merged, workt
   const h = createRig();
   h.state.repo = null;
   h.enable();
-  h.gitOps.isAncestor = async (...args) => { h.calls.push(['isAncestor', ...args]); return true; };
+  h.gitOps.isAncestor = async (...args) => {
+    h.calls.push(['isAncestor', ...args]);
+    return true;
+  };
   h.job(READY);
   await h.settle();
   const job = h.get('001-job');
@@ -36,7 +39,9 @@ test('a ready branch not merged yet, a job with a pull request on GitHub, or one
 
   const github = createRig();
   github.enable();
-  github.gitOps.isAncestor = async () => { throw new Error('not asked on GitHub'); };
+  github.gitOps.isAncestor = async () => {
+    throw new Error('not asked on GitHub');
+  };
   github.job(READY);
   await github.settle();
   assert.equal(github.stage('001-job'), 'pr-ready');
@@ -45,7 +50,9 @@ test('a ready branch not merged yet, a job with a pull request on GitHub, or one
   const nameless = createRig();
   nameless.state.repo = null;
   nameless.enable();
-  nameless.gitOps.isAncestor = async () => { throw new Error('not asked without a branch'); };
+  nameless.gitOps.isAncestor = async () => {
+    throw new Error('not asked without a branch');
+  };
   nameless.job({ ...READY, branch: undefined });
   await nameless.settle();
   assert.equal(nameless.stage('001-job'), 'pr-ready');

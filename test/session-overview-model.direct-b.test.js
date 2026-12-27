@@ -13,27 +13,27 @@ const model = require(srcPaths.file('src/renderer/views/overview/session-overvie
 const sessionLaunches = require(srcPaths.file('src/renderer/views/projects/session-launches.ts'));
 
 // Objects compare as plain copies.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 const LAZY = new Set(model.overviewLazyNames);
-const constant = name => plain(LAZY.has(name) ? model.overviewConstant(name) : model[name]);
-const fn = name => model[name];
+const constant = (name) => plain(LAZY.has(name) ? model.overviewConstant(name) : model[name]);
+const fn = (name) => model[name];
 
 const NOW = new Date(2026, 5, 15, 10, 0).getTime();
 const day = 86400000;
-const ago = days => NOW - days * day;
+const ago = (days) => NOW - days * day;
 
 // A session whose last activity was `days` ago; the model reads it through ctx.timeOf.
 const s = (id, extra = {}) => ({ sessionId: id, modified: new Date(ago(extra.days ?? 1)).toISOString(), projectPath: '/Users/demo/app', ...extra });
-const labelOf = p => p.split('/').filter(Boolean).slice(-1)[0];
+const labelOf = (p) => p.split('/').filter(Boolean).slice(-1)[0];
 const ctxFor = (extra = {}) => ({
   isOpen: () => true,
   isRunning: () => false,
   needsInput: () => false,
   isBusy: () => false,
   isResponseReady: () => false,
-  timeOf: x => Date.parse(x.modified),
-  folderOf: x => ({ key: x.projectPath, label: labelOf(x.projectPath) }),
-  projectOf: x => x.project || null,
+  timeOf: (x) => Date.parse(x.modified),
+  folderOf: (x) => ({ key: x.projectPath, label: labelOf(x.projectPath) }),
+  projectOf: (x) => x.project || null,
   searchIds: null,
   leftOut: new Set(),
   excludeIds: new Set(),
@@ -47,12 +47,11 @@ const ctxFor = (extra = {}) => ({
 });
 const prefsWith = (extra = {}) => {
   const base = plain(constant('OVERVIEW_DEFAULTS'));
-  return { ...base, ...extra, filters: { ...base.filters, ...extra.filters }, sort: { ...base.sort, ...extra.sort },
-    group: { ...base.group, ...extra.group }, layout: { ...base.layout, ...extra.layout }, search: { ...base.search, ...extra.search } };
+  return { ...base, ...extra, filters: { ...base.filters, ...extra.filters }, sort: { ...base.sort, ...extra.sort }, group: { ...base.group, ...extra.group }, layout: { ...base.layout, ...extra.layout }, search: { ...base.search, ...extra.search } };
 };
 const build = (sessions, prefsExtra, ctxExtra) => plain(fn('buildOverview')(sessions, prefsWith(prefsExtra), ctxFor(ctxExtra)));
-const cardIds = group => group.cards.map(c => c.id);
-const allIds = result => result.groups.flatMap(cardIds);
+const cardIds = (group) => group.cards.map((c) => c.id);
+const allIds = (result) => result.groups.flatMap(cardIds);
 
 test('cards follow the chosen sort and direction on resort', () => {
   const sessions = [
@@ -62,7 +61,7 @@ test('cards follow the chosen sort and direction on resort', () => {
   ];
   const running = new Set(['a']);
   const input = new Set(['c']);
-  const ctx = { resort: true, isRunning: id => running.has(id) || input.has(id), needsInput: id => input.has(id) };
+  const ctx = { resort: true, isRunning: (id) => running.has(id) || input.has(id), needsInput: (id) => input.has(id) };
   const order = (sort, extra = {}) => cardIds(build(sessions, { sort }, { ...ctx, ...extra }).groups[0]);
   assert.deepEqual(order({ by: 'activity', dir: 'desc' }), ['c', 'b', 'a']);
   assert.deepEqual(order({ by: 'activity', dir: 'asc' }), ['a', 'b', 'c']);
@@ -75,26 +74,25 @@ test('cards follow the chosen sort and direction on resort', () => {
 });
 
 test('closed cards are truncated per group, open ones never, and a search, a filter or an expanded group shows all', () => {
-  const sessions = [
-    s('open', { days: 0.5 }),
-    s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 }),
-    s('c5', { days: 40, starred: 1 }), s('c6', { days: 41 }),
-  ];
+  const sessions = [s('open', { days: 0.5 }), s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 }), s('c5', { days: 40, starred: 1 }), s('c6', { days: 41 })];
   const open = new Set(['open']);
-  const ctx = { isOpen: id => open.has(id), visibleCount: 2 };
+  const ctx = { isOpen: (id) => open.has(id), visibleCount: 2 };
   const base = build(sessions, { includeClosed: true }, ctx);
   const group = base.groups[0];
   assert.deepEqual(cardIds(group), ['open', 'c1', 'c2', 'c5']);
-  assert.deepEqual(group.older.map(c => c.id), ['c3', 'c4', 'c6']);
+  assert.deepEqual(
+    group.older.map((c) => c.id),
+    ['c3', 'c4', 'c6'],
+  );
 
   const key = group.key;
   assert.deepEqual(build(sessions, { includeClosed: true }, { ...ctx, expanded: new Set([key]) }).groups[0].older, []);
   assert.equal(build(sessions, { includeClosed: true }, { ...ctx, expanded: new Set([key]) }).groups[0].cards.length, 7);
-  assert.equal(build(sessions, { includeClosed: true }, { ...ctx, searchIds: new Set(sessions.map(x => x.sessionId)) }).groups[0].cards.length, 7);
+  assert.equal(build(sessions, { includeClosed: true }, { ...ctx, searchIds: new Set(sessions.map((x) => x.sessionId)) }).groups[0].cards.length, 7);
   assert.equal(build(sessions, { includeClosed: true, filters: { clis: ['claude'] } }, ctx).groups[0].cards.length, 7);
 
   // Open sessions are never held back, however many and however old.
-  const many = [1, 2, 3, 4, 5].map(i => s('o' + i, { days: 60 + i }));
+  const many = [1, 2, 3, 4, 5].map((i) => s('o' + i, { days: 60 + i }));
   const everyone = build(many, {}, { visibleCount: 1, maxAgeDays: 1 });
   assert.equal(everyone.groups[0].cards.length, 5);
   assert.deepEqual(everyone.groups[0].older, []);
@@ -105,14 +103,10 @@ test('closed cards are truncated per group, open ones never, and a search, a fil
 });
 
 test('closed sessions sharing a slug show the latest with the earlier count', () => {
-  const sessions = [
-    s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }),
-    s('y1', { slug: 'other', days: 1 }),
-    s('o1', { slug: 'job', days: 4 }), s('o2', { slug: 'job', days: 5 }),
-  ];
+  const sessions = [s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }), s('y1', { slug: 'other', days: 1 }), s('o1', { slug: 'job', days: 4 }), s('o2', { slug: 'job', days: 5 })];
   const open = new Set(['o1', 'o2']);
-  const group = build(sessions, { includeClosed: true }, { isOpen: id => open.has(id) }).groups[0];
-  const byId = Object.fromEntries(group.cards.map(c => [c.id, c]));
+  const group = build(sessions, { includeClosed: true }, { isOpen: (id) => open.has(id) }).groups[0];
+  const byId = Object.fromEntries(group.cards.map((c) => [c.id, c]));
   assert.deepEqual(Object.keys(byId).sort(), ['o1', 'o2', 'x2', 'y1']);
   assert.equal(byId.x2.earlier, 2);
   assert.equal(byId.y1.earlier, 0);
@@ -120,12 +114,9 @@ test('closed sessions sharing a slug show the latest with the earlier count', ()
 });
 
 test('a card lists the earlier sessions of its slug, newest first', () => {
-  const sessions = [
-    s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }),
-    s('y1', { slug: 'other', days: 1 }),
-  ];
+  const sessions = [s('x1', { slug: 'job', days: 3 }), s('x2', { slug: 'job', days: 1 }), s('x3', { slug: 'job', days: 2 }), s('y1', { slug: 'other', days: 1 })];
   const group = build(sessions, { includeClosed: true }, { isOpen: () => false }).groups[0];
-  const byId = Object.fromEntries(group.cards.map(c => [c.id, c]));
+  const byId = Object.fromEntries(group.cards.map((c) => [c.id, c]));
   assert.deepEqual(byId.x2.earlierIds, ['x3', 'x1']);
   assert.equal(byId.x2.earlier, 2);
   assert.deepEqual(byId.y1.earlierIds, []);
@@ -139,7 +130,7 @@ test('a resumed session keeps its place', () => {
   assert.deepEqual(cardIds(first.groups[0]), ['a', 'b', 'c']);
   const previousOrder = new Map([[first.groups[0].key, ['a', 'b', 'c']]]);
   const resumed = [s('a', { days: 1 }), s('b', { days: 0 }), s('c', { days: 3 })];
-  const ctx = { isOpen: id => id === 'b', isRunning: id => id === 'b', previousOrder };
+  const ctx = { isOpen: (id) => id === 'b', isRunning: (id) => id === 'b', previousOrder };
   const later = build(resumed, { includeClosed: true }, ctx).groups[0];
   assert.deepEqual(cardIds(later), ['a', 'b', 'c']);
   assert.equal(later.cards[1].live, true);
@@ -148,11 +139,14 @@ test('a resumed session keeps its place', () => {
   const previousGroups = ['/Users/demo/alpha', '/Users/demo/beta'];
   const moved = [folders[0], s('b', { days: 0, projectPath: '/Users/demo/beta' })];
   const groups = build(moved, { includeClosed: true, group: { by: 'folder' } }, { ...ctx, previousGroups }).groups;
-  assert.deepEqual(groups.map(g => g.key), previousGroups);
+  assert.deepEqual(
+    groups.map((g) => g.key),
+    previousGroups,
+  );
 });
 
 test('a session just started goes on top of its group, also with closed cards shown', () => {
-  const places = result => fn('overviewPlaces')(result.groups);
+  const places = (result) => fn('overviewPlaces')(result.groups);
   const closed = [s('c1', { days: 1 }), s('c2', { days: 2 })];
   const first = build(closed, { includeClosed: true }, { isOpen: () => false });
   assert.deepEqual(cardIds(first.groups[0]), ['c1', 'c2']);
@@ -164,7 +158,7 @@ test('a session just started goes on top of its group, also with closed cards sh
   assert.deepEqual(cardIds(gap.groups[0]), ['c1', 'c2', 'n']);
 
   // Its terminal is there and it is new: on top, the known cards in their places.
-  const live = { isOpen: id => id === 'n', isRunning: id => id === 'n' };
+  const live = { isOpen: (id) => id === 'n', isRunning: (id) => id === 'n' };
   const onTop = build(started, { includeClosed: true }, { ...live, previousOrder: places(gap), newIds: new Set(['n']) });
   assert.deepEqual(cardIds(onTop.groups[0]), ['n', 'c1', 'c2']);
   assert.equal(onTop.groups[0].cards[0].live, true);
@@ -184,7 +178,7 @@ test('closed sessions a search brings in go after the live ones, and a new live 
   const live = [s('live1', { days: 2 }), s('live2', { days: 3 })];
   const closed = [s('c0', { days: 0.1 }), s('c1', { days: 0.2 }), s('c2', { days: 0.3 })];
   const open = new Set(['live1', 'live2']);
-  const ctx = { isOpen: id => open.has(id) };
+  const ctx = { isOpen: (id) => open.has(id) };
   const first = build(live, {}, ctx);
   assert.deepEqual(cardIds(first.groups[0]), ['live1', 'live2']);
   const previousOrder = new Map([[first.groups[0].key, ['live1', 'live2']]]);
@@ -204,13 +198,10 @@ test('closed sessions a search brings in go after the live ones, and a new live 
 
 test('held-back and earlier sessions keep their places from one render to the next', () => {
   // overviewPlaces is what the page passes back as previousOrder.
-  const places = result => fn('overviewPlaces')(result.groups);
+  const places = (result) => fn('overviewPlaces')(result.groups);
   const placesIn = (result, key) => Array.from(places(result).get(key));
-  const sessions = [
-    s('open', { days: 0.5 }),
-    s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 }),
-  ];
-  const ctx = { isOpen: id => id === 'open', visibleCount: 2 };
+  const sessions = [s('open', { days: 0.5 }), s('c1', { days: 1 }), s('c2', { days: 2 }), s('c3', { days: 3 }), s('c4', { days: 4 })];
+  const ctx = { isOpen: (id) => id === 'open', visibleCount: 2 };
   const first = build(sessions, { includeClosed: true }, ctx);
   assert.deepEqual(cardIds(first.groups[0]), ['open', 'c1', 'c2']);
   const key = first.groups[0].key;
@@ -218,7 +209,10 @@ test('held-back and earlier sessions keep their places from one render to the ne
   // The held-back ones are not new cards: they stay behind "+ N older".
   const second = build(sessions, { includeClosed: true }, { ...ctx, previousOrder: places(first) });
   assert.deepEqual(cardIds(second.groups[0]), ['open', 'c1', 'c2']);
-  assert.deepEqual(second.groups[0].older.map(c => c.id), ['c3', 'c4']);
+  assert.deepEqual(
+    second.groups[0].older.map((c) => c.id),
+    ['c3', 'c4'],
+  );
   // Shown all ("+ N older"), they come after the others.
   const expanded = build(sessions, { includeClosed: true }, { ...ctx, previousOrder: places(first), expanded: new Set([key]) });
   assert.deepEqual(cardIds(expanded.groups[0]), ['open', 'c1', 'c2', 'c3', 'c4']);
@@ -229,7 +223,7 @@ test('held-back and earlier sessions keep their places from one render to the ne
   assert.deepEqual(cardIds(before.groups[0]), ['a', 'x2', 'c']);
   assert.deepEqual(placesIn(before, key), ['a', 'x2', 'x1', 'c']);
   const resumed = [slugged[0], s('x2', { slug: 'job', days: 0 }), slugged[2], slugged[3]];
-  const after = build(resumed, { includeClosed: true }, { isOpen: id => id === 'x2', previousOrder: places(before) });
+  const after = build(resumed, { includeClosed: true }, { isOpen: (id) => id === 'x2', previousOrder: places(before) });
   assert.deepEqual(cardIds(after.groups[0]), ['a', 'x2', 'x1', 'c']);
 });
 
@@ -291,8 +285,13 @@ test('the lifecycle ignores the close its own mount causes', () => {
   const calls = [];
   let lifecycle;
   lifecycle = fn('createOverviewLifecycle')({
-    mount() { calls.push('mount'); lifecycle.close('page'); },
-    unmount(reason) { calls.push('unmount:' + reason); },
+    mount() {
+      calls.push('mount');
+      lifecycle.close('page');
+    },
+    unmount(reason) {
+      calls.push('unmount:' + reason);
+    },
   });
   assert.equal(lifecycle.isOpen(), false);
   lifecycle.close('tab');
@@ -319,17 +318,23 @@ test('Launched by: a launcher with the sessions it started, those of a launcher 
     s('other', { summary: 'More', days: 5 }),
   ];
   const index = launches.buildLaunchIndex(sessions);
-  const ctx = { launchGroupOf: session => launches.launchGroupOf(session, index) };
+  const ctx = { launchGroupOf: (session) => launches.launchGroupOf(session, index) };
   const groups = build(sessions, { group: { by: 'launcher' } }, ctx).groups;
-  assert.deepEqual(groups.map(g => [g.key, g.label, g.kind]), [
-    ['p', 'Fix parser and the sessions it started', 'other'],
-    ['c1', 'Started by Write the tests', 'other'],
-    ['none', 'Not started by a session', 'other'],
-  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.key, g.label, g.kind]),
+    [
+      ['p', 'Fix parser and the sessions it started', 'other'],
+      ['c1', 'Started by Write the tests', 'other'],
+      ['none', 'Not started by a session', 'other'],
+    ],
+  );
   assert.deepEqual(groups.map(cardIds), [['c1', 'p', 'c2'], ['g'], ['alone', 'other']]);
   // Last also when the last render had it first.
   const again = build(sessions, { group: { by: 'launcher' } }, { ...ctx, previousGroups: ['none', 'c1', 'p'] }).groups;
-  assert.deepEqual(again.map(g => g.key), ['c1', 'p', 'none']);
+  assert.deepEqual(
+    again.map((g) => g.key),
+    ['c1', 'p', 'none'],
+  );
   assert.equal(fn('normalizeOverviewPrefs')({ group: { by: 'launcher' } }).group.by, 'launcher', 'a choice that is kept');
 });
 
@@ -358,7 +363,7 @@ test('overviewClamp rounds, clamps and falls back on anything that is not a fini
 });
 
 test('overviewCliOf names the CLI of a session', () => {
-  const cliOf = session => fn('overviewCliOf')(session);
+  const cliOf = (session) => fn('overviewCliOf')(session);
   assert.equal(cliOf({ type: 'terminal', runtime: 'codex' }), 'terminal');
   assert.equal(cliOf({ runtime: 'codex' }), 'codex');
   assert.equal(cliOf({ runtime: 'opencode' }), 'opencode');
@@ -368,7 +373,7 @@ test('overviewCliOf names the CLI of a session', () => {
 
 test('orderCards: sorted without an earlier order, kept places with one, new live cards on top, brought-in closed ones last', () => {
   const card = (id, sortTime, live = true) => ({ id, sortTime, live, pinned: false, running: false, session: { sessionId: id } });
-  const order = (cards, options) => plain(fn('orderCards')(cards, options).map(c => c.id));
+  const order = (cards, options) => plain(fn('orderCards')(cards, options).map((c) => c.id));
   const sort = { by: 'activity', dir: 'desc' };
   const cards = [card('a', 1), card('b', 3), card('c', 2)];
   assert.deepEqual(order(cards, { sort }), ['b', 'c', 'a']);
@@ -384,7 +389,7 @@ test('orderCards: sorted without an earlier order, kept places with one, new liv
 
 test('in a project there is no project to group by, and a folder filter of another project is dropped', () => {
   const sessions = [s('a', { projectPath: '/Users/demo/app' }), s('b', { projectPath: '/Users/demo/lib', days: 2 })];
-  const place = path => ({ place: { kind: 'folder', path } });
+  const place = (path) => ({ place: { kind: 'folder', path } });
   assert.equal(build(sessions, { group: { by: 'project' } }, { inProject: true }).groups.length, 1);
   assert.deepEqual(allIds(build(sessions, { filters: place('/elsewhere') }, { inProject: true })).sort(), ['a', 'b']);
   assert.deepEqual(allIds(build(sessions, { filters: place('/Users/demo/lib') }, { inProject: true })), ['b']);
@@ -396,5 +401,11 @@ test('the places of a render list each card, its earlier sessions and the cards 
     { key: 'g', cards: [{ id: 'a', earlierIds: ['a0', 'a1'] }, { id: 'b' }], older: [{ id: 'o', earlierIds: ['o0'] }] },
     { key: 'h', cards: [], older: [] },
   ]);
-  assert.deepEqual([...places], [['g', ['a', 'a0', 'a1', 'b', 'o', 'o0']], ['h', []]]);
+  assert.deepEqual(
+    [...places],
+    [
+      ['g', ['a', 'a0', 'a1', 'b', 'o', 'o0']],
+      ['h', []],
+    ],
+  );
 });

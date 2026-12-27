@@ -48,8 +48,7 @@ function sayWorking({ sessions }: SourceData['sessions']): Said {
 }
 
 /** “Sessions: 2, Factory: 1”. Not with Map.groupBy: the engine of the phone app has none. */
-const perTab = (needs: readonly Need[]): string =>
-  [...new Set(needs.map(({ from }) => from))].map(tab => `${tab}: ${needs.filter(({ from }) => from === tab).length}`).join(', ');
+const perTab = (needs: readonly Need[]): string => [...new Set(needs.map(({ from }) => from))].map((tab) => `${tab}: ${needs.filter(({ from }) => from === tab).length}`).join(', ');
 
 /** Why there may be more than what is counted; nothing when it is all. */
 function missingOf({ gaps: { trouble, asOf }, isLeast }: { gaps: Gaps; isLeast: boolean }, now: number): string {
@@ -82,7 +81,11 @@ const sayTodos = ({ todos }: SourceData['plan']): Said => ({ value: written(acti
 const PULLS: Action = { op: 'open-tab', tab: 'git', view: 'pulls' };
 
 /** Why a number of pull requests is only the least there are. */
-const missingIn = ({ parts }: PullsSource): string => [troubleOf(parts, 'pulls')].flatMap(trouble => [trouble?.text, trouble?.why]).filter(Boolean).join(': ');
+const missingIn = ({ parts }: PullsSource): string =>
+  [troubleOf(parts, 'pulls')]
+    .flatMap((trouble) => [trouble?.text, trouble?.why])
+    .filter(Boolean)
+    .join(': ');
 
 /** The pull requests of GitHub and the merge requests of GitLab. */
 function sayPulls(source: PullsSource): Said {
@@ -93,7 +96,7 @@ function sayPulls(source: PullsSource): Said {
 
 function sayFailedChecks(source: PullsSource): Said {
   const { parts } = source;
-  const failed = itemsOf(parts).filter(pull => checksSign(pull)?.tone === 'bad').length;
+  const failed = itemsOf(parts).filter((pull) => checksSign(pull)?.tone === 'bad').length;
   // Of a repository with too many to list, some are not looked at.
   const isUnlisted = parts.some(({ items, total }) => total > items.length);
   const isWhole = totalOf(parts).isWhole && !isUnlisted;
@@ -119,12 +122,11 @@ function costsOf(input: WidgetInput): Figure[] {
   const { cost } = input.sources;
   if (cost?.state === 'ready') {
     const { parts, isPartial = false } = cost.value;
-    return costFigures(parts, { when: PERIOD, isPartial }).map(figure => ({ ...figure, open: ACTIVITY }));
+    return costFigures(parts, { when: PERIOD, isPartial }).map((figure) => ({ ...figure, open: ACTIVITY }));
   }
   const last = cost?.state === 'error' ? cost.last?.value : undefined;
   if (!last) return [{ key: 'cost', label: `cost · ${PERIOD}`, ...sayOf(input, 'cost', () => READING) }];
-  return costFigures(last.parts, { when: PERIOD, isPartial: !!last.isPartial })
-    .map(({ key, label, value, hint }) => ({ key, label, ...sayOf(input, 'cost', () => ({ value, ...(hint && { hint }), open: ACTIVITY })) }));
+  return costFigures(last.parts, { when: PERIOD, isPartial: !!last.isPartial }).map(({ key, label, value, hint }) => ({ key, label, ...sayOf(input, 'cost', () => ({ value, ...(hint && { hint }), open: ACTIVITY })) }));
 }
 
 /** What failed, all of it or a repository of it, with the way to read it again; and the oldest time of what is shown in its place. */
@@ -148,7 +150,7 @@ function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): Pick
 const SOURCES: readonly SourceName[] = ['sessions', ...NEEDS_SOURCES, 'plan', 'pulls', 'cost'];
 
 function kpiView(input: WidgetInput): WidgetView {
-  if (!SOURCES.some(name => input.sources[name])) return { state: 'loading' };
+  if (!SOURCES.some((name) => input.sources[name])) return { state: 'loading' };
   const figures: Figure[] = [
     { key: 'working', label: 'working', ...sayOf(input, 'sessions', sayWorking) },
     { key: 'waiting', label: 'need you', isFirst: true, ...sayNeeds(input) },

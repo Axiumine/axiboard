@@ -9,7 +9,15 @@ import type { ShellProject } from './shell-state';
 import { pickOf } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 
-const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] });
+const project = partly<ShellProject>({
+  id: 'p1',
+  name: 'Alpha',
+  root: '/demo/alpha',
+  folders: [
+    { path: '/demo/alpha', mode: 'direct' },
+    { path: '/demo/beta', mode: 'direct' },
+  ],
+});
 
 describe('cwdOptions', () => {
   test('the default first, then the extras, then each folder once', () => {

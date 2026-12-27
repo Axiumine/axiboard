@@ -15,9 +15,18 @@ const RULE = '─'.repeat(60);
 function terminal(id, calls, lines) {
   const cell = (ch) => ({ getWidth: () => 1, getChars: () => ch, isDim: () => 0, isBold: () => 0, isInverse: () => 0, isFgDefault: () => true, getFgColor: () => 0 });
   return {
-    cols: 60, rows: lines.length,
+    cols: 60,
+    rows: lines.length,
     focus: () => calls.push(['focus', id]),
-    buffer: { active: { baseY: 0, getLine: (y) => { const chars = Array.from(lines[y] || ''); return { length: chars.length, getCell: (x) => cell(chars[x]) }; } } },
+    buffer: {
+      active: {
+        baseY: 0,
+        getLine: (y) => {
+          const chars = Array.from(lines[y] || '');
+          return { length: chars.length, getCell: (x) => cell(chars[x]) };
+        },
+      },
+    },
   };
 }
 
@@ -33,8 +42,13 @@ async function setup({ active = 's2', busy = [], ptys = ['s1', 's2'], screen = '
     scripts: ['icons.js', 'session-config.js', 'utils.js'],
     api: { api: { platform: 'darwin', sendInput: (id, text) => calls.push(['input', id, text]) } },
     globals: {
-      isMac: true, openSessions, sessionMap: new Map(), activePtyIds: new Set(ptys), attentionSessions: new Set(),
-      sessionBusyState: new Map(busy.map((id) => [id, true])), activeSessionId: active,
+      isMac: true,
+      openSessions,
+      sessionMap: new Map(),
+      activePtyIds: new Set(ptys),
+      attentionSessions: new Set(),
+      sessionBusyState: new Map(busy.map((id) => [id, true])),
+      activeSessionId: active,
       showSession: (id) => calls.push(['show', id]),
       focusCommandTerminal: (id) => calls.push(['focusTerminal', id]),
       commandCatalogState: (id) => (busy.includes(id) ? 'busy' : 'idle'),
@@ -61,7 +75,10 @@ test('Insert goes into the session the window was opened for, and that session i
   const res = main.applyToSession({ sessionId: 's1', cli: 'claude', how: 'insert', readText: 'fix it', readConfident: true, text: 'Fix the login.\nRun the tests.' });
   assert.deepEqual(JSON.parse(JSON.stringify(res)), { ok: true });
   assert.deepEqual(calls[0], ['input', 's1', 'Fix the login.\x1b[13;2uRun the tests.']);
-  assert.deepEqual(calls.slice(1), [['show', 's1'], ['focusTerminal', 's1']]);
+  assert.deepEqual(calls.slice(1), [
+    ['show', 's1'],
+    ['focusTerminal', 's1'],
+  ]);
   await view.unmount();
 });
 
@@ -70,7 +87,10 @@ test('Replace clears what was read, then types, in that session only, while it i
   const res = main.applyToSession({ sessionId: 's1', cli: 'claude', how: 'replace', readText: 'fix it', readConfident: true, text: 'Fix the login.' });
   assert.equal(res.ok, true);
   await view.tick(60);
-  assert.deepEqual(calls.filter(c => c[0] === 'input').slice(0, 2), [['input', 's1', `\x05${'\x7f'.repeat(10)}`], ['input', 's1', 'Fix the login.']]);
+  assert.deepEqual(calls.filter((c) => c[0] === 'input').slice(0, 2), [
+    ['input', 's1', `\x05${'\x7f'.repeat(10)}`],
+    ['input', 's1', 'Fix the login.'],
+  ]);
   await view.unmount();
 
   const busy = await setup({ busy: ['s1'] });
@@ -119,7 +139,7 @@ test('a session in a window of its own is not read here, so Replace stays off', 
   const res = main.applyToSession({ sessionId: 's1', cli: 'claude', how: 'replace', readText: 'fix it', readConfident: true, text: 'Fix the login.' });
   assert.equal(res.ok, false);
   assert.match(res.error, /could not be read for sure|changed since it was read/);
-  assert.equal(calls.filter(call => call[0] === 'input').length, 0, 'nothing typed into the live session');
+  assert.equal(calls.filter((call) => call[0] === 'input').length, 0, 'nothing typed into the live session');
   // Back in the main window, it is read again.
   entry.shadow = false;
   assert.equal(main.readSessionPrompt(entry, 'claude').confident, true);

@@ -11,8 +11,12 @@ async function load() {
   return import('./find-history');
 }
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { vi.restoreAllMocks(); });
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 test('a list that is stored is read once, without what is not text', async () => {
   localStorage.setItem(KEY, JSON.stringify(['one', 2, null, 'three']));
@@ -46,7 +50,9 @@ test('a value goes to the end once, is kept, and the list has a limit', async ()
 });
 
 test('a page that cannot store keeps the list in memory', async () => {
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
   const { pushHistory, readHistory } = await load();
   pushHistory('find', 'kept');
   expect(readHistory('find')).toEqual(['kept']);

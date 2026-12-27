@@ -17,15 +17,27 @@ import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 
 type Draft = {
-  source: string; target: string; title: string; description: string; draft: boolean; squash: boolean; removeSourceBranch: boolean;
-  assignees: Choice[]; reviewers: Choice[]; labels: Choice[]; milestone: Choice[];
+  source: string;
+  target: string;
+  title: string;
+  description: string;
+  draft: boolean;
+  squash: boolean;
+  removeSourceBranch: boolean;
+  assignees: Choice[];
+  reviewers: Choice[];
+  labels: Choice[];
+  milestone: Choice[];
 };
 
 const EMPTY: Draft = { source: '', target: '', title: '', description: '', draft: false, squash: false, removeSourceBranch: false, assignees: [], reviewers: [], labels: [], milestone: [] };
 
 /** A title from a branch's name, as the desktop fills it: the last part, in words. */
 function titleFromBranch(branch: string): string {
-  const words = branch.slice(branch.lastIndexOf('/') + 1).replace(/[-_]+/g, ' ').trim();
+  const words = branch
+    .slice(branch.lastIndexOf('/') + 1)
+    .replace(/[-_]+/g, ' ')
+    .trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -39,8 +51,14 @@ function refusal({ source, target, title }: Draft): string {
 function paramsOf({ source, target, assignees, reviewers, labels, milestone, ...fields }: Draft) {
   const ids = (list: Choice[]) => list.map((item) => Number(item.key));
   return {
-    kind: 'create', ...fields, sourceBranch: source, targetBranch: target, assigneeIds: ids(assignees), reviewerIds: ids(reviewers),
-    labels: labels.map((item) => item.key), ...(milestone[0] && { milestoneId: Number(milestone[0].key) }),
+    kind: 'create',
+    ...fields,
+    sourceBranch: source,
+    targetBranch: target,
+    assigneeIds: ids(assignees),
+    reviewerIds: ids(reviewers),
+    labels: labels.map((item) => item.key),
+    ...(milestone[0] && { milestoneId: Number(milestone[0].key) }),
   };
 }
 
@@ -63,7 +81,10 @@ function Form({ repo }: { repo: RepoRef }) {
   const [template, setTemplate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const patch = (next: Partial<Draft>) => { setDraft((was) => ({ ...was, ...next })); setError(''); };
+  const patch = (next: Partial<Draft>) => {
+    setDraft((was) => ({ ...was, ...next }));
+    setError('');
+  };
   const filled = { ...draft, target: draft.target || listed?.ref || '' };
   const branch = (name: string) => (name ? [{ key: name, label: name }] : []);
 
@@ -81,10 +102,16 @@ function Form({ repo }: { repo: RepoRef }) {
     setBusy(true);
     const answer = await editMergeRequest(repo, paramsOf(filled));
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitLab did not create the merge request.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitLab did not create the merge request.');
+      return;
+    }
     setGitlabNotice(repo.projectId, { kind: 'ok', text: answer.message || 'Merge request created.' });
     const iid = (answer.result as { iid?: number } | undefined)?.iid;
-    if (!iid) { router.back(); return; }
+    if (!iid) {
+      router.back();
+      return;
+    }
     router.replace({ pathname: '/gitlab/mr/[iid]', params: { iid: String(iid), projectId: repo.projectId, folder: repo.folder, remote: repo.remote ?? '', title: filled.title } });
   };
 
@@ -99,7 +126,15 @@ function Form({ repo }: { repo: RepoRef }) {
       {listed?.items?.length ? (
         <>
           <Label>Template</Label>
-          <SelectRow title="Start from a template" placeholder="Use a template" choices={listed.items.map((item) => ({ key: item.path, label: item.name }))} selected={template} onSelect={(path) => { choose(path).catch(() => {}); }} />
+          <SelectRow
+            title="Start from a template"
+            placeholder="Use a template"
+            choices={listed.items.map((item) => ({ key: item.path, label: item.name }))}
+            selected={template}
+            onSelect={(path) => {
+              choose(path).catch(() => {});
+            }}
+          />
         </>
       ) : null}
       <Label>Description</Label>

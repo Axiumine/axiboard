@@ -123,7 +123,10 @@ function TileButton({ name, title, icon, hidden, active, pressed, onPress }: Til
       aria-label={title}
       aria-pressed={pressed}
       hidden={hidden}
-      onClick={e => { e.stopPropagation(); onPress(e.currentTarget); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPress(e.currentTarget);
+      }}
       dangerouslySetInnerHTML={{ __html: icon }}
     />
   );
@@ -157,8 +160,12 @@ function PaneTitle({ name, p }: Readonly<{ name: string; p: TilePanePaint | null
         )}
       </span>
       <span className="tile-pane-spacer" />
-      <span className={`tile-pane-status ${p && p.running ? 'running' : 'stopped'}`} title={p ? p.statusTitle : undefined}>{p ? p.label : ''}</span>
-      <span className="tile-pane-ide mcp-toggle enabled" title="IDE Emulation is active. Go to Global Settings to disable." hidden={hiddenWithout(p, 'ide')}>IDE Emulation</span>
+      <span className={`tile-pane-status ${p && p.running ? 'running' : 'stopped'}`} title={p ? p.statusTitle : undefined}>
+        {p ? p.label : ''}
+      </span>
+      <span className="tile-pane-ide mcp-toggle enabled" title="IDE Emulation is active. Go to Global Settings to disable." hidden={hiddenWithout(p, 'ide')}>
+        IDE Emulation
+      </span>
     </>
   );
 }
@@ -172,15 +179,7 @@ function PaneButtons({ model, config }: PaneProps) {
     <>
       <TileButton name="commands" title="Commands" icon={icons.commands} hidden={hiddenWithout(p, 'commands')} onPress={handlers.commands} />
       <TileButton name="improve" title="Improve prompt" icon={icons.improve} hidden={hiddenWithout(p, 'improve')} onPress={handlers.improve} />
-      <TileButton
-        name="files"
-        title="Browse project files"
-        icon={icons.files}
-        hidden={config.filesHidden}
-        active={!!p && p.filesOpen}
-        pressed={p ? p.filesOpen : undefined}
-        onPress={handlers.files}
-      />
+      <TileButton name="files" title="Browse project files" icon={icons.files} hidden={config.filesHidden} active={!!p && p.filesOpen} pressed={p ? p.filesOpen : undefined} onPress={handlers.files} />
       <TileButton name="window" title={windowLabel} icon={icons.window} hidden={hiddenWithout(p, 'window')} onPress={handlers.window} />
       <TileButton name="split" title="Split" icon={icons.split} hidden={hiddenWithout(p, 'split')} onPress={handlers.split} />
       <TileButton name="max" title="Maximize" icon={icons.max} active={!!p && p.zoomed} onPress={handlers.max} />
@@ -196,12 +195,7 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: Tile
   const p = model.painted;
   return (
     <>
-      <div
-        className="tile-pane-header"
-        onClick={handlers.headerClick}
-        onDoubleClick={handlers.headerDoubleClick}
-        onContextMenu={handlers.headerContextMenu}
-      >
+      <div className="tile-pane-header" onClick={handlers.headerClick} onDoubleClick={handlers.headerDoubleClick} onContextMenu={handlers.headerContextMenu}>
         <PaneTitle name={model.name} p={p} />
         <PaneButtons model={model} config={config} />
       </div>
@@ -213,8 +207,13 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: Tile
             <button
               type="button"
               className="tile-resume-btn"
-              onClick={e => { e.stopPropagation(); handlers.resume(e.currentTarget); }}
-            >Resume</button>
+              onClick={(e) => {
+                e.stopPropagation();
+                handlers.resume(e.currentTarget);
+              }}
+            >
+              Resume
+            </button>
           </div>
         )}
       </TerminalSlot>
@@ -222,7 +221,11 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: Tile
   );
 }
 
-interface PaneEntry { config: TilePaneConfig; model: TilePaneModel; slot: TilePaneSlot }
+interface PaneEntry {
+  config: TilePaneConfig;
+  model: TilePaneModel;
+  slot: TilePaneSlot;
+}
 const panes = new WeakMap<Element, PaneEntry>();
 
 function draw(pane: HTMLElement, entry: PaneEntry): void {

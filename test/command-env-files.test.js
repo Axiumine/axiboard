@@ -25,8 +25,14 @@ function world(t, withFiles = ['root', 'repo', 'nested']) {
     fs.mkdirSync(dirs[name], { recursive: true });
   }
   for (const name of withFiles) fs.writeFileSync(path.join(dirs[name], 'local.sh'), `ORDER="$ORDER ${name}"\n`);
-  const projects = [{ id: 'p1', root: dirs.root }, { id: 'p2', root: dirs.other }];
-  const folders = [{ projectId: 'p1', path: dirs.nested }, { projectId: 'p1', path: dirs.repo }];
+  const projects = [
+    { id: 'p1', root: dirs.root },
+    { id: 'p2', root: dirs.other },
+  ];
+  const folders = [
+    { projectId: 'p1', path: dirs.nested },
+    { projectId: 'p1', path: dirs.repo },
+  ];
   const db = { listProjects: () => projects, listAllProjectFolders: () => folders };
   const files = (...names) => names.map((name) => path.join(dirs[name], 'local.sh'));
   return { base, dirs, db, projects, folders, files };
@@ -85,14 +91,24 @@ test('a task of tasks.json sources the files of its project folder before it sta
   const task = { label: 'dev', type: 'shell', executable: 'make', args: [], cwd: dirs.root, env: {}, dependsOn: [], dependsOrder: 'parallel', supported: true };
   const asked = [];
   const manager = createTaskManager({
-    pty: { spawn: (file, args) => { spawns.push(args.at(-1)); return { onData() {}, onExit() {}, kill() {} }; } },
+    pty: {
+      spawn: (file, args) => {
+        spawns.push(args.at(-1));
+        return { onData() {}, onExit() {}, kill() {} };
+      },
+    },
     loadProjectTasks: () => [task],
     getShellProfile: () => ({ path: '/bin/zsh', args: [] }),
-    envFiles: (folder) => { asked.push(folder); return ['/demo/local.sh']; },
+    envFiles: (folder) => {
+      asked.push(folder);
+      return ['/demo/local.sh'];
+    },
     log: { info() {}, warn() {} },
   });
   manager.startTask(dirs.root, 'dev');
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(asked, [dirs.root]);
   assert.deepEqual(spawns, ["set -a; . '/demo/local.sh'; set +a; make"]);
 });
@@ -102,7 +118,10 @@ test('a worktree hook sources the files too, also when one of their commands fai
   fs.appendFileSync(path.join(dirs.root, 'local.sh'), 'false\n');
   const shell = process.env.SHELL;
   process.env.SHELL = '/bin/sh';
-  t.after(() => { if (shell === undefined) delete process.env.SHELL; else process.env.SHELL = shell; });
+  t.after(() => {
+    if (shell === undefined) delete process.env.SHELL;
+    else process.env.SHELL = shell;
+  });
   worktrees.init({ db, projects: {}, commandEnv: () => ({ PATH: process.env.PATH, HOME: dirs.outside }) });
   const ran = await worktrees.runUserCommand('echo "ran$ORDER"', dirs.outside, { AXIBOARD_MAIN_WORKTREE: dirs.nested });
   assert.equal(ran.ok, true, ran.output);

@@ -43,7 +43,7 @@ export function createRunSchedule(deps: RunScheduleDeps) {
   async function optionsFor(callerId: string, schedule: ScheduleInfo, { project, folder, cli }: Placed): Promise<Record<string, unknown>> {
     const callerFolder = deps.runningSession(callerId)?.projectPath ?? folder;
     const settings = deps.settingsFor(callerFolder);
-    const refusal = deps.limits.refusalFor(callerId, settings) ?? await deps.limits.quotaRefusal(cli, project?.id ?? null, settings);
+    const refusal = deps.limits.refusalFor(callerId, settings) ?? (await deps.limits.quotaRefusal(cli, project?.id ?? null, settings));
     if (refusal) deps.refuse(refusal);
     return sessionConfig.resolveOptions(cli, { ...deps.settingsFor(folder) }, schedule.sessionConfig[cli] ?? {});
   }
@@ -53,10 +53,19 @@ export function createRunSchedule(deps: RunScheduleDeps) {
     const options = await optionsFor(caller.id, schedule, place);
     const callerWas = caller.id;
     const { link, hadSquad } = placeInSquad(deps, callerWas, cli);
-    const launched = await deps.launcher.launch({
-      mode: 'new', projectPath: folder, projectId: project?.id ?? null, trackId: schedule.trackId, runtime: cli,
-      initialPrompt: startingPrompt(schedule.prompt), scheduleId: schedule.id, options,
-    }, { launch: link, renewTrust: true });
+    const launched = await deps.launcher.launch(
+      {
+        mode: 'new',
+        projectPath: folder,
+        projectId: project?.id ?? null,
+        trackId: schedule.trackId,
+        runtime: cli,
+        initialPrompt: startingPrompt(schedule.prompt),
+        scheduleId: schedule.id,
+        options,
+      },
+      { launch: link, renewTrust: true },
+    );
     if (launched.error) deps.refuse(launched.error);
     const sessionId = deps.live.noteStarted(launched.sessionId);
     deps.squadLinks.join(caller.id, { sessionId, link, callerWas, hadSquad });

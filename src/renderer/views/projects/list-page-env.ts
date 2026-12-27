@@ -44,32 +44,77 @@ import { sessionRowViews } from './list-env';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
 /** A ListEnv function: `target` is read when it is called (the modules import each other in cycles). */
-const call = <A extends unknown[], R>(target: () => (...args: A) => R) => (...args: A): R => target()(...args);
+const call =
+  <A extends unknown[], R>(target: () => (...args: A) => R) =>
+  (...args: A): R =>
+    target()(...args);
 
 export const pageListEnv: ListEnv = {
   // State of the app shell and the page.
-  get projectsContent() { return el('projectsContent'); },
-  get projectViewer() { return projectViewerEl(); },
-  get terminalHeader() { return el('terminalHeader') ?? undefined; },
-  get searchInput() { return el<HTMLInputElement>('searchInput'); },
-  get searchMatchIds() { return app.searchMatchIds; },
-  get searchExcluded() { return searchExcluded; },
-  get cachedProjectTree() { return app.cachedProjectTree; },
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
-  get cachedProjects() { return app.cachedProjects; },
-  get cachedAllProjects() { return app.cachedAllProjects; },
-  get showArchived() { return app.showArchived; },
-  get visibleSessionCount() { return app.visibleSessionCount; },
-  get sessionMaxAgeDays() { return app.sessionMaxAgeDays; },
-  get activeSessionId() { return app.activeSessionId; },
-  get sessionMap() { return sessionMap(); },
-  get responseReadySessions() { return responseReadySessions; },
-  get projectsUi() { return projectsUi(); },
-  get PROJECT_WINDOW_TAB_LABELS() { return PROJECT_WINDOW_TAB_LABELS; },
+  get projectsContent() {
+    return el('projectsContent');
+  },
+  get projectViewer() {
+    return projectViewerEl();
+  },
+  get terminalHeader() {
+    return el('terminalHeader') ?? undefined;
+  },
+  get searchInput() {
+    return el<HTMLInputElement>('searchInput');
+  },
+  get searchMatchIds() {
+    return app.searchMatchIds;
+  },
+  get searchExcluded() {
+    return searchExcluded;
+  },
+  get cachedProjectTree() {
+    return app.cachedProjectTree;
+  },
+  get cachedProjectTreeAll() {
+    return app.cachedProjectTreeAll;
+  },
+  get cachedProjects() {
+    return app.cachedProjects;
+  },
+  get cachedAllProjects() {
+    return app.cachedAllProjects;
+  },
+  get showArchived() {
+    return app.showArchived;
+  },
+  get visibleSessionCount() {
+    return app.visibleSessionCount;
+  },
+  get sessionMaxAgeDays() {
+    return app.sessionMaxAgeDays;
+  },
+  get activeSessionId() {
+    return app.activeSessionId;
+  },
+  get sessionMap() {
+    return sessionMap();
+  },
+  get responseReadySessions() {
+    return responseReadySessions;
+  },
+  get projectsUi() {
+    return projectsUi();
+  },
+  get PROJECT_WINDOW_TAB_LABELS() {
+    return PROJECT_WINDOW_TAB_LABELS;
+  },
   // theme/app-theme.ts publishes AppTheme on window and exports no accessor.
-  get AppTheme() { return window.AppTheme; },
-  get SessionRow() { return sessionRowViews().SessionRow; },
-  get ArchivedSection() { return sessionRowViews().ArchivedSection; },
+  get AppTheme() {
+    return window.AppTheme;
+  },
+  get SessionRow() {
+    return sessionRowViews().SessionRow;
+  },
+  get ArchivedSection() {
+    return sessionRowViews().ArchivedSection;
+  },
   // The project helpers (views/projects/helpers.ts, session-launches.ts).
   projectSessionsAll: (...args) => projectHelpers().projectSessionsAll(...args),
   sessionState: (...args) => projectHelpers().sessionState(...args),
@@ -94,7 +139,9 @@ export const pageListEnv: ListEnv = {
   launchTargetFor: (...args) => projectHelpers().launchTargetFor(...args),
   currentLaunchIndex: (...args) => projectHelpers().currentLaunchIndex(...args),
   launchGroupOf: (...args) => projectHelpers().launchGroupOf(...args),
-  get launchMenuItems() { return projectHelpers().launchMenuItems; },
+  get launchMenuItems() {
+    return projectHelpers().launchMenuItems;
+  },
   sessionTitle: (...args) => projectHelpers().sessionTitle(...args),
   toggleArchiveSession: (...args) => projectHelpers().toggleArchiveSession(...args),
   pathBasename: call(() => pathBasename),
@@ -132,8 +179,12 @@ export const pageListEnv: ListEnv = {
   setActiveSession: call(() => setActiveSession),
   showRememberedProjectView: call(() => showRememberedProjectView),
   // The mouse's back button: main window only (see env.ts).
-  get noteScreen() { return noteScreenOfThisWindow(); },
-  get splitMenuItems() { return splitMenuItems; },
+  get noteScreen() {
+    return noteScreenOfThisWindow();
+  },
+  get splitMenuItems() {
+    return splitMenuItems;
+  },
   splitLayouts: call(() => splitLayouts),
   // The openers (reveal.ts): a by-name call from the detached sidebar brings the main window forward first.
   launchTerminalSession: call(() => withReveal('launchTerminalSession', launchTerminalSession)),

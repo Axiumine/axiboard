@@ -19,11 +19,7 @@ const shop = repo('shop', '/home/demo/shop');
 const api = repo('api <v2>', '/home/demo/api.git');
 
 test('the React body is the string body', () => {
-  const settingsList = [
-    {},
-    { copyPatterns: ['.env*', 'a<b>'], postCreateCmd: 'npm ci && "x"', startAfterCreate: 'codex' },
-    { startAfterCreate: 'none', copyPatterns: [] },
-  ];
+  const settingsList = [{}, { copyPatterns: ['.env*', 'a<b>'], postCreateCmd: 'npm ci && "x"', startAfterCreate: 'codex' }, { startAfterCreate: 'none', copyPatterns: [] }];
   for (const repos of [[shop], [shop, api]]) {
     for (const current of repos) {
       for (const settings of settingsList) {
@@ -33,7 +29,7 @@ test('the React body is the string body', () => {
         document.body.appendChild(actual);
         mountIsland(actual, <CreateDialogBody repos={repos} current={current} settings={settings} homeDir="/home/demo" />, { sync: true });
         expect(norm(actual)).toBe(norm(expected));
-        const state = (root: Element) => [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].map(el => (el instanceof HTMLInputElement ? el.checked : el.value));
+        const state = (root: Element) => [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].map((el) => (el instanceof HTMLInputElement ? el.checked : el.value));
         expect(state(actual)).toEqual(state(expected));
         actual.remove();
       }

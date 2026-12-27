@@ -12,16 +12,29 @@ const { ModelProblem } = require(srcPaths.file('src/main/local-model/problem'));
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 
 const never = () => new AbortController().signal;
-const hasCode = (code) => (err) => { assert.equal(err.code, code, err.stack); return true; };
+const hasCode = (code) => (err) => {
+  assert.equal(err.code, code, err.stack);
+  return true;
+};
 const TOOL = { name: 'find', description: 'Finds.', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: {} };
 const BEGINNING = { system: 'S', tools: [TOOL] };
-const STEP = { messages: [{ role: 'system', content: 'S' }, { role: 'user', content: 'ciao' }], tools: [TOOL] };
+const STEP = {
+  messages: [
+    { role: 'system', content: 'S' },
+    { role: 'user', content: 'ciao' },
+  ],
+  tools: [TOOL],
+};
 
 async function setUp(t, { freeMb = 20_000, chosen = MODEL } = {}) {
   const ollama = await startOllama(t);
   const has = { freeMb, chosen, now: 1, errors: [] };
   const model = new LocalModel({
-    ollama: new Ollama({ address: () => ollama.address }), chosen: () => has.chosen, freeMb: () => has.freeMb, now: () => has.now, log: { error: (...args) => has.errors.push(args) },
+    ollama: new Ollama({ address: () => ollama.address }),
+    chosen: () => has.chosen,
+    freeMb: () => has.freeMb,
+    now: () => has.now,
+    log: { error: (...args) => has.errors.push(args) },
   });
   return { ollama, model, has, asked: () => ollama.asked('/api/chat') };
 }
@@ -30,7 +43,12 @@ test('it is made ready with one request, long enough to have the engine keep wha
   const { model, asked, has } = await setUp(t);
   await Promise.all([model.warm(BEGINNING), model.warm(BEGINNING)]);
   await model.warm(BEGINNING);
-  const [{ messages: [system, { role, content }], options: { num_batch: batch } }] = asked();
+  const [
+    {
+      messages: [system, { role, content }],
+      options: { num_batch: batch },
+    },
+  ] = asked();
   assert.deepEqual([asked().length, system, role, batch], [1, { role: 'system', content: 'S' }, 'user', 1024]);
   // Less than a batch, or the point that is kept is after where the words of the user begin; not much less, or it is far before.
   const words = content.split(' ').length;
@@ -49,7 +67,10 @@ test('a command that comes while it is made ready waits for it', async (t) => {
   void model.warm(BEGINNING);
   const { text } = await model.step(STEP, never());
   assert.equal(text, 'Hello.');
-  assert.deepEqual(asked().map(({ messages }) => messages[1].content.slice(0, 4)), ['x x ', 'ciao']);
+  assert.deepEqual(
+    asked().map(({ messages }) => messages[1].content.slice(0, 4)),
+    ['x x ', 'ciao'],
+  );
 });
 
 test('with no model chosen nothing is asked of Ollama', async (t) => {
@@ -97,7 +118,17 @@ test('a model that cannot be made ready is no error: the command says what is wr
   assert.deepEqual(has.errors, []);
   await assert.rejects(model.step(STEP, never()), hasCode('missing'));
   assert.deepEqual(asked(), []);
-  const broken = new LocalModel({ ollama: { running: async () => { throw new Error('a bug'); } }, chosen: () => MODEL, freeMb: () => 1, now: () => 1, log: { error: (...args) => has.errors.push(args) } });
+  const broken = new LocalModel({
+    ollama: {
+      running: async () => {
+        throw new Error('a bug');
+      },
+    },
+    chosen: () => MODEL,
+    freeMb: () => 1,
+    now: () => 1,
+    log: { error: (...args) => has.errors.push(args) },
+  });
   await broken.warm(BEGINNING);
   assert.equal(has.errors.length, 1);
 });
@@ -107,7 +138,10 @@ test('a call that cannot be read is asked for once more, and not in the same wor
   const bad = refused(500, 'XML syntax error on line 3');
   ollama.chats = [bad, said({ calls: [['find', {}]] })];
   assert.deepEqual((await model.step(STEP, never())).calls, [{ name: 'find', args: {} }]);
-  assert.deepEqual(asked().map(({ options }) => options.temperature), [0, 0.5]);
+  assert.deepEqual(
+    asked().map(({ options }) => options.temperature),
+    [0, 0.5],
+  );
   ollama.chats = [bad];
   await assert.rejects(model.step(STEP, never()), hasCode('bad-call'));
   ollama.chats = [refused(500, 'out of memory')];
@@ -118,7 +152,10 @@ test('a call that cannot be read is asked for once more, and not in the same wor
 test('a question with no tools has an answer, whole or not at all', async (t) => {
   const { model, ollama, asked } = await setUp(t);
   assert.equal(await model.answer({ system: 'S', user: 'U' }, never()), 'Hello.');
-  assert.deepEqual(asked()[0].messages, [{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }]);
+  assert.deepEqual(asked()[0].messages, [
+    { role: 'system', content: 'S' },
+    { role: 'user', content: 'U' },
+  ]);
   assert.equal('tools' in asked()[0], false);
   await model.answer({ system: 'S', user: 'U', images: ['AAAA'], format: { type: 'object' }, maxTokens: 9 }, never());
   assert.deepEqual([asked()[1].messages[1].images, asked()[1].format, asked()[1].options.num_predict], [['AAAA'], { type: 'object' }, 9]);
@@ -128,7 +165,11 @@ test('a question with no tools has an answer, whole or not at all', async (t) =>
 
 test('one that takes too long is stopped, and one the user cancels is not called slow', async (t) => {
   const { model, ollama } = await setUp(t);
-  ollama.chats = [(response) => { writeLines(response, { message: { content: 'a' }, done: false }); }];
+  ollama.chats = [
+    (response) => {
+      writeLines(response, { message: { content: 'a' }, done: false });
+    },
+  ];
   const cancel = new AbortController();
   const cancelled = assert.rejects(model.step(STEP, cancel.signal), hasCode('cancelled'));
   cancel.abort();
@@ -151,7 +192,10 @@ test('another model is chosen: the memory of the one before is given back, once,
   await model.step(STEP, never());
   assert.deepEqual([ollama.asked('/api/generate').map(({ model: name, keep_alive: kept }) => [name, kept]), ollama.loaded], [[[MODEL, 0]], ['other']]);
   await model.warm(BEGINNING);
-  assert.deepEqual(asked().map(({ model: name }) => name), [MODEL, 'other', 'other']);
+  assert.deepEqual(
+    asked().map(({ model: name }) => name),
+    [MODEL, 'other', 'other'],
+  );
   assert.equal(ollama.asked('/api/generate').length, 1);
 });
 
@@ -183,7 +227,16 @@ test('what it saw of the screen leaves the memory with the model, once; one that
 test('one that cannot be let go of is written in the log, and stops nobody', async (t) => {
   const { has } = await setUp(t);
   const broken = new LocalModel({
-    ollama: { chat: async () => ({ text: 'a', isCut: false }), unload: async () => { throw new Error('a bug'); } }, chosen: () => MODEL, freeMb: () => 1, now: () => 1, log: { error: (...args) => has.errors.push(args) },
+    ollama: {
+      chat: async () => ({ text: 'a', isCut: false }),
+      unload: async () => {
+        throw new Error('a bug');
+      },
+    },
+    chosen: () => MODEL,
+    freeMb: () => 1,
+    now: () => 1,
+    log: { error: (...args) => has.errors.push(args) },
   });
   await broken.answer({ system: 'S', user: 'U', images: ['AAAA'] }, never());
   await broken.forgetPictures();

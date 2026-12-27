@@ -28,12 +28,21 @@ const read = (file) => readFileSync(String(file), 'utf8').replace(/\r\n/g, '\n')
 /** { <cli>: sha256(markdown + <cli>) } for every CLI module of the folder. */
 export function computeParserHashes() {
   const markdown = read(source('markdown'));
-  const clis = [...new Set(readdirSync(dir).filter((f) => /\.(ts|js)$/.test(f)).map((f) => f.replace(/\.(ts|js)$/, '')))]
+  const clis = [
+    ...new Set(
+      readdirSync(dir)
+        .filter((f) => /\.(ts|js)$/.test(f))
+        .map((f) => f.replace(/\.(ts|js)$/, '')),
+    ),
+  ]
     .filter((cli) => !['index', 'markdown', 'types'].includes(cli))
     .sort();
   /** @type {Record<string, string>} */
   const hashes = {};
-  for (const cli of clis) hashes[cli] = createHash('sha256').update(String(markdown + read(source(cli)))).digest('hex');
+  for (const cli of clis)
+    hashes[cli] = createHash('sha256')
+      .update(String(markdown + read(source(cli))))
+      .digest('hex');
   return hashes;
 }
 

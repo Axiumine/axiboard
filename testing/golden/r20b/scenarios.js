@@ -30,10 +30,12 @@ require('./scenarios-header');
 
 // ---- plan ----
 
-SCENARIOS['plan-loading'] = golden => {
+SCENARIOS['plan-loading'] = (golden) => {
   /** @type {(value: unknown) => void} */
   let release = () => {};
-  /** @type {Promise<unknown>} */ const pending = new Promise(resolve => { release = resolve; });
+  /** @type {Promise<unknown>} */ const pending = new Promise((resolve) => {
+    release = resolve;
+  });
   return run(golden, many({ results: { getProjectPlan: () => pending } }), async (page, add) => {
     await page.open('p1', 'plan');
     add('the first look at a project has nothing to show: "Loading the plan…"', { selectors: { html: '#ws-body' } });
@@ -43,7 +45,7 @@ SCENARIOS['plan-loading'] = golden => {
   });
 };
 
-SCENARIOS['plan-phases'] = golden => {
+SCENARIOS['plan-phases'] = (golden) => {
   const { opts } = withPlan({ links: LINKS });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -56,12 +58,12 @@ SCENARIOS['plan-phases'] = golden => {
     add('the next phase can be folded', { selectors: { html: '#ws-body' } });
     await page.env.click('.ws-phase:nth-child(3) .ws-phase-head');
     add('a phase with no items does nothing', { selectors: { html: '#ws-body' } });
-    await page.env.run(w => w.renderOverview());
+    await page.env.run((w) => w.renderOverview());
     add('drawn again: the choices are kept', { selectors: { html: '#ws-body' } });
   });
 };
 
-SCENARIOS['plan-toggle-item'] = golden => {
+SCENARIOS['plan-toggle-item'] = (golden) => {
   const { opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -75,7 +77,7 @@ SCENARIOS['plan-toggle-item'] = golden => {
   });
 };
 
-SCENARIOS['plan-toggle-phase'] = golden => {
+SCENARIOS['plan-toggle-phase'] = (golden) => {
   const { opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -86,7 +88,7 @@ SCENARIOS['plan-toggle-phase'] = golden => {
   });
 };
 
-SCENARIOS['plan-toggle-error'] = golden => {
+SCENARIOS['plan-toggle-error'] = (golden) => {
   const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'The plan changed meanwhile.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -97,7 +99,7 @@ SCENARIOS['plan-toggle-error'] = golden => {
   });
 };
 
-SCENARIOS['plan-inline-edit'] = golden => {
+SCENARIOS['plan-inline-edit'] = (golden) => {
   const { opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -123,7 +125,7 @@ SCENARIOS['plan-inline-edit'] = golden => {
   });
 };
 
-SCENARIOS['plan-inline-edit-error'] = golden => {
+SCENARIOS['plan-inline-edit-error'] = (golden) => {
   const { opts } = withPlan({}, { results: { ...live('/demo/alpha').results, applyPlanOps: () => Promise.resolve({ error: 'Nothing to edit there.' }) } });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -134,7 +136,7 @@ SCENARIOS['plan-inline-edit-error'] = golden => {
   });
 };
 
-SCENARIOS['plan-start-menus'] = golden => {
+SCENARIOS['plan-start-menus'] = (golden) => {
   const { opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -145,7 +147,7 @@ SCENARIOS['plan-start-menus'] = golden => {
     add('a CLI row launches with the phase prompt, filed under the phase');
     await page.env.click('.ws-phase.next .ws-phase-start');
     await page.menuClick('Backend', 'Codex');
-    add('a CLI of a track launches in the track\'s folder');
+    add("a CLI of a track launches in the track's folder");
     await page.env.click('.ws-phase.next .ws-phase-item:nth-child(2) .ws-item-start');
     add('Start on an item: the same menu');
     await page.menuClick('Claude');
@@ -157,7 +159,7 @@ SCENARIOS['plan-start-menus'] = golden => {
   });
 };
 
-SCENARIOS['plan-links'] = golden => {
+SCENARIOS['plan-links'] = (golden) => {
   const { opts } = withPlan({ links: LINKS });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -173,7 +175,7 @@ SCENARIOS['plan-links'] = golden => {
   });
 };
 
-SCENARIOS['plan-states'] = golden => {
+SCENARIOS['plan-states'] = (golden) => {
   const variants = /** @type {Array<[string, () => Promise<unknown>]>} */ ([
     ['rejects', () => Promise.reject(new Error('main did not answer'))],
     ['not ok', () => Promise.resolve({ ok: false })],
@@ -186,28 +188,34 @@ SCENARIOS['plan-states'] = golden => {
     await page.open('p1', 'plan');
     for (const [label, fn] of variants) {
       page.env.fake.setResult('getProjectPlan', fn);
-      await page.env.run(w => w.reloadPlanAndRender(page.project('p1'), w.planState(page.project('p1'))));
+      await page.env.run((w) => w.reloadPlanAndRender(page.project('p1'), w.planState(page.project('p1'))));
       add(`the Plan tab when get-project-plan ${label}`, { selectors: { html: '#ws-body' } });
     }
   });
 };
 
-SCENARIOS['plan-refresh'] = golden => {
+SCENARIOS['plan-refresh'] = (golden) => {
   const { store, opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
     add('the plan', { selectors: { html: '#ws-body' } });
     const body = page.doc.getElementById('ws-body');
-    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    await page.env.run((w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
     add('a refresh that changed nothing: the same page', { selectors: { html: '#ws-body' } });
     store.links.push({ file: 'plan', itemText: 'Phase 1: Setup', sessionId: 's2', kind: 'ticked', at: iso(5) });
-    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    await page.env.run((w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
     add('a refresh with a new link redraws: the badge appears', { selectors: { html: '#ws-body' } });
     // The answer arrives after the user left for another tab: nothing is drawn under it.
     /** @type {(value: unknown) => void} */
     let release = () => {};
-    page.env.fake.setResult('getProjectPlan', () => new Promise(resolve => { release = resolve; }));
-    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    page.env.fake.setResult(
+      'getProjectPlan',
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    await page.env.run((w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
     await page.env.click('.ws-tab[data-tab="settings"]');
     release(planData('/demo/alpha', { tracker: '## Late\n- [ ] nothing\n' }));
     await page.env.settle();
@@ -215,7 +223,7 @@ SCENARIOS['plan-refresh'] = golden => {
   });
 };
 
-SCENARIOS['plan-delete-undo'] = golden => {
+SCENARIOS['plan-delete-undo'] = (golden) => {
   const { store, opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -233,7 +241,7 @@ SCENARIOS['plan-delete-undo'] = golden => {
   });
 };
 
-SCENARIOS['plan-add-and-move'] = golden => {
+SCENARIOS['plan-add-and-move'] = (golden) => {
   const { store, opts } = withPlan();
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
@@ -259,7 +267,7 @@ SCENARIOS['plan-add-and-move'] = golden => {
   });
 };
 
-SCENARIOS['plan-banners'] = golden => {
+SCENARIOS['plan-banners'] = (golden) => {
   const files = planData('/demo/alpha');
   /** @type {import('./types').PlanData} */ const notMoved = { ...files, store: 'files', migrationError: 'The backup of plan.md could not be checked.' };
   return run(golden, many({ plan: { p1: notMoved }, results: { retryPlanMigration: () => Promise.resolve({ error: 'Still no luck.' }) } }), async (page, add) => {
@@ -279,29 +287,30 @@ SCENARIOS['plan-banners'] = golden => {
   });
 };
 
-SCENARIOS['plan-export'] = golden => run(golden, many({ results: { exportPlanFiles: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup/export-2026-01-01' }), openPlanBackup: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup' }) } }), async (page, add) => {
-  await page.open('p1', 'plan');
-  await page.env.click('#plan-more');
-  add('the Plan card\'s "…": Export as Markdown, Open the backup folder');
-  await page.menuClick('Export as Markdown');
-  add('Export: export-plan-files, a note says where', { selectors: { html: '#plan-notice' } });
-  await page.env.click('#plan-more');
-  await page.menuClick('Open the backup folder');
-  add('Open the backup folder: open-plan-backup');
-});
+SCENARIOS['plan-export'] = (golden) =>
+  run(golden, many({ results: { exportPlanFiles: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup/export-2026-01-01' }), openPlanBackup: () => Promise.resolve({ ok: true, dir: '/demo/alpha/.axiboard-backup' }) } }), async (page, add) => {
+    await page.open('p1', 'plan');
+    await page.env.click('#plan-more');
+    add('the Plan card\'s "…": Export as Markdown, Open the backup folder');
+    await page.menuClick('Export as Markdown');
+    add('Export: export-plan-files, a note says where', { selectors: { html: '#plan-notice' } });
+    await page.env.click('#plan-more');
+    await page.menuClick('Open the backup folder');
+    add('Open the backup folder: open-plan-backup');
+  });
 
-SCENARIOS['plan-helpers'] = golden => {
+SCENARIOS['plan-helpers'] = (golden) => {
   const { opts } = withPlan({ links: LINKS });
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'plan');
     const project = page.project('p1');
     const data = planData('/demo/alpha', { links: LINKS });
-    const values = await page.env.run(w => {
+    const values = await page.env.run((w) => {
       const phase = data.plan.phases[1];
       return {
-        links: w.linksFor(data, 'plan', 'Phase 2: Build').map(l => l.sessionId),
+        links: w.linksFor(data, 'plan', 'Phase 2: Build').map((l) => l.sessionId),
         noLinks: w.linksFor(null, 'plan', 'x').length,
-        linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map(l => [l.session.sessionId, l.link.kind]),
+        linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map((l) => [l.session.sessionId, l.link.kind]),
         phasePrompt: w.phasePrompt(data, phase),
         todoPrompt: w.todoPrompt(data, data.todos[0]),
         // A plan that could not be moved into the database yet: the prompts still name its files.

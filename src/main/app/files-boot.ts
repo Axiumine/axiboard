@@ -30,9 +30,19 @@ export interface FilesBootDeps {
 export function createFilesBoot({ ipcMain, state, opened, registerSidebarCounts, dataDir, emit, log, dialog, mainWindow }: FilesBootDeps) {
   const { readOpenedFilesState, describeOpenedFilesState, indexOpenedFiles, saveOpenedFilesState } = createOpenedFilesState(opened);
   const { deleteSearchType, upsertSearchEntries } = opened;
-  createAppIpc(ipcMain, {
-    ...state, describeOpenedFilesState, indexOpenedFiles, readOpenedFilesState, saveOpenedFilesState, deleteSearchType, upsertSearchEntries,
-  }, () => ({ mainWindow: mainWindow() }));
+  createAppIpc(
+    ipcMain,
+    {
+      ...state,
+      describeOpenedFilesState,
+      indexOpenedFiles,
+      readOpenedFilesState,
+      saveOpenedFilesState,
+      deleteSearchType,
+      upsertSearchEntries,
+    },
+    () => ({ mainWindow: mainWindow() }),
+  );
   registerSidebarCounts(ipcMain, () => ({ claudeAccounts: state.claudeAccounts, readOpenedFilesState }));
   const { drafts } = createFilesIpc({ ipcMain, dataDir, log, emit, dialog, mainWindow });
   return { readOpenedFilesState, describeOpenedFilesState, saveOpenedFilesState, drafts };

@@ -44,23 +44,37 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
         world,
         async call(fnName, ...args) {
           let out: unknown;
-          await env.run(() => { out = fn(fnName)(...args); });
+          await env.run(() => {
+            out = fn(fnName)(...args);
+          });
           return out;
         },
         async start(fnName, ...args): Promise<Started> {
           const box: Started = { done: Promise.resolve() };
-          await env.run(() => { box.done = Promise.resolve(fn(fnName)(...args)); });
+          await env.run(() => {
+            box.done = Promise.resolve(fn(fnName)(...args));
+          });
           return box;
         },
-        click: async (sel) => { await env.click(sel); },
-        input: async (sel, value) => { await env.input(sel, value); },
-        keydown: async (sel, key) => { await env.keydown(sel, key); },
+        click: async (sel) => {
+          await env.click(sel);
+        },
+        input: async (sel, value) => {
+          await env.input(sel, value);
+        },
+        keydown: async (sel, key) => {
+          await env.keydown(sel, key);
+        },
         // A user's click on a box that is not in that state yet: React's change events follow the click.
-        check: (sel, on) => env.run((w: Window & typeof globalThis) => {
-          const el = must(w.document.querySelector<HTMLInputElement>(sel));
-          if (el.checked !== on) el.click();
-        }),
-        focusWindow: () => env.run((w: Window & typeof globalThis) => { w.dispatchEvent(new w.Event('focus')); }),
+        check: (sel, on) =>
+          env.run((w: Window & typeof globalThis) => {
+            const el = must(w.document.querySelector<HTMLInputElement>(sel));
+            if (el.checked !== on) el.click();
+          }),
+        focusWindow: () =>
+          env.run((w: Window & typeof globalThis) => {
+            w.dispatchEvent(new w.Event('focus'));
+          }),
         tick: (ms) => env.tick(ms),
         now: () => env.window.Date.now(),
         settle: () => golden.settle(),
@@ -73,7 +87,7 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
             calls: env.fake.take(),
             effects: world.effects.splice(0),
             dialogs: env.dialogs.splice(0),
-            focus: active && active !== env.document.body ? (active.id || active.className) : null,
+            focus: active && active !== env.document.body ? active.id || active.className : null,
             extra: extra === undefined ? undefined : plainValue(extra),
           });
         },

@@ -6,8 +6,13 @@
 import type { FailureCard, QueueEntry, RejectReason } from './engine';
 
 const REASONS: Record<RejectReason, string> = {
-  'check-failed': 'the check failed', conflict: 'it conflicts with the target branch', dependency: 'an entry it waits for did not land',
-  timeout: 'the check took too long', cancelled: 'it was withdrawn', abandoned: 'it was left for too long', unknown: 'the queue gave no reason',
+  'check-failed': 'the check failed',
+  conflict: 'it conflicts with the target branch',
+  dependency: 'an entry it waits for did not land',
+  timeout: 'the check took too long',
+  cancelled: 'it was withdrawn',
+  abandoned: 'it was left for too long',
+  unknown: 'the queue gave no reason',
 };
 
 export const reasonText = (reason: RejectReason | null): string => REASONS[reason ?? 'unknown'];
@@ -22,7 +27,12 @@ const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 export const titleOf = (entry: Pick<QueueEntry, 'title' | 'name'>): string => oneLine(entry.title ?? entry.name).slice(0, 100);
 
 /** Every line marked, so nothing in it can pass for the end of the quote. */
-const quoted = (text: string): string => text.trimEnd().split('\n').map(line => `| ${line}`).join('\n');
+const quoted = (text: string): string =>
+  text
+    .trimEnd()
+    .split('\n')
+    .map((line) => `| ${line}`)
+    .join('\n');
 
 /** Why an entry was rejected. `card` is within 2 KB already (git-mq-card.ts). */
 export function cardText(entryId: string, reason: RejectReason | null, card: FailureCard | null): string {

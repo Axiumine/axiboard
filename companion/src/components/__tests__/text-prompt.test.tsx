@@ -18,14 +18,20 @@ const field = (renderer: ReturnType<typeof createRoot>) => renderer.container.qu
 describe('TextPrompt', () => {
   it('keeps its text field when the dialog packs itself for the keyboard, so the field keeps its focus and the keyboard stays where the user put it', async () => {
     const renderer = createRoot();
-    await act(async () => { renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />); });
+    await act(async () => {
+      renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />);
+    });
     const before = field(renderer);
     expect(before).toBeDefined();
     mockRoom = { keyboard: 300, room: 100, tight: true };
-    await act(async () => { renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />); });
+    await act(async () => {
+      renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />);
+    });
     expect(field(renderer) === before).toBe(true);
     mockRoom = { keyboard: 0, room: 600, tight: false };
-    await act(async () => { renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />); });
+    await act(async () => {
+      renderer.render(<TextPrompt visible title="Add" onSubmit={() => {}} onClose={() => {}} />);
+    });
     expect(field(renderer) === before).toBe(true);
   });
 });

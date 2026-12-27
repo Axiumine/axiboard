@@ -27,7 +27,9 @@ const api = {
 /** A promise a test settles when it says so. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -50,7 +52,9 @@ afterEach(() => {
 });
 
 const open = (extra: Partial<ImproverState> = {}, options: { windowMode?: boolean } = {}): void => {
-  act(() => { controller.show(controller.newDialog({ ...base, ...extra }, options)); });
+  act(() => {
+    controller.show(controller.newDialog({ ...base, ...extra }, options));
+  });
 };
 
 /** As the overlay does: the dialog inside the element it gives its attributes to. */
@@ -96,13 +100,17 @@ describe('before the prompt is improved', () => {
   test('what the note says when the prompt was empty or could not be read', () => {
     mount();
     open({ read: { text: '', confident: true }, original: '' });
-    expect(screen.getByText('The terminal\'s prompt was empty: write the prompt here.')).toBeInTheDocument();
-    act(() => { controller.close(); });
+    expect(screen.getByText("The terminal's prompt was empty: write the prompt here.")).toBeInTheDocument();
+    act(() => {
+      controller.close();
+    });
     open({ read: { text: '', confident: false, reason: 'No box.' } });
     expect(screen.getByText('No box. Write or paste the prompt here.')).toBeInTheDocument();
-    act(() => { controller.close(); });
+    act(() => {
+      controller.close();
+    });
     open({ read: { text: '', confident: false } });
-    expect(screen.getByText('Could not read the terminal\'s prompt. Write or paste the prompt here.')).toBeInTheDocument();
+    expect(screen.getByText("Could not read the terminal's prompt. Write or paste the prompt here.")).toBeInTheDocument();
   });
 
   test('typing and choosing the context change the dialog, not a copy of it', () => {
@@ -125,7 +133,10 @@ describe('before the prompt is improved', () => {
     expect(instance(document.getElementById('pi-source'), HTMLTextAreaElement).disabled).toBe(true);
     fireEvent.click(screen.getByText('Stop'));
     expect(api.cancelPromptImprovement).toHaveBeenCalledWith('s1');
-    await act(async () => { run.resolve({ ok: true, text: 'better', ms: 1500 }); await Promise.resolve(); });
+    await act(async () => {
+      run.resolve({ ok: true, text: 'better', ms: 1500 });
+      await Promise.resolve();
+    });
     expect(await screen.findByText('Improved prompt')).toBeInTheDocument();
   });
 
@@ -168,8 +179,12 @@ describe('the tools of the overlay', () => {
     open();
     mount();
     fireEvent.click(screen.getByLabelText('Open in a window of its own'));
-    await vi.waitFor(() => { expect(api.openPromptImproverWindow).toHaveBeenCalledTimes(1); });
-    await vi.waitFor(() => { expect(host.closed).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(api.openPromptImproverWindow).toHaveBeenCalledTimes(1);
+    });
+    await vi.waitFor(() => {
+      expect(host.closed).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('the window button is off while it runs', () => {
@@ -214,10 +229,16 @@ describe('with the improved prompt', () => {
     fireEvent.input(instance(document.getElementById('pi-result'), HTMLTextAreaElement), { target: { value: 'Edited' } });
     expect(controller.dialog?.improved).toBe('Edited');
     fireEvent.click(screen.getByText('Copy'));
-    await vi.waitFor(() => { expect(api.writeClipboard).toHaveBeenCalledWith('Edited'); });
-    await vi.waitFor(() => { expect(screen.getByText('Copied')).toBeInTheDocument(); });
+    await vi.waitFor(() => {
+      expect(api.writeClipboard).toHaveBeenCalledWith('Edited');
+    });
+    await vi.waitFor(() => {
+      expect(screen.getByText('Copied')).toBeInTheDocument();
+    });
     fireEvent.click(screen.getByText('Insert'));
-    await vi.waitFor(() => { expect(host.apply).toHaveBeenLastCalledWith(expect.objectContaining({ how: 'insert', text: 'Edited' })); });
+    await vi.waitFor(() => {
+      expect(host.apply).toHaveBeenLastCalledWith(expect.objectContaining({ how: 'insert', text: 'Edited' }));
+    });
   });
 
   test('Replace types it, Try again runs it again, Close closes, and Close while running stops', async () => {
@@ -225,18 +246,33 @@ describe('with the improved prompt', () => {
     open({ improved: 'Better prompt', ms: 0 });
     mount();
     fireEvent.click(screen.getByText('Replace in terminal'));
-    await vi.waitFor(() => { expect(host.apply).toHaveBeenLastCalledWith(expect.objectContaining({ how: 'replace' })); });
+    await vi.waitFor(() => {
+      expect(host.apply).toHaveBeenLastCalledWith(expect.objectContaining({ how: 'replace' }));
+    });
     expect(controller.dialog).toBeNull();
 
     open({ improved: 'Better prompt', ms: 0 });
     fireEvent.click(screen.getByText('Try again'));
-    await vi.waitFor(() => { expect(api.improvePrompt).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(api.improvePrompt).toHaveBeenCalledTimes(1);
+    });
     await screen.findByText('Second', { selector: 'textarea' }).catch(() => undefined);
 
-    act(() => { if (controller.dialog) { controller.dialog.improved = 'x'; controller.dialog.running = true; controller.render(); } });
+    act(() => {
+      if (controller.dialog) {
+        controller.dialog.improved = 'x';
+        controller.dialog.running = true;
+        controller.render();
+      }
+    });
     fireEvent.click(screen.getByText('Close'));
     expect(api.cancelPromptImprovement).toHaveBeenCalled();
-    act(() => { if (controller.dialog) { controller.dialog.running = false; controller.render(); } });
+    act(() => {
+      if (controller.dialog) {
+        controller.dialog.running = false;
+        controller.render();
+      }
+    });
     fireEvent.click(screen.getByText('Close'));
     expect(host.closed).toHaveBeenCalled();
   });
@@ -254,7 +290,7 @@ describe('the window of its own', () => {
     api.getPromptImproverSettings.mockResolvedValue(settings);
   });
 
-  test('with a token the state is read and the dialog shown, in the window\'s own title', async () => {
+  test("with a token the state is read and the dialog shown, in the window's own title", async () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-1');
     rootAndRender();
     expect(await screen.findByText('Improve')).toBeInTheDocument();
@@ -285,7 +321,22 @@ describe('the window of its own', () => {
 
   test('without a token, or without a state, there is nothing to improve', async () => {
     rootAndRender();
-    await vi.waitFor(() => { expect(document.getElementById('pi-window-root')?.textContent).toContain('Nothing to improve here'); });
+    await vi.waitFor(() => {
+      expect(document.getElementById('pi-window-root')?.textContent).toContain('Nothing to improve here');
+    });
+    expect(api.getPromptImproverWindowState).not.toHaveBeenCalled();
+  });
+
+  test('an address whose query cannot be read gives no token: nothing to improve', async () => {
+    window.history.replaceState(null, '', '/prompt-improver.html?token=t-10');
+    vi.stubGlobal('URLSearchParams', function unreadable() {
+      throw new TypeError('unreadable');
+    });
+    rootAndRender();
+    vi.unstubAllGlobals();
+    await vi.waitFor(() => {
+      expect(document.getElementById('pi-window-root')?.textContent).toContain('Nothing to improve here');
+    });
     expect(api.getPromptImproverWindowState).not.toHaveBeenCalled();
   });
 
@@ -293,17 +344,23 @@ describe('the window of its own', () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-4');
     api.getPromptImproverWindowState.mockRejectedValue(new Error('gone'));
     rootAndRender();
-    await vi.waitFor(() => { expect(document.getElementById('pi-window-root')?.className).toBe('pi-window-empty'); });
+    await vi.waitFor(() => {
+      expect(document.getElementById('pi-window-root')?.className).toBe('pi-window-empty');
+    });
     document.body.innerHTML = '';
     api.getPromptImproverWindowState.mockResolvedValue({ ...base, sessionId: '' });
     rootAndRender();
-    await vi.waitFor(() => { expect(document.getElementById('pi-window-root')?.className).toBe('pi-window-empty'); });
+    await vi.waitFor(() => {
+      expect(document.getElementById('pi-window-root')?.className).toBe('pi-window-empty');
+    });
   });
 
   test('a page without its root draws nothing', async () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-5');
     const { container } = render(<PromptImproverWindow />);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(container.textContent).toBe('');
   });
 
@@ -311,9 +368,11 @@ describe('the window of its own', () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-6');
     api.getPromptImproverWindowState.mockResolvedValue({ ...base, improved: 'Better', read: { text: 'x', confident: false } });
     rootAndRender();
-    expect(await screen.findByText('The terminal\'s prompt could not be read for sure: insert or copy it.')).toBeInTheDocument();
+    expect(await screen.findByText("The terminal's prompt could not be read for sure: insert or copy it.")).toBeInTheDocument();
     fireEvent.click(screen.getByText('Insert'));
-    await vi.waitFor(() => { expect(api.applyPromptImprovement).toHaveBeenCalledWith(expect.objectContaining({ how: 'insert', text: 'Better' })); });
+    await vi.waitFor(() => {
+      expect(api.applyPromptImprovement).toHaveBeenCalledWith(expect.objectContaining({ how: 'insert', text: 'Better' }));
+    });
   });
 
   test('a confident read allows Replace', async () => {

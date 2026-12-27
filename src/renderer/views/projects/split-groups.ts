@@ -35,21 +35,21 @@ export type DrawerItem = { session: PSession } | { split: SplitGroup };
 
 /** The groups of the sessions given: the ones a layout has that are not among them, or are archived, are left out. */
 export function splitsOf(layouts: readonly SplitLayout[], sessions: readonly PSession[]): SplitGroup[] {
-  const listed = new Map(sessions.filter(s => !s.archived).map(s => [s.sessionId, s]));
+  const listed = new Map(sessions.filter((s) => !s.archived).map((s) => [s.sessionId, s]));
   return layouts.flatMap(({ id, tree }) => {
-    const shown = tileIds(tree).flatMap(sid => listed.get(sid) ?? []);
+    const shown = tileIds(tree).flatMap((sid) => listed.get(sid) ?? []);
     const head = shown.at(0);
     return head && shown.length > 1 ? [{ id, head, sessions: shown }] : [];
   });
 }
 
-const holds = (split: SplitGroup, session: PSession): boolean => split.sessions.some(s => s.sessionId === session.sessionId);
+const holds = (split: SplitGroup, session: PSession): boolean => split.sessions.some((s) => s.sessionId === session.sessionId);
 
 /** The sessions of an ordered section: a group takes the place of the first of its sessions there. */
 function placedByRank(sessions: readonly PSession[], splits: readonly SplitGroup[], moved: ReadonlySet<string>): PSession[] {
   const placed = new Set<SplitGroup>();
-  return sessions.flatMap(session => {
-    const split = splits.find(s => holds(s, session));
+  return sessions.flatMap((session) => {
+    const split = splits.find((s) => holds(s, session));
     if (!split) return moved.has(session.sessionId) ? [] : [session];
     if (placed.has(split)) return [];
     placed.add(split);
@@ -59,11 +59,8 @@ function placedByRank(sessions: readonly PSession[], splits: readonly SplitGroup
 
 /** The sessions of a section that is newest first: a group stands where the session that names it would. */
 function placedByTime(rest: readonly PSession[], splits: readonly SplitGroup[], timeOf: (session: PSession) => number): PSession[] {
-  const blocks = [
-    ...rest.map(session => ({ time: timeOf(session), sessions: [session] })),
-    ...splits.map(split => ({ time: timeOf(split.head), sessions: split.sessions })),
-  ];
-  return blocks.toSorted((a, b) => b.time - a.time).flatMap(block => block.sessions);
+  const blocks = [...rest.map((session) => ({ time: timeOf(session), sessions: [session] })), ...splits.map((split) => ({ time: timeOf(split.head), sessions: split.sessions }))];
+  return blocks.toSorted((a, b) => b.time - a.time).flatMap((block) => block.sessions);
 }
 
 /**
@@ -73,14 +70,18 @@ function placedByTime(rest: readonly PSession[], splits: readonly SplitGroup[], 
  */
 export function keepSplitsWhole<T extends Section>(sections: T[], splits: readonly SplitGroup[], timeOf: (session: PSession) => number): T[] {
   if (!splits.length) return sections;
-  const homes = new Map(splits.map(split => [split, sections.find(section => section.sessions.some(s => holds(split, s)))]));
-  const moved = new Set(splits.flatMap(split => split.sessions.map(s => s.sessionId)));
-  return sections.map(section => {
-    if (!section.sessions.some(s => moved.has(s.sessionId))) return section;
-    const own = splits.filter(split => homes.get(split) === section);
+  const homes = new Map(splits.map((split) => [split, sections.find((section) => section.sessions.some((s) => holds(split, s)))]));
+  const moved = new Set(splits.flatMap((split) => split.sessions.map((s) => s.sessionId)));
+  return sections.map((section) => {
+    if (!section.sessions.some((s) => moved.has(s.sessionId))) return section;
+    const own = splits.filter((split) => homes.get(split) === section);
     const sessions = section.ordered
       ? placedByRank(section.sessions, own, moved)
-      : placedByTime(section.sessions.filter(s => !moved.has(s.sessionId)), own, timeOf);
+      : placedByTime(
+          section.sessions.filter((s) => !moved.has(s.sessionId)),
+          own,
+          timeOf,
+        );
     return { ...section, sessions, splits: own };
   });
 }
@@ -95,9 +96,9 @@ type DrawerList = Pick<Section, 'sessions' | 'splits'>;
 export function shownItems({ sessions, splits = [] }: DrawerList, limit: number, timeOf: (session: PSession) => number): DrawerItem[] {
   const newest = new Set(sessions.toSorted((a, b) => timeOf(b) - timeOf(a)).slice(0, limit));
   return sessions.flatMap((session): DrawerItem[] => {
-    const split = splits.find(s => holds(s, session));
+    const split = splits.find((s) => holds(s, session));
     if (!split) return newest.has(session) ? [{ session }] : [];
-    return split.head === session && split.sessions.some(s => newest.has(s)) ? [{ split }] : [];
+    return split.head === session && split.sessions.some((s) => newest.has(s)) ? [{ split }] : [];
   });
 }
 
@@ -106,10 +107,10 @@ export const itemSessions = (item: DrawerItem): PSession[] => ('split' in item ?
 
 /** Whether a list of `limit` shows the session, or leaves it to its "+ N more". */
 export function listShows(list: DrawerList, limit: number, timeOf: (session: PSession) => number, sessionId: string): boolean {
-  return shownItems(list, limit, timeOf).some(item => itemSessions(item).some(s => s.sessionId === sessionId));
+  return shownItems(list, limit, timeOf).some((item) => itemSessions(item).some((s) => s.sessionId === sessionId));
 }
 
 /** The session a click on a group's heading shows its page with: the one on screen, else the first that runs, else the one that names it. */
 export function splitTarget(split: SplitGroup, activeId: string | null, isRunning: (sessionId: string) => boolean): PSession {
-  return split.sessions.find(s => s.sessionId === activeId) ?? split.sessions.find(s => isRunning(s.sessionId)) ?? split.head;
+  return split.sessions.find((s) => s.sessionId === activeId) ?? split.sessions.find((s) => isRunning(s.sessionId)) ?? split.head;
 }

@@ -40,8 +40,12 @@ export default function TimelineScreen() {
     router.push({
       pathname: '/file-diff',
       params: {
-        root, path, title: name || path,
-        hash: row.entry?.hash || '', repoPath: row.entry?.path || '', oldPath: row.entry?.oldPath || '',
+        root,
+        path,
+        title: name || path,
+        hash: row.entry?.hash || '',
+        repoPath: row.entry?.path || '',
+        oldPath: row.entry?.oldPath || '',
         detail: row.entry ? `${row.entry.shortHash} · ${row.entry.subject}` : 'Uncommitted changes',
       },
     });
@@ -63,14 +67,20 @@ export default function TimelineScreen() {
         renderItem={({ item }) => (
           <Pressable
             onPress={() => openChange(item)}
-            onLongPress={() => { if (item.entry) Clipboard.setStringAsync(item.entry.hash).catch(() => {}); }}
+            onLongPress={() => {
+              if (item.entry) Clipboard.setStringAsync(item.entry.hash).catch(() => {});
+            }}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole={isDir ? undefined : 'button'}
           >
             <View style={[styles.dot, !item.entry && styles.dotWorking]} />
             <View style={styles.text}>
-              <Text style={styles.subject} numberOfLines={2}>{item.subject}</Text>
-              <Text style={styles.meta} numberOfLines={1}>{item.meta}</Text>
+              <Text style={styles.subject} numberOfLines={2}>
+                {item.subject}
+              </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {item.meta}
+              </Text>
             </View>
           </Pressable>
         )}

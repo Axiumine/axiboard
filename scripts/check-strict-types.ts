@@ -26,15 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { countBy, parseFlags, runRatchet, STDIO, type Io } from './gates/ratchet.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PROJECTS = [
-  'tsconfig.json',
-  'tsconfig.common.json',
-  'tsconfig.preload.json',
-  'tsconfig.renderer.json',
-  'tsconfig.scripts.json',
-  'shared/tsconfig.json',
-  'e2e/tsconfig.json',
-];
+const PROJECTS = ['tsconfig.json', 'tsconfig.common.json', 'tsconfig.preload.json', 'tsconfig.renderer.json', 'tsconfig.scripts.json', 'shared/tsconfig.json', 'e2e/tsconfig.json'];
 const OPTIONS = ['--noUncheckedIndexedAccess', '--exactOptionalPropertyTypes'];
 const ERROR = /^(.+?)(\(\d+,\d+\)): error (TS\d+): /;
 

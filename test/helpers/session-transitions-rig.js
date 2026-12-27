@@ -11,24 +11,28 @@ const transitions = require(srcPaths.file('session-transitions'));
 // --- A live source, its forks, and who owns a new transcript ---
 const { addSink } = require(srcPaths.file('broadcast'));
 
-const line = entry => JSON.stringify(entry) + '\n';
+const line = (entry) => JSON.stringify(entry) + '\n';
 
 // The shapes of the transcripts claude 2.1.332 writes (ids and text made up).
 // Snapshot rows carry no sessionId; every other row carries the transcript's own.
-const modeRows = id => [{ type: 'mode', mode: 'normal', sessionId: id }, { type: 'permission-mode', permissionMode: 'default', sessionId: id },
-  { type: 'atis-latch', sessionId: id }];
-const snapshotRows = () => [1, 2, 3].map(n => ({ type: 'file-history-snapshot', messageId: `m${n}`, snapshot: {} }));
+const modeRows = (id) => [
+  { type: 'mode', mode: 'normal', sessionId: id },
+  { type: 'permission-mode', permissionMode: 'default', sessionId: id },
+  { type: 'atis-latch', sessionId: id },
+];
+const snapshotRows = () => [1, 2, 3].map((n) => ({ type: 'file-history-snapshot', messageId: `m${n}`, snapshot: {} }));
 
 /** A fork started by the app (--resume <source> --fork-session --session-id <id>): no forkedFrom, no slug. */
 const appFork = (id, { user = true } = {}) => [...modeRows(id), ...snapshotRows(), ...(user ? [{ type: 'user', sessionId: id, message: 'hi' }] : [])];
 
 /** /branch inside the CLI: a user row at once, with the immediate source as forkedFrom. */
-const branchOf = (id, source) => [{ type: 'user', sessionId: id, forkedFrom: { sessionId: source }, message: 'hi' },
-  { type: 'attachment', sessionId: id, forkedFrom: { sessionId: source } }];
+const branchOf = (id, source) => [
+  { type: 'user', sessionId: id, forkedFrom: { sessionId: source }, message: 'hi' },
+  { type: 'attachment', sessionId: id, forkedFrom: { sessionId: source } },
+];
 
 /** A fork, started by the app, of a session made with /branch: its first user row inherits an older forkedFrom. */
-const forkOfBranched = (id, ancestor) => [{ type: 'custom-title', customTitle: 'Branch', sessionId: id }, { type: 'agent-name', agentName: 'a', sessionId: id },
-  ...modeRows(id), ...snapshotRows(), { type: 'user', sessionId: id, forkedFrom: { sessionId: ancestor }, message: 'hi' }];
+const forkOfBranched = (id, ancestor) => [{ type: 'custom-title', customTitle: 'Branch', sessionId: id }, { type: 'agent-name', agentName: 'a', sessionId: id }, ...modeRows(id), ...snapshotRows(), { type: 'user', sessionId: id, forkedFrom: { sessionId: ancestor }, message: 'hi' }];
 
 /** Sessions in the order given (the map's order decides which is checked first), over one folder. */
 function world(entries, ctxExtra = {}) {
@@ -45,18 +49,27 @@ function world(entries, ctxExtra = {}) {
   const events = [];
   const removeSink = addSink((channel, args) => events.push([channel, ...args]));
   transitions.init({
-    PROJECTS_DIR: projectsDir, activeSessions,
+    PROJECTS_DIR: projectsDir,
+    activeSessions,
     log: { info() {}, debug() {}, error() {} },
     rekeyMcpServer() {},
     rekeySessionLaunch: (...args) => rekeyed.push(args),
     ...ctxExtra,
   });
   return {
-    sessions, activeSessions, rekeyed, events, folder, dir: projectsDir,
+    sessions,
+    activeSessions,
+    rekeyed,
+    events,
+    folder,
+    dir: projectsDir,
     write: (id, ...entries) => fs.writeFileSync(path.join(projectsDir, folder, id + '.jsonl'), entries.map(line).join('')),
     detect: () => transitions.detectSessionTransitions(folder),
     keys: () => [...activeSessions.keys()],
-    cleanup: () => { removeSink(); fs.rmSync(projectsDir, { recursive: true, force: true }); },
+    cleanup: () => {
+      removeSink();
+      fs.rmSync(projectsDir, { recursive: true, force: true });
+    },
   };
 }
 
@@ -78,7 +91,15 @@ const waitingFork = (forkFrom, known = []) => ({ forkFrom, pendingLaunch: { fork
 function startApp(root, db = null) {
   const fs = require('node:fs');
   /** Names main.js has that a launch here never uses: each fails as a missing one did, if it is used. */
-  const notDefined = (...names) => Object.fromEntries(names.map(name => [name, () => { throw new ReferenceError(`${name} is not defined`); }]));
+  const notDefined = (...names) =>
+    Object.fromEntries(
+      names.map((name) => [
+        name,
+        () => {
+          throw new ReferenceError(`${name} is not defined`);
+        },
+      ]),
+    );
   const os = require('node:os');
   const path = require('node:path');
   const P = require(path.join(root, 'testing', 'paths.js'));
@@ -125,80 +146,153 @@ function startApp(root, db = null) {
   const removeSink = addSink((channel, args) => {
     if (channel === 'session-forked' || channel === 'session-detected') changes.push([channel, ...args]);
   });
-  const rekeySessionLaunch = (...args) => { rekeyed.push(args); db?.rekeySessionLaunch(...args); };
-  const newPty = () => ({ onData() {}, onExit(fn) { this.exit = () => fn({ exitCode: 0 }); }, relabel() {} });
+  const rekeySessionLaunch = (...args) => {
+    rekeyed.push(args);
+    db?.rekeySessionLaunch(...args);
+  };
+  const newPty = () => ({
+    onData() {},
+    onExit(fn) {
+      this.exit = () => fn({ exitCode: 0 });
+    },
+    relabel() {},
+  });
   const handlers = {};
   let spawnFails = false;
-  let onError = (...args) => { throw new Error(args.map(String).join(' ')); };
+  let onError = (...args) => {
+    throw new Error(args.map(String).join(' '));
+  };
   let folderChanged = null;
   let flush = null;
 
   const context = vm.createContext({
     ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P),
-    require: name => (name.startsWith('./app/') ? require(P.fromMain(name)) : transitions),
+    require: (name) => (name.startsWith('./app/') ? require(P.fromMain(name)) : transitions),
     // Read by the command guard's getter (app/open-terminal-launch.ts); called only with the guard on, which it is not here.
-    sessionMcpDir: () => { throw new ReferenceError('sessionMcpDir is not defined'); },
+    sessionMcpDir: () => {
+      throw new ReferenceError('sessionMcpDir is not defined');
+    },
     // Read by open-terminal's getter (app/open-terminal.ts); used only for a window's launch with
     // attached folders, WSL, a plain terminal's environment files or Axiboard's tools, which no launch here has; then by the PTY's output.
     ...notDefined('confirmFolderTrust', 'renewFolderTrust', 'windowsToWslPath', 'bypassLoopbackProxy', 'shellEnvWrapperDir', 'sendTerminalBusy', 'isOwnStatusReport', 'applyStatusReport', 'markBusy', 'markIdle', 'progressBusyState', 'MAX_BUFFER_SIZE', 'terminalFanout'),
     BrowserWindow: { fromWebContents: notDefined('BrowserWindow').BrowserWindow },
     shellEnv: { terminalEnvLaunch: notDefined('shellEnv').shellEnv },
     sessionControlReady: { then: notDefined('sessionControlReady').sessionControlReady },
-    path, os, process, console,
-    fs: { ...fs, watch: (_dir, _options, listener) => { folderChanged = listener; return { on() {} }; } },
-    setTimeout: (fn) => { flush = fn; return 1; }, clearTimeout() {},
+    path,
+    os,
+    process,
+    console,
+    fs: {
+      ...fs,
+      watch: (_dir, _options, listener) => {
+        folderChanged = listener;
+        return { on() {} };
+      },
+    },
+    setTimeout: (fn) => {
+      flush = fn;
+      return 1;
+    },
+    clearTimeout() {},
     log: { info() {}, debug() {}, warn() {}, error: (...args) => onError(...args) },
     ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames({ projectsDir }),
-    PROJECTS_DIR: projectsDir, DEFAULT_HARNESS, activeSessions, emit, encodeProjectPath,
+    PROJECTS_DIR: projectsDir,
+    DEFAULT_HARNESS,
+    activeSessions,
+    emit,
+    encodeProjectPath,
     readHead: require(P.file('jsonl-scan')).readHead,
     ...require(P.file('session-launch')),
-    getHarness: id => (id === 'opencode'
-      ? { ...getHarness(id), readLaunchSignals: sid => (openCodeRows.has(sid) ? { sessionId: sid } : null) }
-      : getHarness(id)),
+    getHarness: (id) => (id === 'opencode' ? { ...getHarness(id), readLaunchSignals: (sid) => (openCodeRows.has(sid) ? { sessionId: sid } : null) } : getHarness(id)),
     claudeHarness: getHarness(DEFAULT_HARNESS),
-    harnessEnabled: () => true, refreshFolder() {}, notifyRendererProjectsChanged() {},
-    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
-    mainWindow: {}, sessionsReady: null, appIsQuitting: false, hcEngine: null, sessionBegan: () => {}, cleanPtyEnv: {},
+    harnessEnabled: () => true,
+    refreshFolder() {},
+    notifyRendererProjectsChanged() {},
+    ipcMain: {
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+    },
+    mainWindow: {},
+    sessionsReady: null,
+    appIsQuitting: false,
+    hcEngine: null,
+    sessionBegan: () => {},
+    cleanPtyEnv: {},
     pty: {
       spawn() {
         if (spawnFails) throw new Error('no such shell');
         return newPty();
       },
     },
-    effectiveShellProfileId: () => 'test', resolveShell: () => ({ id: 'test', path: '/bin/zsh' }),
-    isWslShell: () => false, shellArgs: (_shell, command) => ['-c', command],
-    quoteArgvForShell: (_shell, argv) => argv.join(' '), envSourcePrefix: () => '', loopbackProxyPrefix: () => '',
+    effectiveShellProfileId: () => 'test',
+    resolveShell: () => ({ id: 'test', path: '/bin/zsh' }),
+    isWslShell: () => false,
+    shellArgs: (_shell, command) => ['-c', command],
+    quoteArgvForShell: (_shell, argv) => argv.join(' '),
+    envSourcePrefix: () => '',
+    loopbackProxyPrefix: () => '',
     // Without Axiboard's tools: session-tools-launch.test.js has them, and opencode-tools.test.js OpenCode's.
-    ...require(P.file('session-mcp-config')), CLIS_WITH_TOOLS: new Set(), giveTools: () => null, endTools() {}, endSessionTools() {},
+    ...require(P.file('session-mcp-config')),
+    CLIS_WITH_TOOLS: new Set(),
+    giveTools: () => null,
+    endTools() {},
+    endSessionTools() {},
     opencodeTools: { plan: () => ({ tools: false, script: null }), started: () => null, discard() {}, adopted() {} },
     // Nothing saved: the command guard is off, as by default (session-tools-env.test.js has it on).
-    ...require(P.file('launched-settings')), effectiveSettings: () => ({}),
-    startMcpServer: async () => ({ port: 1, key: 'k' }), closeMcpServer() {}, detachMcpServer() {}, rekeyMcpServer() {},
+    ...require(P.file('launched-settings')),
+    effectiveSettings: () => ({}),
+    startMcpServer: async () => ({ port: 1, key: 'k' }),
+    closeMcpServer() {},
+    detachMcpServer() {},
+    rekeyMcpServer() {},
     // No IDE bridge here: a session it kept has nothing to pick up (session-tools.test.js and mcp-bridge.test.js have it).
-    adoptMcpServer: () => null, reconcileMcpServers: async () => {},
-    createTerminalActivity: () => ({}), startTerminalActivitySweep() {},
+    adoptMcpServer: () => null,
+    reconcileMcpServers: async () => {},
+    createTerminalActivity: () => ({}),
+    startTerminalActivitySweep() {},
     sessionWindows: { takeOwnership() {}, reattach() {} },
     knowledge: { sessionLaunch: () => ({}), sessionEnded() {} },
     projects: { recordSessionLaunch: (id, launch) => db?.setSessionLaunch(id, launch) },
-    getMeta: id => db?.getMeta(id) || null,
-    getCachedSession: id => (cached.has(id) ? { sessionId: id, runtime: cached.get(id) } : null),
-    copySessionAssignment: () => false, moveSessionAssignment() {}, rekeyPlanLinks() {},
-    rekeySessionLaunch, dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch },
+    getMeta: (id) => db?.getMeta(id) || null,
+    getCachedSession: (id) => (cached.has(id) ? { sessionId: id, runtime: cached.get(id) } : null),
+    copySessionAssignment: () => false,
+    moveSessionAssignment() {},
+    rekeyPlanLinks() {},
+    rekeySessionLaunch,
+    dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch },
   });
   context.state = context; // what changes while the app runs is read and written as main.ts's state
-  vm.runInContext(code, Object.assign(context, { activity: { get scheduling() { return context.projects; } } }));
+  vm.runInContext(
+    code,
+    Object.assign(context, {
+      activity: {
+        get scheduling() {
+          return context.projects;
+        },
+      },
+    }),
+  );
   // What main.js takes from its app/ modules is a const, not a property of the context.
   for (const name of ['resolvePendingLaunches', 'pendingLaunchTags', 'adoptHcSessions']) context[name] = vm.runInContext(name, context);
   context.startProjectsWatcher();
 
   const app = {
-    context, activeSessions, openCodeRows, rekeyed, changes, projectPath,
+    context,
+    activeSessions,
+    openCodeRows,
+    rekeyed,
+    changes,
+    projectPath,
     /** Start a session, as the launcher does (a call without an event). */
     open: (id, options = {}, isNew = true) => handlers['open-terminal'](null, id, projectPath, isNew, options),
-    resume: (id, runtime = 'claude') => { cached.set(id, runtime); return app.open(id, {}, false); },
+    resume: (id, runtime = 'claude') => {
+      cached.set(id, runtime);
+      return app.open(id, {}, false);
+    },
     /** Pick up what herdr-core kept running: one set of labels for each session. */
     adopt: (...kept) => app.adoptRecords(kept.map(app.record)),
-    record: labels => ({ cwd: projectPath, labels: { kind: 'cli', projectPath, ...labels } }),
+    record: (labels) => ({ cwd: projectPath, labels: { kind: 'cli', projectPath, ...labels } }),
     /** The same, from whole records. `during[sid]` runs while that session's adoption waits for herdr-core; if it throws, the adoption fails. */
     async adoptRecords(records, during = {}) {
       context.hcEngine = {
@@ -213,18 +307,30 @@ function startApp(root, db = null) {
       context.hcEngine = null;
     },
     /** From now on, the errors the app logs go in the list returned here. */
-    collectErrors() { const errors = []; onError = (...args) => errors.push(args); return errors; },
-    failToSpawn: (fails) => { spawnFails = fails; },
-    exit: id => activeSessions.get(id).pty.exit(),
+    collectErrors() {
+      const errors = [];
+      onError = (...args) => errors.push(args);
+      return errors;
+    },
+    failToSpawn: (fails) => {
+      spawnFails = fails;
+    },
+    exit: (id) => activeSessions.get(id).pty.exit(),
     write(name, ...entries) {
       const file = path.join(projectsDir, folder, name + '.jsonl');
-      fs.writeFileSync(file, entries.map(entry => JSON.stringify(entry) + '\n').join(''));
+      fs.writeFileSync(file, entries.map((entry) => JSON.stringify(entry) + '\n').join(''));
       return file;
     },
     /** The folder changed, and the wait after the last change is over. */
-    pass() { folderChanged('change', path.join(folder, 'some.jsonl')); flush(); },
-    claimed: id => transitions.isSessionIdClaimed(id),
-    close() { removeSink(); fs.rmSync(dir, { recursive: true, force: true }); },
+    pass() {
+      folderChanged('change', path.join(folder, 'some.jsonl'));
+      flush();
+    },
+    claimed: (id) => transitions.isSessionIdClaimed(id),
+    close() {
+      removeSink();
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
   };
   return app;
 }

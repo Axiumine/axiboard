@@ -43,17 +43,27 @@ export function subagentsDirFor(transcriptFile: string | null | undefined): stri
 export function subagentsRunning(dir: string | null | undefined, { now = Date.now(), staleMs = STALE_MS, fsImpl = fs }: SubagentsRunningOptions = {}): boolean {
   if (!dir) return false;
   let names: string[];
-  try { names = fsImpl.readdirSync(dir); } catch { return false; }
+  try {
+    names = fsImpl.readdirSync(dir);
+  } catch {
+    return false;
+  }
   for (const name of names) {
     if (!name.endsWith('.meta.json')) continue;
     const metaFile = path.join(dir, name);
     let meta: { finished?: unknown } | null;
-    try { meta = JSON.parse(fsImpl.readFileSync(metaFile, 'utf8')); } catch { continue; }
+    try {
+      meta = JSON.parse(fsImpl.readFileSync(metaFile, 'utf8'));
+    } catch {
+      continue;
+    }
     if (!meta || meta.finished === true) continue;
     // The transcript moves with every step; the meta file only when it starts and ends.
     let written = 0;
     for (const file of [path.join(dir, name.replace(/\.meta\.json$/, '.jsonl')), metaFile]) {
-      try { written = Math.max(written, fsImpl.statSync(file).mtimeMs); } catch {}
+      try {
+        written = Math.max(written, fsImpl.statSync(file).mtimeMs);
+      } catch {}
     }
     if (written && now - written <= staleMs) return true;
   }

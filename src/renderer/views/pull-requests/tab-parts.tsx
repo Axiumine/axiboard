@@ -11,10 +11,7 @@ import { createElement, useState, type ReactElement, type ReactNode, type Ref } 
 import { FormDialog } from '../../ui/FormDialog';
 import { PrdAvatar } from './conversation';
 import { Html } from './list';
-import {
-  PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, prIsDefaultFilter, prMergeLists, prStatus, prToggleFilter,
-  type PrRepo, type PullRequest,
-} from './list-helpers';
+import { PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, prIsDefaultFilter, prMergeLists, prStatus, prToggleFilter, type PrRepo, type PullRequest } from './list-helpers';
 import type { Icons } from './commits-checks-helpers';
 import { prPeopleChoices, type PersonChoice } from './search';
 import { activeElementInPage, useGlobalEvent } from '../sidebar/owner-document';
@@ -44,8 +41,14 @@ function parseMarkup(html: string): (Node | string)[] {
   const stack: Node[] = [root];
   for (const match of html.matchAll(/<(\/?)([\w-]+)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g)) {
     const top = present(stack.at(-1), 'open tag');
-    if (match[5] !== undefined) { top.children.push(match[5]); continue; }
-    if (match[1]) { if (stack.length > 1) stack.pop(); continue; }
+    if (match[5] !== undefined) {
+      top.children.push(match[5]);
+      continue;
+    }
+    if (match[1]) {
+      if (stack.length > 1) stack.pop();
+      continue;
+    }
     const attrs: Record<string, string> = {};
     for (const attr of (match[3] || '').matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[present(attr[1], 'attribute name')] = attr[2] ?? '';
     const node: Node = { tag: present(match[2], 'tag name'), attrs, children: [] };
@@ -76,7 +79,11 @@ export function PrNotice({ notice, icons, onClose }: { notice: PrNoticeData; ico
     <div className={`wt-notice wt-notice--${notice.kind}`} role="status">
       {notice.kind === 'busy' ? <span className="git-loading-dot"></span> : null}
       <span className="wt-notice-text">{notice.text}</span>
-      {notice.kind === 'busy' ? null : <button type="button" className="wt-notice-close" title="Dismiss" aria-label="Dismiss" onClick={onClose}><IconSvg svg={icons.x?.(10) ?? ''} /></button>}
+      {notice.kind === 'busy' ? null : (
+        <button type="button" className="wt-notice-close" title="Dismiss" aria-label="Dismiss" onClick={onClose}>
+          <IconSvg svg={icons.x?.(10) ?? ''} />
+        </button>
+      )}
     </div>
   );
 }
@@ -92,20 +99,20 @@ export function PrRemoteSelect({ data, onPick }: { data: RemoteData; onPick?: (r
   const current = data.remote || present(remotes[0], 'remote').name;
   return (
     <select className="ws-select pr-remote" id="pr-remote" title="Whose pull requests are listed" aria-label="Remote" defaultValue={current} onChange={onPick ? (event) => onPick(event.currentTarget.value) : undefined}>
-      {remotes.map(r => <option key={r.name} value={r.name}>{`${r.name} · ${r.slug}`}</option>)}
+      {remotes.map((r) => (
+        <option key={r.name} value={r.name}>{`${r.name} · ${r.slug}`}</option>
+      ))}
     </select>
   );
 }
 
 /** The Remote choice of several repositories: one button, when one of them has 2 remotes or more (prRemotesButtonHtml). */
 export function PrRemotesButton({ entries, icons, onClick }: { entries: readonly { data: RemoteData }[]; icons: Icons; onClick?: (button: HTMLElement) => void }): ReactElement | null {
-  if (!entries.some(entry => (entry.data.remotes || []).length >= 2)) return null;
+  if (!entries.some((entry) => (entry.data.remotes || []).length >= 2)) return null;
   return (
-    <button
-      type="button" className="ws-btn ws-btn--sm pr-filter-btn" id="pr-remotes" aria-haspopup="menu" title="Whose pull requests are listed, for each repository that has several remotes"
-      onClick={onClick ? (event) => onClick(event.currentTarget) : undefined}
-    >
-      <span>Remotes</span><IconSvg svg={icons.chevronDown?.(10) ?? ''} />
+    <button type="button" className="ws-btn ws-btn--sm pr-filter-btn" id="pr-remotes" aria-haspopup="menu" title="Whose pull requests are listed, for each repository that has several remotes" onClick={onClick ? (event) => onClick(event.currentTarget) : undefined}>
+      <span>Remotes</span>
+      <IconSvg svg={icons.chevronDown?.(10) ?? ''} />
     </button>
   );
 }
@@ -124,7 +131,7 @@ export const PR_ACTION_COPY: Readonly<Record<PrAction, { title: string; primary:
   ready: {
     title: 'Ready for review',
     primary: 'Mark as ready',
-    text: 'Reviewers are asked to review it, and it can be merged when the repository\'s rules allow it.',
+    text: "Reviewers are asked to review it, and it can be merged when the repository's rules allow it.",
   },
   reopen: {
     title: 'Reopen pull request',
@@ -158,18 +165,18 @@ export function PrDialogHead({ pr }: { pr: DialogPr }): ReactElement {
 
 /** The body of the confirmations: Convert to draft, Ready for review, Close, Reopen (prConfirmHtml). */
 export function PrConfirmBody({ pr, action }: { pr: DialogPr; action: PrAction }): ReactElement {
-  return <><PrDialogHead pr={pr} /><p className="gg-dialog-hint">{PR_ACTION_COPY[action].text}</p></>;
+  return (
+    <>
+      <PrDialogHead pr={pr} />
+      <p className="gg-dialog-hint">{PR_ACTION_COPY[action].text}</p>
+    </>
+  );
 }
 
 export type MergeRepo = PrRepo & { defaultMethod?: string; deleteBranchOnMerge?: boolean };
 
 /** The body of the merge dialog: what could go wrong, the method, deleting the branch (prMergeDialogHtml). */
-export function PrMergeBody({ pr, repo, methodRef, deleteRef }: {
-  pr: DialogPr & Pick<PullRequest, 'checks' | 'reviewDecision' | 'mergeable' | 'crossRepository'>;
-  repo: MergeRepo | null | undefined;
-  methodRef?: Ref<HTMLSelectElement>;
-  deleteRef?: Ref<HTMLInputElement>;
-}): ReactElement {
+export function PrMergeBody({ pr, repo, methodRef, deleteRef }: { pr: DialogPr & Pick<PullRequest, 'checks' | 'reviewDecision' | 'mergeable' | 'crossRepository'>; repo: MergeRepo | null | undefined; methodRef?: Ref<HTMLSelectElement>; deleteRef?: Ref<HTMLInputElement> }): ReactElement {
   const methods = (repo && repo.mergeMethods) || [];
   const chosen = repo?.defaultMethod && methods.includes(repo.defaultMethod) ? repo.defaultMethod : methods[0];
   const warnings: string[] = [];
@@ -179,23 +186,33 @@ export function PrMergeBody({ pr, repo, methodRef, deleteRef }: {
   else if (pr.reviewDecision === 'REVIEW_REQUIRED') warnings.push('It has not been approved yet.');
   if (pr.mergeable === 'UNKNOWN') warnings.push('GitHub has not worked out yet whether it can be merged.');
   const fork = !!pr.crossRepository;
-  const deleteHint = fork
-    ? 'Its branch is in another repository (a fork), so it stays.'
-    : 'On GitHub only: the branch on this computer, and any worktree on it, stay.';
+  const deleteHint = fork ? 'Its branch is in another repository (a fork), so it stays.' : 'On GitHub only: the branch on this computer, and any worktree on it, stay.';
   return (
     <>
       <PrDialogHead pr={pr} />
-      {warnings.map(w => <p key={w} className="gg-dialog-warning">{w}</p>)}
+      {warnings.map((w) => (
+        <p key={w} className="gg-dialog-warning">
+          {w}
+        </p>
+      ))}
       <div className="gg-field">
-        <label className="gg-field-label" htmlFor="pr-merge-method">Merge method</label>
+        <label className="gg-field-label" htmlFor="pr-merge-method">
+          Merge method
+        </label>
         <select id="pr-merge-method" className="gg-field-input" defaultValue={chosen} ref={methodRef}>
-          {methods.map(m => <option key={m} value={m}>{PR_METHOD_LABELS[m] || m}</option>)}
+          {methods.map((m) => (
+            <option key={m} value={m}>
+              {PR_METHOD_LABELS[m] || m}
+            </option>
+          ))}
         </select>
       </div>
       <div className="gg-field gg-field-checkbox">
         <label>
           <input type="checkbox" id="pr-merge-delete" defaultChecked={!fork && !!repo?.deleteBranchOnMerge} disabled={fork} ref={deleteRef} />
-          {' Delete the branch '}<span className="mono">{pr.head}</span>{' after merging'}
+          {' Delete the branch '}
+          <span className="mono">{pr.head}</span>
+          {' after merging'}
         </label>
         <div className="gg-field-hint">{deleteHint}</div>
       </div>
@@ -221,7 +238,14 @@ export function PrFilterMenuContent({ filter, onToggle, onReset }: { filter: rea
           </label>
         );
       })}
-      {prIsDefaultFilter(filter) ? null : <><div className="ctx-sep"></div><button type="button" className="pr-filter-reset" data-act="reset" onClick={onReset}>Open and draft only</button></>}
+      {prIsDefaultFilter(filter) ? null : (
+        <>
+          <div className="ctx-sep"></div>
+          <button type="button" className="pr-filter-reset" data-act="reset" onClick={onReset}>
+            Open and draft only
+          </button>
+        </>
+      )}
     </>
   );
 }
@@ -230,17 +254,34 @@ export function PrFilterMenuContent({ filter, onToggle, onReset }: { filter: rea
 export function PrPeopleMenuContent({ choices, people, onToggle, onEveryone }: { choices: readonly PersonChoice[]; people: readonly string[]; onToggle: (login: string) => void; onEveryone: () => void }): ReactElement {
   return (
     <>
-      {choices.length
-        ? choices.map(c => (
+      {choices.length ? (
+        choices.map((c) => (
           <label key={`${c.login}:${people.includes(c.login)}`} className="pr-filter-option pr-person">
             <input type="checkbox" data-login={c.login} defaultChecked={people.includes(c.login)} onChange={() => onToggle(c.login)} />
             <PrdAvatar login={c.login} url={c.avatar} size={16} />
-            <span className="pr-person-name">{c.login}{c.you ? <>{' '}<span className="pr-person-you">you</span></> : null}</span>
+            <span className="pr-person-name">
+              {c.login}
+              {c.you ? (
+                <>
+                  {' '}
+                  <span className="pr-person-you">you</span>
+                </>
+              ) : null}
+            </span>
             <span className="pr-person-count">{c.count}</span>
           </label>
         ))
-        : <div className="pr-filter-empty">No pull requests listed yet.</div>}
-      {people.length ? <><div className="ctx-sep"></div><button type="button" className="pr-filter-reset" data-act="everyone" onClick={onEveryone}>Everyone</button></> : null}
+      ) : (
+        <div className="pr-filter-empty">No pull requests listed yet.</div>
+      )}
+      {people.length ? (
+        <>
+          <div className="ctx-sep"></div>
+          <button type="button" className="pr-filter-reset" data-act="everyone" onClick={onEveryone}>
+            Everyone
+          </button>
+        </>
+      ) : null}
     </>
   );
 }
@@ -249,8 +290,11 @@ export function PrPeopleMenuContent({ choices, people, onToggle, onEveryone }: {
 export function PrFilterMenu({ state, onSet }: { state: { filter: string[] }; onSet: (filter: string[]) => void }): ReactElement {
   // The menu starts over from the filter: a box whose state changed is a new one (the others keep theirs, which is the filter's).
   const [, setAgain] = useState(0);
-  const set = (filter: string[]): void => { onSet(filter); setAgain(n => n + 1); };
-  return <PrFilterMenuContent filter={state.filter} onToggle={key => set([...prToggleFilter(state.filter, key)])} onReset={() => set([...PR_DEFAULT_FILTER])} />;
+  const set = (filter: string[]): void => {
+    onSet(filter);
+    setAgain((n) => n + 1);
+  };
+  return <PrFilterMenuContent filter={state.filter} onToggle={(key) => set([...prToggleFilter(state.filter, key)])} onReset={() => set([...PR_DEFAULT_FILTER])} />;
 }
 
 type PeopleData = { open?: { items?: PullRequest[] } | null; page?: { items?: PullRequest[] } | null };
@@ -258,16 +302,13 @@ type PeopleData = { open?: { items?: PullRequest[] } | null; page?: { items?: Pu
 /** People, open: the authors of what the states filter shows in `datas` (one per repository shown). */
 export function PrPeopleMenu({ state, datas, onSet }: { state: { filter: string[]; people: string[] }; datas: readonly PeopleData[]; onSet: (people: string[]) => void }): ReactElement {
   const [, setAgain] = useState(0);
-  const set = (people: string[]): void => { onSet(people); setAgain(n => n + 1); };
-  const items = datas.flatMap(data => prMergeLists(data.open?.items, data.page?.items, state.filter));
+  const set = (people: string[]): void => {
+    onSet(people);
+    setAgain((n) => n + 1);
+  };
+  const items = datas.flatMap((data) => prMergeLists(data.open?.items, data.page?.items, state.filter));
   const choices = prPeopleChoices(items, state.people);
-  return (
-    <PrPeopleMenuContent
-      choices={choices} people={state.people || []}
-      onToggle={login => set(state.people.includes(login) ? state.people.filter(l => l !== login) : [...state.people, login])}
-      onEveryone={() => set([])}
-    />
-  );
+  return <PrPeopleMenuContent choices={choices} people={state.people || []} onToggle={(login) => set(state.people.includes(login) ? state.people.filter((l) => l !== login) : [...state.people, login])} onEveryone={() => set([])} />;
 }
 
 /**
@@ -275,14 +316,17 @@ export function PrPeopleMenu({ state, datas, onSet }: { state: { filter: string[
  * so Enter on a button presses that button instead of submitting the form:
  * this listener is on the document before the dialog's own.
  */
-export function PrActionDialog({ title, primaryLabel, primaryDanger, focusSelector, onCancel, onSubmit, children }: {
-  title: string; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string; onCancel(): void; onSubmit(): Promise<void>; children: ReactNode;
-}): ReactElement {
-  useGlobalEvent('document', 'keydown', (e) => {
-    if (!('key' in e) || e.key !== 'Enter') return;
-    const focused = activeElementInPage();
-    if (focused && focused.tagName === 'BUTTON' && focused.closest('.pr-dialog')) e.stopImmediatePropagation();
-  }, { capture: true });
+export function PrActionDialog({ title, primaryLabel, primaryDanger, focusSelector, onCancel, onSubmit, children }: { title: string; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string; onCancel(): void; onSubmit(): Promise<void>; children: ReactNode }): ReactElement {
+  useGlobalEvent(
+    'document',
+    'keydown',
+    (e) => {
+      if (!('key' in e) || e.key !== 'Enter') return;
+      const focused = activeElementInPage();
+      if (focused && focused.tagName === 'BUTTON' && focused.closest('.pr-dialog')) e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
   return (
     <FormDialog className="pr-dialog" title={title} primaryLabel={primaryLabel} primaryDanger={primaryDanger} focusSelector={focusSelector} onCancel={onCancel} onSubmit={onSubmit}>
       {children}

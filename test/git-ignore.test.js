@@ -16,7 +16,7 @@ const git = require(srcPaths.file('git'));
 const { runEachRecord } = require(srcPaths.file('git-exec'));
 
 // The git the repositories are made with: one at a fixed place, not looked up on the PATH.
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 const dirs = [];
 afterEach(() => {
@@ -57,9 +57,7 @@ function repoWithFolders() {
 function shortList() {
   const real = cp.execFile;
   const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
-  mock.method(cp, 'execFile', (file, args, options, done) => (
-    args.includes('--untracked-files=all') ? done(overflow, '', '') : real(file, args, options, done)
-  ));
+  mock.method(cp, 'execFile', (file, args, options, done) => (args.includes('--untracked-files=all') ? done(overflow, '', '') : real(file, args, options, done)));
 }
 
 const ignoreFile = (repo) => fs.readFileSync(path.join(repo, '.gitignore'), 'utf8');
@@ -67,11 +65,14 @@ const staged = (repo) => sh(repo, 'diff', '--cached', '--name-only');
 
 test('the snapshot says when its untracked folders are one entry each, and only then', { skip }, async () => {
   const repo = repoWithFolders();
-  assert.equal('untrackedFolded' in await git.snapshot(repo), false);
+  assert.equal('untrackedFolded' in (await git.snapshot(repo)), false);
   shortList();
   const shown = await git.snapshot(repo);
   assert.equal(shown.untrackedFolded, true);
-  assert.deepEqual(shown.changes.map(change => change.path), ['tracked.txt', 'build/', 'dist/', 'note.txt', 'src/new/']);
+  assert.deepEqual(
+    shown.changes.map((change) => change.path),
+    ['tracked.txt', 'build/', 'dist/', 'note.txt', 'src/new/'],
+  );
 });
 
 test('a folder shown as one entry is not ignored by a caller that did not say it is a folder', { skip }, async () => {
@@ -94,7 +95,10 @@ test('a selection with a folder in it changes nothing at all until every folder 
   const selection = ['note.txt', 'build/', 'dist/', 'tracked.txt'];
   for (const untrack of [false, true]) {
     const answer = await git.ignorePaths(repo, selection, { untrack });
-    assert.deepEqual(answer.folders, [{ path: 'build/', files: 3 }, { path: 'dist/', files: 1 }]);
+    assert.deepEqual(answer.folders, [
+      { path: 'build/', files: 3 },
+      { path: 'dist/', files: 1 },
+    ]);
     assert.match(answer.error, /“build\/” \(3 files now\), “dist\/” \(1 file now\) are whole folders/);
     const half = await git.ignorePaths(repo, selection, { untrack, folders: ['build/'] });
     assert.deepEqual(half.folders, [{ path: 'dist/', files: 1 }]);
@@ -140,7 +144,9 @@ test('the number of files is left out when it is not known', { skip }, async () 
   assert.deepEqual(answer.folders, [{ path: 'build/', files: null }]);
   assert.doesNotMatch(answer.error, /files? now/);
 
-  mock.method(cp, 'spawn', () => { throw new Error('no git'); });
+  mock.method(cp, 'spawn', () => {
+    throw new Error('no git');
+  });
   assert.deepEqual((await git.ignorePaths(repo, ['dist/'])).folders, [{ path: 'dist/', files: null }]);
 });
 
@@ -148,7 +154,9 @@ test('the number of files is left out when it is not known', { skip }, async () 
 function spawnStandIn(say) {
   mock.method(cp, 'spawn', (file, args, options) => {
     const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), options, killed: [] });
-    child.kill = (signal) => { child.killed.push(signal); };
+    child.kill = (signal) => {
+      child.killed.push(signal);
+    };
     setImmediate(() => say(child));
     return child;
   });
@@ -161,21 +169,27 @@ test('records are read one by one as they arrive, however they are cut', async (
     child.stdout.end(() => child.emit('close', 0));
   });
   const seen = [];
-  await runEachRecord(['ls-files', '-z'], '/r', record => seen.push(record));
+  await runEachRecord(['ls-files', '-z'], '/r', (record) => seen.push(record));
   assert.deepEqual(seen, ['a', 'bc']);
 });
 
-const turn = () => new Promise(resolve => setImmediate(resolve));
+const turn = () => new Promise((resolve) => setImmediate(resolve));
 
 test('a git that does not stop when told to is not waited for: the read ends at its time limit, and hears nothing more', async () => {
   let child;
-  spawnStandIn((started) => { child = started; });
+  spawnStandIn((started) => {
+    child = started;
+  });
   mock.timers.enable({ apis: ['setTimeout'] });
   const seen = [];
   let outcome;
-  runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', record => seen.push(record), 5000).then(
-    () => { outcome = 'done'; },
-    (err) => { outcome = `${err.code} ${err.message}`; },
+  runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', (record) => seen.push(record), 5000).then(
+    () => {
+      outcome = 'done';
+    },
+    (err) => {
+      outcome = `${err.code} ${err.message}`;
+    },
   );
   await turn();
   mock.timers.tick(4999);
@@ -198,12 +212,24 @@ test('a git that fails, or that something else stops, rejects', async () => {
     child.stderr.write('fatal: no\n');
     setImmediate(() => child.emit('close', 128));
   });
-  await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /^Error: fatal: no$/);
+  await assert.rejects(
+    runEachRecord(['ls-files'], '/r', () => {}),
+    /^Error: fatal: no$/,
+  );
   spawnStandIn((child) => child.emit('close', 1));
-  await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /^Error: git ls-files failed$/);
+  await assert.rejects(
+    runEachRecord(['ls-files'], '/r', () => {}),
+    /^Error: git ls-files failed$/,
+  );
   // No exit code: stopped by a signal that was not this read's.
   spawnStandIn((child) => child.emit('close', null));
-  await assert.rejects(runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', () => {}), /^Error: git ls-files failed$/);
+  await assert.rejects(
+    runEachRecord(['--literal-pathspecs', 'ls-files'], '/r', () => {}),
+    /^Error: git ls-files failed$/,
+  );
   spawnStandIn((child) => child.emit('error', new Error('spawn git ENOENT')));
-  await assert.rejects(runEachRecord(['ls-files'], '/r', () => {}), /ENOENT/);
+  await assert.rejects(
+    runEachRecord(['ls-files'], '/r', () => {}),
+    /ENOENT/,
+  );
 });

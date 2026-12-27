@@ -35,7 +35,10 @@ beforeEach(() => {
   reviewActivity.mockReset().mockResolvedValue({ sessionId: 'new1' });
   restore = installApi({ getActivity, getActivitySettings, searchActivity, reviewActivity, onActivityChanged: changes.api });
 });
-afterEach(() => { restore(); vi.useRealTimers(); });
+afterEach(() => {
+  restore();
+  vi.useRealTimers();
+});
 
 const body = (): HTMLElement => document.body.appendChild(document.createElement('div'));
 const open = async (props: { onLeave?: () => void; el?: HTMLElement } = {}): Promise<HTMLElement> => {
@@ -197,7 +200,10 @@ describe('ActivityTab', () => {
     vi.useFakeTimers();
     getActivity.mockClear();
     act(() => changed.fire('p1'));
-    await act(async () => { vi.advanceTimersByTime(SETTLE_MS); await Promise.resolve(); });
+    await act(async () => {
+      vi.advanceTimersByTime(SETTLE_MS);
+      await Promise.resolve();
+    });
     expect(getActivity).toHaveBeenCalledTimes(1);
     expect(document.querySelector('#ac-session-s1 .ac-timeline')).not.toBeNull();
     vi.useRealTimers();
@@ -224,7 +230,12 @@ describe('ActivityTab', () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     act(() => changes.fire('p1'));
     await waitFor(() => expect(getActivitySettings.mock.results.length).toBeGreaterThan(1));
-    await act(() => new Promise(resolve => { setTimeout(resolve, 600); }));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 600);
+        }),
+    );
     expect(onLeave).not.toHaveBeenCalled();
     expect(getActivity).toHaveBeenCalledTimes(reads);
   });
@@ -244,7 +255,11 @@ describe('ActivityTab', () => {
 });
 
 describe('ActivityTabEntry', () => {
-  const tab = vi.fn((name: string, className: string, title: string | undefined, children: ReactNode) => <button type="button" data-tab={name} className={className} title={title}>{children}</button>);
+  const tab = vi.fn((name: string, className: string, title: string | undefined, children: ReactNode) => (
+    <button type="button" data-tab={name} className={className} title={title}>
+      {children}
+    </button>
+  ));
 
   test('the tab is there while the settings are not known, and while the index and the tab are on', async () => {
     getActivitySettings.mockReturnValue(new Promise(() => undefined));
@@ -253,7 +268,9 @@ describe('ActivityTabEntry', () => {
     first.unmount();
     getActivitySettings.mockResolvedValue(ALL_ON);
     render(<ActivityTabEntry projectId="p1" tab={tab} />);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByRole('button', { name: 'Activity' })).toBeInTheDocument();
   });
 
@@ -263,7 +280,10 @@ describe('ActivityTabEntry', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Activity' })).toBeNull());
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     act(() => changes.fire('p1'));
-    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(screen.queryByRole('button', { name: 'Activity' })).toBeNull();
     getActivitySettings.mockResolvedValue(ALL_ON);
     act(() => changes.fire('p1'));

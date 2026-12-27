@@ -11,9 +11,9 @@ import { dataOf, element, jsonList } from '../read';
 
 type Json = Record<string, unknown>;
 const ui = (d: Driver): Json => d.world.projectsUi;
-const order = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.proj-row[data-order-group]')).map(el => dataOf(el).projectId);
-const pinned = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.pane-session[data-order-group]')).map(el => dataOf(el).sessionId);
-const ranks = (d: Driver): unknown => d.world.cachedProjectTreeAll.projects.map(p => [p.id, p.starRank]);
+const order = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.proj-row[data-order-group]')).map((el) => dataOf(el).projectId);
+const pinned = (d: Driver): Array<string | undefined> => Array.from(d.world.projectsContent.querySelectorAll('.pane-session[data-order-group]')).map((el) => dataOf(el).sessionId);
+const ranks = (d: Driver): unknown => d.world.cachedProjectTreeAll.projects.map((p) => [p.id, p.starRank]);
 const p2 = '#proj-p2';
 const p1 = '#proj-p1';
 
@@ -97,7 +97,13 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('over the first pinned row');
       const drop = await d.drag('.pane-session[data-session-id="c14"]', 'drop', { clientY: 0 });
       await d.settle();
-      d.snap('dropped before it: the drawer shows it at once', { drop, pinned: pinned(d), ranks: jsonList(d.world.cachedProjectTreeAll.projects.find(p => p.id === 'p3')?.sessions).filter(s => s.pinRank !== undefined).map(s => [s.sessionId, s.pinRank]) });
+      d.snap('dropped before it: the drawer shows it at once', {
+        drop,
+        pinned: pinned(d),
+        ranks: jsonList(d.world.cachedProjectTreeAll.projects.find((p) => p.id === 'p3')?.sessions)
+          .filter((s) => s.pinRank !== undefined)
+          .map((s) => [s.sessionId, s.pinRank]),
+      });
       await d.drag('.pane-session[data-session-id="c13"]', 'dragend');
       d.snap('end');
     },
@@ -106,7 +112,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     results: { setPinnedOrder: { error: 'No luck' } },
     async run(d) {
       ui(d).expandedProjects = { p1: true };
-      d.world.cachedProjectTreeAll.projects.find(p => p.id === 'p1')?.sessions;
+      d.world.cachedProjectTreeAll.projects.find((p) => p.id === 'p1')?.sessions;
       await d.call('renderProjectList');
       await d.settle();
       d.snap('the drawer of the first project', { pinned: pinned(d) });

@@ -76,9 +76,13 @@ test('a review of deployments sends its comment, and a cache by key may name no 
 });
 
 test('a gh that cannot run, or a repository that cannot be found, is an answer and not a throw', async () => {
-  setup(() => { throw new Error('gh timed out'); });
+  setup(() => {
+    throw new Error('gh timed out');
+  });
   assert.deepEqual(await edits.edit(DIR, { kind: 'cancel', runId: 1 }), { error: 'gh timed out', code: 'gh-failed' });
-  setup(() => { throw Object.assign(new Error('x'), { code: 'gh-missing' }); });
+  setup(() => {
+    throw Object.assign(new Error('x'), { code: 'gh-missing' });
+  });
   assert.equal((await edits.edit(DIR, { kind: 'cancel', runId: 1 })).code, 'gh-missing');
   setup(() => OK, { remotes: [] });
   assert.equal((await edits.edit(DIR, { kind: 'cancel', runId: 1 })).code, 'no-github-remote');
@@ -120,7 +124,7 @@ test('a run that GitHub cannot read yet is waited for, and a gh that fails while
   }
 });
 
-test('GitHub\'s refusals: a failure with no text, a 403 with and without a rate limit, a rejection with no error', () => {
+test("GitHub's refusals: a failure with no text, a 403 with and without a rate limit, a rejection with no error", () => {
   assert.deepEqual(edits.editFailure('cancel', { error: '' }), { error: '' });
   assert.deepEqual(edits.editFailure('cancel', { error: 'plain' }), { error: 'plain' });
   assert.equal(edits.editFailure('cancel', { error: 'HTTP 403 rate limit exceeded' }).code, undefined, 'a rate limit is not a refusal');
@@ -138,58 +142,68 @@ const withTmp = async (t, body) => {
   return body(tmp);
 };
 
-test('an artifact download that fails says why', (t) => withTmp(t, async (tmp) => {
-  setup(() => { throw new Error('timed out'); });
-  assert.deepEqual(await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: tmp }), { error: 'timed out', code: 'gh-failed' });
-  setup(() => ({ code: 1, stderr: 'no artifact (HTTP 404)', stdout: '' }));
-  assert.match((await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: tmp })).error, /may have expired/);
-  assert.equal((await edits.downloadArtifact(DIR, { runId: 1, name: 'a'.repeat(256), destDir: tmp })).code, 'bad-request');
-  assert.equal((await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: 7 })).code, 'bad-request');
-  assert.equal((await edits.downloadArtifact(DIR)).code, 'bad-request');
-}));
+test('an artifact download that fails says why', (t) =>
+  withTmp(t, async (tmp) => {
+    setup(() => {
+      throw new Error('timed out');
+    });
+    assert.deepEqual(await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: tmp }), { error: 'timed out', code: 'gh-failed' });
+    setup(() => ({ code: 1, stderr: 'no artifact (HTTP 404)', stdout: '' }));
+    assert.match((await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: tmp })).error, /may have expired/);
+    assert.equal((await edits.downloadArtifact(DIR, { runId: 1, name: 'a'.repeat(256), destDir: tmp })).code, 'bad-request');
+    assert.equal((await edits.downloadArtifact(DIR, { runId: 1, name: 'a', destDir: 7 })).code, 'bad-request');
+    assert.equal((await edits.downloadArtifact(DIR)).code, 'bad-request');
+  }));
 
-test('the log of a job: refused ids, a failure of its own, and the truncated end', (t) => withTmp(t, async (tmp) => {
-  const file = path.join(tmp, 'job.txt');
-  assert.equal((await edits.saveLog(DIR, { jobId: 'x', filePath: file })).code, 'bad-request');
-  assert.equal((await edits.saveLog(DIR, { jobId: 3, filePath: 'relative.txt' })).code, 'bad-request');
-  assert.equal((await edits.saveLog(DIR)).code, 'bad-request');
-  setup(() => ({ code: 1, stderr: 'Not Found (HTTP 404)', stdout: '' }));
-  assert.equal((await edits.saveLog(DIR, { jobId: 3, filePath: file })).ok, undefined);
-  assert.equal(fs.existsSync(file), false, 'nothing is written for a log that was not read');
-  setup(() => ({ code: 0, stderr: '', stdout: `${'x'.repeat(3 * 1024 * 1024)}\nend\n` }));
-  assert.match((await edits.saveLog(DIR, { jobId: 3, filePath: file })).message, /Saved the end of the job's log/);
-}));
+test('the log of a job: refused ids, a failure of its own, and the truncated end', (t) =>
+  withTmp(t, async (tmp) => {
+    const file = path.join(tmp, 'job.txt');
+    assert.equal((await edits.saveLog(DIR, { jobId: 'x', filePath: file })).code, 'bad-request');
+    assert.equal((await edits.saveLog(DIR, { jobId: 3, filePath: 'relative.txt' })).code, 'bad-request');
+    assert.equal((await edits.saveLog(DIR)).code, 'bad-request');
+    setup(() => ({ code: 1, stderr: 'Not Found (HTTP 404)', stdout: '' }));
+    assert.equal((await edits.saveLog(DIR, { jobId: 3, filePath: file })).ok, undefined);
+    assert.equal(fs.existsSync(file), false, 'nothing is written for a log that was not read');
+    setup(() => ({ code: 0, stderr: '', stdout: `${'x'.repeat(3 * 1024 * 1024)}\nend\n` }));
+    assert.match((await edits.saveLog(DIR, { jobId: 3, filePath: file })).message, /Saved the end of the job's log/);
+  }));
 
-test('the log archive of a run: refused ids, attempts, failures and a missing archive', (t) => withTmp(t, async (tmp) => {
-  const file = path.join(tmp, 'logs.zip');
-  assert.equal((await edits.saveLog(DIR, { runId: 'x', filePath: file })).code, 'bad-request');
-  for (const attempt of [0, 101, 1.5, 'x']) assert.equal((await edits.saveLog(DIR, { runId: 1, attempt, filePath: file })).code, 'bad-request', String(attempt));
-  const calls = setup(() => ({ code: 0, stderr: '', stdout: Buffer.from('zip') }));
-  assert.equal((await edits.saveLog(DIR, { runId: 1, attempt: 100, filePath: file })).ok, true);
-  assert.equal((await edits.saveLog(DIR, { runId: 1, attempt: null, filePath: file })).ok, true);
-  assert.equal(calls[1].args.at(-1), 'repos/acme/widgets/actions/runs/1/logs', 'no attempt: the run\'s own logs');
-  setup(() => { throw new Error('timed out'); });
-  assert.deepEqual(await edits.saveLog(DIR, { runId: 1, filePath: file }), { error: 'timed out', code: 'gh-failed' });
-  setup(() => ({ code: 1, stderr: 'Not Found (HTTP 404)', stdout: Buffer.from('') }));
-  assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'not-found');
-  setup(() => ({ code: 1, stderr: 'boom', stdout: 'text out' }));
-  assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'gh-failed');
-  setup(() => ({ code: 4, stderr: 'gh auth login required', stdout: Buffer.from('bytes') }));
-  assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'gh-auth');
-}));
+test('the log archive of a run: refused ids, attempts, failures and a missing archive', (t) =>
+  withTmp(t, async (tmp) => {
+    const file = path.join(tmp, 'logs.zip');
+    assert.equal((await edits.saveLog(DIR, { runId: 'x', filePath: file })).code, 'bad-request');
+    for (const attempt of [0, 101, 1.5, 'x']) assert.equal((await edits.saveLog(DIR, { runId: 1, attempt, filePath: file })).code, 'bad-request', String(attempt));
+    const calls = setup(() => ({ code: 0, stderr: '', stdout: Buffer.from('zip') }));
+    assert.equal((await edits.saveLog(DIR, { runId: 1, attempt: 100, filePath: file })).ok, true);
+    assert.equal((await edits.saveLog(DIR, { runId: 1, attempt: null, filePath: file })).ok, true);
+    assert.equal(calls[1].args.at(-1), 'repos/acme/widgets/actions/runs/1/logs', "no attempt: the run's own logs");
+    setup(() => {
+      throw new Error('timed out');
+    });
+    assert.deepEqual(await edits.saveLog(DIR, { runId: 1, filePath: file }), { error: 'timed out', code: 'gh-failed' });
+    setup(() => ({ code: 1, stderr: 'Not Found (HTTP 404)', stdout: Buffer.from('') }));
+    assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'not-found');
+    setup(() => ({ code: 1, stderr: 'boom', stdout: 'text out' }));
+    assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'gh-failed');
+    setup(() => ({ code: 4, stderr: 'gh auth login required', stdout: Buffer.from('bytes') }));
+    assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'gh-auth');
+  }));
 
-test('an artifact as the zip GitHub keeps: one file, or why there is none', (t) => withTmp(t, async (tmp) => {
-  const file = path.join(tmp, 'build.zip');
-  const zip = Buffer.from([0x50, 0x4b]);
-  const calls = setup(() => ({ code: 0, stderr: '', stdout: zip }));
-  assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { ok: true, path: file, message: 'Saved the artifact.' });
-  assert.deepEqual([...fs.readFileSync(file)], [...zip]);
-  assert.equal(calls[0].args.at(-1), 'repos/acme/widgets/actions/artifacts/7/zip');
-  assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 'x', filePath: file })).code, 'bad-request');
-  setup(() => { throw new Error('timed out'); });
-  assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { error: 'timed out', code: 'gh-failed' });
-  setup(() => ({ code: 1, stderr: 'gone (HTTP 404)', stdout: Buffer.from('') }));
-  assert.match((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).error, /may have expired/);
-  setup(() => OK, { remotes: [] });
-  assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).code, 'no-github-remote');
-}));
+test('an artifact as the zip GitHub keeps: one file, or why there is none', (t) =>
+  withTmp(t, async (tmp) => {
+    const file = path.join(tmp, 'build.zip');
+    const zip = Buffer.from([0x50, 0x4b]);
+    const calls = setup(() => ({ code: 0, stderr: '', stdout: zip }));
+    assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { ok: true, path: file, message: 'Saved the artifact.' });
+    assert.deepEqual([...fs.readFileSync(file)], [...zip]);
+    assert.equal(calls[0].args.at(-1), 'repos/acme/widgets/actions/artifacts/7/zip');
+    assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 'x', filePath: file })).code, 'bad-request');
+    setup(() => {
+      throw new Error('timed out');
+    });
+    assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { error: 'timed out', code: 'gh-failed' });
+    setup(() => ({ code: 1, stderr: 'gone (HTTP 404)', stdout: Buffer.from('') }));
+    assert.match((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).error, /may have expired/);
+    setup(() => OK, { remotes: [] });
+    assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).code, 'no-github-remote');
+  }));

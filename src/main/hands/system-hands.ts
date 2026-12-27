@@ -9,7 +9,12 @@ import { worker } from '../app-paths';
 import { HandProcess, type HandChild } from './hand-process';
 import type { Hands } from './hands';
 
-interface SpawnOptions { env: NodeJS.ProcessEnv; detached: boolean; windowsHide: boolean; stdio: ['pipe', 'pipe', 'ignore'] }
+interface SpawnOptions {
+  env: NodeJS.ProcessEnv;
+  detached: boolean;
+  windowsHide: boolean;
+  stdio: ['pipe', 'pipe', 'ignore'];
+}
 export type SpawnHands = (file: string, args: string[], options: SpawnOptions) => HandChild;
 
 export interface HandsDeps {
@@ -23,10 +28,14 @@ export interface HandsDeps {
 export function processHands({ env, screen, spawn, touched }: HandsDeps): Hands {
   return new HandProcess({
     // On its own, so that what ends the app does not end it before it let go of what is down.
-    start: () => spawn(process.execPath, [worker('screen-hands'), String(process.pid)], {
-      env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, detached: true, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
-    }),
-    toPixels: at => screen.dipToScreenPoint(at),
+    start: () =>
+      spawn(process.execPath, [worker('screen-hands'), String(process.pid)], {
+        env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+        detached: true,
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'ignore'],
+      }),
+    toPixels: (at) => screen.dipToScreenPoint(at),
     touched,
   });
 }

@@ -22,12 +22,22 @@ let place = document.createElement('main');
 /** What is over the line that says who gets the picture. */
 let over: Element | null = null;
 
-const show = (more: Partial<VoicePlanWhere> = {}) => act(() => { mountIsland(place, <Where plan={PLAN} stepId="step-1" where={{ ...WHERE, ...more }} act={did} />, { sync: true }); });
-const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+const show = (more: Partial<VoicePlanWhere> = {}) =>
+  act(() => {
+    mountIsland(place, <Where plan={PLAN} stepId="step-1" where={{ ...WHERE, ...more }} act={did} />, { sync: true });
+  });
+const pass = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 const line = () => must(document.querySelector('.voice-step-note'));
 const status = () => must(document.querySelector('[role="status"]')).textContent;
 /** What the main process was told since the last time. */
-const told = () => { const calls = [...api.voicePlanInSight.mock.calls]; api.voicePlanInSight.mockClear(); return calls; };
+const told = () => {
+  const calls = [...api.voicePlanInSight.mock.calls];
+  api.voicePlanInSight.mockClear();
+  return calls;
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -38,7 +48,9 @@ beforeEach(() => {
   Object.assign(window, { api });
 });
 afterEach(() => {
-  act(() => { unmountIsland(place); });
+  act(() => {
+    unmountIsland(place);
+  });
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -56,14 +68,22 @@ test('that the user can read who gets the picture is said again and again, and t
   show();
   expect(told().at(-1)).toEqual([SEEN, true]);
   pass(500);
-  expect(told()).toEqual([[SEEN, true], [SEEN, true]]);
+  expect(told()).toEqual([
+    [SEEN, true],
+    [SEEN, true],
+  ]);
   over = document.body;
   pass(500);
   expect(told()).toEqual([[SEEN, false]]);
   over = null;
   pass(250);
-  act(() => { unmountIsland(place); });
-  expect(told()).toEqual([[SEEN, true], [SEEN, false]]);
+  act(() => {
+    unmountIsland(place);
+  });
+  expect(told()).toEqual([
+    [SEEN, true],
+    [SEEN, false],
+  ]);
 });
 
 test('nothing is said of a picture that stays here, nor where nothing can be shown', () => {
@@ -86,5 +106,8 @@ test('for another one who gets it, it is said anew', () => {
   show();
   told();
   show({ goesTo: 'Local network' });
-  expect(told()).toEqual([[SEEN, false], [{ ...PLAN, where: { stepId: 'step-1', goesTo: 'Local network' } }, true]]);
+  expect(told()).toEqual([
+    [SEEN, false],
+    [{ ...PLAN, where: { stepId: 'step-1', goesTo: 'Local network' } }, true],
+  ]);
 });

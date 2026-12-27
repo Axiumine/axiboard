@@ -18,17 +18,34 @@ const { GRAPH_TOKEN_ENV, claudeArgs } = require(srcPaths.file('src/main/factory/
 const { OUTPUTS } = require('../testing/factory-wiring-rig');
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const SUMMARY = ['one'];
 const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 's', why: 'w', questions: [], assumed: [], rest: [], dependsOn: [] };
 const REVIEW = { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] };
 const ok = (structured) => ({ ok: true, structured, costUsd: 0.1, sessionId: 's', denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude' });
 const JOB = {
-  id: '007-add-filter', projectId: 'p1', seq: 7, item: { key: 'todo:12', source: 'todo', id: '12', title: 'Add a filter', body: 'b', url: 'u', provenance: { trusted: true } },
-  folder: '/repos/app', stage: 'intake', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: { code: 'sonnet' }, reviews: {},
-  baseBranch: 'main', branch: 'job/007-add-filter', worktree: '/trees/007', dependsOn: [], costUsd: 0,
-  createdAt: '2026-12-18T00:00:00.000Z', updatedAt: '2026-12-18T00:00:00.000Z',
+  id: '007-add-filter',
+  projectId: 'p1',
+  seq: 7,
+  item: { key: 'todo:12', source: 'todo', id: '12', title: 'Add a filter', body: 'b', url: 'u', provenance: { trusted: true } },
+  folder: '/repos/app',
+  stage: 'intake',
+  level: 'pr',
+  round: 1,
+  roundLimit: 3,
+  surfaces: [],
+  reviewers: { code: 'sonnet' },
+  reviews: {},
+  baseBranch: 'main',
+  branch: 'job/007-add-filter',
+  worktree: '/trees/007',
+  dependsOn: [],
+  costUsd: 0,
+  createdAt: '2026-12-18T00:00:00.000Z',
+  updatedAt: '2026-12-18T00:00:00.000Z',
 };
 
 /** The answer that fits the schema of the stage the spec is for. */
@@ -64,14 +81,26 @@ function setup(graph, settings = defaultFactorySettings(), server = fakeServer()
   const asked = [];
   const deps = {
     files,
-    runAgent: async (spec) => { specs.push(spec); return answer(spec); },
+    runAgent: async (spec) => {
+      specs.push(spec);
+      return answer(spec);
+    },
     gitOps: { diff: async () => 'DIFF', changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings,
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (job) => `origin/${job.baseBranch}`,
     jobDir: (projectId, jobId) => files.dir(projectId, jobId),
     openItems: () => [],
-    ...(graph === undefined ? {} : { graph: { forJob: async (job, baseRef) => { asked.push([job.id, baseRef]); return graph; } } }),
+    ...(graph === undefined
+      ? {}
+      : {
+          graph: {
+            forJob: async (job, baseRef) => {
+              asked.push([job.id, baseRef]);
+              return graph;
+            },
+          },
+        }),
     ...(server === null ? {} : { graphServer: server }),
   };
   return { stages: createStageRunner(deps), specs, asked, server };
@@ -84,7 +113,7 @@ const WITHHELD = 'The code graph is not given to this run';
 const FOUND = { name: 'app-main', indexedAt: '2026-12-18T09:30:00Z', stale: false, scope: 'folder' };
 const ACCESS = { url: 'http://127.0.0.1:41234/mcp' };
 
-test('a stage with a graph tells its prompt the graph and gives the server\'s address to the claude arguments and its token to the environment', async () => {
+test("a stage with a graph tells its prompt the graph and gives the server's address to the claude arguments and its token to the environment", async () => {
   const { stages, specs, asked, server } = setup(FOUND);
   await stages.intake(JOB);
   assert.deepEqual(specs[0].graph, ACCESS);
@@ -92,8 +121,15 @@ test('a stage with a graph tells its prompt the graph and gives the server\'s ad
   assert.deepEqual(server.leases, ['app-main'], 'the token is bound to the graph the job reads');
   assert.ok(specs[0].prompt.includes('pass no "project"') && !specs[0].prompt.includes('project "app-main"'));
   assert.ok(specs[0].prompt.includes('mcp__codebase-memory-mcp__search_code') && specs[0].prompt.includes('mcp__codebase-memory-mcp__get_code_snippet'));
-  assert.ok(specs[0].prompt.includes('the code before this job\'s change'));
-  assert.deepEqual(asked, [['007-add-filter', 'origin/main'], ['007-add-filter', 'origin/main']], 'once for the prompt, once for the run');
+  assert.ok(specs[0].prompt.includes("the code before this job's change"));
+  assert.deepEqual(
+    asked,
+    [
+      ['007-add-filter', 'origin/main'],
+      ['007-add-filter', 'origin/main'],
+    ],
+    'once for the prompt, once for the run',
+  );
   const args = claudeArgs(specs[0]);
   assert.ok(args.includes('--mcp-config'));
   assert.ok(!args.join('\n').includes('token-1'), 'the token is not an argument');
@@ -104,7 +140,10 @@ test('the token of a run is revoked when the run ends, and each run has its own'
   await stages.intake(JOB);
   await stages.spec(JOB);
   assert.deepEqual(server.revoked, ['token-1', 'token-2']);
-  assert.deepEqual(specs.map((spec) => spec.env[GRAPH_TOKEN_ENV]), ['token-1', 'token-2']);
+  assert.deepEqual(
+    specs.map((spec) => spec.env[GRAPH_TOKEN_ENV]),
+    ['token-1', 'token-2'],
+  );
 });
 
 test('the token is revoked when the run fails too, and while it runs it is alive', async () => {
@@ -116,7 +155,7 @@ test('the token is revoked when the run fails too, and while it runs it is alive
   assert.deepEqual(server.revoked, ['token-1']);
 });
 
-test('a run that is stopped loses its token at once, before its process is gone, and the engine\'s own kill still reaches the process', async () => {
+test("a run that is stopped loses its token at once, before its process is gone, and the engine's own kill still reaches the process", async () => {
   let engineKill;
   const killed = [];
   const seen = {};
@@ -128,7 +167,11 @@ test('a run that is stopped loses its token at once, before its process is gone,
     seen.killedAtThatTime = [...killed];
     return ok(INTAKE);
   });
-  await stages.intake(JOB, { onKill: (kill) => { engineKill = kill; } });
+  await stages.intake(JOB, {
+    onKill: (kill) => {
+      engineKill = kill;
+    },
+  });
   assert.deepEqual(seen, { before: [], after: ['token-1'], killedAtThatTime: ['process'] });
 });
 
@@ -183,11 +226,25 @@ test('a stage on Codex or OpenCode is given no graph: no server, the graph is no
   await stages.spec(JOB);
   await stages.review(JOB);
   await stages.approve(JOB);
-  assert.deepEqual(specs.map((spec) => [spec.provider, spec.graph]), [['codex', null], ['opencode', null], ['codex', null], ['opencode', null]]);
-  assert.equal(specs.every((spec) => spec.prompt.includes(OWN_TOOLS) && !spec.prompt.includes('app-main')), true);
+  assert.deepEqual(
+    specs.map((spec) => [spec.provider, spec.graph]),
+    [
+      ['codex', null],
+      ['opencode', null],
+      ['codex', null],
+      ['opencode', null],
+    ],
+  );
+  assert.equal(
+    specs.every((spec) => spec.prompt.includes(OWN_TOOLS) && !spec.prompt.includes('app-main')),
+    true,
+  );
   assert.deepEqual(asked, []);
   assert.deepEqual(server.leases, []);
-  assert.equal(specs.some((spec) => claudeArgs(spec).includes('--mcp-config')), false);
+  assert.equal(
+    specs.some((spec) => claudeArgs(spec).includes('--mcp-config')),
+    false,
+  );
 });
 
 test('a builder on Codex is told to use its own tools too, and a build that stays on Claude Code keeps the graph', async () => {
@@ -206,7 +263,10 @@ test('the judges of a job from an issue get no graph at all: it is not asked for
   await stages.spec(ISSUE);
   await stages.review(ISSUE);
   await stages.approve(ISSUE);
-  assert.deepEqual(specs.map((spec) => spec.graph), [null, null, null, null]);
+  assert.deepEqual(
+    specs.map((spec) => spec.graph),
+    [null, null, null, null],
+  );
   assert.deepEqual(asked, []);
   assert.deepEqual(server.leases, [], 'not even a token is given out');
   for (const spec of specs) assert.ok(!(GRAPH_TOKEN_ENV in spec.env));

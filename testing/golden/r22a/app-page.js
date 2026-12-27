@@ -52,6 +52,7 @@ const { pageFile } = require('../paths');
 const COMMON_DIR = path.join(DESKTOP, 'src/common');
 
 const { NOW, iso, session, folder, project, manyFolders, makeResults, defaultConfig, urlFor } = require('./app-page-fixtures');
+const { xtermFakes } = require('./app-page-xterm');
 
 /** @typedef {import('./app-page-types').AppPageOptions} AppPageOptions */
 /** @import { AppPage, AppWindow, PageState, SnapOptions } from './app-page-types' */
@@ -74,88 +75,6 @@ function pageHtml(/** @type {string} */ variant) {
   return html;
 }
 
-// ---- xterm and its addons: fakes that keep a log ----
-
-/** @typedef {(...args: unknown[]) => unknown} Listener */
-
-/** @param {(line: string) => void} note */
-function xtermFakes(note) {
-  let count = 0;
-  /** @type {Terminal[]} */ const terminals = [];
-  const noop = () => undefined;
-  const disposable = () => ({ dispose: noop });
-  class Addon {
-    constructor(/** @type {string} */ name) {
-      /** @type {string} */ this.__name = name;
-    }
-    activate() {}
-    dispose() {}
-  }
-  class FitAddon extends Addon {
-    constructor() { super('FitAddon'); }
-    proposeDimensions() { return { cols: 100, rows: 30 }; }
-    fit() {}
-  }
-  class SearchAddon extends Addon {
-    constructor() { super('SearchAddon'); }
-    findNext() { return true; }
-    findPrevious() { return true; }
-    clearDecorations() {}
-  }
-  class WebglAddon extends Addon {
-    constructor() { super('WebglAddon'); }
-    onContextLoss() { return disposable(); }
-  }
-  class Terminal {
-    constructor(/** @type {{ rows?: number } | undefined} */ options) {
-      /** @type {string} */ this.__id = `term#${++count}`;
-      /** @type {{ rows?: number }} */ this.options = { ...options };
-      /** @type {number} */ this.cols = 80;
-      /** @type {number} */ this.rows = (options && options.rows) || 24;
-      /** @type {{ active: { viewportY: number, baseY: number, length: number, getLine(): undefined } }} */ this.buffer = { active: { viewportY: 0, baseY: 0, length: 0, getLine: () => undefined } };
-      /** @type {{ activeVersion: string }} */ this.unicode = { activeVersion: '6' };
-      /** @type {{ registerOscHandler(): { dispose(): unknown } }} */ this.parser = { registerOscHandler: () => disposable() };
-      /** @type {Record<'data' | 'resize' | 'title' | 'scroll', Listener[]>} */ this.handlers = { data: [], resize: [], title: [], scroll: [] };
-      terminals.push(this);
-      note(`${this.__id} created`);
-      // Anything the fake does not know is a no-op, so a script that calls more of xterm than it needs here still runs.
-      return new Proxy(this, { get: (target, prop, /** @type {unknown} */ receiver) => (prop in target || typeof prop !== 'string' || prop === 'then' ? Reflect.get(target, prop, receiver) : noop) });
-    }
-    loadAddon(/** @type {{ activate(terminal: Terminal): void }} */ addon) { addon.activate(this); }
-    open(/** @type {Element} */ container) {
-      const el = container.ownerDocument.createElement('div');
-      el.className = 'xterm';
-      el.innerHTML = '<div class="xterm-screen"></div><textarea class="xterm-helper-textarea"></textarea>';
-      container.appendChild(el);
-      // xterm's own types make these two read-only: the fake sets them on itself, as a plain assignment would.
-      Object.assign(this, { element: el, textarea: el.querySelector('textarea') });
-    }
-    attachCustomKeyEventHandler(/** @type {Listener} */ fn) { this.keyHandler = fn; }
-    onData(/** @type {Listener} */ fn) { this.handlers.data.push(fn); return disposable(); }
-    onResize(/** @type {Listener} */ fn) { this.handlers.resize.push(fn); return disposable(); }
-    onTitleChange(/** @type {Listener} */ fn) { this.handlers.title.push(fn); return disposable(); }
-    onScroll(/** @type {Listener} */ fn) { this.handlers.scroll.push(fn); return disposable(); }
-    registerLinkProvider() { return disposable(); }
-    write(/** @type {string} */ data, /** @type {() => void} */ done) { note(`${this.__id} write ${JSON.stringify(data)}`); if (done) done(); }
-    resize(/** @type {number} */ cols, /** @type {number} */ rows) { this.cols = cols; this.rows = rows; this.handlers.resize.forEach(fn => fn({ cols, rows })); }
-    focus() { note(`${this.__id} focus`); }
-    hasSelection() { return false; }
-    getSelection() { return ''; }
-    dispose() { note(`${this.__id} disposed`); }
-  }
-  return {
-    terminals,
-    globals: {
-      Terminal,
-      FitAddon: { FitAddon },
-      WebLinksAddon: { WebLinksAddon: class extends Addon { constructor() { super('WebLinksAddon'); } } },
-      SearchAddon: { SearchAddon },
-      UnicodeGraphemesAddon: { UnicodeGraphemesAddon: class extends Addon { constructor() { super('UnicodeGraphemesAddon'); } } },
-      WebglAddon: { WebglAddon },
-    },
-  };
-}
-
 // ---- The page ----
 
 /**
@@ -174,10 +93,15 @@ async function loadAppPage(golden, opts = {}) {
   const cfg = defaultConfig(opts);
   /** @type {string[]} */
   const termLog = [];
-  const xterm = xtermFakes(line => termLog.push(line));
+  const xterm = xtermFakes((line) => termLog.push(line));
   /** @type {PageWindow | null} */
   let winRef = null;
-  const winOf = () => { if (!winRef) { throw new TypeError('app-page: no window yet'); } return winRef; };
+  const winOf = () => {
+    if (!winRef) {
+      throw new TypeError('app-page: no window yet');
+    }
+    return winRef;
+  };
   /** @type {() => void} */
   let origClose = () => {};
   /** @type {string[]} window.close() calls of the page */
@@ -192,14 +116,17 @@ async function loadAppPage(golden, opts = {}) {
    * window) rely on that answer, so with a second window the engine's TypeError reads as "no match".
    * @param {PageWindow} win
    */
-  const noMatchOnEngineError = win => {
+  const noMatchOnEngineError = (win) => {
     for (const proto of [win.Document.prototype, win.Element.prototype]) {
       for (const name of /** @type {('querySelector' | 'querySelectorAll')[]} */ (['querySelector', 'querySelectorAll'])) {
         const native = proto[name];
         Object.defineProperty(proto, name, {
-          configurable: true, writable: true,
+          configurable: true,
+          writable: true,
           /** @this {ParentNode} @param {string} selector */ value(selector) {
-            try { return Reflect.apply(native, this, [selector]); } catch (e) {
+            try {
+              return Reflect.apply(native, this, [selector]);
+            } catch (e) {
               if (!e || Reflect.get(Object(e), 'name') !== 'TypeError') throw e;
               return name === 'querySelector' ? null : win.document.createDocumentFragment().querySelectorAll('*');
             }
@@ -216,11 +143,12 @@ async function loadAppPage(golden, opts = {}) {
     noMatchOnEngineError(win);
     Object.defineProperty(win, 'closed', { value: false, writable: true, configurable: true });
     Object.defineProperty(win, 'innerWidth', { value: 360, writable: true, configurable: true });
-    /** @type {(node: Node) => node is Element} */ const isElement = node => node.nodeType === 1;
-    const styles = new win.MutationObserver(changes => {
-      for (const change of changes) for (const node of change.addedNodes) {
-        if (isElement(node) && node.localName === 'link') Promise.resolve().then(() => node.dispatchEvent(new win.Event('load')));
-      }
+    /** @type {(node: Node) => node is Element} */ const isElement = (node) => node.nodeType === 1;
+    const styles = new win.MutationObserver((changes) => {
+      for (const change of changes)
+        for (const node of change.addedNodes) {
+          if (isElement(node) && node.localName === 'link') Promise.resolve().then(() => node.dispatchEvent(new win.Event('load')));
+        }
     });
     styles.observe(win.document, { childList: true, subtree: true });
     return win;
@@ -246,7 +174,7 @@ async function loadAppPage(golden, opts = {}) {
         }
       },
     },
-    beforeScripts: page => {
+    beforeScripts: (page) => {
       const w = page.window;
       winRef = w;
       const define = (/** @type {object} */ target, /** @type {string} */ name, /** @type {unknown} */ value) => Object.defineProperty(target, name, { value, configurable: true, writable: true, enumerable: true });
@@ -260,14 +188,24 @@ async function loadAppPage(golden, opts = {}) {
       // The sidebar bridge takes window.open at creation (nativeOpen): with sidebarWindow it opens a second jsdom window.
       if (opts.sidebarWindow) {
         noMatchOnEngineError(w);
-        define(w, 'open', () => { const child = makeChild(); children.push(child); return child; });
+        define(w, 'open', () => {
+          const child = makeChild();
+          children.push(child);
+          return child;
+        });
       }
       // A session window closes itself when its session is gone; jsdom's close would end the page.
       origClose = w.close.bind(w);
-      define(w, 'close', () => { windowCloses.push('window.close'); });
+      define(w, 'close', () => {
+        windowCloses.push('window.close');
+      });
       // jsdom has no layout: every box is empty unless an element says otherwise.
       const zero = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 };
-      Object.assign(w.HTMLElement.prototype, { getBoundingClientRect: function () { return { ...zero }; } });
+      Object.assign(w.HTMLElement.prototype, {
+        getBoundingClientRect: function () {
+          return { ...zero };
+        },
+      });
       Object.defineProperty(w.document, 'hidden', { configurable: true, get: () => cfg.hidden === true });
       if (opts.hidden) cfg.hidden = true;
       // The platform the preload reports.
@@ -287,8 +225,8 @@ async function loadAppPage(golden, opts = {}) {
   const doc = env.document;
   const { clock } = env;
   if (!clock) throw new Error('app-page: the fake clock is off');
-  const consoleOf = () => env.console.splice(0).map(c => `${c.level}: ${c.args.join(' ')}`);
-  const errorsOf = () => env.errors.splice(0).map(e => String((e && e.message) || e));
+  const consoleOf = () => env.console.splice(0).map((c) => `${c.level}: ${c.args.join(' ')}`);
+  const errorsOf = () => env.errors.splice(0).map((e) => String((e && e.message) || e));
   /** What the page ran or could not run at load. */
   const loadReport = { skipped: env.skipped, missing: env.missing, errors: errorsOf() };
   if (!opts.keepLoad) {
@@ -309,20 +247,29 @@ async function loadAppPage(golden, opts = {}) {
     lastPart.set(key, text);
     return same ? '= the step before' : value;
   };
-  const dumped = (/** @type {Record<string, string>} */ stored) => Object.fromEntries(Object.entries(stored).map(/** @returns {[string, unknown]} */ ([k, v]) => {
-    try { return [k, /^[[{]/.test(v) ? JSON.parse(v) : v]; } catch { return [k, v]; }
-  }));
+  const dumped = (/** @type {Record<string, string>} */ stored) =>
+    Object.fromEntries(
+      Object.entries(stored).map(
+        /** @returns {[string, unknown]} */ ([k, v]) => {
+          try {
+            return [k, /^[[{]/.test(v) ? JSON.parse(v) : v];
+          } catch {
+            return [k, v];
+          }
+        },
+      ),
+    );
   /** The key a region's html goes under: '#sidebar-content' becomes sidebarContentHtml. */
   const keyOf = (/** @type {string} */ selector) => `${selector.replace(/^[#.]/, '').replace(/[^a-zA-Z0-9]+(.)?/g, (/** @type {string} */ _m, /** @type {string | undefined} */ c) => (c ? c.toUpperCase() : ''))}Html`;
   /**
    * An element of the page: in the main document, else in the detached sidebar's (what the page's lookups find;
    * the bridge's patched document did the same until R21b part 2). @param {string} selector
    */
-  const findInPage = selector => {
+  const findInPage = (selector) => {
     const other = children.length ? children[children.length - 1] : null;
     return doc.querySelector(selector) || (other && !other.closed ? other.document.querySelector(selector) : null);
   };
-  /** @type {(bridge: unknown) => bridge is { activeWindow(): Window | null }} */ const isBridge = bridge => typeof bridge === 'object' && bridge !== null && 'activeWindow' in bridge && typeof bridge.activeWindow === 'function';
+  /** @type {(bridge: unknown) => bridge is { activeWindow(): Window | null }} */ const isBridge = (bridge) => typeof bridge === 'object' && bridge !== null && 'activeWindow' in bridge && typeof bridge.activeWindow === 'function';
   /** The focused element of the window the user last pressed in (views/sidebar/page-lookups.ts activeElementInPage). */
   const activeElementInPage = () => {
     const bridge = w.sidebarBridge;
@@ -335,7 +282,10 @@ async function loadAppPage(golden, opts = {}) {
   };
 
   /** The page's own state, read by the bare names the other scripts use. */
-  /** @type {() => PageState} */ const state = () => JSON.parse(JSON.stringify(w.eval(`({
+  /** @type {() => PageState} */ const state = () =>
+    JSON.parse(
+      JSON.stringify(
+        w.eval(`({
     window: typeof PROJECT_WINDOW !== 'undefined' && PROJECT_WINDOW ? 'project ' + PROJECT_WINDOW.projectId : typeof SESSION_WINDOW !== 'undefined' && SESSION_WINDOW ? 'session ' + SESSION_WINDOW.sessionId : 'main',
     activeSessionId: typeof activeSessionId === 'undefined' ? 'undefined' : activeSessionId,
     activeTab: typeof activeTab === 'undefined' ? 'undefined' : activeTab,
@@ -364,7 +314,9 @@ async function loadAppPage(golden, opts = {}) {
     sortedOrder: typeof sortedOrder === 'undefined' ? 'undefined' : sortedOrder,
     projectsChangedWhileAway: typeof projectsChangedWhileAway === 'undefined' ? 'undefined' : projectsChangedWhileAway,
     activeTaskView: typeof activeTaskView === 'undefined' ? 'undefined' : !!activeTaskView,
-  })`)));
+  })`),
+      ),
+    );
 
   const take = (/** @type {unknown[]} */ list) => list.splice(0);
 
@@ -402,20 +354,22 @@ async function loadAppPage(golden, opts = {}) {
   };
 
   /** @type {(page: PageWindow) => page is AppWindow} */
-  const isApp = page => ['openSession', 'showSession', 'launchNewSession', 'leaveOutOfSearch', 'markUnread', 'clearUnread', 'clearNotifications', 'openNewSession'].every(name => typeof page[name] === 'function');
+  const isApp = (page) => ['openSession', 'showSession', 'launchNewSession', 'leaveOutOfSearch', 'markUnread', 'clearUnread', 'clearNotifications', 'openNewSession'].every((name) => typeof page[name] === 'function');
   /** Runs a page function (settling its promises). @param {(w: AppWindow) => unknown} fn */
-  const call = async fn => {
+  const call = async (fn) => {
     if (!isApp(w)) throw new Error('app-page: the app shell did not publish its functions');
-    const out = fn(w); await env.settle(); return out;
+    const out = fn(w);
+    await env.settle();
+    return out;
   };
   /** Sets document.hidden and tells the page. @param {boolean} hidden */
-  const setHidden = async hidden => {
+  const setHidden = async (hidden) => {
     cfg.hidden = hidden;
     doc.dispatchEvent(new w.Event('visibilitychange'));
     await env.settle();
   };
   /** The listeners the page registered on window.api, by name: how many each has. @param {string[]} names */
-  const listeners = names => Object.fromEntries(names.map(n => [n, env.fake.listeners(n).length]));
+  const listeners = (names) => Object.fromEntries(names.map((n) => [n, env.fake.listeners(n).length]));
   /** A key press on the document or a target (modifiers as KeyboardEvent init). */
   const key = (/** @type {string} */ k, /** @type {KeyboardEventInit} */ init = {}, /** @type {string | Element} */ target = doc.body) => {
     const el = typeof target === 'string' ? findInPage(target) : target;
@@ -467,15 +421,44 @@ async function loadAppPage(golden, opts = {}) {
   };
 
   return {
-    env, w, doc, cfg, snap, call, setHidden, listeners, key, tick, state, termLog, terminals: xterm.terminals, loadReport, variant, mode,
-    child, press, detach, findInPage, activeElementInPage,
+    env,
+    w,
+    doc,
+    cfg,
+    snap,
+    call,
+    setHidden,
+    listeners,
+    key,
+    tick,
+    state,
+    termLog,
+    terminals: xterm.terminals,
+    loadReport,
+    variant,
+    mode,
+    child,
+    press,
+    detach,
+    findInPage,
+    activeElementInPage,
     /** Evaluates code in the page (lexical globals by bare name). */
     eval: (/** @type {string} */ code) => env.eval(code),
     /** A session object as the page's sessionMap holds it. */
     sessionOf: (/** @type {string} */ id) => env.eval(`sessionMap.get(${JSON.stringify(id)})`),
     /** Calls the listeners of an on* subscription of window.api (how many there were). */
     emit: (/** @type {string} */ method, /** @type {unknown[]} */ ...args) => env.emit(method, ...args),
-    close: () => { for (const c of children) { try { c.close(); } catch { /* gone */ } } env.close(); origClose(); },
+    close: () => {
+      for (const c of children) {
+        try {
+          c.close();
+        } catch {
+          /* gone */
+        }
+      }
+      env.close();
+      origClose();
+    },
   };
 }
 

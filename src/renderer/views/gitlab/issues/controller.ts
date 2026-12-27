@@ -18,7 +18,7 @@ export const ISSUES_STALE_MS = 60_000;
 async function readLinks(projectId: string): Promise<GitlabLink[]> {
   try {
     const plan = await window.api.getProjectPlan(projectId);
-    return (plan?.links ?? []).filter(link => link.file === 'gitlab-issues');
+    return (plan?.links ?? []).filter((link) => link.file === 'gitlab-issues');
   } catch {
     return [];
   }
@@ -34,8 +34,8 @@ function applyAnswer(data: IssuesData, answer: IssuesAnswer, more: boolean): voi
     data.error = answer.error || 'Could not read the issues.';
     return;
   }
-  const known = new Set(more ? data.items.map(issue => issue.number) : []);
-  const added = (answer.items ?? []).filter(issue => !known.has(issue.number));
+  const known = new Set(more ? data.items.map((issue) => issue.number) : []);
+  const added = (answer.items ?? []).filter((issue) => !known.has(issue.number));
   data.items = more ? [...data.items, ...added] : added;
   Object.assign(data, more ? {} : countsOf(answer), { nextPage: answer.nextPage ?? null, page: Number(answer.page) || 1, error: null, loadedAt: Date.now() });
 }
@@ -56,7 +56,9 @@ export class IssuesController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -89,7 +91,10 @@ export class IssuesController {
     // Another remote is another project: what was read is of the other one.
     // The count of reads goes on, so a read of the other one that is still on its way is dropped when it arrives.
     if (!sameTarget(data.target, target)) Object.assign(data, issuesData(), { target, links: data.links, request: data.request + 1 });
-    void readLinks(this.project.id).then((links) => { data.links = links; this.bump(); });
+    void readLinks(this.project.id).then((links) => {
+      data.links = links;
+      this.bump();
+    });
     this.showWanted();
     await this.loadShown();
   }
@@ -106,7 +111,9 @@ export class IssuesController {
       },
       detail: () => this.detailOf(number),
       isShown: () => this.data.view.kind === 'issue' && this.data.view.number === number,
-      say: (text) => { this.notice({ kind: 'error', text }); },
+      say: (text) => {
+        this.notice({ kind: 'error', text });
+      },
     });
   }
 

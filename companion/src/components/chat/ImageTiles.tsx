@@ -14,21 +14,18 @@ const SINGLE = { width: 240, height: 180 };
 /** The size of a picture of `aspect` (width / height) that fits in `box`. */
 function fit(aspect: number, box: { width: number; height: number }) {
   if (!(aspect > 0)) return box;
-  return aspect >= box.width / box.height
-    ? { width: box.width, height: Math.round(box.width / aspect) }
-    : { width: Math.round(box.height * aspect), height: box.height };
+  return aspect >= box.width / box.height ? { width: box.width, height: Math.round(box.width / aspect) } : { width: Math.round(box.height * aspect), height: box.height };
 }
 
 function Tile({ images, index, style, more }: { images: ChatImage[]; index: number; style: object; more?: number }) {
   return (
-    <Pressable
-      onPress={() => openImages(images, index)}
-      style={[styles.tile, style]}
-      accessibilityRole="imagebutton"
-      accessibilityLabel={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}
-    >
+    <Pressable onPress={() => openImages(images, index)} style={[styles.tile, style]} accessibilityRole="imagebutton" accessibilityLabel={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}>
       <Image source={{ uri: images[index].uri }} style={styles.fill} contentFit="cover" cachePolicy="memory" />
-      {more ? <View style={styles.more}><Text style={styles.moreText}>+{more}</Text></View> : null}
+      {more ? (
+        <View style={styles.more}>
+          <Text style={styles.moreText}>+{more}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -50,7 +47,9 @@ export function ImageTiles({ images, width }: { images: ChatImage[]; width: numb
           style={styles.fill}
           contentFit="cover"
           cachePolicy="memory"
-          onLoad={(e) => { if (e.source.height) setAspect(e.source.width / e.source.height); }}
+          onLoad={(e) => {
+            if (e.source.height) setAspect(e.source.width / e.source.height);
+          }}
         />
       </Pressable>
     );
@@ -78,7 +77,9 @@ export function ResultImage({ images, index, width }: { images: ChatImage[]; ind
         style={styles.fill}
         contentFit="contain"
         cachePolicy="memory"
-        onLoad={(e) => { if (e.source.height) setAspect(e.source.width / e.source.height); }}
+        onLoad={(e) => {
+          if (e.source.height) setAspect(e.source.width / e.source.height);
+        }}
       />
     </Pressable>
   );

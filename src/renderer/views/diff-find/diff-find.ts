@@ -25,8 +25,7 @@ function isFindPress(event: KeyboardEvent): boolean {
 const searchable = (area: Element): boolean => area.getClientRects().length > 0 && !!area.querySelector('pre.git-diff');
 
 /** The area of a press: the one it was made in, or the diff beside the list of files of the Changes view it was made in. */
-const areaAt = (target: Element): HTMLElement | null | undefined =>
-  target.closest<HTMLElement>(AREAS) ?? target.closest('.git-changes')?.querySelector<HTMLElement>('.git-diff-pane');
+const areaAt = (target: Element): HTMLElement | null | undefined => target.closest<HTMLElement>(AREAS) ?? target.closest('.git-changes')?.querySelector<HTMLElement>('.git-diff-pane');
 
 /** The area the press is for: that of where it was made, or the one on screen when it was nowhere in particular. */
 function areaOf(event: KeyboardEvent): HTMLElement | undefined {
@@ -38,10 +37,12 @@ function areaOf(event: KeyboardEvent): HTMLElement | undefined {
 
 /** The lines of the diffs that are open (a pre with no lines of its own is searched whole). */
 function lines(area: HTMLElement): Element[] {
-  return [...area.querySelectorAll('pre.git-diff')].filter(pre => !pre.closest('[hidden]')).flatMap((pre) => {
-    const found = [...pre.querySelectorAll('.git-diff-line')];
-    return found.length ? found : [pre];
-  });
+  return [...area.querySelectorAll('pre.git-diff')]
+    .filter((pre) => !pre.closest('[hidden]'))
+    .flatMap((pre) => {
+      const found = [...pre.querySelectorAll('.git-diff-line')];
+      return found.length ? found : [pre];
+    });
 }
 
 function searchOf(area: HTMLElement): MessageSearch {
@@ -51,13 +52,15 @@ function searchOf(area: HTMLElement): MessageSearch {
     host.className = 'diff-find';
     const search = createMessageSearch(host, area, {
       entries: () => lines(area),
-      reveal: range => { range.startContainer.parentElement?.scrollIntoView({ block: 'center', inline: 'nearest' }); },
+      reveal: (range) => {
+        range.startContainer.parentElement?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      },
       label: 'Find in the diff',
       className: 'diff-find-bar',
     });
     // Another file, or more of them: what is marked is searched again. The bar's own changes are not the diff's.
     new MutationObserver((changes) => {
-      if (changes.some(change => !host.contains(change.target) && !(change.target === area && [...change.addedNodes].includes(host)))) search.refresh();
+      if (changes.some((change) => !host.contains(change.target) && !(change.target === area && [...change.addedNodes].includes(host)))) search.refresh();
     }).observe(area, { childList: true, subtree: true });
     known = { host, search };
     searches.set(area, known);

@@ -62,7 +62,13 @@ test('a file that cannot be opened or read is told with the system words, and th
   let closed = 0;
   mock.method(fs.promises, 'open', async (...args) => {
     const handle = await real.apply(fs.promises, args);
-    return { stat: () => Promise.reject(Object.assign(new Error('EIO: i/o error'), { code: 'EIO' })), close: () => { closed += 1; return handle.close(); } };
+    return {
+      stat: () => Promise.reject(Object.assign(new Error('EIO: i/o error'), { code: 'EIO' })),
+      close: () => {
+        closed += 1;
+        return handle.close();
+      },
+    };
   });
   assert.deepEqual(await readWorkingFile(path.join(dir, 'a.txt')), { error: 'Could not read the file: EIO: i/o error' });
   assert.equal(closed, 1);

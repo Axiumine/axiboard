@@ -39,26 +39,45 @@ beforeEach(() => {
     if (method === 'get-knowledge-binary') return Promise.resolve({ binary: { found: { ok: true, version: '1', source: 'path', path: '/bin/cbm' } } });
     if (method === 'get-knowledge-config') return Promise.resolve({ values: { ...held }, keys });
     const [key, value] = params as [string, string];
-    return new Promise((resolve) => waiting.push(() => {
-      held[key] = value;
-      resolve({ values: { ...held }, keys });
-    }));
+    return new Promise((resolve) =>
+      waiting.push(() => {
+        held[key] = value;
+        resolve({ values: { ...held }, keys });
+      }),
+    );
   });
 });
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   queryClient.clear();
 });
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
-const answer = async () => { await act(async () => { waiting.shift()!(); }); await settle(); };
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+const answer = async () => {
+  await act(async () => {
+    waiting.shift()!();
+  });
+  await settle();
+};
 
 async function show() {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}><KnowledgeSettingsTab /></QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(
+      <QueryClientProvider client={queryClient}>
+        <KnowledgeSettingsTab />
+      </QueryClientProvider>,
+    );
+  });
   // The program's status, then CBM's settings.
   await settle();
   await settle();
@@ -69,34 +88,46 @@ async function show() {
     shown: () => node((p) => p.accessibilityRole === 'switch').accessibilityState.checked,
     type: async (text: string) => {
       const field = () => node((p) => typeof p.onChangeText === 'function');
-      await act(async () => { field().onFocus(); });
-      await act(async () => { field().onChangeText(text); });
-      await act(async () => { field().onSubmitEditing({ nativeEvent: { text } }); });
+      await act(async () => {
+        field().onFocus();
+      });
+      await act(async () => {
+        field().onChangeText(text);
+      });
+      await act(async () => {
+        field().onSubmitEditing({ nativeEvent: { text } });
+      });
     },
   };
 }
 
-describe('the saves of Node Knowledge\'s settings', () => {
-  it('sends a switch\'s second change only after its first is answered', async () => {
+describe("the saves of Node Knowledge's settings", () => {
+  it("sends a switch's second change only after its first is answered", async () => {
     const tab = await show();
     await tab.toggle();
     await tab.toggle();
     expect(sent()).toEqual([['auto_watch', 'true']]);
     expect(tab.shown()).toBe(false);
     await answer();
-    expect(sent()).toEqual([['auto_watch', 'true'], ['auto_watch', 'false']]);
+    expect(sent()).toEqual([
+      ['auto_watch', 'true'],
+      ['auto_watch', 'false'],
+    ]);
     await answer();
     expect(tab.shown()).toBe(false);
     expect(held.auto_watch).toBe('false');
   });
 
-  it('compares a field\'s second edit with what its first saved', async () => {
+  it("compares a field's second edit with what its first saved", async () => {
     const tab = await show();
     await tab.type('20');
     await tab.type('10');
     expect(sent()).toEqual([['auto_index_limit', '20']]);
     await answer();
-    expect(sent()).toEqual([['auto_index_limit', '20'], ['auto_index_limit', '10']]);
+    expect(sent()).toEqual([
+      ['auto_index_limit', '20'],
+      ['auto_index_limit', '10'],
+    ]);
     await answer();
     expect(held.auto_index_limit).toBe('10');
   });

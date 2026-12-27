@@ -5,18 +5,21 @@ const assert = require('node:assert/strict');
 const { setup } = require('./helpers/viewer-panel-rig');
 
 /** The children of an element, as an array. */
-const kids = element => [...element.children];
+const kids = (element) => [...element.children];
 
 /** Click an element and let what the click started (an async handler) finish. */
 async function click(element) {
   element.click();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
 }
 
 test('the toolbar opens the shown file in its default app and reports failures', async () => {
   const { panel, toolbar, api, alerts } = setup();
   const calls = [];
-  api.openFileExternally = async (...args) => { calls.push(args); return { ok: true }; };
+  api.openFileExternally = async (...args) => {
+    calls.push(args);
+    return { ok: true };
+  };
   await click(toolbar.openExternalBtn);
   assert.deepEqual(calls, []);
   panel.open('Code', '/app.js', 'const a = 1;');
@@ -61,7 +64,10 @@ test('media reloads replace and release object URLs; destroy releases the last p
 test('a delayed reload cannot replace a newly selected file or revive a destroyed preview', async () => {
   const { panel, api, media } = setup();
   let resolve;
-  api.readFileForPanel = () => new Promise(done => { resolve = done; });
+  api.readFileForPanel = () =>
+    new Promise((done) => {
+      resolve = done;
+    });
   panel.open('Image', '/image.png', undefined, media);
   const pending = panel._reloadFromDisk();
   panel.open('Code', '/app.js', 'keep this');
@@ -81,7 +87,7 @@ test('renaming an open file preserves edits, updates saves and ignores a stale r
   const { panel, api, saved } = setup();
   panel.open('Draft', '/notes.md', 'unsaved edits');
   const requests = [];
-  api.readFileForPanel = () => new Promise(resolve => requests.push(resolve));
+  api.readFileForPanel = () => new Promise((resolve) => requests.push(resolve));
   const stale = panel._reloadFromDisk();
   const rename = panel.relocate('Renamed', '/renamed.md');
   requests[0]({ ok: true, content: 'stale disk content' });
@@ -110,7 +116,10 @@ test('a rename reply cannot revive a closed editor', async () => {
   const { panel, api } = setup();
   panel.open('Text', '/notes.txt', 'text');
   let resolve;
-  api.readFileForPanel = () => new Promise(done => { resolve = done; });
+  api.readFileForPanel = () =>
+    new Promise((done) => {
+      resolve = done;
+    });
   const rename = panel.relocate('Renamed', '/renamed.txt');
   panel.destroy();
   resolve({ ok: true, content: 'late reply' });
@@ -154,7 +163,10 @@ test('PowerPoint reload and rename replace the frame, and stale reloads cannot r
   await panel.relocate('Renamed', '/renamed.pptx');
   assert.equal(panel.previewEl.children[0].title, 'PowerPoint preview: renamed.pptx');
   let resolve;
-  api.readFileForPanel = () => new Promise(done => { resolve = done; });
+  api.readFileForPanel = () =>
+    new Promise((done) => {
+      resolve = done;
+    });
   const pending = panel._reloadFromDisk();
   panel.destroy();
   resolve(deck);
@@ -167,7 +179,14 @@ test('a delayed PowerPoint frame load is ignored after switching files', () => {
   const { panel, window } = setup();
   panel.open('Deck', '/slides.pptx', undefined, { previewType: 'pptx', previewUrl: 'axiboard-preview://test/pptx-preview.html', base64: 'AAEC' });
   const frame = panel.previewEl.children[0];
-  Object.defineProperty(frame, 'contentWindow', { value: { postMessage() { assert.fail('Stale preview must not receive data'); } }, configurable: true });
+  Object.defineProperty(frame, 'contentWindow', {
+    value: {
+      postMessage() {
+        assert.fail('Stale preview must not receive data');
+      },
+    },
+    configurable: true,
+  });
   panel.open('Text', '/notes.txt', 'Keep this');
   frame.dispatchEvent(new window.Event('load'));
   assert.equal(panel.getContent(), 'Keep this');
@@ -183,11 +202,17 @@ test('JSON opens as a tree that keeps what the user closed across a reload, and 
   const tree = panel.previewEl.children[0];
   assert.equal(tree.open, true);
   const rows = tree.children[1].children;
-  assert.deepEqual(kids(rows[0]).map(c => c.textContent), ['"name"', ': ', '"app"']);
+  assert.deepEqual(
+    kids(rows[0]).map((c) => c.textContent),
+    ['"name"', ': ', '"app"'],
+  );
   const scripts = rows[1];
   assert.equal(scripts.open, true, 'a small top level opens its containers');
   assert.equal(kids(scripts.children[0]).at(-1).textContent, '1 key');
-  assert.deepEqual(kids(rows[2]).map(c => c.textContent), ['"empty"', ': ', '[]']);
+  assert.deepEqual(
+    kids(rows[2]).map((c) => c.textContent),
+    ['"empty"', ': ', '[]'],
+  );
 
   scripts.open = false;
   scripts.dispatchEvent(new window.Event('toggle'));
@@ -243,7 +268,10 @@ test('the reveal button shows the open file in the file manager, including media
 test('the share button hands the shown file to the share menu, media included, and reports failures', async () => {
   const { panel, toolbar, api, media, alerts } = setup();
   const calls = [];
-  api.shareFile = async (...args) => { calls.push(args); return { ok: true }; };
+  api.shareFile = async (...args) => {
+    calls.push(args);
+    return { ok: true };
+  };
   await click(toolbar.shareBtn);
   assert.deepEqual(calls, []);
   panel.open('Plan', '/Users/me/plan.md', '# plan');
@@ -280,12 +308,12 @@ test('A− and A+ size the text one pixel a step, within bounds, remembered for 
 
 test('Ctrl + wheel over the editor or the Markdown preview sizes the text, a plain wheel scrolls', () => {
   const { panel, stored, context, window } = setup();
-  context.window.marked = { parse: text => text };
+  context.window.marked = { parse: (text) => text };
   panel.open('Notes', '/notes.md', '# Notes');
   let time = 1000;
   const wheel = (target, fields) => {
     const event = new window.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -120, deltaMode: 0, ...fields });
-    Object.defineProperty(event, 'timeStamp', { value: time += 1000 });
+    Object.defineProperty(event, 'timeStamp', { value: (time += 1000) });
     target.dispatchEvent(event);
     return event.defaultPrevented;
   };
@@ -307,13 +335,13 @@ test('Ctrl + wheel over the editor or the Markdown preview sizes the text, a pla
 
 test('the Markdown preview stays where it is read when the text changes size', async () => {
   const { panel, toolbar, context } = setup();
-  context.window.marked = { parse: text => text };
+  context.window.marked = { parse: (text) => text };
   panel.open('Notes', '/notes.md', '# Notes');
   panel._togglePreview();
   const view = panel.previewEl;
   const step = () => Number(panel.container.style.getPropertyValue('--viewer-font-step'));
   // Two blocks, 100 pixels high each and 50 more at each step of the text.
-  const block = index => ({
+  const block = (index) => ({
     getBoundingClientRect() {
       const height = 100 + 50 * step();
       const top = index * height - view.scrollTop;
@@ -339,12 +367,12 @@ test('with autosave an edit is saved once the typing stops, quietly, and never a
   const { panel, toolbar, writes } = setup({ autosaveMs: 5 });
   panel.open('Note', '/note.md', '# Note');
   assert.equal(panel.isDirty(), false);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(writes, []);
   panel.editorView.dispatch({ changes: { from: 0, to: 6, insert: '# Note\nfirst' } });
   panel.editorView.dispatch({ changes: { from: 0, to: 12, insert: '# Note\nfirst line' } });
   assert.equal(panel.isDirty(), true);
-  await new Promise(resolve => setTimeout(resolve, 30));
+  await new Promise((resolve) => setTimeout(resolve, 30));
   assert.deepEqual(writes, [['/note.md', '# Note\nfirst line']]);
   assert.equal(panel.isDirty(), false);
   assert.equal(toolbar.flashes, undefined);
@@ -364,7 +392,7 @@ test('without autosave an edit waits for Save, which still flashes', async () =>
   const { panel, toolbar, writes } = setup();
   panel.open('Code', '/app.js', 'a');
   panel.editorView.dispatch({ changes: { from: 0, to: 1, insert: 'ab' } });
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(writes, []);
   await panel._save();
   assert.deepEqual(writes, [['/app.js', 'ab']]);
@@ -385,7 +413,10 @@ test('before showing another file, unsaved changes are saved, dropped or kept, a
   const { panel, api, writes } = setup();
   const asked = [];
   let answer = 'cancel';
-  api.confirmUnsavedChanges = async (name) => { asked.push(name); return answer; };
+  api.confirmUnsavedChanges = async (name) => {
+    asked.push(name);
+    return answer;
+  };
   panel.open('app.js', '/app.js', 'a');
   assert.equal(await panel.confirmLeave(), true, 'nothing to save: no question');
   assert.deepEqual(asked, []);
@@ -402,7 +433,9 @@ test('before showing another file, unsaved changes are saved, dropped or kept, a
 
 test('an autosaving viewer saves instead of asking', async () => {
   const { panel, api, writes } = setup({ autosaveMs: 60_000 });
-  api.confirmUnsavedChanges = async () => { throw new Error('asked'); };
+  api.confirmUnsavedChanges = async () => {
+    throw new Error('asked');
+  };
   panel.open('Note', '/note.md', 'a');
   panel.editorView.dispatch({ changes: { from: 0, to: 1, insert: 'ab' } });
   assert.equal(await panel.confirmLeave(), true);

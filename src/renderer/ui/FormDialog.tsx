@@ -51,8 +51,7 @@ interface DialogState {
 
 /** While the primary action runs every field and button is disabled; an action that can be stopped keeps its Cancel. */
 function disableFields(dialog: HTMLDivElement, state: DialogState, latest: RefObject<FormDialogProps>): void {
-  state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))
-    .filter(x => !x.disabled && !(latest.current.onBusyCancel && String(x.className).includes('gg-dialog-cancel')));
+  state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((x) => !x.disabled && !(latest.current.onBusyCancel && String(x.className).includes('gg-dialog-cancel')));
   for (const x of state.disabled) x.disabled = true;
 }
 
@@ -109,10 +108,17 @@ function useDialogKeys(doc: Document, latest: RefObject<FormDialogProps>, form: 
     const onKey = (e: KeyboardEvent) => {
       if (state.current.closed) return;
       if (state.current.busy) {
-        if (e.key === 'Escape' && latest.current.onBusyCancel) { e.stopPropagation(); latest.current.onBusyCancel(); }
+        if (e.key === 'Escape' && latest.current.onBusyCancel) {
+          e.stopPropagation();
+          latest.current.onBusyCancel();
+        }
         return;
       }
-      if (e.key === 'Escape') { e.stopPropagation(); actions.current.cancel(); return; }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        actions.current.cancel();
+        return;
+      }
       if (e.key === 'Enter' && isSubmitKey(e, latest.current.modifierEnterOnly)) {
         e.preventDefault();
         void actions.current.submit();
@@ -124,12 +130,18 @@ function useDialogKeys(doc: Document, latest: RefObject<FormDialogProps>, form: 
 
   useEffect(() => {
     state.current.closed = false;
-    return () => { state.current.closed = true; };
+    return () => {
+      state.current.closed = true;
+    };
   }, [state]);
 }
 
 /** Cancel (left out of a dialog of one button) and the primary button, which spins while busy. */
-function DialogButtons({ props, latest, form }: Readonly<{
+function DialogButtons({
+  props,
+  latest,
+  form,
+}: Readonly<{
   props: FormDialogProps;
   latest: RefObject<FormDialogProps>;
   form: ReturnType<typeof useFormActions>;
@@ -142,11 +154,23 @@ function DialogButtons({ props, latest, form }: Readonly<{
         <button
           type="button"
           className="add-project-cancel-btn gg-dialog-cancel"
-          onClick={() => { if (state.current.busy && latest.current.onBusyCancel) latest.current.onBusyCancel(); else cancel(); }}
-        >{cancelLabel}</button>
+          onClick={() => {
+            if (state.current.busy && latest.current.onBusyCancel) latest.current.onBusyCancel();
+            else cancel();
+          }}
+        >
+          {cancelLabel}
+        </button>
       )}
-      <button type="button" className={`add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}`} onClick={() => { void submit(); }}>
-        {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}{primaryLabel}
+      <button
+        type="button"
+        className={`add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}`}
+        onClick={() => {
+          void submit();
+        }}
+      >
+        {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}
+        {primaryLabel}
       </button>
     </div>
   );
@@ -172,10 +196,10 @@ export function FormDialog(props: FormDialogProps): ReactElement {
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
       <div className={`add-project-dialog gg-dialog${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-busy={busy == null ? undefined : busy ? 'true' : 'false'} ref={dialog}>
         <h3>{title}</h3>
-        {bodyHtml != null
-          ? <div className="gg-dialog-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-          : <div className="gg-dialog-body">{children}</div>}
-        <div className="gg-dialog-error" role="alert" hidden={!error}>{error || ''}</div>
+        {bodyHtml != null ? <div className="gg-dialog-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="gg-dialog-body">{children}</div>}
+        <div className="gg-dialog-error" role="alert" hidden={!error}>
+          {error || ''}
+        </div>
         <DialogButtons props={props} latest={latest} form={form} />
       </div>
     </div>,
@@ -206,11 +230,18 @@ export function ConfirmDestructive({ message, onResult }: ConfirmDestructiveProp
 
   useEffect(() => {
     const doc = target.document;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); finishRef.current(false); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        finishRef.current(false);
+      }
+    };
     doc.addEventListener('keydown', onKey, true);
     return () => doc.removeEventListener('keydown', onKey, true);
   }, [target.document]);
-  useEffect(() => { cancelBtn.current?.focus(); }, []);
+  useEffect(() => {
+    cancelBtn.current?.focus();
+  }, []);
 
   return createPortal(
     <div className="add-project-overlay gg-dialog-overlay gg-confirm-overlay" data-react-owned="">
@@ -218,8 +249,12 @@ export function ConfirmDestructive({ message, onResult }: ConfirmDestructiveProp
         <h3>Are you sure?</h3>
         <div className="add-project-hint">{message}</div>
         <div className="add-project-actions">
-          <button type="button" className="add-project-cancel-btn" ref={cancelBtn} onClick={() => finish(false)}>Cancel</button>
-          <button type="button" className="add-project-add-btn gg-dialog-primary gg-dialog-primary-danger" onClick={() => finish(true)}>Continue</button>
+          <button type="button" className="add-project-cancel-btn" ref={cancelBtn} onClick={() => finish(false)}>
+            Cancel
+          </button>
+          <button type="button" className="add-project-add-btn gg-dialog-primary gg-dialog-primary-danger" onClick={() => finish(true)}>
+            Continue
+          </button>
         </div>
       </div>
     </div>,

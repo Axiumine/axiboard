@@ -18,9 +18,15 @@ import type { LaunchTarget, PFolder, PProject, PSession, PTrack } from '../../sr
 import { unchecked } from '../stand-in';
 
 /** What the Files tab keeps of a project (project-files/files-tab.ts `filesUi`). */
-export interface FilesUiLike { root: string | null }
+export interface FilesUiLike {
+  root: string | null;
+}
 /** What the Files tab keeps of one root of a project (`filesState`): the part the page reads and writes. */
-export interface FilesStateLike { selected: string | null; expanded: Set<string>; cache: { clear(): void } }
+export interface FilesStateLike {
+  selected: string | null;
+  expanded: Set<string>;
+  cache: { clear(): void };
+}
 
 /** The options a launch takes (resolveDefaultSessionOptions's answer, plus what the item adds). */
 export interface LaunchOptions {
@@ -73,8 +79,12 @@ export const more = {
 // The real module calls these three plainly (the islands bundle always has them); a test page that
 // does not define one gets what the old `typeof` guard did: nothing drawn, the path as it is.
 export const maybeMore = {
-  get renderProjectLanguageServers() { return optional<(project: PProject, host: HTMLElement | null, detect: HTMLElement | null) => unknown>('renderProjectLanguageServers') ?? ((): unknown => undefined); },
-  get shortProjectPath() { return optional<(path: string) => string>('shortProjectPath') ?? ((path: string): string => path); },
+  get renderProjectLanguageServers() {
+    return optional<(project: PProject, host: HTMLElement | null, detect: HTMLElement | null) => unknown>('renderProjectLanguageServers') ?? ((): unknown => undefined);
+  },
+  get shortProjectPath() {
+    return optional<(path: string) => string>('shortProjectPath') ?? ((path: string): string => path);
+  },
 };
 
 export type { PFolder, PProject, PSession, PTrack };

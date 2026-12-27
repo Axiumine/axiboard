@@ -22,7 +22,10 @@ export const w: Record<string, unknown> = Object.assign(window, Object.fromEntri
 
 // --- Helpers ---
 
-interface Menu { label?: string; onClick?: () => unknown }
+interface Menu {
+  label?: string;
+  onClick?: () => unknown;
+}
 interface World {
   /** What the stand-ins were asked, in order. */
   calls: unknown[][];
@@ -34,28 +37,45 @@ interface World {
 export const world: World = { calls: [], menus: [], apiAnswers: {}, confirmAnswer: true, sideViews: new Map() };
 
 export const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value === undefined ? null : value)) as T;
-export const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
-export const tick = async (ms: number): Promise<void> => { vi.advanceTimersByTime(ms); await flush(); };
+export const flush = async (): Promise<void> => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
+export const tick = async (ms: number): Promise<void> => {
+  vi.advanceTimersByTime(ms);
+  await flush();
+};
 export const norm = (node: Node | null): string | null => (node ? golden.normalizeHtml(node, { inner: true }) : null);
 export const normHtml = (html: string): string => (html ? golden.normalizeHtml(html) : '');
 export const call = (m: Target, name: string, ...args: unknown[]): unknown => invoke(m, name, ...args);
 
 // --- The page around the view: stand-ins for what other files give it (they record) ---
 
-interface Project { id: string; root: string; name?: string }
+interface Project {
+  id: string;
+  root: string;
+  name?: string;
+}
 type Ui = Json & { root: string; roots: Map<string, Json> };
 const uiStore = new Map<string, Ui>();
 
 export function filesUi(project: Project): Ui {
   let ui = uiStore.get(project.id);
-  if (!ui) { ui = { root: project.root, roots: new Map<string, Json>() }; uiStore.set(project.id, ui); }
+  if (!ui) {
+    ui = { root: project.root, roots: new Map<string, Json>() };
+    uiStore.set(project.id, ui);
+  }
   return ui;
 }
-function currentFilesRoot(project: Project): string { return filesUi(project).root; }
+function currentFilesRoot(project: Project): string {
+  return filesUi(project).root;
+}
 function filesState(project: Project, root: string = currentFilesRoot(project)): Json {
   const { roots } = filesUi(project);
   let state = roots.get(root);
-  if (!state) { state = { root, expanded: new Set(), selected: null }; roots.set(root, state); }
+  if (!state) {
+    state = { root, expanded: new Set(), selected: null };
+    roots.set(root, state);
+  }
   return state;
 }
 export const editors = new Map<string, unknown>();
@@ -70,22 +90,30 @@ export function setPage(opts: { platform?: string } = {}): Project {
   w.escapeHtml = escapeHtml;
   w.escapeAttr = escapeAttr;
   w.pathBasename = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() || '';
-  w.parentRelative = (rel: string) => { const i = Math.max(rel.lastIndexOf('/'), rel.lastIndexOf('\\')); return i < 0 ? '' : rel.slice(0, i); };
+  w.parentRelative = (rel: string) => {
+    const i = Math.max(rel.lastIndexOf('/'), rel.lastIndexOf('\\'));
+    return i < 0 ? '' : rel.slice(0, i);
+  };
   w.filesUi = filesUi;
   w.currentFilesRoot = currentFilesRoot;
   w.filesState = filesState;
   w.projectEntryPath = (root: string, rel = '') => root.replace(/[\\/]$/, '') + (rel ? '/' + rel : '');
   w.selectedProject = () => project;
-  w.showProjectTab = (p: Project, tab: string) => { world.calls.push(['showProjectTab', p.id, tab]); };
+  w.showProjectTab = (p: Project, tab: string) => {
+    world.calls.push(['showProjectTab', p.id, tab]);
+  };
   w.showContextMenu = (items: { label?: string; icon?: string; sep?: boolean; onClick?: () => unknown }[], at: unknown) => {
-    world.menus.push(items.filter(i => !i.sep));
-    world.calls.push(['showContextMenu', items.map(i => (i.sep ? { sep: true } : { label: i.label, icon: i.icon || null })), at]);
+    world.menus.push(items.filter((i) => !i.sep));
+    world.calls.push(['showContextMenu', items.map((i) => (i.sep ? { sep: true } : { label: i.label, icon: i.icon || null })), at]);
   };
   w.fileIconHtml = (name: string) => `<i class="fi" data-name="${escapeAttr(name)}"></i>`;
   w.PICONS = new Proxy({}, { get: (_t, name) => (size?: number) => `<i class="pi pi-${String(name)}" data-size="${size}"></i>` });
   w.FICONS = new Proxy({}, { get: (_t, name) => (size?: number) => `<i class="fic fic-${String(name)}" data-size="${size}"></i>` });
   w.projectEditors = editors;
-  w.openFileInProjectEditor = (p: Project, rel: string, o: unknown) => { world.calls.push(['openFileInProjectEditor', p.id, rel, clone(o)]); return Promise.resolve(); };
+  w.openFileInProjectEditor = (p: Project, rel: string, o: unknown) => {
+    world.calls.push(['openFileInProjectEditor', p.id, rel, clone(o)]);
+    return Promise.resolve();
+  };
   setPageViews();
   setPageApi(opts.platform);
   return project;
@@ -100,10 +128,15 @@ function setPageViews(): void {
   };
   w.filesSideView = (p: Project) => world.sideViews.get(p.id) || 'explorer';
   w.TextSearch = TextSearch;
-  w.confirm = (message: string) => { world.calls.push(['confirm', message]); return world.confirmAnswer; };
-  w.alert = (message: string) => { world.calls.push(['alert', message]); };
+  w.confirm = (message: string) => {
+    world.calls.push(['confirm', message]);
+    return world.confirmAnswer;
+  };
+  w.alert = (message: string) => {
+    world.calls.push(['alert', message]);
+  };
   if (!(globalThis as { CSS?: { escape?: unknown } }).CSS?.escape) {
-    Reflect.set(globalThis, 'CSS', { escape: (s: string) => s.replace(/[^a-zA-Z0-9_\u00a0-\uffff-]/g, ch => `\\${ch}`) });
+    Reflect.set(globalThis, 'CSS', { escape: (s: string) => s.replace(/[^a-zA-Z0-9_\u00a0-\uffff-]/g, (ch) => `\\${ch}`) });
   }
 }
 
@@ -135,16 +168,23 @@ export function mountView(project: Project): { viewer: HTMLElement; body: HTMLEl
 // --- Fixtures ---
 
 export const M = (...[line, column, text, before, after]: [number, number, string, string, string]) => ({ line, column, length: text.length, text, before, after });
-export const SEARCH_RESULT = () => clone({
-  ok: true,
-  files: [
-    { path: 'src/app.ts', matches: [M(3, 12, 'Hello', '  const x = ', ' world;'), M(9, 4, 'Hello', 'a'.repeat(60), ' there <b>'), M(12, 0, 'Hello', '        ', '')] },
-    { path: 'README.md', matches: [M(1, 2, 'Hello', '# ', ', "shop" & more')] },
-    { path: 'docs/guide <x>.md', matches: [M(5, 0, 'Hello', '', ' again'), M(7, 3, 'Hello', 'say ', ' to all')] },
-  ],
-});
+export const SEARCH_RESULT = () =>
+  clone({
+    ok: true,
+    files: [
+      { path: 'src/app.ts', matches: [M(3, 12, 'Hello', '  const x = ', ' world;'), M(9, 4, 'Hello', 'a'.repeat(60), ' there <b>'), M(12, 0, 'Hello', '        ', '')] },
+      { path: 'README.md', matches: [M(1, 2, 'Hello', '# ', ', "shop" & more')] },
+      { path: 'docs/guide <x>.md', matches: [M(5, 0, 'Hello', '', ' again'), M(7, 3, 'Hello', 'say ', ' to all')] },
+    ],
+  });
 export const QUERY = { query: 'Hello', replace: 'Bye <b>', matchCase: true, wholeWord: false, isRegex: false, preserveCase: false, include: 'src/**, *.md', exclude: 'dist "x"', showReplace: true, showDetails: true };
-export const deferred = () => { let resolve!: (value: unknown) => void; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+export const deferred = () => {
+  let resolve!: (value: unknown) => void;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
 
 export function key(el: Element | Document, k: string, init: KeyboardEventInit = {}): boolean {
   const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
@@ -184,12 +224,13 @@ export function searchScenes() {
   });
 
   const skip = !!golden.missingDeps();
-  const t = (name: string, run: (m: Target) => unknown, page: Parameters<typeof setPage>[0] = {}) => test.skipIf(skip)(name, async () => {
-    setPage(page);
-    const value = clone(await run(search));
-    golden.matchGolden(`search-${name}`, value, { dir: GOLDENS });
-    expect(value).toBeTruthy();
-  });
+  const t = (name: string, run: (m: Target) => unknown, page: Parameters<typeof setPage>[0] = {}) =>
+    test.skipIf(skip)(name, async () => {
+      setPage(page);
+      const value = clone(await run(search));
+      golden.matchGolden(`search-${name}`, value, { dir: GOLDENS });
+      expect(value).toBeTruthy();
+    });
 
   /** A page with the view drawn for the project's current root. */
   const open = (m: Target, state: Json = {}, page: Parameters<typeof setPage>[0] = {}) => {

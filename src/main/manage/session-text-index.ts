@@ -21,7 +21,12 @@ export interface TextHit {
   text: string;
 }
 
-interface HitRow { id: string; titleAt: number; bodyAt: number; text: string }
+interface HitRow {
+  id: string;
+  titleAt: number;
+  bodyAt: number;
+  text: string;
+}
 
 const BEFORE = 120;
 const LENGTH = 400;

@@ -19,16 +19,20 @@ afterEach(() => {
 const KEY = `7@${HEAD_OID}`;
 const PATCH = '@@ -1 +1,2 @@\n a\n+b';
 /** A fresh list each time: the view keeps the diff it reads on the file. */
-const files = (): Record<string, unknown>[] => [
-  { path: 'src/a.js', status: 'MODIFIED', insertions: 1, deletions: 0, patch: PATCH },
-  { path: 'src/new.js', oldPath: 'src/old.js', status: 'RENAMED', insertions: 2, deletions: 1 },
-  { path: 'src/plain.js', status: 'MODIFIED', insertions: 1, deletions: 1 },
-].map(file => ({ ...file }));
+const files = (): Record<string, unknown>[] =>
+  [
+    { path: 'src/a.js', status: 'MODIFIED', insertions: 1, deletions: 0, patch: PATCH },
+    { path: 'src/new.js', oldPath: 'src/old.js', status: 'RENAMED', insertions: 2, deletions: 1 },
+    { path: 'src/plain.js', status: 'MODIFIED', insertions: 1, deletions: 1 },
+  ].map((file) => ({ ...file }));
 const DIFF = { ok: true, patch: '@@ -1 +1 @@\n-a\n+b' };
 
-const filesOpen = (extra: Record<string, unknown> = {}): Opened => openDetail({
-  tab: 'files', files: { [KEY]: { files: files(), truncated: false } }, api: { getPullRequestFileDiff: DIFF, ...extra },
-});
+const filesOpen = (extra: Record<string, unknown> = {}): Opened =>
+  openDetail({
+    tab: 'files',
+    files: { [KEY]: { files: files(), truncated: false } },
+    api: { getPullRequestFileDiff: DIFF, ...extra },
+  });
 
 describe('Files changed', () => {
   test('without what was read it says so, asks for the files, and shows them', async () => {
@@ -36,7 +40,7 @@ describe('Files changed', () => {
     expect(document.querySelector('.pr-files-empty')?.textContent).toContain('Reading the changed files');
     await settle();
     expect(open.api.getPullRequestFiles).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { number: 7 });
-    expect(all('.pr-file').map(file => file.getAttribute('data-file'))).toEqual(['0', '1', '2']);
+    expect(all('.pr-file').map((file) => file.getAttribute('data-file'))).toEqual(['0', '1', '2']);
   });
 
   test('a Viewed box marks the file viewed at once, closes its diff, and asks GitHub', async () => {
@@ -98,9 +102,12 @@ describe('Commits', () => {
   const commitFiles = () => Promise.resolve({ ok: true, files: files(), truncated: false });
   const OID = '2'.repeat(40);
 
-  const commitsOpen = (extra: Record<string, unknown> = {}): Opened => openDetail({
-    tab: 'commits', commits: entry, api: { getPullRequestCommitFiles: commitFiles, getPullRequestFileDiff: DIFF, ...extra },
-  });
+  const commitsOpen = (extra: Record<string, unknown> = {}): Opened =>
+    openDetail({
+      tab: 'commits',
+      commits: entry,
+      api: { getPullRequestCommitFiles: commitFiles, getPullRequestFileDiff: DIFF, ...extra },
+    });
 
   test('a commit opens with its files, closes, and opens again without reading them again', async () => {
     open = commitsOpen();
@@ -124,7 +131,7 @@ describe('Commits', () => {
     expect(open.api.openExternal).toHaveBeenCalledWith('https://github.com/acme/widgets/commit/2');
   });
 
-  test('a commit\'s files read the diff of a file with no patch, with the commit', async () => {
+  test("a commit's files read the diff of a file with no patch, with the commit", async () => {
     open = commitsOpen();
     await clickOn(one('[data-act="commit-toggle"]'));
     await settle();
@@ -136,7 +143,7 @@ describe('Commits', () => {
     expect(optionsOf(open.api.getPullRequestFileDiff).at(-1)).toEqual({ sha: OID, path: 'src/new.js', oldPath: 'src/old.js', status: 'RENAMED' });
   });
 
-  test('the layout buttons and the folders of a commit\'s files work', async () => {
+  test("the layout buttons and the folders of a commit's files work", async () => {
     open = commitsOpen();
     await clickOn(one('[data-act="commit-toggle"]'));
     await settle();

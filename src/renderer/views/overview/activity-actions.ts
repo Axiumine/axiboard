@@ -32,6 +32,9 @@ async function review({ project, sources, isHere }: Run): Promise<void> {
 }
 
 export const ACTIVITY_ACTIONS = {
-  'open-signal': ({ kind, subject }, run) => showActivity(run, () => { wantSignal(run.project.id, { kind, subject }); }),
+  'open-signal': ({ kind, subject }, run) =>
+    showActivity(run, () => {
+      wantSignal(run.project.id, { kind, subject });
+    }),
   'review-activity': (_, run) => review(run),
 } satisfies Partial<Handlers>;

@@ -31,12 +31,7 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
     { label: 'Copy session ID', onClick: () => window.api.writeClipboard(session.sessionId) },
   ];
   if (session.type !== 'terminal') {
-    menuItems.push(
-      { label: 'View messages', onClick: () => env.showJsonlViewer(session) },
-      ...changesItems(session),
-      { label: 'Continue in…', onClick: () => env.showContinueDialog(session) },
-      { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) },
-    );
+    menuItems.push({ label: 'View messages', onClick: () => env.showJsonlViewer(session) }, ...changesItems(session), { label: 'Continue in…', onClick: () => env.showContinueDialog(session) }, { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) });
     if (!isSessionRunning(session.sessionId)) {
       menuItems.unshift({ label: 'Resume with config…', onClick: () => env.showResumeSessionDialog(session) });
     }

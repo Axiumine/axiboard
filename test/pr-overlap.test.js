@@ -11,7 +11,13 @@ const pull = (number, files, cut = false) => ({ number, title: `T${number}`, url
 
 test('every two that share a file, the lower number first, with how many they share', () => {
   const pairs = overlapPairs([pull(3, ['b', 'c', 'c']), pull(1, ['a', 'b', 'c']), pull(2, ['a', 'z']), pull(4, [])]);
-  assert.deepEqual(pairs.map(({ first, second, files }) => [first.number, second.number, files]), [[1, 2, 1], [1, 3, 2]]);
+  assert.deepEqual(
+    pairs.map(({ first, second, files }) => [first.number, second.number, files]),
+    [
+      [1, 2, 1],
+      [1, 3, 2],
+    ],
+  );
   assert.deepEqual(overlapPairs([]), []);
 });
 
@@ -19,5 +25,8 @@ test('those that share a file with one, with the shared files alone, and whether
   const own = { files: ['a', 'b'], cut: false };
   const others = [pull(2, ['b', 'x']), pull(3, ['y'])];
   assert.deepEqual(overlapOf(own, others, false), { ok: true, items: [{ number: 2, title: 'T2', url: 'u2', files: ['b'] }], incomplete: false });
-  assert.deepEqual([overlapOf(own, others, true), overlapOf({ ...own, cut: true }, others, false), overlapOf(own, [pull(3, ['y'], true)], false)].map(({ incomplete }) => incomplete), [true, true, true]);
+  assert.deepEqual(
+    [overlapOf(own, others, true), overlapOf({ ...own, cut: true }, others, false), overlapOf(own, [pull(3, ['y'], true)], false)].map(({ incomplete }) => incomplete),
+    [true, true, true],
+  );
 });

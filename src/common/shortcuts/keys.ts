@@ -18,7 +18,17 @@ export interface Press {
 const MODIFIERS = ['Cmd', 'Ctrl', 'Alt', 'Shift'] as const;
 const MAC_SIGNS: Readonly<Record<string, string>> = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Cmd: '⌘' };
 const SIGNS: Readonly<Record<string, string>> = {
-  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: '\'', Backquote: '`',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
 };
 const NAMELESS = /^(Meta|Control|Alt|Shift|OS)(Left|Right)?$|^(CapsLock|Fn|FnLock|NumLock|Unidentified)$/;
 const CODE = /^[A-Z][A-Za-z0-9]+$/;
@@ -34,7 +44,7 @@ export function keysOf(press: Press): string | null {
   const code = codeOf(press);
   if (!code) return null;
   const held = { Cmd: press.metaKey, Ctrl: press.ctrlKey, Alt: press.altKey, Shift: press.shiftKey };
-  return [...MODIFIERS.filter(name => held[name]), code].join('+');
+  return [...MODIFIERS.filter((name) => held[name]), code].join('+');
 }
 
 function partsOf(keys: string): { held: string[]; code: string } {
@@ -46,7 +56,7 @@ function partsOf(keys: string): { held: string[]; code: string } {
 export function isKeys(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const { held, code } = partsOf(value);
-  return CODE.test(code) && !NAMELESS.test(code) && held.join('+') === MODIFIERS.filter(name => held.includes(name)).join('+');
+  return CODE.test(code) && !NAMELESS.test(code) && held.join('+') === MODIFIERS.filter((name) => held.includes(name)).join('+');
 }
 
 /** '⇧⌘N' on the Mac, 'Ctrl+Shift+N' elsewhere; nothing for no keys. */
@@ -54,33 +64,64 @@ export function showKeys(keys: string | null, mac: boolean): string {
   if (!keys) return '';
   const { held, code } = partsOf(keys);
   const sign = SIGNS[code] ?? code.replace(/^(Key|Digit)/, '');
-  if (mac) return ['Ctrl', 'Alt', 'Shift', 'Cmd'].filter(name => held.includes(name)).map(name => MAC_SIGNS[name]).join('') + sign;
-  return [...held.map(name => (name === 'Cmd' ? 'Win' : name)), sign].join('+');
+  if (mac)
+    return (
+      ['Ctrl', 'Alt', 'Shift', 'Cmd']
+        .filter((name) => held.includes(name))
+        .map((name) => MAC_SIGNS[name])
+        .join('') + sign
+    );
+  return [...held.map((name) => (name === 'Cmd' ? 'Win' : name)), sign].join('+');
 }
 
-const TEXT_KEYS = new Set([
-  'Enter', 'NumpadEnter', 'Tab', 'Escape', 'Space', 'Backspace', 'Delete', 'Insert', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown',
-]);
+const TEXT_KEYS = new Set(['Enter', 'NumpadEnter', 'Tab', 'Escape', 'Space', 'Backspace', 'Delete', 'Insert', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
 // What the system, the app's menu, the editor and the Files tab do with a
 // combination (docs/guide.md, Keyboard shortcuts). Mod: Cmd on the Mac, Ctrl elsewhere.
 const TAKEN = [
-  'KeyA', 'KeyC', 'KeyV', 'KeyX', 'KeyZ', 'KeyY', 'KeyW', 'KeyF', 'KeyS', 'KeyD', 'KeyL', 'KeyK', 'KeyI', 'KeyU', 'KeyP', 'Slash', 'BracketLeft', 'BracketRight', 'Digit0', 'Minus', 'Equal',
-  'Shift+KeyZ', 'Shift+KeyL', 'Shift+KeyO', 'Shift+KeyM', 'Shift+KeyF', 'Shift+KeyH', 'Shift+KeyE', 'Shift+KeyR', 'Shift+Equal',
-].map(keys => `Mod+${keys}`);
-const TAKEN_MAC = ['Cmd+KeyQ', 'Cmd+KeyH', 'Cmd+KeyM', 'Cmd+KeyE', 'Cmd+KeyG', 'Cmd+KeyR', 'Cmd+Ctrl+KeyF', 'Ctrl+KeyG',
-  ...['KeyF', 'KeyG', 'KeyH', 'KeyI', 'KeyC', 'KeyW', 'KeyR', 'KeyL', 'KeyP'].map(code => `Cmd+Alt+${code}`)];
-const TAKEN_OTHER = ['Ctrl+KeyH', 'Ctrl+KeyG', 'Ctrl+Shift+KeyI', 'Ctrl+Shift+KeyC', 'Ctrl+Shift+KeyV', 'Alt+F4', 'F11', ...['KeyC', 'KeyW', 'KeyR', 'KeyL', 'KeyP'].map(code => `Alt+${code}`)];
+  'KeyA',
+  'KeyC',
+  'KeyV',
+  'KeyX',
+  'KeyZ',
+  'KeyY',
+  'KeyW',
+  'KeyF',
+  'KeyS',
+  'KeyD',
+  'KeyL',
+  'KeyK',
+  'KeyI',
+  'KeyU',
+  'KeyP',
+  'Slash',
+  'BracketLeft',
+  'BracketRight',
+  'Digit0',
+  'Minus',
+  'Equal',
+  'Shift+KeyZ',
+  'Shift+KeyL',
+  'Shift+KeyO',
+  'Shift+KeyM',
+  'Shift+KeyF',
+  'Shift+KeyH',
+  'Shift+KeyE',
+  'Shift+KeyR',
+  'Shift+Equal',
+].map((keys) => `Mod+${keys}`);
+const TAKEN_MAC = ['Cmd+KeyQ', 'Cmd+KeyH', 'Cmd+KeyM', 'Cmd+KeyE', 'Cmd+KeyG', 'Cmd+KeyR', 'Cmd+Ctrl+KeyF', 'Ctrl+KeyG', ...['KeyF', 'KeyG', 'KeyH', 'KeyI', 'KeyC', 'KeyW', 'KeyR', 'KeyL', 'KeyP'].map((code) => `Cmd+Alt+${code}`)];
+const TAKEN_OTHER = ['Ctrl+KeyH', 'Ctrl+KeyG', 'Ctrl+Shift+KeyI', 'Ctrl+Shift+KeyC', 'Ctrl+Shift+KeyV', 'Alt+F4', 'F11', ...['KeyC', 'KeyW', 'KeyR', 'KeyL', 'KeyP'].map((code) => `Alt+${code}`)];
 const TAKEN_KEYS = ['F2', 'F3', 'Shift+F3', 'F8', 'F12', 'Alt+Shift+KeyF', 'Alt+Shift+KeyA', 'Alt+Shift+KeyI'];
 
 function takenKeys(mac: boolean): Set<string> {
-  return new Set([...TAKEN.map(keys => keys.replace('Mod', mac ? 'Cmd' : 'Ctrl')), ...(mac ? TAKEN_MAC : TAKEN_OTHER), ...TAKEN_KEYS]);
+  return new Set([...TAKEN.map((keys) => keys.replace('Mod', mac ? 'Cmd' : 'Ctrl')), ...(mac ? TAKEN_MAC : TAKEN_OTHER), ...TAKEN_KEYS]);
 }
 
 /** Why a shortcut cannot take these keys, or null when it can. */
 export function refusal(keys: string, mac: boolean): string | null {
   const { held, code } = partsOf(keys);
-  const strong = held.some(name => name !== 'Shift');
+  const strong = held.some((name) => name !== 'Shift');
   if (TEXT_KEYS.has(code)) return 'This key writes, moves or edits text.';
   if (takenKeys(mac).has(keys)) return `${showKeys(keys, mac)} already does something in the editor, the menus or the system.`;
   if (!strong && !/^F\d+$/.test(code)) return `Hold ${mac ? '⌘ or ⌃' : 'Ctrl or Alt'} with a key.`;

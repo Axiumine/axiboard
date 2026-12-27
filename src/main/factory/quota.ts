@@ -93,7 +93,6 @@ function readingOf(raw: unknown): Reading | null {
   return { sessionPercent: session?.percent ?? null, weekPercent: week?.percent ?? null, resetsAt: known.resetsAt };
 }
 
-
 /** Asks for the usage: a reading, null for a failed ask or an unreadable answer, or 'limited' with the retry-after (seconds) for a 429. */
 async function ask(deps: QuotaDeps, configDir: string | null): Promise<Reading | { limited: number } | null> {
   let raw: unknown;

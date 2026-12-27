@@ -10,31 +10,42 @@ import { first } from '../../../../../testing/must';
 import { answerWith, firstOf } from '../../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../../common/unknown-values';
 
-const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
 let runs: unknown[][];
 const ctx = { projectId: 'p1', folderPath: '/work/shop', refresh: vi.fn() };
 
 function setApi(answer: object | null | ((action: string, params: unknown) => unknown)): void {
   runs = [];
-  Object.assign(window, { api: {
-    runGitGraphAction: (_project: string, _folder: string, action: string, params: unknown) => {
-      runs.push([action, params]);
-      return Promise.resolve(answerWith(answer, [action, params]));
+  Object.assign(window, {
+    api: {
+      runGitGraphAction: (_project: string, _folder: string, action: string, params: unknown) => {
+        runs.push([action, params]);
+        return Promise.resolve(answerWith(answer, [action, params]));
+      },
     },
-  } });
+  });
 }
 
 const overlay = (): HTMLElement | null => document.querySelector('.gg-dialog-overlay');
-const click = (selector: string): void => { first(document, selector).click(); };
+const click = (selector: string): void => {
+  first(document, selector).click();
+};
 const field = (selector: string): HTMLInputElement => firstOf(document, selector, HTMLInputElement);
-const fill = (values: Record<string, string>): void => { for (const [selector, value] of Object.entries(values)) field(selector).value = value; };
+const fill = (values: Record<string, string>): void => {
+  for (const [selector, value] of Object.entries(values)) field(selector).value = value;
+};
 const errorText = (): string => first(document, '.gg-dialog-error').textContent;
 
 async function submit(): Promise<void> {
   click('.gg-dialog-primary');
   await flush();
   const confirm = document.querySelector<HTMLElement>('.gg-confirm-overlay .gg-dialog-primary');
-  if (confirm) { confirm.click(); await flush(); }
+  if (confirm) {
+    confirm.click();
+    await flush();
+  }
 }
 
 beforeEach(() => {
@@ -50,17 +61,18 @@ test('without the action in the API a dialog action says this build cannot run i
   Object.assign(window, { api: {} });
   expect(await dialogs.gitGraphRunDialogAction(ctx, 'fetchRemote', {})).toEqual({ error: 'This build cannot run Git Graph actions yet.' });
   expect(await dialogs.gitGraphRunDialogActionMulti(ctx, 'pushTag', [{ a: 1 }, { a: 2 }])).toEqual({
-    error: 'This build cannot run Git Graph actions yet.\nThis build cannot run Git Graph actions yet.', ok: false,
+    error: 'This build cannot run Git Graph actions yet.\nThis build cannot run Git Graph actions yet.',
+    ok: false,
   });
   setApi(null);
   expect(await dialogs.gitGraphRunDialogAction(ctx, 'x')).toEqual({ error: 'No response from the action.' });
 });
 
 test('a tag that already exists is replaced after asking: deleted, then made again, and either step can fail', async () => {
-  setApi((action: string) => (action === 'addTag' && runs.filter(run => run[0] === 'addTag').length === 1 ? { error: 'tag v1 already exists' } : { ok: true }));
+  setApi((action: string) => (action === 'addTag' && runs.filter((run) => run[0] === 'addTag').length === 1 ? { error: 'tag v1 already exists' } : { ok: true }));
   const replaced = dialogs.gitGraphShowAddTagDialog({ ...ctx, suggestedName: 'v1', commitHash: 'a'.repeat(40) });
   await submit();
-  expect(runs.map(run => run[0])).toEqual(['addTag', 'deleteTag', 'addTag']);
+  expect(runs.map((run) => run[0])).toEqual(['addTag', 'deleteTag', 'addTag']);
   expect(await replaced).toMatchObject({ ok: true });
 
   setApi((action: string) => (action === 'addTag' ? { error: 'tag v1 already exists' } : { error: 'cannot delete' }));
@@ -91,11 +103,11 @@ test('a tag that already exists and is not to be replaced leaves the dialog open
 });
 
 test('a branch that already exists is replaced after asking: deleted, then made again, and either step can fail', async () => {
-  setApi((action: string) => (action === 'createBranch' && runs.filter(run => run[0] === 'createBranch').length === 1 ? { error: 'branch topic already exists' } : { ok: true }));
+  setApi((action: string) => (action === 'createBranch' && runs.filter((run) => run[0] === 'createBranch').length === 1 ? { error: 'branch topic already exists' } : { ok: true }));
   const replaced = dialogs.gitGraphShowCreateBranchDialog({ ...ctx, commitHash: 'a'.repeat(40) });
   fill({ '#gg-createbranch-name': 'topic' });
   await submit();
-  expect(runs.map(run => run[0])).toEqual(['createBranch', 'deleteBranch', 'createBranch']);
+  expect(runs.map((run) => run[0])).toEqual(['createBranch', 'deleteBranch', 'createBranch']);
   expect(await replaced).toMatchObject({ ok: true });
   setApi((action: string) => (action === 'createBranch' ? { error: 'branch topic already exists' } : { error: 'cannot delete' }));
   const deleteFails = dialogs.gitGraphShowCreateBranchDialog({ ...ctx });
@@ -117,7 +129,7 @@ test('a branch not fully merged is deleted again by force once the user agrees, 
   setApi((action: string, params: unknown) => (fieldsIn(params).forceDelete ? { ok: true } : { error: 'branch is not fully merged' }));
   const forced = dialogs.gitGraphShowDeleteBranchDialog({ ...ctx, name: 'topic' });
   await submit();
-  expect(runs.map(run => fieldsIn(run[1]).forceDelete)).toEqual([false, true]);
+  expect(runs.map((run) => fieldsIn(run[1]).forceDelete)).toEqual([false, true]);
   expect(await forced).toMatchObject({ ok: true });
   setApi((action: string, params: unknown) => (fieldsIn(params).forceDelete ? { error: 'still refused' } : { error: 'branch is not fully merged' }));
   const refused = dialogs.gitGraphShowDeleteBranchDialog({ ...ctx, name: 'topic' });
@@ -150,10 +162,10 @@ test('an interactive rebase hands the result to the one who asked, once the dial
 });
 
 const REMOTES: [string, (c: typeof ctx) => Promise<unknown>, Record<string, string>][] = [
-  ['Add Remote', c => dialogs.gitGraphShowAddRemoteDialog(c), { '#gg-addremote-name': 'upstream', '#gg-addremote-url': 'https://example.com/a.git' }],
-  ['Edit Remote', c => dialogs.gitGraphShowEditRemoteDialog(c, { name: 'origin', url: 'https://example.com/a.git' }), { '#gg-editremote-name': 'renamed' }],
-  ['Delete Remote', c => dialogs.gitGraphShowDeleteRemoteDialog(c, { name: 'origin' }), {}],
-  ['Fetch Remote', c => dialogs.gitGraphShowFetchRemoteDialog(c, { name: 'origin' }), {}],
+  ['Add Remote', (c) => dialogs.gitGraphShowAddRemoteDialog(c), { '#gg-addremote-name': 'upstream', '#gg-addremote-url': 'https://example.com/a.git' }],
+  ['Edit Remote', (c) => dialogs.gitGraphShowEditRemoteDialog(c, { name: 'origin', url: 'https://example.com/a.git' }), { '#gg-editremote-name': 'renamed' }],
+  ['Delete Remote', (c) => dialogs.gitGraphShowDeleteRemoteDialog(c, { name: 'origin' }), {}],
+  ['Fetch Remote', (c) => dialogs.gitGraphShowFetchRemoteDialog(c, { name: 'origin' }), {}],
 ];
 
 for (const [label, open, values] of REMOTES) {
@@ -225,7 +237,10 @@ test('User Details: Cancel says null, nothing changed saves nothing, and each sc
   const both = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
   fill({ [LOCAL_NAME]: 'Grace', [GLOBAL_EMAIL]: '' });
   await submit();
-  expect(runs).toEqual([['setUserDetails', { global: false, name: 'Grace' }], ['setUserDetails', { global: true, email: null }]]);
+  expect(runs).toEqual([
+    ['setUserDetails', { global: false, name: 'Grace' }],
+    ['setUserDetails', { global: true, email: null }],
+  ]);
   expect(await both).toEqual({ ok: true });
 });
 

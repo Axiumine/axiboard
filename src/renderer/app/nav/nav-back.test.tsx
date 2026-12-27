@@ -74,10 +74,12 @@ const spies: Array<{ mockRestore(): void }> = [];
 
 function trackListeners(target: EventTarget): void {
   const original = target.addEventListener.bind(target);
-  spies.push(vi.spyOn(target, 'addEventListener').mockImplementation((type, listener, options) => {
-    added.push({ target, type, listener, options });
-    original(type, listener, options);
-  }));
+  spies.push(
+    vi.spyOn(target, 'addEventListener').mockImplementation((type, listener, options) => {
+      added.push({ target, type, listener, options });
+      original(type, listener, options);
+    }),
+  );
 }
 
 let changed: Parameters<WindowApi['onGlobalSettingsChanged']>[0] | null = null;
@@ -104,7 +106,9 @@ function buildPage() {
   page('sidebar').getBoundingClientRect = () => partly<DOMRect>({ right: SIDEBAR_RIGHT });
 }
 
-const show = (id: string, on = true) => { page(id).style.display = on ? 'block' : 'none'; };
+const show = (id: string, on = true) => {
+  page(id).style.display = on ? 'block' : 'none';
+};
 
 async function settle(): Promise<void> {
   await vi.advanceTimersByTimeAsync(100);
@@ -122,13 +126,15 @@ beforeEach(() => {
   mocks.viewerOn.value = true;
   mocks.failNavigation.value = false;
   mocks.currentPlan.filename = null;
-  for (const fn of [mocks.setProjectTab, mocks.settings.closeSettingsViewer, mocks.settings.openSettingsViewer, mocks.viewer.open, mocks.viewer.close,
-    mocks.restoreTerminalArea, mocks.showSession, mocks.showProjectHome, mocks.selectProject, mocks.openPlan]) fn.mockClear();
+  for (const fn of [mocks.setProjectTab, mocks.settings.closeSettingsViewer, mocks.settings.openSettingsViewer, mocks.viewer.open, mocks.viewer.close, mocks.restoreTerminalArea, mocks.showSession, mocks.showProjectHome, mocks.selectProject, mocks.openPlan]) fn.mockClear();
   changed = null;
   getSetting = () => Promise.resolve({ navBackDepth: 20 });
   setApi({
     getSetting: () => getSetting(),
-    onGlobalSettingsChanged: (callback) => { changed = callback; return () => {}; },
+    onGlobalSettingsChanged: (callback) => {
+      changed = callback;
+      return () => {};
+    },
   });
 });
 
@@ -168,7 +174,12 @@ describe('windows that have no back button', () => {
 describe('the screen on show, as it is recorded', () => {
   test('each screen has its key: a session, a project and its tab, a plan, a page of settings, the Task Manager, any other tab', async () => {
     const { state, handle, history } = await installed();
-    const visit = async (change: () => void) => { change(); handle.noteScreen(); await settle(); return must(history.snapshot().at(-1), 'the last screen'); };
+    const visit = async (change: () => void) => {
+      change();
+      handle.noteScreen();
+      await settle();
+      return must(history.snapshot().at(-1), 'the last screen');
+    };
 
     expect((await visit(() => {})).key).toBe('sessions:');
     state.openSessions.set('s1', terminalEntry());
@@ -323,7 +334,10 @@ describe('bringing a screen back', () => {
     expect(clicked).toEqual(['projects']);
     expect(mocks.showProjectHome).toHaveBeenCalledTimes(1);
     clicked.length = 0;
-    await backTo({ key: 'sessions:s1', tab: 'sessions', sessionId: 's1' }, (state) => { state.app.activeTab = 'sessions'; state.openSessions.set('s1', terminalEntry()); });
+    await backTo({ key: 'sessions:s1', tab: 'sessions', sessionId: 's1' }, (state) => {
+      state.app.activeTab = 'sessions';
+      state.openSessions.set('s1', terminalEntry());
+    });
     expect(clicked).toEqual([]);
     await backTo({ key: 'nothing', tab: 'unknown' });
     expect(clicked).toEqual([]);
@@ -335,7 +349,9 @@ describe('bringing a screen back', () => {
     expect(answer).toBe(true);
     expect(mocks.setProjectTab).toHaveBeenCalledWith('p1', 'files');
     expect(mocks.selectProject).toHaveBeenCalledWith('p1');
-    await backTo({ key: 'projects:p1:session:s1', tab: 'projects', projectId: 'p1', projectTab: 'session', sessionId: 's1' }, (state) => { state.openSessions.set('s1', terminalEntry()); });
+    await backTo({ key: 'projects:p1:session:s1', tab: 'projects', projectId: 'p1', projectTab: 'session', sessionId: 's1' }, (state) => {
+      state.openSessions.set('s1', terminalEntry());
+    });
     expect(mocks.navigation.get('p1')?.sessionId).toBe('s1');
     expect(mocks.setProjectTab).toHaveBeenLastCalledWith('p1', 'session');
   });
@@ -349,7 +365,9 @@ describe('bringing a screen back', () => {
   });
 
   test('a plan opens again from the plans the app has, and one that is gone does not', async () => {
-    const plans = (state: { app: { cachedPlans: unknown[] } }) => { state.app.cachedPlans = [{ filename: 'a.md' }, { filename: 'b.md', dir: '/other' }]; };
+    const plans = (state: { app: { cachedPlans: unknown[] } }) => {
+      state.app.cachedPlans = [{ filename: 'a.md' }, { filename: 'b.md', dir: '/other' }];
+    };
     expect((await backTo({ key: 'plans:/other/b.md', tab: 'plans', filename: '/other/b.md' }, plans)).answer).toBe(true);
     expect(mocks.openPlan).toHaveBeenCalledWith({ filename: 'b.md', dir: '/other' });
     mocks.openPlan.mockClear();

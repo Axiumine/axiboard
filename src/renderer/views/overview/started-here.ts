@@ -21,7 +21,7 @@ interface Asked {
  * (`bornHere`; plain terminals stay pending for good), which joins the search.
  */
 export function takeStartedHere(state: { adopted: Set<string>; bornHere: WeakSet<object> }, id: string, { open, keep }: Asked): boolean {
-  const entry = pendingSessions.has(id) ? openSessions.get(id) as object | undefined : undefined;
+  const entry = pendingSessions.has(id) ? (openSessions.get(id) as object | undefined) : undefined;
   const started = !!entry && state.bornHere.has(entry) && (open || !taken.has(entry));
   if (started) {
     taken.add(entry);

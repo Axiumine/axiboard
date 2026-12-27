@@ -17,9 +17,15 @@ export function ensureSideEditor(): SideEditor {
   const host = document.createElement('div');
   host.className = 'ws-editor-panel';
   const panel = new env.ViewerPanel(host, {
-    copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
+    copyPath: true,
+    copyContent: true,
+    language: 'auto',
+    storageKey: 'markdownPreviewMode',
+    previewByDefault: true,
     onSave: (filePath, content, options) => saveProjectEditorFile(kept.sideEditor, filePath, content, options),
-    onClose: () => { closeSideEditor(); },
+    onClose: () => {
+      closeSideEditor();
+    },
     openLinked: (filePath, at) => openSideEditorLink(present(kept.sideEditor, 'side editor'), filePath, at),
   });
   kept.sideEditor = { host, panel, projectId: null, root: null, rel: null };
@@ -32,14 +38,22 @@ export function closeSideEditor({ discard = false }: { discard?: boolean } = {})
   side.panel.destroy({ discard });
   side.projectId = side.root = side.rel = null;
   const pane = env.projectViewer?.querySelector<HTMLElement>('#ws-editor-side');
-  if (pane) { pane.replaceChildren(); pane.hidden = true; }
+  if (pane) {
+    pane.replaceChildren();
+    pane.hidden = true;
+  }
   env.projectViewer?.querySelector('.ws-editor-area')?.classList.remove('has-side');
 }
 
 /** A path inside a folder, from the folder and with '/' between its parts; null outside it. */
 function relativeUnder(root: string, filePath: string): string | null {
   const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/';
-  return filePath.startsWith(root + sep) ? filePath.slice(root.length + 1).split(sep).join('/') : null;
+  return filePath.startsWith(root + sep)
+    ? filePath
+        .slice(root.length + 1)
+        .split(sep)
+        .join('/')
+    : null;
 }
 
 /** A link in the side editor: a file of its folder opens there, any other in a window of its own. */
@@ -60,8 +74,14 @@ async function readIntoSide(side: SideEditor, project: Project, root: string, re
   const filePath = projectEntryPath(root, rel);
   if (side.panel.filePath && !(await side.panel.confirmLeave())) return false;
   const result = await readForEditor(project, root, rel);
-  if (result?.code === 'PREVIEW_UNAVAILABLE') { await openUnsupportedFile(result, filePath, root); return false; }
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not open the file.'); return false; }
+  if (result?.code === 'PREVIEW_UNAVAILABLE') {
+    await openUnsupportedFile(result, filePath, root);
+    return false;
+  }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not open the file.');
+    return false;
+  }
   side.projectId = project.id;
   side.root = root;
   side.rel = rel;

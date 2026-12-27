@@ -37,9 +37,9 @@ test('the tools are for the sessions of a project with the queue on, in a folder
   w.host.open('foreign', w.one, 'off');
   w.host.open('unfiled', w.repo.root, null);
   w.host.open('lost', other.root, null);
-  const is = asker => w.sessions.isFor(asker);
-  assert.deepEqual(await Promise.all(['s1', 'root', 'unfiled'].map(callerId => is({ callerId }))), [true, true, true]);
-  assert.deepEqual(await Promise.all(['elsewhere', 'notes', 'foreign', 'lost', 'gone'].map(callerId => is({ callerId }))), [false, false, false, false, false]);
+  const is = (asker) => w.sessions.isFor(asker);
+  assert.deepEqual(await Promise.all(['s1', 'root', 'unfiled'].map((callerId) => is({ callerId }))), [true, true, true]);
+  assert.deepEqual(await Promise.all(['elsewhere', 'notes', 'foreign', 'lost', 'gone'].map((callerId) => is({ callerId }))), [false, false, false, false, false]);
   // A connection that serves a whole folder says only the folder.
   assert.equal(await is({ callerId: null, folder: w.two }), true);
   assert.equal(await is({ callerId: null, folder: other.root }), false);
@@ -125,7 +125,11 @@ test('a rejected entry that was withdrawn, or that another has taken up, is not 
 
 test('a dirty worktree and a conflict are refused with their files and one step', async () => {
   const w = world();
-  w.engine.refusals.submit = new QueueError('dirty', 'Commit the changes of this worktree first.', Array.from({ length: 25 }, (_, i) => `f${i}`));
+  w.engine.refusals.submit = new QueueError(
+    'dirty',
+    'Commit the changes of this worktree first.',
+    Array.from({ length: 25 }, (_, i) => `f${i}`),
+  );
   const dirty = await refused(w.call('s1', 'land'));
   assert.match(dirty, /Files: f0, .*f19, and 5 more\nNext: Commit these files, then call land again\./);
   w.engine.refusals.submit = new QueueError('preflight-conflict', 'This commit conflicts with the target branch.', ['a.txt']);
@@ -149,7 +153,13 @@ test('landing_status shows the own entries and what waits', async () => {
   const next = await value(w.call('s1', 'land'));
   let status = await value(w.call('s1', 'landing_status'));
   assert.equal(status.waiting, 2);
-  assert.deepEqual(status.yours.map(row => [row.id, row.state, row.position, row.landedCommit]), [[first.id, 'landed', undefined, 'abc'], [next.id, 'queued', 2, undefined]]);
+  assert.deepEqual(
+    status.yours.map((row) => [row.id, row.state, row.position, row.landedCommit]),
+    [
+      [first.id, 'landed', undefined, 'abc'],
+      [next.id, 'queued', 2, undefined],
+    ],
+  );
   w.engine.reject(next.id, 'conflict');
   status = await value(w.call('s1', 'landing_status'));
   assert.match(status.yours.at(-1).next, /update_from_main/);
@@ -186,7 +196,9 @@ test('wait_for_landing gives up in time, follows a withdrawal, and can be cancel
   const controller = new AbortController();
   w.clock.onPause = () => controller.abort();
   assert.equal(await refused(w.call('s1', 'wait_for_landing', {}, controller.signal)), 'The call was cancelled.');
-  w.clock.onPause = () => { w.engine.entries = []; };
+  w.clock.onPause = () => {
+    w.engine.entries = [];
+  };
   assert.equal((await value(w.call('s1', 'wait_for_landing'))).state, 'gone');
 });
 
@@ -245,7 +257,7 @@ test('the control core gets the queue tools for those they are for, and keeps ev
   const w = world();
   const core = {
     tools: () => [{ name: 'own' }],
-    checkCaller: id => (id === 'closed' ? { ok: false, error: 'not open' } : { ok: true, callerId: id }),
+    checkCaller: (id) => (id === 'closed' ? { ok: false, error: 'not open' } : { ok: true, callerId: id }),
     call: async () => ({ ok: true, value: 'core' }),
     squadStory: 'kept',
   };
@@ -257,7 +269,10 @@ test('the control core gets the queue tools for those they are for, and keeps ev
   assert.equal(await control.instructionsFor({ callerId: 's1' }), '');
   assert.equal((await control.call('s1', 'land', {})).value, 'core');
   sessions = w.sessions;
-  assert.deepEqual((await control.toolsFor({ callerId: 's1' })).map(tool => tool.name), ['own', ...QUEUE_TOOLS.map(tool => tool.name)]);
+  assert.deepEqual(
+    (await control.toolsFor({ callerId: 's1' })).map((tool) => tool.name),
+    ['own', ...QUEUE_TOOLS.map((tool) => tool.name)],
+  );
   assert.match(await control.instructionsFor({ callerId: 's1' }), /call land/);
   assert.equal((await control.call('s1', 'other_tool', {})).value, 'core');
   assert.equal((await control.call('closed', 'land', {})).error, 'not open');

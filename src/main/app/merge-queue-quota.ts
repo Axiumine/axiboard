@@ -34,14 +34,18 @@ export function quotaCheck({ db, projects, claudeAccounts, usage = APP_USAGE }: 
   const settings = (projectId: string) => factory.settings(projectId);
   const now = (): number => Date.now();
   const gates = new Map([
-    ['claude', createQuotaGate({
-      fetchUsage: usage.claude,
-      configDirOf: (projectId) => {
-        const account = projects.claudeAccountOf(projectId);
-        return account !== null && claudeAccounts.has(account) ? claudeAccounts.configDir(account) : null;
-      },
-      settings, now,
-    })],
+    [
+      'claude',
+      createQuotaGate({
+        fetchUsage: usage.claude,
+        configDirOf: (projectId) => {
+          const account = projects.claudeAccountOf(projectId);
+          return account !== null && claudeAccounts.has(account) ? claudeAccounts.configDir(account) : null;
+        },
+        settings,
+        now,
+      }),
+    ],
     ['codex', createCodexQuotaGate({ fetchUsage: usage.codex, authMode: usage.codexAuthMode, settings, now })],
   ]);
   return async (projectId, cli) => (await gates.get(cli)?.check(projectId))?.pausedBy === 'quota';

@@ -84,7 +84,4 @@ type DeploymentsSource = { parts: RepoPart<DeployItem>[] };
 /** The merge requests of the repositories on GitLab, with their pipelines. */
 type GitLabSource = { parts: RepoPart<PullItem>[] };
 
-export type {
-  BranchHealth, DeployItem, DeploymentsSource, ForgeService, GitLabSource, HealthSource, IssueItem, IssuesSource, MergedPull, MineItem, MineSource, OpenMine,
-  OverlapItem, OverlapsSource, RunItem, RunsSource, RunVerdict,
-};
+export type { BranchHealth, DeployItem, DeploymentsSource, ForgeService, GitLabSource, HealthSource, IssueItem, IssuesSource, MergedPull, MineItem, MineSource, OpenMine, OverlapItem, OverlapsSource, RunItem, RunsSource, RunVerdict };

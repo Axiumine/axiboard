@@ -22,11 +22,9 @@ export function headScriptValue(name: string): unknown {
 }
 
 /** The elements whose colours scripts set (what the INLINE observer painted). */
-export const INLINE_COLORED = [
-  '.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet',
-  '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]',
-  '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]',
-].join(', ');
+export const INLINE_COLORED = ['.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet', '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]', '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]'].join(
+  ', ',
+);
 
 /** The attributes the observer painted besides style. */
 export const PAINTED_ATTRIBUTES = ['fill', 'stroke'] as const;
@@ -53,7 +51,7 @@ const IDENTITY: Painter = Object.freeze({
 const painters = new WeakMap<Recolor, Painter>();
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'" };
-const decode = (text: string) => text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, entity => ENTITIES[entity]);
+const decode = (text: string) => text.replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => ENTITIES[entity]);
 const encode = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 let scratch: HTMLElement | null = null;
@@ -122,7 +120,7 @@ export function painterFor(theme: AppTheme | null): Painter {
   if (!theme || !themes) return IDENTITY;
   const recolor = themes.createRecolor(theme);
   let painter = painters.get(recolor);
-  if (!painter) painters.set(recolor, painter = createPainter(recolor));
+  if (!painter) painters.set(recolor, (painter = createPainter(recolor)));
   return painter;
 }
 

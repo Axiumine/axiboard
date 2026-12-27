@@ -16,12 +16,23 @@ const h = require('./boot');
 const db = () => require(h.src('db.ts'));
 const state = { running: false, throws: false };
 /** @returns {never} */
-const failWith = (/** @type {unknown} */ error) => { throw error; };
+const failWith = (/** @type {unknown} */ error) => {
+  throw error;
+};
 const stubs = {
   'subagent-activity.subagentsRunning': () => (state.throws ? failWith(new Error('unreadable')) : state.running),
   'db.getCachedSessionInfo': (/** @type {string} */ id) => (id === 'cached' ? { sessionId: 'cached', folder: '-x', runtime: 'claude' } : h.real('db').getCachedSessionInfo(id)),
 };
-const fresh = (/** @type {Record<string, unknown>} */ extra = {}, /** @type {import('./types').BootOptions} */ more = {}) => h.bootMain({ stubs: { ...stubs, ...extra }, ...more, before: (ctx) => { db().setSetting('global', {}); db().deleteSetting('remoteAccess'); more.before?.(ctx); } });
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}, /** @type {import('./types').BootOptions} */ more = {}) =>
+  h.bootMain({
+    stubs: { ...stubs, ...extra },
+    ...more,
+    before: (ctx) => {
+      db().setSetting('global', {});
+      db().deleteSetting('remoteAccess');
+      more.before?.(ctx);
+    },
+  });
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 const timer = (/** @type {Ctx} */ ctx, /** @type {import('./types').TimerMatch} */ match) => ctx.timers.findLast((t) => !t.cleared && (typeof match === 'function' ? match(t) : t.ms === match));
@@ -34,10 +45,12 @@ const remoteOf = (/** @type {Ctx} */ ctx) => {
   };
 };
 /** @returns {value is import('../../src/main/mcp-bridge').IdeBridgeSetup} true for what main gives initIdeBridge @param {unknown} value */
-const isBridgeSetup = (value) => h.isRecord(value) && typeof value.dataDir === 'string' && typeof value.version === 'string' && h.isRecord(value.log)
-  && typeof value.spawnBridge === 'function' && typeof value.basePort === 'function';
+const isBridgeSetup = (value) => h.isRecord(value) && typeof value.dataDir === 'string' && typeof value.version === 'string' && h.isRecord(value.log) && typeof value.spawnBridge === 'function' && typeof value.basePort === 'function';
 const bridgeSetupOf = (/** @type {Ctx} */ ctx) => {
-  const setup = h.need(ctx.fakes.bridge.calls.find(([name]) => name === 'initIdeBridge'), 'the initIdeBridge call')[1];
+  const setup = h.need(
+    ctx.fakes.bridge.calls.find(([name]) => name === 'initIdeBridge'),
+    'the initIdeBridge call',
+  )[1];
   if (!isBridgeSetup(setup)) throw new Error('the IDE bridge was not given its setup');
   return setup;
 };
@@ -107,7 +120,9 @@ test('a port another copy holds is tried again every five seconds while the swit
   await none.flush();
   assert.equal(none.fakes.remote.starts.length, 1);
   none.fakes.remote.results.push({ running: false, error: 'permission denied' });
-  none.timers.forEach((t) => { t.cleared = true; });
+  none.timers.forEach((t) => {
+    t.cleared = true;
+  });
   await none.first('register', 'ipc/remote').args[1]().setRemoteAccessEnabled(true);
   assert.equal(timer(none, 5000), undefined);
 });
@@ -123,7 +138,12 @@ test('the phone tunnels are given the secret box, the network, the port and a pl
   const realFetch = globalThis.fetch;
   /** @type {unknown[][]} */
   const asked = [];
-  Object.assign(globalThis, { fetch: async (/** @type {unknown[]} */ ...args) => { asked.push(args); return { status: 200 }; } });
+  Object.assign(globalThis, {
+    fetch: async (/** @type {unknown[]} */ ...args) => {
+      asked.push(args);
+      return { status: 200 };
+    },
+  });
   try {
     const tunnels = h.having(/** @type {{ fetch?(url: string, init: { method: string, body?: string }): Promise<unknown> }} */ (options), 'fetch');
     assert.deepEqual(await tunnels.fetch('https://example.test/api', { method: 'GET' }), { status: 200 });
@@ -131,7 +151,10 @@ test('the phone tunnels are given the secret box, the network, the port and a pl
   } finally {
     globalThis.fetch = realFetch;
   }
-  assert.deepEqual(asked, [['https://example.test/api', { method: 'GET' }], ['https://example.test/api', { method: 'POST', body: '{}' }]]);
+  assert.deepEqual(asked, [
+    ['https://example.test/api', { method: 'GET' }],
+    ['https://example.test/api', { method: 'POST', body: '{}' }],
+  ]);
   ctx.fakes.remote.events.length = 0;
   h.need(options.onChange)();
   assert.equal(h.last(ctx.fakes.remote.events)[0], 'remote-access-status');
@@ -150,8 +173,13 @@ test('a working session keeps the computer awake while remote access runs', asyn
   /** @type {number[]} */
   const stopped = [];
   Object.assign(ctx.electron.powerSaveBlocker, {
-    start: (/** @type {string} */ kind) => { started.push(kind); return 12; },
-    stop: (/** @type {number} */ id) => { stopped.push(id); },
+    start: (/** @type {string} */ kind) => {
+      started.push(kind);
+      return 12;
+    },
+    stop: (/** @type {number} */ id) => {
+      stopped.push(id);
+    },
   });
   /** @type {typeof import('../../src/main/broadcast')} */
   const { emit } = require(h.src('broadcast.ts'));
@@ -173,7 +201,15 @@ test('the IDE bridge is started with the app version, a port from the settings a
   const options = bridgeSetupOf(ctx);
   assert.deepEqual([options.dataDir, options.version], [db().DATA_DIR, '9.9.9']);
   assert.equal(options.basePort(), 31000);
-  for (const [value, expected] of [[2000, 2000], [1023, 31000], [65536, 31000], ['4000', 31000], [1.5, 31000], [65535, 65535], [1024, 1024]]) {
+  for (const [value, expected] of [
+    [2000, 2000],
+    [1023, 31000],
+    [65536, 31000],
+    ['4000', 31000],
+    [1.5, 31000],
+    [65535, 65535],
+    [1024, 1024],
+  ]) {
     db().setSetting('global', { ideBasePort: value });
     assert.equal(options.basePort(), expected, String(value));
   }
@@ -183,7 +219,10 @@ test('the IDE bridge is started with the app version, a port from the settings a
   options.log.info('i');
   options.log.warn('w');
   options.log.error('e', new Error('boom'));
-  assert.deepEqual(ctx.logCalls.slice(-4).map(([level, text]) => `${level}:${text}`), ['debug:d', 'info:i', 'warn:w', 'error:e']);
+  assert.deepEqual(
+    ctx.logCalls.slice(-4).map(([level, text]) => `${level}:${text}`),
+    ['debug:d', 'info:i', 'warn:w', 'error:e'],
+  );
 });
 
 test('the IDE bridge program is started apart from the app, and a failure to start it is logged', async () => {
@@ -206,35 +245,73 @@ test('the IDE bridge program is started apart from the app, and a failure to sta
 });
 
 test('a bridge that will not connect or reconcile is logged, and the start goes on', async () => {
-  const ctx = await fresh({}, { before: (c) => { c.fakes.bridge.initError = new Error('no socket'); c.fakes.bridge.reconcileError = new Error('out of sync'); } });
+  const ctx = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.bridge.initError = new Error('no socket');
+        c.fakes.bridge.reconcileError = new Error('out of sync');
+      },
+    },
+  );
   await ctx.until(() => ctx.logCalls.some(([, text]) => text === '[ide-bridge] could not reconcile'), 'the reconcile error');
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'error' && text === '[ide-bridge] could not connect'));
   const quiet = await fresh();
   await quiet.flush();
   assert.ok(quiet.fakes.bridge.calls.some(([name]) => name === 'reconcileMcpServers'));
-  const failedEngine = await fresh({ 'hc-engine.locateHc': () => { throw new Error('locate broke'); } });
+  const failedEngine = await fresh({
+    'hc-engine.locateHc': () => {
+      throw new Error('locate broke');
+    },
+  });
   await failedEngine.flush();
-  assert.equal(failedEngine.fakes.bridge.calls.some(([name]) => name === 'reconcileMcpServers'), false);
+  assert.equal(
+    failedEngine.fakes.bridge.calls.some(([name]) => name === 'reconcileMcpServers'),
+    false,
+  );
 });
 
 /** What launches a terminal, taken with only what the scenario gives it. */
-const openOf = (/** @type {Ctx} */ ctx) => /** @type {{ spawnSessionPty(file: string, args: string[], options: object, info: object, token?: string): unknown, launchedSessionError(result: unknown): unknown }} */ (
-  ctx.first('register', 'app/open-terminal').args[1]());
+const openOf = (/** @type {Ctx} */ ctx) => /** @type {{ spawnSessionPty(file: string, args: string[], options: object, info: object, token?: string): unknown, launchedSessionError(result: unknown): unknown }} */ (ctx.first('register', 'app/open-terminal').args[1]());
 
 test('sessions run in herdr-core when it is there, and inside the app when it is off, missing or broken', async () => {
   const statusOf = (/** @type {Ctx} */ ctx) => ctx.first('register', 'ipc/terminals').args[1].terminalEngineStatus;
-  const off = await fresh({}, { before: (c) => { db().setSetting('global', { terminalEngine: 'inside' }); c.fakes.hc.found = hcFound; } });
+  const off = await fresh(
+    {},
+    {
+      before: (c) => {
+        db().setSetting('global', { terminalEngine: 'inside' });
+        c.fakes.hc.found = hcFound;
+      },
+    },
+  );
   assert.deepEqual(statusOf(off), { engine: 'inside', reason: 'Turned off in settings' });
   const missing = await fresh();
   assert.deepEqual(statusOf(missing), { engine: 'inside', reason: 'herdr-core is not installed' });
   assert.ok(missing.logCalls.some(([, text]) => text === '[hc] herdr-core not found; sessions run inside Axiboard'));
-  const broken = await fresh({}, { before: (c) => { c.fakes.hc.found = hcFound; c.fakes.hc.error = new Error('boom'); } });
+  const broken = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.hc.found = hcFound;
+        c.fakes.hc.error = new Error('boom');
+      },
+    },
+  );
   assert.deepEqual(statusOf(broken), { engine: 'inside', reason: 'herdr-core could not start: boom' });
   const open = openOf(broken);
   open.spawnSessionPty('/bin/sh', ['-c', 'x'], { cwd: '/' }, { sid: 'a' });
   assert.deepEqual(broken.fakes.pty.spawned, [['/bin/sh', ['-c', 'x'], { cwd: '/' }]]);
   assert.equal(open.launchedSessionError({ launch: {} }), null);
-  const ok = await fresh({}, { before: (c) => { c.fakes.hc.found = hcFound; c.fakes.hc.mayBe = [{ labels: { launchId: 'l1' } }]; } });
+  const ok = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.hc.found = hcFound;
+        c.fakes.hc.mayBe = [{ labels: { launchId: 'l1' } }];
+      },
+    },
+  );
   /** @type {typeof import('../../src/main/hc-engine')} */
   const hcEngine = require(h.src('hc-engine.ts'));
   const hcName = hcEngine.hcSessionName(h.need(process.env.AXIBOARD_DATA_DIR));
@@ -250,7 +327,15 @@ test('sessions run in herdr-core when it is there, and inside the app when it is
   assert.equal(ok.fakes.hc.reconnects, 0, 'a core that answers is left alone');
   assert.match(String(okOpen.launchedSessionError({ launch: {} })), /reconnecting to herdr-core/);
   assert.equal(ok.fakes.hc.reconnects, 1, 'a refused launch asks for the connection again');
-  const unlisted = await fresh({}, { before: (c) => { c.fakes.hc.found = hcFound; c.fakes.hc.listError = new Error('cannot list'); } });
+  const unlisted = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.hc.found = hcFound;
+        c.fakes.hc.listError = new Error('cannot list');
+      },
+    },
+  );
   await unlisted.until(() => unlisted.logCalls.some(([, text]) => text === '[hc] could not list kept sessions'), 'the list error');
   assert.equal(h.record(statusOf(unlisted)).engine, 'hc');
 });
@@ -262,7 +347,17 @@ test('a session PTY is wired to its events and a terminal busy state is reported
   assert.equal(typeof startTerminalActivitySweep, 'function');
   /** @type {{ data?: unknown, exit?: unknown }} */
   const handlers = {};
-  const pty = { onData: (/** @type {unknown} */ cb) => { handlers.data = cb; }, onExit: (/** @type {unknown} */ cb) => { handlers.exit = cb; }, write() {}, kill() {}, resize() {} };
+  const pty = {
+    onData: (/** @type {unknown} */ cb) => {
+      handlers.data = cb;
+    },
+    onExit: (/** @type {unknown} */ cb) => {
+      handlers.exit = cb;
+    },
+    write() {},
+    kill() {},
+    resize() {},
+  };
   const session = { pty, exited: false, outputBuffer: [], outputBufferSize: 0, isPlainTerminal: true, activity: null };
   wireSessionPty('wired', session, null);
   assert.equal(typeof handlers.data, 'function');
@@ -297,14 +392,45 @@ test('one sweep watches every terminal, and stops itself when the last one is go
   const activity = (/** @type {Partial<import('./types').FakeActivity>} */ over = {}) => ({ needsPoll: () => false, feedProcess: () => null, tick: () => null, state: () => ({}), ...over });
   /** @type {(string | null)[]} */
   const calls = [];
-  sessions.set('polled', { exited: false, pty: { process: 'node' }, activity: activity({ needsPoll: () => true, feedProcess: (/** @type {string | null} */ name) => { calls.push(name); return true; } }) });
-  sessions.set('ticked', { exited: false, pty: { get process() { return failWith(new Error('exited')); } }, activity: activity({ needsPoll: () => true, feedProcess: (/** @type {string | null} */ name) => { calls.push(name); return null; }, tick: () => false }) });
+  sessions.set('polled', {
+    exited: false,
+    pty: { process: 'node' },
+    activity: activity({
+      needsPoll: () => true,
+      feedProcess: (/** @type {string | null} */ name) => {
+        calls.push(name);
+        return true;
+      },
+    }),
+  });
+  sessions.set('ticked', {
+    exited: false,
+    pty: {
+      get process() {
+        return failWith(new Error('exited'));
+      },
+    },
+    activity: activity({
+      needsPoll: () => true,
+      feedProcess: (/** @type {string | null} */ name) => {
+        calls.push(name);
+        return null;
+      },
+      tick: () => false,
+    }),
+  });
   sessions.set('quiet', { exited: false, pty: {}, activity: activity() });
   sessions.set('plain', { exited: false, pty: {}, activity: null });
   sessions.set('over', { exited: true, pty: {}, activity: activity({ tick: () => true }) });
   sweep.fn();
   assert.deepEqual(calls, ['node', null]);
-  assert.deepEqual(events.filter(([channel]) => channel === 'cli-busy-state'), [['cli-busy-state', 'polled', true], ['cli-busy-state', 'ticked', false]]);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'cli-busy-state'),
+    [
+      ['cli-busy-state', 'polled', true],
+      ['cli-busy-state', 'ticked', false],
+    ],
+  );
   assert.equal(sweep.cleared, false);
   sessions.clear();
   sweep.fn();
@@ -331,14 +457,20 @@ test('a change in the subagents of a Claude session is told to the windows, once
   state.running = true;
   sweep.fn();
   sweep.fn();
-  assert.deepEqual(events.filter(([channel]) => channel === 'cli-subagent-state'), [['cli-subagent-state', 'cached', true]]);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'cli-subagent-state'),
+    [['cli-subagent-state', 'cached', true]],
+  );
   state.running = false;
   sweep.fn();
   state.throws = true;
   claude._subagentsBusy = true;
   sweep.fn();
   state.throws = false;
-  assert.deepEqual(events.filter(([channel]) => channel === 'cli-subagent-state').map(([, , running]) => running), [true, false, false]);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'cli-subagent-state').map(([, , running]) => running),
+    [true, false, false],
+  );
   assert.equal(claude._subagentsBusy, false);
   assert.ok(ctx.logCalls.some(([, text]) => text === '[subagents] session=cached → WORKING'));
   assert.ok(ctx.logCalls.some(([, text]) => text === '[subagents] session=cached → DONE'));

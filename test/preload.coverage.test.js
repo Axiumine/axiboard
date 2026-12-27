@@ -13,17 +13,31 @@ const calls = [];
 const listeners = [];
 const exposed = {};
 const ipcRenderer = {
-  invoke: (channel, ...args) => { calls.push(['invoke', channel, ...args]); return `invoked:${channel}`; },
-  send: (channel, ...args) => { calls.push(['send', channel, ...args]); },
-  sendSync: (channel, ...args) => { calls.push(['sendSync', channel, ...args]); return `sync:${channel}`; },
-  on: (channel, handler) => { listeners.push({ channel, handler }); },
+  invoke: (channel, ...args) => {
+    calls.push(['invoke', channel, ...args]);
+    return `invoked:${channel}`;
+  },
+  send: (channel, ...args) => {
+    calls.push(['send', channel, ...args]);
+  },
+  sendSync: (channel, ...args) => {
+    calls.push(['sendSync', channel, ...args]);
+    return `sync:${channel}`;
+  },
+  on: (channel, handler) => {
+    listeners.push({ channel, handler });
+  },
   removeListener: (channel, handler) => {
     const at = listeners.findIndex((entry) => entry.channel === channel && entry.handler === handler);
     if (at >= 0) listeners.splice(at, 1);
   },
 };
 const electron = {
-  contextBridge: { exposeInMainWorld: (key, api) => { exposed[key] = api; } },
+  contextBridge: {
+    exposeInMainWorld: (key, api) => {
+      exposed[key] = api;
+    },
+  },
   ipcRenderer,
   webUtils: { getPathForFile: (file) => `path-of:${file.name}` },
 };
@@ -34,7 +48,9 @@ require.cache[electronPath] = { id: electronPath, filename: electronPath, loaded
 require(srcPaths.file('src/preload/index'));
 const api = exposed.api;
 
-const emit = (channel, ...args) => { for (const entry of [...listeners]) if (entry.channel === channel) entry.handler({}, ...args); };
+const emit = (channel, ...args) => {
+  for (const entry of [...listeners]) if (entry.channel === channel) entry.handler({}, ...args);
+};
 
 test('the api is exposed to the page as window.api, with every member of the table and the ones written by hand', () => {
   assert.ok(api);
@@ -97,17 +113,16 @@ test('the members written by hand: a flag is a flag, a payload has its default, 
   api.setSidebarWindowOnTop(0);
   api.setSidebarWindowOnTop(1);
   assert.deepEqual(calls, [
-    ['invoke', 'get-project-disk-usage', false], ['invoke', 'get-project-disk-usage', true], ['invoke', 'get-project-disk-usage', false],
-    ['invoke', 'sidebar-window-reveal-main', false], ['invoke', 'sidebar-window-reveal-main', true],
-    ['invoke', 'sidebar-window-set-on-top', false], ['invoke', 'sidebar-window-set-on-top', true],
+    ['invoke', 'get-project-disk-usage', false],
+    ['invoke', 'get-project-disk-usage', true],
+    ['invoke', 'get-project-disk-usage', false],
+    ['invoke', 'sidebar-window-reveal-main', false],
+    ['invoke', 'sidebar-window-reveal-main', true],
+    ['invoke', 'sidebar-window-set-on-top', false],
+    ['invoke', 'sidebar-window-set-on-top', true],
   ]);
   const seen = [];
-  const stops = [
-    api.onSidebarWindowCloseRequested((...a) => seen.push(['close', a])),
-    api.onHarnessesChanged((...a) => seen.push(['harnesses', a])),
-    api.onKnowledgeChanged((payload) => seen.push(['knowledge', payload])),
-    api.onProjectsChanged((reason) => seen.push(['projects', reason])),
-  ];
+  const stops = [api.onSidebarWindowCloseRequested((...a) => seen.push(['close', a])), api.onHarnessesChanged((...a) => seen.push(['harnesses', a])), api.onKnowledgeChanged((payload) => seen.push(['knowledge', payload])), api.onProjectsChanged((reason) => seen.push(['projects', reason]))];
   emit('sidebar-window-close-requested', 'ignored');
   emit('harnesses-changed', 'ignored');
   emit('knowledge-changed', null);
@@ -115,7 +130,12 @@ test('the members written by hand: a flag is a flag, a payload has its default, 
   emit('projects-changed', undefined);
   emit('projects-changed', 'sessions');
   assert.deepEqual(seen, [
-    ['close', []], ['harnesses', []], ['knowledge', {}], ['knowledge', { id: 1 }], ['projects', 'project'], ['projects', 'sessions'],
+    ['close', []],
+    ['harnesses', []],
+    ['knowledge', {}],
+    ['knowledge', { id: 1 }],
+    ['projects', 'project'],
+    ['projects', 'sessions'],
   ]);
   for (const stop of stops) stop();
   assert.equal(listeners.length, 0);
@@ -127,9 +147,15 @@ test('the licence documents are listed, read and opened by id, and the page hear
   assert.equal(api.licenseDocuments.list(), 'invoked:license-documents-list');
   assert.equal(api.licenseDocuments.read('mit'), 'invoked:license-documents-read');
   assert.equal(api.licenseDocuments.open('mit'), 'invoked:license-documents-open');
-  assert.deepEqual(calls, [['invoke', 'license-documents-list'], ['invoke', 'license-documents-read', 'mit'], ['invoke', 'license-documents-open', 'mit']]);
+  assert.deepEqual(calls, [
+    ['invoke', 'license-documents-list'],
+    ['invoke', 'license-documents-read', 'mit'],
+    ['invoke', 'license-documents-open', 'mit'],
+  ]);
   let shown = 0;
-  const stop = api.licenseDocuments.onShow(() => { shown += 1; });
+  const stop = api.licenseDocuments.onShow(() => {
+    shown += 1;
+  });
   emit('show-licenses', 'ignored');
   assert.equal(shown, 1);
   stop();

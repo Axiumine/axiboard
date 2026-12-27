@@ -15,7 +15,9 @@ function folder(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
-const never = (err) => { throw err; };
+const never = (err) => {
+  throw err;
+};
 
 test('a folder is made and filled, and stays', (t) => {
   const base = folder(t);
@@ -28,7 +30,18 @@ test('a fill that fails takes the folder away, and the first error is the one th
   const base = folder(t);
   fs.writeFileSync(path.join(base, 'keep.txt'), 'mine');
   const dir = path.join(base, 'project');
-  assert.throws(() => makeFolder(dir, () => { fs.writeFileSync(path.join(dir, 'a.md'), 'x'); throw new Error('disk full'); }, never), { message: 'disk full' });
+  assert.throws(
+    () =>
+      makeFolder(
+        dir,
+        () => {
+          fs.writeFileSync(path.join(dir, 'a.md'), 'x');
+          throw new Error('disk full');
+        },
+        never,
+      ),
+    { message: 'disk full' },
+  );
   assert.deepEqual(fs.readdirSync(base), ['keep.txt']);
 });
 
@@ -37,14 +50,35 @@ test('the folders above that this call made go too; the ones that were there sta
   fs.mkdirSync(path.join(base, 'there'));
   fs.writeFileSync(path.join(base, 'there', 'file.txt'), 'mine');
   const dir = path.join(base, 'there', 'new', 'deeper', 'project');
-  assert.throws(() => makeFolder(dir, () => { throw new Error('no'); }, never), { message: 'no' });
+  assert.throws(
+    () =>
+      makeFolder(
+        dir,
+        () => {
+          throw new Error('no');
+        },
+        never,
+      ),
+    { message: 'no' },
+  );
   assert.deepEqual(fs.readdirSync(path.join(base, 'there')), ['file.txt']);
 });
 
 test('a folder that was there before is never removed, nor what is in it', (t) => {
   const base = folder(t);
   fs.writeFileSync(path.join(base, 'old.txt'), 'mine');
-  assert.throws(() => makeFolder(base, () => { fs.writeFileSync(path.join(base, 'new.txt'), 'x'); throw new Error('no'); }, never), { message: 'no' });
+  assert.throws(
+    () =>
+      makeFolder(
+        base,
+        () => {
+          fs.writeFileSync(path.join(base, 'new.txt'), 'x');
+          throw new Error('no');
+        },
+        never,
+      ),
+    { message: 'no' },
+  );
   assert.equal(fs.readFileSync(path.join(base, 'old.txt'), 'utf8'), 'mine');
 });
 
@@ -59,9 +93,21 @@ test('a folder that cannot be made is reported with its own error, and nothing i
 test('a folder that cannot be taken away is told to onError, and the error of the fill is still the one thrown', (t) => {
   const base = folder(t);
   const dir = path.join(base, 'project');
-  t.mock.method(fs, 'rmSync', () => { throw new Error('EBUSY'); });
+  t.mock.method(fs, 'rmSync', () => {
+    throw new Error('EBUSY');
+  });
   const told = [];
-  assert.throws(() => makeFolder(dir, () => { throw new Error('first'); }, (err) => told.push(err.message)), { message: 'first' });
+  assert.throws(
+    () =>
+      makeFolder(
+        dir,
+        () => {
+          throw new Error('first');
+        },
+        (err) => told.push(err.message),
+      ),
+    { message: 'first' },
+  );
   assert.deepEqual(told, ['EBUSY']);
   t.mock.restoreAll();
   assert.equal(fs.existsSync(dir), true);
@@ -75,9 +121,17 @@ test('a way with nothing above it, as a drive that is not there, ends at its top
     looked.push(at);
     if (looked.length > 100) throw new Error('the walk up never ends');
   };
-  t.mock.method(fs, 'existsSync', (at) => { look(at); return false; });
-  t.mock.method(fs, 'lstatSync', (at) => { look(at); throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); });
-  t.mock.method(fs, 'mkdirSync', () => { throw Object.assign(new Error('ENOENT: no such drive'), { code: 'ENOENT' }); });
+  t.mock.method(fs, 'existsSync', (at) => {
+    look(at);
+    return false;
+  });
+  t.mock.method(fs, 'lstatSync', (at) => {
+    look(at);
+    throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  });
+  t.mock.method(fs, 'mkdirSync', () => {
+    throw Object.assign(new Error('ENOENT: no such drive'), { code: 'ENOENT' });
+  });
   const removed = [];
   t.mock.method(fs, 'rmSync', (at) => removed.push(at));
   assert.throws(() => makeFolder(path.join(top, 'gone', 'project'), () => {}, never), { code: 'ENOENT' });
@@ -98,9 +152,21 @@ test('a link that leads nowhere is there: it is not made again, and what the use
 test('a folder that cannot be looked at is there too, and an error other than a missing name makes nothing missing', (t) => {
   const base = folder(t);
   const dir = path.join(base, 'project');
-  t.mock.method(fs, 'lstatSync', () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); });
+  t.mock.method(fs, 'lstatSync', () => {
+    throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+  });
   const removed = [];
   t.mock.method(fs, 'rmSync', (at) => removed.push(at));
-  assert.throws(() => makeFolder(dir, () => { throw new Error('no'); }, never), { message: 'no' });
+  assert.throws(
+    () =>
+      makeFolder(
+        dir,
+        () => {
+          throw new Error('no');
+        },
+        never,
+      ),
+    { message: 'no' },
+  );
   assert.deepEqual(removed, []);
 });

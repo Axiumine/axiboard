@@ -24,7 +24,11 @@ function fixture(t) {
 async function onPlatform(platform, fn) {
   const original = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { value: platform });
-  try { return await fn(); } finally { Object.defineProperty(process, 'platform', original); }
+  try {
+    return await fn();
+  } finally {
+    Object.defineProperty(process, 'platform', original);
+  }
 }
 
 test('a few du run at once: at least two, never more than eight', () => {
@@ -36,8 +40,9 @@ test('mapLimit runs a few at a time and keeps the order of the results', async (
   let running = 0;
   let peak = 0;
   const out = await mapLimit([5, 1, 4, 2, 3, 6, 7], 3, async (n) => {
-    running++; peak = Math.max(peak, running);
-    await new Promise(resolve => setTimeout(resolve, n));
+    running++;
+    peak = Math.max(peak, running);
+    await new Promise((resolve) => setTimeout(resolve, n));
     running--;
     return n * 2;
   });
@@ -73,14 +78,16 @@ test('walkBytes adds up the files, skips links, and stops at the limit', async (
   fs.symlinkSync(path.join(d, 'a.bin'), path.join(d, 'link'));
   assert.equal(await walkBytes(d), 150, 'the link counts as nothing');
   assert.equal(await walkBytes(path.join(temp, 'nope')), 0, 'a folder that cannot be read');
-  assert.ok(await walkBytes(d, 2) < 150, 'it stops after two entries');
+  assert.ok((await walkBytes(d, 2)) < 150, 'it stops after two entries');
 });
 
 test('walkBytes counts a file it cannot stat as nothing', async (t) => {
   const { dir } = fixture(t);
   const d = dir('m');
   fs.writeFileSync(path.join(d, 'a.bin'), Buffer.alloc(100));
-  t.mock.method(fs.promises, 'lstat', async () => { throw new Error('gone'); });
+  t.mock.method(fs.promises, 'lstat', async () => {
+    throw new Error('gone');
+  });
   assert.equal(await walkBytes(d), 0);
 });
 
@@ -92,7 +99,7 @@ test('duBytes and duMany measure real folders, each with its own size', async (t
   fs.writeFileSync(path.join(a, 'x.bin'), Buffer.alloc(256 * 1024));
   fs.writeFileSync(path.join(b, 'y.bin'), Buffer.alloc(64 * 1024));
   const missing = path.join(a, 'missing');
-  assert.ok(await duBytes(a) >= 256 * 1024);
+  assert.ok((await duBytes(a)) >= 256 * 1024);
   assert.equal(await duBytes(missing), null);
   const sizes = await duMany([a, b, empty, missing], 2);
   assert.ok(sizes.get(a) >= 256 * 1024 && sizes.get(a) < 400 * 1024);
@@ -108,7 +115,10 @@ test('duMany splits many folders in groups, one du each', async (t) => {
   const dirs = Array.from({ length: 9 }, (_, i) => dir(`d${i}`));
   const calls = [];
   const original = childProcess.execFile;
-  t.mock.method(childProcess, 'execFile', (...args) => { calls.push(args[1].slice(6)); return original(...args); });
+  t.mock.method(childProcess, 'execFile', (...args) => {
+    calls.push(args[1].slice(6));
+    return original(...args);
+  });
   const sizes = await duMany(dirs, 2);
   assert.equal(sizes.size, 9);
   assert.ok(calls.length > 1 && calls.length < 9, `${calls.length} du for 9 folders`);
@@ -130,7 +140,9 @@ test('on Windows the folders are walked, not measured by du', async (t) => {
   const a = dir('a');
   const b = dir('b');
   fs.writeFileSync(path.join(a, 'x.bin'), Buffer.alloc(300));
-  t.mock.method(childProcess, 'execFile', () => { throw new Error('no du on Windows'); });
+  t.mock.method(childProcess, 'execFile', () => {
+    throw new Error('no du on Windows');
+  });
   await onPlatform('win32', async () => {
     assert.equal(await duBytes(a), 300);
     const sizes = await duMany([a, b]);

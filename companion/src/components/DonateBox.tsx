@@ -31,13 +31,7 @@ export function DonateBox({ onClose, style }: { onClose?: () => void; style?: St
   return (
     <View style={[styles.box, style]}>
       {onClose ? (
-        <Pressable
-          onPress={onClose}
-          hitSlop={10}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
+        <Pressable onPress={onClose} hitSlop={10} style={({ pressed }) => [styles.close, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Close">
           <Ionicons name="close" size={16} color={colors.textFaint} />
         </Pressable>
       ) : null}
@@ -46,31 +40,16 @@ export function DonateBox({ onClose, style }: { onClose?: () => void; style?: St
         <Text style={styles.sub}>Support the work done so far with a donation.</Text>
       </View>
       <View style={styles.row}>
-        <Pressable
-          onPress={() => setChoosing(true)}
-          style={({ pressed }) => [styles.amount, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Donation amount, ${donateLabel(amount)}`}
-        >
+        <Pressable onPress={() => setChoosing(true)} style={({ pressed }) => [styles.amount, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Donation amount, ${donateLabel(amount)}`}>
           <Text style={styles.amountText}>{donateLabel(amount)}</Text>
           <Ionicons name="chevron-down" size={13} color={colors.textDim} />
         </Pressable>
-        <Pressable
-          onPress={donate}
-          style={({ pressed }) => [styles.donate, pressed && styles.donatePressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Donate ${donateLabel(amount)}`}
-        >
+        <Pressable onPress={donate} style={({ pressed }) => [styles.donate, pressed && styles.donatePressed]} accessibilityRole="button" accessibilityLabel={`Donate ${donateLabel(amount)}`}>
           <Ionicons name="heart" size={14} color={CORAL} />
           <Text style={styles.donateText}>Donate</Text>
         </Pressable>
       </View>
-      <Sheet
-        visible={choosing}
-        title="Donation amount"
-        options={DONATE_AMOUNTS.map((a) => ({ label: donateLabel(a), hint: a === amount ? 'current' : undefined, onPress: () => setAmount(a) }))}
-        onClose={() => setChoosing(false)}
-      />
+      <Sheet visible={choosing} title="Donation amount" options={DONATE_AMOUNTS.map((a) => ({ label: donateLabel(a), hint: a === amount ? 'current' : undefined, onPress: () => setAmount(a) }))} onClose={() => setChoosing(false)} />
     </View>
   );
 }

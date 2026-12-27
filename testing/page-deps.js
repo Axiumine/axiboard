@@ -50,7 +50,9 @@ function bindPageDeps(deps, source = () => globalThis) {
           if (isValue) return stub !== undefined ? () => stub : state.originals[key];
           return typeof stub === 'function' ? stub : state.originals[key];
         },
-        set(/** @type {unknown} */ value) { state.originals[key] = value; },
+        set(/** @type {unknown} */ value) {
+          state.originals[key] = value;
+        },
       });
     }
   } else {

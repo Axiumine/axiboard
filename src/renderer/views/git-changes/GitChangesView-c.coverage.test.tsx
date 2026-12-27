@@ -12,7 +12,9 @@ import type { GitChange, GitRepo } from './changes-model';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const original = { ...pageDeps };
 const knOpenImpact = vi.fn();
 let n = 0;
@@ -20,22 +22,28 @@ let calls: unknown[][];
 let repoChanged: ((folderPath: string) => void) | null;
 
 const FILE: GitChange = { path: 'f.ts', status: 'modified', indexStatus: ' ', worktreeStatus: 'M' };
-const repoOf = (extra: Partial<GitRepo> = {}): GitRepo => (
-  { path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: [FILE], ...extra }
-);
+const repoOf = (extra: Partial<GitRepo> = {}): GitRepo => ({ path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: [FILE], ...extra });
 
 type Info = Record<string, unknown> | undefined | (() => Promise<unknown>);
 
 function setApi(info: Info, extra: Record<string, unknown> = {}): void {
   calls = [];
   repoChanged = null;
-  Object.assign(window, { api: {
-    getProjectGitInfo: (...args: unknown[]) => { calls.push(['info', ...args]); return typeof info === 'function' ? info() : Promise.resolve(info); },
-    getProjectGitDiff: () => Promise.resolve({ ok: true, diff: '', diffId: 'x' }),
-    stageProjectGitFiles: () => Promise.resolve({ ok: true }),
-    onGitGraphRepoChanged: (callback: (folderPath: string) => void) => { repoChanged = callback; return () => undefined; },
-    ...extra,
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: (...args: unknown[]) => {
+        calls.push(['info', ...args]);
+        return typeof info === 'function' ? info() : Promise.resolve(info);
+      },
+      getProjectGitDiff: () => Promise.resolve({ ok: true, diff: '', diffId: 'x' }),
+      stageProjectGitFiles: () => Promise.resolve({ ok: true }),
+      onGitGraphRepoChanged: (callback: (folderPath: string) => void) => {
+        repoChanged = callback;
+        return () => undefined;
+      },
+      ...extra,
+    },
+  });
 }
 
 async function mount(info: Info, options: { repoPath?: string } = {}, extra: Record<string, unknown> = {}) {
@@ -56,7 +64,10 @@ beforeEach(() => {
   localStorage.clear();
   knOpenImpact.mockClear();
   Object.assign(pageDeps, {
-    fileIconHtml: () => '<i class="fi"></i>', gitGraphRefreshAfterCommit: vi.fn(), knIsAttached: () => false, knOpenImpact,
+    fileIconHtml: () => '<i class="fi"></i>',
+    gitGraphRefreshAfterCommit: vi.fn(),
+    knIsAttached: () => false,
+    knOpenImpact,
   });
 });
 afterEach(() => {
@@ -82,11 +93,18 @@ test('the overview counts what changed, the lines added and removed, and the lat
   expect(text(added.body, '.git-stat')).toBe('+3');
   const removed = await mount(ok(repoOf({ stats: { insertions: 0, deletions: 2 } })));
   expect(text(removed.body, '.git-stat')).toBe('−2');
-  const both = await mount(ok(repoOf({
-    stats: { insertions: 3, deletions: 2 }, ahead: 1, behind: 2, operation: 'merge',
-    commits: [{ subject: 'fix: a thing', shortHash: 'abc1234', author: 'Ada', date: '2026-01-02T03:04:05Z' }],
-    changes: [FILE, { ...FILE, path: 'g.ts' }],
-  })));
+  const both = await mount(
+    ok(
+      repoOf({
+        stats: { insertions: 3, deletions: 2 },
+        ahead: 1,
+        behind: 2,
+        operation: 'merge',
+        commits: [{ subject: 'fix: a thing', shortHash: 'abc1234', author: 'Ada', date: '2026-01-02T03:04:05Z' }],
+        changes: [FILE, { ...FILE, path: 'g.ts' }],
+      }),
+    ),
+  );
   expect(text(both.body, '.git-stat')).toBe('+3 −2');
   expect(text(both.body, '.git-clean-state')).toBe('2 changed files');
   expect(text(both.body, '.git-section-meta')).toBe('2 files');
@@ -103,7 +121,7 @@ test('several repositories get a picker that changes the repository shown; a win
   const other = repoOf({ path: '/work/api', branch: 'dev', changes: [] });
   const { body, state } = await mount(ok(repoOf(), other));
   const options = [...body.querySelectorAll<HTMLElement>('.git-repo-option')];
-  expect(options.map(option => option.textContent)).toEqual(['shop', 'api']);
+  expect(options.map((option) => option.textContent)).toEqual(['shop', 'api']);
   expect(options[0]?.classList.contains('active')).toBe(true);
   fireEvent.click(must(options.at(1)));
   expect(state.selectedRepo).toBe('/work/api');
@@ -148,7 +166,9 @@ test('the tab says it is reading, and what went wrong when it could not', async 
   const reading = await mount(() => new Promise(() => undefined));
   expect(reading.body.textContent).toContain('Reading repository…');
   for (const [answer, message] of [
-    [{ ok: false, error: 'not a repository' }, 'not a repository'], [{ ok: false }, 'Could not read Git information.'], [undefined, 'Could not read Git information.'],
+    [{ ok: false, error: 'not a repository' }, 'not a repository'],
+    [{ ok: false }, 'Could not read Git information.'],
+    [undefined, 'Could not read Git information.'],
   ] as const) {
     const failed = await mount(answer);
     expect(text(failed.body, '.git-empty-title')).toBe('Git information unavailable');
@@ -165,7 +185,13 @@ test('a result with no repositories is an empty list, and one that came after a 
   expect(empty.state.repositories).toEqual([]);
   const answers: ((value: unknown) => void)[] = [];
   const failures: ((reason: unknown) => void)[] = [];
-  const first = await mount(() => new Promise((resolve, reject) => { answers.push(resolve); failures.push(reject); }));
+  const first = await mount(
+    () =>
+      new Promise((resolve, reject) => {
+        answers.push(resolve);
+        failures.push(reject);
+      }),
+  );
   renderProjectGitTab(first.project, first.body);
   renderProjectGitTab(first.project, first.body);
   await tick();
@@ -181,16 +207,21 @@ test('a result with no repositories is an empty list, and one that came after a 
 
 test('a read that fails after the tab left the page changes nothing on screen', async () => {
   const gate: { fail: (reason: unknown) => void } = { fail: () => undefined };
-  const { body, store } = await mount(() => new Promise((_resolve, reject) => { gate.fail = reject; }));
+  const { body, store } = await mount(
+    () =>
+      new Promise((_resolve, reject) => {
+        gate.fail = reject;
+      }),
+  );
   body.remove();
   gate.fail(new Error('late'));
   await tick();
   expect(store.mode).toBe('loading');
 });
 
-test('git\'s report of a change in the repository of a window reads it again, and only that one', async () => {
+test("git's report of a change in the repository of a window reads it again, and only that one", async () => {
   const { body, store } = await mount(ok(repoOf()), { repoPath: '/work/shop' });
-  const reads = (): number => calls.filter(call => call[0] === 'info').length;
+  const reads = (): number => calls.filter((call) => call[0] === 'info').length;
   const before = reads();
   repoChanged?.('/elsewhere');
   await tick();

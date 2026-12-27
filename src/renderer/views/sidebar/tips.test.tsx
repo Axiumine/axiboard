@@ -21,7 +21,11 @@ function addTab(parent: HTMLElement, tip: string | null, windowKind?: string, re
 }
 
 const tipEl = () => document.querySelector<HTMLElement>('.sidebar-tip');
-const advance = (ms: number) => { act(() => { vi.advanceTimersByTime(ms); }); };
+const advance = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -210,12 +214,16 @@ describe('the tooltip', () => {
     expect(tipEl()?.hidden).toBe(true);
     for (const event of ['blur', 'resize']) {
       fireEvent.mouseEnter(tab);
-      act(() => { vi.advanceTimersByTime(0); });
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
       fireEvent.click(tab);
       fireEvent.mouseEnter(tab);
       advance(350);
       expect(tipEl()?.hidden).toBe(false);
-      act(() => { window.dispatchEvent(new Event(event)); });
+      act(() => {
+        window.dispatchEvent(new Event(event));
+      });
       expect(tipEl()?.hidden).toBe(true);
     }
   });
@@ -234,7 +242,9 @@ describe('the tab that opens a window of its own', () => {
     expect(button?.querySelector('svg')).not.toBeNull();
     const click = new MouseEvent('click', { bubbles: true });
     const stop = vi.spyOn(click, 'stopPropagation');
-    act(() => { button?.dispatchEvent(click); });
+    act(() => {
+      button?.dispatchEvent(click);
+    });
     expect(stop).toHaveBeenCalled();
     expect(api.openToolWindow).toHaveBeenCalledWith('task-manager');
     expect(tipEl()?.hidden).toBe(true);
@@ -242,7 +252,7 @@ describe('the tab that opens a window of its own', () => {
 });
 
 describe('the tab of another window', () => {
-  test('a tooltip for a tab in another document goes to that document\'s body and is placed by that window', () => {
+  test("a tooltip for a tab in another document goes to that document's body and is placed by that window", () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const otherDoc = unchecked<Document>(frame.contentDocument);
@@ -266,7 +276,9 @@ describe('the tab of another window', () => {
     tab.getBoundingClientRect = () => ({ left: 100, width: 40, bottom: 30, top: 0, right: 140, height: 30, x: 100, y: 0, toJSON: () => ({}) });
     bareStrip.append(tab);
     render(<SidebarTips strip={bareStrip} />);
-    act(() => { tab.dispatchEvent(new MouseEvent('mouseenter')); });
+    act(() => {
+      tab.dispatchEvent(new MouseEvent('mouseenter'));
+    });
     advance(350);
     expect(tipEl()?.hidden).toBe(false);
     expect(tipEl()?.querySelector('.sidebar-tip-label')?.textContent).toBe('Bare');

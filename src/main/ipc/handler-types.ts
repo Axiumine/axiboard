@@ -5,9 +5,7 @@
 // (guarded, guardedEvent), which stay main.js's and are handed in when the
 // module registers its handlers.
 
-import type {
-  BrowserWindow, MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue, SaveDialogOptions, SaveDialogReturnValue,
-} from 'electron';
+import type { BrowserWindow, MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue, SaveDialogOptions, SaveDialogReturnValue } from 'electron';
 
 /** A method of another module as a handler calls it: with what a page sent, which that module checks itself. */
 export type Method<R = unknown> = { call(...args: unknown[]): R }['call'];

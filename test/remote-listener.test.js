@@ -41,11 +41,12 @@ function captureServers(t) {
   return made;
 }
 
-const portIsFree = (port) => new Promise((resolve) => {
-  const probe = net.createServer();
-  probe.once('error', () => resolve(false));
-  probe.listen(port, '0.0.0.0', () => probe.close(() => resolve(true)));
-});
+const portIsFree = (port) =>
+  new Promise((resolve) => {
+    const probe = net.createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, '0.0.0.0', () => probe.close(() => resolve(true)));
+  });
 
 test('a fault after the server listens is logged once for each message, and the server goes on', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
@@ -56,7 +57,10 @@ test('a fault after the server listens is logged once for each message, and the 
   assert.doesNotThrow(() => made[0].emit('error', emfile));
   assert.doesNotThrow(() => made[0].emit('error', emfile));
   assert.doesNotThrow(() => made[0].emit('error', new Error('accept ENFILE')));
-  assert.deepEqual(logged.error.map((line) => line.replace(/^.*goes on: /, '')), ['accept EMFILE', 'accept ENFILE']);
+  assert.deepEqual(
+    logged.error.map((line) => line.replace(/^.*goes on: /, '')),
+    ['accept EMFILE', 'accept ENFILE'],
+  );
   // Still listening, still its own state, and its heartbeat reads its own sockets.
   assert.deepEqual([server.status().running, server.status().port, server.status().error], [true, port, null]);
   assert.doesNotThrow(() => t.mock.timers.tick(30_000));

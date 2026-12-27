@@ -132,8 +132,7 @@ describe('pairing the old lines with the new ones', () => {
 });
 
 describe('the marker of a line', () => {
-  const marks = (entries: [number, Partial<{ kind: 'added' | 'changed' | null; deletedAbove: boolean; deletedBelow: boolean }>][]) =>
-    new Map(entries.map(([line, mark]) => [line, { kind: null, deletedAbove: false, deletedBelow: false, ...mark }]));
+  const marks = (entries: [number, Partial<{ kind: 'added' | 'changed' | null; deletedAbove: boolean; deletedBelow: boolean }>][]) => new Map(entries.map(([line, mark]) => [line, { kind: null, deletedAbove: false, deletedBelow: false, ...mark }]));
 
   test('is none for a line nothing happened to', () => {
     expect(markerFor(new Map(), 1, 1)).toBeNull();
@@ -141,15 +140,32 @@ describe('the marker of a line', () => {
   });
 
   test('rounds the ends of a run of lines of one kind', () => {
-    const run = marks([[2, { kind: 'added' }], [3, { kind: 'added' }], [4, { kind: 'added' }]]);
+    const run = marks([
+      [2, { kind: 'added' }],
+      [3, { kind: 'added' }],
+      [4, { kind: 'added' }],
+    ]);
     expect(markerFor(run, 2, 2)).toMatchObject({ kind: 'added', start: true, end: false });
     expect(markerFor(run, 3, 3)).toMatchObject({ kind: 'added', start: false, end: false });
     expect(markerFor(run, 4, 4)).toMatchObject({ kind: 'added', start: false, end: true });
-    expect(markerFor(marks([[1, { kind: 'changed' }], [2, { kind: 'added' }]]), 1, 1)).toMatchObject({ start: true, end: true });
+    expect(
+      markerFor(
+        marks([
+          [1, { kind: 'changed' }],
+          [2, { kind: 'added' }],
+        ]),
+        1,
+        1,
+      ),
+    ).toMatchObject({ start: true, end: true });
   });
 
   test('takes a folded block as changed when one line of it is, and sees removed lines inside it', () => {
-    const block = marks([[1, { kind: 'added' }], [2, { kind: 'changed' }], [3, { kind: 'added' }]]);
+    const block = marks([
+      [1, { kind: 'added' }],
+      [2, { kind: 'changed' }],
+      [3, { kind: 'added' }],
+    ]);
     expect(markerFor(block, 1, 3)).toMatchObject({ kind: 'changed' });
     const dash = marks([[3, { deletedAbove: true }]]);
     expect(markerFor(dash, 1, 3)).toMatchObject({ kind: null, deletedAbove: false, deletedBelow: true });
@@ -157,7 +173,10 @@ describe('the marker of a line', () => {
   });
 
   test('ends a bar where removed lines come next', () => {
-    const next = marks([[1, { kind: 'added' }], [2, { deletedAbove: true }]]);
+    const next = marks([
+      [1, { kind: 'added' }],
+      [2, { deletedAbove: true }],
+    ]);
     expect(markerFor(next, 1, 1)).toMatchObject({ kind: 'added', end: true });
     const below = marks([[1, { kind: 'changed', deletedAbove: true, deletedBelow: true }]]);
     expect(markerFor(below, 1, 1)).toMatchObject({ kind: 'changed', start: true, end: true, deletedAbove: true, deletedBelow: true });
@@ -178,17 +197,27 @@ describe('the marker of a line', () => {
       expect(marker?.eq(must(one))).toBe(false);
     }
     const dom = one?.toDOM();
-    expect([...(dom?.children ?? [])].map(child => child.className)).toEqual([
-      'cm-change-bar cm-change-added cm-change-start cm-change-end',
-      'cm-change-deleted cm-change-deleted-above',
-      'cm-change-deleted cm-change-deleted-below',
-    ]);
+    expect([...(dom?.children ?? [])].map((child) => child.className)).toEqual(['cm-change-bar cm-change-added cm-change-start cm-change-end', 'cm-change-deleted cm-change-deleted-above', 'cm-change-deleted cm-change-deleted-below']);
     const dash = markerFor(marks([[1, { deletedAbove: true }]]), 1, 1);
-    expect([...(dash?.toDOM().children ?? [])].map(child => child.className)).toEqual(['cm-change-deleted cm-change-deleted-above']);
-    const opening = markerFor(marks([[1, { kind: 'added' }], [2, { kind: 'added' }]]), 1, 1);
-    expect([...(opening?.toDOM().children ?? [])].map(child => child.className)).toEqual(['cm-change-bar cm-change-added cm-change-start']);
-    const bare = markerFor(marks([[1, { kind: 'changed' }], [2, { kind: 'changed' }]]), 2, 2);
-    expect([...(bare?.toDOM().children ?? [])].map(child => child.className)).toEqual(['cm-change-bar cm-change-changed cm-change-end']);
+    expect([...(dash?.toDOM().children ?? [])].map((child) => child.className)).toEqual(['cm-change-deleted cm-change-deleted-above']);
+    const opening = markerFor(
+      marks([
+        [1, { kind: 'added' }],
+        [2, { kind: 'added' }],
+      ]),
+      1,
+      1,
+    );
+    expect([...(opening?.toDOM().children ?? [])].map((child) => child.className)).toEqual(['cm-change-bar cm-change-added cm-change-start']);
+    const bare = markerFor(
+      marks([
+        [1, { kind: 'changed' }],
+        [2, { kind: 'changed' }],
+      ]),
+      2,
+      2,
+    );
+    expect([...(bare?.toDOM().children ?? [])].map((child) => child.className)).toEqual(['cm-change-bar cm-change-changed cm-change-end']);
   });
 });
 

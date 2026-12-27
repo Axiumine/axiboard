@@ -21,10 +21,7 @@ const PAUSE_MS = 400;
  * The Search view: the actions of the period whose tool or target holds the words (without words, the latest ones), the newest first,
  * only the errors or one agent's if asked, only those of the signal that was tapped until it is taken away, a page at a time. A tap opens the timeline of the session the action is in.
  */
-export function ActivitySearchView({ project, period, overview, onOpen, signal, onSignal }: {
-  project: Project; period: ActivityPeriod; overview: ActivityOverview | undefined; onOpen: (sessionId: string) => void;
-  signal: PickedSignal | null; onSignal: (signal: null) => void;
-}) {
+export function ActivitySearchView({ project, period, overview, onOpen, signal, onSignal }: { project: Project; period: ActivityPeriod; overview: ActivityOverview | undefined; onOpen: (sessionId: string) => void; signal: PickedSignal | null; onSignal: (signal: null) => void }) {
   const [text, setText] = useState('');
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [agent, setAgent] = useState('');
@@ -36,20 +33,14 @@ export function ActivitySearchView({ project, period, overview, onOpen, signal, 
   const titles = new Map([...(query.data?.pages ?? []).flatMap((page) => Object.entries(page.titles ?? {})), ...(overview?.sessions ?? []).map(({ sessionId, title }) => [sessionId, title || 'Session'] as const)]);
   return (
     <Section title="Search the actions">
-      <Field
-        value={text}
-        onChangeText={setText}
-        placeholder="A command, a file, a tool…"
-        returnKeyType="search"
-        clearButtonMode="while-editing"
-        maxLength={200}
-        accessibilityLabel="Search the actions"
-      />
+      <Field value={text} onChangeText={setText} placeholder="A command, a file, a tool…" returnKeyType="search" clearButtonMode="while-editing" maxLength={200} accessibilityLabel="Search the actions" />
       <SwitchRow label="Only the errors" value={errorsOnly} onChange={setErrorsOnly} />
       {signal ? (
         <View>
           <Line title={`Signal: ${signalName(signal)}`} detail="Only the actions it was counted from." />
-          <View style={activityStyles.actions}><ActivityButton label="Show every action" onPress={() => onSignal(null)} /></View>
+          <View style={activityStyles.actions}>
+            <ActivityButton label="Show every action" onPress={() => onSignal(null)} />
+          </View>
         </View>
       ) : null}
       <AgentFilter agents={query.data?.pages[0]?.agents} value={agent} onChange={setAgent} />

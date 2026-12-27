@@ -18,15 +18,15 @@ export function trackOptions(project: Project, track: Track, run: Run, setRename
   return [
     { label: 'New session here…', onPress: () => router.push({ pathname: '/new', params: { target: `t:${track.id}` } }) },
     { label: 'Rename…', onPress: () => setRename({ kind: 'track', id: track.id, name: track.name }) },
-    track.status === 'done'
-      ? { label: 'Reopen', onPress: () => run('update-track', [track.id, { status: 'active' }]) }
-      : { label: 'Mark as done', onPress: () => run('update-track', [track.id, { status: 'done' }]) },
+    track.status === 'done' ? { label: 'Reopen', onPress: () => run('update-track', [track.id, { status: 'active' }]) } : { label: 'Mark as done', onPress: () => run('update-track', [track.id, { status: 'done' }]) },
     {
-      label: 'Delete track…', destructive: true,
-      onPress: () => Alert.alert(`Delete “${track.name}”?`, `Its sessions stay in ${project.name}.`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => run('delete-track', [track.id, { archiveSessions: false }]) },
-      ]),
+      label: 'Delete track…',
+      destructive: true,
+      onPress: () =>
+        Alert.alert(`Delete “${track.name}”?`, `Its sessions stay in ${project.name}.`, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: () => run('delete-track', [track.id, { archiveSessions: false }]) },
+        ]),
     },
   ];
 }
@@ -34,18 +34,22 @@ export function trackOptions(project: Project, track: Track, run: Run, setRename
 export function scheduleOptions(project: Project, schedule: Schedule, run: Run): SheetOption[] {
   return [
     {
-      label: 'Run now', onPress: () => run('run-schedule', [schedule.id]).then(() => {
-        useConnection.getState().refreshLive();
-      }),
+      label: 'Run now',
+      onPress: () =>
+        run('run-schedule', [schedule.id]).then(() => {
+          useConnection.getState().refreshLive();
+        }),
     },
     { label: 'Edit…', onPress: () => router.push({ pathname: '/schedule', params: { projectId: project.id, id: schedule.id } }) },
     { label: schedule.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [schedule.id, { enabled: !schedule.enabled }]) },
     {
-      label: 'Delete…', destructive: true,
-      onPress: () => Alert.alert(`Delete “${schedule.name}”?`, 'Sessions it already started are kept.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => run('delete-schedule', [schedule.id]) },
-      ]),
+      label: 'Delete…',
+      destructive: true,
+      onPress: () =>
+        Alert.alert(`Delete “${schedule.name}”?`, 'Sessions it already started are kept.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: () => run('delete-schedule', [schedule.id]) },
+        ]),
     },
   ];
 }

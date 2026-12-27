@@ -56,7 +56,8 @@ function shellOf(command: string, env: NodeJS.ProcessEnv): Pick<Program, 'file' 
 /** The program, started. */
 function start({ file, args, cwd, env, verbatim }: Program): Child {
   return cp.spawn(file, args, {
-    cwd, env,
+    cwd,
+    env,
     // What it says on stderr changes from run to run (warnings, progress): it is not part of the answer.
     stdio: ['ignore', 'pipe', 'ignore'],
     windowsVerbatimArguments: verbatim,
@@ -105,8 +106,12 @@ function follow(child: Child, { timeoutMs, maxBytes }: Required<CommandLimits>, 
     if (bytes > maxBytes) stop('loud');
     else if (!done) onData(chunk);
   });
-  child.on('error', () => { finish({ why: 'unstarted' }); });
-  child.on('exit', (code) => { timers.push(setTimeout(letGo, PIPE_WAIT_MS, code)); });
+  child.on('error', () => {
+    finish({ why: 'unstarted' });
+  });
+  child.on('exit', (code) => {
+    timers.push(setTimeout(letGo, PIPE_WAIT_MS, code));
+  });
   child.on('close', (code) => {
     running.delete(quit);
     finish({ code });
@@ -123,7 +128,9 @@ function runTree(program: Program, limits: Required<CommandLimits>, onData: (chu
 /** Runs `command` in `cwd`. It never rejects. */
 async function runCommand(command: string, cwd: string, env: NodeJS.ProcessEnv, { timeoutMs = TIMEOUT_MS, maxBytes = MAX_BYTES }: CommandLimits = {}): Promise<CommandResult> {
   const hash = crypto.createHash('sha256');
-  const ended = await runTree({ ...shellOf(command, env), cwd, env }, { timeoutMs, maxBytes }, (chunk) => { hash.update(chunk); });
+  const ended = await runTree({ ...shellOf(command, env), cwd, env }, { timeoutMs, maxBytes }, (chunk) => {
+    hash.update(chunk);
+  });
   if (ended.why) return { failed: FAILURES[ended.why] };
   return ended.code === 0 ? { hash: hash.digest('hex') } : { failed: 'the command failed' };
 }
@@ -131,14 +138,18 @@ async function runCommand(command: string, cwd: string, env: NodeJS.ProcessEnv, 
 /** What a program that succeeds prints, or null when it fails or goes past a limit. */
 async function outputOf(program: Program, { timeoutMs = TIMEOUT_MS, maxBytes = MAX_BYTES }: CommandLimits = {}): Promise<string | null> {
   const chunks: Buffer[] = [];
-  const ended = await runTree(program, { timeoutMs, maxBytes }, (chunk) => { chunks.push(chunk); });
+  const ended = await runTree(program, { timeoutMs, maxBytes }, (chunk) => {
+    chunks.push(chunk);
+  });
   return ended.code === 0 ? Buffer.concat(chunks).toString('utf8') : null;
 }
 
 /** The app is closing: what still runs is ended, and nothing more starts. */
 function stopPrograms(): void {
   closing = true;
-  running.forEach(quit => { quit(); });
+  running.forEach((quit) => {
+    quit();
+  });
   running.clear();
 }
 

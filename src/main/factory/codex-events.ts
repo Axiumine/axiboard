@@ -58,7 +58,10 @@ function refusedCommand(item: Dict): string | null {
 
 /** The lines of stderr that say the approval policy rejected a command (Codex prints no item for it). */
 function rejectionsIn(stderr: string): string[] {
-  return stderr.split('\n').filter((line) => REJECTED.test(line)).map(() => 'Shell: a command that needed an approval');
+  return stderr
+    .split('\n')
+    .filter((line) => REJECTED.test(line))
+    .map(() => 'Shell: a command that needed an approval');
 }
 
 /** Why a run failed, from the CLI's words: what to do about it depends on it (wait, pause the provider, or fail the job). */
@@ -95,9 +98,25 @@ function takeThread(state: Reading, event: Dict): void {
 const TAKE = new Map<string, (state: Reading, event: Dict) => void>([
   ['thread.started', takeThread],
   ['item.completed', (state, event) => takeItem(state, event.item)],
-  ['turn.completed', (state, event) => { state.read.completed = true; state.read.usage = usageOf(event.usage); }],
-  ['turn.failed', (state, event) => { state.read.failure ??= textOf(event.error, 'message') ?? 'The turn failed.'; }],
-  ['error', (state, event) => { state.reported ??= textOf(event, 'message'); }],
+  [
+    'turn.completed',
+    (state, event) => {
+      state.read.completed = true;
+      state.read.usage = usageOf(event.usage);
+    },
+  ],
+  [
+    'turn.failed',
+    (state, event) => {
+      state.read.failure ??= textOf(event.error, 'message') ?? 'The turn failed.';
+    },
+  ],
+  [
+    'error',
+    (state, event) => {
+      state.reported ??= textOf(event, 'message');
+    },
+  ],
 ]);
 
 /** The line as an event (an object), or null for anything else. */

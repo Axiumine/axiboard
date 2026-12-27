@@ -13,7 +13,7 @@ import { collectTree, killOrder, type TreeProcess } from './process-monitor-tree
  */
 export async function killInTree(ctx: MonitorContext, rootPid: number, pid: number, signal = 'SIGTERM'): Promise<KillResult> {
   const tree = collectTree(await snapshot(ctx), rootPid);
-  if (!tree.some(proc => proc.pid === pid)) return { ok: false, error: 'That process is no longer part of this session' };
+  if (!tree.some((proc) => proc.pid === pid)) return { ok: false, error: 'That process is no longer part of this session' };
   const { kill } = ctx;
   try {
     kill(pid, signal);
@@ -27,7 +27,12 @@ export async function killInTree(ctx: MonitorContext, rootPid: number, pid: numb
 function signalAll({ kill }: MonitorContext, procs: TreeProcess[], signal: string): number {
   let sent = 0;
   for (const proc of killOrder(procs)) {
-    try { kill(proc.pid, signal); sent++; } catch { /* it ended on its own */ }
+    try {
+      kill(proc.pid, signal);
+      sent++;
+    } catch {
+      /* it ended on its own */
+    }
   }
   return sent;
 }
@@ -40,16 +45,20 @@ export async function killTree(ctx: MonitorContext, rootPid: number): Promise<{ 
 }
 
 /** The tree as it was before the stop, and why it could not be checked since. */
-interface Stopping { rootPid: number; tree: TreeProcess[]; unchecked: string[] }
+interface Stopping {
+  rootPid: number;
+  tree: TreeProcess[];
+  unchecked: string[];
+}
 
 async function survivors(ctx: MonitorContext, { rootPid, tree, unchecked }: Stopping): Promise<TreeProcess[]> {
   try {
     const now = await snapshot(ctx);
-    return tree.filter(proc => now.get(proc.pid)?.name === proc.name);
+    return tree.filter((proc) => now.get(proc.pid)?.name === proc.name);
   } catch (err) {
     // Nothing says which of them are the same processes now: the root, which the user asked to stop, is all that is signalled.
     unchecked.push(messageOf(err));
-    return tree.filter(proc => proc.pid === rootPid);
+    return tree.filter((proc) => proc.pid === rootPid);
   }
 }
 

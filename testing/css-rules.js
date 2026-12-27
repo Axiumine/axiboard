@@ -26,7 +26,13 @@ function rule(selector) {
     const open = block.lastIndexOf('{');
     if (open === -1) continue;
     const selectors = block.slice(block.lastIndexOf(';', open) + 1, open);
-    if (!keepingLists(selectors).split(',').map((one) => one.trim()).includes(keepingLists(selector))) continue;
+    if (
+      !keepingLists(selectors)
+        .split(',')
+        .map((one) => one.trim())
+        .includes(keepingLists(selector))
+    )
+      continue;
     for (const declaration of block.slice(open + 1).split(';')) {
       const at = declaration.indexOf(':');
       if (at > 0) found[declaration.slice(0, at).trim()] = declaration.slice(at + 1).trim();

@@ -16,10 +16,7 @@ import { startPlain } from './open-terminal-plain';
 import { asksTrust, chooseAccount, launchIdOf, launchShell, noTranscript, renewsTrust, transcriptSnapshot, trustAddedDirs } from './open-terminal-plan';
 import { prepareCli } from './open-terminal-prepare';
 import { fileSession, followSession, sessionOf } from './open-terminal-session';
-import type {
-  IpcEvent, Launch, LaunchedSession, LaunchRequest, Made, OpenResult, OpenTerminalDeps, Options, SessionPty,
-  SessionPtyOptions, SpawnSessionPtyDeps,
-} from './open-terminal-types';
+import type { IpcEvent, Launch, LaunchedSession, LaunchRequest, Made, OpenResult, OpenTerminalDeps, Options, SessionPty, SessionPtyOptions, SpawnSessionPtyDeps } from './open-terminal-types';
 import { nothingMade, undoLaunch } from './open-terminal-undo';
 
 export type { OpenTerminalDeps, SessionPtyOptions, SpawnSessionPtyDeps } from './open-terminal-types';
@@ -124,6 +121,5 @@ async function openSession(get: () => OpenTerminalDeps, request: LaunchRequest, 
 type OpenArguments = [sessionId: string, projectPath: string, isNew: boolean, asked: Options];
 
 export function register(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => OpenTerminalDeps): void {
-  ipcMain.handle('open-terminal', async (event: IpcEvent | null | undefined, ...[sessionId, projectPath, isNew, asked]: OpenArguments) =>
-    openSession(get, { deps: get(), event, sessionId, projectPath, isNew }, asked));
+  ipcMain.handle('open-terminal', async (event: IpcEvent | null | undefined, ...[sessionId, projectPath, isNew, asked]: OpenArguments) => openSession(get, { deps: get(), event, sessionId, projectPath, isNew }, asked));
 }

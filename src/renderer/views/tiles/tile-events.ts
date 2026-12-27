@@ -14,15 +14,14 @@ import type { TileSeen } from './tile-state';
 /** The sidebar's row, the header, the file panel and the project's remembered session follow the pane of `id`. */
 function showAsActive(id: string, entry: TerminalEntry): void {
   // The layout stays on screen: the .visible terminal is the one in focus.
-  const shown = [...tileState.panes.values()]
-    .map(pane => pane.querySelector('.tile-pane-body > .terminal-container.visible')).find(Boolean);
+  const shown = [...tileState.panes.values()].map((pane) => pane.querySelector('.tile-pane-body > .terminal-container.visible')).find(Boolean);
   if (shown) {
     shown.classList.remove('visible');
     entry.element.classList.add('visible');
   }
   shell.setActiveSession(id);
   shell.clearNotifications(id);
-  queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
+  queryAllInPage('.session-item.active').forEach((el) => el.classList.remove('active'));
   queryInPage(`.session-item[data-session-id="${CSS.escape(id)}"]`)?.classList.add('active');
   const session = own.tileSessionOf(id) || entry.session;
   void shell.showTerminalHeader(session);

@@ -17,11 +17,32 @@ import type { Loose } from '../../../../../testing/merged';
 const NOW = new Date('2026-01-10T12:00:00Z');
 
 const RUN: RunInfo = {
-  id: 1, number: 7, title: 'Fix the build', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success',
-  branch: 'main', sha: 'abcdef1234567890', actor: 'dev-one', createdAt: '2026-01-10T10:00:00Z', startedAt: '2026-01-10T10:00:00Z', updatedAt: '2026-01-10T10:05:00Z', url: 'https://github.example/run/1',
+  id: 1,
+  number: 7,
+  title: 'Fix the build',
+  workflow: 'CI',
+  path: '.github/workflows/ci.yml',
+  event: 'push',
+  status: 'completed',
+  conclusion: 'success',
+  branch: 'main',
+  sha: 'abcdef1234567890',
+  actor: 'dev-one',
+  createdAt: '2026-01-10T10:00:00Z',
+  startedAt: '2026-01-10T10:00:00Z',
+  updatedAt: '2026-01-10T10:05:00Z',
+  url: 'https://github.example/run/1',
 };
 const job = (id: number, name: string, patch: Partial<JobInfo> = {}): JobInfo => ({
-  id, name, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T10:00:00Z', completedAt: '2026-01-10T10:02:00Z', labels: [], steps: [], ...patch,
+  id,
+  name,
+  status: 'completed',
+  conclusion: 'success',
+  startedAt: '2026-01-10T10:00:00Z',
+  completedAt: '2026-01-10T10:02:00Z',
+  labels: [],
+  steps: [],
+  ...patch,
 });
 const answerOf = (patch: Loose<RunAnswer> = {}, run: Loose<RunInfo> = {}): RunAnswer => merged<RunAnswer>({ run: merged(RUN, run), jobs: [job(10, 'build')] }, patch);
 const onAct = () => vi.fn();
@@ -52,18 +73,29 @@ describe('LinkTools', () => {
 
   test('the copy button copies the address and shows a check for a moment, again at each click', () => {
     const written: string[] = [];
-    window.api = partly<WindowApi>({ writeClipboard: (text) => { written.push(String(text)); return Promise.resolve(); } });
+    window.api = partly<WindowApi>({
+      writeClipboard: (text) => {
+        written.push(String(text));
+        return Promise.resolve();
+      },
+    });
     render(<LinkTools url="https://example.test/x" label="CI" onAct={onAct()} />);
     const copy = screen.getByRole('button', { name: 'Copy the address: https://example.test/x' });
     const before = copy.innerHTML;
     fireEvent.click(copy);
     expect(written).toEqual(['https://example.test/x']);
     expect(copy.innerHTML).not.toBe(before);
-    act(() => { vi.advanceTimersByTime(600); });
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
     fireEvent.click(copy);
-    act(() => { vi.advanceTimersByTime(1100); });
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
     expect(copy.innerHTML).not.toBe(before);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
     expect(copy.innerHTML).toBe(before);
   });
 
@@ -76,7 +108,11 @@ describe('LinkTools', () => {
 });
 
 describe('RunHead', () => {
-  const head = (answer: RunAnswer, canWrite = true) => { const a = onAct(); render(<RunHead answer={answer} canWrite={canWrite} onAct={a} />); return a; };
+  const head = (answer: RunAnswer, canWrite = true) => {
+    const a = onAct();
+    render(<RunHead answer={answer} canWrite={canWrite} onAct={a} />);
+    return a;
+  };
 
   test('names the run and its number, and offers a re-run once it is over', () => {
     const a = head(answerOf());
@@ -88,7 +124,7 @@ describe('RunHead', () => {
     expect(screen.queryByRole('button', { name: "This run's attempts" })).toBeNull();
   });
 
-  test('a run still going offers to cancel it, and a run without a title takes its workflow\'s name', () => {
+  test("a run still going offers to cancel it, and a run without a title takes its workflow's name", () => {
     head(answerOf({}, { status: 'in_progress', conclusion: null, title: '' }));
     expect(screen.getByRole('button', { name: /Cancel workflow/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Re-run jobs/ })).toBeNull();
@@ -116,7 +152,11 @@ describe('RunHead', () => {
 });
 
 describe('Waits', () => {
-  const waits = (answer: RunAnswer, canWrite = true) => { const a = onAct(); render(<Waits answer={answer} canWrite={canWrite} now={NOW} onAct={a} />); return a; };
+  const waits = (answer: RunAnswer, canWrite = true) => {
+    const a = onAct();
+    render(<Waits answer={answer} canWrite={canWrite} now={NOW} onAct={a} />);
+    return a;
+  };
 
   test('a fork run waits for a maintainer, who may approve it', () => {
     const a = waits(answerOf({}, { conclusion: 'action_required' }));
@@ -136,10 +176,7 @@ describe('Waits', () => {
     expect(screen.getByText(/reviewers: ann/)).toBeInTheDocument();
     expect(screen.getByText(/wait timer: deploys/)).toBeInTheDocument();
     cleanup();
-    const many = answerOf({ pendingDeployments: [
-      { environment: { id: 1, name: 'prod' }, waitTimer: 5, waitTimerStartedAt: '2026-01-10T11:00:00Z' },
-      { environment: { id: 2, name: 'staging' } },
-    ] });
+    const many = answerOf({ pendingDeployments: [{ environment: { id: 1, name: 'prod' }, waitTimer: 5, waitTimerStartedAt: '2026-01-10T11:00:00Z' }, { environment: { id: 2, name: 'staging' } }] });
     waits(many);
     expect(screen.getByText(/2 environments need approval/)).toBeInTheDocument();
     expect(screen.getByText('You are not one of their reviewers.')).toBeInTheDocument();
@@ -147,14 +184,25 @@ describe('Waits', () => {
   });
 
   test('approvals and concurrency groups are listed, with the place in the queue when the run is a member', () => {
-    waits(answerOf({
-      approvals: [{ state: 'approved', user: 'ann', environments: ['prod'], comment: 'ok' }, { state: 'rejected', user: 'bob', environments: ['a', 'b'] }],
-      concurrency: [
-        { name: 'deploy', members: [{ runId: 2, position: 0 }, { runId: 1, position: 1 }] },
-        { name: 'other', members: [{ runId: 1 }] },
-        { name: 'empty' },
-      ],
-    }));
+    waits(
+      answerOf({
+        approvals: [
+          { state: 'approved', user: 'ann', environments: ['prod'], comment: 'ok' },
+          { state: 'rejected', user: 'bob', environments: ['a', 'b'] },
+        ],
+        concurrency: [
+          {
+            name: 'deploy',
+            members: [
+              { runId: 2, position: 0 },
+              { runId: 1, position: 1 },
+            ],
+          },
+          { name: 'other', members: [{ runId: 1 }] },
+          { name: 'empty' },
+        ],
+      }),
+    );
     expect(screen.getByText(/ann/).parentElement).toHaveTextContent('approved prod: ok');
     expect(screen.getByText(/bob/).parentElement).toHaveTextContent('rejected a, b');
     expect(screen.getByText(/position 2 of 2/)).toBeInTheDocument();
@@ -206,15 +254,30 @@ describe('fitZoom', () => {
 });
 
 describe('the graph', () => {
-  const workflowAnswer = (patch: Partial<RunAnswer> = {}) => answerOf({
-    workflow: { jobs: [{ key: 'build', name: 'build' }, { key: 'test', name: 'test', needs: ['build'], matrix: true }, { key: 'deploy', needs: ['test'], uses: './.github/workflows/d.yml' }, { key: 'late', needs: ['build'] }, { key: 'grid', matrix: true }] },
-    jobs: [job(1, 'build'), job(2, 'test (a)'), job(3, 'test (b)', { conclusion: 'failure' }), job(4, 'deploy / go'), job(5, 'stray')],
-    ...patch,
-  }, { status: 'completed' });
+  const workflowAnswer = (patch: Partial<RunAnswer> = {}) =>
+    answerOf(
+      {
+        workflow: {
+          jobs: [
+            { key: 'build', name: 'build' },
+            { key: 'test', name: 'test', needs: ['build'], matrix: true },
+            { key: 'deploy', needs: ['test'], uses: './.github/workflows/d.yml' },
+            { key: 'late', needs: ['build'] },
+            { key: 'grid', matrix: true },
+          ],
+        },
+        jobs: [job(1, 'build'), job(2, 'test (a)'), job(3, 'test (b)', { conclusion: 'failure' }), job(4, 'deploy / go'), job(5, 'stray')],
+        ...patch,
+      },
+      { status: 'completed' },
+    );
 
   function stubLayout() {
     const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+      frames.push(fn);
+      return frames.length;
+    });
     vi.stubGlobal('cancelAnimationFrame', () => {});
     vi.stubGlobal('CSS', { escape: (text: string) => text });
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 50 });
@@ -254,7 +317,7 @@ describe('the graph', () => {
     expect(a).toHaveBeenCalledTimes(3);
   });
 
-  test('says why it follows GitHub\'s list when the file could not be read', () => {
+  test("says why it follows GitHub's list when the file could not be read", () => {
     render(<RunPage answer={workflowAnswer({ workflow: { jobs: [], error: 'No such file' } })} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={onAct()} />);
     expect(screen.getByText('The graph follows the jobs GitHub lists: No such file')).toBeInTheDocument();
     cleanup();
@@ -271,12 +334,16 @@ describe('the graph', () => {
     const frames = stubLayout();
     const answer = answerOf({ workflow: { jobs: [{ key: 'build' }, { key: 'test', needs: ['build'] }, { key: 'ghost', needs: ['build'] }] }, jobs: [job(1, 'build'), job(2, 'test')] });
     const view = render(<RunPage answer={answer} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={onAct()} />);
-    act(() => { frames.splice(0).forEach(fn => fn(0)); });
+    act(() => {
+      frames.splice(0).forEach((fn) => fn(0));
+    });
     expect(document.querySelectorAll('.act-graph-edges path')).toHaveLength(2);
     expect(need(document.querySelector('.act-graph-edges path'), 'path').getAttribute('d')).toMatch(/^M\d+,\d+ C/);
     const before = need(document.querySelector('.act-graph-edges'), 'svg').outerHTML;
     view.rerender(<RunPage answer={answer} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={onAct()} />);
-    act(() => { frames.splice(0).forEach(fn => fn(0)); });
+    act(() => {
+      frames.splice(0).forEach((fn) => fn(0));
+    });
     expect(need(document.querySelector('.act-graph-edges'), 'svg').outerHTML).toBe(before);
   });
 
@@ -290,7 +357,11 @@ describe('the graph', () => {
 });
 
 describe('the summary', () => {
-  const summary = (answer: RunAnswer) => { const a = onAct(); render(<RunPage answer={answer} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={a} />); return a; };
+  const summary = (answer: RunAnswer) => {
+    const a = onAct();
+    render(<RunPage answer={answer} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={a} />);
+    return a;
+  };
 
   test('a push names who pushed and the commit, which opens', () => {
     const a = summary(answerOf());
@@ -311,7 +382,11 @@ describe('the summary', () => {
 
   test('shows the duration, a dash without one, and the number of artifacts', () => {
     summary(answerOf({ artifacts: [{ id: 1, name: 'a', size: 10 }] }));
-    const value = (label: string) => need(screen.getAllByText(label).find(node => node.className === 'act-k'), label).nextElementSibling?.textContent;
+    const value = (label: string) =>
+      need(
+        screen.getAllByText(label).find((node) => node.className === 'act-k'),
+        label,
+      ).nextElementSibling?.textContent;
     expect(value('Total duration')).not.toBe('–');
     expect(value('Artifacts')).toBe('1');
     cleanup();
@@ -325,7 +400,7 @@ describe('the summary', () => {
     expect(screen.getByRole('heading', { name: /Fix the build/ })).toBeInTheDocument();
   });
 
-  test('the Workflow file tab is only the head, and the Usage tab lists each job\'s run time', () => {
+  test("the Workflow file tab is only the head, and the Usage tab lists each job's run time", () => {
     render(<RunPage answer={answerOf()} tab="workflow" canWrite graphOpen={new Set()} zoom={1} now={NOW} onAct={onAct()} />);
     expect(document.querySelector('.act-summary-box')).toBeNull();
     cleanup();
@@ -361,10 +436,13 @@ describe('Annotations', () => {
   });
 
   test('counts the errors, warnings and notices, lists each with its job, title and place, and says how many more are on GitHub', () => {
-    const { a } = show({
-      1: [note('failure', { title: 'Test', path: 'src/a.ts', startLine: 3 }), note('failure'), note('warning', { path: '.github' })],
-      2: { items: [note('notice', { path: 'b.ts' })], total: 4 },
-    }, { sha: 'abc', title: 'Problems' });
+    const { a } = show(
+      {
+        1: [note('failure', { title: 'Test', path: 'src/a.ts', startLine: 3 }), note('failure'), note('warning', { path: '.github' })],
+        2: { items: [note('notice', { path: 'b.ts' })], total: 4 },
+      },
+      { sha: 'abc', title: 'Problems' },
+    );
     expect(screen.getByRole('heading', { name: 'Problems' })).toBeInTheDocument();
     expect(screen.getByText('2 errors and 1 warning and 1 notice')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'src/a.ts#L3' })).toHaveAttribute('data-sha', 'abc');

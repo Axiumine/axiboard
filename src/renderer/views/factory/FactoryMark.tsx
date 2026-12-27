@@ -18,7 +18,12 @@ interface MarkProps {
 export function FactoryMark({ projectId, itemKey, factory }: Readonly<MarkProps>): ReactElement | null {
   if (!factory?.enabled) return null;
   const job = openJobOf(factory.jobs, itemKey);
-  if (job) return <span className="fx-mark-chip" title={markChipTitle(stageLabelOf(job))}>{stageLabelOf(job)}</span>;
+  if (job)
+    return (
+      <span className="fx-mark-chip" title={markChipTitle(stageLabelOf(job))}>
+        {stageLabelOf(job)}
+      </span>
+    );
   const marked = factory.marks.has(itemKey);
   return (
     <button
@@ -27,8 +32,14 @@ export function FactoryMark({ projectId, itemKey, factory }: Readonly<MarkProps>
       data-factory-key={itemKey}
       aria-pressed={marked}
       title={markTitle(marked)}
-      onClick={e => { e.preventDefault(); e.stopPropagation(); void actOnFactory(projectId, { op: 'mark', key: itemKey, on: !marked }); }}
-    ><Icon name="sparkle" size={11} /></button>
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void actOnFactory(projectId, { op: 'mark', key: itemKey, on: !marked });
+      }}
+    >
+      <Icon name="sparkle" size={11} />
+    </button>
   );
 }
 

@@ -39,17 +39,23 @@ async function playBridge(dataDir, { version = '1.0.0', protocol = BRIDGE_PROTOC
     socket.on('close', () => clients.delete(socket));
     socket.on('error', () => {});
     let hello = false;
-    socket.on('data', lineReader((message) => {
-      if (!hello) {
-        hello = true;
-        if (onHello) onHello(socket, message);
-        else socket.write(line({ t: 'welcome', protocol, version, pid: 4242, servers: [] }));
-        return;
-      }
-      received.push(message);
-      onMessage(message, socket);
-      if (message.t === 'shutdown' && lingerMs) setTimeout(() => socket.destroy(), 0);
-    }, () => socket.destroy()));
+    socket.on(
+      'data',
+      lineReader(
+        (message) => {
+          if (!hello) {
+            hello = true;
+            if (onHello) onHello(socket, message);
+            else socket.write(line({ t: 'welcome', protocol, version, pid: 4242, servers: [] }));
+            return;
+          }
+          received.push(message);
+          onMessage(message, socket);
+          if (message.t === 'shutdown' && lingerMs) setTimeout(() => socket.destroy(), 0);
+        },
+        () => socket.destroy(),
+      ),
+    );
   });
   await new Promise((resolve) => server.listen(controlAddress(dataDir), resolve));
   fs.writeFileSync(files.info, JSON.stringify({ pid: 4242, protocol, version, secret }));
@@ -62,10 +68,18 @@ async function playBridge(dataDir, { version = '1.0.0', protocol = BRIDGE_PROTOC
   };
   closers.add(stop);
   return {
-    received, clients, stop, server,
-    drop: () => { for (const s of clients) s.destroy(); },
+    received,
+    clients,
+    stop,
+    server,
+    drop: () => {
+      for (const s of clients) s.destroy();
+    },
     /** Stop listening after a while, but go on accepting until then (an old bridge that is handing over). */
-    stopLater: (ms) => setTimeout(() => { void stop(); }, ms),
+    stopLater: (ms) =>
+      setTimeout(() => {
+        void stop();
+      }, ms),
   };
 }
 
@@ -75,11 +89,15 @@ function makeClient(dataDir, over = {}) {
   const clis = [];
   const welcomes = [];
   const client = createIdeBridgeClient({
-    dataDir, version: '1.0.0', spawnBridge: () => {}, startTimeoutMs: 300, openTimeoutMs: 40,
-    log: { info: m => log.infos.push(m), error: (m) => log.errors.push(m) },
+    dataDir,
+    version: '1.0.0',
+    spawnBridge: () => {},
+    startTimeoutMs: 300,
+    openTimeoutMs: 40,
+    log: { info: (m) => log.infos.push(m), error: (m) => log.errors.push(m) },
     onCall: (...args) => calls.push(args),
     onCli: (key, connected) => clis.push([key, connected]),
-    onWelcome: servers => welcomes.push(servers),
+    onWelcome: (servers) => welcomes.push(servers),
     ...over,
   });
   closers.add(async () => client.disconnect());
@@ -97,24 +115,40 @@ async function settle(check, timeout = 3000) {
 
 test('a bridge of another version that takes a moment to stop listening is waited for, then replaced', async () => {
   const dataDir = dataDirOf();
-  const old = await playBridge(dataDir, { version: '0.9.0', lingerMs: 1, onMessage: (m) => { if (m.t === 'shutdown') old.stopLater(120); } });
+  const old = await playBridge(dataDir, {
+    version: '0.9.0',
+    lingerMs: 1,
+    onMessage: (m) => {
+      if (m.t === 'shutdown') old.stopLater(120);
+    },
+  });
   let next = null;
   const { client, log, welcomes } = makeClient(dataDir, {
     startTimeoutMs: 2000,
-    spawnBridge: () => { void playBridge(dataDir).then((b) => { next = b; }); },
+    spawnBridge: () => {
+      void playBridge(dataDir).then((b) => {
+        next = b;
+      });
+    },
   });
   assert.equal(await client.start(), true);
   assert.deepEqual(old.received, [{ t: 'shutdown', handover: true }]);
   assert.ok(next, 'the new bridge was started once the old one was gone');
-  assert.ok(log.infos.some(m => m.startsWith('[ide-bridge] replacing the bridge of 0.9.0 (protocol 1)')));
-  assert.ok(log.infos.some(m => m.startsWith('[ide-bridge] connected to the new bridge (pid 4242')));
+  assert.ok(log.infos.some((m) => m.startsWith('[ide-bridge] replacing the bridge of 0.9.0 (protocol 1)')));
+  assert.ok(log.infos.some((m) => m.startsWith('[ide-bridge] connected to the new bridge (pid 4242')));
   assert.equal(welcomes.length, 1);
   assert.equal(client.isConnected(), true);
 });
 
 test('the replacement bridge that never writes its info file leaves the client unconnected', async () => {
   const dataDir = dataDirOf();
-  const old = await playBridge(dataDir, { version: '0.9.0', lingerMs: 1, onMessage: (m) => { if (m.t === 'shutdown') old.stopLater(10); } });
+  const old = await playBridge(dataDir, {
+    version: '0.9.0',
+    lingerMs: 1,
+    onMessage: (m) => {
+      if (m.t === 'shutdown') old.stopLater(10);
+    },
+  });
   const { client } = makeClient(dataDir, { startTimeoutMs: 150, spawnBridge: () => {} });
   assert.equal(await client.start(), false);
   assert.equal(client.isConnected(), false);
@@ -123,11 +157,24 @@ test('the replacement bridge that never writes its info file leaves the client u
 
 test('a replacement that does not answer the hello is a failed attempt; an info file without a secret is no bridge', async () => {
   const dataDir = dataDirOf();
-  const old = await playBridge(dataDir, { version: '0.9.0', lingerMs: 1, onMessage: (m) => { if (m.t === 'shutdown') old.stopLater(10); } });
+  const old = await playBridge(dataDir, {
+    version: '0.9.0',
+    lingerMs: 1,
+    onMessage: (m) => {
+      if (m.t === 'shutdown') old.stopLater(10);
+    },
+  });
   const mute = { current: null };
   const { client } = makeClient(dataDir, {
     startTimeoutMs: 1000,
-    spawnBridge: () => { void playBridge(dataDir, { onHello: (socket) => { mute.current = socket; socket.destroy(); } }); },
+    spawnBridge: () => {
+      void playBridge(dataDir, {
+        onHello: (socket) => {
+          mute.current = socket;
+          socket.destroy();
+        },
+      });
+    },
   });
   assert.equal(await client.start(), false);
   assert.ok(mute.current, 'the new bridge was reached and hung up');
@@ -143,7 +190,11 @@ test('a replacement that does not answer the hello is a failed attempt; an info 
 
 test('when the bridge goes away, the open that waits is rejected, and the client reconnects by itself', async () => {
   const dataDir = dataDirOf();
-  const bridge = await playBridge(dataDir, { onMessage: (m, socket) => { if (m.t === 'open') socket.destroy(); } });
+  const bridge = await playBridge(dataDir, {
+    onMessage: (m, socket) => {
+      if (m.t === 'open') socket.destroy();
+    },
+  });
   const { client, log } = makeClient(dataDir, { openTimeoutMs: 5000 });
   assert.equal(await client.start(), true);
   mock.timers.enable({ apis: ['setTimeout'] });
@@ -190,7 +241,11 @@ test('a bridge that keeps failing is tried again with growing delays, and given 
 
 test('a bridge that cannot be spawned is logged, and the attempt fails', async () => {
   const dataDir = dataDirOf();
-  const { client, log } = makeClient(dataDir, { spawnBridge: () => { throw new Error('no executable'); } });
+  const { client, log } = makeClient(dataDir, {
+    spawnBridge: () => {
+      throw new Error('no executable');
+    },
+  });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     assert.equal(await client.start(), false);
@@ -207,7 +262,11 @@ test('a bridge that does not answer an open is reported after the timeout, and i
   const dataDir = dataDirOf();
   let answer = null;
   // nosemgrep: ajinabraham.njsscan.xss.xss_node.express_xss -- a line written to a local socket of a test, not to a web page
-  await playBridge(dataDir, { onMessage: (m, socket) => { if (m.t === 'open') answer = () => socket.write(line({ t: 'opened', rid: m.rid, key: m.key, port: 1234 })); } });
+  await playBridge(dataDir, {
+    onMessage: (m, socket) => {
+      if (m.t === 'open') answer = () => socket.write(line({ t: 'opened', rid: m.rid, key: m.key, port: 1234 }));
+    },
+  });
   const { client } = makeClient(dataDir);
   await assert.rejects(client.open('k', ['/f'], 5000), /The IDE bridge did not answer/);
   answer();
@@ -251,13 +310,19 @@ test('the bridge opens a server, calls a tool, reports a CLI, and a failed open 
   assert.equal(await client.open('k', ['/f'], 5000), 5555);
   assert.deepEqual(bridge.received[0], { t: 'open', rid: 1, key: 'k', folders: ['/f'], basePort: 5000 });
   await waitUntil(() => clis.length === 1, { timeout: 2000, interval: 5 });
-  assert.deepEqual(calls, [['k', 7, 'openFile', {}], ['k', 8, 'openDiff', { tab_name: 'A' }]]);
+  assert.deepEqual(calls, [
+    ['k', 7, 'openFile', {}],
+    ['k', 8, 'openDiff', { tab_name: 'A' }],
+  ]);
   assert.deepEqual(clis, [['k', true]]);
   await assert.rejects(client.open('bad', [], 0), /no port left/);
   client.reply('k', 8, { result: 'ok' });
   client.close('k');
   await waitUntil(() => bridge.received.length >= 4, { timeout: 2000, interval: 5 });
-  assert.deepEqual(bridge.received.slice(-2), [{ t: 'reply', key: 'k', callId: 8, result: 'ok' }, { t: 'close', key: 'k' }]);
+  assert.deepEqual(bridge.received.slice(-2), [
+    { t: 'reply', key: 'k', callId: 8, result: 'ok' },
+    { t: 'close', key: 'k' },
+  ]);
   client.disconnect();
 });
 
@@ -272,8 +337,14 @@ test('what a bridge says before its welcome, and rubbish after it, do not break 
   });
   const { client, calls, welcomes } = makeClient(dataDir);
   assert.equal(await client.start(), true);
-  assert.deepEqual(welcomes[0].map(s => s.key), ['k']);
-  assert.deepEqual(client.servers().map(s => s.key), ['k']);
+  assert.deepEqual(
+    welcomes[0].map((s) => s.key),
+    ['k'],
+  );
+  assert.deepEqual(
+    client.servers().map((s) => s.key),
+    ['k'],
+  );
   assert.deepEqual(calls, [['k', 1, 'openDiff', {}]], 'the call that came with the welcome is passed on after it');
   assert.equal(client.mayHaveServers(), true);
   client.disconnect();

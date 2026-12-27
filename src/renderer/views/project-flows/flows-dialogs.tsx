@@ -13,13 +13,7 @@ import { useGlobalEvent } from '../sidebar/owner-document';
 import { appendToPageBody } from '../../ui/overlay-target';
 
 /** The overlay, dialog frame and Cancel/confirm buttons all four share. */
-function FlowShell(props: {
-  titleId: string;
-  confirmLabel: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  children: ReactNode;
-}): ReactElement {
+function FlowShell(props: { titleId: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void; children: ReactNode }): ReactElement {
   const { titleId, confirmLabel, onCancel, onConfirm, children } = props;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const latest = useRef(onCancel);
@@ -28,7 +22,10 @@ function FlowShell(props: {
 
   // Escape, as legacy: a bubbling listener on the document whose event goes no further.
   useGlobalEvent('document', 'keydown', (event) => {
-    if ('key' in event && event.key === 'Escape') { event.stopPropagation(); latest.current(); }
+    if ('key' in event && event.key === 'Escape') {
+      event.stopPropagation();
+      latest.current();
+    }
   });
 
   useLayoutEffect(() => {
@@ -42,8 +39,12 @@ function FlowShell(props: {
       <div className="add-project-dialog ws-prompt" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         {children}
         <div className="add-project-actions">
-          <button ref={cancelRef} className="add-project-cancel-btn" type="button" onClick={onCancel}>Cancel</button>
-          <button className="add-project-add-btn" type="button" onClick={onConfirm}>{confirmLabel}</button>
+          <button ref={cancelRef} className="add-project-cancel-btn" type="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="add-project-add-btn" type="button" onClick={onConfirm}>
+            {confirmLabel}
+          </button>
         </div>
       </div>
     </div>
@@ -56,8 +57,16 @@ function DialogList({ lines, max = 8 }: { lines: readonly (string | undefined)[]
   const more = lines.length - shown.length;
   return (
     <div className="np-tree mono done-running-list">
-      {shown.map((line, i) => <span key={i} className="np-tree-item">{line}</span>)}
-      {more > 0 ? <span className="np-tree-item"><em>{`+ ${more} more`}</em></span> : null}
+      {shown.map((line, i) => (
+        <span key={i} className="np-tree-item">
+          {line}
+        </span>
+      ))}
+      {more > 0 ? (
+        <span className="np-tree-item">
+          <em>{`+ ${more} more`}</em>
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -97,10 +106,15 @@ function DetachFolderDialog(props: DetachFolderDialogProps & { onFinish: (value:
     <FlowShell titleId="detach-folder-title" confirmLabel={remove ? 'Detach and delete' : 'Detach'} onCancel={() => onFinish(null)} onConfirm={() => onFinish({ removeWorktree: isWorktree && remove })}>
       <h3 id="detach-folder-title">{title}</h3>
       <div className="add-project-hint">{isWorktree ? 'New sessions of the project stop working in it.' : 'New sessions of the project stop working in it. Nothing on disk changes.'}</div>
-      <div className="np-tree mono detach-folder-path"><span className="np-tree-item">{path}</span></div>
+      <div className="np-tree mono detach-folder-path">
+        <span className="np-tree-item">{path}</span>
+      </div>
       {isWorktree ? (
         <>
-          <label className="new-project-label"><input type="checkbox" className="detach-folder-remove" onChange={(e) => setRemove(e.target.checked)} />{' Also delete this checkout'}</label>
+          <label className="new-project-label">
+            <input type="checkbox" className="detach-folder-remove" onChange={(e) => setRemove(e.target.checked)} />
+            {' Also delete this checkout'}
+          </label>
           <div className="add-project-hint">{branch ? `The branch ${branch} and its commits stay.` : 'Its branch and commits stay.'}</div>
         </>
       ) : null}
@@ -122,7 +136,10 @@ function DeleteTrackDialog(props: { trackName: string; projectName: string; onFi
     <FlowShell titleId="delete-track-title" confirmLabel="Delete track" onCancel={() => onFinish(null)} onConfirm={() => onFinish({ archiveSessions: archive })}>
       <h3 id="delete-track-title">{`Delete track ${trackName}?`}</h3>
       <div className="add-project-hint">{`Sessions stay in ${projectName} and retain their former track name.`}</div>
-      <label className="new-project-label"><input type="checkbox" className="delete-track-archive" onChange={(e) => setArchive(e.target.checked)} />{' Also archive all sessions in this track'}</label>
+      <label className="new-project-label">
+        <input type="checkbox" className="delete-track-archive" onChange={(e) => setArchive(e.target.checked)} />
+        {' Also archive all sessions in this track'}
+      </label>
       <div className="add-project-hint">If selected, running sessions will stop and raw terminals will close.</div>
     </FlowShell>
   );
@@ -177,10 +194,55 @@ export interface MarkDoneDialogProps {
   shortPath(path: string): string;
 }
 
+interface WorktreeChoiceProps {
+  worktrees: readonly MarkDoneWorktree[];
+  worktreeLines: readonly string[];
+  shortPath: MarkDoneDialogProps['shortPath'];
+  deleting: boolean;
+  onChoose: (deleting: boolean) => void;
+}
+
+/** The project's worktrees: kept on disk, or deleted with it. */
+function WorktreeChoice({ worktrees, worktreeLines, shortPath, deleting, onChoose }: Readonly<WorktreeChoiceProps>): ReactElement {
+  const dirty = worktrees.filter((w) => w.dirty);
+  const n = worktrees.length;
+  const plural = n === 1 ? 'worktree' : 'worktrees';
+  return (
+    <>
+      <label className="new-project-label">{n === 1 ? 'Worktree' : `${n} worktrees`}</label>
+      <DialogList lines={worktreeLines} />
+      <div className="done-choice" role="radiogroup">
+        <label className="done-choice-opt">
+          <input type="radio" name="done-wt" value="keep" defaultChecked onChange={() => onChoose(false)} />
+          <span>
+            <b>Keep on disk</b>
+            <span className="done-choice-help">Reopen the project any time and pick up where you left off.</span>
+          </span>
+        </label>
+        <label className="done-choice-opt">
+          <input type="radio" name="done-wt" value="delete" onChange={() => onChoose(true)} />
+          <span>
+            <b>{`Delete the ${plural}`}</b>
+            <span className="done-choice-help">{`Removes ${n === 1 ? 'this folder' : 'these folders'}. Branches and their commits stay.`}</span>
+            <span className="done-choice-paths mono">
+              {worktrees.map((w) => (
+                <span key={w.path} title={w.path}>
+                  {shortPath(w.path)}
+                  {w.dirty ? <em> · uncommitted changes</em> : null}
+                </span>
+              ))}
+            </span>
+          </span>
+        </label>
+      </div>
+      {dirty.length ? <div className="done-choice-warn" hidden={!deleting}>{`${dirty.length === n && n === 1 ? 'It has' : `${dirty.length} of them ${dirty.length === 1 ? 'has' : 'have'}`} uncommitted changes. Deleting loses them.`}</div> : null}
+    </>
+  );
+}
+
 function MarkDoneDialog(props: MarkDoneDialogProps & { onFinish: (value: { deleteWorktrees: boolean } | null) => void }): ReactElement {
   const { title, stopLines, busyNote, scheduleNames, worktrees, worktreeLines, shortPath, onFinish } = props;
   const [deleting, setDeleting] = useState(false);
-  const dirty = worktrees.filter((w) => w.dirty);
   const n = worktrees.length;
   const plural = n === 1 ? 'worktree' : 'worktrees';
   return (
@@ -200,18 +262,7 @@ function MarkDoneDialog(props: MarkDoneDialogProps & { onFinish: (value: { delet
           <DialogList lines={scheduleNames} />
         </>
       ) : null}
-      {n ? (
-        <>
-          <label className="new-project-label">{n === 1 ? 'Worktree' : `${n} worktrees`}</label>
-          <DialogList lines={worktreeLines} />
-          <div className="done-choice" role="radiogroup">
-            <label className="done-choice-opt"><input type="radio" name="done-wt" value="keep" defaultChecked onChange={() => setDeleting(false)} /><span><b>Keep on disk</b><span className="done-choice-help">Reopen the project any time and pick up where you left off.</span></span></label>
-            <label className="done-choice-opt"><input type="radio" name="done-wt" value="delete" onChange={() => setDeleting(true)} /><span><b>{`Delete the ${plural}`}</b><span className="done-choice-help">{`Removes ${n === 1 ? 'this folder' : 'these folders'}. Branches and their commits stay.`}</span>
-              <span className="done-choice-paths mono">{worktrees.map((w) => <span key={w.path} title={w.path}>{shortPath(w.path)}{w.dirty ? <em> · uncommitted changes</em> : null}</span>)}</span></span></label>
-          </div>
-          {dirty.length ? <div className="done-choice-warn" hidden={!deleting}>{`${dirty.length === n && n === 1 ? 'It has' : `${dirty.length} of them ${dirty.length === 1 ? 'has' : 'have'}`} uncommitted changes. Deleting loses them.`}</div> : null}
-        </>
-      ) : null}
+      {n ? <WorktreeChoice worktrees={worktrees} worktreeLines={worktreeLines} shortPath={shortPath} deleting={deleting} onChoose={setDeleting} /> : null}
     </FlowShell>
   );
 }

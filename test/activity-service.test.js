@@ -20,14 +20,22 @@ function setup({ todos = [], progress = null } = {}) {
   const cached = new Map();
   const asked = [];
   const db = {
-    listProjects: () => [{ id: 'p-app', root: APP }, { id: 'p-shop', root: SHOP }],
+    listProjects: () => [
+      { id: 'p-app', root: APP },
+      { id: 'p-shop', root: SHOP },
+    ],
     getAllMeta: () => meta,
-    getMeta: id => meta.get(id) ?? null,
-    getCachedSessionInfo: id => cached.get(id) ?? null,
+    getMeta: (id) => meta.get(id) ?? null,
+    getCachedSessionInfo: (id) => cached.get(id) ?? null,
   };
   const service = new ActivityService({
-    database: memoryDatabase(), db, progress: () => progress,
-    todosOf: (projectId) => { asked.push(projectId); return todos; },
+    database: memoryDatabase(),
+    db,
+    progress: () => progress,
+    todosOf: (projectId) => {
+      asked.push(projectId);
+      return todos;
+    },
   });
   const seed = (sessionId, projectPath, events, extra = {}) => commit(service.store, { sessionId, projectPath, title: `Read ${sessionId}`, ...extra }, events);
   return { service, meta, cached, seed, asked };
@@ -39,8 +47,17 @@ test('the sessions of a project are those filed under it or run in its folder', 
   seed('s2', '/Users/demo/elsewhere', [call('b', at(1), 'Bash', 'ls')]);
   seed('s3', SHOP, [call('c', at(1), 'Bash', 'ls')]);
   meta.set('s2', { projectId: 'p-app' });
-  assert.deepEqual(service.sessionsOf('p-app').map(({ sessionId }) => sessionId).sort(), ['s1', 's2']);
-  assert.deepEqual(service.sessionsOf('p-shop').map(({ sessionId }) => sessionId), ['s3']);
+  assert.deepEqual(
+    service
+      .sessionsOf('p-app')
+      .map(({ sessionId }) => sessionId)
+      .sort(),
+    ['s1', 's2'],
+  );
+  assert.deepEqual(
+    service.sessionsOf('p-shop').map(({ sessionId }) => sessionId),
+    ['s3'],
+  );
   assert.deepEqual(service.sessionsOf('p-none'), []);
 });
 
@@ -59,7 +76,7 @@ test('the title of a session is the newest name it has, or the one it had when i
   assert.equal(service.titleOf({ sessionId: 'other', title: null }), 'Untitled');
 });
 
-test('the settings are the store\'s; turning the index off deletes what is kept of the project\'s sessions', () => {
+test("the settings are the store's; turning the index off deletes what is kept of the project's sessions", () => {
   const { service, seed } = setup();
   seed('s1', APP, [call('a', at(1), 'Bash', 'ls')]);
   seed('s2', SHOP, [call('b', at(1), 'Bash', 'ls')]);
@@ -74,18 +91,17 @@ test('the settings are the store\'s; turning the index off deletes what is kept 
   assert.deepEqual(service.reviews('p-app'), []);
   assert.deepEqual(service.store.reviewed('rs1'), []);
   assert.deepEqual(service.store.reviewed('rs2'), ['s2']);
-  assert.deepEqual(service.sessionsOf('p-shop').map(({ sessionId }) => sessionId), ['s2']);
+  assert.deepEqual(
+    service.sessionsOf('p-shop').map(({ sessionId }) => sessionId),
+    ['s2'],
+  );
   assert.equal(service.saveSetting('p-app', 'index', 'on').index, true);
   assert.equal(service.sessionsOf('p-app').length, 0);
 });
 
 function busyProject(extra) {
   const world = setup(extra);
-  world.seed('s1', APP, [
-    call('a', at(1, 10), 'Bash', 'npm test'), result('a', at(1, 10, 0, 2), 'error'),
-    by('sub1', call('b', at(1, 10, 1), 'Read', '/Users/demo/app/a.ts')), result('b', at(1, 10, 1, 1)),
-    usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000 }),
-  ]);
+  world.seed('s1', APP, [call('a', at(1, 10), 'Bash', 'npm test'), result('a', at(1, 10, 0, 2), 'error'), by('sub1', call('b', at(1, 10, 1), 'Read', '/Users/demo/app/a.ts')), result('b', at(1, 10, 1, 1)), usage(at(1, 10), 'claude-opus-4-5', { input: 1_000_000 })]);
   world.seed('s2', `${APP}/src`, [call('c', at(8, 9), 'Bash', 'npm test'), result('c', at(8, 9, 0, 3))], { cli: 'codex' });
   world.seed('s3', SHOP, [call('d', at(2), 'Bash', 'ls')]);
   world.cached.set('s2', { aiTitle: 'A newer title' });
@@ -98,13 +114,28 @@ test('the overview is everything the tab shows, only of the project', async () =
   assert.deepEqual(overview.settings, { index: true, cost: true, output: true, view: true, review: true, memory: false });
   assert.deepEqual(overview.progress, { done: 3, total: 40 });
   assert.deepEqual(overview.totals, { sessions: 2, actions: 3, errors: 1, agents: 1 });
-  assert.deepEqual(overview.tools.map(({ tool, count }) => [tool, count]), [['Bash', 2], ['Read', 1]]);
+  assert.deepEqual(
+    overview.tools.map(({ tool, count }) => [tool, count]),
+    [
+      ['Bash', 2],
+      ['Read', 1],
+    ],
+  );
   assert.deepEqual(overview.commands, [{ target: 'npm test', count: 2, errors: 1, sessions: 2 }]);
-  assert.deepEqual(overview.sessions.map(({ sessionId, cli, title }) => [sessionId, cli, title]), [['s2', 'codex', 'A newer title'], ['s1', 'claude', 'Read s1']]);
+  assert.deepEqual(
+    overview.sessions.map(({ sessionId, cli, title }) => [sessionId, cli, title]),
+    [
+      ['s2', 'codex', 'A newer title'],
+      ['s1', 'claude', 'Read s1'],
+    ],
+  );
   assert.equal(overview.sessions[1].usage[0].model, 'claude-opus-4-5');
   assert.deepEqual(overview.sessions[0].usage, []);
   assert.equal(overview.usage[0].costUsd, 5);
-  assert.deepEqual(overview.weeks.map(({ week }) => week), ['2026-11-30']);
+  assert.deepEqual(
+    overview.weeks.map(({ week }) => week),
+    ['2026-11-30'],
+  );
   assert.deepEqual(overview.signals, []);
   assert.deepEqual(overview.reviews, []);
 });
@@ -113,7 +144,10 @@ test('the overview from a day on leaves out what came before', async () => {
   const { service } = busyProject();
   const overview = await service.overview('p-app', { since: at(5) });
   assert.equal(overview.totals.actions, 1);
-  assert.deepEqual(overview.sessions.map(({ sessionId }) => sessionId), ['s2']);
+  assert.deepEqual(
+    overview.sessions.map(({ sessionId }) => sessionId),
+    ['s2'],
+  );
 });
 
 test('a project that does not show costs or the review has neither in its overview', async () => {
@@ -122,15 +156,25 @@ test('a project that does not show costs or the review has neither in its overvi
   service.saveSetting('p-app', 'review', 'off');
   const overview = await service.overview('p-app');
   assert.deepEqual([overview.usage, overview.weeks, overview.signals, overview.reviews], [[], [], [], []]);
-  assert.deepEqual(overview.sessions.map(({ usage: used }) => used), [[], []]);
+  assert.deepEqual(
+    overview.sessions.map(({ usage: used }) => used),
+    [[], []],
+  );
   assert.equal(overview.totals.actions, 3);
 });
 
 test('the overview tells the signals, a kind at a time', async () => {
   const { service, seed } = setup();
-  seed('s1', APP, Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(1, 10, i), 'Read', '/Users/demo/app/CLAUDE.md')));
+  seed(
+    's1',
+    APP,
+    Array.from({ length: 10 }, (_, i) => call(`r${i}`, at(1, 10, i), 'Read', '/Users/demo/app/CLAUDE.md')),
+  );
   const { signals } = await service.overview('p-app');
-  assert.deepEqual(signals.map(({ kind, subject, count }) => [kind, subject, count]), [['reread-file', '/Users/demo/app/CLAUDE.md', 10]]);
+  assert.deepEqual(
+    signals.map(({ kind, subject, count }) => [kind, subject, count]),
+    [['reread-file', '/Users/demo/app/CLAUDE.md', 10]],
+  );
 });
 
 test('a search looks only into the sessions of the project', () => {
@@ -171,16 +215,23 @@ test('the reviews of a project come with the todos that carry their mark, withou
   const { service, asked } = setup({ todos });
   assert.deepEqual(service.reviews('p-app'), []);
   assert.deepEqual(asked, []);
-  const scope = sessionIds => ({ sessionIds, until: at(1) });
+  const scope = (sessionIds) => ({ sessionIds, until: at(1) });
   service.store.addReview({ id: 'r1', projectId: 'p-app', sessionId: 'rs1', at: at(1), scope: scope(['a', 'b', 'c']) });
   service.store.addReview({ id: 'r2', projectId: 'p-app', sessionId: 'rs2', at: at(2), scope: scope(['a']) });
   service.store.addReview({ id: 'r3', projectId: 'p-app', sessionId: 'rs3', at: at(3), scope: scope([]) });
   assert.deepEqual(service.reviews('p-app'), [
     { id: 'r3', sessionId: 'rs3', at: at(3), sessions: 0, todos: [] },
     { id: 'r2', sessionId: 'rs2', at: at(2), sessions: 1, todos: [{ id: 't3', text: 'Another review', done: false }] },
-    { id: 'r1', sessionId: 'rs1', at: at(1), sessions: 3, todos: [
-      { id: 't1', text: 'Write a script for the build', done: false }, { id: 't2', text: 'Add a line to CLAUDE.md', done: true },
-    ] },
+    {
+      id: 'r1',
+      sessionId: 'rs1',
+      at: at(1),
+      sessions: 3,
+      todos: [
+        { id: 't1', text: 'Write a script for the build', done: false },
+        { id: 't2', text: 'Add a line to CLAUDE.md', done: true },
+      ],
+    },
   ]);
   assert.equal(reviewMark('abc'), '(review abc)');
 });
@@ -193,9 +244,14 @@ function reviewRig({ placeError, agentSessions = true, launched = { sessionId: '
   const launches = [];
   const deps = {
     service: world.service,
-    launcher: { launch: async (request) => { launches.push(request); return launched; } },
+    launcher: {
+      launch: async (request) => {
+        launches.push(request);
+        return launched;
+      },
+    },
     placeOf: () => (placeError ? { target: { projectPath: APP }, error: placeError } : { target: { projectPath: APP } }),
-    settingsFor: folder => ({ agentSessions, folder }),
+    settingsFor: (folder) => ({ agentSessions, folder }),
     now: () => new Date(Date.UTC(2026, 11, 20, 12, 0, 0)),
     newId: () => 'rev12345',
   };

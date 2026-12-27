@@ -91,7 +91,9 @@ function read(deps: KeyDeps, state: State): Promise<string | null> {
   const { kept } = state;
   if (kept?.saved === value && (kept.key !== null || deps.now() - kept.at < RETRY_MS)) return Promise.resolve(kept.key);
   if (state.reading?.saved === value) return state.reading.promise;
-  const promise = decrypt(deps, state, value).finally(() => { if (state.reading?.promise === promise) state.reading = null; });
+  const promise = decrypt(deps, state, value).finally(() => {
+    if (state.reading?.promise === promise) state.reading = null;
+  });
   state.reading = { saved: value, promise };
   return promise;
 }
@@ -137,7 +139,9 @@ function createOpenRouterKey(deps: KeyDeps): OpenRouterKey {
       return value !== null && state.kept?.saved === value && state.kept.key === null;
     },
     set: (key) => set(deps, state, key),
-    stop: () => { state.stopped = true; },
+    stop: () => {
+      state.stopped = true;
+    },
   };
 }
 

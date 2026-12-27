@@ -23,7 +23,7 @@ const parentIn = (rows: Kin['rows'], { id, launchedBy }: ListedRow): ListedRow |
 const byLatest = (a: { at: number | null }, b: { at: number | null }): number => (b.at ?? 0) - (a.at ?? 0);
 
 function kinOf(listed: readonly ListedRow[]): Kin {
-  const rows = new Map(listed.map(row => [row.id, row]));
+  const rows = new Map(listed.map((row) => [row.id, row]));
   const childrenOf = new Map<string, ListedRow[]>();
   for (const row of listed) {
     const parent = parentIn(rows, row);
@@ -45,7 +45,7 @@ function squadOf(head: ListedRow, { childrenOf }: Kin, seen: Set<string>): Squad
     if (seen.has(row.id)) continue;
     seen.add(row.id);
     members.push(one);
-    next.push(...(childrenOf.get(row.id) ?? []).map(child => ({ row: child, depth: depth + 1 })).reverse());
+    next.push(...(childrenOf.get(row.id) ?? []).map((child) => ({ row: child, depth: depth + 1 })).reverse());
   }
   return members;
 }
@@ -69,7 +69,7 @@ export function squadsIn(listed: readonly ListedRow[]): Squads {
     const isMember = !!row.launchedBy || kin.childrenOf.has(row.id);
     if (!isMember || seen.has(row.id)) continue;
     const members = squadOf(headOver(row, kin), kin, seen);
-    squads.push({ members, latest: Math.max(...members.map(one => one.row.at ?? 0)) });
+    squads.push({ members, latest: Math.max(...members.map((one) => one.row.at ?? 0)) });
   }
   squads.sort((a, b) => b.latest - a.latest);
   return { members: squads.flatMap(({ members }) => members), count: squads.length };

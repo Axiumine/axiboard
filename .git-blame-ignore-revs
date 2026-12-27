@@ -1,0 +1,4 @@
+# Commits that only reformat, which `git blame` skips:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# chore: reformat with Prettier (the whole tree, `prettier --write`)
+e41e2eb2383845cd5c2981659052fddeb64663d4

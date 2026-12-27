@@ -13,7 +13,10 @@ const { createGitRunner, runGit } = require(paths.file('src/main/factory/git-run
 /** An execGit that answers as scripted and records its calls. */
 function exec(answer) {
   const calls = [];
-  const run = (args, cwd, done, options) => { calls.push({ args, cwd, options }); done(...answer); };
+  const run = (args, cwd, done, options) => {
+    calls.push({ args, cwd, options });
+    done(...answer);
+  };
   return { run, calls };
 }
 

@@ -26,7 +26,10 @@ export interface AppCommandsDeps {
   bringForward: { call(win: AppWindow): void }['call'];
 }
 
-interface Waiting { page: WebContents; answered: (isDone: AppCommandDone) => void }
+interface Waiting {
+  page: WebContents;
+  answered: (isDone: AppCommandDone) => void;
+}
 
 const ANSWER_WITHIN_MS = 2000;
 

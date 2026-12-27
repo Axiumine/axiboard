@@ -25,14 +25,21 @@ function queueProjectsChanged(log: Logger, client: Client, reason: unknown): voi
   if (client.projectsTimer) return;
   const wait = PROJECTS_CHANGED_INTERVAL_MS - (Date.now() - client.lastProjectsChangedAt);
   if (wait <= 0) sendProjectsChanged(log, client);
-  else client.projectsTimer = setTimeout(() => { sendProjectsChanged(log, client); }, wait);
+  else
+    client.projectsTimer = setTimeout(() => {
+      sendProjectsChanged(log, client);
+    }, wait);
 }
 
 /** Close every connection, as the server stops. */
 export function closeAll(clients: Set<Client>, log: Logger, onClientClosed: (handle: ClientHandle) => void): void {
   for (const client of [...clients]) closeClient(client, CLOSE.SHUTDOWN, 'Remote access turned off');
   for (const client of clients) {
-    try { onClientClosed(client.handle); } catch (err) { log.error('[remote] cleanup on stop failed', err); }
+    try {
+      onClientClosed(client.handle);
+    } catch (err) {
+      log.error('[remote] cleanup on stop failed', err);
+    }
   }
   clients.clear();
 }

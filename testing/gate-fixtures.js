@@ -100,21 +100,7 @@ function cannedTool(/** @type {string} */ root, /** @type {string} */ rel, /** @
  * (`{ stdout, stderr }`) and keeps its arguments in `<file>.d/<key>.args`; `key` is the project with `/` as `_`.
  */
 function perProjectTool(/** @type {string} */ root, /** @type {string} */ rel, /** @type {Record<string, Canned>} */ byProject) {
-  const file = put(
-    root,
-    rel,
-    [
-      '#!/bin/sh',
-      'k=$(printf "%s" "$2" | tr / _)',
-      '{ pwd -P; printf "%s\\n" "$@"; } > "$0.d/$k.args"',
-      'printf "%s" "$NODE_OPTIONS" > "$0.d/$k.env"',
-      'cat "$0.d/$k.out" 2>/dev/null',
-      'cat "$0.d/$k.err" >&2 2>/dev/null',
-      'exit 0',
-      '',
-    ].join('\n'),
-    0o755,
-  );
+  const file = put(root, rel, ['#!/bin/sh', 'k=$(printf "%s" "$2" | tr / _)', '{ pwd -P; printf "%s\\n" "$@"; } > "$0.d/$k.args"', 'printf "%s" "$NODE_OPTIONS" > "$0.d/$k.env"', 'cat "$0.d/$k.out" 2>/dev/null', 'cat "$0.d/$k.err" >&2 2>/dev/null', 'exit 0', ''].join('\n'), 0o755);
   for (const [project, { stdout = '', stderr = '' }] of Object.entries(byProject)) {
     const key = project.replaceAll('/', '_');
     put(`${file}.d`, `${key}.out`, stdout);
@@ -150,7 +136,10 @@ function tscStub(/** @type {string} */ root, /** @type {Record<string, Canned>} 
 }
 
 /** The arguments a stub of perProjectTool or tscStub got for `project`, the folder it ran in first. */
-const argsOf = (/** @type {string} */ file, /** @type {string} */ project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.args`).trim().split('\n');
+const argsOf = (/** @type {string} */ file, /** @type {string} */ project) =>
+  read(`${file}.d`, `${project.replaceAll('/', '_')}.args`)
+    .trim()
+    .split('\n');
 
 /** The NODE_OPTIONS a stub of perProjectTool ran `project` with. */
 const nodeOptionsOf = (/** @type {string} */ file, /** @type {string} */ project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.env`);
@@ -198,16 +187,7 @@ function cli(/** @type {string} */ name, /** @type {string[]} */ args, /** @type
 function pathStubs(/** @type {TestContext} */ t, /** @type {string[]} */ names) {
   const dir = tempDir(t, 'gate-bin-');
   for (const name of names) {
-    const body = [
-      '#!/bin/sh',
-      'echo "$*" >> "$0.log"',
-      `if grep -qx "$*" "${dir}/failing" 2>/dev/null; then`,
-      '  printf "failed: %s" "$*"',
-      '  exit 1',
-      'fi',
-      'exit 0',
-      '',
-    ];
+    const body = ['#!/bin/sh', 'echo "$*" >> "$0.log"', `if grep -qx "$*" "${dir}/failing" 2>/dev/null; then`, '  printf "failed: %s" "$*"', '  exit 1', 'fi', 'exit 0', ''];
     put(dir, name, body.join('\n'), 0o755);
   }
   const saved = process.env.PATH;

@@ -3,13 +3,18 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { GraphCommit } from '../history';
-import {
-  commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, morePlan, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey,
-  type GraphData, type Slice,
-} from '../multi-history';
+import { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, morePlan, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey, type GraphData, type Slice } from '../multi-history';
 
 const commit = (hash: string, parents: string[], date: string, extra: Partial<GraphCommit> = {}): GraphCommit => ({
-  hash, shortHash: hash.slice(0, 7), parents, authorName: 'dev-one', authorEmail: '', authorDate: date, commitDate: date, subject: `Change ${hash}`, ...extra,
+  hash,
+  shortHash: hash.slice(0, 7),
+  parents,
+  authorName: 'dev-one',
+  authorEmail: '',
+  authorDate: date,
+  commitDate: date,
+  subject: `Change ${hash}`,
+  ...extra,
 });
 
 function data(commits: GraphCommit[], extra: Partial<GraphData> = {}): GraphData {
@@ -19,7 +24,7 @@ function data(commits: GraphCommit[], extra: Partial<GraphData> = {}): GraphData
 const slice = (folder: string, answer: GraphData | undefined, limit = 100): Slice => ({ folder, data: answer, limit });
 
 describe('keys', () => {
-  it('put a hash under its folder\'s tag and take it back', () => {
+  it("put a hash under its folder's tag and take it back", () => {
     expect(repoKey('r1', 'abc')).toBe('r1:abc');
     expect(repoKey(null, 'abc')).toBe('abc');
     expect(splitKey('r12:abc')).toEqual({ tag: 'r12', sha: 'abc' });
@@ -53,12 +58,9 @@ describe('what each folder is asked for', () => {
 });
 
 describe('the rows of one folder', () => {
-  const answer = data(
-    [commit('b2', ['a1'], '2026-03-02T10:00:00Z', { isHead: true }), commit('a1', [], '2026-03-01T10:00:00Z')],
-    { uncommitted: { changeCount: 2 }, stashes: [{ hash: 's1', index: 0, message: 'wip', date: '2026-03-02T09:00:00Z', baseCommitHash: 'a1' }] },
-  );
+  const answer = data([commit('b2', ['a1'], '2026-03-02T10:00:00Z', { isHead: true }), commit('a1', [], '2026-03-01T10:00:00Z')], { uncommitted: { changeCount: 2 }, stashes: [{ hash: 's1', index: 0, message: 'wip', date: '2026-03-02T09:00:00Z', baseCommitHash: 'a1' }] });
 
-  it('namespaces hashes and parents, the Uncommitted Changes and a stash\'s base included, and keeps git\'s hash in sha', () => {
+  it("namespaces hashes and parents, the Uncommitted Changes and a stash's base included, and keeps git's hash in sha", () => {
     const rows = sliceRows(slice('/work/app', answer), 'r1');
     expect(rows.map((row) => row.hash)).toEqual(['r1:#uncommitted', 'r1:b2', 'r1:s1', 'r1:a1']);
     expect(rows.map((row) => row.sha)).toEqual(['#uncommitted', 'b2', 's1', 'a1']);
@@ -104,7 +106,7 @@ describe('the merged history', () => {
     expect(rows.map((row) => row.sha)).toEqual(['c1', 'c1']);
   });
 
-  it('puts every Uncommitted Changes row on top, in the folders\' order', () => {
+  it("puts every Uncommitted Changes row on top, in the folders' order", () => {
     const dirty = (folder: string, count: number, hash: string) => slice(folder, data([commit(hash, [], '2026-03-09T10:00:00Z', { isHead: true })], { uncommitted: { changeCount: count } }));
     const { rows } = mergeSlices([dirty('/work/app', 2, 'a1'), dirty('/work/lib', 5, 'b1')]);
     expect(rows.map((row) => row.hash)).toEqual(['r0:#uncommitted', 'r1:#uncommitted', 'r0:a1', 'r1:b1']);
@@ -145,7 +147,7 @@ describe('the merged history', () => {
     expect(rows.map((row) => row.hash)).toEqual(['r0:a3', 'r0:a2', 'r0:a1']);
   });
 
-  it('is the folder\'s own rows, not namespaced, for a single folder', () => {
+  it("is the folder's own rows, not namespaced, for a single folder", () => {
     const only = slice('/work/app', data([commit('a2', ['a1'], '2026-03-05T10:00:00Z'), commit('a1', [], '2026-03-01T10:00:00Z')], { hasMore: true }));
     const merged = mergeSlices([only]);
     expect(merged.rows.map((row) => row.hash)).toEqual(['a2', 'a1']);
@@ -174,7 +176,12 @@ describe('ranking and helpers', () => {
 
   it('reads the branch, upstreams and HEAD of an answer', () => {
     const answer = data([commit('h1', [], '2026-03-01T10:00:00Z', { isHead: true })], {
-      refs: { heads: [{ name: 'main', hash: 'h1', isHead: true, upstream: 'origin/main' }, { name: 'dev', hash: 'h1', isHead: false, upstream: null }] },
+      refs: {
+        heads: [
+          { name: 'main', hash: 'h1', isHead: true, upstream: 'origin/main' },
+          { name: 'dev', hash: 'h1', isHead: false, upstream: null },
+        ],
+      },
     });
     expect(sliceInfo(answer)).toEqual({ headHash: 'h1', currentBranch: 'main', upstreams: { main: 'origin/main', dev: null } });
     expect(sliceInfo(undefined)).toEqual({ headHash: null, currentBranch: null, upstreams: {} });

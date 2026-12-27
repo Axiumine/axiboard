@@ -20,23 +20,44 @@ class FakeProcess {
     this.writes = [];
     this.resizes = [];
   }
-  onData(listener) { this.dataListeners.push(listener); }
-  onExit(listener) { this.exitListeners.push(listener); }
-  write(data) { this.writes.push(data); }
+  onData(listener) {
+    this.dataListeners.push(listener);
+  }
+  onExit(listener) {
+    this.exitListeners.push(listener);
+  }
+  write(data) {
+    this.writes.push(data);
+  }
   resize(cols, rows) {
     if (this.failResize) throw new Error('the pty is gone');
     this.resizes.push([cols, rows]);
   }
-  kill() { this.exit(0, 15); }
-  output(data) { this.dataListeners.forEach((listener) => listener(data)); }
-  exit(exitCode, signal = 0) { this.exitListeners.forEach((listener) => listener({ exitCode, signal })); }
+  kill() {
+    this.exit(0, 15);
+  }
+  output(data) {
+    this.dataListeners.forEach((listener) => listener(data));
+  }
+  exit(exitCode, signal = 0) {
+    this.exitListeners.forEach((listener) => listener({ exitCode, signal }));
+  }
 }
 
 const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 
 const leaf = (label, extra = {}) => ({
-  label, type: 'process', executable: 'node', args: [label], cwd: process.cwd(), env: {},
-  useShell: false, dependsOn: [], dependsOrder: 'parallel', supported: true, ...extra,
+  label,
+  type: 'process',
+  executable: 'node',
+  args: [label],
+  cwd: process.cwd(),
+  env: {},
+  useShell: false,
+  dependsOn: [],
+  dependsOrder: 'parallel',
+  supported: true,
+  ...extra,
 });
 
 function makeManager(tasks, extra = {}) {
@@ -90,17 +111,21 @@ test('a task in a WSL shell runs in the Linux path of its folder, and the shell 
 });
 
 test('a compound in sequence starts each dependency when the one before has ended, and does not wait for a background one', async () => {
-  const tasks = [
-    leaf('one'), leaf('watch', { isBackground: true }), leaf('two'),
-    { label: 'all', type: 'compound', dependsOn: ['one', 'watch', 'two'], dependsOrder: 'sequence', supported: true },
-  ];
+  const tasks = [leaf('one'), leaf('watch', { isBackground: true }), leaf('two'), { label: 'all', type: 'compound', dependsOn: ['one', 'watch', 'two'], dependsOrder: 'sequence', supported: true }];
   const { manager, spawns } = makeManager(tasks);
   manager.startTask('/project', 'all');
   await nextTurn();
-  assert.deepEqual(spawns.map((spawn) => spawn.args.at(-1)), ["'node' 'one'"]);
+  assert.deepEqual(
+    spawns.map((spawn) => spawn.args.at(-1)),
+    ["'node' 'one'"],
+  );
   spawns[0].process.exit(0);
   await nextTurn();
-  assert.deepEqual(spawns.map((spawn) => spawn.args.at(-1)), ["'node' 'one'", "'node' 'watch'", "'node' 'two'"], 'the background one is not waited for');
+  assert.deepEqual(
+    spawns.map((spawn) => spawn.args.at(-1)),
+    ["'node' 'one'", "'node' 'watch'", "'node' 'two'"],
+    'the background one is not waited for',
+  );
   spawns[2].process.exit(0);
   spawns[1].process.exit(0);
   await nextTurn();
@@ -149,7 +174,9 @@ test('a process that cannot be stopped is said in the log, and the task is stopp
   const { manager, spawns, logged } = makeManager([leaf('dev')]);
   manager.startTask('/project', 'dev');
   await nextTurn();
-  spawns[0].process.kill = () => { throw new Error('EPERM'); };
+  spawns[0].process.kill = () => {
+    throw new Error('EPERM');
+  };
   assert.deepEqual(manager.stopTask('/project', 'dev'), { ok: true });
   assert.ok(logged.some((line) => line.includes('[task] stop dev: EPERM')));
 });
@@ -187,7 +214,14 @@ test('the size of the terminal reaches the running processes of a task and of it
   manager.sendInput('/project', 'nothing', 'x');
   spawns[0].process.exit(0);
   manager.resize('/project', 'api', 80, 24);
-  assert.deepEqual(spawns[0].process.resizes, [[2, 1], [100, 40]], 'an ended process is not resized');
+  assert.deepEqual(
+    spawns[0].process.resizes,
+    [
+      [2, 1],
+      [100, 40],
+    ],
+    'an ended process is not resized',
+  );
 });
 
 test('the tasks of several projects, each with its error when its file cannot be read', () => {
@@ -209,7 +243,9 @@ test('a folder that is not there is not watched, and a watch that cannot be made
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'task-manager-cov-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, '.vscode'));
-  t.mock.method(fs, 'watch', () => { throw new Error('ENOSPC: no watches left'); });
+  t.mock.method(fs, 'watch', () => {
+    throw new Error('ENOSPC: no watches left');
+  });
   manager.listTasks(root);
   assert.ok(logged.some((line) => line.includes(`could not watch ${root}: ENOSPC`)));
   manager.shutdown();
@@ -244,13 +280,22 @@ test('a change of the tasks file of a project, or of the one it inherits, is tol
   parentWatch.listener('change', null);
   watchers[2].listener('change', 'tasks.json');
   t.mock.timers.tick(150);
-  assert.deepEqual(events.filter(([channel]) => channel === 'project-tasks-changed'), [['project-tasks-changed', project]]);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'project-tasks-changed'),
+    [['project-tasks-changed', project]],
+  );
   manager.shutdown();
 });
 
 test('a task whose process cannot be started fails with the reason in its log, also inside a compound', async () => {
   const tasks = [leaf('dev'), { label: 'all', type: 'compound', dependsOn: ['dev'], dependsOrder: 'parallel', supported: true }];
-  const { manager } = makeManager(tasks, { pty: { spawn() { throw new Error('posix_spawnp failed'); } } });
+  const { manager } = makeManager(tasks, {
+    pty: {
+      spawn() {
+        throw new Error('posix_spawnp failed');
+      },
+    },
+  });
   manager.startTask('/project', 'dev');
   await nextTurn();
   const run = manager.getRun('/project', 'dev');
@@ -264,7 +309,9 @@ test('a task whose process cannot be started fails with the reason in its log, a
 });
 
 test('a tasks file that cannot be read, or a task that is not there, is kept as a failed run the log of which can be viewed', () => {
-  const { manager } = makeManager(() => { throw new Error('tasks.json: bad'); });
+  const { manager } = makeManager(() => {
+    throw new Error('tasks.json: bad');
+  });
   const run = manager.startTask('/project', 'dev');
   assert.deepEqual([run.state, run.error, run.virtual], ['failed', 'tasks.json: bad', false]);
   assert.match(run.output, /Task failed to start: tasks\.json: bad/);
@@ -278,7 +325,11 @@ test('a folder of .vscode that cannot be watched is said in the log, and the wat
   const { manager, logged } = makeManager([leaf('dev')]);
   manager.listTasks(root);
   assert.ok(logged.some((line) => line.includes(`could not watch ${path.join(root, '.vscode')}: EMFILE`)));
-  assert.deepEqual(watches.map(({ target }) => target), [root], 'the project is watched all the same');
+  assert.deepEqual(
+    watches.map(({ target }) => target),
+    [root],
+    'the project is watched all the same',
+  );
   manager.shutdown();
 });
 
@@ -296,7 +347,9 @@ test('a manager given nothing but a shell profile reads the tasks file of a fold
 });
 
 test('a failure that is not an Error is kept as its text', () => {
-  const { manager } = makeManager(() => { throw 'the tasks are locked'; });
+  const { manager } = makeManager(() => {
+    throw 'the tasks are locked';
+  });
   assert.equal(manager.startTask('/project', 'dev').error, 'the tasks are locked');
   assert.equal(manager.listTasks('/project').error, 'the tasks are locked');
 });
@@ -311,16 +364,22 @@ test('the environment of a process: the base one with the terminal defaults, wha
 });
 
 test('the command line of a task: a shell task as it is written, a process task quoted, each with or without arguments, and none when the task has neither', async () => {
-  const { manager, spawns } = makeManager([
-    leaf('shell-args', { type: 'shell', executable: 'echo', args: ['a b'] }),
-    leaf('shell-bare', { type: 'shell', executable: 'make', args: [] }),
-    leaf('process-args', { executable: 'node', args: ['a b'] }),
-    leaf('process-bare', { executable: 'node', args: [] }),
-    leaf('nothing', { type: 'shell', executable: undefined, args: undefined }),
-  ], { getShellProfile: () => ({ path: '/bin/zsh' }) });
+  const { manager, spawns } = makeManager(
+    [
+      leaf('shell-args', { type: 'shell', executable: 'echo', args: ['a b'] }),
+      leaf('shell-bare', { type: 'shell', executable: 'make', args: [] }),
+      leaf('process-args', { executable: 'node', args: ['a b'] }),
+      leaf('process-bare', { executable: 'node', args: [] }),
+      leaf('nothing', { type: 'shell', executable: undefined, args: undefined }),
+    ],
+    { getShellProfile: () => ({ path: '/bin/zsh' }) },
+  );
   for (const label of ['shell-args', 'shell-bare', 'process-args', 'process-bare', 'nothing']) manager.startTask('/project', label);
   await nextTurn();
-  assert.deepEqual(spawns.slice(0, 4).map((spawn) => spawn.args.at(-1)), ["echo 'a b'", 'make', "'node' 'a b'", "'node'"]);
+  assert.deepEqual(
+    spawns.slice(0, 4).map((spawn) => spawn.args.at(-1)),
+    ["echo 'a b'", 'make', "'node' 'a b'", "'node'"],
+  );
   assert.ok(!spawns[4].args.includes('-c'), 'no command: the shell is left open');
 });
 
@@ -343,11 +402,24 @@ test('the process of a running task is listed with its start, null when the cloc
   manager.startTask('/project', 'dev');
   manager.startTask('/project', 'stuck');
   await nextTurn();
-  spawns.forEach((spawn, index) => { spawn.process.pid = 100 + index; });
-  assert.deepEqual(manager.listProcesses().map((run) => [run.label, run.pid, run.startedAt]), [['dev', 100, null], ['stuck', 101, null]]);
-  spawns[0].process.kill = () => { throw new Error('already gone'); };
+  spawns.forEach((spawn, index) => {
+    spawn.process.pid = 100 + index;
+  });
+  assert.deepEqual(
+    manager.listProcesses().map((run) => [run.label, run.pid, run.startedAt]),
+    [
+      ['dev', 100, null],
+      ['stuck', 101, null],
+    ],
+  );
+  spawns[0].process.kill = () => {
+    throw new Error('already gone');
+  };
   assert.doesNotThrow(() => manager.shutdown());
-  assert.deepEqual(['dev', 'stuck'].map((label) => manager.getRun('/project', label).state), ['running', 'exited']);
+  assert.deepEqual(
+    ['dev', 'stuck'].map((label) => manager.getRun('/project', label).state),
+    ['running', 'exited'],
+  );
 });
 
 test('output that comes back round through tasks that follow each other is written once to each', async () => {

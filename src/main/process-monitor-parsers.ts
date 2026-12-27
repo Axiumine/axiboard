@@ -132,6 +132,6 @@ export function parseEnvironmentValue(stdout: unknown, args: unknown, name: stri
   const command = textOf(args).trim();
   const environment = line.startsWith(command) ? line.slice(command.length) : line;
   // Each piece starts where a variable does: a value ends there.
-  const found = environment.split(/\s(?=[A-Za-z_]\w*=)/).find(piece => piece.startsWith(`${name}=`));
+  const found = environment.split(/\s(?=[A-Za-z_]\w*=)/).find((piece) => piece.startsWith(`${name}=`));
   return found?.slice(name.length + 1) || null;
 }

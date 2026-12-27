@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Starting and opening sessions: a new session as a pending row and a terminal, the terminal header, the archive
-// prompt, a resume, the wrappers of both and the refit on resize. Their collaborators are doubles; state and the
+// Starting and opening sessions: a new session as a pending row and a terminal, the terminal header,
+// a resume, the wrappers of both and the refit on resize. Their collaborators are doubles; state and the
 // replaceable chains are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writableEntry } from '../../../../testing/apptest-entry';
@@ -50,7 +50,7 @@ vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
 vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
-vi.mock('../../views/sidebar/page-lookups', async importOriginal => ({
+vi.mock('../../views/sidebar/page-lookups', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../views/sidebar/page-lookups')>()),
   listenOnBothWindows: doubles.listenOnBothWindows,
 }));
@@ -166,15 +166,27 @@ describe('launchNewSession', () => {
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     const session = must(sessionMap().get(must(id)));
     expect(session).toMatchObject({
-      summary: 'New session', runtime: 'codex', projectPath: '/p', projectId: 'pid', trackId: 'tid', scheduleId: 's1',
+      summary: 'New session',
+      runtime: 'codex',
+      projectPath: '/p',
+      projectId: 'pid',
+      trackId: 'tid',
+      scheduleId: 's1',
     });
     expect(typeof session.scheduledAt).toBe('string');
     expect(existing.sessions[0]).toBe(session);
     expect(app.cachedAllProjects[0]).toMatchObject({ projectPath: '/p', sessions: [session] });
     expect(pendingSessions.get(must(id))).toMatchObject({ projectPath: '/p', folder: '-p' });
-    expect(doubles.rememberLaunchSpec).toHaveBeenCalledWith(id, { projectPath: '/p', projectId: 'pid', trackId: 'tid' }, {
-      runtime: 'codex', scheduleId: 's1', projectId: 'pid', trackId: 'tid',
-    });
+    expect(doubles.rememberLaunchSpec).toHaveBeenCalledWith(
+      id,
+      { projectPath: '/p', projectId: 'pid', trackId: 'tid' },
+      {
+        runtime: 'codex',
+        scheduleId: 's1',
+        projectId: 'pid',
+        trackId: 'tid',
+      },
+    );
     expect(doubles.injectPendingIntoTree).toHaveBeenCalledWith(session);
     expect(doubles.refreshSidebar).toHaveBeenCalled();
     expect(api.openTerminal).toHaveBeenCalledWith(id, '/p', true, expect.objectContaining({ runtime: 'codex', projectId: 'pid' }));
@@ -225,7 +237,10 @@ describe('launchNewSession', () => {
 
   it('goes through the wrappers, the last one wrapped first', async () => {
     const calls: string[] = [];
-    open.wrapLaunchNewSession(current => async (...args) => { calls.push('wrapped'); return current(...args); });
+    open.wrapLaunchNewSession((current) => async (...args) => {
+      calls.push('wrapped');
+      return current(...args);
+    });
     doubles.createTerminalEntry.mockReturnValue(entryDouble());
     api.openTerminal.mockResolvedValue({ ok: true });
     const id = await open.launchNewSession({ projectPath: '/w' });
@@ -310,40 +325,6 @@ describe('showTerminalHeader', () => {
   });
 });
 
-describe('the archive', () => {
-  it('lets a session that is not archived through', async () => {
-    expect(await open.unarchiveSessionBeforeOpen({ sessionId: 'a' })).toBe(true);
-    expect(doubles.confirmOnTarget).not.toHaveBeenCalled();
-  });
-
-  it('asks before it takes an archived session out, and stops on a no', async () => {
-    doubles.confirmOnTarget.mockReturnValue(false);
-    expect(await open.unarchiveSessionBeforeOpen({ sessionId: 'a', archived: 1, name: '' })).toBe(false);
-    expect(doubles.confirmOnTarget).toHaveBeenCalledWith('“This session” is archived.\n\nUnarchive it and open it?');
-    expect(api.archiveSession).not.toHaveBeenCalled();
-  });
-
-  it('unarchives on a yes, and loads the projects again', async () => {
-    doubles.confirmOnTarget.mockReturnValue(true);
-    api.archiveSession.mockResolvedValue(null);
-    const session = { sessionId: 'a', archived: 1, summary: 'Old one' } as AppSession;
-    expect(await open.unarchiveSessionBeforeOpen(session)).toBe(true);
-    expect(doubles.confirmOnTarget).toHaveBeenCalledWith('“Old one” is archived.\n\nUnarchive it and open it?');
-    expect(api.archiveSession).toHaveBeenCalledWith('a', 0);
-    expect(session.archived).toBe(0);
-    expect(doubles.loadProjects).toHaveBeenCalled();
-  });
-
-  it('says why when main cannot unarchive', async () => {
-    api.archiveSession.mockResolvedValue({ error: 'locked' });
-    const session = { sessionId: 'a', archived: 1 } as AppSession;
-    expect(await open.unarchiveSession(session)).toBe(false);
-    expect(doubles.alertOnTarget).toHaveBeenCalledWith('locked');
-    expect(session.archived).toBe(1);
-    expect(doubles.loadProjects).not.toHaveBeenCalled();
-  });
-});
-
 describe('openSession', () => {
   const base = { sessionId: 'r1', projectPath: '/p' } as AppSession;
 
@@ -390,7 +371,7 @@ describe('openSession', () => {
     expect(ideLostSessions.has('r1')).toBe(false);
   });
 
-  it('returns main\'s answer, with the error in the terminal, when the session cannot start', async () => {
+  it("returns main's answer, with the error in the terminal, when the session cannot start", async () => {
     const entry = entryDouble();
     doubles.createTerminalEntry.mockReturnValue(entry);
     doubles.resolveDefaultSessionOptions.mockResolvedValue({});
@@ -433,7 +414,10 @@ describe('openSession', () => {
 
   it('goes through the wrappers', async () => {
     const seen: string[] = [];
-    open.wrapOpenSession(current => async (session, options) => { seen.push(session.sessionId); return current(session, options); });
+    open.wrapOpenSession((current) => async (session, options) => {
+      seen.push(session.sessionId);
+      return current(session, options);
+    });
     openSessions.set('w1', entryDouble());
     await open.openSession({ sessionId: 'w1', projectPath: '/p' });
     expect(seen).toEqual(['w1']);

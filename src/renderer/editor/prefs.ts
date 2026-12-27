@@ -85,7 +85,7 @@ interface PrefDefinition {
 }
 
 /** What an editor is ({ compact, readOnly, merge, file … }), for the preferences that depend on it. */
-const editorContext = Facet.define<EditorContext, EditorContext>({ combine: values => Object.assign({}, ...values) });
+const editorContext = Facet.define<EditorContext, EditorContext>({ combine: (values) => Object.assign({}, ...values) });
 
 /** Tells the panels (the status bar) that a preference changed, also one without a compartment. */
 const prefChanged = StateEffect.define<string>();
@@ -140,7 +140,9 @@ function readPref(name: string): boolean {
 function setPref(name: string, on: boolean, { fromApp = false }: { fromApp?: boolean } = {}): void {
   const pref = prefNamed(name);
   if (pref.onSet && !fromApp) pref.onSet(!!on);
-  try { localStorage.setItem(pref.key, String(!!on)); } catch {}
+  try {
+    localStorage.setItem(pref.key, String(!!on));
+  } catch {}
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: { name, on: !!on } }));
 }
 
@@ -169,19 +171,23 @@ function prefExtension(pref: Pref, state: EditorState): Extension {
 }
 
 /** Every open editor follows the preferences. */
-const prefSync = ViewPlugin.fromClass(class {
-  declare off: () => void;
-  constructor(view: EditorView) {
-    this.off = onPrefChange((name) => {
-      const pref = PREFS.get(name);
-      if (!pref) return;
-      const effects: StateEffect<unknown>[] = [prefChanged.of(name)];
-      if (pref.compartment) effects.push(pref.compartment.reconfigure(prefExtension(pref, view.state)));
-      view.dispatch({ effects });
-    });
-  }
-  destroy() { this.off(); }
-});
+const prefSync = ViewPlugin.fromClass(
+  class {
+    declare off: () => void;
+    constructor(view: EditorView) {
+      this.off = onPrefChange((name) => {
+        const pref = PREFS.get(name);
+        if (!pref) return;
+        const effects: StateEffect<unknown>[] = [prefChanged.of(name)];
+        if (pref.compartment) effects.push(pref.compartment.reconfigure(prefExtension(pref, view.state)));
+        view.dispatch({ effects });
+      });
+    }
+    destroy() {
+      this.off();
+    }
+  },
+);
 
 /** An editor's context, the compartments of the preferences that change it, and their sync. */
 function prefExtensions(context: EditorContext = {}): Extension[] {
@@ -194,8 +200,7 @@ function prefExtensions(context: EditorContext = {}): Extension[] {
 
 /** The compartments that must come before every other extension (Vim, which takes the keys first). */
 function firstPrefExtensions(context: EditorContext = {}): Extension[] {
-  return [...PREFS.values()].filter(p => p.compartment && p.first)
-    .map(p => present(p.compartment, 'compartment').of(present(p.extension, 'extension')(readPref(p.name), context)));
+  return [...PREFS.values()].filter((p) => p.compartment && p.first).map((p) => present(p.compartment, 'compartment').of(present(p.extension, 'extension')(readPref(p.name), context)));
 }
 
 /** Whether a preference's compartment gives this editor anything now (whitespace drawn, a minimap …). */
@@ -213,7 +218,7 @@ definePref('whitespace', {
   onSet: saveToGlobalSettings('whitespace'),
   label: 'Show Whitespace',
   // Spaces and tabs drawn, and the ones at the end of a line marked.
-  extension: on => (on ? [highlightWhitespace(), highlightTrailingWhitespace()] : []),
+  extension: (on) => (on ? [highlightWhitespace(), highlightTrailingWhitespace()] : []),
 });
 
 definePref('minimap', {
@@ -261,15 +266,12 @@ definePref('vim', {
   first: true,
   onSet: saveToGlobalSettings('vim'),
   // The add-on loads the first time: then every editor is configured again.
-  extension: on => vimExtension(on, () => {
-    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: { name: 'vim', on: true } }));
-  }),
+  extension: (on) =>
+    vimExtension(on, () => {
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: { name: 'vim', on: true } }));
+    }),
 });
 
 export type { EditorHooks, EditorContext, Pref, PrefDefinition, PrefExtension };
 
-export {
-  vimMode, firstPrefExtensions,
-  PREF_EVENT, PREFS, editorContext, prefChanged, definePref, readPref, setPref, togglePref, onPrefChange,
-  prefExtensions, prefActive,
-};
+export { vimMode, firstPrefExtensions, PREF_EVENT, PREFS, editorContext, prefChanged, definePref, readPref, setPref, togglePref, onPrefChange, prefExtensions, prefActive };

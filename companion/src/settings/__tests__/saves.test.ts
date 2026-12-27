@@ -22,7 +22,9 @@ beforeEach(() => {
   queryClient.clear();
 });
 // The cache keeps a timer for what nothing reads any more.
-afterEach(() => { queryClient.clear(); });
+afterEach(() => {
+  queryClient.clear();
+});
 
 describe('saveKnowledgeConfig', () => {
   it('keeps the settings the computer read after the save, and gives them back', async () => {
@@ -34,14 +36,14 @@ describe('saveKnowledgeConfig', () => {
     expect(queryClient.getQueryData(['knowledge-config'])).toEqual({ values: { auto_index_limit: '2147483647' }, keys });
   });
 
-  it('throws the computer\'s reason', async () => {
+  it("throws the computer's reason", async () => {
     mockRequest.mockResolvedValue({ error: 'auto_index_limit takes a whole number' });
     await expect(saveKnowledgeConfig('auto_index_limit', 'x')).rejects.toThrow('auto_index_limit takes a whole number');
   });
 });
 
 describe('saveGlobalSettings', () => {
-  it('gives back the computer\'s answer: the settings as it stored them', async () => {
+  it("gives back the computer's answer: the settings as it stored them", async () => {
     const answer = { ok: true, settings: { disabledHarnesses: ['codex'] } };
     mockRequest.mockResolvedValue(answer);
     await expect(saveGlobalSettings({ disabledHarnesses: ['claude', 'codex'] })).resolves.toEqual(answer);
@@ -78,7 +80,12 @@ describe('saveGlobalSettings when the settings are not read again', () => {
 
   it('shows both of two saves made close together', async () => {
     const reads: ((error: Error) => void)[] = [];
-    const stop = watch(() => new Promise((_resolve, reject) => { reads.push(reject); }));
+    const stop = watch(
+      () =>
+        new Promise((_resolve, reject) => {
+          reads.push(reject);
+        }),
+    );
     mockRequest.mockImplementation(async (_method, params) => ({ ok: true, settings: params![0] }));
     const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
     const first = saveGlobalSettings({ preLaunchCmd: 'new' });

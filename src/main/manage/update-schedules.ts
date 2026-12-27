@@ -51,10 +51,8 @@ const TIMING = ['every', 'atHour', 'atMinute', 'weekday'] as const;
 const CHANGED = 'The task changed after the user was asked, so nothing was done. Call again to show the user what it is now.';
 
 /** What of a task decides what it does: as it was shown, it must still be when it is done. */
-const asShown = ({ schedule, folder, cli }: { schedule: ScheduleInfo; folder: string; cli: string }): string => JSON.stringify([
-  folder, cli, schedule.name, schedule.prompt, schedule.every, schedule.atHour, schedule.atMinute, schedule.weekday, schedule.cron,
-  schedule.runAt, schedule.enabled, schedule.sessionConfig, schedule.condition, schedule.sourceFile,
-]);
+const asShown = ({ schedule, folder, cli }: { schedule: ScheduleInfo; folder: string; cli: string }): string =>
+  JSON.stringify([folder, cli, schedule.name, schedule.prompt, schedule.every, schedule.atHour, schedule.atMinute, schedule.weekday, schedule.cron, schedule.runAt, schedule.enabled, schedule.sessionConfig, schedule.condition, schedule.sourceFile]);
 
 function given<T extends object>(from: T, keys: readonly (keyof T)[]): Partial<T> {
   const found: Partial<T> = {};
@@ -97,8 +95,14 @@ class UpdateSchedules {
 
   private write(caller: Caller, op: string, schedule: Pick<ScheduleInfo, 'id' | 'name'>, { projectId, confirmed }: { projectId: string | null; confirmed: boolean }): number {
     return this.deps.record(caller.id, {
-      tool: 'update_schedules', op: `${op}_schedule`, targetType: 'schedule', targetId: schedule.id, targetProjectId: projectId,
-      before: op === 'disable' ? { enabled: true } : {}, after: { name: schedule.name, ...(op === 'disable' ? { enabled: false } : {}) }, confirmed,
+      tool: 'update_schedules',
+      op: `${op}_schedule`,
+      targetType: 'schedule',
+      targetId: schedule.id,
+      targetProjectId: projectId,
+      before: op === 'disable' ? { enabled: true } : {},
+      after: { name: schedule.name, ...(op === 'disable' ? { enabled: false } : {}) },
+      confirmed,
     });
   }
 
@@ -117,8 +121,8 @@ class UpdateSchedules {
   /** "project" and "track" take an id too. */
   private byId({ project, track, folder }: UpdateSchedulesArgs): PlaceArgs {
     const rows = this.deps.projects.listProjects();
-    const isProject = rows.some(row => row.id === project);
-    const isTrack = rows.some(row => this.deps.projects.listTracks(row.id).some(one => one.id === track));
+    const isProject = rows.some((row) => row.id === project);
+    const isTrack = rows.some((row) => this.deps.projects.listTracks(row.id).some((one) => one.id === track));
     const place = { folder, [isProject ? 'projectId' : 'project']: project, [isTrack ? 'trackId' : 'track']: track };
     return Object.fromEntries(Object.entries(place).filter(([, value]) => value !== undefined));
   }
@@ -177,9 +181,7 @@ class UpdateSchedules {
     const name = args.name === undefined ? {} : { name: this.plainName(args.name) };
     const prompt = args.prompt === undefined ? {} : { prompt: this.rules.checkPrompt(args.prompt) };
     const options = this.chosen(cli, folder, args);
-    const config = Object.keys(options).length
-      ? { sessionConfig: { ...schedule.sessionConfig, [cli]: { ...fieldsOf(schedule.sessionConfig[cli]), ...options } } }
-      : {};
+    const config = Object.keys(options).length ? { sessionConfig: { ...schedule.sessionConfig, [cli]: { ...fieldsOf(schedule.sessionConfig[cli]), ...options } } } : {};
     const patch = { ...name, ...prompt, ...given(args, TIMING), ...(args.cli ? { cli: args.cli } : {}), ...config };
     if (!Object.keys(patch).length) this.deps.refuse('"update" needs something to change.');
     return { patch, shown: { ...schedule, ...timing, ...name, ...prompt, ...config } };

@@ -6,9 +6,7 @@ import type { ActivitySession } from '../../../../shared/src/activity-types';
 import type { ActionRowProps } from './ActionRow';
 import { openConversation } from './openers';
 
-export function sessionLink(
-  { sessionId, title }: Readonly<{ sessionId: string; title: string }>, sessions: readonly ActivitySession[], onOpenSession: (sessionId: string) => void,
-): NonNullable<ActionRowProps['session']> {
-  const isListed = sessions.some(one => one.sessionId === sessionId);
+export function sessionLink({ sessionId, title }: Readonly<{ sessionId: string; title: string }>, sessions: readonly ActivitySession[], onOpenSession: (sessionId: string) => void): NonNullable<ActionRowProps['session']> {
+  const isListed = sessions.some((one) => one.sessionId === sessionId);
   return { title, onOpen: () => (isListed ? onOpenSession(sessionId) : openConversation(sessionId, title)) };
 }

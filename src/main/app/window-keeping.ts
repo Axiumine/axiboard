@@ -35,25 +35,49 @@ export function createWindowKeeping(deps: WindowKeepingDeps) {
   const { ipcMain, getSetting, setSetting, dbModule, log, mainWindow, sessionWindows, windows, webWindows, commandsWindows } = deps;
   const { toolWindows, projectWindows, compareWindows, fileWindows, changesWindows, viewerWindows, openProjectWindow, openToolWindow, bringForward, saveToolWindowSettings } = windows;
   const { viewerFileWindows } = viewerWindows;
-  // The list in the settings follows every window that opens or closes, until
-  // the app quits or the main window closes.
-  const { rememberOpenWindows, freezeOpenWindows, restoreOpenWindows } = createOpenWindows(() => ({
-    getSetting, setSetting, describeOpenWindows, windowsToRestore, toolWindows, projectWindows, log, TOOL_WINDOWS, PROJECT_WINDOW_TABS,
-    dbModule, openProjectWindow, openToolWindow, sessionWindows: sessionWindows(),
-  }));
+  // The list in the settings follows every window that opens or closes, until the app quits or the main window closes.
+  const { rememberOpenWindows, freezeOpenWindows, restoreOpenWindows } = createOpenWindows(() => ({ getSetting, setSetting, describeOpenWindows, windowsToRestore, toolWindows, projectWindows, log, TOOL_WINDOWS, PROJECT_WINDOW_TABS, dbModule, openProjectWindow, openToolWindow, sessionWindows: sessionWindows() }));
   // The pin of a window of its own: the kind of window a page runs in, and set-window-on-top.
-  const windowPin = createWindowPin(() => ({
-    toolWindows, projectWindows, compareWindows, fileWindows, changesWindows, viewerFileWindows, webWindows, commandsWindows,
-    sessionWindows: sessionWindows(), BrowserWindow, saveToolWindowSettings,
-  }));
+  const windowPin = createWindowPin(() => ({ toolWindows, projectWindows, compareWindows, fileWindows, changesWindows, viewerFileWindows, webWindows, commandsWindows, sessionWindows: sessionWindows(), BrowserWindow, saveToolWindowSettings }));
   // The tool and project windows, the always-on-top pin, and the session windows; the pin's handler,
   // windowPin.setWindowOnTop, is read when they are registered.
   registerWindows(ipcMain, {
-    get bringForward() { return bringForward; }, get BrowserWindow() { return BrowserWindow; }, get mainWindow() { return mainWindow(); },
-    get openProjectWindow() { return openProjectWindow; }, get openToolWindow() { return openToolWindow; },
-    get PROJECT_WINDOW_RUN() { return PROJECT_WINDOW_RUN; }, get PROJECT_WINDOW_TABS() { return PROJECT_WINDOW_TABS; },
-    get projectWindows() { return projectWindows; }, get rememberOpenWindows() { return rememberOpenWindows; },
-    get sessionWindows() { return sessionWindows(); }, get webContents() { return webContents; }, get windowPin() { return windowPin; },
+    get bringForward() {
+      return bringForward;
+    },
+    get BrowserWindow() {
+      return BrowserWindow;
+    },
+    get mainWindow() {
+      return mainWindow();
+    },
+    get openProjectWindow() {
+      return openProjectWindow;
+    },
+    get openToolWindow() {
+      return openToolWindow;
+    },
+    get PROJECT_WINDOW_RUN() {
+      return PROJECT_WINDOW_RUN;
+    },
+    get PROJECT_WINDOW_TABS() {
+      return PROJECT_WINDOW_TABS;
+    },
+    get projectWindows() {
+      return projectWindows;
+    },
+    get rememberOpenWindows() {
+      return rememberOpenWindows;
+    },
+    get sessionWindows() {
+      return sessionWindows();
+    },
+    get webContents() {
+      return webContents;
+    },
+    get windowPin() {
+      return windowPin;
+    },
   });
   return { rememberOpenWindows, freezeOpenWindows, restoreOpenWindows, windowPin };
 }

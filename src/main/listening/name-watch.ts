@@ -17,7 +17,10 @@ export interface NameWatchDeps {
 }
 
 /** With the app's name before it or not: the name is not in the text. */
-export interface HeardMeanwhile { text: string; startedAt: number }
+export interface HeardMeanwhile {
+  text: string;
+  startedAt: number;
+}
 
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
@@ -106,7 +109,12 @@ export class NameWatch {
   }
 
   private open(): void {
-    const engine = this.deps.open({ mode: this.meanwhile ? 'all' : 'calls', onEvent: (event) => { if (this.engine === engine) this.hear(event); } });
+    const engine = this.deps.open({
+      mode: this.meanwhile ? 'all' : 'calls',
+      onEvent: (event) => {
+        if (this.engine === engine) this.hear(event);
+      },
+    });
     this.engine = engine;
   }
 
@@ -128,13 +136,18 @@ export class NameWatch {
         this.problem = null;
         this.wait = FIRST_WAIT;
         break;
-      case 'voice': this.isSpeaking = event.speaking; break;
+      case 'voice':
+        this.isSpeaking = event.speaking;
+        break;
       case 'skipped':
         // Said to nobody, most of the time; but now it may have been the word that stops.
         if (this.meanwhile) this.problem = TOO_SLOW;
         break;
-      case 'failed': this.fail(event.message); return;
-      default: this.hearWords(event);
+      case 'failed':
+        this.fail(event.message);
+        return;
+      default:
+        this.hearWords(event);
     }
     this.deps.onChange();
   }

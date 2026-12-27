@@ -34,15 +34,15 @@ const SECRET = 'That file may hold secrets: it is not read.';
 /** The variables of a project's sessions (projects.ts), passwords among them. */
 const ENVIRONMENT = new Set(['local.sh', 'local.env.sh']);
 
-const mayHoldSecrets = (file: string): boolean => file.split(path.sep).some(part => isSecretName(part) || ENVIRONMENT.has(part.toLowerCase()));
+const mayHoldSecrets = (file: string): boolean => file.split(path.sep).some((part) => isSecretName(part) || ENVIRONMENT.has(part.toLowerCase()));
 const isInside = (file: string, folder: string): boolean => file.startsWith(path.join(folder, path.sep));
 
 /** Where a file really is; the call ends when it may not be read. */
 async function realFile(file: string, folders: readonly string[]): Promise<string> {
   const real = await fs.realpath(file).catch(() => refuse('That file is not there any more.'));
   if (mayHoldSecrets(file) || mayHoldSecrets(real)) refuse(SECRET);
-  const known = await Promise.all(folders.map(folder => fs.realpath(folder).catch(() => null)));
-  return known.some(folder => folder !== null && isInside(real, folder)) ? real : refuse('That file is a link to a place outside the project: it is not read.');
+  const known = await Promise.all(folders.map((folder) => fs.realpath(folder).catch(() => null)));
+  return known.some((folder) => folder !== null && isInside(real, folder)) ? real : refuse('That file is a link to a place outside the project: it is not read.');
 }
 
 async function beginningOf(file: string): Promise<{ text: string; isCut: boolean }> {
@@ -63,8 +63,8 @@ export function readFileTool({ named, foldersOf }: ReadFileDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { file: string; project?: string }, conversation) => {
-      const project = await named.project({ given: args.project, conversation, withChosen: ref => ({ ...args, project: ref }) });
-      const file = await named.file({ given: args.file, conversation, withChosen: ref => ({ ...args, file: ref }) }, project.id);
+      const project = await named.project({ given: args.project, conversation, withChosen: (ref) => ({ ...args, project: ref }) });
+      const file = await named.file({ given: args.file, conversation, withChosen: (ref) => ({ ...args, file: ref }) }, project.id);
       return reading({ action: 'Read the file', name: file.name }, async () => {
         const { text: beginning, isCut } = await beginningOf(await realFile(file.path, foldersOf(file.isFound ? null : project.id)));
         return { file: file.name, text: beginning, ...(isCut && { more: 'Only the beginning is here.' }) };

@@ -15,9 +15,7 @@ export default function GitlabWriteScreen() {
 
   const send = async (text: string) => {
     if (!ref) return 'This screen was opened without a repository.';
-    const answer = params.target === 'issue'
-      ? await editIssue(ref, { kind: 'comment', number, body: text })
-      : await editMergeRequest(ref, reply ? { kind: 'reply', iid: number, discussionId: params.thread, body: text } : { kind: 'comment', iid: number, body: text });
+    const answer = params.target === 'issue' ? await editIssue(ref, { kind: 'comment', number, body: text }) : await editMergeRequest(ref, reply ? { kind: 'reply', iid: number, discussionId: params.thread, body: text } : { kind: 'comment', iid: number, body: text });
     if (!answer.ok) return answer.error || 'GitLab did not take it.';
     setGitlabNotice(ref.projectId, { kind: 'ok', text: answer.message || 'Done.' });
     return null;

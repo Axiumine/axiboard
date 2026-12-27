@@ -55,12 +55,18 @@ export type YamlJob = AnswerYamlJob;
 
 export function errorTitle(code: string | undefined): string {
   switch (code) {
-    case 'gh-missing': return 'The GitHub CLI is needed';
-    case 'gh-auth': return 'Sign in to GitHub';
-    case 'no-github-remote': return 'No GitHub remote';
-    case 'not-found': return 'Not found on GitHub';
-    case 'rate-limited': return 'GitHub needs a pause';
-    default: return 'GitHub Actions could not be read';
+    case 'gh-missing':
+      return 'The GitHub CLI is needed';
+    case 'gh-auth':
+      return 'Sign in to GitHub';
+    case 'no-github-remote':
+      return 'No GitHub remote';
+    case 'not-found':
+      return 'Not found on GitHub';
+    case 'rate-limited':
+      return 'GitHub needs a pause';
+    default:
+      return 'GitHub Actions could not be read';
   }
 }
 
@@ -119,7 +125,7 @@ export function countText(total: number, filtered: boolean): string {
 
 /** A deployment's state as an icon's bucket and a word. */
 export function deploymentState(d: Pick<Deployment, 'state' | 'status'>): { bucket: StateBucket; label: string } {
-  const key = d.state === 'active' ? 'active' : (d.status || d.state);
+  const key = d.state === 'active' ? 'active' : d.status || d.state;
   const buckets: Record<string, StateBucket> = { active: 'success', success: 'success', inactive: 'neutral', destroyed: 'neutral', abandoned: 'cancelled', failure: 'failure', error: 'failure', in_progress: 'running', queued: 'queued', pending: 'queued', waiting: 'waiting' };
   return { bucket: buckets[key] || 'neutral', label: key ? `${key.charAt(0).toUpperCase()}${key.slice(1).replace(/_/g, ' ')}` : '' };
 }

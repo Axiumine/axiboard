@@ -65,14 +65,19 @@ function makeAwaitedIndex() {
   return {
     add(hash: string, lane: number) {
       let lanes = byHash.get(hash);
-      if (!lanes) { lanes = new Set(); byHash.set(hash, lanes); }
+      if (!lanes) {
+        lanes = new Set();
+        byHash.set(hash, lanes);
+      }
       lanes.add(lane);
     },
     lanesFor(hash: string): number[] {
       const lanes = byHash.get(hash);
       return lanes ? Array.from(lanes) : [];
     },
-    clear(hash: string) { byHash.delete(hash); },
+    clear(hash: string) {
+      byHash.delete(hash);
+    },
     snapshot(): Map<string, Set<number>> {
       const copy = new Map<string, Set<number>>();
       for (const [hash, lanes] of byHash) copy.set(hash, new Set(lanes));
@@ -98,7 +103,7 @@ function laneOf(activeLanes: Map<number, LaneInfo>, lane: number): LaneInfo {
 // either pool also falls back to the lowest index, so the result never
 // depends on Set/array insertion order.
 function chooseConvergenceWinner(lanes: number[], activeLanes: Map<number, LaneInfo>): number {
-  let pool = lanes.filter(lane => laneOf(activeLanes, lane).kind === 'first-parent');
+  let pool = lanes.filter((lane) => laneOf(activeLanes, lane).kind === 'first-parent');
   if (!pool.length) pool = lanes;
   let winner = pool[0];
   for (let i = 1; i < pool.length; i++) if (pool[i] < winner) winner = pool[i];
@@ -113,8 +118,7 @@ function lowestOf(lanes: number[]): number {
 
 /** A copy of the lanes that shares no list of edges with them (the edges themselves stay the rows' own). */
 function copyLanes(lanes: Map<number, LaneInfo>): Map<number, LaneInfo> {
-  return new Map(Array.from(lanes, ([lane, info]) =>
-    [lane, { kind: info.kind, color: info.color, pendingEdges: info.pendingEdges.slice() }]));
+  return new Map(Array.from(lanes, ([lane, info]) => [lane, { kind: info.kind, color: info.color, pendingEdges: info.pendingEdges.slice() }]));
 }
 
 /** The lanes of a layout under way, from where `prior` left off, and what hands them out. */
@@ -222,7 +226,7 @@ function parentEdges(lanes: Lanes, parents: string[], { lane, colorIndex }: Plac
   lanes.activeLanes.set(lane, { kind: 'first-parent', color: colorIndex, pendingEdges: [firstEdge] });
   lanes.awaited.add(parents[0], lane);
   const others = firstParentOnly ? [] : parents.slice(1);
-  return [firstEdge, ...others.map(parentHash => branchEdge(lanes, parentHash))];
+  return [firstEdge, ...others.map((parentHash) => branchEdge(lanes, parentHash))];
 }
 
 /**
@@ -255,11 +259,7 @@ function parentEdges(lanes: Lanes, parents: string[], { lane, colorIndex }: Plac
  * incremental call — plain iteration, `.length`, `JSON.stringify`, etc. of
  * the array are unaffected by it.
  */
-function computeGitGraphLayout(
-  commits: LayoutCommit[],
-  order?: string,
-  options?: LayoutOptions,
-): LayoutRow[] {
+function computeGitGraphLayout(commits: LayoutCommit[], order?: string, options?: LayoutOptions): LayoutRow[] {
   const opts: LayoutOptions = options || {};
   const firstParentOnly = !!opts.firstParentOnly;
   const paletteSize = Number(opts.paletteSize) > 0 ? Number(opts.paletteSize) : DEFAULT_PALETTE_SIZE;
@@ -282,6 +282,4 @@ function computeGitGraphLayout(
 
 export type { LayoutEdge, LayoutRow, LayoutCommit, LayoutState, LayoutOptions };
 
-export {
-  computeGitGraphLayout,
-};
+export { computeGitGraphLayout };

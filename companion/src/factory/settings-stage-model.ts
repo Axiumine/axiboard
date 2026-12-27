@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { CODEX_SUGGESTIONS, PROVIDER_LABELS, STAGE_HELP, type ModelStage } from '@axiboard/shared/factory-labels';
-import {
-  CLAUDE_MODELS, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices,
-} from '@axiboard/shared/factory-provider-choice';
+import { CLAUDE_MODELS, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices } from '@axiboard/shared/factory-provider-choice';
 import { PROVIDER_STAGES } from '@axiboard/shared/factory-settings';
 import type { Draft } from '@axiboard/shared/factory-settings-draft';
 import type { FactorySettings, ModelAlias, ProviderStage, ProviderStatus, StageProvider } from '@axiboard/shared/factory-types';

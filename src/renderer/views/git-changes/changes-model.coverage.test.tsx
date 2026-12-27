@@ -5,16 +5,20 @@
 // Run: npx vitest run src/renderer/views/git-changes/changes-model.coverage.test.tsx
 import { expect, test } from 'vitest';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
-import {
-  buildGitChangeTree, gitChangeCode, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSide, gitDiffSideLabel, gitEditKey, gitRepoName,
-  gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, newTabState, pathBasename,
-} from './changes-model';
+import { buildGitChangeTree, gitChangeCode, gitCodeClass, gitDiffKey, gitDiffNote, gitDiffSide, gitDiffSideLabel, gitEditKey, gitRepoName, gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, newTabState, pathBasename } from './changes-model';
 import type { GitChange, GitRepo, Item } from './changes-model';
 import { unchecked } from '../../../../testing/stand-in';
 
 const change = (path: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status: 'modified', ...extra });
 const repo = (extra: Partial<GitRepo> = {}): GitRepo => ({
-  path: '/r', git: true, ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes: [], ...extra,
+  path: '/r',
+  git: true,
+  ahead: 0,
+  behind: 0,
+  commits: [],
+  stats: { insertions: 0, deletions: 0 },
+  changes: [],
+  ...extra,
 });
 
 test('a new tab starts on the history view with nothing selected', () => {
@@ -70,9 +74,9 @@ test('the lists by side: merge, staged, unstaged, a file changed again in both o
     change('old'),
     change('old-untracked', { status: 'untracked' }),
   ]);
-  expect(lists.merge.map(item => item.path)).toEqual(['c']);
-  expect(lists.staged.map(item => item.path)).toEqual(['s', 'both']);
-  expect(lists.unstaged.map(item => item.path)).toEqual(['both', 'u', 'old', 'old-untracked']);
+  expect(lists.merge.map((item) => item.path)).toEqual(['c']);
+  expect(lists.staged.map((item) => item.path)).toEqual(['s', 'both']);
+  expect(lists.unstaged.map((item) => item.path)).toEqual(['both', 'u', 'old', 'old-untracked']);
 });
 
 test('the letter a side shows: merge, untracked, its own letter, else the status letter', () => {
@@ -86,8 +90,7 @@ test('the letter a side shows: merge, untracked, its own letter, else the status
 });
 
 test('the class of a code, and the side and label of a diff', () => {
-  expect(['A', 'U', 'D', 'R', 'C', '!', 'M', 'T'].map(gitCodeClass))
-    .toEqual(['added', 'untracked', 'deleted', 'renamed', 'renamed', 'conflicted', 'modified', 'modified']);
+  expect(['A', 'U', 'D', 'R', 'C', '!', 'M', 'T'].map(gitCodeClass)).toEqual(['added', 'untracked', 'deleted', 'renamed', 'renamed', 'conflicted', 'modified', 'modified']);
   expect(gitDiffSide('staged')).toBe('staged');
   expect(gitDiffSide('merge')).toBe('unstaged');
   expect(gitDiffSideLabel('merge', change('f'))).toBe('Merge conflict');
@@ -98,14 +101,16 @@ test('the class of a code, and the side and label of a diff', () => {
 
 test('the items of every side come in the order merge, staged, unstaged', () => {
   const items = gitSideItems([change('u', { worktreeStatus: 'M' }), change('s', { indexStatus: 'M' }), change('c', { status: 'conflicted' })]);
-  expect(items.map(item => `${item.side}:${item.change.path}`)).toEqual(['merge:c', 'staged:s', 'unstaged:u']);
+  expect(items.map((item) => `${item.side}:${item.change.path}`)).toEqual(['merge:c', 'staged:s', 'unstaged:u']);
 });
 
 test('the selected item: the remembered one, one near where it was, the first, or none', () => {
   const state = newTabState();
   const target = { path: '/r' };
   const items: Item[] = [
-    { side: 'staged', change: change('a') }, { side: 'staged', change: change('b') }, { side: 'unstaged', change: change('c') },
+    { side: 'staged', change: change('a') },
+    { side: 'staged', change: change('b') },
+    { side: 'unstaged', change: change('c') },
   ];
   // Nothing remembered: the first.
   expect(gitSelectedItem(state, target, items)).toBe(items[0]);
@@ -134,33 +139,29 @@ test('the warnings: an operation, conflicts (one or more), a detached head with 
   expect(gitWarnings(repo({ changes: [change('a', { status: 'conflicted' }), change('b', { status: 'conflicted' })] }))).toBe('2 conflicted files');
   expect(gitWarnings(repo({ detached: true, head: 'abc123' }))).toBe('Detached at abc123');
   expect(gitWarnings(repo({ detached: true }))).toBe('Detached at HEAD');
-  expect(gitWarnings(repo({ operation: 'merge', detached: true, head: 'x', changes: [change('a', { status: 'conflicted' })] })))
-    .toBe('Merge in progress · 1 conflicted file · Detached at x');
+  expect(gitWarnings(repo({ operation: 'merge', detached: true, head: 'x', changes: [change('a', { status: 'conflicted' })] }))).toBe('Merge in progress · 1 conflicted file · Detached at x');
 });
 
 test('the note of a diff names a new, deleted, renamed or mode-changed file and a binary one', () => {
   expect(gitDiffNote(null)).toBe('');
   expect(gitDiffNote(undefined)).toBe('');
-  const lines = [
-    'new file mode 100644', 'deleted file mode 100644', 'rename from old.txt', 'old mode 100644', 'new mode 100755', 'index 1..2', '--- a', '+++ b',
-  ];
+  const lines = ['new file mode 100644', 'deleted file mode 100644', 'rename from old.txt', 'old mode 100644', 'new mode 100755', 'index 1..2', '--- a', '+++ b'];
   const parsed = unchecked<ParsedDiff>({ header: lines.map((_, index) => index), lines, binary: true });
   expect(gitDiffNote(parsed)).toBe('New file · Deleted file · Renamed from old.txt · Mode 100644 · → 100755 · Binary file');
   expect(gitDiffNote(unchecked<ParsedDiff>({ header: [], lines: [], binary: false }))).toBe('');
 });
 
 test('the tree puts folders first, merges a folder with a single folder child, and lists a file with no path as itself', () => {
-  const tree = buildGitChangeTree([
-    change('src/app/a.ts'), change('src/app/b.ts'), change('z.txt'), change('src/main/x.ts'), change('docs/10.md'), change('docs/2.md'),
-    change('/'), change(''),
-  ]);
-  expect(tree.map(node => `${node.kind}:${node.name}`)).toEqual(['folder:docs', 'folder:src', 'file:', 'file:/', 'file:z.txt']);
+  const tree = buildGitChangeTree([change('src/app/a.ts'), change('src/app/b.ts'), change('z.txt'), change('src/main/x.ts'), change('docs/10.md'), change('docs/2.md'), change('/'), change('')]);
+  expect(tree.map((node) => `${node.kind}:${node.name}`)).toEqual(['folder:docs', 'folder:src', 'file:', 'file:/', 'file:z.txt']);
   const rows = gitTreeRows(tree, new Set(['src']), '');
-  expect(rows.map(row => `${row.depth}:${row.kind}:${row.key}`)).toEqual([
-    '0:folder:docs', '1:file:docs/2.md', '1:file:docs/10.md', '0:folder:src', '0:file:', '0:file:/', '0:file:z.txt',
-  ]);
-  expect(rows.find(row => row.kind === 'folder' && row.key === 'src')).toMatchObject({ count: 3, collapsed: true });
-  expect(gitTreeRows(tree, new Set(), 'staged').map(row => row.key).slice(0, 2)).toEqual(['staged/docs', 'staged/docs/2.md']);
+  expect(rows.map((row) => `${row.depth}:${row.kind}:${row.key}`)).toEqual(['0:folder:docs', '1:file:docs/2.md', '1:file:docs/10.md', '0:folder:src', '0:file:', '0:file:/', '0:file:z.txt']);
+  expect(rows.find((row) => row.kind === 'folder' && row.key === 'src')).toMatchObject({ count: 3, collapsed: true });
+  expect(
+    gitTreeRows(tree, new Set(), 'staged')
+      .map((row) => row.key)
+      .slice(0, 2),
+  ).toEqual(['staged/docs', 'staged/docs/2.md']);
 });
 
 test('a folder whose only child is a folder is one row of the tree, like the compact folders of an editor', () => {

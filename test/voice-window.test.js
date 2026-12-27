@@ -19,27 +19,92 @@ function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
   let sink = () => {};
   const createPageWindow = (kind, spec, options) => {
     const win = Object.assign(new EventEmitter(), {
-      kind, spec, options, did: [], sent: [], focused: false, webContents: Object.assign(new EventEmitter(), { send: (...args) => { win.sent.push(args); }, setWindowOpenHandler: (handler) => { win.opens = handler; } }),
-      isFocused: () => win.focused, getBounds: () => win.bounds, setBounds: (bounds) => { win.bounds = bounds; }, bounds: options.bounds, loadFile: async (file) => { win.file = file; },
-      show: () => { win.did.push('show'); }, focus: () => { win.did.push('focus'); }, showInactive: () => { win.did.push('showInactive'); },
-      close: () => { win.emit('closed'); }, destroy: () => { win.emit('closed'); },
+      kind,
+      spec,
+      options,
+      did: [],
+      sent: [],
+      focused: false,
+      webContents: Object.assign(new EventEmitter(), {
+        send: (...args) => {
+          win.sent.push(args);
+        },
+        setWindowOpenHandler: (handler) => {
+          win.opens = handler;
+        },
+      }),
+      isFocused: () => win.focused,
+      getBounds: () => win.bounds,
+      setBounds: (bounds) => {
+        win.bounds = bounds;
+      },
+      bounds: options.bounds,
+      loadFile: async (file) => {
+        win.file = file;
+      },
+      show: () => {
+        win.did.push('show');
+      },
+      focus: () => {
+        win.did.push('focus');
+      },
+      showInactive: () => {
+        win.did.push('showInactive');
+      },
+      close: () => {
+        win.emit('closed');
+      },
+      destroy: () => {
+        win.emit('closed');
+      },
     });
     made.push(win);
     return win;
   };
   const window = createVoiceWindow({
-    windows: { createPageWindow, toolWindowSettings: () => saved }, mainWindow: () => main, addSink: (each) => { sink = each; },
+    windows: { createPageWindow, toolWindowSettings: () => saved },
+    mainWindow: () => main,
+    addSink: (each) => {
+      sink = each;
+    },
     screen: { getCursorScreenPoint: () => ({ x: 1, y: 1 }), getDisplayNearestPoint: () => ({ workArea: area }) },
-    confirmations: () => ({ list: () => state.questions }), immediate: () => ({ turns: () => state.turns, dropList: () => { state.dropped++; } }), board: { view: () => state.board, windowClosed: () => { state.closed++; } },
+    confirmations: () => ({ list: () => state.questions }),
+    immediate: () => ({
+      turns: () => state.turns,
+      dropList: () => {
+        state.dropped++;
+      },
+    }),
+    board: {
+      view: () => state.board,
+      windowClosed: () => {
+        state.closed++;
+      },
+    },
   });
   return {
-    window, made, state, main, hear: (channel, ...args) => { sink(channel, args); },
-    say: (id, turn, more = {}) => { state.turns = [{ id, state: turn, ...more }]; sink('voice-turns-changed', [state.turns]); },
-    ask: (...ids) => { state.questions = ids.map(id => ({ id, sessionId: 'user:voice' })); sink('confirmations-changed', [state.questions]); },
-    plan: (board) => { state.board = board; sink('voice-board-changed', [board]); },
+    window,
+    made,
+    state,
+    main,
+    hear: (channel, ...args) => {
+      sink(channel, args);
+    },
+    say: (id, turn, more = {}) => {
+      state.turns = [{ id, state: turn, ...more }];
+      sink('voice-turns-changed', [state.turns]);
+    },
+    ask: (...ids) => {
+      state.questions = ids.map((id) => ({ id, sessionId: 'user:voice' }));
+      sink('confirmations-changed', [state.questions]);
+    },
+    plan: (board) => {
+      state.board = board;
+      sink('voice-board-changed', [board]);
+    },
   };
 }
-const clock = t => t.mock.timers.enable({ apis: ['setTimeout'] });
+const clock = (t) => t.mock.timers.enable({ apis: ['setTimeout'] });
 
 test('the user opens it: in the corner of their screen, with the keyboard; once more, it comes forward', () => {
   const app = appWith();
@@ -55,7 +120,11 @@ test('the user opens it: in the corner of their screen, with the keyboard; once 
 });
 
 test('it opens where it was left, when that is on the screen the user is on, and never larger than it', () => {
-  const at = (options) => { const app = appWith(options); app.window.open(); return app.made[0].options.bounds; };
+  const at = (options) => {
+    const app = appWith(options);
+    app.window.open();
+    return app.made[0].options.bounds;
+  };
   assert.deepEqual(at({ saved: { x: 100, y: 200, width: 500, height: 400 } }), { x: 100, y: 200, width: 500, height: 400 });
   assert.deepEqual(at({ saved: { x: 3000, y: 200, width: 500, height: 400 } }), { x: 1440 - 500 - 24, y: 49, width: 500, height: 400 });
   assert.deepEqual(at({ saved: { x: 100, y: null } }).x, 1440 - 460 - 24);
@@ -63,7 +132,7 @@ test('it opens where it was left, when that is on the screen the user is on, and
 });
 
 test('a question, a list or something not done brings it, without the keyboard; a command that was done does not', () => {
-  for (const does of [app => app.ask('q1'), app => app.say(1, 'asks'), app => app.say(1, 'failed'), app => app.say(1, 'unknown')]) {
+  for (const does of [(app) => app.ask('q1'), (app) => app.say(1, 'asks'), (app) => app.say(1, 'failed'), (app) => app.say(1, 'unknown')]) {
     const app = appWith();
     app.say(0, 'working');
     app.say(0, 'done');
@@ -132,7 +201,10 @@ test('it stays when the user opened it, went into it, or is typing in it', (t) =
   typing.say(1, 'failed');
   typing.made[0].focused = true;
   t.mock.timers.tick(60_000);
-  assert.deepEqual([opened, entered, typing].map(({ state }) => state.dropped), [0, 0, 0]);
+  assert.deepEqual(
+    [opened, entered, typing].map(({ state }) => state.dropped),
+    [0, 0, 0],
+  );
   opened.say(2, 'failed');
   assert.deepEqual(opened.made[0].did, ['showInactive', 'showInactive'], 'above the others again');
 });
@@ -155,7 +227,11 @@ test('its page hears what it shows, and nothing else', () => {
   app.hear('voice-turns-changed', []);
   app.window.open();
   for (const channel of ['voice-turns-changed', 'session-changes-changed', 'shortcuts-changed', 'terminal-data']) app.hear(channel, 1);
-  assert.deepEqual(app.made[0].sent, [['voice-turns-changed', 1], ['session-changes-changed', 1], ['shortcuts-changed', 1]]);
+  assert.deepEqual(app.made[0].sent, [
+    ['voice-turns-changed', 1],
+    ['session-changes-changed', 1],
+    ['shortcuts-changed', 1],
+  ]);
 });
 
 test('it closes with the main window, and is made again after its page fell', () => {
@@ -200,7 +276,12 @@ test('one that is not there has no keyboard, sends nothing and takes no room', (
 
 test('with a plan it is taller, where there is room, but not when the user made it their own size', () => {
   const plan = { thinking: null, problem: null, plan: { id: 'p', revision: 1, state: 'proposed', steps: [] } };
-  const heightWith = (options, board = plan) => { const app = appWith(options); app.window.open(); app.plan(board); return app.made[0].bounds; };
+  const heightWith = (options, board = plan) => {
+    const app = appWith(options);
+    app.window.open();
+    app.plan(board);
+    return app.made[0].bounds;
+  };
   assert.deepEqual(heightWith(), { x: 1440 - 460 - 24, y: 49, width: 460, height: 780 });
   assert.deepEqual(heightWith({ area: { x: 0, y: 25, width: 1440, height: 700 } }), { x: 956, y: 25, width: 460, height: 700 });
   assert.equal(heightWith({ saved: { width: 460, height: 400 } }).height, 400);

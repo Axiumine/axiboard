@@ -36,7 +36,14 @@ const run: Run = async (method, params, after) => {
  * the ⋯ of the project page opens, and a long press on the project in the
  * Projects list.
  */
-export function ProjectActions({ project, now, onClose, onSettings, onOverview, onRemoved }: {
+export function ProjectActions({
+  project,
+  now,
+  onClose,
+  onSettings,
+  onOverview,
+  onRemoved,
+}: {
   /** The project whose actions show; null hides them. */
   project: Project | null;
   now: number;
@@ -68,20 +75,33 @@ export function ProjectActions({ project, now, onClose, onSettings, onOverview, 
     rename: () => setRename({ kind: 'project', id: target.id, name: target.name }),
     'new-track': () => setRename({ kind: 'new-track', id: target.id, name: '' }),
     'new-squad': () => router.push({ pathname: '/new-squad', params: { projectId: target.id } }),
-    note: () => { openNote(target.id); },
+    note: () => {
+      openNote(target.id);
+    },
     tasks: () => router.push({ pathname: '/tasks', params: { projectId: target.id } }),
     'attach-folder': () => router.push({ pathname: '/folders', params: { projectId: target.id } }),
     star: () => run('update-project', [target.id, { starred: !target.starred }]),
     wake: () => run('update-project', [target.id, { snoozedUntil: null }]),
     snooze: () => setSnoozing(true),
     // As on the desktop: marking done asks about running work, schedules and worktrees first.
-    done: () => { toggleProjectDone(target); },
-    'stop-all': () => { stopAllInProject(target); },
+    done: () => {
+      toggleProjectDone(target);
+    },
+    'stop-all': () => {
+      stopAllInProject(target);
+    },
     'export-plan': () => setExporting(true),
-    'remove-icon': () => Alert.alert('Remove icon', `${target.name} shows its initials again.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => { run('remove-project-icon', [target.id]); } },
-    ]),
+    'remove-icon': () =>
+      Alert.alert('Remove icon', `${target.name} shows its initials again.`, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => {
+            run('remove-project-icon', [target.id]);
+          },
+        },
+      ]),
     'edit-overview': () => {
       askEdit(target.id);
       if (onOverview) onOverview();
@@ -96,25 +116,45 @@ export function ProjectActions({ project, now, onClose, onSettings, onOverview, 
     .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
   // As the desktop's menu: a project with no Git repository has no Git tab, so git init is offered here.
   if (canInit && !vcs.git) {
-    options.push({ label: 'Initialize Git in the project folder', onPress: () => { run('init-project-folder-git', [target.id], () => { queryClient.invalidateQueries({ queryKey: ['project-vcs', target.id] }); }); } });
+    options.push({
+      label: 'Initialize Git in the project folder',
+      onPress: () => {
+        run('init-project-folder-git', [target.id], () => {
+          queryClient.invalidateQueries({ queryKey: ['project-vcs', target.id] });
+        });
+      },
+    });
   }
 
   return (
     <>
       <Sheet visible={!!project} title={target.name} options={options} onClose={onClose} />
-      <Sheet
-        visible={snoozing}
-        title="Snooze until"
-        options={resolveSnoozePresets().map((preset) => ({ label: preset.label, hint: preset.whenLabel, onPress: () => run('update-project', [target.id, { snoozedUntil: preset.snoozedUntil }]) }))}
-        onClose={() => setSnoozing(false)}
-      />
+      <Sheet visible={snoozing} title="Snooze until" options={resolveSnoozePresets().map((preset) => ({ label: preset.label, hint: preset.whenLabel, onPress: () => run('update-project', [target.id, { snoozedUntil: preset.snoozedUntil }]) }))} onClose={() => setSnoozing(false)} />
       <Sheet
         visible={exporting}
         title="Export plan as Markdown"
         options={[
-          { label: 'Save on this device', hint: 'plan-tracker.md, todos.md', onPress: () => { exportPlan(target, 'save'); } },
-          { label: 'Share the plan…', hint: 'plan-tracker.md', onPress: () => { exportPlan(target, 'plan-tracker.md'); } },
-          { label: 'Share the todos…', hint: 'todos.md', onPress: () => { exportPlan(target, 'todos.md'); } },
+          {
+            label: 'Save on this device',
+            hint: 'plan-tracker.md, todos.md',
+            onPress: () => {
+              exportPlan(target, 'save');
+            },
+          },
+          {
+            label: 'Share the plan…',
+            hint: 'plan-tracker.md',
+            onPress: () => {
+              exportPlan(target, 'plan-tracker.md');
+            },
+          },
+          {
+            label: 'Share the todos…',
+            hint: 'todos.md',
+            onPress: () => {
+              exportPlan(target, 'todos.md');
+            },
+          },
         ]}
         onClose={() => setExporting(false)}
       />

@@ -10,9 +10,7 @@ import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { gitlabFile } from '@/downloads/ci';
 import { DownloadButton } from '@/downloads/DownloadButton';
-import {
-  durationText, errorTitle, isActive, JOB_ACTION_COPY, jobActions, logLines, noticeOf, statusWords, type GitlabRef, type JobAction, type LogKind,
-} from '@/gitlab/model';
+import { durationText, errorTitle, isActive, JOB_ACTION_COPY, jobActions, logLines, noticeOf, statusWords, type GitlabRef, type JobAction, type LogKind } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, useJob, useJobLog } from '@/gitlab/queries';
 import { relativeTime } from '@/sessions/model';
 import { useCapability, useConnection } from '@/store/connection';
@@ -40,7 +38,12 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
   const lines = useMemo(() => (text ? logLines(text) : []), [text]);
 
   if (!answer) {
-    return <View style={s.center}><Stack.Screen options={{ title: title || 'Job' }} /><Loading text="Reading the job…" /></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: title || 'Job' }} />
+        <Loading text="Reading the job…" />
+      </View>
+    );
   }
   if (!row) {
     return (
@@ -48,7 +51,9 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
         <Stack.Screen options={{ title: title || 'Job' }} />
         <Text style={s.emptyTitle}>{errorTitle('code' in answer ? answer.code : undefined)}</Text>
         <Text style={s.emptyText}>{('error' in answer && answer.error) || 'The job could not be read.'}</Text>
-        <Pressable onPress={() => job.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => job.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
@@ -81,9 +86,22 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
           <StatusIcon status={row.status} size={22} />
           <View style={s.flex}>
             <Text style={styles.title}>{row.name}</Text>
-            <Text style={s.faint}>{statusWords(row.status)}{row.stage ? ` · ${row.stage}` : ''} · {relativeTime(row.finishedAt ?? row.startedAt ?? row.createdAt)}{took ? ` · ${took}` : ''}</Text>
-            {row.runner ? <Text style={s.faint}>Runner: {row.runner.description || `#${row.runner.id}`}{row.tags.length ? ` · ${row.tags.join(', ')}` : ''}</Text> : null}
-            {commit ? <Text style={s.faint} numberOfLines={2}>{commit.shortId} {commit.title}</Text> : null}
+            <Text style={s.faint}>
+              {statusWords(row.status)}
+              {row.stage ? ` · ${row.stage}` : ''} · {relativeTime(row.finishedAt ?? row.startedAt ?? row.createdAt)}
+              {took ? ` · ${took}` : ''}
+            </Text>
+            {row.runner ? (
+              <Text style={s.faint}>
+                Runner: {row.runner.description || `#${row.runner.id}`}
+                {row.tags.length ? ` · ${row.tags.join(', ')}` : ''}
+              </Text>
+            ) : null}
+            {commit ? (
+              <Text style={s.faint} numberOfLines={2}>
+                {commit.shortId} {commit.title}
+              </Text>
+            ) : null}
             {row.failureReason && row.status === 'failed' ? <Text style={[s.faint, { color: colors.danger }]}>{row.failureReason.replace(/_/g, ' ')}</Text> : null}
             {row.erasedAt ? <Text style={s.faint}>Its log was erased {relativeTime(row.erasedAt)}.</Text> : null}
           </View>
@@ -96,7 +114,9 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
             </Pressable>
           ))}
           {row.pipelineId ? (
-            <Pressable onPress={() => openPipeline(gitlabRef, row.pipelineId ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>Pipeline #{row.pipelineId}</Text></Pressable>
+            <Pressable onPress={() => openPipeline(gitlabRef, row.pipelineId ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+              <Text style={s.buttonText}>Pipeline #{row.pipelineId}</Text>
+            </Pressable>
           ) : null}
           {canDownload && online && text ? <DownloadButton prepare={gitlabFile(gitlabRef, row.id, 'log', row.name)} accessibilityLabel="Download the job's log" label="Log" style={s.button} textStyle={s.buttonText} /> : null}
           {canDownload && online && row.hasArchive ? <DownloadButton prepare={gitlabFile(gitlabRef, row.id, 'artifacts', `${row.name}-artifacts`)} accessibilityLabel="Download the job's artifacts" label="Artifacts" style={s.button} textStyle={s.buttonText} /> : null}
@@ -111,7 +131,9 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
             <ScrollView horizontal nestedScrollEnabled>
               <View style={styles.log}>
                 {lines.map((line, at) => (
-                  <Text key={at} style={[styles.line, { color: LINE_COLORS[line.kind] }, line.kind === 'section' && styles.section]}>{line.text || ' '}</Text>
+                  <Text key={at} style={[styles.line, { color: LINE_COLORS[line.kind] }, line.kind === 'section' && styles.section]}>
+                    {line.text || ' '}
+                  </Text>
                 ))}
               </View>
             </ScrollView>

@@ -5,7 +5,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const calls = vi.hoisted(() => [] as string[]);
-const logged = (name: string) => () => { calls.push(name); };
+const logged = (name: string) => () => {
+  calls.push(name);
+};
 
 vi.mock('../state/bridge', () => ({ installBridge: logged('installBridge') }));
 vi.mock('../ui/tool-window', () => ({ windowPinAtLoad: logged('windowPinAtLoad') }));
@@ -27,7 +29,7 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-describe('the tool windows\' entries', () => {
+describe("the tool windows' entries", () => {
   test.each([
     ['commands', () => import('./commands'), ['installBridge', 'installCommandsWindow', 'windowPinAtLoad']],
     ['prompt-improver', () => import('./prompt-improver'), ['installBridge', 'installPromptImproverWindow']],
@@ -61,7 +63,7 @@ describe('the tool windows\' entries', () => {
       document.dispatchEvent(new Event('DOMContentLoaded'));
       document.dispatchEvent(new Event('DOMContentLoaded'));
       expect(calls.at(-1)).toBe('startFileWindow');
-      expect(calls.filter(c => c === 'startFileWindow')).toHaveLength(1);
+      expect(calls.filter((c) => c === 'startFileWindow')).toHaveLength(1);
     });
   });
 });

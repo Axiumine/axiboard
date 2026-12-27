@@ -30,12 +30,7 @@ interface ReadAnswer<Head, Timeline> {
  * Put the issue and the notes of `answer` into `detail`: after the first page of notes (or the next one, when `more`).
  * @returns the timeline that was read, or null when the read failed and `detail` says why
  */
-export function takeIssueRead<Head, Item, Timeline extends { items: Item[] }>(
-  detail: ReadDetail<Head, Item>,
-  answer: ReadAnswer<Head, Timeline>,
-  more: boolean,
-  empty: Timeline,
-): Timeline | null {
+export function takeIssueRead<Head, Item, Timeline extends { items: Item[] }>(detail: ReadDetail<Head, Item>, answer: ReadAnswer<Head, Timeline>, more: boolean, empty: Timeline): Timeline | null {
   if (!answer.ok) {
     detail.error = answer.error || 'Could not read the issue.';
     return null;
@@ -50,12 +45,7 @@ export function takeIssueRead<Head, Item, Timeline extends { items: Item[] }>(
  * Read an issue's page with `steps.fetch` and give the answer to `steps.apply`, unless a newer read of the page has taken its place.
  * The view is told (`bump`) when the read starts and when its answer is in.
  */
-export async function readIssuePage<Head, Item, Answer>(
-  view: { bump(): void },
-  detail: ReadingDetail<Head, Item>,
-  more: boolean,
-  steps: { fetch: () => Promise<Answer>; apply: (answer: Answer) => void },
-): Promise<void> {
+export async function readIssuePage<Head, Item, Answer>(view: { bump(): void }, detail: ReadingDetail<Head, Item>, more: boolean, steps: { fetch: () => Promise<Answer>; apply: (answer: Answer) => void }): Promise<void> {
   const request = ++detail.request;
   detail.loading = !more;
   detail.loadingMore = more;

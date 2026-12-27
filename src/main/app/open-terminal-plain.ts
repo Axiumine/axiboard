@@ -39,19 +39,33 @@ export function startPlain(launch: Launch, made: Made): Started {
   // should resolve normally from their profile/PATH.
   const terminalEnv: Record<string, string> = {
     ...deps.cleanPtyEnv,
-    TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6', FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
+    TERM: 'xterm-256color',
+    COLORTERM: 'truecolor',
+    TERM_PROGRAM: 'iTerm.app',
+    TERM_PROGRAM_VERSION: '3.6.6',
+    FORCE_COLOR: '3',
+    ITERM_SESSION_ID: '1',
   };
   delete terminalEnv.CLAUDECODE;
   const terminalLaunch = shellStart(launch, terminalEnv);
-  const pty = deps.spawnSessionPty(shell, terminalLaunch.args, {
-    name: 'xterm-256color',
-    cols: 120,
-    rows: 30,
-    cwd: isWsl ? deps.os.homedir() : projectPath,
-    env: terminalLaunch.env,
-  }, {
-    sid: sessionId, kind: 'terminal', shell: deps.path.basename(shell), projectPath,
-    projectId: sessionOptions?.projectId, trackId: sessionOptions?.trackId,
-  });
+  const pty = deps.spawnSessionPty(
+    shell,
+    terminalLaunch.args,
+    {
+      name: 'xterm-256color',
+      cols: 120,
+      rows: 30,
+      cwd: isWsl ? deps.os.homedir() : projectPath,
+      env: terminalLaunch.env,
+    },
+    {
+      sid: sessionId,
+      kind: 'terminal',
+      shell: deps.path.basename(shell),
+      projectPath,
+      projectId: sessionOptions?.projectId,
+      trackId: sessionOptions?.trackId,
+    },
+  );
   return { pty };
 }

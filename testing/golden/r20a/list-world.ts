@@ -16,13 +16,11 @@ import { PICONS } from '../../../src/renderer/ui/icons';
 import { fieldsIn, isList } from '../../../src/common/unknown-values';
 import { need } from '../../need-value';
 import { callPage, isNodeLike, jsonList } from '../read';
+import { BLOG, EMPTY, GLOBAL_NAMES, HOME, LOOSE_FOLDERS, NAP, NOW, OLD, SHOP, WEB, WOKE, defaultProjectsUi, restartSessions } from './list-world-data';
+import type { Json } from './list-world-data';
 
-export const NOW = Date.UTC(2026, 0, 1, 12);
-export const HOME = '/work/demo';
-const MIN = 60_000;
-const DAY = 86_400_000;
+export { NOW, HOME, SHOP, WEB, BLOG, NAP, WOKE, EMPTY, GLOBAL_NAMES };
 
-type Json = Record<string, unknown>;
 type Fn = (...args: never[]) => unknown;
 
 export interface World {
@@ -109,8 +107,8 @@ export const plainValue = (value: unknown): unknown => {
     seen.add(v);
     let out: unknown;
     if (isMap(v)) out = { map: [...v].map(([k, x]) => [k, walk(x, depth + 1)]) };
-    else if (isSet(v)) out = { set: [...v].map(x => walk(x, depth + 1)) };
-    else if (isList(v)) out = v.map(x => walk(x, depth + 1));
+    else if (isSet(v)) out = { set: [...v].map((x) => walk(x, depth + 1)) };
+    else if (isList(v)) out = v.map((x) => walk(x, depth + 1));
     else if (v instanceof Date) out = v.toISOString();
     else out = Object.fromEntries(Object.entries(o).map(([k, x]) => [k, walk(x, depth + 1)]));
     seen.delete(v);
@@ -123,7 +121,7 @@ const hash = (text: string): string => `svg:${createHash('sha1').update(text).di
 
 /** A menu's rows: items, and what a menu leaves out (null, false, undefined). */
 type MenuRows = (Json | null | false | undefined)[];
-const isMenuRows = (value: unknown): value is MenuRows => isList(value) && value.every(row => !row || typeof row === 'object');
+const isMenuRows = (value: unknown): value is MenuRows => isList(value) && value.every((row) => !row || typeof row === 'object');
 function menuRows(value: unknown): MenuRows {
   if (!isMenuRows(value)) throw new TypeError(`not a menu: ${String(value)}`);
   return value;
@@ -152,7 +150,7 @@ export function menuItem(items: unknown, ...labels: string[]): Json {
   let found: Json | undefined;
   for (const label of labels) {
     found = level.find((item): item is Json => !!item && item.label === label);
-    if (!found) throw new Error(`no menu item "${label}" in ${JSON.stringify(plainMenu(level).map(i => (i ? fieldsIn(i).label : undefined)))}`);
+    if (!found) throw new Error(`no menu item "${label}" in ${JSON.stringify(plainMenu(level).map((i) => (i ? fieldsIn(i).label : undefined)))}`);
     level = menuRows(found.submenu ?? []);
   }
   return need(found, 'menu item');
@@ -165,111 +163,19 @@ export async function pressItem(items: unknown, ...labels: string[]): Promise<un
   return callPage(item, 'onClick');
 }
 
-// ---- Demo data ----
-
-const at = (minutesAgo: number): number => NOW - minutesAgo * MIN;
-let counter = 0;
-/** A session row as the sidebar's tree has it. */
-export const session = (sessionId: string, minutesAgo: number, fields: Json = {}): Json => ({
-  sessionId, type: 'claude', runtime: 'claude', name: null, summary: `Work on ${sessionId}`, projectPath: `${HOME}/shop`,
-  event: at(minutesAgo), modified: new Date(at(minutesAgo)).toISOString(), messageCount: 3 + (counter++ % 4), ...fields,
-});
-
-const SHOP_T1 = [session('a1', 5, { state: 'running', trackId: 't1' }), session('a2', 180, { trackId: 't1' })];
-const SHOP_ARCHIVED = [session('a5', 3000, { archived: 1 })];
-
-export const SHOP = (): Json => ({
-  id: 'p1', name: 'Shop <demo>', slug: 'shop', root: `${HOME}/shop`, status: 'active', starred: true, starRank: 1,
-  folders: [{ path: `${HOME}/shop`, mode: 'in-place' }, { path: `${HOME}/shop.worktrees/feat`, mode: 'worktree', branch: 'feat/cart' }],
-  tracks: [
-    { id: 't1', name: 'Build', cwd: `${HOME}/shop/app`, cli: 'claude', status: 'active', sessions: SHOP_T1.map(s => ({ ...s })) },
-    { id: 't2', name: 'Docs', cwd: null, cli: null, status: 'done', sessions: [] },
-  ],
-  sessions: [
-    session('a3', 2 * 1440, { projectId: 'p1' }),
-    session('a4', 1440, { projectId: 'p1', starred: 1, pinRank: 0 }),
-  ],
-  archivedSessions: SHOP_ARCHIVED.map(s => ({ ...s })),
-});
-export const WEB = (): Json => ({
-  id: 'p2', name: 'Web', slug: 'web', root: `${HOME}/web`, status: 'active', starred: true, starRank: 0, folders: [], tracks: [],
-  sessions: [session('b1', 2, { state: 'attention', projectId: 'p2' }), session('b2', 30, { state: 'running', projectId: 'p2' })],
-});
-/** Twelve older sessions (the "Older" group is longer than the drawer's limit), two pinned, one running. */
-export const BLOG = (): Json => ({
-  id: 'p3', name: 'Blog', slug: 'blog', root: `${HOME}/blog`, status: 'active', starred: false, folders: [],
-  tracks: [{ id: 't3', name: 'Posts', cwd: null, cli: 'codex', status: 'active', sessions: [session('c16', 90, { trackId: 't3' })] }],
-  sessions: [
-    ...Array.from({ length: 12 }, (_, i) => session(`c${i + 1}`, 40 * 1440 + i * 10, { projectId: 'p3' })),
-    session('c13', 6 * 1440, { projectId: 'p3', starred: 1, pinRank: 1 }),
-    session('c14', 5 * 1440, { projectId: 'p3', starred: 1, pinRank: 0 }),
-    session('c15', 1, { projectId: 'p3', state: 'running' }),
-  ],
-});
-export const NAP = (): Json => ({
-  id: 'p4', name: 'Nap', slug: 'nap', root: `${HOME}/nap`, status: 'active', starred: false, folders: [], tracks: [],
-  snoozedUntil: new Date(NOW + 3 * DAY).toISOString(), snoozedAt: new Date(NOW - DAY).toISOString(),
-  sessions: [session('d1', 60, { projectId: 'p4' })],
-});
-export const OLD = (): Json => ({
-  id: 'p5', name: 'Old', slug: 'old', root: `${HOME}/old`, status: 'done', starred: false, folders: [], tracks: [],
-  sessions: [session('e1', 20 * 1440, { projectId: 'p5' })],
-});
-/** Woke from a snooze and not opened yet. */
-export const WOKE = (): Json => ({
-  id: 'p6', name: 'Woke', slug: 'woke', root: `${HOME}/woke`, status: 'active', starred: false, folders: [], tracks: [],
-  snoozedUntil: new Date(NOW - 2 * 60 * MIN).toISOString(), snoozedAt: new Date(NOW - DAY).toISOString(),
-  sessions: [session('f1', 1000, { projectId: 'p6' })],
-});
-
-/** A project with nothing in it, and a track with nothing in it. */
-export const EMPTY = (): Json => ({
-  id: 'p8', name: 'Empty', slug: 'empty', root: `${HOME}/empty`, status: 'active', starred: false, folders: [],
-  tracks: [{ id: 't9', name: 'Ideas', cwd: null, cli: null, status: 'active', sessions: [] }], sessions: [],
-});
-
-export const LOOSE_FOLDERS = (): Json[] => [
-  { projectPath: `${HOME}/loose`, sessions: [session('o1', 10, { projectPath: `${HOME}/loose` }), session('o2', 2 * 1440, { projectPath: `${HOME}/loose` })] },
-  { projectPath: `${HOME}/stale`, sessions: [session('o3', 10 * 1440, { projectPath: `${HOME}/stale` })] },
-  { projectPath: `${HOME}/many`, sessions: Array.from({ length: 13 }, (_, i) => session(`m${i + 1}`, 60 + i, { projectPath: `${HOME}/many` })) },
-];
-
-export const defaultProjectsUi = (): Json => ({
-  selectedProjectId: null, navigationByProject: new Map(), trackByProject: {}, groupMode: 'time', expandedProjects: {},
-  searchDrawerOverride: new Map(), otherOpen: false, otherFolders: {}, expandedLists: {}, working: false, doneOpen: false,
-  snoozedOpen: false, doneCardsOpen: {}, snoozedKey: '', archivedOpen: {}, files: new Map(), git: new Map(), searchShown: [],
-});
-
-/** The names of the World that are page globals (all but the scenario knobs and the effects log). */
-export const GLOBAL_NAMES = [
-  'projectsContent', 'projectViewer', 'terminalHeader', 'searchInput', 'searchMatchIds', 'searchExcluded', 'cachedProjectTree',
-  'cachedProjectTreeAll', 'cachedProjects', 'cachedAllProjects', 'showArchived', 'visibleSessionCount', 'sessionMaxAgeDays',
-  'activeSessionId', 'sessionMap', 'responseReadySessions', 'projectsUi', 'PROJECT_WINDOW_TAB_LABELS', 'PICONS',
-  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'archivedCounts', 'groupState', 'runningTasksFor', 'findTreeProject',
-  'starIconSvg', 'markButtonHtml', 'stateDot', 'projectDotState', 'isSessionRunning', 'buildSessionRow', 'buildArchivedSection',
-  'archivedSessionsOf', 'currentProjectTree', 'projectSearchResults', 'loadProjects', 'loadProjectFiles', 'projectSnoozedKey',
-  'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',
-  'selectSession', 'saveProjectsUi', 'projectForSession', 'selectedProject', 'setActiveSession', 'updateProjectStatusDots',
-  'setProjectTab', 'rememberProjectOverview', 'showRememberedProjectView', 'noteScreen', 'trackColors', 'launchFromTrack',
-  'launchTargetFor', 'currentLaunchIndex', 'launchGroupOf', 'launchMenuItems', 'splitMenuItems', 'splitLayouts', 'launchTerminalSession',
-  'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionDialog', 'openProjectTabWindow', 'promptNewTrack',
-  'showSquadDialog', 'openProjectNote', 'renameProjectFlow', 'showScheduleDialog', 'snoozeMenuItems', 'stopAllInProject',
-  'toggleProjectDone', 'removeProjectFlow', 'runningWorkInProject', 'anyRunningWork', 'sessionsOfTrack', 'openSession',
-  'showTrackInDrawer', 'renameTrackFlow', 'toggleTrackDone', 'deleteTrackFlow', 'pathBasename', 'isPathInside', 'sessionTitle',
-  'persistTerminalSession', 'confirmAndStopSession', 'showResumeSessionDialog', 'forkSession', 'clearUnread', 'markUnread',
-  'refreshSidebar', 'showJsonlViewer', 'toggleSessionStar', 'renameSessionFlow', 'isDismissibleSession', 'dismissSession',
-  'toggleArchiveSession', 'attachFolderFlow', 'showContextMenu', 'showPromptDialog', 'forgetTerminalHistory', 'AppTheme',
-] as const;
-
 /** The state a scenario starts from: the same on both sides. */
 export function createWorld(document: Document): World {
-  counter = 0;
+  restartSessions();
   const effects: unknown[] = [];
-  const rec = (name: string, ...args: unknown[]): void => { effects.push({ name, args: args.map(plainValue) }); };
-  const recorder = <R,>(name: string, answer?: (...args: never[]) => R) => (...args: never[]): R | undefined => {
-    rec(name, ...args);
-    return answer ? answer(...args) : undefined;
+  const rec = (name: string, ...args: unknown[]): void => {
+    effects.push({ name, args: args.map(plainValue) });
   };
+  const recorder =
+    <R>(name: string, answer?: (...args: never[]) => R) =>
+    (...args: never[]): R | undefined => {
+      rec(name, ...args);
+      return answer ? answer(...args) : undefined;
+    };
   const projectsContent = document.createElement('div');
   projectsContent.id = 'projects-content';
   document.body.appendChild(projectsContent);
@@ -285,7 +191,9 @@ export function createWorld(document: Document): World {
   const folders = LOOSE_FOLDERS();
   const world: World = {
     effects,
-    projectsContent, projectViewer, terminalHeader,
+    projectsContent,
+    projectViewer,
+    terminalHeader,
     searchInput: { value: '' },
     searchMatchIds: null,
     searchExcluded: { query: null, sessions: new Set(), projects: new Set() },
@@ -312,7 +220,7 @@ export function createWorld(document: Document): World {
     promptAnswer: null,
     AppTheme: undefined,
 
-    projectSessionsAll: (project: Json) => [...jsonList(project.sessions || []), ...jsonList(project.tracks || []).flatMap(t => jsonList(t.sessions || []))],
+    projectSessionsAll: (project: Json) => [...jsonList(project.sessions || []), ...jsonList(project.tracks || []).flatMap((t) => jsonList(t.sessions || []))],
     sessionEventTime: (s: Json) => Number(s.event || 0),
     sessionState: (s: Json) => (typeof s.state === 'string' ? s.state : ''),
     fileContent: (project: Json, name: string) => world.files[`${project.id}/${name}`] ?? null,
@@ -326,7 +234,7 @@ export function createWorld(document: Document): World {
       return best;
     },
     runningTasksFor: (project: Json) => world.tasksRunning[String(project.id)] || 0,
-    findTreeProject: (id: string) => world.cachedProjectTreeAll.projects.find(p => p.id === id) || null,
+    findTreeProject: (id: string) => world.cachedProjectTreeAll.projects.find((p) => p.id === id) || null,
     starIconSvg: (filled: boolean, size = 14) => `<svg class="star" data-filled="${filled}" width="${size}" height="${size}"></svg>`,
     markButtonHtml: (project: Json, size = 28) => `<button type="button" class="proj-mark-btn" title="Change icon" data-size="${size}">${String(project.name).slice(0, 1)}</button>`,
     stateDot: (state: string, extra = '') => `<span class="proj-dot ${state} ${extra}"></span>`,
@@ -354,12 +262,20 @@ export function createWorld(document: Document): World {
       return row;
     },
     // The same two as React components (the list renders its rows in its React tree), giving the same markup.
-    SessionRow: ({ project, session: s, className, showTrack, extraClass, rowProps, noArchive, children }: { project: Json; session: Json; className?: string; showTrack?: boolean; extraClass?: string; rowProps?: Json; noArchive?: boolean; children?: ReactNode }) => createElement('div', {
-      className: (className || 'pane-session') + (extraClass ? ` ${extraClass}` : ''), 'data-session-id': String(s.sessionId), draggable: 'false', 'data-project-of-row': String(project.id), ...rowProps,
-    },
-    createElement('span', { className: 'pane-row-title' }, `${s.sessionId}${showTrack === false ? '' : ' +track'}${s.archived ? ' (archived)' : ''}`),
-    noArchive ? null : createElement('button', { type: 'button', className: 'pane-row-archive' }, 'x'),
-    children),
+    SessionRow: ({ project, session: s, className, showTrack, extraClass, rowProps, noArchive, children }: { project: Json; session: Json; className?: string; showTrack?: boolean; extraClass?: string; rowProps?: Json; noArchive?: boolean; children?: ReactNode }) =>
+      createElement(
+        'div',
+        {
+          className: (className || 'pane-session') + (extraClass ? ` ${extraClass}` : ''),
+          'data-session-id': String(s.sessionId),
+          draggable: 'false',
+          'data-project-of-row': String(project.id),
+          ...rowProps,
+        },
+        createElement('span', { className: 'pane-row-title' }, `${s.sessionId}${showTrack === false ? '' : ' +track'}${s.archived ? ' (archived)' : ''}`),
+        noArchive ? null : createElement('button', { type: 'button', className: 'pane-row-archive' }, 'x'),
+        children,
+      ),
     ArchivedSection: ({ project, sessions, sectionKey, options }: { project: Json; sessions: Json[]; sectionKey: string; options: Json }) => createElement('div', { className: 'pane-archived', 'data-key': sectionKey }, `Archived ${sessions.length} of ${project.id} ${JSON.stringify(options)}`),
     archivedSessionsOf: (project: Json) => jsonList(project.archivedSessions || []),
     buildArchivedSection: (project: Json, sessions: Json[], key: string, options: Json) => {
@@ -372,15 +288,19 @@ export function createWorld(document: Document): World {
     currentProjectTree: () => (world.showArchived ? world.cachedProjectTreeAll : world.cachedProjectTree),
     projectSearchResults: (projects: Json[], o: { matchIds: Set<string>; excludedProjects: Set<string>; excludedSessions: Set<string> }) =>
       projects
-        .filter(p => !o.excludedProjects.has(String(p.id)))
-        .map(project => ({ project, sessions: world.projectSessionsAll(project).filter(s => o.matchIds.has(String(s.sessionId)) && !o.excludedSessions.has(String(s.sessionId))) }))
-        .filter(r => r.sessions.length),
+        .filter((p) => !o.excludedProjects.has(String(p.id)))
+        .map((project) => ({ project, sessions: world.projectSessionsAll(project).filter((s) => o.matchIds.has(String(s.sessionId)) && !o.excludedSessions.has(String(s.sessionId))) }))
+        .filter((r) => r.sessions.length),
     loadProjects: recorder('loadProjects'),
     loadProjectFiles: async (project: Json, options: { names: string[] }) => {
       rec('loadProjectFiles', project.id, options);
       for (const name of options.names) world.files[`${project.id}/${name}`] = name === 'todos.md' ? '- [ ] a\n- [x] b\n' : '## [x] Phase 1: One\n- [x] a\n\n## Phase 2: Two\n- [ ] b\n';
     },
-    projectSnoozedKey: (projects: Json[]) => projects.filter(p => p.snoozedUntil).map(p => p.id).join(','),
+    projectSnoozedKey: (projects: Json[]) =>
+      projects
+        .filter((p) => p.snoozedUntil)
+        .map((p) => p.id)
+        .join(','),
     armProjectWakeTimer: recorder('armProjectWakeTimer', (projects: Json[]) => projects.length),
     isProjectSnoozed: (project: Json) => !!project.snoozedUntil && Date.parse(String(project.snoozedUntil)) > NOW && project.status !== 'done',
     showNewProjectDialog: recorder('showNewProjectDialog'),
@@ -393,12 +313,15 @@ export function createWorld(document: Document): World {
       const projects = world.cachedProjectTreeAll.projects;
       for (const project of projects) {
         const all = world.projectSessionsAll(project);
-        if (all.some(x => x.sessionId === s.sessionId) || jsonList(project.archivedSessions || []).some(x => x.sessionId === s.sessionId)) return { project, byCwd: false };
+        if (all.some((x) => x.sessionId === s.sessionId) || jsonList(project.archivedSessions || []).some((x) => x.sessionId === s.sessionId)) return { project, byCwd: false };
       }
       return null;
     },
-    selectedProject: () => world.cachedProjectTreeAll.projects.find(p => p.id === (world.projectsUi as Json).selectedProjectId) || null,
-    setActiveSession: (id: string | null) => { rec('setActiveSession', id); world.activeSessionId = id; },
+    selectedProject: () => world.cachedProjectTreeAll.projects.find((p) => p.id === (world.projectsUi as Json).selectedProjectId) || null,
+    setActiveSession: (id: string | null) => {
+      rec('setActiveSession', id);
+      world.activeSessionId = id;
+    },
     updateProjectStatusDots: recorder('updateProjectStatusDots'),
     setProjectTab: recorder('setProjectTab'),
     rememberProjectOverview: recorder('rememberProjectOverview'),
@@ -412,7 +335,10 @@ export function createWorld(document: Document): World {
     launchMenuItems: (s: Json) => (s.launchedBy ? [{ label: `Launched by ${s.launchedBy}`, onClick: () => rec('launchMenuItem', s.sessionId) }] : []),
     splitMenuItems: (s: Json) => (s.type === 'terminal' ? [] : [{ label: 'Open in split', splitItem: true, onClick: () => rec('split', s.sessionId) }]),
     launchTerminalSession: recorder('launchTerminalSession'),
-    resolveDefaultSessionOptions: async (target: Json) => { rec('resolveDefaultSessionOptions', target); return { model: 'demo' }; },
+    resolveDefaultSessionOptions: async (target: Json) => {
+      rec('resolveDefaultSessionOptions', target);
+      return { model: 'demo' };
+    },
     launchNewSession: recorder('launchNewSession'),
     showNewSessionDialog: recorder('showNewSessionDialog'),
     openProjectTabWindow: recorder('openProjectTabWindow'),
@@ -427,7 +353,7 @@ export function createWorld(document: Document): World {
     removeProjectFlow: recorder('removeProjectFlow'),
     runningWorkInProject: (project: Json) => world.runningWork[String(project.id)] || { sessions: [], tasks: [], busy: [] },
     anyRunningWork: (work: { sessions: unknown[]; tasks: unknown[]; busy: unknown[] }) => !!(work.sessions.length || work.tasks.length || work.busy.length),
-    sessionsOfTrack: (project: Json, trackKey: string) => jsonList(project.tracks || []).find(t => t.id === trackKey)?.sessions || [],
+    sessionsOfTrack: (project: Json, trackKey: string) => jsonList(project.tracks || []).find((t) => t.id === trackKey)?.sessions || [],
     openSession: recorder('openSession'),
     showTrackInDrawer: recorder('showTrackInDrawer'),
     renameTrackFlow: recorder('renameTrackFlow'),
@@ -450,8 +376,14 @@ export function createWorld(document: Document): World {
     dismissSession: recorder('dismissSession'),
     toggleArchiveSession: recorder('toggleArchiveSession'),
     attachFolderFlow: recorder('attachFolderFlow'),
-    showContextMenu: (items: unknown, position: unknown) => { world.lastMenu = items; rec('showContextMenu', { items: plainMenu(items), position }); },
-    showPromptDialog: async (options: Json) => { rec('showPromptDialog', options); return (world.promptAnswer as string | null | undefined) ?? null; },
+    showContextMenu: (items: unknown, position: unknown) => {
+      world.lastMenu = items;
+      rec('showContextMenu', { items: plainMenu(items), position });
+    },
+    showPromptDialog: async (options: Json) => {
+      rec('showPromptDialog', options);
+      return (world.promptAnswer as string | null | undefined) ?? null;
+    },
     forgetTerminalHistory: recorder('forgetTerminalHistory'),
   };
   for (const project of tree.projects) for (const s of world.projectSessionsAll(project)) world.sessionMap.set(String(s.sessionId), s);

@@ -34,21 +34,28 @@ export function useFactoryState(projectId: string): FactoryLoad {
 
   useEffect(() => {
     let live = true;
-    const done = (next: Loaded): void => { if (live) setLoaded(next); };
+    const done = (next: Loaded): void => {
+      if (live) setLoaded(next);
+    };
     if (typeof api?.getFactoryState !== 'function') {
       done({ state: null, error: 'The factory is not available here.' });
       return undefined;
     }
-    api.getFactoryState(projectId).then(answer => done(loadedOf(answer)), (cause: unknown) => done({ state: null, error: errorMessage(cause) }));
-    return () => { live = false; };
+    api.getFactoryState(projectId).then(
+      (answer) => done(loadedOf(answer)),
+      (cause: unknown) => done({ state: null, error: errorMessage(cause) }),
+    );
+    return () => {
+      live = false;
+    };
   }, [api, projectId, round]);
 
-  useIpcEvent(api?.onFactoryChanged, changed => {
-    if (changed === projectId) setRound(before => before + 1);
+  useIpcEvent(api?.onFactoryChanged, (changed) => {
+    if (changed === projectId) setRound((before) => before + 1);
   });
   const retry = useCallback(() => {
     setLoaded(null);
-    setRound(before => before + 1);
+    setRound((before) => before + 1);
   }, []);
   return { state: loaded?.state ?? null, error: loaded?.error ?? null, retry };
 }

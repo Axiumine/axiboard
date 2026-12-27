@@ -26,7 +26,7 @@ export function fileReaders({ db }: FileReadersDeps, sessions: ProjectSessions):
     added: addedReader,
     pinned: pinnedReader({
       pinned: () => normalizeOpenedFiles(db.getSetting(OPENED_FILES_SETTING)).pinned,
-      describe: files => describeOpenedFiles(() => ({ pinned: files }), { home: os.homedir() }),
+      describe: (files) => describeOpenedFiles(() => ({ pinned: files }), { home: os.homedir() }),
     }),
     memoryFile: memoryFileReader,
     brief: briefReader,

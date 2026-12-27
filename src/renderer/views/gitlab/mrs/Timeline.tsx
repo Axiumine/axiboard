@@ -16,9 +16,23 @@ import type { TimelineItem } from './model';
 import { NoteCard, cardOfNote } from './NoteCard';
 
 const EVENT_ICONS = new Map<string, keyof typeof PICONS>([
-  ['approved', 'check'], ['unapproved', 'x'], ['merged', 'merge'], ['auto-merge', 'merge'], ['closed', 'x'], ['reopened', 'refresh'], ['draft', 'pencil'],
-  ['commit', 'branch'], ['assignee', 'file'], ['reviewer', 'file'], ['label', 'tag'], ['milestone', 'list'], ['title', 'pencil'], ['description', 'pencil'],
-  ['branch', 'branch'], ['resolved', 'check'], ['mention', 'link'],
+  ['approved', 'check'],
+  ['unapproved', 'x'],
+  ['merged', 'merge'],
+  ['auto-merge', 'merge'],
+  ['closed', 'x'],
+  ['reopened', 'refresh'],
+  ['draft', 'pencil'],
+  ['commit', 'branch'],
+  ['assignee', 'file'],
+  ['reviewer', 'file'],
+  ['label', 'tag'],
+  ['milestone', 'list'],
+  ['title', 'pencil'],
+  ['description', 'pencil'],
+  ['branch', 'branch'],
+  ['resolved', 'check'],
+  ['mention', 'link'],
 ]);
 
 /** The first line of a system note, without the marks of Markdown, and the lines after it. */
@@ -35,9 +49,16 @@ function Event({ ctx, event }: Readonly<{ ctx: MrCtx; event: EventItem }>): Reac
   return (
     <div className={`pr-event pr-event--${event.type}`}>
       <span className="pr-event-icon">{icon ? <Icon name={icon} size={12} /> : null}</span>
-      <span className="pr-event-text"><b>{event.actor.username}</b>{` ${first}`}</span>
+      <span className="pr-event-text">
+        <b>{event.actor.username}</b>
+        {` ${first}`}
+      </span>
       <When iso={event.createdAt} />
-      {rest ? <div className="pr-event-body pr-md"><SafeHtml html={markdownHtml(rest, webOf(ctx.ctl.target))} fallbackText={rest} /></div> : null}
+      {rest ? (
+        <div className="pr-event-body pr-md">
+          <SafeHtml html={markdownHtml(rest, webOf(ctx.ctl.target))} fallbackText={rest} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -49,13 +70,23 @@ function Reply({ ctx, thread }: Readonly<{ ctx: MrCtx; thread: ThreadItem }>): R
   const { drafts } = ctx.detail;
   return (
     <PrEditor
-      editorKey={key} drafts={drafts} placeholder="Reply" cancel focus
+      editorKey={key}
+      drafts={drafts}
+      placeholder="Reply"
+      cancel
+      focus
       buttons={[{ act: 'reply', label: 'Reply', primary: true }]}
       preview={previewer(webOf(ctx.ctl.target))}
-      onCancel={() => { ctx.detail.editing = null; ctx.ctl.bump(); }}
+      onCancel={() => {
+        ctx.detail.editing = null;
+        ctx.ctl.bump();
+      }}
       onAction={async (_act, text, ui) => {
         const answer = await reply(ctx, thread.id, text);
-        if (!answer.ok) { ui.setError(answer.error || 'GitLab did not take the reply.'); return; }
+        if (!answer.ok) {
+          ui.setError(answer.error || 'GitLab did not take the reply.');
+          return;
+        }
         drafts.set(key, '');
       }}
     />
@@ -64,10 +95,16 @@ function Reply({ ctx, thread }: Readonly<{ ctx: MrCtx; thread: ThreadItem }>): R
 
 function ThreadHead({ thread }: Readonly<{ thread: ThreadItem }>): ReactElement {
   const place = thread.position;
-  const line = place ? place.newLine ?? place.oldLine : null;
+  const line = place ? (place.newLine ?? place.oldLine) : null;
   return (
     <div className="pr-thread-head">
-      {place ? <span className="pr-thread-path mono" title={place.path}>{line ? `${place.path}:${line}` : place.path}</span> : <span className="pr-muted">Thread</span>}
+      {place ? (
+        <span className="pr-thread-path mono" title={place.path}>
+          {line ? `${place.path}:${line}` : place.path}
+        </span>
+      ) : (
+        <span className="pr-muted">Thread</span>
+      )}
       {thread.resolved ? <span className="pr-flag pr-flag--ok">{'Resolved' + (thread.resolvedBy ? ' by ' + thread.resolvedBy.username : '')}</span> : null}
     </div>
   );
@@ -78,9 +115,32 @@ function ThreadActions({ ctx, thread }: Readonly<{ ctx: MrCtx; thread: ThreadIte
   const replying = detail.editing === `reply:${thread.id}`;
   return (
     <div className="pr-thread-actions">
-      {replying ? <Reply ctx={ctx} thread={thread} /> : <button type="button" className="ws-btn ws-btn--sm" data-act="reply" onClick={() => { detail.editing = `reply:${thread.id}`; ctl.bump(); }}>Reply</button>}
+      {replying ? (
+        <Reply ctx={ctx} thread={thread} />
+      ) : (
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          data-act="reply"
+          onClick={() => {
+            detail.editing = `reply:${thread.id}`;
+            ctl.bump();
+          }}
+        >
+          Reply
+        </button>
+      )}
       {thread.resolvable && !replying ? (
-        <button type="button" className="ws-ghost ws-ghost--sm" data-act="resolve" onClick={() => { void setResolved(ctx, thread.id, !thread.resolved); }}>{thread.resolved ? 'Unresolve thread' : 'Resolve thread'}</button>
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm"
+          data-act="resolve"
+          onClick={() => {
+            void setResolved(ctx, thread.id, !thread.resolved);
+          }}
+        >
+          {thread.resolved ? 'Unresolve thread' : 'Resolve thread'}
+        </button>
       ) : null}
     </div>
   );
@@ -96,8 +156,12 @@ function Thread({ ctx, thread }: Readonly<{ ctx: MrCtx; thread: ThreadItem }>): 
   return (
     <div className={`pr-thread${thread.resolved ? ' is-resolved' : ''}`} data-thread={thread.id}>
       <ThreadHead thread={thread} />
-      {thread.resolved ? <button type="button" className="pr-thread-toggle" aria-expanded={open} onClick={toggle}>{open ? 'Hide the thread' : 'Show the thread'}</button> : null}
-      {open ? thread.notes.map(note => <NoteCard key={note.id} ctx={ctx} card={cardOfNote(note)} compact />) : null}
+      {thread.resolved ? (
+        <button type="button" className="pr-thread-toggle" aria-expanded={open} onClick={toggle}>
+          {open ? 'Hide the thread' : 'Show the thread'}
+        </button>
+      ) : null}
+      {open ? thread.notes.map((note) => <NoteCard key={note.id} ctx={ctx} card={cardOfNote(note)} compact />) : null}
       {open ? <ThreadActions ctx={ctx} thread={thread} /> : null}
     </div>
   );

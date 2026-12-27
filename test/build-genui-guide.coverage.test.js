@@ -20,7 +20,9 @@ function run(args, { current }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'genui-cov-'));
   try {
     const preload = path.join(dir, 'file.cjs');
-    fs.writeFileSync(preload, `
+    fs.writeFileSync(
+      preload,
+      `
 const fs = require('node:fs');
 const { syncBuiltinESMExports } = require('node:module');
 const isGuide = (file) => String(file).endsWith('genui-guide.generated.json');
@@ -30,7 +32,8 @@ fs.existsSync = (file) => (isGuide(file) ? ${current === null ? 'false' : 'true'
 fs.readFileSync = (file, ...rest) => (isGuide(file) ? ${JSON.stringify(current)} : read(file, ...rest));
 fs.writeFileSync = (file, text) => { process.stdout.write('WROTE ' + require('node:path').basename(String(file)) + ' ' + String(text).length + '\\n'); };
 syncBuiltinESMExports();
-`);
+`,
+    );
     return spawnSync(process.execPath, ['--require', preload, SCRIPT, ...args], { encoding: 'utf8', cwd: ROOT });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

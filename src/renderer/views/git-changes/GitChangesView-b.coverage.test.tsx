@@ -14,39 +14,44 @@ import type { GitChange, GitRepo, Item } from './changes-model';
 import { callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
-const DIFF = [
-  'diff --git a/f.ts b/f.ts', '--- a/f.ts', '+++ b/f.ts',
-  '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three',
-  '@@ -10,2 +10,4 @@', ' ten', '+eleven', '+twelve', '\\ No newline at end of file', '',
-].join('\n');
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
+const DIFF = ['diff --git a/f.ts b/f.ts', '--- a/f.ts', '+++ b/f.ts', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three', '@@ -10,2 +10,4 @@', ' ten', '+eleven', '+twelve', '\\ No newline at end of file', ''].join('\n');
 const original = { ...pageDeps };
 const showContextMenu = vi.fn();
 let n = 0;
 let calls: unknown[][];
 
 /** A change whose two status letters (index, then working tree) are `codes`. */
-const change = (path: string, status: string, codes: string, extra: Partial<GitChange> = {}): GitChange => (
-  { path, status, indexStatus: codes.charAt(0), worktreeStatus: codes.charAt(1), ...extra }
-);
-const repoOf = (changes: GitChange[]): GitRepo => (
-  { path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes }
-);
+const change = (path: string, status: string, codes: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status, indexStatus: codes.charAt(0), worktreeStatus: codes.charAt(1), ...extra });
+const repoOf = (changes: GitChange[]): GitRepo => ({ path: '/work/shop', git: true, branch: 'main', ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes });
 const FILE = change('f.ts', 'modified', ' M');
 
-interface Options { diff?: Record<string, unknown> | (() => Promise<unknown>); api?: Record<string, unknown>; changes?: GitChange[] }
+interface Options {
+  diff?: Record<string, unknown> | (() => Promise<unknown>);
+  api?: Record<string, unknown>;
+  changes?: GitChange[];
+}
 
 async function mount({ diff = { ok: true, diff: DIFF, diffId: 'd1' }, api = {}, changes = [FILE] }: Options = {}) {
   calls = [];
-  const method = (name: string, answer: unknown) => (...args: unknown[]) => { calls.push([name, ...args]); return Promise.resolve(answer); };
-  Object.assign(window, { api: {
-    getProjectGitInfo: method('info', { ok: true, repositories: [repoOf(changes)] }),
-    getProjectGitDiff: typeof diff === 'function' ? diff : method('diff', diff),
-    stageProjectGitFiles: method('stage', { ok: true }),
-    stageProjectGitLines: method('lines', { ok: true }),
-    discardProjectGitFiles: method('discard', { ok: true }),
-    ...api,
-  } });
+  const method =
+    (name: string, answer: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      return Promise.resolve(answer);
+    };
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: method('info', { ok: true, repositories: [repoOf(changes)] }),
+      getProjectGitDiff: typeof diff === 'function' ? diff : method('diff', diff),
+      stageProjectGitFiles: method('stage', { ok: true }),
+      stageProjectGitLines: method('lines', { ok: true }),
+      discardProjectGitFiles: method('discard', { ok: true }),
+      ...api,
+    },
+  });
   const body = document.createElement('div');
   document.body.appendChild(body);
   const project = { id: `gcv-b-${++n}` };
@@ -59,7 +64,7 @@ const one = (body: HTMLElement, selector: string): HTMLElement => unchecked<HTML
 const all = (body: HTMLElement, selector: string): HTMLElement[] => [...body.querySelectorAll<HTMLElement>(selector)];
 const gutter = (body: HTMLElement, index: number): HTMLElement => one(body, `.git-dl[data-index="${index}"] .git-dl-gutter`);
 const line = (body: HTMLElement, index: number): HTMLElement => one(body, `.git-dl[data-index="${index}"]`);
-const pickedLines = (body: HTMLElement): number[] => all(body, '.git-dl.picked').map(row => Number(row.dataset.index));
+const pickedLines = (body: HTMLElement): number[] => all(body, '.git-dl.picked').map((row) => Number(row.dataset.index));
 const parsed = DiffModel.parseUnifiedDiff(DIFF);
 const CHANGED = DiffModel.changedLineIndices(parsed);
 const FIRST = unchecked<number>(CHANGED.at(0));
@@ -68,7 +73,10 @@ beforeEach(() => {
   localStorage.clear();
   showContextMenu.mockClear();
   Object.assign(pageDeps, {
-    showContextMenu, fileIconHtml: () => '<i class="fi"></i>', gitGraphRefreshAfterCommit: vi.fn(), knIsAttached: () => false,
+    showContextMenu,
+    fileIconHtml: () => '<i class="fi"></i>',
+    gitGraphRefreshAfterCommit: vi.fn(),
+    knIsAttached: () => false,
     gitChangesConfirm: () => Promise.resolve(true),
   });
 });
@@ -76,7 +84,7 @@ afterEach(() => {
   Object.assign(pageDeps, original);
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
+  delete unchecked<{ createUnifiedMergeViewer?: unknown }>(window).createUnifiedMergeViewer;
 });
 
 test('a change listed on no side leaves the pane asking for a file', async () => {
@@ -114,17 +122,17 @@ test('a diff with no text, and a binary or too long one, are shown as they are, 
 test('the hunks show their lines, with the end-of-file note apart', async () => {
   const { body } = await mount();
   expect(all(body, '.git-hunk')).toHaveLength(2);
-  expect(all(body, '.git-hunk-range').map(range => range.textContent)).toEqual(['@@ -1,3 +1,3 @@', '@@ -10,2 +10,4 @@']);
+  expect(all(body, '.git-hunk-range').map((range) => range.textContent)).toEqual(['@@ -1,3 +1,3 @@', '@@ -10,2 +10,4 @@']);
   expect(one(body, '.git-dl.eof .git-dl-text').textContent).toBe('No newline at end of file');
   expect(line(body, FIRST).classList.contains('remove')).toBe(true);
   expect(one(body, '.git-dl.context .git-dl-text').textContent).toBe('one');
-  expect(all(body, '.git-dl-sign').map(sign => sign.textContent)).toContain('−');
+  expect(all(body, '.git-dl-sign').map((sign) => sign.textContent)).toContain('−');
 });
 
 test('a click in the gutter picks a line, again unpicks it, and the button says how many are picked', async () => {
   const { body } = await mount();
   const [first, second, third] = unchecked<[number, number, number]>(CHANGED);
-  expect((unchecked<HTMLButtonElement>(one(body, '.git-pick-act'))).disabled).toBe(true);
+  expect(unchecked<HTMLButtonElement>(one(body, '.git-pick-act')).disabled).toBe(true);
   expect(one(body, '.git-pick-act').textContent).toBe('Stage Selected Lines');
   expect(one(body, '.git-pick-clear').hidden).toBe(true);
   fireEvent.mouseDown(gutter(body, first));
@@ -191,7 +199,7 @@ test('Clear drops the picked lines, and the stage button sends them', async () =
   fireEvent.mouseUp(document);
   fireEvent.click(one(body, '.git-pick-act'));
   await tick();
-  expect(calls.find(call => call[0] === 'lines')?.slice(3)).toEqual(['f.ts', 'unstaged', 'd1', [first, second]]);
+  expect(calls.find((call) => call[0] === 'lines')?.slice(3)).toEqual(['f.ts', 'unstaged', 'd1', [first, second]]);
   fireEvent.mouseDown(gutter(body, first));
   fireEvent.mouseUp(document);
   fireEvent.click(one(body, '.git-pick-clear'));
@@ -202,11 +210,11 @@ test('a hunk is staged from its own button, and the whole file from the button o
   const { body } = await mount();
   fireEvent.click(unchecked<HTMLElement>(all(body, '.git-hunk-act').at(1)));
   await tick();
-  expect(calls.find(call => call[0] === 'lines')?.[6]).toEqual(DiffModel.changedLineIndices(parsed, 1));
+  expect(calls.find((call) => call[0] === 'lines')?.[6]).toEqual(DiffModel.changedLineIndices(parsed, 1));
   expect(one(body, '.git-file-act').textContent).toBe('Stage File');
   fireEvent.click(one(body, '.git-file-act'));
   await tick();
-  expect(calls.find(call => call[0] === 'stage')?.slice(3)).toEqual([['f.ts'], true]);
+  expect(calls.find((call) => call[0] === 'stage')?.slice(3)).toEqual([['f.ts'], true]);
 });
 
 test('on the staged side the buttons unstage, and a conflicted file is marked as resolved', async () => {
@@ -217,7 +225,7 @@ test('on the staged side the buttons unstage, and a conflicted file is marked as
   expect(one(staged.body, '.git-hunk-act').textContent).toBe('Unstage Hunk');
   fireEvent.click(one(staged.body, '.git-file-act'));
   await tick();
-  expect(calls.find(call => call[0] === 'stage')?.[4]).toBe(false);
+  expect(calls.find((call) => call[0] === 'stage')?.[4]).toBe(false);
   const conflicted = await mount({ changes: [change('f.ts', 'conflicted', 'UU')] });
   expect(one(conflicted.body, '.git-file-act').textContent).toBe('Mark as Resolved');
   expect(one(conflicted.body, '.git-diff-side').textContent).toBe('Merge conflict');
@@ -263,10 +271,12 @@ test('the Edit button opens the file in the pane, Save follows what is typed, an
     },
   });
   const save = vi.fn(() => Promise.resolve({ ok: true, version: 'v2' }));
-  const { body } = await mount({ api: {
-    readProjectGitEditFile: () => Promise.resolve({ ok: true, version: 'v1', base: 'base', content: 'file text' }),
-    saveProjectGitEditFile: save,
-  } });
+  const { body } = await mount({
+    api: {
+      readProjectGitEditFile: () => Promise.resolve({ ok: true, version: 'v1', base: 'base', content: 'file text' }),
+      saveProjectGitEditFile: save,
+    },
+  });
   fireEvent.click(one(body, '.git-edit-act'));
   await tick();
   expect(one(body, '.git-diff-side').textContent).toBe('Editing');
@@ -278,9 +288,9 @@ test('the Edit button opens the file in the pane, Save follows what is typed, an
   expect(saveButton.disabled).toBe(true);
   expect(saveButton.textContent).toBe('Save');
   text.value = 'changed';
-  (unchecked<{ onDocChange(): void }>(viewer.options)).onDocChange();
+  unchecked<{ onDocChange(): void }>(viewer.options).onDocChange();
   await tick();
-  expect((unchecked<HTMLButtonElement>(one(body, '.git-edit-save'))).disabled).toBe(false);
+  expect(unchecked<HTMLButtonElement>(one(body, '.git-edit-save')).disabled).toBe(false);
   fireEvent.click(one(body, '.git-edit-save'));
   await tick();
   expect(save).toHaveBeenCalled();
@@ -300,14 +310,19 @@ test('Save says it is saving while the file is written', async () => {
     },
   });
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
-  const { body } = await mount({ api: {
-    readProjectGitEditFile: () => Promise.resolve({ ok: true, version: 'v1', base: 'base', content: 'file text' }),
-    saveProjectGitEditFile: () => new Promise((resolve) => { gate.release = resolve; }),
-  } });
+  const { body } = await mount({
+    api: {
+      readProjectGitEditFile: () => Promise.resolve({ ok: true, version: 'v1', base: 'base', content: 'file text' }),
+      saveProjectGitEditFile: () =>
+        new Promise((resolve) => {
+          gate.release = resolve;
+        }),
+    },
+  });
   fireEvent.click(one(body, '.git-edit-act'));
   await tick();
   text.value = 'changed';
-  (unchecked<{ onDocChange(): void }>(viewer.options)).onDocChange();
+  unchecked<{ onDocChange(): void }>(viewer.options).onDocChange();
   await tick();
   fireEvent.click(one(body, '.git-edit-save'));
   await tick();

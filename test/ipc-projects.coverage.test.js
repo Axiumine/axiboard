@@ -12,35 +12,55 @@ const path = require('node:path');
 const projectsIpc = require(srcPaths.file('ipc/projects'));
 
 let dir;
-beforeEach(() => { dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-projects-'))); });
+beforeEach(() => {
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-projects-')));
+});
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 /** register() with fakes; `over` replaces any dependency, `settings` is what getSetting answers. */
 function world(over = {}, settings = {}) {
   const ipc = fakeIpc();
   const log = { calls: [], errors: [], settings: { ...settings }, reads: [], writes: [] };
-  const note = (name, answer) => (...args) => { log.calls.push([name, ...args]); return typeof answer === 'function' ? answer(...args) : answer; };
-  const record = names => Object.fromEntries(names.map(name => [name, note(name, { from: name })]));
+  const note =
+    (name, answer) =>
+    (...args) => {
+      log.calls.push([name, ...args]);
+      return typeof answer === 'function' ? answer(...args) : answer;
+    };
+  const record = (names) => Object.fromEntries(names.map((name) => [name, note(name, { from: name })]));
   const ctx = {
     activeSessions: new Map(),
     BrowserWindow: { fromWebContents: () => null },
     buildProjectsFromCache: note('buildProjectsFromCache', ['built']),
-    console: { error: message => log.errors.push(message) },
+    console: { error: (message) => log.errors.push(message) },
     dbModule: {
-      getProject: note('getProject', { root: '/proj/root' }), getTrack: note('getTrack', { projectId: 'p1', name: 'Track' }), setSessionAssignment: note('setSessionAssignment'),
+      getProject: note('getProject', { root: '/proj/root' }),
+      getTrack: note('getTrack', { projectId: 'p1', name: 'Track' }),
+      setSessionAssignment: note('setSessionAssignment'),
       withImmediateTransaction: (fn) => {
         log.inside = true;
-        try { return fn(); } finally { log.inside = false; }
+        try {
+          return fn();
+        } finally {
+          log.inside = false;
+        }
       },
     },
     deleteCachedFolder: note('deleteCachedFolder'),
     deleteSearchFolder: note('deleteSearchFolder'),
     deleteSetting: note('deleteSetting'),
-    dialog: { showOpenDialog: async (win, options) => { log.calls.push(['showOpenDialog', win, options]); return log.picked ?? { canceled: false, filePaths: ['/a', '/b'] }; } },
-    encodeProjectPath: p => p.replace(/[/\\]/g, '-'),
+    dialog: {
+      showOpenDialog: async (win, options) => {
+        log.calls.push(['showOpenDialog', win, options]);
+        return log.picked ?? { canceled: false, filePaths: ['/a', '/b'] };
+      },
+    },
+    encodeProjectPath: (p) => p.replace(/[/\\]/g, '-'),
     fs,
-    getSetting: key => {
-      if (key === 'global') { log.reads.push(log.inside === true); }
+    getSetting: (key) => {
+      if (key === 'global') {
+        log.reads.push(log.inside === true);
+      }
       return log.settings[key];
     },
     guarded: wrappers.guarded,
@@ -53,12 +73,12 @@ function world(over = {}, settings = {}) {
     notifyRendererProjectsChanged: note('notify'),
     opencodeTools: { settingsChanged: note('opencodeSettingsChanged') },
     path,
-    pickerStartFolder: note('pickerStartFolder', folders => `start of ${folders.join(',')}`),
+    pickerStartFolder: note('pickerStartFolder', (folders) => `start of ${folders.join(',')}`),
     populateCacheViaWorker: note('populateCacheViaWorker'),
     projectFolderPaths: note('projectFolderPaths', ['/f1', '/f2']),
     projects: {
       ...record(['updateProject', 'setStarredOrder', 'setProjectIcon', 'projectIcon', 'deleteProject', 'detachFolder', 'createTrack', 'updateTrack', 'projectsRoot', 'buildProjectTree']),
-      createProject: note('createProject', async spec => ({ project: spec.noId ? undefined : { id: 'p9' } })),
+      createProject: note('createProject', async (spec) => ({ project: spec.noId ? undefined : { id: 'p9' } })),
       attachFolder: note('attachFolder', async (id, spec) => (spec.fail ? { error: 'no' } : { ok: true })),
       assignSession: note('assignSession', (sessionId, projectId, trackId) => (sessionId === 'bad' ? { error: 'unknown session' } : { ok: true, projectId, trackId })),
       deleteTrack: note('deleteTrack', (id, options) => (id === 't-fail' ? { error: 'cannot' } : { sessionIds: ['s-listed'], archived: options.archiveSessions })),
@@ -69,17 +89,19 @@ function world(over = {}, settings = {}) {
     renderProjectIcon: note('renderProjectIcon', async (name) => (name === 'bad.png' ? { error: 'not an image' } : { png: 'PNG' })),
     sessionIndexer: { initialComplete: true },
     setSetting: (key, value) => {
-      if (key === 'global') { log.writes.push(log.inside === true); }
+      if (key === 'global') {
+        log.writes.push(log.inside === true);
+      }
       log.settings[key] = value;
       log.calls.push(['setSetting', key, value]);
     },
     sweepPendingLaunches: note('sweepPendingLaunches'),
     trustFolders: note('trustFolders'),
-    trustingNewFolders: fn => fn,
+    trustingNewFolders: (fn) => fn,
     ...over,
   };
   projectsIpc.register(ipc.ipcMain, ctx);
-  const called = name => log.calls.filter(c => c[0] === name);
+  const called = (name) => log.calls.filter((c) => c[0] === name);
   return { ipc, ctx, log, called };
 }
 
@@ -101,7 +123,13 @@ test('the folder picker is over the window that asked, starts where the project 
   assert.equal(await w.ipc.invoke('browse-folders'), null);
   w.log.picked = { canceled: false, filePaths: [] };
   assert.equal(await w.ipc.invoke('browse-folder'), null);
-  assert.equal(await world().ipc.invoke('browse-folder').then(() => 'ok'), 'ok', 'with no window of the sender, the main window is used');
+  assert.equal(
+    await world()
+      .ipc.invoke('browse-folder')
+      .then(() => 'ok'),
+    'ok',
+    'with no window of the sender, the main window is used',
+  );
 });
 
 test('a project is added: its folder and a seed transcript are made, the folder indexed, and the folder remembered', async () => {
@@ -165,7 +193,11 @@ test('removing a project hides it, drops its cache and search entries and its se
   const fresh = world();
   assert.deepEqual(fresh.ipc.invoke('remove-project', '/p'), { ok: true });
   assert.deepEqual(fresh.log.settings.global.hiddenProjects, ['/p']);
-  const failing = world({ deleteCachedFolder: () => { throw new Error('locked'); } });
+  const failing = world({
+    deleteCachedFolder: () => {
+      throw new Error('locked');
+    },
+  });
   assert.deepEqual(failing.ipc.invoke('remove-project', '/p'), { error: 'locked' });
 });
 
@@ -196,7 +228,7 @@ test('a project made trusts its folders and remembers the last one added; a spec
   const noId = world();
   await noId.ipc.invoke('create-project', { noId: true });
   assert.deepEqual(noId.called('trustFolders'), []);
-  const unset = world({ projects: { createProject: async spec => ({ error: 'no name', spec }) } });
+  const unset = world({ projects: { createProject: async (spec) => ({ error: 'no name', spec }) } });
   assert.deepEqual(await unset.ipc.invoke('create-project', undefined), { error: 'no name', spec: {} }, 'no spec is an empty one');
 });
 
@@ -216,11 +248,21 @@ test('the project handlers that pass on to projects.ts default their patch to {}
   await w.ipc.invoke('update-track', 't1');
   await w.ipc.invoke('get-projects-root');
   const names = ['updateProject', 'setStarredOrder', 'setProjectIcon', 'projectIcon', 'deleteProject', 'detachFolder', 'createTrack', 'updateTrack', 'projectsRoot'];
-  const seen = names.flatMap(name => w.called(name));
+  const seen = names.flatMap((name) => w.called(name));
   assert.deepEqual(seen, [
-    ['updateProject', 'p1', { a: 1 }], ['updateProject', 'p1', {}], ['setStarredOrder', ['p2', 'p1']], ['setProjectIcon', 'p1', 'png'],
-    ['projectIcon', 'p1'], ['deleteProject', 'p1'], ['detachFolder', 'p1', '/f', { keep: true }], ['detachFolder', 'p1', '/f', {}],
-    ['createTrack', 'p1', { name: 'T' }], ['createTrack', 'p1', {}], ['updateTrack', 't1', { name: 'U' }], ['updateTrack', 't1', {}], ['projectsRoot'],
+    ['updateProject', 'p1', { a: 1 }],
+    ['updateProject', 'p1', {}],
+    ['setStarredOrder', ['p2', 'p1']],
+    ['setProjectIcon', 'p1', 'png'],
+    ['projectIcon', 'p1'],
+    ['deleteProject', 'p1'],
+    ['detachFolder', 'p1', '/f', { keep: true }],
+    ['detachFolder', 'p1', '/f', {}],
+    ['createTrack', 'p1', { name: 'T' }],
+    ['createTrack', 'p1', {}],
+    ['updateTrack', 't1', { name: 'U' }],
+    ['updateTrack', 't1', {}],
+    ['projectsRoot'],
   ]);
 });
 
@@ -249,7 +291,12 @@ test('a folder is attached and remembered unless it fails, and a spec of nothing
 test('a session is placed in a project and a track, and a raw terminal keeps its own descriptor in step', async () => {
   const terminal = { isPlainTerminal: true, projectId: 'old', trackId: 'old' };
   const agent = { projectId: 'old', trackId: 'old' };
-  const w = world({ activeSessions: new Map([['term', terminal], ['agent', agent]]) });
+  const w = world({
+    activeSessions: new Map([
+      ['term', terminal],
+      ['agent', agent],
+    ]),
+  });
   assert.deepEqual(await w.ipc.invoke('set-session-assignment', 'term', 'p1', 't1'), { ok: true, projectId: 'p1', trackId: 't1' });
   assert.deepEqual([terminal.projectId, terminal.trackId], ['p1', 't1']);
   await w.ipc.invoke('set-session-assignment', 'term', '', 't1');
@@ -287,7 +334,20 @@ test('deleting a track names it on the sessions that were in it and stops those 
   assert.equal(kept.ctx.activeSessions.get('s').trackId, null);
   assert.deepEqual(await world().ipc.invoke('delete-track', 't-fail'), { error: 'cannot' });
   assert.deepEqual(await world({ dbModule: { getTrack: () => null } }).ipc.invoke('delete-track', 't1'), { error: 'Track not found' });
-  const sturdy = world({ activeSessions: new Map([['s', session({ pty: { kill: () => { throw new Error('gone'); } } })]]) });
+  const sturdy = world({
+    activeSessions: new Map([
+      [
+        's',
+        session({
+          pty: {
+            kill: () => {
+              throw new Error('gone');
+            },
+          },
+        }),
+      ],
+    ]),
+  });
   await sturdy.ipc.invoke('delete-track', 't1', { archiveSessions: true });
   assert.deepEqual(sturdy.log.errors, ['[delete-track] stop failed']);
 });
@@ -304,7 +364,11 @@ test('the project list fills the cache first when the index has not finished, an
   w.log.pending = true;
   w.ipc.invoke('get-projects');
   assert.equal(w.called('sweepPendingLaunches').length, 1);
-  const broken = world({ reconcileCacheFromFilesystem: () => { throw new Error('disk'); } });
+  const broken = world({
+    reconcileCacheFromFilesystem: () => {
+      throw new Error('disk');
+    },
+  });
   assert.deepEqual(broken.ipc.invoke('get-projects'), []);
   assert.deepEqual(broken.log.errors, ['Error listing projects:']);
 });
@@ -325,7 +389,11 @@ test('a check of the folders that fails after the wait is logged, and the next o
   mock.timers.enable({ apis: ['setTimeout'] });
   t.after(() => mock.timers.reset());
   let checks = 0;
-  const w = world({ reconcileCacheFromFilesystem: () => { if (++checks === 2) throw new Error('disk'); } });
+  const w = world({
+    reconcileCacheFromFilesystem: () => {
+      if (++checks === 2) throw new Error('disk');
+    },
+  });
   w.ipc.invoke('get-projects');
   w.ipc.invoke('get-projects');
   mock.timers.tick(30_000);

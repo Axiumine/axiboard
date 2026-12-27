@@ -10,7 +10,12 @@ import { keep, patchedFiles, targetsOf, withoutDocuments } from './targets';
 import { countOf, isRecord, parseLine, partText, recordOf, sizeOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
 import { isList } from '../../common/unknown-values';
 
-interface Totals { input: number; cached: number; written: number; output: number }
+interface Totals {
+  input: number;
+  cached: number;
+  written: number;
+  output: number;
+}
 
 interface CodexState {
   model: string;
@@ -78,15 +83,15 @@ function durationOf(duration: unknown): number | undefined {
 
 /** The files of a change, as a list or by their paths. */
 function changedFiles(changes: unknown): string[] {
-  const files = isList(changes) ? changes.map(change => textOf(recordOf(change).path)) : Object.keys(recordOf(changes));
+  const files = isList(changes) ? changes.map((change) => textOf(recordOf(change).path)) : Object.keys(recordOf(changes));
   return files.filter(Boolean).map(keep);
 }
 
 const DONE: Record<string, (item: Record<string, unknown>) => { tool: string; targets: string[] }> = {
-  CommandExecution: item => ({ tool: 'Bash', targets: [keep(commandOf(item.command))] }),
-  McpToolCall: item => ({ tool: `mcp__${textOf(item.server)}__${textOf(item.tool)}`, targets: [''] }),
-  FileChange: item => ({ tool: 'Edit', targets: changedFiles(item.changes) }),
-  WebSearch: item => ({ tool: 'WebSearch', targets: [keep(textOf(item.query))] }),
+  CommandExecution: (item) => ({ tool: 'Bash', targets: [keep(commandOf(item.command))] }),
+  McpToolCall: (item) => ({ tool: `mcp__${textOf(item.server)}__${textOf(item.tool)}`, targets: [''] }),
+  FileChange: (item) => ({ tool: 'Edit', targets: changedFiles(item.changes) }),
+  WebSearch: (item) => ({ tool: 'WebSearch', targets: [keep(textOf(item.query))] }),
 };
 
 function endOf(item: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
@@ -113,8 +118,12 @@ function doneEvents(payload: Record<string, unknown>, at: string, agent: string 
   return [
     { kind: 'call', id, at: iso(payload.started_at_ms, at), agent, ...read(item) },
     {
-      kind: 'result', id, at: iso(payload.completed_at_ms, at), state: endOf(item),
-      ...(durationMs !== undefined && { durationMs }), ...(outputChars !== undefined && { outputChars }),
+      kind: 'result',
+      id,
+      at: iso(payload.completed_at_ms, at),
+      state: endOf(item),
+      ...(durationMs !== undefined && { durationMs }),
+      ...(outputChars !== undefined && { outputChars }),
     },
   ];
 }
@@ -127,12 +136,19 @@ const totalsOf = (usage: Record<string, unknown>): Totals => ({
 });
 
 const since = (before: Totals, now: Totals): Totals => ({
-  input: now.input - before.input, cached: now.cached - before.cached, written: now.written - before.written, output: now.output - before.output,
+  input: now.input - before.input,
+  cached: now.cached - before.cached,
+  written: now.written - before.written,
+  output: now.output - before.output,
 });
 
 /** Codex counts what it read from the cache, and wrote to it, among the input. */
 const tokensOf = ({ input, cached, written, output }: Totals): TokenCounts => ({
-  input: Math.max(0, input - cached - written), output, cacheRead: cached, cacheWrite: written, cacheWriteLong: 0,
+  input: Math.max(0, input - cached - written),
+  output,
+  cacheRead: cached,
+  cacheWrite: written,
+  cacheWriteLong: 0,
 });
 
 class CodexReader implements LineReader {
@@ -183,7 +199,7 @@ class CodexReader implements LineReader {
       this.#readLate(textOf(payload.call_id), at, outputChars);
       return;
     }
-    this.#state.waiting = this.#state.waiting.filter(other => other !== call);
+    this.#state.waiting = this.#state.waiting.filter((other) => other !== call);
     this.#sink(call);
     this.#sink({ kind: 'result', id: call.id, at, state: failed(payload.output) ? 'error' : 'ok', ...(outputChars !== undefined && { outputChars }) });
   }
@@ -203,7 +219,7 @@ class CodexReader implements LineReader {
     const events = doneEvents(payload, at, this.#agent);
     if (!events) return;
     const [{ id }] = events;
-    if (this.#state.waiting.some(call => call.id === id && TOLD_TWICE.has(call.tool))) this.#state.told = [...this.#state.told, id].slice(-REMEMBERED);
+    if (this.#state.waiting.some((call) => call.id === id && TOLD_TWICE.has(call.tool))) this.#state.told = [...this.#state.told, id].slice(-REMEMBERED);
     this.#state.waiting = this.#state.waiting.filter(({ tool }) => !TOLD_TWICE.has(tool));
     events.forEach(this.#sink);
   }

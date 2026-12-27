@@ -34,7 +34,7 @@ function reveal(hit: { scrollIntoView?: (options: ScrollIntoViewOptions) => void
 /** A repaint wipes the mark of the current hit; Enter puts it on the next one (actNextHit). */
 function markCurrent(current: number | null): void {
   const hits = document.querySelectorAll('#act-steps .act-hit');
-  hits.forEach(h => h.classList.remove('is-current'));
+  hits.forEach((h) => h.classList.remove('is-current'));
   const hit = current === null ? null : hits[current];
   if (hit) {
     hit.classList.add('is-current');
@@ -42,27 +42,40 @@ function markCurrent(current: number | null): void {
   }
 }
 
+/** Move the current mark `by` hits on; false when the page has none. */
+function stepHit(store: Store, by: number): boolean {
+  const hits = document.querySelectorAll('#act-steps .act-hit');
+  if (!hits.length) return false;
+  store.logHit = ((store.logHit || 0) + by + hits.length) % hits.length;
+  store.current = store.logHit;
+  return true;
+}
+
 export function useLogSearch({ store, repaint, bump, version, kind }: Searched): LogSearch {
   const searchRef = React.useRef<HTMLInputElement>(null);
   const [hitsLabel, setHitsLabel] = React.useState('');
   const searchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  React.useEffect(() => () => { if (searchTimer.current) clearTimeout(searchTimer.current); }, []);
+  React.useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
+  );
 
   const onSearchText = (text: string): void => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => { store.logSearch = text; repaint(); }, 200);
-  };
-
-  const nextHit = (by: number): void => {
-    const hits = document.querySelectorAll('#act-steps .act-hit');
-    if (!hits.length) return;
-    store.logHit = ((store.logHit || 0) + by + hits.length) % hits.length;
-    store.current = store.logHit;
-    bump();
+    searchTimer.current = setTimeout(() => {
+      store.logSearch = text;
+      repaint();
+    }, 200);
   };
 
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>): void => {
-    if (e.key === 'Enter') { e.preventDefault(); nextHit(e.shiftKey ? -1 : 1); return; }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (stepHit(store, e.shiftKey ? -1 : 1)) bump();
+      return;
+    }
     if (e.key !== 'Escape' || !e.currentTarget.value) return;
     e.preventDefault();
     e.stopPropagation();

@@ -12,7 +12,8 @@ const path = require('path');
 test('deleting tracks retains their names and optionally archives only their sessions', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-delete-track-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db'))});
       db.insertTrack({ id: 'keep', projectId: 'project', name: 'Keep work', created: '2026-09-05' });
@@ -42,7 +43,9 @@ test('deleting tracks retains their names and optionally archives only their ses
       const reopened = require(${JSON.stringify(srcPaths.file('db'))});
       assert.equal(reopened.getMeta('done').formerTrackName, 'Finished work');
       reopened.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -55,7 +58,8 @@ test('deleting tracks retains their names and optionally archives only their ses
 test('projects tables and session_meta columns are added to an older database', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-projects-'));
   try {
-    const seed = runInElectronNode(`
+    const seed = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       db.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, name TEXT, starred INTEGER DEFAULT 0, archived INTEGER DEFAULT 0)');
@@ -76,7 +80,9 @@ test('projects tables and session_meta columns are added to an older database', 
         branchName TEXT, created TEXT NOT NULL, modified TEXT NOT NULL
       )\`);
       db.prepare("INSERT INTO projects (id, name, slug, root, created, modified) VALUES ('p1', 'P', 'p', '/tmp/p', 'x', 'x')").run();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(seed.status, 0, seed.stderr);
 
     const r = loadDbModule(dir);
@@ -88,7 +94,9 @@ test('projects tables and session_meta columns are added to an older database', 
     for (const col of ['launchedBy', 'squadId', 'squadName', 'controlTokenHash', 'opencodeText']) assert.ok(state.metaCols.includes(col), `${col} added to an older session_meta`);
     assert.ok(state.projectCols.includes('defaultCwd'), 'defaultCwd added to an existing projects table');
 
-    const after = JSON.parse(runInElectronNode(`
+    const after = JSON.parse(
+      runInElectronNode(
+        `
       const db = require(${JSON.stringify(srcPaths.file('db.js'))});
       db.setSessionAssignment('s1', 'p1', null);
       db.setSessionAssignment('s2', 'p1', 't1');
@@ -97,11 +105,17 @@ test('projects tables and session_meta columns are added to an older database', 
       console.log(JSON.stringify({
         s1: db.getMeta('s1'), s2: db.getMeta('s2'), s3: db.getMeta('s3'), s4: db.getMeta('s4'),
       }));
-    `, dir).stdout.trim().split('\n').pop());
+    `,
+        dir,
+      )
+        .stdout.trim()
+        .split('\n')
+        .pop(),
+    );
     assert.equal(after.s1.name, 'kept', 'assignment does not touch the name');
     assert.equal(after.s1.starred, 1, 'assignment does not touch the star');
     assert.equal(after.s1.projectId, 'p1');
-    assert.equal(after.s3.projectId, 'p1', 'copy creates the fork\'s row');
+    assert.equal(after.s3.projectId, 'p1', "copy creates the fork's row");
     assert.equal(after.s2.projectId, null, 'move clears the temporary id');
     assert.equal(after.s4.projectId, 'p1');
     assert.equal(after.s4.trackId, 't1');
@@ -117,7 +131,8 @@ test('projects tables and session_meta columns are added to an older database', 
 test('foreign higher-version database is reconciled, not crashed', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-foreign-'));
   try {
-    const seed = runInElectronNode(`
+    const seed = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       db.exec(\`CREATE TABLE session_cache (
@@ -132,7 +147,9 @@ test('foreign higher-version database is reconciled, not crashed', () => {
       db.prepare("INSERT INTO settings (key, value) VALUES ('db_version', '5')").run();
       db.prepare("INSERT INTO session_cache (sessionId, folder, modified) VALUES ('s1', 'f1', '2026-01-01T00:00:00Z')").run();
       db.prepare("INSERT INTO cache_meta (folder, indexMtimeMs) VALUES ('f1', 123)").run();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(seed.status, 0, seed.stderr);
 
     const r = loadDbModule(dir);
@@ -159,7 +176,8 @@ test('runtime/sessionFile are added without dropping cached rows', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-harness-'));
   try {
     // A realistic pre-upgrade DB: current schema through fileMtime, no harness.
-    const seed = runInElectronNode(`
+    const seed = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       db.exec(\`CREATE TABLE session_cache (
@@ -173,13 +191,17 @@ test('runtime/sessionFile are added without dropping cached rows', () => {
       db.prepare(\`INSERT INTO session_cache (sessionId, folder, projectPath, summary, modified, fileMtime)
         VALUES ('old-1', '-Users-me-proj', '/Users/me/proj', 'hello', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')\`).run();
       db.prepare("INSERT INTO cache_meta (folder, indexMtimeMs) VALUES ('-Users-me-proj', 123)").run();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(seed.status, 0, seed.stderr);
 
     const r = loadDbModule(dir);
     assert.equal(r.status, 0, r.stderr);
 
-    const row = JSON.parse(runInElectronNode(`
+    const row = JSON.parse(
+      runInElectronNode(
+        `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       console.log(JSON.stringify({
@@ -187,7 +209,13 @@ test('runtime/sessionFile are added without dropping cached rows', () => {
         cacheCount: db.prepare('SELECT COUNT(*) c FROM session_cache').get().c,
         metaCount: db.prepare('SELECT COUNT(*) c FROM cache_meta').get().c,
       }));
-    `, dir).stdout.trim().split('\n').pop());
+    `,
+        dir,
+      )
+        .stdout.trim()
+        .split('\n')
+        .pop(),
+    );
 
     assert.equal(row.cacheCount, 1, 'no re-index forced');
     assert.equal(row.metaCount, 1, 'folder index gate kept');
@@ -205,7 +233,8 @@ test('runtime/sessionFile are added without dropping cached rows', () => {
 test('a pre-existing runtime column is adopted, not duplicated', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-adopt-'));
   try {
-    const seed = runInElectronNode(`
+    const seed = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       db.exec(\`CREATE TABLE session_cache (
@@ -220,7 +249,9 @@ test('a pre-existing runtime column is adopted, not duplicated', () => {
       db.prepare("INSERT INTO settings (key, value) VALUES ('db_version', '5')").run();
       db.prepare(\`INSERT INTO session_cache (sessionId, folder, summary, modified, fileMtime, runtime)
         VALUES ('old-1', '-Users-me-proj', 'hello', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 'claude')\`).run();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(seed.status, 0, seed.stderr);
 
     const r = loadDbModule(dir);
@@ -228,7 +259,7 @@ test('a pre-existing runtime column is adopted, not duplicated', () => {
 
     const state = inspectDb(dir);
     assert.ok(!state.cols.includes('harness'), 'no duplicate column added alongside runtime');
-    assert.equal(state.cols.filter(c => c === 'runtime').length, 1, 'runtime not re-added');
+    assert.equal(state.cols.filter((c) => c === 'runtime').length, 1, 'runtime not re-added');
     assert.equal(state.cacheCount, 1, 'rows kept');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -239,7 +270,8 @@ for (const version of [4, 12]) {
   test(`incremental columns upgrade a version-${version} database without losing metadata or search`, () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-incremental-'));
     try {
-      const seed = runInElectronNode(`
+      const seed = runInElectronNode(
+        `
         const Database = require('better-sqlite3');
         const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
         db.exec(\`CREATE TABLE session_cache (
@@ -267,18 +299,23 @@ for (const version of [4, 12]) {
         db.prepare("INSERT INTO search_map VALUES (1, 'kept', 'session', 'codex/day')").run();
         db.prepare("INSERT INTO search_fts(rowid, title, body) VALUES (1, 'Existing session', 'searchable history')").run();
         db.close();
-      `, dir);
+      `,
+        dir,
+      );
       assert.equal(seed.status, 0, seed.stderr);
       // Upgrade, then reopen again to check reconciliation is idempotent.
       assert.equal(loadDbModule(dir).status, 0);
-      const result = runInElectronNode(`
+      const result = runInElectronNode(
+        `
         const api = require(${JSON.stringify(srcPaths.file('db'))});
         const row = api.getCachedSession('kept');
         console.log(JSON.stringify({row, meta:api.getMeta('kept'),
           folder:api.getFolderMeta('codex/day'), claudeFolder:api.getFolderMeta('-tmp-project'),
           hits:api.searchByType('session','searchable'),
           version:api.getSetting('db_version')}));
-      `, dir);
+      `,
+        dir,
+      );
       assert.equal(result.status, 0, result.stderr);
       const state = JSON.parse(result.stdout.trim().split('\n').pop());
       assert.equal(state.row.runtime, 'codex');
@@ -295,7 +332,9 @@ for (const version of [4, 12]) {
       assert.equal(state.claudeFolder.indexMtimeMs, 456);
       assert.equal(state.hits[0].id, 'kept');
       assert.equal(state.version, version);
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 }
 
@@ -305,7 +344,8 @@ for (const version of [4, 12]) {
 test('message windows are added to an older session cache, whose transcripts are read once more', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-windows-'));
   try {
-    const seed = runInElectronNode(`
+    const seed = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       db.exec(\`CREATE TABLE session_cache (
@@ -324,7 +364,9 @@ test('message windows are added to an older session cache, whose transcripts are
       db.prepare("INSERT INTO cache_meta VALUES ('-Users-demo-project', '/Users/demo/project', 123)").run();
       db.prepare("INSERT INTO cache_meta VALUES ('-Users-demo-empty', '/Users/demo/empty', 456)").run();
       db.close();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(seed.status, 0, seed.stderr);
 
     assert.equal(loadDbModule(dir).status, 0);
@@ -334,7 +376,8 @@ test('message windows are added to an older session cache, whose transcripts are
     assert.equal(state.cacheCount, 1, 'rows kept');
     assert.equal(state.metaCount, 2, 'folders kept');
 
-    const result = runInElectronNode(`
+    const result = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       let db = require(${JSON.stringify(srcPaths.file('db'))});
       const old = db.getCachedSession('old');
@@ -361,15 +404,20 @@ test('message windows are added to an older session cache, whose transcripts are
       assert.ok(!Object.hasOwn(db.getAllCached()[0], 'headTexts'), 'bulk queries must not load the windows');
       db.closeDb();
       console.log(JSON.stringify({ ok: true }));
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(result.status, 0, result.stderr || result.stdout);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('incremental refresh persists resume state and keeps Codex, search and displayed times intact', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-refresh-'));
   try {
-    const result = runInElectronNode(`
+    const result = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const fs = require('fs');
       const path = require('path');
@@ -435,7 +483,11 @@ test('incremental refresh persists resume state and keeps Codex, search and disp
       assert.equal(visible.name, 'My name');
       console.log(JSON.stringify({bytesRead:bytes, messageCount:row.messageCount}));
       reopened.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(result.status, 0, result.stderr || result.stdout);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

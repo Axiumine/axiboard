@@ -33,7 +33,10 @@ test('a job that was to merge and is merging has its step stopped by a save that
   const h = mergingRig();
   h.job({ seq: 2, stage: 'merging', level: 'merge', worktree: '/w2', branch: 'b2', round: 1 });
   h.engine.saveSettings(h.P, { level: 'pr' });
-  assert.deepEqual(open(h), [['001-job', 'pr'], ['002-job', 'pr']]);
+  assert.deepEqual(open(h), [
+    ['001-job', 'pr'],
+    ['002-job', 'pr'],
+  ]);
   h.cleanup();
 });
 
@@ -67,7 +70,10 @@ test('the autopilot at merging alone stands on the typed consent when it has no 
   h.item('todo:a');
   h.engine.setMark(h.P, 'todo:a', true);
   await h.engine.tick();
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.item.key), ['todo:a']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.item.key),
+    ['todo:a'],
+  );
   h.cleanup();
 });
 
@@ -83,7 +89,10 @@ test('lowering to the first level sends the jobs that have not passed their spec
   h.job({ seq: 7, stage: 'merged' });
   h.job({ seq: 8, stage: 'pr-ready', worktree: '/w8', branch: 'b8', round: 1 });
   await h.engine.setAutonomy(h.P, 'manual');
-  assert.deepEqual(open(h).map(([, level]) => level), ['spec', 'spec', 'spec', 'spec', 'pr', 'pr', 'pr', 'pr']);
+  assert.deepEqual(
+    open(h).map(([, level]) => level),
+    ['spec', 'spec', 'spec', 'spec', 'pr', 'pr', 'pr', 'pr'],
+  );
   h.cleanup();
 });
 

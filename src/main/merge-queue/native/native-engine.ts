@@ -30,16 +30,16 @@ export function createNativeEngine({ git = runGit, programs = defaultPrograms() 
   };
   return {
     watched: WATCHED,
-    status: folder => on(folder, repo => status(repo, folder)),
-    submit: (folder, request) => on(folder, repo => submit(repo, folder, request)),
-    claim: (folder, request) => on(folder, repo => claim(repo, request)),
-    cancel: (folder, id) => on(folder, repo => cancel(repo, id)),
-    retry: (folder, id) => on(folder, repo => retry(repo, id)),
-    sync: folder => on(folder, async repo => mergeTarget(git, folder, 'origin', (await findConfig(repo)).target)),
-    pause: folder => on(folder, repo => setPaused(repo, true)),
-    resume: folder => on(folder, repo => setPaused(repo, false)),
-    drain: (folder, request) => on(folder, repo => drain(repo, programs, request)),
-    failures: (folder, query) => on(folder, repo => failures(repo, query)),
-    events: folder => on(folder, repo => readEvents(repo.dir)),
+    status: (folder) => on(folder, (repo) => status(repo, folder)),
+    submit: (folder, request) => on(folder, (repo) => submit(repo, folder, request)),
+    claim: (folder, request) => on(folder, (repo) => claim(repo, request)),
+    cancel: (folder, id) => on(folder, (repo) => cancel(repo, id)),
+    retry: (folder, id) => on(folder, (repo) => retry(repo, id)),
+    sync: (folder) => on(folder, async (repo) => mergeTarget(git, folder, 'origin', (await findConfig(repo)).target)),
+    pause: (folder) => on(folder, (repo) => setPaused(repo, true)),
+    resume: (folder) => on(folder, (repo) => setPaused(repo, false)),
+    drain: (folder, request) => on(folder, (repo) => drain(repo, programs, request)),
+    failures: (folder, query) => on(folder, (repo) => failures(repo, query)),
+    events: (folder) => on(folder, (repo) => readEvents(repo.dir)),
   };
 }

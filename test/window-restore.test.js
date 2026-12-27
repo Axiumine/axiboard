@@ -18,8 +18,8 @@ function fakeWindow(bounds, { destroyed = false, minimized = false, normal = nul
 const options = {
   toolKinds: new Set(['task-manager', 'stats']),
   projectTabs: new Set(['overview', 'plan', 'files', 'git', 'settings']),
-  projectExists: id => id !== 'gone',
-  sessionRuns: id => !id.startsWith('ended'),
+  projectExists: (id) => id !== 'gone',
+  sessionRuns: (id) => !id.startsWith('ended'),
 };
 
 test('the open windows are kept with their place and size; closed ones are not', () => {
@@ -68,7 +68,14 @@ test('a session window is kept with its sessions, and opens again with those tha
     { kind: 'session', scope: 's1', sessionIds: ['s1'] },
   ]);
   const bad = [{ scope: 's0', sessionIds: ['ended-1'] }, { scope: 's0' }, { sessionIds: ['s1'] }, { scope: 's0', sessionIds: [7, ''] }];
-  assert.deepEqual(windowsToRestore(bad.map(entry => ({ kind: 'session', ...entry })), options), [], 'one whose sessions all ended is not started again');
+  assert.deepEqual(
+    windowsToRestore(
+      bad.map((entry) => ({ kind: 'session', ...entry })),
+      options,
+    ),
+    [],
+    'one whose sessions all ended is not started again',
+  );
 });
 
 test('bounds that make no sense are dropped, the window itself is kept', () => {
@@ -76,18 +83,26 @@ test('bounds that make no sense are dropped, the window itself is kept', () => {
     { kind: 'stats', bounds: { x: 0, y: 0, width: 20, height: 500 } },
     { kind: 'project', projectId: 'p1', tab: 'plan', bounds: { x: 'a', y: 0, width: 800, height: 600 } },
   ];
-  assert.deepEqual(windowsToRestore(saved, options), [
-    { kind: 'stats' },
-    { kind: 'project', projectId: 'p1', tab: 'plan' },
-  ]);
+  assert.deepEqual(windowsToRestore(saved, options), [{ kind: 'stats' }, { kind: 'project', projectId: 'p1', tab: 'plan' }]);
 });
 
 test('a window of the GitLab tab, kept by an older Axiboard, opens on the Git tab, once for a project', () => {
   const bounds = { x: 10, y: 20, width: 900, height: 700 };
-  assert.deepEqual(windowsToRestore([{ kind: 'project', projectId: 'p1', tab: 'gitlab', bounds }, { kind: 'project', projectId: 'p1', tab: 'git' }, { kind: 'project', projectId: 'p2', tab: 'gitlab' }, { kind: 'project', projectId: 'p3' }], options), [
-    { kind: 'project', projectId: 'p1', tab: 'git', bounds },
-    { kind: 'project', projectId: 'p2', tab: 'git' },
-  ]);
+  assert.deepEqual(
+    windowsToRestore(
+      [
+        { kind: 'project', projectId: 'p1', tab: 'gitlab', bounds },
+        { kind: 'project', projectId: 'p1', tab: 'git' },
+        { kind: 'project', projectId: 'p2', tab: 'gitlab' },
+        { kind: 'project', projectId: 'p3' },
+      ],
+      options,
+    ),
+    [
+      { kind: 'project', projectId: 'p1', tab: 'git', bounds },
+      { kind: 'project', projectId: 'p2', tab: 'git' },
+    ],
+  );
 });
 
 test('nothing saved, or something that is not a list, opens nothing; the list has a limit', () => {
@@ -95,6 +110,11 @@ test('nothing saved, or something that is not a list, opens nothing; the list ha
   assert.deepEqual(windowsToRestore({ kind: 'stats' }, options), []);
   const many = Array.from({ length: 40 }, (_, i) => ({ kind: 'project', projectId: `p${i}`, tab: 'git' }));
   assert.equal(windowsToRestore(many, options).length, MAX_WINDOWS);
-  const lookupFails = { ...options, projectExists: () => { throw new Error('db closed'); } };
+  const lookupFails = {
+    ...options,
+    projectExists: () => {
+      throw new Error('db closed');
+    },
+  };
   assert.deepEqual(windowsToRestore([{ kind: 'project', projectId: 'p1', tab: 'git' }], lookupFails), []);
 });

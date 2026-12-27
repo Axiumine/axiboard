@@ -53,10 +53,7 @@ export function useListData(archived: boolean): ListData {
 
   const sessions = useMemo(() => folders.flatMap((f) => f.sessions), [folders]);
   const tree = useProjectTree();
-  const projects = useMemo<PlaceProject[]>(
-    () => (tree.data?.projects || []).map(({ id, name, root }) => ({ id, name, root })),
-    [tree.data],
-  );
+  const projects = useMemo<PlaceProject[]>(() => (tree.data?.projects || []).map(({ id, name, root }) => ({ id, name, root })), [tree.data]);
   const launches = useMemo(() => launchIndex(folders), [folders]);
   // A change to review waits for you as much as a question does.
   const reviewing = useMemo(() => new Set(Object.values(diffs).map((d) => d.sessionId)), [diffs]);
@@ -70,10 +67,7 @@ export function useListData(archived: boolean): ListData {
   const { refetch: refetchCurrent } = current;
   const { refetch: refetchAll } = all;
   const { refetch: refetchTree } = tree;
-  const refetch = useCallback(
-    () => Promise.all([refetchCurrent(), wantsAll ? refetchAll() : null, refetchTree()]),
-    [wantsAll, refetchCurrent, refetchAll, refetchTree],
-  );
+  const refetch = useCallback(() => Promise.all([refetchCurrent(), wantsAll ? refetchAll() : null, refetchTree()]), [wantsAll, refetchCurrent, refetchAll, refetchTree]);
 
   return {
     sessions,

@@ -13,11 +13,24 @@ export function FillButton({ card, layout, onFill }: Readonly<{ card: CardKey; l
   const full = layout.full === card;
   const button = React.useRef<HTMLButtonElement>(null);
   // The page was drawn around the card: the keyboard stays on the button that was pressed.
-  React.useEffect(() => { if (layout.touched === card) button.current?.focus(); }, [card, layout.touched, full]);
+  React.useEffect(() => {
+    if (layout.touched === card) button.current?.focus();
+  }, [card, layout.touched, full]);
   const label = `${full ? 'Back to all' : 'Fill the page'}: ${CARDS[card]}`;
   return (
-    <button ref={button} type="button" className="pm-fill" title={full ? 'Back to all (Esc)' : 'Fill the page'} aria-label={label} onClick={() => { onFill(card); }}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={full ? SHRINK : GROW} /></svg>
+    <button
+      ref={button}
+      type="button"
+      className="pm-fill"
+      title={full ? 'Back to all (Esc)' : 'Fill the page'}
+      aria-label={label}
+      onClick={() => {
+        onFill(card);
+      }}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={full ? SHRINK : GROW} />
+      </svg>
     </button>
   );
 }

@@ -2,15 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import {
-  VIEWS,
-  impactModel,
-  indexGaps,
-  modulesModel,
-  searchResults,
-  traceLayout,
-  type TraceTree,
-} from '@axiboard/shared/knowledge-model';
+import { VIEWS, impactModel, indexGaps, modulesModel, searchResults, traceLayout, type TraceTree } from '@axiboard/shared/knowledge-model';
 
 test('the phone reads the same views, minus the desktop-only Lens', () => {
   const ids = VIEWS.filter((v) => !v.desktopOnly).map((v) => v.id);

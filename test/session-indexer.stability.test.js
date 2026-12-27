@@ -20,9 +20,14 @@ class FakeWorker extends EventEmitter {
     this.terminated = false;
     FakeWorker.instances.push(this);
   }
-  postMessage(message) { this.posted.push(message); }
+  postMessage(message) {
+    this.posted.push(message);
+  }
   unref() {}
-  terminate() { this.terminated = true; return Promise.resolve(0); }
+  terminate() {
+    this.terminated = true;
+    return Promise.resolve(0);
+  }
 }
 
 function setup(t, options = {}) {
@@ -33,7 +38,9 @@ function setup(t, options = {}) {
   const indexer = new SessionIndexer({
     projectsDir: '/projects',
     onStatus: (text, state) => seen.status.push([text, state]),
-    onChanged: () => { seen.changed++; },
+    onChanged: () => {
+      seen.changed++;
+    },
     onError: (err) => seen.errors.push(String(err.message ?? err)),
     ...options,
   });
@@ -84,11 +91,19 @@ test('a callback that throws does not stop the job from settling or the next job
   const errors = [];
   const original = console.error;
   console.error = (...args) => errors.push(args.map(String).join(' '));
-  t.after(() => { console.error = original; });
+  t.after(() => {
+    console.error = original;
+  });
   const { indexer, worker } = setup(t, {
-    onStatus: () => { throw new Error('status sink is broken'); },
-    onChanged: () => { throw new Error('changed sink is broken'); },
-    onError: () => { throw new Error('error sink is broken'); },
+    onStatus: () => {
+      throw new Error('status sink is broken');
+    },
+    onChanged: () => {
+      throw new Error('changed sink is broken');
+    },
+    onError: () => {
+      throw new Error('error sink is broken');
+    },
   });
   const first = indexer.populate();
   const second = indexer.titles('claude');

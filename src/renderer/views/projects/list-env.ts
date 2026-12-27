@@ -20,7 +20,11 @@ export interface SessionFolder {
 }
 
 /** Where a launch goes, as the launchers take it: a folder, and the project and track it is filed in, when known. */
-export interface LaunchPlace { projectPath: string; projectId?: string | null; trackId?: string | null }
+export interface LaunchPlace {
+  projectPath: string;
+  projectId?: string | null;
+  trackId?: string | null;
+}
 
 /** What buildSessionRow takes as its project: a project, or the stand-in of the sessions outside every project. */
 export interface SessionRowProject {
@@ -67,7 +71,9 @@ export interface SessionRowViews {
 
 let rowViews: SessionRowViews | null = null;
 /** The page's session row components (installProjectHelpers gives them). */
-export function setSessionRowViews(views: SessionRowViews): void { rowViews = views; }
+export function setSessionRowViews(views: SessionRowViews): void {
+  rowViews = views;
+}
 /** The page's session row components; a ReferenceError before installProjectHelpers ran. */
 export function sessionRowViews(): SessionRowViews {
   if (!rowViews) throw new ReferenceError('the session row components are not installed');
@@ -141,14 +147,17 @@ export interface ListEnv {
   buildArchivedSection(project: PProject, sessions: PSession[], key: string, options: { showTrack: boolean; rowClass: string }): HTMLElement;
   archivedSessionsOf(project: PProject, trackKey?: string | null): PSession[];
   currentProjectTree(): ProjectTree | null | undefined;
-  projectSearchResults(projects: PProject[], options: {
-    query: string;
-    matchIds: Set<string>;
-    excludedProjects: Set<string>;
-    excludedSessions: Set<string>;
-    sessionsOf: (project: PProject) => PSession[];
-    isRunning: (sessionId: string) => boolean;
-  }): SearchResult[];
+  projectSearchResults(
+    projects: PProject[],
+    options: {
+      query: string;
+      matchIds: Set<string>;
+      excludedProjects: Set<string>;
+      excludedSessions: Set<string>;
+      sessionsOf: (project: PProject) => PSession[];
+      isRunning: (sessionId: string) => boolean;
+    },
+  ): SearchResult[];
   loadProjects(): unknown;
   loadProjectFiles(project: PProject, options: { names: string[] }): Promise<unknown>;
   projectSnoozedKey(projects: PProject[]): string;
@@ -226,7 +235,9 @@ export interface ListEnv {
 let pageEnv: ListEnv | null = null;
 
 /** The page's environment (list-page-env.ts made of the modules that define each name; installProjectList gives it). */
-export function setPageListEnv(env: ListEnv): void { pageEnv = env; }
+export function setPageListEnv(env: ListEnv): void {
+  pageEnv = env;
+}
 
 /** The page's environment, looked up when used. A page that has not installed the list has none. */
 const pageListEnvProxy: ListEnv = lateBound<ListEnv>(() => {

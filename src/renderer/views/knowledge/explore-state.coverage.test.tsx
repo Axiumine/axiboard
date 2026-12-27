@@ -3,9 +3,7 @@
 // What the explore views of the Node Knowledge tab keep and ask (explore-state.ts): the searches by symbol and by code,
 // the symbol panel, the trace of a symbol and the opening of one of its nodes.
 import { describe, expect, test, vi } from 'vitest';
-import {
-  knExpandNode, knLoadSymbol, knOpenSymbolPanel, knOpenTrace, knRunSearch, knRunTrace, knSearch, knTraceState,
-} from './explore-state';
+import { knExpandNode, knLoadSymbol, knOpenSymbolPanel, knOpenTrace, knRunSearch, knRunTrace, knSearch, knTraceState } from './explore-state';
 import type { SearchPage, SearchView, SymbolState, TraceNode } from './explore-state';
 import { knState, knTabHooks } from './state';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
@@ -22,7 +20,7 @@ const tools = (byTool: Record<string, unknown>) => {
     return byTool[String(tool)];
   };
 };
-const queryArgs = (tool: string) => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === tool).map(c => c[1][3]);
+const queryArgs = (tool: string) => h.calls.filter((c) => c[0] === 'knowledgeQuery' && c[1][2] === tool).map((c) => c[1][3]);
 
 describe('the search', () => {
   const search = (init: Partial<SearchView> = {}): SearchView => Object.assign(knSearch(knState(P), '/work/api'), init);
@@ -49,7 +47,7 @@ describe('the search', () => {
     expect(queryArgs('search_graph')[2]).toMatchObject({ offset: 0 });
   });
 
-  test('by symbol: a name pattern alone, and a failed answer is the view\'s error and keeps the results', async () => {
+  test("by symbol: a name pattern alone, and a failed answer is the view's error and keeps the results", async () => {
     tools({ search_graph: { error: 'index busy' } });
     const d = search({ namePattern: 'ch*' });
     d.results = partly<SearchPage>({ kind: 'symbols', items: [] });
@@ -157,15 +155,30 @@ describe('the trace', () => {
     await knRunTrace(P, '/work/api', d);
     expect(queryArgs('trace_path')[0]).toMatchObject({ function_name: 'shop.api.charge', depth: 1, direction: 'both' });
     d.show = 'list';
-    for (const depth of [4, 99, 0, Number.NaN]) { d.depth = depth; await knRunTrace(P, '/work/api', d); }
-    expect(queryArgs('trace_path').slice(1).map(a => fieldsOf(a).depth)).toEqual([4, 10, 3, 3]);
+    for (const depth of [4, 99, 0, Number.NaN]) {
+      d.depth = depth;
+      await knRunTrace(P, '/work/api', d);
+    }
+    expect(
+      queryArgs('trace_path')
+        .slice(1)
+        .map((a) => fieldsOf(a).depth),
+    ).toEqual([4, 10, 3, 3]);
   });
 
   test('the graph keeps the first step of each side; a trace without callers or callees keeps the raw answer; an error or an ambiguity stops there', async () => {
     const d = trace();
     d.name = 'charge';
     d.label = null;
-    tools({ trace_path: { callers: table([['a.up1', 'up1', 'Function', 'a.ts', undefined], ['a.up2', 'up2', 'Function', 'a.ts', 2]]), callees: table([['a.down', 'down', 'Function', 'a.ts', undefined]]) } });
+    tools({
+      trace_path: {
+        callers: table([
+          ['a.up1', 'up1', 'Function', 'a.ts', undefined],
+          ['a.up2', 'up2', 'Function', 'a.ts', 2],
+        ]),
+        callees: table([['a.down', 'down', 'Function', 'a.ts', undefined]]),
+      },
+    });
     await knRunTrace(P, '/work/api', d);
     expect(d.tree).toMatchObject({ qn: 'charge', name: 'charge', callers: [{ qn: 'a.up1' }], callees: [{ qn: 'a.down' }] });
     expect(d.raw).toBeNull();
@@ -186,13 +199,21 @@ describe('the trace', () => {
     const d = trace();
     d.tree = { qn: 'root', name: 'root', callers: [{ qn: 'a.up', name: 'up', label: null, risk: null }], callees: [{ qn: 'a.down', name: 'down', label: null, risk: null }] };
     const node = (side: 'callers' | 'callees', qn: string, id: string) => partly<TraceNode>({ side, qn, id });
-    tools({ trace_path: { callers: table([['b.up2', 'up2', 'Function', 'b.ts', 1], ['b.far', 'far', 'Function', 'b.ts', 3]]), callees: table([['b.down2', 'down2', 'Function', 'b.ts', undefined]]) } });
+    tools({
+      trace_path: {
+        callers: table([
+          ['b.up2', 'up2', 'Function', 'b.ts', 1],
+          ['b.far', 'far', 'Function', 'b.ts', 3],
+        ]),
+        callees: table([['b.down2', 'down2', 'Function', 'b.ts', undefined]]),
+      },
+    });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(true);
     expect(queryArgs('trace_path').at(-1)).toMatchObject({ function_name: 'a.up', depth: 1, direction: 'inbound' });
-    expect(at(d.tree.callers ?? [], 0).children?.map(c => c.qn)).toEqual(['b.up2']);
+    expect(at(d.tree.callers ?? [], 0).children?.map((c) => c.qn)).toEqual(['b.up2']);
     expect(await knExpandNode(P, '/work/api', d, node('callees', 'a.down', 'e/a.down'))).toBe(true);
     expect(queryArgs('trace_path').at(-1)).toMatchObject({ direction: 'outbound' });
-    expect(at(d.tree.callees ?? [], 0).children?.map(c => c.qn)).toEqual(['b.down2']);
+    expect(at(d.tree.callees ?? [], 0).children?.map((c) => c.qn)).toEqual(['b.down2']);
     tools({ trace_path: { error: 'gone' } });
     expect(await knExpandNode(P, '/work/api', d, node('callers', 'a.up', 'c/a.up'))).toBe(false);
     tools({ trace_path: { status: 'ambiguous', suggestions: [] } });

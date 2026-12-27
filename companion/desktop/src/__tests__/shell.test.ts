@@ -19,8 +19,12 @@ import { clampZoom, zoomFactor } from '../zoom';
 // Axiboard Remote's Electron side, the parts that decide: what the page may touch, open and reach.
 
 let dir: string;
-beforeEach(() => { dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-'))); });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+beforeEach(() => {
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-')));
+});
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 describe('files', () => {
   const make = () => createFiles({ document: path.join(dir, 'document'), cache: path.join(dir, 'cache') });
@@ -42,9 +46,14 @@ describe('files', () => {
     fs.writeFileSync(path.join(dir, 'secret'), 'x');
     fs.symlinkSync(dir, path.join(dir, 'cache', 'out'));
     for (const ref of [
-      { root: 'home', path: 'x' }, { root: 'cache', path: '../secret' }, { root: 'cache', path: path.join(dir, 'secret') },
-      { root: 'cache', path: 'out/secret' }, { root: 'cache', path: 'a\0b' }, { root: 'constructor', path: '' },
-    ]) expect(() => files.readText(ref)).toThrow();
+      { root: 'home', path: 'x' },
+      { root: 'cache', path: '../secret' },
+      { root: 'cache', path: path.join(dir, 'secret') },
+      { root: 'cache', path: 'out/secret' },
+      { root: 'cache', path: 'a\0b' },
+      { root: 'constructor', path: '' },
+    ])
+      expect(() => files.readText(ref)).toThrow();
     expect(() => files.rename({ root: 'cache', path: 'a' }, '../b')).toThrow('Not a file name');
   });
 
@@ -56,7 +65,10 @@ describe('files', () => {
   });
 
   it('are replaced again when another program holds them for a moment, as on Windows', () => {
-    const held = (code: string, times: number) => jest.fn(() => { if (times-- > 0) throw Object.assign(new Error(code), { code }); });
+    const held = (code: string, times: number) =>
+      jest.fn(() => {
+        if (times-- > 0) throw Object.assign(new Error(code), { code });
+      });
     const wait = jest.fn();
     const twice = held('EPERM', 2);
     replaceFile('a', 'b', { rename: twice, wait });
@@ -91,12 +103,12 @@ describe('the vault', () => {
   // "Sealing" is hex; a value sealed another way ("old:") is read, and asked to be sealed again.
   const cipher = {
     seal: async (text: string) => Buffer.from(text).toString('hex'),
-    open: async (stored: string) => (stored.startsWith('old:')
-      ? { plain: stored.slice(4), reseal: true }
-      : { plain: Buffer.from(stored, 'hex').toString(), reseal: false }),
+    open: async (stored: string) => (stored.startsWith('old:') ? { plain: stored.slice(4), reseal: true } : { plain: Buffer.from(stored, 'hex').toString(), reseal: false }),
   };
   const warn = jest.fn();
-  beforeEach(() => { warn.mockClear(); });
+  beforeEach(() => {
+    warn.mockClear();
+  });
   const turns = () => new Promise((resolve) => setImmediate(resolve));
 
   it('keeps secrets encrypted, from one run to the next', async () => {
@@ -135,8 +147,16 @@ describe('the vault', () => {
     const file = path.join(dir, 'computers.json');
     fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:first' }));
     let answer: () => void = () => {};
-    const waiting = new Promise<void>((resolve) => { answer = resolve; });
-    const slow = { ...cipher, seal: jest.fn(async (text: string) => { await waiting; return `sealed:${text}`; }) };
+    const waiting = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const slow = {
+      ...cipher,
+      seal: jest.fn(async (text: string) => {
+        await waiting;
+        return `sealed:${text}`;
+      }),
+    };
     const vault = createVault({ file, cipher: slow, warn });
     expect(await vault.get('desktop.1')).toBe('first');
     // The keychain is still asking: the vault goes on, and the key is replaced.
@@ -150,10 +170,28 @@ describe('the vault', () => {
   it('leaves a key as it was, and says so, when it cannot be read or sealed again', async () => {
     const file = path.join(dir, 'computers.json');
     fs.writeFileSync(file, JSON.stringify({ 'desktop.1': 'old:first' }));
-    const refusing = createVault({ file, cipher: { ...cipher, open: async () => { throw new Error('The keychain refused.'); } }, warn });
+    const refusing = createVault({
+      file,
+      cipher: {
+        ...cipher,
+        open: async () => {
+          throw new Error('The keychain refused.');
+        },
+      },
+      warn,
+    });
     await expect(refusing.get('desktop.1')).rejects.toThrow('The keychain refused.');
     expect(fs.readFileSync(file, 'utf8')).toBe(JSON.stringify({ 'desktop.1': 'old:first' }));
-    const failing = createVault({ file, cipher: { ...cipher, seal: async () => { throw new Error('locked'); } }, warn });
+    const failing = createVault({
+      file,
+      cipher: {
+        ...cipher,
+        seal: async () => {
+          throw new Error('locked');
+        },
+      },
+      warn,
+    });
     expect(await failing.get('desktop.1')).toBe('first');
     await turns();
     expect(warn).toHaveBeenCalledWith('A key of a paired computer could not be sealed again: locked');
@@ -168,16 +206,26 @@ describe('connections', () => {
     binaryType = '';
     send = jest.fn();
     close = jest.fn();
-    terminate = jest.fn(() => { this.emit('close', 1006, Buffer.alloc(0)); });
-    constructor(readonly url: string, readonly options: { headers?: Record<string, string> }) { super(); FakeWs.made.push(this); }
+    terminate = jest.fn(() => {
+      this.emit('close', 1006, Buffer.alloc(0));
+    });
+    constructor(
+      readonly url: string,
+      readonly options: { headers?: Record<string, string> },
+    ) {
+      super();
+      FakeWs.made.push(this);
+    }
   }
-  beforeEach(() => { FakeWs.made = []; });
+  beforeEach(() => {
+    FakeWs.made = [];
+  });
   const make = () => {
     const events: any[] = [];
     return { events, sockets: createSockets({ WebSocket: FakeWs as any, emit: (event) => events.push(event) }) };
   };
 
-  it('go only to a computer\'s remote access', () => {
+  it("go only to a computer's remote access", () => {
     for (const good of ['ws://192.168.1.20:47200/remote?k=abc', 'wss://demo.example.com/remote', 'ws://[fd00::1]:47200/remote']) expect(isRemoteAccessUrl(good)).toBe(true);
     for (const bad of ['http://192.168.1.20/remote', 'ws://192.168.1.20/other', 'ws://a:b@192.168.1.20/remote', 'ws://', 7]) expect(isRemoteAccessUrl(bad)).toBe(false);
     const { events, sockets } = make();
@@ -196,7 +244,9 @@ describe('connections', () => {
     ws.emit('message', Buffer.from([1, 2]), true);
     ws.emit('close', 4004, Buffer.from('Device revoked'));
     expect(events).toEqual([
-      { id: 1, type: 'open' }, { id: 1, type: 'message', data: '{"t":1}' }, { id: 1, type: 'message', data: new Uint8Array([1, 2]) },
+      { id: 1, type: 'open' },
+      { id: 1, type: 'message', data: '{"t":1}' },
+      { id: 1, type: 'message', data: new Uint8Array([1, 2]) },
       { id: 1, type: 'close', code: 4004, reason: 'Device revoked' },
     ]);
   });
@@ -216,7 +266,7 @@ describe('connections', () => {
 });
 
 describe('addresses', () => {
-  it('lead to the bundle\'s files, and the app\'s routes to its page', () => {
+  it("lead to the bundle's files, and the app's routes to its page", () => {
     const root = path.resolve('/bundle');
     const at = (url: string) => bundleFile(root, new URL(url, APP_URL));
     expect(at('/_expo/static/js/web/index.js')).toBe(path.join(root, '_expo/static/js/web/index.js'));
@@ -238,7 +288,7 @@ describe('addresses', () => {
     expect(linkAmong(['app.exe'])).toBeNull();
   });
 
-  it('only of the web open in the browser, and only GitHub\'s session in a <webview>', () => {
+  it("only of the web open in the browser, and only GitHub's session in a <webview>", () => {
     for (const good of ['https://example.com', 'http://example.com', 'mailto:a@example.com']) expect(isBrowserUrl(good)).toBe(true);
     for (const bad of ['file:///etc/passwd', 'javascript:alert(1)', 'ms-msdt:/id', 'smb://server/share', '']) expect(isBrowserUrl(bad)).toBe(false);
     const preferences: Record<string, unknown> = { preload: '/x.js', nodeIntegration: true };
@@ -252,7 +302,7 @@ describe('addresses', () => {
   });
 });
 
-describe('the terminal\'s and the editor\'s page', () => {
+describe("the terminal's and the editor's page", () => {
   it('gets its bridge before its own scripts', () => {
     const page = withBridge('<!doctype html><html><head><script>own()</script></head><body></body></html>');
     expect(page.indexOf('ReactNativeWebView')).toBeGreaterThan(page.indexOf('<head>'));

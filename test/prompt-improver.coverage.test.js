@@ -18,7 +18,11 @@ function fakeChild({ kill = () => {} } = {}) {
     pid: 4242,
     stdout: new EventEmitter(),
     stderr: new EventEmitter(),
-    stdin: Object.assign(new EventEmitter(), { end(text) { child.input = text; } }),
+    stdin: Object.assign(new EventEmitter(), {
+      end(text) {
+        child.input = text;
+      },
+    }),
     kill,
   });
   return child;
@@ -27,14 +31,24 @@ function fakeChild({ kill = () => {} } = {}) {
 const SPEC = { binary: 'claude', args: ['-p'], stdin: 'text', cwd: '/tmp', env: {}, timeoutMs: 0, launch: { shell: '/bin/zsh' } };
 
 test('a shell that cannot be started gives code -1 with the reason', async () => {
-  const result = await runThroughShell(SPEC, { spawn: () => { throw new Error('spawn EACCES'); }, platform: 'linux' });
+  const result = await runThroughShell(SPEC, {
+    spawn: () => {
+      throw new Error('spawn EACCES');
+    },
+    platform: 'linux',
+  });
   assert.deepEqual(result, { code: -1, stdout: '', stderr: 'spawn EACCES', timedOut: false, cancelled: false });
 });
 
 test('a run stopped by the caller on Windows ends the whole tree with taskkill, and a taskkill that cannot start falls back on the shell alone', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const signals = [];
-  const child = fakeChild({ kill: (signal) => { signals.push(signal); throw new Error('already gone'); } });
+  const child = fakeChild({
+    kill: (signal) => {
+      signals.push(signal);
+      throw new Error('already gone');
+    },
+  });
   const started = [];
   const taskkills = [];
   const spawn = (command, args) => {
@@ -44,7 +58,15 @@ test('a run stopped by the caller on Windows ends the whole tree with taskkill, 
     return taskkills.at(-1);
   };
   let stop;
-  const running = runThroughShell({ ...SPEC, onKill: (kill) => { stop = kill; } }, { spawn, platform: 'win32' });
+  const running = runThroughShell(
+    {
+      ...SPEC,
+      onKill: (kill) => {
+        stop = kill;
+      },
+    },
+    { spawn, platform: 'win32' },
+  );
   child.stdout.emit('data', 'partial');
   stop();
   const taskkill = started.filter(([command]) => command === 'taskkill');
@@ -61,9 +83,20 @@ test('a run stopped by the caller on Windows ends the whole tree with taskkill, 
 test('a run that cannot signal the process group of its child signals the child alone; a run that fails to start ends with the message', async (t) => {
   const signals = [];
   const child = fakeChild({ kill: (signal) => signals.push(signal) });
-  t.mock.method(process, 'kill', () => { throw Object.assign(new Error('ESRCH'), { code: 'ESRCH' }); });
+  t.mock.method(process, 'kill', () => {
+    throw Object.assign(new Error('ESRCH'), { code: 'ESRCH' });
+  });
   let stop;
-  const running = runThroughShell({ ...SPEC, timeoutMs: 5, onKill: (kill) => { stop = kill; } }, { spawn: () => child, platform: 'linux' });
+  const running = runThroughShell(
+    {
+      ...SPEC,
+      timeoutMs: 5,
+      onKill: (kill) => {
+        stop = kill;
+      },
+    },
+    { spawn: () => child, platform: 'linux' },
+  );
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.deepEqual(signals, ['SIGTERM'], 'the timeout stopped it');
   child.emit('close', 143);
@@ -94,7 +127,9 @@ test('a session that fails while its prompt is improved is an answer with the re
   const errors = [];
   const improver = createPromptImprover({
     getSettings: () => ({ engine: 'session', context: 'none' }),
-    getContext: async () => { throw new Error('the session went away'); },
+    getContext: async () => {
+      throw new Error('the session went away');
+    },
     newOpencodeId: () => 'ses_x',
     log: { error: (...args) => errors.push(args.map(String).join(' ')), warn() {} },
   });
@@ -102,7 +137,9 @@ test('a session that fails while its prompt is improved is an answer with the re
   assert.match(errors[0], /\[prompt-improver]/);
   const withoutMessage = createPromptImprover({
     getSettings: () => ({ engine: 'session', context: 'none' }),
-    getContext: async () => { throw Object.assign(Object.create(null), { toString: () => 'plain failure' }); },
+    getContext: async () => {
+      throw Object.assign(Object.create(null), { toString: () => 'plain failure' });
+    },
     newOpencodeId: () => 'ses_x',
     log: {},
   });

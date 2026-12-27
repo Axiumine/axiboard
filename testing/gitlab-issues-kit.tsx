@@ -20,8 +20,20 @@ export const TARGET: IssuesTarget = { remote: 'origin', host: 'gitlab.com', path
 export const URL_OF = (number: number): string => `https://gitlab.com/acme/widgets/-/issues/${number}`;
 
 export const message = (id: string, extra: Partial<Message> = {}): Message => ({
-  kind: 'comment', id, url: `${URL_OF(7)}#note_${id}`, author: 'ann', authorName: 'Ann', avatar: null, body: 'Hello', createdAt: '2026-01-01T00:00:00Z', editedAt: null,
-  mine: false, internal: false, can: { update: true, delete: true, react: true }, reactions: [], ...extra,
+  kind: 'comment',
+  id,
+  url: `${URL_OF(7)}#note_${id}`,
+  author: 'ann',
+  authorName: 'Ann',
+  avatar: null,
+  body: 'Hello',
+  createdAt: '2026-01-01T00:00:00Z',
+  editedAt: null,
+  mine: false,
+  internal: false,
+  can: { update: true, delete: true, react: true },
+  reactions: [],
+  ...extra,
 });
 
 export type HeadExtra = Partial<Omit<IssueHead, 'can'>> & { can?: Partial<IssueHead['can']> };
@@ -29,23 +41,63 @@ export type HeadExtra = Partial<Omit<IssueHead, 'can'>> & { can?: Partial<IssueH
 export const head = (extra: HeadExtra = {}): IssueHead => {
   const { can, ...rest } = extra;
   return {
-    id: 'description', number: 7, title: 'Fix the cart', url: URL_OF(7), state: 'OPEN', locked: false, confidential: false, createdAt: '2026-01-01T00:00:00Z', closedAt: null,
-    dueDate: null, weight: null, type: 'issue', reference: 'acme/widgets#7', message: message('description', { body: 'The cart breaks' }), commentCount: 2, labels: [], assignees: [],
-    milestone: null, relatedMergeRequests: [],
-    can: { update: true, close: true, reopen: true, react: true, write: true, delete: true, comment: true, ...can }, ...rest,
+    id: 'description',
+    number: 7,
+    title: 'Fix the cart',
+    url: URL_OF(7),
+    state: 'OPEN',
+    locked: false,
+    confidential: false,
+    createdAt: '2026-01-01T00:00:00Z',
+    closedAt: null,
+    dueDate: null,
+    weight: null,
+    type: 'issue',
+    reference: 'acme/widgets#7',
+    message: message('description', { body: 'The cart breaks' }),
+    commentCount: 2,
+    labels: [],
+    assignees: [],
+    milestone: null,
+    relatedMergeRequests: [],
+    can: { update: true, close: true, reopen: true, react: true, write: true, delete: true, comment: true, ...can },
+    ...rest,
   };
 };
 
 export const event = (type: string, extra: Partial<TimelineEvent> = {}): TimelineEvent => ({
-  kind: 'event', type, actor: 'ann', createdAt: '2026-01-02T00:00:00Z', ...extra,
+  kind: 'event',
+  type,
+  actor: 'ann',
+  createdAt: '2026-01-02T00:00:00Z',
+  ...extra,
 });
 
 export const label = (name: string, color = 'd73a4a') => ({ id: name, name, color, textColor: 'ffffff', description: '', scoped: name.includes('::') });
 export const person = (login: string, id = login) => ({ id, login, name: login.toUpperCase(), avatar: null });
 
 export const issue = (number: number, extra: Partial<Issue> = {}): Issue => ({
-  number, title: `Issue ${number}`, url: URL_OF(number), state: 'OPEN', createdAt: '2026-01-01T00:00:00Z', closedAt: null, updatedAt: null, author: 'ann', authorAvatar: null,
-  comments: 0, upvotes: 0, mergeRequests: 0, confidential: false, locked: false, dueDate: null, weight: null, type: 'issue', labels: [], assignees: [], milestone: null, ...extra,
+  number,
+  title: `Issue ${number}`,
+  url: URL_OF(number),
+  state: 'OPEN',
+  createdAt: '2026-01-01T00:00:00Z',
+  closedAt: null,
+  updatedAt: null,
+  author: 'ann',
+  authorAvatar: null,
+  comments: 0,
+  upvotes: 0,
+  mergeRequests: 0,
+  confidential: false,
+  locked: false,
+  dueDate: null,
+  weight: null,
+  type: 'issue',
+  labels: [],
+  assignees: [],
+  milestone: null,
+  ...extra,
 });
 
 export const timeline = (items: IssueDetail['items'] = [], extra: Record<string, unknown> = {}) => ({ items, totalCount: items.length, nextPage: null, ...extra });
@@ -81,8 +133,11 @@ export function setUpWorld(): World {
   const repositories: GitlabRepository[] = [{ path: PATH }];
   const deps = { startMenu: vi.fn(), openHere: vi.fn() };
   Object.assign(pageDeps, {
-    repoPaths: () => repositories.map(repo => repo.path),
-    loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => { holder.repositories = repositories; return Promise.resolve(); },
+    repoPaths: () => repositories.map((repo) => repo.path),
+    loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => {
+      holder.repositories = repositories;
+      return Promise.resolve();
+    },
     SessionBadge: ({ text }: { text: string }) => <span className="badge">{text}</span>,
     ...deps,
   });
@@ -95,7 +150,10 @@ export function tearDownWorld(): void {
   resetIssuesControllers();
 }
 
-export const flush = (): Promise<void> => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+export const flush = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 /** A real controller of the project's repository, opened on the project, its list as a read leaves it. */
 export function makeCtl(extra: Partial<IssuesController['data']> = {}): IssuesController {
@@ -130,4 +188,4 @@ export function menuText(item: MenuItem): string {
 }
 
 /** The row of the last menu with this label. */
-export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find(item => item.label === label) ?? {};
+export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find((item) => item.label === label) ?? {};

@@ -12,11 +12,29 @@ function fakeEngine(seed = '', withChanges = true) {
   let changed: ((status: FindStatus) => void) | null = null;
   let disposed = 0;
   const engine: FindEngine = {
-    search(query: FindQuery | null) { calls.push(`search ${query?.query ?? 'null'}`); return { total: 2, active: 0 }; },
-    step(direction) { calls.push(`step ${direction}`); return { total: 2, active: 1 }; },
+    search(query: FindQuery | null) {
+      calls.push(`search ${query?.query ?? 'null'}`);
+      return { total: 2, active: 0 };
+    },
+    step(direction) {
+      calls.push(`step ${direction}`);
+      return { total: 2, active: 1 };
+    },
     seed: () => seed,
-    restoreFocus() { calls.push('restoreFocus'); },
-    ...(withChanges ? { onChange(listener: (status: FindStatus) => void) { changed = listener; return () => { disposed++; changed = null; }; } } : {}),
+    restoreFocus() {
+      calls.push('restoreFocus');
+    },
+    ...(withChanges
+      ? {
+          onChange(listener: (status: FindStatus) => void) {
+            changed = listener;
+            return () => {
+              disposed++;
+              changed = null;
+            };
+          },
+        }
+      : {}),
   };
   return { engine, calls, emit: (status: FindStatus) => changed?.(status), disposed: () => disposed };
 }
@@ -122,7 +140,7 @@ describe('an engine that changes on its own', () => {
     expect(fake.disposed()).toBe(1);
     seen.length = 0;
     vi.advanceTimersByTime(100);
-    expect(fake.calls.filter(call => call === 'search later')).toEqual([]);
+    expect(fake.calls.filter((call) => call === 'search later')).toEqual([]);
     controller.setQuery('x');
     expect(seen).toEqual([]);
   });
@@ -136,7 +154,7 @@ describe('an engine that changes on its own', () => {
 });
 
 describe('stepping', () => {
-  test('Enter while the typing\'s search waits runs it, and goes forward only from its first match', () => {
+  test("Enter while the typing's search waits runs it, and goes forward only from its first match", () => {
     vi.useFakeTimers();
     const fake = fakeEngine();
     const controller = createFindController(fake.engine, { delay: 100, historyKind: 'step' });
@@ -161,7 +179,7 @@ describe('stepping', () => {
     controller.toggle('isRegex');
     controller.setQuery('(');
     controller.step(-1);
-    expect(fake.calls.some(call => call.startsWith('step'))).toBe(false);
+    expect(fake.calls.some((call) => call.startsWith('step'))).toBe(false);
     controller.setQuery('x');
     controller.step(1);
     expect(fake.calls).toContain('step 1');

@@ -10,9 +10,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import {
-  manageProjectEntry, trashProjectEntries, createProjectEntry, duplicateProjectEntry, pasteProjectEntry,
-} from './file-management';
+import { manageProjectEntry, trashProjectEntries, createProjectEntry, duplicateProjectEntry, pasteProjectEntry } from './file-management';
 import { codeOf, messageOf } from '../common/unknown-values';
 import * as fileTimeline from './file-timeline';
 import { folderAnswers } from './remote-folder-probe';
@@ -111,7 +109,9 @@ export function listFolders(dir: string = os.homedir(), { hidden = false }: { hi
     let isFolder = entry.isDirectory();
     // A link to a folder is a folder you can pick.
     if (!isFolder && entry.isSymbolicLink()) {
-      try { isFolder = fs.statSync(full).isDirectory(); } catch {}
+      try {
+        isFolder = fs.statSync(full).isDirectory();
+      } catch {}
     }
     if (isFolder) folders.push({ name: entry.name, path: full });
   }
@@ -129,16 +129,29 @@ const asked = new Map<string, Promise<boolean>>();
 /** The drives of a Windows computer that answer, as folders: "C:\\", "D:\\"… */
 export async function listDrives(access: (dir: string) => Promise<unknown> = (dir) => fs.promises.access(dir)): Promise<FolderEntry[]> {
   const letters = [...'CDEFGHIJKLMNOPQRSTUVWXYZ'];
-  const there = await Promise.all(letters.map((letter) => new Promise<boolean>((resolve) => {
-    const dir = `${letter}:\\`;
-    let answer = asked.get(dir);
-    if (!answer) {
-      answer = access(dir).then(() => true, () => false).finally(() => asked.delete(dir));
-      asked.set(dir, answer);
-    }
-    const timer = setTimeout(() => resolve(false), DRIVE_TIMEOUT_MS);
-    void answer.then((found) => { clearTimeout(timer); resolve(found); });
-  })));
+  const there = await Promise.all(
+    letters.map(
+      (letter) =>
+        new Promise<boolean>((resolve) => {
+          const dir = `${letter}:\\`;
+          let answer = asked.get(dir);
+          if (!answer) {
+            answer = access(dir)
+              .then(
+                () => true,
+                () => false,
+              )
+              .finally(() => asked.delete(dir));
+            asked.set(dir, answer);
+          }
+          const timer = setTimeout(() => resolve(false), DRIVE_TIMEOUT_MS);
+          void answer.then((found) => {
+            clearTimeout(timer);
+            resolve(found);
+          });
+        }),
+    ),
+  );
   return letters.filter((_, i) => there[i]).map((letter) => ({ name: `${letter}:\\`, path: `${letter}:\\` }));
 }
 
@@ -159,7 +172,8 @@ async function listWhenAnswering(dir: string | undefined, options: { hidden?: bo
  * before its folders, or a phone could never leave it.
  */
 export async function listFoldersForPhone(
-  dir?: string, options: { hidden?: boolean } = {},
+  dir?: string,
+  options: { hidden?: boolean } = {},
   { platform = process.platform, list = listFolders, drives = listDrives, answers = folderAnswers }: { platform?: NodeJS.Platform; list?: typeof listFolders; drives?: () => Promise<FolderEntry[]>; answers?: (dir: string) => Promise<boolean> } = {},
 ): Promise<ReturnType<typeof listFolders>> {
   const listing = await listWhenAnswering(dir, options, list, answers);
@@ -264,7 +278,7 @@ function createScope(roots: () => string[], readRoots: () => string[]) {
   async function guard<T extends object>(paths: unknown[], fn: () => T | Promise<T>): Promise<Failure | ({ ok: true } & T)> {
     if (!paths.every(known)) return refused;
     try {
-      return { ok: true, ...await fn() };
+      return { ok: true, ...(await fn()) };
     } catch (err) {
       return { ok: false, error: errorMessage(err) };
     }
@@ -279,13 +293,16 @@ function readingFiles({ refused, known, readable, listed }: Scope): Pick<PhoneFi
   return {
     async list(projectPath, relativePath) {
       if (!known(projectPath)) return refused;
-      try { return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) }; } catch (err) { return { ok: false, error: errorMessage(err) }; }
+      try {
+        return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
     },
     read: (projectPath, relativePath) => (readable(projectPath) ? readProjectFileForPhone(projectPath, relativePath) : refused),
     /** Any file, not only one the phone can show: a piece of it, to download. */
     chunk: (projectPath, relativePath, offset) => (readable(projectPath) ? readProjectFileChunk(projectPath, relativePath, offset) : refused),
-    save: (projectPath, relativePath, content, expectedVersion) => (readable(projectPath)
-      ? saveProjectFile(projectPath, relativePath, content, expectedVersion) : refused),
+    save: (projectPath, relativePath, content, expectedVersion) => (readable(projectPath) ? saveProjectFile(projectPath, relativePath, content, expectedVersion) : refused),
     locate: (filePath, cwd) => locatePath(listed, filePath, cwd),
   };
 }
@@ -324,7 +341,7 @@ function changingFiles({ refused, known }: Scope, shell: FilesShell, uploadsDir:
     async trashMany(projectPath, relativePaths) {
       if (!known(projectPath)) return refused;
       try {
-        return { ok: true, ...await trashProjectEntries(projectPath, relativePaths, { shell, confirm: async () => true }) };
+        return { ok: true, ...(await trashProjectEntries(projectPath, relativePaths, { shell, confirm: async () => true })) };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
       }
@@ -337,14 +354,11 @@ function explorerFiles({ refused, known, guard }: Scope): Pick<PhoneFiles, 'crea
   return {
     create: (projectPath, folderRelative, name, kind) => guard([projectPath], () => createProjectEntry(projectPath, folderRelative, name, kind)),
     duplicate: (projectPath, relativePath) => guard([projectPath], () => duplicateProjectEntry(projectPath, relativePath)),
-    paste: (...[sourcePath, sourceRelative, targetPath, targetRelative, mode]: Parameters<PhoneFiles['paste']>) => guard([sourcePath, targetPath],
-      () => pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode)),
+    paste: (...[sourcePath, sourceRelative, targetPath, targetRelative, mode]: Parameters<PhoneFiles['paste']>) => guard([sourcePath, targetPath], () => pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode)),
     timeline: (projectPath, relativePath) => guard([projectPath], () => fileTimeline.getFileTimeline(projectPath, relativePath)),
-    timelineDiff: (...[projectPath, relativePath, hash, repoPath, oldPath]: Parameters<PhoneFiles['timelineDiff']>) => guard([projectPath],
-      () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })),
+    timelineDiff: (...[projectPath, relativePath, hash, repoPath, oldPath]: Parameters<PhoneFiles['timelineDiff']>) => guard([projectPath], () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })),
     // Search and replace across one of the folders; a phone's new search stops its previous one.
-    search: (projectPath, options, client) => (known(projectPath)
-      ? projectSearch.search(projectPath, options, { caller: `phone:${client?.device?.id || 'phone'}` }) : refused),
+    search: (projectPath, options, client) => (known(projectPath) ? projectSearch.search(projectPath, options, { caller: `phone:${client?.device?.id || 'phone'}` }) : refused),
     replace: (projectPath, options) => (known(projectPath) ? projectSearch.replace(projectPath, options) : refused),
   };
 }

@@ -40,7 +40,20 @@ function setup({ repo = 'acme/app', meta, protection = true, claude = '/bin/clau
     calls.push(['canSign', folder]);
     return answer(sign);
   };
-  return { calls, deps: { github, repoOf: async () => repo, defaultBranch: async (folder) => { calls.push(['defaultBranch', folder]); return base; }, findClaude: () => claude, canSign, ownRepo: own } };
+  return {
+    calls,
+    deps: {
+      github,
+      repoOf: async () => repo,
+      defaultBranch: async (folder) => {
+        calls.push(['defaultBranch', folder]);
+        return base;
+      },
+      findClaude: () => claude,
+      canSign,
+      ownRepo: own,
+    },
+  };
 }
 
 const run = (s, deps) => preflight({ projectId: 'p', folder: FOLDER, settings: s }, deps);
@@ -53,18 +66,30 @@ test('a protected base on GitHub with everything in place is ok up to merge', as
   assert.equal(result.local, false);
   assert.equal(result.maxLevel, 'merge');
   assert.equal(result.repo, 'acme/app');
-  assert.deepEqual(result.items.map((i) => i.key), ['gh', 'write', 'merge-commits', 'protection', 'signing', 'base-checks', 'check', 'claude']);
+  assert.deepEqual(
+    result.items.map((i) => i.key),
+    ['gh', 'write', 'merge-commits', 'protection', 'signing', 'base-checks', 'check', 'claude'],
+  );
   assert.ok(result.items.every((i) => i.ok));
   assert.deepEqual(calls[1], ['baseProtection', 'acme/app', 'trunk']);
-  assert.deepEqual(calls.slice(2), [['canSign', FOLDER], ['failingChecks', 'acme/app', 'trunk']]);
+  assert.deepEqual(calls.slice(2), [
+    ['canSign', FOLDER],
+    ['failingChecks', 'acme/app', 'trunk'],
+  ]);
   assert.match(byKey(result, 'protection').text, /requires pull requests/);
 });
 
 test('a base branch that is not set is the one of the repository, and a missing folder entry has no check command', async () => {
   const { deps, calls } = setup({ base: 'master' });
   const result = await run(settings({ folders: {} }), deps);
-  assert.deepEqual(calls.slice(0, 2), [['defaultBranch', FOLDER], ['repoMeta', 'acme/app']]);
-  assert.deepEqual(calls.find((call) => call[0] === 'baseProtection'), ['baseProtection', 'acme/app', 'master']);
+  assert.deepEqual(calls.slice(0, 2), [
+    ['defaultBranch', FOLDER],
+    ['repoMeta', 'acme/app'],
+  ]);
+  assert.deepEqual(
+    calls.find((call) => call[0] === 'baseProtection'),
+    ['baseProtection', 'acme/app', 'master'],
+  );
   assert.equal(byKey(result, 'check').ok, false);
   assert.match(byKey(result, 'check').text, /No check command was found in this folder and none is set/);
   assert.equal(result.ok, false);
@@ -73,7 +98,10 @@ test('a base branch that is not set is the one of the repository, and a missing 
 test('a base branch that is set is not looked for in the repository', async () => {
   const { deps, calls } = setup({ base: 'master' });
   await run(settings({}, { checkCommand: 'npm test', baseBranch: 'trunk' }), deps);
-  assert.equal(calls.some((call) => call[0] === 'defaultBranch'), false);
+  assert.equal(
+    calls.some((call) => call[0] === 'defaultBranch'),
+    false,
+  );
 });
 
 test('a check command found in the repository is used and says so', async () => {
@@ -172,7 +200,10 @@ test('a folder without a GitHub remote is local, ends at a branch and needs only
       { key: 'claude', ok: true, text: 'Claude Code found at /bin/claude.' },
     ],
   });
-  assert.deepEqual(calls, [['defaultBranch', FOLDER], ['canSign', FOLDER]]);
+  assert.deepEqual(calls, [
+    ['defaultBranch', FOLDER],
+    ['canSign', FOLDER],
+  ]);
 });
 
 test('a local folder is not ok without a check command or without claude', async () => {

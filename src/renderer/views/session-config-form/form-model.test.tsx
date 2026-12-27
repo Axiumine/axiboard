@@ -6,7 +6,7 @@ import { FormModel } from './form-model';
 import type { Field } from '../../../../shared/src/session-config';
 
 const field = (model: FormModel, key: string): Field => {
-  const found = model.fields.find(f => f.key === key);
+  const found = model.fields.find((f) => f.key === key);
   if (!found) throw new Error(`no field ${key}`);
   return found;
 };
@@ -17,23 +17,23 @@ test('a new form shows the defaults, tucks the optional settings away and saves 
   expect(model.values.model).toBe('');
   expect(model.initial).toEqual(model.values);
   expect(model.inherit).toBe(false);
-  expect(model.fields.map(f => f.key)).not.toContain('dangerouslySkipPermissions');
-  expect(model.tucked.map(f => f.key)).toContain('model');
-  expect(model.visible.map(f => f.key)).toContain('permissionMode');
+  expect(model.fields.map((f) => f.key)).not.toContain('dangerouslySkipPermissions');
+  expect(model.tucked.map((f) => f.key)).toContain('model');
+  expect(model.visible.map((f) => f.key)).toContain('permissionMode');
   expect(model.getOverrides()).toEqual({});
 });
 
 test('a setting that has a value stays in view, and a resume form hides what only a new session reads', () => {
   const model = new FormModel({ runtime: 'claude', overrides: { model: 'opus' }, resume: true, inherit: true });
   expect(model.inherit).toBe(true);
-  expect(model.visible.map(f => f.key)).toContain('model');
-  expect(model.fields.map(f => f.key)).not.toContain('worktree');
-  expect(new FormModel({ runtime: 'claude' }).fields.map(f => f.key)).toContain('worktree');
+  expect(model.visible.map((f) => f.key)).toContain('model');
+  expect(model.fields.map((f) => f.key)).not.toContain('worktree');
+  expect(new FormModel({ runtime: 'claude' }).fields.map((f) => f.key)).toContain('worktree');
 });
 
 test('the settings the caller does not offer are left out, tucked or not', () => {
   const model = new FormModel({ runtime: 'claude', without: ['worktree', 'worktreeName'] });
-  const keys = [...model.visible, ...model.tucked].map(f => f.key);
+  const keys = [...model.visible, ...model.tucked].map((f) => f.key);
   expect(keys).not.toContain('worktree');
   expect(keys).not.toContain('worktreeName');
   expect(keys).toContain('model');

@@ -13,14 +13,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { installSessionLaunches } = require('../testing/project-helpers-vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // Arrays built inside a vm context have that context's prototypes.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 /** The script, over `sessions` as app.js's sessionMap holds them. */
 function load(sessions = []) {
   const context = vm.createContext({
-    sessionMap: new Map(sessions.map(session => [session.sessionId, session])),
+    sessionMap: new Map(sessions.map((session) => [session.sessionId, session])),
   });
   // session-launches.js is TypeScript now (views/projects/session-launches.ts, over ui/utils.ts's helpers).
   installSessionLaunches(context);
@@ -42,8 +42,8 @@ test('the index: who launched each session, and whom each one launched', () => {
   const index = buildLaunchIndex(sessions);
   assert.equal(index.parentOf('c1').sessionId, 'p');
   assert.equal(index.parentOf('g').sessionId, 'c1');
-  assert.deepEqual(plain(index.childrenOf('p').map(s => s.sessionId)), ['c1', 'c2']);
-  assert.deepEqual(plain(index.childrenOf('c1').map(s => s.sessionId)), ['g']);
+  assert.deepEqual(plain(index.childrenOf('p').map((s) => s.sessionId)), ['c1', 'c2']);
+  assert.deepEqual(plain(index.childrenOf('c1').map((s) => s.sessionId)), ['g']);
   for (const id of ['p', 'alone', 'orphan', 'self', 'unknown']) assert.equal(index.parentOf(id), null, id);
   for (const id of ['c2', 'g', 'alone', 'gone', 'unknown']) assert.deepEqual(plain(index.childrenOf(id)), [], id);
   assert.deepEqual(plain(index.childrenOf('self')), [], 'a session does not launch itself');
@@ -59,7 +59,7 @@ test("a launched session's chip names its launcher, and its own name in the squa
   assert.ok(unnamed.includes('title="Launched by Fix parser"'));
   // A session that launched others, and that nobody launched: how many.
   assert.ok(launchChipHtml(squad()[0], index).includes('title="Started 2 sessions">⇢ 2<'));
-  const one = squad().filter(s => s.sessionId !== 'c2');
+  const one = squad().filter((s) => s.sessionId !== 'c2');
   assert.ok(launchChipHtml(one[0], buildLaunchIndex(one)).includes('title="Started 1 session">⇢ 1<'));
   // One launched by a session that launched it in its turn says only who launched it.
   assert.ok(launchChipHtml(squad()[1], index).includes('↳'));
@@ -72,7 +72,10 @@ test("the launcher's title is the row's, cut to 40 characters, and safe in the p
   const { buildLaunchIndex, launchChipHtml } = load();
   const long = 'A title of sixty characters, much longer than a chip can hold';
   assert.equal(long.length, 61);
-  const sessions = [{ sessionId: 'p', name: long }, { sessionId: 'c', launchedBy: 'p' }];
+  const sessions = [
+    { sessionId: 'p', name: long },
+    { sessionId: 'c', launchedBy: 'p' },
+  ];
   const chip = launchChipHtml(sessions[1], buildLaunchIndex(sessions));
   const shown = long.slice(0, 39) + '…';
   assert.equal(shown.length, 40);
@@ -84,10 +87,16 @@ test("the launcher's title is the row's, cut to 40 characters, and safe in the p
     [{ summary: 'Sum', firstPrompt: 'First' }, 'Sum'],
     [{ firstPrompt: 'First <b>' }, 'First'],
   ]) {
-    const list = [{ sessionId: 'p', ...parent }, { sessionId: 'c', launchedBy: 'p' }];
+    const list = [
+      { sessionId: 'p', ...parent },
+      { sessionId: 'c', launchedBy: 'p' },
+    ];
     assert.ok(launchChipHtml(list[1], buildLaunchIndex(list)).includes(`>↳ ${title}<`), title);
   }
-  const risky = [{ sessionId: 'p', name: 'Say "hi" & x < y' }, { sessionId: 'c', launchedBy: 'p', squadName: '<b>' }];
+  const risky = [
+    { sessionId: 'p', name: 'Say "hi" & x < y' },
+    { sessionId: 'c', launchedBy: 'p', squadName: '<b>' },
+  ];
   const html = launchChipHtml(risky[1], buildLaunchIndex(risky));
   assert.ok(html.includes('title="Launched by Say &quot;hi&quot; &amp; x &lt; y"'), html);
   assert.ok(html.includes('>↳ Say "hi" &amp; x &lt; y · &lt;b&gt;<'), html);
@@ -97,17 +106,20 @@ test('the menu of a launched session opens its launcher first; the one of a laun
   const { buildLaunchIndex, launchMenuItems } = load();
   const index = buildLaunchIndex(squad());
   const opened = [];
-  const open = session => opened.push(session.sessionId);
+  const open = (session) => opened.push(session.sessionId);
   const child = launchMenuItems(squad()[1], index, open);
   assert.equal(child[0].label, 'Open launching session');
   assert.equal(child[0].hint, 'Fix parser');
   child[0].onClick();
   assert.deepEqual(opened, ['p']);
   // c1 launched g as well: both, then the squad's messages.
-  assert.deepEqual(plain(child.map(item => item.label)), ['Open launching session', 'Launched sessions', 'Squad messages']);
+  assert.deepEqual(plain(child.map((item) => item.label)), ['Open launching session', 'Launched sessions', 'Squad messages']);
   const lead = launchMenuItems(squad()[0], index, open);
-  assert.deepEqual(plain(lead.map(item => item.label)), ['Launched sessions', 'Squad messages']);
-  assert.deepEqual(plain(lead[0].submenu.map(item => [item.label, item.hint])), [['Write the tests', 'tester'], ['Review the change', 'reviewer']]);
+  assert.deepEqual(plain(lead.map((item) => item.label)), ['Launched sessions', 'Squad messages']);
+  assert.deepEqual(plain(lead[0].submenu.map((item) => [item.label, item.hint])), [
+    ['Write the tests', 'tester'],
+    ['Review the change', 'reviewer'],
+  ]);
   lead[0].submenu[1].onClick();
   assert.deepEqual(opened, ['p', 'c2']);
   assert.deepEqual(plain(launchMenuItems(squad()[4], index, open)), []);
@@ -118,22 +130,42 @@ test('"Squad messages" opens the squad\'s story.md in a window of its own, for a
   const asked = [];
   const opened = [];
   const alerts = [];
-  context.window = { api: { getSquadStory: async (id) => { asked.push(id); return id === 'g' ? { error: 'This session is not in a squad.' } : { file: '/Users/demo/data/squads/sq/story.md' }; } } };
-  context.openFileInWindow = (file) => { opened.push(file); };
-  context.alert = (text) => { alerts.push(text); };
+  context.window = {
+    api: {
+      getSquadStory: async (id) => {
+        asked.push(id);
+        return id === 'g' ? { error: 'This session is not in a squad.' } : { file: '/Users/demo/data/squads/sq/story.md' };
+      },
+    },
+  };
+  context.openFileInWindow = (file) => {
+    opened.push(file);
+  };
+  context.alert = (text) => {
+    alerts.push(text);
+  };
   const index = context.buildLaunchIndex(squad());
   const alone = { sessionId: 'lone', name: 'Alone', squadName: 'lead' };
-  const item = context.launchMenuItems(alone, index, () => {}).find(one => one.label === 'Squad messages');
+  const item = context.launchMenuItems(alone, index, () => {}).find((one) => one.label === 'Squad messages');
   await item.onClick();
   assert.deepEqual([asked, opened, alerts], [['lone'], ['/Users/demo/data/squads/sq/story.md'], []]);
-  await context.launchMenuItems(squad()[3], index, () => {}).find(one => one.label === 'Squad messages').onClick();
+  await context
+    .launchMenuItems(squad()[3], index, () => {})
+    .find((one) => one.label === 'Squad messages')
+    .onClick();
   assert.deepEqual([asked, opened, alerts], [['lone', 'g'], ['/Users/demo/data/squads/sq/story.md'], ['This session is not in a squad.']]);
 });
 
 test('the groups of "Launched by": a launcher with what it launched, the sessions of a launcher that is in another group, then the others', () => {
   const { buildLaunchIndex, launchGroupOf } = load();
   const index = buildLaunchIndex(squad());
-  const groupOf = id => plain(launchGroupOf(squad().find(s => s.sessionId === id), index));
+  const groupOf = (id) =>
+    plain(
+      launchGroupOf(
+        squad().find((s) => s.sessionId === id),
+        index,
+      ),
+    );
   for (const id of ['p', 'c1', 'c2']) assert.deepEqual(groupOf(id), { key: 'p', label: 'Fix parser and the sessions it started' }, id);
   assert.deepEqual(groupOf('g'), { key: 'c1', label: 'Started by Write the tests' }, 'c1 is in the group of p');
   assert.deepEqual(groupOf('alone'), { key: 'none', label: 'Not started by a session', last: true });
@@ -163,19 +195,21 @@ test("the session menu (projects-view.js) has the launch items after the session
     isSessionRunning: () => false,
     isDismissibleSession: () => false,
     starIconSvg: () => '',
-    selectSession: session => opened.push(session.sessionId),
+    selectSession: (session) => opened.push(session.sessionId),
   });
   // The session menu is views/projects/menus-items.ts now.
   require('../testing/project-list-vm').installProjectList(context);
-  const labels = session => plain(context.sessionMenuItems(session).map(item => item.label || (item.sep ? '—' : '')));
+  const labels = (session) => plain(context.sessionMenuItems(session).map((item) => item.label || (item.sep ? '—' : '')));
   const child = labels(context.sessionMap.get('c1'));
-  assert.deepEqual(child.slice(child.indexOf('View messages'), child.indexOf('Move to project') + 1),
-    ['View messages', 'Continue in…', 'Link pull request…', '—', 'Open launching session', 'Launched sessions', 'Squad messages', '—', 'Move to project']);
-  context.sessionMenuItems(context.sessionMap.get('c1')).find(item => item.label === 'Open launching session').onClick();
+  assert.deepEqual(child.slice(child.indexOf('View messages'), child.indexOf('Move to project') + 1), ['View messages', 'Continue in…', 'Link pull request…', '—', 'Open launching session', 'Launched sessions', 'Squad messages', '—', 'Move to project']);
+  context
+    .sessionMenuItems(context.sessionMap.get('c1'))
+    .find((item) => item.label === 'Open launching session')
+    .onClick();
   assert.deepEqual(opened, ['p'], 'it opens as a click on its row does');
   const alone = labels(context.sessionMap.get('alone'));
   assert.ok(!alone.includes('Open launching session') && !alone.includes('Launched sessions') && !alone.includes('Squad messages'));
-  assert.equal(alone.filter(label => label === '—').length, 2, 'no separator of its own without the items');
+  assert.equal(alone.filter((label) => label === '—').length, 2, 'no separator of its own without the items');
 });
 
 test("the chip goes on an overview card's header, open or closed, and leaves it when there is nothing to say", () => {
@@ -194,8 +228,10 @@ test("the chip goes on an overview card's header, open or closed, and leaves it 
   // first; the stubs of what the page gives come after, and are what its functions find.
   vm.runInContext(legacyScript('session-overview.js'), context);
   Object.assign(context, {
-    sessionTitle: session => session.name || session.summary || '',
-    overviewFolderOf: () => ({ label: 'app' }), overviewProjectOf: () => null, overviewScope: null,
+    sessionTitle: (session) => session.name || session.summary || '',
+    overviewFolderOf: () => ({ label: 'app' }),
+    overviewProjectOf: () => null,
+    overviewScope: null,
   });
   context.fillOverviewCardHeader(card, context.sessionMap.get('c2'), { group: { by: 'none' } });
   assert.deepEqual(plain(chips['.ov-chip-launch']), { textContent: '↳ Fix parser · reviewer', title: 'Launched by Fix parser', hidden: false });
@@ -209,8 +245,11 @@ test("the chip goes on an overview card's header, open or closed, and leaves it 
 });
 
 test('the page loads the script before the sidebar and the views that use it', () => {
-  const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
-  const at = name => { assert.ok(scripts.includes(name), name); return scripts.indexOf(name); };
+  const scripts = [...read('index.html').matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
+  const at = (name) => {
+    assert.ok(scripts.includes(name), name);
+    return scripts.indexOf(name);
+  };
   // The functions come from the islands bundle (src/renderer/islands/index.tsx, views/projects/helpers-island.ts),
   // which the page runs before every classic script; there is no session-launches.js tag any more.
   assert.ok(!scripts.includes('session-launches.js'));
@@ -238,16 +277,19 @@ test("the sidebar's ⋯ menu of a session has the launch items after its own", (
   const opened = [];
   const more = {};
   Object.assign(context, {
-    activePtyIds: new Set(), activeSessionId: null, pendingSessions: new Map(),
+    activePtyIds: new Set(),
+    activeSessionId: null,
+    pendingSessions: new Map(),
     isDismissibleSession: () => false,
-    showContextMenu: items => shown.push(items), selectSession: session => opened.push(session.sessionId),
+    showContextMenu: (items) => shown.push(items),
+    selectSession: (session) => opened.push(session.sessionId),
     window: context,
   });
   // The row's ⋯ button (React, R21) asks sessionMoreMenuItems for the items and opens them: the script that stands for sidebar.js.
   vm.runInContext(legacyScript('sidebar.js'), context);
   context.showContextMenu(context.sessionMoreMenuItems(context.sessionMap.get('g'), { anchor: more, rename() {} }), { anchor: more });
-  const labels = plain(shown[0].map(entry => entry.label));
+  const labels = plain(shown[0].map((entry) => entry.label));
   assert.deepEqual(labels, ['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Link pull request…', 'Open launching session', 'Squad messages']);
-  shown[0].find(entry => entry.label === 'Open launching session').onClick();
+  shown[0].find((entry) => entry.label === 'Open launching session').onClick();
   assert.deepEqual(opened, ['c1']);
 });

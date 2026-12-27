@@ -17,7 +17,11 @@ const electronBin = require('electron');
 function runOnRealDatabase(label, body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-transitions-db-'));
   try {
-    const r = spawnSync(electronBin, ['-e', `
+    const r = spawnSync(
+      electronBin,
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db'))});
       ${startApp}
@@ -28,22 +32,30 @@ function runOnRealDatabase(label, body) {
           ${body}
         } finally { app.close(); db.closeDb(); }
       })().catch((err) => { console.error(err); process.exitCode = 1; });
-    `], {
-      cwd: DESKTOP,
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
-      encoding: 'utf8',
-    });
+    `,
+      ],
+      {
+        cwd: DESKTOP,
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
+        encoding: 'utf8',
+      },
+    );
     assert.equal(r.status, 0, `${label}: ${r.stderr || r.stdout}`);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // G is live. Z was branched from G, and B is a fork of Z: the first user row of
 // B's transcript still names G as its source.
 for (const how of ['started', 'adopted']) {
-  for (const order of [['G', 'B'], ['B', 'G']]) {
+  for (const order of [
+    ['G', 'B'],
+    ['B', 'G'],
+  ]) {
     const startGAndB = async (app) => {
       if (how === 'adopted') {
-        await app.adopt(...order.map(id => ({ sid: id, runtime: 'claude', ...(id === 'B' && { forkFrom: 'Z' }) })));
+        await app.adopt(...order.map((id) => ({ sid: id, runtime: 'claude', ...(id === 'B' && { forkFrom: 'Z' }) })));
       } else {
         for (const id of order) await (id === 'G' ? app.resume('G') : app.open('B', { forkFrom: 'Z' }));
       }
@@ -66,7 +78,9 @@ for (const how of ['started', 'adopted']) {
           assert.deepEqual([...app.activeSessions], [['G', g]]);
           assert.ok(g.knownJsonlFiles.has('B.jsonl'), 'it counts as known');
         }
-      } finally { app.close(); }
+      } finally {
+        app.close();
+      }
     });
 
     test(`a fork of a branched session that is first seen with its own /branch changes to it, and an older ancestor takes nothing (${how}, ${order})`, async () => {
@@ -88,15 +102,22 @@ for (const how of ['started', 'adopted']) {
           assert.equal(app.activeSessions.get('G'), g);
           for (const s of [g, b]) assert.deepEqual([...s.knownJsonlFiles].sort(), ['B.jsonl', 'C.jsonl']);
         }
-      } finally { app.close(); }
+      } finally {
+        app.close();
+      }
     });
   }
 }
 
 for (const then of ['exits', 'branches']) {
   test(`with the real database, a fork of a branched session that ${then} before the first pass and its older ancestor keep their own launch data`, () => {
-    for (const order of [['G', 'B'], ['B', 'G']]) {
-      runOnRealDatabase(String(order), `
+    for (const order of [
+      ['G', 'B'],
+      ['B', 'G'],
+    ]) {
+      runOnRealDatabase(
+        String(order),
+        `
         const rows = ${JSON.stringify({ B: forkOfBranched('B', 'G'), C: branchOf('C', 'B') })};
         const launches = {
           G: { launch: { launchedBy: 'g-parent', squadId: 'sq-g', squadName: 'claude-1' } },
@@ -119,7 +140,8 @@ for (const then of ['exits', 'branches']) {
         assert.deepEqual(db.squadMembers('sq-b').map(m => m.sessionId), [fork]);
         assert.equal(db.getMeta('child-of-G').launchedBy, 'G');
         assert.equal(db.getMeta('child-of-B').launchedBy, fork);
-      `);
+      `,
+      );
     }
   });
 }
@@ -129,19 +151,28 @@ for (const then of ['exits', 'branches']) {
 // is again a fork of a session branched from G, with no transcript yet.
 const KEPT = { G: { sid: 'G', runtime: 'claude' }, B: { sid: 'B', runtime: 'claude', forkFrom: 'Z' } };
 
-for (const order of [['G', 'B'], ['B', 'G']]) {
+for (const order of [
+  ['G', 'B'],
+  ['B', 'G'],
+]) {
   test(`a kept fork of a branched session that writes its transcript while it waits to be adopted keeps it (${order})`, async () => {
     const app = startApp(DESKTOP);
     try {
       let live = null; // the sessions already adopted while B waits
-      await app.adoptRecords(order.map(id => app.record(KEPT[id])), {
-        B: () => {
-          live = [...app.activeSessions];
-          app.write('B', ...forkOfBranched('B', 'G'));
-          app.pass();
+      await app.adoptRecords(
+        order.map((id) => app.record(KEPT[id])),
+        {
+          B: () => {
+            live = [...app.activeSessions];
+            app.write('B', ...forkOfBranched('B', 'G'));
+            app.pass();
+          },
         },
-      });
-      assert.deepEqual(live.map(([id]) => id), order[0] === 'G' ? ['G'] : []);
+      );
+      assert.deepEqual(
+        live.map(([id]) => id),
+        order[0] === 'G' ? ['G'] : [],
+      );
       assert.deepEqual(app.rekeyed, [], 'nothing moved while B waited');
       for (const look of ['first', 'second']) {
         app.pass();
@@ -153,11 +184,15 @@ for (const order of [['G', 'B'], ['B', 'G']]) {
         assert.equal(app.activeSessions.get('B').forkFrom, 'Z');
         for (const s of app.activeSessions.values()) assert.equal(s.realSessionId, undefined);
       }
-    } finally { app.close(); }
+    } finally {
+      app.close();
+    }
   });
 
   test(`with the real database, a kept fork that writes its transcript while it waits to be adopted and its older ancestor keep their own launch data (${order})`, () => {
-    runOnRealDatabase(String(order), `
+    runOnRealDatabase(
+      String(order),
+      `
       const kept = ${JSON.stringify(KEPT)};
       const launches = {
         G: { launchedBy: 'g-parent', squadId: 'sq-g', squadName: 'claude-1' },
@@ -180,14 +215,22 @@ for (const order of [['G', 'B'], ['B', 'G']]) {
         assert.deepEqual(db.squadMembers(launches[id].squadId).map(m => m.sessionId), [id]);
         assert.equal(db.getMeta('child-of-' + id).launchedBy, id);
       }
-    `);
+    `,
+    );
   });
 
   test(`a kept fork of a branched session that could not be adopted, and is still running, keeps its transcript (${order})`, async () => {
     const app = startApp(DESKTOP);
     try {
       const errors = app.collectErrors();
-      await app.adoptRecords(order.map(id => app.record(KEPT[id])), { B: () => { throw new Error('hc is gone'); } });
+      await app.adoptRecords(
+        order.map((id) => app.record(KEPT[id])),
+        {
+          B: () => {
+            throw new Error('hc is gone');
+          },
+        },
+      );
       assert.equal(errors.length, 1);
       const g = app.activeSessions.get('G');
       assert.deepEqual([...app.activeSessions], [['G', g]]);
@@ -200,7 +243,9 @@ for (const order of [['G', 'B'], ['B', 'G']]) {
         assert.equal(g.realSessionId, undefined);
       }
       assert.equal(errors.length, 1);
-    } finally { app.close(); }
+    } finally {
+      app.close();
+    }
   });
 }
 
@@ -222,35 +267,53 @@ test('every known Claude id is claimed before the first kept session is adopted,
       { sid: 'codex-waiting', runtime: 'codex', pendingTag: 'axiboard_waiting', pendingSpawnedAt: '4000' },
       { sid: 'opencode-waiting', runtime: 'opencode', pendingTag: 'ses_waiting', pendingSpawnedAt: '4000' },
     ];
-    const ids = [...kept.map(labels => labels.sid), 'axiboard_waiting', 'ses_waiting', undefined, ''];
+    const ids = [...kept.map((labels) => labels.sid), 'axiboard_waiting', 'ses_waiting', undefined, ''];
     let before = null;
     // Two records have no sid, and one has no labels.
-    await app.adoptRecords([...kept, { runtime: 'claude' }, { sid: '', runtime: 'claude' }].map(app.record).concat({ cwd: app.projectPath }),
-      { terminal: () => { before = ids.filter(app.claimed); } });
+    await app.adoptRecords([...kept, { runtime: 'claude' }, { sid: '', runtime: 'claude' }].map(app.record).concat({ cwd: app.projectPath }), {
+      terminal: () => {
+        before = ids.filter(app.claimed);
+      },
+    });
     const known = ['claude', 'claude-fork', 'default-runtime', 'default-runtime-and-kind'];
     assert.deepEqual(before, known);
-    assert.deepEqual([...app.activeSessions.keys()], kept.map(labels => labels.sid));
+    assert.deepEqual(
+      [...app.activeSessions.keys()],
+      kept.map((labels) => labels.sid),
+    );
     assert.deepEqual(ids.filter(app.claimed), [...known, 'old-labels'], 'its own adoption claims the one whose id is real');
-  } finally { app.close(); }
+  } finally {
+    app.close();
+  }
 });
 
 test('a kept record that cannot be read, or an adoption that fails, does not stop the others', async () => {
   const app = startApp(DESKTOP);
   try {
     const errors = app.collectErrors();
-    const unreadable = { get labels() { throw new Error('unreadable'); } };
+    const unreadable = {
+      get labels() {
+        throw new Error('unreadable');
+      },
+    };
     const ids = ['first', 'fails', 'last'];
-    const [first, fails, last] = ids.map(sid => app.record({ sid, runtime: 'claude' }));
+    const [first, fails, last] = ids.map((sid) => app.record({ sid, runtime: 'claude' }));
     let before = null;
     await app.adoptRecords([null, first, unreadable, fails, last], {
-      first: () => { before = ids.filter(app.claimed); },
-      fails: () => { throw new Error('hc is gone'); },
+      first: () => {
+        before = ids.filter(app.claimed);
+      },
+      fails: () => {
+        throw new Error('hc is gone');
+      },
     });
     assert.deepEqual(before, ids, 'all claimed before the first adoption');
     assert.deepEqual([...app.activeSessions.keys()], ['first', 'last']);
     assert.equal(app.claimed('fails'), true, 'it is still running: its claim stays');
     assert.equal(errors.length, 3, 'each is logged once');
-  } finally { app.close(); }
+  } finally {
+    app.close();
+  }
 });
 
 test('the id of a Claude session is claimed when it starts fresh or is picked up from herdr-core, not when it is resumed', async () => {
@@ -262,17 +325,21 @@ test('the id of a Claude session is claimed when it starts fresh or is picked up
     await app.open('never-wrote', {}, false); // no cached row: it starts again as a new session
     // The last one's labels still say it waits, as older builds left them, but its transcript is there.
     app.write('kept-old-labels', ...appFork('kept-old-labels'));
-    await app.adopt({ sid: 'kept', runtime: 'claude' }, { sid: 'kept-fork', runtime: 'claude', forkFrom: 'Z' },
-      { sid: 'kept-old-labels', runtime: 'claude', forkFrom: 'Z', pendingSpawnedAt: '4000' });
+    await app.adopt({ sid: 'kept', runtime: 'claude' }, { sid: 'kept-fork', runtime: 'claude', forkFrom: 'Z' }, { sid: 'kept-old-labels', runtime: 'claude', forkFrom: 'Z', pendingSpawnedAt: '4000' });
     const ids = ['new', 'fork', 'resumed', 'never-wrote', 'kept', 'kept-fork', 'kept-old-labels'];
     assert.deepEqual([...app.activeSessions.keys()], ids);
-    assert.deepEqual(ids.filter(id => !app.claimed(id)), ['resumed']);
+    assert.deepEqual(
+      ids.filter((id) => !app.claimed(id)),
+      ['resumed'],
+    );
     // An id claimed when its session started stays claimed once the session is resumed.
     app.exit('new');
     assert.equal(app.claimed('new'), true);
     assert.equal((await app.resume('new')).reattached, false);
     assert.equal(app.claimed('new'), true);
-  } finally { app.close(); }
+  } finally {
+    app.close();
+  }
 });
 
 test('no id is claimed for a terminal, a waiting fork from an older build, or a Codex or OpenCode session', async () => {
@@ -294,21 +361,21 @@ test('no id is claimed for a terminal, a waiting fork from an older build, or a 
       { sid: 'opencode-kept-waiting', runtime: 'opencode', pendingTag: 'ses_waiting', pendingSpawnedAt: '4000' },
     );
     const ids = [...app.activeSessions.keys()];
-    assert.deepEqual(ids, ['terminal', 'codex-new', 'codex-resumed', 'opencode-new', 'opencode-resumed', 'codex-fork',
-      'terminal-kept', 'waiting-fork', 'codex-kept', 'codex-kept-waiting', 'ses_kept', 'opencode-kept-waiting']);
+    assert.deepEqual(ids, ['terminal', 'codex-new', 'codex-resumed', 'opencode-new', 'opencode-resumed', 'codex-fork', 'terminal-kept', 'waiting-fork', 'codex-kept', 'codex-kept-waiting', 'ses_kept', 'opencode-kept-waiting']);
     // Nor the id a waiting session was started on (OpenCode), or its tag (Codex).
-    const tags = [...app.activeSessions.values()].map(s => s.pendingLaunch?.tag).filter(Boolean);
+    const tags = [...app.activeSessions.values()].map((s) => s.pendingLaunch?.tag).filter(Boolean);
     assert.equal(tags.length, 5);
     assert.deepEqual([...ids, 'opencode-fork', ...tags].filter(app.claimed), []);
-  } finally { app.close(); }
+  } finally {
+    app.close();
+  }
 });
 
 test('Codex and OpenCode sessions still get their id from resolvePendingLaunches', async () => {
   const app = startApp(DESKTOP);
   try {
     // Codex: the id is in the name of the rollout, which carries the tag of the launch, or the source of a fork.
-    const rollout = (id, meta) => app.write(`rollout-2026-08-26T11-55-02-${id}`,
-      { type: 'session_meta', payload: { cwd: app.projectPath, timestamp: new Date().toISOString(), ...meta } });
+    const rollout = (id, meta) => app.write(`rollout-2026-08-26T11-55-02-${id}`, { type: 'session_meta', payload: { cwd: app.projectPath, timestamp: new Date().toISOString(), ...meta } });
     const [NEW_ID, FORK_ID] = ['01a03f6c-fdf9-7c83-86e3-c388f81d7651', '01a03f6c-fdf9-7c83-86e3-c388f81d7652'];
     await app.open('temp-codex', { runtime: 'codex' });
     await app.open('temp-codex-fork', { runtime: 'codex', forkFrom: 'codex-source' });
@@ -334,20 +401,29 @@ test('Codex and OpenCode sessions still get their id from resolvePendingLaunches
     assert.equal(app.activeSessions.get(chosen), opencode);
     assert.equal(app.activeSessions.get('ses_kept'), kept);
 
-    const moved = [['temp-codex', NEW_ID], ['temp-codex-fork', FORK_ID], ['temp-opencode', chosen], ['temp-kept', 'ses_kept']];
+    const moved = [
+      ['temp-codex', NEW_ID],
+      ['temp-codex-fork', FORK_ID],
+      ['temp-opencode', chosen],
+      ['temp-kept', 'ses_kept'],
+    ];
     assert.deepEqual(app.rekeyed, moved);
-    assert.deepEqual(app.changes, moved.map(ids => ['session-detected', ...ids]));
-  } finally { app.close(); }
+    assert.deepEqual(
+      app.changes,
+      moved.map((ids) => ['session-detected', ...ids]),
+    );
+  } finally {
+    app.close();
+  }
 });
 
 // Someone opens S's new transcript as a session of its own and closes it
 // before the first pass. S is still running on it, and must change to it.
-for (const [what, start, files] of [
-  ...Object.entries(CHANGES_OF_ID).map(([change, rows]) => [change, "app.open('S')", rows]),
-  ['a waiting fork from an older build', "app.adopt({ sid: 'S', runtime: 'claude', forkFrom: 'A', pendingSpawnedAt: '4000' })", { N: appFork('N') }],
-]) {
+for (const [what, start, files] of [...Object.entries(CHANGES_OF_ID).map(([change, rows]) => [change, "app.open('S')", rows]), ['a waiting fork from an older build', "app.adopt({ sid: 'S', runtime: 'claude', forkFrom: 'A', pendingSpawnedAt: '4000' })", { N: appFork('N') }]]) {
   test(`a new transcript that was resumed and closed before the first pass still goes to the session that made it, with its launch data: ${what}`, () => {
-    runOnRealDatabase(what, `
+    runOnRealDatabase(
+      what,
+      `
       const files = ${JSON.stringify(files)};
       await ${start};
       const session = app.activeSessions.get('S');
@@ -371,6 +447,7 @@ for (const [what, start, files] of [
       assert.deepEqual(launchOf('N'), ['parent', 'sq', 'claude-1']);
       assert.deepEqual(db.squadMembers('sq').map(m => m.sessionId), ['N']);
       assert.equal(db.getMeta('child').launchedBy, 'N');
-    `);
+    `,
+    );
   });
 }

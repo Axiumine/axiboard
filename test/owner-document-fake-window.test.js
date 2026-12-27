@@ -19,8 +19,13 @@ function withFakePage(run) {
     addEventListener: (type, fn, options) => calls.push(['add', type, options && options.capture]),
     removeEventListener: (type, fn, options) => calls.push(['remove', type, options && options.capture]),
   };
-  try { run(calls); } finally {
-    for (const name of ['window', 'document']) { if (had[name]) global[name] = before[name]; else delete global[name]; }
+  try {
+    run(calls);
+  } finally {
+    for (const name of ['window', 'document']) {
+      if (had[name]) global[name] = before[name];
+      else delete global[name];
+    }
   }
 }
 
@@ -37,6 +42,12 @@ test('listenOnThisWindow on the document uses the global document when window ha
   withFakePage((calls) => {
     const stop = owner.listenOnThisWindow('document', 'keydown', () => {});
     stop();
-    assert.deepEqual(calls.map((call) => call.slice(0, 2)), [['add', 'keydown'], ['remove', 'keydown']]);
+    assert.deepEqual(
+      calls.map((call) => call.slice(0, 2)),
+      [
+        ['add', 'keydown'],
+        ['remove', 'keydown'],
+      ],
+    );
   });
 });

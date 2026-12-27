@@ -36,7 +36,7 @@ interface Stop {
 
 /** What tells a stop from another: its reason, and what failed (the checks have the failure of the round, the others their question). */
 function signatureOf(reason: HumanReason, question: string, recovery: JobRecovery | undefined): string {
-  return `${reason}:${reason === 'gate' ? recovery?.failure?.signature ?? '' : failureSignature(question)}`;
+  return `${reason}:${reason === 'gate' ? (recovery?.failure?.signature ?? '') : failureSignature(question)}`;
 }
 
 /** Whether the job had its opinions, or one on this very stop. */

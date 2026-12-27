@@ -39,7 +39,12 @@ function said(/** @type {Told} */ { texts = [], calls = [], kept = 4384, more = 
  * @param {number} status
  * @param {string} error
  */
-const refused = (status, error) => /** @type {Answer} */ ((response) => { response.writeHead(status).end(JSON.stringify({ error })); });
+const refused = (status, error) =>
+  /** @type {Answer} */ (
+    (response) => {
+      response.writeHead(status).end(JSON.stringify({ error }));
+    }
+  );
 
 class FakeOllama {
   /** @type {Seen[]} */
@@ -59,7 +64,9 @@ class FakeOllama {
   /** @param {FakeModel[]} models */
   constructor(models) {
     this.models = models;
-    this.server = http.createServer((request, response) => { void this.#answer(request, response); });
+    this.server = http.createServer((request, response) => {
+      void this.#answer(request, response);
+    });
   }
 
   /** @param {string} path */
@@ -122,10 +129,17 @@ class FakeOllama {
 /** Starts one that ends with the test. @param {import('node:test').TestContext} t @param {FakeModel[]} [models] */
 async function startOllama(t, models = [{ name: MODEL }]) {
   const ollama = new FakeOllama(models);
-  await new Promise((resolve) => { ollama.server.listen(0, '127.0.0.1', () => { resolve(null); }); });
+  await new Promise((resolve) => {
+    ollama.server.listen(0, '127.0.0.1', () => {
+      resolve(null);
+    });
+  });
   const at = ollama.server.address();
   ollama.address = `127.0.0.1:${typeof at === 'object' && at ? at.port : 0}`;
-  t.after(() => { ollama.server.closeAllConnections(); ollama.server.close(); });
+  t.after(() => {
+    ollama.server.closeAllConnections();
+    ollama.server.close();
+  });
   return ollama;
 }
 

@@ -21,7 +21,7 @@ const BANNED = /\.(toSorted|toReversed|toSpliced)\(/;
 function skipped(relative) {
   const parts = relative.split('/');
   const name = parts[parts.length - 1];
-  return parts.slice(0, -1).some(part => SKIPPED_FOLDERS.includes(part)) || name.endsWith('.test.ts') || name.endsWith('.test.tsx') || relative.includes('.generated.');
+  return parts.slice(0, -1).some((part) => SKIPPED_FOLDERS.includes(part)) || name.endsWith('.test.ts') || name.endsWith('.test.tsx') || relative.includes('.generated.');
 }
 
 /**
@@ -37,9 +37,12 @@ function walk(relative, out) {
 }
 
 test('no source of shared/ or of the companion app calls a method Hermes does not have', () => {
-  const found = FOLDERS.flatMap(folder => walk(folder, [])).filter(file => {
-    const code = fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').filter(line => !line.trimStart().startsWith('//'));
-    return code.some(line => BANNED.test(line));
+  const found = FOLDERS.flatMap((folder) => walk(folder, [])).filter((file) => {
+    const code = fs
+      .readFileSync(path.join(ROOT, file), 'utf8')
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('//'));
+    return code.some((line) => BANNED.test(line));
   });
   assert.deepEqual(found, [], 'use [...list].sort(), [...list].reverse() or slice() instead');
 });

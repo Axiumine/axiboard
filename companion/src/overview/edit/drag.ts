@@ -96,7 +96,9 @@ export class GridDrag {
     const pressed: Pressed = { item, how, pitch, view, from: view.offset, scrolled: 0, top: null, finger, to };
     this.#pressed = pressed;
     this.shift.setValue({ x: 0, y: 0 });
-    port.measureTop((top) => { pressed.top = top; });
+    port.measureTop((top) => {
+      pressed.top = top;
+    });
     port.onHeld({ id, how, to });
     this.#frame = requestAnimationFrame(this.#scroll);
   }
@@ -119,7 +121,13 @@ export class GridDrag {
   }
 
   #follow(pressed: Pressed): void {
-    const { item, how, pitch, scrolled, finger: { translationX: left, translationY } } = pressed;
+    const {
+      item,
+      how,
+      pitch,
+      scrolled,
+      finger: { translationX: left, translationY },
+    } = pressed;
     const offset = { left, top: translationY + scrolled };
     this.shift.setValue({ x: offset.left, y: offset.top });
     const to = how === 'size' ? sizedBy(item, offset, pitch) : movedBy(item, offset, pitch);
@@ -150,17 +158,25 @@ const MOUSE_DISTANCE = 5;
 
 /** What a finger or a mouse does on a widget: drags it, or with a tap opens its size. */
 export function widgetGesture(id: string, drag: GridDrag, onPick: (id: string) => void): LegacyComposedGesture {
-  const follow = (pan: LegacyPanGesture) => pan
+  const follow = (pan: LegacyPanGesture) =>
+    pan
+      .runOnJS(true)
+      .onStart((event) => drag.start(id, event))
+      .onUpdate((event) => drag.move(event))
+      .onEnd((_event, isDone) => {
+        drag.end(isDone);
+      });
+  const tap = Gesture.Tap()
     .runOnJS(true)
-    .onStart((event) => drag.start(id, event))
-    .onUpdate((event) => drag.move(event))
-    .onEnd((_event, isDone) => { drag.end(isDone); });
-  const tap = Gesture.Tap().runOnJS(true).onEnd((_event, isDone) => { if (isDone) onPick(id); });
+    .onEnd((_event, isDone) => {
+      if (isDone) onPick(id);
+    });
   const hold = follow(Gesture.Pan().activateAfterLongPress(HOLD_MS));
   // On a phone a mouse presses and holds as a finger does: there a gesture cannot be stopped from here.
   if (!ON_COMPUTER) return Gesture.Race(hold, tap);
-  const mouse = follow(Gesture.Pan().minDistance(MOUSE_DISTANCE))
-    .onTouchesDown((event, manager) => { if (event.pointerType !== PointerType.MOUSE) manager.fail(); });
+  const mouse = follow(Gesture.Pan().minDistance(MOUSE_DISTANCE)).onTouchesDown((event, manager) => {
+    if (event.pointerType !== PointerType.MOUSE) manager.fail();
+  });
   // The swipe waits for the mouse: dragged sideways, a corner is behind it at once, and the swipe would take it first.
   return Gesture.Race(drag.swipe ? mouse.blocksExternalGesture(drag.swipe) : mouse, hold, tap);
 }

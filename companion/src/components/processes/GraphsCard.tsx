@@ -53,12 +53,17 @@ function Split({ graphs, format }: { graphs: Graph[]; format: Format }) {
   return (
     <>
       <View style={styles.split} accessible accessibilityRole="image" accessibilityLabel={parts.map((part) => `${part.label} ${format(part.bytes)}`).join(', ')}>
-        {parts.map((part) => <View key={part.state} style={[styles.part, { flexGrow: part.bytes, backgroundColor: part.color }]} />)}
+        {parts.map((part) => (
+          <View key={part.state} style={[styles.part, { flexGrow: part.bytes, backgroundColor: part.color }]} />
+        ))}
       </View>
       {parts.map((part) => (
         <View key={part.state} style={styles.legendRow}>
           <View style={[styles.dot, { backgroundColor: part.color }]} />
-          <Text style={styles.legendName} numberOfLines={1}>{part.label}<Text style={styles.note}>{`  ${countOf(part.count)}`}</Text></Text>
+          <Text style={styles.legendName} numberOfLines={1}>
+            {part.label}
+            <Text style={styles.note}>{`  ${countOf(part.count)}`}</Text>
+          </Text>
           <Text style={styles.number}>{format(part.bytes)}</Text>
         </View>
       ))}
@@ -83,15 +88,33 @@ function GraphList({ all, graphs, format }: { all: Graph[]; graphs: CodeGraphs; 
   const most = Math.max(1, ...projects.map((group) => group.bytes));
   return (
     <>
-      {review.length ? <Text style={styles.section} accessibilityRole="header">To review</Text> : null}
-      {review.map((group) => <GroupRow key={group.key} group={group} share={null} twice={twice} graphs={graphs} format={format} />)}
-      {projects.length ? <Text style={styles.section} accessibilityRole="header">Projects</Text> : null}
-      {projects.map((group) => <GroupRow key={group.key} group={group} share={group.bytes / most} twice={twice} graphs={graphs} format={format} />)}
+      {review.length ? (
+        <Text style={styles.section} accessibilityRole="header">
+          To review
+        </Text>
+      ) : null}
+      {review.map((group) => (
+        <GroupRow key={group.key} group={group} share={null} twice={twice} graphs={graphs} format={format} />
+      ))}
+      {projects.length ? (
+        <Text style={styles.section} accessibilityRole="header">
+          Projects
+        </Text>
+      ) : null}
+      {projects.map((group) => (
+        <GroupRow key={group.key} group={group} share={group.bytes / most} twice={twice} graphs={graphs} format={format} />
+      ))}
     </>
   );
 }
 
-function GroupRow({ group, share, twice, graphs, format }: {
+function GroupRow({
+  group,
+  share,
+  twice,
+  graphs,
+  format,
+}: {
   group: GraphGroup;
   /** Against the largest project; null for the ones to review. */
   share: number | null;
@@ -103,27 +126,31 @@ function GroupRow({ group, share, twice, graphs, format }: {
   const busy = group.graphs.some((graph) => graphs.deleting.has(graph.name));
   return (
     <View style={styles.row}>
-      <Pressable
-        onPress={() => graphs.toggle(group.key)}
-        style={({ pressed }) => [styles.rowTop, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${group.title}, ${format(group.bytes)}, ${countOf(group.graphs.length)}`}
-      >
+      <Pressable onPress={() => graphs.toggle(group.key)} style={({ pressed }) => [styles.rowTop, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${group.title}, ${format(group.bytes)}, ${countOf(group.graphs.length)}`}>
         <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
         <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={1}>{group.title}</Text>
-          <Text style={styles.sub} numberOfLines={open ? undefined : 1}>{group.note}</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {group.title}
+          </Text>
+          <Text style={styles.sub} numberOfLines={open ? undefined : 1}>
+            {group.note}
+          </Text>
         </View>
         <View style={styles.sizes}>
           <Text style={styles.size}>{format(group.bytes)}</Text>
           <Text style={styles.note}>{countOf(group.graphs.length)}</Text>
         </View>
       </Pressable>
-      {share === null ? null : <View style={styles.bar}><View style={[styles.barFill, { width: percent(share) }]} /></View>}
+      {share === null ? null : (
+        <View style={styles.bar}>
+          <View style={[styles.barFill, { width: percent(share) }]} />
+        </View>
+      )}
       {open ? (
         <View style={styles.kids}>
-          {group.graphs.map((graph) => <GraphRow key={graph.name} graph={graph} twice={twice.has(graph.path)} graphs={graphs} format={format} />)}
+          {group.graphs.map((graph) => (
+            <GraphRow key={graph.name} graph={graph} twice={twice.has(graph.path)} graphs={graphs} format={format} />
+          ))}
         </View>
       ) : null}
       {share === null ? (
@@ -142,12 +169,27 @@ function GraphRow({ graph, twice, graphs, format }: { graph: Graph; twice: boole
   return (
     <View style={styles.graph}>
       <View style={styles.graphTop}>
-        <Text style={styles.graphName} numberOfLines={1}>{title}{twice ? <Text style={styles.twice}>{'  indexed twice'}</Text> : null}</Text>
+        <Text style={styles.graphName} numberOfLines={1}>
+          {title}
+          {twice ? <Text style={styles.twice}>{'  indexed twice'}</Text> : null}
+        </Text>
         <Text style={styles.number}>{format(graph.bytes)}</Text>
       </View>
-      <Text style={styles.path} numberOfLines={2} selectable>{graph.path}</Text>
+      <Text style={styles.path} numberOfLines={2} selectable>
+        {graph.path}
+      </Text>
       <View style={styles.actions}>
-        {graph.folder ? <Button label={indexing ? 'Indexing…' : 'Re-index'} spoken={`Re-index ${title}`} small disabled={indexing || deleting} onPress={() => { void graphs.reindex(graph); }} /> : null}
+        {graph.folder ? (
+          <Button
+            label={indexing ? 'Indexing…' : 'Re-index'}
+            spoken={`Re-index ${title}`}
+            small
+            disabled={indexing || deleting}
+            onPress={() => {
+              void graphs.reindex(graph);
+            }}
+          />
+        ) : null}
         <Button label={deleting ? 'Deleting…' : 'Delete'} spoken={`Delete ${title}`} small stop disabled={indexing || deleting} onPress={() => graphs.remove([graph], graph.state, format)} />
       </View>
     </View>

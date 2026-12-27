@@ -17,7 +17,9 @@ export function figureSide(text: string): string {
 export function Figure({ text }: Readonly<{ text: string }>): ReactElement {
   return (
     <svg className="tab-figure" viewBox={`0 0 ${FIGURE.box} ${FIGURE.box}`} aria-hidden="true">
-      <text x={FIGURE.box / 2} y={FIGURE.baseline} fontSize={FIGURE.fontSize}>{text}</text>
+      <text x={FIGURE.box / 2} y={FIGURE.baseline} fontSize={FIGURE.fontSize}>
+        {text}
+      </text>
     </svg>
   );
 }

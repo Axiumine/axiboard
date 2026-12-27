@@ -10,7 +10,9 @@ import { clearApi, setApi } from '../../../testing/editor/window-api';
 import { createEditorApi, EDITOR_SHARED_MODULES } from './codemirror-setup';
 import { readPref, setPref } from './prefs';
 
-beforeEach(() => { localStorage.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+});
 afterEach(() => {
   clearApi();
   localStorage.clear();
@@ -18,11 +20,26 @@ afterEach(() => {
 });
 
 describe('createEditorApi', () => {
-  test('gives the editor\'s factories and helpers, and the packages the add-ons share', () => {
+  test("gives the editor's factories and helpers, and the packages the add-ons share", () => {
     const api = createEditorApi();
-    const names: (keyof EditorApi)[] = ['createCodeEditor', 'createPlanEditor', 'createReadOnlyViewer', 'createEditableViewer', 'createMergeViewer',
-      'createUnifiedMergeViewer', 'cmHighlightLines', 'cmSyntaxCheck', 'cmOpenSearch', 'cmOpenGotoLine', 'cmFindNext', 'cmGetText',
-      'cmSetText', 'cmSetChangeBase', 'cmDetectEol', 'cmNormalizeEol'];
+    const names: (keyof EditorApi)[] = [
+      'createCodeEditor',
+      'createPlanEditor',
+      'createReadOnlyViewer',
+      'createEditableViewer',
+      'createMergeViewer',
+      'createUnifiedMergeViewer',
+      'cmHighlightLines',
+      'cmSyntaxCheck',
+      'cmOpenSearch',
+      'cmOpenGotoLine',
+      'cmFindNext',
+      'cmGetText',
+      'cmSetText',
+      'cmSetChangeBase',
+      'cmDetectEol',
+      'cmNormalizeEol',
+    ];
     for (const name of names) {
       expect(api[name], name).toBeTypeOf('function');
     }
@@ -45,7 +62,7 @@ describe('createEditorApi', () => {
   });
 });
 
-describe('the language servers\' switch', () => {
+describe("the language servers' switch", () => {
   test('is not followed in a window without the API, or whose API cannot tell', () => {
     createEditorApi();
     setApi({});
@@ -58,7 +75,10 @@ describe('the language servers\' switch', () => {
     const patchSetting = vi.fn();
     setApi({
       getLanguageServers: vi.fn(() => Promise.resolve(false)),
-      onLanguageServersChanged: vi.fn((callback: (on: unknown) => void) => { announce = callback; return () => undefined; }),
+      onLanguageServersChanged: vi.fn((callback: (on: unknown) => void) => {
+        announce = callback;
+        return () => undefined;
+      }),
       patchSetting,
     });
     createEditorApi();
@@ -70,7 +90,7 @@ describe('the language servers\' switch', () => {
     expect(patchSetting).not.toHaveBeenCalled();
   });
 
-  test('keeps the window\'s choice when main cannot answer, and works without a change event', async () => {
+  test("keeps the window's choice when main cannot answer, and works without a change event", async () => {
     const getLanguageServers = vi.fn(() => Promise.reject(new Error('no main')));
     setApi({ getLanguageServers });
     createEditorApi();
@@ -97,7 +117,7 @@ describe('the preferences of Settings › Editor', () => {
     stop();
   });
 
-  test('follow the global settings of the main window, and save this window\'s choices when the settings hold none', () => {
+  test("follow the global settings of the main window, and save this window's choices when the settings hold none", () => {
     const patchSetting = vi.fn();
     setApi({ patchSetting });
     const prefs = createEditorApi().cmEditorPrefs;

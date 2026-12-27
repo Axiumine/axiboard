@@ -37,7 +37,7 @@ function surfaceAnchors({ light, bg, surface1, surface2, text }: Pick<Base, 'lig
 
 function textAnchors({ hc, bg, text, backs }: Pick<Base, 'hc' | 'bg' | 'text' | 'backs'>): Anchor[] {
   const anchors: Anchor[] = [];
-  const most = Math.min(...backs.map(back => ratio(text, back)));
+  const most = Math.min(...backs.map((back) => ratio(text, back)));
   let least = 0;
   // The text steps, each with the least contrast it keeps on both surfaces.
   const steps: [number, number, number][] = [
@@ -50,9 +50,9 @@ function textAnchors({ hc, bg, text, backs }: Pick<Base, 'hc' | 'bg' | 'text' | 
   for (const [L, t, min] of steps) {
     // The step takes the share of the text's contrast it has in the app (the same on light themes
     // as on dark ones, which equal steps of lightness would not give), never less than its least.
-    const start = readable(u => mix(bg, text, u), [bg], ratio(text, bg) ** t);
+    const start = readable((u) => mix(bg, text, u), [bg], ratio(text, bg) ** t);
     least = Math.min(Math.max(least, min), most);
-    anchors.push([L, readable(u => (u === 0 ? start : mix(start, text, u)), backs, least)]);
+    anchors.push([L, readable((u) => (u === 0 ? start : mix(start, text, u)), backs, least)]);
   }
   return anchors;
 }
@@ -73,7 +73,7 @@ function baseOf(theme: AppTheme): Base {
   const fg = over(themeColor(theme.colors['editor.foreground']), bg);
   const end = light ? BLACK : WHITE;
   const { surface1, surface2, backs } = surfacesOf(bg, fg, hc);
-  const text = readable(t => (t === 0 ? fg : mix(fg, end, t)), backs, hc ? 7 : 4.6);
+  const text = readable((t) => (t === 0 ? fg : mix(fg, end, t)), backs, hc ? 7 : 4.6);
   const strong = mix(text, end, 0.6);
   // App lightness → theme colour, in order.
   const anchors: [Anchor, ...Anchor[]] = [...surfaceAnchors({ light, bg, surface1, surface2, text }), ...textAnchors({ hc, bg, text, backs }), [0.865, text], [1, strong]];
@@ -81,7 +81,17 @@ function baseOf(theme: AppTheme): Base {
   const inLab = ([L, color]: Anchor): [number, Lab] => [L, toLab(color)];
   const [darkest, ...lighter] = anchors;
   base = {
-    light, hc, bg, fg, end, surface1, surface2, backs, text, strong, contrastBorder,
+    light,
+    hc,
+    bg,
+    fg,
+    end,
+    surface1,
+    surface2,
+    backs,
+    text,
+    strong,
+    contrastBorder,
     anchors: [inLab(darkest), ...lighter.map(inLab)],
   };
   bases.set(theme.id, base);
@@ -112,13 +122,12 @@ function accentOf(theme: AppTheme | null): string {
   let accent = accents.get(theme.id);
   if (accent) return accent;
   const base = baseOf(theme);
-  const candidates = [
-    ...['activityBarBadge.background', 'tab.activeBorderTop', 'tab.activeBorder', 'focusBorder', 'button.background']
-      .map(key => theme.colors[key]),
-    theme.syntax.function, theme.syntax.keyword,
-  ].map(parseColor).filter((c): c is Rgba => c !== null).map(c => over(c, base.bg));
+  const candidates = [...['activityBarBadge.background', 'tab.activeBorderTop', 'tab.activeBorder', 'focusBorder', 'button.background'].map((key) => theme.colors[key]), theme.syntax.function, theme.syntax.keyword]
+    .map(parseColor)
+    .filter((c): c is Rgba => c !== null)
+    .map((c) => over(c, base.bg));
   // No grey, and nothing that all but vanishes on the background; else the keyword colour.
-  const found = candidates.find(c => toLch(c).C >= NEUTRAL_CHROMA && ratio(c, base.bg) >= 1.5) || over(themeColor(theme.syntax.keyword), base.bg);
+  const found = candidates.find((c) => toLch(c).C >= NEUTRAL_CHROMA && ratio(c, base.bg) >= 1.5) || over(themeColor(theme.syntax.keyword), base.bg);
   accent = toHex(legible(found, [base.bg], 3, base.light));
   accents.set(theme.id, accent);
   return accent;

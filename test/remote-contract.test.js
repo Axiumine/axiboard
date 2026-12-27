@@ -23,9 +23,37 @@ const desktop = (name) => require(paths.file(name));
 const { createRemoteApi } = desktop('remote-api');
 // The modules that allow() methods and events of their own when required (main.js requires them).
 const REMOTE_MODULES = [
-  'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
-  'remote-pull-requests', 'remote-actions', 'remote-gitlab', 'remote-issues', 'remote-process-usage', 'remote-tasks', 'remote-notifications', 'remote-sent', 'remote-factory', 'remote-activity', 'remote-maintenance', 'remote-installation', 'remote-merge-queue',
-  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-local-model', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-overview', 'remote-schedules', 'remote-session-extras', 'remote-speech', 'remote-squad', 'remote-voice',
+  'remote-git-graph',
+  'remote-worktrees',
+  'remote-knowledge',
+  'remote-prompt-improver',
+  'remote-settings',
+  'remote-pull-requests',
+  'remote-actions',
+  'remote-gitlab',
+  'remote-issues',
+  'remote-process-usage',
+  'remote-tasks',
+  'remote-notifications',
+  'remote-sent',
+  'remote-factory',
+  'remote-activity',
+  'remote-maintenance',
+  'remote-installation',
+  'remote-merge-queue',
+  'remote-downloads',
+  'remote-genui',
+  'remote-handoff',
+  'remote-installers',
+  'remote-local-model',
+  'remote-merge-queue-dashboard',
+  'remote-new-project',
+  'remote-overview',
+  'remote-schedules',
+  'remote-session-extras',
+  'remote-speech',
+  'remote-squad',
+  'remote-voice',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).
@@ -45,8 +73,19 @@ const HANDSHAKE = path.join(FIXTURES, 'remote-handshake.json');
 /** Every method a phone may call: its number of parameters and how the desktop runs it. */
 async function currentCapabilities() {
   let asked = null;
-  const getHandler = (channel) => { asked = { kind: 'channel', channel }; return { fn: () => null }; };
-  const localMethods = new Proxy({}, { get: (_, key) => { asked = { kind: 'local', channel: String(key) }; return () => null; } });
+  const getHandler = (channel) => {
+    asked = { kind: 'channel', channel };
+    return { fn: () => null };
+  };
+  const localMethods = new Proxy(
+    {},
+    {
+      get: (_, key) => {
+        asked = { kind: 'local', channel: String(key) };
+        return () => null;
+      },
+    },
+  );
   const api = createRemoteApi({ getHandler, localMethods });
   const out = {};
   for (const method of api.capabilities()) {
@@ -140,9 +179,9 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   });
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
-    const source = fs.readFileSync(path.join(CONTRACT, 'contract.ts'), 'utf8');
+    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts'].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {
-      const line = new RegExp(`^ {2}'${method}': \\{ params: \\[(.*)]; result: `, 'm').exec(source);
+      const line = new RegExp(`^ {2}'?${method}'?: \\{\\s*params: \\[([\\s\\S]*?)];\\s*result: `, 'm').exec(source);
       assert.ok(line, method);
       assert.equal((line[1].match(/\bp\d+\??: /g) || []).length, params, method);
     }

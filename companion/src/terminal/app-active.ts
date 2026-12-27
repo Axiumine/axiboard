@@ -32,7 +32,9 @@ export async function whilePicking<T>(pick: () => Promise<T>): Promise<T> {
   const limit = setTimeout(release, PICKING_LIMIT_MS);
   // In the background Android stops the timers (unless the app stays connected):
   // what the computer sends counts the time too.
-  const stopListening = onDesktopEvent(() => { if (Date.now() >= until) release(); });
+  const stopListening = onDesktopEvent(() => {
+    if (Date.now() >= until) release();
+  });
   try {
     return await pick();
   } finally {

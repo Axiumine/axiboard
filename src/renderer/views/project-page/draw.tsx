@@ -31,7 +31,7 @@ export function useDrawState<T>(init: T | (() => T)): [T, Dispatch<SetStateActio
     setBox(current);
   }
   const set = useCallback<Dispatch<SetStateAction<T>>>((next) => {
-    setBox(prev => ({ draw: prev.draw, value: isUpdate(next) ? next(prev.value) : next }));
+    setBox((prev) => ({ draw: prev.draw, value: isUpdate(next) ? next(prev.value) : next }));
   }, []);
   return [current.value, set];
 }

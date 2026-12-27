@@ -16,7 +16,9 @@ const FIELDS: Record<PartName, string> = { commits: 'commits', changes: 'files',
 
 /** The discussions of an overview: what was read, the error when they could not be, whether there were more. */
 const timelineOf = (answer: OverviewAnswer): Pick<MrDetail, 'items' | 'timelineError' | 'truncated'> => ({
-  items: answer.timeline?.items ?? [], timelineError: answer.timeline?.error ?? null, truncated: answer.timeline?.truncated === true,
+  items: answer.timeline?.items ?? [],
+  timelineError: answer.timeline?.error ?? null,
+  truncated: answer.timeline?.truncated === true,
 });
 
 function applyOverview(detail: MrDetail, answer: OverviewAnswer): void {
@@ -139,7 +141,7 @@ export async function openNewMr(ctl: MrsController): Promise<void> {
   if (draft.templates) return;
   const answer = await ask<Answer & { items?: { name: string; path: string }[] }>('getGitlabMergeRequestCandidates', ctl.project.id, ctl.path, { remote: ctl.remote, kind: 'templates' });
   if (ctl.data.draft !== draft) return;
-  draft.templates = answer.ok ? answer.items ?? [] : [];
+  draft.templates = answer.ok ? (answer.items ?? []) : [];
   draft.templatesRef = text(answer.ref);
   if (!draft.defaultBranch) Object.assign(draft, { defaultBranch: draft.templatesRef, target: draft.target || draft.templatesRef });
   ctl.bump();
@@ -165,9 +167,18 @@ export async function createMr(ctl: MrsController): Promise<Answer> {
   const draft = ctl.data.draft;
   if (!draft) return { error: 'There is no merge request to create.' };
   const answer = await change(ctl, {
-    kind: 'create', sourceBranch: draft.source, targetBranch: draft.target, title: draft.title, description: draft.description, draft: draft.draft,
-    squash: draft.squash, removeSourceBranch: draft.removeSourceBranch, labels: draft.labels.map(label => label.name),
-    assigneeIds: draft.assignees.map(person => person.id), reviewerIds: draft.reviewers.map(person => person.id), milestoneId: draft.milestone?.id,
+    kind: 'create',
+    sourceBranch: draft.source,
+    targetBranch: draft.target,
+    title: draft.title,
+    description: draft.description,
+    draft: draft.draft,
+    squash: draft.squash,
+    removeSourceBranch: draft.removeSourceBranch,
+    labels: draft.labels.map((label) => label.name),
+    assigneeIds: draft.assignees.map((person) => person.id),
+    reviewerIds: draft.reviewers.map((person) => person.id),
+    milestoneId: draft.milestone?.id,
   });
   if (!answer.ok) return answer;
   const iid = answer.result?.iid;

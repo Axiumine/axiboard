@@ -28,7 +28,7 @@ function stateArgs(action: unknown, n: string, repo: string[]): string[] | null 
 }
 
 function mergeArgs(n: string, repo: string[], { method, deleteBranch, headOid }: ActionParams): ActionArgs {
-  if (!MERGE_METHODS.some(known => known === method)) return { error: `Unknown merge method: ${shown(method)}` };
+  if (!MERGE_METHODS.some((known) => known === method)) return { error: `Unknown merge method: ${shown(method)}` };
   if (headOid !== null && headOid !== undefined && !/^[0-9a-f]{40}$/.test(shown(headOid))) return { error: 'Not a commit hash' };
   const args: string[] = ['pr', 'merge', n, ...repo, `--${shown(method)}`];
   if (deleteBranch === true) args.push('--delete-branch');
@@ -41,7 +41,7 @@ export function actionArgs(target: ParsedRemote, params: ActionParams = {}): Act
   const { number, action } = params;
   const n = validNumber(number);
   if (!n) return { error: 'Not a pull request number' };
-  if (!ACTIONS.some(known => known === action)) return { error: `Unknown pull request action: ${shown(action)}` };
+  if (!ACTIONS.some((known) => known === action)) return { error: `Unknown pull request action: ${shown(action)}` };
   const repo = ['-R', repoArg(target)];
   const args = stateArgs(action, String(n), repo);
   return args ? { args } : mergeArgs(String(n), repo, params);

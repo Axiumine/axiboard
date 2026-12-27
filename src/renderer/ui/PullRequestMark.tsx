@@ -13,10 +13,14 @@ export function PullRequestMark({ sessionId }: Readonly<{ sessionId: string | ((
   if (!main) return null;
   const now = Date.now();
   // The one that is shown comes first in the tooltip too.
-  const title = [main, ...all.filter(pr => pr !== main)].map(pr => pullRequestText(pr, now)).join('\n');
+  const title = [main, ...all.filter((pr) => pr !== main)].map((pr) => pullRequestText(pr, now)).join('\n');
   const open = (e: MouseEvent): void => {
     e.stopPropagation();
     void window.api.openExternal(main.url);
   };
-  return <button type="button" className={`pr-mark is-${toneOf(main)}`} title={title} aria-label={`Pull request ${title}`} onClick={open}>{pullRequestShort(all)}</button>;
+  return (
+    <button type="button" className={`pr-mark is-${toneOf(main)}`} title={title} aria-label={`Pull request ${title}`} onClick={open}>
+      {pullRequestShort(all)}
+    </button>
+  );
 }

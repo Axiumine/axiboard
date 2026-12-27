@@ -30,10 +30,7 @@ function reportOnce(id: WidgetId, error: unknown): void {
 type WidgetProps = Readonly<{ id: WidgetId; cell: Cell; project: PProject; sources: WidgetInput['sources']; now: number; isStill?: boolean }>;
 
 function WidgetView({ id, cell, project, sources, now, isStill = false }: WidgetProps): ReactElement {
-  const onAction = useCallback<RunAction>(
-    (action, from) => (isStill ? Promise.resolve(false) : gridDeps.runAction(project, action, { ...from, sources: sourcesOf(id) })),
-    [project, id, isStill],
-  );
+  const onAction = useCallback<RunAction>((action, from) => (isStill ? Promise.resolve(false) : gridDeps.runAction(project, action, { ...from, sources: sourcesOf(id) })), [project, id, isStill]);
   const Own = OWN[id];
   const own = Own && ((room: number) => <Own project={project} sources={sources} now={now} room={room} onAction={onAction} />);
   return (
@@ -44,5 +41,4 @@ function WidgetView({ id, cell, project, sources, now, isStill = false }: Widget
 }
 
 /** Drawn again when it moved, its project changed, time went by, or one of its own sources did. */
-export const Widget = memo(WidgetView, (a, b) =>
-  a.cell === b.cell && a.project === b.project && a.now === b.now && a.isStill === b.isStill && sourcesOf(a.id).every(name => a.sources[name] === b.sources[name]));
+export const Widget = memo(WidgetView, (a, b) => a.cell === b.cell && a.project === b.project && a.now === b.now && a.isStill === b.isStill && sourcesOf(a.id).every((name) => a.sources[name] === b.sources[name]));

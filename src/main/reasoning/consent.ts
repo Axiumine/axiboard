@@ -47,11 +47,13 @@ export class Consent {
 
   /** The CLIs that have the user's yes. */
   allowed(): AllowedThinker[] {
-    return this.#allowed().filter(isWorkCli).map(provider => ({ provider, label: providerLabel(provider) }));
+    return this.#allowed()
+      .filter(isWorkCli)
+      .map((provider) => ({ provider, label: providerLabel(provider) }));
   }
 
   takeBack(provider: string): void {
-    this.#save(this.#allowed().filter(each => each !== provider));
+    this.#save(this.#allowed().filter((each) => each !== provider));
   }
 
   isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
@@ -62,16 +64,24 @@ export class Consent {
   async mayGoOut({ provider, label, model }: VoiceThinker, signal: AbortSignal): Promise<boolean> {
     if (this.isLetOut({ provider })) return true;
     const where = model ? `${label} (${model})` : label;
-    const asked = this.#deps.confirmations().request({
-      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: this.#deps.answers(),
-      details: [
-        { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
-        { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-        { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
-      ],
-    }, { timeoutMs: ANSWER_MS, signal });
+    const asked = this.#deps.confirmations().request(
+      {
+        sessionId: VOICE_ID,
+        from: VOICE_NAME,
+        client: VOICE_NAME,
+        tool: 'think_outside',
+        title: `Let ${label} think about your tasks?`,
+        answers: this.#deps.answers(),
+        details: [
+          { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
+          { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
+          { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
+        ],
+      },
+      { timeoutMs: ANSWER_MS, signal },
+    );
     if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');
-    if (await asked.answer !== 'yes') return false;
+    if ((await asked.answer) !== 'yes') return false;
     this.#save([...new Set([...this.#allowed(), provider])]);
     return true;
   }
@@ -83,6 +93,6 @@ export class Consent {
 
   #allowed(): string[] {
     const saved = this.#deps.getSetting(CONSENT_KEY);
-    return isList(saved) ? saved.filter(each => typeof each === 'string') : [];
+    return isList(saved) ? saved.filter((each) => typeof each === 'string') : [];
   }
 }

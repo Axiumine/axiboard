@@ -21,7 +21,7 @@ const row = (id, hoursAgo, more = {}) => ({ id, title: `Session ${id}`, at: hour
 async function read(rows, { since = null, finished = {}, states = [], questions = [], diffs = [] } = {}) {
   const marks = new SessionMarks(memoryDatabase());
   for (const [id, hoursAgo] of Object.entries(finished)) marks.finished(id, NOW - hoursAgo * HOUR);
-  const reader = visitsReader({ visits: { of: () => since }, marks, listed: () => rows, pendingDiffs: () => diffs, sessions: { idNow: id => (id === 'old-id' ? 'renamed' : id) } });
+  const reader = visitsReader({ visits: { of: () => since }, marks, listed: () => rows, pendingDiffs: () => diffs, sessions: { idNow: (id) => (id === 'old-id' ? 'renamed' : id) } });
   const { tools } = readTools({ answers: { 'get-confirmations': () => [], 'get-open-questions': () => questions, 'get-session-states': () => states } });
   return (await reader.read(PROJECT, tools)).value;
 }
@@ -39,15 +39,25 @@ test('during the first visit the last 24 hours count, and after it all that fini
 
 test('it finished when its mark says so, or at its last message when that came later or there is no mark', async () => {
   const value = await read([row('a', 30), row('b', 2), row('c', null), row('d', 3, { isOnlyTerminal: true })], { finished: { a: 5, b: 6, c: 7 } });
-  assert.deepEqual(value.finished.map(({ sessionId, at }) => [sessionId, (NOW - at) / HOUR]), [['b', 2], ['a', 5], ['c', 7]]);
+  assert.deepEqual(
+    value.finished.map(({ sessionId, at }) => [sessionId, (NOW - at) / HOUR]),
+    [
+      ['b', 2],
+      ['a', 5],
+      ['c', 7],
+    ],
+  );
 });
 
 test('one that works again, that waits for the user or that is archived did not finish', async () => {
   const state = (sessionId, more) => ({ sessionId, busy: false, attention: false, exited: false, starting: false, subagents: false, ...more });
-  const rows = ['busy', 'agents', 'idle', 'over', 'asks', 'question', 'diff', 'renamed', 'archived'].map(id => row(id, 1, { isArchived: id === 'archived' }));
+  const rows = ['busy', 'agents', 'idle', 'over', 'asks', 'question', 'diff', 'renamed', 'archived'].map((id) => row(id, 1, { isArchived: id === 'archived' }));
   const value = await read(rows, {
     states: [state('busy', { busy: true }), state('agents', { subagents: true }), state('idle'), state('over', { busy: true, exited: true }), state('asks', { attention: true })],
-    questions: [{ sessionId: 'question', callId: 'q', text: 'Which?', more: 0, at: NOW }, { sessionId: 'old-id', callId: 'r', text: 'And here?', more: 0, at: NOW }],
+    questions: [
+      { sessionId: 'question', callId: 'q', text: 'Which?', more: 0, at: NOW },
+      { sessionId: 'old-id', callId: 'r', text: 'And here?', more: 0, at: NOW },
+    ],
     diffs: [{ sessionId: 'diff', diffId: 'd', openedAt: NOW }],
   });
   assert.deepEqual(idsOf(value).toSorted(), ['idle', 'over']);
@@ -70,7 +80,13 @@ test('a chosen remote is of a project, a service and a folder, and one of before
   assert.equal(remotes.choose(choice('p2', '/w/app', 'other', 'gitlab')), true);
   assert.deepEqual([remotes.of('p1', 'github', '/w/app'), remotes.of('p1', 'gitlab', '/w/app'), remotes.of('p1', 'github', '/w/docs')], ['upstream', null, 'fork']);
   assert.equal(remotes.choose(choice('p1', '/w/app', 'origin')), true);
-  assert.deepEqual(remotes.list('p1').map(({ path, remote }) => [path, remote]), [['/w/app', 'origin'], ['/w/docs', 'fork']]);
+  assert.deepEqual(
+    remotes.list('p1').map(({ path, remote }) => [path, remote]),
+    [
+      ['/w/app', 'origin'],
+      ['/w/docs', 'fork'],
+    ],
+  );
   assert.equal(remotes.list().length, 3);
 });
 
@@ -84,9 +100,16 @@ test('what the Overview keeps of a project goes with it, and the others keep the
     database.prepare('INSERT INTO overview_layouts (projectId, layout, revision, modified) VALUES (?, ?, 1, ?)').run(id, '[]', '2026-12-16');
   }
   forgetOverview(database, 'p1', ['session-of-p1']);
-  assert.deepEqual(remotes.list().map(({ projectId }) => projectId), ['p2']);
+  assert.deepEqual(
+    remotes.list().map(({ projectId }) => projectId),
+    ['p2'],
+  );
   assert.deepEqual([...marks.of(new Set(['session-of-p1', 'session-of-p2'])).keys()], ['session-of-p2']);
-  const left = table => database.prepare(`SELECT projectId FROM ${table}`).all().map(({ projectId }) => projectId);
+  const left = (table) =>
+    database
+      .prepare(`SELECT projectId FROM ${table}`)
+      .all()
+      .map(({ projectId }) => projectId);
   assert.deepEqual([left('overview_layouts'), left('project_visits')], [['p2'], ['p2']]);
   layouts.forget('p2');
   assert.deepEqual(left('overview_layouts'), []);

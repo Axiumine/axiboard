@@ -27,7 +27,11 @@ function timeOf(text: string): Date | null {
   return new Date(year, month - 1, day, hour, minute);
 }
 
-const tomorrowMorning = () => resolveSnoozePresets().filter(({ id }) => id === 'tomorrow').map(({ snoozedUntil }) => inField(snoozedUntil)).join('');
+const tomorrowMorning = () =>
+  resolveSnoozePresets()
+    .filter(({ id }) => id === 'tomorrow')
+    .map(({ snoozedUntil }) => inField(snoozedUntil))
+    .join('');
 
 export type LaterTarget = { session: Session; running: boolean; before?: SetAsideDto };
 
@@ -47,7 +51,7 @@ export function LaterDialog({ target: { session, running, before }, onClose }: {
       return;
     }
     setBusy(true);
-    if (!await setLater(session.sessionId, { until: at.toISOString(), note })) {
+    if (!(await setLater(session.sessionId, { until: at.toISOString(), note }))) {
       setBusy(false);
       return;
     }

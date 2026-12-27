@@ -9,14 +9,22 @@ import { MAX_SERVERS, type LspContext, type LspUnavailable, type Opened } from '
 import { stopSession } from './manager-stop';
 import { start } from './manager-process';
 
-interface Request { key: string; server: ServerDef; place: Place; ownerId: number }
+interface Request {
+  key: string;
+  server: ServerDef;
+  place: Place;
+  ownerId: number;
+}
 
 /** Room for one more server: stop the least recently used idle one when MAX_SERVERS run. */
 function makeRoom(ctx: LspContext): boolean {
-  const running = [...ctx.sessions.values()].filter(s => !s.stopping);
+  const running = [...ctx.sessions.values()].filter((s) => !s.stopping);
   if (running.length < MAX_SERVERS) return true;
   // A server whose start is in progress is not idle: a window is about to use it.
-  const oldest = running.filter(s => s.openDocs.size === 0 && !ctx.opening.has(s.key)).sort((a, b) => a.lastUsed - b.lastUsed).at(0);
+  const oldest = running
+    .filter((s) => s.openDocs.size === 0 && !ctx.opening.has(s.key))
+    .sort((a, b) => a.lastUsed - b.lastUsed)
+    .at(0);
   if (!oldest) return false;
   void stopSession(ctx, oldest, 'Closed to make room for another language server');
   return true;
@@ -38,7 +46,7 @@ function obtain(ctx: LspContext, request: Request): Promise<Opened> {
   const { key } = request;
   const starting = ctx.opening.get(key);
   if (starting) return starting;
-  const existing = [...ctx.sessions.values()].find(s => s.key === key && !s.stopping);
+  const existing = [...ctx.sessions.values()].find((s) => s.key === key && !s.stopping);
   if (existing) {
     existing.lastUsed = ctx.now();
     return Promise.resolve(existing);

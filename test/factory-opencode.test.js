@@ -15,8 +15,7 @@ const { createOpenCodeService, probeVersion } = require(srcPaths.file('app/facto
 const KEY = 'sk-or-v1-SERVICE-SENTINEL-0123456789';
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'openrouter-models.json'), 'utf8'));
 const line = (object) => `${JSON.stringify(object)}\n`;
-const ANSWER = line({ type: 'step_start', part: {} }) + line({ type: 'text', part: { text: '{"decision":"ACCEPT"}' } })
-  + line({ type: 'step_finish', part: { reason: 'stop', cost: 0.5, tokens: { input: 1, output: 1 } } });
+const ANSWER = line({ type: 'step_start', part: {} }) + line({ type: 'text', part: { text: '{"decision":"ACCEPT"}' } }) + line({ type: 'step_finish', part: { reason: 'stop', cost: 0.5, tokens: { input: 1, output: 1 } } });
 const SCHEMA = JSON.stringify({ type: 'object', properties: { decision: { type: 'string' } }, required: ['decision'] });
 
 /** A fake async safeStorage: "encryption" is reversible text, so a test can see what was stored. */
@@ -42,14 +41,25 @@ function setup({ storage = fakeStorage(), settings = {}, fetchAnswers = [], bina
     dataDir,
     offered,
     getSetting: (key) => store[key],
-    setSetting: (key, value) => { store[key] = value; },
+    setSetting: (key, value) => {
+      store[key] = value;
+    },
     secrets: systemSecrets(() => storage),
     fetch: async (url, init) => {
       fetchCalls.push({ url, init });
       return fetchAnswers[Math.min(fetchCalls.length, fetchAnswers.length) - 1] ?? { ok: false, status: 500, json: async () => ({}) };
     },
-    runShell: shell ?? (async (spec) => { shellCalls.push(spec); spec.onStdout(ANSWER); return { code: 0, stdout: ANSWER, stderr: '', timedOut: false, cancelled: false }; }),
-    findBinary: (name, { pathEnv }) => { shellCalls.push({ found: name, pathEnv }); return binaries[name] ?? null; },
+    runShell:
+      shell ??
+      (async (spec) => {
+        shellCalls.push(spec);
+        spec.onStdout(ANSWER);
+        return { code: 0, stdout: ANSWER, stderr: '', timedOut: false, cancelled: false };
+      }),
+    findBinary: (name, { pathEnv }) => {
+      shellCalls.push({ found: name, pathEnv });
+      return binaries[name] ?? null;
+    },
     env,
     home: '/home/u',
     now: () => new Date(Date.parse('2026-12-18T12:00:00Z')),
@@ -75,7 +85,9 @@ test('the key is saved encrypted, never as text; null forgets it', async () => {
     assert.deepEqual(await service.setKey(null), { ok: true });
     assert.equal(store.factoryOpenrouterKey, null);
     assert.equal(service.status().openrouterKey, false);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('a key that is not one is refused, and so is one that cannot be encrypted; nothing is saved', async () => {
@@ -83,12 +95,16 @@ test('a key that is not one is refused, and so is one that cannot be encrypted; 
   try {
     assert.deepEqual(await service.setKey('short'), { error: 'That is not an OpenRouter key: write it in full, 16 to 300 characters with no spaces.' });
     assert.equal(store.factoryOpenrouterKey, undefined);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
   const plain = setup({ storage: fakeStorage({ available: false }) });
   try {
     assert.deepEqual(await plain.service.setKey(KEY), { error: 'This computer cannot keep the key encrypted, so it is not saved.' });
     assert.equal(plain.store.factoryOpenrouterKey, undefined);
-  } finally { plain.cleanup(); }
+  } finally {
+    plain.cleanup();
+  }
 });
 
 test('the status says a key is saved without decrypting it; one that cannot be decrypted (another keychain) is told by the first run, in words', async () => {
@@ -99,27 +115,51 @@ test('the status says a key is saved without decrypting it; one that cannot be d
     assert.equal('openrouterKeyUnreadable' in service.status(), false, 'before a read has failed nothing says the key is unreadable');
     assert.deepEqual(warnings, [], 'the status did not touch the keychain');
     const result = await service.runner({
-      provider: 'opencode', mode: 'judge', cwd: '/nowhere', prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
-      addDirs: [], env: {}, launch: null, timeoutMs: 1000,
+      provider: 'opencode',
+      mode: 'judge',
+      cwd: '/nowhere',
+      prompt: 'p',
+      model: 'openrouter/z-ai/glm-5.3:free',
+      jsonSchema: SCHEMA,
+      maxBudgetUsd: 2,
+      addDirs: [],
+      env: {},
+      launch: null,
+      timeoutMs: 1000,
     });
     assert.equal(result.ok, false);
     assert.equal(result.errorKind, 'auth');
     assert.match(result.error, /^The saved OpenRouter key cannot be read on this computer/);
     assert.deepEqual(warnings, ['The OpenRouter key could not be decrypted: keychain locked']);
-    assert.equal(shellCalls.some((call) => call.cli === 'opencode'), false);
+    assert.equal(
+      shellCalls.some((call) => call.cli === 'opencode'),
+      false,
+    );
     assert.equal(service.status().openrouterKeyUnreadable, true, 'once a read has failed, the status says the saved key cannot be read');
     assert.equal(service.status().openrouterKey, true);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
   const odd = setup({ settings: { factoryOpenrouterKey: 42 } });
   try {
     assert.equal(odd.service.status().openrouterKey, false);
-  } finally { odd.cleanup(); }
+  } finally {
+    odd.cleanup();
+  }
 });
 
 test('quitting while a key waits for the keychain: the service stops it, nothing is saved', async () => {
   let open;
-  const waiting = new Promise((resolve) => { open = resolve; });
-  const storage = { ...fakeStorage(), encryptStringAsync: async (text) => { await waiting; return Buffer.from(text); } };
+  const waiting = new Promise((resolve) => {
+    open = resolve;
+  });
+  const storage = {
+    ...fakeStorage(),
+    encryptStringAsync: async (text) => {
+      await waiting;
+      return Buffer.from(text);
+    },
+  };
   const { service, store, cleanup } = setup({ storage });
   try {
     const saving = service.setKey(KEY);
@@ -127,7 +167,9 @@ test('quitting while a key waits for the keychain: the service stops it, nothing
     open();
     assert.deepEqual(await saving, { error: 'The app was closing, so the key was not saved.' });
     assert.equal(store.factoryOpenrouterKey, undefined);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('the model list is read from OpenRouter and kept in the data folder, without the key', async () => {
@@ -140,16 +182,27 @@ test('the model list is read from OpenRouter and kept in the data folder, withou
     assert.equal(fetchCalls[0].url, 'https://openrouter.ai/api/v1/models');
     assert.ok(!JSON.stringify(fetchCalls[0]).includes(KEY));
     assert.ok(fs.existsSync(path.join(dataDir, 'factory', 'openrouter-models.json')));
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('the status: not there, or there with its version, which fills in after the first call and is asked once in ten minutes', async () => {
   const none = setup({ binaries: {} });
   try {
     assert.deepEqual(none.service.status(), { opencode: { available: false, version: null }, openrouterKey: false });
-  } finally { none.cleanup(); }
+  } finally {
+    none.cleanup();
+  }
   let asked = 0;
-  const { service, shellCalls, cleanup } = setup({ version: async (binary, env) => { asked += 1; assert.equal(binary, '/opt/bin/opencode'); assert.equal(env.PATH, '/usr/bin:/bin'); return '2.4.3'; } });
+  const { service, shellCalls, cleanup } = setup({
+    version: async (binary, env) => {
+      asked += 1;
+      assert.equal(binary, '/opt/bin/opencode');
+      assert.equal(env.PATH, '/usr/bin:/bin');
+      return '2.4.3';
+    },
+  });
   try {
     assert.deepEqual(service.status(), { opencode: { available: true, version: null }, openrouterKey: false });
     service.status();
@@ -158,22 +211,32 @@ test('the status: not there, or there with its version, which fills in after the
     assert.equal(asked, 1);
     assert.ok(shellCalls[0].pathEnv.split(path.delimiter).includes('/home/u/.opencode/bin'));
     assert.ok(shellCalls[0].pathEnv.startsWith('/usr/bin:/bin'));
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('a version that cannot be read is no version; a failing probe does not break the status; no PATH still looks in the install folders', async () => {
-  const failing = setup({ version: async () => { throw new Error('boom'); } });
+  const failing = setup({
+    version: async () => {
+      throw new Error('boom');
+    },
+  });
   try {
     failing.service.status();
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(failing.service.status().opencode, { available: true, version: null });
-  } finally { failing.cleanup(); }
+  } finally {
+    failing.cleanup();
+  }
   const unknown = setup({ version: async () => null });
   try {
     unknown.service.status();
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(unknown.service.status().opencode, { available: true, version: null });
-  } finally { unknown.cleanup(); }
+  } finally {
+    unknown.cleanup();
+  }
 });
 
 test('without a PATH the install folders are still looked in, and the real probe is used when none is handed in', async () => {
@@ -184,17 +247,21 @@ test('without a PATH the install folders are still looked in, and the real probe
     assert.equal(shellCalls[0].pathEnv.split(path.delimiter)[0], '/home/u/.opencode/bin');
     await new Promise((resolve) => setTimeout(resolve, 100));
     assert.deepEqual(service.status().opencode, { available: true, version: null });
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('probeVersion reads the first x.y.z a program prints for --version, and null when it fails or prints none', async () => {
-  assert.match(await probeVersion(process.execPath, process.env) ?? '', /^\d+\.\d+\.\d+$/);
+  assert.match((await probeVersion(process.execPath, process.env)) ?? '', /^\d+\.\d+\.\d+$/);
   assert.equal(await probeVersion('/definitely/not/here', process.env), null);
   const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'factory-version-')), 'v.sh');
   fs.writeFileSync(script, '#!/bin/sh\necho "no number here"\n', { mode: 0o755 });
   try {
     assert.equal(await probeVersion(script, process.env), null);
-  } finally { fs.rmSync(path.dirname(script), { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(path.dirname(script), { recursive: true, force: true });
+  }
 });
 
 test('the runner: a judge stage runs through the shell with the saved key in the environment of the run alone, and its scratch folder is removed', async () => {
@@ -203,8 +270,18 @@ test('the runner: a judge stage runs through the shell with the saved key in the
   try {
     await service.setKey(KEY);
     const result = await service.runner({
-      provider: 'opencode', mode: 'judge', cwd: folder, prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
-      addDirs: [], env: { PATH: '/bin' }, launch: null, timeoutMs: 1000, logFile: '/log/x.log',
+      provider: 'opencode',
+      mode: 'judge',
+      cwd: folder,
+      prompt: 'p',
+      model: 'openrouter/z-ai/glm-5.3:free',
+      jsonSchema: SCHEMA,
+      maxBudgetUsd: 2,
+      addDirs: [],
+      env: { PATH: '/bin' },
+      launch: null,
+      timeoutMs: 1000,
+      logFile: '/log/x.log',
     });
     assert.equal(result.ok, true);
     assert.equal(result.provider, 'opencode');
@@ -217,7 +294,10 @@ test('the runner: a judge stage runs through the shell with the saved key in the
     assert.ok(!run.env.OPENCODE_CONFIG_CONTENT.includes(KEY));
     assert.ok(!fs.existsSync(path.dirname(run.env.OPENCODE_DB)));
     assert.equal(logs.length, 1);
-  } finally { cleanup(); fs.rmSync(folder, { recursive: true, force: true }); }
+  } finally {
+    cleanup();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test('the runner without OpenCode on the PATH uses its name; a limit the provider announces reaches the app', async () => {
@@ -227,18 +307,34 @@ test('the runner without OpenCode on the PATH uses its name; a limit the provide
   const { service, shellCalls, cleanup } = setup({
     binaries: {},
     onLimit: (info) => heard.push(info),
-    shell: async (spec) => { shellCalls.push(spec); spec.onStdout(limited); return { code: 1, stdout: limited, stderr: '', timedOut: false, cancelled: false }; },
+    shell: async (spec) => {
+      shellCalls.push(spec);
+      spec.onStdout(limited);
+      return { code: 1, stdout: limited, stderr: '', timedOut: false, cancelled: false };
+    },
   });
   try {
     await service.setKey(KEY);
     const result = await service.runner({
-      provider: 'opencode', mode: 'judge', cwd: folder, prompt: 'p', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: SCHEMA, maxBudgetUsd: 2,
-      addDirs: [], env: {}, launch: null, timeoutMs: 1000,
+      provider: 'opencode',
+      mode: 'judge',
+      cwd: folder,
+      prompt: 'p',
+      model: 'openrouter/z-ai/glm-5.3:free',
+      jsonSchema: SCHEMA,
+      maxBudgetUsd: 2,
+      addDirs: [],
+      env: {},
+      launch: null,
+      timeoutMs: 1000,
     });
     assert.equal(result.errorKind, 'quota');
     assert.deepEqual(heard, [{ kind: 'quota', retryAfterMs: 1000 }]);
     assert.equal(shellCalls.find((call) => call.cli === 'opencode').binary, 'opencode');
-  } finally { cleanup(); fs.rmSync(folder, { recursive: true, force: true }); }
+  } finally {
+    cleanup();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test('the quota: the saved key is asked what is left, and only OpenCode is paused', async () => {
@@ -249,14 +345,21 @@ test('the quota: the saved key is asked what is left, and only OpenCode is pause
     await service.setKey(KEY);
     assert.equal((await service.pause(false)).reason, 'The OpenRouter key has reached its spending limit.');
     assert.equal(fetchCalls[0].init.headers.authorization, `Bearer ${KEY}`);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('while no project offers OpenCode nothing of it runs: no program is looked for or probed, no key is read, no request leaves, and no key is saved', async () => {
   let on = false;
   const probes = [];
   const { service, store, shellCalls, fetchCalls, cleanup } = setup({
-    offered: () => on, settings: { factoryOpenrouterKey: Buffer.from('enc:x').toString('base64') }, version: async (binary) => { probes.push(binary); return '2.4.3'; },
+    offered: () => on,
+    settings: { factoryOpenrouterKey: Buffer.from('enc:x').toString('base64') },
+    version: async (binary) => {
+      probes.push(binary);
+      return '2.4.3';
+    },
     fetchAnswers: [{ ok: true, status: 200, json: async () => ({ data: FIXTURE.data, total_count: FIXTURE.data.length }) }],
   });
   try {
@@ -273,5 +376,7 @@ test('while no project offers OpenCode nothing of it runs: no program is looked 
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(probes, ['/opt/bin/opencode']);
     assert.ok('models' in (await service.models({})));
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });

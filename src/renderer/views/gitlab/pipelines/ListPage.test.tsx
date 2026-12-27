@@ -3,19 +3,23 @@
 // The Pipelines list: its states (reading, failed, empty), its rows, its filters and its pager.
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  BASE, flush, listOf, makeStore, nth, pick, pipeline, renderLive, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { BASE, flush, listOf, makeStore, nth, pick, pipeline, renderLive, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { ListPage } from './ListPage';
 import type { PipelinesStore } from './store';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
 afterEach(tearDownApi);
 
-async function draw(items = [pipeline(2001), pipeline(2002, { status: 'running', name: 'Nightly', mrIid: 12, ref: 'refs/merge-requests/12/head', user: null, duration: null, finishedAt: null }), pipeline(2003, { iid: null, status: 'pending', updatedAt: null, duration: null, startedAt: null, finishedAt: null })], extra = {}) {
+async function draw(
+  items = [pipeline(2001), pipeline(2002, { status: 'running', name: 'Nightly', mrIid: 12, ref: 'refs/merge-requests/12/head', user: null, duration: null, finishedAt: null }), pipeline(2003, { iid: null, status: 'pending', updatedAt: null, duration: null, startedAt: null, finishedAt: null })],
+  extra = {},
+) {
   api.getGitlabPipelines.mockResolvedValue({ ok: true, ...listOf(items, extra) });
   const view = renderLive(store, () => <ListPage store={store} base={BASE} />);
   await store.loadList();
@@ -46,7 +50,10 @@ describe('states', () => {
   test('an empty list says so, and says so differently when filters are on', async () => {
     const view = await draw([]);
     expect(view.container.querySelector('.act-empty-list')?.textContent).toBe('There are no pipelines yet.');
-    act(() => { store.filters = { ...store.filters, status: 'failed' }; store.bump(); });
+    act(() => {
+      store.filters = { ...store.filters, status: 'failed' };
+      store.bump();
+    });
     expect(view.container.querySelector('.act-empty-list')?.textContent).toBe('No pipeline matches these filters.');
   });
 

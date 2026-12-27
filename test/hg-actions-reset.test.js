@@ -56,7 +56,10 @@ test('resetToCommit mixed keeps the files, unstaged; soft keeps them chosen', { 
 });
 
 test('reset leaves what another branch, bookmark or tag holds', { skip }, async () => {
-  for (const hold of [['bookmark', '--inactive', 'keep'], ['tag', '--local', 'keep']]) {
+  for (const hold of [
+    ['bookmark', '--inactive', 'keep'],
+    ['tag', '--local', 'keep'],
+  ]) {
     const { dir, a, c } = line();
     w.hg(dir, ...hold);
     await w.ok(dir, 'resetToCommit', { commit: a, mode: 'hard' });
@@ -72,7 +75,7 @@ test('reset leaves what another branch, bookmark or tag holds', { skip }, async 
   await w.ok(dir, 'resetToCommit', { commit: a, mode: 'mixed' });
   assert.equal(w.node(dir, side), side);
   assert.equal(w.node(dir, b), b);
-  assert.throws(() => w.node(dir, c), 'only c was the current line\'s alone');
+  assert.throws(() => w.node(dir, c), "only c was the current line's alone");
 });
 
 test('reset without a bookmark, and in the middle of a merge', { skip }, async () => {
@@ -134,7 +137,10 @@ test('dropCommit refuses when other work hangs on the commit', { skip }, async (
   w.commit(away.dir, 'elsewhere');
   await w.fails(away.dir, 'dropCommit', { commit: away.b }, /^This commit is not on the current branch$/);
 
-  for (const [hold, rev] of [[['bookmark', '--inactive', 'keep'], 'b'], [['tag', '--local', 'keep'], 'c']]) {
+  for (const [hold, rev] of [
+    [['bookmark', '--inactive', 'keep'], 'b'],
+    [['tag', '--local', 'keep'], 'c'],
+  ]) {
     const held = line();
     w.hg(held.dir, ...hold, `--rev=${held[rev]}`);
     await w.fails(held.dir, 'dropCommit', { commit: held.b }, /'keep' points at it or above it/);

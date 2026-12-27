@@ -53,7 +53,10 @@ test('a message that is a notification is passed on, and a line that comes in tw
 test('a frame that comes in two pieces is read when it is whole, and a listener that throws does not stop the wire', async () => {
   const { wire, output } = await framedWire();
   const heard = [];
-  wire.ev.on('notification', (msg) => { heard.push(msg); if (heard.length === 1) throw new Error('listener failed'); });
+  wire.ev.on('notification', (msg) => {
+    heard.push(msg);
+    if (heard.length === 1) throw new Error('listener failed');
+  });
   const frame = frameBytes(0, KIND.DATA, Buffer.from('{"jsonrpc":"2.0","method":"event","params":{"n":1}}'));
   output.write(frame.subarray(0, 4));
   output.write(frame.subarray(4, 12));
@@ -61,13 +64,18 @@ test('a frame that comes in two pieces is read when it is whole, and a listener 
   await until(() => heard.length === 1);
   output.write(frameBytes(0, KIND.DATA, Buffer.from('{"jsonrpc":"2.0","method":"event","params":{"n":2}}')));
   await until(() => heard.length === 2);
-  assert.deepEqual(heard.map((msg) => msg.params.n), [1, 2]);
+  assert.deepEqual(
+    heard.map((msg) => msg.params.n),
+    [1, 2],
+  );
 });
 
 test('a stream that cannot be written does not throw from data, credit, resize or close, and a call on it is refused', async () => {
   const broken = new PassThrough();
   const { wire } = await framedWire({ input: broken });
-  broken.write = () => { throw new Error('EPIPE'); };
+  broken.write = () => {
+    throw new Error('EPIPE');
+  };
   wire.data(3, Buffer.from('x'));
   wire.credit(3, 10);
   wire.resize(3, 80, 24);
@@ -77,7 +85,9 @@ test('a stream that cannot be written does not throw from data, credit, resize o
 
 test('ending a wire whose stream cannot be ended still closes it, once', async () => {
   const input = new PassThrough();
-  input.end = () => { throw new Error('already ended'); };
+  input.end = () => {
+    throw new Error('already ended');
+  };
   const { wire } = wireWith({ input });
   const reasons = [];
   wire.ev.on('close', (reason) => reasons.push(reason));
@@ -102,7 +112,10 @@ function fakeEngine(answers = {}) {
   };
   const engine = {
     _wire: () => wire,
-    _call: async (method, params) => { seen.calls.push([method, params]); return answers[method] ? answers[method](params) : {}; },
+    _call: async (method, params) => {
+      seen.calls.push([method, params]);
+      return answers[method] ? answers[method](params) : {};
+    },
     _forget: (pty) => seen.forgotten.push(pty),
   };
   return { engine, seen };
@@ -157,7 +170,12 @@ test('relabel: a value that is null or undefined takes the label off and sends i
 });
 
 test('attaching a terminal that was detached meanwhile hangs up the channel it was given', async () => {
-  const { engine, seen } = fakeEngine({ 'terminal.attach': async () => { await tick(); return { channel: 8, terminal: { pid: 5 } }; } });
+  const { engine, seen } = fakeEngine({
+    'terminal.attach': async () => {
+      await tick();
+      return { channel: 8, terminal: { pid: 5 } };
+    },
+  });
   const pty = new HcPty(engine, { address: 't1' });
   const attaching = pty._attach();
   pty.detach();
@@ -182,7 +200,12 @@ test('attaching takes the pid and the foreground program when the core says them
 test('the end of a stream: an empty close is our own detach, rubbish is nothing, a reason ends the terminal, once', async () => {
   const { engine, seen } = fakeEngine({ 'terminal.attach': () => ({ channel: 3, terminal: {} }) });
   const exits = [];
-  const make = async () => { const pty = new HcPty(engine, { address: 't1' }); pty.onExit((info) => exits.push(info)); await pty._attach(); return pty; };
+  const make = async () => {
+    const pty = new HcPty(engine, { address: 't1' });
+    pty.onExit((info) => exits.push(info));
+    await pty._attach();
+    return pty;
+  };
   const quietClose = await make();
   quietClose._onFrame({ kind: KIND.CLOSE, payload: Buffer.alloc(0) });
   const rubbish = await make();
@@ -303,7 +326,10 @@ test('an end of a terminal with no detail is an end with an exit code of 0', asy
 });
 
 test('a terminal found by list is adopted with what its record says, and with nothing when it says nothing', async () => {
-  const attached = [{ channel: 9, terminal: {} }, { channel: 10, terminal: {} }];
+  const attached = [
+    { channel: 9, terminal: {} },
+    { channel: 10, terminal: {} },
+  ];
   const core = makeCore({ handlers: { 'terminal.attach': () => attached.shift() } });
   const engine = await connected(core);
   const bare = await engine.adopt({ address: 'ta' });
@@ -324,13 +350,23 @@ test('each program it starts or picks up is told, with its labels; one with no p
   await until(() => second.channel !== null);
   await engine.adopt({ address: 'ta', pid: 5, labels: { kind: 'terminal' } });
   await engine.adopt({ address: 'tb', labels: { kind: 'cli' } });
-  assert.deepEqual(told, [[4242, 'cli'], [5, 'terminal']]);
+  assert.deepEqual(told, [
+    [4242, 'cli'],
+    [5, 'terminal'],
+  ]);
   engine.close();
 });
 
 test('closing the engine does not fail when the connection cannot be killed', async () => {
   let tried = false;
-  const engine = await connected(makeCore({ kill: () => { tried = true; throw new Error('already dead'); } }));
+  const engine = await connected(
+    makeCore({
+      kill: () => {
+        tried = true;
+        throw new Error('already dead');
+      },
+    }),
+  );
   assert.doesNotThrow(() => engine.close());
   assert.equal(tried, true);
 });
@@ -355,10 +391,21 @@ test('a diagnostic of the core that is too long is left out, and a half object a
 
 test('a reconnection goes on when the core cannot list its terminals', async (t) => {
   const timers = [];
-  t.mock.method(globalThis, 'setTimeout', (fn) => { timers.push(fn); return fn; });
+  t.mock.method(globalThis, 'setTimeout', (fn) => {
+    timers.push(fn);
+    return fn;
+  });
   const cores = [];
   const connect = () => {
-    const core = makeCore({ handlers: cores.length ? { 'terminal.list': () => { throw new Error('no list'); } } : {} });
+    const core = makeCore({
+      handlers: cores.length
+        ? {
+            'terminal.list': () => {
+              throw new Error('no list');
+            },
+          }
+        : {},
+    });
     cores.push(core);
     return core.connect();
   };
@@ -369,7 +416,13 @@ test('a reconnection goes on when the core cannot list its terminals', async (t)
   await until(() => timers.length === 1);
   timers.shift()();
   await until(() => cores.length === 2 && engine.isConnected());
-  assert.equal(cores[1].calls.some((call) => call.method === 'terminal.list'), true);
-  assert.equal(cores[1].calls.some((call) => call.method === 'terminal.attach'), true);
+  assert.equal(
+    cores[1].calls.some((call) => call.method === 'terminal.list'),
+    true,
+  );
+  assert.equal(
+    cores[1].calls.some((call) => call.method === 'terminal.attach'),
+    true,
+  );
   engine.close();
 });

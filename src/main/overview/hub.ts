@@ -125,8 +125,27 @@ interface Held {
 }
 
 const newEntry = (source: string, reader: SourceReader<unknown>): Entry => ({
-  source, reader, answer: null, readAt: 0, holds: 0, last: null, heard: 0, seen: 0, folders: '', running: null, soonest: null, give: () => undefined, hasBegun: false, next: null, hasWarned: false,
-  isForced: false, wasForced: false, askedAt: 0, watched: new Map(), rest: 0, isTelling: false,
+  source,
+  reader,
+  answer: null,
+  readAt: 0,
+  holds: 0,
+  last: null,
+  heard: 0,
+  seen: 0,
+  folders: '',
+  running: null,
+  soonest: null,
+  give: () => undefined,
+  hasBegun: false,
+  next: null,
+  hasWarned: false,
+  isForced: false,
+  wasForced: false,
+  askedAt: 0,
+  watched: new Map(),
+  rest: 0,
+  isTelling: false,
 });
 
 function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answer {
@@ -139,22 +158,23 @@ function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answe
   return 'off' in found ? { state: 'off', text: found.off, ...act } : { state: 'missing', text: found.missing, ...act };
 }
 
-const failureOf = ({ last }: Entry, error: unknown): Answer =>
-  ({ state: 'error', message: messageOf(error) || 'It could not be read.', ...(last ? { last } : {}) });
+const failureOf = ({ last }: Entry, error: unknown): Answer => ({ state: 'error', message: messageOf(error) || 'It could not be read.', ...(last ? { last } : {}) });
 
 /** What failed, all of it or some parts, is tried again as soon as the first of them can be. */
-const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number =>
-  Math.min(maxAge, ...failures.map(failure => retryIn(failure, now)));
+const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number => Math.min(maxAge, ...failures.map((failure) => retryIn(failure, now)));
 
 /** An event made it old; one that rests is old once it has rested, or when somebody wants it read again. */
 const isOld = ({ heard, seen, reader }: Entry, age: number, force: boolean): boolean => heard !== seen && (force || age >= (reader.rest ?? 0));
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
+const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms).unref();
+  });
 
 /** The sources by the event that makes them old. */
 function sourcesByEvent(readers: ReadonlyMap<string, SourceReader<unknown>>): Map<string, string[]> {
   const byEvent = new Map<string, string[]>();
-  for (const [source, { events }] of readers) for (const event of events) byEvent.set(event, [...byEvent.get(event) ?? [], source]);
+  for (const [source, { events }] of readers) for (const event of events) byEvent.set(event, [...(byEvent.get(event) ?? []), source]);
   return byEvent;
 }
 
@@ -207,11 +227,15 @@ class Hub implements SourceHub {
     if (channel === CHOSEN_REMOTE) this.#dropRows(args);
     const sources = this.#byEvent.get(channel);
     if (!sources) return;
-    const holding = [...this.#held.values()].filter(({ entries }) => sources.some(source => entries.has(source)));
+    const holding = [...this.#held.values()].filter(({ entries }) => sources.some((source) => entries.has(source)));
     if (!holding.length) return;
-    const ids = projectsTouched(args, { isProject: id => this.#held.has(id) || this.#deps.projectOf(id) !== null, ownerOf: this.#deps.sessions.ownerOf });
-    const touched = holding.filter(({ id }) => ids === null || ids.includes(id)).map(held => ({ id: held.id, old: this.#touch(held, sources) }));
-    if (ids === null) this.#announcer.add(null, touched.flatMap(({ old }) => old));
+    const ids = projectsTouched(args, { isProject: (id) => this.#held.has(id) || this.#deps.projectOf(id) !== null, ownerOf: this.#deps.sessions.ownerOf });
+    const touched = holding.filter(({ id }) => ids === null || ids.includes(id)).map((held) => ({ id: held.id, old: this.#touch(held, sources) }));
+    if (ids === null)
+      this.#announcer.add(
+        null,
+        touched.flatMap(({ old }) => old),
+      );
     else for (const { id, old } of touched) this.#announcer.add(id, old);
   }
 
@@ -299,8 +323,9 @@ class Hub implements SourceHub {
         continue;
       }
       const folders = foldersOf(project);
-      const moved = [...held.entries.values()].filter(entry => entry.folders && entry.folders !== folders);
-      this.#announcer.add(held.id, this.#touch(held, moved.map(({ source }) => source)));
+      const moved = [...held.entries.values()].filter((entry) => entry.folders && entry.folders !== folders);
+      const sources = moved.map(({ source }) => source);
+      this.#announcer.add(held.id, this.#touch(held, sources));
     }
   }
 
@@ -341,7 +366,12 @@ class Hub implements SourceHub {
   #start(held: Held, entry: Entry): Promise<Answer> {
     entry.hasBegun = false;
     let isGiven = false;
-    const soFar = new Promise<Answer>((resolve) => { entry.give = (answer) => { isGiven = true; resolve(answer); }; });
+    const soFar = new Promise<Answer>((resolve) => {
+      entry.give = (answer) => {
+        isGiven = true;
+        resolve(answer);
+      };
+    });
     entry.running = this.#perform(held, entry).finally(() => {
       entry.running = null;
       entry.soonest = null;
@@ -362,7 +392,7 @@ class Hub implements SourceHub {
       const found = await (kind === 'heavy' && !isElsewhere ? held.inTurn(begin) : begin());
       if (!found) return NO_PROJECT;
       answer = answerOf(entry, found, now());
-      failures = 'value' in found ? found.failures ?? [] : [];
+      failures = 'value' in found ? (found.failures ?? []) : [];
     } catch (error) {
       answer = failureOf(entry, error);
       failures = [error];
@@ -413,11 +443,12 @@ class Hub implements SourceHub {
 
   /** Asks in its turn, when it is a service that is asked. What waits for its turn asks nothing once the time is over. */
   #askWithin(kind: SourceReader<unknown>['kind'], limit: TimeLimit): ReadTools['ask'] {
-    return (channel, ...args) => limit.within(() => {
-      if (kind !== 'network') return this.#ask(channel, ...args);
-      const inTurn = channel.startsWith('get-gitlab-') ? this.#askingGitLab : this.#askingGitHub;
-      return inTurn(() => limit.within(() => this.#ask(channel, ...args)));
-    });
+    return (channel, ...args) =>
+      limit.within(() => {
+        if (kind !== 'network') return this.#ask(channel, ...args);
+        const inTurn = channel.startsWith('get-gitlab-') ? this.#askingGitLab : this.#askingGitHub;
+        return inTurn(() => limit.within(() => this.#ask(channel, ...args)));
+      });
   }
 
   /** What a read asks with ends with its time: one that took too long asks nothing more. */
@@ -426,11 +457,13 @@ class Hub implements SourceHub {
     const { sessions, now, watch } = this.#deps;
     return {
       ask: this.#askWithin(reader.kind, limit),
-      maxAge: wasForced ? FORCE_MS : reader.maxAge ?? KEPT_MS,
+      maxAge: wasForced ? FORCE_MS : (reader.maxAge ?? KEPT_MS),
       last,
       // Where there is an earlier value, that is in sight meanwhile.
-      soFar: (value) => { if (!last) entry.give({ state: 'ready', value, readAt: now() }); },
-      repos: service => held.repos(project, service),
+      soFar: (value) => {
+        if (!last) entry.give({ state: 'ready', value, readAt: now() });
+      },
+      repos: (service) => held.repos(project, service),
       watch: async (by, folder) => {
         if (!reader.watches) return;
         watched.set(folder, by);

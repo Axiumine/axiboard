@@ -18,9 +18,14 @@ import { createScheduleTask, type ScheduleTaskDeps } from './schedule-task';
 import { SessionParts, type SessionPartsDeps } from './session-parts';
 import { SessionSearch } from './session-search';
 
-interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'>, Omit<ScheduleTaskDeps, 'projects' | 'written' | 'destination' | 'settingsFor'>,
-  Omit<ChangeControlDeps, 'projects' | 'app' | 'reads' | 'db' | 'folderOfSchedule'>, Omit<OpenInAppDeps, 'projects' | 'app' | 'reads' | 'scope'>,
-  Omit<ConfirmControlDeps, 'projects' | 'app' | 'reads' | 'db' | 'scope' | 'limits' | 'destination' | 'settingsFor'> {
+interface ManageControlDeps
+  extends
+    SessionPartsDeps,
+    Omit<AppPartsDeps, 'named' | 'projects'>,
+    Omit<ScheduleTaskDeps, 'projects' | 'written' | 'destination' | 'settingsFor'>,
+    Omit<ChangeControlDeps, 'projects' | 'app' | 'reads' | 'db' | 'folderOfSchedule'>,
+    Omit<OpenInAppDeps, 'projects' | 'app' | 'reads' | 'scope'>,
+    Omit<ConfirmControlDeps, 'projects' | 'app' | 'reads' | 'db' | 'scope' | 'limits' | 'destination' | 'settingsFor'> {
   destination: ConfirmControlDeps['destination'];
   settingsFor: ConfirmControlDeps['settingsFor'];
   db: SessionPartsDeps['db'] & ChangeControlDeps['db'] & ConfirmControlDeps['db'];
@@ -38,18 +43,18 @@ const USUAL: Part[] = ['me', 'overview'];
 export function createManageControl(deps: ManageControlDeps) {
   const sessions = new SessionParts(deps);
   const app = new AppParts({ ...deps, named: (caller, id) => sessions.named(caller, id) });
-  const search = new SessionSearch({ ...deps, findText: query => deps.app.findText(query) });
+  const search = new SessionSearch({ ...deps, findText: (query) => deps.app.findText(query) });
   const activity = new ActivityTools({ ...deps, activity: () => deps.app.activity() });
   const read: Record<Part, (caller: Caller) => unknown> = {
-    me: caller => sessions.me(caller),
-    screen: caller => sessions.screen(caller),
+    me: (caller) => sessions.me(caller),
+    screen: (caller) => sessions.screen(caller),
     overview: () => sessions.overview(),
-    waiting: caller => sessions.waiting(caller),
-    notifications: caller => app.notifications(caller),
-    resources: caller => app.resources(caller),
-    quota: caller => app.quota(caller),
+    waiting: (caller) => sessions.waiting(caller),
+    notifications: (caller) => app.notifications(caller),
+    resources: (caller) => app.resources(caller),
+    quota: (caller) => app.quota(caller),
     clis: () => app.clis(),
-    schedules: caller => app.schedules(caller),
+    schedules: (caller) => app.schedules(caller),
   };
 
   /** One part that fails says so, and does not take the others with it. */
@@ -64,12 +69,10 @@ export function createManageControl(deps: ManageControlDeps) {
 
   // The tools by name, as session-control.ts runs them.
   return {
-    read_axiboard: async (caller: Caller, { parts = USUAL }: { parts?: Part[] }) => Object.fromEntries(
-      await Promise.all(PARTS.filter(part => parts.includes(part)).map(part => readPart(part, caller))),
-    ),
+    read_axiboard: async (caller: Caller, { parts = USUAL }: { parts?: Part[] }) => Object.fromEntries(await Promise.all(PARTS.filter((part) => parts.includes(part)).map((part) => readPart(part, caller)))),
     search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
     schedule_task: createScheduleTask({ ...deps, written: (id, prompt) => deps.app.markAgentPrompt(id, prompt) }),
-    ...createChangeControl({ ...deps, folderOfSchedule: schedule => deps.projects.resolveScheduleContext(schedule).target.projectPath }),
+    ...createChangeControl({ ...deps, folderOfSchedule: (schedule) => deps.projects.resolveScheduleContext(schedule).target.projectPath }),
     ...createConfirmControl(deps),
     open_in_axiboard: createOpenInApp(deps),
     ...createDeviceTools(deps),

@@ -18,14 +18,28 @@ const db = () => require(h.src('db.ts'));
 /** @type {{ rows: Map<string, object>, meta: Map<string, object> }} */
 const state = { rows: new Map(), meta: new Map() };
 /** @returns {never} */
-const failWith = (/** @type {unknown} */ error) => { throw error; };
+const failWith = (/** @type {unknown} */ error) => {
+  throw error;
+};
 const stubs = {
   'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'db.getMeta': (/** @type {string} */ id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'db.searchFtsRecreated': false,
 };
-const fresh = (/** @type {Record<string, unknown>} */ extra = {}, /** @type {import('./types').BootOptions} */ more = {}) => h.bootMain({ stubs: { ...stubs, ...extra }, ...more, before: (ctx) => { db().setSetting('global', {}); more.before?.(ctx); } });
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const fresh = (/** @type {Record<string, unknown>} */ extra = {}, /** @type {import('./types').BootOptions} */ more = {}) =>
+  h.bootMain({
+    stubs: { ...stubs, ...extra },
+    ...more,
+    before: (ctx) => {
+      db().setSetting('global', {});
+      more.before?.(ctx);
+    },
+  });
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 const noGlobal = () => db().deleteSetting('global');
@@ -82,7 +96,11 @@ test('a notification is shown unless the setting is off, and a click brings the 
   db().setSetting('global', {});
   /** @type {string[]} */
   const opened = [];
-  Object.assign(ctx.first('createSessionAlerts').result, { opened: (/** @type {string} */ id) => { opened.push(id); } });
+  Object.assign(ctx.first('createSessionAlerts').result, {
+    opened: (/** @type {string} */ id) => {
+      opened.push(id);
+    },
+  });
   const win = mainOf(ctx);
   const own = new ctx.electron.BrowserWindow({ width: 800, height: 600 });
   own.state.minimized = true;
@@ -107,7 +125,11 @@ test('a notification is shown unless the setting is off, and a click brings the 
 test('a theme change applies the theme, and what another part routes away never reaches the window', async () => {
   const ctx = await fresh();
   let applied = 0;
-  Object.assign(ctx.first('createWindowTheme').result, { apply: () => { applied += 1; } });
+  Object.assign(ctx.first('createWindowTheme').result, {
+    apply: () => {
+      applied += 1;
+    },
+  });
   /** @type {typeof import('../../src/main/broadcast')} */
   const { emit } = require(h.src('broadcast.ts'));
   emit('global-settings-changed');
@@ -180,7 +202,12 @@ test('a plan move or a brief sync that fails is logged with its message, or with
 test('the trust of folders is recorded in the config of every Claude account that has one', async () => {
   /** @type {string[]} */
   const files = [];
-  const ctx = await fresh({ 'claude-trust.recordTrust': async (/** @type {string[]} */ folders, /** @type {{ file: string }} */ options) => { files.push(options.file); return { ok: true, keys: [] }; } });
+  const ctx = await fresh({
+    'claude-trust.recordTrust': async (/** @type {string[]} */ folders, /** @type {{ file: string }} */ options) => {
+      files.push(options.file);
+      return { ok: true, keys: [] };
+    },
+  });
   const withConfig = h.tmp('acct-with');
   const without = h.tmp('acct-without');
   fs.writeFileSync(path.join(withConfig, '.claude.json'), '{}');
@@ -222,7 +249,10 @@ test('the files of agents a phone sees are read when first asked, and an answer 
   const listed = h.having(ctx.first('createListedFiles').args[0], 'pinnable');
   const entry = ctx.handler('get-memories');
   let reads = 0;
-  entry.fn = () => { reads += 1; return {}; };
+  entry.fn = () => {
+    reads += 1;
+    return {};
+  };
   assert.deepEqual(listed.pinnable(), []);
   assert.deepEqual(listed.pinnable(), []);
   assert.equal(reads, 1);
@@ -247,8 +277,18 @@ test('a start that is quit before the sessions of herdr-core are known never sta
   /** @type {((value?: unknown) => void) | undefined} */
   let release;
   /** @type {Promise<unknown>} */
-  const gate = new Promise((resolve) => { release = resolve; });
-  const ctx = await fresh({}, { before: (c) => { c.fakes.hc.found = { path: '/opt/hc', version: '1', source: 'path' }; c.fakes.hc.gate = gate; } });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const ctx = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.hc.found = { path: '/opt/hc', version: '1', source: 'path' };
+        c.fakes.hc.gate = gate;
+      },
+    },
+  );
   ctx.electron.app.emit('before-quit', { preventDefault() {} });
   h.need(release)();
   await ctx.flush();
@@ -261,14 +301,28 @@ test('a switch of remote access with no error to read does not retry, and a watc
   const remote = ctx.first('register', 'ipc/remote').args[1]();
   db().setSetting('remoteAccess', { enabled: true, port: 47210 });
   ctx.fakes.remote.results.push({ running: false });
-  ctx.timers.forEach((t) => { t.cleared = true; });
+  ctx.timers.forEach((t) => {
+    t.cleared = true;
+  });
   await remote.setRemoteAccessEnabled(true);
-  assert.equal(ctx.timers.some((t) => !t.cleared && t.ms === 5000), false);
+  assert.equal(
+    ctx.timers.some((t) => !t.cleared && t.ms === 5000),
+    false,
+  );
   /** @type {{ setProjectsWatcher(watcher: object): void }} */
   const watchers = ctx.first('createProjectsWatcher').args[0]();
   let closed = 0;
-  watchers.setProjectsWatcher({ close() { closed += 1; throw new Error('already closed'); } });
-  watchers.setProjectsWatcher({ close() { closed += 1; } });
+  watchers.setProjectsWatcher({
+    close() {
+      closed += 1;
+      throw new Error('already closed');
+    },
+  });
+  watchers.setProjectsWatcher({
+    close() {
+      closed += 1;
+    },
+  });
   h.need(ctx.first('createSettingsPatcher').args[0].onHarnessesChanged)();
   assert.equal(closed, 2);
 });
@@ -284,7 +338,15 @@ test('the disks and the shell wrappers a session needs are read from the app fol
   assert.deepEqual(mine.folders, []);
   const folder = h.tmp('disk');
   db().upsertProjectFolder({ projectId: String(mine.id), path: folder });
-  assert.deepEqual(h.need(ctx.first('createDiskUsage').args[0].listProjects().find((p) => p.id === mine.id)).folders, [folder]);
+  assert.deepEqual(
+    h.need(
+      ctx
+        .first('createDiskUsage')
+        .args[0].listProjects()
+        .find((p) => p.id === mine.id),
+    ).folders,
+    [folder],
+  );
   const { shellEnvWrapperDir } = ctx.first('register', 'app/open-terminal').args[1]();
   const wrappers = shellEnvWrapperDir();
   assert.equal(shellEnvWrapperDir(), wrappers);
@@ -309,7 +371,10 @@ test('the small callbacks main writes forward to the module that does the work',
   assert.deepEqual(launcher.resolveScheduleLaunch('sched'), { schedule: { id: 'sched' } });
   /** @type {unknown[][]} */
   const opened = [];
-  ctx.handler('open-terminal').fn = (event, ...args) => { opened.push([event, ...args]); return { ok: true }; };
+  ctx.handler('open-terminal').fn = (event, ...args) => {
+    opened.push([event, ...args]);
+    return { ok: true };
+  };
   assert.deepEqual(launcher.openTerminal('a', 'b'), { ok: true });
   assert.deepEqual(opened, [[null, 'a', 'b']]);
   const win = mainOf(ctx);
@@ -325,10 +390,18 @@ test('a wake line and the caller check of OpenCode go to the squad delivery and 
   /** @type {unknown[][]} */
   const seen = [];
   Object.assign(delivery, { enqueue: (/** @type {unknown[]} */ ...args) => seen.push(['enqueue', ...args]) });
-  Object.assign(core, { checkCaller: (/** @type {string} */ id) => { seen.push(['check', id]); return 'caller-ok'; } });
+  Object.assign(core, {
+    checkCaller: (/** @type {string} */ id) => {
+      seen.push(['check', id]);
+      return 'caller-ok';
+    },
+  });
   h.need(ctx.first('createSessionControl').args[0].wake)('s1', 'read your messages');
   assert.equal(h.need(ctx.fakes.opencode.options).checkCaller('s2'), 'caller-ok');
-  assert.deepEqual(seen, [['enqueue', 's1', 'read your messages'], ['check', 's2']]);
+  assert.deepEqual(seen, [
+    ['enqueue', 's1', 'read your messages'],
+    ['check', 's2'],
+  ]);
 });
 
 test('the session cache looks in the projects folder of every Claude account, and a project folder opens in the file manager', async () => {

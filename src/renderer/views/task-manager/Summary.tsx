@@ -66,17 +66,16 @@ function legendRow(slice: AnySlice, { ring, snap, opts, painter, state, share, s
   const shared = slice.display != null && slice.display > slice.bytes;
   return (
     <React.Fragment key={slice.key}>
-      <li
-        className={`pm-legend-row${state(slice.key)}${slice.owner || sub ? ' pm-legend-owner' : ''}`}
-        tabIndex={0}
-        data-slice={id}
-        {...legendAttrs(slice, id, !!sub, open)}
-      >
+      <li className={`pm-legend-row${state(slice.key)}${slice.owner || sub ? ' pm-legend-owner' : ''}`} tabIndex={0} data-slice={id} {...legendAttrs(slice, id, !!sub, open)}>
         <span className="pm-dot" style={painter.style({ background: slice.color })}></span>
         <span className="pm-legend-name">
           {sub ? <span className={`pm-legend-chevron${open ? ' open' : ''}`} dangerouslySetInnerHTML={{ __html: CHEVRON }}></span> : null}
           {slice.label}
-          {shared ? <span className="pm-legend-tag" title="Part of it is also in another project, where the ring counts it">shared</span> : null}
+          {shared ? (
+            <span className="pm-legend-tag" title="Part of it is also in another project, where the ring counts it">
+              shared
+            </span>
+          ) : null}
         </span>
         <span className="pm-legend-value">{opts.format(shown(slice))}</span>
         <span className="pm-legend-share">{share(shown(slice))}</span>
@@ -91,7 +90,7 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
   const painter = usePainter();
   const UsageChart = legacy().UsageChart;
   const active = snap.activeSlice?.startsWith(`${ring}:`) ? snap.activeSlice.slice(ring.length + 1) : null;
-  const byKey = new Map(slices.map(slice => [slice.key, slice]));
+  const byKey = new Map(slices.map((slice) => [slice.key, slice]));
   const state = (key: string) => (active === key ? ' is-active' : active ? ' is-dim' : '');
   const ownerAttr = (slice: AnySlice) => (slice.owner ? { 'data-owner': ownerKey(slice.owner) } : {});
   const share = (bytes: number) => UsageChart.formatPercent(bytes, opts.total);
@@ -101,14 +100,24 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
     return <path key={key} className={`pm-slice${state(key)}`} d={d} fill={painter.color(slice.color, 'fill')} data-slice={`${ring}:${key}`} {...ownerAttr(slice)}></path>;
   });
   const pointed = active ? byKey.get(active) : null;
-  const middle = pointed
-    ? <><span className="pm-ring-big">{opts.format(shown(pointed))}</span><span className="pm-ring-small">{`${pointed.label} · ${share(shown(pointed))}`}</span></>
-    : <><span className="pm-ring-big">{opts.center.big}</span><span className="pm-ring-small">{opts.center.small}</span></>;
-  const legend = slices.map(slice => legendRow(slice, { ring, snap, opts, painter, state, share, shown }));
+  const middle = pointed ? (
+    <>
+      <span className="pm-ring-big">{opts.format(shown(pointed))}</span>
+      <span className="pm-ring-small">{`${pointed.label} · ${share(shown(pointed))}`}</span>
+    </>
+  ) : (
+    <>
+      <span className="pm-ring-big">{opts.center.big}</span>
+      <span className="pm-ring-small">{opts.center.small}</span>
+    </>
+  );
+  const legend = slices.map((slice) => legendRow(slice, { ring, snap, opts, painter, state, share, shown }));
   return (
     <div className="pm-ring-wrap">
       <div className="pm-ring" role="img" aria-label={opts.label}>
-        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">{paths}</svg>
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          {paths}
+        </svg>
         <div className="pm-ring-center">{middle}</div>
       </div>
       <ul className="pm-legend">{legend}</ul>
@@ -123,7 +132,14 @@ function MeasureLine({ snap }: { snap: Snapshot }) {
     return <>{projectDisk.projects ? 'Measuring the projects again…' : 'Measuring the projects (their folder and attached folders)…'}</>;
   }
   if (!projectDisk.measuredAt) return null;
-  return <>{`Projects measured ${agoText(projectDisk.measuredAt)} · `}<button type="button" className="pm-link" data-disk-action="measure">Measure again</button></>;
+  return (
+    <>
+      {`Projects measured ${agoText(projectDisk.measuredAt)} · `}
+      <button type="button" className="pm-link" data-disk-action="measure">
+        Measure again
+      </button>
+    </>
+  );
 }
 
 type CardProps = Readonly<{
@@ -133,6 +149,40 @@ type CardProps = Readonly<{
   action?: React.ReactNode;
 }>;
 
+/** What the line under the first disk adds when little is free on it. */
+function lowSpaceNote(level: NonNullable<Snapshot['disk']>['level']): React.ReactElement | null {
+  return level === 'high' ? (
+    <>
+      {' · '}
+      <span className="pm-low pm-low-high">Almost full</span>
+    </>
+  ) : level === 'mid' ? (
+    <>
+      {' · '}
+      <span className="pm-low">Low on space</span>
+    </>
+  ) : null;
+}
+
+/** The disks after the first one, each a bar. */
+function otherDisks(others: NonNullable<ProcessUsage['disks']>, fmt: (bytes: number) => string): React.ReactElement[] {
+  const UsageChart = legacy().UsageChart;
+  return others.map((disk, i) => {
+    const { used: share, level: tone } = UsageChart.diskLevel(disk);
+    return (
+      <div key={i} className="pm-disk" title={disk.mount}>
+        <div className="pm-disk-top">
+          <span className="pm-disk-name">{disk.name}</span>
+          <span className="pm-disk-free">{`${fmt(disk.freeBytes)} free of ${fmt(disk.totalBytes)}`}</span>
+        </div>
+        <div className="pm-meter">
+          <span className={`pm-level-${tone}`} style={{ width: `${(share * 100).toFixed(2)}%` }}></span>
+        </div>
+      </div>
+    );
+  });
+}
+
 export function DiskCard({ snap, data, action }: CardProps) {
   const disks = data.disks || [];
   if (!disks.length || !snap.disk) return null;
@@ -141,34 +191,35 @@ export function DiskCard({ snap, data, action }: CardProps) {
   const others = disks.slice(1);
   const fmt = (bytes: number) => formatDisk(data, bytes);
   const used = Math.max(0, (main.totalBytes || 0) - (main.freeBytes || 0));
-  const level = snap.disk.level;
-  const low = level === 'high' ? <>{' · '}<span className="pm-low pm-low-high">Almost full</span></>
-    : level === 'mid' ? <>{' · '}<span className="pm-low">Low on space</span></> : null;
   const label = `${main.name}: ${fmt(used)} used of ${fmt(main.totalBytes)}, ${fmt(main.freeBytes)} free`;
   return (
     <div className="pm-card pm-card-disks">
       {action}
       <div className="pm-card-label">{`Disk${disks.length > 1 ? ` · ${disks.length} disks` : ''}`}</div>
-      <div className="pm-card-value">{fmt(used)} <span className="pm-card-unit">{`/ ${fmt(main.totalBytes)}`}</span></div>
+      <div className="pm-card-value">
+        {fmt(used)} <span className="pm-card-unit">{`/ ${fmt(main.totalBytes)}`}</span>
+      </div>
       <div className="pm-card-key">used / size</div>
-      <Ring ring="disk" slices={snap.disk.slices} snap={snap} opts={{
-        label,
-        total: main.totalBytes,
-        format: fmt,
-        center: { big: UsageChart.formatPercent(used, main.totalBytes) || '—', small: 'used' },
-        details: diskDetails(data, snap, bytes => formatDisk(data, bytes)),
-      }} />
-      <div className="pm-card-hint" title={main.mount}>{`${fmt(main.freeBytes)} free on ${main.name}`}{low}</div>
-      <div className="pm-card-hint"><MeasureLine snap={snap} /></div>
-      {others.map((disk, i) => {
-        const { used: share, level: tone } = UsageChart.diskLevel(disk);
-        return (
-          <div key={i} className="pm-disk" title={disk.mount}>
-            <div className="pm-disk-top"><span className="pm-disk-name">{disk.name}</span><span className="pm-disk-free">{`${fmt(disk.freeBytes)} free of ${fmt(disk.totalBytes)}`}</span></div>
-            <div className="pm-meter"><span className={`pm-level-${tone}`} style={{ width: `${(share * 100).toFixed(2)}%` }}></span></div>
-          </div>
-        );
-      })}
+      <Ring
+        ring="disk"
+        slices={snap.disk.slices}
+        snap={snap}
+        opts={{
+          label,
+          total: main.totalBytes,
+          format: fmt,
+          center: { big: UsageChart.formatPercent(used, main.totalBytes) || '—', small: 'used' },
+          details: diskDetails(data, snap, (bytes) => formatDisk(data, bytes)),
+        }}
+      />
+      <div className="pm-card-hint" title={main.mount}>
+        {`${fmt(main.freeBytes)} free on ${main.name}`}
+        {lowSpaceNote(snap.disk.level)}
+      </div>
+      <div className="pm-card-hint">
+        <MeasureLine snap={snap} />
+      </div>
+      {otherDisks(others, fmt)}
     </div>
   );
 }
@@ -179,26 +230,23 @@ export function MemoryCard({ snap, data, action }: CardProps): React.ReactElemen
   const totals = UsageChart.memoryTotals(data);
   const running = [`${totals.sessions} session${totals.sessions === 1 ? '' : 's'}`];
   if (totals.tasks) running.push(`${totals.tasks} task${totals.tasks === 1 ? '' : 's'}`);
-  const hint = [
-    `app ${formatBytes(totals.appBytes)}`,
-    `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`,
-    `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`,
-  ];
+  const hint = [`app ${formatBytes(totals.appBytes)}`, `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`, `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`];
   if (totals.free !== null) hint.push(`${formatBytes(totals.free)} free`);
-  const label = totals.used === null
-    ? `Axiboard and its sessions use ${formatBytes(totals.ours)} of ${formatBytes(totals.installed)} installed`
-    : `Axiboard and its sessions use ${formatBytes(totals.ours)}; ${formatBytes(totals.used)} of ${formatBytes(totals.installed)} is in use on this computer`;
-  const center = totals.used === null
-    ? { big: UsageChart.formatPercent(totals.ours, totals.installed) || '—', small: 'Axiboard' }
-    : { big: UsageChart.formatPercent(totals.used, totals.installed) || '—', small: 'in use' };
+  const label = totals.used === null ? `Axiboard and its sessions use ${formatBytes(totals.ours)} of ${formatBytes(totals.installed)} installed` : `Axiboard and its sessions use ${formatBytes(totals.ours)}; ${formatBytes(totals.used)} of ${formatBytes(totals.installed)} is in use on this computer`;
+  const center = totals.used === null ? { big: UsageChart.formatPercent(totals.ours, totals.installed) || '—', small: 'Axiboard' } : { big: UsageChart.formatPercent(totals.used, totals.installed) || '—', small: 'in use' };
   return (
     <div className="pm-card pm-card-mem">
       {action}
       <div className="pm-card-label">Memory</div>
       <div className="pm-card-value">
         <span className="pm-v-ours">{formatBytes(totals.ours)}</span>
-        {totals.used === null ? null : <>{' '}<span className="pm-v-used">{`/ ${formatBytes(totals.used)}`}</span></>}
-        {' '}<span className="pm-card-unit">{`/ ${formatBytes(totals.installed)}`}</span>
+        {totals.used === null ? null : (
+          <>
+            {' '}
+            <span className="pm-v-used">{`/ ${formatBytes(totals.used)}`}</span>
+          </>
+        )}{' '}
+        <span className="pm-card-unit">{`/ ${formatBytes(totals.installed)}`}</span>
       </div>
       <div className="pm-card-key">{`Axiboard and its sessions${totals.used === null ? '' : ' / in use'} / installed`}</div>
       <Ring ring="mem" slices={snap.mem?.slices || []} snap={snap} opts={{ label, total: totals.installed, format: formatBytes, center }} />

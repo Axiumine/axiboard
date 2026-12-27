@@ -11,7 +11,11 @@ import { cancelIdle, scheduleIdle } from './manager-stop';
 /** The message a text holds, or null when it is not one. */
 function parsedMessage(text: string): RpcMessage | null {
   let value: unknown;
-  try { value = JSON.parse(text); } catch { return null; }
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
   return value && typeof value === 'object' ? value : null;
 }
 
@@ -104,7 +108,12 @@ function handled(ctx: LspContext, s: Session, message: RpcMessage): boolean {
 
 export function fromServer(ctx: LspContext, s: Session, text: string): void {
   let message: RpcMessage;
-  try { message = JSON.parse(text) as RpcMessage; } catch { logServer(ctx, s, 'unreadable message'); return; }
+  try {
+    message = JSON.parse(text) as RpcMessage;
+  } catch {
+    logServer(ctx, s, 'unreadable message');
+    return;
+  }
   const { send } = ctx;
   if (!handled(ctx, s, message)) send(s.ownerId, 'lsp-message', s.id, text);
 }

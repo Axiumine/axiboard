@@ -17,10 +17,12 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 // the tab's instance in the scenario below.
 const hoisted = vi.hoisted(() => {
   const state = { win: null as Record<string, unknown> | null };
-  const standIn = (name: string, count: number) => (...args: unknown[]): unknown => {
-    const stub = state.win?.[name];
-    return typeof stub === 'function' ? Reflect.apply(stub, state.win, args.slice(0, count)) : undefined;
-  };
+  const standIn =
+    (name: string, count: number) =>
+    (...args: unknown[]): unknown => {
+      const stub = state.win?.[name];
+      return typeof stub === 'function' ? Reflect.apply(stub, state.win, args.slice(0, count)) : undefined;
+    };
   return { state, standIn };
 });
 const { standIn } = hoisted;

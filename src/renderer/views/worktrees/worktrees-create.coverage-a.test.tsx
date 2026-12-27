@@ -4,23 +4,35 @@
 // branch lists, the spec the form submits and what is done after a worktree is made.
 // Run: npx vitest run src/renderer/views/worktrees/worktrees-create.coverage-a.test.tsx
 import { describe, expect, test, vi } from 'vitest';
-import {
-  buildCreateSpec, createBranchLists, createBranchOptions, createBrowsePath, createDialogHtml, createEnvHtml, createRefFor,
-  createRemoteLocalName, createRepos, createStartRepo, wtAfterCreate, wtAttr, wtCheckHtml, wtOptionsHtml, wtPreviewTemplate,
-  wtRefFolderName, wtStartPointOptions,
-} from './worktrees-create';
+import { buildCreateSpec, createBranchLists, createBranchOptions, createBrowsePath, createDialogHtml, createEnvHtml, createRefFor, createRemoteLocalName, createRepos, createStartRepo, wtAfterCreate, wtAttr, wtCheckHtml, wtOptionsHtml, wtPreviewTemplate, wtRefFolderName, wtStartPointOptions } from './worktrees-create';
 import type { AfterCreateDeps, CreateFormValues, CreateOutcome, WtBranches } from './worktrees-create';
 import type { WorktreeRepo } from './worktrees-list';
 
 const repo = (over: Partial<WorktreeRepo> = {}): WorktreeRepo => ({ id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [], ...over });
 
 const branches = (over: Partial<WtBranches> = {}): WtBranches => ({
-  ok: true, mainBranch: 'main', local: [{ name: 'main' }, { name: 'dev' }], remote: [{ name: 'origin/x', remote: 'origin' }], checkedOut: { main: '/code/app' }, ...over,
+  ok: true,
+  mainBranch: 'main',
+  local: [{ name: 'main' }, { name: 'dev' }],
+  remote: [{ name: 'origin/x', remote: 'origin' }],
+  checkedOut: { main: '/code/app' },
+  ...over,
 });
 
 const form = (over: Partial<CreateFormValues> = {}): CreateFormValues => ({
-  mode: 'new', branch: ' feat ', start: 'main', existing: 'dev', remote: 'origin/x', local: ' x ', detach: '', path: ' /w/feat ', attach: true,
-  envChecked: [], post: false, after: 'none', ...over,
+  mode: 'new',
+  branch: ' feat ',
+  start: 'main',
+  existing: 'dev',
+  remote: 'origin/x',
+  local: ' x ',
+  detach: '',
+  path: ' /w/feat ',
+  attach: true,
+  envChecked: [],
+  post: false,
+  after: 'none',
+  ...over,
 });
 
 describe('names, templates and options', () => {
@@ -41,15 +53,26 @@ describe('names, templates and options', () => {
   });
 
   test('the options of a select say which is selected and which is disabled, escaped', () => {
-    expect(wtOptionsHtml([['a"b', 'A <b>'], ['c', 'C', true]], 'c')).toBe(
-      '<option value="a&quot;b"  >A &lt;b&gt;</option><option value="c" selected disabled>C</option>',
-    );
+    expect(
+      wtOptionsHtml(
+        [
+          ['a"b', 'A <b>'],
+          ['c', 'C', true],
+        ],
+        'c',
+      ),
+    ).toBe('<option value="a&quot;b"  >A &lt;b&gt;</option><option value="c" selected disabled>C</option>');
     expect(wtAttr(null)).toBe('');
     expect(wtAttr(`<'&">`)).toBe('&lt;&#39;&amp;&quot;&gt;');
   });
 
   test('the start points are HEAD, then the local and remote branches', () => {
-    expect(wtStartPointOptions(branches())).toEqual([['', 'HEAD of the main worktree (main)'], ['main', 'main'], ['dev', 'dev'], ['origin/x', 'origin/x']]);
+    expect(wtStartPointOptions(branches())).toEqual([
+      ['', 'HEAD of the main worktree (main)'],
+      ['main', 'main'],
+      ['dev', 'dev'],
+      ['origin/x', 'origin/x'],
+    ]);
     expect(wtStartPointOptions({ mainBranch: null })).toEqual([['', 'HEAD of the main worktree']]);
     expect(wtStartPointOptions(null)).toEqual([['', 'HEAD of the main worktree']]);
     expect(wtStartPointOptions(undefined)).toEqual([['', 'HEAD of the main worktree']]);
@@ -101,7 +124,13 @@ describe('the repositories and the form body', () => {
 describe('the branch lists', () => {
   test('a branch checked out elsewhere is disabled and named; the first free one is chosen', () => {
     const lists = createBranchLists(branches());
-    expect(lists.existing).toEqual({ items: [['main', 'main (in app)', true], ['dev', 'dev', false]], selected: 'dev' });
+    expect(lists.existing).toEqual({
+      items: [
+        ['main', 'main (in app)', true],
+        ['dev', 'dev', false],
+      ],
+      selected: 'dev',
+    });
     expect(lists.remote).toEqual({ items: [['origin/x', 'origin/x']], selected: 'origin/x' });
     expect(lists.start.selected).toBe('');
     expect(lists.detach.items[0]).toEqual(['', 'The HEAD of the main worktree (main)']);
@@ -184,11 +213,21 @@ describe('what is done after a worktree is made', () => {
     const api = vi.fn(() => Promise.resolve(answer));
     const startSession = vi.fn(() => Promise.resolve());
     const reload = vi.fn(() => Promise.resolve());
-    const value: AfterCreateDeps = { api, setNotice: notice => { notices.push(notice); }, reload, startSession };
+    const value: AfterCreateDeps = {
+      api,
+      setNotice: (notice) => {
+        notices.push(notice);
+      },
+      reload,
+      startSession,
+    };
     return { value, notices, api, startSession, reload };
   };
   const outcome = (over: Partial<CreateOutcome['result']> = {}, extra: Partial<CreateOutcome> = {}): CreateOutcome => ({
-    result: { worktree: { path: '/w/app.worktrees/feat', branch: 'feat' }, ...over }, runPost: false, after: 'none', ...extra,
+    result: { worktree: { path: '/w/app.worktrees/feat', branch: 'feat' }, ...over },
+    runPost: false,
+    after: 'none',
+    ...extra,
   });
 
   test('a plain creation says its name and reloads, and opens nothing for none', async () => {

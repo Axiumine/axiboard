@@ -23,7 +23,7 @@ test('a session that runs nothing shows no figure', () => {
   expect(memoryFigure(Number.NaN)).toBeNull();
 });
 
-test('a session\'s figure adds up its processes from the Task Manager\'s measurement', () => {
+test("a session's figure adds up its processes from the Task Manager's measurement", () => {
   const byId = sessionMemory({
     owners: [
       { kind: 'session', id: 'a', rssBytes: 100 * MB },

@@ -29,12 +29,26 @@ function Buttons({ projectId, state, onPick, request }: Pick<RunBarProps, 'proje
   };
   return (
     <div className="fx-run-buttons">
-      <button type="button" className="fx-btn fx-btn-primary" onClick={() => onPick('queue')}>{RUN_TEXT.queue}</button>
-      <button type="button" className="fx-btn" onClick={() => onPick('one')}>{RUN_TEXT.one}</button>
-      <button type="button" className="fx-btn" onClick={() => { void run(() => factoryApi().factoryAction(projectId, { op: 'pause', on: !state.paused })); }}>
+      <button type="button" className="fx-btn fx-btn-primary" onClick={() => onPick('queue')}>
+        {RUN_TEXT.queue}
+      </button>
+      <button type="button" className="fx-btn" onClick={() => onPick('one')}>
+        {RUN_TEXT.one}
+      </button>
+      <button
+        type="button"
+        className="fx-btn"
+        onClick={() => {
+          void run(() => factoryApi().factoryAction(projectId, { op: 'pause', on: !state.paused }));
+        }}
+      >
         {state.paused ? RUN_TEXT.resume : RUN_TEXT.pause}
       </button>
-      {state.running > 0 ? <button type="button" className="fx-btn fx-btn-danger" onClick={stopAll}>{RUN_TEXT.stopAll}</button> : null}
+      {state.running > 0 ? (
+        <button type="button" className="fx-btn fx-btn-danger" onClick={stopAll}>
+          {RUN_TEXT.stopAll}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -45,9 +59,11 @@ function Chips({ state }: Readonly<{ state: FactoryState }>): ReactElement | nul
   if (chips.length === 0) return null;
   return (
     <span className="fx-run-status">
-      {chips.map(chip => (
+      {chips.map((chip) => (
         <Fragment key={chip.key}>
-          <span className="fx-paused fx-paused-chip" title={chip.title}>{chip.label}</span>
+          <span className="fx-paused fx-paused-chip" title={chip.title}>
+            {chip.label}
+          </span>
           {chip.why === undefined ? null : <span className="fx-hint fx-paused-why">{chip.why}</span>}
         </Fragment>
       ))}
@@ -81,7 +97,11 @@ export function RunBar({ projectId, projectName, state, onPick }: Readonly<RunBa
         </label>
         <span className="fx-quota">{quotaText(state.quota)}</span>
         <span className="fx-today">{todayText(state.startedToday, settings.dailyJobs)}</span>
-        {request.error === null ? null : <div className="fx-error" role="alert">{request.error}</div>}
+        {request.error === null ? null : (
+          <div className="fx-error" role="alert">
+            {request.error}
+          </div>
+        )}
       </div>
       <div className="fx-hint fx-runbar-note">{autonomyInfo(autonomy).description}</div>
       {alone && needsOpenApp() ? <div className="fx-hint fx-runbar-note fx-autopilot-open">{OPEN_APP_NOTE}</div> : null}

@@ -34,7 +34,12 @@ function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT),
   getFactoryState.mockResolvedValue(answers.at(-1));
   const api = {
     getFactoryState,
-    onFactoryChanged: vi.fn((callback: Listener) => { listener = callback; return () => { listener = null; }; }),
+    onFactoryChanged: vi.fn((callback: Listener) => {
+      listener = callback;
+      return () => {
+        listener = null;
+      };
+    }),
     readFactoryJobFile: vi.fn().mockResolvedValue({ names: [], text: null }),
     getProjectGitStatus: vi.fn().mockReturnValue(git),
     saveFactorySettings: vi.fn(),
@@ -46,7 +51,11 @@ function setup(answers: unknown[], git: Promise<unknown> = Promise.resolve(GIT),
 }
 
 const issueLabel = (): string => screen.getByLabelText<HTMLInputElement>('Issue label').value;
-const changed = (projectId: string): void => { act(() => { listener?.(projectId); }); };
+const changed = (projectId: string): void => {
+  act(() => {
+    listener?.(projectId);
+  });
+};
 
 beforeEach(() => {
   inFront.mockReset().mockReturnValue(true);
@@ -113,27 +122,28 @@ describe('the enabled factory', () => {
     expect(screen.queryByText('Needs you')).toBeNull();
   });
 
-  test('a queued job says it waits for the daily limit once the day\'s jobs are used up', async () => {
+  test("a queued job says it waits for the daily limit once the day's jobs are used up", async () => {
     setup([enabled({ jobs: [makeJob({ stage: 'queued' })], startedToday: 2 }, { dailyJobs: 2 })]);
     expect(await screen.findByText('Waiting: the daily limit of 2 jobs is reached')).toBeTruthy();
   });
 
   test('the run bar opens the queue picker with the marks and the level', async () => {
     let known: ((answer: unknown) => void) | undefined;
-    const git = new Promise<unknown>((resolve) => { known = resolve; });
+    const git = new Promise<unknown>((resolve) => {
+      known = resolve;
+    });
     const { api } = setup([enabled({ marks: ['todo:1'], mergedCount: 4 }, { level: 'spec' })], git);
     fireEvent.click(await screen.findByText('Run the queue'));
     await waitFor(() => expect(api.getProjectGitStatus).toHaveBeenCalled());
     known?.(GIT);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     fireEvent.click(screen.getByText('Run one item...'));
-    expect(callsOf(picker)).toEqual([
-      [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [] }],
-      [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [] }],
-    ]);
+    expect(callsOf(picker)).toEqual([[{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [] }], [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [] }]]);
   });
 
-  test('the run bar opens the dialog of the level chosen, with the project\'s name', async () => {
+  test("the run bar opens the dialog of the level chosen, with the project's name", async () => {
     setup([enabled({ mergedCount: 10 }, { level: 'pr', autopilot: false })]);
     fireEvent.click(await screen.findByRole('combobox', { name: 'Autonomy' }));
     fireEvent.click(screen.getByRole('option', { name: /L3 With merge/ }));
@@ -198,7 +208,7 @@ describe('the settings', () => {
     expect(screen.queryByLabelText('Issue label')).toBeNull();
   });
 
-  test('hands the panel what the engine found: the default folder and each folder\'s base branch and check command', async () => {
+  test("hands the panel what the engine found: the default folder and each folder's base branch and check command", async () => {
     const folders = [{ path: '/work/app', baseBranch: 'trunk', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false }];
     setup([enabled({ defaultFolder: '/work/app', folders })]);
     fireEvent.click(await screen.findByText('Settings'));
@@ -239,7 +249,9 @@ describe('the settings', () => {
     expect(await screen.findByText('Saved')).toBeTruthy();
     changed('p1');
     await waitFor(() => expect(api.getFactoryState).toHaveBeenCalledTimes(2));
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText('Saved')).toBeTruthy();
     expect(issueLabel()).toBe('typed');
   });
@@ -315,7 +327,9 @@ describe('what the tab adds to the board', () => {
     expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'seen' });
     changed('p1');
     await screen.findByText('Run the queue');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText('Export CSV')).toBeTruthy();
     expect(api.factoryAction).toHaveBeenCalledTimes(1);
     changed('p1');
@@ -323,7 +337,9 @@ describe('what the tab adds to the board', () => {
     expect(screen.queryByText('Later job')).toBeNull();
     expect(screen.getByText('Export CSV')).toBeTruthy();
     changed('p1');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(api.factoryAction).toHaveBeenCalledTimes(2);
   });
 
@@ -333,11 +349,17 @@ describe('what the tab adds to the board', () => {
     const { api } = setup([enabled({ report }), enabled({ report })]);
     expect(await screen.findByText('While you were away')).toBeTruthy();
     changed('p1');
-    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(inFront).toHaveBeenCalledWith('p1', body);
     expect(api.factoryAction).not.toHaveBeenCalled();
     inFront.mockReturnValue(true);
-    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await Promise.resolve(); });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+    });
     await waitFor(() => expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'seen' }));
     expect(api.factoryAction).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Export CSV')).toBeTruthy();
@@ -354,7 +376,9 @@ describe('what the tab adds to the board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(screen.queryByText('While you were away')).toBeNull());
     changed('p1');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.queryByText('While you were away')).toBeNull();
     expect(screen.queryByText('Later job')).toBeNull();
   });

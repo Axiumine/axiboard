@@ -13,7 +13,12 @@ import { partly } from './stand-in';
 import { callable } from './must';
 
 export type Api = ActionsApi;
-export interface Project { id: string; name: string; root: string; folders: { path: string }[] }
+export interface Project {
+  id: string;
+  name: string;
+  root: string;
+  folders: { path: string }[];
+}
 
 export interface Kit {
   /** The calls of the canned window.api, by method. */
@@ -41,7 +46,9 @@ export function installKit(project: Project, results: Record<string, unknown> = 
   Object.assign(window, { api: mocks });
   const kit: Kit = { api: partly<Api>(mocks), menus: [], web: [], filterMenus: [], restore: () => {} };
   Object.assign(pageDeps, {
-    showContextMenu: (items: Kit['menus'][number]) => { kit.menus.push(items); },
+    showContextMenu: (items: Kit['menus'][number]) => {
+      kit.menus.push(items);
+    },
     selectedProject: () => ({ id: project.id }),
     projectTab: () => 'git',
     projectGitView: () => 'actions',
@@ -63,7 +70,9 @@ export function installKit(project: Project, results: Record<string, unknown> = 
       for (const menu of kit.filterMenus) menu.remove();
       kit.filterMenus.length = 0;
     },
-    openWebPagePanel: (options: { url: string; title: string }) => { kit.web.push(options); },
+    openWebPagePanel: (options: { url: string; title: string }) => {
+      kit.web.push(options);
+    },
     prOpenCheckMenu: (_button: HTMLElement, id: string, fill: (menu: HTMLElement) => void) => {
       const menu = document.createElement('div');
       menu.id = id;
@@ -85,7 +94,14 @@ export const REPO_PATH = '/home/user/demo-shop';
 let controllers = 0;
 
 export const ciWorkflow = (extra: Partial<Workflow> = {}): Workflow => ({
-  id: 11, name: 'CI', path: '.github/workflows/ci.yml', file: 'ci.yml', state: 'active', dynamic: false, url: 'https://github.com/acme/widgets/blob/main/.github/workflows/ci.yml', ...extra,
+  id: 11,
+  name: 'CI',
+  path: '.github/workflows/ci.yml',
+  file: 'ci.yml',
+  state: 'active',
+  dynamic: false,
+  url: 'https://github.com/acme/widgets/blob/main/.github/workflows/ci.yml',
+  ...extra,
 });
 
 /**

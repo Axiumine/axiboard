@@ -20,9 +20,7 @@ import { BOXES, actionsFor, isAutomatic, isBox, mayMove } from '../../shared/src
 import { DESKTOP } from '../../shared/src/send-model';
 import { wordedAs } from './alert-words';
 import type { IpcMainLike } from './ipc/handler-types';
-import type {
-  NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification,
-} from './notification-center-types';
+import type { NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification } from './notification-center-types';
 import type { SaidAlert } from './session-alerts';
 import { fieldsOf, isList } from '../common/unknown-values';
 
@@ -33,7 +31,7 @@ const MAX_UNREAD_SENT = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTOMATIC = "kind IN ('attention', 'finished')";
-const TURNED_OFF = 'The user has turned off notifications from agents in Axiboard\'s settings.';
+const TURNED_OFF = "The user has turned off notifications from agents in Axiboard's settings.";
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
 /** How a session without a name is called. */
 const NO_NAME = 'A session';
@@ -75,7 +73,12 @@ const SEEN = '(target IS NULL OR target = ?)';
 
 function makeTable(db: Database.Database): void {
   db.exec(SCHEMA);
-  const there = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(notifications)').all().map(column => column.name));
+  const there = new Set(
+    db
+      .prepare<[], { name: string }>('PRAGMA table_info(notifications)')
+      .all()
+      .map((column) => column.name),
+  );
   for (const column of ADDED) if (!there.has(column)) db.exec(`ALTER TABLE notifications ADD COLUMN ${column} TEXT`);
 }
 
@@ -164,7 +167,7 @@ class NotificationStore implements NotificationStoreLike {
   /** Newest first, from the start of the box or after `before`. */
   page(box: NotificationBox, before?: PageStart | null): NotificationPage {
     const rows = this.#stmts.page.all(box, this.#device, before?.lastAt ?? Number.MAX_SAFE_INTEGER, before?.id ?? 0, PAGE_SIZE + 1);
-    return { items: rows.slice(0, PAGE_SIZE).map(row => this.#notificationOf(row)), counts: this.counts(), more: rows.length > PAGE_SIZE };
+    return { items: rows.slice(0, PAGE_SIZE).map((row) => this.#notificationOf(row)), counts: this.counts(), more: rows.length > PAGE_SIZE };
   }
 
   /** Adds it, or raises again the unread line its session has for its own alerts. Returns the line's id. */
@@ -214,7 +217,7 @@ class NotificationStore implements NotificationStoreLike {
 
   /** The sessions with alerts of their own still unread. */
   unreadSessions(): string[] {
-    return this.#stmts.unreadSessions.all().map(row => row.sessionId);
+    return this.#stmts.unreadSessions.all().map((row) => row.sessionId);
   }
 
   /** How many its agent sent that are still unread. */
@@ -348,19 +351,22 @@ class NotificationCenter implements NotificationCenterLike {
     // The computer and the phones list no more of the agent's words than their own alerts carry.
     const { agentTextComputer, agentTextPhone } = settings();
     if (device === DESKTOP ? agentTextComputer : agentTextPhone) return found;
-    return { ...found, items: found.items.map(item => (item.kind === 'attention' || item.kind === 'finished' ? wordedAs(item, false) : item)) };
+    return { ...found, items: found.items.map((item) => (item.kind === 'attention' || item.kind === 'finished' ? wordedAs(item, false) : item)) };
   }
 
   /** Moves each to a box, where its own has a button for it; the others stay. */
   move(ids: readonly number[], to: NotificationBox, device: string | null = DESKTOP): NotificationChange {
     const store = this.#deps.store.seenBy(device);
-    const from = BOXES.map(box => box.key).filter(box => mayMove(box, to));
-    return this.#changed(from.reduce((moved, box) => moved + store.move(ids, box, to, this.#now()), 0), store);
+    const from = BOXES.map((box) => box.key).filter((box) => mayMove(box, to));
+    return this.#changed(
+      from.reduce((moved, box) => moved + store.move(ids, box, to, this.#now()), 0),
+      store,
+    );
   }
 
   /** A whole box, but what was raised after `upTo`: the user had not seen it. */
   moveAll(from: NotificationBox, to: NotificationBox, upTo: number, device: string | null = DESKTOP): NotificationChange {
-    if (!actionsFor(from).all.some(action => action.to === to)) return { error: `The ${from} notifications cannot all go there.` };
+    if (!actionsFor(from).all.some((action) => action.to === to)) return { error: `The ${from} notifications cannot all go there.` };
     const store = this.#deps.store.seenBy(device);
     return this.#changed(store.moveAll(from, to, upTo, this.#now()), store);
   }
@@ -408,7 +414,9 @@ class NotificationCenter implements NotificationCenterLike {
 
   #show(id: number, words: { sessionId: string; title: string; body: string }): void {
     this.#popped.add(id);
-    this.#deps.show({ ...words, key: keyOf(id) }, () => { this.open(id); });
+    this.#deps.show({ ...words, key: keyOf(id) }, () => {
+      this.open(id);
+    });
   }
 
   /** Every window and phone hears how many there are: those all of them show, then what each has of its own (countsFor). */
@@ -453,8 +461,7 @@ function startOf(value: unknown): PageStart | null {
 function registerNotifications(ipcMain: IpcMainLike, get: () => NotificationCenterLike): void {
   ipcMain.handle('get-notifications', (_event: unknown, box: unknown, before: unknown) => (isBox(box) ? get().page(box, startOf(before)) : WRONG));
   ipcMain.handle('move-notifications', (_event: unknown, ids: unknown, to: unknown) => (isBox(to) ? get().move(idsOf(ids), to) : WRONG));
-  ipcMain.handle('move-all-notifications', (_event: unknown, from: unknown, to: unknown, upTo: unknown) => (
-    isBox(from) && isBox(to) ? get().moveAll(from, to, Number(upTo)) : WRONG));
+  ipcMain.handle('move-all-notifications', (_event: unknown, from: unknown, to: unknown, upTo: unknown) => (isBox(from) && isBox(to) ? get().moveAll(from, to, Number(upTo)) : WRONG));
   ipcMain.handle('delete-notifications', (_event: unknown, ids: unknown) => get().remove(idsOf(ids)));
   ipcMain.handle('delete-all-notifications', (_event: unknown, box: unknown, upTo: unknown) => (isBox(box) ? get().removeAll(box, Number(upTo)) : WRONG));
   ipcMain.handle('open-notification', (_event: unknown, id: unknown) => get().open(Number(id)));

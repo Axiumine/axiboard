@@ -39,20 +39,20 @@ const withQuery = (path: string, param: string, query: string): string => (query
 /** The pickers fed by a list the project keeps; each takes a search word. */
 const LISTS: Partial<Record<Kind, Searchable>> = {
   labels: {
-    endpoint: query => withQuery(`/labels?per_page=${PICK_SIZE}&include_ancestor_groups=true`, 'search', query),
-    item: node => labelOf(node),
+    endpoint: (query) => withQuery(`/labels?per_page=${PICK_SIZE}&include_ancestor_groups=true`, 'search', query),
+    item: (node) => labelOf(node),
   },
   users: {
-    endpoint: query => withQuery(`/members/all?per_page=${PICK_SIZE}`, 'query', query),
+    endpoint: (query) => withQuery(`/members/all?per_page=${PICK_SIZE}`, 'query', query),
     item: (node, base) => personOf(node, base),
   },
   milestones: {
-    endpoint: query => withQuery(`/milestones?state=active&per_page=${PICK_SIZE}&include_ancestors=true`, 'search', query),
-    item: node => milestoneOf(node),
+    endpoint: (query) => withQuery(`/milestones?state=active&per_page=${PICK_SIZE}&include_ancestors=true`, 'search', query),
+    item: (node) => milestoneOf(node),
   },
   branches: {
-    endpoint: query => withQuery(`/repository/branches?per_page=${PICK_SIZE}`, 'search', query),
-    item: node => ({ name: str(node.name), default: bool(node.default), protected: bool(node.protected) }),
+    endpoint: (query) => withQuery(`/repository/branches?per_page=${PICK_SIZE}`, 'search', query),
+    item: (node) => ({ name: str(node.name), default: bool(node.default), protected: bool(node.protected) }),
   },
 };
 
@@ -60,7 +60,9 @@ async function readList(target: Target, spec: Searchable, kind: Kind, query: str
   const answer = await restGet(target, projectEndpoint(target, spec.endpoint(query)));
   if ('error' in answer) return answer;
   const base = baseOf(target.host);
-  const items = rows(answer.json).map(node => spec.item(node, base)).filter(item => item !== null);
+  const items = rows(answer.json)
+    .map((node) => spec.item(node, base))
+    .filter((item) => item !== null);
   return { ok: true as const, kind, items, more: answer.nextPage !== null };
 }
 
@@ -73,7 +75,9 @@ async function readTemplates(target: Target) {
   const tree = await restGet(target, projectEndpoint(target, `/repository/tree?path=${encode(TEMPLATES_DIR)}&per_page=100${onRef}`));
   // No folder (or no repository yet): there are no templates.
   if ('error' in tree) return tree.code === 'not-found' ? { ok: true as const, kind: 'templates' as const, items: [], ref } : tree;
-  const items = rows(tree.json).filter(node => node.type === 'blob' && str(node.name).endsWith('.md')).map(node => ({ name: str(node.name).slice(0, -'.md'.length), path: str(node.path) }));
+  const items = rows(tree.json)
+    .filter((node) => node.type === 'blob' && str(node.name).endsWith('.md'))
+    .map((node) => ({ name: str(node.name).slice(0, -'.md'.length), path: str(node.path) }));
   return { ok: true as const, kind: 'templates' as const, items, ref };
 }
 

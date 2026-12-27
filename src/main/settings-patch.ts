@@ -33,9 +33,9 @@ const SettingsModel = require('../../shared/src/settings-model') as SettingsMode
  */
 function keepOneHarnessOn(disabled: string[], before: Set<string>, launchable: string[]): string[] {
   const off = new Set(disabled);
-  if (!launchable.length || !launchable.every(id => off.has(id))) return disabled;
-  const keep = launchable.find(id => off.has(id) && !before.has(id)) || launchable[0];
-  return disabled.filter(id => id !== keep);
+  if (!launchable.length || !launchable.every((id) => off.has(id))) return disabled;
+  const keep = launchable.find((id) => off.has(id) && !before.has(id)) || launchable[0];
+  return disabled.filter((id) => id !== keep);
 }
 
 const FOLDER_PREFIX = 'project:';
@@ -122,9 +122,12 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
     const value = getSetting(key);
     return isObject(value) ? value : {};
   };
-
   async function sideEffect(name: string, run: () => unknown): Promise<void> {
-    try { await run(); } catch (err) { log.error(`[settings] ${name}`, err); }
+    try {
+      await run();
+    } catch (err) {
+      log.error(`[settings] ${name}`, err);
+    }
   }
 
   // One that waits for the shells is not overtaken by one that came after it.
@@ -135,7 +138,7 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
     if (!saved.ok) return saved;
     const { written, before, patch: changes } = saved;
     const after = new Set(namesIn(written.disabledHarnesses));
-    if (before.size !== after.size || [...before].some(id => !after.has(id))) await sideEffect('CLIs', onHarnessesChanged);
+    if (before.size !== after.size || [...before].some((id) => !after.has(id))) await sideEffect('CLIs', onHarnessesChanged);
     if ('languageServers' in changes) await sideEffect('language servers', () => onLanguageServers(changes.languageServers === true));
     // Read again: another patch may have been saved while an effect ran.
     const settings = stored('global');

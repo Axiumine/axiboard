@@ -18,10 +18,12 @@ export function prOpenNewPullRequest(project: Tab.Project, state: Tab.PrTabState
   openNewPullRequest({
     repo: data.open?.repo.nameWithOwner || repo.path,
     api: {
-      branches: query => tab.prApi('getPullRequestBranches', project.id, repo.path, tab.prRemoteOpts(data, { query })),
-      create: fields => tab.prApi('editPullRequest', project.id, repo.path, tab.prRemoteOpts(data, { kind: 'create', ...fields })),
+      branches: (query) => tab.prApi('getPullRequestBranches', project.id, repo.path, tab.prRemoteOpts(data, { query })),
+      create: (fields) => tab.prApi('editPullRequest', project.id, repo.path, tab.prRemoteOpts(data, { kind: 'create', ...fields })),
     },
-    onClosed: () => { state.dialogOpen = false; },
+    onClosed: () => {
+      state.dialogOpen = false;
+    },
     onCreated: (answer) => {
       tab.prSetNotice(project, state, { kind: 'ok', text: answer.message || 'Pull request created.' });
       void tab.prLoad(project, state, repo.path, { quiet: true });

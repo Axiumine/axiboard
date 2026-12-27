@@ -30,7 +30,12 @@ declare module '../common/ipc/commands-api' {
 
 declare module '../common/ipc/types' {
   /** What the prompt improver's settings are read with: them, and what Settings shows beside them. */
-  export interface PromptImproverInfo { settings: PromptImproverSettings; defaultTemplate?: string; clis?: string[]; placeholders?: { name: string; description: string }[] }
+  export interface PromptImproverInfo {
+    settings: PromptImproverSettings;
+    defaultTemplate?: string;
+    clis?: string[];
+    placeholders?: { name: string; description: string }[];
+  }
 
   interface WindowApi {
     getProjectForges(id?: unknown, opts?: unknown): Promise<{ repositories?: RepoForges[]; isAsking?: true } | null | undefined>;

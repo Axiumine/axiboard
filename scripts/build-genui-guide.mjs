@@ -75,19 +75,16 @@ const KEPT_LIBRARY_EXAMPLES = [/^Example 1 /, /^Example 2 /];
 const ownerless = /Query|Mutation|@Run|@Reset|\$variables|EditableTable/;
 
 assert(openuiPromptOptions.examples && openuiPromptOptions.additionalRules);
-const examples = [
-  ...openuiPromptOptions.examples.filter((text) => KEPT_LIBRARY_EXAMPLES.some((re) => re.test(text.trim()))),
-  ...OWN_EXAMPLES,
-];
-const additionalRules = [
-  ...openuiPromptOptions.additionalRules.filter((rule) => !ownerless.test(rule)),
-  'Do not use EditableTable: Axiboard keeps no edits. Use Table, or a Form.',
-];
+const examples = [...openuiPromptOptions.examples.filter((text) => KEPT_LIBRARY_EXAMPLES.some((re) => re.test(text.trim()))), ...OWN_EXAMPLES];
+const additionalRules = [...openuiPromptOptions.additionalRules.filter((rule) => !ownerless.test(rule)), 'Do not use EditableTable: Axiboard keeps no edits. Use Table, or a Form.'];
 
 const schema = openuiLibrary.toJSONSchema();
 const parser = createParser(schema);
 for (const example of examples) {
-  const source = example.split('\n').filter((line) => /^[A-Za-z_$][\w$]* = /.test(line)).join('\n');
+  const source = example
+    .split('\n')
+    .filter((line) => /^[A-Za-z_$][\w$]* = /.test(line))
+    .join('\n');
   const { root: node, meta } = parser.parse(source);
   const problems = [...meta.errors.map((e) => e.message), ...meta.unresolved.map((n) => `unresolved ${n}`), ...meta.orphaned.map((n) => `orphaned ${n}`)];
   if (!node || problems.length) {
@@ -100,7 +97,10 @@ let guide = openuiLibrary.prompt({ preamble: PREAMBLE, examples, additionalRules
 // The streaming advice is for a model that is read while it writes; the preamble says what matters.
 guide = guide.replace(/\n## Hoisting & Streaming \(CRITICAL\)[\s\S]*?(?=\n## )/, '');
 // A line of a component's description that is about tools (a Tabs note on Query arguments).
-guide = guide.split('\n').filter((line) => !/Query|Mutation|@Run/.test(line) || /^- no Query|^- There is no data source/.test(line)).join('\n');
+guide = guide
+  .split('\n')
+  .filter((line) => !/Query|Mutation|@Run/.test(line) || /^- no Query|^- There is no data source/.test(line))
+  .join('\n');
 guide = guide.replace(/\n{3,}/g, '\n\n').trim() + '\n';
 
 const sources = {

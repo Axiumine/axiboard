@@ -17,7 +17,10 @@ function setUp({ session = { cliHarness: 'codex' }, chat = false, terminal = { o
       if (chat) put.push(['chat', id, text]);
       return chat;
     },
-    inTerminal: async (request) => { put.push(['terminal', request]); return terminal; },
+    inTerminal: async (request) => {
+      put.push(['terminal', request]);
+      return terminal;
+    },
   };
   return { put, deps, say: (text, id = 's1') => putInSession(deps, id, text) };
 }
@@ -49,7 +52,17 @@ test('a session that waits for the user gets nothing: it would be an answer', as
 test('it is asked again when the Chat did not take it: the session may have begun to wait', async () => {
   const session = { cliHarness: 'claude' };
   const { put, deps } = setUp({ session });
-  const done = await putInSession({ ...deps, inChat: async () => { session._needsAttention = true; return false; } }, 's1', 'due');
+  const done = await putInSession(
+    {
+      ...deps,
+      inChat: async () => {
+        session._needsAttention = true;
+        return false;
+      },
+    },
+    's1',
+    'due',
+  );
   assert.deepEqual([done.ok, put], [false, []]);
 });
 

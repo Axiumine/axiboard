@@ -18,32 +18,60 @@ import { wtActions } from '../worktrees/worktrees-tab';
 import type { PaletteCommand } from './palette-commands';
 
 /** The project as these commands need it. */
-export interface GitProject { id: string; name?: string; root: string }
+export interface GitProject {
+  id: string;
+  name?: string;
+  root: string;
+}
 
 /** A repository of the project, as getProjectGitInfo lists it. */
-interface Repo { path: string; branch: string; head: string }
+interface Repo {
+  path: string;
+  branch: string;
+  head: string;
+}
 
 const VIEWS: [string, string][] = [
-  ['history', 'History'], ['pulls', 'Pull Requests'], ['issues', 'Issues'], ['actions', 'Actions'], ['worktrees', 'Worktrees'],
-  ['gitlab-mrs', 'GitLab Merge Requests'], ['gitlab-issues', 'GitLab Issues'], ['gitlab-pipelines', 'GitLab Pipelines'],
+  ['history', 'History'],
+  ['pulls', 'Pull Requests'],
+  ['issues', 'Issues'],
+  ['actions', 'Actions'],
+  ['worktrees', 'Worktrees'],
+  ['gitlab-mrs', 'GitLab Merge Requests'],
+  ['gitlab-issues', 'GitLab Issues'],
+  ['gitlab-pipelines', 'GitLab Pipelines'],
 ];
 
 /** The project's Git repositories: the ones getProjectGitInfo says are, with their branch and HEAD. */
 async function repositories(project: GitProject): Promise<Repo[]> {
   const answer = fieldsOf(await window.api.getProjectGitInfo(project.id));
   const listed = isList(answer.repositories) ? answer.repositories.map(fieldsOf) : [];
-  return listed.filter(repo => repo.git !== false && typeof repo.path === 'string').map(repo => ({
-    path: String(repo.path), branch: typeof repo.branch === 'string' ? repo.branch : '', head: typeof repo.head === 'string' ? repo.head : '',
-  }));
+  return listed
+    .filter((repo) => repo.git !== false && typeof repo.path === 'string')
+    .map((repo) => ({
+      path: String(repo.path),
+      branch: typeof repo.branch === 'string' ? repo.branch : '',
+      head: typeof repo.head === 'string' ? repo.head : '',
+    }));
 }
 
 /** A command that acts on one repository of the project: its choices are the repositories. */
 function onRepo(project: GitProject, id: string, label: string, act: (repo: Repo) => unknown): PaletteCommand {
   return {
-    id: `git:${id}`, label, group: 'Git', keys: '', run: () => undefined,
-    choices: async () => (await repositories(project)).map(repo => ({
-      id: `git:${id}:${repo.path}`, label: pathBasename(repo.path), group: repo.branch, keys: '', transient: true, run: () => act(repo),
-    })),
+    id: `git:${id}`,
+    label,
+    group: 'Git',
+    keys: '',
+    run: () => undefined,
+    choices: async () =>
+      (await repositories(project)).map((repo) => ({
+        id: `git:${id}:${repo.path}`,
+        label: pathBasename(repo.path),
+        group: repo.branch,
+        keys: '',
+        transient: true,
+        run: () => act(repo),
+      })),
   };
 }
 
@@ -51,7 +79,7 @@ function onRepo(project: GitProject, id: string, label: string, act: (repo: Repo
 async function failureOf(project: GitProject, repo: Repo, action: string, params: Record<string, unknown>): Promise<string> {
   try {
     const answer = await window.api.runGitGraphAction(project.id, repo.path, action, params);
-    return answer?.ok === false ? answer.error ?? 'It did not work.' : '';
+    return answer?.ok === false ? (answer.error ?? 'It did not work.') : '';
   } catch (thrown) {
     return messageOf(thrown);
   }
@@ -68,41 +96,86 @@ async function runQuiet(project: GitProject, repo: Repo, [action, params, done]:
 async function branchChoices(project: GitProject, repo: Repo): Promise<PaletteCommand[]> {
   const local = fieldsOf(await window.api.listWorktreeBranches(project.id, repo.path)).local;
   const names = isList(local) ? local.filter((name): name is string => typeof name === 'string' && name !== repo.branch) : [];
-  const ctx = { projectId: project.id, folderPath: repo.path, refresh: () => { gitGraphRefreshAfterCommit(project.id); }, onActionError: gitCommitToast };
-  return names.map(name => ({
-    id: `git:switch:${repo.path}:${name}`, label: name, group: 'Branch', keys: '', transient: true, run: () => gitGraphRunImmediateAction(ctx, 'checkoutBranchImmediate', { name }),
+  const ctx = {
+    projectId: project.id,
+    folderPath: repo.path,
+    refresh: () => {
+      gitGraphRefreshAfterCommit(project.id);
+    },
+    onActionError: gitCommitToast,
+  };
+  return names.map((name) => ({
+    id: `git:switch:${repo.path}:${name}`,
+    label: name,
+    group: 'Branch',
+    keys: '',
+    transient: true,
+    run: () => gitGraphRunImmediateAction(ctx, 'checkoutBranchImmediate', { name }),
   }));
 }
 
 /** Switch branch: the second choice is the repository, the third its local branches. */
 function switchBranch(project: GitProject): PaletteCommand {
   return {
-    id: 'git:switch', label: 'Switch branch…', group: 'Git', keys: '', run: () => undefined,
-    choices: async () => (await repositories(project)).map(repo => ({
-      id: `git:switch:${repo.path}`, label: pathBasename(repo.path), group: repo.branch, keys: '', transient: true, run: () => undefined,
-      choices: () => branchChoices(project, repo),
-    })),
+    id: 'git:switch',
+    label: 'Switch branch…',
+    group: 'Git',
+    keys: '',
+    run: () => undefined,
+    choices: async () =>
+      (await repositories(project)).map((repo) => ({
+        id: `git:switch:${repo.path}`,
+        label: pathBasename(repo.path),
+        group: repo.branch,
+        keys: '',
+        transient: true,
+        run: () => undefined,
+        choices: () => branchChoices(project, repo),
+      })),
   };
 }
 
 export function gitCommands(project: GitProject): PaletteCommand[] {
-  const ctx = (repo: Repo) => ({ projectId: project.id, folderPath: repo.path, refresh: () => { gitGraphRefreshAfterCommit(project.id); } });
+  const ctx = (repo: Repo) => ({
+    projectId: project.id,
+    folderPath: repo.path,
+    refresh: () => {
+      gitGraphRefreshAfterCommit(project.id);
+    },
+  });
   const views = VIEWS.map(([view, label]): PaletteCommand => ({
-    id: `git-view:${view}`, label: `Git: ${label}`, group: 'Git', keys: '',
-    run: () => { afterOverview(() => { setProjectGitView(project, view); showPageTab(project, 'git'); }); },
+    id: `git-view:${view}`,
+    label: `Git: ${label}`,
+    group: 'Git',
+    keys: '',
+    run: () => {
+      afterOverview(() => {
+        setProjectGitView(project, view);
+        showPageTab(project, 'git');
+      });
+    },
   }));
   return [
     ...views,
-    onRepo(project, 'commit', 'Commit…', repo => openCommitDialog({ projectId: project.id, repoPath: repo.path })),
-    onRepo(project, 'pull', 'Pull', repo => runQuiet(project, repo, ['pullCurrentBranch', { expectedBranch: repo.branch }, 'pulled.'])),
-    onRepo(project, 'fetch', 'Fetch', repo => runQuiet(project, repo, ['fetchAllRemotes', { prune: false, pruneTags: false }, 'fetched.'])),
+    onRepo(project, 'commit', 'Commit…', (repo) => openCommitDialog({ projectId: project.id, repoPath: repo.path })),
+    onRepo(project, 'pull', 'Pull', (repo) => runQuiet(project, repo, ['pullCurrentBranch', { expectedBranch: repo.branch }, 'pulled.'])),
+    onRepo(project, 'fetch', 'Fetch', (repo) => runQuiet(project, repo, ['fetchAllRemotes', { prune: false, pruneTags: false }, 'fetched.'])),
     onRepo(project, 'push', 'Push…', async (repo) => {
       const remotes = await window.api.getGitGraphRemotes(project.id, repo.path);
-      return gitGraphShowPushBranchDialog({ ...ctx(repo), name: repo.branch, remotes: isList(remotes) ? remotes.map(remote => ({ name: String(fieldsOf(remote).name) })) : [] });
+      return gitGraphShowPushBranchDialog({ ...ctx(repo), name: repo.branch, remotes: isList(remotes) ? remotes.map((remote) => ({ name: String(fieldsOf(remote).name) })) : [] });
     }),
-    onRepo(project, 'branch', 'Create branch…', repo => gitGraphShowCreateBranchDialog({ ...ctx(repo), commitHash: repo.head })),
+    onRepo(project, 'branch', 'Create branch…', (repo) => gitGraphShowCreateBranchDialog({ ...ctx(repo), commitHash: repo.head })),
     switchBranch(project),
-    onRepo(project, 'stash', 'Stash…', repo => gitGraphShowStashPushDialog(ctx(repo))),
-    { id: 'git:worktree', label: 'New worktree…', group: 'Git', keys: '', run: async () => { await wtActions().reload({ ...project }); return wtCreateDialog({ ...project }, null, defaultCreateHost, wtHomeDir()); } },
+    onRepo(project, 'stash', 'Stash…', (repo) => gitGraphShowStashPushDialog(ctx(repo))),
+    {
+      id: 'git:worktree',
+      label: 'New worktree…',
+      group: 'Git',
+      keys: '',
+      run: async () => {
+        await wtActions().reload({ ...project });
+        return wtCreateDialog({ ...project }, null, defaultCreateHost, wtHomeDir());
+      },
+    },
   ];
 }

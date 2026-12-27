@@ -59,8 +59,11 @@ function assumeAnswers(ctx: EngineCtx, projectId: string): void {
     if (assume === undefined || assume.until > at) continue;
     files.write(projectId, job.id, 'assumed-1.md', `You asked:\n${questionAlone(String(job.question))}\n\nThe factory goes on with:\n${assume.text}\n`);
     apply(ctx, job, {
-      kind: 'recovered', t: moveTo(job, 'intake'), patch: { recovery: { ...withoutWait(job.recovery), assumed: { text: assume.text, at } } },
-      data: { move: 'assume', why: assume.text.replaceAll('\n', ' ') }, silent: true,
+      kind: 'recovered',
+      t: moveTo(job, 'intake'),
+      patch: { recovery: { ...withoutWait(job.recovery), assumed: { text: assume.text, at } } },
+      data: { move: 'assume', why: assume.text.replaceAll('\n', ' ') },
+      silent: true,
     });
   }
 }

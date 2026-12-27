@@ -19,14 +19,21 @@ const RAISES = 6;
 /** What is at each place of an act, or has the keyboard; null where the system does not say. The names are the user's to read: no log has them, nor whoever thinks. */
 export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Promise<(Thing | null)[]> {
   const places = placesOf(act);
-  return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
+  return Promise.all((places.length ? places : [null]).map(async (at) => (await hands.whatIs?.(at)) ?? null));
 }
 
 /** `whyNot`: the act goes to what runs what is written in it, or may be that; its keys are for another program; or Axiboard itself answers them. `inFiles`: what of a file manager it goes to. */
-export interface InFront { on: On; whyNot: 'address' | 'keys' | 'shortcut' | null; inFiles: InFiles | null }
+export interface InFront {
+  on: On;
+  whyNot: 'address' | 'keys' | 'shortcut' | null;
+  inFiles: InFiles | null;
+}
 
 /** `isShortcut`: whether Axiboard answers these keys now, whichever program they are pressed in: one opens the microphone, and the user chooses which. */
-export interface Front { hands: Pick<Hands, 'under' | 'front' | 'raise'>; isShortcut: (keys: Keys) => boolean }
+export interface Front {
+  hands: Pick<Hands, 'under' | 'front' | 'raise'>;
+  isShortcut: (keys: Keys) => boolean;
+}
 
 function whyNotIn({ files, program }: Target, act: HandAct, isShortcut: Front['isShortcut']): InFront['whyNot'] {
   if (files === 'address') return files;

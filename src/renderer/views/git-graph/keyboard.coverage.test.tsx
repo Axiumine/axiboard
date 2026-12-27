@@ -6,24 +6,29 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  active: { value: true }, paint: vi.fn(), closeBranches: vi.fn(), closeDetails: vi.fn(), openDetails: vi.fn(), toggleMax: vi.fn(),
-  closeDiffHost: vi.fn(), flash: vi.fn(),
+  active: { value: true },
+  paint: vi.fn(),
+  closeBranches: vi.fn(),
+  closeDetails: vi.fn(),
+  openDetails: vi.fn(),
+  toggleMax: vi.fn(),
+  closeDiffHost: vi.fn(),
+  flash: vi.fn(),
 }));
 vi.mock('./data', () => ({ gitGraphStillActive: () => mocks.active.value }));
 vi.mock('./paint', () => ({ gitGraphPaint: mocks.paint }));
 vi.mock('./control-bar', () => ({ gitGraphCloseBranchesMenu: mocks.closeBranches }));
 vi.mock('./details', () => ({
-  gitGraphCloseDetails: mocks.closeDetails, gitGraphOpenDetails: mocks.openDetails, gitGraphToggleUncommittedMaximized: mocks.toggleMax,
+  gitGraphCloseDetails: mocks.closeDetails,
+  gitGraphOpenDetails: mocks.openDetails,
+  gitGraphToggleUncommittedMaximized: mocks.toggleMax,
 }));
 vi.mock('./file-view', () => ({ gitGraphCloseDiffHost: mocks.closeDiffHost }));
 vi.mock('./table', () => ({ gitGraphFlashRow: mocks.flash }));
 
 import { pageDeps } from './page-deps';
 import { GG_ROW_HEIGHT } from './render';
-import {
-  gitGraphAlternateBranchNeighbor, gitGraphBindKeyboard, gitGraphMoveDetailsFocus, gitGraphSameBranchNeighbor, gitGraphScrollToHead,
-  gitGraphScrollToStash,
-} from './keyboard';
+import { gitGraphAlternateBranchNeighbor, gitGraphBindKeyboard, gitGraphMoveDetailsFocus, gitGraphSameBranchNeighbor, gitGraphScrollToHead, gitGraphScrollToStash } from './keyboard';
 import type { GgProject, GgState } from './types';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 
@@ -36,17 +41,29 @@ function stateOf(extra: object = {}): GgState {
   return stateWith({
     rows: [{ hash: 'a', isHead: true }, { hash: 'b' }, { hash: 'w', kind: 'stash' }, { hash: 'c' }, { hash: 'z', kind: 'stash' }],
     layout: [
-      { edges: [{ style: 'same-lane', parentHash: 'b' }, { style: 'merge-in', parentHash: 'c' }] },
+      {
+        edges: [
+          { style: 'same-lane', parentHash: 'b' },
+          { style: 'merge-in', parentHash: 'c' },
+        ],
+      },
       { edges: [{ style: 'same-lane', parentHash: 'c' }] },
       undefined,
       { edges: [] },
       {},
     ],
-    selectedHash: 'b', detailsData: null, ...extra,
+    selectedHash: 'b',
+    detailsData: null,
+    ...extra,
   });
 }
 
-interface Tab { body: HTMLElement; state: GgState; wrap: HTMLElement; inner: HTMLElement }
+interface Tab {
+  body: HTMLElement;
+  state: GgState;
+  wrap: HTMLElement;
+  inner: HTMLElement;
+}
 
 function bound(extra: Record<string, unknown> = {}): Tab {
   const body = document.body.appendChild(document.createElement('div'));
@@ -69,7 +86,9 @@ beforeEach(() => {
   contextMenu.open = false;
   for (const fn of [mocks.paint, mocks.closeBranches, mocks.closeDetails, mocks.openDetails, mocks.toggleMax, mocks.closeDiffHost, mocks.flash]) fn.mockClear();
   pageDeps.openContextMenu = () => (contextMenu.open ? document.body : null);
-  pageDeps.closeContextMenu = () => { contextMenu.open = false; };
+  pageDeps.closeContextMenu = () => {
+    contextMenu.open = false;
+  };
 });
 afterEach(() => {
   Object.assign(pageDeps, original);
@@ -95,7 +114,7 @@ test('the Compare popup keeps the keys to itself', () => {
   expect(mocks.paint).not.toHaveBeenCalled();
 });
 
-test('keys typed in a field are the field\'s, except Escape', () => {
+test("keys typed in a field are the field's, except Escape", () => {
   const tab = bound({ findOpen: true });
   const field = tab.body.appendChild(document.createElement('input'));
   press(field, 'f', { ctrlKey: true });
@@ -105,7 +124,7 @@ test('keys typed in a field are the field\'s, except Escape', () => {
   expect(tab.state.findOpen).toBe(false);
 });
 
-test('keys in the open file\'s viewer are the viewer\'s, except Escape over the file expanded on the window', () => {
+test("keys in the open file's viewer are the viewer's, except Escape over the file expanded on the window", () => {
   const tab = bound();
   const editor = tab.body.appendChild(document.createElement('div'));
   editor.className = 'cm-editor';
@@ -125,7 +144,7 @@ test('keys in the open file\'s viewer are the viewer\'s, except Escape over the 
   expect(mocks.paint).not.toHaveBeenCalled();
 });
 
-test('in the Uncommitted Changes only Escape is the History\'s', () => {
+test("in the Uncommitted Changes only Escape is the History's", () => {
   const tab = bound();
   const changes = tab.body.appendChild(document.createElement('div'));
   changes.id = 'gg-uncommitted';
@@ -188,7 +207,9 @@ test('the arrows scroll the table when no record is open, and a modified arrow i
   press(tab.inner, 'ArrowDown', { ctrlKey: true });
   expect(tab.wrap.scrollTop).toBe(0);
   tab.wrap.remove();
-  expect(() => { press(tab.body, 'ArrowDown'); }).not.toThrow();
+  expect(() => {
+    press(tab.body, 'ArrowDown');
+  }).not.toThrow();
 });
 
 test('with a record open the arrows move between commits, Shift to the other side of a fork, and nothing while the changes are expanded', () => {
@@ -237,7 +258,7 @@ test('the neighbour on the other branch of a fork is found by its edge that is n
   expect(gitGraphAlternateBranchNeighbor(state, 'b', -1)).toBeNull();
 });
 
-test('moving the details focus does nothing without a selected commit, a neighbour, or the neighbour\'s row', () => {
+test("moving the details focus does nothing without a selected commit, a neighbour, or the neighbour's row", () => {
   const body = document.createElement('div');
   gitGraphMoveDetailsFocus({ project, state: stateOf({ selectedHash: null }), body }, 1, 'sameBranch');
   gitGraphMoveDetailsFocus({ project, state: stateOf({ selectedHash: 'c' }), body }, 1, 'sameBranch');
@@ -266,7 +287,9 @@ function rowsBody(indexes: number[]): { body: HTMLElement; scrolled: number[] } 
   for (const index of indexes) {
     const row = tbody.appendChild(document.createElement('div'));
     row.dataset.rowIndex = String(index);
-    row.scrollIntoView = () => { scrolled.push(index); };
+    row.scrollIntoView = () => {
+      scrolled.push(index);
+    };
   }
   return { body, scrolled };
 }

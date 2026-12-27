@@ -14,13 +14,33 @@ after(() => fake.uninstall());
 function writes(reply = fake.json({ id: 900, web_url: 'https://gitlab.com/acme/widgets/-/pipelines/900' }, {}, '201 Created')) {
   return fake.install(() => reply);
 }
-const lastWrite = (calls) => { const c = calls.at(-1); return { method: c.args[c.args.indexOf('-X') + 1], endpoint: c.args[1], body: c.input === null ? null : JSON.parse(c.input) }; };
+const lastWrite = (calls) => {
+  const c = calls.at(-1);
+  return { method: c.args[c.args.indexOf('-X') + 1], endpoint: c.args[1], body: c.input === null ? null : JSON.parse(c.input) };
+};
 
 test('a pipeline runs on a ref with variables, and the answer says which pipeline it made', async () => {
   const calls = writes();
-  const result = await edits.edit('/code/widgets', { kind: 'run', ref: 'main', variables: [{ key: 'DEPLOY_ENV', value: 'staging' }, { key: 'CERT', value: '-----', variableType: 'file' }] });
+  const result = await edits.edit('/code/widgets', {
+    kind: 'run',
+    ref: 'main',
+    variables: [
+      { key: 'DEPLOY_ENV', value: 'staging' },
+      { key: 'CERT', value: '-----', variableType: 'file' },
+    ],
+  });
   assert.deepEqual(result, { ok: true, kind: 'run', message: 'A pipeline is running on main.', pipelineId: 900, url: 'https://gitlab.com/acme/widgets/-/pipelines/900' });
-  assert.deepEqual(lastWrite(calls), { method: 'POST', endpoint: 'projects/acme%2Fwidgets/pipeline', body: { ref: 'main', variables: [{ key: 'DEPLOY_ENV', value: 'staging', variable_type: 'env_var' }, { key: 'CERT', value: '-----', variable_type: 'file' }] } });
+  assert.deepEqual(lastWrite(calls), {
+    method: 'POST',
+    endpoint: 'projects/acme%2Fwidgets/pipeline',
+    body: {
+      ref: 'main',
+      variables: [
+        { key: 'DEPLOY_ENV', value: 'staging', variable_type: 'env_var' },
+        { key: 'CERT', value: '-----', variable_type: 'file' },
+      ],
+    },
+  });
   await edits.edit('/code/widgets', { kind: 'run', ref: 'v1.0.0' });
   assert.deepEqual(lastWrite(calls).body, { ref: 'v1.0.0', variables: [] });
   const none = writes(fake.json({}));
@@ -36,8 +56,8 @@ test('retry, cancel and delete of a pipeline, retry, cancel, play, erase and art
     [{ kind: 'delete-pipeline', pipelineId: 5 }, 'DELETE', '/pipelines/5', 'The pipeline is deleted.'],
     [{ kind: 'retry-job', jobId: 8 }, 'POST', '/jobs/8/retry', 'Running the job again.'],
     [{ kind: 'cancel-job', jobId: 8 }, 'POST', '/jobs/8/cancel', 'Cancelling the job.'],
-    [{ kind: 'erase-job', jobId: 8 }, 'POST', '/jobs/8/erase', 'The job\'s log and artifacts are erased.'],
-    [{ kind: 'delete-artifacts', jobId: 8 }, 'DELETE', '/jobs/8/artifacts', 'The job\'s artifacts are deleted.'],
+    [{ kind: 'erase-job', jobId: 8 }, 'POST', '/jobs/8/erase', "The job's log and artifacts are erased."],
+    [{ kind: 'delete-artifacts', jobId: 8 }, 'DELETE', '/jobs/8/artifacts', "The job's artifacts are deleted."],
     [{ kind: 'play-job', jobId: 8 }, 'POST', '/jobs/8/play', 'Running the job.'],
   ];
   for (const [params, method, endpoint, message] of cases) {
@@ -65,7 +85,11 @@ test('the schedules: make, change, run, take over, delete; and an environment st
   assert.equal((await edits.edit('/code/widgets', { kind: 'schedule-edit', scheduleId: 4 })).error, 'Nothing to change in the schedule');
   await edits.edit('/code/widgets', { kind: 'schedule-edit', scheduleId: 4, description: 'New', ref: 'dev', cron: '5 4 * * *', timezone: 'UTC' });
   assert.deepEqual(lastWrite(calls).body, { description: 'New', ref: 'dev', cron: '5 4 * * *', cron_timezone: 'UTC' });
-  for (const [kind, method, tail, message] of [['schedule-take-ownership', 'POST', '/take_ownership', 'The schedule is yours now.'], ['schedule-run', 'POST', '/play', 'The schedule runs now.'], ['schedule-delete', 'DELETE', '', 'The schedule is deleted.']]) {
+  for (const [kind, method, tail, message] of [
+    ['schedule-take-ownership', 'POST', '/take_ownership', 'The schedule is yours now.'],
+    ['schedule-run', 'POST', '/play', 'The schedule runs now.'],
+    ['schedule-delete', 'DELETE', '', 'The schedule is deleted.'],
+  ]) {
     assert.equal((await edits.edit('/code/widgets', { kind, scheduleId: 4 })).message, message);
     assert.deepEqual(lastWrite(calls), { method, endpoint: `projects/acme%2Fwidgets/pipeline_schedules/4${tail}`, body: null }, kind);
   }
@@ -78,15 +102,32 @@ test('the schedules: make, change, run, take over, delete; and an environment st
 test('what is not a valid change is refused before GitLab hears of it', async () => {
   const calls = writes();
   const bad = [
-    [null, 'Nothing to change'], [[], 'Nothing to change'], [{ kind: 'nope' }, 'Unknown Pipelines change: nope'], [{ kind: 'constructor' }, 'Unknown Pipelines change: constructor'],
-    [{ kind: 'run' }, 'A run change needs ref'], [{ kind: 'run', ref: '--evil' }, 'Not a valid ref'], [{ kind: 'run', ref: 'main', extra: 1 }, 'A run change takes no extra'],
+    [null, 'Nothing to change'],
+    [[], 'Nothing to change'],
+    [{ kind: 'nope' }, 'Unknown Pipelines change: nope'],
+    [{ kind: 'constructor' }, 'Unknown Pipelines change: constructor'],
+    [{ kind: 'run' }, 'A run change needs ref'],
+    [{ kind: 'run', ref: '--evil' }, 'Not a valid ref'],
+    [{ kind: 'run', ref: 'main', extra: 1 }, 'A run change takes no extra'],
     [{ kind: 'run', ref: 'main', variables: [{ key: '1bad', value: 'x' }] }, 'Not a valid variables'],
     [{ kind: 'run', ref: 'main', variables: [{ key: 'A', value: 5 }] }, 'Not a valid variables'],
     [{ kind: 'run', ref: 'main', variables: [{ key: 'A', value: 'x', variableType: 'secret' }] }, 'Not a valid variables'],
-    [{ kind: 'run', ref: 'main', variables: [{ key: 'A', value: 'x' }, { key: 'A', value: 'y' }] }, 'Not a valid variables'],
+    [
+      {
+        kind: 'run',
+        ref: 'main',
+        variables: [
+          { key: 'A', value: 'x' },
+          { key: 'A', value: 'y' },
+        ],
+      },
+      'Not a valid variables',
+    ],
     [{ kind: 'run', ref: 'main', variables: 'A=1' }, 'Not a valid variables'],
     [{ kind: 'run', ref: 'main', variables: Array.from({ length: 51 }, (_, i) => ({ key: `K${i}`, value: '' })) }, 'Not a valid variables'],
-    [{ kind: 'retry-job', jobId: 0 }, 'Not a valid jobId'], [{ kind: 'retry-job', jobId: '8' }, 'Not a valid jobId'], [{ kind: 'cancel-pipeline' }, 'A cancel-pipeline change needs pipelineId'],
+    [{ kind: 'retry-job', jobId: 0 }, 'Not a valid jobId'],
+    [{ kind: 'retry-job', jobId: '8' }, 'Not a valid jobId'],
+    [{ kind: 'cancel-pipeline' }, 'A cancel-pipeline change needs pipelineId'],
     [{ kind: 'schedule-create', description: ' ', ref: 'main', cron: '0 1 * * *' }, 'Not a valid description'],
     [{ kind: 'schedule-create', description: 'x', ref: 'main', cron: 'daily' }, 'Not a valid cron'],
     [{ kind: 'schedule-create', description: 'x', ref: 'main', cron: '0 1 * *' }, 'Not a valid cron'],

@@ -43,14 +43,20 @@ export interface Scenario {
 export const PROJECT: SquadProject = {
   id: 'p1',
   name: 'Demo <app> & co',
-  tracks: [{ id: 't1', name: 'Web <UI>', status: 'active' }, { id: 't2', name: 'Old', status: 'done' }, { id: 't3', name: 'Api', status: 'active' }],
+  tracks: [
+    { id: 't1', name: 'Web <UI>', status: 'active' },
+    { id: 't2', name: 'Old', status: 'done' },
+    { id: 't3', name: 'Api', status: 'active' },
+  ],
 };
 export const BARE_PROJECT: SquadProject = { id: 'p2', name: 'Bare' };
 export const ALL_DONE_PROJECT: SquadProject = { id: 'p3', name: 'Done', tracks: [{ id: 't9', name: 'Last', status: 'done' }] };
 
 const deferred = () => {
   let resolve!: (value: unknown) => void;
-  const promise = new Promise<unknown>((res) => { resolve = res; });
+  const promise = new Promise<unknown>((res) => {
+    resolve = res;
+  });
   return { promise, resolve };
 };
 
@@ -58,21 +64,39 @@ const deferred = () => {
 export async function playScenario(env: Env, scenario: Scenario): Promise<unknown[]> {
   const effects: unknown[] = [];
   const steps: unknown[] = [];
-  Object.assign(env.window, { loadProjects: () => { effects.push({ loadProjects: true }); } });
+  Object.assign(env.window, {
+    loadProjects: () => {
+      effects.push({ loadProjects: true });
+    },
+  });
   steps.push({ label: 'load', calls: env.fake.take() });
   const driver: Driver = {
     async call(name, ...args) {
       return await pageFunction(env.window, name)(...args);
     },
-    async open(project) { await env.run(() => callPage(env.window, 'showSquadDialog', project)); },
-    click: async sel => { await env.click(sel); },
-    input: async (sel, value) => { await env.input(sel, value); },
-    change: async (sel, value) => { await env.change(sel, value); },
-    keydown: async (sel, key, mods = {}) => { await env.keydown(sel, key, mods); },
-    tick: async ms => { await env.tick(ms); },
+    async open(project) {
+      await env.run(() => callPage(env.window, 'showSquadDialog', project));
+    },
+    click: async (sel) => {
+      await env.click(sel);
+    },
+    input: async (sel, value) => {
+      await env.input(sel, value);
+    },
+    change: async (sel, value) => {
+      await env.change(sel, value);
+    },
+    keydown: async (sel, key, mods = {}) => {
+      await env.keydown(sel, key, mods);
+    },
+    tick: async (ms) => {
+      await env.tick(ms);
+    },
     settle: () => env.settle(),
     listenWindowKeydown() {
-      env.window.addEventListener('keydown', e => { effects.push({ windowKeydown: e.key }); });
+      env.window.addEventListener('keydown', (e) => {
+        effects.push({ windowKeydown: e.key });
+      });
     },
     snap(label) {
       const overlay = env.document.querySelector('.new-session-overlay');
@@ -83,11 +107,13 @@ export async function playScenario(env: Env, scenario: Scenario): Promise<unknow
         calls: env.fake.take(),
         effects: effects.splice(0),
         dialogs: env.dialogs.splice(0),
-        focus: active && active !== env.document.body ? (active.id || active.className) : null,
+        focus: active && active !== env.document.body ? active.id || active.className : null,
         overlays: env.document.querySelectorAll('.new-session-overlay').length,
       });
     },
-    record(label, value) { steps.push({ label, value: plain(value) }); },
+    record(label, value) {
+      steps.push({ label, value: plain(value) });
+    },
   };
   await scenario.run(driver);
   await env.settle();

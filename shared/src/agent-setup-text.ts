@@ -5,6 +5,6 @@
 /** What stands for something that was left out of a line. */
 const LEFT_OUT = /••••|…|\(hidden\)|\(runs a command\)|unfinished statement|too large to compare/;
 
-const leavesOut = (files: readonly { lines: readonly { text: string }[] }[]): boolean => files.some(file => file.lines.some(line => LEFT_OUT.test(line.text)));
+const leavesOut = (files: readonly { lines: readonly { text: string }[] }[]): boolean => files.some((file) => file.lines.some((line) => LEFT_OUT.test(line.text)));
 
 export { leavesOut };

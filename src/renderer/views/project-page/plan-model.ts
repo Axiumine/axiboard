@@ -32,7 +32,10 @@ export type PlanOp =
   | { op: 'move'; id: string; after?: string | null };
 
 /** A session that still wrote one of the old files after the move (project-plan-straggler). */
-export interface PlanWriter { file: string; sessionId: string | null }
+export interface PlanWriter {
+  file: string;
+  sessionId: string | null;
+}
 
 /** What a project's Plan and Todos tabs keep between draws. */
 export interface PlanTabState {
@@ -60,11 +63,19 @@ const SHOW_ARCHIVED_KEY = 'projects.showArchivedPhases';
 
 /** Whether the Plan tab lists the archived phases: one choice for every project, kept across restarts. Yes until it is unticked. */
 export function showsArchived(): boolean {
-  try { return localStorage.getItem(SHOW_ARCHIVED_KEY) !== '0'; } catch { return true; }
+  try {
+    return localStorage.getItem(SHOW_ARCHIVED_KEY) !== '0';
+  } catch {
+    return true;
+  }
 }
 
 export function keepShowsArchived(show: boolean): void {
-  try { localStorage.setItem(SHOW_ARCHIVED_KEY, show ? '1' : '0'); } catch { /* storage may be unavailable */ }
+  try {
+    localStorage.setItem(SHOW_ARCHIVED_KEY, show ? '1' : '0');
+  } catch {
+    /* storage may be unavailable */
+  }
 }
 
 /** The key a phase is folded and unfolded by. */
@@ -95,7 +106,11 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
   // The rows and the cards only count the archive: it is read for the tab that lists it.
   const archive = state.showDone || (!!state.onPlanTab && showsArchived());
   let result: Awaited<ReturnType<typeof window.api.getProjectPlan>>;
-  try { result = await window.api.getProjectPlan(project.id, { archive }); } catch (err) { result = { error: textIn(err) }; }
+  try {
+    result = await window.api.getProjectPlan(project.id, { archive });
+  } catch (err) {
+    result = { error: textIn(err) };
+  }
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : planFailure(result);
   // The tab metas and the project rows count from the same answer.
@@ -106,12 +121,16 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
 /** Change the phases, items and todos, all or none: null when done, else why not. */
 export async function changePlan(project: ShellProject, ops: PlanOp[]): Promise<string | null> {
   let result: Awaited<ReturnType<typeof window.api.applyPlanOps>>;
-  try { result = await window.api.applyPlanOps(project.id, ops); } catch (err) { return textIn(err); }
-  return result?.ok ? null : (result?.error || 'Could not change the plan');
+  try {
+    result = await window.api.applyPlanOps(project.id, ops);
+  } catch (err) {
+    return textIn(err);
+  }
+  return result?.ok ? null : result?.error || 'Could not change the plan';
 }
 
 export function linksFor(data: PlanData | null | undefined, kind: string, text: string): PlanLink[] {
-  return (data?.links || []).filter(l => l.file === kind && l.itemText === text);
+  return (data?.links || []).filter((l) => l.file === kind && l.itemText === text);
 }
 
 /** Sessions linked to an item that are still known, most recent first. */
@@ -134,14 +153,20 @@ const idNote = (entry: { id?: string }): string => (entry.id ? ` (id ${entry.id}
 export function phasePrompt(data: PlanData, phase: PlanPhase): string {
   if (planReadOnly(data)) {
     const lines = [`Work on this phase of the plan. The tracker is ${data.trackerPath}.`, '', `Phase: ${phase.title}`];
-    const open = phase.items.filter(it => !it.done);
-    if (open.length) { lines.push('', 'Open items:'); for (const it of open) lines.push(`- ${it.text}`); }
+    const open = phase.items.filter((it) => !it.done);
+    if (open.length) {
+      lines.push('', 'Open items:');
+      for (const it of open) lines.push(`- ${it.text}`);
+    }
     lines.push('', 'When an item is finished, tick it in the tracker. Tick the phase heading once the whole phase is done.');
     return lines.join('\n');
   }
   const lines = [`Work on this phase of the project's plan: "${phase.title}"${idNote(phase)}. Axiboard keeps the plan: read it with read_plan.`];
-  const open = phase.items.filter(it => !it.done);
-  if (open.length) { lines.push('', 'Open items:'); for (const it of open) lines.push(`- ${it.text}${idNote(it)}`); }
+  const open = phase.items.filter((it) => !it.done);
+  if (open.length) {
+    lines.push('', 'Open items:');
+    for (const it of open) lines.push(`- ${it.text}${idNote(it)}`);
+  }
   lines.push('', 'When an item is finished, tick it with update_plan (set_done). Tick the phase itself once the whole phase is done.');
   return lines.join('\n');
 }
@@ -167,10 +192,8 @@ export function planSignature(state: { data: PlanData | null; error: string | nu
   if (!data) return 'error:' + (state.error || '');
   const file = tab === 'todos' ? 'todos' : 'plan';
   return JSON.stringify([
-    file === 'plan'
-      ? (data.plan?.phases || []).map(p => [p.id, p.line, p.title, p.done, (p.items || []).map(i => [i.id, i.line, i.text, i.done])])
-      : (data.todos || []).map(t => [t.id, t.line, t.text, t.done]),
-    (data.links || []).filter(l => l.file === file).map(l => [l.itemText, l.sessionId, l.kind]),
+    file === 'plan' ? (data.plan?.phases || []).map((p) => [p.id, p.line, p.title, p.done, (p.items || []).map((i) => [i.id, i.line, i.text, i.done])]) : (data.todos || []).map((t) => [t.id, t.line, t.text, t.done]),
+    (data.links || []).filter((l) => l.file === file).map((l) => [l.itemText, l.sessionId, l.kind]),
     [data.store, data.migrationError, data.archive],
   ]);
 }

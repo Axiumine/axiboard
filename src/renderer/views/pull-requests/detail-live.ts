@@ -17,14 +17,24 @@ export function detailLive(ctx: DetailCtx): PrdLive {
       setPrDetailTab(d.tab);
       prdRepaint(ctx);
     },
-    review: () => { prdReviewDialog(ctx); },
-    retry: () => { void prdLoad(ctx, 'conversation'); },
+    review: () => {
+      prdReviewDialog(ctx);
+    },
+    retry: () => {
+      void prdLoad(ctx, 'conversation');
+    },
     more: (message, anchor) => showMenu(prdMessageMenuItems(ctx, message), { anchor }),
-    showHidden: (id) => { d.shownHidden.add(id); prdRefresh(ctx); },
+    showHidden: (id) => {
+      d.shownHidden.add(id);
+      prdRefresh(ctx);
+    },
     reactAdd: (message, anchor) => showMenu(prdReactionMenuItems(ctx, message), { anchor }),
-    react: (message, content) => { void prdToggleReaction(ctx, message, content); },
+    react: (message, content) => {
+      void prdToggleReaction(ctx, message, content);
+    },
     threadToggle: (thread) => {
-      if (d.openThreads.has(thread.id)) d.openThreads.delete(thread.id); else d.openThreads.add(thread.id);
+      if (d.openThreads.has(thread.id)) d.openThreads.delete(thread.id);
+      else d.openThreads.add(thread.id);
       prdRefresh(ctx);
     },
     threadReply: (thread) => {
@@ -33,7 +43,9 @@ export function detailLive(ctx: DetailCtx): PrdLive {
       prdFocusEditor(ctx, `reply:${thread.id}`);
     },
     change: (params, opts) => prdSimpleChange(ctx, params, opts?.tabs ? { tabs: opts.tabs } : {}),
-    timelineMore: () => { void prdLoadMoreTimeline(ctx); },
+    timelineMore: () => {
+      void prdLoadMoreTimeline(ctx);
+    },
     sideEdit: (side, anchor) => prdOpenSidePicker(ctx, side, anchor),
     editor: ({ key, message }) => prdEditorProps(ctx, key, message),
   };

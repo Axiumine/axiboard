@@ -16,14 +16,7 @@ import { useTabScroll } from '../useTabScroll';
  * as on the desktop, with the sheet that starts a session on one of them.
  * Both read the same plan data.
  */
-export function PlanTab({ project, part, plan, loading, onChanged, onRefresh }: {
-  project: Project;
-  part: PlanPart;
-  plan: (ProjectPlan & { error?: string }) | undefined;
-  loading: boolean;
-  onChanged: () => void;
-  onRefresh: () => unknown;
-}) {
+export function PlanTab({ project, part, plan, loading, onChanged, onRefresh }: { project: Project; part: PlanPart; plan: (ProjectPlan & { error?: string }) | undefined; loading: boolean; onChanged: () => void; onRefresh: () => unknown }) {
   const pull = usePullRefresh(onRefresh);
   const scroll = useTabScroll(project.id, part);
   const { content, reveal } = useReveal(scroll.ref);
@@ -36,8 +29,11 @@ export function PlanTab({ project, part, plan, loading, onChanged, onRefresh }: 
           <View ref={content} collapsable={false}>
             <PlanSection projectId={project.id} data={plan} part={part} onChanged={onChanged} onStart={setStart} onReveal={reveal} />
           </View>
-        ) : plan?.error ? <Text style={styles.empty}>{plan.error}</Text>
-          : loading ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} /> : null}
+        ) : plan?.error ? (
+          <Text style={styles.empty}>{plan.error}</Text>
+        ) : loading ? (
+          <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} />
+        ) : null}
       </ScrollView>
       <StartSheet project={project} start={start} onClose={() => setStart(null)} />
     </>

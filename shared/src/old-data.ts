@@ -13,7 +13,7 @@ const NEWEST_DAYS = 7;
 
 /** A day as YYYY-MM-DD, where the user is. */
 function dayText(date: Date): string {
-  return [String(date.getFullYear()), ...[date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0'))].join('-');
+  return [String(date.getFullYear()), ...[date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0'))].join('-');
 }
 
 /** The day some months before `now`; the last of a shorter month. */

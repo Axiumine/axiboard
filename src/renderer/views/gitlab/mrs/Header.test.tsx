@@ -11,8 +11,13 @@ import { first, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 const source = { project: { id: 'p1' }, repoPath: PATH, host: 'gitlab.com', fullPath: FULL };
 
@@ -61,9 +66,9 @@ describe('the tabs', () => {
   test('the four, the one on show marked, with the counts that are known', () => {
     const { container } = draw({ head: { changesCount: 3 }, detail: { tab: 'changes' } });
     const tabs = [...container.querySelectorAll('.pr-tab')];
-    expect(tabs.map(tab => tab.getAttribute('data-tab'))).toEqual(['overview', 'commits', 'changes', 'pipelines']);
-    expect(tabs.map(tab => tab.className.includes(' on'))).toEqual([false, false, true, false]);
-    expect(tabs.map(tab => tab.querySelector('.pr-tab-count')?.textContent ?? '')).toEqual(['', '', '3', '']);
+    expect(tabs.map((tab) => tab.getAttribute('data-tab'))).toEqual(['overview', 'commits', 'changes', 'pipelines']);
+    expect(tabs.map((tab) => tab.className.includes(' on'))).toEqual([false, false, true, false]);
+    expect(tabs.map((tab) => tab.querySelector('.pr-tab-count')?.textContent ?? '')).toEqual(['', '', '3', '']);
   });
 
   test('the counts of what was read', () => {
@@ -71,9 +76,11 @@ describe('the tabs', () => {
     const read = draw();
     read.ctx.detail.commits.data = [commit('aaaa1111')];
     read.ctx.detail.pipelines.data = [pipeline(1), pipeline(2)];
-    act(() => { read.ctx.ctl.bump(); });
+    act(() => {
+      read.ctx.ctl.bump();
+    });
     expect(container.querySelectorAll('.pr-tab-count')).toHaveLength(0);
-    expect([...read.container.querySelectorAll('.pr-tab-count')].map(count => count.textContent)).toEqual(['1', '2', '2']);
+    expect([...read.container.querySelectorAll('.pr-tab-count')].map((count) => count.textContent)).toEqual(['1', '2', '2']);
   });
 
   test('a click shows the tab', () => {

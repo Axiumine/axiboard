@@ -149,7 +149,7 @@ export const GATE_SCENARIOS: Record<string, Scenario> = {
       await flush(d);
       d.snap('not-indexed');
       await d.change('select[data-kn-field="mode"]', 'fast');
-      d.status({ ...fullStatus(), folders: fullStatus().folders.map(f => (f.path === APP ? { ...f, job: { state: 'running', kind: 'index' }, indexed: false, index: null } : f)) });
+      d.status({ ...fullStatus(), folders: fullStatus().folders.map((f) => (f.path === APP ? { ...f, job: { state: 'running', kind: 'index' }, indexed: false, index: null } : f)) });
       await d.click('[data-kn-act="index"]');
       await flush(d);
       d.snap('index-fast');
@@ -324,7 +324,7 @@ export const GATE_SCENARIOS: Record<string, Scenario> = {
       await d.click('[data-kn-act="reindex"]');
       await flush(d);
       d.snap('refresh');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, job: { state: 'running', kind: 'refresh' } })));
+      d.status(withFolder(fullStatus(), APP, (f) => ({ ...f, job: { state: 'running', kind: 'refresh' } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);

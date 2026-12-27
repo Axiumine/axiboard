@@ -64,7 +64,13 @@ export function timelineOf(jobs: readonly FactoryJobDto[], now: number): Timelin
       stage: stageLabelOf(job),
       running,
       bars: bars.map((bar) => ({
-        key: bar.key, kind: bar.kind, text: bar.labelled ? bar.label : null, title: bar.title, from: share(bar.from), span: share(bar.span), slot: bar.slot,
+        key: bar.key,
+        kind: bar.kind,
+        text: bar.labelled ? bar.label : null,
+        title: bar.title,
+        from: share(bar.from),
+        span: share(bar.span),
+        slot: bar.slot,
       })),
     })),
   };

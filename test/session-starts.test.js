@@ -12,8 +12,15 @@ const sessionConfig = require(srcPaths.file('public/session-config'));
 
 /** The settings of the folder: each CLI's model and effort, and options that are never a caller's. */
 const FOLDER = {
-  model: 'opus', effort: 'high', codexModel: 'gpt-demo', codexEffort: 'low', permissionMode: 'acceptEdits', allowedTools: 'Read',
-  codexSandbox: 'workspace-write', codexApproval: 'on-request', addDirs: '/Users/demo/docs',
+  model: 'opus',
+  effort: 'high',
+  codexModel: 'gpt-demo',
+  codexEffort: 'low',
+  permissionMode: 'acceptEdits',
+  allowedTools: 'Read',
+  codexSandbox: 'workspace-write',
+  codexApproval: 'on-request',
+  addDirs: '/Users/demo/docs',
 };
 const CHOSEN = { workSessionsProvider: 'codex', workSessionsModel: 'gpt-mine', workSessionsEffort: 'high' };
 
@@ -30,9 +37,9 @@ function make(settings = {}, { fails = () => null, off = [] } = {}) {
     return { sessionId };
   };
   const createWorktree = async (_projectId, { repoPath, branch }) => ({ ok: true, worktree: { path: `${repoPath}.worktrees/${branch}`, branch, mainPath: repoPath }, attached: true });
-  const app = createManageApp(world, { launcher: { launch }, isCliEnabled: cli => !off.includes(cli), createWorktree, carryClaudeAnswers: async () => ({ ok: true, keys: [] }) });
-  const start = args => app.use('start_session', { prompt: 'Do the work', ...args });
-  const no = args => app.refused('start_session', { prompt: 'Do the work', ...args });
+  const app = createManageApp(world, { launcher: { launch }, isCliEnabled: (cli) => !off.includes(cli), createWorktree, carryClaudeAnswers: async () => ({ ok: true, keys: [] }) });
+  const start = (args) => app.use('start_session', { prompt: 'Do the work', ...args });
+  const no = (args) => app.refused('start_session', { prompt: 'Do the work', ...args });
   /** The CLI, the model and the effort of the last launch. */
   const last = () => {
     const { runtime, options } = launches.at(-1).spec;
@@ -47,23 +54,23 @@ test('with no choice of the user, a start is the one of before, option by option
     const [before, now] = [make(), make(blank)];
     assert.deepEqual(await now.start(args), await before.start(args));
     assert.deepEqual(now.launches, before.launches, JSON.stringify(args));
-    assert.equal(now.launches[0].spec.runtime, args.cli ?? 'claude', 'the caller\'s own CLI');
+    assert.equal(now.launches[0].spec.runtime, args.cli ?? 'claude', "the caller's own CLI");
   }
 });
 
-test('the user\'s choice starts the session when the caller names nothing, with the rest from the folder', async () => {
+test("the user's choice starts the session when the caller names nothing, with the rest from the folder", async () => {
   const app = make(CHOSEN);
   const value = await app.start();
   assert.deepEqual([value.cli, value.name, value.folder], ['codex', 'codex-1', APP]);
   assert.deepEqual(app.launches[0].spec.options, { ...sessionConfig.resolveOptions('codex', app.world.settings, {}), codexModel: 'gpt-mine', codexEffort: 'high' });
 });
 
-test('what the caller names wins over the user\'s choice, and the two are never mixed', async () => {
+test("what the caller names wins over the user's choice, and the two are never mixed", async () => {
   const app = make(CHOSEN);
   await app.start({ cli: 'claude' });
-  assert.deepEqual(app.last(), ['claude', 'opus', 'high'], 'the folder\'s model and effort');
+  assert.deepEqual(app.last(), ['claude', 'opus', 'high'], "the folder's model and effort");
   await app.start({ model: 'sonnet' });
-  assert.deepEqual(app.last(), ['claude', 'sonnet', 'high'], 'a model alone is one of the caller\'s CLI');
+  assert.deepEqual(app.last(), ['claude', 'sonnet', 'high'], "a model alone is one of the caller's CLI");
   await app.start({ cli: 'codex', model: 'gpt-x' });
   assert.deepEqual(app.last(), ['codex', 'gpt-x', 'low'], 'without the effort chosen for another model');
   await app.start({ effort: 'ultra' });
@@ -74,7 +81,7 @@ test('a choice whose CLI is turned off is not used; one the caller names is stil
   const app = make(CHOSEN, { off: ['codex'] });
   await app.start();
   assert.deepEqual(app.last(), ['claude', 'opus', 'high']);
-  assert.equal(await app.no({ cli: 'codex' }), 'Codex is turned off in Axiboard\'s settings.');
+  assert.equal(await app.no({ cli: 'codex' }), "Codex is turned off in Axiboard's settings.");
   assert.equal(app.launches.length, 1);
 });
 
@@ -101,8 +108,14 @@ test('a model of the choice that OpenCode does not have does not stop the start,
   const chosen = { workSessionsProvider: 'opencode', workSessionsModel: 'gone/model', workSessionsEffort: 'high' };
   const app = make(chosen, { fails: ({ opencodeModel }) => (opencodeModel === 'gone/model' ? 'OpenCode has no model gone/model.' : null) });
   const value = await app.start();
-  assert.deepEqual(app.launches.map(({ spec }) => [spec.runtime, spec.options.opencodeModel, spec.options.opencodeEffort]), [['opencode', 'gone/model', 'high'], ['opencode', '', '']]);
-  assert.deepEqual([value.cli, value.note], ['opencode', 'Started without the model and the effort chosen in Axiboard\'s settings: OpenCode has no model gone/model.']);
+  assert.deepEqual(
+    app.launches.map(({ spec }) => [spec.runtime, spec.options.opencodeModel, spec.options.opencodeEffort]),
+    [
+      ['opencode', 'gone/model', 'high'],
+      ['opencode', '', ''],
+    ],
+  );
+  assert.deepEqual([value.cli, value.note], ['opencode', "Started without the model and the effort chosen in Axiboard's settings: OpenCode has no model gone/model."]);
 });
 
 test('when OpenCode cannot start at all, its reason is given, and a model the caller names is not given up', async () => {

@@ -59,10 +59,14 @@ export function useSources(projectId: string, names: readonly SourceName[], inVi
     const timer = setInterval(() => store.tick(), pace);
     return () => clearInterval(timer);
   }, [store, pace, inView]);
-  useEffect(() => { if (inView) store.show(viewer, names); }, [store, viewer, names, inView]);
+  useEffect(() => {
+    if (inView) store.show(viewer, names);
+  }, [store, viewer, names, inView]);
   // Each time the app comes to the front, back from a system picker too, which for useAppActive never left it.
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') store.back(); });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') store.back();
+    });
     return () => subscription.remove();
   }, [store]);
   useEffect(() => {
@@ -90,6 +94,11 @@ export async function refreshSources(projectId: string, { onScreen, all }: { onS
   const store = stores.of(projectId);
   store.changed(all.filter((name) => !onScreen.includes(name)));
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([store.readAgain(onScreen), new Promise<void>((resolve) => { timer = setTimeout(resolve, PULL_MS); })]);
+  await Promise.race([
+    store.readAgain(onScreen),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, PULL_MS);
+    }),
+  ]);
   clearTimeout(timer);
 }

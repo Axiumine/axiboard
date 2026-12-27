@@ -10,8 +10,11 @@ import { must } from '../../../../testing/must';
 
 const mode = vi.hoisted(() => ({ project: false, session: false }));
 const fns = vi.hoisted(() => ({
-  selectProject: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), showSession: vi.fn(),
-  sessions: new Map<string, unknown>(), open: new Map<string, unknown>(),
+  selectProject: vi.fn(),
+  selectSession: vi.fn(() => Promise.resolve()),
+  showSession: vi.fn(),
+  sessions: new Map<string, unknown>(),
+  open: new Map<string, unknown>(),
 }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => mode.project, sessionWindow: () => mode.session }));
 vi.mock('../projects/drawers-render', () => ({ selectProject: fns.selectProject }));
@@ -21,8 +24,7 @@ vi.mock('../../app/shell/state', () => ({ sessionMap: () => fns.sessions, openSe
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const row = (id: number, more: Partial<SessionChangeRow> = {}): SessionChangeRow => (
-  { id, at: Date.UTC(2026, 0, 5, 10), what: `Change ${id}`, before: ['Name: Old'], after: ['Name: New'], canUndo: true, undoneAt: null, ...more });
+const row = (id: number, more: Partial<SessionChangeRow> = {}): SessionChangeRow => ({ id, at: Date.UTC(2026, 0, 5, 10), what: `Change ${id}`, before: ['Name: Old'], after: ['Name: New'], canUndo: true, undoneAt: null, ...more });
 
 let rows: SessionChangeRow[] = [];
 let answer: UndoAnswer = { ok: true };
@@ -32,17 +34,34 @@ const api = {
   getChangedSessions: vi.fn(() => Promise.resolve(['s1'])),
   getSessionChanges: vi.fn(() => Promise.resolve(rows)),
   undoSessionChange: vi.fn((): Promise<UndoAnswer> => Promise.resolve(answer)),
-  onSessionChangesChanged: (listener: (ids: string[]) => void) => { changed.add(listener); return () => { changed.delete(listener); }; },
-  onOpenInApp: (listener: (request: OpenInAppRequest) => void) => { asked = listener; return () => { asked = null; }; },
+  onSessionChangesChanged: (listener: (ids: string[]) => void) => {
+    changed.add(listener);
+    return () => {
+      changed.delete(listener);
+    };
+  },
+  onOpenInApp: (listener: (request: OpenInAppRequest) => void) => {
+    asked = listener;
+    return () => {
+      asked = null;
+    };
+  },
 };
 
-const settle = (does: () => void) => act(async () => {
-  does();
-  for (let turn = 0; turn < 10; turn++) await Promise.resolve();
-});
-const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const click = (name: string) => settle(() => { must([...document.querySelectorAll('button')].find(one => one.textContent === name)).click(); });
-const tell = (ids: string[]) => settle(() => { for (const listener of changed) listener(ids); });
+const settle = (does: () => void) =>
+  act(async () => {
+    does();
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map((node) => node.textContent);
+const click = (name: string) =>
+  settle(() => {
+    must([...document.querySelectorAll('button')].find((one) => one.textContent === name)).click();
+  });
+const tell = (ids: string[]) =>
+  settle(() => {
+    for (const listener of changed) listener(ids);
+  });
 
 let page: typeof import('./install');
 let dialog: typeof import('./SessionChangesDialog');
@@ -63,24 +82,36 @@ beforeEach(async () => {
   dialog = await import('./SessionChangesDialog');
   store = await import('../../state/session-changes');
 });
-const escape = () => settle(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+const escape = () =>
+  settle(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
 // A dialog a test leaves open is closed, so that it is unmounted before the page is emptied.
-afterEach(async () => { await escape(); document.body.innerHTML = ''; });
+afterEach(async () => {
+  await escape();
+  document.body.innerHTML = '';
+});
 
 test('the sessions that changed something are kept up to date, in every window', async () => {
   Object.assign(mode, { session: true });
-  await settle(() => { page.installSessionChanges(); });
+  await settle(() => {
+    page.installSessionChanges();
+  });
   expect([store.hasSessionChanges('s1'), store.hasSessionChanges('s2')]).toEqual([true, false]);
   await tell(['s2']);
   expect([store.hasSessionChanges('s1'), store.hasSessionChanges('s2')]).toEqual([false, true]);
   expect(asked).toBeNull();
   Object.assign(mode, { session: false, project: true });
-  await settle(() => { page.installSessionChanges(); });
+  await settle(() => {
+    page.installSessionChanges();
+  });
   expect(asked).toBeNull();
 });
 
 test('the main window goes to the tab or the session it is asked for', async () => {
-  await settle(() => { page.installSessionChanges(); });
+  await settle(() => {
+    page.installSessionChanges();
+  });
   const ask = must<(request: OpenInAppRequest) => void>(asked);
   ask({ kind: 'project_tab', projectId: 'p1', tab: 'plan' });
   expect(fns.selectProject).toHaveBeenCalledWith('p1', { tab: 'plan' });
@@ -97,11 +128,13 @@ test('the main window goes to the tab or the session it is asked for', async () 
 });
 
 test('the dialog says each change, undone ones too, and closes', async () => {
-  await settle(() => { dialog.showSessionChanges('s1', 'Fix the parser'); });
+  await settle(() => {
+    dialog.showSessionChanges('s1', 'Fix the parser');
+  });
   expect(texts('.agent-setup-project')).toEqual(['Fix the parser']);
   expect(texts('.agent-setup-path')).toEqual(['Change 2', 'Change 1']);
   expect(texts('.agent-setup-line')).toEqual(['-Name: Old', '+Name: New', '+Name: New']);
-  expect(texts('.agent-setup-status')).toEqual([...rows.map(one => new Date(one.at).toLocaleString()), 'Undone']);
+  expect(texts('.agent-setup-status')).toEqual([...rows.map((one) => new Date(one.at).toLocaleString()), 'Undone']);
   expect(texts('.agent-setup-head button')).toEqual(['Undo']);
   await click('Close');
   expect(document.querySelector('.agent-setup-dialog')).toBeNull();
@@ -109,7 +142,9 @@ test('the dialog says each change, undone ones too, and closes', async () => {
 });
 
 test('Undo undoes and reads again; a refusal says why under its change', async () => {
-  await settle(() => { dialog.showSessionChanges('s1', 'Fix the parser'); });
+  await settle(() => {
+    dialog.showSessionChanges('s1', 'Fix the parser');
+  });
   answer = { ok: false, error: 'It was changed since, so it is left as it is.' };
   const read = api.getSessionChanges.mock.calls.length;
   await click('Undo');
@@ -124,7 +159,9 @@ test('Undo undoes and reads again; a refusal says why under its change', async (
 });
 
 test('a change made while the dialog is open shows, and Escape closes it', async () => {
-  await settle(() => { dialog.showSessionChanges('s1', 'Fix the parser'); });
+  await settle(() => {
+    dialog.showSessionChanges('s1', 'Fix the parser');
+  });
   rows = [row(3), ...rows];
   await tell(['s1']);
   expect(texts('.agent-setup-path')).toEqual(['Change 3', 'Change 2', 'Change 1']);

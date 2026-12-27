@@ -65,7 +65,11 @@ export function Rules(): React.ReactElement {
   return (
     <details className="ws-env-rules" open>
       <summary>How the files load</summary>
-      <ul>{EnvFilesModel.ENV_RULES.map((rule, i) => <li key={i}>{rule}</li>)}</ul>
+      <ul>
+        {EnvFilesModel.ENV_RULES.map((rule, i) => (
+          <li key={i}>{rule}</li>
+        ))}
+      </ul>
     </details>
   );
 }
@@ -74,9 +78,11 @@ export function Rules(): React.ReactElement {
 function useRepaint(): void {
   const [, setTick] = React.useState(0);
   React.useLayoutEffect(() => {
-    const redraw = () => setTick(t => t + 1);
+    const redraw = () => setTick((t) => t + 1);
     envMemory.repaint = redraw;
-    return () => { if (envMemory.repaint === redraw) envMemory.repaint = null; };
+    return () => {
+      if (envMemory.repaint === redraw) envMemory.repaint = null;
+    };
   }, []);
 }
 
@@ -86,12 +92,13 @@ function Side({ project, actions }: Readonly<{ project: Project; actions: Action
   const entries = envEntries(project, state);
   return (
     <div className="ws-files-side ws-env-side">
-      <Rules /><StaleSessions key={project.id} projectId={project.id} />
-      <div className="ws-env-error" id="ws-env-error" role="alert" hidden={!state.error}>{state.error || ''}</div>
+      <Rules />
+      <StaleSessions key={project.id} projectId={project.id} />
+      <div className="ws-env-error" id="ws-env-error" role="alert" hidden={!state.error}>
+        {state.error || ''}
+      </div>
       <div className="ws-env-list" id="ws-env-list" role="list" aria-label="Preload files">
-        {entries.length
-          ? entries.map(entry => <Row key={`${entry.path}#${envMemory.listSeq}`} entry={entry} selected={entry.path === state.selected} project={project} actions={actions} />)
-          : <div className="ws-help ws-env-empty">Loading…</div>}
+        {entries.length ? entries.map((entry) => <Row key={`${entry.path}#${envMemory.listSeq}`} entry={entry} selected={entry.path === state.selected} project={project} actions={actions} />) : <div className="ws-help ws-env-empty">Loading…</div>}
       </div>
     </div>
   );
@@ -103,10 +110,7 @@ export function EnvTab({ project, body }: Readonly<{ project: Project; body: HTM
   const orderRef = React.useRef<HTMLDivElement>(null);
   const filesRef = React.useRef<HTMLDivElement>(null);
   useRepaint();
-  const context = React.useMemo(
-    () => ({ project, body, page: envTabPage, entries: (state: TabState) => envEntries(project, state), editorRef, orderRef }),
-    [project, body],
-  );
+  const context = React.useMemo(() => ({ project, body, page: envTabPage, entries: (state: TabState) => envEntries(project, state), editorRef, orderRef }), [project, body]);
   const actions = React.useMemo(() => envActions(context), [context]);
   React.useLayoutEffect(() => afterEnvDraw(context, filesRef.current, actions), [context, actions]);
 

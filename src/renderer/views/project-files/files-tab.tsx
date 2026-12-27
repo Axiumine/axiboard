@@ -77,26 +77,48 @@ import { bindTreeRows } from './files-tree';
  * pressed in the detached sidebar (withReveal), as their old page globals did.
  */
 export const filesEnv: FilesEnv = {
-  get projectsUi() { return projectsUiOf(); },
-  get projectViewer() { return projectViewerEl(); },
-  get PICONS() { return PICONS; },
-  get ICONS() { return ICONS; },
+  get projectsUi() {
+    return projectsUiOf();
+  },
+  get projectViewer() {
+    return projectViewerEl();
+  },
+  get PICONS() {
+    return PICONS;
+  },
+  get ICONS() {
+    return ICONS;
+  },
   projectWindow: () => projectWindowInfo(),
   sessionWindow: () => sessionWindow(),
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
-  get activePtyIds() { return app.activePtyIds; },
-  get activeTab() { return app.activeTab; },
-  get LAUNCH_CLIS() { return menuClis(); },
-  get EditorTabs() { return EditorTabs; },
-  get ViewerPanel() { return ViewerPanel; },
+  get cachedProjectTreeAll() {
+    return app.cachedProjectTreeAll;
+  },
+  get activePtyIds() {
+    return app.activePtyIds;
+  },
+  get activeTab() {
+    return app.activeTab;
+  },
+  get LAUNCH_CLIS() {
+    return menuClis();
+  },
+  get EditorTabs() {
+    return EditorTabs;
+  },
+  get ViewerPanel() {
+    return ViewerPanel;
+  },
   selectedProject: () => projectHelpers().selectedProject(),
-  findTreeProject: id => projectHelpers().findTreeProject(id),
-  pathBasename: path => pathBasename(path),
-  filesRoots: project => filesRoots(project),
+  findTreeProject: (id) => projectHelpers().findTreeProject(id),
+  pathBasename: (path) => pathBasename(path),
+  filesRoots: (project) => filesRoots(project),
   filesRootFor: (project, path) => filesRootFor(project, path),
   relativeIn: (root, path) => relativeIn(root, path),
-  parentRelative: rel => parentRelative(rel),
-  bindFileList: (list, actions) => { bindFileList(list, actions); },
+  parentRelative: (rel) => parentRelative(rel),
+  bindFileList: (list, actions) => {
+    bindFileList(list, actions);
+  },
   // A method of FilesEnv may take less than the tab gives it: the callee's own type is written on its parameter.
   fileKey: (project: PProject, name) => fileKey(project, name),
   renderPlanMeta: (project: PProject) => renderPlanMeta(project),
@@ -111,28 +133,30 @@ export const filesEnv: FilesEnv = {
   sessionEventTime: (session: AppSession) => sessionEventTime(session),
   // The owner's chain, which the project and session windows wrap (wrapOpenSession).
   openSession: (session: AppSession) => openSessionChain(session),
-  launchTerminalSession: target => withReveal('launchTerminalSession', launchTerminalSession)(target),
-  resolveDefaultSessionOptions: target => resolveDefaultSessionOptions(target),
+  launchTerminalSession: (target) => withReveal('launchTerminalSession', launchTerminalSession)(target),
+  resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
   launchNewSession: (target, options) => launchNewSessionChain(target, options),
-  openFileInWindow: filePath => { void openFileInWindow(filePath); },
-  shellEscape: path => shellEscape(path),
-  harnessLabel: id => harnessLabel(id),
+  openFileInWindow: (filePath) => {
+    void openFileInWindow(filePath);
+  },
+  shellEscape: (path) => shellEscape(path),
+  harnessLabel: (id) => harnessLabel(id),
   harnessIcon: (id, size, cls) => harnessIcon(id, size, cls),
-  cliIconClass: id => cliIconClass(id),
+  cliIconClass: (id) => cliIconClass(id),
   fileIconHtml: (name, options) => fileIconHtml(name, options),
   flushViewerDrafts: () => flushViewerDrafts(),
   knIsAttached: (project: PProject, root) => knIsAttached(project, root),
   knOpenFileSymbols: (project: PProject, root, rel) => knOpenFileSymbols(project, root, rel),
-  gitGraphState: projectId => gitGraphState(projectId),
+  gitGraphState: (projectId) => gitGraphState(projectId),
   gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state),
   gitGraphFocusPending: (project: PProject, state, body) => gitGraphFocusPending(project, state, body),
   createUnifiedMergeViewer: (...args) => editor.createUnifiedMergeViewer(...args),
   createReadOnlyViewer: (host, content, filename) => editor.createReadOnlyViewer(host, content, filename),
-  applyFilesViewFileAction: change => applyFilesViewFileAction(change),
-  applyBrowserFileAction: change => applyBrowserFileAction(change),
+  applyFilesViewFileAction: (change) => applyFilesViewFileAction(change),
+  applyBrowserFileAction: (change) => applyBrowserFileAction(change),
   canManageBrowserEntry: (root, rel) => canManageBrowserEntry(root, rel),
   openFilesSearch: (project, options) => openFilesSearch(project, options),
-  focusFilesSearch: body => focusFilesSearch(body),
+  focusFilesSearch: (body) => focusFilesSearch(body),
   filesSearchHeadHandlers: (project, root, body) => filesSearchHeadHandlers(project, root, body),
   renderFilesSearch: (project, root, element) => renderFilesSearch(project, root, element),
 };
@@ -146,10 +170,7 @@ export { applyProjectFileAction } from './files-follow';
 export { compareProjectFiles, explorerClip, explorerDuplicate, explorerManage, explorerNewEntry, explorerPaste, explorerResult, explorerTrashPicked, openWithApp, openWithDefaultApp } from './files-actions';
 export { addFileToChat, addFileToNewChat, chatMenuItems, chatPrefills, prefillChatWhenReady, runningChatsOf, sendChatPrefill } from './files-chat';
 export { closeDiffView, showDiffView } from './files-diff';
-export {
-  PROJECT_OWN_FILES, allProjectEditors, ensureProjectEditor, followProjectEditorTab, isBriefFile, loadProjectEditorTab, openFileInProjectEditor,
-  openProjectEditorLocation, projectEditorStorageKey, readForEditor, saveProjectEditorFile, showProjectEditorTab,
-} from './files-editors';
+export { PROJECT_OWN_FILES, allProjectEditors, ensureProjectEditor, followProjectEditorTab, isBriefFile, loadProjectEditorTab, openFileInProjectEditor, openProjectEditorLocation, projectEditorStorageKey, readForEditor, saveProjectEditorFile, showProjectEditorTab } from './files-editors';
 export { explorerMenuItems, explorerSelectionItems, openWithItems } from './files-menu';
 export { projectTreeReveal, revealInProjectTree } from './files-reveal';
 export { markSelectedRow, refreshPickedCount, refreshPicks, setFilePicked } from './files-rows';
@@ -157,9 +178,6 @@ export { closeSideEditor, ensureSideEditor, openFileToSide, openSideEditorLink }
 export { FILES_HIDDEN, currentFilesRoot, filesState, filesUi, getFilesClipboard, inProjectWindow, projectEditors, setFilesClipboard } from './files-store';
 export { gitGraphFolderFor, loadTimeline, openTimeline, openTimelineChange, openTimelineVersion, renderTimeline, showCommitInGitGraph, timelineMenuItems } from './files-timeline';
 export { FILES_LIST_TTL_MS, listProjectDir, renderFileTree, rerenderFilesTree } from './files-tree';
-export {
-  FILES_SIDE_VIEWS, FILES_TREE_MIN_WIDTH, bindFilesDivider, explorerHeadHandlers, filesHeadActions, filesHeadHtml, filesRootTabsHtml, filesSideView,
-  renderFilesTab, selectedFolderOf, setFilesSideView,
-} from './files-view';
+export { FILES_SIDE_VIEWS, FILES_TREE_MIN_WIDTH, bindFilesDivider, explorerHeadHandlers, filesHeadActions, filesHeadHtml, filesRootTabsHtml, filesSideView, renderFilesTab, selectedFolderOf, setFilesSideView } from './files-view';
 export { FILES_VIEW_MAX_AGE_MS, bindProjectWindowStorage, drawWithFilesViewFromMain, filesViewKey, leaveFilesViewForWindow, takeFilesViewFromMain } from './files-window-view';
 export { onExplorerKey, OPEN_WITH_RECENT_KEY };

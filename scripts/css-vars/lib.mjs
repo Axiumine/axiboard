@@ -21,10 +21,30 @@ export const MANIFEST = join(DESKTOP, 'src', 'renderer', 'theme', 'palette.gener
 // themes' own rules and the fonts' (OWN_SHEETS), which have none to convert.
 export const OWN_SHEETS = ['app-theme.css', 'app-font.css'];
 export const SHEETS = [
-  'style.css', 'git-graph.css', 'pull-requests.css', 'actions.css', 'factory.css', 'activity.css', 'web-page.css',
-  'command-catalog.css', 'session-overview.css', 'session-overview-panel.css', 'session-overview-closed.css', 'overview.css',
-  'tiles.css', 'stopped-session.css', 'sessions-tab.css', 'pptx-preview.css', 'voice.css', 'voice-board.css',
-  'chat.css', 'genui.css', 'genui-dialog.css', 'annotations.css', 'listening.css', 'screen-control.css',
+  'style.css',
+  'git-graph.css',
+  'pull-requests.css',
+  'actions.css',
+  'factory.css',
+  'activity.css',
+  'web-page.css',
+  'command-catalog.css',
+  'session-overview.css',
+  'session-overview-panel.css',
+  'session-overview-closed.css',
+  'overview.css',
+  'tiles.css',
+  'stopped-session.css',
+  'sessions-tab.css',
+  'pptx-preview.css',
+  'voice.css',
+  'voice-board.css',
+  'chat.css',
+  'genui.css',
+  'genui-dialog.css',
+  'annotations.css',
+  'listening.css',
+  'screen-control.css',
 ];
 
 // What is used of the app themes' engine (shared/src/app-themes.ts), said here: an import of its types would put
@@ -80,11 +100,16 @@ function hexOf(text) {
  */
 function baseName(slot) {
   switch (slot.kind) {
-    case 'plain': return `--axc-plain-${hexOf(slot.text)}`;
-    case 'border': return `--axc-border-${hexOf(slot.text)}`;
-    case 'onFill': return `--axc-onfill-${hexOf(slot.text)}-on-${'accent' in slot.fill ? 'accent' : hexOf(slot.fill.color)}`;
-    case 'accentDecl': return '--axc-accent';
-    default: return `--axc-scheme-${slot.text.toLowerCase()}`; // 'scheme', the last kind AppThemes.scanColors gives
+    case 'plain':
+      return `--axc-plain-${hexOf(slot.text)}`;
+    case 'border':
+      return `--axc-border-${hexOf(slot.text)}`;
+    case 'onFill':
+      return `--axc-onfill-${hexOf(slot.text)}-on-${'accent' in slot.fill ? 'accent' : hexOf(slot.fill.color)}`;
+    case 'accentDecl':
+      return '--axc-accent';
+    default:
+      return `--axc-scheme-${slot.text.toLowerCase()}`; // 'scheme', the last kind AppThemes.scanColors gives
   }
 }
 

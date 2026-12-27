@@ -13,13 +13,44 @@ import type { CommandId } from './commands';
  * here too: nothing is made or changed until the user fills it in or chooses.
  */
 const HARMLESS = [
-  'new-untitled-file', 'new-menu', 'new-project',
-  'session-overview', 'previous-session', 'next-session', 'chat-terminal', 'previous-prompt', 'next-prompt', 'commands', 'improve-prompt',
-  'session-window', 'rename', 'messages',
-  'new-track', 'new-schedule', 'new-squad', 'edit-overview',
-  'project-overview', 'project-sessions', 'project-plan', 'project-todos', 'project-files', 'project-git',
-  'command-palette', 'voice', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats',
-  'search', 'notifications', 'task-manager', 'settings', 'back',
+  'new-untitled-file',
+  'new-menu',
+  'new-project',
+  'session-overview',
+  'previous-session',
+  'next-session',
+  'chat-terminal',
+  'previous-prompt',
+  'next-prompt',
+  'commands',
+  'improve-prompt',
+  'session-window',
+  'rename',
+  'messages',
+  'new-track',
+  'new-schedule',
+  'new-squad',
+  'edit-overview',
+  'project-overview',
+  'project-sessions',
+  'project-plan',
+  'project-todos',
+  'project-files',
+  'project-git',
+  'command-palette',
+  'voice',
+  'toggle-sidebar',
+  'detach-sidebar',
+  'tab-sessions',
+  'tab-projects',
+  'tab-plans',
+  'tab-files',
+  'tab-stats',
+  'search',
+  'notifications',
+  'task-manager',
+  'settings',
+  'back',
 ] as const satisfies readonly CommandId[];
 
 const STARTS = 'It starts a session, and makes a worktree with its branch where the folder is set to.';
@@ -44,14 +75,21 @@ const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = 
 };
 
 /** The commands that only the main window has, whichever window the user is in. */
-const OF_MAIN_WINDOW = new Set<CommandId>([
-  'new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings',
-]);
+const OF_MAIN_WINDOW = new Set<CommandId>(['new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings']);
 
 /** The pages of Settings by the ids of their tabs, with their names. */
 export const SETTINGS_PAGES = {
-  application: 'Application', claude: 'Claude Code', notifications: 'Notifications', features: 'Features', agents: 'Agents', voice: 'Voice', editor: 'Editor',
-  knowledge: 'Node Knowledge', improver: 'Prompt improver', installers: 'Installers', shortcuts: 'Shortcuts',
+  application: 'Application',
+  claude: 'Claude Code',
+  notifications: 'Notifications',
+  features: 'Features',
+  agents: 'Agents',
+  voice: 'Voice',
+  editor: 'Editor',
+  knowledge: 'Node Knowledge',
+  improver: 'Prompt improver',
+  installers: 'Installers',
+  shortcuts: 'Shortcuts',
 } as const;
 export type SettingsPage = keyof typeof SETTINGS_PAGES;
 
@@ -85,7 +123,7 @@ const known = (names: ReadonlySet<string>, name: string | undefined): string | n
 
 /** Why the app does not do it, or null when it may. */
 export function whyRefused(asked: AppCommand): string | null {
-  if (asked.kind === 'command') return harmless.has(asked.id) ? null : leftOut.get(asked.id) ?? UNKNOWN;
+  if (asked.kind === 'command') return harmless.has(asked.id) ? null : (leftOut.get(asked.id) ?? UNKNOWN);
   if (asked.kind === 'settings') return known(pages, asked.page);
   return asked.kind === 'session' || asked.kind === 'file' ? null : known(tabs, asked.tab);
 }

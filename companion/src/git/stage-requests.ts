@@ -49,18 +49,12 @@ export async function stageLines(projectId: string, folder: string, path: string
 
 /** Read the changes and the open diffs again, after something was staged. */
 export function refreshGit(queryClient: QueryClient, projectId: string): Promise<unknown> {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['git-info', projectId] }),
-    queryClient.invalidateQueries({ queryKey: ['diff'] }),
-  ]);
+  return Promise.all([queryClient.invalidateQueries({ queryKey: ['git-info', projectId] }), queryClient.invalidateQueries({ queryKey: ['diff'] })]);
 }
 
 /** `refreshGit`, and the Git Graph of this folder too: a commit, a pull or a refresh asked for changed what it shows. */
 export function refreshRepo(queryClient: QueryClient, projectId: string, folder: string): Promise<unknown> {
-  return Promise.all([
-    refreshGit(queryClient, projectId),
-    queryClient.invalidateQueries({ queryKey: ['git-graph', projectId, folder] }),
-  ]);
+  return Promise.all([refreshGit(queryClient, projectId), queryClient.invalidateQueries({ queryKey: ['git-graph', projectId, folder] })]);
 }
 
 // --- Discard and .gitignore (the row menu of the Changes list) ---
@@ -130,8 +124,7 @@ export type EditSave = { ok: true; version: string } | { ok: false; changed: boo
 
 /** Save an edited file to the computer's working tree; `version` null overwrites whatever is there. */
 export async function saveEditFile(projectId: string, folder: string, path: string, text: string, version: string | null): Promise<EditSave> {
-  const result = await request<{ ok?: boolean; code?: string; error?: string; version?: string } | null>(
-    'save-project-git-edit-file', [projectId, folder, path, text, ...(version ? [version] : [])]);
+  const result = await request<{ ok?: boolean; code?: string; error?: string; version?: string } | null>('save-project-git-edit-file', [projectId, folder, path, text, ...(version ? [version] : [])]);
   if (result?.ok && typeof result.version === 'string') return { ok: true, version: result.version };
   return { ok: false, changed: result?.code === 'CHANGED', error: result?.error || 'The computer could not save this file' };
 }

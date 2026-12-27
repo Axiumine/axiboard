@@ -25,11 +25,16 @@ import { closedIn, openPhase } from './widgets/plan';
 import { nameOf } from './widgets/session-words';
 
 /** Something that happened, and when. What it was comes first in its text: the end of a long one is cut. */
-interface Happened { at: number; row: Omit<Row, 'meta'> }
+interface Happened {
+  at: number;
+  row: Omit<Row, 'meta'>;
+}
 
-const finished = (input: WidgetInput): Happened[] => (softSource(input, 'visits')?.finished ?? []).map(({ sessionId, title, at }) => ({
-  at, row: { key: `session:${sessionId}`, icon: 'session', tone: 'good', text: `Finished: ${nameOf(title)}`, open: { op: 'open-session', id: sessionId } },
-}));
+const finished = (input: WidgetInput): Happened[] =>
+  (softSource(input, 'visits')?.finished ?? []).map(({ sessionId, title, at }) => ({
+    at,
+    row: { key: `session:${sessionId}`, icon: 'session', tone: 'good', text: `Finished: ${nameOf(title)}`, open: { op: 'open-session', id: sessionId } },
+  }));
 
 /** The jobs whose pull request is told as theirs. One that was stopped or rejected left its own to the user. */
 const jobsWithPull = (input: WidgetInput): (OpenJob | EndedJob)[] => {
@@ -43,7 +48,13 @@ const PULL_SIGNS = {
 } as const;
 
 /** A pull request, and what happened to it. */
-interface PullEvent { pull: Pick<PullItem, 'service' | 'number' | 'title' | 'author'>; part: RepoPart<unknown>; what: keyof typeof PULL_SIGNS; at: number; open: Action }
+interface PullEvent {
+  pull: Pick<PullItem, 'service' | 'number' | 'title' | 'author'>;
+  part: RepoPart<unknown>;
+  what: keyof typeof PULL_SIGNS;
+  at: number;
+  open: Action;
+}
 
 function ofPull({ pull, part, what, at, open }: PullEvent, told: Told): Happened {
   const { service, number, title, author } = pull;
@@ -52,8 +63,12 @@ function ofPull({ pull, part, what, at, open }: PullEvent, told: Told): Happened
   return {
     at,
     row: {
-      key: `${what}:${part.key}:${number}`, icon: iconOf(service, told, icon), tone, text: `${word} ${service === 'github' ? '#' : '!'}${number} ${title}`,
-      ...(detail && { detail }), open,
+      key: `${what}:${part.key}:${number}`,
+      icon: iconOf(service, told, icon),
+      tone,
+      text: `${word} ${service === 'github' ? '#' : '!'}${number} ${title}`,
+      ...(detail && { detail }),
+      open,
     },
   };
 }
@@ -64,34 +79,41 @@ function pullEvents(input: WidgetInput): Happened[] {
   const mine = softSource(input, 'mine')?.parts ?? [];
   const open = softSource(input, 'pulls')?.parts ?? [];
   const told = toldOf([...mine, ...open]);
-  const merged = mine.flatMap(part => part.items.filter(isMerged)
-    .map((pull): PullEvent => ({ pull, part, what: 'merged', at: timeIn(pull.mergedAt), open: openMerged(pull) })));
+  const merged = mine.flatMap((part) => part.items.filter(isMerged).map((pull): PullEvent => ({ pull, part, what: 'merged', at: timeIn(pull.mergedAt), open: openMerged(pull) })));
   const gone = new Set(merged.map(({ pull, part }) => `${part.key}:${pull.number}`));
-  const opened = open.flatMap(part => part.items.filter(({ number }) => !gone.has(`${part.key}:${number}`))
-    .map((pull): PullEvent => ({ pull, part, what: 'opened', at: timeIn(pull.createdAt), open: openOf(pull) })));
-  return [...merged, ...opened].filter(({ pull, part }) => !jobs.some(job => isPullOf(job, part, pull.number))).map(one => ofPull(one, told));
+  const opened = open.flatMap((part) => part.items.filter(({ number }) => !gone.has(`${part.key}:${number}`)).map((pull): PullEvent => ({ pull, part, what: 'opened', at: timeIn(pull.createdAt), open: openOf(pull) })));
+  return [...merged, ...opened].filter(({ pull, part }) => !jobs.some((job) => isPullOf(job, part, pull.number))).map((one) => ofPull(one, told));
 }
 
 function runEvents(input: WidgetInput): Happened[] {
   const parts = softSource(input, 'runs')?.parts ?? [];
   const told = toldOf(parts);
-  return parts.flatMap(part => part.items.filter(({ verdict }) => verdict === 'failed').map((run): Happened => {
-    const detail = joined([told.repository && part.name, run.title]);
-    const where = run.branch ? ` on ${run.branch}` : '';
-    return {
-      at: timeIn(run.startedAt) + (run.took ?? 0),
-      row: {
-        key: `run:${part.key}:${run.id}`, icon: iconOf(run.service, told, 'cross'), tone: 'bad',
-        text: `Failed: ${runName(run)}${where}`, ...(detail && { detail }), open: openRun(run),
-      },
-    };
-  }));
+  return parts.flatMap((part) =>
+    part.items
+      .filter(({ verdict }) => verdict === 'failed')
+      .map((run): Happened => {
+        const detail = joined([told.repository && part.name, run.title]);
+        const where = run.branch ? ` on ${run.branch}` : '';
+        return {
+          at: timeIn(run.startedAt) + (run.took ?? 0),
+          row: {
+            key: `run:${part.key}:${run.id}`,
+            icon: iconOf(run.service, told, 'cross'),
+            tone: 'bad',
+            text: `Failed: ${runName(run)}${where}`,
+            ...(detail && { detail }),
+            open: openRun(run),
+          },
+        };
+      }),
+  );
 }
 
 function planEvents(input: WidgetInput): Happened[] {
   const plan = softSource(input, 'plan');
   return (plan ? closedIn(plan) : []).map(({ key, phase, text, isPhase, at }) => ({
-    at, row: { key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: `${isPhase ? 'Phase done' : 'Done'}: ${text}`, open: openPhase(phase) },
+    at,
+    row: { key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: `${isPhase ? 'Phase done' : 'Done'}: ${text}`, open: openPhase(phase) },
   }));
 }
 
@@ -99,17 +121,22 @@ function planEvents(input: WidgetInput): Happened[] {
 function jobText({ stage, title, prNumber }: Pick<OpenJob | EndedJob, 'stage' | 'title' | 'prNumber'>): Pick<Row, 'icon' | 'tone' | 'text'> {
   const pull = prNumber === undefined ? '' : `#${prNumber} `;
   switch (stage) {
-    case 'merged': return { icon: 'merge', tone: 'good', text: `Factory merged ${pull}${title}` };
-    case 'rejected': return { icon: 'cross', tone: 'bad', text: `Factory rejected ${title}` };
-    case 'stopped': return { icon: 'cross', tone: 'bad', text: `Factory stopped ${title}` };
-    case 'pr-ready': return pull ? { icon: 'pull', tone: 'info', text: `Factory opened ${pull}${title}` } : { icon: 'branch', tone: 'info', text: `Factory finished ${title}` };
-    default: return { icon: 'question', tone: 'warn', text: `Factory needs you: ${title}` };
+    case 'merged':
+      return { icon: 'merge', tone: 'good', text: `Factory merged ${pull}${title}` };
+    case 'rejected':
+      return { icon: 'cross', tone: 'bad', text: `Factory rejected ${title}` };
+    case 'stopped':
+      return { icon: 'cross', tone: 'bad', text: `Factory stopped ${title}` };
+    case 'pr-ready':
+      return pull ? { icon: 'pull', tone: 'info', text: `Factory opened ${pull}${title}` } : { icon: 'branch', tone: 'info', text: `Factory finished ${title}` };
+    default:
+      return { icon: 'question', tone: 'warn', text: `Factory needs you: ${title}` };
   }
 }
 
 function factoryEvents(input: WidgetInput): Happened[] {
   const { jobs, ended } = softSource(input, 'factory') ?? { jobs: [], ended: [] };
-  const told = [...jobsThatWait(jobs).map(job => ({ job, at: job.since ?? 0 })), ...ended.map(job => ({ job, at: job.at }))];
+  const told = [...jobsThatWait(jobs).map((job) => ({ job, at: job.since ?? 0 })), ...ended.map((job) => ({ job, at: job.at }))];
   return told.map(({ job, at }) => ({ at, row: { key: `job:${job.id}`, ...jobText(job), open: openJob(job) } }));
 }
 
@@ -118,7 +145,9 @@ function sinceOf(input: WidgetInput, sinceAt: number | null): Row[] {
   const { now } = input;
   const from = countsFrom(sinceAt, now);
   return [...finished(input), ...pullEvents(input), ...runEvents(input), ...planEvents(input), ...factoryEvents(input)]
-    .filter(({ at }) => at > from).sort((a, b) => b.at - a.at).map(({ at, row }) => ({ ...row, meta: agoText(at, now) }));
+    .filter(({ at }) => at > from)
+    .sort((a, b) => b.at - a.at)
+    .map(({ at, row }) => ({ ...row, meta: agoText(at, now) }));
 }
 
 /** What the computer lists of these at most: nothing in the answer says that there are more. */
@@ -136,8 +165,7 @@ function isPartCut<T>(parts: readonly RepoPart<T>[], timeOf: (item: T) => number
 /** The open ones come with how many there are; of the merged ones only the latest are listed, in each repository. */
 function arePullsCut(input: WidgetInput, from: number): boolean {
   const merged = (softSource(input, 'mine')?.parts ?? []).map(({ items }) => items.filter(isMerged).map(({ mergedAt }) => timeIn(mergedAt)));
-  return merged.some(times => times.length >= MOST.merged && beginsAfter(times, from))
-    || isPartCut(softSource(input, 'pulls')?.parts ?? [], ({ updatedAt, createdAt }) => timeIn(updatedAt ?? createdAt), from);
+  return merged.some((times) => times.length >= MOST.merged && beginsAfter(times, from)) || isPartCut(softSource(input, 'pulls')?.parts ?? [], ({ updatedAt, createdAt }) => timeIn(updatedAt ?? createdAt), from);
 }
 
 /** What was read only in part since `from`: “runs”. */
@@ -147,7 +175,14 @@ function cutSince(input: WidgetInput, { finished: finishedThen }: VisitsSource, 
     ['sessions', finishedThen.length >= MOST.finished],
     ['pull requests', arePullsCut(input, from)],
     ['runs', isPartCut(softSource(input, 'runs')?.parts ?? [], ({ startedAt }) => timeIn(startedAt), from)],
-    ['jobs of the factory', ended.length >= MOST.ended && beginsAfter(ended.map(({ at }) => at), from)],
+    [
+      'jobs of the factory',
+      ended.length >= MOST.ended &&
+        beginsAfter(
+          ended.map(({ at }) => at),
+          from,
+        ),
+    ],
   ];
   return lists.flatMap(([name, isCut]) => (isCut ? name : []));
 }
@@ -159,26 +194,29 @@ const AT_ONCE = ['plan', 'factory'] as const satisfies readonly SourceName[];
 
 function sinceView(visits: VisitsSource, input: WidgetInput): WidgetView {
   const { sinceAt } = visits;
-  if (AT_ONCE.some(name => !input.sources[name])) return { state: 'loading' };
+  if (AT_ONCE.some((name) => !input.sources[name])) return { state: 'loading' };
   const when = sinceAt === null ? '' : clockText(sinceAt, input.now);
   const cut = cutSince(input, visits, countsFrom(sinceAt, input.now));
   const note = joined([!when && 'Last 24 hours', cut.length > 0 && `Only the latest ${listed(cut)} were looked at`]);
   const none = when ? `Nothing new since ${when}` : 'Nothing new in the last 24 hours';
-  return joinedView({
-    rows: sinceOf(input, sinceAt),
-    // A “nothing” that is not sure would be worse than a short list.
-    none: cut.length ? 'Nothing new in what was read' : none,
-    ...(when && { count: `last here ${when}` }),
-    ...(note && { note }),
-    ...(cut.length > 0 && { isLeast: true as const }),
-  }, gapsIn(input, REST));
+  return joinedView(
+    {
+      rows: sinceOf(input, sinceAt),
+      // A “nothing” that is not sure would be worse than a short list.
+      none: cut.length ? 'Nothing new in what was read' : none,
+      ...(when && { count: `last here ${when}` }),
+      ...(note && { note }),
+      ...(cut.length > 0 && { isLeast: true as const }),
+    },
+    gapsIn(input, REST),
+  );
 }
 
 const since: WidgetDef = {
   ...CATALOG.since,
   sources: ['visits', ...REST],
   shape: 'rows',
-  view: input => fromSources(input, ['visits'], ({ visits }) => sinceView(visits, input)),
+  view: (input) => fromSources(input, ['visits'], ({ visits }) => sinceView(visits, input)),
 };
 
 export { since, sinceOf };

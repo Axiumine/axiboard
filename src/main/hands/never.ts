@@ -19,7 +19,16 @@ import type { Target } from './native';
 import apps from './never-apps.json';
 
 /** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window, `isAbove` whether it runs as an administrator, and `files` where it is in one that shows files; `categories`, on Linux, what the program says it is for. */
-export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; files?: NonNullable<Target['files']>; categories?: readonly string[]; isOurs: boolean }
+export interface Touched {
+  app: string;
+  title: string;
+  program?: string;
+  kind?: string;
+  isAbove?: true;
+  files?: NonNullable<Target['files']>;
+  categories?: readonly string[];
+  isOurs: boolean;
+}
 
 /** Why it is never touched, for the user. */
 export const NEVER = {
@@ -43,17 +52,25 @@ export const WINDOWS_OF_FILES: readonly string[] = ['CabinetWClass', 'ExploreWCl
 /** The keys that go to the address, by their names in keys.ts: what is typed next would be written there. */
 const TO_THE_ADDRESS = ['main+l', 'alt+d', 'f4'];
 /** The words of the menus of a Linux desktop: they tell of a program whose name nobody listed here. */
-const CATEGORIES = new Map<string, Never>([['TerminalEmulator', 'commands'], ['IDE', 'commands'], ['RemoteAccess', 'elsewhere'], ['PackageManager', 'settings'], ['Settings', 'settings']]);
+const CATEGORIES = new Map<string, Never>([
+  ['TerminalEmulator', 'commands'],
+  ['IDE', 'commands'],
+  ['RemoteAccess', 'elsewhere'],
+  ['PackageManager', 'settings'],
+  ['Settings', 'settings'],
+]);
 const FOR_DEVELOPERS = /^(devtools|developer tools)\b/i;
 
-interface Names { brands: readonly string[]; words: readonly string[] }
+interface Names {
+  brands: readonly string[];
+  words: readonly string[];
+}
 /** Without the accents, which each system writes its own way, and a person may leave out. */
 const bare = (name: string): string => name.normalize('NFKD');
-const inLetters = ({ brands, words }: Names): Names => ({ brands: brands.map(each => lettersOf(bare(each))), words: words.map(each => lettersOf(bare(each))) });
-const LISTS = keysOf(apps).map(why => ({ why, names: inLetters(apps[why]) }));
+const inLetters = ({ brands, words }: Names): Names => ({ brands: brands.map((each) => lettersOf(bare(each))), words: words.map((each) => lettersOf(bare(each))) });
+const LISTS = keysOf(apps).map((why) => ({ why, names: inLetters(apps[why]) }));
 
-const isOne = (name: string, { brands, words }: Names): boolean =>
-  brands.some(brand => lettersOf(bare(name)).includes(brand)) || words.includes(lettersOf(bare(name))) || words.includes(lastPartOf(bare(name)));
+const isOne = (name: string, { brands, words }: Names): boolean => brands.some((brand) => lettersOf(bare(name)).includes(brand)) || words.includes(lettersOf(bare(name))) || words.includes(lastPartOf(bare(name)));
 
 /** What the class of a window tells, on Windows, that the name of its program does not. */
 function whyByKind({ app, title, kind }: Touched): Never | null {
@@ -62,11 +79,10 @@ function whyByKind({ app, title, kind }: Touched): Never | null {
   if (lettersOf(app) !== 'explorer') return null;
   if (!WINDOWS_OF_FILES.includes(kind)) return 'opens';
   // The control panel is shown as a folder is, and says what it is in its title.
-  return apps.settings.brands.some(brand => lettersOf(bare(title)).includes(lettersOf(bare(brand)))) ? 'settings' : null;
+  return apps.settings.brands.some((brand) => lettersOf(bare(title)).includes(lettersOf(bare(brand)))) ? 'settings' : null;
 }
 
-const whyByFiles = (files: Touched['files'], keys: readonly string[]): Never | null =>
-  files === 'address' || (files !== undefined && TO_THE_ADDRESS.includes(keys.join('+'))) ? 'address' : null;
+const whyByFiles = (files: Touched['files'], keys: readonly string[]): Never | null => (files === 'address' || (files !== undefined && TO_THE_ADDRESS.includes(keys.join('+'))) ? 'address' : null);
 
 function whyByName({ app, title, program = '' }: Touched): Never | null {
   if (!lettersOf(app) && !lettersOf(program)) return 'unknown';
@@ -74,7 +90,7 @@ function whyByName({ app, title, program = '' }: Touched): Never | null {
   return LISTS.find(({ names }) => isOne(app, names) || isOne(program, names))?.why ?? (isPasswordManager({ app, title, program }) ? 'passwords' : null);
 }
 
-const whyByCategory = (categories: readonly string[] = []): Never | null => categories.map(category => CATEGORIES.get(category)).find(why => why !== undefined) ?? null;
+const whyByCategory = (categories: readonly string[] = []): Never | null => categories.map((category) => CATEGORIES.get(category)).find((why) => why !== undefined) ?? null;
 
 /** Why no hand may touch this window, or press these keys in it; null when it may, if the plan says so. */
 export function whyNever(window: Touched, keys: readonly string[] = []): Never | null {

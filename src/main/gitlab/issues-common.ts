@@ -16,9 +16,27 @@ export interface Failure {
   code: string;
 }
 
-export interface Person { id: string; login: string; name: string; avatar: string | null }
-export interface Label { id: string; name: string; color: string; textColor: string; description: string; scoped: boolean }
-export interface Milestone { id: string; number: number; title: string; dueOn: string | null; state: string }
+export interface Person {
+  id: string;
+  login: string;
+  name: string;
+  avatar: string | null;
+}
+export interface Label {
+  id: string;
+  name: string;
+  color: string;
+  textColor: string;
+  description: string;
+  scoped: boolean;
+}
+export interface Milestone {
+  id: string;
+  number: number;
+  title: string;
+  dueOn: string | null;
+  state: string;
+}
 
 export const NOT_FOUND: Failure = { error: 'GitLab does not know this issue, or your account cannot see it.', code: 'not-found' };
 

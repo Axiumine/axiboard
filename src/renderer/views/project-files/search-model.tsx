@@ -19,7 +19,16 @@ export type SearchFile = SearchFileAnswer;
 /** The reply of window.api.searchProjectFiles (kept as the state's results when ok). */
 export type SearchResults = SearchFilesAnswer;
 export type { SearchState };
-export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string; includeIgnored: boolean }
+export interface SearchOptions {
+  query: string;
+  isRegex: boolean;
+  matchCase: boolean;
+  wholeWord: boolean;
+  preserveCase: boolean;
+  include: string;
+  exclude: string;
+  includeIgnored: boolean;
+}
 export type Container = HTMLElement | null | undefined;
 export type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase' | 'includeIgnored';
 
@@ -71,7 +80,9 @@ export function searchMatchLine(s: SearchState, match: SearchMatch): MatchLine {
     replacement = s.replace;
     try {
       replacement = TextSearch.replacementFor(searchOptionsOf(s), match.text, s.replace, { line: match.before + match.text + match.after, column: match.before.length });
-    } catch { /* the replacement shown is the text as typed */ }
+    } catch {
+      /* the replacement shown is the text as typed */
+    }
   }
   return { before, text: match.text, after: match.after, replacement };
 }

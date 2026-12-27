@@ -25,7 +25,7 @@ export const isRejected = (entry: QueueEntry): boolean => entry.state === 'rejec
 /** The session a `name@squad` is now; null when it is not known. */
 function memberOf({ members }: Sessions, owner: string | null): string | null {
   const address = addressOf(owner ?? '');
-  return address ? members(address.squadId).find(one => one.squadName === address.name)?.sessionId ?? null : null;
+  return address ? (members(address.squadId).find((one) => one.squadName === address.name)?.sessionId ?? null) : null;
 }
 
 /** The session that sent an entry, by its squad or its link; null when no session did. */
@@ -33,7 +33,7 @@ export function senderOf(sessions: Sessions, { submittedBy, session }: QueueEntr
   return memberOf(sessions, submittedBy) ?? (session?.startsWith(LINK) ? session.slice(LINK.length) : null);
 }
 
-const isRunning = (sessions: Sessions, id: string | null): boolean => sessions.running.some(one => one.sessionId === id);
+const isRunning = (sessions: Sessions, id: string | null): boolean => sessions.running.some((one) => one.sessionId === id);
 
 /** The fixer of an entry while it runs. */
 export function fixerOf(sessions: Sessions, record: FixRecord | undefined): string | null {
@@ -42,8 +42,7 @@ export function fixerOf(sessions: Sessions, record: FixRecord | undefined): stri
 }
 
 /** The time to take a rejected entry up has passed: the queue neither retries it nor lets it be claimed back. */
-export const isLapsed = ({ reason, ownerExpiresAt }: QueueEntry, now: number): boolean =>
-  reason === 'abandoned' || (ownerExpiresAt !== null && now > ownerExpiresAt);
+export const isLapsed = ({ reason, ownerExpiresAt }: QueueEntry, now: number): boolean => reason === 'abandoned' || (ownerExpiresAt !== null && now > ownerExpiresAt);
 
 /** Nobody is on a rejected entry: its fixer ended, or its sender is closed or did not take it in the time it had. */
 export function isLeft(sessions: Sessions, entry: QueueEntry, record: FixRecord | undefined, now: number): boolean {

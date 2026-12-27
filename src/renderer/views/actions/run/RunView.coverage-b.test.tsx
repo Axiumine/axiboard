@@ -89,11 +89,22 @@ describe('reading the job', () => {
 
   test('a reading that is overtaken by a newer one is dropped', async () => {
     const answers: ((value: unknown) => void)[] = [];
-    const m = await open({ getActionsJob: () => new Promise((resolve) => { answers.push(resolve); }) });
+    const m = await open({
+      getActionsJob: () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    });
     m.rerender({ refreshToken: 1 });
     await settle();
-    await act(async () => { must(answers[1])(jobAnswer(jobInfo(7, { name: 'Newer' }))); await Promise.resolve(); });
-    await act(async () => { must(answers[0])(jobAnswer(jobInfo(7, { name: 'Older' }))); await Promise.resolve(); });
+    await act(async () => {
+      must(answers[1])(jobAnswer(jobInfo(7, { name: 'Newer' })));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      must(answers[0])(jobAnswer(jobInfo(7, { name: 'Older' })));
+      await Promise.resolve();
+    });
     await settle();
     expect(q('h2').textContent).toBe('Newer');
   });
@@ -139,7 +150,7 @@ describe('reading the job', () => {
     expect(keep.has('job:7')).toBe(false);
   });
 
-  test('a step that is not a failure and not running stays closed, and one found among the runs\' jobs gives the job', async () => {
+  test("a step that is not a failure and not running stays closed, and one found among the runs' jobs gives the job", async () => {
     const m = await open({ getActionsJob: jobAnswer(jobInfo(7, { steps: [stepInfo(1)] })) });
     expect(qa('.act-step.is-open')).toHaveLength(0);
     await m.press('job-more');
@@ -166,9 +177,17 @@ describe('the steps and their logs', () => {
 
   test('a step still being read says so, and one that could not be read gives a reason and Try again', async () => {
     let finish: (value: unknown) => void = () => {};
-    const m = await open({ getActionsStepLog: () => new Promise((resolve) => { finish = resolve; }) });
+    const m = await open({
+      getActionsStepLog: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
     expect(document.body.textContent).toContain('Reading the log…');
-    await act(async () => { finish({ ok: false, error: 'Gone', pending: false }); await Promise.resolve(); });
+    await act(async () => {
+      finish({ ok: false, error: 'Gone', pending: false });
+      await Promise.resolve();
+    });
     await settle();
     expect(q('.act-step-live').textContent).toContain('Gone');
     api.getActionsStepLog.mockResolvedValueOnce({ ok: false, error: 'x', pending: true });
@@ -222,7 +241,9 @@ describe('the steps and their logs', () => {
   test('shows the time of each line once the timestamps are on, and the menu says how to hide them', async () => {
     const m = await open();
     await m.press('job-more');
-    act(() => { menuItem(m.host, 0).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 0).onClick?.();
+    });
     expect(qa('.act-log-time').length).toBeGreaterThan(0);
     await m.press('job-more');
     expect(menuItem(m.host, 0).label).toBe('Hide timestamps');
@@ -250,12 +271,20 @@ describe('the log options', () => {
   test('Expand all opens every step and reads the logs of those that ended, Collapse all closes them', async () => {
     const m = await open();
     await m.press('job-more');
-    act(() => { menuItem(m.host, 1).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 1).onClick?.();
+    });
     await settle();
     expect(qa('.act-step.is-open')).toHaveLength(4);
-    expect(callsOf(api.getActionsStepLog).map((c) => Number(fieldsOf(c[2]).step)).sort((a, b) => a - b)).toEqual([1, 2]);
+    expect(
+      callsOf(api.getActionsStepLog)
+        .map((c) => Number(fieldsOf(c[2]).step))
+        .sort((a, b) => a - b),
+    ).toEqual([1, 2]);
     await m.press('job-more');
-    act(() => { menuItem(m.host, 2).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 2).onClick?.();
+    });
     expect(qa('.act-step.is-open')).toHaveLength(0);
   });
 
@@ -265,7 +294,9 @@ describe('the log options', () => {
     await m.press('job-more');
     expect(menuItem(m.host, 4).disabled).toBe(true);
     expect(menuItem(m.host, 5).disabled).toBe(true);
-    act(() => { menuItem(m.host, 1).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 1).onClick?.();
+    });
     await settle();
     expect(qa('.act-step.is-open')).toHaveLength(4);
   });
@@ -311,7 +342,9 @@ describe('the log search', () => {
     expect(q('#act-log-hits').textContent).toBe('');
     fireEvent.change(box(), { target: { value: 'needle' } });
     fireEvent.change(box(), { target: { value: 'ne' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
     expect(qa('mark.act-hit').length).toBeGreaterThan(1);
     expect(q('#act-log-hits').textContent).toMatch(/^\d+ results? · Enter for the next$/);
     const n = qa('mark.act-hit').length;
@@ -330,7 +363,9 @@ describe('the log search', () => {
     fireEvent.keyDown(box(), { key: 'a' });
     expect(m.host.changed).toHaveBeenCalled();
     fireEvent.change(box(), { target: { value: 'needle' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
     expect(q('#act-log-hits').textContent).toBe('1 result · Enter for the next');
   });
 
@@ -341,7 +376,9 @@ describe('the log search', () => {
     fireEvent.keyDown(box(), { key: 'Escape' });
     expect(stop).not.toHaveBeenCalled();
     fireEvent.change(box(), { target: { value: 'needle' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
     expect(qa('mark.act-hit')).toHaveLength(1);
     fireEvent.keyDown(box(), { key: 'Escape' });
     expect(box().value).toBe('');
@@ -353,7 +390,9 @@ describe('the log search', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await open();
     fireEvent.change(box(), { target: { value: 'zzz-not-there' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
     expect(q('#act-log-hits').textContent).toBe('0 results');
     fireEvent.keyDown(box(), { key: 'Enter' });
     expect(q('#act-log-hits').textContent).toBe('0 results');
@@ -363,7 +402,9 @@ describe('the log search', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const m = await open({ getActionsStepLog: { ok: true, text: '2026-01-01T15:00:01.0000000Z a.b (c) [d] a.b\n', truncated: false } });
     fireEvent.change(box(), { target: { value: 'a.b' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
     expect(qa('mark.act-hit')).toHaveLength(2);
     m.rerender({ refreshToken: 1 });
     await settle();
@@ -381,7 +422,7 @@ describe('the log search', () => {
   });
 });
 
-describe('the job page without its host\'s optional parts', () => {
+describe("the job page without its host's optional parts", () => {
   test('a run page that is not a job has no search to count, and a page without dialog or changed hooks still works', async () => {
     const host = makeHost();
     const { dialog, changed, loaded, refreshSoon, ...bare } = host;
@@ -389,7 +430,9 @@ describe('the job page without its host\'s optional parts', () => {
     api = installApi(results());
     const m = await mountRunView({ page: JOB_PAGE }, partly<typeof host>(bare));
     await m.press('job-more');
-    act(() => { menuItem(m.host, 0).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 0).onClick?.();
+    });
     expect(qa('.act-log-time').length).toBeGreaterThan(0);
   });
 });

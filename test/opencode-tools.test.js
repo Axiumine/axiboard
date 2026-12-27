@@ -24,7 +24,7 @@ test("the server's name: axiboard with the default data folder, with 6 hex digit
   const digits = crypto.createHash('sha1').update(other).digest('hex').slice(0, 6);
   assert.equal(serverName(other, HOME), `axiboard_${digits}`);
   assert.match(serverName(other, HOME), /^axiboard_[0-9a-f]{6}$/);
-  assert.notEqual(serverName('/Users/demo/b', HOME), serverName('/Users/demo/c', HOME), 'two copies do not take each other\'s calls');
+  assert.notEqual(serverName('/Users/demo/b', HOME), serverName('/Users/demo/c', HOME), "two copies do not take each other's calls");
 });
 
 // --- Which launches use the script ---
@@ -47,7 +47,10 @@ test('with the tools off, or where the script cannot be used, nothing is made an
   const off = made.tools.plan({ launchId: 'ses_a', projectPath: APP, isNew: true, options: {}, shell: '/bin/zsh' });
   assert.deepEqual([off.tools, off.script, off.launchFolder], [false, null, null]);
   const on = makeTools(t);
-  for (const [shell, options] of [['/opt/none/fish', {}], ['/bin/zsh', { customArgs: '--standalone' }]]) {
+  for (const [shell, options] of [
+    ['/opt/none/fish', {}],
+    ['/bin/zsh', { customArgs: '--standalone' }],
+  ]) {
     const plan = on.tools.plan({ launchId: 'ses_a', projectPath: APP, isNew: true, options, shell });
     assert.deepEqual([plan.script, plan.launchFolder], [null, null], shell);
   }
@@ -62,7 +65,10 @@ test('a chosen model or effort makes the start required; where the script cannot
   const plan = made.tools.plan({ launchId: 'ses_a', projectPath: APP, isNew: true, options: { opencodeModel: 'p/m', opencodeEffort: 'high' }, shell: '/bin/zsh' });
   assert.deepEqual([plan.mode, plan.model, plan.variant, plan.tools], ['required', 'p/m', 'high', false]);
   assert.ok(plan.script);
-  for (const [shell, options] of [['/opt/none/fish', { opencodeModel: 'p/m' }], ['/bin/zsh', { opencodeEffort: 'high', customArgs: '--server' }]]) {
+  for (const [shell, options] of [
+    ['/opt/none/fish', { opencodeModel: 'p/m' }],
+    ['/bin/zsh', { opencodeEffort: 'high', customArgs: '--server' }],
+  ]) {
     assert.deepEqual(made.tools.plan({ launchId: 'ses_a', projectPath: APP, isNew: true, options, shell }), { error: NOT_STARTED });
   }
   assert.equal(NOT_STARTED, 'Axiboard could not set the model for this OpenCode session, so it was not started.');
@@ -75,10 +81,24 @@ test('at the launch the id is tracked at once, before any re-key, and the prepar
   const { session, waited, plan } = launch(made);
   assert.equal(waited, null, 'an optional start is not waited for');
   const [{ input, deps }] = made.prepared;
-  assert.deepEqual({ ...input, signal: undefined }, {
-    launchFolder: plan.launchFolder, openCodeId: 'ses_new', directory: APP, isNew: true, tools: true, graph: false,
-    model: undefined, variant: undefined, asked: { model: undefined, variant: undefined }, isChecked: false, checkedIn: null, deadlineMs: 2500, signal: undefined,
-  });
+  assert.deepEqual(
+    { ...input, signal: undefined },
+    {
+      launchFolder: plan.launchFolder,
+      openCodeId: 'ses_new',
+      directory: APP,
+      isNew: true,
+      tools: true,
+      graph: false,
+      model: undefined,
+      variant: undefined,
+      asked: { model: undefined, variant: undefined },
+      isChecked: false,
+      checkedIn: null,
+      deadlineMs: 2500,
+      signal: undefined,
+    },
+  );
   // The call of a session that OpenCode knows by its chosen id, while the app still has it under its temporary key.
   const link = deps.connect('/Users/demo/.local/state');
   const [host] = made.hosts;
@@ -96,7 +116,13 @@ test('a launch whose preparation failed still connects its folder: the tools arr
   made.prepared[0].deps.connect('/Users/demo/state'); // the script said where the service is
   made.prepared[0].finish({ ok: false, error: 'the service was not found in time' });
   await settle();
-  assert.deepEqual(made.record.map(step => step.slice(0, 2)), [['retain', APP], ['PUT', '/api/experimental/session/ses_r/instructions/entries/axiboard']]);
+  assert.deepEqual(
+    made.record.map((step) => step.slice(0, 2)),
+    [
+      ['retain', APP],
+      ['PUT', '/api/experimental/session/ses_r/instructions/entries/axiboard'],
+    ],
+  );
   assert.equal(made.services[0].stateHome, '/Users/demo/state');
   assert.deepEqual(session.opencode.folders, [APP]);
   // Not for one that ended meanwhile.
@@ -133,7 +159,13 @@ test('without the script, the folder is still connected: the tools come at a lat
   const { session } = launch(made, { key: 'ses_old', launchId: 'ses_old', isNew: false, shell: '/opt/none/fish' });
   await settle();
   assert.deepEqual(made.prepared, []);
-  assert.deepEqual(made.record.map(step => step.slice(0, 3)), [['retain', APP], ['PUT', '/api/experimental/session/ses_old/instructions/entries/axiboard', APP]]);
+  assert.deepEqual(
+    made.record.map((step) => step.slice(0, 3)),
+    [
+      ['retain', APP],
+      ['PUT', '/api/experimental/session/ses_old/instructions/entries/axiboard', APP],
+    ],
+  );
   assert.ok(made.record[1][3].startsWith(INSTRUCTIONS));
   assert.deepEqual(session.opencode.folders, [APP]);
 });
@@ -142,12 +174,15 @@ test('a new session without the script gets its instructions once OpenCode has i
   const made = makeTools(t);
   const { session } = launch(made, { shell: '/opt/none/fish' });
   await settle();
-  assert.equal(made.record.filter(step => step[0] === 'PUT').length, 0, 'not before it exists');
+  assert.equal(made.record.filter((step) => step[0] === 'PUT').length, 0, 'not before it exists');
   made.sessions.delete('temp-1');
   made.sessions.set('ses_new', Object.assign(session, { realSessionId: 'ses_new', pendingLaunch: null }));
   made.tools.rekey('temp-1', 'ses_new');
   await settle();
-  assert.deepEqual(made.record.filter(step => step[0] === 'PUT').map(step => step[1]), ['/api/experimental/session/ses_new/instructions/entries/axiboard']);
+  assert.deepEqual(
+    made.record.filter((step) => step[0] === 'PUT').map((step) => step[1]),
+    ['/api/experimental/session/ses_new/instructions/entries/axiboard'],
+  );
   assert.deepEqual(made.hosts[0].callerOf({ 'ai.opencode/sessionID': 'ses_new' }, APP), { ok: true, callerId: 'ses_new' });
 });
 
@@ -172,7 +207,11 @@ test('a resumed session whose text was not written in time gets it once its conn
     made.prepared[0].deps.connect('/Users/demo/.local/state').attach(APP); // connected during the preparation
     made.prepared[0].finish({ ok: false, error: failure });
     await settle();
-    assert.deepEqual(made.record.filter(step => step[0] === 'PUT').map(step => step[1]), ['/api/experimental/session/ses_r/instructions/entries/axiboard'], failure);
+    assert.deepEqual(
+      made.record.filter((step) => step[0] === 'PUT').map((step) => step[1]),
+      ['/api/experimental/session/ses_r/instructions/entries/axiboard'],
+      failure,
+    );
   }
 });
 
@@ -213,7 +252,9 @@ test('a session resumed with the tools off has the text of an earlier start take
 test('turned off: a text written in this start is taken away even if its record could not be saved', async (t) => {
   const settings = {};
   const made = makeTools(t, { settings });
-  made.texts.add = () => { throw new Error('database is locked'); };
+  made.texts.add = () => {
+    throw new Error('database is locked');
+  };
   launch(made, { key: 'ses_a', launchId: 'ses_a', isNew: false });
   const link = made.prepared[0].deps.connect('/Users/demo/.local/state');
   link.attach(APP);
@@ -223,7 +264,10 @@ test('turned off: a text written in this start is taken away even if its record 
   settings[APP] = false;
   made.tools.settingsChanged();
   await settle();
-  assert.deepEqual(made.record, [['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', APP, null], ['release', APP]]);
+  assert.deepEqual(made.record, [
+    ['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', APP, null],
+    ['release', APP],
+  ]);
 });
 
 test('a session resumed with the tools off and no record of a text contacts nothing: no service, no registration', async (t) => {
@@ -262,8 +306,7 @@ test('at its end a session lets its folder go, its launch folder is removed, and
   assert.equal(session.opencode, null);
   made.sessions.delete('temp-1');
   // OpenCode still has the session, and may still make its calls: it is not open in Axiboard any more.
-  assert.deepEqual(made.hosts[0].callerOf({ 'ai.opencode/sessionID': 'ses_new' }, APP),
-    { ok: false, error: 'This session is not open in Axiboard. Open it there to use these tools.' });
+  assert.deepEqual(made.hosts[0].callerOf({ 'ai.opencode/sessionID': 'ses_new' }, APP), { ok: false, error: 'This session is not open in Axiboard. Open it there to use these tools.' });
   made.tools.exited(session); // twice does nothing
 });
 
@@ -299,7 +342,10 @@ test('when the app quits every connection closes, and old launch folders go at t
   quitting.tools.close();
   settings[APP] = true;
   quitting.tools.settingsChanged();
-  assert.equal(quitting.record.some(step => step[0] === 'retain'), false);
+  assert.equal(
+    quitting.record.some((step) => step[0] === 'retain'),
+    false,
+  );
 });
 
 // --- Picked up again, moved, turned on and off ---
@@ -317,7 +363,13 @@ test('a session herdr-core kept is tracked and connected again, with the state f
   made.sessions.set('ses_kept', Object.assign(session, { realSessionId: 'ses_kept', pendingLaunch: null }));
   made.tools.rekey('temp-kept', 'ses_kept');
   await settle();
-  assert.deepEqual(made.record.map(step => step.slice(0, 2)), [['retain', APP], ['PUT', '/api/experimental/session/ses_kept/instructions/entries/axiboard']]);
+  assert.deepEqual(
+    made.record.map((step) => step.slice(0, 2)),
+    [
+      ['retain', APP],
+      ['PUT', '/api/experimental/session/ses_kept/instructions/entries/axiboard'],
+    ],
+  );
   const other = liveSession(APP);
   made.sessions.set('ses_other', other);
   made.tools.adopted('ses_other', other, { opencodeState: 'relative' });
@@ -339,17 +391,23 @@ test('turned off: the instructions are taken away and the folder let go; turned 
   settings[APP] = false;
   made.tools.settingsChanged();
   await settle();
-  assert.deepEqual(made.record, [['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', APP, null], ['release', APP]]);
+  assert.deepEqual(made.record, [
+    ['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', APP, null],
+    ['release', APP],
+  ]);
   assert.deepEqual([...made.texts], [], 'and forgotten once it is taken away');
   assert.equal(session.opencode.tools, false);
   made.record.length = 0;
   settings[APP] = true;
   made.tools.settingsChanged();
   await settle();
-  assert.deepEqual(made.record.map(step => step[0]), ['retain', 'PUT']);
+  assert.deepEqual(
+    made.record.map((step) => step[0]),
+    ['retain', 'PUT'],
+  );
 });
 
-test("a session that never had the tools is not touched when they stay off, nor when it is picked up", async (t) => {
+test('a session that never had the tools is not touched when they stay off, nor when it is picked up', async (t) => {
   const made = makeTools(t, { settings: { [APP]: false } });
   const { session } = launch(made);
   made.tools.settingsChanged();
@@ -371,7 +429,12 @@ test('a move connects the new folder first, and lets the old one go once it is r
   assert.deepEqual(made.record, [], 'it has not moved');
   folders.ses_a = '/Users/demo/app/sub';
   let ready = null;
-  made.isReady.set('/Users/demo/app/sub', new Promise((resolve) => { ready = resolve; }));
+  made.isReady.set(
+    '/Users/demo/app/sub',
+    new Promise((resolve) => {
+      ready = resolve;
+    }),
+  );
   made.tools.checkMoves();
   await settle();
   assert.deepEqual(made.record, [['retain', '/Users/demo/app/sub']]);
@@ -381,6 +444,9 @@ test('a move connects the new folder first, and lets the old one go once it is r
   assert.equal(made.record.length, 1, 'one move at a time');
   ready(true);
   await settle();
-  assert.deepEqual(made.record, [['retain', '/Users/demo/app/sub'], ['release', APP]]);
+  assert.deepEqual(made.record, [
+    ['retain', '/Users/demo/app/sub'],
+    ['release', APP],
+  ]);
   assert.deepEqual(session.opencode.folders, ['/Users/demo/app/sub']);
 });

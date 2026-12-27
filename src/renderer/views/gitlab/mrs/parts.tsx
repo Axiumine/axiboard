@@ -18,9 +18,7 @@ export function stateMark(mr: Pick<MrRow, 'state' | 'draft'>): { tone: StateTone
   return mr.draft ? { tone: 'draft', words: 'Draft' } : { tone: 'open', words: 'Open' };
 }
 
-export const StateIcon = ({ tone }: Readonly<{ tone: StateTone }>): ReactElement => (
-  <Svg className={`pr-state pr-state--${tone}`} html={tone === 'closed' ? PICONS.x(14) : PICONS.merge(14)} />
-);
+export const StateIcon = ({ tone }: Readonly<{ tone: StateTone }>): ReactElement => <Svg className={`pr-state pr-state--${tone}`} html={tone === 'closed' ? PICONS.x(14) : PICONS.merge(14)} />;
 
 /** The badge of the page's header. A closed merge request has no colour of its own in the style: it takes the grey one. */
 export function StateBadge({ mr }: Readonly<{ mr: Pick<MrRow, 'state' | 'draft'> }>): ReactElement {
@@ -31,9 +29,18 @@ export function StateBadge({ mr }: Readonly<{ mr: Pick<MrRow, 'state' | 'draft'>
 export type Kind = 'ok' | 'fail' | 'wait' | 'none';
 
 const PIPELINES = new Map<string, [kind: Kind, words: string]>([
-  ['success', ['ok', 'passed']], ['failed', ['fail', 'failed']], ['running', ['wait', 'running']], ['pending', ['wait', 'pending']],
-  ['created', ['wait', 'pending']], ['preparing', ['wait', 'pending']], ['waiting_for_resource', ['wait', 'pending']], ['scheduled', ['wait', 'scheduled']],
-  ['canceled', ['none', 'canceled']], ['canceling', ['none', 'canceling']], ['skipped', ['none', 'skipped']], ['manual', ['wait', 'waiting for a manual job']],
+  ['success', ['ok', 'passed']],
+  ['failed', ['fail', 'failed']],
+  ['running', ['wait', 'running']],
+  ['pending', ['wait', 'pending']],
+  ['created', ['wait', 'pending']],
+  ['preparing', ['wait', 'pending']],
+  ['waiting_for_resource', ['wait', 'pending']],
+  ['scheduled', ['wait', 'scheduled']],
+  ['canceled', ['none', 'canceled']],
+  ['canceling', ['none', 'canceling']],
+  ['skipped', ['none', 'skipped']],
+  ['manual', ['wait', 'waiting for a manual job']],
 ]);
 
 /** What a pipeline's status is: its kind (for the colour) and its words. */
@@ -46,7 +53,9 @@ const BADGE_OF: Record<Kind, string> = { ok: 'checks-ok', fail: 'checks-fail', w
 const MERGE_BADGE: Record<Mergeability['tone'], string> = { ok: 'checks-ok', wait: 'checks-wait', blocked: 'conflict', none: 'none' };
 
 const badge = (kind: string, text: string, title?: string): ReactElement => (
-  <span key={kind + text} className={kind === 'none' ? 'pr-badge' : `pr-badge pr-badge--${kind}`} title={title ?? text}>{text}</span>
+  <span key={kind + text} className={kind === 'none' ? 'pr-badge' : `pr-badge pr-badge--${kind}`} title={title ?? text}>
+    {text}
+  </span>
 );
 
 export const PipelineChip = ({ pipeline }: Readonly<{ pipeline: PipelineMark }>): ReactElement => {
@@ -78,7 +87,20 @@ export function Chips({ mr }: Readonly<{ mr: MrRow }>): ReactElement {
 export function Tools({ project, itemText, prompt, mr }: Readonly<{ project: { id: string }; itemText: string; prompt: string; mr: Pick<MrRow, 'iid' | 'title' | 'url'> }>): ReactElement {
   const title = `!${mr.iid} ${mr.title}`;
   const tool = (act: string, label: string, icon: ReactElement, run: () => void): ReactElement => (
-    <button key={act} type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act={act} title={label} aria-label={`${label} (!${mr.iid})`} onClick={(event) => { event.stopPropagation(); run(); }}>{icon}</button>
+    <button
+      key={act}
+      type="button"
+      className="ws-btn ws-btn--sm ws-btn--icon"
+      data-act={act}
+      title={label}
+      aria-label={`${label} (!${mr.iid})`}
+      onClick={(event) => {
+        event.stopPropagation();
+        run();
+      }}
+    >
+      {icon}
+    </button>
   );
   const start = (event: { stopPropagation(): void; currentTarget: Element }): void => {
     event.stopPropagation();
@@ -87,10 +109,18 @@ export function Tools({ project, itemText, prompt, mr }: Readonly<{ project: { i
   return (
     <>
       <span className="pr-link-tools" role="group" aria-label={`Merge request !${mr.iid} on GitLab`}>
-        {tool('copy', 'Copy the address', <Icon name="link" size={13} />, () => { void window.api.writeClipboard(mr.url); })}
-        {tool('view', 'Open here', <Icon name="panel" size={13} />, () => { pageDeps.openHere(mr.url, title); })}
-        {tool('window', 'Open in a window of its own', <Icon name="popOut" size={13} />, () => { void window.api.openWebWindow(mr.url, title); })}
-        {tool('browser', 'Open in the browser', <Icon name="globe" size={13} />, () => { void window.api.openExternal(mr.url); })}
+        {tool('copy', 'Copy the address', <Icon name="link" size={13} />, () => {
+          void window.api.writeClipboard(mr.url);
+        })}
+        {tool('view', 'Open here', <Icon name="panel" size={13} />, () => {
+          pageDeps.openHere(mr.url, title);
+        })}
+        {tool('window', 'Open in a window of its own', <Icon name="popOut" size={13} />, () => {
+          void window.api.openWebWindow(mr.url, title);
+        })}
+        {tool('browser', 'Open in the browser', <Icon name="globe" size={13} />, () => {
+          void window.api.openExternal(mr.url);
+        })}
       </span>
       <button type="button" className="ws-item-start" title="Start a session on this merge request" aria-label={`Start a session on merge request !${mr.iid}`} onClick={start}>
         <Svg className="iss-icon" html={PICONS.play(10)} />

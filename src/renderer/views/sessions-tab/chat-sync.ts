@@ -4,7 +4,10 @@
 import { el } from '../../app/shell/state';
 
 /** What the chat view hosts (views/chat/chat-host.tsx). */
-export interface ChatHostHandle { setSession: (sessionId: string | null) => void; dispose: () => void }
+export interface ChatHostHandle {
+  setSession: (sessionId: string | null) => void;
+  dispose: () => void;
+}
 
 /**
  * Where the chat host comes from: islands/index.tsx sets `load` to a dynamic import of
@@ -27,10 +30,17 @@ function loadChatHost(load: NonNullable<typeof chatHostSource.load>): void {
   const container = document.getElementById('chat-view');
   if (!container) return;
   chatHostLoading = true;
-  void load().then(({ mountChatHost }) => {
-    chatHost = mountChatHost(container);
-    chatHost.setSession(chatSessionId);
-  }).catch((error: unknown) => { console.error('The chat view did not load', error); }).finally(() => { chatHostLoading = false; });
+  void load()
+    .then(({ mountChatHost }) => {
+      chatHost = mountChatHost(container);
+      chatHost.setSession(chatSessionId);
+    })
+    .catch((error: unknown) => {
+      console.error('The chat view did not load', error);
+    })
+    .finally(() => {
+      chatHostLoading = false;
+    });
 }
 
 /**

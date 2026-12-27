@@ -14,7 +14,11 @@ import type { PorcelainChange } from './git-parse';
 const chosen = new Map<string, Set<string>>();
 
 function isDir(dir: string): boolean {
-  try { return fs.statSync(dir).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** Whether `dir` is a Mercurial repository of its own. A search asks it of thousands of folders: it is one look at each. */
@@ -46,7 +50,11 @@ function hgChoose(dir: string, paths: readonly string[], on: boolean): void {
   else chosen.delete(dir);
 }
 
-interface Entry { letter: string; path: string; source: string | null }
+interface Entry {
+  letter: string;
+  path: string;
+  source: string | null;
+}
 
 /** `hg status --copies -0`: "M path", and after an added file "  source" when it was copied or renamed. */
 function parseStatus(output: string): Entry[] {
@@ -62,11 +70,20 @@ function parseStatus(output: string): Entry[] {
 
 /** The files `hg resolve --list` still marks unresolved ("U path"). */
 function parseUnresolved(output: string): Set<string> {
-  return new Set(output.split('\0').filter((record) => record.startsWith('U ')).map((record) => record.slice(2)));
+  return new Set(
+    output
+      .split('\0')
+      .filter((record) => record.startsWith('U '))
+      .map((record) => record.slice(2)),
+  );
 }
 
 const KINDS: Readonly<Record<string, [string, PorcelainChange['status']]>> = {
-  M: ['M', 'modified'], A: ['A', 'added'], R: ['D', 'deleted'], '!': ['D', 'deleted'], '?': ['?', 'untracked'],
+  M: ['M', 'modified'],
+  A: ['A', 'added'],
+  R: ['D', 'deleted'],
+  '!': ['D', 'deleted'],
+  '?': ['?', 'untracked'],
 };
 
 function changeOf(entry: Entry, on: boolean, renamed: boolean): PorcelainChange {
@@ -94,21 +111,20 @@ function conflictOf(file: string): PorcelainChange {
 function toChanges(entries: Entry[], unresolved: ReadonlySet<string>, on: ReadonlySet<string>): PorcelainChange[] {
   const gone = new Set(entries.filter((entry) => entry.letter === 'R' || entry.letter === '!').map((entry) => entry.path));
   const moved = new Set(entries.map((entry) => entry.source).filter((source) => source !== null && gone.has(source)));
-  const changes = entries
-    .filter((entry) => !(moved.has(entry.path) && gone.has(entry.path)) && !unresolved.has(entry.path))
-    .map((entry) => changeOf(entry, on.has(entry.path), entry.source !== null && gone.has(entry.source)));
+  const changes = entries.filter((entry) => !(moved.has(entry.path) && gone.has(entry.path)) && !unresolved.has(entry.path)).map((entry) => changeOf(entry, on.has(entry.path), entry.source !== null && gone.has(entry.source)));
   return [...[...unresolved].map(conflictOf), ...changes];
 }
 
 /** The changes of the working directory of the repository at `dir`. */
 async function hgStatus(dir: string, options: Pick<HgOptions, 'timeoutMs'> = {}): Promise<PorcelainChange[]> {
-  const [status, resolved] = await Promise.all([
-    readHg(['status', '--copies', '--print0'], dir, { ...options, raw: true }),
-    readHg(['resolve', '--list', '--template={mergestatus} {path}\\0'], dir, { ...options, raw: true }),
-  ]);
+  const [status, resolved] = await Promise.all([readHg(['status', '--copies', '--print0'], dir, { ...options, raw: true }), readHg(['resolve', '--list', '--template={mergestatus} {path}\\0'], dir, { ...options, raw: true })]);
   const changes = toChanges(parseStatus(status), parseUnresolved(resolved), hgChosen(dir));
   const present = new Set(changes.map((change) => change.path));
-  hgChoose(dir, [...hgChosen(dir)].filter((file) => !present.has(file)), false);
+  hgChoose(
+    dir,
+    [...hgChosen(dir)].filter((file) => !present.has(file)),
+    false,
+  );
   return changes;
 }
 

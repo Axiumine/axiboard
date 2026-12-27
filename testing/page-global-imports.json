@@ -1,7 +1,5 @@
 {
-  "app/shortcuts/bindings.ts": [
-    "platformIsMac() isMac"
-  ],
+  "app/shortcuts/bindings.ts": ["platformIsMac() isMac"],
   "views/grid/grid-view.ts": [
     "ICONS",
     "activePtyIds",
@@ -214,9 +212,7 @@
     "visibleSessionCount",
     "wrapShowSession(wrap) showSession"
   ],
-  "views/overview/pan.ts": [
-    "ovState"
-  ],
+  "views/overview/pan.ts": ["ovState"],
   "views/overview/panel.ts": [
     "PICONS",
     "activeTab",
@@ -259,26 +255,9 @@
     "showNewSessionPopover",
     "sidebarContent"
   ],
-  "views/overview/session-overview-model.ts": [
-    "loadSessionListPrefs",
-    "orderRenderItems",
-    "truncateRenderItems"
-  ],
-  "views/plans/controller.tsx": [
-    "closeSessionOverview",
-    "hideProjectChrome",
-    "noteScreen",
-    "selectProject",
-    "showContextMenu"
-  ],
-  "views/plans/page.ts": [
-    "PICONS",
-    "activeTab",
-    "cachedPlans",
-    "cachedProjectTreeAll",
-    "getJsonlSearch() jsonlSearch",
-    "planPanel()"
-  ],
+  "views/overview/session-overview-model.ts": ["loadSessionListPrefs", "orderRenderItems", "truncateRenderItems"],
+  "views/plans/controller.tsx": ["closeSessionOverview", "hideProjectChrome", "noteScreen", "selectProject", "showContextMenu"],
+  "views/plans/page.ts": ["PICONS", "activeTab", "cachedPlans", "cachedProjectTreeAll", "getJsonlSearch() jsonlSearch", "planPanel()"],
   "views/session-window/host.ts": [
     "ICONS",
     "PROJECT_WINDOW",
@@ -395,26 +374,8 @@
     "showSession",
     "tileState"
   ],
-  "views/stopped-session/stopped-session.ts": [
-    "activePtyIds",
-    "clearNotifications",
-    "cliCanFork",
-    "earlierChoiceAt",
-    "earlierChoices",
-    "earlierLabel",
-    "forkSessionInPlace",
-    "jsonlViewerBody",
-    "launchNewSession",
-    "openSession",
-    "openSessions",
-    "sessionMap",
-    "showResumeSessionDialog",
-    "showSession",
-    "unarchiveSession"
-  ],
-  "views/task-runner/TaskPopover.tsx": [
-    "pathBasename"
-  ],
+  "views/stopped-session/stopped-session.ts": ["activePtyIds", "clearNotifications", "cliCanFork", "earlierChoiceAt", "earlierChoices", "earlierLabel", "forkSessionInPlace", "jsonlViewerBody", "launchNewSession", "openSession", "openSessions", "sessionMap", "showResumeSessionDialog", "showSession", "unarchiveSession"],
+  "views/task-runner/TaskPopover.tsx": ["pathBasename"],
   "views/task-runner/task-runner.ts": [
     "activeSessionId",
     "activeTaskView",
@@ -439,11 +400,7 @@
     "terminalsEl",
     "updateProjectTaskIndicators"
   ],
-  "views/tiles/tile-tree.ts": [
-    "setTileRatio",
-    "tileIsCards",
-    "tileIsSplit"
-  ],
+  "views/tiles/tile-tree.ts": ["setTileRatio", "tileIsCards", "tileIsSplit"],
   "views/tiles/tile-view.ts": [
     "ICONS",
     "activePtyIds",
@@ -495,64 +452,15 @@
     "toggleProjectBrowser",
     "pageGpu() terminalGpu"
   ],
-  "views/transcript/viewer.tsx": [
-    "activeSessionId",
-    "hideAllViewers",
-    "hideStoppedSession",
-    "jsonlViewer",
-    "jsonlViewerBody",
-    "jsonlViewerSessionId",
-    "jsonlViewerTitle",
-    "leaveTaskLogView",
-    "onMessagesShown",
-    "placeholder",
-    "setActiveSession",
-    "terminalArea"
-  ],
-  "views/commands/page-calls.ts": [
-    "commandsMain(object)",
-    "currentCommandPalette() commandPalette",
-    "improverMain(object)"
-  ],
-  "terminal/registry.ts": [
-    "el",
-    "openSessions"
-  ],
-  "views/sessions-tab/session-drag.ts": [
-    "tileDropRect",
-    "tileDropSide"
-  ],
-  "views/sessions-tab/tab-sessions.ts": [
-    "openSessions",
-    "sessionMap"
-  ],
-  "views/tiles/tile-events.ts": [
-    "pageGpu() terminalGpu"
-  ],
-  "views/tiles/tile-layout-view.ts": [
-    "pruneTiles",
-    "setTileRatio",
-    "tileIds"
-  ],
-  "views/tiles/tile-pane-life.ts": [
-    "ideLostSessions",
-    "sessionBusyState"
-  ],
-  "views/tiles/tile-pane-make.ts": [
-    "ICONS",
-    "showContextMenu"
-  ],
-  "views/tiles/tile-split.ts": [
-    "placeTile",
-    "removeTile",
-    "splitTile",
-    "tileIds",
-    "tileIsCards",
-    "tileIsSplit",
-    "tileNeighbor"
-  ],
-  "views/tiles/tile-state.ts": [
-    "openSessions",
-    "sessionMap"
-  ]
+  "views/transcript/viewer.tsx": ["activeSessionId", "hideAllViewers", "hideStoppedSession", "jsonlViewer", "jsonlViewerBody", "jsonlViewerSessionId", "jsonlViewerTitle", "leaveTaskLogView", "onMessagesShown", "placeholder", "setActiveSession", "terminalArea"],
+  "views/commands/page-calls.ts": ["commandsMain(object)", "currentCommandPalette() commandPalette", "improverMain(object)"],
+  "terminal/registry.ts": ["el", "openSessions"],
+  "views/sessions-tab/session-drag.ts": ["tileDropRect", "tileDropSide"],
+  "views/sessions-tab/tab-sessions.ts": ["openSessions", "sessionMap"],
+  "views/tiles/tile-events.ts": ["pageGpu() terminalGpu"],
+  "views/tiles/tile-layout-view.ts": ["pruneTiles", "setTileRatio", "tileIds"],
+  "views/tiles/tile-pane-life.ts": ["ideLostSessions", "sessionBusyState"],
+  "views/tiles/tile-pane-make.ts": ["ICONS", "showContextMenu"],
+  "views/tiles/tile-split.ts": ["placeTile", "removeTile", "splitTile", "tileIds", "tileIsCards", "tileIsSplit", "tileNeighbor"],
+  "views/tiles/tile-state.ts": ["openSessions", "sessionMap"]
 }

@@ -28,7 +28,10 @@ export interface TurnTextDeps {
   pause?: (ms: number) => Promise<void>;
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms).unref();
+  });
 const isEntry = (value: unknown): value is Entry => !!value && typeof value === 'object';
 
 /** The last `count` messages of the entries of a transcript that was read, as read_session gives them. */
@@ -56,7 +59,7 @@ function isAnswer(entry: Entry): boolean {
 
 /** The answer of the turn that began at `since`; '' while it is not written. */
 function answerOf(entries: Entry[], since: number, cli: string): string {
-  const fresh = entries.filter(entry => Date.parse(String(fieldsOf(entry).timestamp)) >= since - SLACK_MS);
+  const fresh = entries.filter((entry) => Date.parse(String(fieldsOf(entry).timestamp)) >= since - SLACK_MS);
   const last = fresh.filter(isSaid).at(-1);
   if (!last || !isAnswer(last)) return '';
   // An error that ended the turn says more alone than after what was written before it.
@@ -87,10 +90,12 @@ export function createTurnText(deps: TurnTextDeps) {
     return new Promise((resolve) => {
       const deadline = setTimeout(() => resolve(''), DEADLINE_MS);
       deadline.unref();
-      void search(deps, sessionId, since).catch(() => '').then((text) => {
-        clearTimeout(deadline);
-        resolve(text);
-      });
+      void search(deps, sessionId, since)
+        .catch(() => '')
+        .then((text) => {
+          clearTimeout(deadline);
+          resolve(text);
+        });
     });
   };
 }

@@ -7,19 +7,14 @@ import { must } from '../../../../testing/must';
 
 const modules = vi.hoisted(() => {
   const lists = {
-    routing: [
-      'leaveWorking', 'showProjectOverview', 'showRememberedProjectView', 'showProjectTab', 'applySessionStatus',
-      'ensureWorkingTerminalVisible', 'editingInPage', 'enterWorking', 'syncWorkingHeaderHeight', 'refreshProjectViews',
-    ],
+    routing: ['leaveWorking', 'showProjectOverview', 'showRememberedProjectView', 'showProjectTab', 'applySessionStatus', 'ensureWorkingTerminalVisible', 'editingInPage', 'enterWorking', 'syncWorkingHeaderHeight', 'refreshProjectViews'],
     overview: ['renderOverview', 'renderOverviewBody', 'renderPlanMeta'],
     folderGit: ['applyGitStatus', 'folderSettingsText'],
-    projectWindow: [
-      'switchProjectWindowTab', 'openProjectTabWindow', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow',
-    ],
+    projectWindow: ['switchProjectWindowTab', 'openProjectTabWindow', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow'],
     trackCard: ['cardSessionKey', 'sessionsOfTrack', 'buildCardSessionRow', 'buildTrackCard'],
     reveal: ['showTrackInDrawer', 'trackGroupIndex'],
   };
-  const table = (names: string[]) => Object.fromEntries(names.map(name => [name, vi.fn((...args: unknown[]) => ({ name, args }))]));
+  const table = (names: string[]) => Object.fromEntries(names.map((name) => [name, vi.fn((...args: unknown[]) => ({ name, args }))]));
   const tables = {
     routing: table(lists.routing),
     overview: table(lists.overview),
@@ -45,7 +40,11 @@ const entries = forwardEntries(own);
 
 describe('shell-calls', () => {
   test('has one entry for each function of the modules it calls', () => {
-    expect(entries.map(([name]) => name).sort((a, b) => a.localeCompare(b))).toEqual(Object.values(modules.lists).flat().sort((a, b) => a.localeCompare(b)));
+    expect(entries.map(([name]) => name).sort((a, b) => a.localeCompare(b))).toEqual(
+      Object.values(modules.lists)
+        .flat()
+        .sort((a, b) => a.localeCompare(b)),
+    );
   });
 
   test.each(entries)('%s goes to the function of its name with the arguments it was given', (name, forward) => {

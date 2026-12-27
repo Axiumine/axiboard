@@ -16,7 +16,11 @@ const HEADER_TITLE = /\b(?:CardHeader|InlineHeader)\(\s*("(?:[^"\\\n]|\\.)*")/g;
 /** Whether the interface heads itself with `title`. A string that cannot be read is another title. */
 function headsItself(source: string, title: string): boolean {
   return [...source.matchAll(HEADER_TITLE)].some(([, written = '']) => {
-    try { return (JSON.parse(written) as string).trim().toLowerCase() === title.toLowerCase(); } catch { return false; }
+    try {
+      return (JSON.parse(written) as string).trim().toLowerCase() === title.toLowerCase();
+    } catch {
+      return false;
+    }
   });
 }
 
@@ -30,25 +34,37 @@ export function GenUiCard({ ui, sessionId }: { ui: GenUiRef; sessionId: string |
       <div className="chat-genui-head">
         <span className="chat-genui-label">Interactive UI</span>
         {/* Empty, it still keeps the buttons at the right. */}
-        <span className="chat-genui-title" title={titled ? undefined : ui.title}>{titled ? '' : ui.title}</span>
-        <button
-          type="button"
-          className="chat-btn"
-          disabled={failed || ui.running}
-          onClick={() => openGenUiDialog({ id: ui.id ?? undefined, title: ui.title, source: ui.source, sessionId })}
-        >
+        <span className="chat-genui-title" title={titled ? undefined : ui.title}>
+          {titled ? '' : ui.title}
+        </span>
+        <button type="button" className="chat-btn" disabled={failed || ui.running} onClick={() => openGenUiDialog({ id: ui.id ?? undefined, title: ui.title, source: ui.source, sessionId })}>
           Open in window
         </button>
         <button type="button" className="chat-btn" aria-expanded={showSource || failed} disabled={failed} onClick={() => setShowSource(!showSource)}>
           Source
         </button>
       </div>
-      {failed ? <div className="chat-genui-error" role="alert">{ui.error}</div> : null}
+      {failed ? (
+        <div className="chat-genui-error" role="alert">
+          {ui.error}
+        </div>
+      ) : null}
       {ui.running ? (
-        <div className="chat-genui-wait" aria-live="polite">Preparing the interface…</div>
+        <div className="chat-genui-wait" aria-live="polite">
+          Preparing the interface…
+        </div>
       ) : failed ? null : (
         <div className="chat-genui-body">
-          <GenUiView source={ui.source} onSend={sessionId ? (text) => { void sendLine(sessionId, text); } : undefined} />
+          <GenUiView
+            source={ui.source}
+            onSend={
+              sessionId
+                ? (text) => {
+                    void sendLine(sessionId, text);
+                  }
+                : undefined
+            }
+          />
         </div>
       )}
       {(showSource || failed) && ui.source ? <pre className="chat-genui-source">{ui.source}</pre> : null}

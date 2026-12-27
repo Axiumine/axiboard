@@ -72,18 +72,30 @@ function limitEffort(model: FormModel, field: Field, { select, before }: EffortR
   return limit;
 }
 
+/** Whether the form is still on the page: what answers late then fills nothing. */
+function useAlive(): RefObject<boolean> {
+  const alive = useRef(false);
+  useLayoutEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  return alive;
+}
+
 /** The model's catalog and what it does to the effort rows, and the model's suggestions. */
 function useCodexEfforts(model: FormModel, host: Element | undefined, selects: Selects) {
   const [catalogOptions, setCatalogOptions] = useState<CodexModelInfo[]>([]);
   const [limits, setLimits] = useState<Record<string, EffortLimit>>({});
-  const alive = useRef(false);
+  const alive = useAlive();
   const requested = useRef(false);
   const catalog = useRef<Map<unknown, CodexModelInfo> | null>(null);
   const limitsRef = useRef(limits);
   limitsRef.current = limits;
 
-  const catalogField = model.fields.find(f => f.catalog === 'codex');
-  const effortFields = model.fields.filter(f => f.modelField);
+  const catalogField = model.fields.find((f) => f.catalog === 'codex');
+  const effortFields = model.fields.filter((f) => f.modelField);
 
   // Codex's reasoning efforts depend on the model, and a scheduled run starts
   // with nobody watching. So levels the chosen model does not support are
@@ -103,20 +115,17 @@ function useCodexEfforts(model: FormModel, host: Element | undefined, selects: S
   };
 
   useLayoutEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
-
-  useLayoutEffect(() => {
     const api = window.api as Window['api'] | undefined;
     if (requested.current || !catalogField || !effortFields.length || !api?.getCodexModels) return;
     requested.current = true;
-    void Promise.resolve(api.getCodexModels()).then((models) => {
-      if (!alive.current || (host && !host.isConnected) || !Array.isArray(models) || !models.length) return;
-      catalog.current = new Map(models.map(m => [m.slug, m]));
-      setCatalogOptions(models.filter(m => m.visible));
-      restrict(catalog.current);
-    }).catch(() => {});
+    void Promise.resolve(api.getCodexModels())
+      .then((models) => {
+        if (!alive.current || (host && !host.isConnected) || !Array.isArray(models) || !models.length) return;
+        catalog.current = new Map(models.map((m) => [m.slug, m]));
+        setCatalogOptions(models.filter((m) => m.visible));
+        restrict(catalog.current);
+      })
+      .catch(() => {});
   }, []);
 
   return { catalog, catalogField, effortFields, catalogOptions, limits, restrict };
@@ -140,17 +149,22 @@ function useControls(model: FormModel, efforts: Efforts, selects: Selects) {
   const controls = useRef(new Map<string, Control>());
   const { catalog, catalogField, effortFields, restrict } = efforts;
 
-  const setControl = (field: Field) => (el: Control | null): void => {
-    if (el) controls.current.set(field.key, el); else controls.current.delete(field.key);
-    if (el && isSelect(el)) selects.current.set(field.key, el);
-    else if (!el) selects.current.delete(field.key);
-  };
+  const setControl =
+    (field: Field) =>
+    (el: Control | null): void => {
+      if (el) controls.current.set(field.key, el);
+      else controls.current.delete(field.key);
+      if (el && isSelect(el)) selects.current.set(field.key, el);
+      else if (!el) selects.current.delete(field.key);
+    };
 
-  const onInput = (field: Field) => (e: { currentTarget: Control }): void => {
-    const el = e.currentTarget;
-    model.input(field, field.type === 'boolean' && isInput(el) ? el.checked : el.value);
-    if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict(catalog.current);
-  };
+  const onInput =
+    (field: Field) =>
+    (e: { currentTarget: Control }): void => {
+      const el = e.currentTarget;
+      model.input(field, field.type === 'boolean' && isInput(el) ? el.checked : el.value);
+      if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict(catalog.current);
+    };
 
   /** "Use folder default": the row's value is the folder's again. */
   const forget = (field: Field): void => {
@@ -164,23 +178,25 @@ function useControls(model: FormModel, efforts: Efforts, selects: Selects) {
     model.changed();
   };
 
-  const onRowClick = (field: Field) => (e: MouseEvent<HTMLElement>): void => {
-    const target = present(elementOf(e.target), 'clicked element');
-    if (target.closest('.session-config-reset')) forget(field);
-    else {
-      const button = target.closest<HTMLElement>('[data-permission]');
-      if (button) model.pickPermission(present(button.dataset.permission, 'data-permission'));
-    }
-    // "Use folder default" changes the model without an input event.
-    if (catalog.current && field === catalogField) restrict(catalog.current);
-  };
+  const onRowClick =
+    (field: Field) =>
+    (e: MouseEvent<HTMLElement>): void => {
+      const target = present(elementOf(e.target), 'clicked element');
+      if (target.closest('.session-config-reset')) forget(field);
+      else {
+        const button = target.closest<HTMLElement>('[data-permission]');
+        if (button) model.pickPermission(present(button.dataset.permission, 'data-permission'));
+      }
+      // "Use folder default" changes the model without an input event.
+      if (catalog.current && field === catalogField) restrict(catalog.current);
+    };
 
   return { setControl, onInput, onRowClick };
 }
 
 function permissionButtons(model: FormModel, field: Field): ReactElement[] {
   const skip = !!model.values.dangerouslySkipPermissions;
-  const buttons = (field.choices || []).map(c => (
+  const buttons = (field.choices || []).map((c) => (
     <button key={String(c.value)} type="button" className={`permission-option${!skip && model.values[field.key] === c.value ? ' selected' : ''}`} data-permission={c.value ?? ''}>
       <span className="perm-name">{c.label}</span>
       <span className="perm-desc">{c.desc}</span>
@@ -200,8 +216,12 @@ function accountsControl(rows: Rows, field: Field): ReactElement {
   return (
     <select className="settings-select" data-config-input="" ref={rows.setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={rows.onInput(field)}>
       <option value="">Automatic</option>
-      {rows.accounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
-      {value && !rows.accounts.some(account => account.id === value) ? <option value={text(value)}>{text(value)}</option> : null}
+      {rows.accounts.map((account) => (
+        <option key={account.id} value={account.id}>
+          {account.label}
+        </option>
+      ))}
+      {value && !rows.accounts.some((account) => account.id === value) ? <option value={text(value)}>{text(value)}</option> : null}
     </select>
   );
 }
@@ -210,8 +230,10 @@ function selectControl(rows: Rows, field: Field): ReactElement {
   const limit = rows.efforts.limits[field.key];
   return (
     <select className="settings-select" data-config-input="" ref={rows.setControl(field)} defaultValue={text(rows.model.initial[field.key])} aria-label={text(field.label)} onInput={rows.onInput(field)}>
-      {(field.choices || []).map(c => (
-        <option key={String(c.value)} value={text(c.value)} disabled={!!limit?.supported && text(c.value) !== '' && !limit.supported.has(text(c.value))}>{c.label}</option>
+      {(field.choices || []).map((c) => (
+        <option key={String(c.value)} value={text(c.value)} disabled={!!limit?.supported && text(c.value) !== '' && !limit.supported.has(text(c.value))}>
+          {c.label}
+        </option>
       ))}
     </select>
   );
@@ -226,10 +248,14 @@ function textControl(rows: Rows, field: Field): ReactElement {
       <input type="text" className="settings-input" data-config-input="" ref={rows.setControl(field)} aria-label={text(field.label)} placeholder={field.placeholder || ''} defaultValue={text(rows.model.initial[field.key])} list={suggest ? listId : undefined} onInput={rows.onInput(field)} />
       {suggest ? (
         <datalist id={listId}>
+          {field.catalog ? null : present(field.suggestions, 'suggestions').map((name) => <option key={name} value={name}></option>)}
           {field.catalog
-            ? null
-            : present(field.suggestions, 'suggestions').map(name => <option key={name} value={name}></option>)}
-          {field.catalog ? rows.efforts.catalogOptions.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>) : null}
+            ? rows.efforts.catalogOptions.map((m) => (
+                <option key={m.slug} value={m.slug}>
+                  {m.label}
+                </option>
+              ))
+            : null}
         </datalist>
       ) : null}
     </>
@@ -265,12 +291,20 @@ function fieldRow(rows: Rows, field: Field): ReactElement {
         {field.description ? <div className="settings-description">{field.description}</div> : null}
         {model.inherit ? (
           <div className="session-config-inheritance">
-            {model.isCustom(field)
-              ? <button type="button" className="session-config-reset">Use folder default</button>
-              : <span>Folder default</span>}
+            {model.isCustom(field) ? (
+              <button type="button" className="session-config-reset">
+                Use folder default
+              </button>
+            ) : (
+              <span>Folder default</span>
+            )}
           </div>
         ) : null}
-        {field.modelField ? <div className="session-config-note" hidden={limit ? limit.noteHidden : true}>{limit?.note}</div> : null}
+        {field.modelField ? (
+          <div className="session-config-note" hidden={limit ? limit.noteHidden : true}>
+            {limit?.note}
+          </div>
+        ) : null}
       </div>
       <div className="settings-field-control">{control(rows, field)}</div>
     </div>
@@ -288,16 +322,18 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
 
   return (
     <>
-      {model.visible.filter(field => !field.accounts || accounts.length > 1 || !!model.initial[field.key]).map(row)}
+      {model.visible.filter((field) => !field.accounts || accounts.length > 1 || !!model.initial[field.key]).map(row)}
       {model.tucked.length ? (
         <>
           {revealed ? null : (
             <button type="button" className="session-config-more-toggle" onClick={() => setRevealed(true)}>
               <span className="session-config-more-label">More options</span>
-              <span className="session-config-more-names">{model.tucked.map(f => f.label).join(', ')}</span>
+              <span className="session-config-more-names">{model.tucked.map((f) => f.label).join(', ')}</span>
             </button>
           )}
-          <div className="session-config-more" hidden={!revealed}>{model.tucked.map(row)}</div>
+          <div className="session-config-more" hidden={!revealed}>
+            {model.tucked.map(row)}
+          </div>
         </>
       ) : null}
     </>

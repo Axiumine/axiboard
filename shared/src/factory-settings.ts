@@ -92,8 +92,4 @@ function defaultFactorySettings(): FactorySettings {
   };
 }
 
-
-export {
-  AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, autonomyOfSettings, autopilotConsent, defaultFactorySettings,
-  defaultFolderSettings, maxConcurrencyOf, raisesAutonomy, resourceLimits,
-};
+export { AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, maxConcurrencyOf, raisesAutonomy, resourceLimits };

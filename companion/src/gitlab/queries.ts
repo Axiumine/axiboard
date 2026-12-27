@@ -9,10 +9,26 @@ import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
-  isActive, pollDelay,
-  type GitlabRef, type IssueAnswer, type IssueEditAnswer, type IssuesAnswer, type JobAnswer, type JobLogAnswer,
-  type MergeRequestAnswer, type MergeRequestEditAnswer, type MergeRequestsAnswer, type MrState, type PipelineAnswer, type PipelinesAnswer,
-  type PipelinesEditAnswer, type CiFileAnswer, type PipelinesManageAnswer, type PipelinesSection, type RunFormAnswer, type StatusAnswer,
+  isActive,
+  pollDelay,
+  type GitlabRef,
+  type IssueAnswer,
+  type IssueEditAnswer,
+  type IssuesAnswer,
+  type JobAnswer,
+  type JobLogAnswer,
+  type MergeRequestAnswer,
+  type MergeRequestEditAnswer,
+  type MergeRequestsAnswer,
+  type MrState,
+  type PipelineAnswer,
+  type PipelinesAnswer,
+  type PipelinesEditAnswer,
+  type CiFileAnswer,
+  type PipelinesManageAnswer,
+  type PipelinesSection,
+  type RunFormAnswer,
+  type StatusAnswer,
 } from './model';
 
 // GitLab through glab on the computer: a merge request page, a pipeline with its jobs are a few requests.
@@ -57,11 +73,8 @@ export function useMergeRequests(ref: GitlabRef | null, state: MrState, enabled 
   return useInfiniteQuery({
     queryKey: ref ? key('mrs', ref, state) : ['gitlab', 'mrs', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
-      await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
-      'The merge requests could not be read.',
-    ),
-    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The merge requests could not be read.'),
+    getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,
   });
@@ -84,11 +97,8 @@ export function useIssues(ref: GitlabRef | null, state: IssueState, enabled = tr
   return useInfiniteQuery({
     queryKey: ref ? key('issues', ref, state) : ['gitlab', 'issues', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
-      await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
-      'The issues could not be read.',
-    ),
-    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The issues could not be read.'),
+    getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,
   });
@@ -100,11 +110,8 @@ export function useIssue(ref: GitlabRef, number: number) {
   return useInfiniteQuery({
     queryKey: key('issue', ref, number),
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<IssueAnswer>('get-gitlab-issue', [ref.projectId, ref.folder, opts(ref, { number, page: pageParam })], READ_TIMEOUT_MS),
-      'The issue could not be read.',
-    ),
-    getNextPageParam: (last) => ('timeline' in last ? last.timeline.nextPage ?? undefined : undefined),
+    queryFn: async ({ pageParam }) => okOrThrow(await ask<IssueAnswer>('get-gitlab-issue', [ref.projectId, ref.folder, opts(ref, { number, page: pageParam })], READ_TIMEOUT_MS), 'The issue could not be read.'),
+    getNextPageParam: (last) => ('timeline' in last ? (last.timeline.nextPage ?? undefined) : undefined),
     enabled: online && number > 0,
     staleTime: 10_000,
   });
@@ -116,11 +123,8 @@ export function usePipelines(ref: GitlabRef | null, enabled = true) {
   return useInfiniteQuery({
     queryKey: ref ? key('pipelines', ref) : ['gitlab', 'pipelines', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<PipelinesAnswer>('get-gitlab-pipelines', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { page: pageParam })], READ_TIMEOUT_MS),
-      'The pipelines could not be read.',
-    ),
-    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    queryFn: async ({ pageParam }) => okOrThrow(await ask<PipelinesAnswer>('get-gitlab-pipelines', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { page: pageParam })], READ_TIMEOUT_MS), 'The pipelines could not be read.'),
+    getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: 20_000,
     refetchInterval: (q) => {
@@ -190,11 +194,8 @@ export function useManageList<S extends PipelinesSection>(ref: GitlabRef, sectio
   return useInfiniteQuery({
     queryKey: key(section, ref, filter.state ?? '', filter.environment ?? ''),
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<PipelinesManageAnswer<S>>('get-gitlab-pipelines-manage', [ref.projectId, ref.folder, { ...opts(ref), ...filter, section, page: pageParam }], READ_TIMEOUT_MS),
-      'The list could not be read.',
-    ),
-    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    queryFn: async ({ pageParam }) => okOrThrow(await ask<PipelinesManageAnswer<S>>('get-gitlab-pipelines-manage', [ref.projectId, ref.folder, { ...opts(ref), ...filter, section, page: pageParam }], READ_TIMEOUT_MS), 'The list could not be read.'),
+    getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: online,
     staleTime: STALE_MS,
   });
@@ -223,7 +224,10 @@ const AFTER_CHANGE_MS = [2500, 8000];
 /** What a change touched is read again: at once, and twice more over the next seconds, when GitLab's pipelines and merge status catch up. */
 function reloadAfterChange(ref: GitlabRef) {
   reloadGitlab(ref).catch(() => {});
-  for (const ms of AFTER_CHANGE_MS) setTimeout(() => { reloadGitlab(ref).catch(() => {}); }, ms);
+  for (const ms of AFTER_CHANGE_MS)
+    setTimeout(() => {
+      reloadGitlab(ref).catch(() => {});
+    }, ms);
 }
 
 /** One change to a merge request (edit-gitlab-merge-request). Resolves { ok, message } or { error }. */

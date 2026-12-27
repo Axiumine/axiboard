@@ -15,7 +15,10 @@ const OTHER = 'b'.repeat(16);
 const phone = (id = 'phone-1') => ({ device: { id, name: 'Phone' }, send: () => {}, bufferedAmount: () => 0 });
 const sound = (...samples) => Buffer.from(Int16Array.from(samples).buffer).toString('base64');
 const silence = (samples) => Buffer.alloc(samples * 2).toString('base64');
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** The app's dictation, with every microphone it opened. */
 function setUp(t, { isReady = async () => true, text = 'Ciao a tutti' } = {}) {
@@ -30,13 +33,20 @@ function setUp(t, { isReady = async () => true, text = 'Ciao a tutti' } = {}) {
   };
   const open = ({ mode, onEvent }) => {
     const one = { mode, onEvent, heard: [], state: 'open' };
-    one.outcome = new Promise((finish, giveUp) => { Object.assign(one, { finish, giveUp }); });
+    one.outcome = new Promise((finish, giveUp) => {
+      Object.assign(one, { finish, giveUp });
+    });
     one.outcome.catch(() => {});
     microphones.push(one);
     return {
-      push: (samples) => { one.heard.push(...samples); },
+      push: (samples) => {
+        one.heard.push(...samples);
+      },
       close: () => answer(one),
-      cancel: () => { one.state = 'cancelled'; one.giveUp(new SpeechError('cancelled', 'The dictation was cancelled')); },
+      cancel: () => {
+        one.state = 'cancelled';
+        one.giveUp(new SpeechError('cancelled', 'The dictation was cancelled'));
+      },
     };
   };
   const dictation = offerDictation({ open, isReady });
@@ -45,7 +55,16 @@ function setUp(t, { isReady = async () => true, text = 'Ciao a tutti' } = {}) {
     const { result, error } = await api.call(method, params, client);
     return error === undefined ? result : { error };
   };
-  return { api, call, microphones, dictation, pass: (ms) => { passed += ms; t.mock.timers.tick(ms); } };
+  return {
+    api,
+    call,
+    microphones,
+    dictation,
+    pass: (ms) => {
+      passed += ms;
+      t.mock.timers.tick(ms);
+    },
+  };
 }
 
 test('what a phone says comes back as text, and is a dictation: never a command', async (t) => {
@@ -55,7 +74,10 @@ test('what a phone says comes back as text, and is a dictation: never a command'
   assert.deepEqual(await call(me, 'send-dictation-piece', ID, 0, sound(1, -2)), { ok: true });
   assert.deepEqual(await call(me, 'send-dictation-piece', ID, 1, sound(32767, -32768)), { ok: true });
   assert.deepEqual(await call(me, 'finish-dictation', ID, 2), { text: 'Ciao a tutti', isPartial: false });
-  assert.deepEqual(microphones.map(({ mode, heard }) => ({ mode, heard })), [{ mode: 'dictation', heard: [1, -2, 32767, -32768] }]);
+  assert.deepEqual(
+    microphones.map(({ mode, heard }) => ({ mode, heard })),
+    [{ mode: 'dictation', heard: [1, -2, 32767, -32768] }],
+  );
   assert.match((await call(me, 'finish-dictation', ID, 2)).error, /over/);
 });
 
@@ -64,14 +86,29 @@ test('a phone hears whether there is an engine, and no when that cannot be told'
   t.mock.timers.reset();
   assert.deepEqual(await setUp(t, { isReady: async () => false }).call(phone(), 'get-dictation'), { isReady: false });
   t.mock.timers.reset();
-  assert.deepEqual(await setUp(t, { isReady: async () => { throw new Error('no'); } }).call(phone(), 'get-dictation'), { isReady: false });
+  assert.deepEqual(
+    await setUp(t, {
+      isReady: async () => {
+        throw new Error('no');
+      },
+    }).call(phone(), 'get-dictation'),
+    { isReady: false },
+  );
 });
 
 test('a piece that comes twice or before its turn breaks nothing', async (t) => {
   const { call, microphones } = setUp(t);
   const me = phone();
   await call(me, 'start-dictation', ID);
-  for (const [at, value] of [[1, 20], [0, 10], [0, 99], [3, 40], [3, 99], [2, 30], [1, 99]]) {
+  for (const [at, value] of [
+    [1, 20],
+    [0, 10],
+    [0, 99],
+    [3, 40],
+    [3, 99],
+    [2, 30],
+    [1, 99],
+  ]) {
     assert.deepEqual(await call(me, 'send-dictation-piece', ID, at, sound(value)), { ok: true });
   }
   assert.deepEqual(microphones[0].heard, [10, 20, 30, 40]);
@@ -97,7 +134,10 @@ test('one dictation for each device: a new one takes the place of the last, and 
   await call(me, 'start-dictation', ID);
   await call(you, 'start-dictation', ID);
   await call(me, 'start-dictation', OTHER);
-  assert.deepEqual(microphones.map(({ state }) => state), ['cancelled', 'open', 'open']);
+  assert.deepEqual(
+    microphones.map(({ state }) => state),
+    ['cancelled', 'open', 'open'],
+  );
   assert.match((await call(me, 'send-dictation-piece', ID, 0, sound(1))).error, /over/);
   await call(you, 'send-dictation-piece', ID, 0, sound(7));
   assert.deepEqual(microphones[1].heard, [7]);
@@ -113,7 +153,10 @@ test('a dictation that is being written is not lost to the next one, from anothe
   assert.match((await call(other, 'start-dictation', OTHER)).error, /still writing/);
   assert.match((await call(other, 'send-dictation-piece', OTHER, 0, sound(1))).error, /over/);
   assert.deepEqual(await call(other, 'cancel-dictation', OTHER), { ok: true });
-  assert.deepEqual(microphones.map(({ state }) => state), ['closed']);
+  assert.deepEqual(
+    microphones.map(({ state }) => state),
+    ['closed'],
+  );
   microphones[0].finish('Ciao a tutti');
   assert.deepEqual(await answer, { text: 'Ciao a tutti', isPartial: false });
   assert.deepEqual(await call(other, 'start-dictation', OTHER), { ok: true });
@@ -128,11 +171,17 @@ test('a window that listens is not cut short by another of the same device, and 
   pass(4_000);
   assert.match((await call(other, 'start-dictation', OTHER)).error, /Another window is listening/);
   assert.deepEqual(await call(one, 'send-dictation-piece', ID, 1, sound(2)), { ok: true });
-  assert.deepEqual(microphones.map(({ state, heard }) => [state, heard]), [['open', [1, 2]]]);
+  assert.deepEqual(
+    microphones.map(({ state, heard }) => [state, heard]),
+    [['open', [1, 2]]],
+  );
   assert.deepEqual(await call(phone('phone-2'), 'start-dictation', OTHER), { ok: true }, 'another device is not held back');
   pass(5_000);
   assert.deepEqual(await call(other, 'start-dictation', OTHER), { ok: true });
-  assert.deepEqual(microphones.map(({ state }) => state), ['cancelled', 'open', 'open']);
+  assert.deepEqual(
+    microphones.map(({ state }) => state),
+    ['cancelled', 'open', 'open'],
+  );
 });
 
 test('cancelled, or its connection gone, it is thrown away', async (t) => {
@@ -145,10 +194,17 @@ test('cancelled, or its connection gone, it is thrown away', async (t) => {
   assert.deepEqual(await call(me, 'cancel-dictation', ID), { ok: true });
   await call(me, 'start-dictation', ID);
   dictation.clientClosed(phone());
-  assert.deepEqual(microphones.map(({ state }) => state), ['cancelled', 'open'], 'another connection of the same device');
+  assert.deepEqual(
+    microphones.map(({ state }) => state),
+    ['cancelled', 'open'],
+    'another connection of the same device',
+  );
   dictation.clientClosed(me);
   dictation.clientClosed(me);
-  assert.deepEqual(microphones.map(({ state }) => state), ['cancelled', 'cancelled']);
+  assert.deepEqual(
+    microphones.map(({ state }) => state),
+    ['cancelled', 'cancelled'],
+  );
 });
 
 test('a connection that goes while the text is written ends that too', async (t) => {
@@ -199,7 +255,14 @@ test('pieces cannot come much faster than a voice', async (t) => {
   const me = phone();
   await call(me, 'start-dictation', ID);
   let at = 0;
-  const send = async (count) => { let last; for (let i = 0; i < count; i += 1) { last = await call(me, 'send-dictation-piece', ID, at, sound(1)); at += 1; } return last; };
+  const send = async (count) => {
+    let last;
+    for (let i = 0; i < count; i += 1) {
+      last = await call(me, 'send-dictation-piece', ID, at, sound(1));
+      at += 1;
+    }
+    return last;
+  };
   assert.deepEqual(await send(50), { ok: true }, 'the ones that waited for a slow link come together');
   pass(1000);
   assert.deepEqual(await send(20), { ok: true });
@@ -219,15 +282,27 @@ test('what is not a piece of sound is refused', async (t) => {
   const { call, microphones } = setUp(t);
   const me = phone();
   await call(me, 'start-dictation', ID);
-  for (const params of [[ID, 0, 'è'], [ID, 0, ''], [ID, 0, silence(16_001)], [ID, -1, sound(1)], [ID, 0.5, sound(1)], ['short', 0, sound(1)], [ID, 0, 5]]) {
+  for (const params of [
+    [ID, 0, 'è'],
+    [ID, 0, ''],
+    [ID, 0, silence(16_001)],
+    [ID, -1, sound(1)],
+    [ID, 0.5, sound(1)],
+    ['short', 0, sound(1)],
+    [ID, 0, 5],
+  ]) {
     assert.match((await call(me, 'send-dictation-piece', ...params)).error, /Wrong parameter/, JSON.stringify(params).slice(0, 60));
   }
   assert.match((await call(me, 'send-dictation-piece', ID, 0, Buffer.alloc(3).toString('base64'))).error, /not sound/);
   assert.deepEqual(microphones[0].heard, []);
 });
 
-test('why it failed is said in the app\'s own words, as soon as the phone sends something more', async (t) => {
-  for (const [code, said] of [['no-model', /Download a dictation engine/], ['unavailable', /cannot write/], ['engine-failed', /stopped/]]) {
+test("why it failed is said in the app's own words, as soon as the phone sends something more", async (t) => {
+  for (const [code, said] of [
+    ['no-model', /Download a dictation engine/],
+    ['unavailable', /cannot write/],
+    ['engine-failed', /stopped/],
+  ]) {
     const { call, microphones } = setUp(t, { text: null });
     const me = phone();
     await call(me, 'start-dictation', ID);
@@ -246,7 +321,7 @@ test('why it failed is said in the app\'s own words, as soon as the phone sends 
   }
 });
 
-test('a failure of another kind is the engine\'s', async (t) => {
+test("a failure of another kind is the engine's", async (t) => {
   const { call, microphones } = setUp(t, { text: null });
   const me = phone();
   await call(me, 'start-dictation', ID);
@@ -265,9 +340,15 @@ test('a sentence the engine had no time for is not hidden', async (t) => {
 
 test('what is said is written nowhere', async (t) => {
   const written = [];
-  for (const name of ['log', 'info', 'warn', 'error', 'debug']) t.mock.method(console, name, (...args) => { written.push(args); });
+  for (const name of ['log', 'info', 'warn', 'error', 'debug'])
+    t.mock.method(console, name, (...args) => {
+      written.push(args);
+    });
   const fs = require('node:fs');
-  for (const name of ['writeFileSync', 'writeFile', 'appendFileSync', 'openSync', 'createWriteStream']) t.mock.method(fs, name, (...args) => { written.push(args); });
+  for (const name of ['writeFileSync', 'writeFile', 'appendFileSync', 'openSync', 'createWriteStream'])
+    t.mock.method(fs, name, (...args) => {
+      written.push(args);
+    });
   const { call } = setUp(t);
   const me = phone();
   await call(me, 'start-dictation', ID);

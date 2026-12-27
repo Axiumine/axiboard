@@ -11,14 +11,18 @@ function setup({ pending = false, disabled = [] } = {}) {
   const calls = [];
   const timers = [];
   const harness = (id, extra = {}) => ({
-    id, folderPrefix: `${id}:`, available: () => there.has(id), folderPath: (rest) => `/demo/${id}/${rest}`,
-    listTranscripts: (dir) => [`${dir}/a.jsonl`], ...extra,
+    id,
+    folderPrefix: `${id}:`,
+    available: () => there.has(id),
+    folderPath: (rest) => `/demo/${id}/${rest}`,
+    listTranscripts: (dir) => [`${dir}/a.jsonl`],
+    ...extra,
   });
-  const harnesses = [
-    { id: 'claude', folderPrefix: null, available: () => false },
-    harness('codex'), harness('rollout'), harness('opencode', { watchPaths: () => [] }),
-  ];
-  const note = (name) => (...args) => calls.push([name, ...args]);
+  const harnesses = [{ id: 'claude', folderPrefix: null, available: () => false }, harness('codex'), harness('rollout'), harness('opencode', { watchPaths: () => [] })];
+  const note =
+    (name) =>
+    (...args) =>
+      calls.push([name, ...args]);
   const deps = {
     allHarnesses: () => harnesses,
     harnessEnabled: (id) => !disabled.includes(id),
@@ -31,8 +35,14 @@ function setup({ pending = false, disabled = [] } = {}) {
     notifyRendererProjectsChanged: note('notify'),
     emit: note('emit'),
     log: { info() {}, error: note('error') },
-    setTimeout: (fn) => { const timer = { fn, cleared: false }; timers.push(timer); return timer; },
-    clearTimeout: (timer) => { timer.cleared = true; },
+    setTimeout: (fn) => {
+      const timer = { fn, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeout: (timer) => {
+      timer.cleared = true;
+    },
   };
   const create = () => ({ startHarnessWatchers: note('start'), stopHarnessWatchers: note('stop') });
   const watchers = watchLateHarnesses(create, () => deps);
@@ -48,10 +58,18 @@ test('a database that appears later starts the watchers again, and what it alrea
   assert.deepEqual(calls.splice(0), [['start']]);
   there.add('opencode');
   tick();
-  assert.deepEqual(calls.map(([name, arg]) => [name, arg?.id ?? arg]), [
-    ['stop', undefined], ['start', undefined],
-    ['resolve', ['tag']], ['refresh', 'opencode:one'], ['titles', 'opencode'], ['notify', 'sessions'], ['emit', 'harnesses-changed'],
-  ]);
+  assert.deepEqual(
+    calls.map(([name, arg]) => [name, arg?.id ?? arg]),
+    [
+      ['stop', undefined],
+      ['start', undefined],
+      ['resolve', ['tag']],
+      ['refresh', 'opencode:one'],
+      ['titles', 'opencode'],
+      ['notify', 'sessions'],
+      ['emit', 'harnesses-changed'],
+    ],
+  );
   assert.equal(calls[2][2], 'opencode');
   assert.equal(timers.length, 2, 'nothing is left to wait for');
 });
@@ -61,7 +79,10 @@ test('a sessions folder that appears later has its transcripts offered to the la
   watchers.startHarnessWatchers();
   there.add('rollout');
   tick();
-  assert.deepEqual(calls.filter(([name]) => name === 'resolve'), [['resolve', ['/demo/rollout/one/a.jsonl']]]);
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'resolve'),
+    [['resolve', ['/demo/rollout/one/a.jsonl']]],
+  );
   assert.equal(timers.length, 2, 'opencode is still awaited');
 });
 
@@ -80,7 +101,9 @@ test('stopping the watchers ends the look, and with every CLI there none is made
 test('a look that fails is logged, and the next one comes', () => {
   const { watchers, there, calls, timers, tick } = setup();
   watchers.startHarnessWatchers();
-  there.has = () => { throw new Error('no disk'); };
+  there.has = () => {
+    throw new Error('no disk');
+  };
   tick();
   assert.equal(calls.at(-1)[0], 'error');
   assert.equal(timers.length, 2);

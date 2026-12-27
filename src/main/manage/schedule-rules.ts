@@ -19,8 +19,7 @@ export interface ScheduleRulesDeps {
     listProjects(): Project[];
     listProjectFolders(projectId: string): ProjectFolder[];
     listTracks(projectId: string): Track[];
-    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }):
-    { target: { projectPath: string }; runtime?: string; error?: string };
+    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }): { target: { projectPath: string }; runtime?: string; error?: string };
   };
   reads: { rowOf(id: string): { projectPath?: string | null }; projectOfSession(id: string): Project | null | undefined };
   scope: Pick<ReadScope, 'mayLookInto'>;
@@ -47,13 +46,13 @@ export function createScheduleRules(deps: ScheduleRulesDeps) {
 
   function projectOf({ projectId, cwd }: Where): Project | null | undefined {
     const rows = projects.listProjects();
-    return projectId ? rows.find(row => row.id === projectId) : deps.projectByFolder(rows, cwd ?? '');
+    return projectId ? rows.find((row) => row.id === projectId) : deps.projectByFolder(rows, cwd ?? '');
   }
 
   /** A task the caller may see: of its project or its folder, or of any when it reads every project. */
   function find(caller: Caller, id: string | undefined): ScheduleInfo {
     const wanted = id ?? refuse('This "op" needs "id": read_axiboard "schedules" lists the tasks.');
-    const schedule = app.schedules().find(row => row.id === wanted) ?? refuse(`There is no scheduled task with the id "${wanted}".`);
+    const schedule = app.schedules().find((row) => row.id === wanted) ?? refuse(`There is no scheduled task with the id "${wanted}".`);
     const own = !schedule.projectId && schedule.cwd === reads.rowOf(caller.id).projectPath;
     return own || scope.mayLookInto(caller.id, projectOf(schedule)?.id ?? null) ? schedule : refuse(NOT_YOURS);
   }
@@ -61,7 +60,7 @@ export function createScheduleRules(deps: ScheduleRulesDeps) {
   function checkOpen(project: Project | null | undefined, trackId: string | null): void {
     if (!project) return;
     if (project.status === 'done') refuse(`${project.name} is closed: reopen it first.`);
-    const track = projects.listTracks(project.id).find(row => row.id === trackId);
+    const track = projects.listTracks(project.id).find((row) => row.id === trackId);
     if (track?.status === 'done') refuse(`The track ${track.name} is done: reopen it first.`);
   }
 

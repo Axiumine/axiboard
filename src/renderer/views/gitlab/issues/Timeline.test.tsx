@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { ctxOf, event, makeCtl, message, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import { Event, EventText, Timeline } from './Timeline';
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const say = (type: string, extra = {}): string => render(<EventText event={event(type, extra)} />).container.textContent;
@@ -14,7 +16,16 @@ const say = (type: string, extra = {}): string => render(<EventText event={event
 describe('each event is a sentence', () => {
   test.each([
     ['labeled', { labels: [{ name: 'bug', color: 'f00' }] }, 'ann added bug label'],
-    ['labeled', { labels: [{ name: 'a', color: '' }, { name: 'b', color: '' }] }, 'ann added ab labels'],
+    [
+      'labeled',
+      {
+        labels: [
+          { name: 'a', color: '' },
+          { name: 'b', color: '' },
+        ],
+      },
+      'ann added ab labels',
+    ],
     ['unlabeled', { labels: [{ name: 'bug', color: 'f00' }] }, 'ann removed bug label'],
     ['assigned', { subject: 'bob' }, 'ann assigned bob'],
     ['assigned', { subject: 'ann' }, 'ann self-assigned this'],
@@ -54,5 +65,5 @@ test('the timeline draws the notes and the events in order', () => {
   const ctl = makeCtl();
   const ctx = ctxOf(ctl, { detail: { items: [message('1'), event('closed'), message('2')] } });
   const { container } = render(<Timeline ctx={ctx} />);
-  expect([...container.querySelector('.pr-timeline')?.children ?? []].map(child => child.className.split(' ')[0])).toEqual(['pr-msg', 'pr-event', 'pr-msg']);
+  expect([...(container.querySelector('.pr-timeline')?.children ?? [])].map((child) => child.className.split(' ')[0])).toEqual(['pr-msg', 'pr-event', 'pr-msg']);
 });

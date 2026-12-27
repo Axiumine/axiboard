@@ -12,19 +12,7 @@ import { inTrial, reopen } from './engine-breaker';
 import { capQuestion, dayLeft, jobLeft } from './engine-budget';
 import { buildStep, gateStep } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
-import {
-  Abandoned,
-  accepted,
-  apply,
-  commit,
-  guard,
-  jobKey,
-  messageOf,
-  moveTo,
-  needsHuman,
-  startOfDay,
-  tellRunning,
-} from './engine-core';
+import { Abandoned, accepted, apply, commit, guard, jobKey, messageOf, moveTo, needsHuman, startOfDay, tellRunning } from './engine-core';
 import { nobodyFor, sparesToRead } from './engine-fallback';
 import { reconcile, sweepStacked } from './engine-finish';
 import { checksLookedAt, mergingStep } from './engine-merge';
@@ -119,16 +107,11 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
 }
 
 /** Whether a merge is under way: its step runs, or it waits for the checks of its pull request. */
-const mergeUnderWay = (ctx: EngineCtx, other: FactoryJob, job: FactoryJob): boolean =>
-  other.waitsFor !== 'queue' && (ctx.inflight.has(jobKey(other)) || (other.waitsFor === 'checks' && job.waitsFor !== 'checks'));
+const mergeUnderWay = (ctx: EngineCtx, other: FactoryJob, job: FactoryJob): boolean => other.waitsFor !== 'queue' && (ctx.inflight.has(jobKey(other)) || (other.waitsFor === 'checks' && job.waitsFor !== 'checks'));
 
 /** Whether another job of the project is merging now into the same base branch of the same folder: merges go one at a time, each on top of the one before. Jobs in the merge queue do not count: it takes several at once. */
 function mergeBusy(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob): boolean {
-  return (
-    job.stage === 'merging' &&
-    job.waitsFor !== 'queue' &&
-    holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && mergeUnderWay(ctx, other, job))
-  );
+  return job.stage === 'merging' && job.waitsFor !== 'queue' && holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && mergeUnderWay(ctx, other, job));
 }
 
 /** Whether something other than a slot holds a job in a running stage back now: its own step, the quota, another merge, or checks on GitHub that were just looked at. */

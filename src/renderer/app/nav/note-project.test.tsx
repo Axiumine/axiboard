@@ -20,13 +20,15 @@ vi.mock('../../views/projects/drawers-render', () => ({ selectProject: h.select 
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const at = (place: unknown): void => { h.currentPlace.mockReturnValue(place); };
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const at = (place: unknown): void => {
+  h.currentPlace.mockReturnValue(place);
+};
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function load() {
   vi.resetModules();
   return {
-    ...await import('./note-project'),
+    ...(await import('./note-project')),
     state: await import('../shell/state'),
     ui: await import('../../views/projects/ui-state'),
   };
@@ -37,7 +39,9 @@ beforeEach(() => {
   at(null);
   document.body.innerHTML = '<div id="settings-viewer"></div><div id="process-viewer"></div><div id="terminal-area"></div>';
 });
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 test('the note panel is told the project of the place in front, once per change', async () => {
   const { installNoteProject, state, ui } = await load();
@@ -67,7 +71,9 @@ test('a note of another project takes the window there', async () => {
   installNoteProject();
   const go = unchecked<(id: string) => void>(callArg(h.navigator, 0, 0));
   h.show.mockClear();
-  h.select.mockImplementation((id: string) => { at({ kind: 'project', project: { id }, tab: 'overview' }); });
+  h.select.mockImplementation((id: string) => {
+    at({ kind: 'project', project: { id }, tab: 'overview' });
+  });
   go('p9');
   expect(h.select).toHaveBeenCalledWith('p9');
   expect(h.show).toHaveBeenLastCalledWith('p9');

@@ -9,11 +9,16 @@ import { GitlabController, STATUS_STALE_MS } from './controller';
 import { pageDeps } from './page-deps';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.useRealTimers(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.useRealTimers();
+});
 
 describe('opening', () => {
-  test('reads the repositories once, then the shown one\'s status', async () => {
+  test("reads the repositories once, then the shown one's status", async () => {
     const ctl = new GitlabController(PROJECT);
     expect(ctl.ready).toBe(false);
     await ctl.open();
@@ -30,7 +35,7 @@ describe('opening', () => {
     await ctl.open();
     world.repositories.push({ path: '/code/gadgets' });
     await ctl.open();
-    expect(ctl.state.repositories?.map(repo => repo.path)).toEqual([PATH, '/code/gadgets']);
+    expect(ctl.state.repositories?.map((repo) => repo.path)).toEqual([PATH, '/code/gadgets']);
   });
 
   test('a list of folders that could not be read is as none', async () => {
@@ -83,7 +88,11 @@ describe('reading again', () => {
 
   test('does not read a repository twice at once', async () => {
     let finish: (value: unknown) => void = () => {};
-    world.api.getGitlabStatus.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    world.api.getGitlabStatus.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const ctl = new GitlabController(PROJECT);
     const opening = ctl.open();
     await flush();

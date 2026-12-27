@@ -28,7 +28,7 @@ function worldWith(...devices) {
 }
 
 /** What was sent, without who sent it. */
-const outgoing = world => world.sends.map(([, sent]) => sent);
+const outgoing = (world) => world.sends.map(([, sent]) => sent);
 
 test('an agent sees the devices, who is there and whose app is too old', async () => {
   const { use } = createManageApp(worldWith(PHONE, TABLET, OLD));
@@ -65,7 +65,7 @@ test('a device that is not there, or is not the only one with its name, is not g
   assert.equal(await refused('send_to_devices', { to: ['all'], text: 'Look' }), 'The user has no other device paired with Axiboard.');
 });
 
-test('a session\'s files are from its folder, from the home folder or absolute, each once', async () => {
+test("a session's files are from its folder, from the home folder or absolute, each once", async () => {
   const world = worldWith(PHONE);
   const { use } = createManageApp(world);
   await use('send_to_devices', { to: ['Phone'], files: ['out/a.pdf', '/tmp/b.png', path.join(APP, 'out/a.pdf'), '~/c.txt'] });
@@ -74,8 +74,14 @@ test('a session\'s files are from its folder, from the home folder or absolute, 
 
 test('a session without a folder gives full paths', async () => {
   const sent = [];
-  const devices = { targets: () => [PHONE], send: async (...args) => { sent.push(args); return { sent: 1 }; } };
-  const send = files => createDeviceTools({ app: { devices }, reads: { rowOf: () => ({ projectPath: null }) } }).send_to_devices({ id: 's1' }, { to: ['p1'], files });
+  const devices = {
+    targets: () => [PHONE],
+    send: async (...args) => {
+      sent.push(args);
+      return { sent: 1 };
+    },
+  };
+  const send = (files) => createDeviceTools({ app: { devices }, reads: { rowOf: () => ({ projectPath: null }) } }).send_to_devices({ id: 's1' }, { to: ['p1'], files });
   assert.throws(() => send(['a.pdf']), /This session has no folder: give full paths\./);
   assert.deepEqual(await send(['/tmp/x/../b.png']), { sentTo: ['Phone'] });
   assert.deepEqual(sent, [['s1', { to: ['p1'], text: '', paths: [path.normalize('/tmp/b.png')] }]]);
@@ -119,7 +125,10 @@ function realProjects(t) {
   fs.symlinkSync(path.join(home, 'secret.txt'), path.join(app, 'link.txt'));
   fs.symlinkSync(app, path.join(home, 'alias'));
   const world = worldWith(PHONE, TABLET);
-  world.projects = [{ id: 'app', name: 'App', root: path.join(home, 'alias'), status: 'active' }, { id: 'shop', name: 'Hidden', root: hidden, status: 'active' }];
+  world.projects = [
+    { id: 'app', name: 'App', root: path.join(home, 'alias'), status: 'active' },
+    { id: 'shop', name: 'Hidden', root: hidden, status: 'active' },
+  ];
   world.folders = { app: [{ path: path.join(home, 'gone'), mode: 'in-place' }] };
   addSession(world, 'inside', { folder: app });
   return { home, app, hidden, world, external: createExternalApp({}, { world }) };
@@ -142,13 +151,9 @@ test('and files of the projects it sees, by where they really are', async (t) =>
 
 test('no other file, and the answer does not tell whether it is there', async (t) => {
   const { home, app, hidden, world, external } = realProjects(t);
-  const others = [
-    path.join(home, 'secret.txt'), path.join(app, 'link.txt'), path.join(hidden, 'h.txt'), path.join(app, 'missing.pdf'),
-    path.join(home, 'nothing.txt'), path.join(app, '..', 'secret.txt'), 'a.pdf', '~/a.pdf',
-  ];
+  const others = [path.join(home, 'secret.txt'), path.join(app, 'link.txt'), path.join(hidden, 'h.txt'), path.join(app, 'missing.pdf'), path.join(home, 'nothing.txt'), path.join(app, '..', 'secret.txt'), 'a.pdf', '~/a.pdf'];
   for (const file of others) {
-    assert.equal(await external.refused('send_to_devices', { to: ['Phone'], text: 'Look', files: [path.join(app, 'a.pdf'), file] }),
-      `There is no file ${JSON.stringify(file)} in the projects you may see. Give its absolute path: list_projects has the folders.`, file);
+    assert.equal(await external.refused('send_to_devices', { to: ['Phone'], text: 'Look', files: [path.join(app, 'a.pdf'), file] }), `There is no file ${JSON.stringify(file)} in the projects you may see. Give its absolute path: list_projects has the folders.`, file);
   }
   assert.deepEqual(world.sends, []);
   external.change({ everyProject: true, projectIds: [] });

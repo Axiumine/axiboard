@@ -5,10 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { REPO_COLORS, repoColorMap, repoColor } = require(srcPaths.file('public/repo-colors'));
-const {
-  normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo,
-  carryRepoSelection, mergeRepoLists, repoPagePlan,
-} = require(srcPaths.file('public/repo-selection'));
+const { normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo, carryRepoSelection, mergeRepoLists, repoPagePlan } = require(srcPaths.file('public/repo-selection'));
 const { ACTION_ICONS, actionIconSvg } = require(srcPaths.file('public/action-icons'));
 
 const A = '/work/alpha';
@@ -85,29 +82,47 @@ test('a view handed a repository keeps its own selection only when it shows it',
 });
 
 test('lists merge by rank, each keeping its own order', () => {
-  const { merged, held, hasMore } = mergeRepoLists([
-    { key: 'a', items: [{ t: 9 }, { t: 5 }, { t: 1 }] },
-    { key: 'b', items: [{ t: 8 }, { t: 7 }, { t: 2 }] },
-  ], (item) => item.t);
-  assert.deepEqual(merged.map((m) => `${m.key}${m.item.t}`), ['a9', 'b8', 'b7', 'a5', 'b2', 'a1']);
+  const { merged, held, hasMore } = mergeRepoLists(
+    [
+      { key: 'a', items: [{ t: 9 }, { t: 5 }, { t: 1 }] },
+      { key: 'b', items: [{ t: 8 }, { t: 7 }, { t: 2 }] },
+    ],
+    (item) => item.t,
+  );
+  assert.deepEqual(
+    merged.map((m) => `${m.key}${m.item.t}`),
+    ['a9', 'b8', 'b7', 'a5', 'b2', 'a1'],
+  );
   assert.deepEqual(held, { a: 0, b: 0 });
   assert.equal(hasMore, false);
 });
 
 test('a list out of rank order is never reordered', () => {
-  const { merged } = mergeRepoLists([
-    { key: 'a', items: [{ t: 3 }, { t: 9 }] },
-    { key: 'b', items: [{ t: 5 }] },
-  ], (item) => item.t);
-  assert.deepEqual(merged.map((m) => `${m.key}${m.item.t}`), ['b5', 'a3', 'a9']);
+  const { merged } = mergeRepoLists(
+    [
+      { key: 'a', items: [{ t: 3 }, { t: 9 }] },
+      { key: 'b', items: [{ t: 5 }] },
+    ],
+    (item) => item.t,
+  );
+  assert.deepEqual(
+    merged.map((m) => `${m.key}${m.item.t}`),
+    ['b5', 'a3', 'a9'],
+  );
 });
 
 test('a tie goes to the earlier list, and Infinity ranks first', () => {
-  const { merged } = mergeRepoLists([
-    { key: 'a', items: [{ t: 4 }] },
-    { key: 'b', items: [{ t: Infinity }, { t: 4 }] },
-  ], (item) => item.t);
-  assert.deepEqual(merged.map((m) => m.key), ['b', 'a', 'b']);
+  const { merged } = mergeRepoLists(
+    [
+      { key: 'a', items: [{ t: 4 }] },
+      { key: 'b', items: [{ t: Infinity }, { t: 4 }] },
+    ],
+    (item) => item.t,
+  );
+  assert.deepEqual(
+    merged.map((m) => m.key),
+    ['b', 'a', 'b'],
+  );
 });
 
 test('the merge stops where a list with more to load runs out', () => {
@@ -116,7 +131,10 @@ test('the merge stops where a list with more to load runs out', () => {
     { key: 'b', items: [{ t: 9 }, { t: 8 }, { t: 3 }, { t: 2 }], hasMore: false },
   ];
   const { merged, held, hasMore } = mergeRepoLists(lists, (item) => item.t);
-  assert.deepEqual(merged.map((m) => `${m.key}${m.item.t}`), ['a10', 'b9', 'b8', 'a6']);
+  assert.deepEqual(
+    merged.map((m) => `${m.key}${m.item.t}`),
+    ['a10', 'b9', 'b8', 'a6'],
+  );
   assert.deepEqual(held, { a: 0, b: 2 });
   assert.equal(hasMore, true);
   // Load more asks the list that stopped the merge, not the one holding rows back.
@@ -125,7 +143,11 @@ test('the merge stops where a list with more to load runs out', () => {
 });
 
 test('the page plan skips lists that have nothing more, or enough held back', () => {
-  const lists = [{ key: 'a', hasMore: true }, { key: 'b', hasMore: true }, { key: 'c', hasMore: false }];
+  const lists = [
+    { key: 'a', hasMore: true },
+    { key: 'b', hasMore: true },
+    { key: 'c', hasMore: false },
+  ];
   assert.deepEqual(repoPagePlan(lists, { a: 0, b: 50, c: 0 }, 10), ['a']);
   assert.deepEqual(repoPagePlan(lists, { a: 0, b: 5, c: 0 }, 10), ['a', 'b']);
 });

@@ -24,7 +24,10 @@ test('a comment of a writer after the question is the answer: the job goes back 
   await h.engine.tick();
   assert.deepEqual(h.events('001-job').slice(0, 2), ['human', 'intake']);
   assert.equal(h.deps.files.read(h.P, '001-job', 'answer-1.md'), 'The file is src/a.ts\n\nAnd keep it small\n');
-  assert.deepEqual(h.names('canWrite').map((call) => call[2]), ['maya']);
+  assert.deepEqual(
+    h.names('canWrite').map((call) => call[2]),
+    ['maya'],
+  );
   assert.deepEqual(h.names('commentIssue'), []);
   await h.settle();
   h.cleanup();
@@ -60,7 +63,9 @@ test('a job without a folder repository, or whose issue cannot be read, goes on 
   await h.engine.tick();
   assert.equal(h.names('issueComments').length, 0);
   h.state.repo = 'o/r';
-  h.deps.github.issueComments = async () => { throw new Error('offline'); };
+  h.deps.github.issueComments = async () => {
+    throw new Error('offline');
+  };
   h.clock.t += 61_000;
   await h.engine.tick();
   assert.equal(h.stage('001-job'), 'needs-info');
@@ -80,7 +85,10 @@ test('a job that had no stage spans waits since it was last saved; a long reply 
 test('a reply that comes after the person answered in the tab is dropped and logged', async () => {
   const h = waiting();
   h.state.comments = [comment('maya', 'The file is src/a.ts')];
-  h.deps.github.canWrite = async () => { await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }); return true; };
+  h.deps.github.canWrite = async () => {
+    await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' });
+    return true;
+  };
   await h.engine.tick();
   assert.equal(h.stage('001-job'), 'rejected');
   assert.ok(h.logs().some((line) => line.includes('was not taken')));

@@ -15,7 +15,12 @@ import { projectEditors } from './files-tab';
 import { Html } from './HtmlNodes';
 
 type Tab = ProjectEditor['tabs']['tabs'][number];
-interface Open { overlay: HTMLElement; editor: ProjectEditor; files: Tab[]; selected: number }
+interface Open {
+  overlay: HTMLElement;
+  editor: ProjectEditor;
+  files: Tab[];
+  selected: number;
+}
 
 let shown: Open | null = null;
 
@@ -24,7 +29,17 @@ function SwitcherRows({ files, selected, onPick }: Readonly<{ files: Tab[]; sele
     <div className="quick-open" role="dialog" aria-label="Open files">
       <div className="quick-open-list" role="listbox" aria-label="Open files">
         {files.map((tab, i) => (
-          <div key={tab.path} className={`cmdp-row${i === selected ? ' selected' : ''}`} role="option" aria-selected={i === selected} title={tab.path} onMouseDown={(e) => { e.preventDefault(); onPick(i); }}>
+          <div
+            key={tab.path}
+            className={`cmdp-row${i === selected ? ' selected' : ''}`}
+            role="option"
+            aria-selected={i === selected}
+            title={tab.path}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onPick(i);
+            }}
+          >
             <div className="cmdp-row-top">
               <Html html={fileIconHtml(editorFileName(tab.path))} />
               <span className="cmdp-cmd">{editorFileName(tab.path)}</span>
@@ -38,7 +53,18 @@ function SwitcherRows({ files, selected, onPick }: Readonly<{ files: Tab[]; sele
 }
 
 function draw(open: Open): void {
-  mountIsland(open.overlay, <SwitcherRows files={open.files} selected={open.selected} onPick={(index) => { open.selected = index; finish(true); }} />, { sync: true });
+  mountIsland(
+    open.overlay,
+    <SwitcherRows
+      files={open.files}
+      selected={open.selected}
+      onPick={(index) => {
+        open.selected = index;
+        finish(true);
+      }}
+    />,
+    { sync: true },
+  );
   open.overlay.querySelector('.cmdp-row.selected')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -51,7 +77,9 @@ function finish(go: boolean): void {
   overlay.remove();
   const tab = maybe(files[selected]);
   if (!go || !tab || tab === editor.tabs.active) return;
-  void editor.tabs.select(tab).then(() => { editor.panel?.editorView?.focus(); });
+  void editor.tabs.select(tab).then(() => {
+    editor.panel?.editorView?.focus();
+  });
 }
 
 function step(open: Open, by: number): void {

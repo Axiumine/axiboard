@@ -16,10 +16,7 @@ import { bypassLoopbackProxy } from '../pty-env';
 import { findOpenSession, shouldBlockArchivedSession, shouldStartFresh } from '../session-launch';
 import { isTokenVar, withoutToken } from '../session-mcp-config';
 import * as shellEnv from '../shell-env';
-import {
-  claudeAccountPrefix, claudeConversationPrefix, envSourcePrefix, isWslShell, loopbackProxyPrefix, quoteArgvForShell, resolveShell,
-  shellArgs, windowsToWslPath,
-} from '../shell-profiles';
+import { claudeAccountPrefix, claudeConversationPrefix, envSourcePrefix, isWslShell, loopbackProxyPrefix, quoteArgvForShell, resolveShell, shellArgs, windowsToWslPath } from '../shell-profiles';
 import { createTerminalActivity } from '../terminal-activity';
 import { register as registerOpenTerminal } from './open-terminal';
 import { createGuardRules, createLaunchHelpers } from './open-terminal-launch';
@@ -39,7 +36,7 @@ export function createShellSessions({ dataDir, getSetting, defaultProfile }: She
   /** The shell profile a session in `projectPath` starts with: the project's, the global one, the default. */
   function effectiveShellProfileId(projectPath: string | null | undefined) {
     const global = getSetting('global') || {};
-    const project = (projectPath ? getSetting(`project:${projectPath}`) || {} : {});
+    const project = projectPath ? getSetting(`project:${projectPath}`) || {} : {};
     let profileId = defaultProfile();
     if (global.shellProfile !== undefined && global.shellProfile !== null) profileId = global.shellProfile;
     if (project.shellProfile !== undefined && project.shellProfile !== null) profileId = project.shellProfile;
@@ -59,9 +56,7 @@ function bootLaunchHelpers(host: LaunchHost) {
   }
 
   // The command guard's rules, for the Claude sessions another one asked for (app/open-terminal-launch.ts).
-  const { launchedSessionSettings, guardAgain, guardRulesChanged } = createGuardRules(() => ({
-    path, getMeta, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
-  }));
+  const { launchedSessionSettings, guardAgain, guardRulesChanged } = createGuardRules(() => ({ path, getMeta, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log }));
   return { launchHelpers, withoutWindowLaunch, withForkProject, recordLaunchLink, endFailedStart, reattachSession, launchedSessionError, launchedSessionSettings, guardAgain, guardRulesChanged };
 }
 
@@ -74,15 +69,15 @@ function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunc
   // (app/open-terminal.ts). main.ts's state is read when a launch begins, and its
   // state again where a launch reads it after a wait.
   registerOpenTerminal(ipcMain, () => ({
-    withoutWindowLaunch, mainWindow: state.mainWindow, sessionsReady: state.sessionsReady, sessionControlReady: state.sessionControlReady, shouldBlockArchivedSession, getMeta, activeSessions,
-    reattachSession, fs, getCachedSession, shouldStartFresh, log, withForkProject, projects: activity.scheduling, DEFAULT_HARNESS, getHarness,
-    BrowserWindow, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
-    encodeProjectPath, PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv,
-    shellArgs, shellEnv, shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer,
-    launchedSessionError, giveTools, launchedSessionSettings, guardAgain, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
-    isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows,
-    startTerminalActivitySweep, wireSessionPty, endFailedStart, recordLaunchLink,
-    accounts: claudeAccounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
+    // The launch's own helpers (app/open-terminal-launch.ts).
+    ...{ withoutWindowLaunch, reattachSession, withForkProject, launchedSessionError, launchedSessionSettings, guardAgain, endFailedStart, recordLaunchLink },
+    // What main.ts holds.
+    ...{ mainWindow: state.mainWindow, sessionsReady: state.sessionsReady, sessionControlReady: state.sessionControlReady, getMeta, activeSessions, getCachedSession, log, projects: activity.scheduling },
+    ...{ DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR, endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge },
+    ...{ CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, accounts: claudeAccounts, accountWatch },
+    // The computer, its shells and the files of a session.
+    ...{ fs, os, path, process, BrowserWindow, shouldBlockArchivedSession, shouldStartFresh, resolveShell, isWslShell, windowsToWslPath, encodeProjectPath, readHead, findOpenSession },
+    ...{ shellArgs, shellEnv, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, claudeAccountPrefix, claudeConversationPrefix },
   }));
 }
 

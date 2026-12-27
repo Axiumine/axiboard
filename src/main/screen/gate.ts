@@ -20,7 +20,10 @@ import { isPasswordManager } from './private-apps';
 import { NotUnlocked } from './unlock';
 
 /** What the user is asked with. `code`: what the question of the system will show; null when there will be none. */
-export interface Asking { signal: AbortSignal; code: string | null }
+export interface Asking {
+  signal: AbortSignal;
+  code: string | null;
+}
 
 /** Who looks, or draws. */
 export interface Looker {
@@ -52,10 +55,7 @@ const MOST_CANCELLED = 2;
 const OFF: WhyNotSeen = ['Looking at the screen is turned off. The user can turn it on in Settings › Features.', 'Looking at the screen was turned off in Settings › Features › Screen.'];
 const LOCKED = 'The screen is locked, so nothing was looked at.';
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
-const PRIVATE: WhyNotSeen = [
-  'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
-  'A password manager is on the screen, so nothing was looked at. Close or hide it first.',
-];
+const PRIVATE: WhyNotSeen = ['A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.', 'A password manager is on the screen, so nothing was looked at. Close or hide it first.'];
 const CLOSED: WhyNotSeen = [
   'The user cancelled the unlocking of the screen twice, so nobody looks at it now. Do not ask again: they can turn it off and on again in Settings › Features › Screen.',
   'You cancelled the unlocking of the screen twice, so nobody looks at it now. To be asked again, turn it off and on in Settings › Features › Screen.',
@@ -109,7 +109,14 @@ export class Gate {
       if (this.cancelled >= MOST_CANCELLED) notSeen(CLOSED);
       const code = this.deps.eyes.unlockCode(looker.acts === true);
       const opened = this.ask(looker, wanted, { signal, code });
-      if (code !== null) this.unlocking = opened.catch(() => { /* Whoever asked is told. */ }).finally(() => { this.unlocking = null; });
+      if (code !== null)
+        this.unlocking = opened
+          .catch(() => {
+            /* Whoever asked is told. */
+          })
+          .finally(() => {
+            this.unlocking = null;
+          });
       await opened;
     } finally {
       this.opening -= 1;
@@ -119,14 +126,16 @@ export class Gate {
   /** The windows on the screen, when no password manager is among them. */
   async windows(): Promise<SeenWindow[]> {
     const windows = await this.deps.eyes.windows();
-    if (windows.some(window => !window.isOurs && (window.isPrivate === true || isPasswordManager(window)))) notSeen(PRIVATE);
+    if (windows.some((window) => !window.isOurs && (window.isPrivate === true || isPasswordManager(window)))) notSeen(PRIVATE);
     return windows;
   }
 
   /** Waits for the question that is open to end, or for this call to. */
   private async turn(looker: Looker, signal: AbortSignal): Promise<void> {
     if (signal.aborted) refuse(CANCELLED);
-    const ended = new Promise((resolve) => { signal.addEventListener('abort', resolve, { once: true }); });
+    const ended = new Promise((resolve) => {
+      signal.addEventListener('abort', resolve, { once: true });
+    });
     await Promise.race([this.unlocking, ended]);
     await this.check(looker, signal);
   }

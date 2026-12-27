@@ -73,11 +73,17 @@ describe('the Overview', () => {
   });
 
   it('is dragged with a mouse as soon as it moves, and by a finger that stays still first', async () => {
-    await act(async () => { askEdit('p'); });
+    await act(async () => {
+      askEdit('p');
+    });
     await page.tap('Continue');
     const [detector] = page.all(({ type }) => type === 'GestureDetector');
     const gesture = detector?.props.gesture as { of: { kind: string; does: Record<string, unknown> }[] };
-    expect(gesture.of.map(({ kind, does }) => [kind, does.minDistance, does.activateAfterLongPress])).toEqual([['pan', 5, undefined], ['pan', undefined, 250], ['tap', undefined, undefined]]);
+    expect(gesture.of.map(({ kind, does }) => [kind, does.minDistance, does.activateAfterLongPress])).toEqual([
+      ['pan', 5, undefined],
+      ['pan', undefined, 250],
+      ['tap', undefined, undefined],
+    ]);
     const fail = jest.fn();
     const onTouchesDown = gesture.of[0]?.does.onTouchesDown as (event: object, manager: object) => void;
     onTouchesDown({ pointerType: 2 }, { fail });

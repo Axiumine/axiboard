@@ -10,18 +10,34 @@ const { installProjectFlows } = require('../testing/project-flows-vm');
 async function markDone(project, { choice = { deleteWorktrees: false }, dirty = {}, running = false, schedules = [], detach = () => ({ ok: true }) } = {}) {
   const calls = { dialog: 0, updates: [], detached: [], alerts: [], stopped: 0, loaded: 0 };
   const context = vm.createContext({
-    window: { api: {
-      getProjectGitStatus: async () => ({ ok: true, byPath: Object.fromEntries((project.folders || []).map(f => [f.path, { git: true, dirty: !!dirty[f.path] }])) }),
-      updateProject: async (id, patch) => { calls.updates.push({ ...patch }); return { ok: true }; },
-      detachProjectFolder: async (id, p, opts) => { calls.detached.push({ path: p, ...opts }); return detach(p, opts); },
-    } },
+    window: {
+      api: {
+        getProjectGitStatus: async () => ({ ok: true, byPath: Object.fromEntries((project.folders || []).map((f) => [f.path, { git: true, dirty: !!dirty[f.path] }])) }),
+        updateProject: async (id, patch) => {
+          calls.updates.push({ ...patch });
+          return { ok: true };
+        },
+        detachProjectFolder: async (id, p, opts) => {
+          calls.detached.push({ path: p, ...opts });
+          return detach(p, opts);
+        },
+      },
+    },
     runningWorkInProject: () => ({ sessions: running ? [{}] : [], tasks: [], busy: [] }),
-    anyRunningWork: r => r.sessions.length > 0,
+    anyRunningWork: (r) => r.sessions.length > 0,
     schedulesForProject: () => schedules,
-    confirmMarkDone: async (_p, info) => { calls.dialog++; calls.info = info; return choice; },
-    stopRunningWork: async () => { calls.stopped++; },
-    alert: msg => calls.alerts.push(msg),
-    loadProjects: () => { calls.loaded++; },
+    confirmMarkDone: async (_p, info) => {
+      calls.dialog++;
+      calls.info = info;
+      return choice;
+    },
+    stopRunningWork: async () => {
+      calls.stopped++;
+    },
+    alert: (msg) => calls.alerts.push(msg),
+    loadProjects: () => {
+      calls.loaded++;
+    },
   });
   installProjectFlows(context);
   await context.toggleProjectDone(project);
@@ -30,7 +46,9 @@ async function markDone(project, { choice = { deleteWorktrees: false }, dirty = 
 }
 
 const withWorktrees = {
-  id: 'p1', name: 'Auth', status: 'active',
+  id: 'p1',
+  name: 'Auth',
+  status: 'active',
   folders: [
     { path: '/p/repos/api', mode: 'worktree', branch: 'auth' },
     { path: '/p/repos/web', mode: 'worktree', branch: 'auth' },
@@ -84,7 +102,7 @@ test('worktrees that could not be deleted are reported once, together', async ()
     choice: { deleteWorktrees: true },
     detach: () => ({ error: 'Could not remove the worktree: dirty', dirty: true }),
   });
-  assert.equal(calls.detached.length, 2, 'no retry with force behind the user\'s back');
+  assert.equal(calls.detached.length, 2, "no retry with force behind the user's back");
   assert.equal(calls.alerts.length, 1);
   assert.match(calls.alerts[0], /2 worktrees were not deleted/);
 });

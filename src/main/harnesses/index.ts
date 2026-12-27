@@ -44,7 +44,7 @@ function allHarnesses(): Harness[] {
 
 /** Harnesses that can actually be used on this machine. */
 function availableHarnesses(): Harness[] {
-  return allHarnesses().filter(h => h.available());
+  return allHarnesses().filter((h) => h.available());
 }
 
 /**
@@ -84,8 +84,13 @@ function progressBusyState({ level, titleBusy }: { level?: unknown; titleBusy?: 
 }
 
 const api = {
-  HARNESSES, DEFAULT_HARNESS, progressBusyState,
-  getHarness, allHarnesses, availableHarnesses,
-  harnessForFolder, transcriptPath,
+  HARNESSES,
+  DEFAULT_HARNESS,
+  progressBusyState,
+  getHarness,
+  allHarnesses,
+  availableHarnesses,
+  harnessForFolder,
+  transcriptPath,
 };
 Object.assign(module, { exports: api }); // module.exports itself would be untyped (`any`)

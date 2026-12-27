@@ -44,7 +44,7 @@ export function overviewSessions(): OverviewSession[] {
   for (const [id, entry] of openTerminals()) add(knownSessions().get(id) || entry.session);
   // A project's page: its sessions only.
   const projectId = own.overviewProjectScope();
-  return projectId ? sessions.filter(session => own.overviewProjectOf(session)?.id === projectId) : sessions;
+  return projectId ? sessions.filter((session) => own.overviewProjectOf(session)?.id === projectId) : sessions;
 }
 
 // The folders' lists and the project tree, which a test's world may not have.
@@ -52,7 +52,7 @@ const cachedFolders = (): { sessions?: OverviewSession[] }[] | undefined => oute
 const cachedTree = (): { projects?: { id: string; name: string }[] } | undefined => outer.app.cachedProjectTreeAll;
 
 /** The sessions of the folders' lists. */
-const listedSessions = (): OverviewSession[] => (cachedFolders() ?? []).flatMap(folder => folder.sessions ?? []);
+const listedSessions = (): OverviewSession[] => (cachedFolders() ?? []).flatMap((folder) => folder.sessions ?? []);
 
 type Filters = OverviewPrefs['filters'];
 type Chip = { label: string; clear: Record<string, unknown> };
@@ -65,7 +65,7 @@ type Choice = readonly [string, string];
 export function overviewAppliedPrefs(): OverviewPrefs {
   const prefs = own.ensureOverviewPrefs();
   if (!vars.scope) return prefs;
-  const folderKeys = new Set(own.overviewSessions().map(session => own.overviewFolderOf(session).key));
+  const folderKeys = new Set(own.overviewSessions().map((session) => own.overviewFolderOf(session).key));
   return SessionViewModel.scopeView(prefs, { inProject: true, folderKeys });
 }
 
@@ -76,7 +76,7 @@ function statusChips(f: Filters): Chip[] {
   if (f.status !== 'all') chips.push({ label: labelIn(outer.sessionStatusFilters(), f.status), clear: { status: 'all' } });
   if (f.pinned !== 'all') chips.push({ label: labelIn(outer.sessionPinFilters(), f.pinned), clear: { pinned: 'all' } });
   for (const cli of f.clis) {
-    chips.push({ label: cliName(cli), clear: { clis: f.clis.filter(c => c !== cli) } });
+    chips.push({ label: cliName(cli), clear: { clis: f.clis.filter((c) => c !== cli) } });
   }
   if (f.period !== 'any') chips.push({ label: labelIn(SessionViewModel.PERIODS, f.period), clear: { period: 'any' } });
   return chips;
@@ -89,7 +89,7 @@ function cliName(cli: string): string {
 
 function placeLabel(place: NonNullable<Filters['place']>): string {
   if (place.kind === 'folder') return own.overviewFolderLabel(place.path);
-  return (cachedTree()?.projects || []).find(p => p.id === place.id)?.name || 'Project';
+  return (cachedTree()?.projects || []).find((p) => p.id === place.id)?.name || 'Project';
 }
 
 /** The filters that hide sessions, as chips: a label, and the filter values that take each one off. */
@@ -105,15 +105,19 @@ export function drawOverviewHeader(counts: { total: number; running: number }, p
   const header = ovState.root?.querySelector<HTMLElement>('.ov-header');
   if (!header) return;
   const plural = counts.total === 1 ? '' : 's';
-  paintOverviewHeader(header, {
-    count: `${counts.total} session${plural} · ${counts.running} running`,
-    chips: own.overviewFilterChips().map(({ label, clear }) => ({ label, onClear: () => own.setOverviewPrefs({ filters: clear }) })),
-    pagerHidden: !paged || ovState.pages <= 1,
-    pageLabel: `${ovState.page + 1} / ${ovState.pages}`,
-    prevDisabled: ovState.page === 0,
-    nextDisabled: ovState.page >= ovState.pages - 1,
-    ...hiddenButtons(),
-  }, headerActions);
+  paintOverviewHeader(
+    header,
+    {
+      count: `${counts.total} session${plural} · ${counts.running} running`,
+      chips: own.overviewFilterChips().map(({ label, clear }) => ({ label, onClear: () => own.setOverviewPrefs({ filters: clear }) })),
+      pagerHidden: !paged || ovState.pages <= 1,
+      pageLabel: `${ovState.page + 1} / ${ovState.pages}`,
+      prevDisabled: ovState.page === 0,
+      nextDisabled: ovState.page >= ovState.pages - 1,
+      ...hiddenButtons(),
+    },
+    headerActions,
+  );
 }
 
 /** Which of the header's New session, pop-out and title are not shown. */
@@ -129,14 +133,22 @@ function hiddenButtons(): { newHidden: boolean; popOutHidden: boolean; titleHidd
 /** The live sessions on screen: the one that fills the page, or the docked ones and the cards of this page. */
 function shownIds(): string[] {
   const alone = own.overviewMaximizedId();
-  const cards = (ovState.layout?.shown ?? []).flatMap(group => group.cards.flatMap(card => card.id ?? []));
-  return (alone ? [alone] : [...outer.pruneOverviewDock(), ...cards]).filter(id => openTerminals().get(id)?.closed === false);
+  const cards = (ovState.layout?.shown ?? []).flatMap((group) => group.cards.flatMap((card) => card.id ?? []));
+  return (alone ? [alone] : [...outer.pruneOverviewDock(), ...cards]).filter((id) => openTerminals().get(id)?.closed === false);
 }
 
 /** What the header's buttons do. */
 export const headerActions: OverviewHeaderActions = {
-  onPrev: () => { own.turnOverviewPage(-1); },
-  onNext: () => { own.turnOverviewPage(1); },
-  onNew: button => { panel().showOverviewNewSession?.(button); },
-  onPopOut: () => { popOutAll(shownIds(), outer.popOutSession); },
+  onPrev: () => {
+    own.turnOverviewPage(-1);
+  },
+  onNext: () => {
+    own.turnOverviewPage(1);
+  },
+  onNew: (button) => {
+    panel().showOverviewNewSession?.(button);
+  },
+  onPopOut: () => {
+    popOutAll(shownIds(), outer.popOutSession);
+  },
 };

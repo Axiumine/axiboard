@@ -16,8 +16,16 @@ export function KCard({ title, meta, right, children }: { title?: string; meta?:
     <View style={styles.card}>
       {title || right ? (
         <View style={styles.cardHead}>
-          {title ? <Text style={styles.cardTitle} numberOfLines={1}>{title}</Text> : null}
-          {meta ? <Text style={styles.cardMeta} numberOfLines={1}>{meta}</Text> : null}
+          {title ? (
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : null}
+          {meta ? (
+            <Text style={styles.cardMeta} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
           <View style={styles.flex} />
           {right}
         </View>
@@ -57,13 +65,7 @@ export function KSeg<T extends string>({ options, value, onChange, label }: { op
       {options.map((option) => {
         const on = option.key === value;
         return (
-          <Pressable
-            key={option.key}
-            onPress={() => onChange(option.key)}
-            style={[styles.segBtn, on && styles.segBtnOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-          >
+          <Pressable key={option.key} onPress={() => onChange(option.key)} style={[styles.segBtn, on && styles.segBtnOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <Text style={[styles.segText, on && styles.segTextOn]}>{option.label}</Text>
           </Pressable>
         );
@@ -74,13 +76,7 @@ export function KSeg<T extends string>({ options, value, onChange, label }: { op
 
 export function KButton({ label, onPress, primary, danger, disabled, busy }: { label: string; onPress: () => void; primary?: boolean; danger?: boolean; disabled?: boolean; busy?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled || busy}
-      style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, (disabled || busy) && styles.buttonOff, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
-    >
+    <Pressable onPress={onPress} disabled={disabled || busy} style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, (disabled || busy) && styles.buttonOff, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}>
       {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       <Text style={[styles.buttonText, primary && styles.buttonTextPrimary, danger && styles.buttonTextDanger]}>{label}</Text>
     </Pressable>
@@ -99,11 +95,21 @@ export function SymbolRow({ item, onPress, extra }: { item: KnowledgeSymbol; onP
       <View style={styles.rowLine}>
         {item.hop != null ? <Text style={styles.hop}>{item.hop}</Text> : null}
         {item.risk !== undefined ? <RiskDot risk={item.risk} /> : null}
-        <Text style={styles.rowName} numberOfLines={1}>{item.name || item.qn}</Text>
+        <Text style={styles.rowName} numberOfLines={1}>
+          {item.name || item.qn}
+        </Text>
         {item.label ? <Text style={styles.label}>{item.label}</Text> : null}
-        {extra ? <Text style={styles.rowExtra} numberOfLines={1}>{extra}</Text> : null}
+        {extra ? (
+          <Text style={styles.rowExtra} numberOfLines={1}>
+            {extra}
+          </Text>
+        ) : null}
       </View>
-      {where ? <Text style={styles.rowWhere} numberOfLines={1} ellipsizeMode="head">{where}</Text> : null}
+      {where ? (
+        <Text style={styles.rowWhere} numberOfLines={1} ellipsizeMode="head">
+          {where}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -123,8 +129,14 @@ export function Chips({ items }: { items: { key: string; label: string; count?: 
 
 export const kstyles = StyleSheet.create({
   input: {
-    minHeight: 40, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, fontSize: 15,
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontSize: 15,
   },
   mono: { fontFamily: MONO, fontSize: 12.5 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
@@ -149,8 +161,16 @@ const styles = StyleSheet.create({
   segText: { color: colors.textDim, fontSize: 13.5, fontWeight: '600' },
   segTextOn: { color: colors.text },
   button: {
-    minHeight: 40, paddingHorizontal: spacing.md, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-    backgroundColor: colors.raised, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.raised,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
   },
   buttonPrimary: { backgroundColor: 'rgba(128,136,255,0.18)', borderColor: 'rgba(128,136,255,0.45)' },
   buttonOff: { opacity: 0.5 },

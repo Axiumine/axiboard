@@ -20,11 +20,11 @@ const { repositoryOf } = require('../src/main/merge-queue/repositories');
 const { removeGuards, installGuards } = require('../src/main/merge-queue/guards');
 
 const PACKAGE = { 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) };
-const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 const hook = (repo, name) => path.join(repo.root, '.git', 'hooks', name);
-const config = repo => path.join(repo.root, '.mq.toml');
-const excluded = repo => read(path.join(repo.root, '.git', 'info', 'exclude')) ?? '';
-const status = repo => git(repo.root, 'status', '--porcelain');
+const config = (repo) => path.join(repo.root, '.mq.toml');
+const excluded = (repo) => read(path.join(repo.root, '.git', 'info', 'exclude')) ?? '';
+const status = (repo) => git(repo.root, 'status', '--porcelain');
 
 function deps(projects, extra = {}) {
   const calls = [];
@@ -165,7 +165,10 @@ test('a file git ignores already needs no line; an exclude file without a last n
 
 test('projects of one repository share the set-up, taken back by the last', async () => {
   const repo = makeRepo(PACKAGE);
-  const on = deps([{ id: 'a', folders: [repo.root] }, { id: 'b', folders: [repo.root] }]);
+  const on = deps([
+    { id: 'a', folders: [repo.root] },
+    { id: 'b', folders: [repo.root] },
+  ]);
   await activate(on, 'a');
   await activate(on, 'b');
   await deactivate(on, 'a');
@@ -240,7 +243,7 @@ test('hooks of the user and a hooks folder elsewhere are left, and said', async 
   assert.equal(read(hook(elsewhere, 'pre-push')), null);
 });
 
-test('hooks git-mq installed before stay the user\'s; a failed install is said; an edited hook stays', async () => {
+test("hooks git-mq installed before stay the user's; a failed install is said; an edited hook stays", async () => {
   const repo = makeRepo(PACKAGE);
   const found = await repositoryOf(runGit, repo.root);
   await fakeProgram()(['hook', 'install'], { cwd: repo.root });
@@ -263,7 +266,7 @@ test('hooks git-mq installed before stay the user\'s; a failed install is said; 
   assert.equal(silent.hooks['pre-commit'], '');
 });
 
-test('the hook runs the app\'s program before one on the PATH, and that one only when the app\'s is gone', { skip: process.platform === 'win32' && 'the hook is run with sh' }, async () => {
+test("the hook runs the app's program before one on the PATH, and that one only when the app's is gone", { skip: process.platform === 'win32' && 'the hook is run with sh' }, async () => {
   const repo = makeRepo(PACKAGE);
   const found = await repositoryOf(runGit, repo.root);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mq-shim-'));
@@ -285,7 +288,7 @@ test('the hook runs the app\'s program before one on the PATH, and that one only
 
 test('the check keeps to four cores, and a Node project installs its packages when the lockfile changes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mq-gate-'));
-  const pkg = test => fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { test } }));
+  const pkg = (test) => fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { test } }));
   assert.match(gateCommand(dir, 'cargo test', 'linux'), /^export NO_COLOR=1 FORCE_COLOR=0 CARGO_BUILD_JOBS=4 .*; cargo test$/);
   assert.match(gateCommand(dir, 'npm test', 'linux'), /; npm test$/);
   pkg('jest --ci');
@@ -293,7 +296,11 @@ test('the check keeps to four cores, and a Node project installs its packages wh
   pkg('vitest run && node x.js');
   assert.match(gateCommand(dir, 'npm test', 'linux'), /; npm test$/);
   pkg('vitest run');
-  for (const [name, lock, install] of [['npm', 'package-lock.json', 'npm ci'], ['pnpm', 'pnpm-lock.yaml', 'pnpm install'], ['yarn', 'yarn.lock', 'yarn install']]) {
+  for (const [name, lock, install] of [
+    ['npm', 'package-lock.json', 'npm ci'],
+    ['pnpm', 'pnpm-lock.yaml', 'pnpm install'],
+    ['yarn', 'yarn.lock', 'yarn install'],
+  ]) {
     fs.writeFileSync(path.join(dir, lock), '');
     const command = gateCommand(dir, `${name} test`, 'linux');
     assert.ok(command.includes(`cmp -s ${lock} node_modules/.merge-queue-lock || { ${install}`), command);

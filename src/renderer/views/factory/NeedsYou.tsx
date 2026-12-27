@@ -35,7 +35,11 @@ interface RowActionsProps {
 }
 
 function RowActions({ job, busy, onMode, onDirect, onOpen }: Readonly<RowActionsProps>): ReactElement {
-  const button = (label: string, run: () => void): ReactElement => <button key={label} type="button" className="fx-btn" disabled={busy} onClick={run}>{label}</button>;
+  const button = (label: string, run: () => void): ReactElement => (
+    <button key={label} type="button" className="fx-btn" disabled={busy} onClick={run}>
+      {label}
+    </button>
+  );
   const buttons: Readonly<Record<RowAction, ReactElement>> = {
     answer: button(ROW_ACTION_LABELS.answer, () => onMode('answer')),
     'approve-spec': button(ROW_ACTION_LABELS['approve-spec'], () => onDirect({ op: 'approve-spec' })),
@@ -46,9 +50,13 @@ function RowActions({ job, busy, onMode, onDirect, onOpen }: Readonly<RowActions
   };
   return (
     <div className="fx-row-actions">
-      {rowActions(job).map(action => buttons[action])}
+      {rowActions(job).map((action) => buttons[action])}
       {button(OPEN_LABEL, () => onOpen(job))}
-      {job.pr && <a className="fx-row-pr" href={job.pr.url} target="_blank" rel="noreferrer">Open PR</a>}
+      {job.pr && (
+        <a className="fx-row-pr" href={job.pr.url} target="_blank" rel="noreferrer">
+          Open PR
+        </a>
+      )}
     </div>
   );
 }
@@ -65,22 +73,35 @@ function SpecPreview({ projectId, job, onRead }: SpecProps): ReactElement {
   const [open, setOpen] = useState(onRead !== undefined);
   const answer = useJobFile(projectId, job.id, open ? 'spec.md' : null, job.updatedAt);
   const isRead = open && answer !== null;
-  useEffect(() => { if (isRead) onRead?.(); }, [isRead, onRead]);
+  useEffect(() => {
+    if (isRead) onRead?.();
+  }, [isRead, onRead]);
   let body: ReactElement | null = null;
   if (open) {
     if (answer === null) body = <div className="fx-file-note">{FILE_NOTES.loading}</div>;
-    else if ('error' in answer) body = <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
+    else if ('error' in answer)
+      body = (
+        <div className="fx-file-note fx-error" role="alert">
+          {answer.error}
+        </div>
+      );
     else body = answer.text === null ? <div className="fx-file-note">{SPEC_LABELS.missing}</div> : <Markdown text={answer.text} className="fx-file-markdown fx-spec-preview" />;
   }
   return (
     <div className="fx-spec">
-      <button type="button" className="fx-link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>{specToggleLabel(open)}</button>
+      <button type="button" className="fx-link-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {specToggleLabel(open)}
+      </button>
       {body}
     </div>
   );
 }
 
-interface Asked { at: AskPlace | null; row: RefObject<HTMLLIElement | null>; show: () => void }
+interface Asked {
+  at: AskPlace | null;
+  row: RefObject<HTMLLIElement | null>;
+  show: () => void;
+}
 
 /**
  * The entry a widget asked for comes into sight, with the box of its answer ready to write in; `show` does it again when its
@@ -94,7 +115,9 @@ function useAsked(projectId: string, jobId: string): Asked {
     if (asked === 'answer') keepTabState(projectId, modeKey(jobId), 'answer');
     return asked;
   });
-  const show = useCallback((): void => { row.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  const show = useCallback((): void => {
+    row.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   useEffect(() => {
     if (!at) return;
     forgetWantedAsk(projectId);
@@ -105,18 +128,46 @@ function useAsked(projectId: string, jobId: string): Asked {
   return { at, row, show };
 }
 
+interface RowComposerProps {
+  readonly projectId: string;
+  readonly jobId: string;
+  readonly mode: Mode;
+  readonly busy: boolean;
+  readonly send: (text: string) => Promise<void>;
+  readonly onCancel: () => void;
+}
+
+/** The box of the words an action of a row needs. */
+function RowComposer({ projectId, jobId, mode, busy, send, onCancel }: RowComposerProps): ReactElement {
+  const help = mode === 'changes' ? { help: SPEC_HELP } : {};
+  return (
+    <Composer
+      key={mode}
+      projectId={projectId}
+      slot={`row:${jobId}:${mode}`}
+      label={COMPOSERS[mode].label}
+      submitLabel={COMPOSERS[mode].submit}
+      {...help}
+      busy={busy}
+      onSubmit={(text) => {
+        void send(text);
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
 function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; job: FactoryJobView; onOpen: (job: FactoryJobView) => void }>): ReactElement {
   // Before the mode: it opens the box that was asked for.
   const { at, row, show } = useAsked(projectId, job.id);
   const [mode, setMode] = useTabState<Mode | null>(projectId, modeKey(job.id), null);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const send = async (text: string): Promise<void> => {
-    if (mode && await runJob(job.id, wordsOf(mode, text))) {
+    if (mode && (await runJob(job.id, wordsOf(mode, text)))) {
       forgetComposer(projectId, `row:${job.id}:${mode}`);
       setMode(null);
     }
   };
-  const help = mode === 'changes' ? { help: SPEC_HELP } : {};
   return (
     <li ref={row} className="fx-row" data-job={job.id}>
       <div className="fx-row-head">
@@ -126,10 +177,24 @@ function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; j
       </div>
       {isLocalReady(job) ? <LocalMergeNote job={job} /> : <div className="fx-row-question">{questionOf(job)}</div>}
       {isSpecReview(job) && <SpecPreview projectId={projectId} job={job} onRead={at === 'spec' ? show : undefined} />}
-      {mode
-        ? <Composer key={mode} projectId={projectId} slot={`row:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} {...help} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />
-        : <RowActions job={job} busy={busy} onMode={setMode} onDirect={action => { void runJob(job.id, action); }} onOpen={onOpen} />}
-      {error && <div className="fx-row-error" role="alert">{error}</div>}
+      {mode ? (
+        <RowComposer projectId={projectId} jobId={job.id} mode={mode} busy={busy} send={send} onCancel={() => setMode(null)} />
+      ) : (
+        <RowActions
+          job={job}
+          busy={busy}
+          onMode={setMode}
+          onDirect={(action) => {
+            void runJob(job.id, action);
+          }}
+          onOpen={onOpen}
+        />
+      )}
+      {error && (
+        <div className="fx-row-error" role="alert">
+          {error}
+        </div>
+      )}
     </li>
   );
 }
@@ -138,9 +203,13 @@ function Part({ label, className, jobs, projectId, onOpen }: Readonly<{ label: s
   if (jobs.length === 0) return null;
   return (
     <section className={className} aria-label={label}>
-      <h3 className="fx-section-head">{label} <span className="fx-section-count">{jobs.length}</span></h3>
+      <h3 className="fx-section-head">
+        {label} <span className="fx-section-count">{jobs.length}</span>
+      </h3>
       <ul className="fx-needs-list">
-        {jobs.map(job => <NeedsYouRow key={job.id} projectId={projectId} job={job} onOpen={onOpen} />)}
+        {jobs.map((job) => (
+          <NeedsYouRow key={job.id} projectId={projectId} job={job} onOpen={onOpen} />
+        ))}
       </ul>
     </section>
   );

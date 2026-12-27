@@ -11,7 +11,7 @@ import { checkInstaller, urlKey } from '../../../common/installers/model';
 const A = { url: 'https://github.com/a/one', description: 'One.', category: 'Design' };
 const B = { url: 'https://github.com/a/two', description: 'Two.', category: 'Tools' };
 
-test('an exported list reads back as it was, without what is the database\'s', () => {
+test("an exported list reads back as it was, without what is the database's", () => {
   const kept = { ...A, id: '1', origin: 'own' };
   const text = installersFile([kept, B]);
   expect(text.endsWith('\n')).toBe(true);
@@ -44,5 +44,5 @@ test('default-installers.json: every entry is right, in clean text, with a link 
 
 test('default-installers.json: a category is always spelled the same way', () => {
   const spelled = new Set(DEFAULTS.installers.map(({ category }) => category));
-  expect(new Set([...spelled].map(category => category.toLowerCase())).size).toBe(spelled.size);
+  expect(new Set([...spelled].map((category) => category.toLowerCase())).size).toBe(spelled.size);
 });

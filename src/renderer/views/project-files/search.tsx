@@ -43,25 +43,50 @@ export type { SearchFile, SearchMatch, SearchOptions, SearchState };
 
 // --- What this view reads of the Files tab (files-tab.tsx, its old page globals), when it runs ---
 
-interface SelectableEditor { selectRange?(line: number, column: number, length: number): void; editorView?: { dom: Element; state: { sliceDoc(from: number, to: number): string; selection: { main: { from: number; to: number } } } } | null }
-interface ProjectEditor { root?: string | null; rel?: string | null; panel?: SelectableEditor | null }
+interface SelectableEditor {
+  selectRange?(line: number, column: number, length: number): void;
+  editorView?: { dom: Element; state: { sliceDoc(from: number, to: number): string; selection: { main: { from: number; to: number } } } } | null;
+}
+interface ProjectEditor {
+  root?: string | null;
+  rel?: string | null;
+  panel?: SelectableEditor | null;
+}
 
 /** The editors of the Files tab, as this view uses them. */
 const projectEditors = (): { get(id: string): ProjectEditor | undefined } => tabProjectEditors;
 
 // A method's parameter is not held to its caller's type: the project of the Files tab is the page's.
-const showProject = (project: FilesProject, tab: string): void => { const show: { to(project: FilesProject, tab: string): void }['to'] = showProjectTab; show(project, tab); };
+const showProject = (project: FilesProject, tab: string): void => {
+  const show: { to(project: FilesProject, tab: string): void }['to'] = showProjectTab;
+  show(project, tab);
+};
 
 export function filesSearchState(project: FilesProject, root: string): SearchState {
   const state = tabFilesState(project, root);
   if (!state.search) {
     const last = tabFilesUi(project).lastSearch || {};
     state.search = {
-      query: '', replace: '', matchCase: false, wholeWord: false, isRegex: false, preserveCase: false,
-      include: '', exclude: '', includeIgnored: false, showReplace: false, showDetails: false,
+      query: '',
+      replace: '',
+      matchCase: false,
+      wholeWord: false,
+      isRegex: false,
+      preserveCase: false,
+      include: '',
+      exclude: '',
+      includeIgnored: false,
+      showReplace: false,
+      showDetails: false,
       ...last,
-      results: null, error: '', notice: '', running: false, request: 0,
-      collapsed: new Set(), shown: FILES_SEARCH_PAGE, timer: null,
+      results: null,
+      error: '',
+      notice: '',
+      running: false,
+      request: 0,
+      collapsed: new Set(),
+      shown: FILES_SEARCH_PAGE,
+      timer: null,
     };
     // The query carried over from another folder runs here as soon as the view opens.
     state.search.pending = !!state.search.query;
@@ -102,7 +127,9 @@ export function filesSearchHeadHandlers(project: FilesProject, root: string, bod
   const s = filesSearchState(project, root);
   const container = () => body.querySelector<HTMLElement>('#ws-search');
   return {
-    'search-refresh': () => { void runFilesSearch(project, root, container()); },
+    'search-refresh': () => {
+      void runFilesSearch(project, root, container());
+    },
     'search-clear': () => {
       s.query = '';
       s.results = null;
@@ -117,8 +144,8 @@ export function filesSearchHeadHandlers(project: FilesProject, root: string, bod
     'search-collapse': () => {
       const files = s.results?.files || [];
       // Collapse all, or expand all when everything is collapsed already.
-      const all = files.length && files.every(f => s.collapsed.has(f.path));
-      s.collapsed = all ? new Set() : new Set(files.map(f => f.path));
+      const all = files.length && files.every((f) => s.collapsed.has(f.path));
+      s.collapsed = all ? new Set() : new Set(files.map((f) => f.path));
       paintSearchResults(project, root, container());
     },
   };
@@ -130,11 +157,21 @@ export function searchToggleHtml(opt: string, label: string, icon: string, on: b
 
 function formActions(project: FilesProject, root: string, container: HTMLElement): FormActions {
   return {
-    remember: () => { rememberSearch(project, filesSearchState(project, root)); },
-    run: () => { void runFilesSearch(project, root, container); },
-    repaint: () => { paintSearchResults(project, root, container); },
-    redraw: () => { renderFilesSearch(project, root, container); },
-    replaceAll: () => { void replaceAllResults(project, root, container); },
+    remember: () => {
+      rememberSearch(project, filesSearchState(project, root));
+    },
+    run: () => {
+      void runFilesSearch(project, root, container);
+    },
+    repaint: () => {
+      paintSearchResults(project, root, container);
+    },
+    redraw: () => {
+      renderFilesSearch(project, root, container);
+    },
+    replaceAll: () => {
+      void replaceAllResults(project, root, container);
+    },
   };
 }
 
@@ -167,7 +204,11 @@ function liveSearchContainer(container: Container, root: string): Container {
 function refusal(s: SearchState): string | null {
   if (!s.query) return '';
   // A bad pattern is reported at once, without asking the main process.
-  try { TextSearch.buildSearchRegExp(searchOptionsOf(s)); } catch (err) { return saidBy(err); }
+  try {
+    TextSearch.buildSearchRegExp(searchOptionsOf(s));
+  } catch (err) {
+    return saidBy(err);
+  }
   return null;
 }
 
@@ -175,7 +216,7 @@ function settleSearch(s: SearchState, result: SearchResults | null | undefined):
   s.running = false;
   s.shown = FILES_SEARCH_PAGE;
   s.results = result?.ok ? result : null;
-  s.error = result?.ok ? '' : (result?.error || 'The search failed.');
+  s.error = result?.ok ? '' : result?.error || 'The search failed.';
 }
 
 export async function runFilesSearch(project: FilesProject, root: string, container: Container): Promise<void> {
@@ -218,9 +259,15 @@ const nameOf = (path: string): { name: string; dir: string } => ({ name: pathBas
 
 function resultActions(project: FilesProject, root: string, container: HTMLElement): ResultActions {
   return {
-    repaint: () => { paintSearchResults(project, root, container); },
-    dismissFile: (file) => { dismissSearchFile(project, root, container, file); },
-    dismissMatch: (file, match) => { dismissSearchMatch(project, root, container, { file, match }); },
+    repaint: () => {
+      paintSearchResults(project, root, container);
+    },
+    dismissFile: (file) => {
+      dismissSearchFile(project, root, container, file);
+    },
+    dismissMatch: (file, match) => {
+      dismissSearchMatch(project, root, container, { file, match });
+    },
     replace: (files) => replaceSearchMatches(project, root, container, files),
     open: (file, match, row) => openSearchMatch(project, root, { file, match }, row),
   };
@@ -243,12 +290,12 @@ export async function openSearchMatch(project: FilesProject, root: string, { fil
 
 function dropResultFile(s: SearchState, file: SearchFile): void {
   const found = present(s.results, 'search results');
-  Object.assign(found, { files: found.files?.filter(f => f !== file) });
+  Object.assign(found, { files: found.files?.filter((f) => f !== file) });
 }
 
 export function dismissSearchMatch(project: FilesProject, root: string, container: Container, { file, match }: { file: SearchFile; match: SearchMatch }): void {
   const s = filesSearchState(project, root);
-  file.matches = file.matches.filter(m => m !== match);
+  file.matches = file.matches.filter((m) => m !== match);
   if (!file.matches.length) dropResultFile(s, file);
   paintSearchResults(project, root, container);
 }
@@ -261,9 +308,12 @@ export function dismissSearchFile(project: FilesProject, root: string, container
 
 export async function replaceSearchMatches(project: FilesProject, root: string, container: Container, files: SearchFile[]): Promise<void> {
   const s = filesSearchState(project, root);
-  const options = { ...searchOptionsOf(s), replace: s.replace, files: files.map(f => ({ path: f.path, matches: f.matches.map(({ line, column, length, text }) => ({ line, column, length, text })) })) };
+  const options = { ...searchOptionsOf(s), replace: s.replace, files: files.map((f) => ({ path: f.path, matches: f.matches.map(({ line, column, length, text }) => ({ line, column, length, text })) })) };
   const result = await asked(() => window.api.replaceInProjectFiles(root, options));
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not replace.'); return; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not replace.');
+    return;
+  }
   await runFilesSearch(project, root, container);
   s.notice = replaceNotice(result);
   const live = liveSearchContainer(container, root);
@@ -272,7 +322,11 @@ export async function replaceSearchMatches(project: FilesProject, root: string, 
 
 export async function replaceAllResults(project: FilesProject, root: string, container: Container): Promise<void> {
   const s = filesSearchState(project, root);
-  if (!s.showReplace) { s.showReplace = true; renderFilesSearch(project, root, container); return; }
+  if (!s.showReplace) {
+    s.showReplace = true;
+    renderFilesSearch(project, root, container);
+    return;
+  }
   const files = s.results?.files || [];
   const { files: fileCount, matches } = searchCounts(s.results);
   if (!matches) return;
@@ -287,8 +341,7 @@ function platform(): string | undefined {
   return page.api?.platform;
 }
 
-const isSearchShortcut = (e: KeyboardEvent): boolean =>
-  (platform() === 'darwin' ? e.metaKey : e.ctrlKey) && e.shiftKey && !e.altKey && ['KeyF', 'KeyH', 'KeyE'].includes(e.code);
+const isSearchShortcut = (e: KeyboardEvent): boolean => (platform() === 'darwin' ? e.metaKey : e.ctrlKey) && e.shiftKey && !e.altKey && ['KeyF', 'KeyH', 'KeyE'].includes(e.code);
 
 /** The Files tab on screen and its project; null when there is none. */
 function shownFilesTab(): { body: HTMLElement; project: FilesProject } | null {
@@ -304,7 +357,10 @@ function takeSelection(projectId: string, s: SearchState): void {
   const active = activeElementInPage();
   if (!view || !active || !view.dom.contains(active)) return;
   const sel = view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
-  if (sel && !sel.includes('\n')) { s.query = sel; s.pending = true; }
+  if (sel && !sel.includes('\n')) {
+    s.query = sel;
+    s.pending = true;
+  }
 }
 
 function openSearchView({ body, project }: { body: HTMLElement; project: FilesProject }, replace: boolean): void {

@@ -28,17 +28,17 @@ const isRunning = async (id: string): Promise<boolean> => (await window.api.getA
 /** Whether main has seen the session end. */
 async function ended(id: string): Promise<boolean> {
   for (let tries = 0; tries < 50; tries++) {
-    if (!await isRunning(id)) return true;
-    await new Promise(resolve => setTimeout(resolve, STOP_STEP_MS));
+    if (!(await isRunning(id))) return true;
+    await new Promise((resolve) => setTimeout(resolve, STOP_STEP_MS));
   }
   return false;
 }
 
 /** Null when it stopped; else why the session is as it was. */
 async function stop(id: string): Promise<RestartAnswer | null> {
-  if (!await isRunning(id)) return { ok: false, isOver: true, error: 'This session is not running any more.' };
+  if (!(await isRunning(id))) return { ok: false, isOver: true, error: 'This session is not running any more.' };
   const stopped = await window.api.stopSession(id);
-  return stopped?.ok && await ended(id) ? null : { ok: false, error: stopped?.error || 'The session did not stop, so it was not resumed.' };
+  return stopped?.ok && (await ended(id)) ? null : { ok: false, error: stopped?.error || 'The session did not stop, so it was not resumed.' };
 }
 
 /** Not in the Cards: they draw a terminal that starts by themselves, and to show it from here would close them. */
@@ -71,7 +71,7 @@ async function resume(session: AppSession, isShown: boolean): Promise<RestartAns
 async function stopAndResume(session: AppSession, isShown: boolean): Promise<RestartAnswer> {
   const { sessionId } = session;
   const hadItsWindow = !!openSessions.get(sessionId)?.shadow;
-  const answer = await stop(sessionId) ?? await resume(session, isShown && !hadItsWindow);
+  const answer = (await stop(sessionId)) ?? (await resume(session, isShown && !hadItsWindow));
   if (answer.ok && hadItsWindow) popOutSession(sessionId);
   return answer;
 }
@@ -79,10 +79,10 @@ async function stopAndResume(session: AppSession, isShown: boolean): Promise<Res
 async function restartNow(id: string, isShown: boolean): Promise<RestartAnswer> {
   let restarted: (() => void) | null = null;
   try {
-    const session = openSessions.get(id)?.session ?? await sessionToOpen(id);
+    const session = openSessions.get(id)?.session ?? (await sessionToOpen(id));
     if (!session) return { ok: false, isOver: true, error: 'This session is no longer here.' };
     // Asked before it stops: an archived one would not open again without a yes.
-    if (!await unarchiveSessionBeforeOpen(session)) return { ok: true };
+    if (!(await unarchiveSessionBeforeOpen(session))) return { ok: true };
     // Its end is not for good: the terminal's history and what is typed in its Chat stay (ipc.ts).
     restarted = markRestarting(id);
     return await stopAndResume(session, isShown);
@@ -96,10 +96,12 @@ async function restartNow(id: string, isShown: boolean): Promise<RestartAnswer> 
 
 /** With `isShown` the session comes in front once it is resumed. It never rejects. */
 export async function restartSession(id: string, { isShown = false }: { isShown?: boolean } = {}): Promise<RestartAnswer> {
-  if (projectWindow()) return await window.api.runInMainWindow('restartSession', [id, { isShown }]) ? { ok: true } : { ok: false, error: 'The main window is not open.' };
+  if (projectWindow()) return (await window.api.runInMainWindow('restartSession', [id, { isShown }])) ? { ok: true } : { ok: false, error: 'The main window is not open.' };
   const before = onTheirWay.get(id);
   if (before) return before;
-  const restart = restartNow(id, isShown).finally(() => { onTheirWay.delete(id); });
+  const restart = restartNow(id, isShown).finally(() => {
+    onTheirWay.delete(id);
+  });
   onTheirWay.set(id, restart);
   return restart;
 }

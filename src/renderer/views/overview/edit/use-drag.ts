@@ -40,8 +40,7 @@ export interface Places {
   ghost: RefObject<HTMLDivElement | null>;
 }
 
-export const usePlaces = (): Places =>
-  useState<Places>(() => ({ editor: createRef(), stage: createRef(), board: createRef(), ghost: createRef() }))[0];
+export const usePlaces = (): Places => useState<Places>(() => ({ editor: createRef(), stage: createRef(), board: createRef(), ghost: createRef() }))[0];
 
 interface DragOf {
   id: string;
@@ -175,7 +174,7 @@ export interface DragHandle {
 /** What a press on `handle` holds; null when that widget is not in the grid any more. */
 function dragOf(id: string, how: How, handle: HTMLElement, { places, store }: { places: Places; store: EditStore }): DragOf | null {
   if (how === 'new') return { id, how, item: null, mover: places.ghost.current };
-  const item = store.state().edit.items.find(one => one.id === id);
+  const item = store.state().edit.items.find((one) => one.id === id);
   return item ? { id, how, item, mover: how === 'move' ? handle.closest<HTMLElement>('[data-slot]') : null } : null;
 }
 
@@ -184,27 +183,41 @@ export function useDrag(places: Places, store: EditStore): DragHandle {
   const now = useRef<{ drag: Drag; stop: () => void } | null>(null);
   const isJustOver = useRef(false);
 
-  const press = useCallback((event: ReactPointerEvent<HTMLElement>, id: string, how: How) => {
-    if (now.current || event.button !== 0 || !event.isPrimary || store.state().isSaving) return;
-    const handle = event.currentTarget;
-    const what = dragOf(id, how, handle, { places, store });
-    if (!what) return;
-    const drag = new Drag(what, event.nativeEvent, places, {
-      onHold: setHeld,
-      onEnd: (ended, to, wasHeld) => {
-        now.current = null;
-        setHeld(null);
-        if (to) store.drop(ended, to);
-        // The click comes before any timer.
-        isJustOver.current = wasHeld;
-        setTimeout(() => { isJustOver.current = false; });
-      },
-    });
-    const stop = followPointer(handle, event.nativeEvent, { onMove: (dx, dy) => { drag.move(dx, dy); }, onEnd: (isReleased) => { drag.end(isReleased); } });
-    now.current = { drag, stop };
-  }, [places, store]);
+  const press = useCallback(
+    (event: ReactPointerEvent<HTMLElement>, id: string, how: How) => {
+      if (now.current || event.button !== 0 || !event.isPrimary || store.state().isSaving) return;
+      const handle = event.currentTarget;
+      const what = dragOf(id, how, handle, { places, store });
+      if (!what) return;
+      const drag = new Drag(what, event.nativeEvent, places, {
+        onHold: setHeld,
+        onEnd: (ended, to, wasHeld) => {
+          now.current = null;
+          setHeld(null);
+          if (to) store.drop(ended, to);
+          // The click comes before any timer.
+          isJustOver.current = wasHeld;
+          setTimeout(() => {
+            isJustOver.current = false;
+          });
+        },
+      });
+      const stop = followPointer(handle, event.nativeEvent, {
+        onMove: (dx, dy) => {
+          drag.move(dx, dy);
+        },
+        onEnd: (isReleased) => {
+          drag.end(isReleased);
+        },
+      });
+      now.current = { drag, stop };
+    },
+    [places, store],
+  );
 
-  const putBack = useCallback(() => { now.current?.stop(); }, []);
+  const putBack = useCallback(() => {
+    now.current?.stop();
+  }, []);
   useEffect(() => putBack, [putBack]);
   const isHeld = useCallback(() => now.current?.drag.isHeld === true, []);
   const isDragClick = useCallback(() => isJustOver.current, []);

@@ -28,7 +28,7 @@ afterEach(() => {
 
 const el = (id: string): HTMLElement => must(document.getElementById(id));
 const cell = (key: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-day="${key}"]`));
-const rows = (): string[] => [...document.querySelectorAll('.sc-row')].map(r => r.textContent);
+const rows = (): string[] => [...document.querySelectorAll('.sc-row')].map((r) => r.textContent);
 
 function open(extra: Partial<Parameters<typeof showScheduleCalendar>[0]> = {}) {
   const onOpen = vi.fn();
@@ -50,7 +50,7 @@ test('it opens on the month of today, with the weekday names, the days and the t
 test('a day shows its first three tasks and says how many more', () => {
   open();
   const day = cell('2026-12-24');
-  expect([...day.querySelectorAll('.sc-chip')].map(c => c.textContent)).toEqual(['Poll', 'Digest', 'Release notes']);
+  expect([...day.querySelectorAll('.sc-chip')].map((c) => c.textContent)).toEqual(['Poll', 'Digest', 'Release notes']);
   expect(day.querySelector('.sc-more')?.textContent).toBe('+2 more');
   expect(cell('2026-12-10').querySelector('.sc-chip')?.className).toContain('sc-chip--done');
   expect(cell('2026-12-12').querySelector('.sc-chip')?.className).toContain('sc-chip--missed');
@@ -80,7 +80,7 @@ test('the arrows move by month, choosing the first day or today, and Today comes
   fireEvent.click(el('sc-next'));
   expect(el('sc-month').textContent).toBe(new Date(2027, 0, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
   expect(cell('2027-01-01').className).toContain('sc-day--chosen');
-  expect([...cell('2027-01-20').querySelectorAll('.sc-chip')].map(c => c.textContent)).toEqual(['Poll', 'January']);
+  expect([...cell('2027-01-20').querySelectorAll('.sc-chip')].map((c) => c.textContent)).toEqual(['Poll', 'January']);
   fireEvent.click(el('sc-prev'));
   fireEvent.click(el('sc-prev'));
   expect(el('sc-month').textContent).toBe(new Date(2026, 10, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
@@ -106,10 +106,12 @@ test('a task chosen from the list closes the calendar and is given to the caller
 test('it says how many tasks are not shown, and nothing when all are', () => {
   open({ skipped: 2 });
   expect(el('sc-note').textContent).toBe('2 tasks are off or paused, and not shown.');
-  cleanup(); document.body.innerHTML = '';
+  cleanup();
+  document.body.innerHTML = '';
   open({ skipped: 1 });
   expect(el('sc-note').textContent).toBe('1 task is off or paused, and not shown.');
-  cleanup(); document.body.innerHTML = '';
+  cleanup();
+  document.body.innerHTML = '';
   open();
   expect(document.getElementById('sc-note')).toBeNull();
 });

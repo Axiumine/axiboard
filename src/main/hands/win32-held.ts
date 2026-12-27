@@ -26,7 +26,12 @@ interface HeldDeps {
   holds: (held: readonly Held[]) => void;
 }
 
-interface Down { held: Held; number: number; up: Input; isLate: boolean }
+interface Down {
+  held: Held;
+  number: number;
+  up: Input;
+  isLate: boolean;
+}
 
 const nameOf = (held: Held): string => ('key' in held ? `key ${held.key}` : held.button);
 
@@ -77,11 +82,13 @@ export class Win32Held {
   letGoOfLate(): void {
     const late = [...this.down.values()].filter(({ isLate }) => isLate).reverse();
     if (!late.length || !this.deps.targets.isOpen()) return;
-    tryAll(late.map(down => () => {
-      // The user may have clicked since, and then it is up.
-      if (this.deps.isDown(down.number) && this.mayDrop(down)) this.deps.input.make(...this.givingUp(down), down.up);
-      this.forgetIfUp(down);
-    }));
+    tryAll(
+      late.map((down) => () => {
+        // The user may have clicked since, and then it is up.
+        if (this.deps.isDown(down.number) && this.mayDrop(down)) this.deps.input.make(...this.givingUp(down), down.up);
+        this.forgetIfUp(down);
+      }),
+    );
   }
 
   /** Of these too, which hands that are gone left down. Whether nothing is down any more. */
@@ -96,7 +103,7 @@ export class Win32Held {
   private mayDrop({ held }: Down): boolean {
     if ('key' in held || !held.isDrag) return true;
     const { targets, pointer } = this.deps;
-    return [targets.front(), targets.under(pointer())].some(there => there !== null && there.id === held.window);
+    return [targets.front(), targets.under(pointer())].some((there) => there !== null && there.id === held.window);
   }
 
   /** What is dragged is given up with Escape, once, and only in its own window: in another it would be an answer. */

@@ -20,12 +20,16 @@ const { ImageAnswer } = require(srcPaths.file('tool-image'));
 /** @typedef {import('../src/common/screen-drawing').ShownDrawing['marks'][number]} Mark */
 
 /** @param {Mark} mark @returns {Area} */
-const placeOf = mark => ('area' in mark ? mark.area : { ...('at' in mark ? mark.at : mark.from), width: 10, height: 10 });
+const placeOf = (mark) => ('area' in mark ? mark.area : { ...('at' in mark ? mark.at : mark.from), width: 10, height: 10 });
 
 /** @param {{ on?: boolean, locked?: boolean } & NonNullable<Parameters<typeof fakeEyes>[0]>} [options] */
 function lookingWorld({ on = true, locked = false, ...screen } = {}) {
   const state = {
-    on, locked, isAsking: false, isActing: false, hasEnded: false,
+    on,
+    locked,
+    isAsking: false,
+    isActing: false,
+    hasEnded: false,
     asked: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     taken: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     drawn: /** @type {unknown[]} */ ([]),
@@ -45,20 +49,49 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
     showing: /** @type {() => Promise<void>} */ (() => Promise.resolve()),
   };
   const fake = fakeEyes(screen);
-  const goes = () => { const { gone } = state; state.gone = () => {}; gone(); };
+  const goes = () => {
+    const { gone } = state;
+    state.gone = () => {};
+    gone();
+  };
   /** @type {import('../src/main/screen/marking').DrawingWindows} */
   const drawings = {
-    show: async (drawing, gone = () => {}) => { goes(); state.drawn.push(drawing); await state.showing(); state.gone = gone; },
-    clear: () => { state.drawn.push('cleared'); goes(); },
-    extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => state.owned.includes(id), shows: at => !state.offScreen(at),
+    show: async (drawing, gone = () => {}) => {
+      goes();
+      state.drawn.push(drawing);
+      await state.showing();
+      state.gone = gone;
+    },
+    clear: () => {
+      state.drawn.push('cleared');
+      goes();
+    },
+    extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf),
+    owns: (id) => state.owned.includes(id),
+    shows: (at) => !state.offScreen(at),
   };
   const looks = new Looks({
-    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, isActing: () => state.isActing, inFront: () => state.front, isSign: id => state.signs.includes(id), drawings,
+    eyes: fake.eyes,
+    isOn: () => state.on,
+    isLocked: () => Promise.resolve(state.locked),
+    isAsking: () => state.isAsking,
+    isActing: () => state.isActing,
+    inFront: () => state.front,
+    isSign: (id) => state.signs.includes(id),
+    drawings,
   });
   /** @type {Looker} */
   const looker = {
-    id: 's1', name: 'Fix the parser', allow: (what, asked) => { state.asked.push(what); return state.yes(what, asked); }, mayStill: () => !state.hasEnded,
-    takeBack: (what) => { state.taken.push(what); },
+    id: 's1',
+    name: 'Fix the parser',
+    allow: (what, asked) => {
+      state.asked.push(what);
+      return state.yes(what, asked);
+    },
+    mayStill: () => !state.hasEnded,
+    takeBack: (what) => {
+      state.taken.push(what);
+    },
   };
   const look = async (/** @type {Parameters<typeof looks.look>[1]} */ args = {}, who = looker) => {
     const answer = await looks.look(who, args);
@@ -71,6 +104,6 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
 }
 
 /** For assert.rejects: a refusal with these words. @param {RegExp} reason */
-const saying = reason => (/** @type {unknown} */ err) => err instanceof Refusal && reason.test(err.message);
+const saying = (reason) => (/** @type {unknown} */ err) => err instanceof Refusal && reason.test(err.message);
 
 module.exports = { lookingWorld, saying };

@@ -18,19 +18,63 @@ export type PlanWords =
   | { wants: 'which-plan' };
 
 /** A plan on the screen that can still change: what it asks the user, and the projects there are, by name. */
-export interface OnBoard { questions: readonly string[]; projects: readonly string[] }
+export interface OnBoard {
+  questions: readonly string[];
+  projects: readonly string[];
+}
 
 /** Wherever they are in the sentence: they are said to who listens, and to nobody else. */
 const ANYWHERE = phrases(
-  'aiutami a ragionare', 'aiutami a ragionarci', 'aiutami a pensare', 'aiutami a pensarci', 'aiutami a pianificare', 'ragioniamo', 'ragioniamoci', 'ragiona con me',
-  'dimmi cosa faresti', 'dimmi che cosa faresti', 'dimmi come faresti', 'mi dici cosa faresti', 'mi dici che cosa faresti', 'mi dici come faresti',
-  'help me think', 'help me reason', 'help me plan', 'let\'s think', 'think it through with me',
-  'tell me what you would do', 'tell me what you\'d do', 'tell me how you would do', 'tell me how you\'d do',
+  'aiutami a ragionare',
+  'aiutami a ragionarci',
+  'aiutami a pensare',
+  'aiutami a pensarci',
+  'aiutami a pianificare',
+  'ragioniamo',
+  'ragioniamoci',
+  'ragiona con me',
+  'dimmi cosa faresti',
+  'dimmi che cosa faresti',
+  'dimmi come faresti',
+  'mi dici cosa faresti',
+  'mi dici che cosa faresti',
+  'mi dici come faresti',
+  'help me think',
+  'help me reason',
+  'help me plan',
+  "let's think",
+  'think it through with me',
+  'tell me what you would do',
+  "tell me what you'd do",
+  'tell me how you would do',
+  "tell me how you'd do",
 );
 /** Only as the beginning: "di' alla sessione di fare un piano" is for the session. */
 const FIRST = phrases(
-  'ragiona', 'ragiona prima', 'prima ragiona', 'ragionaci', 'prima di agire', 'prima di fare qualsiasi cosa', 'pensaci', 'pensaci bene', 'fai un piano', 'fammi un piano', 'prepara un piano', 'preparami un piano',
-  'think first', 'think about', 'think through', 'think it through', 'before you act', 'before acting', 'before doing anything', 'before you do anything', 'make a plan', 'make me a plan', 'prepare a plan', 'draw up a plan',
+  'ragiona',
+  'ragiona prima',
+  'prima ragiona',
+  'ragionaci',
+  'prima di agire',
+  'prima di fare qualsiasi cosa',
+  'pensaci',
+  'pensaci bene',
+  'fai un piano',
+  'fammi un piano',
+  'prepara un piano',
+  'preparami un piano',
+  'think first',
+  'think about',
+  'think through',
+  'think it through',
+  'before you act',
+  'before acting',
+  'before doing anything',
+  'before you do anything',
+  'make a plan',
+  'make me a plan',
+  'prepare a plan',
+  'draw up a plan',
 );
 const ASKED = phrases(...AROUND, ...BEFORE, 'puoi', 'vorrei che', 'adesso', 'ora', 'can you', 'could you', 'now');
 /** Between the wish and the task: "un piano per rifare la pagina". */
@@ -46,25 +90,28 @@ const OF_A_PROJECT = phrases('todo', 'todos', 'a to do', 'the to do', 'to dos', 
 
 /** They answer what the board asks: the first always, the others with a word of the question. */
 const ANSWER = phrases('rispondo', 'la risposta è', 'la mia risposta è', 'alla domanda', 'alla prima domanda', 'alla seconda domanda', 'the answer is', 'my answer is', 'to the question');
-const USE = phrases('usa', 'usiamo', 'use', 'let\'s use');
+const USE = phrases('usa', 'usiamo', 'use', "let's use");
 /** As short as this a word is in any question. */
 const LEAST = 4;
 
-const AGAIN_WITH = phrases(
-  'rifallo con', 'rifai il piano con', 'rifai il ragionamento con', 'ragiona con', 'ragionaci con', 'fallo ragionare a', 'fai ragionare',
-  'think again with', 'think it through with', 'think with', 'redo it with', 'redo the plan with', 'make the plan with',
-);
+const AGAIN_WITH = phrases('rifallo con', 'rifai il piano con', 'rifai il ragionamento con', 'ragiona con', 'ragionaci con', 'fallo ragionare a', 'fai ragionare', 'think again with', 'think it through with', 'think with', 'redo it with', 'redo the plan with', 'make the plan with');
 const PROVIDERS: readonly (readonly [provider: WorkChoice['provider'], names: readonly Words[]])[] = [
   ['local', phrases('il modello locale', 'modello locale', 'the local model', 'local model')],
-  ['claude', phrases('Claude Code', 'Claude', 'Cloud Code')], ['codex', phrases('Codex', 'Codecs')], ['opencode', phrases('OpenCode', 'Open Code')],
+  ['claude', phrases('Claude Code', 'Claude', 'Cloud Code')],
+  ['codex', phrases('Codex', 'Codecs')],
+  ['opencode', phrases('OpenCode', 'Open Code')],
 ];
 
 /** Words that only ask how, or point at what was said before: with nothing else, nobody knows what the task is. */
-const POINTS = new Set([
-  'come cosa che qual quale e il lo la l un una di a da per mi ci ti te secondo modo maniera strada migliore miglior meglio conviene converrebbe si puo posso possiamo potremmo potrei devo dovrei dobbiamo dovremmo sarebbe',
-  'fare farlo farla farli ne pensi se al posto mio faccio facciamo faresti faremmo fai tu io noi questo questa questi quello quella cio cosi consigli consiglieresti suggerisci proponi procedere procediamo procederesti affrontarlo affrontarla dove iniziare cominciare partire prima poi ora adesso',
-  'how what which where is s the a best better right good way to do does done doing it this that these those should would could can i we you go going about approach proceed start begin from handle tackle be of suggest recommend first now think me if were',
-].join(' ').split(' '));
+const POINTS = new Set(
+  [
+    'come cosa che qual quale e il lo la l un una di a da per mi ci ti te secondo modo maniera strada migliore miglior meglio conviene converrebbe si puo posso possiamo potremmo potrei devo dovrei dobbiamo dovremmo sarebbe',
+    'fare farlo farla farli ne pensi se al posto mio faccio facciamo faresti faremmo fai tu io noi questo questa questi quello quella cio cosi consigli consiglieresti suggerisci proponi procedere procediamo procederesti affrontarlo affrontarla dove iniziare cominciare partire prima poi ora adesso',
+    'how what which where is s the a best better right good way to do does done doing it this that these those should would could can i we you go going about approach proceed start begin from handle tackle be of suggest recommend first now think me if were',
+  ]
+    .join(' ')
+    .split(' '),
+);
 
 /** The words before a wish to think, wherever it is, and after it; null with none. */
 function aroundWish(words: Words): Words | null {
@@ -78,10 +125,12 @@ function aroundWish(words: Words): Words | null {
 function providerIn(words: Words): WorkChoice['provider'] | null {
   const named = past(words, AGAIN_WITH);
   if (!named) return null;
-  return PROVIDERS.find(([, names]) => {
-    const after = past(named, names);
-    return after !== null && skip(after, phrases(...AROUND)).length === 0;
-  })?.[0] ?? null;
+  return (
+    PROVIDERS.find(([, names]) => {
+      const after = past(named, names);
+      return after !== null && skip(after, phrases(...AROUND)).length === 0;
+    })?.[0] ?? null
+  );
 }
 
 /** What is left once every wish to think is taken out. */
@@ -95,8 +144,8 @@ function taskIn(words: Words): Words | null {
 /** Whether it answers one of the questions of the board. */
 function isAnswer(words: Words, questions: readonly string[]): boolean {
   if (questions.length > 0 && past(words, ANSWER)) return true;
-  const asked = new Set(questions.flatMap(question => plain(question).split(' ')).filter(word => word.length >= LEAST && !POINTS.has(word)));
-  return past(words, USE)?.some(word => asked.has(word)) === true;
+  const asked = new Set(questions.flatMap((question) => plain(question).split(' ')).filter((word) => word.length >= LEAST && !POINTS.has(word)));
+  return past(words, USE)?.some((word) => asked.has(word)) === true;
 }
 
 /** Which plan is to change; null when it is not the one on the board. That one is written again whole: never by guess. */
@@ -116,6 +165,6 @@ export function planWordsIn(said: string, onBoard: OnBoard | null): PlanWords | 
   if (provider) return { wants: 'think-with', provider };
   // What begins as a wish is one: "ragiona prima di dire a Menu che ragioniamo".
   const task = past(words, FIRST) || !isForOthers(said, ANYWHERE) ? taskIn(words) : null;
-  if (task) return { wants: 'think', hasTask: task.some(word => !POINTS.has(word)) };
+  if (task) return { wants: 'think', hasTask: task.some((word) => !POINTS.has(word)) };
   return onBoard && changeOf(words, onBoard);
 }

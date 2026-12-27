@@ -53,7 +53,10 @@ function wired(t) {
   const settings = fixture.db.getSetting('global');
   // The table the triggers watch, kept in step with the fake one.
   const { insertSchedule, recordScheduleRun } = fixture.db;
-  fixture.db.insertSchedule = (row) => { insertSchedule(row); database.prepare('INSERT INTO schedules (id) VALUES (?)').run(row.id); };
+  fixture.db.insertSchedule = (row) => {
+    insertSchedule(row);
+    database.prepare('INSERT INTO schedules (id) VALUES (?)').run(row.id);
+  };
   fixture.db.recordScheduleRun = (id, sessionId, at) => {
     recordScheduleRun(id, sessionId, at);
     database.prepare('UPDATE schedules SET lastRunAt = ?, lastSessionId = ? WHERE id = ?').run(at, sessionId, id);
@@ -70,7 +73,9 @@ function wired(t) {
     windowReady: () => true,
     log: { info() {}, warn() {}, error: (...args) => seen.errors.push(args) },
     env: { ...process.env, HOME: home, SHELL: '/bin/sh' },
-    notify: () => { seen.notified += 1; },
+    notify: () => {
+      seen.notified += 1;
+    },
   });
   t.after(() => fixture.cleanup());
   const row = (id) => database.prepare('SELECT * FROM schedule_checks WHERE scheduleId = ?').get(id);
@@ -202,7 +207,10 @@ test('a task with no place is not read', async (t) => {
   w.sessions.set('s1', { _cliBusy: true });
   projects.recordScheduleRun(id, 's1');
   // Its project is gone from under it: nothing to read, and nothing to throw.
-  Object.assign(w.db.rows.schedules.find((s) => s.id === id), { projectId: 'gone', cwd: null });
+  Object.assign(
+    w.db.rows.schedules.find((s) => s.id === id),
+    { projectId: 'gone', cwd: null },
+  );
   w.event('process-exited', 's1', 0);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(w.row(id).state, null);

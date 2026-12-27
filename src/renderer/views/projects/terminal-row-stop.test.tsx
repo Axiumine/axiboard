@@ -31,17 +31,23 @@ const env = partly<HelpersEnv>({
   selectSession: selected,
 });
 const helpers = partly<RowHelpers>({
-  sessionState: () => 'running', trackTagHtml: () => '', cliLabel: () => 'Terminal', cliIcon: () => '', sessionTitle: (s: PSession) => String(s.name),
+  sessionState: () => 'running',
+  trackTagHtml: () => '',
+  cliLabel: () => 'Terminal',
+  cliIcon: () => '',
+  sessionTitle: (s: PSession) => String(s.name),
 });
 const launches = partly<SessionLaunches>({ launchChipHtml: () => '', currentLaunchIndex: () => unchecked<LaunchIndex>(null) });
 const { SessionRow } = createSessionRowViews(env, helpers, launches, partly<HoverPreview>({ hideSessionHoverPreview: () => {} }));
 const project = partly<PProject>({ id: 'p', name: 'Shop', tracks: [] });
 
-const show = (sessionId: string, extra: object = {}, props: object = {}) =>
-  render(<SessionRow project={project} session={{ sessionId, name: sessionId, type: 'terminal', modified: '', ...extra }} {...props} />);
+const show = (sessionId: string, extra: object = {}, props: object = {}) => render(<SessionRow project={project} session={{ sessionId, name: sessionId, type: 'terminal', modified: '', ...extra }} {...props} />);
 const stop = () => screen.queryByRole('button', { name: 'Stop terminal' });
 
-beforeEach(() => { stopped.mockClear(); selected.mockClear(); });
+beforeEach(() => {
+  stopped.mockClear();
+  selected.mockClear();
+});
 
 test('a terminal that runs can be stopped from its row, without opening it', () => {
   show('shell');
@@ -77,10 +83,14 @@ test('the button of a row that is only patched follows the terminal, too', () =>
   render(<SessionRow project={project} session={session} statusPatch />);
   expect(stop()).toBeNull();
   running.add('late');
-  act(() => { bumpSessionRowStatus(); });
+  act(() => {
+    bumpSessionRowStatus();
+  });
   expect(stop()).toBeInTheDocument();
   running.delete('late');
-  act(() => { bumpSessionRowStatus(); });
+  act(() => {
+    bumpSessionRowStatus();
+  });
   expect(stop()).toBeNull();
 });
 

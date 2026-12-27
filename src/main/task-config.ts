@@ -22,7 +22,9 @@ export interface TaskContext {
   fallbackWorkspaceFolder?: string;
 }
 
-export interface TaskPresentation { [key: string]: unknown }
+export interface TaskPresentation {
+  [key: string]: unknown;
+}
 
 /** One task as the task manager and the menu use it. */
 export interface NormalizedTask {
@@ -75,7 +77,6 @@ type TaskError = Error & { unsupportedVariable?: boolean };
 function isRecord(value: unknown): value is Json {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
-
 
 export function platformKey(platform: NodeJS.Platform = process.platform): 'osx' | 'windows' | 'linux' {
   if (platform === 'darwin') return 'osx';
@@ -141,7 +142,7 @@ function expandText(value: string, context: TaskContext): string {
 
 function expandValue(value: unknown, context: TaskContext): unknown {
   if (typeof value === 'string') return expandString(value, context);
-  if (isList(value)) return value.map(item => expandValue(item, context));
+  if (isList(value)) return value.map((item) => expandValue(item, context));
   if (isRecord(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expandValue(item, context)]));
   }
@@ -161,25 +162,17 @@ export function parseJsonc(text: string, filePath = 'tasks.json'): Json {
   return document;
 }
 
-function loadEnvFile(
-  envFile: unknown,
-  context: TaskContext,
-  readFile: (file: string, encoding: 'utf8') => string = fs.readFileSync,
-): { values: Record<string, string>; filePath?: string } {
+function loadEnvFile(envFile: unknown, context: TaskContext, readFile: (file: string, encoding: 'utf8') => string = fs.readFileSync): { values: Record<string, string>; filePath?: string } {
   if (!envFile) return { values: {} };
   const expanded = expandText(String(envFile), context);
-  const filePath = path.isAbsolute(expanded)
-    ? expanded
-    : path.resolve(context.workspaceFolder, expanded);
+  const filePath = path.isAbsolute(expanded) ? expanded : path.resolve(context.workspaceFolder, expanded);
   try {
     return { values: dotenv.parse(readFile(filePath, 'utf8')), filePath };
   } catch (error) {
     if (codeOf(error) === 'ENOENT' && context.fallbackWorkspaceFolder) {
       const fallbackContext = { ...context, workspaceFolder: context.fallbackWorkspaceFolder };
       const fallbackExpanded = expandText(String(envFile), fallbackContext);
-      const fallbackPath = path.isAbsolute(fallbackExpanded)
-        ? fallbackExpanded
-        : path.resolve(context.fallbackWorkspaceFolder, fallbackExpanded);
+      const fallbackPath = path.isAbsolute(fallbackExpanded) ? fallbackExpanded : path.resolve(context.fallbackWorkspaceFolder, fallbackExpanded);
       try {
         return { values: dotenv.parse(readFile(fallbackPath, 'utf8')), filePath: fallbackPath };
       } catch {}
@@ -202,7 +195,7 @@ function taskEnv(envFile: unknown, options: Json, context: TaskContext) {
   for (const [name, value] of Object.entries({ ...fileEnv, ...own })) {
     env[name] = value === null ? null : String(expandValue(value, { ...base, env: { ...base.env, ...fileEnv } }));
   }
-  const names = Object.keys(env).filter(name => (Object.hasOwn(own, name) ? usesFile(own[name], fileEnv) : true));
+  const names = Object.keys(env).filter((name) => (Object.hasOwn(own, name) ? usesFile(own[name], fileEnv) : true));
   return {
     env,
     variableContext: { ...base, env: { ...base.env, ...fileEnv, ...env } },
@@ -213,7 +206,7 @@ function taskEnv(envFile: unknown, options: Json, context: TaskContext) {
 function normalizeArgs(args: unknown, context: TaskContext): string[] {
   if (args == null) return [];
   if (!isList(args)) throw new Error('Task args must be an array');
-  return args.map(arg => String(expandValue(valueOf(arg), context)));
+  return args.map((arg) => String(expandValue(valueOf(arg), context)));
 }
 
 /** A task's type as text: what is no text is written out, so it names no type that runs. */
@@ -293,9 +286,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
   const label = taskLabel(task);
   const { env, variableContext, fromFile } = taskEnv(options.envFile || task.envFile, options, context);
 
-  const dependsOn = task.dependsOn == null
-    ? []
-    : [task.dependsOn].flat().map(String);
+  const dependsOn = task.dependsOn == null ? [] : [task.dependsOn].flat().map(String);
   const type = taskType(task, dependsOn);
   const cwdValue = options.cwd || context.workspaceFolder;
   const cwd = path.resolve(context.workspaceFolder, expandText(String(cwdValue), variableContext));
@@ -324,9 +315,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
 // value outside a focused editor, so a headless run can never resolve them. Keep
 // that task visible but unrunnable instead of failing the whole file with it.
 function unsupportedTask(raw: Json, label: string, cwd: string, message: string): NormalizedTask {
-  const detail = typeof raw.detail === 'string' && !raw.detail.includes('${')
-    ? raw.detail
-    : '';
+  const detail = typeof raw.detail === 'string' && !raw.detail.includes('${') ? raw.detail : '';
   return {
     label,
     type: 'shell',
@@ -371,7 +360,7 @@ export function loadTasksFromText(text: string, options: LoadTasksOptions): Norm
       return unsupportedTask(raw, label, workspaceFolder, messageOf(error));
     }
   });
-  const duplicate = tasks.find((task, index) => tasks.findIndex(other => other.label === task.label) !== index);
+  const duplicate = tasks.find((task, index) => tasks.findIndex((other) => other.label === task.label) !== index);
   if (duplicate) throw new Error(`${filePath}: duplicate task label "${duplicate.label}"`);
   return tasks;
 }
@@ -389,11 +378,7 @@ export function worktreeParentPath(workspaceFolder: string): string | null {
 // is either known to the caller (a project worktree under <project>/repos/,
 // whose source repo is recorded in the database) or inferred from the
 // `.claude/worktrees/<name>` layout the Claude CLI uses.
-export function taskFileForWorkspace(
-  workspaceFolder: string,
-  existsSync: (file: string) => boolean = fs.existsSync,
-  knownParentPath: string | null = null,
-): TaskSource | null {
+export function taskFileForWorkspace(workspaceFolder: string, existsSync: (file: string) => boolean = fs.existsSync, knownParentPath: string | null = null): TaskSource | null {
   const localFile = path.join(workspaceFolder, TASKS_RELATIVE_PATH);
   if (existsSync(localFile)) return { filePath: localFile, inherited: false };
 
@@ -418,7 +403,7 @@ export function loadProjectTasks(workspaceFolder: string, options: LoadProjectTa
 }
 
 export function resolveTaskGraph(tasks: NormalizedTask[], label: string): TaskGraphNode {
-  const byLabel = new Map(tasks.map(task => [task.label, task]));
+  const byLabel = new Map(tasks.map((task) => [task.label, task]));
   const visiting = new Set<string>();
 
   function visit(taskLabel: string): TaskGraphNode {

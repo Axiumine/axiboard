@@ -16,10 +16,13 @@ beforeEach(() => {
   day += 1;
   mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, day) });
 });
-afterEach(() => { mock.timers.reset(); connectForgeAnswers(null); });
+afterEach(() => {
+  mock.timers.reset();
+  connectForgeAnswers(null);
+});
 
 /** The channels with a service that counts its questions; `answer` may be changed on the way. */
-function rig({ chosen = null, answer = n => ({ ok: true, items: [], n }) } = {}) {
+function rig({ chosen = null, answer = (n) => ({ ok: true, items: [], n }) } = {}) {
   const ipc = fakeIpc();
   const log = { asked: [], edited: [], chosenFor: [] };
   const made = { ...log, answer };
@@ -27,10 +30,18 @@ function rig({ chosen = null, answer = n => ({ ok: true, items: [], n }) } = {})
     log.chosenFor.push(where);
     return chosen;
   };
-  connectForgeAnswers({ chosenRemote, edited: (...args) => { log.edited.push(args); } });
+  connectForgeAnswers({
+    chosenRemote,
+    edited: (...args) => {
+      log.edited.push(args);
+    },
+  });
   const through = forgeIpc(ipc.ipcMain);
   for (const channel of ['get-pull-requests', 'get-issues', 'get-gitlab-issues', 'get-gitlab-merge-requests', 'get-pull-request', 'get-overlapping-pulls', 'edit-pull-request', 'run-pull-request-action']) {
-    through.handle(channel, (_event, ...args) => { log.asked.push([channel, ...args]); return made.answer(log.asked.length); });
+    through.handle(channel, (_event, ...args) => {
+      log.asked.push([channel, ...args]);
+      return made.answer(log.asked.length);
+    });
   }
   const ask = (opts, channel = 'get-pull-requests') => ipc.invoke(channel, 'p1', '/w/app', opts);
   return { ...ipc, through, log, made, ask };
@@ -55,10 +66,18 @@ test('an answer of less than a minute does for who says so, and for nobody else'
 
 test('two that ask together wait for one answer, also one that is still on its way', async () => {
   let finish;
-  const { ask, log } = rig({ answer: () => new Promise((resolve) => { finish = resolve; }) });
+  const { ask, log } = rig({
+    answer: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  });
   const both = [ask(FRESH), ask(FRESH)];
   finish({ ok: true, items: [1] });
-  assert.deepEqual(await Promise.all(both), [{ ok: true, items: [1] }, { ok: true, items: [1] }]);
+  assert.deepEqual(await Promise.all(both), [
+    { ok: true, items: [1] },
+    { ok: true, items: [1] },
+  ]);
   assert.equal(log.asked.length, 1);
 });
 
@@ -70,7 +89,9 @@ test('an answer that failed is not kept, whether it says so or throws', async ()
     await ask(FRESH);
   }
   assert.equal(log.asked.length, 8);
-  made.answer = async () => { throw new Error('boom'); };
+  made.answer = async () => {
+    throw new Error('boom');
+  };
   await assert.rejects(ask(FRESH), /boom/);
   await assert.rejects(ask(FRESH), /boom/);
   assert.equal(log.asked.length, 10);
@@ -109,9 +130,15 @@ test('the remote the user chose is given to who names none, by the service of th
   await ask({ page: 2 }, 'get-gitlab-merge-requests');
   await ask({ forge: 'gitlab', number: 4 }, 'get-overlapping-pulls');
   await ask('not options', 'get-pull-request');
-  assert.deepEqual(log.asked.map(([, , , opts]) => opts), [{ remote: 'upstream' }, given, { page: 2, remote: 'upstream' }, { forge: 'gitlab', number: 4, remote: 'upstream' }, { remote: 'upstream' }]);
+  assert.deepEqual(
+    log.asked.map(([, , , opts]) => opts),
+    [{ remote: 'upstream' }, given, { page: 2, remote: 'upstream' }, { forge: 'gitlab', number: 4, remote: 'upstream' }, { remote: 'upstream' }],
+  );
   assert.equal(log.asked[1][3], given, 'as it was given, when nothing in it changed');
-  assert.deepEqual(log.chosenFor.map(([, service]) => service), ['github', 'gitlab', 'gitlab', 'github']);
+  assert.deepEqual(
+    log.chosenFor.map(([, service]) => service),
+    ['github', 'gitlab', 'gitlab', 'github'],
+  );
 });
 
 test('a question that no list shows, and one that names no folder, go through as they are', async () => {
@@ -121,7 +148,10 @@ test('a question that no list shows, and one that names no folder, go through as
   assert.equal(log.asked.length, 2);
   await invoke('get-pull-requests', null, '/w/app', FRESH);
   await invoke('get-pull-requests', 'p1');
-  assert.deepEqual(log.asked.slice(2), [['get-pull-requests', null, '/w/app', FRESH], ['get-pull-requests', 'p1']]);
+  assert.deepEqual(log.asked.slice(2), [
+    ['get-pull-requests', null, '/w/app', FRESH],
+    ['get-pull-requests', 'p1'],
+  ]);
   through.on('an-event', () => 'heard');
   assert.ok(handlers.has('get-pull-requests'));
 });
@@ -138,9 +168,11 @@ test('a change through the app forgets the lists, before and after it, and is to
   assert.equal((await meanwhile).n, 3, 'what is asked while it is made asks the service');
   assert.deepEqual(log.edited, [['edit-pull-request', 'p1']]);
   assert.equal((await ask(FRESH)).n, 4, 'and is forgotten too');
-  made.answer = () => { throw new Error('refused'); };
+  made.answer = () => {
+    throw new Error('refused');
+  };
   await assert.rejects(ask({ number: 4 }, 'run-pull-request-action'), /refused/);
-  made.answer = n => ({ ok: true, n });
+  made.answer = (n) => ({ ok: true, n });
   assert.deepEqual(log.edited.at(-1), ['run-pull-request-action', 'p1']);
   assert.equal((await ask(FRESH)).n, 6);
 });
@@ -148,7 +180,10 @@ test('a change through the app forgets the lists, before and after it, and is to
 test('an answer that was on its way when a change was made is given to who waits for it, and to nobody after', async () => {
   const { ask, log, made } = rig();
   let finish;
-  made.answer = () => new Promise((resolve) => { finish = resolve; });
+  made.answer = () =>
+    new Promise((resolve) => {
+      finish = resolve;
+    });
   const waiting = ask(FRESH);
   made.answer = () => ({ ok: true, remote: 'origin', n: 'new' });
   await ask({ kind: 'merge' }, 'edit-pull-request');

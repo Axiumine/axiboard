@@ -51,7 +51,10 @@ describe('the phone terminal answers no questions', () => {
     const term = new Terminal();
     // Registered before quietReplies, so it only sees what quietReplies passes on.
     const passed = [];
-    term.parser.registerOscHandler(11, (data) => { passed.push(data); return false; });
+    term.parser.registerOscHandler(11, (data) => {
+      passed.push(data);
+      return false;
+    });
     quietReplies(term);
     await replies(term, '\x1b]11;?\x07\x1b]11;rgb:11/11/18\x07');
     expect(passed).toEqual(['rgb:11/11/18']);
@@ -93,7 +96,10 @@ describe("the terminal page's copy of the functions", () => {
   it('still lets a program set a colour', async () => {
     const term = new Terminal();
     const passed = [];
-    term.parser.registerOscHandler(11, (data) => { passed.push(data); return false; });
+    term.parser.registerOscHandler(11, (data) => {
+      passed.push(data);
+      return false;
+    });
     page.quietReplies(term);
     await replies(term, '\x1b]11;?\x07\x1b]11;rgb:11/11/18\x07');
     expect(passed).toEqual(['rgb:11/11/18']);

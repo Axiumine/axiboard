@@ -3,25 +3,99 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  bucketOf, durationText, errorTitle, eventLine, failureText, gitlabOffered, gitlabEntry, gitlabLine, gitlabPage, isActive, ISSUE_ACTION_COPY, issueAction, issueEventLine, jobActions,
-  jobCounts, labelColor, logLines, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrCountText, mrEditParams, mrKind, mrPart, noticeOf, openThreads,
-  parseGitlabView, pipelineActions, pipelineTitle, pollDelay, positionText, statusProblem, statusWords, webAddress,
-  type IssueHead, type MergeRequestAnswer, type MergeRequestHead, type MergeRequestRow, type MrApprovals, type StatusAnswer,
+  bucketOf,
+  durationText,
+  errorTitle,
+  eventLine,
+  failureText,
+  gitlabOffered,
+  gitlabEntry,
+  gitlabLine,
+  gitlabPage,
+  isActive,
+  ISSUE_ACTION_COPY,
+  issueAction,
+  issueEventLine,
+  jobActions,
+  jobCounts,
+  labelColor,
+  logLines,
+  MR_ACTION_COPY,
+  mergeAdvice,
+  mrActions,
+  mrBadges,
+  mrCountText,
+  mrEditParams,
+  mrKind,
+  mrPart,
+  noticeOf,
+  openThreads,
+  parseGitlabView,
+  pipelineActions,
+  pipelineTitle,
+  pollDelay,
+  positionText,
+  statusProblem,
+  statusWords,
+  webAddress,
+  type IssueHead,
+  type MergeRequestAnswer,
+  type MergeRequestHead,
+  type MergeRequestRow,
+  type MrApprovals,
+  type StatusAnswer,
 } from '../model';
 
 const person = { id: 1, username: 'ann', name: 'Ann', avatar: null };
 
 const row = (extra: Partial<MergeRequestRow> = {}): MergeRequestRow => ({
-  iid: 12, id: 90, title: 'Fix login', url: 'https://gitlab.com/acme/widgets/-/merge_requests/12', state: 'opened', draft: false, ref: 'acme/widgets!12',
-  author: person, createdAt: null, updatedAt: null, mergedAt: null, closedAt: null, labels: [], assignees: [], reviewers: [], milestone: null,
-  sourceBranch: 'fix', targetBranch: 'main', comments: 0, upvotes: 0, hasConflicts: false, mergeability: { code: 'mergeable', text: 'Ready to merge', tone: 'ok' },
-  pipeline: null, approval: null, sha: 'a'.repeat(40), ...extra,
+  iid: 12,
+  id: 90,
+  title: 'Fix login',
+  url: 'https://gitlab.com/acme/widgets/-/merge_requests/12',
+  state: 'opened',
+  draft: false,
+  ref: 'acme/widgets!12',
+  author: person,
+  createdAt: null,
+  updatedAt: null,
+  mergedAt: null,
+  closedAt: null,
+  labels: [],
+  assignees: [],
+  reviewers: [],
+  milestone: null,
+  sourceBranch: 'fix',
+  targetBranch: 'main',
+  comments: 0,
+  upvotes: 0,
+  hasConflicts: false,
+  mergeability: { code: 'mergeable', text: 'Ready to merge', tone: 'ok' },
+  pipeline: null,
+  approval: null,
+  sha: 'a'.repeat(40),
+  ...extra,
 });
 
 const head = (extra: Partial<MergeRequestHead> = {}): MergeRequestHead => ({
-  ...row(), description: '', mergeWhenPipelineSucceeds: false, squash: false, removeSourceBranch: false, changesCount: 3, divergedCommits: 0,
-  rebaseInProgress: false, mergeError: null, blockingDiscussionsResolved: true, locked: false, mergedBy: null, closedBy: null, canMerge: true, subscribed: false,
-  sourceProjectId: 1, targetProjectId: 1, ...extra,
+  ...row(),
+  description: '',
+  mergeWhenPipelineSucceeds: false,
+  squash: false,
+  removeSourceBranch: false,
+  changesCount: 3,
+  divergedCommits: 0,
+  rebaseInProgress: false,
+  mergeError: null,
+  blockingDiscussionsResolved: true,
+  locked: false,
+  mergedBy: null,
+  closedBy: null,
+  canMerge: true,
+  subscribed: false,
+  sourceProjectId: 1,
+  targetProjectId: 1,
+  ...extra,
 });
 
 const target = { host: 'gitlab.com', path: 'acme/widgets', remote: 'origin', remotes: [] };
@@ -73,7 +147,7 @@ describe('what the tab can show of a folder', () => {
 });
 
 describe('merge requests', () => {
-  it('tells a merge request\'s kind', () => {
+  it("tells a merge request's kind", () => {
     expect(mrKind(row())).toBe('open');
     expect(mrKind(row({ draft: true }))).toBe('draft');
     expect(mrKind(row({ state: 'merged' }))).toBe('merged');
@@ -85,10 +159,13 @@ describe('merge requests', () => {
     expect(mrBadges(row())).toEqual([{ text: 'Ready to merge', tone: 'good' }]);
     expect(mrBadges(row({ state: 'merged' }))).toEqual([]);
     expect(mrBadges(row({ draft: true, hasConflicts: true, approval: { approved: false, left: 1 } }))).toEqual([
-      { text: 'Draft', tone: 'muted' }, { text: 'Conflicts', tone: 'bad' }, { text: '1 approval left', tone: 'warn' },
+      { text: 'Draft', tone: 'muted' },
+      { text: 'Conflicts', tone: 'bad' },
+      { text: '1 approval left', tone: 'warn' },
     ]);
     expect(mrBadges(row({ mergeability: { code: 'ci_still_running', text: 'The pipeline is still running', tone: 'wait' }, approval: { approved: true, left: 0 } }))).toEqual([
-      { text: 'The pipeline is still running', tone: 'warn' }, { text: 'Approved', tone: 'good' },
+      { text: 'The pipeline is still running', tone: 'warn' },
+      { text: 'Approved', tone: 'good' },
     ]);
     expect(mrBadges(row({ approval: { approved: false, left: 2 }, mergeability: { code: '', text: '', tone: 'none' } }))).toEqual([{ text: '2 approvals left', tone: 'warn' }]);
     expect(mrBadges(row({ mergeability: { code: 'x', text: 'Odd', tone: 'blocked' } }))).toEqual([{ text: 'Odd', tone: 'bad' }]);
@@ -118,7 +195,11 @@ describe('merge requests', () => {
   it('builds what edit-gitlab-merge-request takes', () => {
     expect(mrEditParams('merge', head())).toEqual({ kind: 'merge', iid: 12, sha: 'a'.repeat(40) });
     expect(mrEditParams('merge-auto', head({ squash: true, removeSourceBranch: true, sha: '' }))).toEqual({
-      kind: 'merge', iid: 12, squash: true, removeSourceBranch: true, whenPipelineSucceeds: true,
+      kind: 'merge',
+      iid: 12,
+      squash: true,
+      removeSourceBranch: true,
+      whenPipelineSucceeds: true,
     });
     expect(mrEditParams('approve', head())).toEqual({ kind: 'approve', iid: 12, sha: 'a'.repeat(40) });
     expect(mrEditParams('approve', head({ sha: '' }))).toEqual({ kind: 'approve', iid: 12 });
@@ -166,10 +247,27 @@ describe('merge requests', () => {
 
 describe('issues', () => {
   const issue = (extra: Partial<IssueHead> = {}, can: Partial<IssueHead['can']> = {}): IssueHead => ({
-    number: 7, id: 'description', title: 'A bug', url: 'https://gitlab.com/acme/widgets/-/issues/7', state: 'OPEN', locked: false, confidential: false, createdAt: null,
-    closedAt: null, dueDate: null, weight: null, type: 'issue', reference: '', commentCount: 0, labels: [], assignees: [], milestone: null, relatedMergeRequests: [],
+    number: 7,
+    id: 'description',
+    title: 'A bug',
+    url: 'https://gitlab.com/acme/widgets/-/issues/7',
+    state: 'OPEN',
+    locked: false,
+    confidential: false,
+    createdAt: null,
+    closedAt: null,
+    dueDate: null,
+    weight: null,
+    type: 'issue',
+    reference: '',
+    commentCount: 0,
+    labels: [],
+    assignees: [],
+    milestone: null,
+    relatedMergeRequests: [],
     message: { kind: 'comment', id: 'description', url: '', author: 'ann', authorName: 'Ann', avatar: null, body: '', createdAt: null, editedAt: null, mine: false, internal: false, can: { update: false, delete: false, react: false }, reactions: [] },
-    can: { update: true, close: true, reopen: true, react: true, write: true, delete: false, comment: true, ...can }, ...extra,
+    can: { update: true, close: true, reopen: true, react: true, write: true, delete: false, comment: true, ...can },
+    ...extra,
   });
 
   it('offers Close for an open issue and Reopen for a closed one, when the account may', () => {
@@ -184,19 +282,41 @@ describe('issues', () => {
     const person = { id: '1', login: 'bob', name: 'Bob', avatar: null };
     const milestone = { id: 'm', number: 1, title: '1.0', dueOn: null, state: 'active' };
     const row = {
-      number: 7, title: 'A bug', url: '', state: 'CLOSED' as const, createdAt: '2026-12-01', closedAt: null, updatedAt: null, author: 'ann', authorAvatar: null, comments: 1, upvotes: 0,
-      mergeRequests: 0, confidential: true, locked: false, dueDate: null, weight: null, type: 'issue', labels: [], assignees: [person], milestone: null,
+      number: 7,
+      title: 'A bug',
+      url: '',
+      state: 'CLOSED' as const,
+      createdAt: '2026-12-01',
+      closedAt: null,
+      updatedAt: null,
+      author: 'ann',
+      authorAvatar: null,
+      comments: 1,
+      upvotes: 0,
+      mergeRequests: 0,
+      confidential: true,
+      locked: false,
+      dueDate: null,
+      weight: null,
+      type: 'issue',
+      labels: [],
+      assignees: [person],
+      milestone: null,
     };
     expect(gitlabLine(row)).toMatchObject({ open: false, at: '2026-12-01', assignees: ['bob'], confidential: true });
     expect(gitlabLine({ ...row, state: 'OPEN', updatedAt: '2026-12-02' })).toMatchObject({ open: true, at: '2026-12-02' });
     expect(gitlabPage(issue())).toMatchObject({ open: true, byline: '#7 · ann', marks: '', facts: [] });
     expect(gitlabPage(issue({ reference: 'acme/widgets#7', locked: true, assignees: [person], milestone, dueDate: '2026-12-31' }))).toMatchObject({
-      byline: 'acme/widgets#7 · ann', marks: ' · locked', facts: ['Assigned to bob', 'Milestone: 1.0', 'Due 2026-12-31'],
+      byline: 'acme/widgets#7 · ann',
+      marks: ' · locked',
+      facts: ['Assigned to bob', 'Milestone: 1.0', 'Due 2026-12-31'],
     });
     const { message } = issue();
     expect(gitlabEntry(message, 0)).toMatchObject({ kind: 'comment', key: 'mdescription', byline: 'Ann', marks: '', reactions: '' });
     expect(gitlabEntry({ ...message, authorName: '', editedAt: 'x', internal: true, reactions: [{ name: 'thumbsup', count: 2, mine: false, mineId: null, users: [] }] }, 0)).toMatchObject({
-      byline: 'ann', marks: ' · edited · internal', reactions: ':thumbsup: 2',
+      byline: 'ann',
+      marks: ' · edited · internal',
+      reactions: ':thumbsup: 2',
     });
   });
 
@@ -272,10 +392,10 @@ describe('pipelines and jobs', () => {
   });
 });
 
-describe('a job\'s log', () => {
+describe("a job's log", () => {
   const ESC = String.fromCharCode(27);
 
-  it('takes out colour codes and sections\' markers, and keeps the last state of a redrawn line', () => {
+  it("takes out colour codes and sections' markers, and keeps the last state of a redrawn line", () => {
     const raw = [
       'Running with gitlab-runner 17.0.0',
       `section_start:1700000000:prepare\r${ESC}[0K${ESC}[36;1mPreparing the executor${ESC}[0;m`,

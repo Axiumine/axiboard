@@ -14,12 +14,21 @@ test('the constants the window, the phone and main read', () => {
   assert.equal(M.MAX_PROMPT, 32768);
   assert.equal(M.MAX_TEMPLATE, 32768);
   assert.match(M.SYSTEM_PROMPT, /never run tools/);
-  assert.deepEqual(M.PLACEHOLDERS.map((p) => p.name), ['{{prompt}}', '{{cli}}', '{{project}}']);
+  assert.deepEqual(
+    M.PLACEHOLDERS.map((p) => p.name),
+    ['{{prompt}}', '{{cli}}', '{{project}}'],
+  );
   for (const placeholder of M.PLACEHOLDERS.slice(1)) assert.ok(M.DEFAULT_TEMPLATE.includes(placeholder.name));
   assert.ok(M.DEFAULT_TEMPLATE.endsWith('{{prompt}}'));
   assert.deepEqual(M.DEFAULT_SETTINGS, {
-    enabled: true, confirm: true, engine: 'session', context: 'recent', recentTurns: 6,
-    models: { claude: '', codex: '', opencode: '' }, timeoutSec: 120, template: null,
+    enabled: true,
+    confirm: true,
+    engine: 'session',
+    context: 'recent',
+    recentTurns: 6,
+    models: { claude: '', codex: '', opencode: '' },
+    timeoutSec: 120,
+    template: null,
   });
 });
 
@@ -53,7 +62,7 @@ test('normalizeSettings trims a model name and drops one that is not a plain nam
   assert.equal(M.normalizeSettings({ models: [] }).models.claude, '');
 });
 
-test('normalizeSettings keeps the user\'s template, and stores the default or a blank one as null', () => {
+test("normalizeSettings keeps the user's template, and stores the default or a blank one as null", () => {
   assert.equal(M.normalizeSettings({ template: 'Mine {{prompt}}' }).template, 'Mine {{prompt}}');
   assert.equal(M.normalizeSettings({ template: M.DEFAULT_TEMPLATE }).template, null);
   assert.equal(M.normalizeSettings({ template: '  \n ' }).template, null);
@@ -92,21 +101,33 @@ test('validateSettings gives the normalized settings back, whole, when everythin
   const edge = M.validateSettings({ recentTurns: 0, timeoutSec: 20, template: null, models: {} });
   assert.deepEqual(edge, { ok: true, value: { ...M.DEFAULT_SETTINGS, recentTurns: 0, timeoutSec: 20 } });
   const full = M.validateSettings({
-    enabled: false, confirm: false, engine: 'claude', context: 'none', recentTurns: 20, timeoutSec: 600,
-    models: { opencode: ' opencode/big-pickle ' }, template: 'Mine {{prompt}}',
+    enabled: false,
+    confirm: false,
+    engine: 'claude',
+    context: 'none',
+    recentTurns: 20,
+    timeoutSec: 600,
+    models: { opencode: ' opencode/big-pickle ' },
+    template: 'Mine {{prompt}}',
   });
   assert.deepEqual(full.value, {
-    enabled: false, confirm: false, engine: 'claude', context: 'none', recentTurns: 20, timeoutSec: 600,
-    models: { claude: '', codex: '', opencode: 'opencode/big-pickle' }, template: 'Mine {{prompt}}',
+    enabled: false,
+    confirm: false,
+    engine: 'claude',
+    context: 'none',
+    recentTurns: 20,
+    timeoutSec: 600,
+    models: { claude: '', codex: '', opencode: 'opencode/big-pickle' },
+    template: 'Mine {{prompt}}',
   });
 });
 
-test('templateOf is the user\'s template, or the default for a missing, blank or odd one', () => {
+test("templateOf is the user's template, or the default for a missing, blank or odd one", () => {
   assert.equal(M.templateOf({ template: 'Mine' }), 'Mine');
   for (const settings of [null, undefined, {}, { template: null }, { template: '  ' }, { template: 5 }]) assert.equal(M.templateOf(settings), M.DEFAULT_TEMPLATE);
 });
 
-test('engineFor takes the chosen CLI, else the session\'s, else Claude', () => {
+test("engineFor takes the chosen CLI, else the session's, else Claude", () => {
   assert.equal(M.engineFor({ engine: 'opencode' }, 'claude'), 'opencode');
   assert.equal(M.engineFor({ engine: 'session' }, 'codex'), 'codex');
   assert.equal(M.engineFor({ engine: 'session' }, 'unknown'), 'claude');

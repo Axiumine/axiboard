@@ -12,7 +12,10 @@ const { locateHc } = require(srcPaths.file('hc-engine'));
 test('on Windows hc is herdr-core.exe: the one its installer put in %LOCALAPPDATA%, else a copy of the bundled one with its ConPTY', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-win-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  };
   const localAppData = path.join(root, 'AppData', 'Local');
   const res = path.join(root, 'resources');
   const userData = path.join(root, 'userData');
@@ -22,7 +25,10 @@ test('on Windows hc is herdr-core.exe: the one its installer put in %LOCALAPPDAT
   write(path.join(res, 'bin', 'conpty', 'x64', 'OpenConsole.exe'), 'console');
   // A Unix program of that name is not the one for Windows.
   write(path.join(res, 'bin', 'herdr-core'), 'unix');
-  const versions = new Map([[bundled, 'herdr-core 0.1.23'], [path.join(res, 'bin', 'herdr-core'), 'herdr-core 0.1.99']]);
+  const versions = new Map([
+    [bundled, 'herdr-core 0.1.23'],
+    [path.join(res, 'bin', 'herdr-core'), 'herdr-core 0.1.99'],
+  ]);
   const hidden = [];
   const exec = (bin, args, options) => {
     hidden.push(options.windowsHide);

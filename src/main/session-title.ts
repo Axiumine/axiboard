@@ -14,5 +14,9 @@ export interface TitleSources {
 /** The name as the lists show it, on one short line; '' without one. */
 export function sessionTitle({ client, meta, row, live }: TitleSources): string {
   const name = client || meta?.name || row?.aiTitle || row?.summary || live?._cliTitle || '';
-  return name.replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return name
+    .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
 }

@@ -9,7 +9,11 @@ export function Lines({ lines, height }: Readonly<{ lines: readonly { text: stri
   return (
     <div className="ov-w-lines" style={{ WebkitLineClamp: Math.max(1, Math.floor(height / LINE)) }}>
       {/* The lines of a text have no name of their own, and may repeat. */}
-      {lines.map(({ text, strong }, index) => <p key={index} className={strong ? 'is-strong' : undefined}>{text}</p>)}
+      {lines.map(({ text, strong }, index) => (
+        <p key={index} className={strong ? 'is-strong' : undefined}>
+          {text}
+        </p>
+      ))}
     </div>
   );
 }

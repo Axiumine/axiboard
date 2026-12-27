@@ -10,7 +10,12 @@ const srcPaths = require('../testing/paths');
 
 const { NotUnlocked } = require(srcPaths.file('src/main/screen/unlock'));
 
-const settled = async () => { for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => { setImmediate(resolve); }); };
+const settled = async () => {
+  for (let turn = 0; turn < 10; turn += 1)
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+};
 
 /** Two sessions that look at the same time at a screen that is locked with a code, new at each asking. */
 function twoLooks() {
@@ -21,11 +26,26 @@ function twoLooks() {
     state.codes += 1;
     return String(state.codes).padStart(3, '0');
   };
-  app.eyes.open = (_wanted, code) => (code === null ? Promise.resolve() : new Promise((resolve, reject) => {
-    state.answers.push((yes) => { if (yes) { state.isUnlocked = true; resolve(); } else reject(new NotUnlocked()); });
-  }));
+  app.eyes.open = (_wanted, code) =>
+    code === null
+      ? Promise.resolve()
+      : new Promise((resolve, reject) => {
+          state.answers.push((yes) => {
+            if (yes) {
+              state.isUnlocked = true;
+              resolve();
+            } else reject(new NotUnlocked());
+          });
+        });
   const begin = (id) => {
-    const looker = { ...app.looker, id, allow: (_wanted, { code }) => { state.asked.push([id, code]); return Promise.resolve(); } };
+    const looker = {
+      ...app.looker,
+      id,
+      allow: (_wanted, { code }) => {
+        state.asked.push([id, code]);
+        return Promise.resolve();
+      },
+    };
     const ending = new AbortController();
     const looked = app.looks.look(looker, {}, ending.signal);
     looked.catch(() => {});
@@ -41,7 +61,10 @@ test('who comes while the system asks waits for that answer, and is asked with n
   assert.deepEqual(state.asked, [['s1', '001']]);
   state.answers[0](true);
   await Promise.all([first.looked, second.looked]);
-  assert.deepEqual(state.asked, [['s1', '001'], ['s2', null]]);
+  assert.deepEqual(state.asked, [
+    ['s1', '001'],
+    ['s2', null],
+  ]);
 });
 
 test('when the user cancels it, the next one has a code of its own, one at a time again', async () => {
@@ -55,7 +78,10 @@ test('when the user cancels it, the next one has a code of its own, one at a tim
   assert.equal(state.answers.length, 2);
   state.answers[1](true);
   await Promise.all([second.looked, third.looked]);
-  assert.deepEqual(state.asked.map(([, code]) => code === null), [false, false, true]);
+  assert.deepEqual(
+    state.asked.map(([, code]) => code === null),
+    [false, false, true],
+  );
 });
 
 test('who waits is not left waiting when their call ends, or when all is stopped', async () => {
@@ -86,7 +112,20 @@ test('where the system asks nothing, nobody waits for the answer to another', as
   const { state, looks, looker } = twoLooks();
   state.isUnlocked = true;
   const asked = [];
-  for (const id of ['s1', 's2']) looks.look({ ...looker, id, allow: () => { asked.push(id); return new Promise(() => {}); } }, {}).catch(() => {});
+  for (const id of ['s1', 's2'])
+    looks
+      .look(
+        {
+          ...looker,
+          id,
+          allow: () => {
+            asked.push(id);
+            return new Promise(() => {});
+          },
+        },
+        {},
+      )
+      .catch(() => {});
   await settled();
   assert.deepEqual(asked, ['s1', 's2']);
 });
@@ -97,7 +136,10 @@ test('a call that ended just before it would wait does not wait', async () => {
   await settled();
   const second = begin('s2');
   const { windows } = eyes;
-  eyes.windows = () => { second.ending.abort(); return windows(); };
+  eyes.windows = () => {
+    second.ending.abort();
+    return windows();
+  };
   await assert.rejects(second.looked, saying(/cancelled/));
   state.answers[0](true);
   eyes.windows = windows;

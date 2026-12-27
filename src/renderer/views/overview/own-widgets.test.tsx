@@ -39,10 +39,14 @@ beforeEach(() => {
   Object.assign(gridDeps, { runAction, addFiles, readGraphStyle, graphLines, newTrack, TrackCards: ({ project }: { project: PProject }) => <p>The tracks of {project.name}</p> });
 });
 
-const widget = (id: WidgetId, sources: WidgetInput['sources'] = {}, { h = 6, project = PROJECT, isStill = false }: { h?: number; project?: PProject; isStill?: boolean } = {}) =>
-  <Widget id={id} cell={nth(cellsOf([{ id, x: 0, y: 0, w: 6, h }], 'grid'), 0)} project={project} sources={sources} now={NOW} isStill={isStill} />;
+const widget = (id: WidgetId, sources: WidgetInput['sources'] = {}, { h = 6, project = PROJECT, isStill = false }: { h?: number; project?: PProject; isStill?: boolean } = {}) => (
+  <Widget id={id} cell={nth(cellsOf([{ id, x: 0, y: 0, w: 6, h }], 'grid'), 0)} project={project} sources={sources} now={NOW} isStill={isStill} />
+);
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
-const flush = (): Promise<void> => act(async () => { await Promise.resolve(); });
+const flush = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+  });
 const asked = (): unknown[] => runAction.mock.calls.map(([, action]) => action);
 
 describe('the quick actions', () => {
@@ -96,9 +100,16 @@ describe('the quick actions', () => {
   });
 
   test('an empty field goes when the user goes elsewhere, and does not take them back', () => {
-    render(<>{widget('actions', {}, { project: projectOf('blur') })}<input aria-label="elsewhere" /></>);
+    render(
+      <>
+        {widget('actions', {}, { project: projectOf('blur') })}
+        <input aria-label="elsewhere" />
+      </>,
+    );
     fireEvent.click(button('Add a todo'));
-    act(() => { screen.getByLabelText('elsewhere').focus(); });
+    act(() => {
+      screen.getByLabelText('elsewhere').focus();
+    });
     expect(button('Add a todo')).toBeInTheDocument();
     expect(screen.getByLabelText('elsewhere')).toHaveFocus();
   });
@@ -122,12 +133,18 @@ test('the tracks are the cards of the project page, with a way to add one', () =
 });
 
 describe('the files added', () => {
-  const FILES = readyAnswer({ files: [{ path: 'added-files/brief.pdf', at: NOW }, { path: 'added-files/logo.svg', at: NOW }], total: 5 });
+  const FILES = readyAnswer({
+    files: [
+      { path: 'added-files/brief.pdf', at: NOW },
+      { path: 'added-files/logo.svg', at: NOW },
+    ],
+    total: 5,
+  });
   const place = (): HTMLElement => screen.getByRole('status');
   const zone = (): HTMLElement => query(document, '.ov-w-added');
   /** A drag of files over the widget, or of something else. */
   const drag = (type: 'dragEnter' | 'dragOver' | 'dragLeave' | 'drop', { files = [] as string[], types = ['Files'], to = null as Node | null } = {}): Event => {
-    const event = createEvent[type](zone(), { dataTransfer: { types, files: files.map(name => new File([], name)), dropEffect: '' } });
+    const event = createEvent[type](zone(), { dataTransfer: { types, files: files.map((name) => new File([], name)), dropEffect: '' } });
     // jsdom has no drag events: what they add to an event is put on it here.
     Object.defineProperty(event, 'relatedTarget', { value: to });
     fireEvent(zone(), event);
@@ -186,7 +203,11 @@ describe('the files added', () => {
     const heard = vi.fn();
     document.addEventListener('drop', heard);
     let end = (): void => undefined;
-    addFiles.mockReturnValue(new Promise((resolve) => { end = resolve; }));
+    addFiles.mockReturnValue(
+      new Promise((resolve) => {
+        end = resolve;
+      }),
+    );
     render(widget('added', { added: FILES }));
     drag('drop', { files: ['page', 'nowhere'] });
     expect(addFiles).not.toHaveBeenCalled();
@@ -217,7 +238,7 @@ describe('the commit graph', () => {
   const SHOP = part('shop', [commit('aaaaaaaaaa', { refs: REFS }), commit('bbbbbbbbbb', { subject: '' }), commit('cccccccccc')]);
   const API = part('shop-api', [commit('dddddddddd', { refs: [ref('head', 'main')] })]);
   const graph = (...parts: (typeof SHOP)[]): WidgetInput['sources'] => ({ graph: readyAnswer({ parts }) });
-  const names = (): (string | null)[] => [...document.querySelectorAll('.gg-pill')].map(one => one.textContent);
+  const names = (): (string | null)[] => [...document.querySelectorAll('.gg-pill')].map((one) => one.textContent);
 
   test('has the lines of the History, and each commit opens there', async () => {
     render(widget('graph', graph(SHOP)));
@@ -241,7 +262,11 @@ describe('the commit graph', () => {
     const project = projectOf('several');
     const { unmount } = render(widget('graph', graph(SHOP, API, part('empty', [])), { project }));
     const picker = screen.getByRole('combobox', { name: 'Repository' });
-    expect(within(picker).getAllByRole('option').map(one => one.textContent)).toEqual(['shop', 'shop-api']);
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((one) => one.textContent),
+    ).toEqual(['shop', 'shop-api']);
     fireEvent.change(picker, { target: { value: '/work/shop-api' } });
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     unmount();
@@ -262,14 +287,22 @@ describe('the commit graph', () => {
 
   test('takes the style of the History when it is read, if it is still there', async () => {
     let end = (): void => undefined;
-    readGraphStyle.mockReturnValue(new Promise((resolve) => { end = resolve; }));
+    readGraphStyle.mockReturnValue(
+      new Promise((resolve) => {
+        end = resolve;
+      }),
+    );
     const { unmount } = render(widget('graph', graph(SHOP)));
     const before = graphLines.mock.calls.length;
     end();
     await flush();
     expect(graphLines.mock.calls.length).toBeGreaterThan(before);
     unmount();
-    readGraphStyle.mockReturnValue(new Promise((resolve) => { end = resolve; }));
+    readGraphStyle.mockReturnValue(
+      new Promise((resolve) => {
+        end = resolve;
+      }),
+    );
     render(widget('graph', graph(SHOP))).unmount();
     const last = graphLines.mock.calls.length;
     end();

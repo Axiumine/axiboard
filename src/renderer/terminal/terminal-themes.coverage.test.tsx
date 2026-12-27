@@ -21,7 +21,7 @@ afterEach(() => {
 const load = () => import('./terminal-themes');
 
 describe('without an app theme', () => {
-  test('the terminal wears the app\'s own look, with no minimum contrast', async () => {
+  test("the terminal wears the app's own look, with no minimum contrast", async () => {
     const themes = await load();
     expect(themes.appTheme()).toBeUndefined();
     expect(themes.appTerminalTheme()).toBeNull();
@@ -37,7 +37,7 @@ describe('without an app theme', () => {
 });
 
 describe('with an app theme', () => {
-  test('its palette is the terminal\'s, and the contrast is kept readable', async () => {
+  test("its palette is the terminal's, and the contrast is kept readable", async () => {
     const terminalPalette = vi.fn(() => PALETTE);
     Reflect.set(win, 'AppTheme', { terminalPalette, color: () => '' });
     const themes = await load();

@@ -41,9 +41,15 @@ const view = require(GG_VIEW);
 function fakeEscapingDiv() {
   let text = '';
   return {
-    set textContent(value) { text = String(value); },
-    get textContent() { return text; },
-    get innerHTML() { return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+    set textContent(value) {
+      text = String(value);
+    },
+    get textContent() {
+      return text;
+    },
+    get innerHTML() {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
   };
 }
 const utilsContext = vm.createContext({ document: { createElement: () => fakeEscapingDiv() }, SessionConfig: {} });
@@ -57,18 +63,23 @@ global.escapeAttr = utilsContext.escapeAttr;
 global.buildGitChangeTree = (changes) => {
   const root = new Map();
   for (const change of changes) {
-    const parts = String(change.path || '').split('/').filter(Boolean);
+    const parts = String(change.path || '')
+      .split('/')
+      .filter(Boolean);
     let level = root;
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i];
       let node = level.get(part);
-      if (!node || node.kind !== 'folder') { node = { kind: 'folder', name: part, children: new Map() }; level.set(part, node); }
+      if (!node || node.kind !== 'folder') {
+        node = { kind: 'folder', name: part, children: new Map() };
+        level.set(part, node);
+      }
       level = node.children;
     }
     const fileName = parts[parts.length - 1] || change.path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
-  const toArray = (map) => [...map.values()].map(node => node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node);
+  const toArray = (map) => [...map.values()].map((node) => (node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node));
   return toArray(root);
 };
 
@@ -79,7 +90,9 @@ global.gitTreeRows = (tree, collapsedSet, keyPrefix, depth = 0) => {
     if (node.kind === 'folder') {
       const collapsed = collapsedSet.has(key);
       let count = 0;
-      const countFiles = (n) => { for (const c of n) count += c.kind === 'file' ? 1 : countFiles(c.children); };
+      const countFiles = (n) => {
+        for (const c of n) count += c.kind === 'file' ? 1 : countFiles(c.children);
+      };
       countFiles(node.children);
       rows.push({ kind: 'folder', depth, name: node.name, key, count, collapsed });
       if (!collapsed) rows.push(...global.gitTreeRows(node.children, collapsedSet, key, depth + 1));
@@ -94,7 +107,11 @@ global.gitTreeRows = (tree, collapsedSet, keyPrefix, depth = 0) => {
 // and the tabs' own helpers (repo-tabs.ts, installed as globals as in the window).
 global.RepoSelection = require(srcPaths.file('public/repo-selection'));
 global.RepoColors = require(srcPaths.file('public/repo-colors'));
-global.pathBasename = (p) => String(p || '').split('/').filter(Boolean).pop() || '';
+global.pathBasename = (p) =>
+  String(p || '')
+    .split('/')
+    .filter(Boolean)
+    .pop() || '';
 installRepoTabs(globalThis);
 
 /** Drop the tab's modules from require's cache, for a fresh copy of their module-level state (once the single legacy file). */
@@ -111,7 +128,10 @@ Object.assign(global, compareModule);
 function bindGitGraphDeps() {
   const pageDeps = require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps;
   const { bindPageDeps, pageLacking } = require('../../testing/page-deps');
-  bindPageDeps(pageDeps, pageLacking(() => globalThis, { computeGitGraphLayout: render.gitGraphFallbackLayout }));
+  bindPageDeps(
+    pageDeps,
+    pageLacking(() => globalThis, { computeGitGraphLayout: render.gitGraphFallbackLayout }),
+  );
 }
 bindGitGraphDeps();
 Object.assign(global, view);
@@ -123,18 +143,41 @@ Object.assign(global, view);
 
 function fakeElement() {
   return {
-    style: {}, dataset: {}, className: '', innerHTML: '', textContent: '',
+    style: {},
+    dataset: {},
+    className: '',
+    innerHTML: '',
+    textContent: '',
     isConnected: true,
-    appendChild(child) { return child; },
+    appendChild(child) {
+      return child;
+    },
     prepend() {},
     replaceChildren() {},
     remove() {},
-    focus() {}, select() {}, scrollIntoView() {},
-    closest() { return null; },
-    getAttribute() { return null; },
-    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
-    querySelector() { return fakeElement(); },
-    querySelectorAll() { return []; },
+    focus() {},
+    select() {},
+    scrollIntoView() {},
+    closest() {
+      return null;
+    },
+    getAttribute() {
+      return null;
+    },
+    classList: {
+      add() {},
+      remove() {},
+      toggle() {},
+      contains() {
+        return false;
+      },
+    },
+    querySelector() {
+      return fakeElement();
+    },
+    querySelectorAll() {
+      return [];
+    },
   };
 }
 
@@ -147,9 +190,16 @@ function fakeElement() {
 function fakeScrollBody() {
   let wrap = { scrollTop: 0, querySelectorAll: () => [], addEventListener() {} };
   return {
-    isConnected: true, className: '', dataset: {},
-    get innerHTML() { return this._html || ''; },
-    set innerHTML(v) { this._html = v; wrap = { scrollTop: 0, querySelectorAll: () => [], addEventListener() {} }; },
+    isConnected: true,
+    className: '',
+    dataset: {},
+    get innerHTML() {
+      return this._html || '';
+    },
+    set innerHTML(v) {
+      this._html = v;
+      wrap = { scrollTop: 0, querySelectorAll: () => [], addEventListener() {} };
+    },
     querySelector(sel) {
       if (sel === '.gg-table-wrap') return wrap;
       return fakeElement();
@@ -193,10 +243,10 @@ function ggCommit(hash, date, parents = [], extra = {}) {
 /** A History state showing `paths` (the first is the primary). */
 function ggMulti(id, paths = [GG_API, GG_WEB]) {
   const state = view.gitGraphState(id);
-  state.repositories = [GG_API, GG_WEB, GG_DOCS].map(p => ({ path: p, git: true }));
+  state.repositories = [GG_API, GG_WEB, GG_DOCS].map((p) => ({ path: p, git: true }));
   state.selectedRepo = paths[0];
   state.selectedRepos = [...paths];
-  return { state, project: { id, folders: [GG_API, GG_WEB, GG_DOCS].map(p => ({ path: p })) } };
+  return { state, project: { id, folders: [GG_API, GG_WEB, GG_DOCS].map((p) => ({ path: p })) } };
 }
 
 /** The slices of the shown repositories, filled with `data` ({ path: fields }), and the merged rows computed. */
@@ -207,7 +257,7 @@ function ggFill(state, data) {
   return state;
 }
 
-const flush = () => new Promise(resolve => setImmediate(resolve));
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 function bodyWithMenu(menu) {
   const body = fakeElement();
@@ -226,5 +276,18 @@ function anchorStub() {
 }
 
 module.exports = {
-  dropGitGraphModules, fakeElement, fakeScrollBody, inlineDetailsState, GG_API, GG_WEB, GG_DOCS, ggNoRefs, ggCommit, ggMulti, ggFill, flush, bodyWithMenu, anchorStub,
+  dropGitGraphModules,
+  fakeElement,
+  fakeScrollBody,
+  inlineDetailsState,
+  GG_API,
+  GG_WEB,
+  GG_DOCS,
+  ggNoRefs,
+  ggCommit,
+  ggMulti,
+  ggFill,
+  flush,
+  bodyWithMenu,
+  anchorStub,
 };

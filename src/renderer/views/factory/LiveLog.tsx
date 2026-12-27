@@ -11,7 +11,7 @@ type Got = { key: string; text: string } | null;
 
 /** One read of the log of the job's stage (the rules are shared with the phone: shared/src/factory-log-text.ts). */
 function readLog(projectId: string, job: Pick<FactoryJobView, 'id' | 'stage' | 'round'>, isLive: () => boolean): Promise<string | undefined> {
-  return readLiveLog(name => factoryApi().readFactoryJobFile(projectId, job.id, name), job, isLive);
+  return readLiveLog((name) => factoryApi().readFactoryJobFile(projectId, job.id, name), job, isLive);
 }
 
 /** The end of the log the job's stage writes (empty when it has no lines); null until the first read. Reads only while `active`. */
@@ -29,7 +29,7 @@ function useLiveLog(projectId: string, job: FactoryJobView): string | null {
       try {
         const text = await readLog(projectId, { id, stage, round }, () => live);
         // An empty text does not take away the text of an earlier read of this stage.
-        if (text === '') setGot(before => (before?.key === key ? before : { key, text }));
+        if (text === '') setGot((before) => (before?.key === key ? before : { key, text }));
         else if (text !== undefined) setGot({ key, text });
       } catch {
         // The next read tries again.
@@ -38,8 +38,13 @@ function useLiveLog(projectId: string, job: FactoryJobView): string | null {
       }
     };
     void read();
-    const timer = setInterval(() => { void read(); }, LOG_POLL_MS);
-    return () => { live = false; clearInterval(timer); };
+    const timer = setInterval(() => {
+      void read();
+    }, LOG_POLL_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
   }, [projectId, id, stage, round, active, key]);
   return got !== null && got.key === key ? got.text : null;
 }
@@ -56,7 +61,9 @@ export function LiveLog({ projectId, job }: Readonly<{ projectId: string; job: F
   return (
     <section className="fx-live" aria-label="Live log">
       <h4 className="fx-drawer-head">Live log</h4>
-      <pre className="fx-live-log" ref={pre} tabIndex={0}>{liveLogText(text)}</pre>
+      <pre className="fx-live-log" ref={pre} tabIndex={0}>
+        {liveLogText(text)}
+      </pre>
     </section>
   );
 }

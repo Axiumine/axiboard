@@ -75,10 +75,11 @@ function skipStatements(database: CheckDatabase) {
     (SELECT rowid FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT ${MAX_SKIPS})`);
   const clear = database.prepare('DELETE FROM schedule_skips WHERE scheduleId = ?');
   return {
-    skips: (scheduleId: string): Skip[] => list.all(scheduleId).map((row) => {
-      const { at, text, times } = fieldsOf(row);
-      return { at: String(at), text: String(text), times: Number(times) };
-    }),
+    skips: (scheduleId: string): Skip[] =>
+      list.all(scheduleId).map((row) => {
+        const { at, text, times } = fieldsOf(row);
+        return { at: String(at), text: String(text), times: Number(times) };
+      }),
     skip: (scheduleId: string, at: string, text: string): void => {
       const latest = last.get(scheduleId);
       const { id, text: said } = fieldsOf(latest);
@@ -86,7 +87,9 @@ function skipStatements(database: CheckDatabase) {
       else insert.run(scheduleId, at, text);
       trim.run(scheduleId, scheduleId);
     },
-    clearSkips: (scheduleId: string): void => { clear.run(scheduleId); },
+    clearSkips: (scheduleId: string): void => {
+      clear.run(scheduleId);
+    },
   };
 }
 
@@ -111,8 +114,13 @@ function checkRow(row: unknown): CheckRow | null {
   const condition = typeof saved === 'string' ? normalizeCondition(JSON.parse(saved)) : null;
   if (typeof saved !== 'string' || !condition) return null;
   return {
-    condition, saved, state: parseState(textOrNull(state)), awaiting: textOrNull(awaiting),
-    runDay: textOrNull(runDay), runCount: Number(runCount), version: JSON.stringify([saved, state, awaiting]),
+    condition,
+    saved,
+    state: parseState(textOrNull(state)),
+    awaiting: textOrNull(awaiting),
+    runDay: textOrNull(runDay),
+    runCount: Number(runCount),
+    version: JSON.stringify([saved, state, awaiting]),
   };
 }
 
@@ -130,17 +138,29 @@ function runStatements(database: CheckDatabase) {
   return {
     row: (scheduleId: string): CheckRow | null => checkRow(select.get(scheduleId)),
     /** The tasks that wait for this session. */
-    awaitedBy: (sessionId: string): string[] => awaited.all(sessionId).map(row => String(fieldsOf(row).scheduleId)),
-    wait: (scheduleId: string, sessionId: string): void => { wait.run(sessionId, scheduleId); },
-    release: (scheduleId: string, sessionId: string): void => { release.run(scheduleId, sessionId); },
-    rekey: (from: string, to: string): void => { rekey.run(to, from); },
-    keep: (scheduleId: string, state: State): void => { keep.run(JSON.stringify(state), scheduleId); },
+    awaitedBy: (sessionId: string): string[] => awaited.all(sessionId).map((row) => String(fieldsOf(row).scheduleId)),
+    wait: (scheduleId: string, sessionId: string): void => {
+      wait.run(sessionId, scheduleId);
+    },
+    release: (scheduleId: string, sessionId: string): void => {
+      release.run(scheduleId, sessionId);
+    },
+    rekey: (from: string, to: string): void => {
+      rekey.run(to, from);
+    },
+    keep: (scheduleId: string, state: State): void => {
+      keep.run(JSON.stringify(state), scheduleId);
+    },
     /** The state at the end of a run, only while that run and its condition are still the ones read for. */
     retake: (scheduleId: string, state: State, run: { awaiting: string; saved: string }): void => {
       retake.run(JSON.stringify(state), scheduleId, run.awaiting, run.saved);
     },
-    note: (scheduleId: string, at: string, text: string): void => { note.run(at, text, scheduleId); },
-    count: (scheduleId: string, day: string): void => { count.run(day, day, scheduleId); },
+    note: (scheduleId: string, at: string, text: string): void => {
+      note.run(at, text, scheduleId);
+    },
+    count: (scheduleId: string, day: string): void => {
+      count.run(day, day, scheduleId);
+    },
   };
 }
 

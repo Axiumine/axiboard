@@ -17,7 +17,10 @@ const isNetworkError = (text: string): boolean => NETWORK.some((pattern) => patt
 
 type Sleep = (ms: number) => Promise<void>;
 
-const wait: Sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const wait: Sleep = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** `ask`, and again while its answer says the network failed, at most twice; the last answer comes back whatever it is. */
 async function askAgain<T>(ask: () => Promise<T>, errorOf: (answer: T) => string | null, sleep: Sleep = wait): Promise<T> {

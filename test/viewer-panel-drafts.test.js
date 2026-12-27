@@ -8,7 +8,11 @@ const { setup } = require('./helpers/viewer-panel-rig');
 test('a change on disk is put in place when nothing is unsaved, and asked about when something is', async () => {
   const { panel, api, context, toolbar } = setup();
   const set = [];
-  context.window.cmSetText = (view, text) => { set.push(text); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }); return true; };
+  context.window.cmSetText = (view, text) => {
+    set.push(text);
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+    return true;
+  };
   let disk = 'a';
   api.readFileForPanel = async () => ({ ok: true, content: disk });
   panel.open('Code', '/app.js', 'a');
@@ -37,10 +41,10 @@ test('a change on disk is put in place when nothing is unsaved, and asked about 
   assert.equal(panel.isDirty(), false);
 });
 
-test('the text given back and compared keeps the file\'s line breaks (cmGetText)', () => {
+test("the text given back and compared keeps the file's line breaks (cmGetText)", () => {
   const { panel, context } = setup();
   // As the editor does: its lines split on any break, given back with the file's CRLF.
-  context.window.cmGetText = view => view.state.doc.toString().replace(/\r?\n/g, '\r\n');
+  context.window.cmGetText = (view) => view.state.doc.toString().replace(/\r?\n/g, '\r\n');
   panel.open('Win', '/win.txt', 'a\r\nb');
   assert.equal(panel.getContent(), 'a\r\nb');
   assert.equal(panel.isDirty(), false);
@@ -49,7 +53,10 @@ test('the text given back and compared keeps the file\'s line breaks (cmGetText)
 test('Cmd/Ctrl+F where no field has the focus opens the find bar of the viewer shown', () => {
   const { panel, context, window, document } = setup();
   const opened = [];
-  context.window.cmOpenSearch = (view, opts) => { opened.push(opts); return true; };
+  context.window.cmOpenSearch = (view, opts) => {
+    opened.push(opts);
+    return true;
+  };
   panel.open('Code', '/app.js', 'a');
   // Shown: in the page, and with a box (jsdom has no layout).
   document.body.append(panel.container);
@@ -71,15 +78,25 @@ test('Cmd/Ctrl+F where no field has the focus opens the find bar of the viewer s
   assert.equal(opened.length, 2);
 });
 
-test('the editor\'s keys work from the toolbar: F3, Ctrl+G, Cmd+Shift+O go to the editor', () => {
+test("the editor's keys work from the toolbar: F3, Ctrl+G, Cmd+Shift+O go to the editor", () => {
   const { panel, context } = setup();
   const ran = [];
-  context.window.cmRunEditorKeys = (view, event) => { ran.push(event.key); return true; };
+  context.window.cmRunEditorKeys = (view, event) => {
+    ran.push(event.key);
+    return true;
+  };
   panel.open('Code', '/app.js', 'a');
   Object.defineProperty(panel.editorView, 'dom', { value: { contains: () => false }, configurable: true, writable: true });
-  for (const props of [{ key: 'F3', code: 'F3' }, { key: 'g', code: 'KeyG', ctrlKey: true }, { key: 'O', code: 'KeyO', metaKey: true, shiftKey: true }, { key: 'x', code: 'KeyX' }]) {
+  for (const props of [
+    { key: 'F3', code: 'F3' },
+    { key: 'g', code: 'KeyG', ctrlKey: true },
+    { key: 'O', code: 'KeyO', metaKey: true, shiftKey: true },
+    { key: 'x', code: 'KeyX' },
+  ]) {
     const event = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, target: { tagName: 'BUTTON', closest: () => null }, defaultPrevented: false, ...props };
-    event.preventDefault = () => { event.defaultPrevented = true; };
+    event.preventDefault = () => {
+      event.defaultPrevented = true;
+    };
     panel._onKeyDown(event);
   }
   assert.deepEqual(ran, ['F3', 'g', 'O']);
@@ -89,9 +106,12 @@ test('the editor\'s keys work from the toolbar: F3, Ctrl+G, Cmd+Shift+O go to th
 function draftApi(drafts = new Map()) {
   return {
     drafts,
-    getDraft: filePath => drafts.get(filePath) || null,
-    setDraft: (filePath, draft) => { drafts.set(filePath, { ...draft }); return { ok: true }; },
-    removeDraft: filePath => drafts.delete(filePath),
+    getDraft: (filePath) => drafts.get(filePath) || null,
+    setDraft: (filePath, draft) => {
+      drafts.set(filePath, { ...draft });
+      return { ok: true };
+    },
+    removeDraft: (filePath) => drafts.delete(filePath),
   };
 }
 
@@ -109,7 +129,7 @@ test('what is typed goes into the draft after a pause, and comes back after a re
   first.panel.open('Code', '/app.js', 'saved');
   first.type('typed');
   assert.equal(first.drafts.size, 0, 'not on every key');
-  await new Promise(resolve => setTimeout(resolve, 400));
+  await new Promise((resolve) => setTimeout(resolve, 400));
   assert.deepEqual(first.drafts.get('/app.js'), { content: 'typed', base: 'saved' });
 
   const second = draftSetup(first.drafts);
@@ -152,7 +172,7 @@ test('a draft that cannot be written holds the window and says why', () => {
   assert.match(panel.noticeEl.textContent, /disk full/);
 });
 
-test('saving, undoing back to the file, and Don\'t Save drop the draft', async () => {
+test("saving, undoing back to the file, and Don't Save drop the draft", async () => {
   const { panel, api, drafts, type, writes } = draftSetup();
   panel.open('A', '/a.js', 'a');
   type('one');
@@ -178,7 +198,12 @@ test('saving, undoing back to the file, and Don\'t Save drop the draft', async (
 
 test('text typed while a save is under way stays unsaved and kept', async () => {
   let done;
-  const { panel, drafts, type } = draftSetup(undefined, { onSave: () => new Promise(resolve => { done = resolve; }) });
+  const { panel, drafts, type } = draftSetup(undefined, {
+    onSave: () =>
+      new Promise((resolve) => {
+        done = resolve;
+      }),
+  });
   panel.open('A', '/a.js', 'a');
   type('one');
   const saving = panel._save();
@@ -201,7 +226,10 @@ test('a draft of a file that changed since is shown with the question', () => {
 test('a file that is gone shows its draft, and Save writes it again', async () => {
   const calls = [];
   const { panel, drafts } = draftSetup(new Map([['/gone.js', { content: 'kept', base: 'was' }]]), {
-    onSave: async (...args) => { calls.push(args); return { ok: true }; },
+    onSave: async (...args) => {
+      calls.push(args);
+      return { ok: true };
+    },
   });
   panel.open('Gone', '/gone.js', 'was', { missing: true });
   assert.equal(panel.getContent(), 'kept');
@@ -217,7 +245,10 @@ test('a file that is gone shows its draft, and Save writes it again', async () =
 test('two viewers of one file show the same unsaved text', async () => {
   const { panel, drafts, type, context } = draftSetup();
   const other = new context.window.ViewerPanel(context.document.createElement('div'), { language: 'auto', onSave: async () => ({ ok: true }) });
-  context.window.cmSetText = (view, text) => { view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }); return true; };
+  context.window.cmSetText = (view, text) => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+    return true;
+  };
   // The harness gives every viewer the same toolbar.
   panel.open('A', '/a.js', 'a');
   other.open('A', '/a.js', 'a');
@@ -258,7 +289,10 @@ function linkSetup(options, targets = {}) {
   const made = setup(options);
   const calls = [];
   Object.assign(made.api, {
-    resolveDocumentLink: async (reference, from) => { calls.push(['resolve', reference, from]); return targets[reference] || null; },
+    resolveDocumentLink: async (reference, from) => {
+      calls.push(['resolve', reference, from]);
+      return targets[reference] || null;
+    },
     openExternal: async (url) => calls.push(['external', url]),
     openPath: async (folder) => calls.push(['folder', folder]),
     revealFile: (file) => calls.push(['reveal', file]),
@@ -268,14 +302,19 @@ function linkSetup(options, targets = {}) {
   const click = async (href) => {
     let prevented = false;
     const link = { getAttribute: () => href };
-    made.panel._onPreviewClick({ target: { closest: () => link }, preventDefault: () => { prevented = true; } });
-    await new Promise(resolve => setImmediate(resolve));
+    made.panel._onPreviewClick({
+      target: { closest: () => link },
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
     return prevented;
   };
   return { ...made, calls, click };
 }
 
-test('a link to a file opens it in the viewer, from the shown file\'s folder, without moving the window', async () => {
+test("a link to a file opens it in the viewer, from the shown file's folder, without moving the window", async () => {
   const { panel, calls, click } = linkSetup({}, { 'script.md': { filePath: '/docs/script.md', viewable: true } });
   assert.equal(await click('script.md'), true);
   assert.deepEqual(calls, [['resolve', 'script.md', '/docs/manual.md']]);
@@ -283,13 +322,16 @@ test('a link to a file opens it in the viewer, from the shown file\'s folder, wi
   assert.equal(panel.getContent(), '# Linked');
 });
 
-test('a linked file goes the host\'s way when it has one, with its line and section', async () => {
+test("a linked file goes the host's way when it has one, with its line and section", async () => {
   const opened = [];
   const targets = { 'a.md': { filePath: '/docs/a.md', viewable: true }, 'a.js:3': { filePath: '/docs/a.js', line: 3, column: 1, viewable: true } };
   const { panel, click } = linkSetup({ openLinked: async (filePath, at) => opened.push([filePath, JSON.parse(JSON.stringify(at))]) }, targets);
   await click('a.md#set-up');
   await click('a.js:3');
-  assert.deepEqual(opened, [['/docs/a.md', { anchor: 'set-up' }], ['/docs/a.js', { line: 3, column: 1, anchor: '' }]]);
+  assert.deepEqual(opened, [
+    ['/docs/a.md', { anchor: 'set-up' }],
+    ['/docs/a.js', { line: 3, column: 1, anchor: '' }],
+  ]);
   assert.equal(panel.filePath, '/docs/manual.md');
 });
 
@@ -299,13 +341,24 @@ test('a linked file the host opens in a tab of its own shows its section in that
   const tab = (filePath) => ({ filePath, showAnchor: (anchor) => shown.push([filePath, anchor]) });
   const opened = [];
   // As Go to Definition opens a file (the Files tab, a session's panel, a project's editor).
-  const viaOpenFile = linkSetup({ openFile: async (filePath, at) => { opened.push([filePath, { ...at }]); return tab(filePath); } }, targets);
+  const viaOpenFile = linkSetup(
+    {
+      openFile: async (filePath, at) => {
+        opened.push([filePath, { ...at }]);
+        return tab(filePath);
+      },
+    },
+    targets,
+  );
   await viaOpenFile.click('a.md#set-up');
   // The host's own way for links (Plans: in a tab of the Files tab).
   const viaOpenLinked = linkSetup({ openLinked: async (filePath) => tab(filePath) }, targets);
   await viaOpenLinked.click('b.md#usage');
   assert.deepEqual(opened, [['/docs/a.md', { line: undefined, column: undefined }]]);
-  assert.deepEqual(shown, [['/docs/a.md', 'set-up'], ['/docs/b.md', 'usage']]);
+  assert.deepEqual(shown, [
+    ['/docs/a.md', 'set-up'],
+    ['/docs/b.md', 'usage'],
+  ]);
   assert.equal(viaOpenFile.panel.filePath, '/docs/manual.md');
   assert.equal(viaOpenLinked.panel.filePath, '/docs/manual.md');
 });
@@ -324,7 +377,14 @@ test('web addresses, folders, files with no preview and missing files', async ()
   await click('sub/');
   await click('tool.bin');
   await click('nope.md');
-  assert.deepEqual(calls.filter(([kind]) => kind !== 'resolve'), [['external', 'https://example.com/'], ['folder', '/docs/sub'], ['reveal', '/docs/tool.bin']]);
+  assert.deepEqual(
+    calls.filter(([kind]) => kind !== 'resolve'),
+    [
+      ['external', 'https://example.com/'],
+      ['folder', '/docs/sub'],
+      ['reveal', '/docs/tool.bin'],
+    ],
+  );
   assert.deepEqual(alerts, ['nope.md was not found']);
   assert.equal(panel.filePath, '/docs/manual.md');
 });
@@ -346,7 +406,7 @@ test('change marks are measured from the staged copy, else from the text as firs
   const { panel, api, context } = setup();
   const bases = [];
   context.window.cmSetChangeBase = (_view, base) => bases.push(base);
-  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
   let staged = 'staged';
   api.getFileChangeBase = async () => ({ base: staged });
   panel.open('Code', '/app.js', 'opened');
@@ -365,14 +425,14 @@ test('a save takes the change marks away: they are measured from the saved text'
   const { panel, api, context } = setup();
   const bases = [];
   context.window.cmSetChangeBase = (_view, base) => bases.push(base);
-  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
   api.getFileChangeBase = async () => ({ base: 'staged' });
   panel.open('Code', '/app.js', 'opened');
   await settle();
   assert.equal(bases.at(-1), 'staged');
   await panel._save();
   await settle();
-  assert.equal(bases.at(-1), panel.getContent(), 'the saved text is the base, not git\'s copy');
+  assert.equal(bases.at(-1), panel.getContent(), "the saved text is the base, not git's copy");
   await panel._refreshChangeBase();
   await settle();
   assert.equal(bases.at(-1), panel.getContent(), 'a later refresh keeps it');
@@ -387,7 +447,7 @@ test('an autosaving pad has no change marks', async () => {
   context.window.cmSetChangeBase = (_view, base) => bases.push(base);
   api.getFileChangeBase = async () => ({ base: 'staged' });
   panel.open('Note', '/note.md', 'text');
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(bases, []);
 });
 

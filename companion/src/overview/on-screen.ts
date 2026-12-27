@@ -59,7 +59,9 @@ export function useOnScreen(frames: readonly CardFrame[], fit: CardFit): [Readon
       },
       started: (start) => put({ start }),
       scrolled: (offset) => put({ offset }),
-      sized: (height) => { if (height) put({ height }); },
+      sized: (height) => {
+        if (height) put({ height });
+      },
     };
   }, [look]);
   return [seen, sight];

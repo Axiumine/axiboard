@@ -12,5 +12,10 @@ export function LaterMark({ sessionId }: Readonly<{ sessionId: string | (() => s
   const later = useLater(sessionId);
   if (!later) return null;
   const when = snoozeWakeDescription(later.until);
-  return <span className="later-mark" title={[`Set aside until ${when}`, later.note].filter(Boolean).join(' · ')}><Icon svg={PICONS.clock(10)} />{when}</span>;
+  return (
+    <span className="later-mark" title={[`Set aside until ${when}`, later.note].filter(Boolean).join(' · ')}>
+      <Icon svg={PICONS.clock(10)} />
+      {when}
+    </span>
+  );
 }

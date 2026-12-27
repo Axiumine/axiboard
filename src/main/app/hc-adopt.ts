@@ -83,13 +83,21 @@ function claudeFolderSnapshot(get: GetDeps, projectFolder: string | null, sessio
   const dir = projectFolder ? claudeFolderPath(PROJECTS_DIR, projectFolder) : PROJECTS_DIR;
   let known = new Set<string>();
   let slug: unknown = null;
-  try { known = new Set(fs.readdirSync(dir).filter(f => f.endsWith('.jsonl'))); } catch {
+  try {
+    known = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl')));
+  } catch {
     // No folder yet: nothing is known.
   }
   try {
-    for (const line of deps.readHead(path.join(dir, sessionId + '.jsonl'), 8192).split('\n').filter(Boolean)) {
+    for (const line of deps
+      .readHead(path.join(dir, sessionId + '.jsonl'), 8192)
+      .split('\n')
+      .filter(Boolean)) {
       const found = fieldOf(JSON.parse(line), 'slug');
-      if (found) { slug = found; break; }
+      if (found) {
+        slug = found;
+        break;
+      }
     }
   } catch {
     // No transcript, or a line cut by the read: no slug.
@@ -107,7 +115,11 @@ function claudeFolderSnapshot(get: GetDeps, projectFolder: string | null, sessio
 function adoptedIdIsReal(get: GetDeps, known: Set<string>, sessionId: string): boolean {
   const deps = get();
   if (known.has(sessionId + '.jsonl')) return true;
-  try { return !!deps.getCachedSession(sessionId); } catch { return false; }
+  try {
+    return !!deps.getCachedSession(sessionId);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -172,8 +184,14 @@ function recordedIds(records: readonly HcRecord[] | null | undefined): string[] 
   for (const record of records) {
     let sid: unknown;
     let launchId: unknown;
-    try { ({ launchId } = present(record.labels, 'labels')); } catch { return null; }
-    try { ({ sid } = present(record.labels, 'labels')); } catch {
+    try {
+      ({ launchId } = present(record.labels, 'labels'));
+    } catch {
+      return null;
+    }
+    try {
+      ({ sid } = present(record.labels, 'labels'));
+    } catch {
       // The launch id is enough.
     }
     if (!isId(launchId ?? sid)) return null;
@@ -230,7 +248,7 @@ function transcriptFacts(get: GetDeps, { deps, labels, sessionId }: Kept, isClau
 function factsOf(get: GetDeps, kept: Kept) {
   const { deps, record, labels } = kept;
   const isPlainTerminal = labels.kind === 'terminal';
-  const runtimeId = isPlainTerminal ? null : (labels.runtime || deps.DEFAULT_HARNESS);
+  const runtimeId = isPlainTerminal ? null : labels.runtime || deps.DEFAULT_HARNESS;
   const harness = runtimeId ? deps.getHarness(runtimeId) : null;
   const projectPath = labels.projectPath || record.cwd;
   const transcript = transcriptFacts(get, kept, runtimeId === deps.DEFAULT_HARNESS, projectPath);
@@ -245,9 +263,15 @@ function launchedAs(labels: HcLabels, { projectPath, idIsReal }: Facts) {
     forkFrom: labels.forkFrom || null,
     projectId: labels.projectId || null,
     trackId: labels.trackId || null,
-    pendingLaunch: (labels.pendingSpawnedAt && !idIsReal) ? {
-      tag: labels.pendingTag || null, forkFrom: labels.forkFrom || null, projectPath, spawnedAt: Number(labels.pendingSpawnedAt),
-    } : null,
+    pendingLaunch:
+      labels.pendingSpawnedAt && !idIsReal
+        ? {
+            tag: labels.pendingTag || null,
+            forkFrom: labels.forkFrom || null,
+            projectPath,
+            spawnedAt: Number(labels.pendingSpawnedAt),
+          }
+        : null,
   };
 }
 
@@ -266,18 +290,26 @@ function sessionFrom(kept: Kept, facts: Facts, pty: HcPty | null | undefined, id
   const { isPlainTerminal, runtimeId, projectPath, projectFolder, known, slug } = facts;
   return {
     pty,
-    rendererAttached: false, exited: false,
-    outputBuffer: [], outputBufferSize: 0, altScreen: false,
-    projectPath, firstResize: true,
-    projectFolder, knownJsonlFiles: known, sessionSlug: slug,
-    isPlainTerminal, runtime: runtimeId,
+    rendererAttached: false,
+    exited: false,
+    outputBuffer: [],
+    outputBufferSize: 0,
+    altScreen: false,
+    projectPath,
+    firstResize: true,
+    projectFolder,
+    knownJsonlFiles: known,
+    sessionSlug: slug,
+    isPlainTerminal,
+    runtime: runtimeId,
     activity: activityOf(kept, isPlainTerminal),
     ...launchedAs(labels, facts),
     // Its IDE server is the bridge's, which kept it while Axiboard was away
     // (ideKey). One started before the bridge went with the Axiboard that
     // started it, and Claude only reconnects to one that is back within
     // seconds: its diffs show in the terminal until it is resumed.
-    mcpServer: ideServer, ideLost: labels.ide === '1' && !ideServer,
+    mcpServer: ideServer,
+    ideLost: labels.ide === '1' && !ideServer,
     tools: isPlainTerminal ? null : keptTools(labels),
     _openedAt: Number(labels.openedAt) || record.created_ms || Date.now(),
     adopted: true,
@@ -290,12 +322,19 @@ type Session = ReturnType<typeof sessionFrom>;
 function fileUnderProject({ deps, sessionId }: Kept, session: Session): void {
   if (session.isPlainTerminal || session.projectId) return;
   const meta = deps.getMeta(sessionId);
-  if (meta?.projectId) { session.projectId = meta.projectId; session.trackId = meta.trackId || null; }
+  if (meta?.projectId) {
+    session.projectId = meta.projectId;
+    session.trackId = meta.trackId || null;
+  }
 }
 
 /** The labels said it was still waiting, but its id is real: say so at the next start too. */
 function clearWaitingLabels({ deps, sessionId }: Kept, session: Session): void {
-  try { session.pty?.relabel?.({ pendingTag: '', pendingSpawnedAt: '' }); } catch (err) { deps.log.error(`[hc] could not clear the labels of ${sessionId}`, err); }
+  try {
+    session.pty?.relabel?.({ pendingTag: '', pendingSpawnedAt: '' });
+  } catch (err) {
+    deps.log.error(`[hc] could not clear the labels of ${sessionId}`, err);
+  }
 }
 
 /** One record of herdr-core's: its session rebuilt, attached again and followed. */

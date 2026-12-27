@@ -10,7 +10,16 @@ export function explain({ text, why, act }: Trouble, onAction?: RunAction): void
   if (isSecondPress()) return;
   Alert.alert(text, why, [
     { text: 'Close', style: 'cancel' },
-    ...(act && onAction ? [{ text: act.label, onPress: () => { void onAction(act.action, { label: act.label, confirm: act.confirm }); } }] : []),
+    ...(act && onAction
+      ? [
+          {
+            text: act.label,
+            onPress: () => {
+              void onAction(act.action, { label: act.label, confirm: act.confirm });
+            },
+          },
+        ]
+      : []),
   ]);
 }
 
@@ -19,6 +28,8 @@ export function explain({ text, why, act }: Trouble, onAction?: RunAction): void
  * whole anyway, and hears of the long press.
  */
 export const wholeText = (title: string, text: string) => ({
-  onLongPress: () => { Alert.alert(title, text, [{ text: 'Close', style: 'cancel' }]); },
+  onLongPress: () => {
+    Alert.alert(title, text, [{ text: 'Close', style: 'cancel' }]);
+  },
   accessibilityHint: 'Long press to read all of it',
 });

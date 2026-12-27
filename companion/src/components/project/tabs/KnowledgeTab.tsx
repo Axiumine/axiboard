@@ -18,7 +18,6 @@ import { useProjectUi } from '@/projects/ui-store';
 import { ago, architectureModel, indexSummary, INDEX_MODES, jobActive, jobText, TOOL_PROFILES } from '@axiboard/shared/knowledge-model';
 import { colors, spacing } from '@/theme';
 
-
 /**
  * The Node Knowledge tab: the project's attached folders as code graphs kept
  * by codebase-memory-mcp on the computer (the desktop's tab; for the Lens, the Overview has a map of the code).
@@ -34,7 +33,11 @@ export function KnowledgeTab({ project, active = true }: { project: Project; act
   const [picking, setPicking] = useState(false);
 
   if (!supported) {
-    return <View style={kstyles.page}><KEmpty>The computer does not offer Node Knowledge. Update Axiboard on it.</KEmpty></View>;
+    return (
+      <View style={kstyles.page}>
+        <KEmpty>The computer does not offer Node Knowledge. Update Axiboard on it.</KEmpty>
+      </View>
+    );
   }
   const data = status.data;
   const folders = data?.folders || [];
@@ -42,8 +45,18 @@ export function KnowledgeTab({ project, active = true }: { project: Project; act
   const current = folders.find((f) => f.path === folder) || null;
 
   let body: ReactNode;
-  if (status.isLoading && !data) body = <View style={kstyles.page}><KLoading text="Asking the computer…" /></View>;
-  else if (status.error) body = <View style={kstyles.page}><KError error={status.error} /></View>;
+  if (status.isLoading && !data)
+    body = (
+      <View style={kstyles.page}>
+        <KLoading text="Asking the computer…" />
+      </View>
+    );
+  else if (status.error)
+    body = (
+      <View style={kstyles.page}>
+        <KError error={status.error} />
+      </View>
+    );
   else if (!data) body = null;
   else body = <Gate project={project} status={data} view={view} folder={current} />;
 
@@ -51,16 +64,21 @@ export function KnowledgeTab({ project, active = true }: { project: Project; act
     <View style={styles.screen}>
       <View style={styles.bar}>
         <KSeg label="Node Knowledge view" value={view} onChange={(v: KnowledgeView) => patchUi({ knowledgeView: v })} options={KNOWLEDGE_VIEWS} />
-        {folders.length > 1 && current ? (
-          <KButton label={`${folderLabel(current)}${current.indexed ? '' : ' (not indexed)'}`} onPress={() => setPicking(true)} />
-        ) : null}
+        {folders.length > 1 && current ? <KButton label={`${folderLabel(current)}${current.indexed ? '' : ' (not indexed)'}`} onPress={() => setPicking(true)} /> : null}
       </View>
       <View style={styles.body}>{body}</View>
       <Sheet
         visible={picking}
         title="Folder"
         onClose={() => setPicking(false)}
-        options={folders.map((f) => ({ label: folderLabel(f), hint: f.indexed ? f.path : `${f.path} · not indexed`, onPress: () => { patchUi({ knowledgeFolder: f.path }); setPicking(false); } }))}
+        options={folders.map((f) => ({
+          label: folderLabel(f),
+          hint: f.indexed ? f.path : `${f.path} · not indexed`,
+          onPress: () => {
+            patchUi({ knowledgeFolder: f.path });
+            setPicking(false);
+          },
+        }))}
       />
     </View>
   );
@@ -73,7 +91,10 @@ function Gate({ project, status, view, folder }: { project: Project; status: Kno
   if (!found || !found.ok) {
     return (
       <ScrollView contentContainerStyle={kstyles.page}>
-        <KEmpty>{found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'}{managed ? '' : ' Install it from the desktop\u2019s Node Knowledge tab.'}</KEmpty>
+        <KEmpty>
+          {found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'}
+          {managed ? '' : ' Install it from the desktop\u2019s Node Knowledge tab.'}
+        </KEmpty>
         {managed ? <ProgramActions bin={status.binary} /> : null}
       </ScrollView>
     );
@@ -86,23 +107,41 @@ function Gate({ project, status, view, folder }: { project: Project; status: Kno
       </ScrollView>
     );
   }
-  if (!folder) return <View style={kstyles.page}><KEmpty>This project has no folder to index yet.</KEmpty></View>;
+  if (!folder)
+    return (
+      <View style={kstyles.page}>
+        <KEmpty>This project has no folder to index yet.</KEmpty>
+      </View>
+    );
   if (view === 'settings') return <SettingsView project={project} status={status} />;
   // Only a first index takes the page; a refresh of a graph there leaves the view as it is.
   if (folder.job && jobActive(folder.job) && !folder.indexed) {
-    return <View style={kstyles.page}><KLoading text={`${jobText(folder.job)} ${baseName(folder.path)}`} /><Text style={kstyles.help}>A large repository takes a minute or two the first time; afterwards only what changed is read again.</Text></View>;
+    return (
+      <View style={kstyles.page}>
+        <KLoading text={`${jobText(folder.job)} ${baseName(folder.path)}`} />
+        <Text style={kstyles.help}>A large repository takes a minute or two the first time; afterwards only what changed is read again.</Text>
+      </View>
+    );
   }
   if (!folder.indexed) return <IndexPrompt project={project} status={status} folder={folder} />;
   const props = { projectId: project.id, folder: folder.path, status };
   switch (view) {
-    case 'search': return <SearchView {...props} />;
-    case 'trace': return <TraceView {...props} />;
-    case 'impact': return <ImpactView {...props} />;
-    case 'query': return <QueryView {...props} />;
-    case 'adr': return <AdrView {...props} />;
-    case 'coverage': return <CoverageView {...props} />;
-    case 'compare': return <CompareView {...props} />;
-    default: return <OverviewView project={project} status={status} folder={folder} />;
+    case 'search':
+      return <SearchView {...props} />;
+    case 'trace':
+      return <TraceView {...props} />;
+    case 'impact':
+      return <ImpactView {...props} />;
+    case 'query':
+      return <QueryView {...props} />;
+    case 'adr':
+      return <AdrView {...props} />;
+    case 'coverage':
+      return <CoverageView {...props} />;
+    case 'compare':
+      return <CompareView {...props} />;
+    default:
+      return <OverviewView project={project} status={status} folder={folder} />;
   }
 }
 
@@ -110,14 +149,22 @@ function IndexPrompt({ project, status, folder }: { project: Project; status: Kn
   const [busy, setBusy] = useState(false);
   const index = async () => {
     setBusy(true);
-    try { await knowledgeAction('knowledge-index', [project.id, folder.path, { mode: status.settings.mode }]); } catch (err: any) { Alert.alert('Indexing did not start', err.message); }
+    try {
+      await knowledgeAction('knowledge-index', [project.id, folder.path, { mode: status.settings.mode }]);
+    } catch (err: any) {
+      Alert.alert('Indexing did not start', err.message);
+    }
     setBusy(false);
   };
   return (
     <ScrollView contentContainerStyle={kstyles.page}>
       <KCard title={`${baseName(folder.path)} has no code graph yet`}>
         <Text style={[kstyles.help, styles.pad]}>Indexing reads the folder&apos;s source into a graph of its functions, classes, routes and the calls between them, on the computer.</Text>
-        {folder.job?.state === 'failed' ? <View style={styles.pad}><KError error={jobText(folder.job)} /></View> : null}
+        {folder.job?.state === 'failed' ? (
+          <View style={styles.pad}>
+            <KError error={jobText(folder.job)} />
+          </View>
+        ) : null}
         <View style={[kstyles.bar, styles.pad]}>
           <KButton label={`Index ${baseName(folder.path)}`} primary busy={busy} onPress={index} />
           {status.folders.length > 1 ? <IndexAll projectId={project.id} mode={status.settings.mode} /> : null}
@@ -131,7 +178,11 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
   const arch = useKnowledgeQuery(project.id, folder.path, 'get_architecture', { aspects: ['overview'] });
   const model = arch.data ? architectureModel(arch.data) : null;
   const refresh = async (path: string) => {
-    try { await knowledgeAction('knowledge-index', [project.id, path, {}]); } catch (err: any) { Alert.alert('Indexing did not start', err.message); }
+    try {
+      await knowledgeAction('knowledge-index', [project.id, path, {}]);
+    } catch (err: any) {
+      Alert.alert('Indexing did not start', err.message);
+    }
   };
   const section = (id: string) => model?.sections.find((s) => s.id === id);
   const languages = section('languages');
@@ -146,28 +197,55 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
         const busy = f.job && jobActive(f.job);
         return (
           <KCard key={f.path} title={folderLabel(f)} meta={busy ? jobText(f.job) : sum ? `${sum.nodes.toLocaleString('en-US')} nodes · ${ago(sum.indexedAt)}` : 'not indexed'} right={busy ? null : <KButton label={sum ? 'Refresh' : 'Index'} onPress={() => refresh(f.path)} />}>
-            {sum && sum.crossRepo.status === 'ran' ? <Text style={[kstyles.help, styles.pad]}>Linked with {sum.crossRepo.targets.join(', ') || 'nothing'} · {sum.crossRepo.edges} cross-repo calls</Text> : null}
-            {sum && (sum.gaps.files || sum.gaps.partial) ? <Text style={[kstyles.help, styles.pad]}>{sum.gaps.files} files left out · {sum.gaps.partial} read in part</Text> : null}
-            {f.inner?.length ? <Text style={[kstyles.help, styles.pad]}>{f.inner.length} other graph{f.inner.length === 1 ? '' : 's'} of folders inside it repeat part of this one (see Coverage)</Text> : null}
+            {sum && sum.crossRepo.status === 'ran' ? (
+              <Text style={[kstyles.help, styles.pad]}>
+                Linked with {sum.crossRepo.targets.join(', ') || 'nothing'} · {sum.crossRepo.edges} cross-repo calls
+              </Text>
+            ) : null}
+            {sum && (sum.gaps.files || sum.gaps.partial) ? (
+              <Text style={[kstyles.help, styles.pad]}>
+                {sum.gaps.files} files left out · {sum.gaps.partial} read in part
+              </Text>
+            ) : null}
+            {f.inner?.length ? (
+              <Text style={[kstyles.help, styles.pad]}>
+                {f.inner.length} other graph{f.inner.length === 1 ? '' : 's'} of folders inside it repeat part of this one (see Coverage)
+              </Text>
+            ) : null}
           </KCard>
         );
       })}
       <KSection>Architecture of {baseName(folder.path)}</KSection>
-      <View style={kstyles.bar}><AskAgent projectId={project.id} folder={folder.path} kind="explore" />{folder.indexed ? <KButton label="Code map" onPress={() => router.push({ pathname: '/knowledge/map', params: { projectId: project.id, folder: folder.path } })} /> : null}</View>
+      <View style={kstyles.bar}>
+        <AskAgent projectId={project.id} folder={folder.path} kind="explore" />
+        {folder.indexed ? <KButton label="Code map" onPress={() => router.push({ pathname: '/knowledge/map', params: { projectId: project.id, folder: folder.path } })} /> : null}
+      </View>
       {arch.isLoading ? <KLoading text="Reading the architecture…" /> : null}
       <KError error={arch.error} />
-      {languages ? <KCard title="Languages"><Chips items={languages.rows.map((r: any) => ({ key: String(r.language), label: String(r.language), count: Number(r.files) || 0 }))} /></KCard> : null}
+      {languages ? (
+        <KCard title="Languages">
+          <Chips items={languages.rows.map((r: any) => ({ key: String(r.language), label: String(r.language), count: Number(r.files) || 0 }))} />
+        </KCard>
+      ) : null}
       {hotspots?.rows.length ? (
         <KCard title="Hotspots" meta="the most called code">
-          {hotspots.rows.slice(0, 15).map((r: any, i) => <SymbolRow key={`${r.qn}${i}`} item={{ qn: String(r.qn), name: String(r.qn).split('.').pop() || '', label: null, file: null, start: null, end: null }} extra={`${r.fan_in} callers`} onPress={() => openSymbol(project.id, folder.path, String(r.qn))} />)}
+          {hotspots.rows.slice(0, 15).map((r: any, i) => (
+            <SymbolRow key={`${r.qn}${i}`} item={{ qn: String(r.qn), name: String(r.qn).split('.').pop() || '', label: null, file: null, start: null, end: null }} extra={`${r.fan_in} callers`} onPress={() => openSymbol(project.id, folder.path, String(r.qn))} />
+          ))}
         </KCard>
       ) : null}
       {entries?.rows.length ? (
         <KCard title="Entry points">
-          {entries.rows.slice(0, 15).map((r: any, i) => <SymbolRow key={`${r.qn}${i}`} item={{ qn: String(r.qn), name: String(r.qn).split('.').pop() || '', label: null, file: r.file ? String(r.file) : null, start: null, end: null }} onPress={() => openSymbol(project.id, folder.path, String(r.qn))} />)}
+          {entries.rows.slice(0, 15).map((r: any, i) => (
+            <SymbolRow key={`${r.qn}${i}`} item={{ qn: String(r.qn), name: String(r.qn).split('.').pop() || '', label: null, file: r.file ? String(r.file) : null, start: null, end: null }} onPress={() => openSymbol(project.id, folder.path, String(r.qn))} />
+          ))}
         </KCard>
       ) : null}
-      {packages?.rows.length ? <KCard title="Packages"><Chips items={packages.rows.map((r: any) => ({ key: String(r.name), label: String(r.name), count: Number(r.nodes) || 0 }))} /></KCard> : null}
+      {packages?.rows.length ? (
+        <KCard title="Packages">
+          <Chips items={packages.rows.map((r: any) => ({ key: String(r.name), label: String(r.name), count: Number(r.nodes) || 0 }))} />
+        </KCard>
+      ) : null}
     </ScrollView>
   );
 }
@@ -177,15 +255,23 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
   const [mode, setMode] = useState(false);
   const [profile, setProfile] = useState(false);
   const save = async (patch: Record<string, unknown>) => {
-    try { await knowledgeAction('set-knowledge-settings', [project.id, patch]); } catch (err: any) { Alert.alert('Not saved', err.message); }
+    try {
+      await knowledgeAction('set-knowledge-settings', [project.id, patch]);
+    } catch (err: any) {
+      Alert.alert('Not saved', err.message);
+    }
   };
-  const remove = (f: KnowledgeFolder) => Alert.alert(`Delete the code graph of ${baseName(f.path)}?`, 'codebase-memory-mcp forgets what it read there, and its decision record. The folder is not touched.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete graph', style: 'destructive', onPress: () => knowledgeAction('knowledge-delete-index', [project.id, f.path]).catch((err) => Alert.alert('Not deleted', err.message)) },
-  ]);
+  const remove = (f: KnowledgeFolder) =>
+    Alert.alert(`Delete the code graph of ${baseName(f.path)}?`, 'codebase-memory-mcp forgets what it read there, and its decision record. The folder is not touched.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete graph', style: 'destructive', onPress: () => knowledgeAction('knowledge-delete-index', [project.id, f.path]).catch((err) => Alert.alert('Not deleted', err.message)) },
+    ]);
   const row = (label: string, help: string, control: ReactNode) => (
     <View style={styles.row}>
-      <View style={styles.rowText}><Text style={styles.rowLabel}>{label}</Text><Text style={kstyles.help}>{help}</Text></View>
+      <View style={styles.rowText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={kstyles.help}>{help}</Text>
+      </View>
       {control}
     </View>
   );
@@ -193,21 +279,31 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
     <ScrollView contentContainerStyle={kstyles.page}>
       <KSection>Code graph</KSection>
       <KCard>
-        {row('Use the code graph', 'On in new projects. Index the project folder and the attached folders (each one that joins, and those without a graph when turned on), one graph each, keep the graphs fresh, tell the project\'s agents about them, and give their sessions the graph\'s tools.', <Switch value={settings.enabled} onValueChange={(v) => save({ enabled: v })} accessibilityLabel="Use the code graph" />)}
+        {row(
+          'Use the code graph',
+          "On in new projects. Index the project folder and the attached folders (each one that joins, and those without a graph when turned on), one graph each, keep the graphs fresh, tell the project's agents about them, and give their sessions the graph's tools.",
+          <Switch value={settings.enabled} onValueChange={(v) => save({ enabled: v })} accessibilityLabel="Use the code graph" />,
+        )}
         {row('Refresh automatically', 'After a commit, a checkout or saved files.', <Switch value={settings.autoRefresh} onValueChange={(v) => save({ autoRefresh: v })} accessibilityLabel="Refresh automatically" />)}
         {row('Link the repositories', 'Find the calls one folder makes into another.', <Switch value={settings.crossRepo} onValueChange={(v) => save({ crossRepo: v })} accessibilityLabel="Link the repositories" />)}
         {row('How much to read', INDEX_MODES.find((m) => m.id === settings.mode)?.hint || '', <KButton label={INDEX_MODES.find((m) => m.id === settings.mode)?.label || 'Full'} onPress={() => setMode(true)} />)}
         {row('Tools in the sessions', 'When the computer adds the server to a session.', <KButton label={TOOL_PROFILES.find((p) => p.id === settings.toolProfile)?.label || 'All tools'} onPress={() => setProfile(true)} />)}
       </KCard>
       <KSection>Folders</KSection>
-      {status.folders.length > 1 ? <View style={kstyles.bar}><IndexAll projectId={project.id} mode={settings.mode} /></View> : null}
+      {status.folders.length > 1 ? (
+        <View style={kstyles.bar}>
+          <IndexAll projectId={project.id} mode={settings.mode} />
+        </View>
+      ) : null}
       <KCard>
         {status.folders.map((f) => (
           <View key={f.path} style={styles.folder}>
             <Text style={styles.rowLabel}>{folderLabel(f)}</Text>
             <Text style={kstyles.help}>{f.name ? `CBM name: ${f.name}` : 'Not indexed yet'}</Text>
             {worktreeNote(f) ? <Text style={kstyles.help}>{worktreeNote(f)}</Text> : null}
-            {f.mode === 'project' ? <Text style={kstyles.help}>The project&apos;s own folder (plans, notes, tools), where its sessions start. Its graph keeps out the folders inside it that have one of their own.</Text> : (
+            {f.mode === 'project' ? (
+              <Text style={kstyles.help}>The project&apos;s own folder (plans, notes, tools), where its sessions start. Its graph keeps out the folders inside it that have one of their own.</Text>
+            ) : (
               <View style={kstyles.bar}>
                 <Switch value={!!settings.share[f.path]} onValueChange={(v) => save({ share: { [f.path]: v } })} accessibilityLabel="Share with the team" />
                 <Text style={kstyles.help}>Share with the team</Text>
@@ -220,7 +316,11 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
             </View>
           </View>
         ))}
-        {linkableFolders(status.folders).length > 1 ? <View style={styles.pad}><KButton label="Link now" onPress={() => knowledgeAction('knowledge-link-cross-repo', [project.id], { timeoutMs: SLOW_TIMEOUT_MS }).catch((err) => Alert.alert('Not linked', err.message))} /></View> : null}
+        {linkableFolders(status.folders).length > 1 ? (
+          <View style={styles.pad}>
+            <KButton label="Link now" onPress={() => knowledgeAction('knowledge-link-cross-repo', [project.id], { timeoutMs: SLOW_TIMEOUT_MS }).catch((err) => Alert.alert('Not linked', err.message))} />
+          </View>
+        ) : null}
       </KCard>
       {status.agents ? (
         <>
@@ -233,8 +333,32 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
         </>
       ) : null}
       <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop; here the Overview has a map of the code.</Text>
-      <Sheet visible={mode} title="How much to read" onClose={() => setMode(false)} options={INDEX_MODES.map((m) => ({ label: m.label, hint: m.hint, onPress: () => { save({ mode: m.id }); setMode(false); } }))} />
-      <Sheet visible={profile} title="Tools in the sessions" onClose={() => setProfile(false)} options={TOOL_PROFILES.map((p) => ({ label: p.label, hint: p.hint, onPress: () => { save({ toolProfile: p.id }); setProfile(false); } }))} />
+      <Sheet
+        visible={mode}
+        title="How much to read"
+        onClose={() => setMode(false)}
+        options={INDEX_MODES.map((m) => ({
+          label: m.label,
+          hint: m.hint,
+          onPress: () => {
+            save({ mode: m.id });
+            setMode(false);
+          },
+        }))}
+      />
+      <Sheet
+        visible={profile}
+        title="Tools in the sessions"
+        onClose={() => setProfile(false)}
+        options={TOOL_PROFILES.map((p) => ({
+          label: p.label,
+          hint: p.hint,
+          onPress: () => {
+            save({ toolProfile: p.id });
+            setProfile(false);
+          },
+        }))}
+      />
     </ScrollView>
   );
 }

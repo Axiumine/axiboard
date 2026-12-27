@@ -38,10 +38,12 @@ export function ensureEnvEditor(page: EnvPage): EnvEditor {
   host.className = 'ws-editor-panel';
   const ViewerPanel = page.ViewerPanel();
   const panel = new ViewerPanel(host, {
-    copyPath: true, copyContent: true, language: 'auto',
+    copyPath: true,
+    copyContent: true,
+    language: 'auto',
     onSave: async (filePath: string, content: string, options: unknown) => {
       const result = await window.api.saveFileForPanel(filePath, content, options);
-      if (!result || result.error || result.ok === false) return saveRefused(result, message => showEnvError(page, envMemory.editor?.projectId ?? null, message), 'Could not save the file.');
+      if (!result || result.error || result.ok === false) return saveRefused(result, (message) => showEnvError(page, envMemory.editor?.projectId ?? null, message), 'Could not save the file.');
       if (envMemory.editor?.projectId) localShChanged(envMemory.editor.projectId);
       return saveWritten(result);
     },
@@ -53,7 +55,11 @@ export function ensureEnvEditor(page: EnvPage): EnvEditor {
 export async function loadEnvFiles(project: Project): Promise<TabState> {
   const state = envTabState(project);
   let result: Awaited<ReturnType<typeof window.api.projectEnvFiles>> | { ok?: false; error: string | undefined };
-  try { result = await window.api.projectEnvFiles(project.id); } catch (err) { result = { error: messageIn(err) }; }
+  try {
+    result = await window.api.projectEnvFiles(project.id);
+  } catch (err) {
+    result = { error: messageIn(err) };
+  }
   if (result?.ok) {
     state.entries = result.entries || [];
     state.error = null;

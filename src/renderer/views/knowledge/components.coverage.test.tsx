@@ -7,9 +7,7 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { knAskAgent, knInstallAgents, AskAgentButton } from './agents';
 import { KnBars, KnBusy, KnIcon, KnNotice, KnOption, KnProjectTag, KnTable, KnWorktreeTag } from './components';
-import {
-  KN_LABELS, KnOpt, KnSymbolRow, knErrorText, knField, useAlive, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected,
-} from './explore-common';
+import { KN_LABELS, KnOpt, KnSymbolRow, knErrorText, knField, useAlive, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected } from './explore-common';
 import { pageDeps } from './page-deps';
 import * as Overlay from '../../ui/overlay-target';
 import { at, knowledgeHarness, project } from './knowledge.scenarios';
@@ -49,17 +47,47 @@ describe('the tags, icons and options', () => {
   });
 
   test('the busy dot, an icon with or without a size, an option that is selected or not', () => {
-    expect(render(<KnBusy />).container.querySelector('.kn-busy')?.getAttribute('aria-hidden')).toBe('true');
+    expect(
+      render(<KnBusy />)
+        .container.querySelector('.kn-busy')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
     expect(render(<KnIcon name="folder" />).container.querySelector('svg')).not.toBeNull();
-    expect(render(<KnIcon name="folder" size={20} />).container.querySelector('svg')?.getAttribute('width')).toBe('20');
-    const chosen = render(<select><KnOption value="a" label="A" selected /><KnOption value="b" label="B" selected={false} /></select>).container;
+    expect(
+      render(<KnIcon name="folder" size={20} />)
+        .container.querySelector('svg')
+        ?.getAttribute('width'),
+    ).toBe('20');
+    const chosen = render(
+      <select>
+        <KnOption value="a" label="A" selected />
+        <KnOption value="b" label="B" selected={false} />
+      </select>,
+    ).container;
     expect(chosen.querySelector('option[value="a"]')?.hasAttribute('selected')).toBe(true);
     expect(chosen.querySelector('option[value="b"]')?.hasAttribute('selected')).toBe(false);
-    const again = render(<select><KnOption value="a" label="A" selected={false} /></select>);
-    again.rerender(<select><KnOption value="a" label="A" selected /></select>);
-    again.rerender(<select><KnOption value="a" label="A" selected={false} /></select>);
+    const again = render(
+      <select>
+        <KnOption value="a" label="A" selected={false} />
+      </select>,
+    );
+    again.rerender(
+      <select>
+        <KnOption value="a" label="A" selected />
+      </select>,
+    );
+    again.rerender(
+      <select>
+        <KnOption value="a" label="A" selected={false} />
+      </select>,
+    );
     expect(again.container.querySelector('option')?.hasAttribute('selected')).toBe(false);
-    const opt = render(<select><KnOpt value="x" label="X" selected title="why" /><KnOpt value="y" label="Y" selected={false} /></select>).container;
+    const opt = render(
+      <select>
+        <KnOpt value="x" label="X" selected title="why" />
+        <KnOpt value="y" label="Y" selected={false} />
+      </select>,
+    ).container;
     expect(opt.querySelector('option[value="x"]')?.getAttribute('title')).toBe('why');
     expect(opt.querySelector('option[value="y"]')?.hasAttribute('selected')).toBe(false);
   });
@@ -71,9 +99,12 @@ describe('the table', () => {
   });
 
   test('rows of objects, labelled columns, the names cut to their last part, the rest said', () => {
-    const rows = [{ qn: 'shop.api.charge', fan_in: 3, top_nodes: ['a', 'b'], other_thing: null }, { qn: 'shop.api.refund', fan_in: 1, top_nodes: [], other_thing: 'x' }];
+    const rows = [
+      { qn: 'shop.api.charge', fan_in: 3, top_nodes: ['a', 'b'], other_thing: null },
+      { qn: 'shop.api.refund', fan_in: 1, top_nodes: [], other_thing: 'x' },
+    ];
     const { container } = render(<KnTable columns={['qn', 'fan_in', 'top_nodes', 'other_thing']} rows={rows} max={1} qnColumn="qn" />);
-    expect([...container.querySelectorAll('th')].map(th => th.textContent)).toEqual(['symbol', 'called by', 'main symbols', 'other thing']);
+    expect([...container.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['symbol', 'called by', 'main symbols', 'other thing']);
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(container.querySelector('td[title="shop.api.charge"]')).not.toBeNull();
     expect(container.querySelector('.kn-row-link')?.getAttribute('data-kn-row')).toBe('0');
@@ -98,7 +129,7 @@ describe('the table', () => {
     const rows = Array.from({ length: 14 }, (_, i) => ({ name: `n${i}`, count: i === 1 ? 'many' : i * 10 }));
     const { container } = render(<KnBars rows={rows} labelKey="name" valueKey="count" />);
     expect(container.querySelectorAll('.kn-bar-row')).toHaveLength(12);
-    const widths = [...container.querySelectorAll<HTMLElement>('.kn-bar-fill')].map(f => f.style.width);
+    const widths = [...container.querySelectorAll<HTMLElement>('.kn-bar-fill')].map((f) => f.style.width);
     expect(widths[0]).toBe('2%');
     expect(widths[1]).toBe('2%');
     expect(widths[11]).toBe('85%');
@@ -136,33 +167,48 @@ describe('the pieces the explore views share', () => {
   test('a full redraw counts, now or at the end of the event', () => {
     const { result } = renderHook(() => useFullRedraw());
     expect(result.current[0]).toBe(0);
-    act(() => { result.current[1](); });
+    act(() => {
+      result.current[1]();
+    });
     expect(result.current[0]).toBe(1);
-    act(() => { result.current[1](true); });
+    act(() => {
+      result.current[1](true);
+    });
     expect(result.current[0]).toBe(2);
   });
 
   test('a repaint, whether the component is on the page, and the work done once after the first draw', () => {
     let draws = 0;
-    const repaint = renderHook(() => { draws += 1; return useRepaint(); });
+    const repaint = renderHook(() => {
+      draws += 1;
+      return useRepaint();
+    });
     const before = draws;
-    act(() => { repaint.result.current(); });
+    act(() => {
+      repaint.result.current();
+    });
     expect(draws).toBeGreaterThan(before);
     const alive = renderHook(() => useAlive());
     expect(alive.result.current.current).toBe(true);
     alive.unmount();
     expect(alive.result.current.current).toBe(false);
     const work = vi.fn();
-    const once = renderHook(() => { useOnceAfterDraw(work); });
+    const once = renderHook(() => {
+      useOnceAfterDraw(work);
+    });
     once.rerender();
     expect(work).toHaveBeenCalledTimes(1);
   });
 
-  test('the view\'s host and the fields in it', () => {
+  test("the view's host and the fields in it", () => {
     const ref = createRef<HTMLDivElement>();
     expect(viewConnected(ref)).toBe(false);
     expect(knField(ref, 'q')).toBeNull();
-    const { container } = render(<div ref={ref}><input data-kn-field="q" defaultValue="x" /></div>);
+    const { container } = render(
+      <div ref={ref}>
+        <input data-kn-field="q" defaultValue="x" />
+      </div>,
+    );
     expect(viewConnected(ref)).toBe(true);
     expect(knField(ref, 'q')?.value).toBe('x');
     expect(knField(ref, 'none')).toBeNull();
@@ -204,7 +250,7 @@ describe('the dialogs of the agents', () => {
   };
   const TARGET = { projectPath: '/work/proj', projectId: 'p1', trackId: null, projectName: 'Shop' };
 
-  test('a question to the agent starts a session with CBM\'s prompt; no question is refused; an error of CBM stays in the dialog', async () => {
+  test("a question to the agent starts a session with CBM's prompt; no question is refused; an error of CBM stays in the dialog", async () => {
     const opened = captureDialogs();
     const launch = vi.spyOn(pageDeps, 'launchNewSession').mockImplementation(() => undefined);
     vi.spyOn(pageDeps, 'launchTargetFor').mockReturnValue(TARGET);
@@ -217,7 +263,7 @@ describe('the dialogs of the agents', () => {
     field(o, 'question').value = ' How does a request reach the database? ';
     field(o, 'cli').value = 'codex';
     await o.options.onSubmit?.();
-    expect(h.calls.find(c => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'explore_codebase', { question: 'How does a request reach the database?' }]);
+    expect(h.calls.find((c) => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'explore_codebase', { question: 'How does a request reach the database?' }]);
     expect(launch).toHaveBeenCalledWith(TARGET, { model: 'm', runtime: 'codex', initialPrompt: 'Explore the graph first' });
     expect(o.handle.close).toHaveBeenCalledTimes(1);
     h.answers.knowledgePrompt = () => ({ error: 'no graph' });
@@ -239,7 +285,7 @@ describe('the dialogs of the agents', () => {
     expect(field(plain, 'change').value).toBe('the uncommitted changes');
     field(plain, 'cli').remove();
     await plain.options.onSubmit?.();
-    expect(h.calls.find(c => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'review_change_impact', { change: 'the uncommitted changes', base_branch: '' }]);
+    expect(h.calls.find((c) => c[0] === 'knowledgePrompt')?.[1]).toEqual(['p1', '/work/api', 'review_change_impact', { change: 'the uncommitted changes', base_branch: '' }]);
     expect(launch).toHaveBeenCalledWith(TARGET, { runtime: 'claude', initialPrompt: 'Review it' });
   });
 

@@ -12,9 +12,7 @@ import path from 'path';
 import type { GitLayout } from './codex-args';
 
 /** Where the package managers keep what they download, under the home folder: an install in the worktree fails without them. */
-const CACHES = [
-  '.npm', '.cache', '.yarn', '.bun', '.pnpm-store', '.local/share/pnpm', 'Library/pnpm', 'Library/Caches', '.cargo', '.rustup', '.gradle', '.m2', '.nuget', 'go/pkg',
-];
+const CACHES = ['.npm', '.cache', '.yarn', '.bun', '.pnpm-store', '.local/share/pnpm', 'Library/pnpm', 'Library/Caches', '.cargo', '.rustup', '.gradle', '.m2', '.nuget', 'go/pkg'];
 /**
  * Credentials the commands of a builder have no use for; those of SSH, AWS and Google Cloud are closed by the CLI itself. An
  * `.npmrc` and `.gnupg` stay readable: an install from a private registry, and a commit signed with GPG, need them.
@@ -33,11 +31,14 @@ interface SandboxPlaces {
 
 /** The value of `--settings` for a sandboxed builder. */
 function sandboxSettings({ layout, home, tmp, agentSocket }: SandboxPlaces): string {
-  const git = layout === null ? { writes: [], closed: [], key: [] } : {
-    writes: [layout.commonDir],
-    closed: [path.join(layout.commonDir, 'hooks'), path.join(layout.commonDir, 'config')],
-    key: layout.signingKey === '' ? [] : [layout.signingKey, `${layout.signingKey}.pub`],
-  };
+  const git =
+    layout === null
+      ? { writes: [], closed: [], key: [] }
+      : {
+          writes: [layout.commonDir],
+          closed: [path.join(layout.commonDir, 'hooks'), path.join(layout.commonDir, 'config')],
+          key: layout.signingKey === '' ? [] : [layout.signingKey, `${layout.signingKey}.pub`],
+        };
   const inHome = (names: readonly string[]): string[] => names.map((name) => path.join(home, name));
   return JSON.stringify({
     sandbox: {

@@ -37,7 +37,10 @@ function onClickOf(ports: GgBodyPorts) {
     // A pill or badge stops here: its row's click would replace what it opened.
     e.stopPropagation();
     // The first column ticks the row for Compare: it does not open it.
-    if (gitGraphInSelectCell(closestFrom(e.target, '*'))) { ports.toggle(el.dataset.ggHash); return; }
+    if (gitGraphInSelectCell(closestFrom(e.target, '*'))) {
+      ports.toggle(el.dataset.ggHash);
+      return;
+    }
     ports.click(el, e.nativeEvent);
   };
 }

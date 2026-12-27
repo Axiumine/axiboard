@@ -39,14 +39,30 @@ type EditSlotProps = Shown & {
   onPick: (id: string) => void;
 };
 
-const STEPS: ReadonlyMap<string, Direction> = new Map([['left', 'left'], ['right', 'right'], ['up', 'up'], ['down', 'down']]);
-const SIZES: ReadonlyMap<string, { w: number; h: number }> = new Map([['wider', { w: 1, h: 0 }], ['narrower', { w: -1, h: 0 }], ['taller', { w: 0, h: 1 }], ['shorter', { w: 0, h: -1 }]]);
+const STEPS: ReadonlyMap<string, Direction> = new Map([
+  ['left', 'left'],
+  ['right', 'right'],
+  ['up', 'up'],
+  ['down', 'down'],
+]);
+const SIZES: ReadonlyMap<string, { w: number; h: number }> = new Map([
+  ['wider', { w: 1, h: 0 }],
+  ['narrower', { w: -1, h: 0 }],
+  ['taller', { w: 0, h: 1 }],
+  ['shorter', { w: 0, h: -1 }],
+]);
 
 /** What a screen reader does in place of a drag. */
 const ACTIONS = [
   { name: 'activate', label: 'Change its size or its place' },
-  { name: 'left', label: 'Move left' }, { name: 'right', label: 'Move right' }, { name: 'up', label: 'Move up' }, { name: 'down', label: 'Move down' },
-  { name: 'wider', label: 'Make wider' }, { name: 'narrower', label: 'Make narrower' }, { name: 'taller', label: 'Make taller' }, { name: 'shorter', label: 'Make shorter' },
+  { name: 'left', label: 'Move left' },
+  { name: 'right', label: 'Move right' },
+  { name: 'up', label: 'Move up' },
+  { name: 'down', label: 'Move down' },
+  { name: 'wider', label: 'Make wider' },
+  { name: 'narrower', label: 'Make narrower' },
+  { name: 'taller', label: 'Make taller' },
+  { name: 'shorter', label: 'Make shorter' },
   { name: 'remove', label: 'Remove' },
 ];
 
@@ -64,7 +80,9 @@ const doNothing: RunOf = () => Promise.resolve(false);
 /** One of a newer version of Axiboard: it stays in the layout, and can be moved and taken away. */
 const Unknown = ({ id }: { id: string }) => (
   <View style={styles.unknown}>
-    <Text style={styles.unknownTitle} numberOfLines={1}>{id}</Text>
+    <Text style={styles.unknownTitle} numberOfLines={1}>
+      {id}
+    </Text>
     <Text style={styles.unknownText}>This version of Axiboard does not have this widget.</Text>
   </View>
 );
@@ -94,11 +112,17 @@ function EditSlotView({ item, frame, how, isNew, drag, store, onPick, ...shown }
             {isWidgetId(id) ? <Widget {...shown} id={id} frame={inside} run={doNothing} /> : <Unknown id={id} />}
           </View>
           <View style={styles.cover} pointerEvents="none" />
-          <View style={[styles.edge, (how || isNew) && styles.edgeOn]} pointerEvents="none"><View style={styles.corner} /></View>
+          <View style={[styles.edge, (how || isNew) && styles.edgeOn]} pointerEvents="none">
+            <View style={styles.corner} />
+          </View>
         </View>
       </GestureDetector>
       <Pressable onPress={() => store.remove(id)} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove ${title}`}>
-        {({ pressed }) => <View style={[styles.removeShape, pressed && styles.pressed]}><Ionicons name="close" size={18} color={colors.text} /></View>}
+        {({ pressed }) => (
+          <View style={[styles.removeShape, pressed && styles.pressed]}>
+            <Ionicons name="close" size={18} color={colors.text} />
+          </View>
+        )}
       </Pressable>
     </Animated.View>
   );

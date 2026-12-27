@@ -20,8 +20,13 @@ const { continuations } = require(paths.file('src/main/handoff/continuations'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 let dir;
-beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-wiring-')); });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); mock.timers.reset(); });
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-wiring-'));
+});
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+  mock.timers.reset();
+});
 
 function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {}, counted = { done: true } } = {}) {
   const app = path.join(dir, 'app');
@@ -33,42 +38,98 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {}, count
   const log = { emitted: [], launches: [], actions: [], again: [], dialogs: [], planReads: [], places: [], jobs: [] };
   const sinks = [];
   const db = {
-    database, DATA_DIR: dir, getSetting: () => null, setSetting() {},
+    database,
+    DATA_DIR: dir,
+    getSetting: () => null,
+    setSetting() {},
     listProjects: () => [{ id: 'p1', root: app }],
     getAllMeta: () => meta,
-    getMeta: id => meta.get(id) ?? null,
-    getCachedSessionInfo: id => cached.get(id) ?? null,
-    getProject: id => (id === 'p1' ? { id, name: 'Demo app', root: app } : null),
+    getMeta: (id) => meta.get(id) ?? null,
+    getCachedSessionInfo: (id) => cached.get(id) ?? null,
+    getProject: (id) => (id === 'p1' ? { id, name: 'Demo app', root: app } : null),
     listProjectFolders: () => [{ path: docs }],
   };
   const ipc = fakeIpc();
   const parts = createActivity(ipc.ipcMain, {
     db,
     projects: {
-      onProjectCreated: (hear) => { log.created = hear; },
-      planTools: () => ({ read: (id) => { log.planReads.push(id); return plan; } }),
+      onProjectCreated: (hear) => {
+        log.created = hear;
+      },
+      planTools: () => ({
+        read: (id) => {
+          log.planReads.push(id);
+          return plan;
+        },
+      }),
       resolveScheduleLaunch: () => ({ schedule: { id: 'weekly', prompt: '/review-sessions' }, target: { projectPath: app, projectId: 'p1' }, runtime: 'claude' }),
       recordScheduleRun: () => true,
-      resolveScheduleContext: (place) => { log.places.push(place); return { target: { projectPath: app } }; },
+      resolveScheduleContext: (place) => {
+        log.places.push(place);
+        return { target: { projectPath: app } };
+      },
     },
-    indexer: { activity: (scope) => { log.again.push(scope); }, maintain: async (job) => { log.jobs.push(job); return counted; } },
-    launcher: { launch: async (request) => { log.launches.push(request); return { sessionId: 'review-1' }; } },
+    indexer: {
+      activity: (scope) => {
+        log.again.push(scope);
+      },
+      maintain: async (job) => {
+        log.jobs.push(job);
+        return counted;
+      },
+    },
+    launcher: {
+      launch: async (request) => {
+        log.launches.push(request);
+        return { sessionId: 'review-1' };
+      },
+    },
     settingsFor: () => ({ agentSessions: true }),
-    transcripts: { action: async (...args) => { log.actions.push(args); return { input: 'in', output: 'out' }; } },
+    transcripts: {
+      action: async (...args) => {
+        log.actions.push(args);
+        return { input: 'in', output: 'out' };
+      },
+    },
     wrappers,
-    dialog: { showSaveDialog: async (win, options) => { log.dialogs.push([win, options]); return { canceled: false, filePath: path.join(dir, 'out.md'), ...dialog }; } },
-    windowOf: sender => (window.none ? null : { sender }),
+    dialog: {
+      showSaveDialog: async (win, options) => {
+        log.dialogs.push([win, options]);
+        return { canceled: false, filePath: path.join(dir, 'out.md'), ...dialog };
+      },
+    },
+    windowOf: (sender) => (window.none ? null : { sender }),
     downloads: () => path.join(dir, 'Downloads'),
-    emit: (...args) => { log.emitted.push(args); },
-    addSink: (sink) => { sinks.push(sink); },
+    emit: (...args) => {
+      log.emitted.push(args);
+    },
+    addSink: (sink) => {
+      sinks.push(sink);
+    },
     appVersion: '3.2.1',
   });
   return { ...ipc, parts, db, log, sinks, meta, cached, app, docs, database };
 }
 
-test('what the Activity tab asks is registered, and the sources of the sessions\' tools are given', () => {
+test("what the Activity tab asks is registered, and the sources of the sessions' tools are given", () => {
   const { handlers, parts } = rig();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'get-handoffs', 'get-session-pull-requests', 'link-pull-request', 'plan-handoff', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update', 'unlink-pull-request', 'write-handoff']);
+  assert.deepEqual([...handlers.keys()].sort(), [
+    'download-history',
+    'get-activity',
+    'get-activity-memory',
+    'get-activity-settings',
+    'get-handoffs',
+    'get-session-pull-requests',
+    'link-pull-request',
+    'plan-handoff',
+    'restore-memory',
+    'review-activity',
+    'save-activity-setting',
+    'search-activity',
+    'start-memory-update',
+    'unlink-pull-request',
+    'write-handoff',
+  ]);
   assert.equal(typeof parts.onRead, 'function');
   assert.equal(typeof parts.readText, 'function');
   assert.equal(parts.service.constructor.name, 'ActivityService');
@@ -94,7 +155,7 @@ test('what the Overview shows is counted by the indexing worker, and what it cou
   await assert.rejects(rig().parts.service.count(ask), { message: 'The activity was not counted.' });
 });
 
-test('a review is started where the project\'s sessions start, with the id of a short random one', async () => {
+test("a review is started where the project's sessions start, with the id of a short random one", async () => {
   const { invoke, log, parts, app } = rig();
   commit(parts.service.store, { sessionId: 's1', projectPath: app }, [call('a', at(1), 'Bash', 'ls')]);
   assert.deepEqual(await invoke('review-activity', 'p1'), { sessionId: 'review-1' });
@@ -153,7 +214,9 @@ test('the reading of the past: how much is left is told only when it is a lot, a
 test('a session that was given its real id keeps the review it started', () => {
   const { parts, sinks } = rig();
   parts.service.store.addReview({ id: 'r1', projectId: 'p1', sessionId: 'temporary', at: at(1), scope: { sessionIds: ['a'], until: at(1) } });
-  const sink = (channel, args) => { for (const hear of sinks) hear(channel, args); };
+  const sink = (channel, args) => {
+    for (const hear of sinks) hear(channel, args);
+  };
   sink('something-else', ['temporary', 'real']);
   assert.deepEqual(parts.service.store.reviewed('real'), []);
   sink('session-detected', ['temporary', 'real']);
@@ -163,7 +226,9 @@ test('a session that was given its real id keeps the review it started', () => {
 /** An old session of the project, in the cache of the transcripts. */
 function withOld(made) {
   made.cached.set('old', { sessionId: 'old', projectPath: made.app, summary: 'Deploy with token=abc123' });
-  const tell = (channel, ...args) => { for (const hear of made.sinks) hear(channel, args); };
+  const tell = (channel, ...args) => {
+    for (const hear of made.sinks) hear(channel, args);
+  };
   return { ...made, tell, store: made.parts.service.store, told: () => made.log.emitted.filter(([channel]) => channel === 'handoffs-changed').length };
 }
 
@@ -176,7 +241,7 @@ test('a session started to continue another is linked to it, with its project an
   assert.equal(told(), 1);
 });
 
-test('nothing is linked for a session that is not known, for itself, or for a plain start; a fork takes its source\'s links', () => {
+test("nothing is linked for a session that is not known, for itself, or for a plain start; a fork takes its source's links", () => {
   const { store, told } = withOld(rig());
   for (const options of [{ continueFrom: 'gone' }, { continueFrom: 'old-self' }, { continueFrom: 7 }, { forkFrom: 'old' }, {}, undefined]) continuations.started('old-self', options);
   assert.deepEqual(store.handoffs(), []);
@@ -203,7 +268,12 @@ test('a link follows the new session and the old one when they take another id',
 test('an action is read again from its transcript, by the rules of the CLI that wrote it, also when the app no longer lists the session', async () => {
   const { parts, log } = rig();
   assert.deepEqual(await parts.readText({ path: '/t/s1.jsonl', cli: 'codex', callId: 'c1', sessionId: 's1' }), { input: 'in', output: 'out' });
-  assert.deepEqual(log.actions, [[{ sessionId: 's1', runtime: 'codex' }, { path: '/t/s1.jsonl', callId: 'c1' }]]);
+  assert.deepEqual(log.actions, [
+    [
+      { sessionId: 's1', runtime: 'codex' },
+      { path: '/t/s1.jsonl', callId: 'c1' },
+    ],
+  ]);
 });
 
 async function download(made, sections = ['prd', 'prompts', 'sessions']) {
@@ -230,7 +300,7 @@ test('no window, a dialog closed or no file chosen is a history not saved', asyn
   assert.deepEqual((await download(rig({ dialog: { filePath: undefined } }))).answer, { canceled: true });
 });
 
-test('the history tells the brief of the project\'s folder, its plan and who started each session', async () => {
+test("the history tells the brief of the project's folder, its plan and who started each session", async () => {
   const made = rig({ plan: { phases: [{ title: 'Phase 1: Start', done: false, items: [{ text: 'Ship', done: false }] }], todos: [{ text: 'Open todo', done: false }] } });
   fs.writeFileSync(path.join(made.app, 'CLAUDE.md'), 'The brief of the app');
   commit(made.parts.service.store, { sessionId: 's1', projectPath: made.app, title: 'One' }, [call('a', at(1, 10), 'Bash', 'ls')]);
@@ -270,12 +340,19 @@ test('the history of a project whose plan cannot be read, or has no brief, still
   assert.ok(!text.includes('### Context'));
 });
 
-test('the specs of the factory\'s jobs are in the PRD, except those turned down or with no spec', async () => {
+test("the specs of the factory's jobs are in the PRD, except those turned down or with no spec", async () => {
   const made = rig();
   const jobs = new FactoryStore(made.database);
   const files = createJobFiles(path.join(dir, 'factory', 'jobs'));
   const job = (seq, stage, extra = {}) => ({
-    id: `00${seq}-job`, projectId: 'p1', seq, stage, item: { title: `Job ${seq}` }, createdAt: at(1), updatedAt: at(1), ...extra,
+    id: `00${seq}-job`,
+    projectId: 'p1',
+    seq,
+    stage,
+    item: { title: `Job ${seq}` },
+    createdAt: at(1),
+    updatedAt: at(1),
+    ...extra,
   });
   jobs.saveJob(job(1, 'merged', { pr: { number: 4, url: 'https://example.com/pr/4' } }));
   jobs.saveJob(job(2, 'rejected'));
@@ -292,14 +369,24 @@ test('the specs of the factory\'s jobs are in the PRD, except those turned down 
 
 function remote() {
   const calls = [];
-  const handlers = Object.fromEntries(['get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity'].map(channel => [channel, { fn: (...args) => { calls.push([channel, ...args.slice(1)]); return { channel }; } }]));
-  return { api: createRemoteApi({ getHandler: channel => handlers[channel] }), calls };
+  const handlers = Object.fromEntries(
+    ['get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity'].map((channel) => [
+      channel,
+      {
+        fn: (...args) => {
+          calls.push([channel, ...args.slice(1)]);
+          return { channel };
+        },
+      },
+    ]),
+  );
+  return { api: createRemoteApi({ getHandler: (channel) => handlers[channel] }), calls };
 }
 
 test('a phone has the activity of a project, and its fields are checked', async () => {
   rig();
   const { api, calls } = remote();
-  assert.ok(['get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity'].every(method => api.capabilities().includes(method)));
+  assert.ok(['get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity'].every((method) => api.capabilities().includes(method)));
   assert.equal(api.forwardsEvent('activity-changed'), true);
   assert.deepEqual(await api.call('get-activity', ['p1']), { result: { channel: 'get-activity' } });
   assert.deepEqual(await api.call('get-activity', ['p1', { since: '2026-12-01T00:00:00Z' }]), { result: { channel: 'get-activity' } });

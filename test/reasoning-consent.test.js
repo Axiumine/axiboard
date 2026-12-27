@@ -13,14 +13,24 @@ const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations')
 const CODEX = { provider: 'codex', label: 'Codex', model: '', effort: '' };
 
 const made = [];
-afterEach(() => { for (const confirmations of made.splice(0)) confirmations.closeAll(); });
+afterEach(() => {
+  for (const confirmations of made.splice(0)) confirmations.closeAll();
+});
 
 function asking(saved) {
   const confirmations = new Confirmations({ changed() {} });
   made.push(confirmations);
   const settings = new Map([[CONSENT_KEY, saved]]);
   const told = [];
-  const consent = new Consent({ confirmations: () => confirmations, answers: () => 'voice-or-click', getSetting: key => settings.get(key), setSetting: (key, value) => settings.set(key, value), changed: (allowed) => { told.push(allowed.map(({ label }) => label)); } });
+  const consent = new Consent({
+    confirmations: () => confirmations,
+    answers: () => 'voice-or-click',
+    getSetting: (key) => settings.get(key),
+    setSetting: (key, value) => settings.set(key, value),
+    changed: (allowed) => {
+      told.push(allowed.map(({ label }) => label));
+    },
+  });
   return { confirmations, settings, consent, told, ask: (by = CODEX, signal = new AbortController().signal) => consent.mayGoOut(by, signal), kept: () => settings.get(CONSENT_KEY) };
 }
 
@@ -53,12 +63,16 @@ test('a no, a question closed or cancelled: nothing is kept, and it is asked aga
 test('with another question open it says so', async () => {
   const world = asking();
   void world.ask();
-  await assert.rejects(world.ask(), err => err instanceof ReasoningProblem && /^Another question of the voice waits for you/.test(err.message));
+  await assert.rejects(world.ask(), (err) => err instanceof ReasoningProblem && /^Another question of the voice waits for you/.test(err.message));
 });
 
 test('a yes is for the CLI with any model and account of it, and the question says so; with OpenCode the company is that of the model', async () => {
   const world = asking();
-  const text = () => world.confirmations.list()[0].details.map(({ value }) => value).join('\n');
+  const text = () =>
+    world.confirmations
+      .list()[0]
+      .details.map(({ value }) => value)
+      .join('\n');
   const first = world.ask({ ...CODEX, model: 'gpt-a' });
   assert.match(text(), /Any model and any account of it may, until you take it back in Settings › Agents\./);
   assert.doesNotMatch(text(), /company/);
@@ -90,7 +104,10 @@ test('what a CLI can do and gets is what is true of it: Codex is closed, and rea
 
 test('a yes taken back is asked for again, and the others stay', async () => {
   const world = asking(['claude', 'codex', 'unknown', 7]);
-  assert.deepEqual(world.consent.allowed(), [{ provider: 'claude', label: 'Claude Code' }, { provider: 'codex', label: 'Codex' }]);
+  assert.deepEqual(world.consent.allowed(), [
+    { provider: 'claude', label: 'Claude Code' },
+    { provider: 'codex', label: 'Codex' },
+  ]);
   world.consent.takeBack('codex');
   assert.deepEqual([world.consent.isLetOut({ provider: 'codex' }), world.consent.isLetOut({ provider: 'claude' }), world.told], [false, true, [['Claude Code']]]);
   const asked = world.ask();

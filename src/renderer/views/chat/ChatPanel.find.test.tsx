@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 type Session = { cli: string; isShell: boolean; running: boolean; cwd?: string; activity: 'busy' | 'attention' | 'idle' };
 let session: Session;
 vi.mock('./session-source', () => ({
-  useChatSession: () => session, sessionRuntime: () => 'claude',
+  useChatSession: () => session,
+  sessionRuntime: () => 'claude',
   fileContextOf: () => ({ cwd: '/work', projectRoot: null, folders: [] }),
 }));
 // The message viewer's text path with the real marked and sanitizer (the page's registry is the window's here).
@@ -18,7 +19,12 @@ vi.mock('../transcript/text', async () => {
 });
 vi.mock('../../genui/GenUiView', () => ({
   GenUiView: ({ source, onSend }: { source: string; onSend?: (text: string) => void }) => (
-    <div data-testid="genui-view"><pre>{source}</pre><button type="button" onClick={() => onSend?.('Approve it')}>approve</button></div>
+    <div data-testid="genui-view">
+      <pre>{source}</pre>
+      <button type="button" onClick={() => onSend?.('Approve it')}>
+        approve
+      </button>
+    </div>
   ),
 }));
 vi.mock('../genui/genui-dialog', () => ({ openGenUiDialog: vi.fn() }));
@@ -55,8 +61,12 @@ describe('find (Ctrl+F)', () => {
   // The highlight registry and Highlight, which jsdom has not: what is marked is read back from them.
   class FakeHighlight {
     ranges: Range[];
-    constructor(...ranges: Range[]) { this.ranges = ranges; }
-    add(range: Range) { this.ranges.push(range); }
+    constructor(...ranges: Range[]) {
+      this.ranges = ranges;
+    }
+    add(range: Range) {
+      this.ranges.push(range);
+    }
   }
   const highlights = new Map<string, FakeHighlight>();
   const marked = (name: string) => (highlights.get(name)?.ranges || []).map((r) => r.toString());

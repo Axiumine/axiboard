@@ -9,10 +9,30 @@ import type { GitlabLink } from '../page-deps';
 
 export type IssueState = 'OPEN' | 'CLOSED';
 
-export interface Label { id: string; name: string; color: string; textColor: string; description: string; scoped: boolean }
-export interface Person { id: string; login: string; name: string; avatar: string | null }
-export interface MilestoneRef { id: string; number: number; title: string }
-export interface Milestone extends MilestoneRef { dueOn: string | null; state: string; description?: string }
+export interface Label {
+  id: string;
+  name: string;
+  color: string;
+  textColor: string;
+  description: string;
+  scoped: boolean;
+}
+export interface Person {
+  id: string;
+  login: string;
+  name: string;
+  avatar: string | null;
+}
+export interface MilestoneRef {
+  id: string;
+  number: number;
+  title: string;
+}
+export interface Milestone extends MilestoneRef {
+  dueOn: string | null;
+  state: string;
+  description?: string;
+}
 
 /** One issue of the list, as main's issues.ts gives it. */
 export interface Issue {
@@ -38,7 +58,13 @@ export interface Issue {
   milestone: MilestoneRef | null;
 }
 
-export interface Reaction { name: string; count: number; mine: boolean; mineId: string | null; users: string[] }
+export interface Reaction {
+  name: string;
+  count: number;
+  mine: boolean;
+  mineId: string | null;
+  users: string[];
+}
 
 /** An issue's description or one of its notes. */
 export interface Message {
@@ -72,7 +98,14 @@ export interface TimelineEvent {
 
 export type TimelineItem = Message | TimelineEvent;
 
-export interface RelatedMergeRequest { number: number; title: string; url: string; state: string; draft: boolean; author: string }
+export interface RelatedMergeRequest {
+  number: number;
+  title: string;
+  url: string;
+  state: string;
+  draft: boolean;
+  author: string;
+}
 
 /** The issue itself, as its page shows it. */
 export interface IssueHead {
@@ -122,7 +155,10 @@ export interface DetailAnswer extends Answer {
 }
 
 /** A line over the view: a change on its way, its result, or its refusal. */
-export interface Notice { kind: 'busy' | 'ok' | 'error'; text: string }
+export interface Notice {
+  kind: 'busy' | 'ok' | 'error';
+  text: string;
+}
 
 /** An issue's page: what was read of it so far. */
 export interface IssueDetail {
@@ -142,7 +178,12 @@ export interface IssueDetail {
   drafts: Map<string, string>;
 }
 
-export interface IssueTemplate { name: string; title: string; about: string; body: string }
+export interface IssueTemplate {
+  name: string;
+  title: string;
+  about: string;
+  body: string;
+}
 
 /** The issue being written on the New issue page. */
 export interface NewIssueDraft {
@@ -161,7 +202,11 @@ export interface NewIssueDraft {
 export type Page = { kind: 'list' } | { kind: 'issue'; number: number } | { kind: 'new' };
 
 /** The project the view is on, as the tab's status gives it. */
-export interface IssuesTarget { remote: string; host: string; path: string }
+export interface IssuesTarget {
+  remote: string;
+  host: string;
+  path: string;
+}
 
 export interface IssuesData {
   /** The project of the remote in use: when the tab changes it, what was read is of the other one. */
@@ -186,8 +231,22 @@ export interface IssuesData {
 
 export function issuesData(): IssuesData {
   return {
-    target: null, filter: defaultFilter(), items: [], openCount: null, closedCount: null, nextPage: null, page: 0, loading: false, loadedAt: 0,
-    error: null, request: 0, view: { kind: 'list' }, details: new Map(), draft: null, notice: null, links: [],
+    target: null,
+    filter: defaultFilter(),
+    items: [],
+    openCount: null,
+    closedCount: null,
+    nextPage: null,
+    page: 0,
+    loading: false,
+    loadedAt: 0,
+    error: null,
+    request: 0,
+    view: { kind: 'list' },
+    details: new Map(),
+    draft: null,
+    notice: null,
+    links: [],
   };
 }
 
@@ -222,7 +281,11 @@ export function issueKey(projectPath: string, number: number): string {
   return `${projectPath}#${number}`;
 }
 
-const oneLine = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, 200);
+const oneLine = (text: string): string =>
+  text
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .slice(0, 200);
 
 /**
  * The first prompt of a session started on an issue. The issue's text is not pasted in: other people

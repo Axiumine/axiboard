@@ -14,7 +14,14 @@ describe('the touch keyboard of a computer', () => {
 
   it('has the app above it while it is open, not slid up, and the whole window after', () => {
     const heard: Record<string, () => void> = {};
-    const viewport = { height: 785, scale: 1, offsetTop: 0, addEventListener: (name: string, listener: () => void) => { heard[name] = listener; } };
+    const viewport = {
+      height: 785,
+      scale: 1,
+      offsetTop: 0,
+      addEventListener: (name: string, listener: () => void) => {
+        heard[name] = listener;
+      },
+    };
     const style = { height: '', contain: '' };
     const scrollTo = jest.fn();
     const field = { scrollIntoView: jest.fn() };

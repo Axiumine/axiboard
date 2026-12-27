@@ -55,10 +55,7 @@ import { guardNewlineKeys, typingKey } from './terminal-typing-keys';
 import { chooseTerminalFile } from './terminal-file-choices';
 import { registerTerminalLinks } from './terminal-link-providers';
 import { setupDragAndDrop } from './terminal-dnd';
-import {
-  forgetPersistedTerminalSession, forgetTerminalHistory, persistTerminalSession, restoreTerminalHistory,
-  saveTerminalHistory, scheduleTerminalHistorySave,
-} from './terminal-history';
+import { forgetPersistedTerminalSession, forgetTerminalHistory, persistTerminalSession, restoreTerminalHistory, saveTerminalHistory, scheduleTerminalHistorySave } from './terminal-history';
 
 export type { TerminalEntry, TerminalSession } from './terminal-entries';
 
@@ -100,7 +97,10 @@ function lineJumpKey(e: TerminalKeyEvent, getSessionId: () => string): boolean |
 function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null {
   // Cmd/Ctrl+Shift+G, until the user changes it → toggle grid view
   if (isShortcut('session-overview', e)) {
-    if (e.type === 'keydown') { e._handled = true; toggleGridView(); }
+    if (e.type === 'keydown') {
+      e._handled = true;
+      toggleGridView();
+    }
     return false;
   }
 
@@ -109,7 +109,10 @@ function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null
 
   // Session navigation: Previous and Next session, Cmd+Up/Down (and Cmd+Arrow in the grid)
   if (isSessionNavKey(e)) {
-    if (e.type === 'keydown') { e._handled = true; handleSessionNavKey(e); }
+    if (e.type === 'keydown') {
+      e._handled = true;
+      handleSessionNavKey(e);
+    }
     return false;
   }
 
@@ -119,12 +122,7 @@ function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null
   return null;
 }
 
-export function setupTerminalKeyBindings(
-  terminal: Terminal,
-  container: HTMLElement,
-  getSessionId: () => string,
-  { onFind }: { onFind?: () => void } = {},
-): void {
+export function setupTerminalKeyBindings(terminal: Terminal, container: HTMLElement, getSessionId: () => string, { onFind }: { onFind?: () => void } = {}): void {
   terminal.attachCustomKeyEventHandler((e: TerminalKeyEvent) => findKey(e, onFind) ?? appKey(e, getSessionId) ?? typingKey(e, terminal, getSessionId));
 
   attachTerminalMenu(terminal, container);
@@ -141,14 +139,16 @@ export const ESC_SYNC_START = '\x1b[?2026h';
 export const ESC_SYNC_END = '\x1b[?2026l';
 export const SYNC_BUFFER_TIMEOUT = 500; // max ms to hold data waiting for sync end
 /** A session's output waiting to be written (the shell's ipc.ts fills it). */
-export interface TerminalWriteBuffer { chunks: string[]; syncDepth: number; rafId: number; timerId: ReturnType<typeof setTimeout> | number; size?: number }
+export interface TerminalWriteBuffer {
+  chunks: string[];
+  syncDepth: number;
+  rafId: number;
+  timerId: ReturnType<typeof setTimeout> | number;
+  size?: number;
+}
 export const terminalWriteBuffers = new Map<string, TerminalWriteBuffer>(); // sessionId → { chunks, syncDepth, rafId, timerId }
 
-export {
-  TERMINAL_HISTORY_KEY, PERSISTED_TERMINALS_KEY, terminalBufferText, restoredTerminalHistoryAnsi, forgetTerminalHistory,
-  persistedTerminalRecord, parsePersistedTerminalSessions, persistedTerminalSessions, persistTerminalSession,
-  forgetPersistedTerminalSession, rekeyTerminalHistory,
-} from './terminal-history';
+export { TERMINAL_HISTORY_KEY, PERSISTED_TERMINALS_KEY, terminalBufferText, restoredTerminalHistoryAnsi, forgetTerminalHistory, persistedTerminalRecord, parsePersistedTerminalSessions, persistedTerminalSessions, persistTerminalSession, forgetPersistedTerminalSession, rekeyTerminalHistory } from './terminal-history';
 
 export function flushTerminalBuffer(sessionId: string): void {
   const buf = terminalWriteBuffers.get(sessionId);
@@ -191,7 +191,7 @@ function terminalLinkActions(linkTooltip: ReturnType<typeof createTooltip<HTMLEl
         cwd: entry.cwd || entry.session.projectPath,
         projectRoot: project?.root || null,
         // A name without its folder is looked for in these too.
-        folders: (project?.folders || []).map(folder => folder.path),
+        folders: (project?.folders || []).map((folder) => folder.path),
       };
     },
     resolve: (references: string[]) => window.api.resolveTerminalFiles(references, linkActions.getContext()),
@@ -214,7 +214,11 @@ function terminalLinks(container: HTMLElement, getEntry: () => TerminalEntry) {
   // An axiboard-ui://<id> link (OSC 8) opens the Generative UI dialog: targetFor drops a scheme it does not know.
   const activateLink = (event: MouseEvent, uri: string) => {
     const genUiId = genUiIdOfUri(uri);
-    if (genUiId) { linkHandler.leave(); openGenUiDialog({ id: genUiId, sessionId: getEntry().session.sessionId }); return Promise.resolve(); }
+    if (genUiId) {
+      linkHandler.leave();
+      openGenUiDialog({ id: genUiId, sessionId: getEntry().session.sessionId });
+      return Promise.resolve();
+    }
     return linkHandler.activate(event, uri).catch((err: unknown) => console.warn('[terminal] Could not open link:', err));
   };
   return { linkTooltip, linkActions, linkHandler, activateLink };
@@ -297,7 +301,7 @@ function mountSearchBar(container: HTMLElement, terminal: Terminal, searchAddon:
 // OSC 7 is emitted by shells with directory reporting enabled. Otherwise
 // the session's launch folder remains the best known working directory.
 function trackWorkingDirectory(terminal: Terminal, entry: TerminalEntry): IDisposable {
-  return terminal.parser.registerOscHandler(7, value => {
+  return terminal.parser.registerOscHandler(7, (value) => {
     try {
       const url = new URL(value);
       if (url.protocol !== 'file:') return false;
@@ -341,7 +345,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   restoreTerminalHistory(entry);
 
   // Wire up IPC (use entry.session.sessionId so fork re-keying works)
-  terminal.onData(data => {
+  terminal.onData((data) => {
     if (data === '\x1b[I' || data === '\x1b[O') return;
     window.api.sendInput(entry.session.sessionId, data);
   });
@@ -351,7 +355,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
     if (entry.shadow) return;
     window.api.resizeTerminal(entry.session.sessionId, cols, rows);
   });
-  terminal.onTitleChange(title => {
+  terminal.onTitleChange((title) => {
     entry.ptyTitle = title;
     if (app.activeSessionId === entry.session.sessionId) updatePtyTitle();
   });
@@ -379,7 +383,10 @@ export function destroySession(sessionId: string, { forgetPersisted = true, pres
   openSessions.delete(sessionId);
   projectHelpers().forgetProjectSessionState?.(sessionId);
   const card = gridCards().get(sessionId);
-  if (card) { card.remove(); gridCards().delete(sessionId); }
+  if (card) {
+    card.remove();
+    gridCards().delete(sessionId);
+  }
 }
 
 /** Leaving the page keeps each terminal's tail and the raw terminals still open (installTerminalManager adds it). */
@@ -401,7 +408,7 @@ function showSessionNow(sessionId: string): void {
   leaveTaskLogView();
 
   // Update sidebar active state
-  queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
+  queryAllInPage('.session-item.active').forEach((el) => el.classList.remove('active'));
   const item = queryInPage(`[data-session-id="${sessionId}"]`);
   if (item) item.classList.add('active');
   setActiveSession(sessionId);
@@ -424,7 +431,7 @@ function showSessionNow(sessionId: string): void {
     }
   } else {
     // Single terminal view
-    document.querySelectorAll('.terminal-container').forEach(el => el.classList.remove('visible'));
+    document.querySelectorAll('.terminal-container').forEach((el) => el.classList.remove('visible'));
     el('placeholder').style.display = 'none';
     hidePlanViewer();
     if (session) void showTerminalHeader(session);

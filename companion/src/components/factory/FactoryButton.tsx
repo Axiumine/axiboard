@@ -6,8 +6,17 @@ import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
 /** The button of the Factory tab: a label on a raised pill, dimmed while the tab waits for the computer. */
-export function FactoryButton({ label, onPress, disabled, danger, accessibilityLabel }: {
-  label: string; onPress: () => void; disabled?: boolean; danger?: boolean;
+export function FactoryButton({
+  label,
+  onPress,
+  disabled,
+  danger,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  danger?: boolean;
   /** Says which button it is when several on a screen have the same label. */
   accessibilityLabel?: string;
 }) {

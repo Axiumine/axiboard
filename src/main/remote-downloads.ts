@@ -24,7 +24,12 @@ const IDLE_MS = 15 * 60_000;
 /** Once disconnected: long enough to come back to a download it was in the middle of. */
 const GONE_MS = 2 * 60_000;
 
-interface Held { id: string; dir: string; name: string; timer?: NodeJS.Timeout }
+interface Held {
+  id: string;
+  dir: string;
+  name: string;
+  timer?: NodeJS.Timeout;
+}
 
 /** By the device's id, which a reconnection keeps. */
 const held = new Map<string, Held>();
@@ -35,7 +40,9 @@ const root = (): string => {
   return path.join(DATA_DIR, 'phone-downloads');
 };
 
-const remove = (dir: string): void => { fs.rm(dir, { recursive: true, force: true }, () => {}); };
+const remove = (dir: string): void => {
+  fs.rm(dir, { recursive: true, force: true }, () => {});
+};
 
 function drop(device: string): void {
   const file = held.get(device);
@@ -66,7 +73,7 @@ async function prepare(client: ClientHandle, write: (fileIn: (name: string) => s
   let kept = false;
   try {
     await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
-    const answer = fieldsOf(await write(name => path.join(dir, name)));
+    const answer = fieldsOf(await write((name) => path.join(dir, name)));
     const file = answer['saved'] ?? answer['path'];
     if (typeof file !== 'string') return notWritten(answer);
     const { size } = await fs.promises.stat(file);
@@ -111,17 +118,25 @@ function gitFolder(projectId: string, folderPath: string): string {
 }
 
 const isId = isString(200);
-const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
-const isBigId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+const isRemote: Check = (v) => typeof v === 'string' && isString(200)(v) && !v.startsWith('-');
+const isBigId: Check = (v) => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 const isName = optional(isString(255));
 
-interface Options { remote?: string | null; name?: string; jobId?: number; runId?: number; attempt?: number | null; artifactId?: number; what?: 'log' | 'artifacts' }
+interface Options {
+  remote?: string | null;
+  name?: string;
+  jobId?: number;
+  runId?: number;
+  attempt?: number | null;
+  artifactId?: number;
+  what?: 'log' | 'artifacts';
+}
 
 // The checks before each method give its parameters their shape.
 allow('prepare-actions-artifact', [isId, isPath, fields({ remote: optional(isRemote), artifactId: isBigId, name: isName }, ['artifactId'])], {
   run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
-    return prepare(client, fileIn => actionsEdits.saveArtifactZip(dir, { remote: opts.remote ?? null, artifactId: opts.artifactId, filePath: fileIn(`${fileNameOf(opts.name, 'artifact')}.zip`) }));
+    return prepare(client, (fileIn) => actionsEdits.saveArtifactZip(dir, { remote: opts.remote ?? null, artifactId: opts.artifactId, filePath: fileIn(`${fileNameOf(opts.name, 'artifact')}.zip`) }));
   },
 });
 
@@ -129,10 +144,15 @@ allow('prepare-actions-log', [isId, isPath, fields({ remote: optional(isRemote),
   run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
     const job = opts.jobId != null;
-    return prepare(client, fileIn => actionsEdits.saveLog(dir, {
-      remote: opts.remote ?? null, jobId: job ? opts.jobId : null, runId: job ? null : opts.runId, attempt: opts.attempt ?? null,
-      filePath: fileIn(`${fileNameOf(opts.name, job ? 'job-log' : 'logs')}.${job ? 'txt' : 'zip'}`),
-    }));
+    return prepare(client, (fileIn) =>
+      actionsEdits.saveLog(dir, {
+        remote: opts.remote ?? null,
+        jobId: job ? opts.jobId : null,
+        runId: job ? null : opts.runId,
+        attempt: opts.attempt ?? null,
+        filePath: fileIn(`${fileNameOf(opts.name, job ? 'job-log' : 'logs')}.${job ? 'txt' : 'zip'}`),
+      }),
+    );
   },
 });
 
@@ -140,9 +160,13 @@ allow('prepare-gitlab-download', [isId, isPath, fields({ remote: optional(isRemo
   run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
     const log = opts.what === 'log';
-    return prepare(client, fileIn => (log ? saveLog : saveArtifacts)(dir, {
-      remote: opts.remote ?? null, jobId: opts.jobId, filePath: fileIn(`${fileNameOf(opts.name, log ? 'job-log' : 'artifacts')}.${log ? 'log' : 'zip'}`),
-    }));
+    return prepare(client, (fileIn) =>
+      (log ? saveLog : saveArtifacts)(dir, {
+        remote: opts.remote ?? null,
+        jobId: opts.jobId,
+        filePath: fileIn(`${fileNameOf(opts.name, log ? 'job-log' : 'artifacts')}.${log ? 'log' : 'zip'}`),
+      }),
+    );
   },
 });
 
@@ -150,7 +174,7 @@ allow('prepare-history-download', [isId, fields({ sections: arrayOf(isString(40)
   run: (client: ClientHandle, projectId: string, request: unknown) => {
     const write = historyWriter();
     if (!write) return { ok: false, error: 'The history cannot be written now.' };
-    return prepare(client, fileIn => write(projectId, request, fileIn));
+    return prepare(client, (fileIn) => write(projectId, request, fileIn));
   },
 });
 

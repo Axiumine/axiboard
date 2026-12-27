@@ -35,15 +35,29 @@ export function useRevealActive<K extends string>(active: K, peek: number) {
 
   return {
     more: content > width + 1 && !atEnd,
-    onBarLayout: (e: LayoutChangeEvent) => { const w = e.nativeEvent.layout.width; sizes.current.width = w; setWidth(w); updateEnd(); },
-    onTabLayout: (key: K) => (e: LayoutChangeEvent) => { spans.current[key] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width }; },
+    onBarLayout: (e: LayoutChangeEvent) => {
+      const w = e.nativeEvent.layout.width;
+      sizes.current.width = w;
+      setWidth(w);
+      updateEnd();
+    },
+    onTabLayout: (key: K) => (e: LayoutChangeEvent) => {
+      spans.current[key] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width };
+    },
     scroll: {
       ref: scroller,
       horizontal: true,
       showsHorizontalScrollIndicator: false,
       scrollEventThrottle: 32,
-      onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { offsetRef.current = e.nativeEvent.contentOffset.x; updateEnd(); },
-      onContentSizeChange: (w: number) => { sizes.current.content = w; setContent(w); updateEnd(); },
+      onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        offsetRef.current = e.nativeEvent.contentOffset.x;
+        updateEnd();
+      },
+      onContentSizeChange: (w: number) => {
+        sizes.current.content = w;
+        setContent(w);
+        updateEnd();
+      },
     },
   };
 }

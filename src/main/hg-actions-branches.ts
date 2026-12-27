@@ -3,10 +3,7 @@
 // hg-actions-branches.ts — git's branch actions, on Mercurial's bookmarks (and named branches, to move to).
 
 import { newNameArg, remoteList, safeArg } from './hg-actions-args';
-import {
-  advanceTo, bookmarkNamed, branchExists, currentName, hg, isAncestor, isNamedBranch, namedHead,
-  nodeById, requireRemote, updateTo, wdirNode,
-} from './hg-actions-repo';
+import { advanceTo, bookmarkNamed, branchExists, currentName, hg, isAncestor, isNamedBranch, namedHead, nodeById, requireRemote, updateTo, wdirNode } from './hg-actions-repo';
 import type { HgAction, HgCtx } from './hg-actions-repo';
 import { deleteRemoteBookmark, dropMarker, pullNode, remoteNode } from './hg-actions-remote';
 
@@ -107,5 +104,11 @@ const deleteRemoteBranch: HgAction = async (ctx, params) => {
 };
 
 export const BRANCH_ACTIONS: Readonly<Record<string, HgAction>> = {
-  createBranch, checkoutCommit, checkoutBranchImmediate, checkoutRemoteBranch, renameBranch, deleteBranch, deleteRemoteBranch,
+  createBranch,
+  checkoutCommit,
+  checkoutBranchImmediate,
+  checkoutRemoteBranch,
+  renameBranch,
+  deleteBranch,
+  deleteRemoteBranch,
 };

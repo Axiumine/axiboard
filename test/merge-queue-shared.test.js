@@ -20,14 +20,17 @@ const { syncRoot } = require('../src/main/merge-queue/root-sync');
 const { mergeTarget } = require('../src/main/merge-queue/worktree-git');
 
 const PACKAGE = { 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) };
-const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
-const config = repo => path.join(repo.root, '.mq.toml');
+const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+const config = (repo) => path.join(repo.root, '.mq.toml');
 const hook = (repo, name) => path.join(repo.root, '.git', 'hooks', name);
 
 function deps(projects, extra = {}) {
   return { store: memoryStore(), git: runGit, run: fakeProgram(), program: () => 'git-mq', projects: () => projects, checkCommand: () => '', platform: 'linux', ...extra };
 }
-const two = repo => [{ id: 'a', folders: [repo.root] }, { id: 'b', folders: [repo.root] }];
+const two = (repo) => [
+  { id: 'a', folders: [repo.root] },
+  { id: 'b', folders: [repo.root] },
+];
 const choiceOf = (on, id) => {
   const { landing, strategy } = readSettings(on.store, id);
   return [landing, strategy];
@@ -52,11 +55,23 @@ test('projects of one repository have one choice, and the file says it', async (
   await activate(on, 'a', { landing: 'direct' });
   assert.deepEqual((await activate(on, 'b', { landing: 'approve' })).warnings, []);
   assert.match(read(config(repo)), /push_policy = "approve"/);
-  assert.deepEqual([choiceOf(on, 'a'), choiceOf(on, 'b')], [['approve', 'merge'], ['approve', 'merge']]);
+  assert.deepEqual(
+    [choiceOf(on, 'a'), choiceOf(on, 'b')],
+    [
+      ['approve', 'merge'],
+      ['approve', 'merge'],
+    ],
+  );
 
   assert.deepEqual((await activate(on, 'a', { landing: 'direct' })).warnings, []);
   assert.match(read(config(repo)), /push_policy = "auto"/);
-  assert.deepEqual([choiceOf(on, 'a'), choiceOf(on, 'b')], [['direct', 'merge'], ['direct', 'merge']]);
+  assert.deepEqual(
+    [choiceOf(on, 'a'), choiceOf(on, 'b')],
+    [
+      ['direct', 'merge'],
+      ['direct', 'merge'],
+    ],
+  );
 
   // A choice that is left out is the one the others have.
   await activate(on, 'a', { landing: 'approve', strategy: 'cherry-pick' });
@@ -111,7 +126,13 @@ test('projects that share a .mq.toml of the repository have the choice it allows
   const on = deps(two(repo));
   await activate(on, 'a', { landing: 'approve' });
   assert.equal((await activate(on, 'b')).ok, true);
-  assert.deepEqual([choiceOf(on, 'a'), choiceOf(on, 'b')], [['approve', 'cherry-pick'], ['approve', 'cherry-pick']]);
+  assert.deepEqual(
+    [choiceOf(on, 'a'), choiceOf(on, 'b')],
+    [
+      ['approve', 'cherry-pick'],
+      ['approve', 'cherry-pick'],
+    ],
+  );
   assert.equal(readSettings(on.store, 'a').written.config, null);
 });
 
@@ -148,7 +169,7 @@ test('without a default branch of origin the queue is not turned on', async () =
   assert.equal(read(config(repo)), null);
 });
 
-test('only the queue table of a .mq.toml is read, with the program\'s defaults', () => {
+test("only the queue table of a .mq.toml is read, with the program's defaults", () => {
   assert.deepEqual(queueConfigOf(''), { pushPolicy: 'auto', target: 'auto', strategy: 'cherry-pick' });
   const text = '[other]\npush_policy = "approve"\n [ queue ] # q\n  push_policy="approve"\ntarget_branch = \'x\'\n[[gates]]\ntarget_branch = "y"\n';
   assert.deepEqual(queueConfigOf(text), { pushPolicy: 'approve', target: 'x', strategy: 'cherry-pick' });
@@ -177,7 +198,7 @@ test('a landing does not write over a file git ignores', async () => {
   assert.equal((await mergeTarget(runGit, other, 'origin', 'main')).behindBefore, 1);
 });
 
-test('a hook of the program that the user edited keeps its lines, and stays the user\'s', async () => {
+test("a hook of the program that the user edited keeps its lines, and stays the user's", async () => {
   const repo = makeRepo(PACKAGE);
   const found = await repositoryOf(runGit, repo.root);
   await fakeProgram()(['hook', 'install'], { cwd: repo.root });

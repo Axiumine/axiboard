@@ -19,10 +19,14 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
   const options = choices.length > 1 ? [choices[0], choices[choices.length - 1]] : choices;
   return (
     <div className="chat-earlier">
-      <span className="chat-faint">{earlier} earlier {earlier === 1 ? 'message is' : 'messages are'} not shown here.</span>
+      <span className="chat-faint">
+        {earlier} earlier {earlier === 1 ? 'message is' : 'messages are'} not shown here.
+      </span>
       <span className="chat-earlier-buttons">
         {options.map((count) => (
-          <button key={count} type="button" className="chat-btn" onClick={() => onLoad(count)}>{earlierLabel(count)}</button>
+          <button key={count} type="button" className="chat-btn" onClick={() => onLoad(count)}>
+            {earlierLabel(count)}
+          </button>
         ))}
       </span>
     </div>

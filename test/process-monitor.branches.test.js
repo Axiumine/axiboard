@@ -9,28 +9,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 
-const {
-  createProcessMonitor,
-  parseCommandLines,
-  parseDf,
-  parseEnvironmentValue,
-  parseFootprint,
-  parseMeminfo,
-  parseMountFlags,
-  parsePsTable,
-  parseVmStat,
-  parseWindowsDisks,
-  parseWindowsTable,
-  collectTree,
-  friendlyName,
-  summarizeTree,
-} = require(srcPaths.file('process-monitor'));
+const { createProcessMonitor, parseCommandLines, parseDf, parseEnvironmentValue, parseFootprint, parseMeminfo, parseMountFlags, parsePsTable, parseVmStat, parseWindowsDisks, parseWindowsTable, collectTree, friendlyName, summarizeTree } = require(srcPaths.file('process-monitor'));
 
-const PS = [
-  '  100     1  20000   1.5 Ss   /bin/zsh',
-  '  101   100 400000  12.3 S+   /Users/me/.local/bin/claude',
-  '  102   101  80000   0.5 S    /usr/local/bin/node',
-].join('\n');
+const PS = ['  100     1  20000   1.5 Ss   /bin/zsh', '  101   100 400000  12.3 S+   /Users/me/.local/bin/claude', '  102   101  80000   0.5 S    /usr/local/bin/node'].join('\n');
 
 test('every parser answers nothing for no output at all', () => {
   assert.equal(parsePsTable(undefined).size, 0);
@@ -48,9 +29,7 @@ test('a Windows line that is cut short is skipped or counts no memory, and a dri
   const table = parseWindowsTable('123\n7\t1\t\tIdle\r\n');
   assert.deepEqual([...table.keys()], [7]);
   assert.equal(table.get(7).rssBytes, 0);
-  assert.deepEqual(parseWindowsDisks('C:\nD:\tData\t100\nE:\tBackup\t100\t40\n'), [
-    { name: 'Backup (E:)', mount: 'E:\\', totalBytes: 100, freeBytes: 40, primary: false },
-  ]);
+  assert.deepEqual(parseWindowsDisks('C:\nD:\tData\t100\nE:\tBackup\t100\t40\n'), [{ name: 'Backup (E:)', mount: 'E:\\', totalBytes: 100, freeBytes: 40, primary: false }]);
 });
 
 test('vm_stat without the compressor line counts none of it', () => {
@@ -60,7 +39,13 @@ test('vm_stat without the compressor line counts none of it', () => {
 
 test('a process that is its own parent is the root of a tree of one, not a child of itself', () => {
   const table = parsePsTable('5 5 10 0.0 S /sbin/init\n6 5 20 0.0 S /bin/sh\n');
-  assert.deepEqual(collectTree(table, 5).map(({ pid, depth }) => [pid, depth]), [[5, 0], [6, 1]]);
+  assert.deepEqual(
+    collectTree(table, 5).map(({ pid, depth }) => [pid, depth]),
+    [
+      [5, 0],
+      [6, 1],
+    ],
+  );
 });
 
 test('a process with no name has none to show, and a Windows script path with no dot or slash is named after its file', () => {
@@ -89,7 +74,10 @@ test('the footprints of processes that are no longer there are forgotten', async
     exec: async (file, args) => {
       if (file === 'footprint') {
         asked.push(args.filter((arg, i) => args[i - 1] === '-p'));
-        return args.filter((arg, i) => args[i - 1] === '-p').map((pid) => `x [${pid}]: 64-bit    Footprint: 900 B (16384 bytes per page)`).join('\n');
+        return args
+          .filter((arg, i) => args[i - 1] === '-p')
+          .map((pid) => `x [${pid}]: 64-bit    Footprint: 900 B (16384 bytes per page)`)
+          .join('\n');
       }
       return args.includes('pid=,args=') ? '' : PS;
     },
@@ -112,22 +100,43 @@ test('a Claude process without CLAUDE_CONFIG_DIR in its environment has none', a
 });
 
 test('a computer whose disks cannot be listed has none, and a Mac with no /Volumes keeps the name of its startup disk', async (t) => {
-  const failing = (platform) => createProcessMonitor({ platform, exec: async () => { throw new Error('no answer'); } });
+  const failing = (platform) =>
+    createProcessMonitor({
+      platform,
+      exec: async () => {
+        throw new Error('no answer');
+      },
+    });
   assert.deepEqual(await failing('linux').disks({ home: '/home/me' }), []);
   assert.deepEqual(await failing('darwin').disks(), []);
-  t.mock.method(fs.promises, 'readdir', async () => { throw new Error('ENOENT: no /Volumes'); });
+  t.mock.method(fs.promises, 'readdir', async () => {
+    throw new Error('ENOENT: no /Volumes');
+  });
   const df = 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s1s1 100 40 60 40% /\n';
   const monitor = createProcessMonitor({ platform: 'darwin', exec: async (file) => (file === 'df' ? df : '') });
-  assert.deepEqual((await monitor.disks()).map((disk) => disk.name), ['Macintosh HD']);
+  assert.deepEqual(
+    (await monitor.disks()).map((disk) => disk.name),
+    ['Macintosh HD'],
+  );
 });
 
 test('a computer that does not tell its memory in use gives what is not free', async () => {
   const mac = createProcessMonitor({
-    platform: 'darwin', totalmem: () => 1000, freemem: () => 300, exec: async () => { throw new Error('vm_stat is not here'); },
+    platform: 'darwin',
+    totalmem: () => 1000,
+    freemem: () => 300,
+    exec: async () => {
+      throw new Error('vm_stat is not here');
+    },
   });
   assert.deepEqual(await mac.systemMemory(), { totalBytes: 1000, usedBytes: 700 });
   const linux = createProcessMonitor({
-    platform: 'linux', totalmem: () => 1000, freemem: () => 250, readFile: async () => { throw new Error('no /proc'); },
+    platform: 'linux',
+    totalmem: () => 1000,
+    freemem: () => 250,
+    readFile: async () => {
+      throw new Error('no /proc');
+    },
   });
   assert.deepEqual(await linux.systemMemory(), { totalBytes: 1000, usedBytes: 750 });
 });
@@ -137,13 +146,24 @@ test('stopping a process that is gone still stops, and processes that cannot be 
   const monitor = createProcessMonitor({
     platform: 'linux',
     exec: async () => PS,
-    kill: (pid, signal) => { signals.push([pid, signal]); throw new Error('EPERM'); },
+    kill: (pid, signal) => {
+      signals.push([pid, signal]);
+      throw new Error('EPERM');
+    },
     sleep: async () => {},
   });
   let stops = 0;
-  assert.deepEqual(await monitor.stopTree(999, () => { stops += 1; }), { ok: true, terminated: 0, killed: 0 });
+  assert.deepEqual(
+    await monitor.stopTree(999, () => {
+      stops += 1;
+    }),
+    { ok: true, terminated: 0, killed: 0 },
+  );
   assert.equal(stops, 1);
   assert.deepEqual(signals, []);
   assert.deepEqual(await monitor.stopTree(100, () => {}), { ok: true, terminated: 3, killed: 3 });
-  assert.deepEqual(signals.map(([, signal]) => signal), ['SIGTERM', 'SIGTERM', 'SIGTERM', 'SIGKILL', 'SIGKILL', 'SIGKILL']);
+  assert.deepEqual(
+    signals.map(([, signal]) => signal),
+    ['SIGTERM', 'SIGTERM', 'SIGTERM', 'SIGKILL', 'SIGKILL', 'SIGKILL'],
+  );
 });

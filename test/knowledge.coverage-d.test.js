@@ -14,7 +14,11 @@ const isRoot = process.getuid?.() === 0;
 const roots = [];
 afterEach(() => {
   for (const dir of roots.splice(0)) {
-    try { fs.chmodSync(dir, 0o700); } catch { /* the folder is gone already */ }
+    try {
+      fs.chmodSync(dir, 0o700);
+    } catch {
+      /* the folder is gone already */
+    }
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -48,10 +52,7 @@ function layout() {
   return { base, app, elsewhere };
 }
 
-const SUBMODULES = [
-  'submodule.sub.path\nlibs/sub', 'submodule.u.path\nlibs/uninit', 'submodule.h.path\n.tools/sub2', 'submodule.m.path\nlibs/missing-sub/',
-  'submodule.bad.path\n../escape', 'submodule.abs.path\n/abs/path', 'junk without a newline', '',
-].join('\0');
+const SUBMODULES = ['submodule.sub.path\nlibs/sub', 'submodule.u.path\nlibs/uninit', 'submodule.h.path\n.tools/sub2', 'submodule.m.path\nlibs/missing-sub/', 'submodule.bad.path\n../escape', 'submodule.abs.path\n/abs/path', 'junk without a newline', ''].join('\0');
 
 const gitFor = (answers) => async (cwd, args) => (args[0] in answers ? answers[args[0]] : null);
 
@@ -76,11 +77,18 @@ test('the repositories inside a folder: submodules, checkouts and clones, but no
   });
 });
 
-test('a git that knows no submodules and no common dir cannot tell the worktrees of the folder\'s own repository: they are checkouts', async () => {
+test("a git that knows no submodules and no common dir cannot tell the worktrees of the folder's own repository: they are checkouts", async () => {
   const { app } = layout();
   setup({ projects: { p1: [app] }, over: { runGit: gitFor({}) } });
   const found = (await knowledge.findModules(app)).modules.map((m) => [m.rel, m.kind]);
-  assert.deepEqual(found, [['ext/co', 'checkout'], ['libs/sub', 'checkout'], ['odd', 'clone'], ['tools/cl', 'clone'], ['wt', 'checkout'], ['wt2', 'checkout']]);
+  assert.deepEqual(found, [
+    ['ext/co', 'checkout'],
+    ['libs/sub', 'checkout'],
+    ['odd', 'clone'],
+    ['tools/cl', 'clone'],
+    ['wt', 'checkout'],
+    ['wt2', 'checkout'],
+  ]);
   if (!isRoot) {
     const locked = path.join(app, 'locked');
     fs.mkdirSync(locked);
@@ -88,7 +96,10 @@ test('a git that knows no submodules and no common dir cannot tell the worktrees
     fs.chmodSync(locked, 0o000);
     try {
       const again = (await knowledge.findModules(app)).modules.map((m) => [m.rel, m.kind]);
-      assert.deepEqual(again.filter(([rel]) => rel === 'odd' || rel === 'locked'), [['odd', 'clone']]);
+      assert.deepEqual(
+        again.filter(([rel]) => rel === 'odd' || rel === 'locked'),
+        [['odd', 'clone']],
+      );
     } finally {
       fs.chmodSync(locked, 0o700);
       fs.chmodSync(path.join(app, 'odd', '.git'), 0o600);
@@ -102,14 +113,22 @@ test('a folder that is not a repository has the submodules of nobody, and one wi
   for (let i = 0; i < 105; i++) fs.mkdirSync(path.join(base, `clone-${String(i).padStart(3, '0')}`, '.git'), { recursive: true });
   write(path.join(base, '.gitmodules'), '');
   const asked = [];
-  setup({ projects: { p1: [base] }, over: { runGit: async (cwd, args) => { asked.push(args[0]); return null; } } });
+  setup({
+    projects: { p1: [base] },
+    over: {
+      runGit: async (cwd, args) => {
+        asked.push(args[0]);
+        return null;
+      },
+    },
+  });
   const found = await knowledge.findModules(base);
   assert.equal(found.limited, true);
   assert.equal(found.modules.length, 100);
   assert.deepEqual(asked, [], 'a folder without .git asks git nothing');
 });
 
-test('a folder\'s repositories say where their code is: in its graph, in a graph of their own, left out, or not known yet', async () => {
+test("a folder's repositories say where their code is: in its graph, in a graph of their own, left out, or not known yet", async () => {
   const { app } = layout();
   const coverage = {
     scopes: [
@@ -138,12 +157,18 @@ test('a folder\'s repositories say where their code is: in its graph, in a graph
     odd: ['own', true, 0, null],
     'tools/cl': ['own', true, 0, 'cl-graph'],
   });
-  assert.deepEqual(client.calls.map((c) => c.args.scopes), [['.tools/sub2', 'ext/co', 'libs/sub', 'libs/uninit']]);
+  assert.deepEqual(
+    client.calls.map((c) => c.args.scopes),
+    [['.tools/sub2', 'ext/co', 'libs/sub', 'libs/uninit']],
+  );
   // The graph is not there yet: nothing is asked of CBM, and the answer says so.
   db.setSetting('knowledge:p1', {});
   const before = client.calls.length;
   const unknown = await knowledge.modules('p1', app);
-  assert.deepEqual(unknown.modules.filter((m) => m.state === 'in' || m.state === 'out'), []);
+  assert.deepEqual(
+    unknown.modules.filter((m) => m.state === 'in' || m.state === 'out'),
+    [],
+  );
   assert.equal(unknown.modules.find((m) => m.rel === 'ext/co').state, 'unknown');
   assert.equal(client.calls.length, before);
 });
@@ -167,7 +192,10 @@ test('the repositories are asked of CBM 32 at a time, and a chunk CBM does not a
   db.setSetting('knowledge:p1', { names: { [base]: 'base' }, indexed: { [base]: true } });
   const result = await knowledge.modules('p1', base);
   assert.deepEqual(chunks, [32, 32, 6]);
-  assert.equal(result.modules.every((m) => m.state === 'in' && m.gaps === 0), true);
+  assert.equal(
+    result.modules.every((m) => m.state === 'in' && m.gaps === 0),
+    true,
+  );
 });
 
 // --- the section the agents read ---
@@ -258,7 +286,7 @@ test('a repository that is a folder of the project too is a row of the table alr
   await knowledge.modules('p1', app);
   const section = knowledge.briefSection('p1');
   assert.equal(section.includes('inside `app`) |'), true, 'the other repositories are listed');
-  assert.equal(section.split('\n').filter((line) => line.includes(`\`${inner}\``)).length, 1, 'the folder\'s own row, once');
+  assert.equal(section.split('\n').filter((line) => line.includes(`\`${inner}\``)).length, 1, "the folder's own row, once");
   assert.ok(section.includes('The folders are linked with each other'));
   assert.ok(section.includes(`The last link could not read \`${other}\``));
 });

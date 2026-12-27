@@ -31,8 +31,7 @@ async function open() {
   runInPage(env, piconsSource());
   await installPullRequestHelpersIn(env.window);
   for (const file of ['session-config.js', 'utils.js']) runInPage(env, fs.readFileSync(legacyOrClassic(LEGACY, file), 'utf8'), file);
-  const view = await golden.renderReact(
-    React.createElement(ActionsTab, { project: scenario.project }), { env, container: '#git-workspace-view' });
+  const view = await golden.renderReact(React.createElement(ActionsTab, { project: scenario.project }), { env, container: '#git-workspace-view' });
   await view.click('[data-act="nav-workflow"][data-id="11"]');
   view.fake.take();
   return view;
@@ -44,7 +43,7 @@ test('Run workflow reads the form again when its ref changes, with the new field
   await view.input('#act-in-note', 'typed');
   view.fake.take();
   await view.change('#act-dispatch-ref', 'dev');
-  const calls = view.fake.take().filter(call => call.method === 'getActionsDispatchForm');
+  const calls = view.fake.take().filter((call) => call.method === 'getActionsDispatchForm');
   expect(calls).toHaveLength(1);
   expect(must(calls[0], 'the form read').args[2]).toMatchObject({ workflowId: 11, ref: 'dev' });
   // The fields were drawn again: what was typed is gone.

@@ -73,5 +73,7 @@ export const useListUi = create<ListUiStore>((set, get) => ({
     else archivedOpen[projectId] = true;
     set({ archivedOpen });
   },
-  clearSearchOverrides: () => { if (Object.keys(get().searchOverride).length) set({ searchOverride: {} }); },
+  clearSearchOverrides: () => {
+    if (Object.keys(get().searchOverride).length) set({ searchOverride: {} });
+  },
 }));

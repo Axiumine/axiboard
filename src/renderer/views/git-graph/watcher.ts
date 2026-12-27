@@ -37,13 +37,13 @@ export function gitGraphEnsureWatcherBound(): void {
     api.onGitGraphRepoChanged((folderPath, info) => {
       // A History not on screen reads the change when it is next shown.
       for (const other of gitGraphTabState.values()) {
-        if (other.repositories && gitGraphShownRepos(other).some(r => r.path === folderPath)) other.stale = true;
+        if (other.repositories && gitGraphShownRepos(other).some((r) => r.path === folderPath)) other.stale = true;
       }
       const project = activeProject();
       if (!project || !gitGraphStillActive(project)) return;
       const state = gitGraphTabState.get(project.id);
       // Any repository shown counts; the others are left as they are.
-      if (!state || !gitGraphShownRepos(state).some(r => r.path === folderPath)) return;
+      if (!state || !gitGraphShownRepos(state).some((r) => r.path === folderPath)) return;
       const body = document.getElementById('git-workspace-view');
       if (!body) return;
       // Only the working tree moved: refresh the Uncommitted Changes row in

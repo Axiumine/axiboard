@@ -20,8 +20,12 @@ jest.mock('expo-secure-store', () => ({
     if (mockLocked.has(key) || mockLocked.has('*')) throw new Error('The keychain is locked');
     return mockKeychain.get(key) ?? null;
   },
-  setItemAsync: async (key: string, value: string) => { mockKeychain.set(key, value); },
-  deleteItemAsync: async (key: string) => { mockKeychain.delete(key); },
+  setItemAsync: async (key: string, value: string) => {
+    mockKeychain.set(key, value);
+  },
+  deleteItemAsync: async (key: string) => {
+    mockKeychain.delete(key);
+  },
 }));
 
 const computers = new Map<string, FakeDesktop>();
@@ -55,10 +59,20 @@ function computerAt(address: string, project: string) {
   return computer;
 }
 
-const pair = (computer: FakeDesktop, address: string) => state().pair({
-  version: 1, desktopName: address, addresses: [address], port: 47100, desktopKey: computer.identity.publicKey,
-  code: computer.openPairing(), expiresAt: Date.now() + 60_000, routes: {},
-}, 'Phone');
+const pair = (computer: FakeDesktop, address: string) =>
+  state().pair(
+    {
+      version: 1,
+      desktopName: address,
+      addresses: [address],
+      port: 47100,
+      desktopKey: computer.identity.publicKey,
+      code: computer.openPairing(),
+      expiresAt: Date.now() + 60_000,
+      routes: {},
+    },
+    'Phone',
+  );
 
 let studio: FakeDesktop;
 let laptop: FakeDesktop;
@@ -82,10 +96,12 @@ test('both stay paired, the last one in use, and a switch connects to the other'
   expect(mockKeychain.get('desktops.active')).toBe(state().desktops[0].deviceId);
 });
 
-test('a screen on show loses the last computer\'s answer and gets the new one\'s', async () => {
+test("a screen on show loses the last computer's answer and gets the new one's", async () => {
   const observer = new QueryObserver<any>(queryClient, { queryKey: ['project-tree'], queryFn: () => request<any>('get-project-tree', [false]), staleTime: Infinity });
   const seen: (string | undefined)[] = [];
-  const stop = observer.subscribe((result) => { seen.push(result.data?.projects[0].id); });
+  const stop = observer.subscribe((result) => {
+    seen.push(result.data?.projects[0].id);
+  });
   await until(() => seen.at(-1) === 'p-laptop');
   seen.length = 0;
   await state().switchTo(state().desktops[0].deviceId);
@@ -163,8 +179,14 @@ test('forgetting a computer forgets its older entries too, which were not shown'
 test('a screen that asks again at a switch asks the new computer, not none', async () => {
   const failures: string[] = [];
   const observer = new QueryObserver<any>(queryClient, {
-    queryKey: ['project-tree'], retry: false, staleTime: Infinity,
-    queryFn: () => request<any>('get-project-tree', [false]).catch((err: Error) => { failures.push(err.message); throw err; }),
+    queryKey: ['project-tree'],
+    retry: false,
+    staleTime: Infinity,
+    queryFn: () =>
+      request<any>('get-project-tree', [false]).catch((err: Error) => {
+        failures.push(err.message);
+        throw err;
+      }),
   });
   const stop = observer.subscribe(() => {});
   await until(() => observer.getCurrentResult().isSuccess);
@@ -184,7 +206,9 @@ test('a keychain that does not answer says so, loses nothing, and is read at the
     // Pairing meanwhile must not write a list of one over the list that cannot be read.
     await expect(pair(studio, '192.168.1.20')).rejects.toThrow('The keychain is locked');
     expect(mockKeychain.get('desktops')).toBe(index);
-  } finally { mockLocked.clear(); }
+  } finally {
+    mockLocked.clear();
+  }
   await state().init();
   expect(state()).toMatchObject({ loaded: true, unreadable: null });
   expect(state().desktops.map((d) => d.name)).toEqual(['Studio', 'Laptop']);
@@ -192,7 +216,11 @@ test('a keychain that does not answer says so, loses nothing, and is read at the
 
 test('one computer that cannot be read leaves the others', async () => {
   mockLocked.add(`desktop.${state().desktops[0].deviceId}`);
-  try { expect((await loadPaired()).desktops.map((d) => d.name)).toEqual(['Laptop']); } finally { mockLocked.clear(); }
+  try {
+    expect((await loadPaired()).desktops.map((d) => d.name)).toEqual(['Laptop']);
+  } finally {
+    mockLocked.clear();
+  }
 });
 
 test('starting over forgets the computers that cannot be read', async () => {

@@ -177,7 +177,7 @@ function onTabClick(tab: HTMLElement): void {
   if (!tabName) return;
   // Any other tab of the strip takes the underline back from their page.
   const pageHadUnderline = !!queryInPage('#sidebar-tabs .sidebar-tab.open.selected');
-  queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach(t => t.classList.remove('selected'));
+  queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach((t) => t.classList.remove('selected'));
   if (tabName === app.activeTab) {
     reclickTab(tabName, pageHadUnderline);
     return;
@@ -186,8 +186,12 @@ function onTabClick(tab: HTMLElement): void {
   // leaving the Sessions tab, where a project's session opens on that tab too.
   if (app.activeTab === 'projects' || app.activeTab === 'sessions') leaveProjectViews();
   app.activeTab = tabName;
-  if (REMEMBERED_TABS.includes(tabName)) { try { localStorage.setItem(LAST_TAB_KEY, tabName); } catch {} }
-  queryAllInPage<HTMLElement>('.sidebar-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+  if (REMEMBERED_TABS.includes(tabName)) {
+    try {
+      localStorage.setItem(LAST_TAB_KEY, tabName);
+    } catch {}
+  }
+  queryAllInPage<HTMLElement>('.sidebar-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tabName));
 
   clearTabSearch();
   hideSidebarAreas(tabName);
@@ -214,7 +218,7 @@ function endSidebarResize(sidebar: HTMLElement, handle: HTMLElement): void {
   // Save sidebar width to settings
   const width = parseInt(sidebar.style.width);
   if (width) {
-    window.api.getSetting('global').then(saved => {
+    window.api.getSetting('global').then((saved) => {
       const global = saved || {};
       if (isRecord(global)) window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
     });
@@ -256,19 +260,25 @@ function wireSessionShortcuts(): void {
   // When a terminal is focused, xterm's customKeyEventHandler fires first and sets
   // e._handled to prevent the document listener from double-firing the same action.
   // Registered after the bridge existed: heard in the detached sidebar's window too.
-  registerKeys({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (e) => {
-    if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
-    // Cmd/Ctrl+Shift+G, until the user changes it → the Session Overview
-    if (isShortcut('session-overview', e)) {
-      e.preventDefault();
-      toggleGridView();
-      return;
-    }
-    // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
-    // into a text field or editor move its cursor instead.
-    if (isTextEditingTarget(elementOf(e.target)) && isSessionNavKey(e) && !sessionStep(e)) return;
-    handleSessionNavKey(e);
-  } });
+  registerKeys({
+    id: 'session-shortcuts',
+    target: 'document',
+    phase: 'bubble',
+    windows: 'both',
+    handler: (e) => {
+      if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
+      // Cmd/Ctrl+Shift+G, until the user changes it → the Session Overview
+      if (isShortcut('session-overview', e)) {
+        e.preventDefault();
+        toggleGridView();
+        return;
+      }
+      // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
+      // into a text field or editor move its cursor instead.
+      if (isTextEditingTarget(elementOf(e.target)) && isSessionNavKey(e) && !sessionStep(e)) return;
+      handleSessionNavKey(e);
+    },
+  });
 }
 
 /** Warm up xterm.js renderer so first terminal open is fast. */
@@ -296,12 +306,11 @@ function warmUpTerminal(): void {
  * resize, the keyboard shortcuts and the xterm.js warm-up timeout.
  */
 export function startTabs(): void {
-  queryAllInPage<HTMLElement>('.sidebar-tab').forEach(tab => {
+  queryAllInPage<HTMLElement>('.sidebar-tab').forEach((tab) => {
     tab.addEventListener('click', () => onTabClick(tab));
   });
 
   // Plans & viewer helpers → views/plans/controller.tsx
-
 
   // Grid view → grid-view.js
   // Initialize grid observers now that DOM refs are ready
@@ -313,10 +322,8 @@ export function startTabs(): void {
 
   // Files tab and its editor → files-view.js; files dropped on the sidebar → files-drop.js
 
-
   // Dialogs (resolveDefaultSessionOptions, forkSession, showNewSessionPopover,
   // showNewSessionDialog, showResumeSessionDialog, showAddProjectDialog, launchTerminalSession) → dialogs.js
-
 
   // --- Sidebar toggle ---
   wireSidebarToggle();

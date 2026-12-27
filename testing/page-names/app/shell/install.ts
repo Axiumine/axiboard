@@ -23,10 +23,7 @@ import { pageWindow } from '../../publish';
 type AnyFunction = (...args: never[]) => unknown;
 
 /** Each module's top-level functions, in app.js's order (published under their names). */
-const GLOBALS: Record<string, AnyFunction>[] = [
-  core.globals, activity.globals, ipc.globals, sidebarControls.globals, running.globals,
-  projects.globals, openSession.globals, tabs.globals, init.globals, statusBar.globals,
-];
+const GLOBALS: Record<string, AnyFunction>[] = [core.globals, activity.globals, ipc.globals, sidebarControls.globals, running.globals, projects.globals, openSession.globals, tabs.globals, init.globals, statusBar.globals];
 
 export function installAppShell(target: Record<string, unknown> = pageWindow()): void {
   publishWindowMode(target);

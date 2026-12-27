@@ -26,14 +26,20 @@ function bindSearchField(el: HTMLElement): void {
   const clear = part(el, '.ovp-search-clear');
   input.value = search.current?.query || '';
   clear.hidden = !input.value;
-  const searchNow = (): void => { clearTimeout(ovPanel.timer); void own.runOverviewSearch(input.value); };
+  const searchNow = (): void => {
+    clearTimeout(ovPanel.timer);
+    void own.runOverviewSearch(input.value);
+  };
   const empty = (): void => {
     input.value = '';
     clear.hidden = true;
     searchNow();
   };
-  input.addEventListener('input', () => { clear.hidden = !input.value; typeOverviewSearch(input.value); });
-  input.addEventListener('keydown', e => {
+  input.addEventListener('input', () => {
+    clear.hidden = !input.value;
+    typeOverviewSearch(input.value);
+  });
+  input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') searchNow();
     if (e.key === 'Escape' && input.value) {
       e.stopPropagation();
@@ -48,40 +54,58 @@ function bindSearchField(el: HTMLElement): void {
 
 /** "Search in messages", which of them, and the results bar's buttons. */
 function bindSearchOptions(el: HTMLElement): void {
-  onChecked(inputPart(el, '.ovp-in-messages'), inMessages => { change({ search: { inMessages } }); void own.rerunOverviewSearch(); });
-  onValue(selectPart(el, '.ovp-which'), which => { change({ search: { which } }); void own.rerunOverviewSearch(); });
-  own.onOverviewNumber(inputPart(el, '.ovp-n'), () => prefs().search.n, n => { change({ search: { n } }); void own.rerunOverviewSearch(); });
-  part(el, '.ovp-restore').addEventListener('click', () => { overviewLeftOut.clear(); own.refreshOverviewTab(); });
-  part(el, '.ovp-stop').addEventListener('click', () => { void own.stopOverviewResults(); });
+  onChecked(inputPart(el, '.ovp-in-messages'), (inMessages) => {
+    change({ search: { inMessages } });
+    void own.rerunOverviewSearch();
+  });
+  onValue(selectPart(el, '.ovp-which'), (which) => {
+    change({ search: { which } });
+    void own.rerunOverviewSearch();
+  });
+  own.onOverviewNumber(
+    inputPart(el, '.ovp-n'),
+    () => prefs().search.n,
+    (n) => {
+      change({ search: { n } });
+      void own.rerunOverviewSearch();
+    },
+  );
+  part(el, '.ovp-restore').addEventListener('click', () => {
+    overviewLeftOut.clear();
+    own.refreshOverviewTab();
+  });
+  part(el, '.ovp-stop').addEventListener('click', () => {
+    void own.stopOverviewResults();
+  });
 }
 
 /** Which sessions, and the filters. */
 function bindFilters(el: HTMLElement): void {
   // Sessions.
-  onChecked(inputPart(el, '.ovp-include-closed'), includeClosed => change({ includeClosed }));
-  onChecked(inputPart(el, '.ovp-show-archived'), showArchived => change({ showArchived }));
+  onChecked(inputPart(el, '.ovp-include-closed'), (includeClosed) => change({ includeClosed }));
+  onChecked(inputPart(el, '.ovp-show-archived'), (showArchived) => change({ showArchived }));
   // Filter.
-  onValue(selectPart(el, '.ovp-status'), status => change({ filters: { status } }));
-  onValue(selectPart(el, '.ovp-pinned'), pinned => change({ filters: { pinned } }));
+  onValue(selectPart(el, '.ovp-status'), (status) => change({ filters: { status } }));
+  onValue(selectPart(el, '.ovp-pinned'), (pinned) => change({ filters: { pinned } }));
   part(el, '.ovp-clis').addEventListener('change', () => {
-    const clis = [...el.querySelectorAll<HTMLInputElement>('.ovp-clis input:checked')].map(box => box.value);
+    const clis = [...el.querySelectorAll<HTMLInputElement>('.ovp-clis input:checked')].map((box) => box.value);
     change({ filters: { clis } });
   });
-  onValue(selectPart(el, '.ovp-period'), period => change({ filters: { period } }));
-  onValue(selectPart(el, '.ovp-place'), place => change({ filters: { place: own.overviewPlaceFromValue(place) } }));
+  onValue(selectPart(el, '.ovp-period'), (period) => change({ filters: { period } }));
+  onValue(selectPart(el, '.ovp-place'), (place) => change({ filters: { place: own.overviewPlaceFromValue(place) } }));
   part(el, '.ovp-reset-filters').addEventListener('click', () => change({ filters: outer.overviewDefaults().filters }));
 }
 
 /** Sort and group. */
 function bindOrder(el: HTMLElement): void {
   // Sort: desc is each sort's own order (newest first, A to Z), asc reverses it.
-  onValue(selectPart(el, '.ovp-sort'), by => change({ sort: { by } }));
+  onValue(selectPart(el, '.ovp-sort'), (by) => change({ sort: { by } }));
   part(el, '.ovp-dir').addEventListener('click', () => change({ sort: { dir: prefs().sort.dir === 'asc' ? 'desc' : 'asc' } }));
 
   // Group.
-  onValue(selectPart(el, '.ovp-group'), by => change({ group: { by } }));
+  onValue(selectPart(el, '.ovp-group'), (by) => change({ group: { by } }));
   for (const seg of el.querySelectorAll<HTMLElement>('.ovp-seg')) {
-    seg.addEventListener('click', e => {
+    seg.addEventListener('click', (e) => {
       const chosen = present(elementOf(e.target), 'segment').closest('button')?.dataset.value;
       if (!chosen) return;
       const key = String(seg.dataset.pref);
@@ -91,9 +115,17 @@ function bindOrder(el: HTMLElement): void {
 }
 
 function bindLayout(el: HTMLElement): void {
-  onValue(selectPart(el, '.ovp-layout'), mode => change({ layout: { mode } }));
-  own.onOverviewNumber(inputPart(el, '.ovp-cols'), () => prefs().layout.cols, cols => change({ layout: { cols } }));
-  own.onOverviewNumber(inputPart(el, '.ovp-rows'), () => prefs().layout.rows, rows => change({ layout: { rows } }));
+  onValue(selectPart(el, '.ovp-layout'), (mode) => change({ layout: { mode } }));
+  own.onOverviewNumber(
+    inputPart(el, '.ovp-cols'),
+    () => prefs().layout.cols,
+    (cols) => change({ layout: { cols } }),
+  );
+  own.onOverviewNumber(
+    inputPart(el, '.ovp-rows'),
+    () => prefs().layout.rows,
+    (rows) => change({ layout: { rows } }),
+  );
   own.onOverviewSlider(inputPart(el, '.ovp-card-width'), 'cardWidth');
   own.onOverviewSlider(inputPart(el, '.ovp-card-height'), 'cardHeight');
   part(el, '.ovp-reset-view').addEventListener('click', () => change({ layout: outer.overviewDefaults().layout }));

@@ -26,9 +26,7 @@ vi.mock('../views/projects/helpers-island', async () => (await import('../../../
 
 import { app } from '../app/shell/state';
 import * as platform from './platform';
-import {
-  decodeOsc52Payload, fitAndScroll, isAtBottom, isImeComposing, safeFit, setupTerminalKeyBindings, shouldSendSpaceDirectly,
-} from './terminal-manager';
+import { decodeOsc52Payload, fitAndScroll, isAtBottom, isImeComposing, safeFit, setupTerminalKeyBindings, shouldSendSpaceDirectly } from './terminal-manager';
 import type { TerminalEntry } from './terminal-manager';
 import type { IBuffer, IBufferNamespace, Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
@@ -39,7 +37,14 @@ let container: HTMLElement;
 let finds: number;
 
 /** The key handler of a terminal set up for `platformName`, as the manager makes it. */
-function setup(platformName: string, options: { onFind?: () => void } | undefined = { onFind: () => { finds += 1; } }) {
+function setup(
+  platformName: string,
+  options: { onFind?: () => void } | undefined = {
+    onFind: () => {
+      finds += 1;
+    },
+  },
+) {
   vi.resetModules();
   installTerminalWorld({ platform: platformName });
   resetNeighbours();
@@ -58,8 +63,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Presses Enter on the helper textarea: true when its newline was stopped. */
+function pressEnter(area: Element, init: KeyboardEventInit): boolean {
+  const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true, ...init });
+  area.dispatchEvent(e);
+  return e.defaultPrevented;
+}
+
 describe('what an input method owns', () => {
-  test('a composing key, or keyCode 229, is the input method\'s', () => {
+  test("a composing key, or keyCode 229, is the input method's", () => {
     expect(isImeComposing({ isComposing: true })).toBe(true);
     expect(isImeComposing({ keyCode: 229 })).toBe(true);
     expect(isImeComposing({ keyCode: 13 })).toBe(false);
@@ -122,26 +134,34 @@ describe('fitting', () => {
 
   test('fitAndScroll fits in the next frame, scrolls down when it was at the bottom, and skips a closed session', () => {
     const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+      frames.push(fn);
+      return frames.length;
+    });
     const fit = { proposeDimensions: () => ({ cols: 80, rows: 24 }), fit: () => {} };
     const open = entryOf(fit);
     fitAndScroll(open.entry);
     expect(open.resizes).toEqual([]);
-    frames.splice(0).forEach(fn => fn(0));
+    frames.splice(0).forEach((fn) => fn(0));
     expect(open.resizes).toEqual([[80, 24]]);
     expect(open.scrolls).toEqual(['bottom']);
     const away = entryOf(fit);
     away.t.buffer.active.viewportY = 1;
     fitAndScroll(away.entry);
-    frames.splice(0).forEach(fn => fn(0));
+    frames.splice(0).forEach((fn) => fn(0));
     expect(away.scrolls).toEqual([]);
     const gone = entryOf(fit, false);
     fitAndScroll(gone.entry);
-    frames.splice(0).forEach(fn => fn(0));
+    frames.splice(0).forEach((fn) => fn(0));
     expect(gone.resizes).toEqual([]);
-    const broken = entryOf({ proposeDimensions: () => { throw new Error('no renderer'); }, fit: () => {} });
+    const broken = entryOf({
+      proposeDimensions: () => {
+        throw new Error('no renderer');
+      },
+      fit: () => {},
+    });
     fitAndScroll(broken.entry);
-    expect(() => frames.splice(0).forEach(fn => fn(0))).not.toThrow();
+    expect(() => frames.splice(0).forEach((fn) => fn(0))).not.toThrow();
   });
 });
 
@@ -171,7 +191,7 @@ describe('the key handler on Linux', () => {
     expect(terminal.key({ key: 'p', ctrlKey: true, shiftKey: true }).result).toBe(false);
   });
 
-  test('Ctrl+Shift+G toggles the grid on keydown, and tells the page\'s listeners', () => {
+  test("Ctrl+Shift+G toggles the grid on keydown, and tells the page's listeners", () => {
     expect(terminal.key({ key: 'g', ctrlKey: true, shiftKey: true })).toEqual({ result: false, prevented: false, handled: true });
     expect(askedOf('toggleGridView')).toHaveLength(1);
     expect(terminal.key({ key: 'g', ctrlKey: true, shiftKey: true, type: 'keyup' })).toMatchObject({ result: false, handled: false });
@@ -179,7 +199,7 @@ describe('the key handler on Linux', () => {
     expect(terminal.key({ key: 'g', ctrlKey: true, shiftKey: true, altKey: true }).result).toBe(true);
   });
 
-  test('Ctrl+Arrow keeps xterm\'s word jump, except in the grid where the cards use it', () => {
+  test("Ctrl+Arrow keeps xterm's word jump, except in the grid where the cards use it", () => {
     state.lineJump = true;
     expect(terminal.key({ key: 'ArrowLeft', ctrlKey: true })).toMatchObject({ result: true, handled: true });
     app.gridViewActive = true;
@@ -187,7 +207,7 @@ describe('the key handler on Linux', () => {
     expect(apiCalls('sendInput')).toEqual([]);
   });
 
-  test('a session navigation key is the page\'s, on keydown', () => {
+  test("a session navigation key is the page's, on keydown", () => {
     state.sessionNav = true;
     expect(terminal.key({ key: 'ArrowUp' })).toMatchObject({ result: false, handled: true });
     expect(askedOf('handleSessionNavKey')).toHaveLength(1);
@@ -200,7 +220,10 @@ describe('the key handler on Linux', () => {
     expect(terminal.key({ key: 'Enter', ctrlKey: true }).result).toBe(false);
     expect(terminal.key({ key: 'Enter', shiftKey: true, type: 'keyup' }).result).toBe(false);
     expect(terminal.key({ key: 'Enter', ctrlKey: true, type: 'keyup' }).result).toBe(false);
-    expect(apiCalls('sendInput')).toEqual([['s1', '\x1b[13;2u'], ['s1', '\x1b[13;2u']]);
+    expect(apiCalls('sendInput')).toEqual([
+      ['s1', '\x1b[13;2u'],
+      ['s1', '\x1b[13;2u'],
+    ]);
     expect(terminal.key({ key: 'Enter' }).result).toBe(true);
     expect(terminal.key({ key: 'Enter', shiftKey: true, altKey: true }).result).toBe(true);
     expect(terminal.key({ key: 'Enter', ctrlKey: true, shiftKey: true }).result).toBe(true);
@@ -241,7 +264,7 @@ describe('the key handler on Linux', () => {
 
   test('the helper textarea does not insert a newline for Shift+Enter or Ctrl+Enter', () => {
     const area = need(container.querySelector('textarea'), 'textarea');
-    const press = (init: KeyboardEventInit) => { const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true, ...init }); area.dispatchEvent(e); return e.defaultPrevented; };
+    const press = (init: KeyboardEventInit) => pressEnter(area, init);
     expect(press({ shiftKey: true })).toBe(true);
     expect(press({ ctrlKey: true })).toBe(true);
     expect(press({})).toBe(false);
@@ -267,7 +290,10 @@ describe('the key handler on the Mac', () => {
     expect(terminal.key({ key: 'ArrowLeft', metaKey: true })).toMatchObject({ result: false, handled: true });
     expect(terminal.key({ key: 'ArrowRight', metaKey: true }).result).toBe(false);
     expect(terminal.key({ key: 'ArrowRight', metaKey: true, type: 'keyup' }).result).toBe(false);
-    expect(apiCalls('sendInput')).toEqual([['s1', '\x01'], ['s1', '\x05']]);
+    expect(apiCalls('sendInput')).toEqual([
+      ['s1', '\x01'],
+      ['s1', '\x05'],
+    ]);
   });
 
   test('Cmd+Shift+G toggles the grid, and Ctrl+Enter is not a newline here', () => {
@@ -282,7 +308,7 @@ describe('the key handler on the Mac', () => {
 
   test('the helper textarea still stops the newline of Shift+Enter, and not of Ctrl+Enter', () => {
     const area = need(container.querySelector('textarea'), 'textarea');
-    const press = (init: KeyboardEventInit) => { const e = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true, ...init }); area.dispatchEvent(e); return e.defaultPrevented; };
+    const press = (init: KeyboardEventInit) => pressEnter(area, init);
     expect(press({ shiftKey: true })).toBe(true);
     expect(press({ ctrlKey: true })).toBe(false);
   });

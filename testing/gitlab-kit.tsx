@@ -14,7 +14,11 @@ export const PROJECT = { id: 'p1' };
 export const PATH = '/code/widgets';
 
 export const target = (extra: Partial<GitlabTarget> = {}): GitlabTarget => ({
-  remote: 'origin', host: 'gitlab.com', path: 'acme/widgets', remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }], ...extra,
+  remote: 'origin',
+  host: 'gitlab.com',
+  path: 'acme/widgets',
+  remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }],
+  ...extra,
 });
 
 export const ready = (extra: Partial<GitlabTarget> = {}): GitlabStatus => ({ state: 'ready', target: target(extra), hosts: [] });
@@ -33,8 +37,11 @@ export function setUpWorld(status: unknown = ready()): World {
   const world: World = { api: { getGitlabStatus: vi.fn(() => Promise.resolve(status)) }, repositories: [{ path: PATH }] };
   Object.assign(window, { api: world.api });
   Object.assign(pageDeps, {
-    repoPaths: () => world.repositories.map(repo => repo.path),
-    loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => { holder.repositories = [...world.repositories]; return Promise.resolve(); },
+    repoPaths: () => world.repositories.map((repo) => repo.path),
+    loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => {
+      holder.repositories = [...world.repositories];
+      return Promise.resolve();
+    },
     openHere: vi.fn(),
   });
   return world;
@@ -49,5 +56,7 @@ export function tearDownWorld(): void {
 
 /** Let the reads the controller started finish, and the tree follow. */
 export async function flush(): Promise<void> {
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }

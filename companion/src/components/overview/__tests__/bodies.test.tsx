@@ -25,11 +25,14 @@ let alerts: ReturnType<typeof hearAlerts>;
 let onAction: jest.Mock<RunAction>;
 
 type Shown = { id?: WidgetId; h?: number; width?: number; grows?: boolean; field?: string; size?: number } & Partial<Omit<ReadyView, 'state' | 'body'>>;
-const show = (body: Body, { id = 'needs', h = 5, width = 420, grows = false, field = 'p:needs', size = 1, ...view }: Shown = {}) => screen.draw(
-  <CardScaleContext.Provider value={cardScaleFor(size)}>
-    <FieldName value={field}><WidgetCard def={WIDGETS[id]} view={{ state: 'ready', body, ...view }} h={h} grows={grows} width={width} now={now} onAction={onAction} /></FieldName>
-  </CardScaleContext.Provider>,
-);
+const show = (body: Body, { id = 'needs', h = 5, width = 420, grows = false, field = 'p:needs', size = 1, ...view }: Shown = {}) =>
+  screen.draw(
+    <CardScaleContext.Provider value={cardScaleFor(size)}>
+      <FieldName value={field}>
+        <WidgetCard def={WIDGETS[id]} view={{ state: 'ready', body, ...view }} h={h} grows={grows} width={width} now={now} onAction={onAction} />
+      </FieldName>
+    </CardScaleContext.Provider>,
+  );
 const styleOf = (node: ReturnType<Screen['find']> | null) => StyleSheet.flatten(node?.props.style as TextStyle) ?? {};
 const does = () => onAction.mock.calls.map(([action]) => action);
 const inCard = () => screen.texts().slice(1);
@@ -40,8 +43,16 @@ const rowsBody = (rows: Row[], more: object = {}): Body => ({ kind: 'rows', rows
 /** The next action ends when this is called. */
 function holdAction(): (isDone: boolean) => Promise<void> {
   let end = (_isDone: boolean) => {};
-  onAction.mockImplementationOnce(() => new Promise((resolve) => { end = resolve; }));
-  return async (isDone) => { end(isDone); await screen.pass(0); };
+  onAction.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        end = resolve;
+      }),
+  );
+  return async (isDone) => {
+    end(isDone);
+    await screen.pass(0);
+  };
 }
 
 beforeEach(() => {
@@ -85,7 +96,13 @@ describe('rows', () => {
   });
 
   it('run their buttons with the question to ask before, beside the text or under it in a narrow card', async () => {
-    const asks = row('api: main', { detail: 'npm test failed', buttons: [{ label: 'Retry', action: { op: 'queue', do: 'retry', entryId: 'q' } }, { label: 'Fixer', action: { op: 'queue', do: 'start-fixer', entryId: 'q' }, confirm: 'Start a fixer?' }] });
+    const asks = row('api: main', {
+      detail: 'npm test failed',
+      buttons: [
+        { label: 'Retry', action: { op: 'queue', do: 'retry', entryId: 'q' } },
+        { label: 'Fixer', action: { op: 'queue', do: 'start-fixer', entryId: 'q' }, confirm: 'Start a fixer?' },
+      ],
+    });
     for (const width of [620, 300]) {
       await show(rowsBody([asks]), { width });
       expect(inCard()).toEqual(['api: main', 'npm test failed', 'Retry', 'Fixer']);
@@ -238,7 +255,13 @@ describe('figures', () => {
   });
 
   it('have the first of what they count under them, by name, in a high card', async () => {
-    const working = figure('2', { label: 'working', items: [{ key: 'a', text: 'Cart', open: openSession('a') }, { key: 'b', text: 'Total', open: openSession('b') }] });
+    const working = figure('2', {
+      label: 'working',
+      items: [
+        { key: 'a', text: 'Cart', open: openSession('a') },
+        { key: 'b', text: 'Total', open: openSession('b') },
+      ],
+    });
     await show({ kind: 'figures', figures: [working, figure('0', { label: 'idle' })] }, { h: 6 });
     expect(inCard()).toEqual(['2', 'working', 'Cart', 'Total', '0', 'idle']);
     await screen.tap('Total');
@@ -300,17 +323,22 @@ describe('a strip', () => {
     await show({ kind: 'strip', rowsPerColumn: 1, caption: '20 of 20 passed', cells: cells(20) }, { id: 'cihealth' });
     expect(screen.has('Run 5: passed')).toBe(false);
     await screen.tap('CI health: the last 20, one by one');
-    expect(inCard().filter((text) => text.startsWith('Run ')).slice(0, 2)).toEqual(['Run 19: passed', 'Run 18: passed']);
+    expect(
+      inCard()
+        .filter((text) => text.startsWith('Run '))
+        .slice(0, 2),
+    ).toEqual(['Run 19: passed', 'Run 18: passed']);
     await screen.tap('Run 18: passed');
     expect(does()).toEqual([{ op: 'open-run', repoPath: '/work/shop', runId: 18 }]);
   });
 
   it('is a picture told by its caption when it has many lines, and the caption alone where they would be dots', async () => {
     const heat: Body = { kind: 'strip', rowsPerColumn: 7, caption: '120 commits in 30 weeks', cells: cells(210) };
-    const squares = () => screen.all(({ props }) => {
-      const { width, height } = Object.assign({}, ...[props.style].flat(3).filter(Boolean)) as { width?: number; height?: number };
-      return width !== undefined && width === height && width < 20;
-    }).length;
+    const squares = () =>
+      screen.all(({ props }) => {
+        const { width, height } = Object.assign({}, ...[props.style].flat(3).filter(Boolean)) as { width?: number; height?: number };
+        return width !== undefined && width === height && width < 20;
+      }).length;
     await show(heat, { width: 560 });
     expect(squares()).toBe(210);
     await show(heat, { width: 150 });

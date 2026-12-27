@@ -29,14 +29,21 @@ async function checkEveryRequest(root) {
 
   async function serve(tokens) {
     const served = { logged: [], calls: 0 };
-    const add = (...args) => { served.logged.push(String(args.at(-1))); };
+    const add = (...args) => {
+      served.logged.push(String(args.at(-1)));
+    };
     const server = createMcpHttpServer({
       control: {
         tools: () => [],
-        checkCaller: callerId => ({ ok: true, callerId }),
-        call: async (callerId) => { served.calls += 1; return { ok: true, value: callerId }; },
+        checkCaller: (callerId) => ({ ok: true, callerId }),
+        call: async (callerId) => {
+          served.calls += 1;
+          return { ok: true, value: callerId };
+        },
       },
-      tokens, log: { error: add, warn: add, info: add, debug: add }, appVersion: '1.2.3',
+      tokens,
+      log: { error: add, warn: add, info: add, debug: add },
+      appVersion: '1.2.3',
     });
     servers.push(server);
     served.port = await server.start(0);
@@ -55,7 +62,7 @@ async function checkEveryRequest(root) {
       let received = '';
       let sent = 1;
       let pump = null;
-      const statuses = () => [...received.matchAll(/HTTP\/1\.1 (\d{3}) /g)].map(match => match[1]);
+      const statuses = () => [...received.matchAll(/HTTP\/1\.1 (\d{3}) /g)].map((match) => match[1]);
       const end = (note) => {
         clearTimeout(limit);
         clearInterval(pump);
@@ -71,7 +78,7 @@ async function checkEveryRequest(root) {
       });
       socket.on('data', (data) => {
         received += data.toString('latin1');
-        const final = statuses().filter(status => status !== '100');
+        const final = statuses().filter((status) => status !== '100');
         if (final.length === sent && sent < texts.length) {
           socket.write(texts[sent]);
           sent += 1;
@@ -84,13 +91,15 @@ async function checkEveryRequest(root) {
 
   try {
     const names = { 'token-1': 's1', 'token-2': 's2' };
-    const main = await serve({ resolve: token => (Object.hasOwn(names, token) ? names[token] : null) });
+    const main = await serve({ resolve: (token) => (Object.hasOwn(names, token) ? names[token] : null) });
     const { port } = main;
     const OURS = `127.0.0.1:${port}`;
     const late = Array.from({ length: 2100 }, () => 'a: b'); // Node's default limit is 1000
     const tooLong = 'Content-Length: 1048577';
     const cases = [];
-    const add = (what, expected, changes) => { cases.push([what, expected, { body: CALL, ...changes }]); };
+    const add = (what, expected, changes) => {
+      cases.push([what, expected, { body: CALL, ...changes }]);
+    };
 
     // Names that every object has. They come before anything else is right, too.
     for (const name of ['__proto__', 'constructor', '__PROTO__', 'Constructor', 'toString', 'hasOwnProperty', 'valueOf']) {
@@ -141,12 +150,16 @@ async function checkEveryRequest(root) {
     // Only one Expect, with only 100-continue, is asked for its body.
     for (const value of ['100-continue', '100-CONTINUE', '  100-Continue  ']) add(`Expect: "${value}"`, '100 200', { headers: [`Expect: ${value}`] });
     add('EXPECT: 100-continue', '100 200', { headers: ['EXPECT: 100-continue'] });
-    for (const value of ['', 'other', 'OTHER', '100-continue, other', 'other, 100-continue', '100-continue, 100-continue', '100-continue,',
-      '100-continue;q=1', 'x-100-continue', '100-continuex', '100', '"100-continue"']) {
+    for (const value of ['', 'other', 'OTHER', '100-continue, other', 'other, 100-continue', '100-continue, 100-continue', '100-continue,', '100-continue;q=1', 'x-100-continue', '100-continuex', '100', '"100-continue"']) {
       add(`Expect: "${value}"`, '417', { headers: [`Expect: ${value}`] });
       add(`Expect: "${value}", HTTP/1.0`, '417', { version: '1.0', headers: [`Expect: ${value}`] });
     }
-    for (const pair of [['100-continue', 'other'], ['other', '100-continue'], ['100-continue', '100-continue'], ['', '100-continue']]) {
+    for (const pair of [
+      ['100-continue', 'other'],
+      ['other', '100-continue'],
+      ['100-continue', '100-continue'],
+      ['', '100-continue'],
+    ]) {
       add(`two Expect headers: ${JSON.stringify(pair)}`, '417', { headers: [`Expect: ${pair[0]}`, `eXPECT: ${pair[1]}`] });
     }
     add('100-continue, HTTP/1.0: there is no 100', '200', { version: '1.0', headers: ['Expect: 100-continue'] });
@@ -162,22 +175,24 @@ async function checkEveryRequest(root) {
     add('Upgrade', '200', { headers: ['Connection: Upgrade', 'Upgrade: websocket'] });
     add('Upgrade with an Origin', '403', { headers: ['Connection: Upgrade', 'Upgrade: websocket', 'Origin: null'] });
     for (const authorization of [[], ['Bearer wrong'], ['Basic token-1'], ['Bearer __proto__'], ['Bearer constructor'], ['']]) {
-      add(`Authorization: ${JSON.stringify(authorization)}`, '401', { token: null, headers: authorization.map(value => `Authorization: ${value}`) });
+      add(`Authorization: ${JSON.stringify(authorization)}`, '401', { token: null, headers: authorization.map((value) => `Authorization: ${value}`) });
     }
     add('invalid JSON', '400', { body: '{' });
     add('a notification', '202', { body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'list_sessions' } }) });
     add('1 MB', '200', { body: CALL.padEnd(MAX_BODY, ' ') });
     add('1 MB and a byte', '413', { body: CALL.padEnd(MAX_BODY + 1, ' ') });
-    const inChunks = length => ({ headers: ['Transfer-Encoding: chunked'], body: chunked(CALL.padEnd(length, ' ')) });
+    const inChunks = (length) => ({ headers: ['Transfer-Encoding: chunked'], body: chunked(CALL.padEnd(length, ' ')) });
     add('1 MB in chunks', '200', inChunks(MAX_BODY));
     add('1 MB and a byte in chunks', '413', inChunks(MAX_BODY + 1));
 
     let expectedCalls = 0;
-    const check = (what, expected, got) => { if (got !== expected) wrong.push(`${what}: "${got}" and not "${expected}"`); };
+    const check = (what, expected, got) => {
+      if (got !== expected) wrong.push(`${what}: "${got}" and not "${expected}"`);
+    };
     // Many at a time: if some never close, the others still have time to say what they got.
     const tasks = [];
     const runTasks = async () => {
-      while (tasks.length) await Promise.all(tasks.splice(0, 60).map(task => task()));
+      while (tasks.length) await Promise.all(tasks.splice(0, 60).map((task) => task()));
     };
     for (const [what, expected, changes] of cases) {
       tasks.push(async () => check(what, expected, await send(port, [rawRequest(port, changes)])));
@@ -206,20 +221,27 @@ async function checkEveryRequest(root) {
     await runTasks();
 
     // A body that never ends does not keep a refused connection open.
-    await Promise.all([
-      ['417', { headers: ['Expect: other'] }],
-      ['401', { token: null, headers: ['Expect: other'] }],
-      ['403', { host: 'example.com', token: null, headers: ['Expect: other'] }],
-      ['401', { token: null, headers: ['__proto__: x'] }],
-      ['403', { headers: [...late, 'Origin: null'] }],
-    ].map(async ([status, changes]) => {
-      const headers = [...changes.headers, 'Transfer-Encoding: chunked'];
-      const what = `an endless body: ${JSON.stringify(changes).replace(/("a: b",)+/, '(many),')}`;
-      check(what, status, await send(port, [rawRequest(port, { ...changes, headers })], { endless: true }));
-    }));
+    await Promise.all(
+      [
+        ['417', { headers: ['Expect: other'] }],
+        ['401', { token: null, headers: ['Expect: other'] }],
+        ['403', { host: 'example.com', token: null, headers: ['Expect: other'] }],
+        ['401', { token: null, headers: ['__proto__: x'] }],
+        ['403', { headers: [...late, 'Origin: null'] }],
+      ].map(async ([status, changes]) => {
+        const headers = [...changes.headers, 'Transfer-Encoding: chunked'];
+        const what = `an endless body: ${JSON.stringify(changes).replace(/("a: b",)+/, '(many),')}`;
+        check(what, status, await send(port, [rawRequest(port, { ...changes, headers })], { endless: true }));
+      }),
+    );
 
     // Repeated Authorization headers: one token, the first, is both checked and used.
-    for (const [first, second, expected] of [['token-1', 'token-2', 's1'], ['token-2', 'token-1', 's2'], ['token-1', 'wrong', 's1'], ['wrong', 'token-1', null]]) {
+    for (const [first, second, expected] of [
+      ['token-1', 'token-2', 's1'],
+      ['token-2', 'token-1', 's2'],
+      ['token-1', 'wrong', 's1'],
+      ['wrong', 'token-1', null],
+    ]) {
       for (const between of [[], late]) {
         const headers = [`Authorization: Bearer ${first}`, ...between, `aUTHORIZATION: Bearer ${second}`];
         const response = await new Promise((resolve) => {
@@ -228,8 +250,13 @@ async function checkEveryRequest(root) {
           let text = '';
           const limit = setTimeout(() => socket.destroy(), 4000);
           socket.on('error', () => {});
-          socket.on('close', () => { clearTimeout(limit); resolve(text); });
-          socket.on('data', (data) => { text += data.toString('latin1'); });
+          socket.on('close', () => {
+            clearTimeout(limit);
+            resolve(text);
+          });
+          socket.on('data', (data) => {
+            text += data.toString('latin1');
+          });
           socket.write(rawRequest(port, { token: null, headers: [...headers, 'Connection: close'], body: CALL }));
         });
         const caller = /HTTP\/1\.1 200 /.test(response) ? JSON.parse(JSON.parse(response.split('\r\n\r\n')[1]).result.content[0].text) : null;
@@ -239,10 +266,17 @@ async function checkEveryRequest(root) {
     }
 
     // What Node's own parser refuses. What it answers is its own business.
-    for (const text of ['\0\0\0\r\n\r\n', 'GET\r\n\r\n', `POST /mcp HTTP/9.9\r\nHost: ${OURS}\r\n\r\n`, `CONNECT x:1 HTTP/1.1\r\nHost: ${OURS}\r\n\r\n`,
-      rawRequest(port, { token: null, headers: [`X: ${'a'.repeat(20_000)}`] }), rawRequest(port, { token: null, headers: ['Origin : x'] }),
-      rawRequest(port, { token: null, headers: ['X: a', ' Origin: x'] }), rawRequest(port, { token: null, headers: ['Content-Length: 5', 'Content-Length: 6'] }),
-      rawRequest(port, { token: null, headers: ['Content-Length: 5', 'Transfer-Encoding: chunked'] })]) {
+    for (const text of [
+      '\0\0\0\r\n\r\n',
+      'GET\r\n\r\n',
+      `POST /mcp HTTP/9.9\r\nHost: ${OURS}\r\n\r\n`,
+      `CONNECT x:1 HTTP/1.1\r\nHost: ${OURS}\r\n\r\n`,
+      rawRequest(port, { token: null, headers: [`X: ${'a'.repeat(20_000)}`] }),
+      rawRequest(port, { token: null, headers: ['Origin : x'] }),
+      rawRequest(port, { token: null, headers: ['X: a', ' Origin: x'] }),
+      rawRequest(port, { token: null, headers: ['Content-Length: 5', 'Content-Length: 6'] }),
+      rawRequest(port, { token: null, headers: ['Content-Length: 5', 'Transfer-Encoding: chunked'] }),
+    ]) {
       tasks.push(async () => {
         const got = await send(port, [text]);
         if (!['', '400', '431', '505'].includes(got)) wrong.push(`${JSON.stringify(text.slice(0, 60))}: "${got}"`);
@@ -255,7 +289,11 @@ async function checkEveryRequest(root) {
     check('entries in the log', '0', String(main.logged.length));
 
     // When the database fails, a request whose token is not known to be valid says nothing in the log.
-    const failing = await serve({ resolve() { throw new Error('database is locked'); } });
+    const failing = await serve({
+      resolve() {
+        throw new Error('database is locked');
+      },
+    });
     for (const token of ['token-1', 'A'.repeat(43)]) {
       check('a lookup that fails', '500', await send(failing.port, [rawRequest(failing.port, { token, body: CALL })]));
     }
@@ -271,7 +309,11 @@ test("every check, on this system's Node", () => checkEveryRequest(path.join(__d
 
 test('every check, on the Node inside Electron, as in the app', () => {
   const root = path.join(__dirname, '..');
-  const result = spawnSync(require('electron'), ['-e', `
+  const result = spawnSync(
+    require('electron'),
+    [
+      '-e',
+      `
     ${rawRequest}
     ${chunked}
     ${checkEveryRequest}
@@ -282,10 +324,17 @@ test('every check, on the Node inside Electron, as in the app', () => {
       console.error(err);
       process.exit(1);
     });
-  `], {
-    cwd: root, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8',
-    timeout: 25_000, killSignal: 'SIGKILL', maxBuffer: 1 << 24,
-  });
+  `,
+    ],
+    {
+      cwd: root,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      encoding: 'utf8',
+      timeout: 25_000,
+      killSignal: 'SIGKILL',
+      maxBuffer: 1 << 24,
+    },
+  );
   assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
   assert.match(result.stdout, /finished on Electron \d+/);
 });

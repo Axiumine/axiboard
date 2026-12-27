@@ -16,7 +16,7 @@ beforeEach(() => {
   queryClient.setQueryData(['database', 'space'], { bytes: 1 });
 });
 
-describe('the work on the computer\'s database', () => {
+describe("the work on the computer's database", () => {
   it('is given the time it takes, and what the phone shows of it is read again', async () => {
     mockAct.mockResolvedValue({ before: 2, after: 1 });
     expect(await compactDatabase()).toEqual({ before: 2, after: 1 });

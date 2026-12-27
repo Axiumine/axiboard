@@ -12,9 +12,9 @@ const vm = require('node:vm');
 
 const { SQUAD_PRESETS, squadLaunchPlan } = require(srcPaths.file('public/squad-presets'));
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // Arrays built inside a vm context have that context's prototypes.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const LEAD = [
   'You lead a squad of coding-agent sessions in Axiboard. Goal: {goal}',
@@ -36,16 +36,21 @@ const filled = (text, values) => text.replace(/\{(\w+)}/g, (_match, key) => valu
 
 test('pair: the lead first, on Claude, then the reviewer, on Codex; both prompts have the goal and the squad', () => {
   const plan = squadLaunchPlan('pair', 'Fix the parser');
-  assert.deepEqual(plan.map(({ name, role, runtime }) => [name, role, runtime]), [['lead', 'lead', 'claude'], ['reviewer', 'reviewer', 'codex']]);
+  assert.deepEqual(
+    plan.map(({ name, role, runtime }) => [name, role, runtime]),
+    [
+      ['lead', 'lead', 'claude'],
+      ['reviewer', 'reviewer', 'codex'],
+    ],
+  );
   for (const { initialPrompt } of plan) {
     assert.ok(initialPrompt.includes('Fix the parser'));
     assert.ok(initialPrompt.includes('lead (claude), reviewer (codex)'));
   }
 });
 
-test('the presets are the design\'s', () => {
-  const shape = Object.fromEntries(Object.entries(SQUAD_PRESETS)
-    .map(([id, members]) => [id, members.map(({ name, role, cli }) => `${name} ${role} ${cli}`)]));
+test("the presets are the design's", () => {
+  const shape = Object.fromEntries(Object.entries(SQUAD_PRESETS).map(([id, members]) => [id, members.map(({ name, role, cli }) => `${name} ${role} ${cli}`)]));
   assert.deepEqual(shape, {
     pair: ['lead lead claude', 'reviewer reviewer codex'],
     trio: ['lead lead claude', 'dev1 dev codex', 'reviewer reviewer claude'],
@@ -53,14 +58,12 @@ test('the presets are the design\'s', () => {
   });
 });
 
-test('each prompt is its role\'s text of the design, word for word, with the goal, the squad and its name', () => {
+test("each prompt is its role's text of the design, word for word, with the goal, the squad and its name", () => {
   const roster = 'lead (claude), dev1 (claude), dev2 (codex), reviewer (codex)';
-  assert.deepEqual(squadLaunchPlan('star', 'Fix the parser').map(member => member.initialPrompt), [
-    filled(LEAD, { goal: 'Fix the parser', roster }),
-    filled(DEV, { name: 'dev1', goal: 'Fix the parser', roster }),
-    filled(DEV, { name: 'dev2', goal: 'Fix the parser', roster }),
-    filled(REVIEWER, { name: 'reviewer', goal: 'Fix the parser', roster }),
-  ]);
+  assert.deepEqual(
+    squadLaunchPlan('star', 'Fix the parser').map((member) => member.initialPrompt),
+    [filled(LEAD, { goal: 'Fix the parser', roster }), filled(DEV, { name: 'dev1', goal: 'Fix the parser', roster }), filled(DEV, { name: 'dev2', goal: 'Fix the parser', roster }), filled(REVIEWER, { name: 'reviewer', goal: 'Fix the parser', roster })],
+  );
   // The design's example of a roster.
   assert.ok(squadLaunchPlan('trio', 'x')[0].initialPrompt.includes('Squad: lead (claude), dev1 (codex), reviewer (claude).'));
 });
@@ -68,12 +71,24 @@ test('each prompt is its role\'s text of the design, word for word, with the goa
 test('a CLI chosen for a member changes its runtime, and the squad every prompt names', () => {
   for (const cli of ['claude', 'opencode']) {
     const plan = squadLaunchPlan('pair', 'Fix the parser', { reviewer: cli });
-    assert.deepEqual(plan.map(member => member.runtime), ['claude', cli], cli);
+    assert.deepEqual(
+      plan.map((member) => member.runtime),
+      ['claude', cli],
+      cli,
+    );
     for (const { initialPrompt } of plan) assert.ok(initialPrompt.includes(`Squad: lead (claude), reviewer (${cli}).`), cli);
   }
   const star = squadLaunchPlan('star', 'x', { lead: 'opencode', dev2: 'claude', nobody: 'codex', reviewer: null });
-  assert.deepEqual(star.map(member => [member.name, member.runtime]),
-    [['lead', 'opencode'], ['dev1', 'claude'], ['dev2', 'claude'], ['reviewer', 'codex']], 'a name not in the squad, or no CLI, changes nothing');
+  assert.deepEqual(
+    star.map((member) => [member.name, member.runtime]),
+    [
+      ['lead', 'opencode'],
+      ['dev1', 'claude'],
+      ['dev2', 'claude'],
+      ['reviewer', 'codex'],
+    ],
+    'a name not in the squad, or no CLI, changes nothing',
+  );
 });
 
 test('the goal goes in as it is written, also what looks like a placeholder', () => {
@@ -112,8 +127,13 @@ function loadDialog() {
 }
 
 const PROJECT = {
-  id: 'p1', name: 'App <demo>',
-  tracks: [{ id: 't1', name: 'Web', status: 'active' }, { id: 't2', name: 'Old', status: 'done' }, { id: 't3', name: 'Api', status: 'active' }],
+  id: 'p1',
+  name: 'App <demo>',
+  tracks: [
+    { id: 't1', name: 'Web', status: 'active' },
+    { id: 't2', name: 'Old', status: 'done' },
+    { id: 't3', name: 'Api', status: 'active' },
+  ],
 };
 
 test('the dialog is "New squad", with Preset, Goal, Track, a CLI for each member, and Start squad', () => {
@@ -121,21 +141,52 @@ test('the dialog is "New squad", with Preset, Goal, Track, a CLI for each member
   assert.match(html, /<h3>New squad — App &lt;demo&gt;<\/h3>/);
   for (const label of ['Preset', 'Goal', 'Track', 'CLI']) assert.match(html, new RegExp(`<span class="settings-label">${label}</span>`), label);
   assert.match(html, />Start squad<\/button>/);
-  const options = id => [...html.slice(html.indexOf(`id="${id}"`)).split('</select>')[0].matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)]
-    .map(([, value, text]) => [value, text]);
-  assert.deepEqual(options('sq-preset'), [['pair', 'pair: lead, reviewer'], ['trio', 'trio: lead, dev1, reviewer'], ['star', 'star: lead, dev1, dev2, reviewer']]);
-  assert.deepEqual(options('sq-track'), [['', 'General'], ['t1', 'Web'], ['t3', 'Api']], 'the tracks that are not done');
+  const options = (id) =>
+    [
+      ...html
+        .slice(html.indexOf(`id="${id}"`))
+        .split('</select>')[0]
+        .matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g),
+    ].map(([, value, text]) => [value, text]);
+  assert.deepEqual(options('sq-preset'), [
+    ['pair', 'pair: lead, reviewer'],
+    ['trio', 'trio: lead, dev1, reviewer'],
+    ['star', 'star: lead, dev1, dev2, reviewer'],
+  ]);
+  assert.deepEqual(
+    options('sq-track'),
+    [
+      ['', 'General'],
+      ['t1', 'Web'],
+      ['t3', 'Api'],
+    ],
+    'the tracks that are not done',
+  );
 });
 
-test("the CLI of each member of a preset: its own, or the one chosen for its name", () => {
+test('the CLI of each member of a preset: its own, or the one chosen for its name', () => {
   const dialog = loadDialog();
-  const chosen = html => [...html.matchAll(/data-member="([^"]+)"[\s\S]*?<option value="(\w+)" selected/g)].map(([, name, cli]) => [name, cli]);
-  assert.deepEqual(chosen(dialog.squadMembersHtml('trio')), [['lead', 'claude'], ['dev1', 'codex'], ['reviewer', 'claude']]);
-  assert.deepEqual(chosen(dialog.squadMembersHtml('star', { dev1: 'opencode', reviewer: 'claude', extra: 'codex' })),
-    [['lead', 'claude'], ['dev1', 'opencode'], ['dev2', 'codex'], ['reviewer', 'claude']]);
+  const chosen = (html) => [...html.matchAll(/data-member="([^"]+)"[\s\S]*?<option value="(\w+)" selected/g)].map(([, name, cli]) => [name, cli]);
+  assert.deepEqual(chosen(dialog.squadMembersHtml('trio')), [
+    ['lead', 'claude'],
+    ['dev1', 'codex'],
+    ['reviewer', 'claude'],
+  ]);
+  assert.deepEqual(chosen(dialog.squadMembersHtml('star', { dev1: 'opencode', reviewer: 'claude', extra: 'codex' })), [
+    ['lead', 'claude'],
+    ['dev1', 'opencode'],
+    ['dev2', 'codex'],
+    ['reviewer', 'claude'],
+  ]);
   const one = dialog.squadMembersHtml('pair').split('</label>')[0];
-  assert.deepEqual([...one.matchAll(/<option value="(\w+)"[^>]*>(\w+)</g)].map(([, value, text]) => [value, text]),
-    [['claude', 'Claude'], ['codex', 'Codex'], ['opencode', 'OpenCode']]);
+  assert.deepEqual(
+    [...one.matchAll(/<option value="(\w+)"[^>]*>(\w+)</g)].map(([, value, text]) => [value, text]),
+    [
+      ['claude', 'Claude'],
+      ['codex', 'Codex'],
+      ['opencode', 'OpenCode'],
+    ],
+  );
 });
 
 test('what the dialog sends: the project, the track, the preset, the goal and the CLI of each member', () => {
@@ -147,14 +198,21 @@ test('what the dialog sends: the project, the track, the preset, the goal and th
 test("a project's menu has New squad… after New track…, and it opens the dialog for that project", () => {
   const opened = [];
   const context = vm.createContext({
-    newSessionItems: () => [], snoozeMenuItems: () => [], stopAllMenuItems: () => [], projectTabMenuItem: () => null,
-    starIconSvg: () => '', showSquadDialog: project => opened.push(project.id),
+    newSessionItems: () => [],
+    snoozeMenuItems: () => [],
+    stopAllMenuItems: () => [],
+    projectTabMenuItem: () => null,
+    starIconSvg: () => '',
+    showSquadDialog: (project) => opened.push(project.id),
   });
   // The project menu is views/projects/menus-items.ts now.
   require('../testing/project-list-vm').installProjectList(context);
-  const labels = context.projectMenuItems({ id: 'p1', root: '/Users/demo/app', status: 'active' }).map(item => item.label);
+  const labels = context.projectMenuItems({ id: 'p1', root: '/Users/demo/app', status: 'active' }).map((item) => item.label);
   assert.equal(labels.indexOf('New squad…'), labels.indexOf('New track…') + 1);
-  context.projectMenuItems({ id: 'p1', root: '/Users/demo/app', status: 'active' }).find(item => item.label === 'New squad…').onClick();
+  context
+    .projectMenuItems({ id: 'p1', root: '/Users/demo/app', status: 'active' })
+    .find((item) => item.label === 'New squad…')
+    .onClick();
   assert.deepEqual(opened, ['p1']);
 });
 
@@ -162,8 +220,11 @@ test('the page loads the presets and then the dialog, after utils.js and before 
   // R23a took the helper scripts' tags off the page (the islands bundle publishes their globals): the order is the one the
   // test harnesses still run them in (testing/classic/pages.js).
   const { withRemovedTags } = require('../testing/classic/pages');
-  const scripts = [...withRemovedTags(read('index.html'), 'index').matchAll(/<script src="([^"]+)"(?: data-r23a)?><\/script>/g)].map(match => match[1]);
-  const at = name => { assert.ok(scripts.includes(name), name); return scripts.indexOf(name); };
+  const scripts = [...withRemovedTags(read('index.html'), 'index').matchAll(/<script src="([^"]+)"(?: data-r23a)?><\/script>/g)].map((match) => match[1]);
+  const at = (name) => {
+    assert.ok(scripts.includes(name), name);
+    return scripts.indexOf(name);
+  };
   assert.ok(at('utils.js') < at('squad-presets.js'));
   // The dialog is an island now: the islands bundle comes before every body script, and installs it.
   assert.ok(!scripts.includes('squad-dialog.js'));

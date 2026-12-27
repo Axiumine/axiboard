@@ -85,7 +85,12 @@ export interface CheckoutStatus {
 }
 
 /** How many fields come before the path in each kind of record. */
-const FIELDS: ReadonlyMap<string, number> = new Map([['1', 8], ['2', 9], ['u', 10], ['?', 1]]);
+const FIELDS: ReadonlyMap<string, number> = new Map([
+  ['1', 8],
+  ['2', 9],
+  ['u', 10],
+  ['?', 1],
+]);
 
 /** What follows the first `count` spaces: a path may have spaces of its own. */
 function pathAfter(record: string, count: number): string {
@@ -123,7 +128,7 @@ export function parseStatus(text: string): Omit<CheckoutStatus, 'isLeast'> {
       continue;
     }
     // The old path of a rename is a record of its own, after it.
-    const change = changeOf(record, record.startsWith('2 ') ? records.next().value ?? null : null);
+    const change = changeOf(record, record.startsWith('2 ') ? (records.next().value ?? null) : null);
     if (change) changes.push(change);
   }
   const upstream = about.get('upstream');

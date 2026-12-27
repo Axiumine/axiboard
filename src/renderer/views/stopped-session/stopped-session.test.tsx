@@ -13,10 +13,7 @@ vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: () => overview.isU
 vi.mock('../projects/menus-items', async () => (await import('./stopped-session.scenarios')).menusModule);
 vi.mock('../transcript/viewer', async () => (await import('./stopped-session.scenarios')).viewerModule);
 
-import {
-  hideStoppedSession, resetStoppedSession, loadEarlierMessages, resumeStoppedSession, selectSession, showStoppedSession, stoppedSessionShown,
-  syncStoppedSession, wrapSelectSession,
-} from './stopped-session';
+import { hideStoppedSession, resetStoppedSession, loadEarlierMessages, resumeStoppedSession, selectSession, showStoppedSession, stoppedSessionShown, syncStoppedSession, wrapSelectSession } from './stopped-session';
 import type { SessionReadAnswer } from '../../../common/ipc/types';
 
 beforeEach(() => {
@@ -76,7 +73,11 @@ describe('selectSession', () => {
 
   test('another pick while main answers wins', async () => {
     let answer: (ids: string[]) => void = () => {};
-    api.getActiveSessions.mockReturnValueOnce(new Promise((done) => { answer = done; }));
+    api.getActiveSessions.mockReturnValueOnce(
+      new Promise((done) => {
+        answer = done;
+      }),
+    );
     const first = selectSession(stopped());
     await selectSession(stopped({ type: 'terminal', sessionId: 's2' }));
     answer(['s1']);
@@ -85,7 +86,10 @@ describe('selectSession', () => {
     expect(m.openSession.mock.calls.at(0)?.[0]).toMatchObject({ sessionId: 's2' });
   });
 
-  test.each([[true, 1], [false, 0]])('an Overview that is not saved is asked about before the session takes its place (leaves: %s)', async (leaves, opened) => {
+  test.each([
+    [true, 1],
+    [false, 0],
+  ])('an Overview that is not saved is asked about before the session takes its place (leaves: %s)', async (leaves, opened) => {
     overview.isUnsaved = true;
     overview.leave.mockResolvedValue(leaves);
     await selectSession(stopped({ type: 'terminal' }));
@@ -95,7 +99,10 @@ describe('selectSession', () => {
 
   test('a wrapper goes around the pick', async () => {
     const seen: string[] = [];
-    wrapSelectSession(current => async (session) => { seen.push(session.sessionId); await current(session); });
+    wrapSelectSession((current) => async (session) => {
+      seen.push(session.sessionId);
+      await current(session);
+    });
     await selectSession(stopped({ type: 'terminal' }));
     expect(seen).toEqual(['s1']);
     expect(m.openSession).toHaveBeenCalledOnce();
@@ -207,7 +214,9 @@ describe('the buttons of the panel', () => {
   test('Resume starts the session, Options asks how, Fork forks it in place', async () => {
     await showStoppedSession(stopped());
     byId('stopped-resume').click();
-    await vi.waitFor(() => { expect(m.openSession).toHaveBeenCalledOnce(); });
+    await vi.waitFor(() => {
+      expect(m.openSession).toHaveBeenCalledOnce();
+    });
     byId('stopped-options').click();
     expect(m.showResumeSessionDialog).toHaveBeenCalledWith(stopped(), resumeStoppedSession);
     byId('stopped-fork').click();
@@ -245,7 +254,11 @@ describe('resumeStoppedSession', () => {
     const session = stopped();
     await showStoppedSession(session);
     let finish: (value: unknown) => void = () => {};
-    m.openSession.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    m.openSession.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const first = resumeStoppedSession(session);
     expect(byId('stopped-resume').hasAttribute('disabled')).toBe(true);
     await resumeStoppedSession(session);
@@ -283,7 +296,11 @@ describe('resumeStoppedSession', () => {
     const session = stopped();
     await showStoppedSession(session);
     let finish: (value: unknown) => void = () => {};
-    m.openSession.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    m.openSession.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const resuming = resumeStoppedSession(session);
     hideStoppedSession();
     finish({ error: 'late' });
@@ -329,7 +346,11 @@ describe('loadEarlierMessages', () => {
     expect(api.readSessionBefore).not.toHaveBeenCalled();
     await shown();
     let finish: (value: SessionReadAnswer) => void = () => {};
-    api.readSessionBefore.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    api.readSessionBefore.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const first = loadEarlierMessages(10);
     await loadEarlierMessages(10);
     expect(api.readSessionBefore).toHaveBeenCalledTimes(1);

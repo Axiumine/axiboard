@@ -11,9 +11,14 @@ const path = require('path');
 const config = require(srcPaths.file('task-config'));
 
 const workspaceFolder = path.resolve('/tmp/example-project');
-const load = (value, options = {}) => config.loadTasksFromText(JSON.stringify(value), {
-  workspaceFolder, platform: 'linux', env: { HOME: '/home/tester' }, userHome: '/home/tester', ...options,
-});
+const load = (value, options = {}) =>
+  config.loadTasksFromText(JSON.stringify(value), {
+    workspaceFolder,
+    platform: 'linux',
+    env: { HOME: '/home/tester' },
+    userHome: '/home/tester',
+    ...options,
+  });
 const process_ = (label, extra = {}) => ({ label, type: 'process', command: 'node', ...extra });
 
 test('the options of the file and of a task are merged: a task with no env keeps the env of the file', () => {
@@ -42,11 +47,7 @@ test('a task that is not an object has no label, and fails the file', () => {
 });
 
 test('an npm task that depends on others is still an npm task, and a sequence is a sequence', () => {
-  const tasks = load({ version: '2.0.0', tasks: [
-    process_('lint'),
-    { label: 'build', type: 'npm', script: 'build', dependsOn: ['lint'] },
-    { label: 'ci', dependsOn: ['lint', 'build'], dependsOrder: 'sequence' },
-  ] });
+  const tasks = load({ version: '2.0.0', tasks: [process_('lint'), { label: 'build', type: 'npm', script: 'build', dependsOn: ['lint'] }, { label: 'ci', dependsOn: ['lint', 'build'], dependsOrder: 'sequence' }] });
   const [, build, ci] = tasks;
   assert.deepEqual([build.type, build.executable, build.args, build.dependsOn], ['npm', 'npm', ['run', 'build'], ['lint']]);
   assert.deepEqual([ci.type, ci.dependsOrder], ['compound', 'sequence']);

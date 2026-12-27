@@ -24,11 +24,18 @@ export interface DialogContext {
   spaceSubstitution?: string;
 }
 
-export interface RemoteRef { name: string; url?: string; pushUrl?: string }
+export interface RemoteRef {
+  name: string;
+  url?: string;
+  pushUrl?: string;
+}
 export type ParentHash = string | null | undefined;
 export type Outcome = ActionResult | null;
 
-export interface SelectOption { value: string; label: string }
+export interface SelectOption {
+  value: string;
+  label: string;
+}
 
 // --- Documented defaults (used whenever `params.defaults` omits a field) ---
 
@@ -63,7 +70,9 @@ export function gitGraphDefaultsFor<K extends DefaultsKey>(key: K, overrides?: R
 // plain in-memory Map, never persisted, cleared by an app restart like any
 // other module-level state.
 export const gitGraphCheckoutAlwaysAccept = new Map<string, boolean>();
-export function gitGraphCheckoutAlwaysAcceptKey(params: DialogContext): string { return `${params.projectId}\u0000${params.folderPath}`; }
+export function gitGraphCheckoutAlwaysAcceptKey(params: DialogContext): string {
+  return `${params.projectId}\u0000${params.folderPath}`;
+}
 
 // --- Reference-name helpers ---
 
@@ -147,9 +156,7 @@ export async function gitGraphRunDialogActionMulti(params: DialogContext, action
   const errors: string[] = [];
   let anyOk = false;
   for (const actionParams of actionParamsList) {
-    const result = canRunActions()
-      ? await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams)
-      : { error: NO_ACTIONS };
+    const result = canRunActions() ? await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams) : { error: NO_ACTIONS };
     if (result && result.error) errors.push(result.error);
     else anyOk = true;
   }
@@ -174,7 +181,7 @@ export function gitGraphFieldCheckbox(id: string, label: string, checked?: boole
 }
 
 export function gitGraphFieldSelect(id: string, label: string, options?: SelectOption[], selected?: string): string {
-  const opts = (options || []).map(o => `<option value="${escapeAttr(o.value)}"${o.value === selected ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+  const opts = (options || []).map((o) => `<option value="${escapeAttr(o.value)}"${o.value === selected ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   return `<div class="gg-field"><label class="gg-field-label" for="${id}">${escapeHtml(label)}</label><select id="${id}" class="gg-field-input">${opts}</select></div>`;
 }
 
@@ -208,7 +215,10 @@ export function gitGraphOpenDialog(options: FormDialogOptions): DialogHandle {
 // --- Small DOM helpers ---
 /** The form control `selector` of a dialog, which its markup holds: a missing one fails. */
 export const control = (root: ParentNode, selector: string): HTMLInputElement => present(root.querySelector<HTMLInputElement>(selector), selector);
-export const checkedValues = (root: ParentNode, selector: string): string[] => Array.from(root.querySelectorAll<HTMLInputElement>(selector)).map(el => el.value);
+export const checkedValues = (root: ParentNode, selector: string): string[] => Array.from(root.querySelectorAll<HTMLInputElement>(selector)).map((el) => el.value);
 export const spaceModeOf = (params: DialogContext): string => params.spaceSubstitution || GIT_GRAPH_DIALOG_DEFAULTS.referenceInputSpaceSubstitution;
 export const parentOptions = (parents: ParentHash[]): SelectOption[] => parents.map((p, i) => ({ value: String(i + 1), label: `${i + 1}. ${(p || '').slice(0, 8)}` }));
-export const SQUASH_FORMATS: SelectOption[] = [{ value: 'default', label: 'Default' }, { value: 'git-squash-msg', label: 'Git SQUASH_MSG' }];
+export const SQUASH_FORMATS: SelectOption[] = [
+  { value: 'default', label: 'Default' },
+  { value: 'git-squash-msg', label: 'Git SQUASH_MSG' },
+];

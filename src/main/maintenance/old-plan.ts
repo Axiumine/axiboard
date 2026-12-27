@@ -30,12 +30,18 @@ const DELETIONS = [
 
 /** The phases and the todos in the archive since before a day. */
 export function countOldPlan(db: Database.Database, of: Of): Pick<OldData, 'phases' | 'todos'> {
-  const count = db.prepare<[Of], Pick<OldData, 'phases' | 'todos'>>(`
+  const count = db
+    .prepare<[Of], Pick<OldData, 'phases' | 'todos'>>(
+      `
     SELECT COALESCE(SUM(kind = 'phase'), 0) AS phases, COALESCE(SUM(kind = 'todo'), 0) AS todos
-    FROM plan_entries WHERE projectId = @projectId AND deletedAt IS NULL AND archivedAt < @before`).get(of);
+    FROM plan_entries WHERE projectId = @projectId AND deletedAt IS NULL AND archivedAt < @before`,
+    )
+    .get(of);
   return present(count, 'count of the plan');
 }
 
 export function deleteOldPlan(db: Database.Database, of: Of): void {
-  db.transaction(() => { for (const sql of DELETIONS) db.prepare<[Of]>(sql).run(of); })();
+  db.transaction(() => {
+    for (const sql of DELETIONS) db.prepare<[Of]>(sql).run(of);
+  })();
 }

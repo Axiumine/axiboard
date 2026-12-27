@@ -24,14 +24,26 @@ export function InitGit({ projectId }: { projectId: string }) {
     setError('');
     const answer = await ask<{ ok?: boolean; error?: string }>('init-project-folder-git', [projectId]);
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'git init did not work.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'git init did not work.');
+      return;
+    }
     // The repositories, the graph and what each view reads of them.
     await client.invalidateQueries();
   };
   return (
     <View style={styles.box}>
       <Hint>The project folder is not a Git repository.</Hint>
-      <PrimaryButton compact label="Init Git in project folder" busyLabel="Initializing…" busy={busy} disabled={!online} onPress={() => { void init(); }} />
+      <PrimaryButton
+        compact
+        label="Init Git in project folder"
+        busyLabel="Initializing…"
+        busy={busy}
+        disabled={!online}
+        onPress={() => {
+          void init();
+        }}
+      />
       <ErrorText>{error}</ErrorText>
     </View>
   );

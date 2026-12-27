@@ -51,14 +51,17 @@ describe('Plans tab, TypeScript/React twin against the legacy goldens', () => {
     test(name, { skip, timeout: 60_000 }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
-        html: pageHtml(), results: scenario.results, localStorage: scenario.localStorage, time: NOW,
+        html: pageHtml(),
+        results: scenario.results,
+        localStorage: scenario.localStorage,
+        time: NOW,
         dialogs: { confirm: scenario.confirm ?? true },
         lexical: ['cachedPlans', 'cachedProjectTreeAll', 'activeTab', 'jsonlSearch', 'planPanel', 'PICONS'],
       });
       new vm.Script(PAGE_STUBS).runInContext(unchecked<{ dom: { getInternalVMContext(): vm.Context } }>(env).dom.getInternalVMContext());
       startPlans();
       installPlans();
-      const steps = await playScenario(unchecked<Env>(env), scenario, value => golden.cloneArg(value));
+      const steps = await playScenario(unchecked<Env>(env), scenario, (value) => golden.cloneArg(value));
       golden.matchGolden(`plans-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

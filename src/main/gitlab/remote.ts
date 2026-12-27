@@ -44,13 +44,9 @@ export interface ProjectTarget extends ParsedRemote {
 }
 
 /** Why no project was found; `otherHosts` are the hosts of the remotes that are not GitLab's as far as the app can tell. */
-export type TargetFailure =
-  | (ErrorShape & { code: 'git-failed' })
-  | (ErrorShape & { code: 'no-remote'; otherHosts: string[] });
+export type TargetFailure = (ErrorShape & { code: 'git-failed' }) | (ErrorShape & { code: 'no-remote'; otherHosts: string[] });
 
-export type TargetResult =
-  | { target: ProjectTarget; failure?: undefined }
-  | { failure: TargetFailure; target?: undefined };
+export type TargetResult = { target: ProjectTarget; failure?: undefined } | { failure: TargetFailure; target?: undefined };
 
 export interface ResolveOptions {
   remoteName?: string | null;
@@ -87,11 +83,15 @@ function normalHost(host: string, viaSsh: boolean): string {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- a fixed, anchored pattern with one quantifier
   const lower = host.toLowerCase();
   if (!viaSsh) return lower;
-  return SSH_ALIAS.test(lower) ? 'gitlab.com' : SSH_HOSTS.get(lower) ?? lower;
+  return SSH_ALIAS.test(lower) ? 'gitlab.com' : (SSH_HOSTS.get(lower) ?? lower);
 }
 
 function decoded(segment: string): string {
-  try { return decodeURIComponent(segment); } catch { return segment; }
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
 }
 
 /** The project path of a remote's path: at least a group and a project, each a plain name, never `.` or `..`. */
@@ -99,14 +99,18 @@ function projectPath(remotePath: string): string | null {
   const segments = remotePath.split('/').filter(Boolean).map(decoded);
   const last = segments.pop();
   if (last !== undefined) segments.push(last.endsWith('.git') ? last.slice(0, -'.git'.length) : last);
-  const plain = segments.length >= 2 && segments.every(segment => SEGMENT.test(segment) && segment !== '.' && segment !== '..');
+  const plain = segments.length >= 2 && segments.every((segment) => SEGMENT.test(segment) && segment !== '.' && segment !== '..');
   return plain ? segments.join('/') : null;
 }
 
 /** { host, path } of a URL with a scheme. The port of an https URL stays in the host (the API is there); an ssh one's does not. */
 function parseSchemeUrl(text: string): ParsedRemote | null {
   let url: URL;
-  try { url = new URL(text); } catch { return null; }
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
   const web = url.protocol === 'https:' || url.protocol === 'http:';
   const path = projectPath(url.pathname);
   if (!path || !url.hostname) return null;
@@ -157,7 +161,7 @@ async function glabChoice(dir: string, remotes: Named[]): Promise<Named | null> 
   const config = await Promise.resolve(loadGit().configListIncludes(dir)).catch(() => [] as { key: string; value: string }[]);
   for (const entry of config) {
     const m = /^remote\.(.+)\.glab-resolved$/.exec(entry.key);
-    const remote = m ? remotes.find(r => r.name === m[1]) : undefined;
+    const remote = m ? remotes.find((r) => r.name === m[1]) : undefined;
     const choice = remote ? resolvedChoice(entry.value) : null;
     if (remote && choice) return { ...remote, path: choice.path ?? remote.path };
   }
@@ -182,17 +186,17 @@ function otherHosts(list: RemoteEntry[]): string[] {
   const hosts = new Set<string>();
   for (const remote of list) {
     const parsed = parseGitLabRemote(remote.url);
-    if (parsed && !GITHUB_HOSTS.some(pattern => pattern.test(parsed.host))) hosts.add(parsed.host);
+    if (parsed && !GITHUB_HOSTS.some((pattern) => pattern.test(parsed.host))) hosts.add(parsed.host);
   }
   return [...hosts];
 }
 
 /** The remote to use: the one asked for, else glab's base, else origin, else upstream, else the first. */
 async function chooseRemote(dir: string, remotes: Named[], remoteName: string | null): Promise<Named | undefined> {
-  const asked = remoteName ? remotes.find(r => r.name === remoteName) : undefined;
+  const asked = remoteName ? remotes.find((r) => r.name === remoteName) : undefined;
   if (asked) return asked;
   const marked = await glabChoice(dir, remotes);
-  return marked ?? remotes.find(r => r.name === 'origin') ?? remotes.find(r => r.name === 'upstream') ?? remotes[0];
+  return marked ?? remotes.find((r) => r.name === 'origin') ?? remotes.find((r) => r.name === 'upstream') ?? remotes[0];
 }
 
 /**
@@ -215,7 +219,7 @@ export async function resolveProject(dir: string, { remoteName = null, trusted =
       remote: chosen.name,
       host: chosen.host,
       path: chosen.path,
-      remotes: remotes.map(r => ({ name: r.name, host: r.host, slug: r.path })),
+      remotes: remotes.map((r) => ({ name: r.name, host: r.host, slug: r.path })),
     },
   };
 }

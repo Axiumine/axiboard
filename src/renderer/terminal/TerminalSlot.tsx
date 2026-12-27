@@ -62,5 +62,9 @@ export function TerminalSlot({ id, className, hidden = false, fit = true, claim,
     wasHidden.current = hidden;
   }, [hidden, registry]);
 
-  return <div ref={host} className={className} hidden={hidden}>{children}</div>;
+  return (
+    <div ref={host} className={className} hidden={hidden}>
+      {children}
+    </div>
+  );
 }

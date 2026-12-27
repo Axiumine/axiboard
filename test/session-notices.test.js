@@ -37,7 +37,10 @@ test('marking read or unread from a phone goes to the window, which owns the mar
   const { notices, events } = setup();
   assert.equal(notices.setRead('s1', true), true);
   assert.equal(notices.setRead('s2', false), true);
-  assert.deepEqual(events, [['remote-mark-read', 's1', true], ['remote-mark-read', 's2', false]]);
+  assert.deepEqual(events, [
+    ['remote-mark-read', 's1', true],
+    ['remote-mark-read', 's2', false],
+  ]);
 });
 
 test('the window hears which sessions are on a phone screen, across phones', () => {
@@ -63,7 +66,10 @@ test('a phone that disconnects stops viewing', () => {
   assert.deepEqual(events, []);
   notices.setViewing(phone, 's1');
   notices.clientClosed(phone);
-  assert.deepEqual(events, [['remote-viewing', ['s1']], ['remote-viewing', []]]);
+  assert.deepEqual(events, [
+    ['remote-viewing', ['s1']],
+    ['remote-viewing', []],
+  ]);
 });
 
 test('a session on a phone screen keeps being seen when its id changes', () => {
@@ -73,7 +79,10 @@ test('a session on a phone screen keeps being seen when its id changes', () => {
   notices.eventSink('session-detected', ['temp-id', 'real-id']);
   notices.eventSink('session-forked', ['other', 'fork']);
   notices.eventSink('cli-busy-state', ['real-id', true]);
-  assert.deepEqual(events, [['remote-viewing', ['temp-id']], ['remote-viewing', ['real-id']]]);
+  assert.deepEqual(events, [
+    ['remote-viewing', ['temp-id']],
+    ['remote-viewing', ['real-id']],
+  ]);
   assert.deepEqual(notices.viewingIds(), ['real-id']);
 });
 

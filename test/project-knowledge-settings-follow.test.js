@@ -9,7 +9,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-
 const KEYS = { auto_watch: 'bool', doc_candidates: ['auto', 'true', 'false'], auto_index_limit: 'count', ui_enabled: 'bool', ui_port: 'port' };
 
 /** A control as the section finds it by its data-kn-key. */
@@ -20,8 +19,13 @@ function control(key, type) {
     type,
     value: '',
     checked: false,
-    addEventListener(name, fn) { (listeners[name] ||= []).push(fn); },
-    fire(name) { for (const fn of listeners[name] || []) fn(); listeners[name] = []; },
+    addEventListener(name, fn) {
+      (listeners[name] ||= []).push(fn);
+    },
+    fire(name) {
+      for (const fn of listeners[name] || []) fn();
+      listeners[name] = [];
+    },
   };
 }
 
@@ -43,8 +47,14 @@ function setup() {
   const config = { values: { auto_watch: 'false', doc_candidates: 'auto', auto_index_limit: '50000', ui_port: '9749' } };
   const calls = { binary: 0, config: 0 };
   const api = {
-    getKnowledgeBinary: async () => { calls.binary++; return { binary: { found: { ok: true, version: '0.8.1', source: 'agents', path: '/Users/demo/.local/bin/codebase-memory-mcp' } } }; },
-    getKnowledgeConfig: async () => { calls.config++; return { ok: true, values: { ...config.values }, keys: KEYS }; },
+    getKnowledgeBinary: async () => {
+      calls.binary++;
+      return { binary: { found: { ok: true, version: '0.8.1', source: 'agents', path: '/Users/demo/.local/bin/codebase-memory-mcp' } } };
+    },
+    getKnowledgeConfig: async () => {
+      calls.config++;
+      return { ok: true, values: { ...config.values }, keys: KEYS };
+    },
   };
   const document = { activeElement: null };
   // The section reads window.api and document.activeElement when it runs.
@@ -78,7 +88,11 @@ test('a switch or a choice that has the focus still follows', () => {
 test('a change of the config elsewhere reaches the open section', async () => {
   const { kn, el, controls, config, document } = setup();
   let onChange = null;
-  await kn.knRenderGlobalSettings(el, { follow: (fn) => { onChange = fn; } });
+  await kn.knRenderGlobalSettings(el, {
+    follow: (fn) => {
+      onChange = fn;
+    },
+  });
   assert.equal(typeof onChange, 'function', 'the section follows knowledge-changed');
 
   config.values = { auto_watch: 'true', doc_candidates: 'false', auto_index_limit: '7', ui_port: '9750' };
@@ -104,7 +118,7 @@ test('a new program draws the section again, once no field of it is being typed 
   await follows[0]({ projectId: null, reason: 'download' });
   await follows[0]({ projectId: 'p1', reason: 'job' });
   await settle();
-  assert.equal(calls.binary, 1, 'a download step or a project\'s change draws nothing');
+  assert.equal(calls.binary, 1, "a download step or a project's change draws nothing");
 
   document.activeElement = controls.auto_index_limit;
   await follows[0]({ projectId: null, reason: 'binary' });
@@ -129,5 +143,8 @@ test('a drawing overtaken by a later one stops before it follows', async () => {
   await second;
   slow[0]();
   await first;
-  assert.deepEqual(follows.map(([name]) => name), ['second']);
+  assert.deepEqual(
+    follows.map(([name]) => name),
+    ['second'],
+  );
 });

@@ -6,10 +6,17 @@
 // ranges, so each bar can mark them with the CSS Custom Highlight API.
 
 /** A text node, and where its text starts in the text of all the nodes joined. */
-interface TextNodeSpan { node: Node; start: number }
+interface TextNodeSpan {
+  node: Node;
+  start: number;
+}
 
 /** A match of the joined text, with the DOM range it covers. */
-interface RangedMatch { from: number; to: number; range: Range }
+interface RangedMatch {
+  from: number;
+  to: number;
+  range: Range;
+}
 
 /**
  * The DOM range of each of `matches` (offsets in the joined text of `nodes`, in

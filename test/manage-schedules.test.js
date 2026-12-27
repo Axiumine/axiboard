@@ -9,8 +9,25 @@ const { APP, SHOP, createManageApp, createWorld } = require('../testing/manage-a
 const { scheduleDetails } = require(srcPaths.file('src/main/manage/schedule-words'));
 
 const task = (more = {}) => ({
-  id: 's1', name: 'Digest', projectId: 'app', trackId: null, cwd: null, prompt: 'Summarise.', every: 'day', atHour: 9, atMinute: 5, weekday: null,
-  cron: null, runAt: null, cli: null, enabled: true, sessionConfig: {}, sourceFile: null, lastRunAt: null, paused: null, ...more,
+  id: 's1',
+  name: 'Digest',
+  projectId: 'app',
+  trackId: null,
+  cwd: null,
+  prompt: 'Summarise.',
+  every: 'day',
+  atHour: 9,
+  atMinute: 5,
+  weekday: null,
+  cron: null,
+  runAt: null,
+  cli: null,
+  enabled: true,
+  sessionConfig: {},
+  sourceFile: null,
+  lastRunAt: null,
+  paused: null,
+  ...more,
 });
 
 function appWith({ settings, launch = async () => ({ sessionId: 'started' }) } = {}) {
@@ -18,18 +35,31 @@ function appWith({ settings, launch = async () => ({ sessionId: 'started' }) } =
   world.schedules = [task()];
   const launches = [];
   Object.assign(world.handlers, {
-    'create-schedule': spec => ({ schedule: { id: 'made', ...spec } }),
-    'update-schedule': (id, patch) => { Object.assign(world.schedules.find(row => row.id === id), patch); return { ok: true }; },
+    'create-schedule': (spec) => ({ schedule: { id: 'made', ...spec } }),
+    'update-schedule': (id, patch) => {
+      Object.assign(
+        world.schedules.find((row) => row.id === id),
+        patch,
+      );
+      return { ok: true };
+    },
   });
   world.reply = () => true;
-  const app = createManageApp(world, { launcher: { launch: async (request, extra) => { launches.push([request, extra]); return launch(); } } });
-  const use = args => app.use('update_schedules', args);
-  const no = args => app.refused('update_schedules', args);
-  return { ...app, use, no, launches, sent: channel => world.asked.filter(([name]) => name === channel), row: id => world.changes.get(id) };
+  const app = createManageApp(world, {
+    launcher: {
+      launch: async (request, extra) => {
+        launches.push([request, extra]);
+        return launch();
+      },
+    },
+  });
+  const use = (args) => app.use('update_schedules', args);
+  const no = (args) => app.refused('update_schedules', args);
+  return { ...app, use, no, launches, sent: (channel) => world.asked.filter(([name]) => name === channel), row: (id) => world.changes.get(id) };
 }
 
 const create = (more = {}) => ({ op: 'create', name: 'Nightly', prompt: ' Check the build. ', every: 'day', atHour: 2, ...more });
-const values = question => Object.fromEntries(question.details.map(row => [row.label, row.value]));
+const values = (question) => Object.fromEntries(question.details.map((row) => [row.label, row.value]));
 
 test('create shows the whole task, makes it after a yes and marks its prompt', async () => {
   const { use, world, sent, row } = appWith();
@@ -38,10 +68,25 @@ test('create shows the whole task, makes it after a yes and marks its prompt', a
   const [question] = world.questions;
   assert.equal(question.title, 'Create the scheduled task "Nightly"');
   assert.deepEqual(values(question), {
-    Task: '"Nightly"', Project: '"App"', Folder: APP, When: 'every day at 02:00', CLI: 'claude', Model: 'opus', Effort: 'high', On: 'yes', Prompt: 'Check the build.',
+    Task: '"Nightly"',
+    Project: '"App"',
+    Folder: APP,
+    When: 'every day at 02:00',
+    CLI: 'claude',
+    Model: 'opus',
+    Effort: 'high',
+    On: 'yes',
+    Prompt: 'Check the build.',
   });
   assert.deepEqual(sent('create-schedule')[0][1], {
-    name: 'Nightly', prompt: 'Check the build.', every: 'day', atHour: 2, cli: 'claude', sessionConfig: { claude: { model: 'opus', effort: 'high' } }, projectId: 'app', trackId: 't1',
+    name: 'Nightly',
+    prompt: 'Check the build.',
+    every: 'day',
+    atHour: 2,
+    cli: 'claude',
+    sessionConfig: { claude: { model: 'opus', effort: 'high' } },
+    projectId: 'app',
+    trackId: 't1',
   });
   assert.deepEqual(world.marked, [['made', 'Check the build.']]);
   assert.deepEqual([row(done.changeId).op, row(done.changeId).targetType, row(done.changeId).confirmed], ['create_schedule', 'schedule', true]);
@@ -59,7 +104,11 @@ test('create goes to the project and track named by name or id, or to a folder',
   await use(create({ project: 'App', track: 't1' }));
   await use(create({ folder: SHOP }));
   const specs = sent('create-schedule').map(([, spec]) => [spec.projectId, spec.trackId, spec.cwd, spec.cli]);
-  assert.deepEqual(specs, [['shop', null, undefined, 'codex'], ['app', 't1', undefined, 'claude'], [undefined, undefined, SHOP, 'claude']]);
+  assert.deepEqual(specs, [
+    ['shop', null, undefined, 'codex'],
+    ['app', 't1', undefined, 'claude'],
+    [undefined, undefined, SHOP, 'claude'],
+  ]);
   assert.equal(await no(create({ folder: SHOP, project: 'Shop' })), 'A task with "folder" is a task of that folder: leave out "project" and "track".');
 });
 
@@ -76,7 +125,7 @@ test('what create refuses before it asks', async () => {
 
 test('a task is not made where it could not run', async () => {
   const off = appWith({ settings: { agentSessions: true } });
-  off.world.projects.find(row => row.id === 'shop').status = 'done';
+  off.world.projects.find((row) => row.id === 'shop').status = 'done';
   assert.match(await off.no(create({ folder: SHOP })), /is closed: reopen it first\.$/);
   off.world.tracks.app[0].status = 'done';
   assert.equal(await off.no(create({ track: 'Parser' })), 'The track Parser is done: reopen it first.');
@@ -84,7 +133,10 @@ test('a task is not made where it could not run', async () => {
 
 test('a project that changed while the user was asked, or a handler that says no, makes nothing', async () => {
   const { no, world } = appWith();
-  world.reply = () => { world.projects[0].name = 'Other'; return true; };
+  world.reply = () => {
+    world.projects[0].name = 'Other';
+    return true;
+  };
   assert.match(await no(create()), /^The task changed after the user was asked/);
   world.reply = () => true;
   world.handlers['create-schedule'] = () => ({ error: 'Too many.' });
@@ -118,7 +170,7 @@ test('what update refuses', async () => {
   assert.equal(await no({ op: 'update', id: 's1', name: 'x' }), 'Not saved.');
 });
 
-test('a task with options of its own is the user\'s, but it can still be turned off', async () => {
+test("a task with options of its own is the user's, but it can still be turned off", async () => {
   const { use, no, world, row } = appWith();
   world.schedules = [task({ sessionConfig: { claude: { permissionMode: 'bypassPermissions' } } })];
   for (const op of ['update', 'run']) assert.match(await no({ op, id: 's1', name: 'x' }), /only the user can change it/);
@@ -142,7 +194,10 @@ test('enable asks, and on or off already is left as it is', async () => {
 test('a task that changed while the user was asked is left alone', async () => {
   const { no, world, sent } = appWith();
   world.schedules = [task({ enabled: false })];
-  world.reply = () => { world.schedules = [task({ enabled: false, prompt: 'Else.' })]; return true; };
+  world.reply = () => {
+    world.schedules = [task({ enabled: false, prompt: 'Else.' })];
+    return true;
+  };
   assert.match(await no({ op: 'enable', id: 's1' }), /^The task changed after the user was asked/);
   assert.deepEqual(sent('update-schedule'), []);
 });
@@ -153,8 +208,7 @@ test('run starts it now as a session of the squad of the caller, with its prompt
   assert.equal(world.questions[0].title, 'Run now the scheduled task "Digest"');
   assert.deepEqual([done.sessionId, done.folder, done.cli], ['started', APP, 'claude']);
   const [[request, extra]] = launches;
-  assert.deepEqual([request.mode, request.projectPath, request.projectId, request.scheduleId, request.initialPrompt],
-    ['new', APP, 'app', 's1', 'Task:\nSummarise.']);
+  assert.deepEqual([request.mode, request.projectPath, request.projectId, request.scheduleId, request.initialPrompt], ['new', APP, 'app', 's1', 'Task:\nSummarise.']);
   assert.deepEqual([extra.launch.launchedBy, extra.launch.squadId, extra.renewTrust], ['lead', 'squad', true]);
   assert.equal(row(done.changeId).op, 'run_schedule');
 });
@@ -185,7 +239,7 @@ test('a task of another project is not seen', async () => {
 });
 
 test('the words of a task say when it runs and what it waits for', () => {
-  const words = more => Object.fromEntries(scheduleDetails({ schedule: task(more), project: null, folder: APP, cli: 'codex' }).map(row => [row.label, row.value]));
+  const words = (more) => Object.fromEntries(scheduleDetails({ schedule: task(more), project: null, folder: APP, cli: 'codex' }).map((row) => [row.label, row.value]));
   const when = (every, more) => words({ every, ...more }).When;
   assert.equal(when('15min'), 'every 15 minutes');
   assert.equal(when('30min'), 'every 30 minutes');
@@ -196,15 +250,19 @@ test('the words of a task say when it runs and what it waits for', () => {
   assert.equal(when('cron', { cron: '0 * * * *' }), 'by the cron line 0 * * * *');
   assert.equal(when('later', { atHour: null }), 'later');
   const shown = words({
-    enabled: false, sourceFile: '/tmp/schedule-x.md', sessionConfig: { codex: { codexModel: 'm', codexEffort: '', sandbox: 'none' } },
+    enabled: false,
+    sourceFile: '/tmp/schedule-x.md',
+    sessionConfig: { codex: { codexModel: 'm', codexEffort: '', sandbox: 'none' } },
     condition: { commits: true, checks: true, pulls: true, command: 'curl x' },
   });
-  assert.deepEqual([shown.Model, shown.Effort, shown.On, shown['Reads the file'], shown['Waits for'], shown['Checks with the command']],
-    ['m', undefined, 'no', '/tmp/schedule-x.md', 'new commits, failed checks, updated pull requests', 'curl x']);
+  assert.deepEqual([shown.Model, shown.Effort, shown.On, shown['Reads the file'], shown['Waits for'], shown['Checks with the command']], ['m', undefined, 'no', '/tmp/schedule-x.md', 'new commits, failed checks, updated pull requests', 'curl x']);
   assert.match(shown['Its own options'], /sandbox/);
   const bare = words({ condition: { commits: false, checks: false, pulls: false, command: null }, sessionConfig: undefined });
   assert.deepEqual([bare['Waits for'], bare['Checks with the command'], bare.Model], [undefined, undefined, undefined]);
-  assert.equal(scheduleDetails({ schedule: task(), project: 'App', folder: APP, cli: 'other' }).some(row => row.label === 'Model'), false);
+  assert.equal(
+    scheduleDetails({ schedule: task(), project: 'App', folder: APP, cli: 'other' }).some((row) => row.label === 'Model'),
+    false,
+  );
 });
 
 test('a task of a folder outside every project, by a caller outside every project', async () => {
@@ -239,9 +297,16 @@ test('where a task cannot run, and a start for a caller that is gone', async () 
   const { createRunSchedule } = require(srcPaths.file('src/main/manage/run-schedule'));
   const where = { context: { target: { projectPath: APP } }, tools: true, on: true };
   const rules = createScheduleRules({
-    app: { schedules: () => [] }, projects: { listProjects: () => [], listTracks: () => [], resolveScheduleContext: () => where.context },
-    reads: {}, scope: {}, projectByFolder: () => null, settingsFor: () => ({ agentSessions: where.tools }), isCliEnabled: () => where.on,
-    refuse: message => { throw new Error(message); },
+    app: { schedules: () => [] },
+    projects: { listProjects: () => [], listTracks: () => [], resolveScheduleContext: () => where.context },
+    reads: {},
+    scope: {},
+    projectByFolder: () => null,
+    settingsFor: () => ({ agentSessions: where.tools }),
+    isCliEnabled: () => where.on,
+    refuse: (message) => {
+      throw new Error(message);
+    },
   });
   const placed = () => rules.placed({ projectId: null, trackId: null, cwd: APP, cli: null });
   assert.deepEqual(placed(), { project: null, folder: APP, cli: 'claude' });
@@ -255,8 +320,19 @@ test('where a task cannot run, and a start for a caller that is gone', async () 
   const folders = [];
   const limits = { refusalFor: () => null, quotaRefusal: async () => null };
   const run = createRunSchedule({
-    runningSession: () => null, settingsFor: folder => { folders.push(folder); return {}; }, db: { getMeta: () => null }, newId: () => 'squad',
-    limits, refuse: message => { throw new Error(message); }, squadLinks: { chooseName: () => 'dev', join: () => {} }, live: { noteStarted: id => id },
+    runningSession: () => null,
+    settingsFor: (folder) => {
+      folders.push(folder);
+      return {};
+    },
+    db: { getMeta: () => null },
+    newId: () => 'squad',
+    limits,
+    refuse: (message) => {
+      throw new Error(message);
+    },
+    squadLinks: { chooseName: () => 'dev', join: () => {} },
+    live: { noteStarted: (id) => id },
     launcher: { launch: async () => ({ sessionId: 'new' }) },
   });
   await run({ id: 'gone' }, task(), { project: null, folder: APP, cli: 'claude' });
@@ -266,14 +342,19 @@ test('where a task cannot run, and a start for a caller that is gone', async () 
 });
 
 test('a time with no hour reads as midnight', () => {
-  const [when] = scheduleDetails({ schedule: task({ atHour: null, atMinute: null }), project: null, folder: APP, cli: 'claude' }).filter(row => row.label === 'When');
+  const [when] = scheduleDetails({ schedule: task({ atHour: null, atMinute: null }), project: null, folder: APP, cli: 'claude' }).filter((row) => row.label === 'When');
   assert.equal(when.value, 'every day at 00:00');
 });
 
 test('a session that is not open makes no task', async () => {
   const { createUpdateSchedules } = require(srcPaths.file('src/main/manage/update-schedules'));
   const update = createUpdateSchedules({
-    app: { schedules: () => [] }, projects: {}, runningSession: () => null, refuse: message => { throw new Error(message); },
+    app: { schedules: () => [] },
+    projects: {},
+    runningSession: () => null,
+    refuse: (message) => {
+      throw new Error(message);
+    },
   });
   await assert.rejects(update({ id: 'lead' }, create()), /not open in Axiboard/);
 });

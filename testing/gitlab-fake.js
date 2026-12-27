@@ -29,7 +29,9 @@ const SIGNED_IN = { stdout: JSON.stringify({ hosts: [{ host: 'gitlab.com', state
 
 /** A REST answer with a JSON body and the headers given. */
 function json(/** @type {unknown} */ body, /** @type {import('./glab-fakes').AnswerHeaders} */ headers = {}, status = '200 OK') {
-  const lines = Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('');
+  const lines = Object.entries(headers)
+    .map(([name, value]) => `${name}: ${value}\r\n`)
+    .join('');
   return { stdout: `HTTP/2.0 ${status}\r\nContent-Type: application/json\r\n${lines}\r\n${JSON.stringify(body)}`, stderr: '', code: 0 };
 }
 
@@ -43,10 +45,7 @@ function failure(/** @type {number} */ status, /** @type {string} */ message) {
  * or the whole endpoint when it is not the project's), the method and the JSON body, and gives a result (json(...),
  * failure(...), or a bare glab result); with nothing it answers 404. `remotes` are the folder's git remotes.
  */
-function install(
-  /** @type {import('./glab-fakes').PipelineAnswer} */ answer,
-  { remotes = [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }], hosts = SIGNED_IN } = {},
-) {
+function install(/** @type {import('./glab-fakes').PipelineAnswer} */ answer, { remotes = [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }], hosts = SIGNED_IN } = {}) {
   /** @type {import('./glab-fakes').PipelineCall[]} */
   const calls = [];
   glab.init({

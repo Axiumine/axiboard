@@ -35,7 +35,10 @@ async function toggleTrackDone(env: FlowsEnv, project: FlowProject, track: FlowT
 
 async function reopenProject(env: FlowsEnv, project: FlowProject): Promise<void> {
   const result = answer(await window.api.updateProject(project.id, { status: 'active' }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
@@ -57,7 +60,10 @@ interface Finish {
 async function markProjectDone({ env, flows }: FlowContext, project: FlowProject, { running, worktrees, deleteWorktrees }: Finish): Promise<void> {
   if (flows().anyRunningWork(running)) await flows().stopRunningWork(running);
   const result = answer(await window.api.updateProject(project.id, { status: 'done' }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   if (deleteWorktrees) {
     const kept = await flows().deleteProjectWorktrees(project, worktrees);
     if (kept.length) alertOnTarget(keptNotice(project.name, kept));
@@ -93,7 +99,7 @@ async function toggleProjectDone(context: FlowContext, project: FlowProject): Pr
 async function stopAllInProject({ env, flows }: FlowContext, project: FlowProject): Promise<void> {
   const running = flows().runningWorkInProject(project);
   if (!flows().anyRunningWork(running)) return;
-  if (!await flows().confirmStopWork(project, running)) return;
+  if (!(await flows().confirmStopWork(project, running))) return;
   await flows().stopRunningWork(running);
   env.loadProjects();
 }
@@ -101,7 +107,10 @@ async function stopAllInProject({ env, flows }: FlowContext, project: FlowProjec
 async function removeProjectFlow({ env, flows }: FlowContext, project: FlowProject): Promise<void> {
   if (!(await flows().confirmRemoveProject(project))) return;
   const result = answer(await window.api.deleteProject(project.id));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   forgetProject(env, project.id);
   env.loadProjects();
 }
@@ -112,11 +121,11 @@ export function doneFlows(context: FlowContext): DoneFlows {
   const { env } = context;
   return {
     toggleTrackDone: (project, track, patch) => toggleTrackDone(env, project, track, patch),
-    toggleProjectDone: project => toggleProjectDone(context, project),
-    stopAllInProject: project => stopAllInProject(context, project),
+    toggleProjectDone: (project) => toggleProjectDone(context, project),
+    stopAllInProject: (project) => stopAllInProject(context, project),
     isRemoveProjectWord,
     /** Ask before a project is removed; resolves true once the user typed the word and confirmed. */
-    confirmRemoveProject: project => askRemoveProject(options => env.gitGraphOpenDialog(options), project),
-    removeProjectFlow: project => removeProjectFlow(context, project),
+    confirmRemoveProject: (project) => askRemoveProject((options) => env.gitGraphOpenDialog(options), project),
+    removeProjectFlow: (project) => removeProjectFlow(context, project),
   };
 }

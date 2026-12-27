@@ -5,12 +5,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { popOutAll } from './overview-header';
 
 const h = vi.hoisted(() => ({ confirm: vi.fn(() => true) }));
-vi.mock('../../ui/overlay-target', async (original) => ({ ...await original<typeof import('../../ui/overlay-target')>(), confirmOnTarget: h.confirm }));
+vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), confirmOnTarget: h.confirm }));
 
 const popOut = vi.fn<(id: string) => void>();
 const SEVEN = ['1', '2', '3', '4', '5', '6', '7'];
 
-afterEach(() => { vi.clearAllMocks(); });
+afterEach(() => {
+  vi.clearAllMocks();
+});
 
 test('a few open at once', () => {
   popOutAll(['a', 'b'], popOut);

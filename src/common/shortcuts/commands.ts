@@ -35,12 +35,12 @@ export const COMMANDS = list([
   { id: 'new-claude-session', group: 'New', label: 'New Claude session', ...none },
   { id: 'new-codex-session', group: 'New', label: 'New Codex session', ...none },
   { id: 'new-opencode-session', group: 'New', label: 'New OpenCode session', ...none },
-  { id: 'new-terminal', group: 'New', label: 'New terminal', help: 'In the folder the project\'s sessions start in, or the session\'s when it is in no project.', ...none },
+  { id: 'new-terminal', group: 'New', label: 'New terminal', help: "In the folder the project's sessions start in, or the session's when it is in no project.", ...none },
 
   { id: 'session-overview', group: 'Session', label: 'Session Overview', ...both('KeyG') },
   { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
   { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
-  { id: 'chat-terminal', group: 'Session', label: 'Switch Chat and Terminal', help: 'In a project\'s Sessions tab: from the Chat of the session in front to its terminal, and back.', ...none },
+  { id: 'chat-terminal', group: 'Session', label: 'Switch Chat and Terminal', help: "In a project's Sessions tab: from the Chat of the session in front to its terminal, and back.", ...none },
   { id: 'previous-prompt', group: 'Session', label: 'Previous prompt', help: 'In the Chat: to your request before what is in view.', ...both('Comma') },
   { id: 'next-prompt', group: 'Session', label: 'Next prompt', help: 'In the Chat: to your request after what is in view.', ...both('Period') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
@@ -61,7 +61,7 @@ export const COMMANDS = list([
   { id: 'new-schedule', group: 'Project', label: 'New scheduled task', ...none },
   { id: 'new-squad', group: 'Project', label: 'New squad', ...none },
   { id: 'project-note', group: 'Project', label: 'Project note', ...none },
-  { id: 'edit-overview', group: 'Project', label: 'Edit overview', help: 'Add, move and resize the widgets of the project\'s Overview.', ...none },
+  { id: 'edit-overview', group: 'Project', label: 'Edit overview', help: "Add, move and resize the widgets of the project's Overview.", ...none },
 
   { id: 'project-overview', group: 'Project tabs', label: 'Project Overview', ...none },
   { id: 'project-sessions', group: 'Project tabs', label: 'Project Sessions', ...none },
@@ -92,7 +92,7 @@ export type CommandId = (typeof COMMANDS)[number]['id'];
 /** What the user changed: a command's keys, or null for none. */
 export type ShortcutChanges = Partial<Record<CommandId, string | null>>;
 
-const FIRST = new Map<string, ShortcutCommand>(COMMANDS.map(command => [command.id, command]));
+const FIRST = new Map<string, ShortcutCommand>(COMMANDS.map((command) => [command.id, command]));
 
 export const isCommandId = (value: unknown): value is CommandId => typeof value === 'string' && FIRST.has(value);
 

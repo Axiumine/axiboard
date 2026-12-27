@@ -27,7 +27,9 @@ async function urlsIn(file: string): Promise<string[]> {
     for await (const line of readline.createInterface({ input: fs.createReadStream(file, 'utf8'), crlfDelay: Infinity })) {
       for (const url of urlIn(line)) urls.add(url);
     }
-  } catch { /* the transcript is gone, or cannot be read: what was found stays */ }
+  } catch {
+    /* the transcript is gone, or cannot be read: what was found stays */
+  }
   return [...urls];
 }
 

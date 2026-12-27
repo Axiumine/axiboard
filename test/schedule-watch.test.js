@@ -86,7 +86,9 @@ test('a session that works again during the wait, or during the read, is not fin
   assert.equal(w.world.reads, 0);
 
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   await w.finish('s1');
   assert.equal(w.world.reads, 1);
   w.work('s1');
@@ -100,7 +102,9 @@ test('a turn that ends while the one before is still being read keeps its own wa
   const w = watchRig(t);
   w.work(w.run('s1'));
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   await w.finish('s1');
   w.work('s1');
   w.commit('its own');
@@ -163,7 +167,9 @@ test('a session closed while the end of its turn is being read is read again', a
   const w = watchRig(t);
   w.work(w.run('s1'));
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   await w.finish('s1');
   await w.exit('s1');
   w.world.hold = null;
@@ -266,7 +272,9 @@ test('a "Run now" made while a check reads leaves it nothing to start for', asyn
   await w.check();
   w.commit('theirs');
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   const checking = w.check();
   await w.flush();
   w.run('by hand');
@@ -284,7 +292,9 @@ test('a "Run now" made while git compares the heads leaves the check nothing to 
   await w.check();
   w.commit('theirs');
   let answer;
-  w.world.holdCompare = new Promise((resolve) => { answer = resolve; });
+  w.world.holdCompare = new Promise((resolve) => {
+    answer = resolve;
+  });
   const checking = w.check();
   await w.flush();
   w.run('by hand');
@@ -300,7 +310,9 @@ test('a first look overtaken by the switch or by a new condition takes nothing',
   assert.equal(w.world.reads, 0);
   w.world.off = false;
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   w.watch.saved('task');
   await w.flush();
   w.store.saveCondition('task', { commits: true, checks: false, pulls: true, command: null });
@@ -312,7 +324,9 @@ test('a first look overtaken by the switch or by a new condition takes nothing',
 test('a condition changed or removed while a check reads drops what was read', async (t) => {
   const w = watchRig(t, ['task', 'gone']);
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   const changed = w.check();
   const gone = w.check('gone');
   await w.flush();
@@ -329,7 +343,9 @@ test('a condition changed while the end of a run is read keeps its own empty sta
   const w = watchRig(t);
   w.work(w.run('s1'));
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   await w.finish('s1');
   w.store.saveCondition('task', { commits: true, checks: false, pulls: true, command: null });
   answer();
@@ -343,7 +359,9 @@ test('a check waits for the state that is being taken', async (t) => {
   w.work(w.run('s1'));
   w.commit('its own');
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   await w.finish('s1');
   const checking = w.check();
   w.world.hold = null;
@@ -444,7 +462,9 @@ test('a condition saved while the last run is at rest or gone takes a first look
 test('the same job asked for twice before it began is one job', async (t) => {
   const w = watchRig(t);
   let answer;
-  w.world.hold = new Promise((resolve) => { answer = resolve; });
+  w.world.hold = new Promise((resolve) => {
+    answer = resolve;
+  });
   w.watch.saved('task');
   await w.flush();
   w.watch.saved('task');

@@ -61,7 +61,9 @@ export interface LaunchHelpersDeps {
 function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: LaunchHelpersDeps, kept: string[] | null): void {
   try {
     sessionLaunches.settle(activeSessions, hcEngine ? kept : null, getCachedSession);
-  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err)); }
+  } catch (err) {
+    log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err));
+  }
 }
 
 type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
@@ -81,9 +83,7 @@ function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { 
  * that resumes one that did gives no prompt: what it holds of the first launch
  * was sent then. Only the session launcher (no event) resumes with a prompt.
  */
-export function optionsToStart(
-  sessionId: string, options: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean },
-): LaunchOptions | null | undefined {
+export function optionsToStart(sessionId: string, options: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean }): LaunchOptions | null | undefined {
   if (startFresh && !isNew) return sessionLaunches.startWith(sessionId, options);
   if (startFresh || !event || !options?.initialPrompt) return options;
   const resumed = { ...options };
@@ -101,7 +101,7 @@ type GetDeps = () => LaunchHelpersDeps;
  */
 function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
   const mainOnly = ['launch', 'origin', 'renewTrust'];
-  if (!event || !sessionOptions || !mainOnly.some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
+  if (!event || !sessionOptions || !mainOnly.some((key) => Object.hasOwn(sessionOptions, key))) return sessionOptions;
   return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => !mainOnly.includes(key)));
 }
 
@@ -110,13 +110,15 @@ function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: 
  * it is started from the Sessions tab where no project is in play. The fork is
  * filed under the id it was started with, which is its real one.
  */
-const forkProjectOf = (get: GetDeps) => <T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions => {
-  const { getMeta } = get();
-  if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
-  const source = getMeta(sessionOptions.forkFrom as string);
-  if (!source?.projectId) return sessionOptions;
-  return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
-};
+const forkProjectOf =
+  (get: GetDeps) =>
+  <T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions => {
+    const { getMeta } = get();
+    if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
+    const source = getMeta(sessionOptions.forkFrom as string);
+    if (!source?.projectId) return sessionOptions;
+    return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
+  };
 
 /** How a session was started, for recordLaunchLink. */
 interface LaunchLink {
@@ -133,7 +135,11 @@ function recordLaunchLink(get: GetDeps, sessionId: string, { startFresh, isPlain
   if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
   const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
   if (isPlainTerminal || !launch) return;
-  try { projects.recordSessionLaunch(sessionId, launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
+  try {
+    projects.recordSessionLaunch(sessionId, launch);
+  } catch (err) {
+    log.error('[session-control] could not record the launch', err);
+  }
 }
 
 /**
@@ -156,7 +162,9 @@ function launchedSessionError(get: GetDeps, sessionOptions: LaunchOptions | null
 function endFailedStart(get: GetDeps, sessionId: string, session: StartedSession, error: unknown): { ok: false; error: unknown } {
   const { activeSessions } = get();
   session.stopRequested = true;
-  try { session.pty.kill(); } catch {}
+  try {
+    session.pty.kill();
+  } catch {}
   if (activeSessions.get(sessionId) === session) activeSessions.delete(sessionId);
   return { ok: false, error };
 }
@@ -206,10 +214,12 @@ export interface GuardRulesDeps {
  * outside Axiboard, its --settings again. Claude takes only the last one of a
  * command, so one among those arguments would take the guard away.
  */
-const guardAgainOf = (get: () => Pick<GuardRulesDeps, 'getMeta'>) => (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown): string => {
-  if (!settings || !isClientSession(sessionOptions?.launch, get().getMeta(sessionId))) return '';
-  return ` ${quoteArgvForShell(shell, ['--settings', typeof settings === 'string' ? settings : JSON.stringify(settings)])}`;
-};
+const guardAgainOf =
+  (get: () => Pick<GuardRulesDeps, 'getMeta'>) =>
+  (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown): string => {
+    if (!settings || !isClientSession(sessionOptions?.launch, get().getMeta(sessionId))) return '';
+    return ` ${quoteArgvForShell(shell, ['--settings', typeof settings === 'string' ? settings : JSON.stringify(settings)])}`;
+  };
 
 /** The command guard's rules, for the Claude sessions another one asked for (agent-guard.js). */
 export function createGuardRules(get: () => GuardRulesDeps) {

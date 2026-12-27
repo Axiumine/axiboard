@@ -18,15 +18,19 @@ import { commandArgs } from './servers';
 import type { ArgsContext, ServerDef } from './servers';
 
 /** The shape of child_process.execFile used here (tests give a fake). */
-export type ExecFileFn = (
-  file: string,
-  args: string[],
-  options: object,
-  callback: (err: Error | null, stdout: string | Buffer) => void,
-) => unknown;
+export type ExecFileFn = (file: string, args: string[], options: object, callback: (err: Error | null, stdout: string | Buffer) => void) => unknown;
 
-export interface LocatedServer { bin: string; path: string; args: string[] }
-export interface SearchOptions { login?: string | null; envPath?: string; home?: string; platform?: NodeJS.Platform }
+export interface LocatedServer {
+  bin: string;
+  path: string;
+  args: string[];
+}
+export interface SearchOptions {
+  login?: string | null;
+  envPath?: string;
+  home?: string;
+  platform?: NodeJS.Platform;
+}
 
 const LOGIN_PATH_TIMEOUT = 5000;
 // How long after the limit the answer is given even if the shell's pipes are still held open.
@@ -79,15 +83,20 @@ export function readLoginPath({ shell = process.env.SHELL, run = childProcess.ex
     // and then the callback waits for it, so the answer is given when the grace is over all the same.
     const giveUp = setTimeout(() => resolve(null), LOGIN_PATH_TIMEOUT + LOGIN_PATH_GRACE);
     giveUp.unref();
-    run(program, ['-l', '-i', '-c', `printf '%s%s%s' '${MARK}' "$PATH" '${MARK}'`], {
-      timeout: LOGIN_PATH_TIMEOUT,
-      killSignal: 'SIGKILL',
-      env: { ...process.env, TERM: 'dumb' },
-      maxBuffer: 1024 * 1024,
-    }, (err, stdout) => {
-      clearTimeout(giveUp);
-      resolve(parseLoginPath(String(stdout || '')));
-    });
+    run(
+      program,
+      ['-l', '-i', '-c', `printf '%s%s%s' '${MARK}' "$PATH" '${MARK}'`],
+      {
+        timeout: LOGIN_PATH_TIMEOUT,
+        killSignal: 'SIGKILL',
+        env: { ...process.env, TERM: 'dumb' },
+        maxBuffer: 1024 * 1024,
+      },
+      (err, stdout) => {
+        clearTimeout(giveUp);
+        resolve(parseLoginPath(String(stdout || '')));
+      },
+    );
   });
 }
 
@@ -109,11 +118,7 @@ export function loginPath(): Promise<string | null> {
 
 /** Every folder to search, in order, each once. */
 export function searchDirs({ login = null, envPath = process.env.PATH || '', home = os.homedir(), platform = process.platform }: SearchOptions = {}): string[] {
-  const dirs = [
-    ...(login ? login.split(path.delimiter) : []),
-    ...envPath.split(path.delimiter),
-    ...wellKnownDirs(home, platform),
-  ].filter(Boolean);
+  const dirs = [...(login ? login.split(path.delimiter) : []), ...envPath.split(path.delimiter), ...wellKnownDirs(home, platform)].filter(Boolean);
   return [...new Set(dirs)];
 }
 
@@ -149,7 +154,7 @@ function isExecutable(file: string): boolean {
 /** Run `file args` and say whether it exits 0 within the time. */
 function runsOk(file: string, args: string[], { run = childProcess.execFile as ExecFileFn, env }: { run?: ExecFileFn; env?: NodeJS.ProcessEnv } = {}): Promise<boolean> {
   return new Promise((resolve) => {
-    run(file, args, { timeout: VERIFY_TIMEOUT, env, windowsHide: true }, err => resolve(!err));
+    run(file, args, { timeout: VERIFY_TIMEOUT, env, windowsHide: true }, (err) => resolve(!err));
   });
 }
 
@@ -158,11 +163,7 @@ function runsOk(file: string, args: string[], { run = childProcess.execFile as E
  * `context` gives the arguments of the servers that depend on the folder
  * ({ root, dataDir }).
  */
-export async function locateServer(
-  server: ServerDef,
-  context: ArgsContext = { root: '', dataDir: '' },
-  { dirs = null, exists, run, platform }: { dirs?: string[] | null; exists?: (file: string) => boolean; run?: ExecFileFn; platform?: NodeJS.Platform } = {},
-): Promise<LocatedServer | null> {
+export async function locateServer(server: ServerDef, context: ArgsContext = { root: '', dataDir: '' }, { dirs = null, exists, run, platform }: { dirs?: string[] | null; exists?: (file: string) => boolean; run?: ExecFileFn; platform?: NodeJS.Platform } = {}): Promise<LocatedServer | null> {
   const where = dirs || searchDirs({ login: await loginPath() });
   for (const command of server.commands) {
     const file = findExecutable(command.bin, where, { platform, exists });

@@ -8,14 +8,19 @@ const Config = require('../shared/src/session-config.ts');
 
 test('an unknown CLI takes only the common fields, and a missing object holds no key', () => {
   assert.deepEqual(Config.fieldsFor('other'), Config.COMMON_FIELDS);
-  assert.deepEqual(Config.COMMON_FIELDS.map((field) => field.key), ['preLaunchCmd', 'addDirs']);
+  assert.deepEqual(
+    Config.COMMON_FIELDS.map((field) => field.key),
+    ['preLaunchCmd', 'addDirs'],
+  );
   assert.equal(Config.own(null, 'model'), false);
   assert.equal(Config.own(undefined, 'model'), false);
 });
 
 test('a toggle that is an optional field waits behind More options until it is on', (t) => {
   Config.FIELDS.claude.push({ key: 'futureToggle', label: 'Future toggle', type: 'boolean', default: false, more: true });
-  t.after(() => { Config.FIELDS.claude.pop(); });
+  t.after(() => {
+    Config.FIELDS.claude.pop();
+  });
   assert.ok(Config.fieldsBehindMore('claude', { futureToggle: false }).includes('futureToggle'));
   assert.ok(!Config.fieldsBehindMore('claude', { futureToggle: true }).includes('futureToggle'));
 });

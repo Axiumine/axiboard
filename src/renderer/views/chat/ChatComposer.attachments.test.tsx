@@ -16,7 +16,9 @@ let settingsChanged: (change: SettingsChange) => void;
 const api = {
   sendInput: vi.fn<(sessionId: string, data: string) => void>(),
   getSetting: vi.fn<() => Promise<unknown>>(),
-  onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => { settingsChanged = callback; }),
+  onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => {
+    settingsChanged = callback;
+  }),
   getPathForFile: vi.fn((file: File) => paths.get(file) ?? ''),
   savePastedAttachment: vi.fn<(sessionId: string, name: string, bytes: Uint8Array) => Promise<Saved>>(),
 };
@@ -85,9 +87,16 @@ describe('choosing files', () => {
     fireEvent.change(field(), { target: { value: 'read this ' } });
     vi.useFakeTimers();
     fireEvent.click(send());
-    act(() => { vi.advanceTimersByTime(299); });
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'read this '], ['s1', "\x1b[200~'/work/it'\\''s here/notes.md'\x1b[201~"]]);
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(299);
+    });
+    expect(api.sendInput.mock.calls).toEqual([
+      ['s1', 'read this '],
+      ['s1', "\x1b[200~'/work/it'\\''s here/notes.md'\x1b[201~"],
+    ]);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(api.sendInput.mock.calls.at(-1)).toEqual(['s1', '\r']);
     expect(names()).toEqual([]);
   });
@@ -99,8 +108,13 @@ describe('choosing files', () => {
     expect(send()).toBeEnabled();
     vi.useFakeTimers();
     fireEvent.keyDown(field(), { key: 'Enter' });
-    act(() => { vi.advanceTimersByTime(300); });
-    expect(api.sendInput.mock.calls).toEqual([['s1', '\x1b[200~/work/a.txt\x1b[201~'], ['s1', '\r']]);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(api.sendInput.mock.calls).toEqual([
+      ['s1', '\x1b[200~/work/a.txt\x1b[201~'],
+      ['s1', '\r'],
+    ]);
   });
 
   test('Remove takes it off and lets its picture go', async () => {
@@ -135,7 +149,11 @@ describe('choosing files', () => {
 describe('pasting', () => {
   test('a screenshot is saved for the session, and Send waits for it', async () => {
     let done: (saved: Saved) => void = () => {};
-    api.savePastedAttachment.mockReturnValue(new Promise<Saved>((resolve) => { done = resolve; }));
+    api.savePastedAttachment.mockReturnValue(
+      new Promise<Saved>((resolve) => {
+        done = resolve;
+      }),
+    );
     await show();
     fireEvent.change(field(), { target: { value: 'look' } });
     expect(await paste([file('image.png', '', 'image/png', 'png')])).toBe(true);
@@ -186,7 +204,9 @@ describe('pasting', () => {
 
   test('a file the page cannot give a path for is saved', async () => {
     await show();
-    api.getPathForFile.mockImplementationOnce(() => { throw new Error('not a file'); });
+    api.getPathForFile.mockImplementationOnce(() => {
+      throw new Error('not a file');
+    });
     await choose(file('a.txt'));
     expect(api.savePastedAttachment).toHaveBeenCalledTimes(1);
   });
@@ -244,7 +264,11 @@ describe('the draft', () => {
 
   test('a save that ends after the session got its real id lands there; a removed one lands nowhere', async () => {
     let done: (saved: Saved) => void = () => {};
-    api.savePastedAttachment.mockReturnValue(new Promise<Saved>((resolve) => { done = resolve; }));
+    api.savePastedAttachment.mockReturnValue(
+      new Promise<Saved>((resolve) => {
+        done = resolve;
+      }),
+    );
     await show();
     await choose(file('first.txt', '/work/first.txt'));
     await paste([file('a.png', '', 'image/png')]);
@@ -280,8 +304,13 @@ describe('the Attachments switch', () => {
     fireEvent.change(field(), { target: { value: 'go' } });
     vi.useFakeTimers();
     fireEvent.click(send());
-    act(() => { vi.advanceTimersByTime(80); });
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'go'], ['s1', '\r']]);
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(api.sendInput.mock.calls).toEqual([
+      ['s1', 'go'],
+      ['s1', '\r'],
+    ]);
   });
 
   test('follows a change in Settings, and only of its own key', async () => {

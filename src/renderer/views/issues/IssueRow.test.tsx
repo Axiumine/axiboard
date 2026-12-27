@@ -11,7 +11,9 @@ import type { Issue } from './model';
 import { must } from '../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const source = { project: PROJECT, repoPath: PATH, nameWithOwner: NWO };
@@ -34,11 +36,18 @@ describe('what the row says', () => {
   });
 
   test('the number, the title and the labels (a label with no id is told by its name)', () => {
-    const { pick, container } = draw(issue(4, { labels: [{ id: 'L1', name: 'bug', color: 'd73a4a' }, { id: '', name: 'plain', color: '' }] }));
+    const { pick, container } = draw(
+      issue(4, {
+        labels: [
+          { id: 'L1', name: 'bug', color: 'd73a4a' },
+          { id: '', name: 'plain', color: '' },
+        ],
+      }),
+    );
     expect(pick('.pr-number').textContent).toBe('#4');
     expect(pick('.pr-title').textContent).toBe('Issue 4');
     expect(pick('.iss-item').getAttribute('data-issue')).toBe('4');
-    expect([...container.querySelectorAll('.pr-label')].map(label => label.textContent)).toEqual(['bug', 'plain']);
+    expect([...container.querySelectorAll('.pr-label')].map((label) => label.textContent)).toEqual(['bug', 'plain']);
   });
 
   test('a milestone, its comments (one or more) and its assignees are told when there are some', () => {
@@ -46,7 +55,16 @@ describe('what the row says', () => {
     expect(none.text()).toMatch(/^#1ann · opened /);
     expect(none.text()).not.toMatch(/milestone|comment|assigned/);
     none.unmount();
-    const one = draw(issue(1, { comments: 1, milestone: { number: 2, title: 'v2' }, assignees: [{ login: 'bob', avatar: null }, { login: 'cy', avatar: null }] }));
+    const one = draw(
+      issue(1, {
+        comments: 1,
+        milestone: { number: 2, title: 'v2' },
+        assignees: [
+          { login: 'bob', avatar: null },
+          { login: 'cy', avatar: null },
+        ],
+      }),
+    );
     expect(one.text()).toContain('milestone v2');
     expect(one.text()).toContain('1 comment');
     expect(one.text()).not.toContain('1 comments');
@@ -55,7 +73,7 @@ describe('what the row says', () => {
     expect(draw(issue(1, { comments: 3 })).text()).toContain('3 comments');
   });
 
-  test('the sessions badge is the todos\'', () => {
+  test("the sessions badge is the todos'", () => {
     const { pick } = draw(issue(9));
     expect(pick('.badge').textContent).toBe(`${NWO}#9`);
   });

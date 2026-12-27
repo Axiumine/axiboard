@@ -20,10 +20,15 @@ let gitlab: ReturnType<typeof useChosenRemotes>;
 
 function Lists() {
   const both = [useChosenRemotes('p', 'github'), useChosenRemotes('p', 'gitlab')] as const;
-  useLayoutEffect(() => { [github, gitlab] = both; });
+  useLayoutEffect(() => {
+    [github, gitlab] = both;
+  });
   return null;
 }
-const does = (what: () => unknown) => act(async () => { await what(); });
+const does = (what: () => unknown) =>
+  act(async () => {
+    await what();
+  });
 
 beforeEach(async () => {
   computer.reset();
@@ -33,11 +38,15 @@ beforeEach(async () => {
   useProjectUiStore.setState({ byProject: {} });
   alerts = hearAlerts();
   root = createRoot();
-  await act(async () => { root.render(<Lists />); });
+  await act(async () => {
+    root.render(<Lists />);
+  });
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); });
+  await act(async () => {
+    root.unmount();
+  });
   queryClient.clear();
   jest.restoreAllMocks();
 });
@@ -46,10 +55,7 @@ it('shows the choice at once and has the computer keep it, each service its own'
   await does(() => github[1](SHOP, 'fork'));
   await does(() => gitlab[1](SHOP, 'lab'));
   expect([github[0], gitlab[0]]).toEqual([{ [SHOP]: 'fork' }, { [SHOP]: 'lab' }]);
-  expect(computer.callsOf('set-chosen-remote')).toEqual([
-    [{ projectId: 'p', service: 'github', path: SHOP, remote: 'fork' }],
-    [{ projectId: 'p', service: 'gitlab', path: SHOP, remote: 'lab' }],
-  ]);
+  expect(computer.callsOf('set-chosen-remote')).toEqual([[{ projectId: 'p', service: 'github', path: SHOP, remote: 'fork' }], [{ projectId: 'p', service: 'gitlab', path: SHOP, remote: 'lab' }]]);
   expect(alerts.told).toEqual([]);
 });
 
@@ -58,7 +64,11 @@ it('takes back a choice that was refused or got no answer, with a word', async (
   computer.answers({ 'set-chosen-remote': () => ({ error: 'This folder has no such remote.' }) });
   await does(() => github[1](SHOP, 'fork'));
   expect(github[0]).toEqual({ '/work/api': 'origin' });
-  computer.answers({ 'set-chosen-remote': () => { throw new Error('The connection was lost'); } });
+  computer.answers({
+    'set-chosen-remote': () => {
+      throw new Error('The connection was lost');
+    },
+  });
   await does(() => github[1](SHOP, 'fork'));
   expect(github[0]).toEqual({ '/work/api': 'origin' });
   expect(alerts.texts()).toEqual(['The remote was not changed: This folder has no such remote.', 'The remote was not changed: The connection was lost']);
@@ -66,7 +76,14 @@ it('takes back a choice that was refused or got no answer, with a word', async (
 
 it('keeps the choice made while a refused one was on its way', async () => {
   let refuse = (_answer: unknown) => {};
-  computer.answers({ 'set-chosen-remote': ({ remote }: { remote: string }) => (remote === 'fork' ? new Promise((resolve) => { refuse = resolve; }) : { ok: true }) });
+  computer.answers({
+    'set-chosen-remote': ({ remote }: { remote: string }) =>
+      remote === 'fork'
+        ? new Promise((resolve) => {
+            refuse = resolve;
+          })
+        : { ok: true },
+  });
   await does(() => github[1](SHOP, 'fork'));
   await does(() => github[1](SHOP, 'upstream'));
   await does(() => refuse({ error: 'No such remote' }));

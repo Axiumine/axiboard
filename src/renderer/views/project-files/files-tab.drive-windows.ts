@@ -187,10 +187,14 @@ export const WINDOW_SCENARIOS: Record<string, Scenario> = {
   'divider-saved': {
     page: { results: {} },
     run: async (d) => {
-      await d.view.run((win) => { win.localStorage.setItem('project-files-tree-width:p1', '320'); });
+      await d.view.run((win) => {
+        win.localStorage.setItem('project-files-tree-width:p1', '320');
+      });
       await d.draw();
       d.snap('saved width applied');
-      await d.view.run((win) => { win.localStorage.setItem('project-files-tree-width:p1', 'wide'); });
+      await d.view.run((win) => {
+        win.localStorage.setItem('project-files-tree-width:p1', 'wide');
+      });
       await d.draw();
       d.snap('an invalid saved width is ignored');
     },
@@ -257,13 +261,15 @@ export const WINDOW_SCENARIOS: Record<string, Scenario> = {
   reveal: {
     run: async (d) => {
       await d.draw();
-      await d.view.run(win => { invoke(win, 'revealInProjectTree', d.project, ROOT, 'src/util/helpers.ts'); });
+      await d.view.run((win) => {
+        invoke(win, 'revealInProjectTree', d.project, ROOT, 'src/util/helpers.ts');
+      });
       for (let i = 0; i < 4; i++) await d.view.settle();
       d.snap('revealed: folders open, file selected and in sight');
-      const reveal = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: `${ROOT}/docs/notes.md`, data: { projectId: 'p1', root: ROOT } }));
+      const reveal = await d.view.run((win) => invoke(win, 'projectTreeReveal', { path: `${ROOT}/docs/notes.md`, data: { projectId: 'p1', root: ROOT } }));
       d.snap(`tree reveal for a tab: ${typeof reveal}`);
-      const hidden = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: `${ROOT}/.git/config`, data: {} }));
-      const outside = await d.view.run(win => invoke(win, 'projectTreeReveal', { path: '/elsewhere/a.md', data: {} }));
+      const hidden = await d.view.run((win) => invoke(win, 'projectTreeReveal', { path: `${ROOT}/.git/config`, data: {} }));
+      const outside = await d.view.run((win) => invoke(win, 'projectTreeReveal', { path: '/elsewhere/a.md', data: {} }));
       d.snap(`no reveal for a hidden or outside file: ${typeof hidden}, ${typeof outside}`);
     },
   },
@@ -272,27 +278,45 @@ export const WINDOW_SCENARIOS: Record<string, Scenario> = {
     run: async (d) => {
       // The main window left its view in the shared storage.
       await d.view.run((win) => {
-        win.localStorage.setItem('projectWindowFiles:p1', JSON.stringify({
-          at: pageNow(win), root: APP,
-          trees: [{ root: ROOT, expanded: ['docs'], selected: 'docs/notes.md' }, { root: APP, expanded: ['lib'], selected: 'lib/main.js' }],
-          files: [{ path: `${APP}/lib/main.js` }], side: { root: ROOT, rel: 'README.md' },
-        }));
+        win.localStorage.setItem(
+          'projectWindowFiles:p1',
+          JSON.stringify({
+            at: pageNow(win),
+            root: APP,
+            trees: [
+              { root: ROOT, expanded: ['docs'], selected: 'docs/notes.md' },
+              { root: APP, expanded: ['lib'], selected: 'lib/main.js' },
+            ],
+            files: [{ path: `${APP}/lib/main.js` }],
+            side: { root: ROOT, rel: 'README.md' },
+          }),
+        );
       });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
+      await d.view.run((win) => {
+        win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' }));
+      });
       await sleepTick(d);
-      d.snap('the window took the main window\'s view');
-      await d.view.run((win) => { win.localStorage.setItem('projectWindowFiles:p1', JSON.stringify({ at: pageNow(win) - 120000, root: APP, trees: [], files: [] })); });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' })); });
+      d.snap("the window took the main window's view");
+      await d.view.run((win) => {
+        win.localStorage.setItem('projectWindowFiles:p1', JSON.stringify({ at: pageNow(win) - 120000, root: APP, trees: [], files: [] }));
+      });
+      await d.view.run((win) => {
+        win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: '1' }));
+      });
       d.snap('an old view is dropped');
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'other', newValue: '1' })); });
-      await d.view.run(win => { win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: null })); });
+      await d.view.run((win) => {
+        win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'other', newValue: '1' }));
+      });
+      await d.view.run((win) => {
+        win.dispatchEvent(Object.assign(new win.Event('storage'), { key: 'projectWindowFiles:p1', newValue: null }));
+      });
       d.snap('other keys and removals are ignored');
       await d.draw();
       await d.call('openFileInProjectEditor', d.project, 'README.md', { root: ROOT });
       await d.call('revealInProjectTree', d.project, ROOT, 'docs/notes.md');
       await sleepTick(d);
       d.snap('reveal in the project window');
-      const key = String(await d.view.run(win => invoke(win, 'projectEditorStorageKey', 'p9')));
+      const key = String(await d.view.run((win) => invoke(win, 'projectEditorStorageKey', 'p9')));
       d.snap(`storage key: ${key}`);
     },
   },
@@ -301,13 +325,17 @@ export const WINDOW_SCENARIOS: Record<string, Scenario> = {
       await d.draw();
       await d.click(d.row('docs'));
       await d.click(d.row('docs/notes.md'));
-      await d.view.run((win) => { win.localStorage.setItem('editorTabs:project:p1', JSON.stringify({ files: [{ path: `${ROOT}/docs/notes.md` }] })); });
+      await d.view.run((win) => {
+        win.localStorage.setItem('editorTabs:project:p1', JSON.stringify({ files: [{ path: `${ROOT}/docs/notes.md` }] }));
+      });
       await d.call('leaveFilesViewForWindow', d.project);
       d.snap('the view left for the project window');
-      await d.view.run((win) => { win.localStorage.setItem('editorTabs:project:p1', '{bad'); });
+      await d.view.run((win) => {
+        win.localStorage.setItem('editorTabs:project:p1', '{bad');
+      });
       await d.call('leaveFilesViewForWindow', d.project);
       d.snap('unreadable tabs');
-      const all = await d.view.run(win => invoke(win, 'allProjectEditors'));
+      const all = await d.view.run((win) => invoke(win, 'allProjectEditors'));
       d.snap(`editors of every project: ${String(fieldsIn(all).length)}`);
       await d.call('revealInProjectTree', d.project, APP, 'lib/main.js');
       await sleepTick(d);
@@ -323,8 +351,12 @@ export const WINDOW_SCENARIOS: Record<string, Scenario> = {
         return invoke(narrowed(editors, isObject, 'the editors'), 'has', 'p1');
       });
       d.snap(`editor made: ${String(made)}`);
-      const panel = { open: (...a: unknown[]) => { d.rec.log.push(['panel.open', ...a]); } };
-      const save = (ed: unknown, filePath: string, content: string, options: unknown) => d.view.run(win => invoke(win, 'saveProjectEditorFile', ed, filePath, content, options));
+      const panel = {
+        open: (...a: unknown[]) => {
+          d.rec.log.push(['panel.open', ...a]);
+        },
+      };
+      const save = (ed: unknown, filePath: string, content: string, options: unknown) => d.view.run((win) => invoke(win, 'saveProjectEditorFile', ed, filePath, content, options));
       await save({ projectId: 'p1', root: ROOT, rel: 'CLAUDE.md', panel }, `${ROOT}/CLAUDE.md`, 'new brief', { keep: 1 });
       d.snap('the brief is saved through save-project-brief');
       d.setResult('saveProjectBrief', () => Promise.resolve({ ok: true, content: 'restored brief' }));

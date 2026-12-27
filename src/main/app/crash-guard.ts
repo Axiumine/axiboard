@@ -46,7 +46,9 @@ export interface CrashGuardDeps {
 let failed = false;
 
 /** Where a failed start goes. Without a guard (a test that loads main.ts alone) the error goes up to the caller. */
-let route: (err: unknown) => void = (err) => { throw err; };
+let route: (err: unknown) => void = (err) => {
+  throw err;
+};
 
 /** Whether the start has failed: nothing else of the app starts then. */
 export function startFailed(): boolean {
@@ -99,7 +101,11 @@ export function installCrashGuard(deps: CrashGuardDeps): (err: unknown) => void 
   failed = false;
 
   const logFile = (): string => {
-    try { return deps.logFile(); } catch { return 'the log folder of the app'; }
+    try {
+      return deps.logFile();
+    } catch {
+      return 'the log folder of the app';
+    }
   };
 
   function leave(text: string): void {
@@ -124,8 +130,13 @@ export function installCrashGuard(deps: CrashGuardDeps): (err: unknown) => void 
       leave(text);
       return;
     }
-    const limit = setTimeout(() => { leave(text); }, READY_WAIT_MS);
-    void app.whenReady().then(() => { clearTimeout(limit); leave(text); });
+    const limit = setTimeout(() => {
+      leave(text);
+    }, READY_WAIT_MS);
+    void app.whenReady().then(() => {
+      clearTimeout(limit);
+      leave(text);
+    });
   }
 
   const report = reporter(log, deps.now ?? (() => Date.now()));

@@ -18,7 +18,9 @@ function Preflight({ view }: { view: PreflightView }) {
   return (
     <View style={styles.result}>
       {view.items.map((item) => (
-        <Text key={item.key} style={[styles.item, item.kind === 'failed' && { color: colors.danger }, item.kind === 'ok' && { color: colors.running }]}>{item.mark}  {item.text}</Text>
+        <Text key={item.key} style={[styles.item, item.kind === 'failed' && { color: colors.danger }, item.kind === 'ok' && { color: colors.running }]}>
+          {item.mark} {item.text}
+        </Text>
       ))}
       {view.note ? <Text style={styles.note}>{view.note}</Text> : null}
       <Text style={styles.level}>{view.level}</Text>
@@ -45,7 +47,15 @@ function Check({ projectId, folder }: { projectId: string; folder: string }) {
   };
   return (
     <View style={styles.check}>
-      <View style={styles.row}><FactoryButton label={FORM_TEXT.checkFolder} disabled={busy} onPress={() => { void check(); }} /></View>
+      <View style={styles.row}>
+        <FactoryButton
+          label={FORM_TEXT.checkFolder}
+          disabled={busy}
+          onPress={() => {
+            void check();
+          }}
+        />
+      </View>
       <ErrorText>{error}</ErrorText>
       {result ? <Preflight view={result} /> : null}
     </View>
@@ -57,7 +67,9 @@ export function FactorySettingsFolder({ projectId, folder, draft, view, onChange
   const fields = folderFields(draft, view);
   return (
     <View style={styles.folder}>
-      <Text style={styles.path} selectable>{folder}</Text>
+      <Text style={styles.path} selectable>
+        {folder}
+      </Text>
       <FieldBlock label={FIELD_TEXT.checkCommand.label} hint={fields.checkHint}>
         <Field mono value={draft.checkCommand} placeholder={fields.checkPlaceholder} onChangeText={(checkCommand) => onChange({ checkCommand })} accessibilityLabel="Check command" />
       </FieldBlock>
@@ -103,8 +115,16 @@ function BuiltIn({ title, paths }: { title: string; paths: readonly string[] }) 
   const [open, setOpen] = useState(false);
   return (
     <View>
-      <Text style={styles.fold} onPress={() => setOpen(!open)} accessibilityRole="button">{open ? '▾' : '▸'}  {title}</Text>
-      {open ? paths.map((path) => <Text key={path} style={styles.code}>{path}</Text>) : null}
+      <Text style={styles.fold} onPress={() => setOpen(!open)} accessibilityRole="button">
+        {open ? '▾' : '▸'} {title}
+      </Text>
+      {open
+        ? paths.map((path) => (
+            <Text key={path} style={styles.code}>
+              {path}
+            </Text>
+          ))
+        : null}
     </View>
   );
 }

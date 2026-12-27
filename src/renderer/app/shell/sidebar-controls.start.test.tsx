@@ -168,13 +168,16 @@ describe('startSidebarControls', () => {
 
   it('reports a missing settings page or Task Manager page by throwing in the click', () => {
     const errors: unknown[] = [];
-    const onError = (event: ErrorEvent): void => { errors.push(Reflect.get(event, 'error')); event.preventDefault(); };
+    const onError = (event: ErrorEvent): void => {
+      errors.push(Reflect.get(event, 'error'));
+      event.preventDefault();
+    };
     window.addEventListener('error', onError);
     controls.startSidebarControls();
     named('globalSettingsBtn').click();
     named('taskManagerTab').click();
     window.removeEventListener('error', onError);
-    expect(errors.map(error => (error instanceof Error ? error.message : error))).toEqual(['openSettingsViewer is not a function', 'openProcessViewer is not a function']);
+    expect(errors.map((error) => (error instanceof Error ? error.message : error))).toEqual(['openSettingsViewer is not a function', 'openProcessViewer is not a function']);
   });
 
   it('lights the two tabs while their pages are on screen, and re-selects an open tab when it is clicked again', () => {

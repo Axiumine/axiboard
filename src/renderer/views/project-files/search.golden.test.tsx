@@ -43,26 +43,18 @@ describe('Project Files search goldens', () => {
     out.constants = { debounce: m.FILES_SEARCH_DEBOUNCE_MS, page: m.FILES_SEARCH_PAGE, keys: m.SEARCH_OPTION_KEYS };
     out.icons = Object.fromEntries(Object.entries(m.SICONS).map(([name, make]) => [name, [make(), make(20)]]));
     out.preserveCaseIcon = m.PRESERVE_CASE_ICON;
-    out.options = [
-      { query: 'q', isRegex: true, matchCase: true, wholeWord: true, preserveCase: true, include: 'i', exclude: 'e', replace: 'ignored', results: [1] },
-      { query: '' }, { query: 'a', preserveCase: 0 }, {},
-    ].map(s => call(m, 'searchOptionsOf', s));
-    out.counts = [undefined, null, {}, { files: [] }, SEARCH_RESULT(), { files: [{ matches: [] }, { matches: [1, 2, 3] }] }].map(r => call(m, 'searchCounts', r));
-    out.toggle = [
-      call(m, 'searchToggleHtml', 'matchCase', 'Match "Case" <x>', '<i>icon</i>', true), call(m, 'searchToggleHtml', 'wholeWord', 'Whole', 'W', false),
-    ].map(h => normHtml(String(h)));
-    out.action = [call(m, 'searchActionButton', 'dismiss', 'Dismiss', '<i>x</i>'), call(m, 'searchActionButton', 'replace-file', 'Replace "All" <in> File', 'R')].map(h => normHtml(String(h)));
+    out.options = [{ query: 'q', isRegex: true, matchCase: true, wholeWord: true, preserveCase: true, include: 'i', exclude: 'e', replace: 'ignored', results: [1] }, { query: '' }, { query: 'a', preserveCase: 0 }, {}].map((s) => call(m, 'searchOptionsOf', s));
+    out.counts = [undefined, null, {}, { files: [] }, SEARCH_RESULT(), { files: [{ matches: [] }, { matches: [1, 2, 3] }] }].map((r) => call(m, 'searchCounts', r));
+    out.toggle = [call(m, 'searchToggleHtml', 'matchCase', 'Match "Case" <x>', '<i>icon</i>', true), call(m, 'searchToggleHtml', 'wholeWord', 'Whole', 'W', false)].map((h) => normHtml(String(h)));
+    out.action = [call(m, 'searchActionButton', 'dismiss', 'Dismiss', '<i>x</i>'), call(m, 'searchActionButton', 'replace-file', 'Replace "All" <in> File', 'R')].map((h) => normHtml(String(h)));
     setPage();
     const base = { replace: '', showReplace: false, query: 'Hello', isRegex: false, matchCase: false, wholeWord: false, preserveCase: false };
-    const matches = [
-      M(1, 4, 'Hello', '    pad ', ' w'), M(1, 0, 'Hello', '', ''), M(2, 10, '<b>', 'x'.repeat(60), '<i>'), M(2, 10, 'a', 'x'.repeat(59), 'b'),
-      M(3, 8, 'Hello', ' '.repeat(60), ' & "q"'), M(3, 0, 'hello', '  \t', ' after'),
-    ];
-    out.matchPlain = matches.map(match => call(m, 'searchMatchHtml', base, match));
-    out.matchReplaceEmpty = matches.slice(0, 2).map(match => call(m, 'searchMatchHtml', { ...base, showReplace: true }, match));
-    out.matchReplace = matches.map(match => call(m, 'searchMatchHtml', { ...base, showReplace: true, replace: 'Bye <1>' }, match));
-    out.matchReplaceCase = [M(1, 0, 'HELLO', '', ' x'), M(1, 0, 'hello', '', ''), M(1, 0, 'Hello', '', '')].map(match => call(m, 'searchMatchHtml', { ...base, showReplace: true, replace: 'bye', preserveCase: true }, match));
-    out.matchReplaceRegex = [M(1, 0, 'ab12', '', ''), M(1, 0, 'zz', '', '')].map(match => call(m, 'searchMatchHtml', { ...base, showReplace: true, isRegex: true, query: '([a-z]+)(\\d+)', replace: '$2-$1' }, match));
+    const matches = [M(1, 4, 'Hello', '    pad ', ' w'), M(1, 0, 'Hello', '', ''), M(2, 10, '<b>', 'x'.repeat(60), '<i>'), M(2, 10, 'a', 'x'.repeat(59), 'b'), M(3, 8, 'Hello', ' '.repeat(60), ' & "q"'), M(3, 0, 'hello', '  \t', ' after')];
+    out.matchPlain = matches.map((match) => call(m, 'searchMatchHtml', base, match));
+    out.matchReplaceEmpty = matches.slice(0, 2).map((match) => call(m, 'searchMatchHtml', { ...base, showReplace: true }, match));
+    out.matchReplace = matches.map((match) => call(m, 'searchMatchHtml', { ...base, showReplace: true, replace: 'Bye <1>' }, match));
+    out.matchReplaceCase = [M(1, 0, 'HELLO', '', ' x'), M(1, 0, 'hello', '', ''), M(1, 0, 'Hello', '', '')].map((match) => call(m, 'searchMatchHtml', { ...base, showReplace: true, replace: 'bye', preserveCase: true }, match));
+    out.matchReplaceRegex = [M(1, 0, 'ab12', '', ''), M(1, 0, 'zz', '', '')].map((match) => call(m, 'searchMatchHtml', { ...base, showReplace: true, isRegex: true, query: '([a-z]+)(\\d+)', replace: '$2-$1' }, match));
     out.matchReplaceBadRegex = call(m, 'searchMatchHtml', { ...base, showReplace: true, isRegex: true, query: '(', replace: 'kept <as is>' }, M(1, 0, 'x', '', ''));
     return out;
   });
@@ -97,22 +89,26 @@ describe('Project Files search goldens', () => {
     log.push(snap('default', container));
     Object.assign(s, QUERY);
     call(m, 'renderFilesSearch', project, root, container);
-    log.push(snap('filled', container, { inputs: [...container.querySelectorAll('input')].map(i => [i.className, i.value]) }));
+    log.push(snap('filled', container, { inputs: [...container.querySelectorAll('input')].map((i) => [i.className, i.value]) }));
     call(m, 'renderFilesSearch', project, root, null);
     log.push({ nullContainer: true, calls: clone(world.calls) });
     return log;
   });
 
-  t('render-form-mac', (m) => {
-    const { container, s, project, root } = open(m, { showReplace: true, showDetails: false, preserveCase: true, isRegex: true }, { platform: 'darwin' });
-    const log: unknown[] = [];
-    call(m, 'renderFilesSearch', project, root, container);
-    log.push(snap('mac', container));
-    s.showDetails = true;
-    call(m, 'renderFilesSearch', project, root, container);
-    log.push(snap('mac-details', container));
-    return log;
-  }, { platform: 'darwin' });
+  t(
+    'render-form-mac',
+    (m) => {
+      const { container, s, project, root } = open(m, { showReplace: true, showDetails: false, preserveCase: true, isRegex: true }, { platform: 'darwin' });
+      const log: unknown[] = [];
+      call(m, 'renderFilesSearch', project, root, container);
+      log.push(snap('mac', container));
+      s.showDetails = true;
+      call(m, 'renderFilesSearch', project, root, container);
+      log.push(snap('mac-details', container));
+      return log;
+    },
+    { platform: 'darwin' },
+  );
 
   t('open-and-focus', (m) => {
     const project = setPage();
@@ -143,7 +139,7 @@ describe('Project Files search goldens', () => {
     const lib = m.filesSearchState(project, '/work/lib');
     log.push({ step: 'carried', query: lib.query, pending: lib.pending, include: lib.include });
     call(m, 'openFilesSearch', project, { include: 'x' });
-    log.push({ step: 'include-with-query', include: (m.filesSearchState(project, '/work/lib')).include, pending: (m.filesSearchState(project, '/work/lib')).pending });
+    log.push({ step: 'include-with-query', include: m.filesSearchState(project, '/work/lib').include, pending: m.filesSearchState(project, '/work/lib').pending });
     return log;
   });
 
@@ -222,7 +218,7 @@ describe('Project Files search goldens', () => {
     log.push(snap('second-done', container, { running: s.running }));
     first.resolve({ ok: true, files: [{ path: 'first.txt', matches: [M(1, 0, 'Hello', '', '')] }] });
     await a;
-    log.push(snap('first-ignored', container, { running: s.running, files: must(s.results?.files).map(f => f.path) }));
+    log.push(snap('first-ignored', container, { running: s.running, files: must(s.results?.files).map((f) => f.path) }));
     // The view is drawn again while a search runs: the result goes to the one on screen.
     const late = deferred();
     world.apiAnswers = { searchProjectFiles: () => late.promise };
@@ -263,14 +259,19 @@ describe('Project Files search goldens', () => {
     const form = first(container, '.ws-search-form');
     const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     const presses: [string, string, KeyboardEventInit][] = [
-      ['KeyC', 'c', { altKey: true, metaKey: true }], ['KeyW', 'w', { altKey: true, metaKey: true }], ['KeyR', 'r', { altKey: true, metaKey: true }],
-      ['KeyP', 'p', { altKey: true, metaKey: true }], ['KeyC', 'c', { altKey: true }], ['KeyC', 'c', { metaKey: true }], ['KeyC', 'c', { altKey: true, metaKey: true, ctrlKey: true }],
+      ['KeyC', 'c', { altKey: true, metaKey: true }],
+      ['KeyW', 'w', { altKey: true, metaKey: true }],
+      ['KeyR', 'r', { altKey: true, metaKey: true }],
+      ['KeyP', 'p', { altKey: true, metaKey: true }],
+      ['KeyC', 'c', { altKey: true }],
+      ['KeyC', 'c', { metaKey: true }],
+      ['KeyC', 'c', { altKey: true, metaKey: true, ctrlKey: true }],
     ];
     const pressed: unknown[] = [];
     for (const [code, k, init] of presses) {
       const prevented = key(input, k, { code, ...init });
       await tick(0);
-      pressed.push({ code, init, prevented, on: [...container.querySelectorAll<HTMLElement>('.ws-search-opt.on')].map(b => b.dataset.opt || 'all'), calls: clone(world.calls) });
+      pressed.push({ code, init, prevented, on: [...container.querySelectorAll<HTMLElement>('.ws-search-opt.on')].map((b) => b.dataset.opt || 'all'), calls: clone(world.calls) });
       world.calls = [];
     }
     log.push({ label: 'mac-shortcuts', pressed });
@@ -315,8 +316,13 @@ describe('Project Files search goldens', () => {
     call(m, 'renderFilesSearch', project, root, container);
     const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     const presses: [string, string, KeyboardEventInit][] = [
-      ['KeyC', 'c', { altKey: true }], ['KeyW', 'w', { altKey: true }], ['KeyR', 'r', { altKey: true }], ['KeyP', 'p', { altKey: true }],
-      ['KeyC', 'c', { altKey: true, ctrlKey: true }], ['KeyC', 'c', { metaKey: true }], ['KeyX', 'x', { altKey: true }],
+      ['KeyC', 'c', { altKey: true }],
+      ['KeyW', 'w', { altKey: true }],
+      ['KeyR', 'r', { altKey: true }],
+      ['KeyP', 'p', { altKey: true }],
+      ['KeyC', 'c', { altKey: true, ctrlKey: true }],
+      ['KeyC', 'c', { metaKey: true }],
+      ['KeyX', 'x', { altKey: true }],
     ];
     const pressed: unknown[] = [];
     for (const [code, k, init] of presses) {
@@ -357,6 +363,6 @@ describe('Project Files search goldens', () => {
     const project = setPage({ platform: 'darwin' });
     mountView(project);
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }));
-    expect(world.calls.filter(c => c[0] === 'setFilesSideView')).toHaveLength(1);
+    expect(world.calls.filter((c) => c[0] === 'setFilesSideView')).toHaveLength(1);
   });
 });

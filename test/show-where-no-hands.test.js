@@ -12,8 +12,16 @@ const ROOT = path.resolve(__dirname, '..');
 /** All that a module of the app loads as it runs, types left out, as paths from the root. */
 async function loadedBy(file) {
   const { metafile } = await build({
-    absWorkingDir: ROOT, entryPoints: [file], bundle: true, write: false, metafile: true, platform: 'node', packages: 'external', logLevel: 'silent',
-    tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } }, outdir: 'nowhere',
+    absWorkingDir: ROOT,
+    entryPoints: [file],
+    bundle: true,
+    write: false,
+    metafile: true,
+    platform: 'node',
+    packages: 'external',
+    logLevel: 'silent',
+    tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } },
+    outdir: 'nowhere',
   });
   return Object.keys(metafile.inputs);
 }
@@ -21,7 +29,7 @@ async function loadedBy(file) {
 const ACTS = /^src\/(main\/(hands|screen-control)\/|main\/screen\/mac-program|workers\/screen-hands)/;
 /** Of those, what only reads: the list of the apps that are never touched, and whether two pictures show the same. */
 const ONLY_READ = new Set(['src/main/hands/never.ts', 'src/main/hands/never-apps.json', 'src/main/screen-control/same-place.ts']);
-const leadsToHands = files => files.filter(file => ACTS.test(file) && !ONLY_READ.has(file));
+const leadsToHands = (files) => files.filter((file) => ACTS.test(file) && !ONLY_READ.has(file));
 
 test('nothing that "show me where" loads leads to the mouse or the keyboard', async () => {
   for (const file of ['show-where', 'in-front', 'find-place', 'check-request', 'place-marks', 'question', 'where-request']) {

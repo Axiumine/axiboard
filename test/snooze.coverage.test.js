@@ -4,9 +4,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  MAX_TIMEOUT_MS, projectSnoozed, projectWokeAt, nextWakeDelayMs, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue,
-} = require(srcPaths.file('shared/src/snooze.ts'));
+const { MAX_TIMEOUT_MS, projectSnoozed, projectWokeAt, nextWakeDelayMs, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue } = require(srcPaths.file('shared/src/snooze.ts'));
 
 const NOW = Date.parse('2026-09-08T12:00:00.000Z');
 const FUTURE = '2026-09-09T09:00:00.000Z';
@@ -47,7 +45,10 @@ test('nextWakeDelayMs is the delay to the earliest wake, with a slack, clamped t
 test('resolveSnoozePresets offers the evening only when it is over an hour away', () => {
   const morning = new Date(2026, 8, 8, 9, 0, 0, 0); // a Tuesday
   const presets = resolveSnoozePresets(morning);
-  assert.deepEqual(presets.map((p) => p.id), ['hour', 'three-hours', 'evening', 'tomorrow', 'next-week']);
+  assert.deepEqual(
+    presets.map((p) => p.id),
+    ['hour', 'three-hours', 'evening', 'tomorrow', 'next-week'],
+  );
   assert.equal(presets[0].snoozedUntil, new Date(2026, 8, 8, 10, 0).toISOString());
   assert.equal(presets[0].whenLabel, clock(new Date(2026, 8, 8, 10, 0)));
   assert.equal(presets[2].snoozedUntil, new Date(2026, 8, 8, 18, 0).toISOString());
@@ -55,7 +56,10 @@ test('resolveSnoozePresets offers the evening only when it is over an hour away'
   assert.equal(presets[4].snoozedUntil, new Date(2026, 8, 14, 9, 0).toISOString(), 'the coming Monday');
 
   const lateAfternoon = resolveSnoozePresets(new Date(2026, 8, 8, 17, 30, 0, 0));
-  assert.deepEqual(lateAfternoon.map((p) => p.id), ['hour', 'three-hours', 'tomorrow', 'next-week']);
+  assert.deepEqual(
+    lateAfternoon.map((p) => p.id),
+    ['hour', 'three-hours', 'tomorrow', 'next-week'],
+  );
 });
 
 test('resolveSnoozePresets moves Next week past a Monday-to-be on a Sunday, and uses the clock by default', () => {

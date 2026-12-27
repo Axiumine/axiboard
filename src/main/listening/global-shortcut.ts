@@ -16,7 +16,17 @@ export interface SystemShortcuts {
 
 const MODIFIERS: Readonly<Record<string, string>> = { Cmd: 'Super', Ctrl: 'Control', Alt: 'Alt', Shift: 'Shift' };
 const SIGNS: Readonly<Record<string, string>> = {
-  BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: '\'', Backquote: '`',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Minus: '-',
+  Equal: '=',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
 };
 
 function keyOf(code: string): string | undefined {
@@ -40,7 +50,12 @@ const IS_ALT_GR = 'On many keyboards Ctrl+Alt is AltGr, which writes characters 
 const WITH_ALT_GR = /^Ctrl\+Alt\+(?:Shift\+)?(?!F\d)/;
 const ON_WAYLAND = 'On Wayland your desktop decides on these keys. If they do nothing, look for Axiboard in its settings for global shortcuts.';
 
-export interface VoiceShortcutDeps { system: SystemShortcuts; isWayland: boolean; platform: string; onPress: () => void }
+export interface VoiceShortcutDeps {
+  system: SystemShortcuts;
+  isWayland: boolean;
+  platform: string;
+  onPress: () => void;
+}
 
 export class VoiceShortcut {
   state: VoiceShortcutState = { keys: '', isOn: false, problem: null };

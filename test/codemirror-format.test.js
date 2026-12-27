@@ -8,11 +8,11 @@ const jsonc = require('jsonc-parser');
 
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
-globalThis.localStorage = { getItem: k => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)) };
+globalThis.localStorage = { getItem: (k) => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)) };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
-test('JSON is formatted with the file\'s indentation, its comments kept', async () => {
+test("JSON is formatted with the file's indentation, its comments kept", async () => {
   const { formatJson } = await editorModule('format');
   const text = '{"a":1, // one\n"b":[1,2]}\n';
   assert.equal(formatJson(text, { insertSpaces: true, size: 4 }, jsonc), '{\n    "a": 1, // one\n    "b": [\n        1,\n        2\n    ]\n}\n');
@@ -40,11 +40,18 @@ test('the keys and the menu: in an editable editor only', async () => {
   const { menuItems } = await editorModule('context-menu');
   const { EditorState } = await import('@codemirror/state');
   const { keymap } = await import('@codemirror/view');
-  const make = readOnly => EditorState.create({ extensions: editorExtensions({ filename: '/p/a.js', file: '/p/a.js', readOnly }).extensions });
-  const keys = s => s.facet(keymap).flat().map(b => b.key);
+  const make = (readOnly) => EditorState.create({ extensions: editorExtensions({ filename: '/p/a.js', file: '/p/a.js', readOnly }).extensions });
+  const keys = (s) =>
+    s
+      .facet(keymap)
+      .flat()
+      .map((b) => b.key);
   assert.ok(keys(make(false)).includes('Shift-Alt-f') && keys(make(false)).includes('Mod-k Mod-f'));
   assert.ok(!keys(make(true)).includes('Shift-Alt-f'));
-  const labels = s => menuItems({ state: s, dispatch() {}, focus() {} }).filter(Boolean).map(i => i.label);
+  const labels = (s) =>
+    menuItems({ state: s, dispatch() {}, focus() {} })
+      .filter(Boolean)
+      .map((i) => i.label);
   assert.ok(labels(make(false)).includes('Format Document') && labels(make(false)).includes('Format Selection'));
   assert.ok(!labels(make(true)).includes('Format Document'));
 });

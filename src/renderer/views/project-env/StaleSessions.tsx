@@ -36,11 +36,22 @@ export function StaleSessions({ projectId }: Readonly<{ projectId: string }>): R
         return (
           <div className="ws-env-stale-row" key={sessionId}>
             <span title={name}>{name}</span>
-            <button type="button" className="ws-env-exclude" disabled={busy !== null} onClick={() => { void press(sessionId); }}>Restart session</button>
+            <button
+              type="button"
+              className="ws-env-exclude"
+              disabled={busy !== null}
+              onClick={() => {
+                void press(sessionId);
+              }}
+            >
+              Restart session
+            </button>
           </div>
         );
       })}
-      {notes.map(note => <div key={note}>{note}</div>)}
+      {notes.map((note) => (
+        <div key={note}>{note}</div>
+      ))}
     </div>
   );
 }

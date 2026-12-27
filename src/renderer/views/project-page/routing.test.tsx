@@ -7,7 +7,12 @@ import { byId } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('fitAndScroll', 'hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTabSession', 'renderProjectList', 'selectedProject', 'showTabSession', 'updateProjectStatusDots'), maybe: spyBag('closeSessionOverview', 'isSessionOverviewOpen', 'overviewProjectScope', 'sessionsTabMode', 'showProjectCards'), own: spyBag('applySessionStatus', 'editingInPage', 'ensureWorkingTerminalVisible', 'leaveWorking', 'renderOverview', 'showProjectOverview', 'showRememberedProjectView'), state: spyBag('activeTaskView') };
+  return {
+    call: spyBag('fitAndScroll', 'hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTabSession', 'renderProjectList', 'selectedProject', 'showTabSession', 'updateProjectStatusDots'),
+    maybe: spyBag('closeSessionOverview', 'isSessionOverviewOpen', 'overviewProjectScope', 'sessionsTabMode', 'showProjectCards'),
+    own: spyBag('applySessionStatus', 'editingInPage', 'ensureWorkingTerminalVisible', 'leaveWorking', 'renderOverview', 'showProjectOverview', 'showRememberedProjectView'),
+    state: spyBag('activeTaskView'),
+  };
 });
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
@@ -26,9 +31,7 @@ vi.mock('./shell-state', async (original) => ({ ...(await original<object>()), u
 vi.mock('../../app/shell/state', async (original) => ({ ...(await original<object>()), sessionMap: () => mocks.sessions }));
 
 import { app, openSessions } from '../../app/shell/state';
-import {
-  editingInPage, ensureWorkingTerminalVisible, hideProjectChrome, leaveProjectViews, refreshProjectViews, showProjectHome, showRememberedProjectView,
-} from './routing';
+import { editingInPage, ensureWorkingTerminalVisible, hideProjectChrome, leaveProjectViews, refreshProjectViews, showProjectHome, showRememberedProjectView } from './routing';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
@@ -270,14 +273,54 @@ describe('ensureWorkingTerminalVisible', () => {
   }
 
   test.each([
-    ['no working layout', () => { mocks.ui.working = false; }],
-    ['the grid', () => { app.gridViewActive = true; }],
-    ['a task log on screen', () => { state.activeTaskView.mockReturnValue({}); }],
-    ['no active session', () => { app.activeSessionId = null; }],
-    ['the Cards open', () => { maybe.isSessionOverviewOpen.mockReturnValue(true); }],
-    ['the transcript on screen', () => { byId('jsonl-viewer').style.display = ''; }],
-    ['no terminal for the session', () => { openSessions.clear(); }],
-    ['a session of another project', () => { call.projectForSession.mockReturnValue({ project: other }); }],
+    [
+      'no working layout',
+      () => {
+        mocks.ui.working = false;
+      },
+    ],
+    [
+      'the grid',
+      () => {
+        app.gridViewActive = true;
+      },
+    ],
+    [
+      'a task log on screen',
+      () => {
+        state.activeTaskView.mockReturnValue({});
+      },
+    ],
+    [
+      'no active session',
+      () => {
+        app.activeSessionId = null;
+      },
+    ],
+    [
+      'the Cards open',
+      () => {
+        maybe.isSessionOverviewOpen.mockReturnValue(true);
+      },
+    ],
+    [
+      'the transcript on screen',
+      () => {
+        byId('jsonl-viewer').style.display = '';
+      },
+    ],
+    [
+      'no terminal for the session',
+      () => {
+        openSessions.clear();
+      },
+    ],
+    [
+      'a session of another project',
+      () => {
+        call.projectForSession.mockReturnValue({ project: other });
+      },
+    ],
   ])('it repairs nothing with %s', (_name, change) => {
     working();
     change();
@@ -364,4 +407,3 @@ describe('editingInPage', () => {
     expect(editingInPage()).toBe(false);
   });
 });
-

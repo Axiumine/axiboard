@@ -56,8 +56,7 @@ export const COMMAND_FLAGS: CommandFlags = {
   replacesConversation: ['new', 'clear', 'resume', 'fork', 'delete', 'archive'],
   account: ['logout'],
   writesFiles: ['init'],
-  opensMenu: ['model', 'permissions', 'resume', 'config', 'theme', 'statusline', 'title', 'skills', 'mcp', 'apps',
-    'plugins', 'agents', 'experimental', 'memories', 'keymap', 'pets', 'presets', 'hooks', 'status', 'usage'],
+  opensMenu: ['model', 'permissions', 'resume', 'config', 'theme', 'statusline', 'title', 'skills', 'mcp', 'apps', 'plugins', 'agents', 'experimental', 'memories', 'keymap', 'pets', 'presets', 'hooks', 'status', 'usage'],
 };
 
 export function flaggedNames(): string[] {
@@ -66,7 +65,11 @@ export function flaggedNames(): string[] {
 
 // --- slash_command.rs ---
 
-const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z])([A-Z][a-z])/g, '$1-$2').toLowerCase();
+const kebab = (name: string): string =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase();
 
 /** The body of a Rust item from its opening brace, braces balanced (strings skipped). */
 function block(source: string, from: number): string {
@@ -75,7 +78,10 @@ function block(source: string, from: number): string {
   let depth = 0;
   for (let i = open; i < source.length; i++) {
     const ch = source[i];
-    if (ch === '"') { for (i++; i < source.length && source[i] !== '"'; i++) if (source[i] === '\\') i++; continue; }
+    if (ch === '"') {
+      for (i++; i < source.length && source[i] !== '"'; i++) if (source[i] === '\\') i++;
+      continue;
+    }
     if (ch === '{') depth++;
     else if (ch === '}' && --depth === 0) return source.slice(open + 1, i);
   }
@@ -103,7 +109,10 @@ export function parseEnum(source: string): SlashVariant[] {
   const re = /#\[strum\(([^)]*)\)]|\b([A-Z]\w*)\s*,/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(body))) {
-    if (m[1] !== undefined) { attrs.push(m[1]); continue; }
+    if (m[1] !== undefined) {
+      attrs.push(m[1]);
+      continue;
+    }
     const variant = m[2];
     const text = attrs.join(',');
     const toString = /to_string\s*=\s*"([^"]+)"/.exec(text);
@@ -177,22 +186,26 @@ export function parseSlashCommands(source: string, docsMd = ''): CommandEntry[] 
     const short = descriptions[variant];
     if (!short || /^DO NOT USE$/i.test(short) || hidden.has(variant)) continue;
     const doc = docs[name] || aliases.map((a) => docs[a]).find(Boolean);
-    const flags = Object.entries(COMMAND_FLAGS).filter(([, list]) => list.includes(name)).map(([flag]) => flag);
+    const flags = Object.entries(COMMAND_FLAGS)
+      .filter(([, list]) => list.includes(name))
+      .map(([flag]) => flag);
     if (duringTask[variant]) flags.push('runsWhileBusy');
-    out.push(compact({
-      id: `${CLI}:slash:${slug(name)}`,
-      cli: CLI,
-      kind: 'slash',
-      command: `/${name}`,
-      name,
-      aliases,
-      inputArgs: inline.has(variant) ? '[args]' : undefined,
-      description: firstSentences(doc && doc.purpose ? doc.purpose : `${capital(short)}.`, 2),
-      outputBehavior: doc && doc.when ? firstSentences(doc.when, 2) : undefined,
-      flags,
-      source: 'cli-source',
-      docUrl: `${DOCS_PAGE}#built-in-slash-commands`,
-    }));
+    out.push(
+      compact({
+        id: `${CLI}:slash:${slug(name)}`,
+        cli: CLI,
+        kind: 'slash',
+        command: `/${name}`,
+        name,
+        aliases,
+        inputArgs: inline.has(variant) ? '[args]' : undefined,
+        description: firstSentences(doc && doc.purpose ? doc.purpose : `${capital(short)}.`, 2),
+        outputBehavior: doc && doc.when ? firstSentences(doc.when, 2) : undefined,
+        flags,
+        source: 'cli-source',
+        docUrl: `${DOCS_PAGE}#built-in-slash-commands`,
+      }),
+    );
   }
   return out;
 }
@@ -222,40 +235,77 @@ export function parseShortcuts(md: string | undefined): CommandEntry[] {
 
 // --- `codex completion fish` ---
 
+/** Where a fish script is being read: the commands so far, the words of the one at hand, and the word being built. */
+interface FishReader {
+  readonly text: string;
+  readonly commands: string[][];
+  words: string[];
+  word: string;
+  inWord: boolean;
+  quote: string | null;
+}
+
+function endWord(reader: FishReader): void {
+  if (reader.inWord) reader.words.push(reader.word);
+  reader.word = '';
+  reader.inWord = false;
+}
+
+function endCommand(reader: FishReader): void {
+  endWord(reader);
+  if (reader.words.length) reader.commands.push(reader.words);
+  reader.words = [];
+}
+
+/** Reads inside quotes, at `at`; gives how many characters it took (an escape takes the one after it too). */
+function readQuoted(reader: FishReader, at: number): number {
+  const ch = reader.text.charAt(at);
+  const next = reader.text.charAt(at + 1);
+  const escaped = reader.quote === "'" ? "'\\" : '"\\$\n';
+  if (ch === '\\' && next !== '' && escaped.includes(next)) {
+    reader.word += next;
+    return 2;
+  }
+  if (ch === reader.quote) reader.quote = null;
+  else reader.word += ch;
+  return 1;
+}
+
+/** How long a comment is, from its `#` to the end of its line. */
+function commentLength(text: string, at: number): number {
+  let end = at;
+  while (end < text.length && text[end] !== '\n') end++;
+  return end - at;
+}
+
+/** Reads outside quotes, at `at`; gives how many characters it took. */
+function readPlain(reader: FishReader, at: number): number {
+  const ch = reader.text.charAt(at);
+  if (ch === "'" || ch === '"') {
+    reader.quote = ch;
+    reader.inWord = true;
+  } else if (ch === '#' && !reader.inWord) {
+    return commentLength(reader.text, at);
+  } else if (ch === '\n') {
+    endCommand(reader);
+  } else if (ch === ' ' || ch === '\t') {
+    endWord(reader);
+  } else if (ch === '\\' && reader.text[at + 1] === '\n') {
+    return 2;
+  } else {
+    reader.word += ch;
+    reader.inWord = true;
+  }
+  return 1;
+}
+
 /** The `complete …` commands of a fish script, each as its words (quotes and escapes read the fish way). */
 export function fishCommands(script: string | undefined): string[][] {
-  const commands: string[][] = [];
-  let words: string[] = [];
-  let word = '';
-  let inWord = false;
-  let quote: string | null = null;
-  const text = String(script || '');
-  const end = () => { if (inWord) words.push(word); word = ''; inWord = false; };
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quote === "'") {
-      if (ch === '\\' && (text[i + 1] === "'" || text[i + 1] === '\\')) { word += text[++i]; continue; }
-      if (ch === "'") { quote = null; continue; }
-      word += ch;
-      continue;
-    }
-    if (quote === '"') {
-      if (ch === '\\' && '"\\$\n'.includes(text[i + 1])) { word += text[++i]; continue; }
-      if (ch === '"') { quote = null; continue; }
-      word += ch;
-      continue;
-    }
-    if (ch === "'" || ch === '"') { quote = ch; inWord = true; continue; }
-    if (ch === '#' && !inWord) { while (i < text.length && text[i] !== '\n') i++; i--; continue; }
-    if (ch === '\n') { end(); if (words.length) commands.push(words); words = []; continue; }
-    if (ch === ' ' || ch === '\t') { end(); continue; }
-    if (ch === '\\' && text[i + 1] === '\n') { i++; continue; }
-    word += ch;
-    inWord = true;
-  }
-  end();
-  if (words.length) commands.push(words);
-  return commands.filter((w) => w[0] === 'complete');
+  const reader: FishReader = { text: String(script || ''), commands: [], words: [], word: '', inWord: false, quote: null };
+  let at = 0;
+  while (at < reader.text.length) at += reader.quote === null ? readPlain(reader, at) : readQuoted(reader, at);
+  endCommand(reader);
+  return reader.commands.filter((w) => w[0] === 'complete');
 }
 
 /** One `complete` command's options: condition, short, long, description, arguments. */
@@ -293,7 +343,10 @@ export function conditionPath(condition: string | undefined): string[] | null {
 function flagValues(args: string | undefined): string[] | undefined {
   if (!args || /^\(/.test(args.trim())) return undefined;
   // In fish's double quotes `\t` stays a backslash and a t.
-  const values = args.split('\n').map((l) => l.split(/\\t|\t/)[0].trim()).filter((v) => /^[\w.:-]+$/.test(v));
+  const values = args
+    .split('\n')
+    .map((l) => l.split(/\\t|\t/)[0].trim())
+    .filter((v) => /^[\w.:-]+$/.test(v));
   return values.length ? values : undefined;
 }
 
@@ -405,7 +458,8 @@ function flagsOf(specs: Spec[], subcommands: Subcommands): CommandEntry[] {
  * completion script. Internal and experimental subcommands are left out.
  */
 export function parseCompletion(script: string | undefined): CommandEntry[] {
-  const specs = fishCommands(script).map(completeSpec)
+  const specs = fishCommands(script)
+    .map(completeSpec)
     .map((s) => ({ ...s, path: conditionPath(s.condition) }))
     .filter((s): s is Spec => s.path !== null);
   const subcommands = subcommandsOf(specs);
@@ -417,14 +471,8 @@ export function parseCompletion(script: string | undefined): CommandEntry[] {
  * (the refresh while the app runs), the entries it gave `previous` are kept.
  */
 export function parseDocs(pages: Pages, { previous }: { previous?: CliPart } = {}): CommandEntry[] {
-  const completion = typeof pages.completion === 'string'
-    ? parseCompletion(pages.completion)
-    : ((previous && previous.entries) || []).filter((e) => e.source === 'cli-completion');
-  return [
-    ...parseSlashCommands(pages['slash-commands'], pages['developer-commands']),
-    ...completion,
-    ...parseShortcuts(pages['developer-commands']),
-  ];
+  const completion = typeof pages.completion === 'string' ? parseCompletion(pages.completion) : ((previous && previous.entries) || []).filter((e) => e.source === 'cli-completion');
+  return [...parseSlashCommands(pages['slash-commands'], pages['developer-commands']), ...completion, ...parseShortcuts(pages['developer-commands'])];
 }
 
 export function sanity(entries: CommandEntry[]): string[] {

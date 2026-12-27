@@ -23,7 +23,7 @@ export function createAnnouncer(emit: (channel: string, ...args: unknown[]) => v
     const everywhere = changed.get(null) ?? new Set<string>();
     changed.clear();
     for (const [projectId, sources] of told) {
-      const names = projectId === null ? [...sources] : [...sources].filter(source => !everywhere.has(source));
+      const names = projectId === null ? [...sources] : [...sources].filter((source) => !everywhere.has(source));
       if (names.length) emit(CHANGED, projectId, names);
     }
   }
@@ -31,11 +31,13 @@ export function createAnnouncer(emit: (channel: string, ...args: unknown[]) => v
   return {
     add(projectId, sources) {
       if (!sources.length) return;
-      changed.set(projectId, new Set([...changed.get(projectId) ?? [], ...sources]));
+      changed.set(projectId, new Set([...(changed.get(projectId) ?? []), ...sources]));
       if (isTimed) return;
       isTimed = true;
       setTimeout(tell, EVERY_MS).unref();
     },
-    drop(projectId) { changed.delete(projectId); },
+    drop(projectId) {
+      changed.delete(projectId);
+    },
   };
 }

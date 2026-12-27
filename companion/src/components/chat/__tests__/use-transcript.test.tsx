@@ -20,7 +20,9 @@ const answer = (text: string, cursor: number, earlier = 0) => ({ entries: [said(
 
 type Read = ReturnType<typeof useTranscript>;
 let seen: Read;
-const keep = (read: Read) => { seen = read; };
+const keep = (read: Read) => {
+  seen = read;
+};
 function Probe({ id, on }: { id: string; on: (read: Read) => void }) {
   on(useTranscript(id));
   return null;
@@ -28,10 +30,14 @@ function Probe({ id, on }: { id: string; on: (read: Read) => void }) {
 const texts = () => JSON.stringify(seen.items);
 
 async function show(renderer: ReturnType<typeof createRoot>, id: string) {
-  await act(async () => { renderer.render(<Probe id={id} on={keep} />); });
+  await act(async () => {
+    renderer.render(<Probe id={id} on={keep} />);
+  });
 }
 
-beforeEach(() => { mockRequest.mockReset(); });
+beforeEach(() => {
+  mockRequest.mockReset();
+});
 
 describe('useTranscript when the session id changes', () => {
   it('reads the new session from its start, with nothing of the old one left', async () => {
@@ -45,20 +51,32 @@ describe('useTranscript when the session id changes', () => {
     expect(texts()).toContain('from the new id');
     expect(texts()).not.toContain('from the old id');
     expect(seen.earlier).toBe(0);
-    await act(async () => { renderer.unmount(); });
+    await act(async () => {
+      renderer.unmount();
+    });
   });
 
   it('drops the read of the old id that comes back late, and does not wait for it', async () => {
     let late: (value: unknown) => void = () => {};
-    mockRequest.mockImplementation((_method, [id]) => (id === 'old' ? new Promise((resolve) => { late = resolve; }) : Promise.resolve(answer('from the new id', 7))));
+    mockRequest.mockImplementation((_method, [id]) =>
+      id === 'old'
+        ? new Promise((resolve) => {
+            late = resolve;
+          })
+        : Promise.resolve(answer('from the new id', 7)),
+    );
     const renderer = createRoot();
     await show(renderer, 'old');
     await show(renderer, 'new');
     expect(texts()).toContain('from the new id');
-    await act(async () => { late(answer('from the old id', 40, 3)); });
+    await act(async () => {
+      late(answer('from the old id', 40, 3));
+    });
     expect(texts()).not.toContain('from the old id');
     expect(seen.earlier).toBe(0);
     expect(seen.loading).toBe(false);
-    await act(async () => { renderer.unmount(); });
+    await act(async () => {
+      renderer.unmount();
+    });
   });
 });

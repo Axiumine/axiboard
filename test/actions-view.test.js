@@ -8,99 +8,11 @@
 // HTML each part draws, and what it offers to whom, is checked.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-
-function loadContext() {
-  globalThis.window = { api: {}, ActionsModel: require('../shared/src/actions-model.ts') };
-  const React = require('react');
-  const { renderToStaticMarkup } = require('react-dom/server');
-  const markup = (component, props) => renderToStaticMarkup(React.createElement(component, props));
-  const noop = () => {};
-  const Tab = require('../src/renderer/views/actions/tab/ActionsTab.tsx');
-  const TabController = require('../src/renderer/views/actions/tab/controller.ts');
-  const Dialogs = require('../src/renderer/views/actions/tab/dialogs.tsx');
-  const DialogMarkup = require('../testing/actions-dialog-markup.tsx');
-  const Run = require('../src/renderer/views/actions/run/RunPage.tsx');
-  const Job = require('../src/renderer/views/actions/run/JobPage.tsx');
-  const Manage = require('../src/renderer/views/actions/manage/ManageView.tsx');
-  const { ManageController } = require('../src/renderer/views/actions/manage/controller.ts');
-  const runKey = (runId, attempt) => `${runId}@${attempt || ''}`;
-  // What the legacy repository data held beside the tab's: the run pages' entries (in `extra`, where the
-  // sidebar and the polling read them), their logs, and Management's readings.
-  const prefixed = (extra, prefix) => ({ set: (key, value) => extra.set(`${prefix}${key}`, value), get: key => extra.get(`${prefix}${key}`) });
-  const actRepoData = (remote = null) => {
-    const data = TabController.actRepoData(remote);
-    const entry = () => TabController.actEntry();
-    return Object.assign(data, {
-      run: prefixed(data.extra, 'run:'), job: prefixed(data.extra, 'job:'),
-      openSteps: new Map(), stepLogs: new Map(), foldedGroups: new Map(), timestamps: false, logSearch: '',
-      caches: { opts: { ref: '', key: '', sort: 'last_accessed_at', direction: 'desc', page: 1 }, entry: entry() },
-      runners: entry(), deployments: { environment: null, entry: entry(), more: [] },
-    });
-  };
-  const manage = (page, component) => (data) => {
-    const host = { projectId: 'p1', repoPath: '/repo', remote: () => null, canWrite: () => !!data.repo?.canWrite, setNotice: noop, setRate: noop, loaded: noop, setDialogOpen: noop, refreshSoon: noop, openRun: noop, retry: noop, openGitHubPage: noop, openLink: noop };
-    const snap = { page, caches: data.caches, runners: data.runners, deployments: data.deployments };
-    return markup(component, { controller: new ManageController(host, page), snap });
-  };
-  return {
-    window: globalThis.window,
-    actRepoData,
-    actRunKey: runKey,
-    actRunRowHtml: (run, { now = new Date() } = {}) => markup(Tab.RunRow, { run, now }),
-    actRunMenuItems: Dialogs.actRunMenuItems,
-    actCountText: Tab.countText,
-    actRunsListHtml: (data, entry) => markup(Tab.RunsList, { data, entry }),
-    actSideHtml: (data, { showAll = false } = {}) => { data.sideAll = showAll; return markup(Tab.Sidebar, { data }); },
-    actWorkflowHeadHtml: (data, workflow, form) => markup(Tab.WorkflowHead, { data, workflow, form: form || undefined }),
-    actDispatchFieldHtml: DialogMarkup.actDispatchFieldHtml,
-    actDispatchFieldsHtml: DialogMarkup.actDispatchFieldsHtml,
-    actPollDelay: TabController.actPollDelay,
-    actGraphHtml: (graph, { open = new Set(), zoom = 1, workflow = null } = {}) => markup(Run.GraphBody, { graph, open, zoom, workflow, onAct: noop }),
-    actFitZoom: Run.fitZoom,
-    actAnnotationsHtml: (byJob, jobs, { sha = '', title = 'Annotations' } = {}) => markup(Run.Annotations, { byJob, jobs, sha, title, onAct: noop }),
-    actArtifactsHtml: (artifacts, { canWrite = false, now = new Date() } = {}) => markup(Run.Artifacts, { artifacts, canWrite, now, onAct: noop }),
-    actRunWaitsHtml: (answer, { canWrite = false, now = new Date() } = {}) => markup(Run.Waits, { answer, canWrite, now, onAct: noop }),
-    actRunHeadHtml: (answer, { canWrite = false } = {}) => markup(Run.RunHead, { answer, canWrite, onAct: noop }),
-    actUsageHtml: (answer, now = new Date()) => markup(Run.Usage, { answer, now }),
-    actLogHtml: (text, { stepKey = '', open = new Set(), timestamps = false, search = '' } = {}) => markup(Job.Log, { text, stepKey, open, timestamps, search, onAct: noop }),
-    actStepsHtml: (job, data, { now = new Date() } = {}) => markup(Job.Steps, {
-      job, open: data.openSteps.get(String(job.id)) || new Set(), logs: data.stepLogs, folded: data.foldedGroups,
-      timestamps: data.timestamps, search: data.logSearch, now, onAct: noop,
-    }),
-    actJobHeadHtml: (job, run, { canWrite = false, now = new Date() } = {}) => markup(Job.JobHead, { job, run, canWrite, now, onAct: noop }),
-    actCachesHtml: manage('caches', Manage.CachesPage),
-    actRunnersHtml: manage('runners', Manage.RunnersPage),
-    actDeploymentsHtml: manage('deployments', Manage.DeploymentsPage),
-    actDeploymentState: Manage.deploymentState,
-  };
-}
-
-const ctx = loadContext();
-const NOW = new Date('2026-01-10T12:00:00Z');
-const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
-
-function run(extra = {}) {
-  return {
-    id: 900, number: 42, attempt: 1, title: 'Fix the widget', workflowId: 11, workflow: 'CI', path: '.github/workflows/ci.yml',
-    event: 'push', status: 'completed', conclusion: 'success', branch: 'main', sha: SHA, actor: 'dev-one', triggeringActor: 'dev-one',
-    headRepository: 'acme/widgets', fromFork: false, pullRequests: [], createdAt: '2026-01-10T11:00:00Z', startedAt: '2026-01-10T11:00:00Z',
-    updatedAt: '2026-01-10T11:03:08Z', url: 'https://github.com/acme/widgets/actions/runs/900', ...extra,
-  };
-}
-
-function job(id, name, extra = {}) {
-  return { id, name, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:01:00Z', url: `https://github.com/acme/widgets/actions/runs/900/job/${id}`, labels: [], steps: [], ...extra };
-}
-
-function repoData(extra = {}) {
-  const data = ctx.actRepoData(null);
-  data.repo = { nameWithOwner: 'acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets', canWrite: true, isAdmin: false, defaultBranch: 'main' };
-  return Object.assign(data, extra);
-}
+const { ctx, run, NOW, repoData, job, SHA } = require('./helpers/actions-view-world');
 
 // --- The runs ---
 
-test('a run\'s row says its state, its title and what started it, as GitHub\'s list does', () => {
+test("a run's row says its state, its title and what started it, as GitHub's list does", () => {
   const html = ctx.actRunRowHtml(run({ conclusion: 'failure' }), { now: NOW });
   assert.match(html, /act-state--failure/);
   assert.match(html, /aria-label="failed: Fix the widget"/);
@@ -118,7 +30,7 @@ test('a run\'s row says its state, its title and what started it, as GitHub\'s l
 });
 
 test('a run\'s "…" offers only what the account may do', () => {
-  const keys = (r, canWrite) => JSON.parse(JSON.stringify(ctx.actRunMenuItems(r, { canWrite }))).map(i => i.key || '—');
+  const keys = (r, canWrite) => JSON.parse(JSON.stringify(ctx.actRunMenuItems(r, { canWrite }))).map((i) => i.key || '—');
   assert.deepEqual(keys(run(), false), ['view-file', '—', 'web', 'browser']);
   assert.deepEqual(keys(run(), true), ['view-file', 'rerun', '—', 'web', 'browser', '—', 'delete']);
   assert.deepEqual(keys(run({ conclusion: 'failure' }), true), ['view-file', 'rerun', 'rerun-failed', '—', 'web', 'browser', '—', 'delete']);
@@ -126,7 +38,7 @@ test('a run\'s "…" offers only what the account may do', () => {
   assert.ok(keys(run({ conclusion: 'action_required' }), true).includes('approve'));
 });
 
-test('the count over the list is GitHub\'s, capped at 2,500+, and says when the free words filter a page', () => {
+test("the count over the list is GitHub's, capped at 2,500+, and says when the free words filter a page", () => {
   const data = repoData();
   assert.equal(ctx.actCountText(data, { data: { total: 31000, runs: [] } }), '2,500+ workflow runs');
   assert.equal(ctx.actCountText(data, { data: { total: 1, runs: [] } }), '1 workflow run');
@@ -170,7 +82,7 @@ test('the sidebar lists the workflows, the disabled ones marked, and Management'
   assert.doesNotMatch(ctx.actSideHtml(data, { showAll: true }), /Show more workflows/);
 });
 
-test('a workflow\'s page offers Run workflow and Enable only to those who may, and says why it is off', () => {
+test("a workflow's page offers Run workflow and Enable only to those who may, and says why it is off", () => {
   const workflow = { id: 11, name: 'Deploy', file: 'deploy.yml', path: '.github/workflows/deploy.yml', state: 'active', dynamic: false };
   const form = { data: { available: true, schedule: [{ cron: '0 3 * * *', timezone: 'Europe/Rome' }] } };
   const writer = ctx.actWorkflowHeadHtml(repoData(), workflow, form);
@@ -217,7 +129,10 @@ test('the view reads again every 30 s on a list, every 5 s on a running run, nev
 const AM = () => ctx.window.ActionsModel;
 
 test('the graph draws a matrix as a group, its jobs on demand, and jobs not started as waiting', () => {
-  const yamlJobs = [{ key: 'build', needs: [], matrix: true }, { key: 'deploy', needs: ['build'] }];
+  const yamlJobs = [
+    { key: 'build', needs: [], matrix: true },
+    { key: 'deploy', needs: ['build'] },
+  ];
   const jobs = [job(1, 'build (linux)'), job(2, 'build (mac)', { status: 'in_progress', conclusion: null, completedAt: null })];
   const graph = AM().graphLayout(yamlJobs, jobs, NOW.getTime());
   const closed = ctx.actGraphHtml(graph, { open: new Set(), zoom: 1 });
@@ -232,19 +147,30 @@ test('the graph draws a matrix as a group, its jobs on demand, and jobs not star
   assert.equal(ctx.actGraphHtml({ columns: [], edges: [], nodes: [] }), '');
 });
 
-test('Fit measures the graph\'s columns, so pressing it again keeps the same zoom', () => {
+test("Fit measures the graph's columns, so pressing it again keeps the same zoom", () => {
   // A graph as Chromium lays it out: the columns keep their place at any zoom, the graph itself grows
   // to fill its room (min-width: 100%) as it is zoomed out.
   const scroller = (columnsEnd, zoom) => {
     const graph = {
       style: { zoom },
-      get scrollWidth() { return Math.max(columnsEnd, Math.round(888 / this.style.zoom)); },
+      get scrollWidth() {
+        return Math.max(columnsEnd, Math.round(888 / this.style.zoom));
+      },
       // Away from zoom 1 the snapped borders move the last column's end.
-      lastElementChild: { offsetWidth: 220, get offsetLeft() { return columnsEnd - 220 - (graph.style.zoom === 1 ? 0 : 8); } },
+      lastElementChild: {
+        offsetWidth: 220,
+        get offsetLeft() {
+          return columnsEnd - 220 - (graph.style.zoom === 1 ? 0 : 8);
+        },
+      },
     };
     return { clientWidth: 888, querySelector: () => graph };
   };
-  for (const [columnsEnd, fit] of [[484, 1], [1386, 0.61], [4000, 0.4]]) {
+  for (const [columnsEnd, fit] of [
+    [484, 1],
+    [1386, 0.61],
+    [4000, 0.4],
+  ]) {
     for (const zoom of [1.6, 1, 0.7, fit, 0.4]) {
       const room = scroller(columnsEnd, zoom);
       assert.equal(ctx.actFitZoom(room), fit);
@@ -254,174 +180,26 @@ test('Fit measures the graph\'s columns, so pressing it again keeps the same zoo
   assert.equal(ctx.actFitZoom(null), 1);
 });
 
-test('annotations are counted by level and grouped by job; GitHub\'s own notices on .github have no file', () => {
+test("annotations are counted by level and grouped by job; GitHub's own notices on .github have no file", () => {
   const jobs = [job(1, 'lint'), job(2, 'test')];
-  const html = ctx.actAnnotationsHtml({
-    1: { items: [{ level: 'failure', title: 'ESLint', message: 'no-unused-vars', path: 'src/a.js', startLine: 4 }], total: 1 },
-    2: { items: [{ level: 'notice', message: 'Ubuntu moves', path: '.github', startLine: 1 }, { level: 'notice', message: 'two', path: '' }], total: 5 },
-  }, jobs, { sha: SHA });
+  const html = ctx.actAnnotationsHtml(
+    {
+      1: { items: [{ level: 'failure', title: 'ESLint', message: 'no-unused-vars', path: 'src/a.js', startLine: 4 }], total: 1 },
+      2: {
+        items: [
+          { level: 'notice', message: 'Ubuntu moves', path: '.github', startLine: 1 },
+          { level: 'notice', message: 'two', path: '' },
+        ],
+        total: 5,
+      },
+    },
+    jobs,
+    { sha: SHA },
+  );
   assert.match(html, /1 error and 2 notices/);
   assert.match(html, /data-act="open-annotation" data-path="src\/a.js" data-line="4"/);
   assert.match(html, /src\/a\.js#L4/);
   assert.doesNotMatch(html, /data-path="\.github"/);
   assert.match(html, /3 more annotations on GitHub/);
   assert.equal(ctx.actAnnotationsHtml({}, jobs), '');
-});
-
-test('artifacts: delete only for those who may write; their digest shortened', () => {
-  const artifacts = [{ id: 7, name: 'coverage', size: 2048, digest: 'sha256:0123456789abcdef0123456789', expiresAt: '2026-04-01T00:00:00Z' }];
-  const writer = ctx.actArtifactsHtml(artifacts, { canWrite: true, now: NOW });
-  assert.match(writer, /data-act="artifact-download" data-name="coverage"/);
-  assert.match(writer, /data-act="artifact-delete" data-id="7"/);
-  assert.match(writer, /2 KB/);
-  assert.match(writer, /sha256:0123456789ab…/);
-  assert.doesNotMatch(ctx.actArtifactsHtml(artifacts, { canWrite: false, now: NOW }), /artifact-delete/);
-  assert.equal(ctx.actArtifactsHtml([]), '');
-});
-
-test('what a run waits for: a fork\'s approval, a review of its deployments, its place in a concurrency group', () => {
-  const answer = {
-    run: run({ status: 'waiting', conclusion: null }),
-    pendingDeployments: [{ environment: { id: 5, name: 'production' }, waitTimer: 0, canApprove: true, reviewers: [{ type: 'User', name: 'dev-two' }] }],
-    approvals: [{ state: 'approved', user: 'dev-two', comment: 'Go', environments: ['staging'] }],
-    concurrency: [{ name: 'deploy', members: [{ runId: 899, position: 0 }, { runId: 900, position: 1 }] }],
-  };
-  const html = ctx.actRunWaitsHtml(answer, { canWrite: true, now: NOW });
-  assert.match(html, /production needs approval to start deploying changes/);
-  assert.match(html, /data-act="review-deployments"/);
-  assert.match(html, /reviewers: dev-two/);
-  assert.match(html, /<strong>dev-two<\/strong> approved staging: Go/);
-  assert.match(html, /concurrency group <code>deploy<\/code> \(position 2 of 2\)/);
-  answer.pendingDeployments[0].canApprove = false;
-  assert.match(ctx.actRunWaitsHtml(answer, { now: NOW }), /You are not one of their reviewers/);
-  const fork = ctx.actRunWaitsHtml({ run: run({ conclusion: 'action_required' }) }, { canWrite: true, now: NOW });
-  assert.match(fork, /data-act="approve-fork"/);
-  assert.doesNotMatch(ctx.actRunWaitsHtml({ run: run({ conclusion: 'action_required' }) }, { canWrite: false, now: NOW }), /data-act="approve-fork"/);
-});
-
-test('a run\'s head: attempts, Re-run jobs once it has finished, Cancel while it runs, only for those who may', () => {
-  const done = ctx.actRunHeadHtml({ run: run(), attempt: 2, attempts: 3 }, { canWrite: true, now: NOW });
-  assert.match(done, /Attempt #2/);
-  assert.match(done, /data-act="rerun-menu"/);
-  assert.doesNotMatch(done, /data-act="cancel-run"/);
-  assert.match(ctx.actRunHeadHtml({ run: run(), attempt: 3, attempts: 3 }, { canWrite: true }), /Latest #3/);
-  const running = ctx.actRunHeadHtml({ run: run({ status: 'in_progress', conclusion: null }), attempt: 1, attempts: 1 }, { canWrite: true });
-  assert.match(running, /data-act="cancel-run"/);
-  assert.doesNotMatch(running, /rerun-menu|attempt-menu/);
-  assert.doesNotMatch(ctx.actRunHeadHtml({ run: run(), attempt: 1, attempts: 1 }, { canWrite: false }), /rerun-menu|cancel-run/);
-});
-
-test('Usage lists each job\'s run time and the total', () => {
-  const html = ctx.actUsageHtml({ jobs: [job(1, 'a'), job(2, 'b', { startedAt: null, completedAt: null })] }, NOW);
-  assert.match(html, /a<\/span><span role="cell">1m 0s/);
-  assert.match(html, /b<\/span><span role="cell">–/);
-  assert.match(html, /act-tfoot[^]*1m 0s/);
-});
-
-// --- A job ---
-
-test('a log\'s groups start closed, the search opens them and marks what it finds, timestamps show on demand', () => {
-  const text = '2026-01-10T11:00:01.0000000Z ##[group]Run npm test\n2026-01-10T11:00:02.0000000Z inside the group\n2026-01-10T11:00:03.0000000Z ##[endgroup]\n2026-01-10T11:00:04.0000000Z ##[error]Process completed with exit code 1.\n';
-  const closed = ctx.actLogHtml(text, { stepKey: '31/3' });
-  assert.match(closed, /data-act="log-group" data-step-key="31\/3" data-line="0"/);
-  assert.match(closed, /▸ Run npm test/);
-  assert.doesNotMatch(closed, /inside the group/);
-  assert.match(closed, /act-log--error/);
-  assert.doesNotMatch(closed, /act-log-time/);
-  const open = ctx.actLogHtml(text, { stepKey: '31/3', open: new Set([0]), timestamps: true });
-  assert.match(open, /▾ Run npm test/);
-  assert.match(open, /inside the group/);
-  // The time on this computer's clock, GitHub's own in the tooltip.
-  const local = new Date('2026-01-10T11:00:02Z');
-  const two = n => String(n).padStart(2, '0');
-  assert.ok(open.includes(`<span class="act-log-time" title="2026-01-10T11:00:02.0000000Z">${two(local.getHours())}:${two(local.getMinutes())}:${two(local.getSeconds())}</span>`));
-  const found = ctx.actLogHtml(text, { stepKey: '31/3', search: 'INSIDE' });
-  assert.match(found, /<mark class="act-hit">inside<\/mark> the group/);
-  const long = Array.from({ length: 4100 }, (_, i) => `line ${i}`).join('\n');
-  const end = ctx.actLogHtml(long);
-  assert.match(end, /The first 100 lines are left out/);
-  assert.match(end, /line 4099/);
-  assert.doesNotMatch(end, />line 99</);
-});
-
-test('a job\'s steps: the one running offers GitHub\'s live log, a finished one its log or a retry', () => {
-  const data = repoData();
-  const theJob = job(31, 'test', {
-    status: 'in_progress', conclusion: null, completedAt: null,
-    steps: [
-      { number: 1, name: 'Set up job', status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:00:02Z' },
-      { number: 2, name: 'Run tests', status: 'in_progress', conclusion: null, startedAt: '2026-01-10T11:00:02Z', completedAt: null },
-      { number: 3, name: 'Upload', status: 'completed', conclusion: 'failure' },
-    ],
-  });
-  data.openSteps.set('31', new Set([1, 2, 3]));
-  data.stepLogs.set('31/1', { text: 'hello\n', truncated: false });
-  data.stepLogs.set('31/3', { error: 'GitHub said no' });
-  const html = ctx.actStepsHtml(theJob, data, { now: NOW });
-  assert.match(html, /data-step-log="31\/1"/);
-  assert.match(html, /This step is running/);
-  assert.match(html, /Follow live on GitHub/);
-  assert.match(html, /GitHub said no <button[^>]*data-act="step-log-retry" data-step="3"/);
-  assert.match(html, /aria-expanded="true"/);
-});
-
-test('a job\'s head says how it went and offers Re-run only once the run has finished, to those who may', () => {
-  const done = ctx.actJobHeadHtml(job(31, 'test', { runnerName: 'GitHub Actions 7', runnerGroup: 'GitHub Actions', labels: ['ubuntu-latest'] }), run(), { canWrite: true, now: NOW });
-  assert.match(done, /succeeded .* in 1m 0s/);
-  assert.match(done, /data-act="rerun-job" data-id="31"/);
-  assert.match(done, /Runner: GitHub Actions 7 · GitHub Actions · <span class="act-label">ubuntu-latest<\/span>/);
-  assert.doesNotMatch(ctx.actJobHeadHtml(job(31, 'test'), run({ status: 'in_progress', conclusion: null }), { canWrite: true, now: NOW }), /rerun-job/);
-  assert.doesNotMatch(ctx.actJobHeadHtml(job(31, 'test'), run(), { canWrite: false, now: NOW }), /rerun-job/);
-});
-
-// --- Management ---
-
-test('caches: their total, a delete for those who may write, and an empty list in words', () => {
-  const data = repoData();
-  data.caches.entry.data = { caches: [{ id: 44, key: 'npm-linux-abc', ref: 'refs/heads/main', version: 'v', size: 4 * 1024 * 1024, lastAccessedAt: '2026-01-10T10:00:00Z' }], total: 1, perPage: 30, usage: { count: 1, size: 4 * 1024 * 1024 } };
-  const html = ctx.actCachesHtml(data, { now: NOW });
-  assert.match(html, /1 cache · 4 MB in all/);
-  assert.match(html, /data-act="cache-delete" data-id="44"/);
-  assert.match(html, /<span class="act-branch">main<\/span>/);
-  data.repo.canWrite = false;
-  assert.doesNotMatch(ctx.actCachesHtml(data, { now: NOW }), /cache-delete/);
-  data.caches.entry.data = { caches: [], total: 0, usage: null };
-  assert.match(ctx.actCachesHtml(data), /This repository has no caches/);
-  data.caches.opts.key = 'npm';
-  assert.match(ctx.actCachesHtml(data), /No caches match/);
-});
-
-test('runners: their admins see them, Idle, Active or Offline; anyone else is told why not', () => {
-  const data = repoData();
-  data.runners.data = { admin: false, runners: [] };
-  assert.match(ctx.actRunnersHtml(data), /to its admins only/);
-  assert.doesNotMatch(ctx.actRunnersHtml(data), /New self-hosted runner/);
-  data.runners.data = { admin: true, runners: [
-    { id: 1, name: 'mac-mini', os: 'macOS', status: 'idle', labels: [{ name: 'self-hosted', custom: false }, { name: 'gpu', custom: true }] },
-    { id: 2, name: 'old', os: 'Linux', status: 'offline', labels: [] },
-  ] };
-  const html = ctx.actRunnersHtml(data);
-  assert.match(html, /act-runner-status--idle">● Idle/);
-  assert.match(html, /act-runner-status--offline">● Offline/);
-  assert.match(html, /act-label act-label--custom">gpu/);
-  assert.match(html, /New self-hosted runner/);
-});
-
-test('deployments: a log on GitHub Actions opens in the view, another one as a page', () => {
-  const data = repoData();
-  data.deployments.entry.data = {
-    totalCount: 2, hasNextPage: true, endCursor: 'c2',
-    environments: [{ id: 5, name: 'production', active: { id: 81, ref: 'main', sha: SHA, createdAt: '2026-01-09T00:00:00Z', creator: 'dev-one', environmentUrl: 'https://widgets.example' } }],
-    deployments: [
-      { id: 81, environment: 'production', state: 'active', status: 'success', ref: 'main', sha: SHA, creator: 'dev-one', createdAt: '2026-01-09T00:00:00Z', actions: { runId: 900, jobId: 31 }, logUrl: 'https://github.com/acme/widgets/actions/runs/900/job/31' },
-      { id: 80, environment: 'production', state: 'inactive', status: 'inactive', ref: 'main', sha: SHA, actions: null, logUrl: 'https://ci.example/80' },
-    ],
-  };
-  const html = ctx.actDeploymentsHtml(data, { now: NOW });
-  assert.match(html, /data-act="deploy-log" data-run="900" data-job="31"/);
-  assert.match(html, /data-act="link-view" data-url="https:\/\/ci.example\/80"/);
-  assert.match(html, /Active deployments/);
-  assert.match(html, /data-act="deploy-more"/);
-  assert.equal(ctx.actDeploymentState({ state: 'active' }).bucket, 'success');
-  assert.equal(ctx.actDeploymentState({ state: 'inactive', status: 'failure' }).bucket, 'failure');
 });

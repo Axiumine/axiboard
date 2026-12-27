@@ -68,7 +68,7 @@ test('Merge forwards refType/remote through to the merge action, so qualifyRef c
   assert.equal(runCalls[0].params.remote, 'origin');
 });
 
-test('Rebase forwards the upstream\'s refType/remote through to the rebase action', async () => {
+test("Rebase forwards the upstream's refType/remote through to the rebase action", async () => {
   const { runCalls } = setup();
   const promise = dialogs.gitGraphShowRebaseDialog({ projectId: 'p', folderPath: '/r', currentBranch: 'main', upstream: 'feature', upstreamLabel: 'feature', upstreamRefType: 'branch' });
   openDialogNode().querySelector('.gg-dialog-primary').onclick();
@@ -160,7 +160,7 @@ test('Add Tag\'s "push to remote" step calls pushTag with tagName/remotes, match
   dialog.querySelector('#gg-addtag-push').checked = true;
   dialog.querySelector('.gg-dialog-primary').onclick();
   await promise;
-  const pushCall = runCalls.find(c => c.actionId === 'pushTag');
+  const pushCall = runCalls.find((c) => c.actionId === 'pushTag');
   assert.deepEqual(pushCall.params, { tagName: 'v1', remotes: ['origin'] });
 });
 
@@ -245,7 +245,7 @@ test('Add Tag offers to replace an existing tag on collision, then retries', asy
     confirm: () => true,
     runGitGraphAction: ({ actionId }) => {
       call++;
-      if (actionId === 'addTag' && call === 1) return { error: 'fatal: tag \'v1\' already exists' };
+      if (actionId === 'addTag' && call === 1) return { error: "fatal: tag 'v1' already exists" };
       return { ok: true };
     },
   });
@@ -254,14 +254,17 @@ test('Add Tag offers to replace an existing tag on collision, then retries', asy
   dialog.querySelector('#gg-addtag-name').value = 'v1';
   dialog.querySelector('.gg-dialog-primary').onclick();
   const result = await promise;
-  assert.deepEqual(runCalls.map(c => c.actionId), ['addTag', 'deleteTag', 'addTag']);
+  assert.deepEqual(
+    runCalls.map((c) => c.actionId),
+    ['addTag', 'deleteTag', 'addTag'],
+  );
   assert.deepEqual(result, { ok: true });
 });
 
 test('Add Tag leaves the dialog open with an inline error when the user declines to replace', async () => {
   const { runCalls } = setup({
     confirm: () => false,
-    runGitGraphAction: () => ({ error: 'fatal: tag \'v1\' already exists' }),
+    runGitGraphAction: () => ({ error: "fatal: tag 'v1' already exists" }),
   });
   dialogs.gitGraphShowAddTagDialog({ projectId: 'p', folderPath: '/r', commitHash: 'h' });
   const dialog = openDialogNode();

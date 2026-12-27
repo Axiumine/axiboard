@@ -51,50 +51,84 @@ const MAX_CHARS = 160;
 const MAX_NAME_WORDS = 12;
 const CUT = [/\.{2}/u, /[,\-–—]\s*$/u];
 /** A voice that trails off, or was cut. A "?" is none: "can you open Settings?". */
-export const wasCut = (text: string): boolean => CUT.some(sign => sign.test(text));
+export const wasCut = (text: string): boolean => CUT.some((sign) => sign.test(text));
 
 // --- The words of the tables ---
 
-const each = (first: readonly string[], second: readonly string[]): string[] => first.flatMap(one => second.map(two => `${one} ${two}`));
+const each = (first: readonly string[], second: readonly string[]): string[] => first.flatMap((one) => second.map((two) => `${one} ${two}`));
 
 const FIRST = phrases(...AROUND, ...BEFORE, 'adesso', 'ora', 'now');
 const LAST = phrases(...AROUND, 'adesso', 'ora', 'subito', 'now', 'right now');
 /** A request, for all its question mark. */
 const CAN_YOU = ['puoi', 'mi puoi', 'potresti', 'mi potresti', 'can you', 'could you', 'would you'];
-const POLITE = phrases(...CAN_YOU, 'vorrei', 'voglio', 'mi', 'I want to', 'I\'d like to', 'I would like to', 'let\'s');
+const POLITE = phrases(...CAN_YOU, 'vorrei', 'voglio', 'mi', 'I want to', "I'd like to", 'I would like to', "let's");
 const OPEN = ['apri', 'aprimi', 'apri pure', 'aprire', 'aprirmi', 'open', 'open up'];
 const MAKE = ['crea', 'creami', 'creare', 'avvia', 'avviami', 'avviare', 'inizia', 'iniziare', 'fai', 'fammi', 'lancia', 'start', 'begin', 'create', 'make', 'launch'];
 const START = phrases(...OPEN, ...MAKE);
 const GO = phrases(
-  ...OPEN, 'vai', 'vai pure', 'andiamo', 'andare', 'portami', 'porti', 'portarmi', 'passa', 'passare', 'torna', 'tornare', 'spostati', 'go', 'go back', 'take me', 'bring me', 'switch', 'jump',
-  'mostra', 'mostrami', 'mostri', 'mostrare', 'mostrarmi', 'fammi vedere', 'fai vedere', 'vedere', 'visualizza', 'show', 'show me', 'let me see', 'see', 'display',
+  ...OPEN,
+  'vai',
+  'vai pure',
+  'andiamo',
+  'andare',
+  'portami',
+  'porti',
+  'portarmi',
+  'passa',
+  'passare',
+  'torna',
+  'tornare',
+  'spostati',
+  'go',
+  'go back',
+  'take me',
+  'bring me',
+  'switch',
+  'jump',
+  'mostra',
+  'mostrami',
+  'mostri',
+  'mostrare',
+  'mostrarmi',
+  'fammi vedere',
+  'fai vedere',
+  'vedere',
+  'visualizza',
+  'show',
+  'show me',
+  'let me see',
+  'see',
+  'display',
 );
-const ARTICLES = phrases(
-  'il', 'lo', 'la', 'l', 'i', 'gli', 'le', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'a', 'ad', 'nel', 'nella', 'nello', 'nei', 'in', 'su', 'sul', 'sulla',
-  'the', 'to', 'to the', 'into', 'into the', 'on the', 'my', 'to my',
-);
+const ARTICLES = phrases('il', 'lo', 'la', 'l', 'i', 'gli', 'le', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'a', 'ad', 'nel', 'nella', 'nello', 'nei', 'in', 'su', 'sul', 'sulla', 'the', 'to', 'to the', 'into', 'into the', 'on the', 'my', 'to my');
 /** Between a noun and the name after it: "la sessione di login", "the project called Girasole". */
 const JOINS = phrases('di', 'del', 'dello', 'della', 'dell', 'dei', 'delle', 'chiamato', 'chiamata', 'che si chiama', 'of', 'of the', 'for', 'for the', 'called', 'named', 'about');
 const OF = [...JOINS, ...phrases('in', 'nel', 'nello', 'nella', 'in the')];
 
 const NOUNS: Readonly<Record<Kind, readonly Words[]>> = {
-  project: phrases('progetto', 'project'), session: phrases('sessione', 'session'), file: phrases('file'), phase: phrases('fase', 'phase'), todo: phrases('todo', 'to do'),
+  project: phrases('progetto', 'project'),
+  session: phrases('sessione', 'session'),
+  file: phrases('file'),
+  phase: phrases('fase', 'phase'),
+  todo: phrases('todo', 'to do'),
 };
 const TAB = phrases('scheda', 'tab', 'pagina', 'page');
 
 const CLIS: Readonly<Record<Cli, readonly string[]>> = {
-  claude: ['Claude', 'Claude Code', 'Claud', 'Clode', 'Cloud Code'], codex: ['Codex', 'Codecs', 'Code X'], opencode: ['OpenCode', 'Open Code'],
+  claude: ['Claude', 'Claude Code', 'Claud', 'Clode', 'Cloud Code'],
+  codex: ['Codex', 'Codecs', 'Code X'],
+  opencode: ['OpenCode', 'Open Code'],
 };
-const CLI_SAID = keysOf(CLIS).flatMap(cli => phrases(...CLIS[cli], ...each(['con', 'di', 'su', 'with', 'using', 'on'], CLIS[cli])).map(said => ({ cli, said })));
+const CLI_SAID = keysOf(CLIS).flatMap((cli) => phrases(...CLIS[cli], ...each(['con', 'di', 'su', 'with', 'using', 'on'], CLIS[cli])).map((said) => ({ cli, said })));
 const A = phrases('una', 'un', 'a', 'an');
 const NEW = phrases('nuova', 'altra', 'vuota', 'new', 'another', 'empty', 'fresh');
 const HERE = phrases('qui', 'here', ...each(['in', 'nel', 'per', 'for'], ['questo progetto', 'this project']));
 const WHERE = phrases('in', 'nel', 'nello', 'nella', 'per', 'per il', 'su', 'sul', 'dentro', 'in the', 'on', 'on the', 'for', 'for the', 'inside');
 
-const bySaid = (places: readonly Place[]): ReadonlyMap<string, Place> => new Map(places.flatMap(place => place.said.map(said => [plain(said), place] as const)));
+const bySaid = (places: readonly Place[]): ReadonlyMap<string, Place> => new Map(places.flatMap((place) => place.said.map((said) => [plain(said), place] as const)));
 const PLACE_SAID = bySaid(PLACES);
 /** Whole, with the verb. */
-const ACTION_SAID = bySaid([...ACTIONS, ...MADE.map(place => ({ ...place, said: each(MAKE, place.said) }))]);
+const ACTION_SAID = bySaid([...ACTIONS, ...MADE.map((place) => ({ ...place, said: each(MAKE, place.said) }))]);
 
 /** Without what may be said before a request. */
 function begun(words: Words): Words {
@@ -113,10 +147,10 @@ const isOneOf = (words: Words, of: readonly Words[]): boolean => past(words, of)
 
 /** The same name with and without an article. */
 function namesIn(words: Words): Words[] {
-  const all = [words, skip(words, ARTICLES)].filter(name => name.length > 0 && name.length <= MAX_NAME_WORDS);
-  return [...new Map(all.map(name => [name.join(' '), name])).values()];
+  const all = [words, skip(words, ARTICLES)].filter((name) => name.length > 0 && name.length <= MAX_NAME_WORDS);
+  return [...new Map(all.map((name) => [name.join(' '), name])).values()];
 }
-const said = (names: readonly Words[]): string[] => [...new Set(names.map(name => name.join(' ')))];
+const said = (names: readonly Words[]): string[] => [...new Set(names.map((name) => name.join(' ')))];
 
 /** What a noun gives the name of, before it ("progetto Girasole") or after it ("the Girasole project"); none when it stands alone. */
 function namedBy(noun: readonly Words[], words: Words): Words[] {
@@ -128,7 +162,7 @@ function namedBy(noun: readonly Words[], words: Words): Words[] {
 
 /** The project that is named, with the noun or without. */
 function projectIn(words: Words): Said | null {
-  if (namesIn(words).some(name => isOneOf(name, NOUNS.project))) return null;
+  if (namesIn(words).some((name) => isOneOf(name, NOUNS.project))) return null;
   const named = namedBy(NOUNS.project, words);
   const names = said(named.length ? named : namesIn(words));
   return names.length ? { names } : null;
@@ -136,12 +170,19 @@ function projectIn(words: Words): Said | null {
 
 // --- A new session ---
 
-interface Piece { is: 'a' | 'new' | 'noun' | Cli; left: Words }
+interface Piece {
+  is: 'a' | 'new' | 'noun' | Cli;
+  left: Words;
+}
 
 function pieceOf(words: Words): Piece | null {
   const cli = CLI_SAID.find(({ said: named }) => past(words, [named]));
   if (cli) return { is: cli.cli, left: words.slice(cli.said.length) };
-  for (const [is, of] of [['a', A], ['new', NEW], ['noun', NOUNS.session]] as const) {
+  for (const [is, of] of [
+    ['a', A],
+    ['new', NEW],
+    ['noun', NOUNS.session],
+  ] as const) {
     const left = past(words, of);
     if (left) return { is, left };
   }
@@ -156,9 +197,9 @@ function newSession(words: Words, hasVerb: boolean): { cli: Cli | undefined; lef
     pieces.push(piece.is);
     left = piece.left;
   }
-  const [cli, ...others] = pieces.filter(is => is !== 'a' && is !== 'new' && is !== 'noun');
+  const [cli, ...others] = pieces.filter((is) => is !== 'a' && is !== 'new' && is !== 'noun');
   const isNew = pieces.includes('new') || (hasVerb && pieces.includes('a'));
-  return isNew && !others.length && pieces.filter(is => is === 'noun').length === 1 ? { cli, left } : null;
+  return isNew && !others.length && pieces.filter((is) => is === 'noun').length === 1 ? { cli, left } : null;
 }
 
 /** "In Girasole con Codex": the CLI said last, and the project before it. "In Codex" says which CLI alone. */
@@ -194,8 +235,8 @@ function tabsIn(words: Words): Reading[] {
   const called = said(namedBy(TAB, words));
   return keysOf(TABS).flatMap((tab): Reading[] => {
     const { said: alone, saidOf = alone } = TABS[tab];
-    const isAlone = alone.some(one => names.includes(plain(one))) || phrases(...alone, ...saidOf).some(one => said(namesIn(one)).some(name => called.includes(name)));
-    return [...(isAlone ? [{ do: 'tab', tab } as const] : []), ...projectsOf(words, phrases(...saidOf)).map(project => ({ do: 'tab', tab, project }) as const)];
+    const isAlone = alone.some((one) => names.includes(plain(one))) || phrases(...alone, ...saidOf).some((one) => said(namesIn(one)).some((name) => called.includes(name)));
+    return [...(isAlone ? [{ do: 'tab', tab } as const] : []), ...projectsOf(words, phrases(...saidOf)).map((project) => ({ do: 'tab', tab, project }) as const)];
   });
 }
 
@@ -204,9 +245,9 @@ function projectsOf(words: Words, tab: readonly Words[]): Said[] {
   return namesIn(words).flatMap((name) => {
     // "La scheda Git di Girasole", "the Git tab of Girasole", "Girasole's Git tab".
     const [after, before] = [skip(past(skip(name, TAB), tab) ?? [], TAB), upTo(upTo(name, TAB) ?? name, tab) ?? []];
-    const named = [past(after, OF), upTo(before, [['s']])].flatMap(project => (project && projectIn(project)) ?? []);
-    const bare = [after, before].flatMap(project => projectIn(project) ?? []);
-    return [...named, ...bare.map(project => ({ ...project, isExact: true }) as const)];
+    const named = [past(after, OF), upTo(before, [['s']])].flatMap((project) => (project && projectIn(project)) ?? []);
+    const bare = [after, before].flatMap((project) => projectIn(project) ?? []);
+    return [...named, ...bare.map((project) => ({ ...project, isExact: true }) as const)];
   });
 }
 
@@ -214,14 +255,11 @@ function goesTo(words: Words): Reading[] {
   // "Vai a": more was coming.
   if (!skip(words, ARTICLES).length) return [];
   const names = said(namesIn(words));
-  const place = names.map(name => PLACE_SAID.get(name)).find(found => found);
-  const named = keysOf(NOUNS).map(kind => ({ kind, names: said(namedBy(NOUNS[kind], words)) })).filter(({ names: those }) => those.length > 0);
-  return [
-    ...(place ? [{ do: 'place', place } as const] : []),
-    ...tabsIn(words),
-    ...named.map(({ kind, names: those }) => ({ do: 'go', kind, name: { names: those } }) as const),
-    ...(names.length ? [{ do: 'go', name: { names, isExact: true } } as const] : []),
-  ];
+  const place = names.map((name) => PLACE_SAID.get(name)).find((found) => found);
+  const named = keysOf(NOUNS)
+    .map((kind) => ({ kind, names: said(namedBy(NOUNS[kind], words)) }))
+    .filter(({ names: those }) => those.length > 0);
+  return [...(place ? [{ do: 'place', place } as const] : []), ...tabsIn(words), ...named.map(({ kind, names: those }) => ({ do: 'go', kind, name: { names: those } }) as const), ...(names.length ? [{ do: 'go', name: { names, isExact: true } } as const] : [])];
 }
 
 /** Every way to read these words, all of them, as a command. */
@@ -238,6 +276,8 @@ export function read(sentence: string): Sentence {
   const text = (afterName(sentence) ?? sentence).normalize('NFKC');
   if (text.length > MAX_CHARS || wasCut(text)) return { tries: [], isQuestion: false };
   const said = begun(plain(text).split(' '));
-  const tries = shorterAndShorter(begun(skip(said, POLITE))).map(readingsOfWords).filter(readings => readings.length > 0);
+  const tries = shorterAndShorter(begun(skip(said, POLITE)))
+    .map(readingsOfWords)
+    .filter((readings) => readings.length > 0);
   return { tries, isQuestion: text.includes('?') && !past(said, phrases(...CAN_YOU)) };
 }

@@ -6,13 +6,20 @@ import { quotaGroup, quotaTitle } from '../quotas';
 
 describe('the quotas of the status bar', () => {
   it('has a bar for each limit, named as the desktop names it, with its level', () => {
-    const group = quotaGroup('Claude', { limits: [
-      { kind: 'session', label: 'Current session', percent: 12, reset: 'at 14:00' },
-      { kind: 'weekly_all', label: 'Week (all models)', percent: 60 },
-      { kind: 'weekly_model', label: 'Week (Opus)', model: 'Opus', percent: 80 },
-      { kind: 'weekly_model', percent: 1 },
-    ] });
-    expect(group?.rows.map(({ short, percent, level }) => [short, percent, level])).toEqual([['5h', 12, 'low'], ['Week', 60, 'mid'], ['Opus', 80, 'high'], ['Week', 1, 'low']]);
+    const group = quotaGroup('Claude', {
+      limits: [
+        { kind: 'session', label: 'Current session', percent: 12, reset: 'at 14:00' },
+        { kind: 'weekly_all', label: 'Week (all models)', percent: 60 },
+        { kind: 'weekly_model', label: 'Week (Opus)', model: 'Opus', percent: 80 },
+        { kind: 'weekly_model', percent: 1 },
+      ],
+    });
+    expect(group?.rows.map(({ short, percent, level }) => [short, percent, level])).toEqual([
+      ['5h', 12, 'low'],
+      ['Week', 60, 'mid'],
+      ['Opus', 80, 'high'],
+      ['Week', 1, 'low'],
+    ]);
     expect(group?.rows[0]?.line).toBe('Claude — Current session: 12% — resets at 14:00');
     expect(group?.rows[3]?.line).toBe('Claude — Week: 1%');
   });

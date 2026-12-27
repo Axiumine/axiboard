@@ -43,7 +43,11 @@ function loginOf(entry: unknown): HostLogin | null {
 
 function parseHosts(stdout: string): HostLogin[] | null {
   let parsed: { hosts?: unknown };
-  try { parsed = JSON.parse(stdout) as { hosts?: unknown }; } catch { return null; }
+  try {
+    parsed = JSON.parse(stdout) as { hosts?: unknown };
+  } catch {
+    return null;
+  }
   if (!isList(parsed.hosts)) return null;
   const logins: HostLogin[] = [];
   for (const entry of parsed.hosts) {
@@ -79,17 +83,22 @@ export function glabHosts({ fresh = false }: { fresh?: boolean } = {}): Promise<
   if (asking && !fresh) return asking;
   const mine = readHosts();
   asking = mine;
-  void mine.finally(() => { if (asking === mine) asking = null; });
+  void mine.finally(() => {
+    if (asking === mine) asking = null;
+  });
   return mine;
 }
 
 /** The hosts the app takes as GitLab's on glab's word: every one glab holds a token for. */
 export function knownHosts(hosts: HostLogin[]): Set<string> {
-  return new Set(hosts.filter(login => login.tokenSource !== null).map(login => login.host));
+  return new Set(hosts.filter((login) => login.tokenSource !== null).map((login) => login.host));
 }
 
 /** The hosts to take as GitLab's; while glab does not tell them, none, with why. */
-export interface TrustedHosts { hosts: Set<string>; failure: GlabError | null }
+export interface TrustedHosts {
+  hosts: Set<string>;
+  failure: GlabError | null;
+}
 
 export async function trustedHosts(): Promise<TrustedHosts> {
   const listed = await glabHosts();

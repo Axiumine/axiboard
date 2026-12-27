@@ -43,11 +43,17 @@ export const execGit = (args: string[], options?: GitCommandOptions): Promise<st
 export const spawnGit = (args: string[], options?: GitSpawnOptions): Promise<string> => runners.spawnGit(args, options);
 export const commitFromStdin = (message: string, options?: GitCommandOptions): Promise<void> => runners.commitFromStdin(message, options);
 
-export function gitCtx(dir: string, ctx?: ActionContext | null): GitCommandOptions { return { cwd: dir, signal: ctx?.signal }; }
-export function gitSpawnCtx(dir: string, ctx?: ActionContext | null): GitSpawnOptions { return { cwd: dir, signal: ctx?.signal, onProgress: ctx?.onProgress }; }
+export function gitCtx(dir: string, ctx?: ActionContext | null): GitCommandOptions {
+  return { cwd: dir, signal: ctx?.signal };
+}
+export function gitSpawnCtx(dir: string, ctx?: ActionContext | null): GitSpawnOptions {
+  return { cwd: dir, signal: ctx?.signal, onProgress: ctx?.onProgress };
+}
 
 /** The params the dispatcher hands over may be missing; each action names the ones it reads (assertSafePositionalArg and friends check them before use). */
-export function args<P>(params: P | null | undefined): P | Record<string, never> { return params || {}; }
+export function args<P>(params: P | null | undefined): P | Record<string, never> {
+  return params || {};
+}
 
 /** What String() makes of a param, whatever the page sent. */
 export const shown = (value: unknown): string => String(value);

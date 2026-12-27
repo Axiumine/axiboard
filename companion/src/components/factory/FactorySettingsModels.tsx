@@ -32,7 +32,9 @@ function Control({ row, onModel, onPickOpenRouter }: { row: StageRow; onModel: (
     case 'opencode':
       return (
         <Pressable onPress={onPickOpenRouter} style={({ pressed }) => [styles.pick, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={`Model for ${row.stage}`}>
-          <Text style={[styles.pickText, control.value === undefined && { color: colors.textFaint }]} numberOfLines={1}>{control.label}</Text>
+          <Text style={[styles.pickText, control.value === undefined && { color: colors.textFaint }]} numberOfLines={1}>
+            {control.label}
+          </Text>
         </Pressable>
       );
   }
@@ -46,10 +48,7 @@ function Stage({ row, draft, onChange, onPick }: { row: StageRow; draft: Draft; 
   return (
     <View style={styles.stage}>
       <Label>{stage}</Label>
-      <SelectRow
-        title={`Provider for ${stage}`} choices={row.choices} selected={row.provider} onSelect={(next) => onChange(chooseStageProvider(draft, stage, next as StageProvider))}
-        disabledReason={(choice) => reasons.get(choice.key) ?? ''}
-      />
+      <SelectRow title={`Provider for ${stage}`} choices={row.choices} selected={row.provider} onSelect={(next) => onChange(chooseStageProvider(draft, stage, next as StageProvider))} disabledReason={(choice) => reasons.get(choice.key) ?? ''} />
       <Control row={row} onModel={model} onPickOpenRouter={() => onPick(stage)} />
       <Hint>{row.help}</Hint>
       {row.note === undefined ? null : <Hint>{row.note}</Hint>}
@@ -64,10 +63,10 @@ export function FactorySettingsModels({ draft, settings, providers, onChange }: 
   const current = picking === null ? null : rows.find((row) => row.stage === picking)?.control;
   return (
     <FieldBlock label={FIELD_TEXT.models.label} hint={FIELD_TEXT.models.hint}>
-      {rows.map((row) => <Stage key={row.stage} row={row} draft={draft} onChange={onChange} onPick={setPicking} />)}
-      {picking !== null && current?.kind === 'opencode' ? (
-        <FactoryModelPicker current={current.current} onPick={(id) => onChange(setOpenRouterModel(draft, picking, id))} onClose={() => setPicking(null)} />
-      ) : null}
+      {rows.map((row) => (
+        <Stage key={row.stage} row={row} draft={draft} onChange={onChange} onPick={setPicking} />
+      ))}
+      {picking !== null && current?.kind === 'opencode' ? <FactoryModelPicker current={current.current} onPick={(id) => onChange(setOpenRouterModel(draft, picking, id))} onClose={() => setPicking(null)} /> : null}
     </FieldBlock>
   );
 }

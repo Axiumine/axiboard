@@ -36,7 +36,7 @@ async function recover(repo: Repo): Promise<void> {
   let there = false;
   if (pushing) {
     const { target } = await findConfig(repo);
-    if (!await fetchTarget(repo, target)) throw new QueueError('failed', 'origin could not be reached.');
+    if (!(await fetchTarget(repo, target))) throw new QueueError('failed', 'origin could not be reached.');
     there = await ok(repo.git, repo.root, ['merge-base', '--is-ancestor', pushing.commit, originRef(target)]);
   }
   const refs = await updateState(repo.dir, (state, emit) => {
@@ -65,11 +65,15 @@ function take(state: State, emit: Emit, config: NativeConfig, base: string): Tak
   const ids = selectBatch(state.entries, size);
   if (!ids.length) return { paused: false, batch: state.batches, entries: [], refs, rejected };
   state.batches += 1;
-  const entries = ids.flatMap(id => state.entries.filter(entry => entry.id === id));
+  const entries = ids.flatMap((id) => state.entries.filter((entry) => entry.id === id));
   for (const entry of entries) entry.state = 'verifying';
   state.batch = {
-    number: state.batches, entries: ids, baseCommit: base, startedAt: Date.now(), currentGate: null,
-    gates: config.gates.map(gate => ({ name: gate.name, status: 'pending', elapsedSeconds: 0 })),
+    number: state.batches,
+    entries: ids,
+    baseCommit: base,
+    startedAt: Date.now(),
+    currentGate: null,
+    gates: config.gates.map((gate) => ({ name: gate.name, status: 'pending', elapsedSeconds: 0 })),
     bisection: { entries: ids, outcome: 'testing', children: [] },
   };
   return { paused: false, batch: state.batches, entries, refs, rejected };
@@ -97,7 +101,7 @@ async function pass(run: Run): Promise<Outcome> {
   const { repo } = run;
   throwIfStopped(run);
   const { target } = await findConfig(repo);
-  if (!await fetchTarget(repo, target)) throw new QueueError('failed', 'origin could not be reached.');
+  if (!(await fetchTarget(repo, target))) throw new QueueError('failed', 'origin could not be reached.');
   run.target = target;
   run.base = (await say(repo.git, repo.root, ['rev-parse', '--verify', originRef(target)])).trim();
   run.config = parseConfig((await findConfig(repo)).text);
@@ -136,12 +140,27 @@ export async function drain(repo: Repo, programs: CheckPrograms, { push, signal,
   try {
     await recover(repo);
     const run: Run = {
-      repo, programs, signal, deadline: Date.now() + (timeoutMs ?? DRAIN_MS), push: push === true,
-      target: '', base: '', config: parseConfig((await findConfig(repo)).text), folder: '', batch: 0, startedAt: 0,
-      gateRuns: 0, landed: [], rejected: [],
+      repo,
+      programs,
+      signal,
+      deadline: Date.now() + (timeoutMs ?? DRAIN_MS),
+      push: push === true,
+      target: '',
+      base: '',
+      config: parseConfig((await findConfig(repo)).text),
+      folder: '',
+      batch: 0,
+      startedAt: 0,
+      gateRuns: 0,
+      landed: [],
+      rejected: [],
     };
     return await passes(run);
   } finally {
-    try { await cleanUp(repo); } finally { held.release(); }
+    try {
+      await cleanUp(repo);
+    } finally {
+      held.release();
+    }
   }
 }

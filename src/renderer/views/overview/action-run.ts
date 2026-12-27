@@ -60,7 +60,7 @@ export async function whileHere<T>({ isHere }: Pick<Run, 'isHere'>, asked: Promi
 
 /** The main window has the sessions: it comes forward, and does there what was asked of them (runSessionsAction in actions.ts). */
 export async function askMainWindow({ project, action, sources }: Run): Promise<false> {
-  if (!await window.api.runInMainWindow('runSessionsAction', [project.id, action, sources])) throw new Error('The main window is not open.');
+  if (!(await window.api.runInMainWindow('runSessionsAction', [project.id, action, sources]))) throw new Error('The main window is not open.');
   return false;
 }
 

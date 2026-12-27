@@ -7,7 +7,18 @@ import type { UserNotification } from '@axiboard/shared/notifications-model';
 import { alertOf, missedSent, placeOf, readSent, readShown, sentId, sentOf } from '../center';
 
 const item = (id: number, extra: Partial<UserNotification> = {}): UserNotification => ({
-  id, sessionId: 's1', kind: 'agent', title: 'Tests pass', body: 'All 120', session: 'Fix the build', project: null, count: 1, box: 'unread', createdAt: id, lastAt: id, ...extra,
+  id,
+  sessionId: 's1',
+  kind: 'agent',
+  title: 'Tests pass',
+  body: 'All 120',
+  session: 'Fix the build',
+  project: null,
+  count: 1,
+  box: 'unread',
+  createdAt: id,
+  lastAt: id,
+  ...extra,
 });
 
 describe('what an agent sent, on the phone', () => {
@@ -21,7 +32,7 @@ describe('what an agent sent, on the phone', () => {
     expect(alertOf(item(7, { body: '' })).body).toBe('Fix the build');
   });
 
-  it('is told after a reconnect, oldest first, once, and never the sessions\' own', () => {
+  it("is told after a reconnect, oldest first, once, and never the sessions' own", () => {
     const unread = [item(9, { kind: 'message' }), item(8, { kind: 'finished' }), item(7), item(3)];
     const { missed, last } = missedSent(unread, 5);
     expect(missed.map((alert) => alert.notificationId)).toEqual([7, 9]);

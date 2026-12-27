@@ -88,7 +88,7 @@ describe('mountTileTree drawing', () => {
     expect(mount.root.classList.contains('tile-zoomed')).toBe(true);
     expect([leafOf(mount, 'A')?.hidden, leafOf(mount, 'B')?.hidden]).toEqual([true, false]);
     expect([leafOf(mount, 'B')?.style.left, leafOf(mount, 'B')?.style.right]).toEqual(['0px', '0px']);
-    expect(dividers(mount).every(divider => divider.hidden)).toBe(true);
+    expect(dividers(mount).every((divider) => divider.hidden)).toBe(true);
     mount.update(tree, { zoomedId: 'Z' });
     expect(mount.root.classList.contains('tile-zoomed')).toBe(false);
     expect([leafOf(mount, 'A')?.hidden, dividerAt(mount, 0).hidden]).toEqual([false, false]);
@@ -152,7 +152,7 @@ describe('a divider dragged', () => {
   it('resizes live along a row and tells the ratio when it is let go', () => {
     const { mount, divider, onRatio } = setup();
     divider.dispatchEvent(pointer('pointerdown'));
-    expect(['tile-dragging', 'tile-dragging-row'].every(name => mount.root.classList.contains(name))).toBe(true);
+    expect(['tile-dragging', 'tile-dragging-row'].every((name) => mount.root.classList.contains(name))).toBe(true);
     divider.dispatchEvent(pointer('pointermove', { clientX: 250 }));
     expect(leafOf(mount, 'A')?.style.right).toBe(`calc(75% + ${TILE_GAP}px)`);
     divider.dispatchEvent(pointer('pointerup', { clientX: 250 }));
@@ -210,8 +210,12 @@ describe('a divider dragged', () => {
 
   it('survives a pointer that cannot be captured, and a root without a size', () => {
     const { mount, divider, onRatio } = setup();
-    divider.setPointerCapture = () => { throw new Error('not active'); };
-    divider.releasePointerCapture = () => { throw new Error('not active'); };
+    divider.setPointerCapture = () => {
+      throw new Error('not active');
+    };
+    divider.releasePointerCapture = () => {
+      throw new Error('not active');
+    };
     mount.root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) });
     divider.dispatchEvent(pointer('pointerdown'));
     divider.dispatchEvent(pointer('pointermove', { clientX: 10 }));
@@ -318,8 +322,7 @@ describe('tileHasLeaf and the constants', () => {
   it('finds a session or the cards in a tree, and nothing in no tree', () => {
     const tree = split('row', leaf('A'), split('col', leaf('B'), CARDS));
     expect([tileHasLeaf(tree, 'A'), tileHasLeaf(tree, 'B'), tileHasLeaf(tree, 'cards'), tileHasLeaf(tree, 'Z')]).toEqual([true, true, true, false]);
-    expect([tileHasLeaf(leaf('A'), 'A'), tileHasLeaf(leaf('A'), 'cards'), tileHasLeaf(CARDS, 'A'), tileHasLeaf(null, 'A'), tileHasLeaf(undefined, 'A')])
-      .toEqual([true, false, false, false, false]);
+    expect([tileHasLeaf(leaf('A'), 'A'), tileHasLeaf(leaf('A'), 'cards'), tileHasLeaf(CARDS, 'A'), tileHasLeaf(null, 'A'), tileHasLeaf(undefined, 'A')]).toEqual([true, false, false, false, false]);
   });
 
   it('keeps a gap and an edge small enough to place panes', () => {

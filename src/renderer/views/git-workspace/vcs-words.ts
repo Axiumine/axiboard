@@ -5,8 +5,14 @@
 import type { MenuEntry } from '../../ui/menu-model';
 
 const WORDS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^Cherry Pick\b/, 'Graft'], [/^Revert\b/, 'Backout'], [/^Apply Stash\b/, 'Unshelve and Keep'], [/^Pop Stash\b/, 'Unshelve'],
-  [/^Drop Stash\b/, 'Delete Shelve'], [/^Stash\b/, 'Shelve'], [/^Copy Stash\b/, 'Copy Shelve'], [/\bfrom Stash\b/, 'from Shelve'],
+  [/^Cherry Pick\b/, 'Graft'],
+  [/^Revert\b/, 'Backout'],
+  [/^Apply Stash\b/, 'Unshelve and Keep'],
+  [/^Pop Stash\b/, 'Unshelve'],
+  [/^Drop Stash\b/, 'Delete Shelve'],
+  [/^Stash\b/, 'Shelve'],
+  [/^Copy Stash\b/, 'Copy Shelve'],
+  [/\bfrom Stash\b/, 'from Shelve'],
 ];
 
 const onHg = (): boolean => document.documentElement.dataset['vcs'] === 'hg';

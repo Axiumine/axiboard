@@ -38,7 +38,7 @@ export function readSent(value: unknown): UserNotification | null {
   if (!value || typeof value !== 'object') return null;
   const { kind, id, title, body, files } = value as Partial<UserNotification>;
   const whole = kind === 'sent' && typeof id === 'number' && typeof title === 'string' && typeof body === 'string' && (files === undefined || Array.isArray(files));
-  return whole ? value as UserNotification : null;
+  return whole ? (value as UserNotification) : null;
 }
 
 /** The alert a system notification was shown for: a session's, or what another device sent. */

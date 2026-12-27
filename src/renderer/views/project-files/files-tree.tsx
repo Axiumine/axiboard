@@ -20,7 +20,11 @@ import { renderTimeline } from './files-timeline';
 export const FILES_LIST_TTL_MS = 10 * 1000;
 
 /** A row of a tree, or (entry null) its empty part, which stands for the folder itself. */
-export interface ExplorerTarget { project: Project; root: string; entry: DirEntry | null }
+export interface ExplorerTarget {
+  project: Project;
+  root: string;
+  entry: DirEntry | null;
+}
 
 interface TreeRowActions {
   /** A right click on a row. */
@@ -51,7 +55,10 @@ export async function listProjectDir(project: Project, state: FilesState, rel: s
   return listing.entries;
 }
 
-interface Row { entry: DirEntry; depth: number }
+interface Row {
+  entry: DirEntry;
+  depth: number;
+}
 
 /** The entries the tree shows: every open folder's, in order. */
 async function visibleEntries(project: Project, state: FilesState): Promise<Row[]> {
@@ -77,7 +84,12 @@ function listNote(project: Project, state: FilesState, count: number): string | 
 }
 
 /** A tree being drawn. */
-interface Tree { project: Project; list: HTMLElement; state: FilesState; root: string }
+interface Tree {
+  project: Project;
+  list: HTMLElement;
+  state: FilesState;
+  root: string;
+}
 
 const focusRow = (list: HTMLElement, rel: string): void => list.querySelector<HTMLElement>(`.ws-file-row[data-rel="${CSS.escape(rel)}"]`)?.focus();
 
@@ -85,7 +97,8 @@ const focusRow = (list: HTMLElement, rel: string): void => list.querySelector<HT
 function rowActivation({ project, list, state, root }: Tree, entry: DirEntry, open: boolean): () => Promise<void> {
   return async () => {
     if (entry.type === 'directory') {
-      if (open) state.expanded.delete(entry.relativePath); else state.expanded.add(entry.relativePath);
+      if (open) state.expanded.delete(entry.relativePath);
+      else state.expanded.add(entry.relativePath);
       await renderFileTree(project, list, state);
       focusRow(list, entry.relativePath);
       return;
@@ -151,7 +164,12 @@ function rowBase(tree: Tree, { entry, depth }: Row): RowBase {
   const cut = isCut(root, entry.relativePath);
   const activate = rowActivation(tree, entry, open);
   return {
-    entry, isDir, open, cut, depth, ticked: state.selecting && state.picked.has(entry.relativePath),
+    entry,
+    isDir,
+    open,
+    cut,
+    depth,
+    ticked: state.selecting && state.picked.has(entry.relativePath),
     title: rowTitle(entry),
     twistie: twistie(isDir, open),
     icon: env.fileIconHtml(entry.name, { dir: isDir, open }),
@@ -162,7 +180,7 @@ function rowBase(tree: Tree, { entry, depth }: Row): RowBase {
 }
 
 export async function renderFileTree(project: Project, list: HTMLElement, state: FilesState): Promise<void> {
-  const request = state.renderRequest = (state.renderRequest || 0) + 1;
+  const request = (state.renderRequest = (state.renderRequest || 0) + 1);
   const rows = await visibleEntries(project, state);
   if (!list.isConnected || state.renderRequest !== request) return;
   state.visibleRels = rows.map(({ entry }) => entry.relativePath);
@@ -171,9 +189,12 @@ export async function renderFileTree(project: Project, list: HTMLElement, state:
   const focused = list.contains(active) ? active?.getAttribute('data-rel') : null;
   forgetTree(list);
   const note = listNote(project, state, rows.length);
-  if (note !== null) { paintListNote(list, note); return; }
+  if (note !== null) {
+    paintListNote(list, note);
+    return;
+  }
   const tree: Tree = { project, list, state, root: state.root };
-  const paint: TreePaint = { state, rows: rows.map(row => rowBase(tree, row)), selecting: state.selecting, selected: state.selected, refreshed: false };
+  const paint: TreePaint = { state, rows: rows.map((row) => rowBase(tree, row)), selecting: state.selecting, selected: state.selected, refreshed: false };
   drawTree(list, paint);
   if (focused) focusRow(list, focused);
   refreshPickedCount(list, state);

@@ -333,7 +333,9 @@ export const ACTION_SCENARIOS: Record<string, Scenario> = {
       await sleepTick(d);
       await d.tick(20000);
       d.snap('the mention is typed at the deadline');
-      await d.view.run(win => { invoke(win, 'sendChatPrefill', 'unknown'); });
+      await d.view.run((win) => {
+        invoke(win, 'sendChatPrefill', 'unknown');
+      });
       d.snap('nothing waits for an unknown chat');
     },
   },

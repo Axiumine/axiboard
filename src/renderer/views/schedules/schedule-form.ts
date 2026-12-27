@@ -45,7 +45,10 @@ const dayTime = (time: string | undefined): { atHour: number; atMinute: number }
 /** The timing the form's fields say for a preset (the values are the fields' own text). */
 export function readTiming(every: string, cron: string | null, values: TimingValues): ScheduleTiming {
   const t: ScheduleTiming = { every, atHour: null, atMinute: null, weekday: null, cron: null };
-  if (every === 'cron') { t.cron = cron; return t; }
+  if (every === 'cron') {
+    t.cron = cron;
+    return t;
+  }
   if (every === 'once') {
     t.runAt = instantOf(values.runAt);
     return t;
@@ -66,7 +69,7 @@ export const defaultRunAt = (): string => {
 // so a CLI added later appears here and one switched off in settings does
 // not. A schedule already naming a disabled one keeps it, visibly.
 export function cliOptionList(harnesses: HarnessAnswer[], isProject: boolean, schedule: Schedule | null): CliOption[] {
-  const options: CliOption[] = [{ id: '', label: isProject ? 'Track default' : 'Default (Claude)' }, ...harnesses.map(h => ({ id: h.id, label: h.label }))];
-  if (schedule?.cli && !options.some(o => o.id === schedule.cli)) options.push({ id: schedule.cli, label: `${schedule.cli} (off in settings)` });
+  const options: CliOption[] = [{ id: '', label: isProject ? 'Track default' : 'Default (Claude)' }, ...harnesses.map((h) => ({ id: h.id, label: h.label }))];
+  if (schedule?.cli && !options.some((o) => o.id === schedule.cli)) options.push({ id: schedule.cli, label: `${schedule.cli} (off in settings)` });
   return options;
 }

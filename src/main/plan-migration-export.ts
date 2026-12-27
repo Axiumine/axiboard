@@ -35,7 +35,10 @@ export function exportFiles(ctx: MigrationContext, project: PlanProject, prefix 
 
 /** The folder with the backup of the move, when the project has one. */
 export function backupDir({ db }: MigrationContext, projectId: string): string | null {
-  const last = db.listPlanImports(projectId).flatMap(imp => (imp.kind === 'migration' && imp.backupPath ? [imp.backupPath] : [])).at(-1);
+  const last = db
+    .listPlanImports(projectId)
+    .flatMap((imp) => (imp.kind === 'migration' && imp.backupPath ? [imp.backupPath] : []))
+    .at(-1);
   return last ? path.dirname(last) : null;
 }
 

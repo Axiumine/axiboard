@@ -17,10 +17,19 @@ interface SessionSearchDeps {
   refuse: (message: string) => never;
 }
 
-interface SearchArgs { query: string; project?: string; limit: number }
+interface SearchArgs {
+  query: string;
+  project?: string;
+  limit: number;
+}
 
 /** Where one search looks, and how that is said. */
-interface Reach { searched: string; everywhere?: string[] | null; titles?: string[]; said?: string[] }
+interface Reach {
+  searched: string;
+  everywhere?: string[] | null;
+  titles?: string[];
+  said?: string[];
+}
 
 const MIN = 3;
 
@@ -37,7 +46,7 @@ export class SessionSearch {
     const level = scope.level(caller.id);
     if (level === 'all' && given === undefined) return { searched: 'Every project.', everywhere: null };
     const project = reads.projectToRead(caller, given);
-    const ids = project ? reads.projectRows(project, true).map(row => row.sessionId) : [];
+    const ids = project ? reads.projectRows(project, true).map((row) => row.sessionId) : [];
     const squad = squadOf(caller.id);
     if (level === 'squad') return { searched: 'What was said in your squad, and the titles of your project.', said: squad, titles: ids };
     return level === 'all' ? { searched: `The project ${project?.name}.`, everywhere: ids } : { searched: 'Your project.', everywhere: [...new Set([...ids, ...squad])] };
@@ -47,9 +56,11 @@ export class SessionSearch {
     const { findText } = this.deps;
     if (everywhere !== undefined) return findText({ query: text, limit, ...(everywhere && { sessionIds: everywhere }) });
     const inMessages = findText({ query: text, limit, sessionIds: said });
-    const seen = new Set(inMessages.map(hit => hit.id));
+    const seen = new Set(inMessages.map((hit) => hit.id));
     // Only that a title holds the words: what was said there is not for this session.
-    const inTitles = findText({ query: text, limit, sessionIds: titles, titleOnly: true }).filter(hit => !seen.has(hit.id)).map(hit => ({ ...hit, text: '' }));
+    const inTitles = findText({ query: text, limit, sessionIds: titles, titleOnly: true })
+      .filter((hit) => !seen.has(hit.id))
+      .map((hit) => ({ ...hit, text: '' }));
     return [...inMessages, ...inTitles].slice(0, limit);
   }
 
@@ -58,7 +69,7 @@ export class SessionSearch {
     const text = query.trim();
     if (text.length < MIN) refuse('"query" must be text of 3 to 200 characters.');
     const reach = this.reachOf(caller, project);
-    const sessions = this.find(text, limit, reach).map(hit => ({ ...reads.describe(hit.id, caller.id), ...(hit.text ? { text: hit.text } : {}) }));
+    const sessions = this.find(text, limit, reach).map((hit) => ({ ...reads.describe(hit.id, caller.id), ...(hit.text ? { text: hit.text } : {}) }));
     return { searched: reach.searched, sessions };
   }
 }

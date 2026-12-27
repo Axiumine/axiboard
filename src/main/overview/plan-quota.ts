@@ -23,7 +23,10 @@ function windowOf(key: string, label: string, used: unknown, resetsAt: unknown):
 
 const isUsed = ({ used }: QuotaWindow): boolean => used > 0;
 
-const CLAUDE_LABELS = new Map([['session', '5 hours'], ['weekly_all', 'week']]);
+const CLAUDE_LABELS = new Map([
+  ['session', '5 hours'],
+  ['weekly_all', 'week'],
+]);
 
 /** Those of all the models, then those of one, when it was used. */
 export function claudeWindows(answer: unknown): QuotaWindow[] {
@@ -36,8 +39,7 @@ export function claudeWindows(answer: unknown): QuotaWindow[] {
     return windowOf(label, label, percent, resetsAt).filter(isUsed);
   });
   if (listed.length) return listed;
-  return [['5 hours', fieldsOf(session)] as const, ['week', fieldsOf(week)] as const]
-    .flatMap(([label, { utilization, resets_at: resetsAt }]) => windowOf(label, label, utilization, resetsAt));
+  return [['5 hours', fieldsOf(session)] as const, ['week', fieldsOf(week)] as const].flatMap(([label, { utilization, resets_at: resetsAt }]) => windowOf(label, label, utilization, resetsAt));
 }
 
 /** Codex gives the length of a window, not its name. */
@@ -58,9 +60,8 @@ function codexWindow(value: unknown, name: string): QuotaWindow[] {
 /** Those of the account, then those a model has of its own, when it was used. */
 export function codexWindows(answer: unknown): QuotaWindow[] {
   const { rate_limit: main, additional_rate_limits: extras } = fieldsOf(answer);
-  const both = (rate: unknown, name: string): QuotaWindow[] => ['primary_window', 'secondary_window'].flatMap(key => codexWindow(fieldsOf(rate)[key], name));
-  const ofModels = (isList(extras) ? extras : []).map(fieldsOf).flatMap(({ limit_name: name, metered_feature: feature, rate_limit: rate }) =>
-    both(rate, [name, feature].find((text): text is string => typeof text === 'string' && text !== '') ?? 'other').filter(isUsed));
+  const both = (rate: unknown, name: string): QuotaWindow[] => ['primary_window', 'secondary_window'].flatMap((key) => codexWindow(fieldsOf(rate)[key], name));
+  const ofModels = (isList(extras) ? extras : []).map(fieldsOf).flatMap(({ limit_name: name, metered_feature: feature, rate_limit: rate }) => both(rate, [name, feature].find((text): text is string => typeof text === 'string' && text !== '') ?? 'other').filter(isUsed));
   return [...both(main, ''), ...ofModels];
 }
 

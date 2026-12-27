@@ -12,7 +12,7 @@ export function overviewHolderOf(id: string): HTMLElement | null {
 
 /** The list's row of the session is the active one. */
 function markInList(id: string): void {
-  outer.queryAllInPage('.session-item.active').forEach(item => item.classList.remove('active'));
+  outer.queryAllInPage('.session-item.active').forEach((item) => item.classList.remove('active'));
   outer.queryInPage(`.session-item[data-session-id="${CSS.escape(id)}"]`)?.classList.add('active');
 }
 

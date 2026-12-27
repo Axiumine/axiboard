@@ -64,7 +64,9 @@ function noteAnswer(s: Saving, key: string, slot: string, patch: Settings): void
 async function writeField(s: Saving, key: string, value: unknown, slot: string): Promise<void> {
   const patch = SettingsModel.changedPatch(key, value, s.saved[key]);
   if (!patch) return;
-  const res = await api().patchSetting(s.settingsKey, patch).catch((err: unknown): PatchSettingAnswer => ({ ok: false, error: messageOf(err), settings: {} }));
+  const res = await api()
+    .patchSetting(s.settingsKey, patch)
+    .catch((err: unknown): PatchSettingAnswer => ({ ok: false, error: messageOf(err), settings: {} }));
   if (res && res.ok) {
     s.saved[key] = res.settings[key] ?? null;
     if (!showsValue(s, key, s.saved[key])) s.controls.write(key, s.saved[key]);
@@ -88,7 +90,10 @@ function bindUseGlobal(s: Saving, cb: HTMLInputElement): void {
   cb.addEventListener('change', () => {
     const key = String(cb.dataset.field);
     s.controls.drawn(key).disabled = cb.checked;
-    if (!cb.checked) { saveField(s, key, s.controls.read(key), key); return; }
+    if (!cb.checked) {
+      saveField(s, key, s.controls.read(key), key);
+      return;
+    }
     s.controls.write(key, s.values.inheritedValue(key));
     saveField(s, key, null, key);
   });
@@ -106,7 +111,7 @@ function bindFields(s: Saving): void {
       saveField(s, 'disabledHarnesses', s.controls.read('disabledHarnesses'), `harness:${toggle.dataset.harness}`);
     });
   }
-  s.body.querySelectorAll<HTMLInputElement>('.use-global-cb').forEach(cb => bindUseGlobal(s, cb));
+  s.body.querySelectorAll<HTMLInputElement>('.use-global-cb').forEach((cb) => bindUseGlobal(s, cb));
 }
 
 /** A setting changed elsewhere: shown, or kept for when the field being typed in is left. */
@@ -119,7 +124,16 @@ function followKey(s: Saving, key: string, next: Settings): void {
   s.saved[key] = next[key] ?? null;
   const el = s.controls.of(key);
   if (!s.controls.typing(el)) s.controls.write(key, s.saved[key]);
-  else el?.addEventListener('blur', () => { void enqueue(s, key, () => { if (!showsValue(s, key, s.saved[key])) s.controls.write(key, s.saved[key]); }); }, { once: true });
+  else
+    el?.addEventListener(
+      'blur',
+      () => {
+        void enqueue(s, key, () => {
+          if (!showsValue(s, key, s.saved[key])) s.controls.write(key, s.saved[key]);
+        });
+      },
+      { once: true },
+    );
 }
 
 /** Saves each drawn setting as it changes; `save` saves one that binds its own events, `follow` shows a change made elsewhere. */

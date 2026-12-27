@@ -9,7 +9,6 @@ import { request, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 import { MONO } from '@/components/form';
 
-
 /**
  * The "Choose…" of the desktop's worktree dialogs: the computer's folders,
  * one level at a time (list-folders, as the folder picker screen reads them),
@@ -29,7 +28,9 @@ export function FolderBrowser({ start, pickLabel, onPick }: { start: string | nu
 
   return (
     <View style={styles.box}>
-      <Text style={styles.path} numberOfLines={2}>{here || ' '}</Text>
+      <Text style={styles.path} numberOfLines={2}>
+        {here || ' '}
+      </Text>
       {listing.data?.error ? <Text style={styles.error}>{listing.data.error}</Text> : null}
       {/* Scrolls inside the form's own scroll. */}
       <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
@@ -37,7 +38,9 @@ export function FolderBrowser({ start, pickLabel, onPick }: { start: string | nu
         {rows.map((item) => (
           <Pressable key={item.path} onPress={() => setPath(item.path)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
             <Ionicons name={item.name === '..' ? 'arrow-up' : 'folder-outline'} size={16} color={colors.textDim} />
-            <Text style={styles.name} numberOfLines={1}>{item.name === '..' ? 'Up' : item.name}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.name === '..' ? 'Up' : item.name}
+            </Text>
           </Pressable>
         ))}
         {!listing.isLoading && !rows.length && !listing.data?.error ? <Text style={styles.empty}>No folders inside.</Text> : null}

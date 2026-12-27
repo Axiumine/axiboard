@@ -2,15 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import {
-  canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, unpushedBase, unpushedSummary, type Unpushed, type WorktreeChanges,
-} from '../changes';
+import { canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, unpushedBase, unpushedSummary, type Unpushed, type WorktreeChanges } from '../changes';
 
 // The same cases as the desktop's test (test/project-worktrees-view.test.js).
 const none: Unpushed = { kind: 'none', base: '', total: 0, commits: [], truncated: false };
 const upstream = (total: number): Unpushed => ({ kind: 'upstream', base: 'origin/feat', total, commits: [], truncated: false });
 const base: Pick<WorktreeChanges, 'branch' | 'detached' | 'operation' | 'behind' | 'changesTotal' | 'unpushed'> = {
-  branch: 'feat', detached: false, operation: null, behind: null, changesTotal: 0, unpushed: none,
+  branch: 'feat',
+  detached: false,
+  operation: null,
+  behind: null,
+  changesTotal: 0,
+  unpushed: none,
 };
 
 test('a row offers the panel for a checkout on disk, lit when there is work not committed or not pushed', () => {
@@ -30,11 +33,7 @@ test('the verdict says what removing a worktree would lose', () => {
 
   const dirty = changesVerdict({ ...base, changesTotal: 3, unpushed: upstream(2), behind: 1 });
   expect(dirty.safe).toBe(false);
-  expect(dirty.lines).toEqual([
-    '3 uncommitted files: removing the worktree loses them.',
-    '2 commits not pushed to origin/feat. Removing the worktree keeps the branch feat; deleting the branch too loses them.',
-    '1 commit behind origin/feat.',
-  ]);
+  expect(dirty.lines).toEqual(['3 uncommitted files: removing the worktree loses them.', '2 commits not pushed to origin/feat. Removing the worktree keeps the branch feat; deleting the branch too loses them.', '1 commit behind origin/feat.']);
 
   const noUpstream = changesVerdict({ ...base, unpushed: { ...none, kind: 'remotes', total: 1 } });
   expect(noUpstream.lines.join('\n')).toMatch(/1 commit not on any remote \(the branch has no upstream\)/);
@@ -43,8 +42,7 @@ test('the verdict says what removing a worktree would lose', () => {
   expect(detached.lines.join('\n')).toMatch(/on no branch and no remote: removing the worktree leaves them only in git's reflog/);
 
   expect(changesVerdict({ ...base, unpushed: { ...none, kind: 'local', base: 'main' } }).lines.join('\n')).toMatch(/every commit is in main/);
-  expect(changesVerdict({ ...base, unpushed: { ...none, kind: 'local', base: 'main', total: 1 } }).lines.join('\n'))
-    .toMatch(/1 commit not in main \(the repository has no remote\)\. The branch feat keeps it unless you delete it/);
+  expect(changesVerdict({ ...base, unpushed: { ...none, kind: 'local', base: 'main', total: 1 } }).lines.join('\n')).toMatch(/1 commit not in main \(the repository has no remote\)\. The branch feat keeps it unless you delete it/);
   expect(changesVerdict(base).lines).toEqual(['Nothing uncommitted. There is no remote to check the commits against.']);
   expect(changesVerdict({ ...base, operation: 'rebase', unpushed: upstream(0) })).toEqual({ safe: false, lines: ['A rebase is in progress here.'] });
 });

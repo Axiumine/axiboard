@@ -12,6 +12,8 @@ export function publishOpenRawTerminalSession(target: Record<string, unknown> = 
     configurable: true,
     enumerable: true,
     get: () => getOpenRawTerminalSession(),
-    set: (fn: OpenRawTerminalSessionFn) => { wrapOpenRawTerminalSession(() => fn); },
+    set: (fn: OpenRawTerminalSessionFn) => {
+      wrapOpenRawTerminalSession(() => fn);
+    },
   });
 }

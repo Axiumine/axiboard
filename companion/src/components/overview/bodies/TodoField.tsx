@@ -27,7 +27,11 @@ type TodoFieldProps = {
 export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: TodoFieldProps) {
   const { font } = useCardScale();
   const name = useContext(FieldName);
-  const text = useSyncExternalStore(drafts.subscribe, () => drafts.read(name), () => '');
+  const text = useSyncExternalStore(
+    drafts.subscribe,
+    () => drafts.read(name),
+    () => '',
+  );
   const [isRunning, run] = useRunning();
   const added = () => {
     drafts.sent(name, text);
@@ -36,7 +40,10 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
   };
   const add = () => {
     const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, {})) added(); });
+    if (wanted)
+      run(async () => {
+        if (await onAction({ op: 'add-todo', text: wanted }, {})) added();
+      });
   };
   return (
     <View style={styles.box}>
@@ -54,7 +61,9 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
         accessibilityLabel="Add a todo"
         aria-busy={isRunning}
         autoFocus={!!onLeave}
-        onBlur={() => { if (!text.trim()) onLeave?.(); }}
+        onBlur={() => {
+          if (!text.trim()) onLeave?.();
+        }}
       />
     </View>
   );

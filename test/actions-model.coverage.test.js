@@ -8,10 +8,13 @@ const AM = require('../shared/src/actions-model.ts');
 
 const iso = (ms) => new Date(Date.UTC(2026, 10, 1, 12, 0, 0) + ms).toISOString();
 
-test('the tables list GitHub\'s statuses, conclusions, filters, events and pages', () => {
+test("the tables list GitHub's statuses, conclusions, filters, events and pages", () => {
   assert.ok(AM.STATUSES.includes('in_progress') && AM.STATUSES.includes('queued'));
   assert.ok(AM.CONCLUSIONS.includes('success') && AM.CONCLUSIONS.includes('startup_failure'));
-  assert.deepEqual(AM.STATUS_FILTERS.slice(0, 2), [{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]);
+  assert.deepEqual(AM.STATUS_FILTERS.slice(0, 2), [
+    { value: 'success', label: 'Success' },
+    { value: 'failure', label: 'Failure' },
+  ]);
   assert.equal(AM.STATE_WORDS.timed_out.bucket, 'failure');
   assert.ok(AM.EVENTS.includes('workflow_dispatch') && AM.EVENTS.includes('dynamic'));
   assert.deepEqual([...AM.QUALIFIERS], ['workflow', 'event', 'is', 'branch', 'actor', 'created']);
@@ -36,9 +39,21 @@ test('a group is the state that speaks for all its jobs', () => {
   assert.equal(AM.groupState(undefined).key, 'pending');
   assert.equal(AM.groupState([]).key, 'pending');
   assert.equal(AM.groupState([null]).key, 'pending');
-  assert.equal(AM.groupState([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'skipped' }]).key, 'skipped');
+  assert.equal(
+    AM.groupState([
+      { status: 'completed', conclusion: 'skipped' },
+      { status: 'completed', conclusion: 'skipped' },
+    ]).key,
+    'skipped',
+  );
   assert.equal(AM.groupState([{ status: 'completed', conclusion: 'success' }, { status: 'completed', conclusion: 'failure' }, { status: 'in_progress' }]).key, 'failure');
-  assert.equal(AM.groupState([{ status: 'completed', conclusion: 'success' }, { status: 'completed', conclusion: 'skipped' }]).key, 'success');
+  assert.equal(
+    AM.groupState([
+      { status: 'completed', conclusion: 'success' },
+      { status: 'completed', conclusion: 'skipped' },
+    ]).key,
+    'success',
+  );
 });
 
 test('durations are from the start to the end, or to now while running', () => {
@@ -58,7 +73,7 @@ test('durations are from the start to the end, or to now while running', () => {
   assert.equal(AM.formatDuration(3_720_000), '1h 2m');
 });
 
-test('a run lasts to its jobs\' last end, or its last update, or now while it goes', () => {
+test("a run lasts to its jobs' last end, or its last update, or now while it goes", () => {
   const now = Date.parse(iso(60_000));
   assert.equal(AM.runDuration(null), null);
   assert.equal(AM.runDuration(undefined, now), null);
@@ -129,7 +144,7 @@ test('what started a run is told by its event', () => {
   assert.equal(AM.triggerText({}), '');
 });
 
-test('the search text is read into qualifiers and words, and written back in GitHub\'s order', () => {
+test("the search text is read into qualifiers and words, and written back in GitHub's order", () => {
   const parsed = AM.parseQuery('is:failure workflow:"Deploy site" label:"two words" other:x hello "a b" branch:main');
   assert.deepEqual(parsed, { text: 'label:"two words" other:x hello a b', is: 'failure', workflow: 'Deploy site', branch: 'main' });
   assert.deepEqual(AM.parseQuery(undefined), { text: '' });
@@ -163,7 +178,7 @@ test('the filters for the REST list are checked, each with its own error', () =>
   assert.equal(AM.runFilters({ created: '2026-11-01..*' }).params.created, '2026-11-01..*');
 });
 
-test('free words match through a run\'s title, names, short sha, number and trigger', () => {
+test("free words match through a run's title, names, short sha, number and trigger", () => {
   const run = { number: 42, title: 'Fix the build', workflow: 'CI', branch: 'main', actor: 'ann', triggeringActor: 'bob', sha: 'abcdef0123', event: 'push' };
   assert.equal(AM.matchesText(run, ''), true);
   assert.equal(AM.matchesText(run, undefined), true);
@@ -179,7 +194,10 @@ test('workflows are named by file, sorted with the disabled last, and have their
   assert.equal(AM.fileName(undefined), '');
   assert.equal(AM.fileName('dir/'), '');
   const sorted = AM.sortWorkflows([{ name: 'b' }, { name: 'a', state: 'disabled_manually' }, { name: 'A2', state: 'active' }, {}, {}, { state: 'disabled_fork' }]);
-  assert.deepEqual(sorted.map((w) => w.name), [undefined, undefined, 'A2', 'b', undefined, 'a']);
+  assert.deepEqual(
+    sorted.map((w) => w.name),
+    [undefined, undefined, 'A2', 'b', undefined, 'a'],
+  );
   assert.deepEqual(AM.sortWorkflows(undefined), []);
   assert.equal(AM.workflowStateText('disabled_manually'), 'Disabled manually');
   assert.equal(AM.workflowStateText('disabled_inactivity'), 'Disabled for inactivity');
@@ -189,7 +207,7 @@ test('workflows are named by file, sorted with the disabled last, and have their
   assert.equal(AM.workflowStateText(undefined), '');
 });
 
-test('the badge is the workflow\'s own address, with a branch and an event when given', () => {
+test("the badge is the workflow's own address, with a branch and an event when given", () => {
   const base = { owner: 'o', repo: 'r', file: 'ci one.yml' };
   assert.equal(AM.badgeUrl(base), 'https://github.com/o/r/actions/workflows/ci%20one.yml/badge.svg');
   assert.equal(AM.badgeUrl({ ...base, host: 'ghe.test', branch: 'a/b', event: 'push' }), 'https://ghe.test/o/r/actions/workflows/ci%20one.yml/badge.svg?branch=a%2Fb&event=push');
@@ -210,15 +228,18 @@ test('the run form has a field per input of the file, with defaults made sensibl
     count: { type: 'number', default: 3 },
     odd: { type: 'weird', default: { x: 1 } },
   });
-  assert.deepEqual(fields.map((f) => [f.name, f.type, f.default, f.required, f.options]), [
-    ['plain', 'string', '', false, []],
-    ['flag', 'boolean', 'true', true, []],
-    ['pick', 'choice', 'a', false, ['a', '5', '']],
-    ['pick2', 'choice', 'b', false, ['a', 'b']],
-    ['pick3', 'choice', '', false, []],
-    ['count', 'number', '3', false, []],
-    ['odd', 'string', '', false, []],
-  ]);
+  assert.deepEqual(
+    fields.map((f) => [f.name, f.type, f.default, f.required, f.options]),
+    [
+      ['plain', 'string', '', false, []],
+      ['flag', 'boolean', 'true', true, []],
+      ['pick', 'choice', 'a', false, ['a', '5', '']],
+      ['pick2', 'choice', 'b', false, ['a', 'b']],
+      ['pick3', 'choice', '', false, []],
+      ['count', 'number', '3', false, []],
+      ['odd', 'string', '', false, []],
+    ],
+  );
   assert.equal(fields[1].description, 'A flag');
   assert.equal(AM.dispatchFields({ x: { type: 'boolean' } })[0].default, 'false');
   assert.equal(AM.dispatchFields({ x: { required: true } })[0].required, true);
@@ -259,7 +280,10 @@ test('the graph takes missing lists as empty and puts the jobs of no file job un
   assert.equal(graph.nodes.length, 1);
   assert.deepEqual([graph.nodes[0].key, graph.nodes[0].other, graph.nodes[0].column, graph.nodes[0].durationMs, graph.nodes[0].done], ['job:7', false, 0, 3000, 1]);
   const withFile = AM.graphLayout([{ key: 'build' }], [job]);
-  assert.deepEqual(withFile.columns.map((c) => c.map((n) => [n.key, n.other])), [[['build', undefined]], [['job:7', true]]]);
+  assert.deepEqual(
+    withFile.columns.map((c) => c.map((n) => [n.key, n.other])),
+    [[['build', undefined]], [['job:7', true]]],
+  );
   assert.equal(withFile.nodes[0].state.key, 'pending');
   assert.equal(AM.graphLayout([{ key: 'build' }], [], undefined, true).nodes[0].state.key, 'skipped');
 });
@@ -285,33 +309,50 @@ test('the jobs are placed by name, by matrix or reusable prefix, or by the patte
   ];
   const graph = AM.graphLayout(yaml, api, Date.parse(iso(9000)), false);
   const by = Object.fromEntries(graph.nodes.map((n) => [n.key, n]));
-  assert.deepEqual(by.build.jobs.map((j) => j.id), [1, 2]);
+  assert.deepEqual(
+    by.build.jobs.map((j) => j.id),
+    [1, 2],
+  );
   assert.deepEqual([by.build.kind, by.build.group, by.build.done, by.build.durationMs, by.build.state.key], ['matrix', true, 1, 9000, 'in_progress']);
   assert.deepEqual(by.test.needs, ['build']);
   assert.equal(by.test.kind, 'job');
   assert.equal(by.test.name, 'test');
-  assert.deepEqual(by.ship.jobs.map((j) => j.id), [4, 7]);
+  assert.deepEqual(
+    by.ship.jobs.map((j) => j.id),
+    [4, 7],
+  );
   assert.equal(by.ship.name, 'ship');
   assert.equal(by.call.kind, 'reusable');
-  assert.deepEqual(by.call.jobs.map((j) => j.id), [5]);
+  assert.deepEqual(
+    by.call.jobs.map((j) => j.id),
+    [5],
+  );
   assert.deepEqual([by.build.column, by.test.column, by.ship.column, by.call.column], [0, 1, 2, 0]);
   // In a cycle the job met again counts for none, so the chain is read from the second one.
   assert.deepEqual([by['loop-a'].column, by['loop-b'].column], [2, 1]);
   assert.equal(by['job:6'].other, true);
   assert.equal(graph.columns.length, 4);
-  assert.deepEqual(graph.edges.filter((e) => e.to === 'ship'), [{ from: 'test', to: 'ship' }, { from: 'build', to: 'ship' }]);
+  assert.deepEqual(
+    graph.edges.filter((e) => e.to === 'ship'),
+    [
+      { from: 'test', to: 'ship' },
+      { from: 'build', to: 'ship' },
+    ],
+  );
   const lone = AM.graphLayout([{ key: 'k', name: 'run ${{ x }}' }], [{ id: 1, name: 'run 1', status: 'queued' }]);
   assert.equal(lone.nodes[0].name, 'run 1');
 });
 
-test('usage rows give each job\'s time and their sum', () => {
+test("usage rows give each job's time and their sum", () => {
   assert.deepEqual(AM.usageRows(undefined), { rows: [], total: 0 });
-  const usage = AM.usageRows([
-    { id: 1, name: 'a', status: 'completed', conclusion: 'success', startedAt: iso(0), completedAt: iso(2000) },
-    null,
-    { id: 2, name: 'b', status: 'queued' },
-  ], Date.parse(iso(5000)));
-  assert.deepEqual(usage.rows.map((r) => [r.id, r.name, r.state.key, r.ms]), [[1, 'a', 'success', 2000], [2, 'b', 'queued', null]]);
+  const usage = AM.usageRows([{ id: 1, name: 'a', status: 'completed', conclusion: 'success', startedAt: iso(0), completedAt: iso(2000) }, null, { id: 2, name: 'b', status: 'queued' }], Date.parse(iso(5000)));
+  assert.deepEqual(
+    usage.rows.map((r) => [r.id, r.name, r.state.key, r.ms]),
+    [
+      [1, 'a', 'success', 2000],
+      [2, 'b', 'queued', null],
+    ],
+  );
   assert.equal(usage.total, 2000);
 });
 

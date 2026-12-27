@@ -52,7 +52,10 @@ test('the options of the command line, and the usage when one is wrong', async (
 
 test('the engine: a semgrep of the PATH, else Docker, else none', async () => {
   const { chooseEngine } = await load();
-  const only = (...names) => (command) => (names.includes(command) ? present : absent);
+  const only =
+    (...names) =>
+    (command) =>
+      names.includes(command) ? present : absent;
 
   assert.equal(chooseEngine({ run: only('semgrep', 'docker'), docker: false }), 'local');
   assert.equal(chooseEngine({ run: only('semgrep', 'docker'), docker: true }), 'docker');
@@ -92,7 +95,10 @@ test('the arguments of semgrep: the five rulesets, metrics off, and --error only
   assert.deepEqual(RULESETS, ['p/typescript', 'p/javascript', 'p/react', 'p/nodejsscan', 'p/secrets']);
   const report = semgrepArguments({ baseline: undefined, jsonOutput: '/o/r.json', target: '.' });
   assert.equal(report[0], 'scan');
-  assert.deepEqual(report.filter((arg, index) => report[index - 1] === '--config'), RULESETS);
+  assert.deepEqual(
+    report.filter((arg, index) => report[index - 1] === '--config'),
+    RULESETS,
+  );
   assert.deepEqual(report.slice(report.indexOf('--metrics'), report.indexOf('--metrics') + 2), ['--metrics', 'off']);
   assert.ok(!report.includes('--error') && !report.includes('--baseline-commit'));
   assert.equal(report.at(-1), '.');
@@ -114,7 +120,10 @@ test('the container: the repository, the results, and the git folder of a linked
   assert.equal(outsideGitDir(main, run), undefined);
   const gitDir = outsideGitDir(linked, run);
   assert.equal(fs.realpathSync(gitDir), fs.realpathSync(path.join(main, '.git')));
-  assert.equal(outsideGitDir(os.tmpdir(), () => ({ status: 128, stdout: '', stderr: '' })), undefined);
+  assert.equal(
+    outsideGitDir(os.tmpdir(), () => ({ status: 128, stdout: '', stderr: '' })),
+    undefined,
+  );
 
   const args = dockerArguments({ root: linked, out: '/o', gitDir, semgrep: ['scan', '.'] });
   assert.deepEqual(args.slice(0, 2), ['run', '--rm']);
@@ -154,12 +163,7 @@ test('the summary: the count, the rules by count, the time, and what could not b
   const { summarize } = await load();
   const results = [{ check_id: 'b.rule' }, { check_id: 'a.rule' }, { check_id: 'b.rule' }, { check_id: 'a.other' }];
 
-  assert.deepEqual(summarize({ results, errors: [] }, { seconds: 1.26, baseline: undefined }), [
-    'semgrep: 4 finding(s), in 1.3s',
-    '     2  b.rule',
-    '     1  a.other',
-    '     1  a.rule',
-  ]);
+  assert.deepEqual(summarize({ results, errors: [] }, { seconds: 1.26, baseline: undefined }), ['semgrep: 4 finding(s), in 1.3s', '     2  b.rule', '     1  a.other', '     1  a.rule']);
   const gated = summarize({ results: [], errors: [{}, {}] }, { seconds: 0, baseline: 'v1.0.0' });
   assert.deepEqual(gated, ['semgrep: 0 new finding(s) since v1.0.0, in 0.0s', 'semgrep: 2 file(s) or rule(s) could not be scanned (a syntax Semgrep does not read, a timeout)']);
 });
@@ -255,7 +259,13 @@ test('main: the container runs when there is no semgrep, or when --docker asks',
   const { calls, deps } = harness(t, { engines: ['docker', 'semgrep'] });
 
   assert.equal(await main(['--docker'], deps), 1);
-  assert.deepEqual(calls.map((call) => [call.command, call.args[0]]), [['docker', 'pull'], ['docker', 'run']]);
+  assert.deepEqual(
+    calls.map((call) => [call.command, call.args[0]]),
+    [
+      ['docker', 'pull'],
+      ['docker', 'run'],
+    ],
+  );
   assert.ok(calls[1].args.includes('/out/result.json') && calls[1].args.includes('--user'));
 });
 
@@ -298,12 +308,7 @@ function semgrepCli(t, args, body) {
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  const lines = [
-    '#!/bin/sh',
-    'if [ "$1" = "--version" ]; then echo 1.0.0; exit 0; fi',
-    'out=""; while [ $# -gt 0 ]; do if [ "$1" = "--json-output" ]; then out="$2"; fi; shift; done',
-    body,
-  ];
+  const lines = ['#!/bin/sh', 'if [ "$1" = "--version" ]; then echo 1.0.0; exit 0; fi', 'out=""; while [ $# -gt 0 ]; do if [ "$1" = "--json-output" ]; then out="$2"; fi; shift; done', body];
   fs.mkdirSync(path.join(dir, 'bin'));
   fs.writeFileSync(path.join(dir, 'bin', 'semgrep'), `${lines.join('\n')}\n`, { mode: 0o755 });
   const env = { PATH: `${path.join(dir, 'bin')}:/usr/bin:/bin`, HOME: dir };

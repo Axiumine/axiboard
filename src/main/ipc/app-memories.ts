@@ -85,9 +85,7 @@ function addProjectFiles(ctx: AppDeps, projectPath: string, shortName: string, f
 function shortNameOf(ctx: AppDeps, projectPath: string | null | undefined, folder: string): string {
   // Splits on both separators — `cwd` is backslash-separated on Windows,
   // where splitting on '/' alone left the whole path as one segment.
-  return projectPath
-    ? projectPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/')
-    : ctx.folderToShortPath(folder);
+  return projectPath ? projectPath.split(/[\\/]/).filter(Boolean).slice(-2).join('/') : ctx.folderToShortPath(folder);
 }
 
 function keepGroup({ groups, projects }: Scan, group: Group): void {
@@ -104,7 +102,7 @@ function scanFolder(scan: Scan, { root, home }: Root, folder: string): void {
   const shortName = shortNameOf(ctx, projectPath, folder);
   const known = projectPath ? groups.get(projectPath) : undefined;
   const files: MemoryFile[] = known ? known.files : [];
-  const found = { files, seen: new Set(files.map(f => f.filePath)) };
+  const found = { files, seen: new Set(files.map((f) => f.filePath)) };
   addHomeFiles(ctx, folderPath, home, found);
   if (projectPath) addProjectFiles(ctx, projectPath, shortName, found);
 
@@ -119,29 +117,31 @@ function scanRoots(scan: Scan): void {
   for (const { id, root } of claudeAccounts.projectsRoots()) {
     if (!fs.existsSync(root)) continue;
     const home = claudeAccounts.label(id);
-    const folders = fs.readdirSync(root, { withFileTypes: true })
-      .filter(d => d.isDirectory() && d.name !== '.git')
-      .map(d => d.name);
+    const folders = fs
+      .readdirSync(root, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name !== '.git')
+      .map((d) => d.name);
 
     for (const folder of folders) scanFolder(scan, { root, home }, folder);
   }
 }
 
-const newestOf = (group: Group): number => Math.max(...group.files.map(f => new Date(f.modified).getTime()));
+const newestOf = (group: Group): number => Math.max(...group.files.map((f) => new Date(f.modified).getTime()));
 
 /** Index all files for FTS. */
 function indexMemories(ctx: AppDeps, globalFiles: MdFile[], projects: Group[]): void {
   try {
     ctx.deleteSearchType('memory');
-    const allFiles = [
-      ...globalFiles.map(f => ({ ...f, label: 'Global' })),
-      ...projects.flatMap(p => p.files.map(f => ({ ...f, label: p.shortName }))),
-    ];
-    ctx.upsertSearchEntries(allFiles.map(f => ({
-      id: f.filePath, type: 'memory', folder: null,
-      title: f.label + ' ' + f.filename,
-      body: ctx.fs.readFileSync(f.filePath, 'utf8'),
-    })));
+    const allFiles = [...globalFiles.map((f) => ({ ...f, label: 'Global' })), ...projects.flatMap((p) => p.files.map((f) => ({ ...f, label: p.shortName })))];
+    ctx.upsertSearchEntries(
+      allFiles.map((f) => ({
+        id: f.filePath,
+        type: 'memory',
+        folder: null,
+        title: f.label + ' ' + f.filename,
+        body: ctx.fs.readFileSync(f.filePath, 'utf8'),
+      })),
+    );
   } catch {
     // The list does not wait for the search: the next look indexes them again.
   }
@@ -153,8 +153,7 @@ function listMemories(ctx: AppDeps): object {
   const hidden = new Set(global.hiddenProjects || []);
 
   // --- Global files ---
-  const globalFiles = claudeAccounts.each(id => (id === 'default' ? CLAUDE_DIR : claudeAccounts.dir(id)))
-    .flatMap(({ id, path: dir }) => ctx.scanMdFiles(dir).map(f => ({ ...f, displayPath: claudeAccounts.label(id) })));
+  const globalFiles = claudeAccounts.each((id) => (id === 'default' ? CLAUDE_DIR : claudeAccounts.dir(id))).flatMap(({ id, path: dir }) => ctx.scanMdFiles(dir).map((f) => ({ ...f, displayPath: claudeAccounts.label(id) })));
 
   // --- Per-project files ---
   const projects: Group[] = [];

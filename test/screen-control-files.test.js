@@ -15,8 +15,8 @@ const { readKeys } = require(srcPaths.file('src/main/hands/keys'));
 const ALL = ['deletes', 'moves', 'overwrites', 'publishes'];
 const AT = { x: 1, y: 1 };
 const click = (times = 1, button = 'left') => ({ act: 'click', at: AT, button, times });
-const keys = said => ({ act: 'keys', keys: readKeys(said) });
-const type = text => ({ act: 'type', text });
+const keys = (said) => ({ act: 'keys', keys: readKeys(said) });
+const type = (text) => ({ act: 'type', text });
 const FILE = { name: 'Bilancio.xlsx', role: 'cell', isPassword: false };
 const FOLDER = { ...FILE, name: 'Open invoices', isFolder: true };
 const used = (act, more = {}) => ({ act, target: 'the row', things: [FILE], inFiles: 'files', ...more });
@@ -43,7 +43,10 @@ test('a double click, Enter and the keys that do the same may open a file, and s
     assert.equal(mayOpen(used(click(), { things: [{ ...FILE, name }] })), true, name);
     assert.equal(mayOpen(used(click(), { target: name })), true, name);
   }
-  assert.deepEqual([null, { ...FILE, name: '' }, { ...FILE, name: 'Rinomina' }].map(thing => mayOpen(used(click(), { things: [thing], inFiles: 'menu' }))), [true, true, false]);
+  assert.deepEqual(
+    [null, { ...FILE, name: '' }, { ...FILE, name: 'Rinomina' }].map((thing) => mayOpen(used(click(), { things: [thing], inFiles: 'menu' }))),
+    [true, true, false],
+  );
   assert.equal(mayOpen(used(type('a'), { inFiles: 'menu' })), true, 'a letter chooses the line that has it');
   assert.equal(mayOpen(used(click(), { inFiles: 'one-click' })), true);
 });
@@ -83,7 +86,7 @@ test('it waits for a click also in a step that is marked with everything, and is
 
 test('a step that may move files asks about a drag in a program for files, and not about one to a folder', async () => {
   const drag = next({ act: 'drag', target: 'the file', toX: 600, toY: 600 });
-  const to = thing => at => (at && at.x === ends.x ? thing : FILE);
+  const to = (thing) => (at) => (at && at.x === ends.x ? thing : FILE);
   let ends = { x: Number.NaN };
   const world = inFinder(drag);
   const { asks, ended } = await asksAbout(world);
@@ -100,9 +103,11 @@ test('a step that may move files asks about a drag in a program for files, and n
 function onMac(t) {
   const { platform } = process;
   Object.defineProperty(process, 'platform', { value: 'darwin' });
-  t.after(() => { Object.defineProperty(process, 'platform', { value: platform }); });
+  t.after(() => {
+    Object.defineProperty(process, 'platform', { value: platform });
+  });
 }
-const pressed = said => next({ act: 'keys', keys: said, target: 'the files' });
+const pressed = (said) => next({ act: 'keys', keys: said, target: 'the files' });
 
 /** Copies and pastes in a program, in a step with these marks: whether the paste asks, and what for. */
 async function pastes([copy, paste], { does, app, program }) {
@@ -116,7 +121,10 @@ async function pastes([copy, paste], { does, app, program }) {
 test('files that were cut are moved where they are pasted, and in Finder those that were copied, with a key of its own', async (t) => {
   onMac(t);
   const finder = { app: 'Finder', program: 'com.apple.finder' };
-  const moving = [[['ctrl+x', 'ctrl+v'], { app: 'explorer' }], [['cmd+c', 'cmd+alt+v'], finder]];
+  const moving = [
+    [['ctrl+x', 'ctrl+v'], { app: 'explorer' }],
+    [['cmd+c', 'cmd+alt+v'], finder],
+  ];
   for (const [keys, where] of moving) {
     const { may, did } = await pastes(keys, { ...where, does: ['adds'] });
     assert.deepEqual([may, did], [['moves'], 1], keys.join());
@@ -131,7 +139,10 @@ test('files that were cut are moved where they are pasted, and in Finder those t
 
 test('that key is not pressed in another program of a Mac, and whoever thinks is told', async (t) => {
   onMac(t);
-  for (const where of [{ app: 'Numbers', program: 'com.apple.iWork.Numbers' }, { app: 'Finder', program: undefined }]) {
+  for (const where of [
+    { app: 'Numbers', program: 'com.apple.iWork.Numbers' },
+    { app: 'Finder', program: undefined },
+  ]) {
     const { world, may, did } = await pastes(['cmd+c', 'cmd+alt+v'], { ...where, does: ALL });
     assert.deepEqual([may, did], [null, 1]);
     assert.match(world.asked[2].user, /not done: these keys may not be pressed in this app/);
@@ -146,7 +157,11 @@ test('keys that Axiboard itself answers in any program are not pressed, as they 
   };
   const taken = moves(['main+alt+v']);
   assert.equal(await taken.run(), '');
-  assert.deepEqual(taken.acts().map(({ keys }) => keys.key), ['c'], 'it would open the microphone');
+  assert.deepEqual(
+    taken.acts().map(({ keys }) => keys.key),
+    ['c'],
+    'it would open the microphone',
+  );
   assert.match(taken.asked[2].user, /not done: these keys are a shortcut of Axiboard itself on this computer, so it never presses them/);
   const other = moves(['main+alt+c']);
   assert.equal(await other.run(), '');
@@ -158,7 +173,10 @@ test('keys that Axiboard itself answers in any program are not pressed, as they 
   asked.shortcuts = ['main+alt+v'];
   sayDoIt(asked);
   assert.equal(await ended, '');
-  assert.deepEqual(asked.acts().map(({ keys }) => keys.key), ['c']);
+  assert.deepEqual(
+    asked.acts().map(({ keys }) => keys.key),
+    ['c'],
+  );
 });
 
 test('to replace what is there, or to put two folders together, is asked about as what deletes', async () => {
@@ -171,7 +189,10 @@ test('to replace what is there, or to put two folders together, is asked about a
 });
 
 test('a folder that surely is one is just opened, and a single click just chooses', async () => {
-  for (const [answer, more] of [[next({ act: 'double-click', target: 'the folder' }), { thing: FOLDER }], [next({ target: 'the file' }), {}]]) {
+  for (const [answer, more] of [
+    [next({ act: 'double-click', target: 'the folder' }), { thing: FOLDER }],
+    [next({ target: 'the file' }), {}],
+  ]) {
     const world = inFinder(answer, more);
     assert.equal(await world.run(), '');
     assert.equal(world.acts().length, 1);

@@ -36,9 +36,14 @@ function lazyActivity(db) {
  */
 function activityContext(load, quiet) {
   return {
-    createActivity: load('app/activity-wiring').createActivity, createMaintenance: load('app/maintenance-wiring').createMaintenance,
+    createActivity: load('app/activity-wiring').createActivity,
+    createMaintenance: load('app/maintenance-wiring').createMaintenance,
     ...require('./fake-ipc').wrappers,
-    sessionIndexer: { activity: quiet, maintain: async () => ({ done: true }), close: async () => undefined }, powerMonitor: { on: quiet }, appUpdates: { state: { phase: 'idle' } }, dialog: { showSaveDialog: async () => ({ canceled: true }) }, windowOfPage: () => null,
+    sessionIndexer: { activity: quiet, maintain: async () => ({ done: true }), close: async () => undefined },
+    powerMonitor: { on: quiet },
+    appUpdates: { state: { phase: 'idle' } },
+    dialog: { showSaveDialog: async () => ({ canceled: true }) },
+    windowOfPage: () => null,
   };
 }
 

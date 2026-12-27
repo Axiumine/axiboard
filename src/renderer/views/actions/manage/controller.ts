@@ -8,9 +8,7 @@
 import type { ReactNode } from 'react';
 import { DEFAULT_COLUMNS, loadColumns, saveColumns, toggleColumn } from './pending-model';
 import type { ColumnKey } from './pending-model';
-import type {
-  CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, PendingAnswer, RateInfo, RunnersAnswer,
-} from './types';
+import type { CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, PendingAnswer, RateInfo, RunnersAnswer } from './types';
 import { askMain } from '../api-call';
 
 const FIRST_AGE_MS = 60_000;
@@ -20,7 +18,7 @@ type Answer = { ok: true; rate?: RateInfo } | Failure;
 /** actApi: call a preload method; a missing one or a throw comes back as { error }. */
 export function callApi<T = Answer>(name: string, ...args: unknown[]): Promise<T>;
 export function callApi(name: string, ...args: unknown[]): Promise<unknown> {
-  return askMain(name, args, err => (err instanceof Error ? err.message || String(err) : String(err)));
+  return askMain(name, args, (err) => (err instanceof Error ? err.message || String(err) : String(err)));
 }
 
 function newEntry<T>(): Entry<T> {
@@ -28,7 +26,10 @@ function newEntry<T>(): Entry<T> {
 }
 
 /** Where a reading is kept: how to take the entry and how to put it back. */
-interface Slot<T> { get: () => Entry<T>; put: (entry: Entry<T>) => void }
+interface Slot<T> {
+  get: () => Entry<T>;
+  put: (entry: Entry<T>) => void;
+}
 
 export class ManageController {
   private seq = 0;
@@ -50,7 +51,9 @@ export class ManageController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): ManageSnapshot => this.snap;
@@ -94,9 +97,7 @@ export class ManageController {
   }
 
   /** actLoadInto: ask, keep the answer unless a newer ask began, tell the tab. */
-  private async loadInto<T extends { ok: true; rate?: RateInfo }>(
-    { get, put }: Slot<T>, method: string, opts: Record<string, unknown>, quiet: boolean,
-  ): Promise<Answer | null> {
+  private async loadInto<T extends { ok: true; rate?: RateInfo }>({ get, put }: Slot<T>, method: string, opts: Record<string, unknown>, quiet: boolean): Promise<Answer | null> {
     const request = ++this.seq;
     put({ ...get(), request, loading: true });
     const result = await callApi<T | Failure>(method, this.host.projectId, this.host.repoPath, this.remoteOpts(opts));
@@ -115,25 +116,15 @@ export class ManageController {
 
   loadCaches(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
     const o = this.snap.caches.opts;
-    return this.loadInto<CachesAnswer>(
-      { get: () => this.snap.caches.entry, put: entry => this.set({ caches: { ...this.snap.caches, entry } }) },
-      'getActionsCaches',
-      { ref: o.ref ? `refs/heads/${o.ref}` : null, key: o.key || null, sort: o.sort, direction: o.direction, page: o.page },
-      !!opts.quiet,
-    );
+    return this.loadInto<CachesAnswer>({ get: () => this.snap.caches.entry, put: (entry) => this.set({ caches: { ...this.snap.caches, entry } }) }, 'getActionsCaches', { ref: o.ref ? `refs/heads/${o.ref}` : null, key: o.key || null, sort: o.sort, direction: o.direction, page: o.page }, !!opts.quiet);
   }
 
   loadRunners(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
-    return this.loadInto<RunnersAnswer>({ get: () => this.snap.runners, put: runners => this.set({ runners }) }, 'getActionsRunners', {}, !!opts.quiet);
+    return this.loadInto<RunnersAnswer>({ get: () => this.snap.runners, put: (runners) => this.set({ runners }) }, 'getActionsRunners', {}, !!opts.quiet);
   }
 
   loadPending(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
-    return this.loadInto<PendingAnswer>(
-      { get: () => this.snap.pending.entry, put: entry => this.set({ pending: { ...this.snap.pending, entry } }) },
-      'getActionsPending',
-      {},
-      !!opts.quiet,
-    );
+    return this.loadInto<PendingAnswer>({ get: () => this.snap.pending.entry, put: (entry) => this.set({ pending: { ...this.snap.pending, entry } }) }, 'getActionsPending', {}, !!opts.quiet);
   }
 
   /** Show or hide a column of the Pending jobs table, and keep the choice for the next visit. */
@@ -154,12 +145,7 @@ export class ManageController {
     // The first time, a list the app has just read will do: the project's Overview shows it too.
     const age = this.snap.deployments.entry.data ? {} : { maxAge: FIRST_AGE_MS };
     this.set({ deployments: { ...this.snap.deployments, more: [] } });
-    return this.loadInto<DeploymentsAnswer>(
-      { get: () => this.snap.deployments.entry, put: entry => this.set({ deployments: { ...this.snap.deployments, entry } }) },
-      'getActionsDeployments',
-      { environment: this.snap.deployments.environment || null, ...age },
-      !!opts.quiet,
-    );
+    return this.loadInto<DeploymentsAnswer>({ get: () => this.snap.deployments.entry, put: (entry) => this.set({ deployments: { ...this.snap.deployments, entry } }) }, 'getActionsDeployments', { environment: this.snap.deployments.environment || null, ...age }, !!opts.quiet);
   }
 
   /** actLoadMoreDeployments. */
@@ -167,10 +153,7 @@ export class ManageController {
     const d = this.snap.deployments;
     const last = d.more.length ? d.more[d.more.length - 1] : d.entry.data;
     if (!last || !last.hasNextPage) return;
-    const result = await callApi<DeploymentsAnswer | Failure>(
-      'getActionsDeployments', this.host.projectId, this.host.repoPath,
-      this.remoteOpts({ environment: d.environment || null, after: last.endCursor }),
-    );
+    const result = await callApi<DeploymentsAnswer | Failure>('getActionsDeployments', this.host.projectId, this.host.repoPath, this.remoteOpts({ environment: d.environment || null, after: last.endCursor }));
     if (result.ok) this.set({ deployments: { ...this.snap.deployments, more: [...this.snap.deployments.more, result] } });
     else {
       this.host.setNotice({ kind: 'error', text: result.error || 'More deployments could not be read.' });

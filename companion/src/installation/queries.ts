@@ -38,7 +38,10 @@ export function useInstallation(isOpen: boolean): InstallationNow {
   const listed = useQuery({ queryKey: [KEY, 'parts'], queryFn: () => act<InstallationPart[]>('get-installation-parts', []), enabled, retry: false });
   const answers = useQueries({
     queries: (listed.data ?? []).map(({ id }) => ({
-      queryKey: [KEY, 'part', id], queryFn: () => act<InstallationRow>('check-installation-part', [id], { timeoutMs: PART_TIMEOUT_MS }), enabled, retry: false,
+      queryKey: [KEY, 'part', id],
+      queryFn: () => act<InstallationRow>('check-installation-part', [id], { timeoutMs: PART_TIMEOUT_MS }),
+      enabled,
+      retry: false,
     })),
   });
   return {
@@ -48,4 +51,6 @@ export function useInstallation(isOpen: boolean): InstallationNow {
 }
 
 /** Asks for all of it again; what was said stays until the new answers. */
-export const checkAgain = (): void => { void queryClient.invalidateQueries({ queryKey: [KEY] }); };
+export const checkAgain = (): void => {
+  void queryClient.invalidateQueries({ queryKey: [KEY] });
+};

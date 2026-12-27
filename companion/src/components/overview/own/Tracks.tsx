@@ -43,15 +43,21 @@ function TrackHead({ group: { track, sessions }, project, height, onNew, onMenu 
   const isDone = track?.status === 'done';
   const words = (
     <>
-      <CardText style={[styles.name, { color: trackTint(project, track).fg }]} numberOfLines={1}>{name}</CardText>
+      <CardText style={[styles.name, { color: trackTint(project, track).fg }]} numberOfLines={1}>
+        {name}
+      </CardText>
       <CardText style={styles.count}>{isDone ? `done · ${sessions.length}` : sessions.length}</CardText>
     </>
   );
   return (
     <View style={[styles.head, { height }]}>
-      {track
-        ? <Pressable onPress={onMenu} style={({ pressed }) => [styles.words, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Track ${name}, ${sessions.length} sessions`} accessibilityHint="Opens its menu">{words}</Pressable>
-        : <View style={styles.words}>{words}</View>}
+      {track ? (
+        <Pressable onPress={onMenu} style={({ pressed }) => [styles.words, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Track ${name}, ${sessions.length} sessions`} accessibilityHint="Opens its menu">
+          {words}
+        </Pressable>
+      ) : (
+        <View style={styles.words}>{words}</View>
+      )}
       <Pressable onPress={onNew} style={({ pressed }) => [styles.plus, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={track ? `New session in ${name}` : 'New session'}>
         <Ionicons name="add" size={20} color={colors.accent} />
       </Pressable>
@@ -79,10 +85,7 @@ function TrackGroupRows({ heights, launches, memory, onPress, onLongPress, ...he
       <TrackHead {...head} height={heights.head} />
       {head.group.shown.map((session) => (
         <View key={session.sessionId} style={[styles.row, { height: heights.row }]}>
-          <ProjectSessionRow
-            session={session} project={head.project} state={rowState(session.sessionId, live[session.sessionId], notices)} showTrack={false}
-            ram={memory.get(session.sessionId)} launch={launchLabel(session, launches)} onPress={onPress} onLongPress={onLongPress}
-          />
+          <ProjectSessionRow session={session} project={head.project} state={rowState(session.sessionId, live[session.sessionId], notices)} showTrack={false} ram={memory.get(session.sessionId)} launch={launchLabel(session, launches)} onPress={onPress} onLongPress={onLongPress} />
         </View>
       ))}
     </>
@@ -115,16 +118,29 @@ export function Tracks({ project, room, onAction }: OwnProps) {
   const { dialogs, setTrack, setSession, newTrack } = useDialogs(project);
   const heights = { head: fit.heights.more, row: ROW + ROW_TEXT * Math.max(0, textScale - 1), foot: fit.heights.more };
   const { bySession } = useSessionsLater();
-  const { shown, more } = placeTracks(useMemo(() => trackGroups(project, bySession), [project, bySession]), room, heights);
+  const { shown, more } = placeTracks(
+    useMemo(() => trackGroups(project, bySession), [project, bySession]),
+    room,
+    heights,
+  );
   const launches = useLaunchIndex();
   const memory = useSessionMemory();
   return (
     <>
       {shown.map((group) => (
         <TrackGroupRows
-          key={group.track?.id ?? ''} group={group} project={project} heights={heights} launches={launches} memory={memory}
-          onNew={() => newSession(project, group.track)} onMenu={() => setTrack(group.track)}
-          onPress={({ sessionId }) => { void onAction({ op: 'open-session', id: sessionId }, {}); }} onLongPress={setSession}
+          key={group.track?.id ?? ''}
+          group={group}
+          project={project}
+          heights={heights}
+          launches={launches}
+          memory={memory}
+          onNew={() => newSession(project, group.track)}
+          onMenu={() => setTrack(group.track)}
+          onPress={({ sessionId }) => {
+            void onAction({ op: 'open-session', id: sessionId }, {});
+          }}
+          onLongPress={setSession}
         />
       ))}
       <View style={styles.foot}>

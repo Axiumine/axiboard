@@ -59,12 +59,15 @@ async function read(projectId: string): Promise<FactoryProject | null> {
 }
 
 async function load(projectId: string, entry: Entry): Promise<void> {
-  if (entry.running) { entry.again = true; return; }
+  if (entry.running) {
+    entry.again = true;
+    return;
+  }
   entry.running = true;
   do {
     entry.again = false;
     entry.value = await read(projectId);
-    entry.listeners.forEach(listener => listener());
+    entry.listeners.forEach((listener) => listener());
   } while (changedMeanwhile(entry));
   entry.running = false;
 }
@@ -84,7 +87,9 @@ function request(projectId: string): void {
 function join(projectId: string, entry: Entry, listener: () => void): () => void {
   entry.listeners.add(listener);
   if (entry.unsubscribe === null && hasFactory()) {
-    entry.unsubscribe = factoryApi().onFactoryChanged((changed) => { if (changed === projectId) request(projectId); });
+    entry.unsubscribe = factoryApi().onFactoryChanged((changed) => {
+      if (changed === projectId) request(projectId);
+    });
   }
   request(projectId);
   return () => {

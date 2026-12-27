@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import {
-  KEY_TEXT, OFFER_OPENCODE, PROVIDER_CONSENT, PROVIDER_FIELDS, canAllow, codexLine, keyPlaceholder, opencodeLine, providerQuotaLine, savedText, usesOpenCode, type ConsentProvider,
-} from '@axiboard/shared/factory-provider-text';
+import { KEY_TEXT, OFFER_OPENCODE, PROVIDER_CONSENT, PROVIDER_FIELDS, canAllow, codexLine, keyPlaceholder, opencodeLine, providerQuotaLine, savedText, usesOpenCode, type ConsentProvider } from '@axiboard/shared/factory-provider-text';
 import type { FactorySettings, ProviderStatus } from '@axiboard/shared/factory-types';
 import type { FactoryRemoteAction, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 

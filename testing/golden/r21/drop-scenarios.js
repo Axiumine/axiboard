@@ -22,21 +22,22 @@ const SCENARIOS = {};
  * @param {(page: import('./types').WindowPage, add: import('./types').AddStep, drag: Drag) => Promise<void>} body
  */
 const scenario = (name, opts, body) => {
-  SCENARIOS[name] = golden => runScenario(golden, opts, async (p, add) => {
-    p.stubRect(p.el('#sidebar'), { left: 10, top: 20, width: 260, height: 400 });
-    /**
-     * Drags `type` over the sidebar (or `target`) in `where`, and takes the step.
-     * @param {string} label
-     * @param {'main'|'child'} where
-     * @param {string} type
-     * @param {import('./types').DragInit & { target?: Element }} [init]
-     */
-    const drag = async (label, where, type, init = {}) => {
-      const event = await p.drag(where, init.target || p.el('#sidebar'), type, init);
-      add(label, { html: 'none', parts: ['#sidebar-drop-overlay'], extra: { event } });
-    };
-    await body(p, add, drag);
-  });
+  SCENARIOS[name] = (golden) =>
+    runScenario(golden, opts, async (p, add) => {
+      p.stubRect(p.el('#sidebar'), { left: 10, top: 20, width: 260, height: 400 });
+      /**
+       * Drags `type` over the sidebar (or `target`) in `where`, and takes the step.
+       * @param {string} label
+       * @param {'main'|'child'} where
+       * @param {string} type
+       * @param {import('./types').DragInit & { target?: Element }} [init]
+       */
+      const drag = async (label, where, type, init = {}) => {
+        const event = await p.drag(where, init.target || p.el('#sidebar'), type, init);
+        add(label, { html: 'none', parts: ['#sidebar-drop-overlay'], extra: { event } });
+      };
+      await body(p, add, drag);
+    });
 };
 
 const UPPER = 100;
@@ -71,7 +72,8 @@ scenario('nested-depth', {}, async (p, add, drag) => {
 scenario('drop-here', {}, async (p, add, drag) => {
   await drag('over the upper half', 'main', 'dragenter', { clientY: UPPER });
   await drag('dropped there with three files, one of them without a path, one that throws', 'main', 'drop', {
-    clientY: UPPER, files: [{ path: '/demo/a.txt' }, { boom: true }, { path: '' }, { path: '/demo/b.md' }],
+    clientY: UPPER,
+    files: [{ path: '/demo/a.txt' }, { boom: true }, { path: '' }, { path: '/demo/b.md' }],
   });
 });
 
@@ -83,13 +85,13 @@ scenario('drop-window', {}, async (p, add, drag) => {
 });
 
 scenario('collapsed', {}, async (p, add, drag) => {
-  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run((w) => w.document.getElementById('sidebar').classList.add('collapsed'));
   await drag('a file enters the collapsed sidebar: no zone', 'main', 'dragenter', { clientY: UPPER });
   await drag('moves over it: no zone', 'main', 'dragover', { clientY: UPPER });
   await drag('is dropped: taken, nothing opens', 'main', 'drop', { clientY: UPPER, files: [{ path: '/demo/a.txt' }] });
-  await p.run(w => w.document.getElementById('sidebar').classList.remove('collapsed'));
+  await p.run((w) => w.document.getElementById('sidebar').classList.remove('collapsed'));
   await drag('expanded: enters, the zone shows', 'main', 'dragenter', { clientY: UPPER });
-  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run((w) => w.document.getElementById('sidebar').classList.add('collapsed'));
   await drag('collapsed meanwhile and dropped: the zone goes, nothing opens', 'main', 'drop', { clientY: UPPER, files: [{ path: '/demo/a.txt' }] });
 });
 

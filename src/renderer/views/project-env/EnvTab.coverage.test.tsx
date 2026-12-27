@@ -27,11 +27,19 @@ vi.mock('../viewer/viewer-panel', () => ({
   ViewerPanel: class {
     filePath: string | null = null;
     leave = true;
-    open = vi.fn((_title: string, filePath: string) => { this.filePath = filePath; });
+    open = vi.fn((_title: string, filePath: string) => {
+      this.filePath = filePath;
+    });
     host: HTMLElement;
     options: Options;
-    constructor(host: HTMLElement, options: Options) { this.host = host; this.options = options; h.panels.push(this); }
-    confirmLeave() { return Promise.resolve(this.leave); }
+    constructor(host: HTMLElement, options: Options) {
+      this.host = host;
+      this.options = options;
+      h.panels.push(this);
+    }
+    confirmLeave() {
+      return Promise.resolve(this.leave);
+    }
   },
 }));
 vi.mock('../files-common/paths', () => ({ filesRoots: h.filesRoots }));
@@ -46,17 +54,32 @@ import { installEnvTab, renderEnvTab } from './env-island';
 import { wantEnvFolder } from './wanted-folder';
 
 const PROJECT = { id: 'p1', name: 'Demo', root: '/p', folders: [] };
-const ROOTS = [{ path: '/p', label: 'Project', kind: 'project' }, { path: '/f', label: 'Libs', kind: 'folder' }];
+const ROOTS = [
+  { path: '/p', label: 'Project', kind: 'project' },
+  { path: '/f', label: 'Libs', kind: 'folder' },
+];
 const FILES = {
   ok: true,
-  entries: [{ path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: true }, { path: '/f', exists: true, filePath: '/f/local.sh', gitIgnored: false }],
+  entries: [
+    { path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: true },
+    { path: '/f', exists: true, filePath: '/f/local.sh', gitIgnored: false },
+  ],
 };
 const api = { saveFileForPanel: vi.fn(), projectEnvFiles: vi.fn(), createProjectEnvFile: vi.fn(), excludeProjectEnvFile: vi.fn(), readProjectFile: vi.fn() };
 
-const flush = (): Promise<void> => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-const newBody = (): HTMLElement => { const body = document.createElement('div'); document.body.append(body); return body; };
+const flush = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+const newBody = (): HTMLElement => {
+  const body = document.createElement('div');
+  document.body.append(body);
+  return body;
+};
 const open = async (project = PROJECT, body = newBody()): Promise<HTMLElement> => {
-  act(() => { renderEnvTab(project, body); });
+  act(() => {
+    renderEnvTab(project, body);
+  });
   await flush();
   return body;
 };
@@ -80,7 +103,9 @@ beforeEach(() => {
   Object.assign(window, { api: api });
 });
 
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('the editor', () => {
   test('a save is answered ok, or fails with the reason shown in the tab', async () => {
@@ -228,7 +253,13 @@ describe('opening a file', () => {
   });
 
   test('a folder without a file cannot be opened', async () => {
-    api.projectEnvFiles.mockResolvedValue({ ok: true, entries: [{ path: '/p', exists: false }, { path: '/f', exists: false }] });
+    api.projectEnvFiles.mockResolvedValue({
+      ok: true,
+      entries: [
+        { path: '/p', exists: false },
+        { path: '/f', exists: false },
+      ],
+    });
     const body = await open();
     expect(h.panels).toHaveLength(0);
     expect(must(body.querySelector('.ws-env-order')).hasAttribute('hidden')).toBe(true);
@@ -236,7 +267,13 @@ describe('opening a file', () => {
 });
 
 describe('creating and ignoring', () => {
-  const MISSING = { ok: true, entries: [{ path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false }, { path: '/f', exists: false }] };
+  const MISSING = {
+    ok: true,
+    entries: [
+      { path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false },
+      { path: '/f', exists: false },
+    ],
+  };
   /** A reload of the files that waits, so the message of the failed action can be read before the reload clears it. */
   const hold = (): (() => void) => {
     const pending = deferred<unknown>();
@@ -247,7 +284,10 @@ describe('creating and ignoring', () => {
   test('a file that cannot be created or ignored says why, with or without a reason', async () => {
     api.projectEnvFiles.mockResolvedValue(MISSING);
     const body = await open();
-    for (const [answer, message] of [[null, 'Could not create the file.'], [{ ok: false, error: 'Read-only' }, 'Read-only']] as const) {
+    for (const [answer, message] of [
+      [null, 'Could not create the file.'],
+      [{ ok: false, error: 'Read-only' }, 'Read-only'],
+    ] as const) {
       api.createProjectEnvFile.mockResolvedValueOnce(answer);
       const release = hold();
       fireEvent.click(must(body.querySelector('.ws-env-create')));
@@ -282,7 +322,10 @@ describe('creating and ignoring', () => {
   test('a tab that went while main answered a create is not drawn nor opened', async () => {
     api.projectEnvFiles.mockResolvedValue(MISSING);
     const body = await open();
-    api.createProjectEnvFile.mockImplementationOnce(() => { body.remove(); return Promise.resolve({ ok: true }); });
+    api.createProjectEnvFile.mockImplementationOnce(() => {
+      body.remove();
+      return Promise.resolve({ ok: true });
+    });
     api.readProjectFile.mockClear();
     fireEvent.click(must(body.querySelector('.ws-env-create')));
     await flush();
@@ -293,7 +336,10 @@ describe('creating and ignoring', () => {
   test('an ignore that finishes after the tab went does not redraw it', async () => {
     api.projectEnvFiles.mockResolvedValue(MISSING);
     const body = await open();
-    api.excludeProjectEnvFile.mockImplementationOnce(() => { body.remove(); return Promise.resolve({ ok: true }); });
+    api.excludeProjectEnvFile.mockImplementationOnce(() => {
+      body.remove();
+      return Promise.resolve({ ok: true });
+    });
     fireEvent.click(must(body.querySelector('.ws-env-exclude')));
     await flush();
     expect(api.excludeProjectEnvFile).toHaveBeenCalledTimes(1);
@@ -303,16 +349,20 @@ describe('creating and ignoring', () => {
 describe('drawing over and tearing down', () => {
   test('drawing a tab again unmounts the old one, even when its DOM was replaced', async () => {
     const body = await open();
-    act(() => { renderEnvTab(PROJECT, body); });
+    act(() => {
+      renderEnvTab(PROJECT, body);
+    });
     await flush();
     expect(body.querySelectorAll('.ws-env-row')).toHaveLength(2);
     // React reports the failed unmount of replaced DOM as an uncaught error: the page's window gets it, the draw goes on.
-    const swallow = (event: ErrorEvent): void => { event.preventDefault(); };
+    const swallow = (event: ErrorEvent): void => {
+      event.preventDefault();
+    };
     window.addEventListener('error', swallow);
     try {
       body.replaceChildren(document.createElement('p'));
       renderEnvTab(PROJECT, body);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
     } finally {
       window.removeEventListener('error', swallow);
     }
@@ -333,7 +383,9 @@ describe('drawing over and tearing down', () => {
     const pending = deferred<unknown>();
     api.projectEnvFiles.mockReturnValue(pending.promise);
     const body = newBody();
-    act(() => { renderEnvTab(PROJECT, body); });
+    act(() => {
+      renderEnvTab(PROJECT, body);
+    });
     const { unmountIsland } = await import('../../app/mount');
     unmountIsland(body, { sync: true });
     pending.resolve(FILES);
@@ -345,7 +397,9 @@ describe('drawing over and tearing down', () => {
     const pending = deferred<unknown>();
     api.projectEnvFiles.mockReturnValue(pending.promise);
     const body = newBody();
-    act(() => { renderEnvTab(PROJECT, body); });
+    act(() => {
+      renderEnvTab(PROJECT, body);
+    });
     body.remove();
     pending.resolve(FILES);
     await flush();
@@ -361,20 +415,32 @@ describe('who shows what a local.sh changes, the list above and the Overview, re
   test('after a save; a refused one, and one for no project, change nothing', async () => {
     api.readProjectFile.mockResolvedValue({ ok: false, error: 'No such file' });
     await open();
-    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    await act(async () => {
+      await editor().onSave('/p/local.sh', 'A=1', {});
+    });
     expect(h.readSourcesAgain).not.toHaveBeenCalled();
     resetEnvTabs();
     api.readProjectFile.mockResolvedValue({ ok: true, content: 'x', filePath: '/p/local.sh' });
     await open();
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'changed' });
-    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    await act(async () => {
+      await editor().onSave('/p/local.sh', 'A=1', {});
+    });
     expect(h.readSourcesAgain).not.toHaveBeenCalled();
-    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    await act(async () => {
+      await editor().onSave('/p/local.sh', 'A=1', {});
+    });
     expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
   });
 
   test('after a file is made, and after one is ignored', async () => {
-    api.projectEnvFiles.mockResolvedValue({ ok: true, entries: [{ path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false }, { path: '/f', exists: false }] });
+    api.projectEnvFiles.mockResolvedValue({
+      ok: true,
+      entries: [
+        { path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false },
+        { path: '/f', exists: false },
+      ],
+    });
     const body = await open();
     for (const button of ['.ws-env-create', '.ws-env-exclude']) {
       h.readSourcesAgain.mockClear();

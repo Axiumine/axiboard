@@ -53,8 +53,15 @@ export type CodePiece = { text: string; style?: CodeStyle };
 
 // The words of the editor's SQL, @codemirror/lang-sql's StandardSQL (SQLTypes and SQLKeywords there).
 const SQL_TYPES = 'array binary bit boolean char character clob date decimal double float int integer interval large national nchar nclob numeric object precision real smallint time timestamp varchar varying';
-const SQL_KEYWORDS = 'absolute action add after all allocate alter and any are as asc assertion at authorization before begin between both breadth by call cascade cascaded case cast catalog check close collate collation column commit condition connect connection constraint constraints constructor continue corresponding count create cross cube current current_date current_default_transform_group current_transform_group_for_type current_path current_role current_time current_timestamp current_user cursor cycle data day deallocate declare default deferrable deferred delete depth deref desc describe descriptor deterministic diagnostics disconnect distinct do domain drop dynamic each else elseif end end-exec equals escape except exception exec execute exists exit external fetch first for foreign found from free full function general get global go goto grant group grouping handle having hold hour identity if immediate in indicator initially inner inout input insert intersect into is isolation join key language last lateral leading leave left level like limit local localtime localtimestamp locator loop map match method minute modifies module month names natural nesting new next no none not of old on only open option or order ordinality out outer output overlaps pad parameter partial path prepare preserve primary prior privileges procedure public read reads recursive redo ref references referencing relative release repeat resignal restrict result return returns revoke right role rollback rollup routine row rows savepoint schema scroll search second section select session session_user set sets signal similar size some space specific specifictype sql sqlexception sqlstate sqlwarning start state static system_user table temporary then timezone_hour timezone_minute to trailing transaction translation treat trigger under undo union unique unnest until update usage user using value values view when whenever where while with without work write year zone';
-const words = (list: string) => Object.fromEntries(list.split(' ').filter(Boolean).map((word) => [word, true]));
+const SQL_KEYWORDS =
+  'absolute action add after all allocate alter and any are as asc assertion at authorization before begin between both breadth by call cascade cascaded case cast catalog check close collate collation column commit condition connect connection constraint constraints constructor continue corresponding count create cross cube current current_date current_default_transform_group current_transform_group_for_type current_path current_role current_time current_timestamp current_user cursor cycle data day deallocate declare default deferrable deferred delete depth deref desc describe descriptor deterministic diagnostics disconnect distinct do domain drop dynamic each else elseif end end-exec equals escape except exception exec execute exists exit external fetch first for foreign found from free full function general get global go goto grant group grouping handle having hold hour identity if immediate in indicator initially inner inout input insert intersect into is isolation join key language last lateral leading leave left level like limit local localtime localtimestamp locator loop map match method minute modifies module month names natural nesting new next no none not of old on only open option or order ordinality out outer output overlaps pad parameter partial path prepare preserve primary prior privileges procedure public read reads recursive redo ref references referencing relative release repeat resignal restrict result return returns revoke right role rollback rollup routine row rows savepoint schema scroll search second section select session session_user set sets signal similar size some space specific specifictype sql sqlexception sqlstate sqlwarning start state static system_user table temporary then timezone_hour timezone_minute to trailing transaction translation treat trigger under undo union unique unnest until update usage user using value values view when whenever where while with without work write year zone';
+const words = (list: string) =>
+  Object.fromEntries(
+    list
+      .split(' ')
+      .filter(Boolean)
+      .map((word) => [word, true]),
+  );
 /** CodeMirror 5's SQL mode, colouring as the editor's StandardSQL does. */
 const EDITOR_SQL = sql({
   keywords: words(`${SQL_KEYWORDS} null unknown`), // null there is a keyword's tag; true and false are atoms here, bools there: one colour
@@ -67,8 +74,12 @@ const EDITOR_SQL = sql({
 
 // A Lezer parser, or a stream mode.
 type Language = {
-  name: string; alias?: string[]; extensions?: string[]; filename?: RegExp;
-  parser?: () => Parser; stream?: StreamParser<unknown>;
+  name: string;
+  alias?: string[];
+  extensions?: string[];
+  filename?: RegExp;
+  parser?: () => Parser;
+  stream?: StreamParser<unknown>;
 };
 
 const LANGUAGES: Language[] = [
@@ -79,7 +90,18 @@ const LANGUAGES: Language[] = [
   { name: 'Python', alias: ['py'], extensions: ['py'], parser: () => pythonParser },
   { name: 'JSON', alias: ['jsonc', 'json5'], extensions: ['json'], parser: () => jsonParser },
   // As CodeMirror's HTML: a <script>'s code and a <style>'s rules in their own language.
-  { name: 'HTML', alias: ['htm'], extensions: ['html', 'htm'], parser: () => htmlParser.configure({ wrap: configureNesting([{ tag: 'script', parser: jsParser }, { tag: 'style', parser: cssParser }]) }) },
+  {
+    name: 'HTML',
+    alias: ['htm'],
+    extensions: ['html', 'htm'],
+    parser: () =>
+      htmlParser.configure({
+        wrap: configureNesting([
+          { tag: 'script', parser: jsParser },
+          { tag: 'style', parser: cssParser },
+        ]),
+      }),
+  },
   { name: 'CSS', extensions: ['css'], parser: () => cssParser },
   { name: 'Rust', alias: ['rs'], extensions: ['rs'], parser: () => rustParser },
   { name: 'Go', alias: ['golang'], extensions: ['go'], parser: () => goParser },
@@ -102,7 +124,10 @@ const parsers = new Map<string, Parser>(); // language name → its parser, made
 function parserOf(language: Language): Parser | null {
   if (!language.parser) return null;
   let parser = parsers.get(language.name);
-  if (!parser) { parser = language.parser(); parsers.set(language.name, parser); }
+  if (!parser) {
+    parser = language.parser();
+    parsers.set(language.name, parser);
+  }
   return parser;
 }
 
@@ -110,9 +135,7 @@ function parserOf(language: Language): Parser | null {
 export function languageOf(filename: string): Language | null {
   const base = (filename || '').split(/[\\/]/).pop() || '';
   const ext = base.includes('.') ? (base.split('.').pop() || '').toLowerCase() : '';
-  return LANGUAGES.find((l) => l.filename?.test(base))
-    || LANGUAGES.find((l) => l.extensions?.includes(ext))
-    || null;
+  return LANGUAGES.find((l) => l.filename?.test(base)) || LANGUAGES.find((l) => l.extensions?.includes(ext)) || null;
 }
 
 /** The parser of a Markdown code block's language (```ts), by name, alias or extension. */
@@ -134,8 +157,18 @@ function codeBlockParser(info: string): Parser | null {
 export const CODE_COLOR = editorLook?.foreground ?? '#F8F8F2';
 
 const DRACULA = {
-  keyword: '#FF79C6', variable: '#F8F8F2', function: '#50FA7B', string: '#F1FA8C', constant: '#BD93F9',
-  type: '#8BE9FD', class: '#8BE9FD', number: '#BD93F9', comment: '#6272A4', heading: '#BD93F9', invalid: '#FF5555', regexp: '#F1FA8C',
+  keyword: '#FF79C6',
+  variable: '#F8F8F2',
+  function: '#50FA7B',
+  string: '#F1FA8C',
+  constant: '#BD93F9',
+  type: '#8BE9FD',
+  class: '#8BE9FD',
+  number: '#BD93F9',
+  comment: '#6272A4',
+  heading: '#BD93F9',
+  invalid: '#FF5555',
+  regexp: '#F1FA8C',
 };
 
 type Rule = { tag: Tag | Tag[]; style: CodeStyle };
@@ -164,10 +197,11 @@ const DRACULA_RULES: Rule[] = [
 ];
 
 /** An app theme's rules, as React Native text styles. */
-const themeRules = (rules: readonly CodeRule[]): Rule[] => rules.map(({ tags, style: { textDecoration, ...style } }) => ({
-  tag: lezerTags<Tag>(tags, t),
-  style: (textDecoration ? { ...style, textDecorationLine: textDecoration } : style) as CodeStyle,
-}));
+const themeRules = (rules: readonly CodeRule[]): Rule[] =>
+  rules.map(({ tags, style: { textDecoration, ...style } }) => ({
+    tag: lezerTags<Tag>(tags, t),
+    style: (textDecoration ? { ...style, textDecorationLine: textDecoration } : style) as CodeStyle,
+  }));
 
 const RULES = editorLook ? themeRules(editorLook.rules) : DRACULA_RULES;
 
@@ -206,9 +240,15 @@ export function highlightCodeLines(code: string, filename: string): CodePiece[][
   const parser = parserOf(language);
   let lines: CodePiece[][] = [[]];
   if (parser) {
-    highlightCode(source, parser.parse(source), highlighter, (piece, classes) => {
-      lines[lines.length - 1].push(classes ? { text: piece, style: styleOf(classes) } : { text: piece });
-    }, () => lines.push([]));
+    highlightCode(
+      source,
+      parser.parse(source),
+      highlighter,
+      (piece, classes) => {
+        lines[lines.length - 1].push(classes ? { text: piece, style: styleOf(classes) } : { text: piece });
+      },
+      () => lines.push([]),
+    );
   } else if (language.stream) lines = streamLines(source, language.stream);
   if (inComment) lines.shift();
   return lines;
@@ -225,9 +265,18 @@ const INDENT_UNIT = 2;
 const MAX_LINE_LENGTH = 10000;
 
 const LEGACY_NAMES: Record<string, string> = {
-  variable: 'variableName', 'variable-2': 'variableName.special', 'string-2': 'string.special',
-  def: 'variableName.definition', tag: 'tagName', attribute: 'attributeName', type: 'typeName',
-  builtin: 'variableName.standard', qualifier: 'modifier', error: 'invalid', header: 'heading', property: 'propertyName',
+  variable: 'variableName',
+  'variable-2': 'variableName.special',
+  'string-2': 'string.special',
+  def: 'variableName.definition',
+  tag: 'tagName',
+  attribute: 'attributeName',
+  type: 'typeName',
+  builtin: 'variableName.standard',
+  qualifier: 'modifier',
+  error: 'invalid',
+  header: 'heading',
+  property: 'propertyName',
 };
 const tagsByToken = new Map<string, Tag[]>(); // a token's name → its tags, read once
 
@@ -263,7 +312,10 @@ function streamLines(text: string, mode: StreamParser<unknown>): CodePiece[][] {
   const state = mode.startState ? mode.startState(INDENT_UNIT) : true;
   return text.split('\n').map((line) => {
     const stream = new StringStream(line, TAB_SIZE, INDENT_UNIT);
-    if (stream.eol()) { mode.blankLine?.(state, INDENT_UNIT); return []; }
+    if (stream.eol()) {
+      mode.blankLine?.(state, INDENT_UNIT);
+      return [];
+    }
     const pieces: CodePiece[] = [];
     const put = (piece: string, style?: CodeStyle) => {
       const last = pieces[pieces.length - 1];
@@ -297,7 +349,10 @@ export function diffCodeLines(lines: readonly string[], filename: string): (Code
   const out: (CodePiece[] | null)[] = new Array(lines.length).fill(null);
   let i = 0;
   while (i < lines.length) {
-    if (!lines[i].startsWith('@@')) { i++; continue; }
+    if (!lines[i].startsWith('@@')) {
+      i++;
+      continue;
+    }
     const before: number[] = [];
     const after: number[] = [];
     let j = i + 1;
@@ -305,14 +360,19 @@ export function diffCodeLines(lines: readonly string[], filename: string): (Code
       const kind = lines[j][0];
       if (kind === '-') before.push(j);
       else if (kind === '+') after.push(j);
-      else if (kind === ' ' || lines[j] === '') { before.push(j); after.push(j); }
+      else if (kind === ' ' || lines[j] === '') {
+        before.push(j);
+        after.push(j);
+      }
     }
     // The new side last: a context line shows as it reads now.
     for (const rows of [before, after]) {
       if (!rows.length) continue;
       const code = highlightCodeLines(rows.map((r) => lines[r].slice(1)).join('\n'), filename);
       if (!code) return null;
-      rows.forEach((r, k) => { out[r] = code[k] ?? []; });
+      rows.forEach((r, k) => {
+        out[r] = code[k] ?? [];
+      });
     }
     i = j;
   }

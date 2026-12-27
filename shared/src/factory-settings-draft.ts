@@ -57,7 +57,7 @@ interface Draft {
  * saved list that still holds them. Until the engine says which are built in, the whole list is the user's.
  */
 function ownPaths(held: readonly string[], builtIn: readonly string[] | undefined): readonly string[] {
-  return builtIn === undefined ? held : held.filter(path => !builtIn.includes(path));
+  return builtIn === undefined ? held : held.filter((path) => !builtIn.includes(path));
 }
 
 /**
@@ -107,7 +107,16 @@ function draftOf(settings: FactorySettings, folders: readonly string[], views: r
     judgeUsd: String(settings.budgets.judgeUsd),
     buildUsd: String(settings.budgets.buildUsd),
     rules: rulesDraftOf(settings),
-    folders: Object.fromEntries(folders.map(folder => [folder, folderDraftOf(settings, folder, views.find(view => view.path === folder))])),
+    folders: Object.fromEntries(
+      folders.map((folder) => [
+        folder,
+        folderDraftOf(
+          settings,
+          folder,
+          views.find((view) => view.path === folder),
+        ),
+      ]),
+    ),
   };
 }
 
@@ -118,7 +127,11 @@ function finite(text: string): number | undefined {
   return trimmed !== '' && Number.isFinite(value) ? value : undefined;
 }
 
-const lines = (text: string): string[] => text.split('\n').map(line => line.trim()).filter(Boolean);
+const lines = (text: string): string[] =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 function folderValue(draft: FolderDraft): FolderSettings {
   return { ...draft, protectedPaths: lines(draft.protectedPaths) };
@@ -139,7 +152,7 @@ function budgetsValue(draft: Draft): FactorySettings['budgets'] | undefined {
 
 /** A record of the stages in the order the settings list them, so that two with the same content compare equal. */
 function inStageOrder<T>(record: Partial<Record<ProviderStage, T>>): Partial<Record<ProviderStage, T>> {
-  return Object.fromEntries(PROVIDER_STAGES.flatMap(stage => (record[stage] === undefined ? [] : [[stage, record[stage]]])));
+  return Object.fromEntries(PROVIDER_STAGES.flatMap((stage) => (record[stage] === undefined ? [] : [[stage, record[stage]]])));
 }
 
 /** What a draft says, field by field; a field with nothing usable in it says nothing. */
@@ -147,7 +160,10 @@ function valuesOf(draft: Draft): Partial<Record<keyof FactorySettings, unknown>>
   return {
     defaultFolder: draft.defaultFolder,
     issueLabel: draft.issueLabel.trim() || undefined,
-    trustedBots: draft.trustedBots.split(',').map(bot => bot.trim()).filter(Boolean),
+    trustedBots: draft.trustedBots
+      .split(',')
+      .map((bot) => bot.trim())
+      .filter(Boolean),
     concurrency: finite(draft.concurrency),
     maxConcurrency: finite(draft.maxConcurrency),
     gantt: draft.gantt,
@@ -168,21 +184,26 @@ const differs = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.
 /** The text fields of the form, by the name the form gives them. */
 type TextField = 'issueLabel' | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'judgeUsd' | 'buildUsd';
 const FIELD_NAMES: Readonly<Record<TextField, string>> = {
-  issueLabel: 'Issue label', concurrency: 'Concurrency', maxConcurrency: 'Highest concurrency', maxLoadPerCpu: 'Highest load per CPU',
-  minFreeMemoryMb: 'Lowest free memory', maxRounds: 'Max rounds', dailyJobs: 'Daily jobs', quotaPausePercent: 'Quota pause',
-  judgeUsd: 'Judge budget', buildUsd: 'Build budget',
+  issueLabel: 'Issue label',
+  concurrency: 'Concurrency',
+  maxConcurrency: 'Highest concurrency',
+  maxLoadPerCpu: 'Highest load per CPU',
+  minFreeMemoryMb: 'Lowest free memory',
+  maxRounds: 'Max rounds',
+  dailyJobs: 'Daily jobs',
+  quotaPausePercent: 'Quota pause',
+  judgeUsd: 'Judge budget',
+  buildUsd: 'Build budget',
 };
 /** The fields a save leaves as they were when they are blank, in the order of the form. */
-const BLANK_KEYS: readonly TextField[] = [
-  'issueLabel', 'concurrency', 'maxConcurrency', 'maxLoadPerCpu', 'minFreeMemoryMb', 'maxRounds', 'dailyJobs', 'quotaPausePercent', 'judgeUsd', 'buildUsd',
-];
+const BLANK_KEYS: readonly TextField[] = ['issueLabel', 'concurrency', 'maxConcurrency', 'maxLoadPerCpu', 'minFreeMemoryMb', 'maxRounds', 'dailyJobs', 'quotaPausePercent', 'judgeUsd', 'buildUsd'];
 
 /** Whether a field of the form says nothing a save can use: a blank label, a blank or a word where a number goes. */
 const unusable = (draft: Draft, key: TextField): boolean => (key === 'issueLabel' ? draft.issueLabel.trim() === '' : finite(draft[key]) === undefined);
 
 /** The fields of the form that were left blank or are no number: a save keeps the value they have (that is no value), and the form says so. */
 function blankFields(draft: Draft): string[] {
-  const blank = BLANK_KEYS.filter(key => unusable(draft, key)).map(key => FIELD_NAMES[key]);
+  const blank = BLANK_KEYS.filter((key) => unusable(draft, key)).map((key) => FIELD_NAMES[key]);
   const hours = !draft.anyHours && (finite(draft.hoursFrom) === undefined || finite(draft.hoursTo) === undefined);
   const rules = RULE_NUMBERS.filter(({ key }) => finite(draft.rules[key]) === undefined).map(({ label }) => label);
   return [...blank, ...(hours ? ['Hours'] : []), ...rules];
@@ -241,7 +262,7 @@ function touchedFolders(form: Form): Map<string, FolderDraft> {
 
 /** The fields of the draft that hold a value for each of several parts (the stages, the fields of a folder), each part kept on its own. */
 const PARTED = ['models', 'providers', 'providerModels', 'rules'] satisfies (keyof Draft)[];
-const isParted = (key: keyof Draft): key is 'models' | 'providers' | 'providerModels' | 'rules' => PARTED.some(part => part === key);
+const isParted = (key: keyof Draft): key is 'models' | 'providers' | 'providerModels' | 'rules' => PARTED.some((part) => part === key);
 const isDraftKey = (draft: Draft, key: string): key is keyof Draft => key in draft;
 
 /**

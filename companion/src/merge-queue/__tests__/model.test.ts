@@ -8,19 +8,26 @@ import { queueGroups, queueMeta, senderName, sinceText } from '../model';
 
 const NOW = Date.parse('2026-01-15T10:30:00Z');
 const item = (id: string, more: Partial<QueueItem> = {}): QueueItem => ({
-  id, title: `feat: ${id}`, state: 'queued', sender: null, sessionId: null, since: null, blockedBy: null, failure: null, ...more,
+  id,
+  title: `feat: ${id}`,
+  state: 'queued',
+  sender: null,
+  sessionId: null,
+  since: null,
+  blockedBy: null,
+  failure: null,
+  ...more,
 });
 const failure = { reason: 'conflict' as const, summary: '', gate: null, failedTest: null, files: ['a.txt'], hasLog: false, retry: true };
 const project = {
-  id: 'p', sessions: [{ sessionId: 's1', name: 'Cart' }], tracks: [{ sessions: [{ sessionId: 's2', aiTitle: 'Search' }, { sessionId: 's3', summary: 'Login' }, { sessionId: 's4' }] }],
+  id: 'p',
+  sessions: [{ sessionId: 's1', name: 'Cart' }],
+  tracks: [{ sessions: [{ sessionId: 's2', aiTitle: 'Search' }, { sessionId: 's3', summary: 'Login' }, { sessionId: 's4' }] }],
 } as unknown as Project;
 
 describe('queueGroups', () => {
   it('lays the entries out by state, the last landed first, and leaves a rejected one with no card out', () => {
-    const groups = queueGroups([
-      item('a', { state: 'landed' }), item('b', { state: 'rejected', failure }), item('c', { state: 'rejected' }),
-      item('d', { state: 'verifying' }), item('e'), item('f', { state: 'landed' }),
-    ]);
+    const groups = queueGroups([item('a', { state: 'landed' }), item('b', { state: 'rejected', failure }), item('c', { state: 'rejected' }), item('d', { state: 'verifying' }), item('e'), item('f', { state: 'landed' })]);
     expect(groups.rejected.map((one) => one.id)).toEqual(['b']);
     expect(groups.verifying.map((one) => one.id)).toEqual(['d']);
     expect(groups.queued.map((one) => one.id)).toEqual(['e']);
@@ -48,8 +55,20 @@ describe('sinceText', () => {
 
 describe('queueMeta', () => {
   const state = (more: Partial<MergeQueueStateDto>): MergeQueueStateDto => ({
-    enabled: true, unsupported: null, repository: 'shop', landing: 'direct', target: 'main', paused: false, drain: 'idle',
-    problem: null, autoFixer: false, mainFolder: null, check: null, items: [], sharedWith: [], ...more,
+    enabled: true,
+    unsupported: null,
+    repository: 'shop',
+    landing: 'direct',
+    target: 'main',
+    paused: false,
+    drain: 'idle',
+    problem: null,
+    autoFixer: false,
+    mainFolder: null,
+    check: null,
+    items: [],
+    sharedWith: [],
+    ...more,
   });
 
   it('counts what waits for the user, and is nothing when nothing does', () => {

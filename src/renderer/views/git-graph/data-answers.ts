@@ -32,8 +32,11 @@ const listOf = <T>(list: readonly T[] | null | undefined): readonly T[] => list 
 export function gitGraphRepoList(project: GgRepoListProject): GgRepo[] {
   const seen = new Set<string>();
   const list: GgRepo[] = [];
-  for (const path of [project.root, ...((project.folders || []).map(f => f.path))]) {
-    if (path && !seen.has(path)) { seen.add(path); list.push({ path }); }
+  for (const path of [project.root, ...(project.folders || []).map((f) => f.path)]) {
+    if (path && !seen.has(path)) {
+      seen.add(path);
+      list.push({ path });
+    }
   }
   return list;
 }
@@ -52,7 +55,7 @@ export function gitGraphComputeChildren(rawCommits: GgRow[] | null | undefined):
 
 function gitGraphLoadLimit(state: GgState, reset: boolean, quiet: boolean): number {
   if (quiet) return Math.min(5000, Math.max(state.initialLoad || GG_INITIAL_LOAD, listOf(state.rawCommits).length));
-  return reset ? (state.initialLoad || GG_INITIAL_LOAD) : (state.loadMore || GG_LOAD_MORE);
+  return reset ? state.initialLoad || GG_INITIAL_LOAD : state.loadMore || GG_LOAD_MORE;
 }
 
 /** How one repository is about to be read: a fresh load empties the state, a quiet one keeps its rows. */
@@ -61,7 +64,10 @@ export function gitGraphBeginLoad(state: GgState, reset: boolean, keepScroll: bo
   // rows on screen until the new ones arrive and reloads as many as were
   // loaded, so the table neither blanks nor jumps.
   const quiet = reset && keepScroll && listOf(state.rawCommits).length > 0;
-  if (reset && !quiet) { state.skip = 0; state.rawCommits = []; }
+  if (reset && !quiet) {
+    state.skip = 0;
+    state.rawCommits = [];
+  }
   return { quiet, limit: gitGraphLoadLimit(state, reset, quiet) };
 }
 
@@ -99,15 +105,20 @@ export function gitGraphSliceQuery(state: GgState, slice: GgSlice, { skip, limit
   };
 }
 
+/** Commits asked for each repository the first time: enough that together they fill the table, at least 100 each. */
+export function gitGraphPerRepoLimit(state: GgState, count: number): number {
+  return Math.max(100, Math.ceil((state.initialLoad || GG_INITIAL_LOAD) / Math.max(1, count)));
+}
+
 // --- What is answered ---
 
 /** The working tree's row is left out only when its setting says so. */
 const isShown = (pref: boolean | undefined): boolean => pref !== false;
 
 function gitGraphTakeHead(target: GgState | GgSlice, rawCommits: readonly GgRow[]): void {
-  const head = rawCommits.find(c => c.isHead)?.hash;
+  const head = rawCommits.find((c) => c.isHead)?.hash;
   if (head) target.headHash = head;
-  target.headBranchName = target.refs?.heads?.find(h => h.isHead)?.name || null;
+  target.headBranchName = target.refs?.heads?.find((h) => h.isHead)?.name || null;
 }
 
 /** An answer's commits, refs, stashes, working tree and HEAD onto the state or a slice; gives the commits now held. */
@@ -117,7 +128,7 @@ function gitGraphTakeAnswer(target: GgState | GgSlice, result: GgApiResult, rese
   target.rawCommits = rawCommits;
   if (result.refs) target.refs = result.refs;
   target.stashes = result.stashes || [];
-  target.uncommitted = isShown(target.showUncommittedChangesPref) ? (result.uncommitted || null) : null;
+  target.uncommitted = isShown(target.showUncommittedChangesPref) ? result.uncommitted || null : null;
   target.stagedCount = result.uncommitted?.stagedCount || 0;
   gitGraphTakeHead(target, rawCommits);
   return rawCommits;
@@ -186,4 +197,14 @@ export function gitGraphForgetHistory(state: GgState): void {
   state.uncommitted = null;
   delete state.loadedKey;
   state.repositories = null;
+}
+
+/** The order of a sort with no comparator: by UTF-16 code unit. */
+const byCodeUnit = (x: string, y: string): number => Number(x > y) - Number(x < y);
+
+export function gitGraphSameStringSet(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const sortedA = [...a].sort(byCodeUnit);
+  const sortedB = [...b].sort(byCodeUnit);
+  return sortedA.every((v, i) => v === sortedB[i]);
 }

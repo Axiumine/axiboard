@@ -12,7 +12,7 @@ const git = require(srcPaths.file('git'));
 
 // The change marks beside the line numbers (public/editor/change-marks.mjs),
 // on real editor states, and the staged copy they are measured from (git.js).
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
 /** An editor state comparing `text` with `base`. */
 async function editing(base, text = base) {
@@ -71,7 +71,12 @@ test('the marks follow the typing, and go when the text is as the base again', a
   assert.deepEqual(await shown(state), { 2: 'changed' });
   state = state.update({ changes: { from: state.doc.length, insert: '\nd' } }).state;
   assert.deepEqual(await shown(state), { 2: 'changed', 4: 'added' });
-  state = state.update({ changes: [{ from: 3, to: 4 }, { from: state.doc.length - 2, to: state.doc.length }] }).state;
+  state = state.update({
+    changes: [
+      { from: 3, to: 4 },
+      { from: state.doc.length - 2, to: state.doc.length },
+    ],
+  }).state;
   assert.deepEqual(await shown(state), {});
 });
 
@@ -96,7 +101,7 @@ test('only a file editor that can be typed in has the gutter', async () => {
   const { EditorState } = await import('@codemirror/state');
   const { editorExtensions } = await editorModule('core');
   const { changeField } = await editorModule('change-marks');
-  const has = options => EditorState.create({ extensions: editorExtensions(options).extensions }).field(changeField, false) !== undefined;
+  const has = (options) => EditorState.create({ extensions: editorExtensions(options).extensions }).field(changeField, false) !== undefined;
   assert.equal(has({ changeMarks: true }), true);
   assert.equal(has({}), false);
   assert.equal(has({ changeMarks: true, readOnly: true }), false);

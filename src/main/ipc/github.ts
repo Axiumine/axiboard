@@ -37,14 +37,35 @@ interface Saved {
 
 export interface GithubDeps {
   projects: Record<
-    | 'editProjectActions' | 'editProjectPullRequest' | 'projectActionsCaches'
-    | 'projectActionsDeployments' | 'projectActionsDispatchForm' | 'projectActionsJob' | 'projectActionsJobLog'
-    | 'projectActionsRefs' | 'projectActionsRun' | 'projectActionsRunners' | 'projectActionsRuns'
-    | 'projectActionsStepLog' | 'projectActionsWorkflowFile' | 'projectActionsWorkflows' | 'projectPullRequestBranches'
-    | 'projectPullRequestCandidates' | 'projectPullRequestChecks' | 'projectPullRequestCommitFiles' | 'projectPullRequestCommits'
-    | 'projectPullRequestConversation' | 'projectPullRequestFileDiff' | 'projectPullRequestFiles' | 'projectPullRequestJobLog'
-    | 'projectPullRequestTexts' | 'projectPullRequestViewed' | 'projectPullRequests' | 'projectPullRequestsPage'
-    | 'renderProjectPullRequestMarkdown' | 'runProjectPullRequestAction',
+    | 'editProjectActions'
+    | 'editProjectPullRequest'
+    | 'projectActionsCaches'
+    | 'projectActionsDeployments'
+    | 'projectActionsDispatchForm'
+    | 'projectActionsJob'
+    | 'projectActionsJobLog'
+    | 'projectActionsRefs'
+    | 'projectActionsRun'
+    | 'projectActionsRunners'
+    | 'projectActionsRuns'
+    | 'projectActionsStepLog'
+    | 'projectActionsWorkflowFile'
+    | 'projectActionsWorkflows'
+    | 'projectPullRequestBranches'
+    | 'projectPullRequestCandidates'
+    | 'projectPullRequestChecks'
+    | 'projectPullRequestCommitFiles'
+    | 'projectPullRequestCommits'
+    | 'projectPullRequestConversation'
+    | 'projectPullRequestFileDiff'
+    | 'projectPullRequestFiles'
+    | 'projectPullRequestJobLog'
+    | 'projectPullRequestTexts'
+    | 'projectPullRequestViewed'
+    | 'projectPullRequests'
+    | 'projectPullRequestsPage'
+    | 'renderProjectPullRequestMarkdown'
+    | 'runProjectPullRequestAction',
     Method
   > & {
     requireGitFolder(id: unknown, folderPath: string): { path: string };
@@ -79,67 +100,203 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   // Whether the account in use has starred Axiboard's own repository (github-star.ts).
   ipcMain.handle('get-github-star', () => githubStar());
   // Which services each repository of the project is on: the Git tab shows the views it has (repo-forges.ts).
-  ipcMain.handle('get-project-forges', guarded((id: unknown, opts: unknown) => {
-    const fresh = fieldsIn(opts).fresh === true;
-    return projectForges(get().projects.projectGitFolders(id).map(folder => folder.path), { fresh });
-  }));
-  ipcMain.handle('get-pull-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-requests-page', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestsPage(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-files', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFiles(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-file-diff', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFileDiff(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('run-pull-request-action', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.runProjectPullRequestAction(id, String(folderPath || ''), params || {})));
-  // What an open pull request shows: its conversation, commits, checks and viewed files, and what its editors need.
-  ipcMain.handle('get-pull-request-conversation', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestConversation(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-commits', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCommits(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-commit-files', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCommitFiles(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-checks', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestChecks(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-job-log', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestJobLog(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-viewed', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestViewed(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-branches', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestBranches(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-pull-request-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCandidates(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('render-pull-request-markdown', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.renderProjectPullRequestMarkdown(id, String(folderPath || ''), opts || {})));
-  // What the list's search looks through (pull-request-search.js).
-  ipcMain.handle('get-pull-request-texts', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})));
+  ipcMain.handle(
+    'get-project-forges',
+    guarded((id: unknown, opts: unknown) => {
+      const fresh = fieldsIn(opts).fresh === true;
+      return projectForges(
+        get()
+          .projects.projectGitFolders(id)
+          .map((folder) => folder.path),
+        { fresh },
+      );
+    }),
+  );
+  registerPullRequestList(ipcMain, guarded, get);
+  registerPullRequestDetails(ipcMain, guarded, get);
   registerOverlap(ipcMain, guarded, get);
   // Every other change to a pull request (pull-request-edits.js).
-  ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
+  ipcMain.handle(
+    'edit-pull-request',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})),
+  );
   registerIssues(ipcMain, guarded, get);
-  // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
-  ipcMain.handle('get-actions-pending', guarded((id: unknown, folderPath: unknown, opts: unknown) => pendingJobs(folderChecker(get)(id, folderPath), opts || {})));
-  ipcMain.handle('get-actions-workflows', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-runs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-run', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRun(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-job', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsJob(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-step-log', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsStepLog(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-job-log', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsJobLog(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-workflow-file', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflowFile(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-dispatch-form', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsDispatchForm(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-refs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRefs(id, String(folderPath || ''), opts || {})));
-  // Management: caches, the repository's self-hosted runners, deployments.
-  ipcMain.handle('get-actions-caches', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsCaches(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-runners', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRunners(id, String(folderPath || ''), opts || {})));
-  ipcMain.handle('get-actions-deployments', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsDeployments(id, String(folderPath || ''), opts || {})));
-  // Every change to GitHub Actions (actions-edits.js).
-  ipcMain.handle('edit-actions', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectActions(id, String(folderPath || ''), params || {})));
+  registerActionsViews(ipcMain, guarded, get);
+  registerActionsManagement(ipcMain, guarded, get);
   registerDownloads(ipcMain, guardedEvent, get);
   // GitLab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
   registerGitlab(ipcMain, { guarded, guardedEvent }, get);
 }
 
+/** The pull requests of a repository: the list, a pull request's files and what is run on it. */
+function registerPullRequestList(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  ipcMain.handle(
+    'get-pull-requests',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-requests-page',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestsPage(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-files',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFiles(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-file-diff',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestFileDiff(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'run-pull-request-action',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.runProjectPullRequestAction(id, String(folderPath || ''), params || {})),
+  );
+}
+
+/** What an open pull request shows, and what its editors and the list's search need. */
+function registerPullRequestDetails(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  // What an open pull request shows: its conversation, commits, checks and viewed files, and what its editors need.
+  ipcMain.handle(
+    'get-pull-request-conversation',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestConversation(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-commits',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCommits(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-commit-files',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCommitFiles(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-checks',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestChecks(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-job-log',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestJobLog(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-viewed',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestViewed(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-branches',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestBranches(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-pull-request-candidates',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestCandidates(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'render-pull-request-markdown',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.renderProjectPullRequestMarkdown(id, String(folderPath || ''), opts || {})),
+  );
+  // What the list's search looks through (pull-request-search.js).
+  ipcMain.handle(
+    'get-pull-request-texts',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})),
+  );
+}
+
+/** The Actions view: workflows, runs, jobs, logs, and what a workflow is run with. */
+function registerActionsViews(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
+  ipcMain.handle(
+    'get-actions-pending',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => pendingJobs(folderChecker(get)(id, folderPath), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-workflows',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-runs',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-run',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRun(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-job',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsJob(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-step-log',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsStepLog(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-job-log',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsJobLog(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-workflow-file',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflowFile(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-dispatch-form',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsDispatchForm(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-refs',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRefs(id, String(folderPath || ''), opts || {})),
+  );
+}
+
+/** The Actions view's caches, runners and deployments, and its changes. */
+function registerActionsManagement(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  // Management: caches, the repository's self-hosted runners, deployments.
+  ipcMain.handle(
+    'get-actions-caches',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsCaches(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-runners',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRunners(id, String(folderPath || ''), opts || {})),
+  );
+  ipcMain.handle(
+    'get-actions-deployments',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsDeployments(id, String(folderPath || ''), opts || {})),
+  );
+  // Every change to GitHub Actions (actions-edits.js).
+  ipcMain.handle(
+    'edit-actions',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectActions(id, String(folderPath || ''), params || {})),
+  );
+}
+
 /** The other open pull requests (or merge requests) that change the same files (pull-request-overlap.ts). */
 function registerOverlap(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
   const folderOf = folderChecker(get);
-  ipcMain.handle('get-overlapping-pulls', guarded((id: unknown, folderPath: unknown, opts: unknown) => overlapping(folderOf(id, folderPath), opts, get())));
+  ipcMain.handle(
+    'get-overlapping-pulls',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => overlapping(folderOf(id, folderPath), opts, get())),
+  );
 }
 
 /** The Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check. */
 function registerIssues(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
   const folderOf = folderChecker(get);
-  ipcMain.handle('get-issues', guarded((id: unknown, folderPath: unknown, opts: unknown) => issues.list(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.detail(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.candidates(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('get-issue-templates', guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.templates(folderOf(id, folderPath), opts || {})));
-  ipcMain.handle('edit-issue', guarded((id: unknown, folderPath: unknown, params: unknown) => issueEdits.edit(folderOf(id, folderPath), params || {})));
+  ipcMain.handle(
+    'get-issues',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => issues.list(folderOf(id, folderPath), opts || {})),
+  );
+  ipcMain.handle(
+    'get-issue',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.detail(folderOf(id, folderPath), opts || {})),
+  );
+  ipcMain.handle(
+    'get-issue-candidates',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.candidates(folderOf(id, folderPath), opts || {})),
+  );
+  ipcMain.handle(
+    'get-issue-templates',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => issueDetail.templates(folderOf(id, folderPath), opts || {})),
+  );
+  ipcMain.handle(
+    'edit-issue',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => issueEdits.edit(folderOf(id, folderPath), params || {})),
+  );
 }
 
 /**
@@ -147,34 +304,47 @@ function registerIssues(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get:
  * system's own dialog shown here, never from the renderer.
  */
 function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guardedEvent'], get: () => GithubDeps): void {
-  ipcMain.handle('save-actions-artifact', guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: ArtifactOptions = {}) => {
-    const { dialog, BrowserWindow, mainWindow, projects, shell } = get();
-    const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
-      title: `Download ${String(opts.name || 'artifact')}`,
-      buttonLabel: 'Download here',
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    if (picked.canceled || !picked.filePaths || !picked.filePaths[0]) return { cancelled: true };
-    const result = await projects.downloadProjectActionsArtifact(id, String(folderPath || ''), {
-      remote: opts.remote, runId: opts.runId, name: opts.name, destDir: picked.filePaths[0],
-    });
-    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
-    return result;
-  }));
-  ipcMain.handle('save-actions-log', guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: LogOptions = {}) => {
-    const { dialog, BrowserWindow, mainWindow, projects, shell } = get();
-    const job = opts.jobId != null;
-    const suggested = String(opts.suggestedName || (job ? 'job-log' : 'logs')).replace(/[\\/:*?"<>|]/g, '-');
-    const picked = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
-      title: job ? 'Download log' : 'Download log archive',
-      defaultPath: `${suggested}.${job ? 'txt' : 'zip'}`,
-      filters: job ? [{ name: 'Text', extensions: ['txt', 'log'] }] : [{ name: 'Zip Archive', extensions: ['zip'] }],
-    });
-    if (picked.canceled || !picked.filePath) return { cancelled: true };
-    const result = await projects.saveProjectActionsLog(id, String(folderPath || ''), {
-      remote: opts.remote, jobId: job ? opts.jobId : null, runId: job ? null : opts.runId, attempt: opts.attempt == null ? null : opts.attempt, filePath: picked.filePath,
-    });
-    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
-    return result;
-  }));
+  ipcMain.handle(
+    'save-actions-artifact',
+    guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: ArtifactOptions = {}) => {
+      const { dialog, BrowserWindow, mainWindow, projects, shell } = get();
+      const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
+        title: `Download ${String(opts.name || 'artifact')}`,
+        buttonLabel: 'Download here',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (picked.canceled || !picked.filePaths || !picked.filePaths[0]) return { cancelled: true };
+      const result = await projects.downloadProjectActionsArtifact(id, String(folderPath || ''), {
+        remote: opts.remote,
+        runId: opts.runId,
+        name: opts.name,
+        destDir: picked.filePaths[0],
+      });
+      if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
+      return result;
+    }),
+  );
+  ipcMain.handle(
+    'save-actions-log',
+    guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: LogOptions = {}) => {
+      const { dialog, BrowserWindow, mainWindow, projects, shell } = get();
+      const job = opts.jobId != null;
+      const suggested = String(opts.suggestedName || (job ? 'job-log' : 'logs')).replace(/[\\/:*?"<>|]/g, '-');
+      const picked = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
+        title: job ? 'Download log' : 'Download log archive',
+        defaultPath: `${suggested}.${job ? 'txt' : 'zip'}`,
+        filters: job ? [{ name: 'Text', extensions: ['txt', 'log'] }] : [{ name: 'Zip Archive', extensions: ['zip'] }],
+      });
+      if (picked.canceled || !picked.filePath) return { cancelled: true };
+      const result = await projects.saveProjectActionsLog(id, String(folderPath || ''), {
+        remote: opts.remote,
+        jobId: job ? opts.jobId : null,
+        runId: job ? null : opts.runId,
+        attempt: opts.attempt == null ? null : opts.attempt,
+        filePath: picked.filePath,
+      });
+      if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
+      return result;
+    }),
+  );
 }

@@ -81,7 +81,10 @@ test('the walk reads no more than 2000 folders, the top one first', (t) => {
   for (let n = 0; n < 1998; n += 1) put(root, path.join(`d${String(n).padStart(4, '0')}`, '.env'));
   const read = fs.readdirSync;
   let reads = 0;
-  t.mock.method(fs, 'readdirSync', (target, ...rest) => { reads += 1; return read.call(fs, target, ...rest); });
+  t.mock.method(fs, 'readdirSync', (target, ...rest) => {
+    reads += 1;
+    return read.call(fs, target, ...rest);
+  });
   const found = listEnvFiles(root);
   assert.equal(reads, 2000);
   assert.equal(found.includes('.env'), true, 'the top folder is read first');

@@ -18,7 +18,7 @@ import { prDetails, prRemoteOpts, prRepoState, type FilesEntry, type PrFile, typ
 import { prLoad } from './tab-reading';
 
 export function prdDeleteDialog(ctx: DetailCtx, message: PrMessage): PrOverlayHandle {
-  return openPrOverlay(close => (
+  return openPrOverlay((close) => (
     <FormDialog
       title="Delete comment"
       primaryLabel="Delete"
@@ -61,14 +61,8 @@ export function prdReviewDialog(ctx: DetailCtx): PrOverlayHandle {
   const pr = ctx.pr;
   const mine = head ? head.mine : !!pr.viewerDidAuthor;
   const form: ReviewForm = { body: '', event: 'COMMENT' };
-  return openPrOverlay(close => (
-    <FormDialog
-      title={`Review #${pr.number}`}
-      primaryLabel="Submit review"
-      focusSelector="#pr-review-body"
-      onCancel={close}
-      onSubmit={() => submitReview(ctx, form, close)}
-    >
+  return openPrOverlay((close) => (
+    <FormDialog title={`Review #${pr.number}`} primaryLabel="Submit review" focusSelector="#pr-review-body" onCancel={close} onSubmit={() => submitReview(ctx, form, close)}>
       <PrReviewBody mine={!!mine} form={form} />
     </FormDialog>
   ));
@@ -94,20 +88,25 @@ export function prChangeBaseDialog(project: Project, state: TabState, repoPath: 
   const data = prRepoState(project.id, state, repoPath);
   let chosen: string | null = null;
   state.dialogOpen = true;
-  openPrOverlay(close => (
+  openPrOverlay((close) => (
     <FormDialog
       title="Change base branch"
       className="pr-dialog"
       primaryLabel="Change base"
       focusSelector="#pr-base-search"
-      onCancel={() => { close(); state.dialogOpen = false; }}
+      onCancel={() => {
+        close();
+        state.dialogOpen = false;
+      }}
       onSubmit={() => changeBase({ project, state, repoPath, pr }, chosen, close)}
     >
       <PrChangeBaseBody
         pr={pr}
         choices={prBaseChoices}
-        read={query => api<BranchesResult & Answer>('getPullRequestBranches', project.id, repoPath, prRemoteOpts(data, { query }))}
-        onChoose={(name) => { chosen = name; }}
+        read={(query) => api<BranchesResult & Answer>('getPullRequestBranches', project.id, repoPath, prRemoteOpts(data, { query }))}
+        onChoose={(name) => {
+          chosen = name;
+        }}
       />
     </FormDialog>
   ));
@@ -115,22 +114,23 @@ export function prChangeBaseDialog(project: Project, state: TabState, repoPath: 
 
 /** What a sidebar section has chosen now, by the key its popover uses. */
 function chosenNow(side: string, head: Head): Map<string, PickItem> {
-  if (side === 'labels') return new Map<string, PickItem>(((head.labels || []) as PickItem[]).map(l => [String(l.id), l]));
-  if (side === 'assignees') return new Map<string, PickItem>(((head.assignees || []) as PickItem[]).map(a => [String(a.id), a]));
-  return new Map<string, PickItem>(((head.reviewers || []) as PickItem[]).filter(r => r.kind !== 'team').map(r => [String(r.login), r]));
+  if (side === 'labels') return new Map<string, PickItem>(((head.labels || []) as PickItem[]).map((l) => [String(l.id), l]));
+  if (side === 'assignees') return new Map<string, PickItem>(((head.assignees || []) as PickItem[]).map((a) => [String(a.id), a]));
+  return new Map<string, PickItem>(((head.reviewers || []) as PickItem[]).filter((r) => r.kind !== 'team').map((r) => [String(r.login), r]));
 }
 
 /** Save what changed in a sidebar section; teams asked for a review stay asked. */
 async function saveChosen(ctx: DetailCtx, side: string, head: Head, { current, chosen }: { current: Map<string, PickItem>; chosen: Set<string> }): Promise<void> {
-  const add = [...chosen].filter(k => !current.has(k));
-  const remove = [...current.keys()].filter(k => !chosen.has(k));
+  const add = [...chosen].filter((k) => !current.has(k));
+  const remove = [...current.keys()].filter((k) => !chosen.has(k));
   if (!add.length && !remove.length) return;
-  const teams = ((head.reviewers || []) as PickItem[]).filter(r => r.kind === 'team' && r.state === 'REQUESTED').map(r => r.login);
-  const params = side === 'reviewers'
-    ? { kind: 'reviewers', pullRequestId: head.id, users: [...chosen], teams }
-    : { kind: side, pullRequestId: head.id, add, remove };
+  const teams = ((head.reviewers || []) as PickItem[]).filter((r) => r.kind === 'team' && r.state === 'REQUESTED').map((r) => r.login);
+  const params = side === 'reviewers' ? { kind: 'reviewers', pullRequestId: head.id, users: [...chosen], teams } : { kind: side, pullRequestId: head.id, add, remove };
   const result = await prdEdit(ctx, params);
-  if (!result.ok) { host().setNotice(ctx.project, ctx.state, { kind: 'error', text: result.error || 'GitHub did not take the change.' }); return; }
+  if (!result.ok) {
+    host().setNotice(ctx.project, ctx.state, { kind: 'error', text: result.error || 'GitHub did not take the change.' });
+    return;
+  }
   prdAfterChange(ctx, { tabs: ['conversation'], list: side === 'reviewers', notice: said(result) });
 }
 
@@ -147,9 +147,11 @@ export function prdOpenSidePicker(ctx: DetailCtx, side: string, button: HTMLElem
   const kind = side === 'labels' ? 'labels' : 'users';
   const current = chosenNow(side, head);
   const picker: Parameters<typeof openPrSidePicker>[0] = {
-    side, anchor: button, current,
+    side,
+    anchor: button,
+    current,
     read: (query) => api<Answer & { items?: PickItem[] }>('getPullRequestCandidates', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { kind, query: query || null })),
-    onClose: chosen => saveChosen(ctx, side, head, { current, chosen }),
+    onClose: (chosen) => saveChosen(ctx, side, head, { current, chosen }),
   };
   // A head may name no author: the popover then leaves nobody out.
   openPrSidePicker(Object.assign(picker, { author: head.author }));
@@ -162,7 +164,7 @@ export async function prdLoadCommitFiles(ctx: DetailCtx, oid: string): Promise<v
   d.commitFiles.set(oid, entry);
   const result = await api('getPullRequestCommitFiles', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { sha: oid }));
   if (d.commitFiles.get(oid) !== entry) return;
-  d.commitFiles.set(oid, result.ok ? { files: result.files || [], truncated: !!result.truncated } : { error: result.error || 'The commit\'s files could not be read.' });
+  d.commitFiles.set(oid, result.ok ? { files: result.files || [], truncated: !!result.truncated } : { error: result.error || "The commit's files could not be read." });
   prdRefresh(ctx);
 }
 
@@ -185,7 +187,9 @@ export async function prdRerun(ctx: DetailCtx, params: Record<string, unknown>):
   }
   host().setNotice(ctx.project, ctx.state, { kind: 'ok', text: result.message });
   // GitHub takes a moment to queue the jobs again.
-  setTimeout(() => { void prdLoad(ctx, 'checks', { quiet: true }); }, 3000);
+  setTimeout(() => {
+    void prdLoad(ctx, 'checks', { quiet: true });
+  }, 3000);
   return true;
 }
 
@@ -200,11 +204,15 @@ function viewedMap(d: DetailCtx['d']): Record<string, string> {
 export async function prdToggleViewed(ctx: DetailCtx, file: Pick<PrFile, 'path'>, viewed: boolean, openPaths?: Set<string> | null): Promise<void> {
   const map = viewedMap(ctx.d);
   const before = map[file.path];
-  if (viewed) { map[file.path] = 'VIEWED'; openPaths?.delete(file.path); } else Reflect.deleteProperty(map, file.path);
+  if (viewed) {
+    map[file.path] = 'VIEWED';
+    openPaths?.delete(file.path);
+  } else Reflect.deleteProperty(map, file.path);
   prdRefresh(ctx);
   const result = await prdEdit(ctx, { kind: viewed ? 'viewed' : 'unviewed', pullRequestId: ctx.pr.id, path: file.path });
   if (!result.ok) {
-    if (before) map[file.path] = before; else Reflect.deleteProperty(map, file.path);
+    if (before) map[file.path] = before;
+    else Reflect.deleteProperty(map, file.path);
     host().setNotice(ctx.project, ctx.state, { kind: 'error', text: result.error || 'GitHub did not take it.' });
     prdRefresh(ctx);
   }

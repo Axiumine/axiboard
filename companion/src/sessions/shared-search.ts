@@ -16,10 +16,14 @@ const useStore = create<{ byScope: Record<string, Entry> }>(() => ({ byScope: {}
 /** One value of a scope's shared state (`all`, or a project's id), as useState would give it. */
 export function useShared<K extends keyof Entry>(scope: string, key: K): [Entry[K], Dispatch<SetStateAction<Entry[K]>>] {
   const value = useStore((s) => (s.byScope[scope] ?? EMPTY)[key]);
-  const set = useCallback((next: SetStateAction<Entry[K]>) => useStore.setState(({ byScope }) => {
-    const entry = byScope[scope] ?? EMPTY;
-    const made = typeof next === 'function' ? (next as (before: Entry[K]) => Entry[K])(entry[key]) : next;
-    return { byScope: { ...byScope, [scope]: { ...entry, [key]: made } } };
-  }), [scope, key]);
+  const set = useCallback(
+    (next: SetStateAction<Entry[K]>) =>
+      useStore.setState(({ byScope }) => {
+        const entry = byScope[scope] ?? EMPTY;
+        const made = typeof next === 'function' ? (next as (before: Entry[K]) => Entry[K])(entry[key]) : next;
+        return { byScope: { ...byScope, [scope]: { ...entry, [key]: made } } };
+      }),
+    [scope, key],
+  );
   return [value, set];
 }

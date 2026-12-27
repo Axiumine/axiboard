@@ -34,7 +34,10 @@ const BAD_COPY = 'That copy of memory.md cannot be read.';
 const NOT_STARTED = 'The update session could not start.';
 const PROBLEMS = { unplain: 'memory.md is not a plain file Axiboard can copy.', large: 'memory.md is too large to copy.' };
 
-interface Plain { bytes: Buffer; mode: number }
+interface Plain {
+  bytes: Buffer;
+  mode: number;
+}
 type Read = Plain | { problem: 'absent' | 'unplain' | 'large' };
 type Kind = keyof typeof COPIES;
 type Bad = { error: string };
@@ -59,17 +62,25 @@ const linesOf = (bytes: Buffer): number => {
 
 /** The folder of the copies when it is there and a real one: nothing is read or written through a link. */
 function isRealFolder(folder: string): boolean {
-  try { return fs.lstatSync(folder).isDirectory(); } catch { return false; }
+  try {
+    return fs.lstatSync(folder).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** The copies of a kind that can be read, the newest first. */
 function copiesOf(root: string, kind: Kind): (Plain & { name: string })[] {
   const folder = path.join(root, FOLDER);
   if (!isRealFolder(folder)) return [];
-  return fs.readdirSync(folder).filter(name => COPIES[kind].test(name)).sort((a, b) => b.localeCompare(a)).flatMap((name) => {
-    const read = readPlain(path.join(folder, name));
-    return 'problem' in read ? [] : [{ name, ...read }];
-  });
+  return fs
+    .readdirSync(folder)
+    .filter((name) => COPIES[kind].test(name))
+    .sort((a, b) => b.localeCompare(a))
+    .flatMap((name) => {
+      const read = readPlain(path.join(folder, name));
+      return 'problem' in read ? [] : [{ name, ...read }];
+    });
 }
 
 /** Keeps the copies out of git, wherever the repository starts; throws when it cannot. */
@@ -78,7 +89,7 @@ function ignoreCopies(folder: string): void {
   const read = readPlain(file);
   if (!('problem' in read)) {
     const text = read.bytes.toString('utf8');
-    if (text.split('\n').some(line => line.trim() === IGNORED)) return;
+    if (text.split('\n').some((line) => line.trim() === IGNORED)) return;
     fs.appendFileSync(file, `${text === '' || text.endsWith('\n') ? '' : '\n'}${IGNORED}\n`);
     return;
   }
@@ -107,7 +118,11 @@ function writeCopy(root: string, kind: Kind, { bytes, mode }: Plain, now: Date):
 
 /** An old copy that cannot be deleted stays: it is no reason to fail what was done. */
 function removeCopy(root: string, name: string): void {
-  try { fs.rmSync(path.join(root, FOLDER, name), { force: true }); } catch (err) { console.warn(`[memory] ${name} stays: ${saidBy(err)}`); }
+  try {
+    fs.rmSync(path.join(root, FOLDER, name), { force: true });
+  } catch (err) {
+    console.warn(`[memory] ${name} stays: ${saidBy(err)}`);
+  }
 }
 
 function prune(root: string, kind: Kind): void {
@@ -122,7 +137,7 @@ export function memoryState(root: string): ActivityMemory | Bad {
   if ('problem' in current && current.problem !== 'absent') return { error: PROBLEMS[current.problem] };
   const bytes = 'problem' in current ? null : current.bytes;
   const copies = copiesOf(root, 'update');
-  const other = copies.find(copy => bytes === null || !copy.bytes.equals(bytes));
+  const other = copies.find((copy) => bytes === null || !copy.bytes.equals(bytes));
   return {
     lines: bytes === null ? null : linesOf(bytes),
     hash: bytes === null ? '' : hashOf(bytes),
@@ -164,7 +179,11 @@ export async function startMemoryUpdate({ launcher, placeOf, now }: MemoryDeps, 
   if ('problem' in current) return { error: current.problem === 'absent' ? NOTHING_TO_UPDATE : PROBLEMS[current.problem] };
   if (!current.bytes.toString('utf8').trim()) return { error: NOTHING_TO_UPDATE };
   let kept: { name: string; made: boolean };
-  try { kept = keepCopy(root, current, now()); } catch { return { error: NOT_COPIED }; }
+  try {
+    kept = keepCopy(root, current, now());
+  } catch {
+    return { error: NOT_COPIED };
+  }
   const started = await launchUpdate(launcher, { mode: 'new', projectPath: target.projectPath, projectId: id, trackId: null, initialPrompt: memoryPrompt(memoryOf(root)) });
   if (!('error' in started)) prune(root, 'update');
   else if (kept.made) removeCopy(root, kept.name);
@@ -192,7 +211,11 @@ export function restoreMemory({ root, now }: { root: string; now: () => Date }, 
   } catch {
     return { error: NOT_COPIED };
   }
-  try { writeFileThrough(memoryOf(root), copy.bytes, copy.mode); } catch (err) { return { error: `memory.md was not restored: ${saidBy(err)}` }; }
+  try {
+    writeFileThrough(memoryOf(root), copy.bytes, copy.mode);
+  } catch (err) {
+    return { error: `memory.md was not restored: ${saidBy(err)}` };
+  }
   prune(root, 'restore');
   return { saved };
 }

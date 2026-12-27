@@ -40,14 +40,17 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
   test(`file panel legacy golden: ${name}`, { skip }, async () => {
     const scenario = make();
     const legacy = await golden.loadLegacy({
-      html: page(), results: scenario.results, localStorage: scenario.localStorage, time: NOW,
-      beforeScripts: env => {
+      html: page(),
+      results: scenario.results,
+      localStorage: scenario.localStorage,
+      time: NOW,
+      beforeScripts: (env) => {
         const context = env.dom.getInternalVMContext();
         new vm.Script(viewerScript({ install: ['installViewer'] })).runInContext(context);
         new vm.Script(PAGE_STUBS).runInContext(context);
       },
     });
-    const steps = await playScenario(legacy, scenario, element => golden.normalizeHtml(htmlInput(element)));
+    const steps = await playScenario(legacy, scenario, (element) => golden.normalizeHtml(htmlInput(element)));
     golden.expectGolden(`file-panel-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

@@ -32,7 +32,10 @@ function projectGlobals(project: Project, rec: Rec): Record<string, unknown> {
     cachedProjectTreeAll: { projects: [project] },
     selectedProject: () => project,
     findTreeProject: (id: string) => (id === project.id ? project : null),
-    pathBasename: (p: string) => { const parts = p.split(/[\\/]/).filter(Boolean); return parts[parts.length - 1] || p; },
+    pathBasename: (p: string) => {
+      const parts = p.split(/[\\/]/).filter(Boolean);
+      return parts[parts.length - 1] || p;
+    },
     folderChipLabel: (_p: Project, f: { path: string }) => `chip ${f.path.split('/').pop()}`,
     fileKey: (p: Project, name: string) => `${p.id}:${name}`,
     renderPlanMeta: rec('renderPlanMeta'),
@@ -54,8 +57,14 @@ function sessionGlobals(opts: PageOpts, log: unknown[], rec: Rec): Record<string
     sessionEventTime: (s: Session) => Date.parse(s.modified),
     openSession: rec('openSession'),
     launchTerminalSession: rec('launchTerminalSession'),
-    resolveDefaultSessionOptions: (target: unknown) => { log.push(['resolveDefaultSessionOptions', target]); return Promise.resolve({ model: 'default' }); },
-    launchNewSession: (target: unknown, options: unknown) => { log.push(['launchNewSession', target, options]); return Promise.resolve('new-1'); },
+    resolveDefaultSessionOptions: (target: unknown) => {
+      log.push(['resolveDefaultSessionOptions', target]);
+      return Promise.resolve({ model: 'default' });
+    },
+    launchNewSession: (target: unknown, options: unknown) => {
+      log.push(['launchNewSession', target, options]);
+      return Promise.resolve('new-1');
+    },
     openFileInWindow: rec('openFileInWindow'),
   };
 }
@@ -66,16 +75,24 @@ function toolGlobals(log: unknown[], rec: Rec): Record<string, unknown> {
     flushViewerDrafts: rec('flushViewerDrafts'),
     knIsAttached: (_p: Project, root: string) => root === APP,
     knOpenFileSymbols: rec('knOpenFileSymbols'),
-    gitGraphState: (id: string) => { log.push(['gitGraphState', id]); return gitState; },
+    gitGraphState: (id: string) => {
+      log.push(['gitGraphState', id]);
+      return gitState;
+    },
     gitGraphSaveUiPrefs: rec('gitGraphSaveUiPrefs'),
     gitGraphFocusPending: rec('gitGraphFocusPending'),
     renderProjectGitGraphTab: () => undefined,
     openFilesSearch: rec('openFilesSearch'),
     focusFilesSearch: rec('focusFilesSearch'),
     filesSearchHeadHandlers: () => ({
-      'search-refresh': rec('search-refresh'), 'search-clear': rec('search-clear'), 'search-collapse': rec('search-collapse'),
+      'search-refresh': rec('search-refresh'),
+      'search-clear': rec('search-clear'),
+      'search-collapse': rec('search-collapse'),
     }),
-    renderFilesSearch: (_p: Project, root: string, el: HTMLElement) => { log.push(['renderFilesSearch', root]); el.textContent = `search in ${root}`; },
+    renderFilesSearch: (_p: Project, root: string, el: HTMLElement) => {
+      log.push(['renderFilesSearch', root]);
+      el.textContent = `search in ${root}`;
+    },
     applyFilesViewFileAction: rec('applyFilesViewFileAction'),
     applyBrowserFileAction: rec('applyBrowserFileAction'),
     canManageBrowserEntry: (root: string, rel: string) => !(root === ROOT && rel === 'docs/busy.md'),
@@ -116,7 +133,10 @@ function iconGlobals(): Record<string, unknown> {
     shellEscape,
     LAUNCH_CLIS: ['claude', 'codex', 'opencode'],
     harnessLabel: (id: string) => HARNESS_LABELS[id] || id,
-    harnessIcon: (id: string, size = 14, cls = '') => { const extra = cls ? ` ${cls}` : ''; return `<i class="harness-${id}-${size}${extra}"></i>`; },
+    harnessIcon: (id: string, size = 14, cls = '') => {
+      const extra = cls ? ` ${cls}` : '';
+      return `<i class="harness-${id}-${size}${extra}"></i>`;
+    },
     cliIconClass: (id: string) => (id && id !== 'claude' ? `${id}-icon` : ''),
     PICONS: proxyIcons('picon'),
     ICONS: proxyIcons('icon'),
@@ -128,7 +148,11 @@ function iconGlobals(): Record<string, unknown> {
 export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unknown> {
   const project = opts.project ?? makeProject();
   const { FakePanel, FakeEditorTabs } = fakeClasses(log);
-  const rec: Rec = (name) => (...args) => { log.push([name, ...args.map(logged)]); };
+  const rec: Rec =
+    (name) =>
+    (...args) => {
+      log.push([name, ...args.map(logged)]);
+    };
   return {
     ...projectGlobals(project, rec),
     ...sessionGlobals(opts, log, rec),
@@ -142,11 +166,66 @@ export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unkn
 
 /** The names the TypeScript module also reads as bare globals of the test's realm (the page's own are lexical or window properties). */
 export const BARE_NAMES = [
-  'projectsUi', 'cachedProjectTreeAll', 'selectedProject', 'findTreeProject', 'folderChipLabel', 'fileKey', 'renderPlanMeta', 'renderOverview', 'showProjectTab', 'selectProject',
-  'setProjectGitView', 'activeTab', 'launchTargetFor', 'projectSessionsAll', 'sessionTitle', 'cliIcon', 'activePtyIds', 'sessionEventTime', 'openSession', 'launchTerminalSession',
-  'resolveDefaultSessionOptions', 'launchNewSession', 'openFileInWindow', 'flushViewerDrafts', 'knIsAttached', 'knOpenFileSymbols', 'gitGraphState', 'gitGraphSaveUiPrefs',
-  'gitGraphFocusPending', 'renderProjectGitGraphTab', 'openFilesSearch', 'focusFilesSearch', 'filesSearchHeadHandlers', 'renderFilesSearch', 'applyFilesViewFileAction',
-  'applyBrowserFileAction', 'canManageBrowserEntry', 'createUnifiedMergeViewer', 'createReadOnlyViewer', 'PICONS', 'ICONS', 'fileIconHtml', 'ViewerPanel', 'EditorTabs',
-  'projectViewer', 'LAUNCH_CLIS', 'harnessLabel', 'harnessIcon', 'cliIconClass', 'PROJECT_WINDOW', 'SESSION_WINDOW', 'escapeHtml', 'shellEscape', 'pathBasename', 'CSS',
-  'FileSelection', 'showContextMenu', 'showPromptDialog', 'projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile',
+  'projectsUi',
+  'cachedProjectTreeAll',
+  'selectedProject',
+  'findTreeProject',
+  'folderChipLabel',
+  'fileKey',
+  'renderPlanMeta',
+  'renderOverview',
+  'showProjectTab',
+  'selectProject',
+  'setProjectGitView',
+  'activeTab',
+  'launchTargetFor',
+  'projectSessionsAll',
+  'sessionTitle',
+  'cliIcon',
+  'activePtyIds',
+  'sessionEventTime',
+  'openSession',
+  'launchTerminalSession',
+  'resolveDefaultSessionOptions',
+  'launchNewSession',
+  'openFileInWindow',
+  'flushViewerDrafts',
+  'knIsAttached',
+  'knOpenFileSymbols',
+  'gitGraphState',
+  'gitGraphSaveUiPrefs',
+  'gitGraphFocusPending',
+  'renderProjectGitGraphTab',
+  'openFilesSearch',
+  'focusFilesSearch',
+  'filesSearchHeadHandlers',
+  'renderFilesSearch',
+  'applyFilesViewFileAction',
+  'applyBrowserFileAction',
+  'canManageBrowserEntry',
+  'createUnifiedMergeViewer',
+  'createReadOnlyViewer',
+  'PICONS',
+  'ICONS',
+  'fileIconHtml',
+  'ViewerPanel',
+  'EditorTabs',
+  'projectViewer',
+  'LAUNCH_CLIS',
+  'harnessLabel',
+  'harnessIcon',
+  'cliIconClass',
+  'PROJECT_WINDOW',
+  'SESSION_WINDOW',
+  'escapeHtml',
+  'shellEscape',
+  'pathBasename',
+  'CSS',
+  'FileSelection',
+  'showContextMenu',
+  'showPromptDialog',
+  'projectEntryPath',
+  'remapFileActionPath',
+  'remapFileActionRelative',
+  'openUnsupportedFile',
 ];

@@ -3,17 +3,13 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
-import {
-  AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings,
-} from '../../../shared/src/factory-settings';
+import { AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings } from '../../../shared/src/factory-settings';
 import { normalizeRules } from '../../../shared/src/factory-rules';
 import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
 // The defaults and the small questions asked of settings are shared with the phone; the engine reads them here, with the rest.
-export {
-  DEFAULT_MAX_CONCURRENCY, PROVIDER_STAGES, autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, raisesAutonomy, resourceLimits,
-} from '../../../shared/src/factory-settings';
+export { DEFAULT_MAX_CONCURRENCY, PROVIDER_STAGES, autonomyOfSettings, autopilotConsent, defaultFactorySettings, defaultFolderSettings, raisesAutonomy, resourceLimits } from '../../../shared/src/factory-settings';
 
 const LEVELS: readonly FactoryLevel[] = ['spec', 'pr', 'merge'];
 const AUTONOMIES: readonly FactoryAutonomy[] = ['manual', 'assisted', 'pr', 'merge'];
@@ -42,7 +38,7 @@ const isAbsolute = (value: string): boolean => /^(\/|[A-Za-z]:[\\/])/.test(value
 const isIso = (value: unknown): value is string => isText(value) && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value));
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
-  return allowed.find(known => known === value) ?? fallback;
+  return allowed.find((known) => known === value) ?? fallback;
 }
 
 /** A whole number between `min` and `max`; a value that is not a number is the fallback. */

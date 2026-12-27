@@ -44,7 +44,7 @@ export function messageWindowDb(db: Database.Database): MessageWindowDb {
       const text = typeof query === 'string' ? query.trim() : '';
       if (text.length < 3) return [];
       try {
-        return bodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map(row => row.id);
+        return bodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map((row) => row.id);
       } catch (err) {
         if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', messageOf(err));
         return null;
@@ -57,7 +57,7 @@ export function messageWindowDb(db: Database.Database): MessageWindowDb {
     },
     /** The cached sessions that have no search document. */
     getUnindexedSessionIds(): string[] {
-      return unindexed.all().map(row => row.sessionId);
+      return unindexed.all().map((row) => row.sessionId);
     },
   };
 }

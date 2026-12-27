@@ -6,7 +6,7 @@ const paths = require('../testing/paths');
 
 const { cleanAlertText, wordedAs, FINISHED_BODY, ATTENTION_BODY } = require(paths.file('alert-words'));
 
-test('the agent\'s text is one line without terminal codes or the notice\'s prefix', () => {
+test("the agent's text is one line without terminal codes or the notice's prefix", () => {
   assert.equal(cleanAlertText('Claude Code · Fix the build: \x1b[1mAllow\x1b[0m\x07\n\n  Bash?\t\x00 '), 'Allow Bash?');
   assert.equal(cleanAlertText('\x1b]8;;http://example.test\x07link\x1b]8;;\x1b\\ done\x9f'), 'link done');
   assert.equal(cleanAlertText('Claude Code needs your permission to use Bash'), 'Claude Code needs your permission to use Bash');
@@ -30,7 +30,7 @@ test('the marks of markdown do not hide a secret', () => {
   assert.equal(cleanAlertText('Read `$HOME` with token=`$TOKEN`'), 'Read $HOME with token=$TOKEN');
 });
 
-test('the notice\'s prefix goes whole when the session\'s title holds a colon', () => {
+test("the notice's prefix goes whole when the session's title holds a colon", () => {
   const notice = 'Claude Code · Fix: login page: Claude needs your permission: Bash';
   assert.equal(cleanAlertText(notice, 'Fix: login page'), 'Claude needs your permission: Bash');
   assert.equal(cleanAlertText(' \x07Claude Code · A `b`: c', 'A `b`'), 'c');

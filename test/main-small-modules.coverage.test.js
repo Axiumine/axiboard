@@ -39,19 +39,19 @@ test('a notification that cannot be shown is logged with the reason, or with wha
   const warned = [];
   const make = (failure) => {
     class FakeNotification {
-      static isSupported() { return true; }
-      constructor() { throw failure; }
+      static isSupported() {
+        return true;
+      }
+      constructor() {
+        throw failure;
+      }
     }
-    return notifications.createDesktopNotifications({ Notification: FakeNotification, enabled: () => true, open() {}, log: { warn: message => warned.push(message) } });
+    return notifications.createDesktopNotifications({ Notification: FakeNotification, enabled: () => true, open() {}, log: { warn: (message) => warned.push(message) } });
   };
   make(new Error('no notification daemon')).show({ sessionId: 's1', title: 'T', body: 'B' });
   make('plain text failure').show({ sessionId: 's1', title: 'T', body: 'B' });
   make(undefined).show({ sessionId: 's1', title: 'T', body: 'B' });
-  assert.deepEqual(warned, [
-    '[notifications] could not show one: no notification daemon',
-    '[notifications] could not show one: plain text failure',
-    '[notifications] could not show one: undefined',
-  ]);
+  assert.deepEqual(warned, ['[notifications] could not show one: no notification daemon', '[notifications] could not show one: plain text failure', '[notifications] could not show one: undefined']);
 });
 
 test('a move to another volume is a copy and then the removal of the original; any other failure to move is passed on', async () => {
@@ -61,7 +61,9 @@ test('a move to another volume is a copy and then the removal of the original; a
   fs.writeFileSync(path.join(root, 'src', 'a.txt'), 'content');
   fs.mkdirSync(path.join(root, 'src', 'dir'));
   fs.writeFileSync(path.join(root, 'src', 'dir', 'inner.txt'), 'inner');
-  const rename = mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' }); });
+  const rename = mock.method(fs.promises, 'rename', async () => {
+    throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' });
+  });
   const moved = await management.pasteProjectEntry({ projectPath: root, relativePath: 'src/a.txt' }, { projectPath: root, folderRelative: 'docs' }, 'move');
   assert.equal(moved.action, 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'a.txt'), 'utf8'), 'content');
@@ -69,7 +71,9 @@ test('a move to another volume is a copy and then the removal of the original; a
   await management.pasteProjectEntry({ projectPath: root, relativePath: 'src/dir' }, { projectPath: root, folderRelative: 'docs' }, 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'dir', 'inner.txt'), 'utf8'), 'inner');
   assert.equal(fs.existsSync(path.join(root, 'src', 'dir')), false);
-  rename.mock.mockImplementation(() => { throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); });
+  rename.mock.mockImplementation(() => {
+    throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+  });
   fs.writeFileSync(path.join(root, 'src', 'b.txt'), 'b');
   await assert.rejects(management.pasteProjectEntry({ projectPath: root, relativePath: 'src/b.txt' }, { projectPath: root, folderRelative: 'docs' }, 'move'), /permission denied/);
   assert.equal(fs.existsSync(path.join(root, 'src', 'b.txt')), true);
@@ -114,7 +118,9 @@ test('an id that is taken is drawn again, and any other failure to write is pass
   const record = store.save({ sessionId: 's1', projectId: null, title: 'T', source: 'root = Stack([])' });
   assert.equal(attempts, 3);
   assert.deepEqual(store.get(record.id), record);
-  mock.method(fs, 'writeFileSync', () => { throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); });
+  mock.method(fs, 'writeFileSync', () => {
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
   assert.throws(() => store.save({ sessionId: 's1', projectId: null, title: 'T', source: 'x' }), /disk full/);
 });
 

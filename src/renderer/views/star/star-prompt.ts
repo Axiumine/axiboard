@@ -15,8 +15,11 @@ export interface StarPromptDeps {
 }
 
 function load(): StarState {
-  try { return starState(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')); }
-  catch { return starState(null); }
+  try {
+    return starState(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
+  } catch {
+    return starState(null);
+  }
 }
 
 export class StarPrompt {
@@ -61,7 +64,11 @@ export class StarPrompt {
   }
 
   private change(step: (state: StarState) => StarState): void {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(step(load()))); } catch { /* a full storage: counted again next time */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(step(load())));
+    } catch {
+      /* a full storage: counted again next time */
+    }
   }
 
   private async ask(): Promise<void> {

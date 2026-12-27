@@ -63,7 +63,7 @@ describe('the title and the texts', () => {
     expect(ctl.bump).not.toHaveBeenCalled();
   });
 
-  test('saveText on the issue\'s own message edits its description', async () => {
+  test("saveText on the issue's own message edits its description", async () => {
     ctx.detail.editing = 'description';
     await saveText(ctx, message('I_7'), 'The text');
     expect(sent()).toEqual({ kind: 'body', issueId: 'I_7', body: 'The text' });

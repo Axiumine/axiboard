@@ -4,7 +4,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { ask } from './api';
 
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 test('asks main with the project, the folder and the options, and gives the answer as it is', async () => {
   const getGitlabMergeRequests = vi.fn(() => Promise.resolve({ ok: true, items: [] }));

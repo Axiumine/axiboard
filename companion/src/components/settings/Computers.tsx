@@ -18,14 +18,16 @@ const AFTER_SHEET_MS = Platform.OS === 'ios' ? 450 : 0;
 
 /** Asks, then forgets a computer; what is paired there stays until it is removed there too. */
 export function confirmForget(desktop: SavedDesktop) {
-  Alert.alert(
-    `Forget ${desktop.name}?`,
-    `This ${DEVICE} deletes its key for that computer. To be sure it can never connect again, also remove it in Axiboard on the computer (right-click the Mobile app access switch, then Phones and port).`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Forget', style: 'destructive', onPress: () => { forgetComputer(desktop.deviceId).catch(() => {}); } },
-    ],
-  );
+  Alert.alert(`Forget ${desktop.name}?`, `This ${DEVICE} deletes its key for that computer. To be sure it can never connect again, also remove it in Axiboard on the computer (right-click the Mobile app access switch, then Phones and port).`, [
+    { text: 'Cancel', style: 'cancel' },
+    {
+      text: 'Forget',
+      style: 'destructive',
+      onPress: () => {
+        forgetComputer(desktop.deviceId).catch(() => {});
+      },
+    },
+  ]);
 }
 
 /**
@@ -39,7 +41,9 @@ export function Computers({ status }: { status: string }) {
   const rename = useConnection((s) => s.rename);
   const [menu, setMenu] = useState<SavedDesktop | null>(null);
   const [renaming, setRenaming] = useState<SavedDesktop | null>(null);
-  const after = (run: () => void) => () => { setTimeout(run, AFTER_SHEET_MS); };
+  const after = (run: () => void) => () => {
+    setTimeout(run, AFTER_SHEET_MS);
+  };
   return (
     <View style={styles.card}>
       {desktops.map((desktop, index) => {
@@ -47,7 +51,9 @@ export function Computers({ status }: { status: string }) {
         return (
           <View key={desktop.deviceId} style={[styles.row, index > 0 && styles.divided]}>
             <Pressable
-              onPress={() => { if (!used) switchComputer(desktop.deviceId).catch(() => {}); }}
+              onPress={() => {
+                if (!used) switchComputer(desktop.deviceId).catch(() => {});
+              }}
               onLongPress={() => setMenu(desktop)}
               style={({ pressed }) => [styles.computer, pressed && !used && styles.pressed]}
               accessibilityRole="radio"
@@ -56,7 +62,9 @@ export function Computers({ status }: { status: string }) {
             >
               <View style={styles.title}>
                 <View style={[styles.dot, { backgroundColor: used && online ? colors.running : colors.textFaint }]} />
-                <Text style={[styles.name, used && styles.nameUsed]} numberOfLines={1}>{desktop.name}</Text>
+                <Text style={[styles.name, used && styles.nameUsed]} numberOfLines={1}>
+                  {desktop.name}
+                </Text>
               </View>
               <Text style={styles.status}>{used ? status : placeOf(desktop)}</Text>
             </Pressable>
@@ -69,11 +77,24 @@ export function Computers({ status }: { status: string }) {
       <Sheet
         visible={!!menu}
         title={menu ? `${menu.name} · ${placeOf(menu)}` : undefined}
-        options={menu ? [
-          ...(menu.deviceId === current ? [] : [{ label: 'Use this computer', onPress: after(() => { switchComputer(menu.deviceId).catch(() => {}); }) }]),
-          { label: 'Rename…', hint: `On this ${DEVICE} only`, onPress: after(() => setRenaming(menu)) },
-          { label: COMPUTER.forget, destructive: true, onPress: after(() => confirmForget(menu)) },
-        ] : []}
+        options={
+          menu
+            ? [
+                ...(menu.deviceId === current
+                  ? []
+                  : [
+                      {
+                        label: 'Use this computer',
+                        onPress: after(() => {
+                          switchComputer(menu.deviceId).catch(() => {});
+                        }),
+                      },
+                    ]),
+                { label: 'Rename…', hint: `On this ${DEVICE} only`, onPress: after(() => setRenaming(menu)) },
+                { label: COMPUTER.forget, destructive: true, onPress: after(() => confirmForget(menu)) },
+              ]
+            : []
+        }
         onClose={() => setMenu(null)}
       />
       <TextPrompt
@@ -82,7 +103,9 @@ export function Computers({ status }: { status: string }) {
         message={`The name shows on this ${DEVICE} only.`}
         initialValue={renaming?.name ?? ''}
         canSubmit={(value) => !!value.trim()}
-        onSubmit={(value) => { if (renaming) rename(renaming.deviceId, value).catch(() => {}); }}
+        onSubmit={(value) => {
+          if (renaming) rename(renaming.deviceId, value).catch(() => {});
+        }}
         onClose={() => setRenaming(null)}
       />
     </View>

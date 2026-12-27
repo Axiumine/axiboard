@@ -39,7 +39,11 @@ export async function readPalette(sessionId: string, cli: string | undefined, ru
 
 /** The newer catalog in the open palette, its place kept. */
 function keepPlace(controller: CommandPaletteController, p: Palette, catalog: CommandCatalog): void {
-  if (controller.onInstallers()) { p.catalog = catalog; controller.redraw(); return; }
+  if (controller.onInstallers()) {
+    p.catalog = catalog;
+    controller.redraw();
+    return;
+  }
   const selectedId = controller.entries()[p.selected]?.id;
   p.catalog = catalog;
   const at = controller.entries().findIndex((e) => e.id === selectedId);

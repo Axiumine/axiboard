@@ -6,7 +6,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 vi.mock('./pickers', () => ({ pickItems: vi.fn(), pickMilestone: vi.fn() }));
-vi.mock('../../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
+vi.mock('../../../ui/form-dialog', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../ui/form-dialog')>()), confirmDestructive: vi.fn() }));
 
 import { ctxOf, flush, label, makeCtl, person, renderLive, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { HeadExtra, World } from '../../../../../testing/gitlab-issues-kit';
@@ -24,7 +24,10 @@ beforeEach(() => {
   ctl = makeCtl();
   vi.mocked(confirmDestructive).mockResolvedValue(true);
 });
-afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
+afterEach(() => {
+  tearDownWorld();
+  vi.clearAllMocks();
+});
 
 function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(ctl, { head: headExtra });
@@ -39,7 +42,7 @@ const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(w
 
 test('every section says what the issue holds, and nothing can be edited without the right to write', () => {
   const { container, section } = draw({ can: { write: false, delete: false } });
-  expect([...container.querySelectorAll('.pr-side-head span')].map(span => span.textContent)).toEqual(['Assignees', 'Labels', 'Milestone', 'Due date', 'Confidentiality', 'Merge requests']);
+  expect([...container.querySelectorAll('.pr-side-head span')].map((span) => span.textContent)).toEqual(['Assignees', 'Labels', 'Milestone', 'Due date', 'Confidentiality', 'Merge requests']);
   expect(container.querySelector('.pr-side-edit')).toBeNull();
   expect(section('assignees').textContent).toContain('No one');
   expect(section('due date').textContent).toContain('No due date');
@@ -53,7 +56,7 @@ test('an issue with a weight, a due date and a confidential mark says so', () =>
   const { section, container } = draw({ weight: 3, dueDate: '2027-02-01', confidential: true, createdAt: null, can: { write: false, delete: false } });
   expect(section('weight').textContent).toContain('3');
   expect(section('due date').textContent).toContain('2027-02-01');
-  expect(section('confidentiality').textContent).toContain('Confidential: only the project\'s members can see it');
+  expect(section('confidentiality').textContent).toContain("Confidential: only the project's members can see it");
   expect(container.querySelector('.iss-created')).toBeNull();
 });
 
@@ -118,7 +121,7 @@ test('a due date form for an issue with none has no Remove, and an empty date is
   const { gear, pick } = draw();
   fireEvent.click(gear('due date'));
   expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-  expect((unchecked<HTMLInputElement>(pick('input[name="due"]'))).value).toBe('');
+  expect(unchecked<HTMLInputElement>(pick('input[name="due"]')).value).toBe('');
   fireEvent.submit(pick('form.iss-due'));
   await flush();
   expect(sent()).toEqual({ remote: 'origin', number: 7, kind: 'due-date' });
@@ -136,10 +139,12 @@ test('the confidential mark is turned on or off by those who may write', async (
 });
 
 test('the merge requests that mention the issue open in the browser', () => {
-  const { section } = draw({ relatedMergeRequests: [
-    { number: 12, title: 'Fix it', url: 'https://gitlab.com/acme/widgets/-/merge_requests/12', state: 'merged', draft: false, author: 'bob' },
-    { number: 13, title: 'Try', url: 'https://gitlab.com/acme/widgets/-/merge_requests/13', state: 'opened', draft: true, author: 'bob' },
-  ] });
+  const { section } = draw({
+    relatedMergeRequests: [
+      { number: 12, title: 'Fix it', url: 'https://gitlab.com/acme/widgets/-/merge_requests/12', state: 'merged', draft: false, author: 'bob' },
+      { number: 13, title: 'Try', url: 'https://gitlab.com/acme/widgets/-/merge_requests/13', state: 'opened', draft: true, author: 'bob' },
+    ],
+  });
   expect(section('merge requests').textContent).toContain('!12 Fix itmerged');
   expect(section('merge requests').textContent).toContain('opened, draft');
   fireEvent.click(screen.getByRole('button', { name: '!12 Fix it' }));

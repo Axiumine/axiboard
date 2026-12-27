@@ -10,7 +10,9 @@ import type { EditorTabPanel, EditorTabs as EditorTabsClass } from '../viewer/ed
 import type { ViewerPanel as ViewerPanelClass } from '../viewer/viewer-panel';
 import type { DirEntry, FilesState, FilesUi, TimelineData, TimelineEntry, TimelineItem } from './files-ui-types';
 
-export interface ViewLike { destroy?: () => void }
+export interface ViewLike {
+  destroy?: () => void;
+}
 export type { DirEntry, FilesState, FilesUi, TimelineData, TimelineEntry, TimelineItem };
 
 /** The editor of a project's Files tab. */
@@ -23,10 +25,30 @@ export interface ProjectEditor {
   readonly rel: string | null;
   request?: number;
 }
-export interface SideEditor { host: HTMLElement; panel: ViewerPanelClass; projectId: string | null; root: string | null; rel: string | null }
-export interface DiffView { projectId: string; el: HTMLElement; view: ViewLike | null | undefined }
-export interface Clip { mode: 'copy' | 'cut'; root: string; rel: string; name: string; isDir: boolean }
-export interface CompareSource { root: string; rel: string; name: string }
+export interface SideEditor {
+  host: HTMLElement;
+  panel: ViewerPanelClass;
+  projectId: string | null;
+  root: string | null;
+  rel: string | null;
+}
+export interface DiffView {
+  projectId: string;
+  el: HTMLElement;
+  view: ViewLike | null | undefined;
+}
+export interface Clip {
+  mode: 'copy' | 'cut';
+  root: string;
+  rel: string;
+  name: string;
+  isDir: boolean;
+}
+export interface CompareSource {
+  root: string;
+  rel: string;
+  name: string;
+}
 export type ReadResult = FileReadAnswer;
 export type ActionResult = FileEntryAnswer;
 /** Where a saved text goes, and the viewer that shows it. */
@@ -38,10 +60,24 @@ export const viewerOf = (panel: EditorTabPanel | null | undefined): ViewerPanelC
 export const callFailed = (err: unknown) => ({ ok: false as const, error: messageIn(err) ?? '' });
 /** A call to main: its answer, or the failure when it throws. */
 export async function asked<T>(call: () => Promise<T>): Promise<T | ReturnType<typeof callFailed> | null | undefined> {
-  try { return await call(); } catch (err) { return callFailed(err); }
+  try {
+    return await call();
+  } catch (err) {
+    return callFailed(err);
+  }
 }
 export const isText = (value: string | null | undefined): value is string => !!value;
-export interface MenuItemSpec { label?: string; icon?: string; hint?: string; danger?: boolean; disabled?: boolean; sep?: boolean; head?: string; submenu?: MenuItemSpec[] | null; onClick?: () => unknown }
+export interface MenuItemSpec {
+  label?: string;
+  icon?: string;
+  hint?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  sep?: boolean;
+  head?: string;
+  submenu?: MenuItemSpec[] | null;
+  onClick?: () => unknown;
+}
 
 /** `item` with a part that may be missing, set as it is: what is missing stays undefined. */
 export function menuItem(item: MenuItemSpec, part: { head: string | undefined } | { onClick: (() => unknown) | undefined }): MenuItemSpec {

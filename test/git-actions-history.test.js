@@ -22,11 +22,20 @@ function holdFirstRevParseHead() {
     if (!held && Array.isArray(args) && args[0] === 'rev-parse' && args[1] === 'HEAD') {
       held = true;
       const realCallback = callArgs.pop();
-      callArgs.push((...result) => { wasRead(); void delivered.then(() => realCallback(...result)); });
+      callArgs.push((...result) => {
+        wasRead();
+        void delivered.then(() => realCallback(...result));
+      });
     }
     return original(...callArgs);
   };
-  return { read, deliver, restore: () => { cp.execFile = original; } };
+  return {
+    read,
+    deliver,
+    restore: () => {
+      cp.execFile = original;
+    },
+  };
 }
 
 test('dropCommit resets the tip to its parent, verifying HEAD has not moved first', { skip: !haveGit && 'git not installed' }, async () => {
@@ -46,7 +55,7 @@ test('dropCommit resets the tip to its parent, verifying HEAD has not moved firs
   }
 });
 
-test('dropCommit\'s tip case re-verifies HEAD immediately before resetting, catching a real race', { skip: !haveGit && 'git not installed' }, async () => {
+test("dropCommit's tip case re-verifies HEAD immediately before resetting, catching a real race", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     const second = await (async () => {
@@ -133,7 +142,7 @@ test('dropCommit refuses a root commit even with exactly one non-merge child', {
   }
 });
 
-test('dropCommit\'s rebase case refuses a commit that is not an ancestor of the current branch, never touching it', { skip: !haveGit && 'git not installed' }, async () => {
+test("dropCommit's rebase case refuses a commit that is not an ancestor of the current branch, never touching it", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     // 'sidebranch': root -> s1, checked out.

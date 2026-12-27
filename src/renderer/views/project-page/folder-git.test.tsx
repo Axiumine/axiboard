@@ -17,10 +17,7 @@ vi.mock('./shell-calls', () => ({ own: mocks.own }));
 vi.mock('./shell-state', () => ({ ui: () => ({ git: mocks.git }), projectViewerEl: () => mocks.viewer.current }));
 vi.mock('../projects/helpers', () => ({ pathBasename: (path: string) => path.split('/').pop() ?? '' }));
 
-import {
-  FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit,
-  folderSettingsText, loadProjectGit, paintFolderChipLabels,
-} from './folder-git';
+import { FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit, folderSettingsText, loadProjectGit, paintFolderChipLabels } from './folder-git';
 import type { ShellFolder, ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 import { nth } from '../../../../testing/nth';
@@ -32,7 +29,9 @@ const bare = partly<ShellFolder>({ path: '/demo/bare', mode: 'worktree' });
 const project = partly<ShellProject>({ id: 'p1', folders: [place, tree] });
 const api = { getProjectGitStatus: vi.fn() };
 
-const setGit = (byPath: Record<string, unknown>, at = Date.now()): void => { mocks.git.set('p1', { at, byPath }); };
+const setGit = (byPath: Record<string, unknown>, at = Date.now()): void => {
+  mocks.git.set('p1', { at, byPath });
+};
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -127,13 +126,19 @@ describe('FolderChip', () => {
 
   test('its button asks to detach the folder of the chip, and nothing for a folder the project does not have', () => {
     const { container, rerender } = render(<FolderChip project={project} folder={tree} />);
-    act(() => { first(container, '.ws-chip-x').click(); });
+    act(() => {
+      first(container, '.ws-chip-x').click();
+    });
     expect(call.detachFolderFlow).toHaveBeenCalledWith(project, tree);
     call.detachFolderFlow.mockClear();
     rerender(<FolderChip project={project} folder={{ path: '/demo/stranger' }} />);
-    act(() => { first(container, '.ws-chip-x').click(); });
+    act(() => {
+      first(container, '.ws-chip-x').click();
+    });
     rerender(<FolderChip project={partly<ShellProject>({ id: 'p1' })} folder={tree} />);
-    act(() => { first(container, '.ws-chip-x').click(); });
+    act(() => {
+      first(container, '.ws-chip-x').click();
+    });
     expect(call.detachFolderFlow).not.toHaveBeenCalled();
   });
 });
@@ -236,6 +241,8 @@ describe('applyGitStatus', () => {
     applyGitStatus(project);
     expect(first(viewer, '.ws-chip-label').textContent).toBe('wt · feat');
     expect(first(viewer, '.ws-frow-detail').textContent).toBe('on main · /demo/alpha');
-    expect(() => { applyGitStatus(partly<ShellProject>({ id: 'p1' })); }).not.toThrow();
+    expect(() => {
+      applyGitStatus(partly<ShellProject>({ id: 'p1' }));
+    }).not.toThrow();
   });
 });

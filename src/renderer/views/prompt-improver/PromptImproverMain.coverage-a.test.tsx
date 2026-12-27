@@ -19,12 +19,17 @@ function terminal(lines: string[]): TerminalEntry['terminal'] {
     cols: 100,
     rows: lines.length,
     focus: vi.fn(),
-    buffer: { active: { baseY: 0, getLine: (y: number) => {
-      const text = lines.at(y);
-      if (text === undefined) return undefined;
-      const chars = Array.from(text);
-      return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
-    } } },
+    buffer: {
+      active: {
+        baseY: 0,
+        getLine: (y: number) => {
+          const text = lines.at(y);
+          if (text === undefined) return undefined;
+          const chars = Array.from(text);
+          return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
+        },
+      },
+    },
   });
 }
 
@@ -44,9 +49,13 @@ beforeEach(() => {
   app.activePtyIds = new Set(['s1', 's2']);
   openSessions.clear();
   sessionMap().clear();
-  paletteCalls.showSession = (id) => { shown.push(id); };
+  paletteCalls.showSession = (id) => {
+    shown.push(id);
+  };
   paletteCalls.commandCatalogState = () => state;
-  paletteCalls.focusCommandTerminal = (id) => { focused.push(id); };
+  paletteCalls.focusCommandTerminal = (id) => {
+    focused.push(id);
+  };
   window.api = partly<typeof window.api>({ sendInput, platform: 'linux' });
 });
 
@@ -59,7 +68,7 @@ afterEach(() => {
 });
 
 describe('the palette seams', () => {
-  test('showing a session goes through the terminal manager\'s chain', () => {
+  test("showing a session goes through the terminal manager's chain", () => {
     const seen = vi.fn();
     wrapShowSession(() => seen);
     saved.show('s9');

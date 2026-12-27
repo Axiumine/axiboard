@@ -89,7 +89,7 @@ export class ExternalClients {
   }
 
   list(): ExternalClient[] {
-    return this.stmts.list.all().map(row => this.clientOf(row));
+    return this.stmts.list.all().map((row) => this.clientOf(row));
   }
 
   get(id: string): ExternalClient | null {
@@ -165,7 +165,10 @@ export class ExternalClients {
 
   private clientOf({ level, readsContent, everyProject, ...row }: ClientRow): ExternalClient {
     return {
-      ...row, level: levelOf(level), readsContent: readsContent === 1, everyProject: everyProject === 1,
+      ...row,
+      level: levelOf(level),
+      readsContent: readsContent === 1,
+      everyProject: everyProject === 1,
       projectIds: this.stmts.projects.all(row.id).map(({ projectId }) => projectId),
     };
   }

@@ -17,12 +17,14 @@ export const sessionInFront = new ObservableValue<string | null>(null);
 export const severalAccounts = (): boolean => claudeAccounts.get().length > 1;
 
 /** An account's folder for the screen (~/.claude-work). */
-export const accountLabel = (id: string): string => claudeAccounts.get().find(account => account.id === id)?.label || id;
+export const accountLabel = (id: string): string => claudeAccounts.get().find((account) => account.id === id)?.label || id;
 
 /** Read the list again. A failure keeps the one there is. */
 export async function loadClaudeAccounts(): Promise<void> {
   try {
     const answer = await window.api.getClaudeAccounts(null); // no answer at all throws below, and the list stays
     if (Array.isArray(answer.accounts)) claudeAccounts.set(answer.accounts);
-  } catch { /* the list stays */ }
+  } catch {
+    /* the list stays */
+  }
 }

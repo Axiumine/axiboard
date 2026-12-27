@@ -35,53 +35,69 @@ export function shot(view: View, extra: Record<string, unknown> = {}) {
     html: view.html('#act-main', SKIP_EDGES),
     notice: view.html('#act-notice'),
     dialog: dialog ? view.html('.gg-dialog-overlay') : null,
-    calls: view.fake.take().filter(call => OWN_CALLS.test(call.method)),
+    calls: view.fake.take().filter((call) => OWN_CALLS.test(call.method)),
     ...extra,
   };
 }
+
+type Step = (view: View, outside: Outside) => Promise<unknown>;
+
+const click =
+  (selector: string): Step =>
+  (view) =>
+    view.click(selector);
+
+/** A row of the job's "…" menu. */
+const jobMenu =
+  (label: string): Step =>
+  async (view, outside) => {
+    await view.click('[data-act="job-more"]');
+    await outside.menuItem(label);
+  };
+
+const search: Step = async (view) => {
+  await view.input('#act-log-search', 'error');
+  await view.tick(200);
+};
+
+const STEPS: ReadonlyMap<string, Step> = new Map<string, Step>([
+  ['graph-toggle', click('[data-act="graph-toggle"]')],
+  ['zoom-out', click('[data-act="zoom"][data-by="-1"]')],
+  ['artifact-download', click('[data-act="artifact-download"]')],
+  ['usage', (_view, outside) => outside.usageTab()],
+  ['approve-dialog', click('[data-act="review-deployments"]')],
+  ['open-step-1', click('[data-act="step-toggle"][data-step="1"]')],
+  ['open-step-2', click('[data-act="step-toggle"][data-step="2"]')],
+  ['retry-step-2', click('[data-act="step-log-retry"]')],
+  ['timestamps', jobMenu('Show timestamps')],
+  ['search', search],
+  ['next-hit', (view) => view.keydown('#act-log-search', 'Enter')],
+  ['fold-group', click('[data-act="log-group"]')],
+  ['collapse-all', jobMenu('Collapse all steps')],
+  ['link-copy', click('[data-act="link-copy"]')],
+  ['copy-done', (view) => view.tick(1200)],
+  ['cancel-dialog', click('[data-act="cancel-run"]')],
+  ['dialog-submit', click('.gg-dialog-primary')],
+  ['dialog-cancel', click('.gg-dialog-cancel')],
+  ['artifact-delete', click('[data-act="artifact-delete"]')],
+  ['open-annotation', click('[data-act="open-annotation"]')],
+]);
+
+/** Steps that open a menu: the picture holds its rows. */
+const MENU_STEPS: ReadonlySet<string> = new Set(['attempt-menu', 'run-more', 'rerun-menu']);
 
 /** The steps a scenario names, after load. */
 export async function drive(view: View, steps: string[], outside: Outside) {
   const out: Record<string, unknown> = { loaded: shot(view) };
   for (const step of steps) {
-    switch (step) {
-      case 'graph-toggle': await view.click('[data-act="graph-toggle"]'); break;
-      case 'zoom-out': await view.click('[data-act="zoom"][data-by="-1"]'); break;
-      case 'artifact-download': await view.click('[data-act="artifact-download"]'); break;
-      case 'usage': await outside.usageTab(); break;
-      case 'approve-dialog': await view.click('[data-act="review-deployments"]'); break;
-      case 'open-step-1': await view.click('[data-act="step-toggle"][data-step="1"]'); break;
-      case 'open-step-2': await view.click('[data-act="step-toggle"][data-step="2"]'); break;
-      case 'retry-step-2': await view.click('[data-act="step-log-retry"]'); break;
-      case 'timestamps':
-        await view.click('[data-act="job-more"]');
-        await outside.menuItem('Show timestamps');
-        break;
-      case 'search':
-        await view.input('#act-log-search', 'error');
-        await view.tick(200);
-        break;
-      case 'next-hit': await view.keydown('#act-log-search', 'Enter'); break;
-      case 'fold-group': await view.click('[data-act="log-group"]'); break;
-      case 'collapse-all':
-        await view.click('[data-act="job-more"]');
-        await outside.menuItem('Collapse all steps');
-        break;
-      case 'link-copy': await view.click('[data-act="link-copy"]'); break;
-      case 'copy-done': await view.tick(1200); break;
-      case 'cancel-dialog': await view.click('[data-act="cancel-run"]'); break;
-      case 'dialog-submit': await view.click('.gg-dialog-primary'); break;
-      case 'dialog-cancel': await view.click('.gg-dialog-cancel'); break;
-      case 'artifact-delete': await view.click('[data-act="artifact-delete"]'); break;
-      case 'open-annotation': await view.click('[data-act="open-annotation"]'); break;
-      case 'attempt-menu':
-      case 'run-more':
-      case 'rerun-menu':
-        await view.click(`[data-act="${step === 'run-more' ? 'run-more' : step}"]`);
-        out[step] = shot(view, { menu: await outside.menu() });
-        continue;
-      default: throw new Error(`unknown step ${step}`);
+    if (MENU_STEPS.has(step)) {
+      await view.click(`[data-act="${step}"]`);
+      out[step] = shot(view, { menu: await outside.menu() });
+      continue;
     }
+    const act = STEPS.get(step);
+    if (!act) throw new Error(`unknown step ${step}`);
+    await act(view, outside);
     out[step] = shot(view);
   }
   return out;

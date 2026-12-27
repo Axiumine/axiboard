@@ -21,7 +21,10 @@ function harness({ real = false } = {}) {
     now: () => clock,
   };
   if (!real) {
-    deps.setTimer = (run, delay) => { timers.set(nextTimer, { run, at: clock + delay }); return nextTimer++; };
+    deps.setTimer = (run, delay) => {
+      timers.set(nextTimer, { run, at: clock + delay });
+      return nextTimer++;
+    };
     deps.clearTimer = (id) => timers.delete(id);
   }
   const alerts = createSessionAlerts(deps);
@@ -29,7 +32,10 @@ function harness({ real = false } = {}) {
   const advance = (ms) => {
     clock += ms;
     for (const [id, timer] of [...timers]) {
-      if (timer.at <= clock) { timers.delete(id); timer.run(); }
+      if (timer.at <= clock) {
+        timers.delete(id);
+        timer.run();
+      }
     }
   };
   return { alerts, send, advance, shown, timers };
@@ -42,12 +48,15 @@ test('a question with no words says what a question says, and a change with no f
   h.send('mcp-open-diff', 'c', 'diff-2', { oldFilePath: '' });
   h.send('mcp-open-diff', 'd', 'diff-3', { oldFilePath: '/work/src/app.ts' });
   h.advance(WORDS_DELAY_MS);
-  assert.deepEqual(h.alerts.snapshot().map((alert) => [alert.sessionId, alert.body]), [
-    ['a', 'Needs your input'],
-    ['b', 'Wants to change a file'],
-    ['c', 'Wants to change a file'],
-    ['d', 'Wants to change app.ts'],
-  ]);
+  assert.deepEqual(
+    h.alerts.snapshot().map((alert) => [alert.sessionId, alert.body]),
+    [
+      ['a', 'Needs your input'],
+      ['b', 'Wants to change a file'],
+      ['c', 'Wants to change a file'],
+      ['d', 'Wants to change app.ts'],
+    ],
+  );
 });
 
 test('an alert that waits does not keep the process alive, whichever timer it is given', () => {
@@ -60,6 +69,20 @@ test('an alert that waits does not keep the process alive, whichever timer it is
   assert.equal(fake.timers.size, 1);
 });
 
+test('a change to review goes when its tab closes, or when every change of its session is closed', () => {
+  const h = harness();
+  h.send('mcp-open-diff', 'a', 'd1', { oldFilePath: '/work/a.ts' });
+  h.send('mcp-open-diff', 'b', 'd2', { oldFilePath: '/work/b.ts' });
+  h.advance(WORDS_DELAY_MS);
+  const standing = () => h.alerts.snapshot().map((alert) => alert.sessionId);
+  h.send('mcp-close-tab', 'a', 'another');
+  assert.deepEqual(standing(), ['a', 'b'], 'the tab of another change');
+  h.send('mcp-close-tab', 'a', 'd1');
+  assert.deepEqual(standing(), ['b']);
+  h.send('mcp-close-all-diffs', 'b');
+  assert.deepEqual(standing(), []);
+});
+
 test('a session that exited, whose finished alert stands, can finish again', () => {
   const h = harness();
   h.send('cli-busy-state', 'a', true);
@@ -69,7 +92,10 @@ test('a session that exited, whose finished alert stands, can finish again', () 
   h.send('terminal-notification', 'a', 'Claude is waiting for your input', 'idle');
   assert.equal(h.timers.size, 1);
   h.advance(FINISHED_DELAY_MS);
-  assert.deepEqual(h.alerts.snapshot().map((alert) => alert.sessionId), ['a']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((alert) => alert.sessionId),
+    ['a'],
+  );
 });
 
 test('an exit or a new id of a session nobody knows changes nothing', () => {
@@ -86,5 +112,8 @@ test('a session keeps its id when the new one is not a different, non-empty id',
   h.advance(FINISHED_DELAY_MS);
   for (const newId of [undefined, 42, '', 'a']) h.send('session-detected', 'a', newId);
   assert.deepEqual([...h.shown.keys()], ['a']);
-  assert.deepEqual(h.alerts.snapshot().map((alert) => alert.sessionId), ['a']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((alert) => alert.sessionId),
+    ['a'],
+  );
 });

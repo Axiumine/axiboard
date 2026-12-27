@@ -25,7 +25,13 @@ export function editorMessage(text: string): HTMLElement {
   return pane;
 }
 
-interface DiffContent { title: string; detail?: string; oldContent: string; newContent: string; filename: string }
+interface DiffContent {
+  title: string;
+  detail?: string;
+  oldContent: string;
+  newContent: string;
+  filename: string;
+}
 
 /** A read-only diff in place of the editor, with a bar to close it. */
 export function showDiffView(project: Project, { title, detail = '', oldContent, newContent, filename }: DiffContent): void {
@@ -56,7 +62,11 @@ export function closeDiffView({ restore = true }: { restore?: boolean } = {}): v
   const diff = kept.diffView;
   if (!diff) return;
   kept.diffView = null;
-  try { diff.view?.destroy?.(); } catch { /* a viewer that cannot be destroyed goes with its element */ }
+  try {
+    diff.view?.destroy?.();
+  } catch {
+    /* a viewer that cannot be destroyed goes with its element */
+  }
   diff.el.remove();
   unmountIsland(diff.el);
   if (restore) restoreEditorPane(diff.projectId);

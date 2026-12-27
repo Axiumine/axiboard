@@ -24,10 +24,10 @@ function filesWindow({ stored, files, drafts }, tab = 'files') {
   return win;
 }
 
-test('the project\'s Files window opens on the folder, tree and files the main window shows', async () => {
+test("the project's Files window opens on the folder, tree and files the main window shows", async () => {
   const { main, project, files } = await mainWithFiles();
   // Left in the window the last time: one file saved, one with unsaved text.
-  const own = rel => ({ path: `/w/a/${rel}`, data: { projectId: 'a', root: '/w/a', rel }, used: 9 });
+  const own = (rel) => ({ path: `/w/a/${rel}`, data: { projectId: 'a', root: '/w/a', rel }, used: 9 });
   main.stored.set('editorTabs:project-window:a', JSON.stringify({ files: [own('old.js'), own('typed.js')] }));
   main.drafts.set('/w/a/typed.js', { content: 'more', base: 'typed' });
   const mine = main.stored.get('editorTabs:project:a');
@@ -50,7 +50,9 @@ test('an open Files window follows the main window, keeping the viewer of a file
   const { main, project, files } = await mainWithFiles();
   const win = filesWindow({ stored: main.stored, files });
   let drawn = 0;
-  win.context.renderOverview = () => { drawn++; };
+  win.context.renderOverview = () => {
+    drawn++;
+  };
   await win.openIn('a', 'old.js');
   await win.openIn('a', 'notes.txt');
   const viewer = win.editor('a').panel;
@@ -65,7 +67,7 @@ test('an open Files window follows the main window, keeping the viewer of a file
   assert.equal(main.stored.has(key), false);
 });
 
-test('a window on another tab, or opened long after, leaves the main window\'s view alone', async () => {
+test("a window on another tab, or opened long after, leaves the main window's view alone", async () => {
   const { main, project, files } = await mainWithFiles();
   main.context.leaveFilesViewForWindow(project);
   const key = 'projectWindowFiles:a';
@@ -81,13 +83,14 @@ test('a window on another tab, or opened long after, leaves the main window\'s v
 
 // --- The right-click menu of a tab ---
 
-const paths = tabs => Array.from(tabs, tab => tab.path);
+const paths = (tabs) => Array.from(tabs, (tab) => tab.path);
 
 /** An editor with a tab for each path, filled and shown in order, over the stand-in viewer. */
 function opened(files, setupOptions = {}, tabsOptions = {}) {
   const env = setup(setupOptions);
   const tabs = new env.context.EditorTabs(env.context.document.createElement(), {
-    createPanel: (el, _tab, shared) => new env.context.ViewerPanel(el, shared), ...tabsOptions,
+    createPanel: (el, _tab, shared) => new env.context.ViewerPanel(el, shared),
+    ...tabsOptions,
   });
   const made = files.map((file) => {
     const tab = tabs.add(file);
@@ -99,13 +102,13 @@ function opened(files, setupOptions = {}, tabsOptions = {}) {
 }
 
 /** The menu's entry of that label. */
-const entry = (tabs, tab, label) => tabs.menuItems(tab).find(item => item.label === label);
+const entry = (tabs, tab, label) => tabs.menuItems(tab).find((item) => item.label === label);
 
 test('each close action takes its tabs, and only Close and Close All take a pinned one', () => {
   const { context } = setup();
-  const tabs = ['a', 'b', 'c', 'd', 'e'].map(path => ({ path, pinned: path === 'a' || path === 'd', dirty: path === 'c' }));
+  const tabs = ['a', 'b', 'c', 'd', 'e'].map((path) => ({ path, pinned: path === 'a' || path === 'd', dirty: path === 'c' }));
   const [a, b, c] = tabs;
-  const take = (action, target) => paths(context.editorTabsToClose(tabs, action, target, tab => tab.dirty));
+  const take = (action, target) => paths(context.editorTabsToClose(tabs, action, target, (tab) => tab.dirty));
   assert.deepEqual(take('close', a), ['a']);
   assert.deepEqual(take('others', b), ['c', 'e']);
   assert.deepEqual(take('right', b), ['c', 'e']);
@@ -118,7 +121,7 @@ test('each close action takes its tabs, and only Close and Close All take a pinn
 
 test('a pinned tab moves to the end of the pinned ones, an unpinned one right after them', () => {
   const { context } = setup();
-  let tabs = ['a', 'b', 'c', 'd'].map(path => ({ path, pinned: false }));
+  let tabs = ['a', 'b', 'c', 'd'].map((path) => ({ path, pinned: false }));
   const [a, , c, d] = tabs;
   tabs = Array.from(context.editorTabsAfterPin(tabs, c, true));
   assert.deepEqual(paths(tabs), ['c', 'a', 'b', 'd']);
@@ -132,11 +135,14 @@ test('a pinned tab moves to the end of the pinned ones, an unpinned one right af
 
 test('pins are remembered with the open files, shown on the tab, and a new tab opens after them', () => {
   const stored = new Map();
-  const { tabs, made: [a, , c] } = opened(['/a', '/b', '/c'], { stored }, { storageKey: 'tabs' });
+  const {
+    tabs,
+    made: [a, , c],
+  } = opened(['/a', '/b', '/c'], { stored }, { storageKey: 'tabs' });
   tabs.setPinned(c, true);
   assert.deepEqual(paths(tabs.tabs), ['/c', '/a', '/b']);
-  assert.ok(tabs.bar.children[0].children.some(child => child.className === 'editor-tab-pin'));
-  assert.ok(!tabs.bar.children[1].children.some(child => child.className === 'editor-tab-pin'));
+  assert.ok(tabs.bar.children[0].children.some((child) => child.className === 'editor-tab-pin'));
+  assert.ok(!tabs.bar.children[1].children.some((child) => child.className === 'editor-tab-pin'));
   assert.equal(entry(tabs, c, 'Unpin').label, 'Unpin');
   assert.ok(entry(tabs, a, 'Pin'));
 
@@ -147,10 +153,24 @@ test('pins are remembered with the open files, shown on the tab, and a new tab o
 
   const again = setup({ stored });
   const restored = new again.context.EditorTabs(again.context.document.createElement(), { storageKey: 'tabs' });
-  assert.deepEqual(Array.from(restored.tabs, t => [t.path, t.pinned]), [['/c', true], ['/a', true], ['/d', false], ['/b', false]]);
+  assert.deepEqual(
+    Array.from(restored.tabs, (t) => [t.path, t.pinned]),
+    [
+      ['/c', true],
+      ['/a', true],
+      ['/d', false],
+      ['/b', false],
+    ],
+  );
 
   restored.mirror([{ path: '/b', pinned: true }, { path: '/c' }]);
-  assert.deepEqual(Array.from(restored.tabs, t => [t.path, t.pinned]), [['/b', true], ['/c', false]]);
+  assert.deepEqual(
+    Array.from(restored.tabs, (t) => [t.path, t.pinned]),
+    [
+      ['/b', true],
+      ['/c', false],
+    ],
+  );
 });
 
 test('Close Others, Close to the Right and Close Saved leave pinned and, for Close Saved, unsaved tabs open', async () => {
@@ -175,7 +195,10 @@ test('Close Others, Close to the Right and Close Saved leave pinned and, for Clo
 });
 
 test('closing several asks about unsaved tabs first, and Cancel stops there', async () => {
-  const { tabs, made: [a, b, c] } = opened(['/a', '/b', '/c']);
+  const {
+    tabs,
+    made: [a, b, c],
+  } = opened(['/a', '/b', '/c']);
   c.panel.type('typed');
   c.panel.answer = 'cancel';
   assert.equal(await tabs.closeSeveral([a, b, c]), false);
@@ -189,13 +212,13 @@ test('closing several asks about unsaved tabs first, and Cancel stops there', as
 });
 
 test('closing several reads no neighbor on the way, so a closed tab does not come back', async () => {
-  const stored = new Map([['tabs', JSON.stringify({ files: ['/a', '/b', '/c'].map(path => ({ path })) })]]);
+  const stored = new Map([['tabs', JSON.stringify({ files: ['/a', '/b', '/c'].map((path) => ({ path })) })]]);
   const env = setup({ stored });
   const asked = [];
   const tabs = new env.context.EditorTabs(env.context.document.createElement(), {
     storageKey: 'tabs',
     createPanel: (el, _tab, shared) => new env.context.ViewerPanel(el, shared),
-    onSelect: tab => asked.push(tab.path),
+    onSelect: (tab) => asked.push(tab.path),
   });
   tabs.fill(tabs.tabs[0], 'a');
   tabs.activate(tabs.tabs[0]);
@@ -204,10 +227,17 @@ test('closing several reads no neighbor on the way, so a closed tab does not com
 });
 
 test('Close All asks first, says how many tabs have unsaved changes, and closes pinned ones too', async () => {
-  const { context, tabs, made: [a, b] } = opened(['/a', '/b', '/c']);
+  const {
+    context,
+    tabs,
+    made: [a, b],
+  } = opened(['/a', '/b', '/c']);
   const questions = [];
   let answer = false;
-  context.gitChangesConfirm = async (question) => { questions.push(question); return answer; };
+  context.gitChangesConfirm = async (question) => {
+    questions.push(question);
+    return answer;
+  };
   tabs.setPinned(a, true);
   b.panel.type('typed');
   await tabs.closeAll();
@@ -223,8 +253,12 @@ test('Close All asks first, says how many tabs have unsaved changes, and closes 
 
 test('Copy Path and Copy Relative Path, from the folder of the project the file is in', () => {
   const copied = [];
-  const { context, tabs, made: [inside, nested, outside] } = opened(['/w/app/src/a.js', '/w/app/lib/src/b.js', '/tmp/c.js']);
-  context.api = { writeClipboard: text => copied.push(text) };
+  const {
+    context,
+    tabs,
+    made: [inside, nested, outside],
+  } = opened(['/w/app/src/a.js', '/w/app/lib/src/b.js', '/tmp/c.js']);
+  context.api = { writeClipboard: (text) => copied.push(text) };
   context.cachedProjectTreeAll = { projects: [{ id: 'p', name: 'App', root: '/w/app', folders: [{ path: '/w/app/lib' }] }] };
   entry(tabs, inside, 'Copy Path').onClick();
   entry(tabs, inside, 'Copy Relative Path').onClick();
@@ -237,16 +271,37 @@ test('Copy Path and Copy Relative Path, from the folder of the project the file 
 });
 
 test('reveal in the system is named after it, and Open in New Window keeps the tab and the unsaved text', async () => {
-  for (const [platform, label] of [['darwin', 'Reveal in Finder'], ['win32', 'Reveal in File Explorer'], ['linux', 'Open Containing Folder']]) {
-    const { context, tabs, made: [a] } = opened(['/a']);
+  for (const [platform, label] of [
+    ['darwin', 'Reveal in Finder'],
+    ['win32', 'Reveal in File Explorer'],
+    ['linux', 'Open Containing Folder'],
+  ]) {
+    const {
+      context,
+      tabs,
+      made: [a],
+    } = opened(['/a']);
     context.api = { platform };
     assert.ok(entry(tabs, a, label), label);
   }
-  const { context, tabs, alerts, made: [a] } = opened(['/a']);
+  const {
+    context,
+    tabs,
+    alerts,
+    made: [a],
+  } = opened(['/a']);
   const calls = [];
   let kept = true;
-  context.flushViewerDrafts = () => { calls.push('drafts'); return kept; };
-  context.api = { openFileWindow: async (filePath) => { calls.push(filePath); return true; } };
+  context.flushViewerDrafts = () => {
+    calls.push('drafts');
+    return kept;
+  };
+  context.api = {
+    openFileWindow: async (filePath) => {
+      calls.push(filePath);
+      return true;
+    },
+  };
   a.panel.type('typed');
   assert.equal(await entry(tabs, a, 'Open in New Window').onClick(), true);
   assert.deepEqual(calls, ['drafts', '/a']);
@@ -260,7 +315,11 @@ test('reveal in the system is named after it, and Open in New Window keeps the t
 });
 
 test('a right click on a tab opens its menu without showing the tab', () => {
-  const { context, tabs, made: [, b] } = opened(['/a', '/b']);
+  const {
+    context,
+    tabs,
+    made: [, b],
+  } = opened(['/a', '/b']);
   const menus = [];
   context.showContextMenu = (items, position) => menus.push({ items, position });
   tabs.activate(b);
@@ -269,21 +328,26 @@ test('a right click on a tab opens its menu without showing the tab', () => {
   assert.equal(click.defaultPrevented, true);
   assert.equal(tabs.active, b);
   assert.deepEqual({ ...menus[0].position }, { x: 5, y: 6 });
-  assert.deepEqual(Array.from(menus[0].items).filter(item => !item.sep).map(item => item.label), [
-    'Close', 'Close Others', 'Close to the Right', 'Close Saved', 'Close All…', 'Copy Path', 'Copy Relative Path',
-    'Open Containing Folder', 'Reveal in Explorer View', 'Pin', 'Open in New Window',
-  ]);
+  assert.deepEqual(
+    Array.from(menus[0].items)
+      .filter((item) => !item.sep)
+      .map((item) => item.label),
+    ['Close', 'Close Others', 'Close to the Right', 'Close Saved', 'Close All…', 'Copy Path', 'Copy Relative Path', 'Open Containing Folder', 'Reveal in Explorer View', 'Pin', 'Open in New Window'],
+  );
 });
 
-test('Reveal in Explorer View opens the folders of the project\'s tree and selects the file', async () => {
+test("Reveal in Explorer View opens the folders of the project's tree and selects the file", async () => {
   const { context, openIn, editor, pages } = setup({ project: true, files: { '/w/a/src/deep/main.js': 'm', '/w/a/notes.txt': 'n' } });
   await openIn('a', 'src/deep/main.js');
   await openIn('a', 'notes.txt');
   const seen = [];
   Object.assign(context, {
     activeTab: 'projects',
-    selectProject: (id, { tab }) => { seen.push([id, tab]); pages.shown = id; },
-    CSS: { escape: value => value },
+    selectProject: (id, { tab }) => {
+      seen.push([id, tab]);
+      pages.shown = id;
+    },
+    CSS: { escape: (value) => value },
   });
   const tabs = editor('a').tabs;
   const reveal = entry(tabs, tabs.find('/w/a/src/deep/main.js'), 'Reveal in Explorer View');
@@ -313,10 +377,13 @@ test('the bar keeps its tab elements, and the focus, when it is drawn again', ()
   tabA.focus();
   tabs.activate(b);
   const after = Array.from(tabs.bar.children);
-  assert.deepEqual({
-    sameA: after[0] === tabA,
-    sameB: after[1] === tabB,
-    focusKept: context.document.activeElement === tabA,
-    activeMoved: [after[0].classList.contains('active'), after[1].classList.contains('active')],
-  }, { sameA: true, sameB: true, focusKept: true, activeMoved: [false, true] });
+  assert.deepEqual(
+    {
+      sameA: after[0] === tabA,
+      sameB: after[1] === tabB,
+      focusKept: context.document.activeElement === tabA,
+      activeMoved: [after[0].classList.contains('active'), after[1].classList.contains('active')],
+    },
+    { sameA: true, sameB: true, focusKept: true, activeMoved: [false, true] },
+  );
 });

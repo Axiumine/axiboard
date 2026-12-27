@@ -86,11 +86,7 @@ export function sourceUrl(cli: string, source: SourceSpec, version?: string): st
  * `previous` the part to keep a build-only source's entries from when its
  * page is not given. Throws when the pages do not pass the sanity check.
  */
-export function buildCli(
-  cli: string,
-  pages: Pages,
-  { now = new Date(), meta = {}, version, previous }: { now?: Date; meta?: Record<string, { lastModified?: string }>; version?: string; previous?: CliPart } = {},
-): CliPart {
+export function buildCli(cli: string, pages: Pages, { now = new Date(), meta = {}, version, previous }: { now?: Date; meta?: Record<string, { lastModified?: string }>; version?: string; previous?: CliPart } = {}): CliPart {
   const mod = commandsOf(cli);
   if (!mod) throw new Error(`No command catalog for ${cli}`);
   const sources: Record<string, SnapshotSource> = {};
@@ -131,8 +127,14 @@ export function validateSnapshot(snapshot: SnapshotLike | null | undefined): str
   if (!snapshot || snapshot.schema !== SCHEMA) return [`schema is not ${SCHEMA}`];
   for (const [cli, part] of Object.entries(snapshot.clis || {})) {
     const mod = commandsOf(cli);
-    if (!mod) { problems.push(`${cli}: unknown CLI`); continue; }
-    if (!part || !isList(part.entries)) { problems.push(`${cli}: no entries`); continue; }
+    if (!mod) {
+      problems.push(`${cli}: unknown CLI`);
+      continue;
+    }
+    if (!part || !isList(part.entries)) {
+      problems.push(`${cli}: no entries`);
+      continue;
+    }
     for (const entry of part.entries) {
       const e = fieldsIn(entry);
       const where = `${cli}: ${String(entry && e.id)}`;

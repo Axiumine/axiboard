@@ -31,7 +31,7 @@ test('an empty path, a repeated path and a missing list are skipped', () => {
   assert.deepEqual(repoColorMap([]), {});
 });
 
-test('repoColor gives the color the map gave, or the path\'s own hash when it is not one of the paths', () => {
+test("repoColor gives the color the map gave, or the path's own hash when it is not one of the paths", () => {
   const paths = ['/a', '/b'];
   assert.equal(repoColor(paths, '/b'), repoColorMap(paths)['/b']);
   assert.equal(repoColor([], '/solo'), repoColorMap(['/solo'])['/solo']);

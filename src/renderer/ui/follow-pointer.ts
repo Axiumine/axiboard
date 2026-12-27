@@ -35,9 +35,15 @@ export function followPointer(handle: HTMLElement, press: PointerEvent, { onMove
     onEnd(event?.type === 'pointerup');
   };
   // The pointer may already be gone: without the capture the drag follows what reaches the window.
-  try { handle.setPointerCapture(press.pointerId); } catch { /* see above */ }
+  try {
+    handle.setPointerCapture(press.pointerId);
+  } catch {
+    /* see above */
+  }
   win.addEventListener('pointermove', move);
   for (const type of ENDS) win.addEventListener(type, end);
   handle.addEventListener('lostpointercapture', end);
-  return () => { end(); };
+  return () => {
+    end();
+  };
 }

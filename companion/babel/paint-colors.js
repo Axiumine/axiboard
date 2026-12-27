@@ -54,12 +54,10 @@ function propertyOf(literal) {
     const parent = at.parentPath;
     if (parent.isObjectProperty() && at.key === 'value') {
       const { key, computed } = parent.node;
-      return computed ? '' : key.name ?? String(key.value);
+      return computed ? '' : (key.name ?? String(key.value));
     }
     if (parent.isJSXAttribute()) return String(parent.node.name.name);
-    const through = (parent.isConditionalExpression() && at.key !== 'test')
-      || parent.isLogicalExpression() || parent.isJSXExpressionContainer()
-      || parent.isTSAsExpression() || parent.isTSSatisfiesExpression() || parent.isTSNonNullExpression();
+    const through = (parent.isConditionalExpression() && at.key !== 'test') || parent.isLogicalExpression() || parent.isJSXExpressionContainer() || parent.isTSAsExpression() || parent.isTSSatisfiesExpression() || parent.isTSNonNullExpression();
     if (!through) return '';
     at = parent;
   }

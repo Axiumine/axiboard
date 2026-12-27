@@ -73,8 +73,11 @@ export function escapeHtml(value: unknown): string {
 /** project-pull-requests-view.js prAttr: escapeHtml with the quotes escaped too. */
 export function attr(value: unknown): string {
   return String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /** git-graph-render.js gitGraphFormatRelative. */
@@ -124,10 +127,12 @@ export function duration(start: string | null | undefined, end: string | null | 
 export function labelStyleVars(color: string | null | undefined): [string, string][] {
   const hex = color && /^[0-9a-f]{6}$/i.test(color) ? color : '8a8aa0';
   const channel = (at: number): number => parseInt(hex.slice(at, at + 2), 16);
-  const r = channel(0), g = channel(2), b = channel(4);
+  const r = channel(0),
+    g = channel(2),
+    b = channel(4);
   const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const mix = light < 0.55 ? 0.5 : 0.1;
-  const text = [r, g, b].map(v => Math.round(v + (255 - v) * mix));
+  const text = [r, g, b].map((v) => Math.round(v + (255 - v) * mix));
   return [
     ['--label-bg', `rgba(${r},${g},${b},0.18)`],
     ['--label-border', `rgba(${r},${g},${b},0.45)`],
@@ -142,7 +147,9 @@ export function labelStyleObject(color: string | null | undefined): Record<strin
 
 /** A label's colours as the style attribute's text (prdLabelStyle). */
 export function labelStyle(color: string | null | undefined): string {
-  return labelStyleVars(color).map(([name, value]) => `${name}:${value}`).join(';');
+  return labelStyleVars(color)
+    .map(([name, value]) => `${name}:${value}`)
+    .join(';');
 }
 
 /** The checks' roll-up line: "1 failing, 2 in progress, 3 successful" (prdChecksSummaryText). */
@@ -194,14 +201,18 @@ export function day(iso: string | null | undefined): string {
  */
 export function logHtml(text: string | null | undefined): string {
   const marks: Record<string, string> = { error: 'pr-log-error', warning: 'pr-log-warning', notice: 'pr-log-command', command: 'pr-log-command', debug: '' };
-  return String(text || '').split('\n').filter(line => !line.startsWith('##[endgroup]')).map((line) => {
-    const group = /^##\[group](.*)$/.exec(line);
-    if (group) return `<span class="pr-log-group">▸ ${escapeHtml(group[1])}</span>`;
-    const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
-    if (mark) {
-      const cls = marks[mark[1] as string];
-      return cls ? `<span class="${cls}">${escapeHtml(mark[2])}</span>` : escapeHtml(mark[2]);
-    }
-    return escapeHtml(line);
-  }).join('\n');
+  return String(text || '')
+    .split('\n')
+    .filter((line) => !line.startsWith('##[endgroup]'))
+    .map((line) => {
+      const group = /^##\[group](.*)$/.exec(line);
+      if (group) return `<span class="pr-log-group">▸ ${escapeHtml(group[1])}</span>`;
+      const mark = /^##\[(error|warning|notice|command|debug)](.*)$/.exec(line);
+      if (mark) {
+        const cls = marks[mark[1] as string];
+        return cls ? `<span class="${cls}">${escapeHtml(mark[2])}</span>` : escapeHtml(mark[2]);
+      }
+      return escapeHtml(line);
+    })
+    .join('\n');
 }

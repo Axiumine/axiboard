@@ -4,9 +4,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
-import {
-  addDonateUsage, closeDonateBox, donateBoxDue, donateState, markDonated, type DonateState,
-} from '@axiboard/shared/donate';
+import { addDonateUsage, closeDonateBox, donateBoxDue, donateState, markDonated, type DonateState } from '@axiboard/shared/donate';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 
 // The donation box, as the desktop has it (donate.js has the rule): the one

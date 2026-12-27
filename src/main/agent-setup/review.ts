@@ -26,7 +26,7 @@ export interface Pending {
 
 /** The files of a folder that differ from what is kept of it; one that cannot be read is left out. */
 export function pendingIn(folder: string, prefix: string, row: Map<string, SetupFile>, setup: FolderSetup): Pending[] {
-  return [...new Set([...row.keys(), ...setup.files.keys()])].flatMap(name => {
+  return [...new Set([...row.keys(), ...setup.files.keys()])].flatMap((name) => {
     if (isUnread(setup.unread, name)) return [];
     const current = setup.files.get(name) ?? [];
     const change = compareEntries(row.get(name)?.base ?? [], current);
@@ -62,7 +62,7 @@ function scriptLines(file: string): string[] {
 }
 
 function lineOf({ sign, line, text }: SetupLine, script: () => string[]): AgentSetupLine {
-  const shown = text ?? (sign === '-' ? 'removed line' : script()[line - 1] ?? '');
+  const shown = text ?? (sign === '-' ? 'removed line' : (script()[line - 1] ?? ''));
   return { sign, text: shown, ...(line ? { line } : {}) };
 }
 
@@ -70,5 +70,5 @@ export function fileOf({ folder, name, shown, change }: Pending): AgentSetupFile
   const absolute = path.join(folder, name);
   let read: string[] | null = null;
   const script = (): string[] => (read ??= scriptLines(absolute));
-  return { path: shown, absolute, status: change.status, reordered: change.reordered, lines: change.lines.map(line => lineOf(line, script)) };
+  return { path: shown, absolute, status: change.status, reordered: change.reordered, lines: change.lines.map((line) => lineOf(line, script)) };
 }

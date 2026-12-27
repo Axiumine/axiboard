@@ -18,8 +18,24 @@ interface LevelSelectProps {
 export function LevelSelect({ value, label, highest = 'merge', onChange }: Readonly<LevelSelectProps>): ReactElement {
   const offered = levelsUpTo(highest);
   return (
-    <select className="settings-select fx-level" aria-label={label} value={value} onChange={event => onChange(present(offered.find(level => level === event.target.value), 'level'))}>
-      {offered.map(level => <option key={level} value={level}>{LEVEL_LABELS[level]}</option>)}
+    <select
+      className="settings-select fx-level"
+      aria-label={label}
+      value={value}
+      onChange={(event) =>
+        onChange(
+          present(
+            offered.find((level) => level === event.target.value),
+            'level',
+          ),
+        )
+      }
+    >
+      {offered.map((level) => (
+        <option key={level} value={level}>
+          {LEVEL_LABELS[level]}
+        </option>
+      ))}
     </select>
   );
 }

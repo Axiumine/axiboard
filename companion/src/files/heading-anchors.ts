@@ -13,10 +13,12 @@ export function headingAnchors(md: MarkdownIt) {
   md.core.ruler.after('inline', 'heading_anchors', (state) => {
     const tokens = state.tokens;
     const headings = tokens.flatMap((token, i) => (token.type === 'heading_open' ? [i] : []));
-    const texts = headings.map((i) => (tokens[i + 1]?.children ?? [])
-      .filter((child) => child.type === 'text' || child.type === 'code_inline')
-      .map((child) => child.content)
-      .join(''));
+    const texts = headings.map((i) =>
+      (tokens[i + 1]?.children ?? [])
+        .filter((child) => child.type === 'text' || child.type === 'code_inline')
+        .map((child) => child.content)
+        .join(''),
+    );
     headingSlugs(texts).forEach((anchor, n) => tokens[headings[n]].attrSet('anchor', anchor));
     return true;
   });

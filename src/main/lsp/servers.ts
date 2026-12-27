@@ -20,7 +20,10 @@ import path from 'path';
 import crypto from 'crypto';
 
 /** What a command's arguments may depend on. */
-export interface ArgsContext { root: string; dataDir: string }
+export interface ArgsContext {
+  root: string;
+  dataDir: string;
+}
 
 export interface ServerCommand {
   bin: string;
@@ -52,7 +55,10 @@ export interface ServerDef {
   initializationOptions?: Record<string, unknown>;
 }
 
-export interface ServerMatch { server: ServerDef; languageId: string }
+export interface ServerMatch {
+  server: ServerDef;
+  languageId: string;
+}
 
 /** A short stable name for a folder, for a server that wants a data directory per project. */
 export function folderKey(root: string): string {
@@ -138,7 +144,10 @@ export const SERVERS: ServerDef[] = [
   {
     id: 'json',
     label: 'JSON',
-    languages: [{ id: 'json', extensions: ['.json'] }, { id: 'jsonc', extensions: ['.jsonc'] }],
+    languages: [
+      { id: 'json', extensions: ['.json'] },
+      { id: 'jsonc', extensions: ['.jsonc'] },
+    ],
     commands: [{ bin: 'vscode-json-language-server', args: ['--stdio'] }],
     roots: ['package.json'],
     install: 'npm install -g vscode-langservers-extracted',
@@ -149,7 +158,11 @@ export const SERVERS: ServerDef[] = [
   {
     id: 'css',
     label: 'CSS, SCSS and Less',
-    languages: [{ id: 'css', extensions: ['.css'] }, { id: 'scss', extensions: ['.scss'] }, { id: 'less', extensions: ['.less'] }],
+    languages: [
+      { id: 'css', extensions: ['.css'] },
+      { id: 'scss', extensions: ['.scss'] },
+      { id: 'less', extensions: ['.less'] },
+    ],
     commands: [{ bin: 'vscode-css-language-server', args: ['--stdio'] }],
     roots: ['package.json'],
     install: 'npm install -g vscode-langservers-extracted',
@@ -353,7 +366,10 @@ export const SERVERS: ServerDef[] = [
   {
     id: 'terraform',
     label: 'Terraform',
-    languages: [{ id: 'terraform', extensions: ['.tf'] }, { id: 'terraform-vars', extensions: ['.tfvars'] }],
+    languages: [
+      { id: 'terraform', extensions: ['.tf'] },
+      { id: 'terraform-vars', extensions: ['.tfvars'] },
+    ],
     commands: [{ bin: 'terraform-ls', args: ['serve'] }],
     roots: ['.terraform'],
     install: 'brew install hashicorp/tap/terraform-ls',
@@ -396,7 +412,10 @@ export const SERVERS: ServerDef[] = [
   {
     id: 'ocaml',
     label: 'OCaml',
-    languages: [{ id: 'ocaml', extensions: ['.ml'] }, { id: 'ocaml.interface', extensions: ['.mli'] }],
+    languages: [
+      { id: 'ocaml', extensions: ['.ml'] },
+      { id: 'ocaml.interface', extensions: ['.mli'] },
+    ],
     commands: [{ bin: 'ocamllsp', args: [] }],
     roots: ['dune-project', 'dune-workspace'],
     install: 'opam install ocaml-lsp-server',
@@ -407,7 +426,7 @@ export const SERVERS: ServerDef[] = [
 ];
 
 export const DEFAULT_TIMEOUT = 10000;
-const byId = new Map<string, ServerDef>(SERVERS.map(s => [s.id, s]));
+const byId = new Map<string, ServerDef>(SERVERS.map((s) => [s.id, s]));
 
 export function serverById(id: string): ServerDef | null {
   return byId.get(id) || null;
@@ -419,9 +438,7 @@ export function serverForFile(filePath: unknown): ServerMatch | null {
   const ext = path.extname(base).toLowerCase();
   for (const server of SERVERS) {
     for (const lang of server.languages) {
-      if ((lang.filenames || []).includes(base)
-        || (lang.prefixes || []).some(prefix => base.startsWith(prefix))
-        || (ext && (lang.extensions || []).includes(ext))) {
+      if ((lang.filenames || []).includes(base) || (lang.prefixes || []).some((prefix) => base.startsWith(prefix)) || (ext && (lang.extensions || []).includes(ext))) {
         return { server, languageId: lang.id };
       }
     }

@@ -10,7 +10,7 @@ const { readOpencodeMessages } = require(paths.file('src/main/activity/extract-o
 const { toolCall } = require(paths.file('src/main/harnesses/opencode-tool-names'));
 
 const T0 = Date.parse('2026-12-01T10:00:00.000Z');
-const iso = ms => new Date(ms).toISOString();
+const iso = (ms) => new Date(ms).toISOString();
 
 let seq = 0;
 const message = (data, extra = {}) => ({ id: `m${++seq}`, type: 'assistant', seq, time_created: T0 + seq * 1000, data, ...extra });
@@ -18,29 +18,45 @@ const tool = (id, name, state, time = {}) => ({ type: 'tool', id, name, state, t
 
 function read(messages, agent = null) {
   const found = [];
-  readOpencodeMessages(messages, event => found.push(event), { agent });
+  readOpencodeMessages(messages, (event) => found.push(event), { agent });
   return found;
 }
 
 test('a tool that ran is a call with its result, named as Claude Code names it', () => {
-  const found = read([message({
-    time: { created: T0 },
-    content: [
-      tool('p1', 'bash', { status: 'completed', input: { command: 'ls' } }, { created: T0 + 100, completed: T0 + 600 }),
-      tool('p2', 'edit', { status: 'error', input: { filePath: '/Users/demo/a.ts', oldString: 'a', newString: 'b' } }, { created: T0 + 700 }),
-      tool('p3', 'patch', { status: 'completed', input: { patchText: '*** Update File: b.ts' } }),
-      tool('p4', 'read', { status: 'running', input: { path: '/Users/demo/c.ts' } }),
-      { type: 'text', text: 'not a tool' },
-      'junk',
+  const found = read(
+    [
+      message({
+        time: { created: T0 },
+        content: [
+          tool('p1', 'bash', { status: 'completed', input: { command: 'ls' } }, { created: T0 + 100, completed: T0 + 600 }),
+          tool('p2', 'edit', { status: 'error', input: { filePath: '/Users/demo/a.ts', oldString: 'a', newString: 'b' } }, { created: T0 + 700 }),
+          tool('p3', 'patch', { status: 'completed', input: { patchText: '*** Update File: b.ts' } }),
+          tool('p4', 'read', { status: 'running', input: { path: '/Users/demo/c.ts' } }),
+          { type: 'text', text: 'not a tool' },
+          'junk',
+        ],
+      }),
     ],
-  })], 'child');
-  assert.deepEqual(found.filter(e => e.kind === 'call').map(({ id, tool: name, targets, agent }) => [id, name, targets, agent]), [
-    ['p1', 'Bash', ['ls'], 'child'], ['p2', 'Edit', ['/Users/demo/a.ts'], 'child'], ['p3', 'Edit', ['b.ts'], 'child'], ['p4', 'Read', ['/Users/demo/c.ts'], 'child'],
-  ]);
-  assert.deepEqual(found.filter(e => e.kind === 'result').map(({ id, state, at }) => [id, state, at]), [
-    ['p1', 'ok', iso(T0 + 600)], ['p2', 'error', iso(T0 + 700)], ['p3', 'ok', found.find(e => e.id === 'p3').at],
-  ]);
-  assert.equal(found.find(e => e.id === 'p1' && e.kind === 'call').at, iso(T0 + 100));
+    'child',
+  );
+  assert.deepEqual(
+    found.filter((e) => e.kind === 'call').map(({ id, tool: name, targets, agent }) => [id, name, targets, agent]),
+    [
+      ['p1', 'Bash', ['ls'], 'child'],
+      ['p2', 'Edit', ['/Users/demo/a.ts'], 'child'],
+      ['p3', 'Edit', ['b.ts'], 'child'],
+      ['p4', 'Read', ['/Users/demo/c.ts'], 'child'],
+    ],
+  );
+  assert.deepEqual(
+    found.filter((e) => e.kind === 'result').map(({ id, state, at }) => [id, state, at]),
+    [
+      ['p1', 'ok', iso(T0 + 600)],
+      ['p2', 'error', iso(T0 + 700)],
+      ['p3', 'ok', found.find((e) => e.id === 'p3').at],
+    ],
+  );
+  assert.equal(found.find((e) => e.id === 'p1' && e.kind === 'call').at, iso(T0 + 100));
 });
 
 test('a tool with no time of its own is at the time of its message', () => {
@@ -51,10 +67,7 @@ test('a tool with no time of its own is at the time of its message', () => {
 });
 
 test('the tokens of an answer are counted with the cost OpenCode gives', () => {
-  const found = read([
-    message({ time: { created: T0 }, model: { id: 'gpt-5.4' }, cost: 0.02, tokens: { input: 100, output: 20, reasoning: 5, cache: { read: 40, write: 10 } } }),
-    message({ model: { id: 'gpt-5.4' }, cost: 'free', tokens: { input: 1 } }),
-  ]);
+  const found = read([message({ time: { created: T0 }, model: { id: 'gpt-5.4' }, cost: 0.02, tokens: { input: 100, output: 20, reasoning: 5, cache: { read: 40, write: 10 } } }), message({ model: { id: 'gpt-5.4' }, cost: 'free', tokens: { input: 1 } })]);
   assert.deepEqual(found, [
     { kind: 'usage', at: iso(T0), model: 'gpt-5.4', responses: 1, costUsd: 0.02, tokens: { input: 100, output: 25, cacheRead: 40, cacheWrite: 10, cacheWriteLong: 0 } },
     { kind: 'usage', at: found[1].at, model: 'gpt-5.4', responses: 1, tokens: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0 } },
@@ -62,19 +75,16 @@ test('the tokens of an answer are counted with the cost OpenCode gives', () => {
 });
 
 test('an answer with no model or no tokens counts nothing, and a message of the user is not read', () => {
-  const found = read([
-    message({ tokens: { input: 5 } }),
-    message({ model: { id: 'm' }, tokens: {} }),
-    message({ model: { id: 'm' } }),
-    message({ content: [tool('x', 'bash', { status: 'completed', input: { command: 'ls' } })] }, { type: 'user' }),
-    message({ content: 'not a list' }),
-  ]);
+  const found = read([message({ tokens: { input: 5 } }), message({ model: { id: 'm' }, tokens: {} }), message({ model: { id: 'm' } }), message({ content: [tool('x', 'bash', { status: 'completed', input: { command: 'ls' } })] }, { type: 'user' }), message({ content: 'not a list' })]);
   assert.deepEqual(found, []);
 });
 
 test('an end that is not known leaves the call open', () => {
   const found = read([message({ content: [tool('p', 'bash', { status: 'pending', input: { command: 'x' } }), tool('q', 'bash', { input: { command: 'y' } })] })]);
-  assert.deepEqual(found.map(e => e.kind), ['call', 'call']);
+  assert.deepEqual(
+    found.map((e) => e.kind),
+    ['call', 'call'],
+  );
 });
 
 test('the tools are named as Claude Code names them, with their arguments', () => {

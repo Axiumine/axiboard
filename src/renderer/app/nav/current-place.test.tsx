@@ -16,7 +16,9 @@ vi.mock('../../views/projects/helpers-island', () => ({
 
 const S1 = { sessionId: 's1', projectPath: '/work/app/web', runtime: 'codex' };
 const P1 = { id: 'p1', root: '/work/app' };
-const show = (id: string, shown: boolean) => { byId(id).style.display = shown ? 'flex' : 'none'; };
+const show = (id: string, shown: boolean) => {
+  byId(id).style.display = shown ? 'flex' : 'none';
+};
 /** The terminal of S1, on screen or behind another page. */
 function terminal(visible: boolean): void {
   const element = document.createElement('div');
@@ -101,7 +103,7 @@ test('Plans and Files leave the session on screen: there the user still is', () 
   expect(currentPlace()).toBeNull();
 });
 
-test('a session\'s window is in its session, a project\'s in its project', () => {
+test("a session's window is in its session, a project's in its project", () => {
   app.activeTab = 'projects';
   app.activeSessionId = 's1';
   setSessionWindowInfo({ sessionId: 's1' });
@@ -128,7 +130,11 @@ test('what is in front, in words for who asks: a session, a project and its tab,
   show('settings-viewer', false);
   show('process-viewer', false);
   app.activeSessionId = null;
-  for (const [tab, view] of [['memory', 'files'], ['stats', 'stats'], ['sessions', 'sessions']] as const) {
+  for (const [tab, view] of [
+    ['memory', 'files'],
+    ['stats', 'stats'],
+    ['sessions', 'sessions'],
+  ] as const) {
     app.activeTab = tab;
     expect(placeInFront()).toEqual({ view });
   }

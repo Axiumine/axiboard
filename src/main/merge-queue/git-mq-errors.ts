@@ -22,6 +22,10 @@ const KNOWN: [RegExp, QueueErrorCode, string][] = [
 export function refusal(stderr: string, code: number | null): QueueError {
   const known = KNOWN.find(([pattern]) => pattern.test(stderr));
   if (known) return new QueueError(known[1], known[2]);
-  const said = stderr.replace(/^error:\s*/, '').replace(/git[- ]mq/gi, 'the queue').trim().slice(0, 500);
+  const said = stderr
+    .replace(/^error:\s*/, '')
+    .replace(/git[- ]mq/gi, 'the queue')
+    .trim()
+    .slice(0, 500);
   return new QueueError('failed', said || `The merge queue stopped with exit code ${code}.`);
 }

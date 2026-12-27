@@ -4,10 +4,7 @@
 // say where it bends, an author with no readable name. Every one of them draws something, and never stops the graph.
 import { expect, test } from 'vitest';
 import type { GgLayoutEntry, GgRow } from './types';
-import {
-  gitGraphAvatarHtml, gitGraphBuildLayoutInput, gitGraphEdgePath, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphNodeCircle,
-  gitGraphRenderGraphSvg, gitGraphRenderRefPills,
-} from './render';
+import { gitGraphAvatarHtml, gitGraphBuildLayoutInput, gitGraphEdgePath, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphNodeCircle, gitGraphRenderGraphSvg, gitGraphRenderRefPills } from './render';
 
 const row = (hash: string, over: Record<string, unknown> = {}): GgRow => ({ hash, ...over });
 const entry = (over: Record<string, unknown>): GgLayoutEntry => ({ lane: 0, colorIndex: 0, edges: [], ...over });
@@ -17,15 +14,13 @@ test('a stash with no hash, message or date goes just above the commit it was ta
   const stash = { hash: '', baseCommitHash: 'base', index: 0 };
   Reflect.deleteProperty(stash, 'hash');
   const rows = gitGraphBuildLayoutInput([base], [stash], null, null);
-  expect(rows.map(r => r.hash)).toEqual([undefined, 'base']);
+  expect(rows.map((r) => r.hash)).toEqual([undefined, 'base']);
   expect(rows[0]).toMatchObject({ kind: 'stash', shortHash: '', subject: '', stashIndex: 0 });
   expect(rows[1]).toMatchObject({ kind: 'commit' });
 });
 
 test('rows of one repository with no parents get none, under its tag', () => {
-  expect(gitGraphNamespaceRows([row('a')], 'r0', '/work/shop')).toEqual([
-    { hash: 'r0:a', parents: [], sha: 'a', repoPath: '/work/shop', repoTag: 'r0' },
-  ]);
+  expect(gitGraphNamespaceRows([row('a')], 'r0', '/work/shop')).toEqual([{ hash: 'r0:a', parents: [], sha: 'a', repoPath: '/work/shop', repoTag: 'r0' }]);
 });
 
 test('no slices merge into no rows', () => {
@@ -72,7 +67,7 @@ test('an author with no readable name has a question mark for an avatar', () => 
   expect(gitGraphAvatarHtml('ada@example.com', null)).toContain('>A</span>');
 });
 
-test('a Mercurial shelve\'s row keeps the name it is called by', () => {
+test("a Mercurial shelve's row keeps the name it is called by", () => {
   const stashes = [{ hash: 's', baseCommitHash: 'base', index: 0, ref: 'default-1', date: '2025-01-02T00:00:00Z' }];
   expect(gitGraphBuildLayoutInput([row('base')], stashes, null, null)[0]).toMatchObject({ kind: 'stash', stashRef: 'default-1' });
 });

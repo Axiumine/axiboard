@@ -32,7 +32,12 @@ const SCENARIOS = [
 
 /** What the engine offers for a proposal of the judge; `asked` collects what the judge was asked. */
 async function offered(proposal, job, asked = []) {
-  const h = createRig({ runAgent: async (...args) => { asked.push(args); return reply(proposal); } });
+  const h = createRig({
+    runAgent: async (...args) => {
+      asked.push(args);
+      return reply(proposal);
+    },
+  });
   h.enable();
   for (const key of KEYS) h.item(key);
   h.job(job);
@@ -45,10 +50,20 @@ test('every proposal the factory can offer is an action a paired phone may send,
   const calls = [];
   const engine = {
     state: () => ({ jobs: [], settings: { level: 'pr' } }),
-    enqueue: async (...args) => { calls.push(['enqueue', ...args]); return { ok: true }; },
-    act: async (...args) => { calls.push(['act', ...args]); return { ok: true }; },
-    pause: (...args) => { calls.push(['pause', ...args]); },
-    stopAll: (...args) => { calls.push(['stopAll', ...args]); },
+    enqueue: async (...args) => {
+      calls.push(['enqueue', ...args]);
+      return { ok: true };
+    },
+    act: async (...args) => {
+      calls.push(['act', ...args]);
+      return { ok: true };
+    },
+    pause: (...args) => {
+      calls.push(['pause', ...args]);
+    },
+    stopAll: (...args) => {
+      calls.push(['stopAll', ...args]);
+    },
     setMark: () => undefined,
   };
   t.after(bindRemoteFactory({ engine, projectIds: () => ['p1'] }));
@@ -63,7 +78,7 @@ test('every proposal the factory can offer is an action a paired phone may send,
   }
 });
 
-test('the proposal that reaches the phone carries the description the engine wrote, which the phone shows and confirms in place of the judge\'s label', async (t) => {
+test("the proposal that reaches the phone carries the description the engine wrote, which the phone shows and confirms in place of the judge's label", async (t) => {
   const h = createRig({ runAgent: async () => reply({ label: 'Pause', op: 'job', jobId: '001-job', action: 'reject' }) });
   h.enable();
   h.job({ stage: 'needs-human', humanReason: 'gate', question: 'q' });
@@ -74,23 +89,31 @@ test('the proposal that reaches the phone carries the description the engine wro
   const answer = await api.call('ask-factory', ['p1', 'What now?']);
   assert.equal(answer.error, undefined);
   const { proposal } = answer.result;
-  assert.equal(proposal.label, 'Pause', 'the judge\'s label is only a label');
+  assert.equal(proposal.label, 'Pause', "the judge's label is only a label");
   assert.match(proposal.description, /Reject/i, 'the engine says what the action does');
   assert.deepEqual([proposal.action.op, proposal.action.jobId], ['job', '001-job']);
 });
 
-test('every action the judge may propose, by the schema it is given, is one the scenarios above offer, and each one the engine makes passes the phone\'s check', async () => {
+test("every action the judge may propose, by the schema it is given, is one the scenarios above offer, and each one the engine makes passes the phone's check", async () => {
   const asked = [];
   await offered({ op: 'pause' }, {}, asked);
   const { properties } = JSON.parse(asked[0][1].jsonSchema).properties.proposal.anyOf[1];
   const covered = SCENARIOS.map(([, proposal]) => [proposal.op, proposal.action].filter(Boolean).join(':'));
   const possible = properties.op.enum.flatMap((op) => (op === 'job' ? properties.action.enum.map((action) => `job:${action}`) : [op]));
-  assert.deepEqual([...new Set(possible)].filter((name) => !covered.includes(name)), [], 'a kind of proposal no scenario offers');
+  assert.deepEqual(
+    [...new Set(possible)].filter((name) => !covered.includes(name)),
+    [],
+    'a kind of proposal no scenario offers',
+  );
   assert.equal(possible.length, 9);
   for (const [name, proposal, job] of SCENARIOS) {
     const { proposal: made } = await offered(proposal, job);
     assert.equal(isAction(made.action), true, name);
     // The description is the engine's, and the action is what it will run: nothing the judge added rides along.
-    assert.deepEqual(Object.keys(made.action).filter((key) => !['op', 'jobId', 'action', 'text', 'keys', 'level', 'on', 'stage'].includes(key)), [], name);
+    assert.deepEqual(
+      Object.keys(made.action).filter((key) => !['op', 'jobId', 'action', 'text', 'keys', 'level', 'on', 'stage'].includes(key)),
+      [],
+      name,
+    );
   }
 });

@@ -50,7 +50,11 @@ function normalize(setting: FontSetting, id: unknown): string {
 
 // What draws or measures text by itself (the editors) listens to 'app-font-changed'.
 function announce(win: ThemeWindow): void {
-  try { win.dispatchEvent(new win.CustomEvent('app-font-changed')); } catch (err) { console.warn('[app-font]', err); }
+  try {
+    win.dispatchEvent(new win.CustomEvent('app-font-changed'));
+  } catch (err) {
+    console.warn('[app-font]', err);
+  }
 }
 
 /** Sets or clears the setting's variable and attribute on <html>. */
@@ -66,14 +70,20 @@ function drawChoice(root: HTMLElement, setting: FontSetting, choice: string): vo
 }
 
 function stored(win: ThemeWindow, setting: FontSetting): string | null {
-  try { return win.localStorage.getItem(storageKey(setting)); } catch { return null; }
+  try {
+    return win.localStorage.getItem(storageKey(setting));
+  } catch {
+    return null;
+  }
 }
 
 function remember(win: ThemeWindow, setting: FontSetting, choice: string): void {
   try {
     if (choice === DEFAULT) win.localStorage.removeItem(storageKey(setting));
     else win.localStorage.setItem(storageKey(setting), choice);
-  } catch { /* as before */ }
+  } catch {
+    /* as before */
+  }
 }
 
 /** Set window.AppFont and paint the stored choices. */
@@ -101,12 +111,16 @@ export function installFont(win: ThemeWindow): AppFontApi {
     DEFAULT,
     SETTINGS: [...SETTINGS],
     /** The choices of a setting, the default first. */
-    choices: setting => [DEFAULT, ...Object.keys(KINDS[setting].stacks)],
+    choices: (setting) => [DEFAULT, ...Object.keys(KINDS[setting].stacks)],
     normalize,
     /** The choice this window shows. */
-    current: setting => shown[setting],
+    current: (setting) => shown[setting],
     /** Show a font here and in every other window (the caller saves the setting). */
-    apply(setting, id) { const choice = paint(setting, id); remember(win, setting, choice); return choice; },
+    apply(setting, id) {
+      const choice = paint(setting, id);
+      remember(win, setting, choice);
+      return choice;
+    },
     /** At start and when the settings change elsewhere: the saved ones win over the copies. */
     sync(globalSettings) {
       for (const setting of SETTINGS) {

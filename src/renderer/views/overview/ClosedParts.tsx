@@ -22,10 +22,12 @@ import { PullRequestMark } from '../../ui/PullRequestMark';
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
 type ButtonAction = (button: HTMLButtonElement) => void;
 
-const click = (action: ButtonAction) => (e: MouseEvent<HTMLButtonElement>): void => {
-  e.stopPropagation();
-  action(e.currentTarget);
-};
+const click =
+  (action: ButtonAction) =>
+  (e: MouseEvent<HTMLButtonElement>): void => {
+    e.stopPropagation();
+    action(e.currentTarget);
+  };
 
 export interface ClosedCardProps {
   sessionId: string;
@@ -61,40 +63,26 @@ export function ClosedCard(props: ClosedCardProps) {
         <span className="ov-chip ov-chip-folder" />
         <span className="ov-chip ov-chip-project" />
         <span className="ov-chip ov-chip-launch" />
-        <span className="ov-chip ov-chip-cli" hidden={props.cliHidden}>{props.cli}</span>
+        <span className="ov-chip ov-chip-cli" hidden={props.cliHidden}>
+          {props.cli}
+        </span>
         <span className="ov-card-spacer" />
-        <button
-          type="button"
-          className="ov-resume-btn"
-          title="Resume this session here"
-          disabled={props.resumeDisabled}
-          onClick={click(() => props.onResume())}
-        >
+        <button type="button" className="ov-resume-btn" title="Resume this session here" disabled={props.resumeDisabled} onClick={click(() => props.onResume())}>
           <Icon svg={props.playIcon} />
           <span>Resume</span>
         </button>
-        <button
-          type="button"
-          className="ov-btn ov-btn-more"
-          title="More"
-          aria-label="More"
-          onClick={click(props.onMore)}
-          dangerouslySetInnerHTML={{ __html: props.moreIcon }}
-        />
+        <button type="button" className="ov-btn ov-btn-more" title="More" aria-label="More" onClick={click(props.onMore)} dangerouslySetInnerHTML={{ __html: props.moreIcon }} />
       </div>
       <div className="ov-preview">
-        <span className="ov-preview-text" hidden={!props.preview}>{props.preview}</span>
+        <span className="ov-preview-text" hidden={!props.preview}>
+          {props.preview}
+        </span>
         <div className="ov-preview-meta">
           <span className="ov-preview-count">{props.count}</span>
           <span className="ov-preview-time">{props.time}</span>
-          <PullRequestMark sessionId={props.sessionId} /><LaterMark sessionId={props.sessionId} />
-          <button
-            type="button"
-            className="ov-earlier-btn"
-            title="Earlier sessions of this conversation"
-            hidden={props.earlierHidden}
-            onClick={click(props.onEarlier)}
-          >
+          <PullRequestMark sessionId={props.sessionId} />
+          <LaterMark sessionId={props.sessionId} />
+          <button type="button" className="ov-earlier-btn" title="Earlier sessions of this conversation" hidden={props.earlierHidden} onClick={click(props.onEarlier)}>
             {props.earlier}
           </button>
         </div>

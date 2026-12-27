@@ -45,7 +45,10 @@ test('every complete line is an entry, and the end is just past the last newline
 test('the pieces can be as small as a byte: the lines, and the letters in them, come out the same', async (t) => {
   const text = '{"n":1,"s":"città ✓ 🎉"}\n\n{"n":2}\r\nnot json\n{"n":3}\n';
   const whole = await parse(t, text);
-  assert.deepEqual(whole.entries.map((entry) => entry.n), [1, 2, 3]);
+  assert.deepEqual(
+    whole.entries.map((entry) => entry.n),
+    [1, 2, 3],
+  );
   assert.equal(whole.entries[0].s, 'città ✓ 🎉');
   for (const pieceBytes of [1, 2, 3, 5, 7, 64]) assert.deepEqual(await parse(t, text, { pieceBytes }), whole, `pieces of ${pieceBytes}`);
 });
@@ -117,7 +120,12 @@ test('the limit is large: a line of several megabytes is read, and a file that i
   assert.deepEqual([read.entries.length, read.entries[0].s.length, read.entries[1]], [2, 3 * 1024 * 1024, { n: 2 }]);
   let asked = 0;
   // It fills the buffer it is given, as a file does: what is in it before is anything at all.
-  const shrunk = { read: async (buffer, offset) => { asked += 1; return { bytesRead: asked === 1 ? buffer.write('{"n": 1}', offset) : 0 }; } };
+  const shrunk = {
+    read: async (buffer, offset) => {
+      asked += 1;
+      return { bytesRead: asked === 1 ? buffer.write('{"n": 1}', offset) : 0 };
+    },
+  };
   assert.deepEqual(await parseLines(shrunk, 0, 1000), { entries: [], end: 0 }, 'what it had held no newline: nothing, and the cursor stays');
   assert.equal(asked, 2);
 });

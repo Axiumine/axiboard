@@ -54,7 +54,13 @@ describe('TaskPopoverBody header and notes', () => {
     expect(document.querySelector('.task-popover-stop-all')).toBeNull();
     expect(screen.getByText('Project tasks')).toBeInTheDocument();
     idle.unmount();
-    body(project([{ label: 'a', run: { running: true, state: 'running' } }, { label: 'b', run: { running: true, state: 'running' } }]), actions());
+    body(
+      project([
+        { label: 'a', run: { running: true, state: 'running' } },
+        { label: 'b', run: { running: true, state: 'running' } },
+      ]),
+      actions(),
+    );
     expect(screen.getByTitle('Stop all 2 running tasks')).toBeInTheDocument();
   });
 
@@ -76,15 +82,10 @@ describe('TaskPopoverBody header and notes', () => {
 
 describe('TaskPopoverBody groups', () => {
   it('opens a group per folder with a group label, or an inherited task source', () => {
-    const tasks: ProjectTask[] = [
-      { label: 'a', groupLabel: 'Frontend', projectPath: '/work/web' },
-      { label: 'b', groupLabel: 'Frontend', projectPath: '/work/web' },
-      { label: 'c', projectPath: '/work/api', taskSource: { inherited: true, parentPath: '/work', filePath: '/work/.vscode/tasks.json' } },
-      { label: 'd' },
-    ];
+    const tasks: ProjectTask[] = [{ label: 'a', groupLabel: 'Frontend', projectPath: '/work/web' }, { label: 'b', groupLabel: 'Frontend', projectPath: '/work/web' }, { label: 'c', projectPath: '/work/api', taskSource: { inherited: true, parentPath: '/work', filePath: '/work/.vscode/tasks.json' } }, { label: 'd' }];
     body(project(tasks), actions());
     const groups = [...document.querySelectorAll('.task-popover-group')];
-    expect(groups.map(g => g.firstChild?.textContent)).toEqual(['Frontend', 'api']);
+    expect(groups.map((g) => g.firstChild?.textContent)).toEqual(['Frontend', 'api']);
     const inherited = document.querySelector('.task-popover-inherited');
     expect(inherited?.textContent).toBe('Inherited from work');
     expect(inherited?.getAttribute('title')).toBe('/work/.vscode/tasks.json');
@@ -94,23 +95,29 @@ describe('TaskPopoverBody groups', () => {
 
 describe('TaskPopoverBody rows', () => {
   it('describes a row by its error, its detail, the compound type or the type', () => {
-    body(project([
-      { label: 'err', error: 'broken', detail: 'ignored' },
-      { label: 'det', detail: 'Builds it' },
-      { label: 'cmp', type: 'compound' },
-      { label: 'typ', type: 'shell' },
-    ]), actions());
+    body(
+      project([
+        { label: 'err', error: 'broken', detail: 'ignored' },
+        { label: 'det', detail: 'Builds it' },
+        { label: 'cmp', type: 'compound' },
+        { label: 'typ', type: 'shell' },
+      ]),
+      actions(),
+    );
     const detail = (label: string) => row(label).querySelector('.task-row-detail')?.textContent;
     expect([detail('err'), detail('det'), detail('cmp'), detail('typ')]).toEqual(['broken', 'Builds it', 'Compound task', 'shell']);
   });
 
   it('shows why a failed task failed, with a View log button', async () => {
     const a = actions();
-    body(project([
-      { label: 'e', run: { state: 'failed', error: 'spawn ENOENT', exitCode: 1 } },
-      { label: 'x', run: { state: 'failed', exitCode: 3 } },
-      { label: 'n', run: { state: 'failed' } },
-    ]), a);
+    body(
+      project([
+        { label: 'e', run: { state: 'failed', error: 'spawn ENOENT', exitCode: 1 } },
+        { label: 'x', run: { state: 'failed', exitCode: 3 } },
+        { label: 'n', run: { state: 'failed' } },
+      ]),
+      a,
+    );
     const detail = (label: string) => row(label).querySelector('.task-row-detail')?.textContent;
     expect([detail('e'), detail('x'), detail('n')]).toEqual(['spawn ENOENT', 'Task exited with code 3.', 'Task failed.']);
     expect(row('e').querySelector('.task-row-detail')?.className).toContain('task-row-error');
@@ -123,7 +130,13 @@ describe('TaskPopoverBody rows', () => {
 
   it('a click on a row with a run opens its log, without a run it starts it', async () => {
     const a = actions();
-    body(project([{ label: 'ran', run: { state: 'exited', exitCode: 0 } }, { label: 'new', projectPath: '/work/other' }]), a);
+    body(
+      project([
+        { label: 'ran', run: { state: 'exited', exitCode: 0 } },
+        { label: 'new', projectPath: '/work/other' },
+      ]),
+      a,
+    );
     fireEvent.click(row('ran'));
     await waitFor(() => expect(a.showTaskLog).toHaveBeenCalledWith('/work/demo', 'ran'));
     expect(a.closeTaskPopover).toHaveBeenCalledTimes(1);
@@ -145,11 +158,7 @@ describe('TaskPopoverBody rows', () => {
 
   it('the action button runs a new task, restarts a finished one and stops a running one', async () => {
     const a = actions();
-    body(project([
-      { label: 'new' },
-      { label: 'done', run: { state: 'exited', exitCode: 0 } },
-      { label: 'live', run: { state: 'running', running: true } },
-    ]), a);
+    body(project([{ label: 'new' }, { label: 'done', run: { state: 'exited', exitCode: 0 } }, { label: 'live', run: { state: 'running', running: true } }]), a);
     fireEvent.click(screen.getByTitle('Run new'));
     await waitFor(() => expect(a.runProjectTask).toHaveBeenCalledWith('/work/demo', 'new', { showLog: false }));
     fireEvent.click(screen.getByTitle('Run done'));

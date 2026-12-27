@@ -28,16 +28,13 @@ test('an area that is none touches everything', () => {
 
 test('what is left without some others is all the rest, once, and nothing of them', () => {
   const holds1 = (of, x, y) => x >= of.x && x < of.x + of.width && y >= of.y && y < of.y + of.height;
-  for (const holes of [
-    [], [area(3, 3, 4, 4)], [area(-5, -5, 8, 8)], [area(3, -1, 2, 20)], [area(2, 2, 5, 5), area(4, 4, 5, 5)], [area(2, 2, 5, 5), area(2, 2, 5, 5)],
-    [area(0, 0, 6, 10), area(6, 0, 6, 10)], [WHOLE], [area(50, 50, 5, 5)],
-  ]) {
+  for (const holes of [[], [area(3, 3, 4, 4)], [area(-5, -5, 8, 8)], [area(3, -1, 2, 20)], [area(2, 2, 5, 5), area(4, 4, 5, 5)], [area(2, 2, 5, 5), area(2, 2, 5, 5)], [area(0, 0, 6, 10), area(6, 0, 6, 10)], [WHOLE], [area(50, 50, 5, 5)]]) {
     const left = without(WHOLE, holes);
     assert.ok(left.every(isRoom), 'no part of nothing: with none left, nothing is drawn');
     for (let x = -1; x < 14; x += 1) {
       for (let y = -1; y < 12; y += 1) {
-        const wanted = holds1(WHOLE, x, y) && !holes.some(hole => holds1(hole, x, y)) ? 1 : 0;
-        assert.equal(left.filter(part => holds1(part, x, y)).length, wanted, `${x},${y} of ${JSON.stringify(holes)}`);
+        const wanted = holds1(WHOLE, x, y) && !holes.some((hole) => holds1(hole, x, y)) ? 1 : 0;
+        assert.equal(left.filter((part) => holds1(part, x, y)).length, wanted, `${x},${y} of ${JSON.stringify(holes)}`);
       }
     }
   }

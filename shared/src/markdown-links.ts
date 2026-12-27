@@ -7,14 +7,14 @@ const LINES = /^#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?$/i;
 // "README.md:12" reads like a scheme and is a path with a line.
 const PATH_AND_LINE = /^[^:/\\]+:\d+(?:[-:]\d+)?(?:#|$)/;
 
-type MarkdownLink =
-  | { kind: 'anchor'; anchor: string }
-  | { kind: 'file'; path: string; anchor: string }
-  | { kind: 'external'; url: string }
-  | { kind: 'none' };
+type MarkdownLink = { kind: 'anchor'; anchor: string } | { kind: 'file'; path: string; anchor: string } | { kind: 'external'; url: string } | { kind: 'none' };
 
 function decode(text: string): string {
-  try { return decodeURIComponent(text); } catch { return text; }
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /**
@@ -48,7 +48,11 @@ function parseMarkdownLink(href: string | null | undefined): MarkdownLink {
 
 /** A heading's anchor as GitHub writes it: "2. Set it up!" is "2-set-it-up". */
 function headingSlug(text: string): string {
-  return String(text || '').trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-');
+  return String(text || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
+    .replace(/ /g, '-');
 }
 
 /** The anchors of a file's headings, in order; a repeated one ends in -1, -2… */
@@ -64,8 +68,4 @@ function headingSlugs(texts: readonly string[]): string[] {
 }
 
 export type { MarkdownLink };
-export {
-  parseMarkdownLink,
-  headingSlug,
-  headingSlugs,
-};
+export { parseMarkdownLink, headingSlug, headingSlugs };

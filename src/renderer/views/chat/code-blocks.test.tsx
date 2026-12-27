@@ -33,7 +33,11 @@ afterEach(() => {
 
 const query = (text: string) => ({ query: text, isRegex: false, matchCase: false, wholeWord: false });
 const drawn = (text: string, colours = true) => {
-  const view = render(<CodeColoursContext.Provider value={colours}><ChatMarkdown text={text} sessionId="s1" /></CodeColoursContext.Provider>);
+  const view = render(
+    <CodeColoursContext.Provider value={colours}>
+      <ChatMarkdown text={text} sessionId="s1" />
+    </CodeColoursContext.Provider>,
+  );
   return view.container;
 };
 /** Clicks the Copy of the block at `index` and lets the clipboard answer. */
@@ -105,7 +109,10 @@ describe('a code block of the Chat', () => {
     expect(writeClipboard).toHaveBeenCalledWith('def a; end');
     cleanup();
 
-    highlight.mockImplementation((_code, _file, waits) => { waits?.(Promise.resolve(false)); return null; });
+    highlight.mockImplementation((_code, _file, waits) => {
+      waits?.(Promise.resolve(false));
+      return null;
+    });
     drawn(fence('ruby', 'def b; end'));
     await act(() => Promise.resolve());
     expect(highlight).toHaveBeenCalledTimes(3);
@@ -114,10 +121,24 @@ describe('a code block of the Chat', () => {
 
   test('a message gone before its language loaded is not drawn again', async () => {
     let loaded: (coloured: boolean) => void = () => {};
-    highlight.mockImplementationOnce((_code, _file, waits) => { waits?.(new Promise((done) => { loaded = done; })); return null; });
-    const view = render(<CodeColoursContext.Provider value><ChatMarkdown text={fence('ruby', 'a')} sessionId="s1" /></CodeColoursContext.Provider>);
+    highlight.mockImplementationOnce((_code, _file, waits) => {
+      waits?.(
+        new Promise((done) => {
+          loaded = done;
+        }),
+      );
+      return null;
+    });
+    const view = render(
+      <CodeColoursContext.Provider value>
+        <ChatMarkdown text={fence('ruby', 'a')} sessionId="s1" />
+      </CodeColoursContext.Provider>,
+    );
     view.unmount();
-    await act(() => { loaded(true); return Promise.resolve(); });
+    await act(() => {
+      loaded(true);
+      return Promise.resolve();
+    });
     expect(highlight).toHaveBeenCalledTimes(1);
   });
 
@@ -162,7 +183,14 @@ describe('a code block of the Chat', () => {
   test('the find of the Chat matches the code across its colours, and not the head', () => {
     const column = document.createElement('div');
     document.body.append(column);
-    render(<div><CodeColoursContext.Provider value><ChatMarkdown text={fence('js', 'const js = 1;')} sessionId="s1" /></CodeColoursContext.Provider></div>, { container: column });
+    render(
+      <div>
+        <CodeColoursContext.Provider value>
+          <ChatMarkdown text={fence('js', 'const js = 1;')} sessionId="s1" />
+        </CodeColoursContext.Provider>
+      </div>,
+      { container: column },
+    );
     const engine = createChatFindEngine({ column: () => column, scroller: () => null, folds: () => new Map(), open: () => {}, focus: () => {} });
     expect(engine.search(query('const js = 1')).total).toBe(1);
     expect(engine.search(query('js')).total).toBe(1);
@@ -173,13 +201,14 @@ describe('a code block of the Chat', () => {
 });
 
 describe('codeFileName', () => {
-  test('finds the editors\' language of every name and alias of theirs', () => {
-    const missed = CODE_LANGUAGES.flatMap((language) => [language.name, ...(language.alias ?? [])]
-      .filter((name) => {
+  test("finds the editors' language of every name and alias of theirs", () => {
+    const missed = CODE_LANGUAGES.flatMap((language) =>
+      [language.name, ...(language.alias ?? [])].filter((name) => {
         const file = codeFileName(name);
         const ext = file.slice(file.lastIndexOf('.') + 1);
         return !(language.extensions?.includes(ext) || language.filename?.test(file));
-      }));
+      }),
+    );
     expect(missed).toEqual([]);
   });
 });

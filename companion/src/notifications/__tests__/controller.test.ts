@@ -17,12 +17,26 @@ let mockPrefs: any;
 
 jest.mock('@/remote/random', () => ({}));
 jest.mock('@/remote/query', () => ({ queryClient: { getQueryData: () => [] } }));
-jest.mock('@/store/prefs', () => ({ loadPrefs: () => mockPrefs ?? {}, savePrefs: (patch: object) => { mockPrefs = { ...mockPrefs, ...patch }; } }));
+jest.mock('@/store/prefs', () => ({
+  loadPrefs: () => mockPrefs ?? {},
+  savePrefs: (patch: object) => {
+    mockPrefs = { ...mockPrefs, ...patch };
+  },
+}));
 jest.mock('@/store/connection', () => ({
-  onDesktopEvent: (listener: any) => { mockHear = listener; return () => {}; },
+  onDesktopEvent: (listener: any) => {
+    mockHear = listener;
+    return () => {};
+  },
   request: (method: string) => mockRequest(method),
   hasCapability: (status: any, method: string) => !!status.hello?.methods.includes(method),
-  useConnection: { getState: () => mockState, subscribe: (listener: any) => { mockSubscribers.push(listener); return () => {}; } },
+  useConnection: {
+    getState: () => mockState,
+    subscribe: (listener: any) => {
+      mockSubscribers.push(listener);
+      return () => {};
+    },
+  },
 }));
 jest.mock('../presenter', () => ({
   setUpNotifications: jest.fn(async () => {}),
@@ -50,8 +64,8 @@ function change(patch: object) {
 const online = { state: 'online', hello: { methods: ['get-session-alerts'] } };
 const alert = { sessionId: 's1', kind: 'finished' as const, title: 'Fix', body: 'Finished', at: 1 };
 
-describe('the phone\'s notifications', () => {
-  it('follow the computer\'s alerts and hold the connection', async () => {
+describe("the phone's notifications", () => {
+  it("follow the computer's alerts and hold the connection", async () => {
     Object.defineProperty(AppState, 'currentState', { configurable: true, get: () => 'active' });
     mockRequest.mockResolvedValue([]);
     startNotifications();

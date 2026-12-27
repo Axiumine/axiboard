@@ -15,10 +15,7 @@
 // typing, closing brackets and quotes, suggestions (the language's and the
 // words of the file; in Markdown only with Ctrl+Space, as in VS Code),
 // dragging text, and the commands on lines and case.
-import {
-  EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
-  scrollPastEnd, dropCursor,
-} from '@codemirror/view';
+import { EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, scrollPastEnd, dropCursor } from '@codemirror/view';
 import type { ViewUpdate } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
@@ -28,19 +25,14 @@ import { highlightSelectionMatches } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap, autocompletion, completeAnyWord, completeFromList, acceptCompletion } from '@codemirror/autocomplete';
 import type { Completion, CompletionContext, CompletionResult, CompletionSource } from '@codemirror/autocomplete';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
-import {
-  getLanguageExt, markdownSupport, languageName, languageNameField, languageCompartment, CODE_LANGUAGES,
-} from './languages';
+import { getLanguageExt, markdownSupport, languageName, languageNameField, languageCompartment, CODE_LANGUAGES } from './languages';
 import { loadAddon, loadedAddon } from './addons';
 import { multipleCursors } from './cursors';
 import { findSupport, findKeymap, frameKeys } from './find';
 import { changeMarks } from './change-marks';
 import { symbolKeymap } from './symbols';
 import { textCommandsKeymap, foldChordsKeymap } from './text-commands';
-import {
-  detectIndentation, detectEol, eolField, setEol, textOf, normalizeEol, indentCompartment, indentationConfig,
-  indentGuides,
-} from './indentation';
+import { detectIndentation, detectEol, eolField, setEol, textOf, normalizeEol, indentCompartment, indentationConfig, indentGuides } from './indentation';
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
 import { navigationSupport } from './navigation';
@@ -60,27 +52,35 @@ const focusableText = EditorView.contentAttributes.of({ tabindex: '0' });
  * plain at first, coloured once the add-on is loaded; also after the status
  * bar switches to such a language.
  */
-const lazyLanguage = ViewPlugin.fromClass(class {
-  constructor(view: EditorView) { this.check(view); }
-  update(update: ViewUpdate) {
-    if (update.state.field(languageNameField, false) !== update.startState.field(languageNameField, false)) this.check(update.view);
-  }
-  check(view: EditorView) {
-    const name = view.state.field(languageNameField, false);
-    const entry = CODE_LANGUAGES.find(l => l.name === name);
-    const addon = entry?.support.addon;
-    if (!entry || !addon || typeof document === 'undefined') return;
-    const colour = () => {
-      if (view.state.field(languageNameField, false) === name) view.dispatch({ effects: languageCompartment.reconfigure(entry.support()) });
-    };
-    if (loadedAddon(addon)) Promise.resolve().then(colour);
-    else loadAddon(addon).then(colour, () => {});
-  }
-});
+const lazyLanguage = ViewPlugin.fromClass(
+  class {
+    constructor(view: EditorView) {
+      this.check(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.state.field(languageNameField, false) !== update.startState.field(languageNameField, false)) this.check(update.view);
+    }
+    check(view: EditorView) {
+      const name = view.state.field(languageNameField, false);
+      const entry = CODE_LANGUAGES.find((l) => l.name === name);
+      const addon = entry?.support.addon;
+      if (!entry || !addon || typeof document === 'undefined') return;
+      const colour = () => {
+        if (view.state.field(languageNameField, false) === name) view.dispatch({ effects: languageCompartment.reconfigure(entry.support()) });
+      };
+      if (loadedAddon(addon)) Promise.resolve().then(colour);
+      else loadAddon(addon).then(colour, () => {});
+    }
+  },
+);
 
 /** Calls `onChange` after every edit of the text (typing, undo, a reload), not on cursor moves. */
 function docChangeListener(onChange?: ChangeHandler | null): Extension {
-  return onChange ? EditorView.updateListener.of((update) => { if (update.docChanged) onChange(update); }) : [];
+  return onChange
+    ? EditorView.updateListener.of((update) => {
+        if (update.docChanged) onChange(update);
+      })
+    : [];
 }
 
 /** The words of the document as suggestions, in every language, next to the language's own. */
@@ -92,13 +92,21 @@ const wordCompletions = EditorState.languageData.of(() => [{ autocomplete: compl
  * knows is not offered again as a plain word.
  */
 async function mergedCompletions(context: CompletionContext): Promise<CompletionResult | null> {
-  const sources = context.state.languageDataAt<CompletionSource | readonly (string | Completion)[]>('autocomplete', context.pos)
-    .map(source => (typeof source === 'function' ? source : completeFromList(source)))
+  const sources = context.state
+    .languageDataAt<CompletionSource | readonly (string | Completion)[]>('autocomplete', context.pos)
+    .map((source) => (typeof source === 'function' ? source : completeFromList(source)))
     // The words last, so that a name keeps the language's kind and details.
     // (Booleans, subtracted as 0 and 1.)
     .sort((a, b) => Number(a === completeAnyWord) - Number(b === completeAnyWord));
-  const results = (await Promise.all(sources.map(source => Promise.resolve().then(() => source(context)).catch(() => null))))
-    .filter((result): result is CompletionResult => !!(result && result.options && result.options.length));
+  const results = (
+    await Promise.all(
+      sources.map((source) =>
+        Promise.resolve()
+          .then(() => source(context))
+          .catch(() => null),
+      ),
+    )
+  ).filter((result): result is CompletionResult => !!(result && result.options && result.options.length));
   if (!results.length) return null;
   const from = results[0].from;
   const seen = new Set<string>();
@@ -179,14 +187,7 @@ function editableExtensions(language: string, onChange: ChangeHandler | null): E
     dropCursor(),
     autocompletion({ activateOnTyping: language !== 'Markdown', maxRenderedOptions: 80, override: [mergedCompletions] }),
     wordCompletions,
-    keymap.of([
-      ...closeBracketsKeymap,
-      { key: 'Tab', run: acceptCompletion },
-      indentWithTab,
-      ...defaultKeymap,
-      ...historyKeymap,
-      ...foldKeymap,
-    ]),
+    keymap.of([...closeBracketsKeymap, { key: 'Tab', run: acceptCompletion }, indentWithTab, ...defaultKeymap, ...historyKeymap, ...foldKeymap]),
     textCommandsKeymap,
     formatKeymap,
     docChangeListener(onChange),
@@ -205,11 +206,7 @@ function editableExtensions(language: string, onChange: ChangeHandler | null): E
  * Definition; `hooks` ({ openLocation, back, forward, remember }) lets them
  * open another file where the editor is. Returns { extensions, wrapCompartment }.
  */
-function editorExtensions({
-  filename = '', language = 'auto', doc = '', readOnly = false, wrap = false, onChange = null,
-  statusBar: withStatusBar = true, merge = false, compact = !withStatusBar, file = null, hooks = null,
-    changeMarks: withChangeMarks = false,
-}: EditorExtensionOptions = {}): EditorExtensions {
+function editorExtensions({ filename = '', language = 'auto', doc = '', readOnly = false, wrap = false, onChange = null, statusBar: withStatusBar = true, merge = false, compact = !withStatusBar, file = null, hooks = null, changeMarks: withChangeMarks = false }: EditorExtensionOptions = {}): EditorExtensions {
   const markdownOnly = language === 'markdown';
   const name = markdownOnly ? 'Markdown' : languageName(filename);
   const wrapCompartment = new Compartment();
@@ -282,14 +279,16 @@ function createCodeEditor(parent: EditorParent, { doc = '', merge = null, ...opt
   }
   const { extensions, wrapCompartment } = editorExtensions({ ...options, doc: text, merge: !!merge });
   if (merge) {
-    extensions.push(unifiedMergeView({
-      original: String(merge.original ?? ''),
-      gutter: true,
-      highlightChanges: true,
-      syntaxHighlightDeletions: true,
-      collapseUnchanged: merge.collapse === false ? undefined : COLLAPSE_UNCHANGED,
-      mergeControls: !!merge.mergeControls,
-    }));
+    extensions.push(
+      unifiedMergeView({
+        original: String(merge.original ?? ''),
+        gutter: true,
+        highlightChanges: true,
+        syntaxHighlightDeletions: true,
+        collapseUnchanged: merge.collapse === false ? undefined : COLLAPSE_UNCHANGED,
+        mergeControls: !!merge.mergeControls,
+      }),
+    );
   }
   const view: CodeEditorView = new EditorView({ state: EditorState.create({ doc: text, extensions }), parent });
   view._wrapCompartment = wrapCompartment;
@@ -357,9 +356,7 @@ interface UnifiedMergeOptions {
  * editable) puts accept and reject buttons on each change, and `onDocChange`
  * hears every edit. `collapse` false shows the unchanged lines too.
  */
-function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, {
-  filename, readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
-}: UnifiedMergeOptions): CodeEditorView {
+function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, { filename, readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true }: UnifiedMergeOptions): CodeEditorView {
   return createCodeEditor(parent, {
     doc: modifiedContent,
     filename,
@@ -369,11 +366,6 @@ function createUnifiedMergeViewer(parent: EditorParent, originalContent: string,
   });
 }
 
-export type {
-  ChangeHandler, EditorExtensionOptions, EditorExtensions, MergeOptions, CodeEditorOptions, CodeEditorView, EditorParent, EditorHooks,
-};
+export type { ChangeHandler, EditorExtensionOptions, EditorExtensions, MergeOptions, CodeEditorOptions, CodeEditorView, EditorParent, EditorHooks };
 
-export {
-  editorExtensions, createCodeEditor, setEditorText, editorText, mergedCompletions,
-  createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer,
-};
+export { editorExtensions, createCodeEditor, setEditorText, editorText, mergedCompletions, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer };

@@ -15,9 +15,16 @@ import { dataOf, element, json, jsonList } from '../read';
 type Json = Record<string, unknown>;
 const ui = (d: Driver): Json => d.world.projectsUi;
 const tree = (d: Driver): Json[] => d.world.cachedProjectTreeAll.projects;
-const project = (d: Driver, id: string): Json => need(tree(d).find(p => p.id === id), `project ${id}`);
-const search = (d: Driver, ids: string[]): void => { d.world.searchMatchIds = new Set(ids); d.world.searchInput.value = 'demo'; };
-const rows = (d: Driver): string[] => Array.from(d.world.projectsContent.querySelectorAll('.proj-row')).map(el => String(dataOf(el).projectId));
+const project = (d: Driver, id: string): Json =>
+  need(
+    tree(d).find((p) => p.id === id),
+    `project ${id}`,
+  );
+const search = (d: Driver, ids: string[]): void => {
+  d.world.searchMatchIds = new Set(ids);
+  d.world.searchInput.value = 'demo';
+};
+const rows = (d: Driver): string[] => Array.from(d.world.projectsContent.querySelectorAll('.proj-row')).map((el) => String(dataOf(el).projectId));
 
 export const SCENARIOS: Record<string, Scenario> = {
   'render-sections': {
@@ -128,7 +135,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       search(d, ['a1', 'b1', 'c15', 'o1', 'o3']);
       await d.call('renderProjectList');
       await d.settle();
-      d.snap('search: projects found, their sessions under them, the No project list open', { searchShown: jsonList(ui(d).searchShown).map(s => s.sessionId) });
+      d.snap('search: projects found, their sessions under them, the No project list open', { searchShown: jsonList(ui(d).searchShown).map((s) => s.sessionId) });
       const session = await d.contextmenu('.proj-search-session');
       d.snap('right click on a found session', session);
       await d.click('.proj-search-session');
@@ -170,10 +177,10 @@ export const SCENARIOS: Record<string, Scenario> = {
   'other-sessions-pure': {
     async run(d) {
       const groups = jsonList(await d.call('sessionsWithoutProject'));
-      d.snap('groups without a search', { folders: groups.map(g => [json(g.folder).projectPath, jsonList(g.sessions).map(s => s.sessionId)]) });
+      d.snap('groups without a search', { folders: groups.map((g) => [json(g.folder).projectPath, jsonList(g.sessions).map((s) => s.sessionId)]) });
       search(d, ['o2', 'a1']);
       const found = jsonList(await d.call('sessionsWithoutProject'));
-      d.snap('groups with a search', { folders: found.map(g => [json(g.folder).projectPath, jsonList(g.sessions).map(s => s.sessionId)]), open: await d.call('otherSessionsOpen') });
+      d.snap('groups with a search', { folders: found.map((g) => [json(g.folder).projectPath, jsonList(g.sessions).map((s) => s.sessionId)]), open: await d.call('otherSessionsOpen') });
       ui(d).searchDrawerOverride = new Map([['other', false]]);
       d.snap('the override closes it', { open: await d.call('otherSessionsOpen') });
       d.world.searchMatchIds = null;
@@ -239,11 +246,11 @@ export const SCENARIOS: Record<string, Scenario> = {
       });
       const all = tree(d).concat([WOKE()]);
       const groups = json(await d.call('projectListGroups', all, { isSnoozed: (p: Json) => !!p.snoozedUntil && Date.parse(String(p.snoozedUntil)) > NOW, sortTime: (p: Json) => Number(jsonList(p.sessions)[0]?.event || 0) }));
-      d.snap('the sections', Object.fromEntries(Object.entries(groups).map(([key, list]) => [key, jsonList(list).map(p => p.id)])));
+      d.snap('the sections', Object.fromEntries(Object.entries(groups).map(([key, list]) => [key, jsonList(list).map((p) => p.id)])));
       d.world.searchMatchIds = new Set(['c1', 'a4']);
       d.snap('search matches of a project', {
-        blog: jsonList(await d.call('projectSearchMatches', project(d, 'p3'))).map(s => s.sessionId),
-        shop: jsonList(await d.call('projectSearchMatches', shop)).map(s => s.sessionId),
+        blog: jsonList(await d.call('projectSearchMatches', project(d, 'p3'))).map((s) => s.sessionId),
+        shop: jsonList(await d.call('projectSearchMatches', shop)).map((s) => s.sessionId),
         openDuringSearch: await d.call('projectDrawerOpen', shop),
       });
       d.world.searchMatchIds = null;
@@ -337,7 +344,7 @@ export const SCENARIOS: Record<string, Scenario> = {
 };
 
 function copies(d: Driver, id: string): Json[] {
-  return [d.world.cachedProjectTree, d.world.cachedProjectTreeAll].map(t => t.projects.find(p => p.id === id)).filter((p, i, all): p is Json => !!p && all.indexOf(p) === i);
+  return [d.world.cachedProjectTree, d.world.cachedProjectTreeAll].map((t) => t.projects.find((p) => p.id === id)).filter((p, i, all): p is Json => !!p && all.indexOf(p) === i);
 }
 function rename(d: Driver, id: string, name: string): void {
   for (const copy of copies(d, id)) copy.name = name;

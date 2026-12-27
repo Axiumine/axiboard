@@ -17,9 +17,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const results = (extra: Record<string, unknown> = {}) => ({
-  getActionsRun: runAnswer(), getActionsJob: { ok: true, job: jobInfo(7), annotations: [] }, saveActionsLog: { ok: true, message: 'Log saved.' },
-  saveActionsArtifact: { ok: true, message: 'Artifact saved.' }, editActions: { ok: true, message: 'Done it.' }, openFileWindow: false,
-  getActionsStepLog: { ok: true, text: 'a line', truncated: false }, ...extra,
+  getActionsRun: runAnswer(),
+  getActionsJob: { ok: true, job: jobInfo(7), annotations: [] },
+  saveActionsLog: { ok: true, message: 'Log saved.' },
+  saveActionsArtifact: { ok: true, message: 'Artifact saved.' },
+  editActions: { ok: true, message: 'Done it.' },
+  openFileWindow: false,
+  getActionsStepLog: { ok: true, text: 'a line', truncated: false },
+  ...extra,
 });
 const open = (extra: Record<string, unknown> = {}, props: Parameters<typeof mountRunView>[0] = {}, host = makeHost()) => {
   api = installApi(results(extra));
@@ -74,7 +79,9 @@ describe('the menu of the run', () => {
     await m.press('run-more');
     expect(labels(m)).toEqual(['View workflow file', 'Download log archive', '---', 'Force cancel workflow']);
     expect(menuItem(m.host, 1).disabled).toBe(true);
-    act(() => { menuItem(m.host, 3).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 3).onClick?.();
+    });
     expect(screen.getByText('Force cancel?')).toBeInTheDocument();
     fireEvent.click(nth(screen.getAllByRole('button', { name: 'Force cancel' }), -1));
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
@@ -93,11 +100,15 @@ describe('the menu of the run', () => {
   test('Delete all logs and Delete workflow run ask first, and a deleted run takes the page back', async () => {
     const m = await open();
     await m.press('run-more');
-    act(() => { menuItem(m.host, 3).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 3).onClick?.();
+    });
     expect(screen.getByText('Delete all logs?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByText('Delete all logs?')).toBeNull();
-    act(() => { menuItem(m.host, 4).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 4).onClick?.();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Yes, permanently delete this workflow run' }));
     await waitFor(() => expect(m.host.back).toHaveBeenCalledTimes(1));
     expect(m.host.refreshSoon).toHaveBeenCalled();
@@ -108,16 +119,20 @@ describe('the menu of the run', () => {
     const m = await open();
     await m.press('cancel-run');
     await m.press('run-more');
-    act(() => { menuItem(m.host, 3).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 3).onClick?.();
+    });
     expect(m.host.dialog).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(m.host.dialog).toHaveBeenLastCalledWith(false);
   });
 
-  test('a refusal stays in the dialog with GitHub\'s words, or ours', async () => {
+  test("a refusal stays in the dialog with GitHub's words, or ours", async () => {
     const m = await open({ editActions: () => Promise.resolve({ ok: false, error: 'Not allowed' }) });
     await m.press('run-more');
-    act(() => { menuItem(m.host, 3).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 3).onClick?.();
+    });
     fireEvent.click(nth(screen.getAllByRole('button', { name: 'Delete all logs' }), -1));
     expect(await screen.findByText('Not allowed')).toBeInTheDocument();
     api.editActions.mockResolvedValueOnce(null);
@@ -192,14 +207,16 @@ describe('the actions that need a run', () => {
 
 // The dialog that reviews pending deployments.
 describe('reviewing the deployments that wait', () => {
-  const waiting = (extra: Partial<RunAnswer> = {}) => runAnswer({
-    run: runInfo({ status: 'waiting', conclusion: null }),
-    pendingDeployments: [
-      { environment: { id: 3, name: 'production' }, canApprove: true },
-      { environment: { id: 4, name: 'staging' }, canApprove: false },
-      { environment: { id: 5, name: 'qa' }, canApprove: true },
-    ], ...extra,
-  });
+  const waiting = (extra: Partial<RunAnswer> = {}) =>
+    runAnswer({
+      run: runInfo({ status: 'waiting', conclusion: null }),
+      pendingDeployments: [
+        { environment: { id: 3, name: 'production' }, canApprove: true },
+        { environment: { id: 4, name: 'staging' }, canApprove: false },
+        { environment: { id: 5, name: 'qa' }, canApprove: true },
+      ],
+      ...extra,
+    });
 
   test('a run with nothing the user may approve opens no dialog', async () => {
     const m = await open({ getActionsRun: waiting({ pendingDeployments: [{ environment: { id: 4, name: 'staging' }, canApprove: false }] }) });

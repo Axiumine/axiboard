@@ -80,18 +80,12 @@ export function prPageStates(filter: PrFilter | null | undefined): ('CLOSED' | '
 }
 
 /** All open ones and the pages read so far, as the filter shows them: newest first. */
-export function prMergeLists(
-  openItems: readonly (PullRequest | null)[] | null | undefined,
-  pageItems: readonly (PullRequest | null)[] | null | undefined,
-  filter: PrFilter | null | undefined,
-): PullRequest[] {
+export function prMergeLists(openItems: readonly (PullRequest | null)[] | null | undefined, pageItems: readonly (PullRequest | null)[] | null | undefined, filter: PrFilter | null | undefined): PullRequest[] {
   const byNumber = new Map<number, PullRequest>();
   for (const pr of [...(openItems || []), ...(pageItems || [])]) {
     if (pr && !byNumber.has(pr.number)) byNumber.set(pr.number, pr);
   }
-  return [...byNumber.values()]
-    .filter(pr => prVisible(pr, filter))
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || b.number - a.number);
+  return [...byNumber.values()].filter((pr) => prVisible(pr, filter)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || b.number - a.number);
 }
 
 export function prFilterLabel(filter: PrFilter | null | undefined): string {
@@ -102,7 +96,7 @@ export function prFilterLabel(filter: PrFilter | null | undefined): string {
 
 export function prIsDefaultFilter(filter: PrFilter | null | undefined): boolean {
   const chosen = filter || [];
-  return chosen.length === PR_DEFAULT_FILTER.length && PR_DEFAULT_FILTER.every(key => chosen.includes(key));
+  return chosen.length === PR_DEFAULT_FILTER.length && PR_DEFAULT_FILTER.every((key) => chosen.includes(key));
 }
 
 /** The filter with `key` turned on or off; the last choice left stays on. */
@@ -110,12 +104,12 @@ export function prToggleFilter(filter: PrFilter, key: string): PrFilter {
   if (!PR_FILTERS.some(([k]) => k === key)) return filter;
   const on = filter.includes(key);
   if (on && filter.length === 1) return filter;
-  const next = on ? filter.filter(k => k !== key) : [...filter, key];
-  return PR_FILTERS.map(([k]) => k).filter(k => next.includes(k));
+  const next = on ? filter.filter((k) => k !== key) : [...filter, key];
+  return PR_FILTERS.map(([k]) => k).filter((k) => next.includes(k));
 }
 
 export function prWordList(words: readonly string[]): string {
-  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : (words[0] || '');
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0] || '';
 }
 
 export function prEmptyText(filter: PrFilter | null | undefined, { people = [], search = '' }: { people?: readonly string[] | null; search?: string | null } = {}): string {
@@ -128,7 +122,7 @@ export function prEmptyText(filter: PrFilter | null | undefined, { people = [], 
 
 /** "closed", "merged" or "closed and merged", for the pages' footer. */
 export function prPagedWords(states: readonly string[] | null | undefined): string {
-  return (states || []).map(s => s.toLowerCase()).join(' and ');
+  return (states || []).map((s) => s.toLowerCase()).join(' and ');
 }
 
 /** The author, and anyone who may write to the repository, may change a pull request. */
@@ -184,9 +178,7 @@ export const PR_ICONS: Readonly<Record<'open' | 'draft' | 'closed' | 'merged' | 
 };
 
 export type RowMenuActions = { reopen?: () => void; ready?: () => void; draft?: () => void; base?: () => void; close?: () => void };
-export type RowMenuItem =
-  | { sep: true }
-  | { label: string; icon: string; disabled: boolean; danger?: boolean; onClick: () => void };
+export type RowMenuItem = { sep: true } | { label: string; icon: string; disabled: boolean; danger?: boolean; onClick: () => void };
 
 /**
  * The row's "…" menu: Convert to draft or Ready for review, Change base, then
@@ -239,17 +231,17 @@ export type RepoData = {
 
 /** prMultiSummaryText: "3 repositories · 12 open, 2 drafts", over what has been read so far. */
 export function prMultiSummaryText(entries: readonly Pick<MultiEntry, 'data'>[]): string {
-  const read = entries.filter(entry => entry.data.open);
-  if (!read.length) return entries.some(entry => entry.data.loading) ? 'Reading pull requests…' : '';
+  const read = entries.filter((entry) => entry.data.open);
+  if (!read.length) return entries.some((entry) => entry.data.loading) ? 'Reading pull requests…' : '';
   let drafts = 0;
   let open = 0;
   for (const entry of read) {
     const items = entry.data.open?.items || [];
-    const count = items.filter(pr => pr.isDraft).length;
+    const count = items.filter((pr) => pr.isDraft).length;
     drafts += count;
     open += items.length - count;
   }
-  const waiting = entries.some(entry => entry.data.loading) ? ' · reading…' : '';
+  const waiting = entries.some((entry) => entry.data.loading) ? ' · reading…' : '';
   return `${entries.length} repositories · ${open} open${drafts ? `, ${drafts} draft${drafts === 1 ? '' : 's'}` : ''}${waiting}`;
 }
 

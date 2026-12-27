@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const { RETURNING } = require(srcPaths.file('session-windows'));
 
-test('a session window opens at the main window\'s size, 24 px down and right, once per session', async () => {
+test("a session window opens at the main window's size, 24 px down and right, once per session", async () => {
   const { windows, session, created, forward } = setup();
   const s1 = session('s1', { projectPath: '/Users/demo/app', runtime: 'claude' });
   session('t1', { projectPath: '/Users/demo/app', isPlainTerminal: true });
@@ -67,7 +67,10 @@ test('a session window relays its launches, the main window moves the new sessio
 
   const s2 = session('s2');
   for (const token of [undefined, 'launch-1']) assert.equal(windows.move(main, 's2', win.webContents.id, token), true);
-  assert.deepEqual(take(win.webContents), [['move-session-to-window', 's2'], ['move-session-to-window', 's2', 'launch-1']]); // a launch's token goes along
+  assert.deepEqual(take(win.webContents), [
+    ['move-session-to-window', 's2'],
+    ['move-session-to-window', 's2', 'launch-1'],
+  ]); // a launch's token goes along
   assert.equal(windows.move(win.webContents, 's2', win.webContents.id), false, 'only the main window moves sessions');
   assert.equal(windows.move(main, 's2', 999), false);
   assert.equal(windows.move(main, '', win.webContents.id), false);
@@ -97,7 +100,7 @@ test('a session window relays its launches, the main window moves the new sessio
   assert.equal(windows.ownerWindow('s1'), null);
 });
 
-test('a session a session window starts is that window\'s; one the main window or a phone starts changes nothing', async () => {
+test("a session a session window starts is that window's; one the main window or a phone starts changes nothing", async () => {
   const { windows, main, session, popOut, take } = setup();
   const s1 = session('s1');
   const win = await popOut('s1');
@@ -157,7 +160,10 @@ test('a window whose page does not load is closed and logged, and the next open 
   assert.equal(windows.focus('s1'), false);
 
   // Closed while its page loaded: nothing to log, nothing left behind.
-  loadWith((w) => { w.close(); return Promise.reject(new Error('ERR_ABORTED')); });
+  loadWith((w) => {
+    w.close();
+    return Promise.reject(new Error('ERR_ABORTED'));
+  });
   await windows.open('s1');
   assert.equal(created.length, 2);
   assert.equal(logged.length, 1);

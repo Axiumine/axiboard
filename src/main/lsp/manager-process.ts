@@ -12,7 +12,10 @@ import { cancelIdle, scheduleIdle } from './manager-stop';
 import { fromServer } from './manager-messages';
 import { messageIn, saidBy, present } from '../../common/unknown-values';
 
-interface Exit { code: number | null; signal: NodeJS.Signals | null }
+interface Exit {
+  code: number | null;
+  signal: NodeJS.Signals | null;
+}
 
 function reset(s: Session): void {
   s.stopping = false;
@@ -42,7 +45,9 @@ export async function start(ctx: LspContext, s: Session): Promise<void> {
 /** A piece of what the server writes on its standard output. */
 function received(ctx: LspContext, s: Session, child: ChildProcessWithoutNullStreams, chunk: Buffer): void {
   let messages: string[];
-  try { messages = present(s.reader, 'message reader').push(chunk); } catch (err) {
+  try {
+    messages = present(s.reader, 'message reader').push(chunk);
+  } catch (err) {
     logServer(ctx, s, messageIn(err));
     if (s.child === child) child.kill();
     return;
@@ -74,7 +79,7 @@ function onExit(ctx: LspContext, s: Session, child: ChildProcessWithoutNullStrea
     return;
   }
   const t = ctx.now();
-  s.crashes = s.crashes.filter(at => t - at < CRASH_WINDOW_MS);
+  s.crashes = s.crashes.filter((at) => t - at < CRASH_WINDOW_MS);
   s.crashes.push(t);
   const why = signal ? `killed (${signal})` : `exited with code ${code}`;
   logServer(ctx, s, why);

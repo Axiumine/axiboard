@@ -74,13 +74,19 @@ export function installViewerPanelEvents(): void {
   if (viewerKeysBound) return;
   viewerKeysBound = true;
   // Added when the page installs, before the sidebar bridge: it never heard the sidebar's window, and still does not.
-  registerKeys({ id: 'viewer-find', target: 'document', phase: 'bubble', windows: 'this', handler: (e) => {
-    if (e.defaultPrevented) return;
-    const action = viewerFindKey(e);
-    if (!action || isTypingTarget(e.target)) return;
-    for (const panel of viewerPanels) if (panel.container.contains(nodeOf(e.target))) return;
-    const shown = [...viewerPanels].filter(panel => panel.isShown());
-    const panel = lastViewerPanel && shown.includes(lastViewerPanel) ? lastViewerPanel : shown.at(-1);
-    if (panel?.runFindKey(action, e)) e.preventDefault();
-  } });
+  registerKeys({
+    id: 'viewer-find',
+    target: 'document',
+    phase: 'bubble',
+    windows: 'this',
+    handler: (e) => {
+      if (e.defaultPrevented) return;
+      const action = viewerFindKey(e);
+      if (!action || isTypingTarget(e.target)) return;
+      for (const panel of viewerPanels) if (panel.container.contains(nodeOf(e.target))) return;
+      const shown = [...viewerPanels].filter((panel) => panel.isShown());
+      const panel = lastViewerPanel && shown.includes(lastViewerPanel) ? lastViewerPanel : shown.at(-1);
+      if (panel?.runFindKey(action, e)) e.preventDefault();
+    },
+  });
 }

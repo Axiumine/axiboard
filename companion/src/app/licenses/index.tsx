@@ -15,13 +15,13 @@ export default function LicensesScreen() {
       contentContainerStyle={styles.content}
       data={LICENSES}
       keyExtractor={licenseTitle}
-      ListHeaderComponent={<Text style={styles.intro} selectable>{LICENSES_INTRO}</Text>}
+      ListHeaderComponent={
+        <Text style={styles.intro} selectable>
+          {LICENSES_INTRO}
+        </Text>
+      }
       renderItem={({ item, index }) => (
-        <Pressable
-          onPress={() => router.push({ pathname: '/licenses/[index]', params: { index: String(index) } })}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
+        <Pressable onPress={() => router.push({ pathname: '/licenses/[index]', params: { index: String(index) } })} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
           <Text style={styles.name}>{licenseTitle(item)}</Text>
           <Text style={styles.license}>{item.license}</Text>
         </Pressable>

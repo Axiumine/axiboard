@@ -8,8 +8,14 @@ import { contrastRatio, parseColor, type RegionColors } from '@axiboard/shared/a
 // what the app has always drawn there.
 
 export type BaseColors = {
-  background: string; surface: string; raised: string; border: string;
-  text: string; textDim: string; textFaint: string; accent: string;
+  background: string;
+  surface: string;
+  raised: string;
+  border: string;
+  text: string;
+  textDim: string;
+  textFaint: string;
+  accent: string;
 };
 
 /** A border some themes draw around a field or a button; nothing for the others. */
@@ -33,7 +39,14 @@ export type Chrome = {
 
 type Rgb = { r: number; g: number; b: number };
 
-const hex = (c: Rgb) => `#${[c.r, c.g, c.b].map((v) => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+const hex = (c: Rgb) =>
+  `#${[c.r, c.g, c.b]
+    .map((v) =>
+      Math.min(255, Math.max(0, Math.round(v)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
 
 /** `top` painted over the opaque `under`, as #rrggbb. */
@@ -45,8 +58,7 @@ export function over(top: string, under: string): string {
 }
 
 /** Black or white, whichever reads better on `background`. */
-const strongest = (background: string) =>
-  (contrastRatio('#ffffff', background) >= contrastRatio('#000000', background) ? '#ffffff' : '#000000');
+const strongest = (background: string) => (contrastRatio('#ffffff', background) >= contrastRatio('#000000', background) ? '#ffffff' : '#000000');
 
 /** `color`, moved toward `toward` as far as it takes to read at `min` on `background`. */
 export function atLeast(color: string, background: string, min: number, toward: string): string {
@@ -69,7 +81,12 @@ export function chromeOf(regions: RegionColors | null, colors: BaseColors): Chro
       header: { background: colors.surface, text: colors.text, faint: colors.textFaint, tab: { active: '#e4e4fa', inactive: colors.textDim } },
       tabBar: { background: colors.surface, border: colors.border, active: colors.accent, inactive: colors.textFaint, number: colors.text },
       pageTabs: {
-        background: colors.surface, border: colors.border, active: '#e4e4fa', inactive: colors.textDim, meta: colors.textFaint, underline: colors.accent,
+        background: colors.surface,
+        border: colors.border,
+        active: '#e4e4fa',
+        inactive: colors.textDim,
+        meta: colors.textFaint,
+        underline: colors.accent,
       },
       input: { background: colors.surface, composer: colors.background, text: colors.text, placeholder: colors.textFaint, frame: {} },
       button: { background: colors.accent, text: '#fff', offText: '#fff', frame: {} },
@@ -83,8 +100,7 @@ export function chromeOf(regions: RegionColors | null, colors: BaseColors): Chro
 
   // VS Code marks the activity bar's tab with its foreground; where that is faint, the accent.
   const activity = activityBar.background;
-  const activeTab = contrastRatio(activityBar.foreground, activity) < 4.5 && contrastRatio(regions.accent, activity) >= 3
-    ? regions.accent : activityBar.foreground;
+  const activeTab = contrastRatio(activityBar.foreground, activity) < 4.5 && contrastRatio(regions.accent, activity) >= 3 ? regions.accent : activityBar.foreground;
 
   const pageActive = atLeast(tabs.activeForeground, tabs.bar, 4.5, strongest(tabs.bar));
   const pageInactive = atLeast(tabs.inactiveForeground, tabs.bar, 3, pageActive);
@@ -104,7 +120,12 @@ export function chromeOf(regions: RegionColors | null, colors: BaseColors): Chro
       number: activeTab,
     },
     pageTabs: {
-      background: tabs.bar, border: tabs.border, active: pageActive, inactive: pageInactive, meta: pageInactive, underline: tabs.activeBorder,
+      background: tabs.bar,
+      border: tabs.border,
+      active: pageActive,
+      inactive: pageInactive,
+      meta: pageInactive,
+      underline: tabs.activeBorder,
     },
     input: {
       background: input.background,

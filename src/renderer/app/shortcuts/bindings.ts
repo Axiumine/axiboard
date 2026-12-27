@@ -26,7 +26,7 @@ export function commandOf(event: KeyboardEvent): CommandId | null {
   // Most presses are typing, in a terminal too: F keys aside, a shortcut holds more than Shift.
   if (recording || !(event.metaKey || event.ctrlKey || event.altKey || /^F\d/.test(event.key))) return null;
   const keys = keysOf(event);
-  return keys ? bindingsFor(shortcutChanges.get(), platformIsMac()).get(keys) ?? null : null;
+  return keys ? (bindingsFor(shortcutChanges.get(), platformIsMac()).get(keys) ?? null) : null;
 }
 
 export const isShortcut = (id: CommandId, event: KeyboardEvent): boolean => commandOf(event) === id;
@@ -58,6 +58,12 @@ export function pauseShortcuts(on: boolean): void {
 export async function startShortcuts(): Promise<void> {
   const { api } = window;
   pauseShortcuts(false);
-  api.onShortcutsChanged((changes) => { shortcutChanges.set(readChanges(changes)); });
-  try { shortcutChanges.set(readChanges(await api.getShortcuts())); } catch { /* the first keys */ }
+  api.onShortcutsChanged((changes) => {
+    shortcutChanges.set(readChanges(changes));
+  });
+  try {
+    shortcutChanges.set(readChanges(await api.getShortcuts()));
+  } catch {
+    /* the first keys */
+  }
 }

@@ -7,7 +7,9 @@ import { getOpenRawTerminalSession, openRawTerminalSession, wrapOpenRawTerminalS
 import type { OpenRawTerminalSessionFn } from './session-launch';
 
 const original = getOpenRawTerminalSession();
-afterEach(() => { wrapOpenRawTerminalSession(() => original); });
+afterEach(() => {
+  wrapOpenRawTerminalSession(() => original);
+});
 
 describe('wrapOpenRawTerminalSession', () => {
   test('from now on every caller goes through the wrapper, which gets the one it replaced', async () => {
@@ -21,7 +23,10 @@ describe('wrapOpenRawTerminalSession', () => {
     expect(inner).toHaveBeenLastCalledWith(session, { show: false });
     const outer = vi.fn<OpenRawTerminalSessionFn>().mockResolvedValue({ ok: false, error: 'later' });
     let seen: OpenRawTerminalSessionFn | null = null;
-    wrapOpenRawTerminalSession((current) => { seen = current; return outer; });
+    wrapOpenRawTerminalSession((current) => {
+      seen = current;
+      return outer;
+    });
     expect(seen).toBe(inner);
     await expect(openRawTerminalSession(session)).resolves.toEqual({ ok: false, error: 'later' });
   });

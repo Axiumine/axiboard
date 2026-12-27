@@ -66,7 +66,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
 
       const steps: unknown[] = [];
       const outcomes: Promise<unknown>[] = [];
-      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map(el => golden.normalizeHtml(el));
+      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(el));
 
       const run = (op: Op): unknown => {
         const rec = world.rec;
@@ -79,40 +79,62 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
             const onAdded = op.onAdded === true ? (added: unknown) => rec('onAdded', added) : op.onAdded;
             return op.onAdded === undefined ? showAddProjectDialog() : showAddProjectDialog({ onAdded });
           }
-          case 'popover': return showNewSessionPopover(op.project, placeAnchor(win, op));
-          case 'launchTerminal': return op.show === undefined ? launchTerminalSession(op.project) : launchTerminalSession(op.project, { show: op.show });
-          case 'openRaw': return op.noOptions ? openRawTerminalSession(unchecked(op.session)) : openRawTerminalSession(unchecked(op.session), op.show === undefined ? {} : { show: op.show });
-          case 'fork': return forkSession(unchecked(op.session), op.project);
-          case 'resolveDefaults': return resolveDefaultSessionOptions(op.project);
-          case 'runtimeLabel': return runtimeLabel(op.runtime);
+          case 'popover':
+            return showNewSessionPopover(op.project, placeAnchor(win, op));
+          case 'launchTerminal':
+            return op.show === undefined ? launchTerminalSession(op.project) : launchTerminalSession(op.project, { show: op.show });
+          case 'openRaw':
+            return op.noOptions ? openRawTerminalSession(unchecked(op.session)) : openRawTerminalSession(unchecked(op.session), op.show === undefined ? {} : { show: op.show });
+          case 'fork':
+            return forkSession(unchecked(op.session), op.project);
+          case 'resolveDefaults':
+            return resolveDefaultSessionOptions(op.project);
+          case 'runtimeLabel':
+            return runtimeLabel(op.runtime);
         }
       };
 
       const driver: Driver = {
         world,
         call(op) {
-          return env.run(() => { outcomes.push(outcomeOf(() => run(op))); });
+          return env.run(() => {
+            outcomes.push(outcomeOf(() => run(op)));
+          });
         },
-        click: async sel => { await env.click(sel); },
-        input: async (sel, value) => { await env.input(sel, value); },
-        change: async (sel, value) => { await env.change(sel, value); },
-        keydown: async (sel, key, mods) => { await env.keydown(sel, key, mods); },
-        dispatch: async (sel, type) => { await env.dispatch(sel, type, {}, 'MouseEvent'); },
-        tick: ms => env.tick(ms),
+        click: async (sel) => {
+          await env.click(sel);
+        },
+        input: async (sel, value) => {
+          await env.input(sel, value);
+        },
+        change: async (sel, value) => {
+          await env.change(sel, value);
+        },
+        keydown: async (sel, key, mods) => {
+          await env.keydown(sel, key, mods);
+        },
+        dispatch: async (sel, type) => {
+          await env.dispatch(sel, type, {}, 'MouseEvent');
+        },
+        tick: (ms) => env.tick(ms),
         settle: () => golden.settle(),
         setResult: (method, result) => env.fake.setResult(method, result),
-        removeGlobal: globalName => { Reflect.set(win, globalName, undefined); },
+        removeGlobal: (globalName) => {
+          Reflect.set(win, globalName, undefined);
+        },
         snap(label) {
           const active = env.document.activeElement?.closest<HTMLElement>('*');
-          steps.push(stepOf(label, {
-            overlayHtml: htmlOf('.new-session-overlay'),
-            addProjectHtml: htmlOf('.add-project-overlay'),
-            popoverHtml: htmlOf('.new-session-popover'),
-            calls: env.fake.take(),
-            effects: world.effects.splice(0),
-            world: world.state(),
-            focus: active && active !== env.document.body ? (active.id || active.className) : null,
-          }));
+          steps.push(
+            stepOf(label, {
+              overlayHtml: htmlOf('.new-session-overlay'),
+              addProjectHtml: htmlOf('.add-project-overlay'),
+              popoverHtml: htmlOf('.new-session-popover'),
+              calls: env.fake.take(),
+              effects: world.effects.splice(0),
+              world: world.state(),
+              focus: active && active !== env.document.body ? active.id || active.className : null,
+            }),
+          );
         },
       };
       await scenario.run(driver);

@@ -13,7 +13,7 @@ const opencode = require(srcPaths.file('harnesses/opencode'));
 // Its state comes as OSC 7501 records: state=idle|working|blocked|clear, an
 // optional session id, and base64 title and message fields.
 
-const b64 = text => Buffer.from(text, 'utf8').toString('base64');
+const b64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 
 test('the title is never read as a state', () => {
   assert.equal(opencode.parseTitleState('OpenCode'), null);
@@ -36,13 +36,9 @@ test('a notification asking for input is attention, any other one is idle', () =
 });
 
 test('OSC 7501 records map onto busy, attention and idle', () => {
-  assert.deepEqual(opencode.parseStatusReport(`state=working:app=opencode:title=${b64('Fix the login')}`),
-    { state: 'busy', id: null, kind: null, title: 'Fix the login', message: null });
-  assert.deepEqual(opencode.parseStatusReport('state=working:id=ses_abc:app=opencode'),
-    { state: 'busy', id: 'ses_abc', kind: null, title: null, message: null });
-  assert.deepEqual(
-    opencode.parseStatusReport(`state=blocked:id=ses_abc:kind=permission:app=opencode:title=${b64('T')}:msg=${b64('Permission needs input')}`),
-    { state: 'attention', id: 'ses_abc', kind: 'permission', title: 'T', message: 'Permission needs input' });
+  assert.deepEqual(opencode.parseStatusReport(`state=working:app=opencode:title=${b64('Fix the login')}`), { state: 'busy', id: null, kind: null, title: 'Fix the login', message: null });
+  assert.deepEqual(opencode.parseStatusReport('state=working:id=ses_abc:app=opencode'), { state: 'busy', id: 'ses_abc', kind: null, title: null, message: null });
+  assert.deepEqual(opencode.parseStatusReport(`state=blocked:id=ses_abc:kind=permission:app=opencode:title=${b64('T')}:msg=${b64('Permission needs input')}`), { state: 'attention', id: 'ses_abc', kind: 'permission', title: 'T', message: 'Permission needs input' });
   assert.equal(opencode.parseStatusReport('state=idle:app=opencode').state, 'idle');
   // A session that is no longer pending, or the TUI quitting.
   assert.equal(opencode.parseStatusReport('state=clear:id=ses_abc').state, 'idle');
@@ -51,7 +47,7 @@ test('OSC 7501 records map onto busy, attention and idle', () => {
 
 test("the id in a record is the session's, as OpenCode writes it: a long or unusual id becomes a hash", () => {
   // OpenCode's TUI keeps an id of up to 32 letters, digits and _ . + -, and puts ses_ and 16 hex digits of its SHA-256 for any other.
-  const hashed = id => `ses_${require('node:crypto').createHash('sha256').update(id).digest('hex').slice(0, 16)}`;
+  const hashed = (id) => `ses_${require('node:crypto').createHash('sha256').update(id).digest('hex').slice(0, 16)}`;
   const own = opencode.newSessionId();
   assert.equal(opencode.statusId(own), own, "Axiboard's own ids are kept");
   assert.equal(opencode.statusId('ses_' + 'a'.repeat(28)), 'ses_' + 'a'.repeat(28), '32 characters');
@@ -62,7 +58,7 @@ test("the id in a record is the session's, as OpenCode writes it: a long or unus
   assert.equal(opencode.statusId(null), null);
 });
 
-test('OSC 7501 queries, other programs\' records and junk are ignored', () => {
+test("OSC 7501 queries, other programs' records and junk are ignored", () => {
   assert.equal(opencode.parseStatusReport('?'), null);
   assert.equal(opencode.parseStatusReport('state=working:app=someone-else'), null);
   assert.equal(opencode.parseStatusReport('state=dancing:app=opencode'), null);
@@ -79,23 +75,33 @@ test('a title cut off mid-record is dropped, not garbled', () => {
 // --- launch ---
 
 test('a new session is started on the id Axiboard chose, with its first prompt', () => {
-  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: { initialPrompt: 'Fix the login' } }),
-    ['--session', 'ses_x', '--prompt', 'Fix the login']);
+  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: { initialPrompt: 'Fix the login' } }), ['--session', 'ses_x', '--prompt', 'Fix the login']);
   assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: null }), ['--session', 'ses_x']);
 });
 
 test('a resumed session is opened by id, with its next message when it is given one', () => {
-  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: false, options: { initialPrompt: 'Go on' } }),
-    ['--session', 'ses_x', '--prompt', 'Go on']);
+  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: false, options: { initialPrompt: 'Go on' } }), ['--session', 'ses_x', '--prompt', 'Go on']);
 });
 
-test('skipping permissions is OpenCode\'s --auto; Claude-only options are ignored', () => {
-  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: false, options: {
-    dangerouslySkipPermissions: true, permissionMode: 'plan', addDirs: '/a,/b', model: 'opus', worktree: true, chrome: true,
-  } }), ['--session', 'ses_x', '--auto']);
+test("skipping permissions is OpenCode's --auto; Claude-only options are ignored", () => {
+  assert.deepEqual(
+    opencode.buildLaunchArgs({
+      sessionId: 'ses_x',
+      isNew: false,
+      options: {
+        dangerouslySkipPermissions: true,
+        permissionMode: 'plan',
+        addDirs: '/a,/b',
+        model: 'opus',
+        worktree: true,
+        chrome: true,
+      },
+    }),
+    ['--session', 'ses_x', '--auto'],
+  );
 });
 
-test('new ids have OpenCode\'s shape and sort newest first, like its own', () => {
+test("new ids have OpenCode's shape and sort newest first, like its own", () => {
   const ids = Array.from({ length: 50 }, () => opencode.newSessionId());
   for (const sid of ids) assert.match(sid, /^ses_[0-9a-f]{12}[0-9A-Za-z]{14}$/);
   assert.equal(new Set(ids).size, ids.length);
@@ -104,14 +110,14 @@ test('new ids have OpenCode\'s shape and sort newest first, like its own', () =>
   assert.deepEqual(sorted, [...ids].reverse());
 });
 
-test('the time part matches OpenCode\'s generator for a given moment', () => {
+test("the time part matches OpenCode's generator for a given moment", () => {
   // ~(ms * 0x1000 + counter), low 48 bits, as packages/schema/src/identifier.ts.
   const ms = Date.parse('2026-11-21T09:06:53.228Z');
-  const expected = ((~(BigInt(ms) * 0x1000n + 1n)) & 0xffffffffffffn).toString(16).padStart(12, '0');
+  const expected = (~(BigInt(ms) * 0x1000n + 1n) & 0xffffffffffffn).toString(16).padStart(12, '0');
   assert.equal(opencode.newSessionId(ms).slice(4, 16), expected);
 });
 
-test('fork waits for OpenCode\'s service: not offered yet', () => {
+test("fork waits for OpenCode's service: not offered yet", () => {
   assert.equal(opencode.canFork, false);
 });
 

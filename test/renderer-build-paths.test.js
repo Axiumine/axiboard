@@ -13,7 +13,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 test('the build relinks the folder of the file icons to where the pages are', async () => {
   const { default: config } = await import('../vite.config.mts');
-  const plugin = config.plugins.flat().find(p => p?.name === 'relink-shared-paths');
+  const plugin = config.plugins.flat().find((p) => p?.name === 'relink-shared-paths');
   const file = path.join(ROOT, 'shared', 'src', 'file-icons.ts');
   const result = plugin.transform(fs.readFileSync(file, 'utf8'), file);
   const base = /ICON_BASE = '([^']+)'/.exec(result?.code ?? '')?.[1];

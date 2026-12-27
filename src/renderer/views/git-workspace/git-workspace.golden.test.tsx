@@ -43,35 +43,46 @@ const DIFFS = [
 ];
 
 const CHANGES = [
-  { path: 'src/b.js', status: 'modified' }, { path: 'src/A.js', status: 'added' }, { path: 'readme.md', status: 'modified' },
-  { path: 'src/file10.js', status: 'modified' }, { path: 'src/file2.js', status: 'modified' }, { path: 'assets/img/logo.png', status: 'added' },
-  { path: 'deep/one/two/three.txt', status: 'untracked' }, { path: 'docs/new.md', status: 'renamed', oldPath: 'docs/old.md' }, { path: '', status: 'modified' },
+  { path: 'src/b.js', status: 'modified' },
+  { path: 'src/A.js', status: 'added' },
+  { path: 'readme.md', status: 'modified' },
+  { path: 'src/file10.js', status: 'modified' },
+  { path: 'src/file2.js', status: 'modified' },
+  { path: 'assets/img/logo.png', status: 'added' },
+  { path: 'deep/one/two/three.txt', status: 'untracked' },
+  { path: 'docs/new.md', status: 'renamed', oldPath: 'docs/old.md' },
+  { path: '', status: 'modified' },
 ];
 
 // Sets and Maps of either realm (the page's or the test's).
-const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_k, v: unknown) => (
-  types.isSet(v) ? { set: [...v] } : types.isMap(v) ? { map: [...v] } : v)));
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_k, v: unknown) => (types.isSet(v) ? { set: [...v] } : types.isMap(v) ? { map: [...v] } : v)));
 
 /** Calls every helper by its global name with the same inputs; returns what they gave. */
 export async function exercise(view: GoldenPage) {
   const out: Record<string, unknown> = {};
-  const call = (name: string, ...args: unknown[]) => view.run(win => plain(invoke(win, name, ...args)));
+  const call = (name: string, ...args: unknown[]) => view.run((win) => plain(invoke(win, name, ...args)));
 
-  out.diffPlain = await Promise.all(DIFFS.map(d => call('gitDiffLines', d)));
+  out.diffPlain = await Promise.all(DIFFS.map((d) => call('gitDiffLines', d)));
   out.diffNamedNoHighlighter = await call('gitDiffLines', DIFFS[1], { filename: 'a.js' });
-  await view.run((win) => { fieldsIn(win).cmHighlightLines = (text: string, file: string) => text.split('\n').map((l, i) => `<i data-f="${file}">${i}:${l.replace(/</g, '&lt;')}</i>`); });
-  out.diffNamedHighlighted = await Promise.all(DIFFS.map(d => call('gitDiffLines', d, { filename: 'a.js' })));
-  await view.run((win) => { fieldsIn(win).cmHighlightLines = () => null; });
+  await view.run((win) => {
+    fieldsIn(win).cmHighlightLines = (text: string, file: string) => text.split('\n').map((l, i) => `<i data-f="${file}">${i}:${l.replace(/</g, '&lt;')}</i>`);
+  });
+  out.diffNamedHighlighted = await Promise.all(DIFFS.map((d) => call('gitDiffLines', d, { filename: 'a.js' })));
+  await view.run((win) => {
+    fieldsIn(win).cmHighlightLines = () => null;
+  });
   out.diffHighlighterRefuses = await call('gitDiffLines', DIFFS[1], { filename: 'a.js' });
-  await view.run((win) => { delete fieldsIn(win).cmHighlightLines; });
+  await view.run((win) => {
+    delete fieldsIn(win).cmHighlightLines;
+  });
 
   out.tree = await call('buildGitChangeTree', CHANGES);
-  out.treeRowsOpen = await view.run(win => plain(invoke(win, 'gitTreeRows', invoke(win, 'buildGitChangeTree', CHANGES), new Set(), '')));
-  out.treeRowsCollapsed = await view.run(win => plain(invoke(win, 'gitTreeRows', invoke(win, 'buildGitChangeTree', CHANGES), new Set(['src', 'deep/one/two']), 'repo', 2)));
+  out.treeRowsOpen = await view.run((win) => plain(invoke(win, 'gitTreeRows', invoke(win, 'buildGitChangeTree', CHANGES), new Set(), '')));
+  out.treeRowsCollapsed = await view.run((win) => plain(invoke(win, 'gitTreeRows', invoke(win, 'buildGitChangeTree', CHANGES), new Set(['src', 'deep/one/two']), 'repo', 2)));
 
   // The workspace view of a project, and moving between views.
   out.viewDefault = await call('projectGitView', 'p1');
-  out.viewNone = await view.run(win => [null, {}, undefined].map(project => invoke(win, 'projectGitView', project)));
+  out.viewNone = await view.run((win) => [null, {}, undefined].map((project) => invoke(win, 'projectGitView', project)));
   out.stateFresh = await call('gitTabState', 'p1');
   await view.run((win) => {
     fieldsIn(invoke(win, 'gitTabState', 'p1')).selectedRepo = '/work/api';
@@ -80,7 +91,10 @@ export async function exercise(view: GoldenPage) {
     invoke(win, 'setProjectGitView', null, 'pulls');
   });
   out.viewAfterSet = await call('projectGitView', { id: 'p1' });
-  await view.run((win) => { invoke(win, 'setProjectGitView', 'p1', 'actions'); invoke(win, 'setProjectGitView', 'p1', 'worktrees'); });
+  await view.run((win) => {
+    invoke(win, 'setProjectGitView', 'p1', 'actions');
+    invoke(win, 'setProjectGitView', 'p1', 'worktrees');
+  });
   out.viewAfterMoves = await call('projectGitView', 'p1');
   out.stateAfterMoves = await view.run((win) => {
     const st = fieldsIn(invoke(win, 'gitTabState', 'p1'));
@@ -94,7 +108,10 @@ export async function exercise(view: GoldenPage) {
     body.id = 'r11-ws-root';
     doc.body.appendChild(body);
     for (const name of ['renderProjectGitTab', 'renderProjectWorktreesTab', 'renderProjectPullRequestsTab', 'renderProjectActionsTab', 'renderProjectGitGraphTab']) {
-      fieldsIn(win)[name] = (project: { id: string }, el: HTMLElement) => { el.setAttribute('data-drawn-by', name); el.textContent = `${name}(${project.id})`; };
+      fieldsIn(win)[name] = (project: { id: string }, el: HTMLElement) => {
+        el.setAttribute('data-drawn-by', name);
+        el.textContent = `${name}(${project.id})`;
+      };
     }
     invoke(win, 'setProjectGitView', 'p2', 'pulls');
     invoke(win, 'renderProjectGitWorkspace', { id: 'p2' }, body);
@@ -112,20 +129,21 @@ export async function exercise(view: GoldenPage) {
   const confirm = async (act: (v: GoldenPage) => Promise<unknown>) => {
     await view.run((win) => {
       fieldsIn(win).__r11Answer = 'pending';
-      void Promise.resolve(invoke(win, 'gitChangesConfirm', { title: 'Discard <all>?', detail: 'It goes to the "Trash".', confirm: 'Discard & go' }))
-        .then((v) => { fieldsIn(win).__r11Answer = v; });
+      void Promise.resolve(invoke(win, 'gitChangesConfirm', { title: 'Discard <all>?', detail: 'It goes to the "Trash".', confirm: 'Discard & go' })).then((v) => {
+        fieldsIn(win).__r11Answer = v;
+      });
     });
     const shown = view.html('.gg-confirm-overlay');
     const focused = view.document.activeElement?.className || null;
     await act(view);
     await invoke(view, 'settle');
-    const answer = await view.run(win => fieldsIn(win).__r11Answer);
+    const answer = await view.run((win) => fieldsIn(win).__r11Answer);
     return { shown, focused, answer, left: view.document.querySelectorAll('.gg-confirm-overlay').length };
   };
-  out.confirmEscape = await confirm(v => v.keydown('.gg-confirm-dialog', 'Escape'));
-  out.confirmCancel = await confirm(v => v.click('.gg-confirm-dialog .add-project-cancel-btn'));
-  out.confirmYes = await confirm(v => v.click('.gg-confirm-dialog .add-project-add-btn'));
-  out.calls = view.fake.take().filter(c => /Git|git/.test(c.method));
+  out.confirmEscape = await confirm((v) => v.keydown('.gg-confirm-dialog', 'Escape'));
+  out.confirmCancel = await confirm((v) => v.click('.gg-confirm-dialog .add-project-cancel-btn'));
+  out.confirmYes = await confirm((v) => v.click('.gg-confirm-dialog .add-project-add-btn'));
+  out.calls = view.fake.take().filter((c) => /Git|git/.test(c.method));
   return out;
 }
 

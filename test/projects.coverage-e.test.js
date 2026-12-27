@@ -15,16 +15,24 @@ const projects = require(srcPaths.file('projects'));
 
 function start(t, { edit, ctx = {}, cache } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-cov-e-'));
-  t.after(() => { projects.stopPlanWatchers(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => {
+    projects.stopPlanWatchers();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   const db = makeFakeDb({ global: { projectsRoot: root } });
   if (edit) edit(db);
   const errors = [];
   const infos = [];
   const state = { folders: cache ?? [] };
   projects.init({
-    db, log: { info: (...args) => infos.push(args.map(String).join(' ')), error: (...args) => errors.push(args.map(String).join(' ')) },
-    buildProjectsFromCache: () => state.folders, notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'),
-    isHarnessId: (id) => id === 'claude', plansDir: path.join(root, 'plans'), ...ctx,
+    db,
+    log: { info: (...args) => infos.push(args.map(String).join(' ')), error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => state.folders,
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    isHarnessId: (id) => id === 'claude',
+    plansDir: path.join(root, 'plans'),
+    ...ctx,
   });
   return { root, db, errors, infos, state };
 }
@@ -72,7 +80,7 @@ test('a task is paused when its project is gone, runs for a folder, and is launc
   assert.deepEqual(projects.resolveScheduleContext({ id: 'x', cwd: null }), { error: 'A folder schedule needs a folder' });
 });
 
-test('a task of another project\'s track is refused, and a run is recorded only for a task that is there', async (t) => {
+test("a task of another project's track is refused, and a run is recorded only for a task that is there", async (t) => {
   start(t);
   const one = (await projects.createProject({ name: 'One' })).project;
   const two = (await projects.createProject({ name: 'Two' })).project;
@@ -105,10 +113,15 @@ test('the old schedule files are imported once, hourly or weekly or as they are,
 });
 
 test('the tree of projects puts the sessions where they belong, the newest first, and sorts the projects by what was last done in them', async (t) => {
-  const cache = [{ sessions: [
-    { id: 's1', projectPath: '/nowhere', modified: '2026-01-01T00:00:00Z' },
-    { id: 's2', modified: '2026-01-01T00:00:00Z' },
-  ] }, { id: 'no-sessions' }];
+  const cache = [
+    {
+      sessions: [
+        { id: 's1', projectPath: '/nowhere', modified: '2026-01-01T00:00:00Z' },
+        { id: 's2', modified: '2026-01-01T00:00:00Z' },
+      ],
+    },
+    { id: 'no-sessions' },
+  ];
   const env = start(t, { cache: [] });
   assert.deepEqual(projects.buildProjectTree(), { projects: [] }, 'no project, no tree');
   const busy = (await projects.createProject({ name: 'Busy' })).project;
@@ -122,11 +135,24 @@ test('the tree of projects puts the sessions where they belong, the newest first
   env.state.folders = [...cache, { sessions: [filed('a', '2026-03-01T00:00:00Z'), filed('b', '2026-04-01T00:00:00Z', { trackId: track.id }), filed('c', undefined), filed('d', '2026-02-01T00:00:00Z'), filed('e', undefined)] }];
   const tree = projects.buildProjectTree().projects;
   const by = (name) => tree.find((project) => project.name === name);
-  assert.deepEqual(by('Busy').sessions.map((session) => session.id).slice(0, 2), ['a', 'd'], 'the newest first, the ones with no date last');
+  assert.deepEqual(
+    by('Busy')
+      .sessions.map((session) => session.id)
+      .slice(0, 2),
+    ['a', 'd'],
+    'the newest first, the ones with no date last',
+  );
   assert.equal(by('Busy').lastActivity, '2026-04-01T00:00:00Z');
   assert.equal(by('Busy').sessionCount, 5);
-  assert.deepEqual(tree.slice(0, 2).map((project) => project.name), ['Quiet', 'Busy'], 'an active project by its last activity, else by its change: the newest first');
-  assert.deepEqual(tree.map((project) => project.status), ['active', 'active', 'done', 'done']);
+  assert.deepEqual(
+    tree.slice(0, 2).map((project) => project.name),
+    ['Quiet', 'Busy'],
+    'an active project by its last activity, else by its change: the newest first',
+  );
+  assert.deepEqual(
+    tree.map((project) => project.status),
+    ['active', 'active', 'done', 'done'],
+  );
   assert.ok(quiet);
   env.state.folders = null;
   assert.equal(projects.buildProjectTree().projects.length, 4);

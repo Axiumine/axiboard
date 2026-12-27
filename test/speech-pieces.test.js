@@ -12,7 +12,16 @@ const { PieceCutter } = require(srcPaths.file('src/main/speech/pieces'));
 async function cut(audio, { size = 1600, end = true, most } = {}) {
   const pieces = [];
   const voice = [];
-  const cutter = new PieceCutter({ detector: fakeDetector(), ...(most && { most }), onPiece: (piece) => { pieces.push(piece); }, onVoice: (speaking) => { voice.push(speaking); } });
+  const cutter = new PieceCutter({
+    detector: fakeDetector(),
+    ...(most && { most }),
+    onPiece: (piece) => {
+      pieces.push(piece);
+    },
+    onVoice: (speaking) => {
+      voice.push(speaking);
+    },
+  });
   for (let at = 0; at < audio.length; at += size) await cutter.feed(audio.slice(at, at + size));
   if (end) cutter.end();
   return { pieces, voice };
@@ -20,7 +29,9 @@ async function cut(audio, { size = 1600, end = true, most } = {}) {
 
 const ms = (samples) => samples / 16;
 /** Give or take a frame of the detector at each end. */
-const near = (actual, expected, message) => { assert.ok(Math.abs(actual - expected) <= 2 * ms(FRAME), `${message}: ${actual} ms, not about ${expected}`); };
+const near = (actual, expected, message) => {
+  assert.ok(Math.abs(actual - expected) <= 2 * ms(FRAME), `${message}: ${actual} ms, not about ${expected}`);
+};
 
 test('silence gives nothing to an engine', async () => {
   const { pieces, voice } = await cut(audioOf([0, 5000]));
@@ -69,7 +80,10 @@ test('when the user stops the dictation the sentence that is open is given at on
 
 test('a yes and a no are heard, short as they are', async () => {
   const { pieces } = await cut(audioOf([0, 1000], [1, 130], [0, 1000], [2, 224], [0, 1000]));
-  assert.deepEqual(pieces.map(({ samples }) => Math.max(...samples)), [1, 2]);
+  assert.deepEqual(
+    pieces.map(({ samples }) => Math.max(...samples)),
+    [1, 2],
+  );
 });
 
 test('a click of the keys is not a voice, and nobody is told of one', async () => {

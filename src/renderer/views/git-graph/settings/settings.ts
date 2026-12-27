@@ -34,26 +34,19 @@ import { gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes,
 import type { RepositorySettingsProps } from './SettingsPanels';
 import { gitGraphDraw, gitGraphHostStyle } from '../root';
 import type { GgDraw } from '../root';
-import type { GgApiResult as ApiResult, GgProject as GgDrawProject, GgState as GgDrawState, GlobalPrefs, RepoConfig } from '../types';
+import type { GgApiResult as ApiResult, GgProject as GgDrawProject, GgState as GgDrawState, RepoConfig } from '../types';
 import { pageDeps } from '../page-deps';
 import { fieldsIn, saidBy } from '../../../../common/unknown-values';
-import { gitGraphSendPatch, gitGraphWithPatches } from './config-patches';
-import {
-  GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps,
-  gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes,
-} from './settings-rules';
-import type { DialogActions, GgProject, GgRepo, GlobalActions, RepoSlice, RepositoryActions, ReviewDetails, SettingsState } from './settings-types';
+import { gitGraphSendPatch } from './config-patches';
+import { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState } from './apply-config';
+import { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes } from './settings-rules';
+import type { DialogActions, GgProject, GgRepo, GlobalActions, RepositoryActions, ReviewDetails, SettingsState } from './settings-types';
 
-export {
-  GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps,
-  gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes,
-};
+export { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes };
 export type { GgRepo, GlobalActions, RepositoryActions, SettingsState };
+export { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState };
 
-export {
-  GG_DATE_FORMAT_OPTIONS, GG_DATE_TYPE_OPTIONS, GG_GRAPH_STYLE_OPTIONS, GG_UNCOMMITTED_STYLE_OPTIONS, GG_ORDER_OPTIONS, GG_FILE_VIEW_OPTIONS,
-  GG_DETAILS_LOCATION_OPTIONS, GG_DROPDOWN_ORDER_OPTIONS, GG_REF_ALIGNMENT_OPTIONS, GG_FETCH_AVATARS_OPTIONS,
-} from './SettingsPanels';
+export { GG_DATE_FORMAT_OPTIONS, GG_DATE_TYPE_OPTIONS, GG_GRAPH_STYLE_OPTIONS, GG_UNCOMMITTED_STYLE_OPTIONS, GG_ORDER_OPTIONS, GG_FILE_VIEW_OPTIONS, GG_DETAILS_LOCATION_OPTIONS, GG_DROPDOWN_ORDER_OPTIONS, GG_REF_ALIGNMENT_OPTIONS, GG_FETCH_AVATARS_OPTIONS } from './SettingsPanels';
 
 type Body = HTMLElement;
 
@@ -84,7 +77,7 @@ export function gitGraphSortRepositories(repos: readonly GgRepo[] | null | undef
   }
   // 'attachmentOrder' (the default): leave in the order the project already lists them.
   // The project folder (a repository of its own) stays the first tab whatever the order.
-  return [...list.filter(repo => repo.project), ...list.filter(repo => !repo.project)];
+  return [...list.filter((repo) => repo.project), ...list.filter((repo) => !repo.project)];
 }
 
 /**
@@ -100,7 +93,11 @@ export async function gitGraphDetectExternalConfigSummary(repo: GgRepo): Promise
   const result = await gitGraphApi('readProjectFile', repo.path, GG_EXTERNAL_CONFIG_FILENAME);
   if (!result || !result.ok || typeof result.content !== 'string') return null;
   let parsed: unknown;
-  try { parsed = JSON.parse(result.content); } catch { return null; }
+  try {
+    parsed = JSON.parse(result.content);
+  } catch {
+    return null;
+  }
   return gitGraphSummarizeExternalConfig(parsed);
 }
 
@@ -119,64 +116,7 @@ export async function gitGraphMaybePromptTrust(project: GgProject, state: Settin
   if (pageDeps.gitGraphStillActive(project) && body.isConnected) await pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
-// --- Applying loaded RepoConfig / GlobalPrefs onto the tab's working state ---
-
-export function gitGraphApplyRepoConfigToState(state: SettingsState, answered: RepoConfig | null | undefined): void {
-  if (!answered) return;
-  const config = gitGraphWithPatches(state.selectedRepo, answered);
-  applyRepoConfig(state, config);
-  state.showRemoteBranches = config.showRemoteBranches !== undefined ? config.showRemoteBranches : state.showRemoteBranches;
-  state.order = config.commitsOrder || state.order;
-  state.firstParentOnly = !!config.onlyFollowFirstParent;
-  state.muteMergeCommits = config.muteMergeCommits !== undefined ? config.muteMergeCommits : state.muteMergeCommits;
-  state.muteNonAncestors = !!config.muteNonAncestors;
-  state.columnWidths = config.columnWidths || state.columnWidths;
-  // With several repositories shown, the primary's own slice follows it.
-  const slice = state.slices && state.slices.get(String(state.selectedRepo));
-  if (slice) applyRepoConfig(slice, config);
-}
-
-/**
- * The part of a repository's config that decides what its slice of a History
- * of several repositories asks git for. Order, first parent, Show Remote and the
- * column widths are the primary's for them all (gitGraphApplyRepoConfigToState).
- */
-export function gitGraphApplyRepoConfigToSlice(slice: RepoSlice, answered: RepoConfig | null | undefined): void {
-  if (answered) applyRepoConfig(slice, gitGraphWithPatches(slice.path, answered));
-}
-
-/** What the state (for the primary) and a slice both keep of a repository's config. */
-function applyRepoConfig(view: RepoSlice, config: RepoConfig): void {
-  view.repoConfig = config;
-  view.branchSelection = config.branchDropdownSelection || view.branchSelection;
-  view.showTags = config.showTags !== undefined ? config.showTags : true;
-  view.showStashesPref = config.showStashes !== undefined ? config.showStashes : true;
-  view.showUncommittedChangesPref = config.showUncommittedChanges !== undefined ? config.showUncommittedChanges : true;
-  view.includeReflogCommits = !!config.includeCommitsMentionedByReflogs;
-}
-
-export function gitGraphApplyGlobalPrefsToState(state: SettingsState, prefs: GlobalPrefs | null | undefined): void {
-  if (!prefs) return;
-  state.globalPrefs = prefs;
-  state.dateFormat = prefs.dateFormat || state.dateFormat;
-  state.dateType = prefs.dateType === 'commit' ? 'commit' : 'author';
-  state.graphStyle = prefs.graphStyle || state.graphStyle;
-  state.graphColours = prefs.graphColours || state.graphColours;
-  state.columns = prefs.columnVisibility || state.columns;
-  state.combineLocalAndRemote = prefs.combineLocalAndRemoteBranchLabels !== false;
-  state.uncommittedChangesStyle = prefs.graphUncommittedChangesStyle || state.uncommittedChangesStyle;
-  state.detailsLocation = (prefs.commitDetailsView && prefs.commitDetailsView.location) || state.detailsLocation;
-  state.autoCenterDetails = !prefs.commitDetailsView || prefs.commitDetailsView.autoCenter !== false;
-  state.fileViewType = prefs.fileViewType || state.fileViewType;
-  state.compactFolders = prefs.compactFolders !== false;
-  state.initialLoad = prefs.initialLoad || state.initialLoad;
-  state.loadMore = prefs.loadMore || state.loadMore;
-  state.loadMoreAutomatically = prefs.loadMoreAutomatically !== false;
-  state.repositoryDropdownOrder = prefs.repositoryDropdownOrder || 'attachmentOrder';
-  state.markdownRendering = prefs.markdownRendering !== false;
-  state.referenceLabelAlignment = prefs.referenceLabelAlignment || 'normal';
-  state.globalFetchAvatars = !!prefs.fetchAvatars;
-}
+// --- Loading the preferences (applied onto the tab's working state by apply-config.ts) ---
 
 /** Fetches RepoConfig + GlobalPrefs once, up front, and applies both before
  * the tab's very first commit query — this is what makes filter-affecting
@@ -187,10 +127,7 @@ export function gitGraphApplyGlobalPrefsToState(state: SettingsState, prefs: Glo
  * function existed. */
 export async function gitGraphLoadInitialPreferences(project: GgProject, state: SettingsState, repo: GgRepo | null | undefined): Promise<void> {
   if (!repo) return;
-  const [configResult, prefsResult] = await Promise.all([
-    gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).catch(() => null),
-    gitGraphApi('getGitGraphGlobalPreferences').catch(() => null),
-  ]);
+  const [configResult, prefsResult] = await Promise.all([gitGraphApi('getGitGraphRepoConfig', project.id, repo.path).catch(() => null), gitGraphApi('getGitGraphGlobalPreferences').catch(() => null)]);
   if (configResult && configResult.ok) gitGraphApplyRepoConfigToState(state, configResult.config);
   if (prefsResult && prefsResult.ok) gitGraphApplyGlobalPrefsToState(state, prefsResult.preferences);
   if (state.repoConfig) gitGraphApplyOnLoadSelection(state, state.repoConfig, null);
@@ -199,7 +136,7 @@ export async function gitGraphLoadInitialPreferences(project: GgProject, state: 
 // --- Persisting a RepoConfig / GlobalPrefs patch, live ---
 
 export function gitGraphSelectedRepo(state: SettingsState): GgRepo | undefined {
-  return (state.repositories || []).find(r => r.path === state.selectedRepo);
+  return (state.repositories || []).find((r) => r.path === state.selectedRepo);
 }
 
 export async function gitGraphPatchRepoConfig(project: GgProject, state: SettingsState, patch: Record<string, unknown>): Promise<ApiResult | null> {
@@ -240,9 +177,7 @@ export async function gitGraphExportRepoConfig(project: GgProject, state: Settin
   // A note at the end of the drawer (drawn inside the drawer's root).
   gitGraphAddDrawerNote(banner, {
     className: result && result.ok ? 'gg-dialog-hint' : 'gg-dialog-error',
-    text: result && result.ok
-      ? `Wrote ${GG_EXTERNAL_CONFIG_FILENAME} to the repository root.`
-      : (result && result.error) || 'Exporting the repository configuration is not available in this build yet.',
+    text: result && result.ok ? `Wrote ${GG_EXTERNAL_CONFIG_FILENAME} to the repository root.` : (result && result.error) || 'Exporting the repository configuration is not available in this build yet.',
   });
 }
 
@@ -268,19 +203,21 @@ export function gitGraphCodeReviewView(state: SettingsState): { repoConfig?: Rep
 
 export function gitGraphHydrateCodeReviewForDetails(state: SettingsState): void {
   const key = gitGraphCodeReviewKeyFor(state.detailsData);
-  if (!key) { state.codeReview = null; return; }
+  if (!key) {
+    state.codeReview = null;
+    return;
+  }
   const config = gitGraphCodeReviewView(state).repoConfig;
   const record = config && config.codeReview && config.codeReview[key];
-  state.codeReview = record
-    ? { key, reviewedPaths: new Set(record.reviewedPaths || []), startedAt: record.startedAt }
-    : null;
+  state.codeReview = record ? { key, reviewedPaths: new Set(record.reviewedPaths || []), startedAt: record.startedAt } : null;
 }
 
 export async function gitGraphPersistCodeReview(project: GgProject, state: SettingsState, key: string, record: { reviewedPaths: string[]; startedAt: number | undefined } | null): Promise<ApiResult | null> {
   const config = gitGraphCodeReviewView(state).repoConfig;
   const current = (config && config.codeReview) || {};
   const next = { ...current };
-  if (record) next[key] = record; else delete next[key];
+  if (record) next[key] = record;
+  else delete next[key];
   const path = pageDeps.gitGraphDetailsRepoPath(state);
   return gitGraphPatchRepoConfigFor(project, state, path, { codeReview: next });
 }
@@ -304,9 +241,11 @@ export async function gitGraphEndCodeReview(project: GgProject, state: SettingsS
 
 export async function gitGraphSetFileReviewed(project: GgProject, state: SettingsState, body: Body, { filePath, reviewed }: { filePath: string; reviewed: boolean }): Promise<void> {
   if (!state.codeReview || !filePath) return;
-  if (reviewed) state.codeReview.reviewedPaths.add(filePath); else state.codeReview.reviewedPaths.delete(filePath);
+  if (reviewed) state.codeReview.reviewedPaths.add(filePath);
+  else state.codeReview.reviewedPaths.delete(filePath);
   await gitGraphPersistCodeReview(project, state, state.codeReview.key, {
-    reviewedPaths: [...state.codeReview.reviewedPaths], startedAt: state.codeReview.startedAt,
+    reviewedPaths: [...state.codeReview.reviewedPaths],
+    startedAt: state.codeReview.startedAt,
   });
   pageDeps.gitGraphPaintDetailsOnly(project, state, body);
 }
@@ -360,13 +299,12 @@ export function gitGraphRenderSettingsDrawer(project: GgDrawProject, state: GgDr
     gitGraphHostStyle(drawer, { top: `${top}px`, maxHeight: `calc(100% - ${top + 12}px)` });
   }
   const tab = state.settingsTab || 'repository';
-  const panel: DrawerPanel = tab === 'global'
-    ? { kind: 'global', ...gitGraphGlobalPreferencesProps(state) }
-    : repo ? { kind: 'repository', props: gitGraphRepositorySettingsProps(state, repo) } : { kind: 'none' };
+  const panel: DrawerPanel = tab === 'global' ? { kind: 'global', ...gitGraphGlobalPreferencesProps(state) } : repo ? { kind: 'repository', props: gitGraphRepositorySettingsProps(state, repo) } : { kind: 'none' };
   // The notes of the last draw go (an export note, a parse error); the controls stay and are put back to what the draw says.
   gitGraphResetDrawerNotes(drawer);
   gitGraphDraw(drawer, createElement(SettingsDrawerContent, { host: drawer, ...gitGraphSettingsHeaderProps(state), panel }), {
-    keep: true, ctx: { project, state, body },
+    keep: true,
+    ctx: { project, state, body },
   });
 }
 
@@ -392,31 +330,52 @@ export function gitGraphRepositoryActions(project: GgDrawProject, state: GgDrawS
   return { ...repositoryDialogActions(project, state, body, repo), ...repositoryToggleActions(project, state, body) };
 }
 
-/** The name, the remotes, the user details and what is configured in a dialog of its own. */
-function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, body: Body, repo: GgRepo): DialogActions {
-  const reloadDrawer = () => gitGraphRenderSettingsDrawer(project, state, body);
+/** The remotes: added, edited, deleted and fetched in a dialog of its own, and shown or hidden. */
+function remoteDialogActions(project: GgDrawProject, state: GgDrawState, ctxBase: object, reloadDrawer: () => void): Pick<DialogActions, 'addRemote' | 'editRemote' | 'deleteRemote' | 'fetchRemote' | 'remoteVisible'> {
   const read: Partial<GgDrawState> = state; // what may not have been read yet
-  const ctxBase = {
-    projectId: project.id, folderPath: repo.path, refresh: () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }),
-    remotes: read.remotes || [], defaultBranch: state.headBranchName || 'main',
-    customProviders: (state.globalPrefs && state.globalPrefs.customPullRequestProviders) || [],
-    sampleSubjects: (state.rawCommits || []).slice(0, 40).map(c => c.subject),
-  };
-  const remoteOf = (name: string) => (read.remotes || []).find(r => r.name === name);
+  const remoteOf = (name: string) => (read.remotes || []).find((r) => r.name === name);
   return {
-    displayName: (value) => { gitGraphPatchRepoConfig(project, state, { customDisplayName: value.trim() || null }).then(reloadDrawer); },
-    addRemote: () => { gitGraphOptionalDialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer); },
-    editRemote: (name) => { gitGraphOptionalDialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
-    deleteRemote: (name) => { gitGraphOptionalDialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
-    fetchRemote: (name) => { gitGraphOptionalDialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer); },
+    addRemote: () => {
+      gitGraphOptionalDialog('gitGraphShowAddRemoteDialog', ctxBase).then(reloadDrawer);
+    },
+    editRemote: (name) => {
+      gitGraphOptionalDialog('gitGraphShowEditRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+    },
+    deleteRemote: (name) => {
+      gitGraphOptionalDialog('gitGraphShowDeleteRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+    },
+    fetchRemote: (name) => {
+      gitGraphOptionalDialog('gitGraphShowFetchRemoteDialog', ctxBase, remoteOf(name)).then(reloadDrawer);
+    },
     remoteVisible: (name, checked) => {
       const current: Record<string, boolean> = { ...(state.repoConfig && state.repoConfig.perRemoteVisibility) };
       current[name] = checked;
       void gitGraphPatchRepoConfig(project, state, { perRemoteVisibility: current });
     },
+  };
+}
+
+/** The name, the remotes, the user details and what is configured in a dialog of its own. */
+function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, body: Body, repo: GgRepo): DialogActions {
+  const reloadDrawer = () => gitGraphRenderSettingsDrawer(project, state, body);
+  const read: Partial<GgDrawState> = state; // what may not have been read yet
+  const ctxBase = {
+    projectId: project.id,
+    folderPath: repo.path,
+    refresh: () => pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }),
+    remotes: read.remotes || [],
+    defaultBranch: state.headBranchName || 'main',
+    customProviders: (state.globalPrefs && state.globalPrefs.customPullRequestProviders) || [],
+    sampleSubjects: (state.rawCommits || []).slice(0, 40).map((c) => c.subject),
+  };
+  return {
+    displayName: (value) => {
+      gitGraphPatchRepoConfig(project, state, { customDisplayName: value.trim() || null }).then(reloadDrawer);
+    },
+    ...remoteDialogActions(project, state, ctxBase, reloadDrawer),
     userDetails: () => {
       gitGraphApi('getGitGraphUserDetails', project.id, repo.path)
-        .then(r => gitGraphOptionalDialog('gitGraphShowUserDetailsDialog', ctxBase, (r && r.ok) ? r.details : null))
+        .then((r) => gitGraphOptionalDialog('gitGraphShowUserDetailsDialog', ctxBase, r && r.ok ? r.details : null))
         .then(reloadDrawer);
     },
     // Issue Linking / Pull Request Creation are pure configuration dialogs
@@ -430,18 +389,24 @@ function repositoryDialogActions(project: GgDrawProject, state: GgDrawState, bod
     },
     pullRequestConfig: () => {
       gitGraphOptionalDialog('gitGraphShowPullRequestConfigDialog', ctxBase, state.repoConfig && state.repoConfig.pullRequestProvider)
-        .then(result => result && gitGraphPatchRepoConfig(project, state, { pullRequestProvider: result }))
+        .then((result) => result && gitGraphPatchRepoConfig(project, state, { pullRequestProvider: result }))
         .then(reloadDrawer);
     },
-    exportConfig: () => { void gitGraphExportRepoConfig(project, state, body); },
-    clearAvatars: () => { gitGraphClearAvatarCache(project, state, body).then(reloadDrawer); },
+    exportConfig: () => {
+      void gitGraphExportRepoConfig(project, state, body);
+    },
+    clearAvatars: () => {
+      gitGraphClearAvatarCache(project, state, body).then(reloadDrawer);
+    },
   };
 }
 
 /** The switches and the fields of the drawer, each persisted as it changes. */
 function repositoryToggleActions(project: GgDrawProject, state: GgDrawState, body: Body): Omit<RepositoryActions, keyof DialogActions> {
   return {
-    displayToggle: (key, checked) => { void gitGraphPatchRepoConfig(project, state, { [key]: checked }); },
+    displayToggle: (key, checked) => {
+      void gitGraphPatchRepoConfig(project, state, { [key]: checked });
+    },
     // The toggles below also drive the very next commit-graph query (or, for
     // "Show Uncommitted Changes", what gitGraphLoadGraph keeps from the reply
     // it already has). Each one sets its mirrored `state.*` field synchronously
@@ -455,11 +420,26 @@ function repositoryToggleActions(project: GgDrawProject, state: GgDrawState, bod
     },
     // Mute rules affect rendering only (no query re-fetch needed), so they get
     // an immediate repaint instead of the plain-persist-only handling above.
-    muteMergeCommits: (checked) => { void gitGraphPatchRepoConfig(project, state, { muteMergeCommits: checked }); state.muteMergeCommits = checked; pageDeps.gitGraphPaint(project, state, body); },
-    muteNonAncestors: (checked) => { void gitGraphPatchRepoConfig(project, state, { muteNonAncestors: checked }); state.muteNonAncestors = checked; pageDeps.gitGraphPaint(project, state, body); },
-    order: (value) => { void gitGraphPatchRepoConfig(project, state, { commitsOrder: value }); state.order = value; void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true }); },
+    muteMergeCommits: (checked) => {
+      void gitGraphPatchRepoConfig(project, state, { muteMergeCommits: checked });
+      state.muteMergeCommits = checked;
+      pageDeps.gitGraphPaint(project, state, body);
+    },
+    muteNonAncestors: (checked) => {
+      void gitGraphPatchRepoConfig(project, state, { muteNonAncestors: checked });
+      state.muteNonAncestors = checked;
+      pageDeps.gitGraphPaint(project, state, body);
+    },
+    order: (value) => {
+      void gitGraphPatchRepoConfig(project, state, { commitsOrder: value });
+      state.order = value;
+      void pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
+    },
     onLoadSpecific: (value) => {
-      const list = value.split(',').map(s => s.trim()).filter(Boolean);
+      const list = value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       void gitGraphPatchRepoConfig(project, state, { onLoadShowSpecificBranches: list });
     },
     fetchAvatars: (value) => {
@@ -478,13 +458,26 @@ export function gitGraphGlobalActions(project: GgProject, state: SettingsState, 
   return {
     patch,
     colours: (value) => {
-      const lines = value.split('\n').map(s => s.trim()).filter(Boolean);
+      const lines = value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
       if (lines.length) void patch({ graphColours: lines });
     },
-    column: (name, checked) => { void patch({ columnVisibility: { ...(state.globalPrefs && state.globalPrefs.columnVisibility), [name]: checked } }); },
-    commitDetails: (field, value) => { void patch({ commitDetailsView: { ...(state.globalPrefs && state.globalPrefs.commitDetailsView), [field]: value } }); },
-    count: (key, value, fallback) => { void patch({ [key]: Math.max(1, Number(value) || fallback) }); },
-    clearAvatars: () => { gitGraphApi('clearGitGraphAvatarCache').then(() => { if (state.avatarCache) state.avatarCache.clear(); }); },
+    column: (name, checked) => {
+      void patch({ columnVisibility: { ...(state.globalPrefs && state.globalPrefs.columnVisibility), [name]: checked } });
+    },
+    commitDetails: (field, value) => {
+      void patch({ commitDetailsView: { ...(state.globalPrefs && state.globalPrefs.commitDetailsView), [field]: value } });
+    },
+    count: (key, value, fallback) => {
+      void patch({ [key]: Math.max(1, Number(value) || fallback) });
+    },
+    clearAvatars: () => {
+      gitGraphApi('clearGitGraphAvatarCache').then(() => {
+        if (state.avatarCache) state.avatarCache.clear();
+      });
+    },
     saveAdvanced: (drawer, text) => {
       const hadError = gitGraphAdvancedError(drawer) !== null;
       try {

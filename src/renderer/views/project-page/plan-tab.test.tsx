@@ -49,7 +49,11 @@ const states = new Map<string, PlanTabState>();
 let state: PlanTabState;
 let body: HTMLElement;
 
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 const text = (): string => body.textContent;
 const withAnswer = (): PlanTabState => Object.assign(state, { data: { trackerPath: '/t', planPath: '/p', todosPath: '/d' } });
 
@@ -118,10 +122,30 @@ describe('the first look and the refetch', () => {
   });
 
   test.each([
-    ['another project', () => { mocks.selected.mockReturnValueOnce({ id: 'p2' }); }],
-    ['another tab', () => { mocks.tab.mockReturnValueOnce('files'); }],
-    ['a body that left the page', () => { mocks.viewer.current = document.createElement('div'); }],
-    ['a field that is open', () => { mocks.editing.mockReturnValueOnce(true); }],
+    [
+      'another project',
+      () => {
+        mocks.selected.mockReturnValueOnce({ id: 'p2' });
+      },
+    ],
+    [
+      'another tab',
+      () => {
+        mocks.tab.mockReturnValueOnce('files');
+      },
+    ],
+    [
+      'a body that left the page',
+      () => {
+        mocks.viewer.current = document.createElement('div');
+      },
+    ],
+    [
+      'a field that is open',
+      () => {
+        mocks.editing.mockReturnValueOnce(true);
+      },
+    ],
   ])('it draws nothing when the user went to %s', async (_what, guard) => {
     guard();
     const drawn = await refetch();
@@ -138,7 +162,10 @@ describe('the bodies of the tabs', () => {
   });
 
   test('a view draws its tab again in place through its redraw', () => {
-    for (const [draw, selector] of [[renderPhasesBody, '.stub-phases'], [renderTodosBody, '.stub-todos']] as const) {
+    for (const [draw, selector] of [
+      [renderPhasesBody, '.stub-phases'],
+      [renderTodosBody, '.stub-todos'],
+    ] as const) {
       draw(project, body, state);
       const view = body.querySelector<HTMLElement>(selector);
       const drawn = text();

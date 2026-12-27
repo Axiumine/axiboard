@@ -25,7 +25,8 @@ export function menuCtxCases({ same }: Suite): void {
         const s = state((x) => {
           x.refs = GRAPH.refs;
           Object.assign(x, { detailsData: { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:abc', commit: { shortHash: 'abc' }, files: [{ path: 'a.txt', status: 'deleted' }] } });
-          x.repositories = REPOS; x.selectedRepo = '/work/shop';
+          x.repositories = REPOS;
+          x.selectedRepo = '/work/shop';
         });
         const compare = { ...s, detailsData: { mode: 'compare', toHash: 'r0:#uncommitted', files: [] } };
         return {
@@ -42,7 +43,12 @@ export function menuCtxCases({ same }: Suite): void {
     test('toggling a branch and committing selections (single and several repositories)', { skip }, async () => {
       const init = { responders: { getProjectGitGraph: API_GRAPH } };
       await same(init, async ({ m, state }) => {
-        const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; x.refs = GRAPH.refs; x.rows = []; });
+        const s = state((x) => {
+          x.repositories = REPOS;
+          x.selectedRepo = '/work/shop';
+          x.refs = GRAPH.refs;
+          x.rows = [];
+        });
         const body = document.body;
         m.gitGraphToggleBranchKey({ project: PROJECT, state: s, body }, 'main', false);
         const afterUnselect = [s.branchSelection];
@@ -56,7 +62,10 @@ export function menuCtxCases({ same }: Suite): void {
         const slice = must(s.slices.get('/work/shop-api'));
         m.gitGraphToggleBranchKey({ project: PROJECT, state: s, body: document.body }, 'dev', true, '/work/shop-api');
         await flush();
-        await m.gitGraphCommitSelections({ project: PROJECT, state: s, body: document.body }, 'tags', [{ path: '/work/shop', next: ['v1'] }, { path: '/work/shop-api', next: [] }]);
+        await m.gitGraphCommitSelections({ project: PROJECT, state: s, body: document.body }, 'tags', [
+          { path: '/work/shop', next: ['v1'] },
+          { path: '/work/shop-api', next: [] },
+        ]);
         return [slice.branchSelection, slice.tagSelection, s.tagSelection, s.branchSelection];
       });
     });
@@ -71,10 +80,19 @@ export function menuCtxCases({ same }: Suite): void {
         Object.assign(s, { detailsData: { repoPath: '/work/shop', mode: 'single', kind: 'commit', hash: 'r0:c3', commit: { shortHash: 'c3' }, files: [{ path: 'a.txt', status: 'added' }] } });
         const out: unknown[] = [];
         const kinds: [Record<string, string>, string?][] = [
-          [{ kind: 'commit', hash: 'r0:c3' }], [{ kind: 'uncommitted', hash: 'r0:#uncommitted' }], [{ kind: 'commit', hash: 'r0:nothing' }],
-          [{ kind: 'branch', hash: 'r0:c3', 'ref-name': 'main' }], [{ kind: 'branch', 'ref-type': 'remote', hash: 'r0:c3', 'ref-name': 'main', remote: 'origin' }],
-          [{ kind: 'remote-branch', hash: 'r0:c3', 'ref-name': 'main', remote: 'origin' }], [{ kind: 'tag', hash: 'r0:c3', 'ref-name': 'v1' }], [{ kind: 'tag', hash: 'r0:c3', 'ref-name': 'zz' }],
-          [{ kind: 'stash', hash: 'r0:s1' }], [{ kind: 'stash', hash: 'r0:s9' }], [{ kind: 'file', 'file-path': 'a.txt' }], [{ kind: 'column-header' }], [{ kind: 'link' }, 'https://example.com/x'],
+          [{ kind: 'commit', hash: 'r0:c3' }],
+          [{ kind: 'uncommitted', hash: 'r0:#uncommitted' }],
+          [{ kind: 'commit', hash: 'r0:nothing' }],
+          [{ kind: 'branch', hash: 'r0:c3', 'ref-name': 'main' }],
+          [{ kind: 'branch', 'ref-type': 'remote', hash: 'r0:c3', 'ref-name': 'main', remote: 'origin' }],
+          [{ kind: 'remote-branch', hash: 'r0:c3', 'ref-name': 'main', remote: 'origin' }],
+          [{ kind: 'tag', hash: 'r0:c3', 'ref-name': 'v1' }],
+          [{ kind: 'tag', hash: 'r0:c3', 'ref-name': 'zz' }],
+          [{ kind: 'stash', hash: 'r0:s1' }],
+          [{ kind: 'stash', hash: 'r0:s9' }],
+          [{ kind: 'file', 'file-path': 'a.txt' }],
+          [{ kind: 'column-header' }],
+          [{ kind: 'link' }, 'https://example.com/x'],
         ];
         for (const [attrs, href] of kinds) {
           const el = targetEl(attrs, href);
@@ -98,7 +116,11 @@ export function menuCtxCases({ same }: Suite): void {
     test('menu ctx callbacks do the same', { skip }, async () => {
       for (const multi of [false, true]) {
         await same({ responders: { getProjectGitGraph: API_GRAPH } }, async ({ m, state }) => {
-          const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; x.selectedRepos = multi ? ['/work/shop', '/work/shop-api'] : ['/work/shop']; });
+          const s = state((x) => {
+            x.repositories = REPOS;
+            x.selectedRepo = '/work/shop';
+            x.selectedRepos = multi ? ['/work/shop', '/work/shop-api'] : ['/work/shop'];
+          });
           await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
           holder.compareBase = { hash: multi ? 'r1:a2' : 'c3', other: 1 };
           const repo = multi ? { path: '/work/shop-api' } : { path: '/work/shop' };
@@ -135,7 +157,11 @@ export function menuCtxCases({ same }: Suite): void {
     test('context menu dispatch and open', { skip }, async () => {
       for (const menus of [true, false]) {
         await same({ menus }, ({ m, state }) => {
-          const s = state((x) => { x.repositories = REPOS; x.selectedRepo = '/work/shop'; x.rows = [{ hash: 'c3', shortHash: 'c3', parents: [], subject: 's' }]; });
+          const s = state((x) => {
+            x.repositories = REPOS;
+            x.selectedRepo = '/work/shop';
+            x.rows = [{ hash: 'c3', shortHash: 'c3', parents: [], subject: 's' }];
+          });
           const out: unknown[] = [];
           const attrsList: Record<string, string>[] = [{ kind: 'commit', hash: 'c3' }, { kind: 'branch', 'ref-type': 'remote', hash: 'c3', 'ref-name': 'main' }, { kind: 'nothing' }, { kind: 'column-header' }];
           for (const attrs of attrsList) {
@@ -149,10 +175,13 @@ export function menuCtxCases({ same }: Suite): void {
           m.gitGraphOpenContextMenu({ project: PROJECT, state: m.gitGraphState('empty'), body: document.body }, targetEl({ kind: 'column-header' }), { x: 0, y: 0 });
           // The menus file's own reader and dispatcher, when it is loaded.
           G.gitGraphReadTargetAttrs = (el: HTMLElement) => ({ kind: el.dataset.ggKind, hash: el.dataset.ggHash || null });
-          G.gitGraphShowContextMenu = (el: unknown, ctx: Record<string, unknown>, position: unknown) => { log.push(['showMenu', position, Object.keys(fieldsIn(sanitize(ctx)))]); };
+          G.gitGraphShowContextMenu = (el: unknown, ctx: Record<string, unknown>, position: unknown) => {
+            log.push(['showMenu', position, Object.keys(fieldsIn(sanitize(ctx)))]);
+          };
           m.gitGraphOpenContextMenu({ project: PROJECT, state: s, body: document.body }, targetEl({ kind: 'commit', hash: 'c3' }), { x: 5, y: 6 });
           m.gitGraphOpenContextMenu({ project: PROJECT, state: s, body: document.body }, targetEl({ kind: 'column-header' }), { x: 5, y: 6 });
-          delete G.gitGraphReadTargetAttrs; delete G.gitGraphShowContextMenu;
+          delete G.gitGraphReadTargetAttrs;
+          delete G.gitGraphShowContextMenu;
           return out;
         });
       }
@@ -163,19 +192,33 @@ export function menuCtxCases({ same }: Suite): void {
         const s = state(multiSetup);
         await m.gitGraphLoadGraph(PROJECT, s, document.body, { reset: true });
         const out: unknown[] = [];
-        G.gitGraphShowCheckoutCommitDialog = (opts: Record<string, unknown>) => { log.push(['checkoutDialog', { ...opts, refresh: typeof opts.refresh }]); };
-        G.gitGraphRunImmediateAction = (env: Record<string, unknown>, action: string, params: unknown) => { log.push(['immediate', { ...env, refresh: '[fn]', onActionError: '[fn]' }, action, params]); invoke(env, 'onActionError', 'x'); invoke(env, 'refresh'); };
+        G.gitGraphShowCheckoutCommitDialog = (opts: Record<string, unknown>) => {
+          log.push(['checkoutDialog', { ...opts, refresh: typeof opts.refresh }]);
+        };
+        G.gitGraphRunImmediateAction = (env: Record<string, unknown>, action: string, params: unknown) => {
+          log.push(['immediate', { ...env, refresh: '[fn]', onActionError: '[fn]' }, action, params]);
+          invoke(env, 'onActionError', 'x');
+          invoke(env, 'refresh');
+        };
         const ctx = { projectId: 'p1', repoPath: '/work/shop', localBranchNames: new Set(['main']) };
         const clicked: Record<string, string>[] = [
-          { kind: 'commit', hash: 'r0:c3' }, { kind: 'commit', hash: 'r1:a2' }, { kind: 'commit', hash: 'c3' }, { kind: 'branch', hash: 'r1:a2', 'ref-name': 'dev' },
-          { kind: 'branch', hash: 'c3', 'ref-name': 'main' }, { kind: 'remote-branch', hash: 'c3', 'ref-name': 'main' }, { kind: 'remote-branch', hash: 'c3', 'ref-name': 'nope' },
-          { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'dev' }, { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'main' }, { kind: 'tag', hash: 'c3', 'ref-name': 'v1' },
+          { kind: 'commit', hash: 'r0:c3' },
+          { kind: 'commit', hash: 'r1:a2' },
+          { kind: 'commit', hash: 'c3' },
+          { kind: 'branch', hash: 'r1:a2', 'ref-name': 'dev' },
+          { kind: 'branch', hash: 'c3', 'ref-name': 'main' },
+          { kind: 'remote-branch', hash: 'c3', 'ref-name': 'main' },
+          { kind: 'remote-branch', hash: 'c3', 'ref-name': 'nope' },
+          { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'dev' },
+          { kind: 'remote-branch', hash: 'r1:a2', 'ref-name': 'main' },
+          { kind: 'tag', hash: 'c3', 'ref-name': 'v1' },
         ];
         for (const attrs of clicked) out.push(m.gitGraphHandleDoubleClick({ project: PROJECT, state: s, body: document.body }, targetEl(attrs), ctx));
         out.push(m.gitGraphHandleDoubleClick({ project: PROJECT, state: s, body: document.body }, document.createElement('div'), ctx));
         out.push(m.gitGraphHandleDoubleClick({ project: PROJECT, state: s, body: document.body }, targetEl({ kind: 'branch', hash: 'c3', 'ref-name': 'main' }), { ...ctx, localBranchNames: undefined }));
         await flush();
-        delete G.gitGraphShowCheckoutCommitDialog; delete G.gitGraphRunImmediateAction;
+        delete G.gitGraphShowCheckoutCommitDialog;
+        delete G.gitGraphRunImmediateAction;
         // With the dialog and the action not loaded.
         out.push(m.gitGraphHandleDoubleClick({ project: PROJECT, state: s, body: document.body }, targetEl({ kind: 'commit', hash: 'c3' }), ctx));
         out.push(m.gitGraphHandleDoubleClick({ project: PROJECT, state: s, body: document.body }, targetEl({ kind: 'branch', hash: 'c3', 'ref-name': 'main' }), ctx));

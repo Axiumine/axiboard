@@ -46,11 +46,7 @@ export function AttachButton({ attachments }: { attachments: Attachments }) {
         visible={open}
         title="Attach"
         onClose={() => setOpen(false)}
-        options={[
-          { label: ON_COMPUTER ? 'Choose pictures' : 'Photo library', onPress: () => pick('library') },
-          ...(ON_COMPUTER ? [] : [{ label: 'Take a photo', onPress: () => pick('camera') }]),
-          { label: 'Choose a file', onPress: () => pick('file') },
-        ]}
+        options={[{ label: ON_COMPUTER ? 'Choose pictures' : 'Photo library', onPress: () => pick('library') }, ...(ON_COMPUTER ? [] : [{ label: 'Take a photo', onPress: () => pick('camera') }]), { label: 'Choose a file', onPress: () => pick('file') }]}
         footer={`Files are saved on ${computer} and their paths are pasted into the session, so Claude can read them.`}
       />
     </>

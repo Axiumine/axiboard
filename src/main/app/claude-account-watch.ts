@@ -98,7 +98,9 @@ export function createAccountWatch(get: () => AccountWatchDeps) {
       }
     };
     const next = (): void => {
-      const timer = get().setTimeout(() => { void look(); }, TRIES_MS[tries++] ?? LATER_MS);
+      const timer = get().setTimeout(() => {
+        void look();
+      }, TRIES_MS[tries++] ?? LATER_MS);
       timer?.unref?.();
     };
     next();

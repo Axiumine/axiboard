@@ -55,21 +55,20 @@ export function PromptDialog({ title, label, value = '', placeholder = '', confi
         <h3>{title}</h3>
         {label ? <label className="new-project-label">{label}</label> : null}
         <div className="folder-input-row">
-          <input
-            ref={input}
-            type={type}
-            id="ws-prompt-input"
-            autoComplete="off"
-            spellCheck="false"
-            placeholder={placeholder}
-            defaultValue={value}
-            min={min ? String(min) : undefined}
-          />
+          <input ref={input} type={type} id="ws-prompt-input" autoComplete="off" spellCheck="false" placeholder={placeholder} defaultValue={value} min={min ? String(min) : undefined} />
         </div>
-        {help ? <div className="add-project-hint" style={{ marginTop: '8px' }}>{help}</div> : null}
+        {help ? (
+          <div className="add-project-hint" style={{ marginTop: '8px' }}>
+            {help}
+          </div>
+        ) : null}
         <div className="add-project-actions">
-          <button className="add-project-cancel-btn" type="button" onClick={() => finish(null)}>Cancel</button>
-          <button className="add-project-add-btn" type="button" onClick={() => finish(input.current?.value.trim() || null)}>{confirm}</button>
+          <button className="add-project-cancel-btn" type="button" onClick={() => finish(null)}>
+            Cancel
+          </button>
+          <button className="add-project-add-btn" type="button" onClick={() => finish(input.current?.value.trim() || null)}>
+            {confirm}
+          </button>
         </div>
       </div>
     </div>,

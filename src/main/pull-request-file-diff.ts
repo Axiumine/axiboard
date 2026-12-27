@@ -64,7 +64,7 @@ function validSha(value: unknown): string | null {
 export function validPath(value: unknown): string | null {
   if (typeof value !== 'string' || !value || value.length > MAX_PATH || value.includes('\0')) return null;
   const parts = value.split('/');
-  return parts.every(part => part && part !== '.' && part !== '..') ? value : null;
+  return parts.every((part) => part && part !== '.' && part !== '..') ? value : null;
 }
 
 /** The contents API's path for a file at a commit, each part of its path encoded. */
@@ -109,7 +109,7 @@ async function versionsOf(target: Target, { number, sha }: { number: number | nu
   const compare = await ghJson<{ base: unknown }>(target, `${repo}/compare/${base}...${head}?per_page=1&page=2`, '{base: .merge_base_commit.sha}');
   if (compare.failure) return compare;
   const mergeBase = validSha(compare.json.base);
-  if (!mergeBase) return { failure: { error: 'GitHub did not give the pull request\'s merge base', code: 'gh-failed' } };
+  if (!mergeBase) return { failure: { error: "GitHub did not give the pull request's merge base", code: 'gh-failed' } };
   return { from: mergeBase, to: head };
 }
 
@@ -150,11 +150,7 @@ export async function diffBytes(before: Buffer, after: Buffer): Promise<string> 
     const a = path.join(dir, 'a');
     const b = path.join(dir, 'b');
     await Promise.all([fs.promises.writeFile(a, before), fs.promises.writeFile(b, after)]);
-    const output = await git.runRaw(
-      ['diff', '--no-index', '--text', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=3', '--', 'a', 'b'],
-      dir,
-      { allowExitCodes: [1] },
-    );
+    const output = await git.runRaw(['diff', '--no-index', '--text', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=3', '--', 'a', 'b'], dir, { allowExitCodes: [1] });
     return hunksOf(output);
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true }).catch(() => {});
@@ -168,7 +164,14 @@ export async function diffBytes(before: Buffer, after: Buffer): Promise<string> 
  */
 export async function textDiff(
   dir: string,
-  { remote = null, number = null, sha = null, path: filePath, oldPath = null, status = 'modified' }: {
+  {
+    remote = null,
+    number = null,
+    sha = null,
+    path: filePath,
+    oldPath = null,
+    status = 'modified',
+  }: {
     remote?: string | null;
     number?: unknown;
     sha?: unknown;
@@ -190,10 +193,7 @@ export async function textDiff(
   const versions = await versionsOf(target, { number: n, sha: commit });
   if (versions.failure) return versions.failure;
   const empty: Version = { bytes: Buffer.alloc(0) };
-  const [before, after] = await Promise.all([
-    status === 'added' || !versions.from ? empty : versionAt(target, previous || file, versions.from),
-    status === 'deleted' ? empty : versionAt(target, file, versions.to),
-  ]);
+  const [before, after] = await Promise.all([status === 'added' || !versions.from ? empty : versionAt(target, previous || file, versions.from), status === 'deleted' ? empty : versionAt(target, file, versions.to)]);
   if (before.failure) return before.failure;
   if (after.failure) return after.failure;
   if (before.tooLarge || after.tooLarge) return { ok: true, tooLarge: true };

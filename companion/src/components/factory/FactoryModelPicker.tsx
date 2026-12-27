@@ -15,7 +15,10 @@ import { PICKER_TEXT } from '@axiboard/shared/factory-model-list';
 import { FactoryButton } from './FactoryButton';
 
 const KEY = ['factory-models'];
-const FILTERS = [{ key: 'all', label: PICKER_TEXT.all }, { key: 'free', label: PICKER_TEXT.freeOnly }] as const;
+const FILTERS = [
+  { key: 'all', label: PICKER_TEXT.all },
+  { key: 'free', label: PICKER_TEXT.freeOnly },
+] as const;
 
 /** One model: its name and id, when it goes away, its prices and context, and the button that chooses it (not for a model that cannot call tools). */
 function Row({ row, onPick }: { row: ModelRow; onPick: (id: string) => void }) {
@@ -25,7 +28,9 @@ function Row({ row, onPick }: { row: ModelRow; onPick: (id: string) => void }) {
         <Text style={styles.name}>{row.name}</Text>
         <Text style={styles.id}>{row.id}</Text>
         {row.expires ? <Text style={styles.warn}>{row.expires}</Text> : null}
-        <Text style={styles.figures}>{PICKER_TEXT.columns[1]} {row.input} · {PICKER_TEXT.columns[2]} {row.output} · {PICKER_TEXT.columns[3]} {row.context} · {PICKER_TEXT.columns[4]} {row.tools}</Text>
+        <Text style={styles.figures}>
+          {PICKER_TEXT.columns[1]} {row.input} · {PICKER_TEXT.columns[2]} {row.output} · {PICKER_TEXT.columns[3]} {row.context} · {PICKER_TEXT.columns[4]} {row.tools}
+        </Text>
         {row.reason ? <Text style={styles.id}>{row.reason}</Text> : null}
       </View>
       <FactoryButton label={row.button} disabled={row.reason !== null} onPress={() => onPick(row.id)} />
@@ -74,7 +79,15 @@ export function FactoryModelPicker({ current, onPick, onClose }: { current: stri
         <View style={styles.filters}>
           <Chips items={FILTERS} selected={freeOnly ? 'free' : 'all'} onSelect={(key) => setFreeOnly(key === 'free')} />
           <Field value={query} onChangeText={setQuery} placeholder={PICKER_TEXT.filter} accessibilityLabel={PICKER_TEXT.filterLabel} />
-          <View style={styles.actions}><FactoryButton label={PICKER_TEXT.refresh} disabled={refreshing || list.isFetching} onPress={() => { void refresh(); }} /></View>
+          <View style={styles.actions}>
+            <FactoryButton
+              label={PICKER_TEXT.refresh}
+              disabled={refreshing || list.isFetching}
+              onPress={() => {
+                void refresh();
+              }}
+            />
+          </View>
         </View>
         {list.isLoading || refreshing ? <ActivityIndicator color={colors.accent} style={styles.loading} accessibilityLabel={PICKER_TEXT.loading} /> : null}
         {loaded && 'error' in loaded ? <ErrorText>{loaded.error}</ErrorText> : null}

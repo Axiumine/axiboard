@@ -9,7 +9,10 @@ import { optionalApi } from '../../state/optional-api';
 /** Where a window kept GitHub's of a project before the main process did. */
 export const prRemotesKey = (projectId: string): string => `pullRequests.remotes.${projectId}`;
 
-const OLD_KEYS: readonly (readonly [prefix: string, service: ForgeName])[] = [[prRemotesKey(''), 'github'], ['axiboard.gitlab.remotes.', 'gitlab']];
+const OLD_KEYS: readonly (readonly [prefix: string, service: ForgeName])[] = [
+  [prRemotesKey(''), 'github'],
+  ['axiboard.gitlab.remotes.', 'gitlab'],
+];
 
 const chosen = new Map<string, string>();
 const keyOf = (service: ForgeName, projectId: string, path: string): string => [service, projectId, path].join('\n');
@@ -24,7 +27,9 @@ export function noteRemote({ service, projectId, path, remote }: ChosenRemote): 
 export function chooseRemote(choice: ChosenRemote): void {
   noteRemote(choice);
   // One that cannot be kept holds in this window, until it is closed.
-  void optionalApi()?.setChosenRemote?.(choice).catch(() => {});
+  void optionalApi()
+    ?.setChosenRemote?.(choice)
+    .catch(() => {});
 }
 
 /** The choices of a project that a window kept in one of its old keys; none when they cannot be read. */
@@ -45,8 +50,8 @@ async function handOver(): Promise<void> {
     const old = OLD_KEYS.find(([prefix]) => key.startsWith(prefix));
     if (!old) continue;
     const [prefix, service] = old;
-    const answers = await Promise.all(choicesIn(saved, { projectId: key.slice(prefix.length), service }).map(choice => set(choice, true)));
-    if (answers.every(answer => 'ok' in answer)) localStorage.removeItem(key);
+    const answers = await Promise.all(choicesIn(saved, { projectId: key.slice(prefix.length), service }).map((choice) => set(choice, true)));
+    if (answers.every((answer) => 'ok' in answer)) localStorage.removeItem(key);
   }
 }
 

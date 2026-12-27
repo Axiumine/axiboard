@@ -18,9 +18,18 @@ const Row = memo(function Row({ row, onPress }: { row: PipelineRow; onPress: (ro
     <Pressable onPress={() => onPress(row)} style={({ pressed }) => [p.row, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`${statusWords(row.status)}: pipeline ${row.id}`}>
       <StatusIcon status={row.status} size={18} />
       <View style={p.flex}>
-        <Text style={p.title} numberOfLines={2}>{pipelineTitle(row)}</Text>
-        <Text style={styles.ref} numberOfLines={1}>{row.ref}{row.sha ? ` · ${row.sha.slice(0, 8)}` : ''}</Text>
-        <Text style={p.meta} numberOfLines={1}>{statusWords(row.status)}{row.user ? ` · ${row.user.username}` : ''} · {relativeTime(row.finishedAt ?? row.updatedAt ?? row.createdAt)}{took ? ` · ${took}` : ''}</Text>
+        <Text style={p.title} numberOfLines={2}>
+          {pipelineTitle(row)}
+        </Text>
+        <Text style={styles.ref} numberOfLines={1}>
+          {row.ref}
+          {row.sha ? ` · ${row.sha.slice(0, 8)}` : ''}
+        </Text>
+        <Text style={p.meta} numberOfLines={1}>
+          {statusWords(row.status)}
+          {row.user ? ` · ${row.user.username}` : ''} · {relativeTime(row.finishedAt ?? row.updatedAt ?? row.createdAt)}
+          {took ? ` · ${took}` : ''}
+        </Text>
       </View>
     </Pressable>
   );
@@ -45,11 +54,13 @@ export function PipelinesList({ gitlabRef, active }: { gitlabRef: GitlabRef; act
         renderItem={({ item }) => <Row row={item} onPress={(row) => openPipeline(gitlabRef, row.id, pipelineTitle(row))} />}
         refreshControl={pull}
         ListEmptyComponent={pages && !query.error ? <Text style={styles.empty}>This project has no pipelines.</Text> : undefined}
-        ListFooterComponent={query.hasNextPage ? (
-          <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
-            {query.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : <Text style={s.link}>Show more</Text>}
-          </Pressable>
-        ) : undefined}
+        ListFooterComponent={
+          query.hasNextPage ? (
+            <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
+              {query.isFetchingNextPage ? <ActivityIndicator color={colors.accent} /> : <Text style={s.link}>Show more</Text>}
+            </Pressable>
+          ) : undefined
+        }
       />
     </View>
   );

@@ -12,8 +12,14 @@
 // tells nobody: the model then gives points of an image that nobody has. So an
 // image is already as small as the strictest of them wants it.
 
-export interface Point { x: number; y: number }
-export interface Size { width: number; height: number }
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface Size {
+  width: number;
+  height: number;
+}
 /** A part of the screen, in its points. */
 export interface Area extends Point, Size {}
 
@@ -37,7 +43,7 @@ function rounded(value: number): number {
 
 /** The size with that long side. */
 function withLongSide({ width, height }: Size, long: number): Size {
-  const short = Math.max(1, rounded(long * Math.min(width, height) / Math.max(width, height)));
+  const short = Math.max(1, rounded((long * Math.min(width, height)) / Math.max(width, height)));
   return width >= height ? { width: long, height: short } : { width: short, height: long };
 }
 
@@ -82,7 +88,7 @@ export class ShotMap {
   }
 
   toScreenSize({ width, height }: Size): Size {
-    return { width: width * this.area.width / this.image.width, height: height * this.area.height / this.image.height };
+    return { width: (width * this.area.width) / this.image.width, height: (height * this.area.height) / this.image.height };
   }
 
   /** What a part of the image is of. */
@@ -94,8 +100,8 @@ export class ShotMap {
   /** The pixel that shows a point of the screen; null when none does. */
   toImage({ x, y }: Point): Point | null {
     const pixel = {
-      x: Math.floor((x - this.area.x) * this.image.width / this.area.width),
-      y: Math.floor((y - this.area.y) * this.image.height / this.area.height),
+      x: Math.floor(((x - this.area.x) * this.image.width) / this.area.width),
+      y: Math.floor(((y - this.area.y) * this.image.height) / this.area.height),
     };
     return this.holds(pixel) ? pixel : null;
   }

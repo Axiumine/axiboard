@@ -26,22 +26,25 @@ const dbPath = JSON.stringify(srcPaths.file('db.js'));
 
 test('a pin gets a tint no other pinned session has, and an unpin drops it', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-star-'));
-  const out = run(`
+  const out = run(
+    `
     const db = require(${dbPath});
     const pins = ['a', 'b', 'c', 'd', 'e'].map(id => db.toggleStar(id));
     const unpin = db.toggleStar('c');
     const again = db.toggleStar('c');
     console.log(JSON.stringify({ pins, unpin, again, stored: db.getMeta('c').starTint }));
-  `, dir);
+  `,
+    dir,
+  );
   for (const pin of out.pins) {
     assert.equal(pin.starred, 1);
     assert.ok(Number.isInteger(pin.starTint) && pin.starTint >= 0 && pin.starTint < 10);
   }
-  assert.equal(new Set(out.pins.map(p => p.starTint)).size, 5);
+  assert.equal(new Set(out.pins.map((p) => p.starTint)).size, 5);
   assert.deepEqual(out.unpin, { starred: 0, starTint: null });
   assert.equal(out.again.starred, 1);
   // Pinned again, it does not take a color the four others still have.
-  const others = out.pins.filter((_, i) => i !== 2).map(p => p.starTint);
+  const others = out.pins.filter((_, i) => i !== 2).map((p) => p.starTint);
   assert.ok(!others.includes(out.again.starTint));
   assert.equal(out.stored, out.again.starTint);
 });
@@ -49,18 +52,24 @@ test('a pin gets a tint no other pinned session has, and an unpin drops it', () 
 test('sessions pinned before tints existed get different ones when the database opens', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-star-'));
   // An older database: session_meta without the starTint column, three pins and one not.
-  run(`
+  run(
+    `
     const Database = require('better-sqlite3');
     const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
     db.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, name TEXT, starred INTEGER DEFAULT 0, archived INTEGER DEFAULT 0)');
     const add = db.prepare('INSERT INTO session_meta (sessionId, starred) VALUES (?, ?)');
     add.run('one', 1); add.run('two', 1); add.run('three', 1); add.run('loose', 0);
     console.log('{}');
-  `, dir);
-  const out = run(`
+  `,
+    dir,
+  );
+  const out = run(
+    `
     const db = require(${dbPath});
     console.log(JSON.stringify(['one', 'two', 'three', 'loose'].map(id => db.getMeta(id).starTint)));
-  `, dir);
+  `,
+    dir,
+  );
   const [one, two, three, loose] = out;
   assert.equal(new Set([one, two, three]).size, 3);
   for (const tint of [one, two, three]) assert.ok(Number.isInteger(tint));
@@ -69,7 +78,8 @@ test('sessions pinned before tints existed get different ones when the database 
 
 test('pinned sessions keep the order they are dragged into, and an unpin forgets its place', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-star-'));
-  const out = run(`
+  const out = run(
+    `
     const db = require(${dbPath});
     for (const id of ['a', 'b', 'c']) db.toggleStar(id);
     const fresh = ['a', 'b', 'c'].map(id => db.getMeta(id).pinRank);
@@ -81,7 +91,9 @@ test('pinned sessions keep the order they are dragged into, and an unpin forgets
     db.toggleStar('a');
     const again = db.getMeta('a').pinRank;
     console.log(JSON.stringify({ fresh, ordered, unpinned, again }));
-  `, dir);
+  `,
+    dir,
+  );
   assert.deepEqual(out.fresh, [null, null, null], 'a new pin has no place until the first drag');
   assert.deepEqual(out.ordered, [1, 3, 0, null]);
   assert.equal(out.unpinned, null);
@@ -90,17 +102,23 @@ test('pinned sessions keep the order they are dragged into, and an unpin forgets
 
 test('a database from before the order gets the pinRank and starRank columns, empty', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-star-'));
-  run(`
+  run(
+    `
     const Database = require('better-sqlite3');
     const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
     db.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, name TEXT, starred INTEGER DEFAULT 0, archived INTEGER DEFAULT 0)');
     db.prepare('INSERT INTO session_meta (sessionId, starred) VALUES (?, 1)').run('old');
     console.log('{}');
-  `, dir);
-  const out = run(`
+  `,
+    dir,
+  );
+  const out = run(
+    `
     const db = require(${dbPath});
     console.log(JSON.stringify({ meta: db.getMeta('old') }));
-  `, dir);
+  `,
+    dir,
+  );
   assert.equal(out.meta.starred, 1);
   assert.equal(out.meta.pinRank, null);
 });

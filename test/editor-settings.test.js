@@ -39,7 +39,7 @@ test('the add-ons take from the main bundle exactly the modules it gives them', 
   const { SHARED_MODULES, strayShared } = await import(pathToFileURL(path.join(__dirname, '../scripts/editor-chunks.mjs')).href);
   const setup = fs.readFileSync(srcPaths.file('public/codemirror-setup.js'), 'utf8');
   const given = setup.slice(setup.indexOf('export const EDITOR_SHARED_MODULES = {'), setup.indexOf('};', setup.indexOf('export const EDITOR_SHARED_MODULES = {')));
-  const keys = [...given.matchAll(/^\s+(?:'([^']+)'|(\w+)):/gm)].map(m => m[1] || m[2]);
+  const keys = [...given.matchAll(/^\s+(?:'([^']+)'|(\w+)):/gm)].map((m) => m[1] || m[2]);
   assert.deepEqual([...keys].sort(), [...SHARED_MODULES].sort());
   assert.deepEqual(strayShared({ 'node_modules/@codemirror/state/dist/index.js': {}, 'public/editor/addons/vim.mjs': {} }), ['node_modules/@codemirror/state/dist/index.js']);
   assert.deepEqual(strayShared({ 'node_modules/@replit/codemirror-vim/dist/index.js': {} }), []);

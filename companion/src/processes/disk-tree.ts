@@ -25,7 +25,9 @@ export class DiskTree {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): Snapshot => this.snapshot;
@@ -55,8 +57,7 @@ export class DiskTree {
 }
 
 /** The rows with a computer too old to list a folder: what is in them is all there is. */
-export const withoutFolders = (rows: DiskRow[]): DiskRow[] =>
-  rows.map((row) => (row.opens?.startsWith('dir:') ? { ...row, opens: null } : row));
+export const withoutFolders = (rows: DiskRow[]): DiskRow[] => rows.map((row) => (row.opens?.startsWith('dir:') ? { ...row, opens: null } : row));
 
 /** The tree under the ring of the disk mounted at `mount`. */
 export function useDiskTree(mount: string | null) {

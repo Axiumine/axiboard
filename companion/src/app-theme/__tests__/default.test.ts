@@ -27,10 +27,20 @@ test('every colour comes out as written', () => {
 
 test('the palette is the app’s own', () => {
   expect(colors).toEqual({
-    background: '#111118', surface: '#1a1a24', raised: '#1e1e2e', border: 'rgba(255,255,255,0.08)',
-    text: '#d0d0e0', textDim: '#9090a8', textFaint: '#666677', accent: '#8088ff',
-    attention: '#e0a050', running: '#4caf8f', unread: '#4fc3f7', danger: '#e06c75',
-    onRunning: '#fff', onDanger: '#fff',
+    background: '#111118',
+    surface: '#1a1a24',
+    raised: '#1e1e2e',
+    border: 'rgba(255,255,255,0.08)',
+    text: '#d0d0e0',
+    textDim: '#9090a8',
+    textFaint: '#666677',
+    accent: '#8088ff',
+    attention: '#e0a050',
+    running: '#4caf8f',
+    unread: '#4fc3f7',
+    danger: '#e06c75',
+    onRunning: '#fff',
+    onDanger: '#fff',
   });
   expect(colorScheme).toBe('dark');
   expect(statusBarStyle).toBe('light');

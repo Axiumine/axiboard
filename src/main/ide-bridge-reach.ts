@@ -10,7 +10,10 @@ import type { BridgeInfo, BridgeMessage } from './ide-bridge-protocol';
 export type Welcome = Extract<BridgeMessage, { t: 'welcome' }>;
 
 /** The messages a connection brought after its welcome, until it is taken (or dropped, for a bridge that hands over). */
-export interface Inbox { queued: FromBridge[]; live: boolean }
+export interface Inbox {
+  queued: FromBridge[];
+  live: boolean;
+}
 
 export interface ReachSettings {
   infoFile: string;
@@ -37,8 +40,15 @@ function connectTo(address: string, platform: string | undefined): Promise<net.S
   if (!ownSocket(address, platform)) return Promise.resolve(null);
   return new Promise((resolve) => {
     const s = net.connect(address);
-    s.once('connect', () => { s.removeAllListeners('error'); s.on('error', () => {}); resolve(s); });
-    s.once('error', () => { s.destroy(); resolve(null); });
+    s.once('connect', () => {
+      s.removeAllListeners('error');
+      s.on('error', () => {});
+      resolve(s);
+    });
+    s.once('error', () => {
+      s.destroy();
+      resolve(null);
+    });
   });
 }
 
@@ -100,19 +110,27 @@ export interface Hello {
 export function handshake(s: net.Socket, { secret, version, inbox, dispatch }: Hello): Promise<Welcome | null> {
   return new Promise((resolve) => {
     let got: Welcome | null = null;
-    const timer = setTimeout(() => { if (!got) { s.destroy(); resolve(null); } }, 5_000);
-    const read = lineReader((raw) => {
-      if (!isFromBridge(raw)) return;
+    const timer = setTimeout(() => {
       if (!got) {
-        if (raw.t !== 'welcome') return;
-        got = raw;
-        clearTimeout(timer);
-        resolve(raw);
-        return;
+        s.destroy();
+        resolve(null);
       }
-      if (inbox.live) dispatch(raw);
-      else inbox.queued.push(raw);
-    }, () => s.destroy());
+    }, 5_000);
+    const read = lineReader(
+      (raw) => {
+        if (!isFromBridge(raw)) return;
+        if (!got) {
+          if (raw.t !== 'welcome') return;
+          got = raw;
+          clearTimeout(timer);
+          resolve(raw);
+          return;
+        }
+        if (inbox.live) dispatch(raw);
+        else inbox.queued.push(raw);
+      },
+      () => s.destroy(),
+    );
     s.on('data', read);
     s.once('close', () => {
       clearTimeout(timer);

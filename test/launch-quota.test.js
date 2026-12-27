@@ -13,10 +13,13 @@ const week = (percent) => ({ seven_day: { utilization: percent } });
 function quota(over = {}) {
   const asked = [];
   const read = createLaunchQuota({
-    claudeUsage: async (dir) => { asked.push(dir); return week(40); },
+    claudeUsage: async (dir) => {
+      asked.push(dir);
+      return week(40);
+    },
     codexUsage: async () => ({ rate_limit: { secondary_window: { used_percent: 70, limit_window_seconds: 604800 } } }),
     codexAuthMode: () => 'chatgpt',
-    claudeAccountOf: (id) => ({ work: 'w', gone: 'x' }[id] ?? null),
+    claudeAccountOf: (id) => ({ work: 'w', gone: 'x' })[id] ?? null,
     accounts: { has: (id) => id === 'w', configDir: () => '/config/w' },
     now: () => 1000,
     ...over,
@@ -36,7 +39,9 @@ test('each CLI is read from its own account, and a project from its Claude accou
 
 const settings = (agentSessionsQuotaPercent) => ({ agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsQuotaPercent });
 const limitsWith = (usage) => new LaunchLimits({ db: { getMeta: () => null, countLaunchedBy: () => 0 }, liveStates: () => [], usage });
-const reading = (sessionPercent, weekPercent, resetsAt = null) => async () => ({ sessionPercent, weekPercent, resetsAt });
+const reading =
+  (sessionPercent, weekPercent, resetsAt = null) =>
+  async () => ({ sessionPercent, weekPercent, resetsAt });
 
 test('at the limit or over, the refusal names the full window', async () => {
   const refusal = (usage) => limitsWith(usage).quotaRefusal('claude', 'p', settings(80));

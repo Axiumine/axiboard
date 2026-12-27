@@ -41,7 +41,7 @@ function createGraphRunner({ createRun, appendOutput, emitState }: RunStore, { s
     if (task.type !== 'compound') return launchLeaf(task, rootRun, isRoot);
 
     if (task.dependsOrder === 'sequence') await launchInSequence(dependencies, rootRun);
-    else await Promise.all(dependencies.map(dependency => launchNode(dependency, rootRun)));
+    else await Promise.all(dependencies.map((dependency) => launchNode(dependency, rootRun)));
     return rootRun;
   }
 
@@ -95,7 +95,7 @@ export function createLauncher({ loadTasks, resolveParent, spawnLeaf }: TaskLaun
       orchestrate(graph, rootRun);
       return serializeRun(rootRun, true);
     } catch (error) {
-      return failedToStart(projectPath, tasks?.find(candidate => candidate.label === label) || { label, type: 'shell' }, error);
+      return failedToStart(projectPath, tasks?.find((candidate) => candidate.label === label) || { label, type: 'shell' }, error);
     }
   };
 }

@@ -29,7 +29,10 @@ export interface Wanted {
 }
 
 /** What a search found, by the ids the app knows it by. */
-export interface Found { kind: RefKind; id: string }
+export interface Found {
+  kind: RefKind;
+  id: string;
+}
 
 export class VoiceConversation {
   readonly #raised: () => void;
@@ -98,7 +101,7 @@ export class VoiceConversation {
     const { action, text, choices = [] } = wanted;
     if (this.#hasJustRead || !this.#said.mayAsk() || !this.#said.names(action)) return false;
     if (text !== undefined && (this.#hasOthersText || !this.#said.quotes(text))) return false;
-    return choices.every(choice => this.isFromUser(choice)) && this.#isWhereTheySaid(wanted);
+    return choices.every((choice) => this.isFromUser(choice)) && this.#isWhereTheySaid(wanted);
   }
 
   /** Whether it is done to what the user named; or, when the model names nothing, whether they named nothing either. */
@@ -158,6 +161,6 @@ export class VoiceConversation {
   /** What `find` gives the model: how many there are, and a reference for each, never how they are called. The user sees that. */
   found(all: readonly Found[]): OwnWords {
     if (!all.length) return OwnWords.of({ match: 'none' });
-    return OwnWords.of({ match: all.length > 1 ? 'many' : 'one', found: all.map(one => ({ ref: this.refOf(one), kind: one.kind })) });
+    return OwnWords.of({ match: all.length > 1 ? 'many' : 'one', found: all.map((one) => ({ ref: this.refOf(one), kind: one.kind })) });
   }
 }

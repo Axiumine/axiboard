@@ -15,7 +15,7 @@ const PUBLIC = srcPaths.file('public');
 const PAGES = srcPaths.file('src/renderer');
 // The sheet's @import urls are relative to the page folder as the source says it (../node_modules/...).
 const PAGE_DIR = path.join(APP, 'public');
-const read = name => srcPaths.read('public/' + name);
+const read = (name) => srcPaths.read('public/' + name);
 const { installFont } = require(srcPaths.file('src/renderer/theme/font'));
 const source = fs.readFileSync(srcPaths.file('src/renderer/theme/font.ts'), 'utf8');
 
@@ -27,27 +27,43 @@ function openWindow(storage = new Map()) {
   const listeners = {};
   const fontListeners = {};
   const window = {
-    addEventListener: (type, fn) => { listeners[type] = fn; },
-    dispatchEvent: event => events.push(event.type),
+    addEventListener: (type, fn) => {
+      listeners[type] = fn;
+    },
+    dispatchEvent: (event) => events.push(event.type),
   };
-  installFont(Object.assign(window, {
-    document: {
-      documentElement: {
-        style: { setProperty: (k, v) => props.set(k, v), removeProperty: k => props.delete(k) },
-        setAttribute: (k, v) => attributes.set(k, v),
-        removeAttribute: k => attributes.delete(k),
+  installFont(
+    Object.assign(window, {
+      document: {
+        documentElement: {
+          style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) },
+          setAttribute: (k, v) => attributes.set(k, v),
+          removeAttribute: (k) => attributes.delete(k),
+        },
+        fonts: {
+          addEventListener: (type, fn) => {
+            fontListeners[type] = fn;
+          },
+        },
       },
-      fonts: { addEventListener: (type, fn) => { fontListeners[type] = fn; } },
-    },
-    localStorage: {
-      getItem: k => (storage.has(k) ? storage.get(k) : null),
-      setItem: (k, v) => storage.set(k, String(v)),
-      removeItem: k => storage.delete(k),
-    },
-    CustomEvent: class { constructor(type) { this.type = type; } },
-  }));
+      localStorage: {
+        getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+        setItem: (k, v) => storage.set(k, String(v)),
+        removeItem: (k) => storage.delete(k),
+      },
+      CustomEvent: class {
+        constructor(type) {
+          this.type = type;
+        }
+      },
+    }),
+  );
   return {
-    api: window.AppFont, props, attributes, events, storage,
+    api: window.AppFont,
+    props,
+    attributes,
+    events,
+    storage,
     fire: (key, newValue) => listeners.storage?.({ key, newValue }),
     fontsLoaded: () => fontListeners.loadingdone?.(),
   };
@@ -90,7 +106,10 @@ test('a change in another window reaches this one, and a font that arrives is an
 });
 
 test('at start the saved settings win over the copies', () => {
-  const storage = new Map([['axiboard.uiFont', 'inter'], ['axiboard.codeFont', 'firaCode']]);
+  const storage = new Map([
+    ['axiboard.uiFont', 'inter'],
+    ['axiboard.codeFont', 'firaCode'],
+  ]);
   const w = openWindow(storage);
   w.api.sync({ codeFont: 'vscode' });
   assert.equal(w.api.current('uiFont'), 'default');
@@ -101,8 +120,12 @@ test('at start the saved settings win over the copies', () => {
 test('the settings: the catalog offers the fonts the page has, global only, unknown values fall back', () => {
   const { api } = openWindow();
   for (const key of api.SETTINGS) {
-    const field = SettingsModel.FIELDS.find(f => f.key === key);
-    assert.deepEqual(field.choices.map(c => c.value), [...api.choices(key)], key);
+    const field = SettingsModel.FIELDS.find((f) => f.key === key);
+    assert.deepEqual(
+      field.choices.map((c) => c.value),
+      [...api.choices(key)],
+      key,
+    );
     assert.equal(field.default, 'default');
     for (const { value } of field.choices) assert.equal(SettingsModel.validateGlobalPatch({ [key]: value }).ok, true, `${key} ${value}`);
     assert.equal(SettingsModel.validateGlobalPatch({ [key]: 'comic' }).ok, false);
@@ -115,9 +138,9 @@ test('the settings: the catalog offers the fonts the page has, global only, unkn
 test('every font the app carries is declared by a sheet it ships, with its licence', () => {
   const sheet = read('app-font.css');
   const manifest = require('../package.json');
-  const imports = [...sheet.matchAll(/@import url\('([^']+)'\)/g)].map(m => path.join(PAGE_DIR, m[1]));
-  const declared = new Set(imports.flatMap(file => [...fs.readFileSync(file, 'utf8').matchAll(/font-family: '([^']+)'/g)].map(m => m[1])));
-  const wanted = [...source.matchAll(/'([^']+ Variable)'/g)].map(m => m[1]);
+  const imports = [...sheet.matchAll(/@import url\('([^']+)'\)/g)].map((m) => path.join(PAGE_DIR, m[1]));
+  const declared = new Set(imports.flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/font-family: '([^']+)'/g)].map((m) => m[1])));
+  const wanted = [...source.matchAll(/'([^']+ Variable)'/g)].map((m) => m[1]);
   assert.deepEqual([...declared].sort(), [...new Set(wanted)].sort());
   for (const file of imports) {
     const name = /@fontsource-variable\/[a-z-]+/.exec(file.split(path.sep).join('/'))[0];
@@ -126,7 +149,7 @@ test('every font the app carries is declared by a sheet it ships, with its licen
   }
 });
 
-const pages = fs.readdirSync(PAGES).filter(name => name.endsWith('.html') && read(name).includes('src="theme-boot.js"'));
+const pages = fs.readdirSync(PAGES).filter((name) => name.endsWith('.html') && read(name).includes('src="theme-boot.js"'));
 
 test('every page of the app loads the fonts in its head', () => {
   assert.ok(pages.length >= 7);
@@ -139,7 +162,7 @@ test('every page of the app loads the fonts in its head', () => {
 
 test('the style sheets draw every font from --ui-font or --mono-font', () => {
   // The PowerPoint preview is a sandboxed page, which cannot load the app's fonts.
-  const sheets = fs.readdirSync(PUBLIC).filter(name => name.endsWith('.css') && !['app-font.css', 'pptx-preview.css'].includes(name));
+  const sheets = fs.readdirSync(PUBLIC).filter((name) => name.endsWith('.css') && !['app-font.css', 'pptx-preview.css'].includes(name));
   const bare = [];
   for (const sheet of sheets) {
     for (const [declaration, value] of read(sheet).matchAll(/(?<![-\w])font(?:-family)?\s*:\s*([^;{}]+)/g)) {
@@ -155,7 +178,13 @@ test('the terminals keep their own font', () => {
     assert.ok(fonts && fonts.length, script);
     for (const font of fonts) assert.doesNotMatch(font, /var\(|AppFont/, script);
   }
-  const rules = read('app-font.css').replace(/\/\*[\s\S]*?\*\//g, '').split('}').filter(rule => /xterm|terminal/.test(rule));
+  const rules = read('app-font.css')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('}')
+    .filter((rule) => /xterm|terminal/.test(rule));
   // The one rule that names them gives them back what the page's rule takes away.
-  assert.deepEqual(rules.map(rule => rule.trim()), [':where(:root[data-code-font]) :where(.xterm) { font-variant-ligatures: normal;']);
+  assert.deepEqual(
+    rules.map((rule) => rule.trim()),
+    [':where(:root[data-code-font]) :where(.xterm) { font-variant-ligatures: normal;'],
+  );
 });

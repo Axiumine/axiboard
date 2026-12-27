@@ -26,7 +26,11 @@ const FORGET_WAIT_MS = 2 * 60 * 1000;
 /** The folders of the project whose graph is shared through the repository, as the patch says. */
 function shareAs(projectId: string, share: KnowledgeSettings['share'], patch: object): KnowledgeSettings['share'] {
   // The project folder is not a repository to share a graph through.
-  const folders = new Set(knowledgeFolders(projectId).filter(f => f.mode !== PROJECT_MODE).map(f => f.path));
+  const folders = new Set(
+    knowledgeFolders(projectId)
+      .filter((f) => f.mode !== PROJECT_MODE)
+      .map((f) => f.path),
+  );
   const next = { ...share };
   for (const [folder, on] of Object.entries(fieldsIn(patch))) {
     if (!folders.has(folder)) continue;
@@ -49,7 +53,11 @@ function patched(projectId: string, current: KnowledgeSettings, patch: unknown):
 /** Turned off: what Axiboard added to OpenCode's service for its folders goes, where it is certainly its own, and no other project with the graph on has the folder. */
 function graphTurnedOff(projectId: string): void {
   try {
-    deps.onGraphOff(projectId, knowledgeFolders(projectId).map(f => f.path), foldersWithGraph(projectId));
+    deps.onGraphOff(
+      projectId,
+      knowledgeFolders(projectId).map((f) => f.path),
+      foldersWithGraph(projectId),
+    );
   } catch (err) {
     deps.log.warn?.('[knowledge] could not take the graph away from OpenCode', messageIn(err));
   }
@@ -154,10 +162,13 @@ function autoIndex(projectId: string, folderPath: string): Promise<unknown> {
   const found = deps.client.refresh();
   if (!found || !found.ok) return memory.autoIndexing;
   const deletes = memory.forgetting;
-  memory.autoIndexing = memory.autoIndexing.then(() => deletes).then(() => {
-    if (!settingsFor(projectId).enabled || !folderRow(projectId, folderPath)) return null;
-    return index(projectId, folderPath, { wait: true });
-  }).catch((err: unknown) => deps.log.warn?.('[knowledge] could not index a folder that joined', folderPath, messageIn(err)));
+  memory.autoIndexing = memory.autoIndexing
+    .then(() => deletes)
+    .then(() => {
+      if (!settingsFor(projectId).enabled || !folderRow(projectId, folderPath)) return null;
+      return index(projectId, folderPath, { wait: true });
+    })
+    .catch((err: unknown) => deps.log.warn?.('[knowledge] could not index a folder that joined', folderPath, messageIn(err)));
   return memory.autoIndexing;
 }
 
@@ -175,8 +186,7 @@ export function folderChanged({ projectId, folder, change }: FolderChange = {}):
     // A worktree, or a folder inside another folder of the tab (whose graph
     // takes its files back), loses its graph once no project has it.
     if (folder.mode === 'worktree' || insideAnotherFolder(folderPath)) {
-      memory.forgetting = memory.forgetting.then(() => forgetFolder(projectId, folderPath))
-        .catch((err: unknown) => deps.log.warn?.('[knowledge] could not delete a folder\'s graph', folderPath, messageIn(err)));
+      memory.forgetting = memory.forgetting.then(() => forgetFolder(projectId, folderPath)).catch((err: unknown) => deps.log.warn?.("[knowledge] could not delete a folder's graph", folderPath, messageIn(err)));
     }
     reconcileSoon();
     return;
@@ -215,7 +225,9 @@ async function jobOver(folderPath: string): Promise<void> {
   let timer: unknown = null;
   await Promise.race([
     Promise.resolve(running.done).catch(() => {}),
-    new Promise<void>(r => { timer = deps.timers.setTimeout(r, FORGET_WAIT_MS); }),
+    new Promise<void>((r) => {
+      timer = deps.timers.setTimeout(r, FORGET_WAIT_MS);
+    }),
   ]);
   deps.timers.clearTimeout(timer);
 }
@@ -228,11 +240,15 @@ async function deleteGraph(name: string, folderPath: string): Promise<boolean> {
     await deps.client.call('delete_project', { project: name });
   } catch (err) {
     deps.log.warn?.('[knowledge] the graph stays for now', name, messageIn(err));
-    saveOrphans(orphans().filter(o => o.name !== name).concat({ name, path: folderPath }));
+    saveOrphans(
+      orphans()
+        .filter((o) => o.name !== name)
+        .concat({ name, path: folderPath }),
+    );
     return false;
   }
   memory.jobs.delete(folderPath);
-  saveOrphans(orphans().filter(o => o.name !== name));
+  saveOrphans(orphans().filter((o) => o.name !== name));
   return true;
 }
 
@@ -265,7 +281,7 @@ function staleFolders(): Stale[] {
   const stale: Stale[] = [];
   for (const project of deps.db.listProjects()) {
     const s = settingsFor(project.id);
-    const own = new Set(knowledgeFolders(project.id).map(f => f.path));
+    const own = new Set(knowledgeFolders(project.id).map((f) => f.path));
     for (const folder of Object.keys(s.names)) {
       if (own.has(folder)) continue;
       if (s.worktrees[folder] || !fs.existsSync(folder)) stale.push({ projectId: project.id, folder });
@@ -314,7 +330,7 @@ async function deleteOrphans(): Promise<number> {
   for (const orphan of orphans()) {
     // A folder took the name again in the meantime: that graph is in use.
     if (assignedNames().taken.has(orphan.name)) {
-      saveOrphans(orphans().filter(o => o.name !== orphan.name));
+      saveOrphans(orphans().filter((o) => o.name !== orphan.name));
       continue;
     }
     if (await deleteGraph(orphan.name, orphan.path || '')) deleted += 1;
@@ -337,7 +353,7 @@ export async function sweepOrphans() {
   let deleted = 0;
   if (appGraphs) {
     deleted += await sweepAppGraphs().catch((err: unknown) => {
-      deps.log.warn?.('[knowledge] sweep of the app\'s graphs', messageIn(err));
+      deps.log.warn?.("[knowledge] sweep of the app's graphs", messageIn(err));
       return 0;
     });
   }

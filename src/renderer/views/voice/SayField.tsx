@@ -19,13 +19,29 @@ export function SayField({ onSay }: Readonly<{ onSay: (text: string, startedAt: 
     setText('');
   };
   return (
-    <form className="voice-say" onSubmit={(event) => { event.preventDefault(); say(); }}>
+    <form
+      className="voice-say"
+      onSubmit={(event) => {
+        event.preventDefault();
+        say();
+      }}
+    >
       <input
-        type="text" className="ws-input" value={text} spellCheck={false} maxLength={4000}
-        aria-label="Tell Axiboard what to do" placeholder="Tell Axiboard what to do" onChange={(event) => { change(event.target.value); }}
+        type="text"
+        className="ws-input"
+        value={text}
+        spellCheck={false}
+        maxLength={4000}
+        aria-label="Tell Axiboard what to do"
+        placeholder="Tell Axiboard what to do"
+        onChange={(event) => {
+          change(event.target.value);
+        }}
       />
       <MicrophoneButton />
-      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!text.trim()}>Send</button>
+      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!text.trim()}>
+        Send
+      </button>
     </form>
   );
 }

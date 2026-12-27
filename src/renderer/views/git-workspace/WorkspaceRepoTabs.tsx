@@ -16,6 +16,8 @@ export interface WorkspaceRepoTabsProps extends RepoTabsProps {
 
 export function WorkspaceRepoTabs({ projectId, view, ...row }: WorkspaceRepoTabsProps): ReactElement | null {
   const inTab = hasGitBar(projectId);
-  useLayoutEffect(() => { if (inTab) publishRepoRow(projectId, view, row); });
+  useLayoutEffect(() => {
+    if (inTab) publishRepoRow(projectId, view, row);
+  });
   return inTab ? null : <RepoTabs {...row} />;
 }

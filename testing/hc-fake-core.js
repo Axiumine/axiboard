@@ -20,7 +20,7 @@ const { createHcEngine, frameBytes, KIND } = require(srcPaths.file('hc-engine'))
  * may fail it, or answer it as usual later with `go`.
  */
 function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 1, terminals = [], firstChannel = 5, onCall = () => false } = {}) {
-  const toEngine = new PassThrough();   // core stdout
+  const toEngine = new PassThrough(); // core stdout
   const fromEngine = new PassThrough(); // core stdin
   /** @type {HcCall[]} */
   const calls = [];
@@ -43,10 +43,17 @@ function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 
 
   /** @type {FakeCore} */
   const core = {
-    calls, frames, terminals, toEngine,
+    calls,
+    frames,
+    terminals,
+    toEngine,
     /** Send stream bytes on a terminal's channel; `withReply` packs them into one write. */
-    stream(address, bytes) { core.channelOf(address) && toEngine.write(frameBytes(core.channelOf(address) ?? 0, KIND.DATA, Buffer.from(bytes))); },
-    end(address, reason) { toEngine.write(frameBytes(core.channelOf(address) ?? 0, KIND.CLOSE, Buffer.from(JSON.stringify(reason)))); },
+    stream(address, bytes) {
+      core.channelOf(address) && toEngine.write(frameBytes(core.channelOf(address) ?? 0, KIND.DATA, Buffer.from(bytes)));
+    },
+    end(address, reason) {
+      toEngine.write(frameBytes(core.channelOf(address) ?? 0, KIND.CLOSE, Buffer.from(JSON.stringify(reason))));
+    },
     channelOf(address) {
       for (const [ch, a] of channels) {
         if (a === address) return ch;
@@ -64,8 +71,14 @@ function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 
 
   function answer(/** @type {HcCall} */ { id, method, params }) {
     switch (method) {
-      case 'hello': framed = false; reply(id, { framed: true, generation, core: { version: '0.1.21' } }); framed = true; break;
-      case 'events.subscribe': reply(id, { seq: 0, terminals: [], channel: 1 }); break;
+      case 'hello':
+        framed = false;
+        reply(id, { framed: true, generation, core: { version: '0.1.21' } });
+        framed = true;
+        break;
+      case 'events.subscribe':
+        reply(id, { seq: 0, terminals: [], channel: 1 });
+        break;
       case 'terminal.run': {
         const address = `t${nextT++}`;
         const size = present(params.size);
@@ -74,7 +87,7 @@ function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 
         break;
       }
       case 'terminal.attach': {
-        const t = terminals.find(x => x.address === params.terminal);
+        const t = terminals.find((x) => x.address === params.terminal);
         if (!t) return fail(id, 'not_found', `no terminal ${params.terminal}`);
         const channel = nextChannel++;
         channels.set(channel, t.address);
@@ -84,15 +97,20 @@ function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 
         toEngine.write(Buffer.concat([frameBytes(0, KIND.DATA, Buffer.from(text)), ...(paint ? [frameBytes(channel, KIND.DATA, Buffer.from(paint))] : [])]));
         break;
       }
-      case 'terminal.list': reply(id, { terminals: terminals.filter(t => Object.entries(params.labels || {}).every(([k, v]) => t.labels?.[k] === v)), hidden_finished: 0, machines: [] }); break;
+      case 'terminal.list':
+        reply(id, { terminals: terminals.filter((t) => Object.entries(params.labels || {}).every(([k, v]) => t.labels?.[k] === v)), hidden_finished: 0, machines: [] });
+        break;
       case 'terminal.kill': {
-        const t = terminals.find(x => x.address === params.terminal);
+        const t = terminals.find((x) => x.address === params.terminal);
         reply(id, { ...t, state: 'finished', reason: 'killed' });
         core.end(present(t).address, { reason: 'killed', exit_code: null, signal: 1 });
         break;
       }
-      case 'terminal.label': reply(id, {}); break;
-      default: reply(id, {});
+      case 'terminal.label':
+        reply(id, {});
+        break;
+      default:
+        reply(id, {});
     }
   }
 
@@ -127,7 +145,6 @@ function fakeCore(/** @type {import('./hc-fake').CoreOptions} */ { generation = 
   return core;
 }
 
-
 /** What the protocol promises to have sent. @template T @param {T | undefined} value */
 function present(value) {
   if (value === undefined) throw new TypeError('the call carries no such part');
@@ -142,7 +159,9 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 // test fires, and every wait gives up after some turns of the event loop: a
 // reconnection that never ends is a failed test, not one that hangs.
 
-const turns = async (n = 20) => { for (let i = 0; i < n; i += 1) await new Promise(r => setImmediate(r)); };
+const turns = async (n = 20) => {
+  for (let i = 0; i < n; i += 1) await new Promise((r) => setImmediate(r));
+};
 /** @typedef {import('./hc-fake').Outcome} Outcome */
 // Turns of the event loop until a deadline (setTimeout may be mocked here, Date.now is not):
 // the engine's streams and the processes it starts take more turns on a loaded machine.
@@ -155,7 +174,14 @@ async function soon(/** @type {() => unknown} */ fn, /** @type {string} */ what)
 function follow(/** @type {Promise<unknown>} */ promise, /** @type {string} */ what) {
   /** @type {Outcome | null} */
   let result = null;
-  promise.then(value => { result = { value }; }, (/** @type {unknown} */ error) => { result = { error }; });
+  promise.then(
+    (value) => {
+      result = { value };
+    },
+    (/** @type {unknown} */ error) => {
+      result = { error };
+    },
+  );
   return async () => {
     await soon(() => result, `${what} never ended`);
     return result ?? {};
@@ -167,16 +193,16 @@ function follow(/** @type {Promise<unknown>} */ promise, /** @type {string} */ w
  * first is 0): the options of fakeCore, 'ends' (before it answers hello),
  * 'silent' (never answers) or 'throws'. One without a plan works.
  */
-async function reconnectingEngine(
-  /** @type {import('node:test').TestContext} */ t,
-  /** @type {import('./hc-fake').Plan[]} */ plans = [],
-  /** @type {import('./hc-fake').EngineOptions} */ options = {},
-) {
+async function reconnectingEngine(/** @type {import('node:test').TestContext} */ t, /** @type {import('./hc-fake').Plan[]} */ plans = [], /** @type {import('./hc-fake').EngineOptions} */ options = {}) {
   /** @type {(() => unknown)[]} */
   const timers = [];
   /** @type {number[]} */
   const delays = [];
-  t.mock.method(globalThis, 'setTimeout', (/** @type {() => unknown} */ fn, /** @type {number} */ ms) => { timers.push(fn); delays.push(ms); return fn; });
+  t.mock.method(globalThis, 'setTimeout', (/** @type {() => unknown} */ fn, /** @type {number} */ ms) => {
+    timers.push(fn);
+    delays.push(ms);
+    return fn;
+  });
   /** @type {import('./hc-fake').TerminalRecord[]} */
   const terminals = [];
   /** @type {import('./hc-fake').Connection[]} */
@@ -188,16 +214,30 @@ async function reconnectingEngine(
   const connect = () => {
     const plan = plans[connections.length];
     const n = connections.length;
-    if (plan === 'throws') { connections.push({ calls: [], frames: [], killed: false }); throw new Error('cannot connect'); }
+    if (plan === 'throws') {
+      connections.push({ calls: [], frames: [], killed: false });
+      throw new Error('cannot connect');
+    }
     const core = fakeCore({ terminals, ...(typeof plan === 'object' ? plan : {}) });
     const stdio = plan === 'ends' || plan === 'silent' ? { input: new PassThrough().resume(), output: new PassThrough() } : core.connect();
     if (plan === 'ends') setImmediate(() => stdio.output.end());
     connections.push(Object.assign(core, { killed: false, drop: () => stdio.output.end() }));
-    return { ...stdio, kill() { connections[n].killed = true; } };
+    return {
+      ...stdio,
+      kill() {
+        connections[n].killed = true;
+      },
+    };
   };
-  const engine = await createHcEngine({ connect, log: { ...quiet, info: text => logged.push(text), warn: text => warned.push(text) }, ...options });
+  const engine = await createHcEngine({ connect, log: { ...quiet, info: (text) => logged.push(text), warn: (text) => warned.push(text) }, ...options });
   return {
-    engine, terminals, connections, timers, delays, logged, warned,
+    engine,
+    terminals,
+    connections,
+    timers,
+    delays,
+    logged,
+    warned,
     /** A terminal, attached on the latest connection, with its output and its exits. */
     async open(/** @type {Record<string, unknown>} */ labels = {}) {
       /** @type {string[]} */
@@ -205,8 +245,8 @@ async function reconnectingEngine(
       /** @type {import('./hc-fake').ExitInfo[]} */
       const exits = [];
       const pty = Object.assign(engine.spawn('/bin/sh', [], { cwd: '/', labels }), { out, exits });
-      pty.onData(text => pty.out.push(text));
-      pty.onExit(info => pty.exits.push(info));
+      pty.onData((text) => pty.out.push(text));
+      pty.onExit((info) => pty.exits.push(info));
       await soon(() => pty.channel !== null, 'the terminal is attached');
       return pty;
     },
@@ -225,7 +265,7 @@ async function reconnectingEngine(
     /** The calls connection n got after its hello, as 'method address'. */
     callsOn: (/** @type {number} */ n) => connections[n].calls.slice(2).map(({ method, params }) => `${method.replace('terminal.', '')} ${params.terminal || params.labels?.sid || ''}`.trim()),
     /** What was typed on connection n, as [channel, text]. */
-    typedOn: (/** @type {number} */ n) => connections[n].frames.filter(f => f.kind === KIND.DATA).map(f => [f.channel, f.payload.toString()]),
+    typedOn: (/** @type {number} */ n) => connections[n].frames.filter((f) => f.kind === KIND.DATA).map((f) => [f.channel, f.payload.toString()]),
     /** The reconnection is over: a request made now is answered. */
     async reconnected() {
       assert.equal((await follow(engine._call('probe'), 'a request after the reconnection')()).error, undefined);

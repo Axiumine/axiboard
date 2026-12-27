@@ -10,7 +10,15 @@ const mockBlocks = jest.fn<(gesture: unknown) => void>();
 jest.mock('@/shell/words', () => ({ ON_COMPUTER: true }));
 jest.mock('react-native-gesture-handler', () => {
   const gesture = (): object => {
-    const one: object = new Proxy({}, { get: (_target, name) => (value: unknown) => { if (name === 'blocksExternalGesture') mockBlocks(value); return one; } });
+    const one: object = new Proxy(
+      {},
+      {
+        get: (_target, name) => (value: unknown) => {
+          if (name === 'blocksExternalGesture') mockBlocks(value);
+          return one;
+        },
+      },
+    );
     return one;
   };
   return { Gesture: { Pan: gesture, Tap: gesture, Race: gesture }, PointerType: {} };

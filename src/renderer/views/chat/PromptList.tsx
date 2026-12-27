@@ -45,6 +45,26 @@ function useListFocus(loadingEarlier: boolean) {
   return list;
 }
 
+/** The keys of the panel: the arrows, Home and End move between the requests; Escape and Tab past an end leave. */
+function onListKey(event: KeyboardEvent<HTMLDivElement>, leave: () => void): void {
+  // Tab out of the panel closes it; the focus goes on from its button.
+  if (event.key === 'Tab') {
+    if (tabsOut(event)) leave();
+    return;
+  }
+  const move = MOVES[event.key];
+  if (event.key !== 'Escape' && !move) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!move) {
+    leave();
+    return;
+  }
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('.chat-prompt')];
+  const at = rows.findIndex((row) => row === event.currentTarget.ownerDocument.activeElement);
+  rows.at(move(at, rows.length))?.focus();
+}
+
 export function PromptList({ anchor, prompts, earlier, loadingEarlier, onLoadEarlier, onPick, onClose }: PromptListProps) {
   const list = useListFocus(loadingEarlier);
   /** Closed from the keyboard or by a choice: the focus goes back to its button. */
@@ -52,37 +72,35 @@ export function PromptList({ anchor, prompts, earlier, loadingEarlier, onLoadEar
     onClose();
     anchor.focus({ preventScroll: true });
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    // Tab out of the panel closes it; the focus goes on from its button.
-    if (event.key === 'Tab') {
-      if (tabsOut(event)) leave();
-      return;
-    }
-    const move = MOVES[event.key];
-    if (event.key !== 'Escape' && !move) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!move) { leave(); return; }
-    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('.chat-prompt')];
-    const at = rows.findIndex((row) => row === event.currentTarget.ownerDocument.activeElement);
-    rows.at(move(at, rows.length))?.focus();
-  };
   const now = Date.now();
   return (
     <Popover className="chat-prompts" anchor={anchor} onClose={onClose} closeOnEscape>
-      <div className="chat-prompts-list" role="dialog" aria-label="Prompts" tabIndex={-1} ref={list} onKeyDown={onKeyDown}>
+      <div className="chat-prompts-list" role="dialog" aria-label="Prompts" tabIndex={-1} ref={list} onKeyDown={(event) => onListKey(event, leave)}>
         {earlier > 0 ? (
           <div className="chat-prompts-missing">
             <div>This list is not complete: older prompts may be in messages not loaded yet.</div>
             {onLoadEarlier ? <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={onLoadEarlier} /> : null}
           </div>
         ) : null}
-        {prompts.length ? prompts.map((prompt) => (
-          <button key={prompt.id} type="button" className="chat-prompt" title={prompt.label} onClick={() => { onPick(prompt.id); leave(); }}>
-            <span className="chat-prompt-text">{prompt.label}</span>
-            {prompt.time === undefined ? null : <span className="chat-faint">{timeLabel(prompt.time, now)}</span>}
-          </button>
-        )) : <div className="chat-prompts-none">No prompts in the messages loaded.</div>}
+        {prompts.length ? (
+          prompts.map((prompt) => (
+            <button
+              key={prompt.id}
+              type="button"
+              className="chat-prompt"
+              title={prompt.label}
+              onClick={() => {
+                onPick(prompt.id);
+                leave();
+              }}
+            >
+              <span className="chat-prompt-text">{prompt.label}</span>
+              {prompt.time === undefined ? null : <span className="chat-faint">{timeLabel(prompt.time, now)}</span>}
+            </button>
+          ))
+        ) : (
+          <div className="chat-prompts-none">No prompts in the messages loaded.</div>
+        )}
       </div>
     </Popover>
   );

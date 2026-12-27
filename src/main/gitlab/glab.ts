@@ -26,7 +26,6 @@ import { buildPtyEnv } from '../pty-env';
 import { fieldOf, fieldsIn, isObject } from '../../common/unknown-values';
 import { narrowed } from '../../common/narrow';
 
-
 /** Which glab ran: its path and where it came from (locateGlab). */
 export type GlabLocation = CliLocation;
 
@@ -164,7 +163,9 @@ function collect(child: ChildProcessWithoutNullStreams, stop: (err: Error) => vo
     if (got.size > MAX_OUTPUT_BYTES) stop(new Error('glab answered with more data than the app reads'));
     else got.out.push(chunk);
   });
-  child.stderr.on('data', (chunk: Buffer) => { if (got.errOut.length < 256) got.errOut.push(chunk); });
+  child.stderr.on('data', (chunk: Buffer) => {
+    if (got.errOut.length < 256) got.errOut.push(chunk);
+  });
   return got;
 }
 
@@ -192,7 +193,10 @@ function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT
       return;
     }
     let failure: Error | null = null;
-    const stop = (err: Error) => { failure ||= err; child.kill('SIGTERM'); };
+    const stop = (err: Error) => {
+      failure ||= err;
+      child.kill('SIGTERM');
+    };
     const timer = setTimeout(() => stop(new Error(`glab did not answer within ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
     const got = collect(child, stop);
     child.on('error', (err) => {
@@ -201,7 +205,10 @@ function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (failure) { reject(failure); return; }
+      if (failure) {
+        reject(failure);
+        return;
+      }
       resolve(resultOf(got, code, glab, binary));
     });
     child.stdin.on('error', () => {});
@@ -211,14 +218,16 @@ function defaultRunGlab(args: string[], { input = null, timeoutMs = READ_TIMEOUT
 
 /** glab's text for a person: no colour codes, no "glab:" prefix, one line per message. */
 export function cleanGlabText(text?: string | null): string {
-  return (text || '')
-    // eslint-disable-next-line no-control-regex -- the escape character that starts a colour code
-    .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
-    .split('\n')
-    .map(line => line.replace(/^\s*glab:\s*/, '').trim())
-    // glab boxes an error that has no HTTP status under a title of its own
-    .filter(line => line !== '' && line !== 'ERROR')
-    .join('\n');
+  return (
+    (text || '')
+      // eslint-disable-next-line no-control-regex -- the escape character that starts a colour code
+      .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
+      .split('\n')
+      .map((line) => line.replace(/^\s*glab:\s*/, '').trim())
+      // glab boxes an error that has no HTTP status under a title of its own
+      .filter((line) => line !== '' && line !== 'ERROR')
+      .join('\n')
+  );
 }
 
 const NETWORK = /no such host|dial tcp|connection refused|connection reset|timed out|x509|certificate|tls:|network is unreachable|EAI_AGAIN/i;
@@ -235,7 +244,7 @@ function signIn(result: { glab?: GlabLocation | null }, host: string | undefined
 
 /** What GitLab says when something "has already been taken", without its status code and its "Not Found", or null. */
 function takenSaid(text: string): string | null {
-  const line = text.split('\n').find(one => one.includes('has already been taken'));
+  const line = text.split('\n').find((one) => one.includes('has already been taken'));
   if (!line) return null;
   const end = line.indexOf(' Not Found');
   const said = (end < 0 ? line : line.slice(0, end)).trim();
@@ -261,7 +270,14 @@ export function glabFailure(result: GlabResult, host?: string): GlabError {
   if (/\(HTTP 429\)|Too Many Requests|Retry later|rate limit/i.test(text)) {
     return { error: 'GitLab asked the app to slow down (too many requests). Try again in a minute.', code: 'rate-limited' };
   }
-  if (isNetworkFailure(text)) return { error: `GitLab could not be reached: ${text.split('\n').filter(line => NETWORK.test(line)).join(' ')}`, code: 'network' };
+  if (isNetworkFailure(text))
+    return {
+      error: `GitLab could not be reached: ${text
+        .split('\n')
+        .filter((line) => NETWORK.test(line))
+        .join(' ')}`,
+      code: 'network',
+    };
   return { error: text.split('\n')[0] || `glab stopped with exit code ${result.code}`, code: 'glab-failed' };
 }
 

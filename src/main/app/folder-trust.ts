@@ -23,7 +23,10 @@ export interface FolderTrustDeps {
  * user's answer about a folder is one, whatever account a session there has.
  */
 function claudeConfigFiles({ claudeAccounts }: FolderTrustDeps): string[] {
-  return claudeAccounts.each(id => claudeAccounts.configFile(id)).filter(({ id, path: file }) => id === 'default' || fs.existsSync(file)).map(entry => entry.path);
+  return claudeAccounts
+    .each((id) => claudeAccounts.configFile(id))
+    .filter(({ id, path: file }) => id === 'default' || fs.existsSync(file))
+    .map((entry) => entry.path);
 }
 
 /** recordTrust or renewTrust of claude-trust.ts. */
@@ -40,7 +43,7 @@ async function recordFolderTrust(deps: FolderTrustDeps, folders: string[], recor
 }
 
 function question(untrusted: string[]): MessageBoxOptions {
-  const shown = untrusted.slice(0, 8).map(d => `• ${d}`);
+  const shown = untrusted.slice(0, 8).map((d) => `• ${d}`);
   if (untrusted.length > shown.length) shown.push(`+ ${untrusted.length - shown.length} more`);
   return {
     type: 'question' as const,
@@ -48,31 +51,34 @@ function question(untrusted: string[]): MessageBoxOptions {
     defaultId: 0,
     cancelId: 1,
     noLink: true,
-    message: untrusted.length === 1
-      ? 'Trust this attached folder for Claude Code?'
-      : `Trust these ${untrusted.length} attached folders for Claude Code?`,
+    message: untrusted.length === 1 ? 'Trust this attached folder for Claude Code?' : `Trust these ${untrusted.length} attached folders for Claude Code?`,
     detail: `${shown.join('\n')}\n\nClaude Code asks about attached folders it does not trust in every new session. Trusting them here records the answer once, as starting Claude Code in each folder and trusting it would, and the session starts without asking.`,
   };
 }
 
 async function askAndRecord(deps: FolderTrustDeps, win: BrowserWindow | null | undefined, dirs: string[]): Promise<void> {
-  const perAccount = await Promise.all(claudeConfigFiles(deps).map(file => claudeTrust.untrustedFolders(dirs, { file })));
+  const perAccount = await Promise.all(claudeConfigFiles(deps).map((file) => claudeTrust.untrustedFolders(dirs, { file })));
   const untrusted = [...new Set(perAccount.flat())];
   if (!untrusted.length) return;
   const options = question(untrusted);
-  const { response } = win && !win.isDestroyed()
-    ? await deps.dialog.showMessageBox(win, options)
-    : await deps.dialog.showMessageBox(options);
+  const { response } = win && !win.isDestroyed() ? await deps.dialog.showMessageBox(win, options) : await deps.dialog.showMessageBox(options);
   if (response !== 0) return;
   await recordFolderTrust(deps, untrusted);
 }
 
-export function createFolderTrust(deps: FolderTrustDeps) {
-  const { listProjectFolders, log } = deps;
-
-  function projectFolderPaths(projectId: string): string[] {
-    try { return listProjectFolders(projectId).map(f => f.path); } catch { return []; }
+/** The paths of a project's attached folders; none when the database cannot be read. */
+function folderPaths({ listProjectFolders }: FolderTrustDeps, projectId: string): string[] {
+  try {
+    return listProjectFolders(projectId).map((f) => f.path);
+  } catch {
+    return [];
   }
+}
+
+export function createFolderTrust(deps: FolderTrustDeps) {
+  const { log } = deps;
+
+  const projectFolderPaths = (projectId: string): string[] => folderPaths(deps, projectId);
 
   function trustFolders(folders: (string | null | undefined)[] | null | undefined) {
     const list = [...new Set((folders || []).filter((f): f is string => Boolean(f)))];
@@ -85,7 +91,7 @@ export function createFolderTrust(deps: FolderTrustDeps) {
     return async (id: string, ...args: A): Promise<Awaited<R>> => {
       const before = new Set(projectFolderPaths(id));
       const result = await fn(id, ...args);
-      if (!(isObject(result) && result.error)) trustFolders(projectFolderPaths(id).filter(p => !before.has(p)));
+      if (!(isObject(result) && result.error)) trustFolders(projectFolderPaths(id).filter((p) => !before.has(p)));
       return result;
     };
   }

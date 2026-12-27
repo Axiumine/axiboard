@@ -39,21 +39,25 @@ test('ghTarget names the GitHub CLI build of each Mac, Linux and Windows', () =>
   assert.equal(assetName(ghTarget('linux', 'x64'), '2.105.0'), 'gh_2.105.0_linux_amd64.tar.gz');
 });
 
-test('checksumFor reads the release\'s checksums file', () => {
-  const sums = [
-    `${'a'.repeat(64)}  gh_2.105.0_linux_amd64.tar.gz`,
-    `${'B'.repeat(64)}  gh_2.105.0_macOS_arm64.zip`,
-    '',
-  ].join('\n');
+test("checksumFor reads the release's checksums file", () => {
+  const sums = [`${'a'.repeat(64)}  gh_2.105.0_linux_amd64.tar.gz`, `${'B'.repeat(64)}  gh_2.105.0_macOS_arm64.zip`, ''].join('\n');
   assert.equal(checksumFor(sums, 'gh_2.105.0_macOS_arm64.zip'), 'b'.repeat(64));
   assert.equal(checksumFor(sums, 'gh_2.105.0_linux_amd64.tar.gz'), 'a'.repeat(64));
   assert.equal(checksumFor(sums, 'gh_2.105.0_macOS_amd64.zip'), null);
 });
 
-test('afterPack puts the arch\'s gh in the app as bin/gh, executable, with its licence', async () => {
+test("afterPack puts the arch's gh in the app as bin/gh, executable, with its licence", async () => {
   const { context, appOutDir, fetched } = packed('darwin', 3);
   const asked = [];
-  const dest = await afterPack(context, { fetchBinary: async (target) => { asked.push(target.name); return fetched; }, latest: async () => null, env: {}, log: () => {} });
+  const dest = await afterPack(context, {
+    fetchBinary: async (target) => {
+      asked.push(target.name);
+      return fetched;
+    },
+    latest: async () => null,
+    env: {},
+    log: () => {},
+  });
   const bin = path.join(appOutDir, 'Axiboard.app', 'Contents', 'Resources', 'bin');
   assert.deepEqual(asked, ['macOS_arm64']);
   assert.equal(dest, path.join(bin, 'gh'));
@@ -63,16 +67,16 @@ test('afterPack puts the arch\'s gh in the app as bin/gh, executable, with its l
 
 test('afterPack puts gh.exe in a Windows app and gh in a Linux one', async () => {
   const win = packed('win32', 1);
-  assert.equal(await afterPack(win.context, { fetchBinary: async () => win.fetched, latest: async () => null, env: {}, log: () => {} }),
-    path.join(win.appOutDir, 'resources', 'bin', 'gh.exe'));
+  assert.equal(await afterPack(win.context, { fetchBinary: async () => win.fetched, latest: async () => null, env: {}, log: () => {} }), path.join(win.appOutDir, 'resources', 'bin', 'gh.exe'));
   const linux = packed('linux', 1);
-  assert.equal(await afterPack(linux.context, { fetchBinary: async () => linux.fetched, latest: async () => null, env: {}, log: () => {} }),
-    path.join(linux.appOutDir, 'resources', 'bin', 'gh'));
+  assert.equal(await afterPack(linux.context, { fetchBinary: async () => linux.fetched, latest: async () => null, env: {}, log: () => {} }), path.join(linux.appOutDir, 'resources', 'bin', 'gh'));
 });
 
 test('afterPack stops the build when gh cannot be fetched, unless it is left out on purpose', async () => {
   const { context } = packed('linux', 1);
-  const failing = async () => { throw new Error('offline'); };
+  const failing = async () => {
+    throw new Error('offline');
+  };
   await assert.rejects(afterPack(context, { fetchBinary: failing, env: {}, log: () => {} }), /linux_amd64.*offline.*AXIBOARD_SKIP_GH/s);
   assert.equal(await afterPack(context, { fetchBinary: failing, env: { AXIBOARD_SKIP_GH: '1' }, log: () => {} }), null);
 });
@@ -91,10 +95,13 @@ test('afterPack says when GitHub has a newer gh, as a warning in GitHub Actions'
   const options = { fetchBinary: async () => fetched, latest: async () => '9.9.9', log: (line) => lines.push(line) };
   await afterPack(context, { ...options, env: {} });
   await afterPack(context, { ...options, env: { GITHUB_ACTIONS: 'true' } });
-  assert.match(lines.find(l => l.includes('9.9.9')), new RegExp(`gh 9\\.9\\.9 is out, the app carries ${GH_VERSION.replace(/\./g, '\\.')}`));
-  assert.ok(lines.some(l => l.startsWith('::warning::gh 9.9.9 is out')));
+  assert.match(
+    lines.find((l) => l.includes('9.9.9')),
+    new RegExp(`gh 9\\.9\\.9 is out, the app carries ${GH_VERSION.replace(/\./g, '\\.')}`),
+  );
+  assert.ok(lines.some((l) => l.startsWith('::warning::gh 9.9.9 is out')));
   lines.length = 0;
   await afterPack(context, { ...options, latest: async () => GH_VERSION, env: {} });
   await afterPack(context, { ...options, latest: async () => null, env: {} });
-  assert.equal(lines.filter(l => l.includes('is out')).length, 0);
+  assert.equal(lines.filter((l) => l.includes('is out')).length, 0);
 });

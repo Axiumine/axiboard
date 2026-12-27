@@ -5,12 +5,24 @@
 import type { DirEntryAnswer, SearchFilesAnswer, TimelineAnswer, TimelineEntryAnswer } from '../../../common/ipc/types';
 
 export type DirEntry = DirEntryAnswer;
-export interface CachedListing { at: number; entries: DirEntry[]; error: string | null }
+export interface CachedListing {
+  at: number;
+  entries: DirEntry[];
+  error: string | null;
+}
 export type TimelineEntry = TimelineEntryAnswer;
 /** A commit as a row of the Timeline says it. */
 export type TimelineItem = TimelineEntry & { meta: string };
 export type TimelineData = TimelineAnswer;
-export interface Timeline { rel: string; name: string; isDir: boolean; data: TimelineData | null; error: string | null; request: number; loading?: boolean }
+export interface Timeline {
+  rel: string;
+  name: string;
+  isDir: boolean;
+  data: TimelineData | null;
+  error: string | null;
+  request: number;
+  loading?: boolean;
+}
 
 /** What a root's tree keeps. */
 export interface FilesState {
@@ -29,13 +41,34 @@ export interface FilesState {
   search?: SearchState;
 }
 
-export interface FilesUi { root: string; roots: Map<string, FilesState>; view?: string; lastSearch?: Partial<SearchState> }
+export interface FilesUi {
+  root: string;
+  roots: Map<string, FilesState>;
+  view?: string;
+  lastSearch?: Partial<SearchState>;
+}
 
 /** What a root's search keeps: the form, the results and the bookkeeping of the run. */
 export interface SearchState {
-  query: string; replace: string; matchCase: boolean; wholeWord: boolean; isRegex: boolean; preserveCase: boolean;
-  include: string; exclude: string; includeIgnored: boolean; showReplace: boolean; showDetails: boolean;
-  results: SearchFilesAnswer | null; error: string; notice: string; running: boolean; request: number;
-  collapsed: Set<string>; shown: number; timer: ReturnType<typeof setTimeout> | null;
-  pending?: boolean; focusOnRender?: boolean;
+  query: string;
+  replace: string;
+  matchCase: boolean;
+  wholeWord: boolean;
+  isRegex: boolean;
+  preserveCase: boolean;
+  include: string;
+  exclude: string;
+  includeIgnored: boolean;
+  showReplace: boolean;
+  showDetails: boolean;
+  results: SearchFilesAnswer | null;
+  error: string;
+  notice: string;
+  running: boolean;
+  request: number;
+  collapsed: Set<string>;
+  shown: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  pending?: boolean;
+  focusOnRender?: boolean;
 }

@@ -58,7 +58,7 @@ function parseFrontmatter(content: string): { meta: Frontmatter; body: string } 
     if (currentKey && line.match(/^\s+/) && line.includes(':')) {
       const m = line.match(/^\s+([^:]+):\s*(.*)$/);
       if (m && !m[1].trim().startsWith('#')) {
-        const group = nested[currentKey] ??= {};
+        const group = (nested[currentKey] ??= {});
         group[m[1].trim()] = m[2].trim();
       }
       continue;
@@ -89,7 +89,7 @@ function cronFieldMatches(field: string, value: number): boolean {
     return value % step === 0;
   }
   if (field.includes(',')) {
-    return field.split(',').some(f => cronFieldMatches(f.trim(), value));
+    return field.split(',').some((f) => cronFieldMatches(f.trim(), value));
   }
   if (field.includes('-')) {
     const [lo, hi] = field.split('-').map(Number);
@@ -105,13 +105,7 @@ function cronMatches(cronExpr: string, now: Date): boolean {
   const parts = cronExpr.trim().split(/\s+/);
   if (!isFive(parts)) return false;
   const [minute, hour, dom, month, dow] = parts;
-  return (
-    cronFieldMatches(minute, now.getMinutes()) &&
-    cronFieldMatches(hour, now.getHours()) &&
-    cronFieldMatches(dom, now.getDate()) &&
-    cronFieldMatches(month, now.getMonth() + 1) &&
-    cronFieldMatches(dow, now.getDay())
-  );
+  return cronFieldMatches(minute, now.getMinutes()) && cronFieldMatches(hour, now.getHours()) && cronFieldMatches(dom, now.getDate()) && cronFieldMatches(month, now.getMonth() + 1) && cronFieldMatches(dow, now.getDay());
 }
 
 /**
@@ -149,7 +143,7 @@ function cwdIn(head: string): string | null {
 /** Read a project folder's first JSONL just enough to extract its cwd. */
 function readProjectPathFromJsonl(folderPath: string): string | null {
   try {
-    const jsonlFiles = readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
+    const jsonlFiles = readdirSync(folderPath).filter((f) => f.endsWith('.jsonl'));
     for (const jf of jsonlFiles) {
       // Head only: legacy schedule import scans every project folder, and a
       // session .jsonl can be hundreds of MB.
@@ -167,11 +161,16 @@ function readSchedule(commandsDir: string, file: string, at: { projectPath: stri
   if (!meta.cron || !body) return null;
   // Disabled files are imported too, as schedules that are off.
   return {
-    file, filePath: join(commandsDir, file),
-    projectPath: at.projectPath, folder: at.folder,
-    name: meta.name || file, cron: meta.cron, enabled: meta.enabled !== 'false',
+    file,
+    filePath: join(commandsDir, file),
+    projectPath: at.projectPath,
+    folder: at.folder,
+    name: meta.name || file,
+    cron: meta.cron,
+    enabled: meta.enabled !== 'false',
     slug: meta.slug || file.replace(/^schedule-/, '').replace(/\.md$/, ''),
-    cli: meta.cli || {}, prompt: body,
+    cli: meta.cli || {},
+    prompt: body,
   };
 }
 
@@ -181,7 +180,7 @@ function schedulesOf(projectPath: string, folder: string, log?: ScanLog | null):
   const commandsDir = join(projectPath, '.claude', 'commands');
   try {
     if (!existsSync(commandsDir)) return schedules;
-    const files = readdirSync(commandsDir).filter(f => f.startsWith('schedule-') && f.endsWith('.md'));
+    const files = readdirSync(commandsDir).filter((f) => f.startsWith('schedule-') && f.endsWith('.md'));
     for (const file of files) {
       try {
         const schedule = readSchedule(commandsDir, file, { projectPath, folder });
@@ -199,8 +198,7 @@ function scanSchedules(log?: ScanLog | null): LegacySchedule[] {
   const schedules: LegacySchedule[] = [];
   try {
     if (!existsSync(PROJECTS_DIR)) return schedules;
-    const folders = readdirSync(PROJECTS_DIR, { withFileTypes: true })
-      .filter(d => d.isDirectory());
+    const folders = readdirSync(PROJECTS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory());
 
     // Prefer the cached folder→projectPath mapping; only read JSONLs for
     // folders genuinely missing from the cache. This avoids re-reading 4KB of

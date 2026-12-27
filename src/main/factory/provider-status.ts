@@ -36,12 +36,15 @@ function createCodexStatus(deps: ProviderStatusDeps): { get: () => CodexStatus; 
   const refresh = (): void => {
     probing = true;
     readAt = deps.now();
-    running = deps.probe().then(settle, (err: unknown) => {
-      deps.log(`factory: codex: ${err instanceof Error ? err.message : String(err)}`);
-    }).finally(() => {
-      probing = false;
-      probed = true;
-    });
+    running = deps
+      .probe()
+      .then(settle, (err: unknown) => {
+        deps.log(`factory: codex: ${err instanceof Error ? err.message : String(err)}`);
+      })
+      .finally(() => {
+        probing = false;
+        probed = true;
+      });
   };
   const get = (): CodexStatus => {
     if (!probing && (readAt === null || deps.now() - readAt >= (deps.maxAgeMs ?? MAX_AGE_MS))) refresh();

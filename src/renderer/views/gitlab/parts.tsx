@@ -4,9 +4,15 @@
 import type { ReactElement, ReactNode } from 'react';
 
 export const Empty = ({ title, children }: Readonly<{ title: string; children?: ReactNode }>): ReactElement => (
-  <div className="git-empty-state"><div className="git-empty-title">{title}</div><div>{children}</div></div>
+  <div className="git-empty-state">
+    <div className="git-empty-title">{title}</div>
+    <div>{children}</div>
+  </div>
 );
 
 export const Reading = ({ what }: Readonly<{ what: string }>): ReactElement => (
-  <div className="git-loading"><span className="git-loading-dot"></span>{`Reading ${what}…`}</div>
+  <div className="git-loading">
+    <span className="git-loading-dot"></span>
+    {`Reading ${what}…`}
+  </div>
 );

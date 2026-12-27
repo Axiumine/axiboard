@@ -34,7 +34,11 @@ export function Marked({ text, marks }: { text: string; marks?: readonly FindMar
   marks.forEach((mark, i) => {
     if (mark.from < at || mark.to > text.length) return;
     if (mark.from > at) parts.push(text.slice(at, mark.from));
-    parts.push(<Text key={i} style={mark.active ? styles.active : styles.match}>{text.slice(mark.from, mark.to)}</Text>);
+    parts.push(
+      <Text key={i} style={mark.active ? styles.active : styles.match}>
+        {text.slice(mark.from, mark.to)}
+      </Text>,
+    );
     at = mark.to;
   });
   if (at < text.length) parts.push(text.slice(at));
@@ -44,7 +48,11 @@ export function Marked({ text, marks }: { text: string; marks?: readonly FindMar
 /** A text that marks its find matches: `markKey` names it (chat-find's keys). */
 export function MarkedText({ markKey, text, ...props }: { markKey: string; text: string } & ComponentProps<typeof Text>) {
   const marks = useFindMarks(markKey);
-  return <Text {...props}><Marked text={text} marks={marks} /></Text>;
+  return (
+    <Text {...props}>
+      <Marked text={text} marks={marks} />
+    </Text>
+  );
 }
 
 const styles = StyleSheet.create({

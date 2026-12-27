@@ -10,8 +10,5 @@ export function useKeyBinding(binding: KeyBinding): void {
   const latest = useRef(binding.handler);
   latest.current = binding.handler;
   const { id, type, target, phase, windows, priority } = binding;
-  useLayoutEffect(
-    () => registerKeys({ id, type, target, phase, windows, priority, handler: (event) => latest.current(event) }),
-    [id, type, target, phase, windows, priority],
-  );
+  useLayoutEffect(() => registerKeys({ id, type, target, phase, windows, priority, handler: (event) => latest.current(event) }), [id, type, target, phase, windows, priority]);
 }

@@ -13,13 +13,11 @@ import type { DiffEntry, GitRepo, Item } from './changes-model';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
-const DIFF = [
-  'diff --git a/src/a.js b/src/a.js', '--- a/src/a.js', '+++ b/src/a.js',
-  '@@ -1,3 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', ' const c = 4;',
-  '@@ -10,2 +10,3 @@', ' const x = 1;', '+const y = 2;', ' const z = 3;', '',
-].join('\n');
+const DIFF = ['diff --git a/src/a.js b/src/a.js', '--- a/src/a.js', '+++ b/src/a.js', '@@ -1,3 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', ' const c = 4;', '@@ -10,2 +10,3 @@', ' const x = 1;', '+const y = 2;', ' const z = 3;', ''].join('\n');
 
 const change = { path: 'src/a.js', status: 'modified', indexStatus: ' ', worktreeStatus: 'M' };
 const repo = unchecked<GitRepo>({ path: '/work/shop', git: true, branch: 'main', changes: [change], commits: [], stats: { insertions: 2, deletions: 1 } });
@@ -33,13 +31,24 @@ beforeEach(() => {
   project = { id: `panel-${++n}` };
   Object.assign(window, {
     api: {
-      getProjectGitInfo: async (...args: unknown[]) => { calls.push(['info', ...args]); return { ok: true, repositories: [repo] }; },
-      getProjectGitDiff: async (...args: unknown[]) => { calls.push(['diff', ...args]); return { ok: true, diff: DIFF, diffId: 'd1' }; },
-      stageProjectGitLines: async (...args: unknown[]) => { calls.push(['lines', ...args]); return { ok: true }; },
+      getProjectGitInfo: async (...args: unknown[]) => {
+        calls.push(['info', ...args]);
+        return { ok: true, repositories: [repo] };
+      },
+      getProjectGitDiff: async (...args: unknown[]) => {
+        calls.push(['diff', ...args]);
+        return { ok: true, diff: DIFF, diffId: 'd1' };
+      },
+      stageProjectGitLines: async (...args: unknown[]) => {
+        calls.push(['lines', ...args]);
+        return { ok: true };
+      },
     },
   });
 });
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 /** The diff's pane as DiffPane draws it: one .git-hunk per hunk, a .git-dl per line (data-index on the changed ones). */
 function setup(side: 'unstaged' | 'staged' = 'unstaged') {
@@ -73,7 +82,7 @@ function setup(side: 'unstaged' | 'staged' = 'unstaged') {
   return { store, parsed, cached, item, pane, changed, line };
 }
 
-const labels = (items: { label?: string; sep?: boolean }[]) => items.map(i => (i.sep ? '—' : i.label));
+const labels = (items: { label?: string; sep?: boolean }[]) => items.map((i) => (i.sep ? '—' : i.label));
 
 test('a right click on a changed line stages that line, and the hunk it is in', async () => {
   const { store, cached, item, pane, changed, parsed, line } = setup();
@@ -81,11 +90,11 @@ test('a right click on a changed line stages that line, and the hunk it is in', 
   expect(labels(items)).toEqual(['Stage Selection', 'Stage Hunk']);
   must(items[0].onClick)();
   await tick();
-  expect(calls.find(c => c[0] === 'lines')).toEqual(['lines', project.id, '/work/shop', 'src/a.js', 'unstaged', 'd1', [changed[0]]]);
+  expect(calls.find((c) => c[0] === 'lines')).toEqual(['lines', project.id, '/work/shop', 'src/a.js', 'unstaged', 'd1', [changed[0]]]);
   calls.length = 0;
   must(items[1].onClick)();
   await tick();
-  expect(calls.find(c => c[0] === 'lines')).toEqual(['lines', project.id, '/work/shop', 'src/a.js', 'unstaged', 'd1', DiffModel.changedLineIndices(parsed, 0)]);
+  expect(calls.find((c) => c[0] === 'lines')).toEqual(['lines', project.id, '/work/shop', 'src/a.js', 'unstaged', 'd1', DiffModel.changedLineIndices(parsed, 0)]);
 });
 
 test('the lines picked in the gutter come first, then Clear Selection drops them', async () => {
@@ -97,7 +106,7 @@ test('the lines picked in the gutter come first, then Clear Selection drops them
   expect(picked.size).toBe(0);
   must(items[0].onClick)();
   await tick();
-  expect(calls.find(c => c[0] === 'lines')?.[6]).toEqual([changed[0], changed[2]]);
+  expect(calls.find((c) => c[0] === 'lines')?.[6]).toEqual([changed[0], changed[2]]);
 });
 
 test('without picked lines, the text selected with the mouse says which lines', async () => {
@@ -112,7 +121,7 @@ test('without picked lines, the text selected with the mouse says which lines', 
   expect(labels(items)).toEqual(['Stage Selection (2 Lines)']);
   must(items[0].onClick)();
   await tick();
-  expect(calls.find(c => c[0] === 'lines')?.[6]).toEqual([changed[0], changed[1]]);
+  expect(calls.find((c) => c[0] === 'lines')?.[6]).toEqual([changed[0], changed[1]]);
   selection.removeAllRanges();
 });
 
@@ -124,7 +133,7 @@ test('on the staged side the menu unstages', () => {
 
 test('Refresh reads the repository again; a window of one repository has no picker', async () => {
   const other = { ...repo, path: '/work/api', changes: [] };
-  (unchecked<Record<string, unknown>>(window.api)).getProjectGitInfo = async (...args: unknown[]) => {
+  unchecked<Record<string, unknown>>(window.api).getProjectGitInfo = async (...args: unknown[]) => {
     calls.push(['info', ...args]);
     return { ok: true, repositories: [other, repo] };
   };
@@ -135,9 +144,9 @@ test('Refresh reads the repository again; a window of one repository has no pick
   expect(tabState(project.id).selectedRepo).toBe('/work/shop');
   expect(body.querySelector('.git-repo-picker')).toBe(null);
   expect(body.querySelector('.git-tab-path')?.textContent).toBe('/work/shop');
-  const reads = calls.filter(c => c[0] === 'info').length;
-  (must(body.querySelector<HTMLButtonElement>('.git-refresh-btn'))).click();
+  const reads = calls.filter((c) => c[0] === 'info').length;
+  must(body.querySelector<HTMLButtonElement>('.git-refresh-btn')).click();
   await tick();
-  expect(calls.filter(c => c[0] === 'info').length).toBe(reads + 1);
+  expect(calls.filter((c) => c[0] === 'info').length).toBe(reads + 1);
   expect(tabState(project.id).selectedRepo).toBe('/work/shop');
 });

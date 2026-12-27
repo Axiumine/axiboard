@@ -15,12 +15,29 @@ function setup(t, texts = {}) {
   const settings = { enabled: true, level: 'pr', autopilot: false, concurrency: 1, dailyJobs: 5, folders: { '/in/settings': {} } };
   const engine = {
     state: () => ({ projectId: 'p1', settings, paused: false, running: 0, startedToday: 0, quota: null, marks: [], jobs: [] }),
-    workItems: async (...args) => { calls.push(['workItems', ...args]); return [{ key: 'issue:3', source: 'issue', id: '3', title: 'An issue', body: 'THE BODY', provenance: { trusted: false, labeledBy: 'sentry[bot]' } }]; },
-    saveSettings: (...args) => { calls.push(['saveSettings', ...args]); return { ok: true, settings }; },
-    preflight: async (...args) => { calls.push(['preflight', ...args]); return { ok: true, local: false, maxLevel: 'pr', repo: 'a/b', items: [] }; },
-    readFile: (...args) => { calls.push(['readFile', ...args]); return texts[args[2]] ?? null; },
+    workItems: async (...args) => {
+      calls.push(['workItems', ...args]);
+      return [{ key: 'issue:3', source: 'issue', id: '3', title: 'An issue', body: 'THE BODY', provenance: { trusted: false, labeledBy: 'sentry[bot]' } }];
+    },
+    saveSettings: (...args) => {
+      calls.push(['saveSettings', ...args]);
+      return { ok: true, settings };
+    },
+    preflight: async (...args) => {
+      calls.push(['preflight', ...args]);
+      return { ok: true, local: false, maxLevel: 'pr', repo: 'a/b', items: [] };
+    },
+    readFile: (...args) => {
+      calls.push(['readFile', ...args]);
+      return texts[args[2]] ?? null;
+    },
   };
-  const files = { list: (...args) => { calls.push(['list', ...args]); return ['spec.md', 'round-1/checks.md']; } };
+  const files = {
+    list: (...args) => {
+      calls.push(['list', ...args]);
+      return ['spec.md', 'round-1/checks.md'];
+    },
+  };
   const unbind = bindRemoteFactory({ engine, files, projectIds: () => ['p1'], projectFolders: () => ['/home/me/repo'] });
   t.after(unbind);
   const handlers = { 'factory-models': { fn: async (_event, ...args) => ({ models: [], args }) } };
@@ -40,10 +57,23 @@ test('a phone lists the work the factory could take, without the text stages rea
 test('a phone saves the settings of the form, and the engine answers with what it kept', async (t) => {
   const { api, calls } = setup(t);
   const patch = {
-    defaultFolder: '', folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false, screenshotCommand: 'npm run shots' } },
-    issueLabel: 'factory', trustedBots: ['sentry[bot]'], concurrency: 2, maxConcurrency: 8, resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 }, gantt: false, maxRounds: 3, dailyJobs: 5,
-    quotaPausePercent: 80, runWithoutQuota: false, hours: null, models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
-    providers: { build: 'codex', review: 'claude' }, providerModels: { build: 'gpt-5.5' }, budgets: { judgeUsd: 2, buildUsd: 10 },
+    defaultFolder: '',
+    folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false, screenshotCommand: 'npm run shots' } },
+    issueLabel: 'factory',
+    trustedBots: ['sentry[bot]'],
+    concurrency: 2,
+    maxConcurrency: 8,
+    resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 },
+    gantt: false,
+    maxRounds: 3,
+    dailyJobs: 5,
+    quotaPausePercent: 80,
+    runWithoutQuota: false,
+    hours: null,
+    models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
+    providers: { build: 'codex', review: 'claude' },
+    providerModels: { build: 'gpt-5.5' },
+    budgets: { judgeUsd: 2, buildUsd: 10 },
   };
   const reply = await api.call('save-factory-settings', ['p1', patch]);
   assert.equal(reply.result.ok, true);
@@ -59,15 +89,58 @@ test('a phone saves no consent, no level of autonomy, no pause, and no value the
   const { api, calls } = setup(t);
   const folder = (over) => ({ folders: { '/home/me/repo': { checkCommand: 'npm test', ...over } } });
   const bad = [
-    { enabled: true }, { enabledAt: '2026-12-20T10:00:00.000Z' }, { mergeConsentAt: '2026-12-20T10:00:00.000Z' }, { autopilotConsentAt: 'x' }, { unprotectedConsentAt: 'x' },
-    { autonomy: 'merge' }, { level: 'merge' }, { autopilot: true }, { paused: false }, { pausedWhy: 'x' }, { seenAt: 'x' }, { failedInARow: 0 }, { providerConsents: { codex: 'x' } }, { opencodeOffered: true },
-    { concurrency: '2' }, { concurrency: null }, { concurrency: 1e10 }, { maxRounds: [] }, { gantt: 'no' }, { runWithoutQuota: 1 }, { issueLabel: 'x'.repeat(101) }, { issueLabel: 5 },
-    { trustedBots: 'a,b' }, { trustedBots: [''] }, { trustedBots: new Array(201).fill('a') }, { defaultFolder: 5 }, { defaultFolder: 'x'.repeat(4097) },
-    { resources: { maxLoadPerCpu: 1 , extra: 1 } }, { resources: { maxLoadPerCpu: 'a' } }, { hours: { from: 9 } }, { hours: { from: 9, to: 'x' } }, { hours: 9 },
-    { models: { intake: 'gpt' } }, { models: { other: 'opus' } }, { providers: { build: 'gemini' } }, { providers: { plan: 'claude' } }, { providerModels: { build: 5 } },
-    { providerModels: { build: 'm'.repeat(201) } }, { budgets: { judgeUsd: 2, extra: 1 } }, { budgets: [] },
-    folder({ commitStyle: 'loose' }), folder({ worktreeGraph: 'yes' }), folder({ leaveLockFilesOut: 'yes' }), folder({ askOnTestRemoval: 1 }), folder({ protectedPaths: 'docs' }), folder({ extra: 1 }), folder({ checkCommand: 5 }), folder({ checkCommand: 'x'.repeat(10001) }),
-    { folders: [] }, { folders: { '': {} } }, { folders: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`/f${i}`, {}])) }, { extra: 1 },
+    { enabled: true },
+    { enabledAt: '2026-12-20T10:00:00.000Z' },
+    { mergeConsentAt: '2026-12-20T10:00:00.000Z' },
+    { autopilotConsentAt: 'x' },
+    { unprotectedConsentAt: 'x' },
+    { autonomy: 'merge' },
+    { level: 'merge' },
+    { autopilot: true },
+    { paused: false },
+    { pausedWhy: 'x' },
+    { seenAt: 'x' },
+    { failedInARow: 0 },
+    { providerConsents: { codex: 'x' } },
+    { opencodeOffered: true },
+    { concurrency: '2' },
+    { concurrency: null },
+    { concurrency: 1e10 },
+    { maxRounds: [] },
+    { gantt: 'no' },
+    { runWithoutQuota: 1 },
+    { issueLabel: 'x'.repeat(101) },
+    { issueLabel: 5 },
+    { trustedBots: 'a,b' },
+    { trustedBots: [''] },
+    { trustedBots: new Array(201).fill('a') },
+    { defaultFolder: 5 },
+    { defaultFolder: 'x'.repeat(4097) },
+    { resources: { maxLoadPerCpu: 1, extra: 1 } },
+    { resources: { maxLoadPerCpu: 'a' } },
+    { hours: { from: 9 } },
+    { hours: { from: 9, to: 'x' } },
+    { hours: 9 },
+    { models: { intake: 'gpt' } },
+    { models: { other: 'opus' } },
+    { providers: { build: 'gemini' } },
+    { providers: { plan: 'claude' } },
+    { providerModels: { build: 5 } },
+    { providerModels: { build: 'm'.repeat(201) } },
+    { budgets: { judgeUsd: 2, extra: 1 } },
+    { budgets: [] },
+    folder({ commitStyle: 'loose' }),
+    folder({ worktreeGraph: 'yes' }),
+    folder({ leaveLockFilesOut: 'yes' }),
+    folder({ askOnTestRemoval: 1 }),
+    folder({ protectedPaths: 'docs' }),
+    folder({ extra: 1 }),
+    folder({ checkCommand: 5 }),
+    folder({ checkCommand: 'x'.repeat(10001) }),
+    { folders: [] },
+    { folders: { '': {} } },
+    { folders: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`/f${i}`, {}])) },
+    { extra: 1 },
   ];
   for (const patch of bad) {
     const reply = await api.call('save-factory-settings', ['p1', patch]);
@@ -80,7 +153,10 @@ test('a phone saves no consent, no level of autonomy, no pause, and no value the
 test('a phone checks only the folders the project has', async (t) => {
   const { api, calls } = setup(t);
   assert.equal((await api.call('factory-preflight', ['p1', '/home/me/repo'])).result.maxLevel, 'pr');
-  assert.deepEqual(calls.map(([name, , folder]) => [name, folder]), [['preflight', '/home/me/repo']]);
+  assert.deepEqual(
+    calls.map(([name, , folder]) => [name, folder]),
+    [['preflight', '/home/me/repo']],
+  );
   calls.length = 0;
   // A folder only the settings hold is not the project's: saving one there does not make it checkable.
   for (const folder of ['/etc', '/in/settings']) assert.deepEqual(await api.call('factory-preflight', ['p1', folder]), { result: { error: "That folder is not one of the project's folders." } });
@@ -110,7 +186,7 @@ test('a phone reads the files of a job: the names, then one text, cut when it is
   assert.equal(end.truncated, true);
 });
 
-test('a phone names a job and a file that cannot leave the job\'s folder, and a tail that makes sense', async (t) => {
+test("a phone names a job and a file that cannot leave the job's folder, and a tail that makes sense", async (t) => {
   const { api } = setup(t);
   const asked = (...params) => api.call('read-factory-job-file', ['p1', ...params]);
   assert.equal((await asked('../x', 'spec.md')).error, 'Wrong parameter 2 for read-factory-job-file');
@@ -123,7 +199,7 @@ test('a phone names a job and a file that cannot leave the job\'s folder, and a 
   assert.deepEqual(await api.call('read-factory-job-file', ['nope', 'j', 'spec.md']), { result: { error: 'There is no such project.' } });
 });
 
-test('the model list of OpenRouter goes to the tab\'s handler, with its options checked', async (t) => {
+test("the model list of OpenRouter goes to the tab's handler, with its options checked", async (t) => {
   const { api } = setup(t);
   assert.deepEqual((await api.call('factory-models', ['openrouter'])).result.args, ['openrouter']);
   assert.deepEqual((await api.call('factory-models', ['openrouter', { refresh: true }])).result.args, ['openrouter', { refresh: true }]);

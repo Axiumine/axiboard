@@ -20,22 +20,36 @@ const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<H
 
 type DiffAnswer = TextDiff & Answer;
 type LiveMocks = {
-  repaint: Mock<FilesLive['repaint']>; retry: Mock<FilesLive['retry']>; onView: Mock<FilesLive['onView']>;
-  onViewed: Mock<NonNullable<FilesLive['onViewed']>>; loadDiff: Mock<(file: PrFile) => Promise<DiffAnswer> | DiffAnswer>;
+  repaint: Mock<FilesLive['repaint']>;
+  retry: Mock<FilesLive['retry']>;
+  onView: Mock<FilesLive['onView']>;
+  onViewed: Mock<NonNullable<FilesLive['onViewed']>>;
+  loadDiff: Mock<(file: PrFile) => Promise<DiffAnswer> | DiffAnswer>;
 };
 
 function makeLive(): LiveMocks {
   return {
-    repaint: vi.fn<FilesLive['repaint']>(), retry: vi.fn<FilesLive['retry']>(), onView: vi.fn<FilesLive['onView']>(),
-    onViewed: vi.fn<NonNullable<FilesLive['onViewed']>>(), loadDiff: vi.fn<(file: PrFile) => Promise<DiffAnswer> | DiffAnswer>(),
+    repaint: vi.fn<FilesLive['repaint']>(),
+    retry: vi.fn<FilesLive['retry']>(),
+    onView: vi.fn<FilesLive['onView']>(),
+    onViewed: vi.fn<NonNullable<FilesLive['onViewed']>>(),
+    loadDiff: vi.fn<(file: PrFile) => Promise<DiffAnswer> | DiffAnswer>(),
   };
 }
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); pageHas.gitDiffLines = true; pageHas.fileIcons = true; pageHas.changeTree = true; });
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  pageHas.gitDiffLines = true;
+  pageHas.fileIcons = true;
+  pageHas.changeTree = true;
+});
 
-describe('a file\'s diff', () => {
-  test('GitHub\'s patch, or the one read for the file, as colored lines; plain text on a page without them', () => {
+describe("a file's diff", () => {
+  test("GitHub's patch, or the one read for the file, as colored lines; plain text on a page without them", () => {
     expect(render(<PrPatch file={file('a.ts')} />).container.querySelector('pre.git-diff')).not.toBeNull();
     expect(render(<PrPatch file={file('a.ts', { patch: '', textDiff: { patch: '+read' } })} />).container.querySelector('pre')?.textContent).toContain('read');
     pageHas.gitDiffLines = false;
@@ -63,7 +77,7 @@ describe('a file\'s diff', () => {
   test('each reason a file has no diff', () => {
     const note = (extra: Partial<PrFile>): string | null => render(<PrPatch file={file('a.bin', { patch: '', ...extra })} />).container.querySelector('.pr-file-note')?.textContent ?? null;
     expect(note({})).toBe('A binary file, or a diff GitHub does not show.');
-    expect(note({ tooLarge: true })).toBe('This pull request\'s diffs are too large to show them all here.');
+    expect(note({ tooLarge: true })).toBe("This pull request's diffs are too large to show them all here.");
     expect(note({ status: 'renamed', insertions: 0, deletions: 0 })).toBe('Renamed, nothing else changed.');
     expect(note({ status: 'renamed', insertions: 1, deletions: 0 })).toBe('A binary file, or a diff GitHub does not show.');
     expect(note({ textDiff: { binary: true } })).toBe('A binary file.');
@@ -157,7 +171,7 @@ describe('the files of a pull request', () => {
     expect(localStorage.getItem('pullRequests.fileView')).toBe('list');
   });
 
-  test('a page without the Changes tab\'s tree gives a list, and one without file icons has no icons', () => {
+  test("a page without the Changes tab's tree gives a list, and one without file icons has no icons", () => {
     pageHas.changeTree = false;
     pageHas.fileIcons = false;
     const { container } = render(<PrFiles entry={entry([file('src/a.ts')])} />);
@@ -251,18 +265,31 @@ describe('what the page lacks', () => {
 
 describe('a diff GitHub gave no patch for', () => {
   const bare = (path: string, extra: Partial<PrFile> = {}): PrFile => file(path, { patch: '', ...extra });
-  const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
+  const flush = async (): Promise<void> => {
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  };
 
   test('it is read when the file opens, kept on the file, and painted when it comes', async () => {
     const live = makeLive();
     const f = bare('a.txt');
     let answer!: (value: DiffAnswer) => void;
-    live.loadDiff.mockReturnValue(new Promise<DiffAnswer>((resolve) => { answer = resolve; }));
+    live.loadDiff.mockReturnValue(
+      new Promise<DiffAnswer>((resolve) => {
+        answer = resolve;
+      }),
+    );
     render(<PrFiles entry={{ files: [f] }} view="list" live={live} />);
     fireEvent.click(el('.pr-file'));
     expect(live.loadDiff).toHaveBeenCalledTimes(1);
     expect(el('[data-diff="0"]').textContent).toContain('Reading the file from GitHub');
-    await act(async () => { answer({ ok: true, patch: '+text' }); await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      answer({ ok: true, patch: '+text' });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(el('[data-diff="0"] pre').textContent).toContain('text');
     fireEvent.click(el('.pr-file'));
     fireEvent.click(el('.pr-file'));
@@ -322,11 +349,19 @@ describe('a diff GitHub gave no patch for', () => {
   test('a file taken away while its diff is read is not painted', async () => {
     const live = makeLive();
     let answer!: (value: DiffAnswer) => void;
-    live.loadDiff.mockReturnValue(new Promise<DiffAnswer>((resolve) => { answer = resolve; }));
+    live.loadDiff.mockReturnValue(
+      new Promise<DiffAnswer>((resolve) => {
+        answer = resolve;
+      }),
+    );
     const view = render(<PrFiles entry={{ files: [bare('a.txt')] }} view="list" live={live} />);
     fireEvent.click(el('.pr-file'));
     view.unmount();
-    await act(async () => { answer({ ok: true, patch: '+late' }); await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      answer({ ok: true, patch: '+late' });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(document.body.textContent).not.toContain('late');
   });
 });

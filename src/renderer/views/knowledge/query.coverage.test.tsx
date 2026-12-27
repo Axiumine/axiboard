@@ -17,9 +17,11 @@ import { fieldsOf } from '../../../common/unknown-values';
 const h = knowledgeHarness();
 const P = project();
 const table = (rows: unknown[][], extra: Record<string, unknown> = {}) => ({ columns: ['name', 'n'], rows, total: rows.length, ...extra });
-const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === 'query_graph').map(c => fieldsOf(c[1][3]));
+const queries = () => h.calls.filter((c) => c[0] === 'knowledgeQuery' && c[1][2] === 'query_graph').map((c) => fieldsOf(c[1][3]));
 
-afterEach(() => { Reflect.deleteProperty(window, 'createEditableViewer'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'createEditableViewer');
+});
 
 describe('running the query', () => {
   const state = (init: Partial<QueryView> = {}): QueryView => {
@@ -36,7 +38,14 @@ describe('running the query', () => {
 
   test('rows are asked from the start, then from where the last page ended and added to it; an error is kept', async () => {
     const d = state({ text: ' MATCH (n) RETURN n ', graph: 'missed' });
-    h.answers.knowledgeQuery = () => table([['a', 1], ['b', 2]], { has_more: true, total: 3 });
+    h.answers.knowledgeQuery = () =>
+      table(
+        [
+          ['a', 1],
+          ['b', 2],
+        ],
+        { has_more: true, total: 3 },
+      );
     await knRunQuery(P, '/work/api', d);
     expect(queries()[0]).toEqual({ query: 'MATCH (n) RETURN n', graph: 'missed', max_rows: 200, offset: 0 });
     h.answers.knowledgeQuery = () => table([['c', 3]], { total: 3 });
@@ -64,7 +73,16 @@ describe('the view with a textarea', () => {
   };
 
   test('what is typed is the query; Run asks, with the first rows, a cut-short answer, and More for the rest', async () => {
-    h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'query_graph' ? table([['a', { x: 1 }], ['b', null]], { has_more: true, total: 1, truncated: true }) : {});
+    h.answers.knowledgeQuery = (_p, _f, tool) =>
+      tool === 'query_graph'
+        ? table(
+            [
+              ['a', { x: 1 }],
+              ['b', null],
+            ],
+            { has_more: true, total: 1, truncated: true },
+          )
+        : {};
     const view = await settled();
     const box = pickOf(view.container, 'textarea', HTMLTextAreaElement);
     expect(view.container.querySelector('.kn-empty')?.textContent).toMatch(/^Ask the graph in Cypher/);
@@ -89,7 +107,9 @@ describe('the view with a textarea', () => {
     slot.querySelector('textarea')?.dispatchEvent(key({ key: 'Enter' }));
     expect(queries()).toHaveLength(0);
     const meta = key({ key: 'Enter', metaKey: true });
-    act(() => { slot.querySelector('textarea')?.dispatchEvent(meta); });
+    act(() => {
+      slot.querySelector('textarea')?.dispatchEvent(meta);
+    });
     expect(meta.defaultPrevented).toBe(true);
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Running…');
     await settle();
@@ -105,11 +125,18 @@ describe('the view with a textarea', () => {
 
   test('a view that went away while the query ran is not painted again', async () => {
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(table([['a', 1]])); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(table([['a', 1]]));
+        });
+      });
     const view = await settled();
     fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     view.container.remove();
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.container.querySelector('.kn-table')).toBeNull();
   });
@@ -135,7 +162,7 @@ describe('the view with a textarea', () => {
     expect(view.container.querySelector('[data-kn-graph="code"]')?.className).toContain('active');
   });
 
-  test('the schema is read without the folder\'s index date when the status is not there', async () => {
+  test("the schema is read without the folder's index date when the status is not there", async () => {
     h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'get_graph_schema' ? { node_labels: [{ label: 'Class', count: 1 }], edge_types: [] } : {});
     knState(P).status = null;
     const view = renderKnowledgeView(KnowledgeQuery);
@@ -149,7 +176,7 @@ describe('the view with a textarea', () => {
     const view = await settled();
     await settle();
     expect(view.container.querySelector('[data-kn-insert=":Class"]')).not.toBeNull();
-    expect(h.calls.filter(c => c[1][2] === 'get_graph_schema')).toHaveLength(1);
+    expect(h.calls.filter((c) => c[1][2] === 'get_graph_schema')).toHaveLength(1);
     view.unmount();
     const data = knViewData(knState(P), 'overview', '/work/api');
     Object.assign(data, { schema: null, loading: true });
@@ -160,10 +187,17 @@ describe('the view with a textarea', () => {
 
   test('a schema that arrives while a query name is being typed does not take the form away', async () => {
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve({ node_labels: [{ label: 'Class', count: 1 }] }); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve({ node_labels: [{ label: 'Class', count: 1 }] });
+        });
+      });
     const view = await settled();
     fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.container.querySelector('[data-kn-field="save-name"]')).not.toBeNull();
     expect(view.container.querySelector('[data-kn-insert=":Class"]')).toBeNull();
@@ -171,7 +205,10 @@ describe('the view with a textarea', () => {
 });
 
 describe('the saved queries', () => {
-  const saved = [{ name: 'mine', query: 'MATCH (n) RETURN n' }, { name: 'other', query: 'MATCH (m) RETURN m' }];
+  const saved = [
+    { name: 'mine', query: 'MATCH (n) RETURN n' },
+    { name: 'other', query: 'MATCH (m) RETURN m' },
+  ];
   const draw = async (withSaved = true) => {
     const s = status();
     s.settings = { enabled: true, ...(withSaved ? { savedQueries: saved } : {}) };
@@ -199,7 +236,7 @@ describe('the saved queries', () => {
     h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: fieldsOf(args).savedQueries } });
     fireEvent.click(pick(view.container, '[data-kn-act="save-ok"]'));
     await settle();
-    expect(h.calls.find(c => c[0] === 'setKnowledgeSettings')?.[1][1]).toEqual({ savedQueries: [saved[1], { name: 'mine', query: 'MATCH (z) RETURN z' }] });
+    expect(h.calls.find((c) => c[0] === 'setKnowledgeSettings')?.[1][1]).toEqual({ savedQueries: [saved[1], { name: 'mine', query: 'MATCH (z) RETURN z' }] });
     expect(knState(P).status?.settings?.savedQueries).toHaveLength(2);
     expect(view.container.querySelector('[data-kn-field="save-name"]')).toBeNull();
   });
@@ -207,13 +244,15 @@ describe('the saved queries', () => {
   test('with no name typed the start of the query names it; an error is told and the name stays asked for; Cancel goes back', async () => {
     const view = await draw(false);
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => {
+      alerts.push(String(text));
+    });
     fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
     h.answers.setKnowledgeSettings = () => ({ error: 'read-only' });
     fireEvent.click(pick(view.container, '[data-kn-act="save-ok"]'));
     await settle();
     expect(alerts).toEqual(['read-only']);
-    expect(h.calls.find(c => c[0] === 'setKnowledgeSettings')?.[1][1]).toHaveProperty('savedQueries.0.name', expect.stringMatching(/^MATCH/));
+    expect(h.calls.find((c) => c[0] === 'setKnowledgeSettings')?.[1][1]).toHaveProperty('savedQueries.0.name', expect.stringMatching(/^MATCH/));
     expect(view.container.querySelector('[data-kn-field="save-name"]')).not.toBeNull();
     fireEvent.click(pick(view.container, '[data-kn-act="save-cancel"]'));
     expect(view.container.querySelector('[data-kn-act="save"]')).not.toBeNull();
@@ -225,14 +264,16 @@ describe('the saved queries', () => {
     h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: fieldsOf(args).savedQueries } });
     fireEvent.click(forget());
     await settle();
-    expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
+    expect(h.calls.filter((c) => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
     fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 'e0' } });
     fireEvent.click(forget());
     await settle();
-    expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
+    expect(h.calls.filter((c) => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
     fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 's0' } });
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => {
+      alerts.push(String(text));
+    });
     h.answers.setKnowledgeSettings = () => ({ error: 'locked' });
     fireEvent.click(forget());
     await settle();
@@ -250,7 +291,7 @@ describe('the saved queries', () => {
     h.answers.setKnowledgeSettings = () => ({ settings: {} });
     fireEvent.click(pick(view.container, '[data-kn-act="forget"]'));
     await settle();
-    expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(1);
+    expect(h.calls.filter((c) => c[0] === 'setKnowledgeSettings')).toHaveLength(1);
     expect(knState(P).status).toBeNull();
     expect(view.container.querySelector('[data-kn-act="forget"]')).toBeNull();
   });
@@ -268,7 +309,7 @@ describe('the saved queries', () => {
   });
 });
 
-describe('the view with the app\'s editor', () => {
+describe("the view with the app's editor", () => {
   test('an editor that could not be made leaves no box: an example is only the data', async () => {
     Reflect.set(window, 'createEditableViewer', () => undefined);
     knState(P).status = status();
@@ -288,8 +329,16 @@ describe('the view with the app\'s editor', () => {
     Reflect.set(window, 'createEditableViewer', (host: HTMLElement, text: string, name: string, options: Options) => {
       doc = text;
       const editor = {
-        state: { get doc() { return { toString: () => doc, length: doc.length }; }, replaceSelection: (t: string) => ({ replace: t }) },
-        dispatch: vi.fn((spec: Spec) => { if (spec.changes) doc = spec.changes.insert; else if (spec.replace) doc += spec.replace; }),
+        state: {
+          get doc() {
+            return { toString: () => doc, length: doc.length };
+          },
+          replaceSelection: (t: string) => ({ replace: t }),
+        },
+        dispatch: vi.fn((spec: Spec) => {
+          if (spec.changes) doc = spec.changes.insert;
+          else if (spec.replace) doc += spec.replace;
+        }),
         focus: vi.fn(),
         destroy: vi.fn(),
       };
@@ -317,7 +366,9 @@ describe('the view with the app\'s editor', () => {
     fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     await settle();
     expect(queries().at(-1)?.query).toMatch(/:Function$/);
-    act(() => { made[0]?.options.onChange(); });
+    act(() => {
+      made[0]?.options.onChange();
+    });
   });
 
   test('is destroyed with the page, and an editor that could not be made leaves nothing to destroy', async () => {

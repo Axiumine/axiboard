@@ -20,11 +20,13 @@ import { usageHints } from './usage-hints';
 const MAX_EDITS = 50;
 
 /** A command that goes to what is tied to the symbol at the cursor; not taken in an editor with no file. */
-const related = (relation: Relation) => (view: EditorView): boolean => {
-  if (!view.state.facet(editorContext).file) return false;
-  void goToRelated(view, relation, linkOf(view)?.connection);
-  return true;
-};
+const related =
+  (relation: Relation) =>
+  (view: EditorView): boolean => {
+    if (!view.state.facet(editorContext).file) return false;
+    void goToRelated(view, relation, linkOf(view)?.connection);
+    return true;
+  };
 
 const findUsages = related('usages');
 const goToImplementation = related('implementations');
@@ -35,7 +37,7 @@ const goToSuper = related('supers');
 const rememberEdits = EditorView.updateListener.of((update) => {
   const { file, hooks } = update.state.facet(editorContext);
   const edits = hooks?.edits;
-  if (!file || !edits || !update.docChanged || !update.transactions.some(tr => ['input', 'delete', 'move', 'undo', 'redo'].some(event => tr.isUserEvent(event)))) return;
+  if (!file || !edits || !update.docChanged || !update.transactions.some((tr) => ['input', 'delete', 'move', 'undo', 'redo'].some((event) => tr.isUserEvent(event)))) return;
   const { head } = update.state.selection.main;
   const line = update.state.doc.lineAt(head);
   const last = edits.at(-1);

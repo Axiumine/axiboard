@@ -57,7 +57,9 @@ function rememberedCategories(): string[] | null {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(CATEGORIES_KEY) ?? 'null');
     return isList(kept) ? kept.map(String) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export const isUnderWay = (run: InstallerRun | undefined): boolean => run?.status === 'waiting' || run?.status === 'running';
@@ -79,8 +81,14 @@ export class InstallersController {
   /** The tab was opened: the list as it is now, and its changes from here on. */
   async open(): Promise<void> {
     this.leave();
-    this.unsubscribe ??= window.api.onInstallersChanged((list) => { this.show(list); });
-    try { this.show(await window.api.getInstallers()); } catch (err) { this.fail(messageIn(err)); }
+    this.unsubscribe ??= window.api.onInstallersChanged((list) => {
+      this.show(list);
+    });
+    try {
+      this.show(await window.api.getInstallers());
+    } catch (err) {
+      this.fail(messageIn(err));
+    }
   }
 
   /** Another row or tab was chosen, or the palette closed: what was being written or said goes. */
@@ -99,7 +107,11 @@ export class InstallersController {
     const id = this.selected()?.id;
     this.list = list;
     const p = this.owner.palette;
-    if (p?.tab === INSTALLERS_TAB) p.selected = Math.max(0, this.shown().findIndex(entry => entry.id === id));
+    if (p?.tab === INSTALLERS_TAB)
+      p.selected = Math.max(
+        0,
+        this.shown().findIndex((entry) => entry.id === id),
+      );
     this.owner.redraw();
   }
 
@@ -116,7 +128,7 @@ export class InstallersController {
 
   /** The categories the list is narrowed to, of those there still are; null is all of them. */
   narrowedTo(): string[] | null {
-    const there = this.categories().filter(category => this.chosen?.includes(category));
+    const there = this.categories().filter((category) => this.chosen?.includes(category));
     return there.length > 0 ? there : null;
   }
 
@@ -132,20 +144,27 @@ export class InstallersController {
   toggleCategory(category: string | null): void {
     const now = this.narrowedTo() ?? [];
     if (category === null) this.narrowTo(null);
-    else this.narrowTo(now.includes(category) ? now.filter(other => other !== category) : [...now, category]);
+    else this.narrowTo(now.includes(category) ? now.filter((other) => other !== category) : [...now, category]);
     this.select(null);
   }
 
   private narrowTo(categories: string[] | null): void {
     this.chosen = categories;
-    try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); } catch { /* not remembered */ }
+    try {
+      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+    } catch {
+      /* not remembered */
+    }
   }
 
   /** Selects an entry, or the first one, without taking the focus from where it is. */
   private select(id: string | null): void {
     const p = this.owner.palette;
     if (!p) return;
-    p.selected = Math.max(0, this.shown().findIndex(entry => entry.id === id));
+    p.selected = Math.max(
+      0,
+      this.shown().findIndex((entry) => entry.id === id),
+    );
     p.confirm = null;
     this.owner.redraw();
   }
@@ -167,7 +186,10 @@ export class InstallersController {
   /** Keeps what was written, and shows it whatever the search and the categories were. */
   async save(fields: InstallerFields): Promise<void> {
     const saved = await window.api.saveInstaller(this.draft?.id ?? null, fields);
-    if (!saved.ok) { this.fail(saved.error); return; }
+    if (!saved.ok) {
+      this.fail(saved.error);
+      return;
+    }
     this.leave();
     const p = this.owner.palette;
     if (!p) return;
@@ -194,7 +216,10 @@ export class InstallersController {
     const action = requested === 'primary' ? first : requested;
     if (await this.intoChat(action, at)) return;
     const question = this.question(action, at);
-    if (!question) { await this.run(action, at); return; }
+    if (!question) {
+      await this.run(action, at);
+      return;
+    }
     at.p.confirm = { id: at.installer.id, action: narrowed(action, isConfirmAction, 'an action that asks'), ...question };
     this.owner.render(true);
   }
@@ -203,7 +228,7 @@ export class InstallersController {
   private async intoChat(action: string, { installer, p, catalog, settings, sessionId }: Moment): Promise<boolean> {
     if (action !== 'insert') return false;
     const prompt = installPrompt(installer, settings, catalog.cli);
-    if (!await this.owner.host.chatInsert?.(sessionId, prompt, 'text')) return false;
+    if (!(await this.owner.host.chatInsert?.(sessionId, prompt, 'text'))) return false;
     if (!p.pinned && !p.window) this.owner.close();
     else this.owner.redraw();
     return true;
@@ -218,7 +243,10 @@ export class InstallersController {
 
   /** What to ask before an action, or null when it can be done at once. */
   private question(action: string, at: Moment): Question | null {
-    const { installer: { url, origin }, settings } = at;
+    const {
+      installer: { url, origin },
+      settings,
+    } = at;
     if (action === 'insert') return this.insertQuestion(at);
     if (action === 'delete') return { question: `Delete ${nameOf(url).name} from the list?${origin === 'own' ? '' : ' Restore defaults in Settings → Installers brings it back.'}` };
     if (!settings.confirm) return null;

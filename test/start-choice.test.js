@@ -20,7 +20,7 @@ function chosen(args, own, settings, isOn = allOn) {
   return [cli, with_[model], with_[effort], ...(fallback ? ['can do without'] : [])];
 }
 
-test('without a choice of the user, the very settings of the folder and the caller\'s CLI', () => {
+test("without a choice of the user, the very settings of the folder and the caller's CLI", () => {
   for (const settings of [FOLDER, choice('')]) {
     for (const args of [{}, { cli: 'codex' }, { model: 'opus' }, { effort: 'max' }]) {
       const got = withStartChoice(args, 'claude', settings, allOn);
@@ -30,7 +30,7 @@ test('without a choice of the user, the very settings of the folder and the call
   }
 });
 
-test('the user\'s choice when the caller names nothing, whatever the caller\'s CLI', () => {
+test("the user's choice when the caller names nothing, whatever the caller's CLI", () => {
   assert.deepEqual(chosen({}, 'claude', choice('codex', 'gpt-mine', 'high')), ['codex', 'gpt-mine', 'high']);
   assert.deepEqual(chosen({}, 'opencode', choice('claude', 'opus', 'max')), ['claude', 'opus', 'max']);
 });
@@ -39,7 +39,7 @@ test('a model of the choice comes with its effort, also when that is the default
   assert.deepEqual(chosen({}, 'claude', choice('codex', 'gpt-mine')), ['codex', 'gpt-mine', '']);
 });
 
-test('what the choice leaves out comes from the folder\'s settings for that CLI', () => {
+test("what the choice leaves out comes from the folder's settings for that CLI", () => {
   assert.deepEqual(chosen({}, 'claude', choice('codex')), ['codex', 'gpt-folder', 'medium']);
   assert.deepEqual(chosen({}, 'claude', choice('codex', '', 'high')), ['codex', 'gpt-folder', 'high']);
 });
@@ -49,26 +49,26 @@ test('the CLI the caller names wins: the choice counts only when it is for that 
   assert.deepEqual(chosen({ cli: 'codex' }, 'claude', choice('codex', 'gpt-mine', 'high')), ['codex', 'gpt-mine', 'high']);
 });
 
-test('a model named without a CLI is one of the caller\'s own', () => {
+test("a model named without a CLI is one of the caller's own", () => {
   assert.deepEqual(chosen({ model: 'opus' }, 'claude', choice('codex', 'gpt-mine', 'high')), ['claude', 'haiku', 'low'], 'and nothing of the choice with it');
   assert.deepEqual(chosen({ model: 'opus' }, 'claude', choice('claude', 'sonnet', 'max')), ['claude', 'haiku', 'low'], 'nor the effort chosen for another model');
   assert.deepEqual(chosen({ model: 'sonnet' }, 'claude', choice('claude', 'sonnet', 'max')), ['claude', 'sonnet', 'max']);
   assert.deepEqual(chosen({ model: 'opus' }, 'claude', choice('claude', '', 'max')), ['claude', 'haiku', 'max'], 'an effort chosen for any model stays');
 });
 
-test('an effort named alone goes on the user\'s CLI and model', () => {
+test("an effort named alone goes on the user's CLI and model", () => {
   assert.deepEqual(chosen({ effort: 'ultra' }, 'claude', choice('codex', 'gpt-mine', 'high')).slice(0, 2), ['codex', 'gpt-mine']);
 });
 
-test('an effort named alone that the chosen CLI is not known to have stays with the caller\'s own CLI', () => {
+test("an effort named alone that the chosen CLI is not known to have stays with the caller's own CLI", () => {
   assert.deepEqual(chosen({ effort: 'ultra' }, 'codex', choice('claude', 'opus', 'max')), ['codex', 'gpt-folder', 'medium'], 'Claude Code has no such effort');
   assert.deepEqual(chosen({ effort: 'max' }, 'claude', choice('opencode', 'a/b', 'high')), ['claude', 'haiku', 'low'], 'with OpenCode it depends on the model');
-  assert.deepEqual(chosen({ effort: 'max' }, 'opencode', choice('opencode', 'a/b', 'high')).slice(0, 2), ['opencode', 'a/b'], 'the caller\'s own CLI is the chosen one');
+  assert.deepEqual(chosen({ effort: 'max' }, 'opencode', choice('opencode', 'a/b', 'high')).slice(0, 2), ['opencode', 'a/b'], "the caller's own CLI is the chosen one");
 });
 
-test('a CLI that is turned off is not used, and the caller\'s starts as before', () => {
+test("a CLI that is turned off is not used, and the caller's starts as before", () => {
   const settings = choice('codex', 'gpt-mine', 'high');
-  const got = withStartChoice({}, 'claude', settings, cli => cli !== 'codex');
+  const got = withStartChoice({}, 'claude', settings, (cli) => cli !== 'codex');
   assert.deepEqual([got.cli, got.settings], ['claude', settings]);
 });
 

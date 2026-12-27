@@ -34,7 +34,11 @@ describe('useWhileDrawn', () => {
     const undone = vi.fn<() => void>();
     const made = vi.fn(() => undone);
     const Page = pageOf(made);
-    const view = render(<StrictMode><Page tick={1} /></StrictMode>);
+    const view = render(
+      <StrictMode>
+        <Page tick={1} />
+      </StrictMode>,
+    );
     await Promise.resolve();
     expect([made.mock.calls.length, undone.mock.calls.length]).toEqual([1, 0]);
     view.unmount();

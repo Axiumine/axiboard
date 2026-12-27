@@ -10,10 +10,7 @@ import path from 'path';
 import { toGitPath } from './git';
 import { hgChoose } from './hg-status';
 import { textOf } from './hg-actions-args';
-import {
-  activeBookmark, bookmarks, clearChoice, hg, isAncestor, logLines, mergeParent, nodeById, nodesOf, onFiles, parentsOf,
-  statusOf, wdirNode,
-} from './hg-actions-repo';
+import { activeBookmark, bookmarks, clearChoice, hg, isAncestor, logLines, mergeParent, nodeById, nodesOf, onFiles, parentsOf, statusOf, wdirNode } from './hg-actions-repo';
 import type { Bookmark, HgAction, HgCtx } from './hg-actions-repo';
 
 const STRIP = '--config=extensions.strip=';
@@ -42,9 +39,21 @@ async function moveKeepingFiles(ctx: HgCtx, target: string, soft: boolean): Prom
   await hg(ctx, ['debugrebuilddirstate', `--rev=${target}`]);
   if (!soft) return;
   // What was staged stays staged: added and removed again, and chosen for the next commit.
-  await onFiles(ctx, ['add'], changes.filter((entry) => entry.letter === 'A').map((entry) => entry.path));
-  await onFiles(ctx, ['forget'], changes.filter((entry) => entry.letter === 'R').map((entry) => entry.path));
-  hgChoose(ctx.dir, committed.map((entry) => entry.path), true);
+  await onFiles(
+    ctx,
+    ['add'],
+    changes.filter((entry) => entry.letter === 'A').map((entry) => entry.path),
+  );
+  await onFiles(
+    ctx,
+    ['forget'],
+    changes.filter((entry) => entry.letter === 'R').map((entry) => entry.path),
+  );
+  hgChoose(
+    ctx.dir,
+    committed.map((entry) => entry.path),
+    true,
+  );
 }
 
 /** `git reset --<mode> <target>`: the current line, and its bookmark, now end at `target`. */
@@ -147,7 +156,11 @@ async function trackedFolders(ctx: HgCtx): Promise<Set<string>> {
 function removeEmptied(dir: string, files: readonly string[]): void {
   for (const file of files) {
     for (let at = path.posix.dirname(file); at !== '.'; at = path.posix.dirname(at)) {
-      try { fs.rmdirSync(path.join(dir, at)); } catch { break; }
+      try {
+        fs.rmdirSync(path.join(dir, at));
+      } catch {
+        break;
+      }
     }
   }
 }

@@ -15,10 +15,7 @@ function markerOf(/** @type {RunSpec} */ spec) {
 }
 
 /** The result of the shell for `spec`: the banner, the marker line, then `answer`'s output. */
-function shellAnswer(
-  /** @type {RunSpec} */ spec,
-  /** @type {{ code?: number, stdout?: string, stderr?: string, timedOut?: boolean, cancelled?: boolean }} */ answer = {},
-) {
+function shellAnswer(/** @type {RunSpec} */ spec, /** @type {{ code?: number, stdout?: string, stderr?: string, timedOut?: boolean, cancelled?: boolean }} */ answer = {}) {
   const marker = markerOf(spec);
   const { code = 0, stdout = '', stderr = '', timedOut = false, cancelled = false } = answer;
   // Only the commands that go through `sh -c` meet the shell's startup scripts; a stage of claude is run as it is.

@@ -10,12 +10,12 @@ import { afterEach, expect, test, vi } from 'vitest';
 const review = vi.hoisted(() => ({ end: vi.fn(), start: vi.fn(), keyFor: vi.fn((): string | null => 'commit-1') }));
 vi.mock('./settings', async (original) => ({
   ...(await original<object>()),
-  gitGraphEndCodeReview: review.end, gitGraphStartCodeReview: review.start, gitGraphCodeReviewKeyFor: review.keyFor,
+  gitGraphEndCodeReview: review.end,
+  gitGraphStartCodeReview: review.start,
+  gitGraphCodeReviewKeyFor: review.keyFor,
 }));
 
-import {
-  AdvancedError, gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes, gitGraphSetAdvancedError,
-} from './DrawerNotes';
+import { AdvancedError, gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes, gitGraphSetAdvancedError } from './DrawerNotes';
 import { GitGraphCodeReviewControls } from './CodeReviewControls';
 import { GgDrawContext } from '../root';
 import type { GgDraw } from '../root';
@@ -50,12 +50,14 @@ test('an export note is added after the drawer is drawn, and the next one after 
   gitGraphAddDrawerNote(host, { className: 'gg-note', text: 'Exported to a.json' });
   expect(host.querySelectorAll('.gg-note')).toHaveLength(1);
   gitGraphAddDrawerNote(host, { className: 'gg-note', text: 'Exported again' });
-  expect([...host.querySelectorAll('.gg-note')].map(note => note.textContent)).toEqual(['Exported to a.json', 'Exported again']);
+  expect([...host.querySelectorAll('.gg-note')].map((note) => note.textContent)).toEqual(['Exported to a.json', 'Exported again']);
 });
 
 test('a stand-in for the drawer that is not an element has nowhere to draw a note', () => {
   const standIn = { nodeType: 9 };
-  expect(() => { callLoosely(gitGraphAddDrawerNote, standIn, { className: 'gg-note', text: 'lost' }); }).not.toThrow();
+  expect(() => {
+    callLoosely(gitGraphAddDrawerNote, standIn, { className: 'gg-note', text: 'lost' });
+  }).not.toThrow();
   expect(callLoosely(gitGraphAdvancedError, standIn)).toBeNull();
 });
 
@@ -74,10 +76,14 @@ test('a drawer whose content was replaced by someone else lets its note root go 
   gitGraphAddDrawerNote(host, { className: 'gg-note', text: 'one' });
   host.replaceChildren();
   // React reports the failed removal to the window as well: it is expected here.
-  const expected = (event: Event): void => { event.preventDefault(); };
+  const expected = (event: Event): void => {
+    event.preventDefault();
+  };
   window.addEventListener('error', expected);
   try {
-    expect(() => { gitGraphResetDrawerNotes(host); }).not.toThrow();
+    expect(() => {
+      gitGraphResetDrawerNotes(host);
+    }).not.toThrow();
   } finally {
     window.removeEventListener('error', expected);
   }
@@ -87,10 +93,14 @@ test('the parse error shows under the Advanced textarea while there is one, and 
   const host = drawer();
   const view = render(<AdvancedError host={host} />);
   expect(view.container.textContent).toBe('');
-  act(() => { gitGraphSetAdvancedError(host, 'Could not parse: x'); });
+  act(() => {
+    gitGraphSetAdvancedError(host, 'Could not parse: x');
+  });
   expect(view.container.querySelector('#gg-pref-advanced-error')?.textContent).toBe('Could not parse: x');
   expect(gitGraphAdvancedError(host)).toBe('Could not parse: x');
-  act(() => { gitGraphSetAdvancedError(host, null); });
+  act(() => {
+    gitGraphSetAdvancedError(host, null);
+  });
   expect(view.container.textContent).toBe('');
   const none = render(<AdvancedError />);
   expect(none.container.textContent).toBe('');
@@ -138,7 +148,9 @@ test('the install functions of the parts publish nothing the page still reads by
   expect(GIT_GRAPH_SETTINGS_VALUES).toEqual([]);
   expect(GIT_GRAPH_MENUS_GLOBALS).toEqual([]);
   for (const install of [installGitGraphSettings, installGitGraphMenus, installGitGraphDialogs, installGitGraphCompare, installGitGraph, installGitGraphParts]) {
-    expect(() => { install(); }).not.toThrow();
+    expect(() => {
+      install();
+    }).not.toThrow();
   }
 });
 

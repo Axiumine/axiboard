@@ -16,7 +16,14 @@ let home, work, accounts;
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-accounts-')));
   const settings = {};
-  accounts = createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  accounts = createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
   work = accounts.add('~/.claude-work').id;
 });
@@ -27,18 +34,25 @@ function deps(over = {}) {
   const base = {
     accounts,
     DEFAULT_HARNESS: 'claude',
-    liveSession: id => over.live?.[id] ?? null,
+    liveSession: (id) => over.live?.[id] ?? null,
     liveSessions: () => Object.values(over.live || {}),
-    getCachedSession: id => over.cached?.[id],
+    getCachedSession: (id) => over.cached?.[id],
     frontSessionId: over.front ?? null,
     listSchedules: () => over.schedules || [],
     indexedFolders: () => over.folders || [],
-    removeIndexedFolder: folder => log.removed.push(folder),
+    removeIndexedFolder: (folder) => log.removed.push(folder),
     listProjects: () => over.projects || [],
-    accountsChanged: () => { log.changed += 1; },
+    accountsChanged: () => {
+      log.changed += 1;
+    },
     BrowserWindow: { fromWebContents: () => over.senderWindow ?? null },
     mainWindow: { id: 'main-window' },
-    dialog: { showOpenDialog: async (win, options) => { log.dialogs.push([win, options]); return over.picked ?? { canceled: false, filePaths: ['/chosen'] }; } },
+    dialog: {
+      showOpenDialog: async (win, options) => {
+        log.dialogs.push([win, options]);
+        return over.picked ?? { canceled: false, filePaths: ['/chosen'] };
+      },
+    },
     homedir: '/the/home',
   };
   return { deps: base, log };

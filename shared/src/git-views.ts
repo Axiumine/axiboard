@@ -56,7 +56,7 @@ function gitViewFor(view: GitViewId, forges: Forges | null): GitViewId {
   if (views.includes(view)) return view;
   const [own, other] = forgeOfGitView(view) === 'github' ? [FORGE_VIEWS.github, FORGE_VIEWS.gitlab] : [FORGE_VIEWS.gitlab, FORGE_VIEWS.github];
   const place = own.indexOf(view);
-  return views.find(id => other.indexOf(id) === place) ?? 'history';
+  return views.find((id) => other.indexOf(id) === place) ?? 'history';
 }
 
 /**

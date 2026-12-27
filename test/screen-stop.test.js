@@ -16,7 +16,11 @@ const ENDED = /cancelled|ended/;
 test('a stop while the user is asked makes their yes one to nothing', async () => {
   const app = lookingWorld();
   let signal;
-  app.state.yes = (_what, asked) => { ({ signal } = asked); app.looks.stop(); return Promise.resolve(); };
+  app.state.yes = (_what, asked) => {
+    ({ signal } = asked);
+    app.looks.stop();
+    return Promise.resolve();
+  };
   await assert.rejects(app.look(), saying(ENDED));
   // The question itself is closed with it.
   assert.equal(signal.aborted, true);
@@ -24,11 +28,18 @@ test('a stop while the user is asked makes their yes one to nothing', async () =
 });
 
 test('a stop while the picture is taken throws it away, whatever is looked at', async () => {
-  for (const [args, options, method] of [[{}, {}, 'lookAt'], [{ wholeScreen: true }, {}, 'lookAtDisplay'], [{}, { sees: 'user-picks' }, 'lookAtPicked']]) {
+  for (const [args, options, method] of [
+    [{}, {}, 'lookAt'],
+    [{ wholeScreen: true }, {}, 'lookAtDisplay'],
+    [{}, { sees: 'user-picks' }, 'lookAtPicked'],
+  ]) {
     const app = lookingWorld(options);
     if (args.wholeScreen) app.screen.picture = pictureOf(1920, 1080);
     const take = app.eyes[method];
-    app.eyes[method] = (what) => { app.looks.stop(); return take(what); };
+    app.eyes[method] = (what) => {
+      app.looks.stop();
+      return take(what);
+    };
     await assert.rejects(app.look(args), saying(ENDED), method);
     assert.equal(app.looks.shots.count, 0);
   }
@@ -38,9 +49,15 @@ test('a stop while the marks are checked leaves nothing drawn', async () => {
   const app = lookingWorld();
   const { shot } = await app.look();
   const { windows } = app.eyes;
-  app.eyes.windows = () => { app.looks.stop(); return windows(); };
+  app.eyes.windows = () => {
+    app.looks.stop();
+    return windows();
+  };
   await assert.rejects(app.looks.annotate(app.looker, { shot, marks: [{ kind: 'pointer', x: 5, y: 5 }] }), saying(ENDED));
-  assert.equal(app.state.drawn.some(drawing => drawing !== 'cleared'), false);
+  assert.equal(
+    app.state.drawn.some((drawing) => drawing !== 'cleared'),
+    false,
+  );
 });
 
 test('after a stop everything can begin again', async () => {
@@ -54,7 +71,10 @@ test('after a stop everything can begin again', async () => {
 test('what sees is opened with the code the user read', async () => {
   const app = lookingWorld();
   const codes = [];
-  app.state.yes = (_what, { code }) => { codes.push(code); return Promise.resolve(); };
+  app.state.yes = (_what, { code }) => {
+    codes.push(code);
+    return Promise.resolve();
+  };
   app.screen.code = '417';
   await app.look();
   assert.deepEqual([codes, app.codes], [['417'], ['417']]);
@@ -64,7 +84,11 @@ test('a yes that the user did not unlock is taken back, and after two in a row t
   const app = lookingWorld();
   const { open } = app.eyes;
   const cancel = () => Promise.reject(new NotUnlocked());
-  const isAsked = async (reason) => { const before = app.state.asked.length; await assert.rejects(app.look(), saying(reason)); return app.state.asked.length > before; };
+  const isAsked = async (reason) => {
+    const before = app.state.asked.length;
+    await assert.rejects(app.look(), saying(reason));
+    return app.state.asked.length > before;
+  };
   app.eyes.open = cancel;
   assert.equal(await isAsked(/did not unlock/), true);
   assert.deepEqual(app.state.taken, [{ kind: 'app', app: 'Firefox' }]);
@@ -73,7 +97,10 @@ test('a yes that the user did not unlock is taken back, and after two in a row t
   await app.look();
   app.eyes.open = () => Promise.reject(new Refusal('Not now.'));
   assert.equal(await isAsked(/Not now/), true);
-  app.eyes.open = () => { app.looks.stop(); return cancel(); };
+  app.eyes.open = () => {
+    app.looks.stop();
+    return cancel();
+  };
   assert.equal(await isAsked(/did not unlock/), true);
   app.eyes.open = cancel;
   await isAsked(/did not unlock/);

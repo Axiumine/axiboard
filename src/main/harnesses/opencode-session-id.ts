@@ -14,10 +14,13 @@ let idCounter = 0;
  * and fourteen random base62 characters.
  */
 function newSessionId(now = Date.now()): string {
-  if (now !== lastIdMs) { lastIdMs = now; idCounter = 0; }
+  if (now !== lastIdMs) {
+    lastIdMs = now;
+    idCounter = 0;
+  }
   idCounter++;
-  const time = (~(BigInt(now) * 0x1000n + BigInt(idCounter))) & 0xffffffffffffn;
-  return 'ses_' + time.toString(16).padStart(12, '0') + Array.from(randomBytes(14), b => ID_CHARS[b % 62]).join('');
+  const time = ~(BigInt(now) * 0x1000n + BigInt(idCounter)) & 0xffffffffffffn;
+  return 'ses_' + time.toString(16).padStart(12, '0') + Array.from(randomBytes(14), (b) => ID_CHARS[b % 62]).join('');
 }
 
 export { newSessionId };

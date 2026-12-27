@@ -4,10 +4,7 @@
 // texts it writes, and the toast that says what happened.
 // Run: npx vitest run src/renderer/views/git-changes/commit-dialog-a.coverage.test.tsx
 import { afterEach, expect, test, vi } from 'vitest';
-import {
-  gitCommitBranchLabel, gitCommitCountLabel, gitCommitDoneText, gitCommitErrorText, gitCommitReadTarget, gitCommitToast,
-  registerCommitInputAction,
-} from './commit-dialog';
+import { gitCommitBranchLabel, gitCommitCountLabel, gitCommitDoneText, gitCommitErrorText, gitCommitReadTarget, gitCommitToast, registerCommitInputAction } from './commit-dialog';
 import type { CommitInputBuild } from './commit-dialog';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -17,7 +14,7 @@ function setInfo(answer: unknown): void {
 
 afterEach(() => {
   vi.useRealTimers();
-  for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
+  for (const toast of document.querySelectorAll('.git-commit-toast')) unchecked<HTMLElement>(toast).click();
   document.body.replaceChildren();
 });
 
@@ -33,22 +30,33 @@ test('a repository that cannot be read says why, or says it could not be read', 
 test('a folder that is not in the list, or not a Git one, is refused', async () => {
   setInfo({ ok: true });
   await expect(gitCommitReadTarget('p', '/r')).rejects.toThrow('This folder is not a Git repository.');
-  setInfo({ ok: true, repositories: [{ path: '/other', git: true }, { path: '/r', git: false }] });
+  setInfo({
+    ok: true,
+    repositories: [
+      { path: '/other', git: true },
+      { path: '/r', git: false },
+    ],
+  });
   await expect(gitCommitReadTarget('p', '/other2')).rejects.toThrow('This folder is not a Git repository.');
   await expect(gitCommitReadTarget('p', '/r')).rejects.toThrow('This folder is not a Git repository.');
 });
 
 test('what a commit takes is what is staged and not in conflict, onto the branch or the detached head', async () => {
-  setInfo({ ok: true, repositories: [{
-    path: '/r', git: true, branch: 'main', head: 'abc',
-    changes: [
-      { path: 'a', indexStatus: 'M' }, { path: 'b', indexStatus: ' ' }, { path: 'c', indexStatus: '?' }, { path: 'd' },
-      { path: 'e', status: 'conflicted', indexStatus: 'U' }, { path: 'f', indexStatus: 'A', status: 'added' },
+  setInfo({
+    ok: true,
+    repositories: [
+      {
+        path: '/r',
+        git: true,
+        branch: 'main',
+        head: 'abc',
+        changes: [{ path: 'a', indexStatus: 'M' }, { path: 'b', indexStatus: ' ' }, { path: 'c', indexStatus: '?' }, { path: 'd' }, { path: 'e', status: 'conflicted', indexStatus: 'U' }, { path: 'f', indexStatus: 'A', status: 'added' }],
+      },
     ],
-  }] });
+  });
   const target = await gitCommitReadTarget('p', '/r');
   expect(target).toMatchObject({ branch: 'main', detached: false, head: 'abc' });
-  expect(target.stagedFiles.map(change => change.path)).toEqual(['a', 'f']);
+  expect(target.stagedFiles.map((change) => change.path)).toEqual(['a', 'f']);
   setInfo({ ok: true, repositories: [{ path: '/r', git: true, detached: true }] });
   expect(await gitCommitReadTarget('p', '/r')).toEqual({ branch: '', detached: true, head: '', stagedFiles: [] });
 });
@@ -64,7 +72,7 @@ test('the count label has no staged files, one, or several', () => {
   expect([0, 1, 3].map(gitCommitCountLabel)).toEqual(['No staged files', '1 staged file', '3 staged files']);
 });
 
-test('the error text is git\'s own, with the cancel and timeout of the commit said in words', () => {
+test("the error text is git's own, with the cancel and timeout of the commit said in words", () => {
   expect(gitCommitErrorText(null)).toBe('Git could not commit.');
   expect(gitCommitErrorText('Action "commitStaged" was cancelled')).toBe('The commit was cancelled.');
   expect(gitCommitErrorText('Action "commitStaged" timed out')).toBe('The commit took too long and was stopped: a hook may be stuck.');
@@ -83,13 +91,13 @@ test('an input action that is not a function is not registered', () => {
   expect(() => registerCommitInputAction(unchecked<CommitInputBuild>(null))).not.toThrow();
 });
 
-test('the toast says its text, goes away on a click, and a second one takes the first one\'s place', () => {
+test("the toast says its text, goes away on a click, and a second one takes the first one's place", () => {
   gitCommitToast('one');
   expect(document.querySelectorAll('.git-commit-toast')).toHaveLength(1);
   gitCommitToast('two');
   const toasts = [...document.querySelectorAll('.git-commit-toast')];
-  expect(toasts.map(toast => toast.textContent)).toEqual(['two']);
-  (unchecked<HTMLElement>(toasts[0])).click();
+  expect(toasts.map((toast) => toast.textContent)).toEqual(['two']);
+  unchecked<HTMLElement>(toasts[0]).click();
   expect(document.querySelectorAll('.git-commit-toast')).toHaveLength(0);
 });
 

@@ -10,15 +10,30 @@ import { sessionPullRequests } from '../state/session-pull-requests';
 import { PullRequestMark } from './PullRequestMark';
 
 const pr = (number: number, more: Partial<SessionPullRequest> = {}): SessionPullRequest => ({
-  url: `https://github.com/o/shop/pull/${number}`, repo: 'o/shop', number, title: `T${number}`, isDraft: false, review: null, checks: null, state: 'OPEN', readAt: Date.now(), ...more,
+  url: `https://github.com/o/shop/pull/${number}`,
+  repo: 'o/shop',
+  number,
+  title: `T${number}`,
+  isDraft: false,
+  review: null,
+  checks: null,
+  state: 'OPEN',
+  readAt: Date.now(),
+  ...more,
 });
 
-afterEach(() => { act(() => { sessionPullRequests.set({}); }); });
+afterEach(() => {
+  act(() => {
+    sessionPullRequests.set({});
+  });
+});
 
 test('says the number, what is to be mended and how many more; the tooltip has them all, the one shown first', () => {
   const { container } = render(<PullRequestMark sessionId={() => 'a'} />);
   expect(container.innerHTML).toBe('');
-  act(() => { sessionPullRequests.set({ a: [pr(1, { state: 'MERGED' }), pr(2, { checks: 'FAILURE' })], b: [pr(3)] }); });
+  act(() => {
+    sessionPullRequests.set({ a: [pr(1, { state: 'MERGED' }), pr(2, { checks: 'FAILURE' })], b: [pr(3)] });
+  });
   const mark = container.firstElementChild;
   expect(mark?.className).toBe('pr-mark is-trouble');
   expect(mark?.textContent).toBe('#2 ✕ +1');
@@ -29,7 +44,11 @@ test('a click opens it on GitHub, not the session', () => {
   window.api = partly<typeof window.api>({ openExternal: vi.fn() });
   sessionPullRequests.set({ a: [pr(1)] });
   const opened = vi.fn();
-  const { container } = render(<div onClick={opened}><PullRequestMark sessionId="a" /></div>);
+  const { container } = render(
+    <div onClick={opened}>
+      <PullRequestMark sessionId="a" />
+    </div>,
+  );
   fireEvent.click(must(container.querySelector('.pr-mark')));
   expect(window.api.openExternal).toHaveBeenCalledWith('https://github.com/o/shop/pull/1');
   expect(opened).not.toHaveBeenCalled();

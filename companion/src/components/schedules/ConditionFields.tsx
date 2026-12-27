@@ -30,23 +30,30 @@ export function useCondition(saved: ScheduleCondition | null | undefined) {
     condition,
     setChanged,
     set: (patch: Partial<ScheduleCondition>) => setCondition((before) => ({ ...before, ...patch })),
-    put: (next: boolean, wanted: ScheduleCondition) => { setChanged(next); setCondition(wanted); },
+    put: (next: boolean, wanted: ScheduleCondition) => {
+      setChanged(next);
+      setCondition(wanted);
+    },
     forSave: (): Saved => {
       if (!changed) return { patch: { condition: null } };
       if (isEmpty(condition)) return { error: NOTHING_TICKED };
       return { patch: { condition: { ...condition, command: condition.command?.trim() || null } } };
     },
     /** The command in full, before the computer is told to run it. */
-    confirm: (command: string, label: string, onYes: () => void) => Alert.alert(
-      'Run this command on the computer?',
-      `${command}\n\nIt runs on the computer, in the task's folder, without asking.`,
-      [{ text: 'Cancel', style: 'cancel' }, { text: label, onPress: onYes }],
-    ),
+    confirm: (command: string, label: string, onYes: () => void) =>
+      Alert.alert('Run this command on the computer?', `${command}\n\nIt runs on the computer, in the task's folder, without asking.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: label, onPress: onYes },
+      ]),
   };
 }
 
 /** "Run": every time, or only when something changed, what to wait for, and Test check. */
-export function ConditionFields({ state, place, off }: {
+export function ConditionFields({
+  state,
+  place,
+  off,
+}: {
   state: ReturnType<typeof useCondition>;
   /** Where the task of the form would run, and which one it is. */
   place: Record<string, unknown>;
@@ -67,7 +74,10 @@ export function ConditionFields({ state, place, off }: {
         setResult(err.message);
       }
     };
-    if (value.command) state.confirm(value.command, 'Run', () => { run(); });
+    if (value.command)
+      state.confirm(value.command, 'Run', () => {
+        run();
+      });
     else run();
   };
   return (
@@ -75,8 +85,20 @@ export function ConditionFields({ state, place, off }: {
       <Text style={styles.label}>Run</Text>
       {off ? <Text style={styles.hint}>Conditions are off in Settings › Features, so a task with one does not start.</Text> : null}
       <View style={styles.chips}>
-        {[{ value: false, label: 'Every time' }, { value: true, label: 'Only when something changed' }].map((c) => (
-          <Pressable key={c.label} onPress={() => { setResult(''); state.setChanged(c.value); }} style={[styles.chip, changed === c.value && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: changed === c.value }}>
+        {[
+          { value: false, label: 'Every time' },
+          { value: true, label: 'Only when something changed' },
+        ].map((c) => (
+          <Pressable
+            key={c.label}
+            onPress={() => {
+              setResult('');
+              state.setChanged(c.value);
+            }}
+            style={[styles.chip, changed === c.value && styles.chipOn]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: changed === c.value }}
+          >
             <Text style={[styles.chipText, changed === c.value && styles.chipTextOn]}>{c.label}</Text>
           </Pressable>
         ))}
@@ -90,11 +112,30 @@ export function ConditionFields({ state, place, off }: {
                 <Text style={styles.text}>{signal.label}</Text>
                 <Text style={styles.hint}>{signal.help}</Text>
               </View>
-              <Switch value={condition[signal.key]} onValueChange={(on) => { setResult(''); state.set({ [signal.key]: on }); }} trackColor={{ true: colors.accent }} />
+              <Switch
+                value={condition[signal.key]}
+                onValueChange={(on) => {
+                  setResult('');
+                  state.set({ [signal.key]: on });
+                }}
+                trackColor={{ true: colors.accent }}
+              />
             </View>
           ))}
           <Text style={styles.label}>Command</Text>
-          <TextInput value={condition.command ?? ''} onChangeText={(command) => { setResult(''); state.set({ command }); }} placeholder="e.g. curl -s https://example.com/version" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} multiline />
+          <TextInput
+            value={condition.command ?? ''}
+            onChangeText={(command) => {
+              setResult('');
+              state.set({ command });
+            }}
+            placeholder="e.g. curl -s https://example.com/version"
+            placeholderTextColor={colors.textFaint}
+            style={styles.input}
+            autoCapitalize="none"
+            autoCorrect={false}
+            multiline
+          />
           <Text style={styles.hint}>Starts the task when what this command prints changes. It runs on the computer, in the folder of the task, without asking.</Text>
           <FactoryButton label="Test check" onPress={check} />
           {result ? <Text style={styles.text}>{result}</Text> : null}

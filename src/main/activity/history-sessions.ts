@@ -34,41 +34,54 @@ function tally(values: readonly string[]): [string, number][] {
 
 function card(session: HistorySession, actions: readonly ActivityAction[], hasCost: boolean): string {
   const { usage, startedBy, errors, agents } = session;
-  const tools = tally(actions.map(({ tool }) => toolLabel(tool))).slice(0, 6).map(([tool, count]) => `${tool} ${count}`).join(', ');
+  const tools = tally(actions.map(({ tool }) => toolLabel(tool)))
+    .slice(0, 6)
+    .map(([tool, count]) => `${tool} ${count}`)
+    .join(', ');
   const cost = usage.length ? [`- ${usage.map(({ model }) => model).join(', ')} · ${formatTokens(usage.reduce((sum, used) => sum + tokenTotal(used), 0))} tokens · ${costText(usage)}`] : [];
-  return [
-    `- Started by ${startedBy}`,
-    ...(hasCost ? cost : []),
-    `- ${[
-      [times(session.actions, 'action'), ...(tools ? [`(${tools})`] : [])].join(' '), times(errors, 'error'), ...(agents ? [times(agents, 'subagent')] : []),
-    ].join(' · ')}`,
-  ].join('\n');
+  const toolList = tools ? [`(${tools})`] : [];
+  return [`- Started by ${startedBy}`, ...(hasCost ? cost : []), `- ${[[times(session.actions, 'action'), ...toolList].join(' '), times(errors, 'error'), ...(agents ? [times(agents, 'subagent')] : [])].join(' · ')}`].join('\n');
 }
 
 /** What the user asked first, as a quotation. */
-const promptText = (prompt: string): string => ['**First prompt**', '', ...prompt.trim().split('\n').map(line => `> ${line}`.trimEnd())].join('\n');
+const promptText = (prompt: string): string =>
+  [
+    '**First prompt**',
+    '',
+    ...prompt
+      .trim()
+      .split('\n')
+      .map((line) => `> ${line}`.trimEnd()),
+  ].join('\n');
 
 /** A list under a title, each line made of its words; nothing when it is empty. */
 function listText(title: string, lines: readonly (readonly string[])[]): string[] {
-  return lines.length ? [[`**${title}**`, '', ...lines.map(words => ['-', ...words.filter(Boolean)].join(' '))].join('\n')] : [];
+  return lines.length ? [[`**${title}**`, '', ...lines.map((words) => ['-', ...words.filter(Boolean)].join(' '))].join('\n')] : [];
 }
 
 function changesText(actions: readonly ActivityAction[], short: SessionParts['short']): string[] {
   const files = tally(actions.filter(({ tool, state }) => WRITES.has(tool) && state === 'ok').map(({ target }) => short(target)));
   const commands = actions.filter(({ tool }) => COMMANDS.has(tool));
   return [
-    ...listText('Files changed', files.map(([file, count]) => [code(file), ...(count > 1 ? [`(${count})`] : [])])),
-    ...listText('Commands', commands.map(action => [hourOf(action.at), code(short(action.target)), ended(action)])),
+    ...listText(
+      'Files changed',
+      files.map(([file, count]) => [code(file), ...(count > 1 ? [`(${count})`] : [])]),
+    ),
+    ...listText(
+      'Commands',
+      commands.map((action) => [hourOf(action.at), code(short(action.target)), ended(action)]),
+    ),
   ];
 }
 
-const timelineText = (actions: readonly ActivityAction[], short: SessionParts['short']): string[] => listText('Timeline', actions.map(action => [
-  hourOf(action.at), toolLabel(action.tool), code(short(action.target)), ended(action), ...(action.agent ? ['· subagent'] : []),
-]));
+const timelineText = (actions: readonly ActivityAction[], short: SessionParts['short']): string[] =>
+  listText(
+    'Timeline',
+    actions.map((action) => [hourOf(action.at), toolLabel(action.tool), code(short(action.target)), ended(action), ...(action.agent ? ['· subagent'] : [])]),
+  );
 
 /** From when to when, with the day of the end when it is another one. */
-const spanOf = ({ startedAt, endedAt }: HistorySession): string => (
-  dayOf(startedAt) === dayOf(endedAt) ? `${hourOf(startedAt)}–${hourOf(endedAt)}` : `${hourOf(startedAt)} – ${dayOf(endedAt)} ${hourOf(endedAt)}`);
+const spanOf = ({ startedAt, endedAt }: HistorySession): string => (dayOf(startedAt) === dayOf(endedAt) ? `${hourOf(startedAt)}–${hourOf(endedAt)}` : `${hourOf(startedAt)} – ${dayOf(endedAt)} ${hourOf(endedAt)}`);
 
 /** One session, under the heading of its day. */
 export function sessionText(session: HistorySession, actions: readonly ActivityAction[], { has, hasCost, short }: SessionParts): string {

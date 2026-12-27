@@ -20,11 +20,28 @@ type EditorGlobals = {
 
 /** The names of the editor's members the views use. */
 type EditorGlobalName =
-  | 'createCodeEditor' | 'createPlanEditor' | 'createReadOnlyViewer' | 'createEditableViewer'
-  | 'createMergeViewer' | 'createUnifiedMergeViewer'
-  | 'cmHighlightLines' | 'cmSyntaxCheck'
-  | 'cmOpenSearch' | 'cmOpenGotoLine' | 'cmFindNext' | 'cmOpenSymbolPicker' | 'cmDocumentSymbols' | 'cmFormatDocument' | 'cmNavigate' | 'cmRunEditorKeys' | 'cmCreatePreviewFind'
-  | 'cmGetText' | 'cmSetText' | 'cmSetChangeBase' | 'cmDetectEol' | 'cmNormalizeEol'
+  | 'createCodeEditor'
+  | 'createPlanEditor'
+  | 'createReadOnlyViewer'
+  | 'createEditableViewer'
+  | 'createMergeViewer'
+  | 'createUnifiedMergeViewer'
+  | 'cmHighlightLines'
+  | 'cmSyntaxCheck'
+  | 'cmOpenSearch'
+  | 'cmOpenGotoLine'
+  | 'cmFindNext'
+  | 'cmOpenSymbolPicker'
+  | 'cmDocumentSymbols'
+  | 'cmFormatDocument'
+  | 'cmNavigate'
+  | 'cmRunEditorKeys'
+  | 'cmCreatePreviewFind'
+  | 'cmGetText'
+  | 'cmSetText'
+  | 'cmSetChangeBase'
+  | 'cmDetectEol'
+  | 'cmNormalizeEol'
   | 'cmEditorPrefs';
 
 /** Whether this page has the editor (the islands entry installed it). */

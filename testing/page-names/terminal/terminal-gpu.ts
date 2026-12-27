@@ -9,5 +9,7 @@ import { pageWindow, publishAccessor } from '../publish';
 import type { Target } from '../publish';
 
 export function installTerminalGpu(target: Target = pageWindow()): void {
-  publishAccessor(target, 'terminalGpu', pageGpu, (budget: GpuBudget | undefined) => { setPageGpu(budget); });
+  publishAccessor(target, 'terminalGpu', pageGpu, (budget: GpuBudget | undefined) => {
+    setPageGpu(budget);
+  });
 }

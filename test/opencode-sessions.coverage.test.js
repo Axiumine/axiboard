@@ -24,7 +24,14 @@ function fakeService(routes) {
   };
 }
 
-const timers = { now: () => 0, setTimeout: (fn) => { fn(); return {}; }, clearTimeout() {} };
+const timers = {
+  now: () => 0,
+  setTimeout: (fn) => {
+    fn();
+    return {};
+  },
+  clearTimeout() {},
+};
 const ok = (data) => ({ status: 200, body: { data } });
 const none = ok({});
 
@@ -46,11 +53,15 @@ test('an error of the service itself while a stop looks for what runs reaches th
 test('the automations of a stop: not checked when a session of one cannot be read, and an error of the service reaches the caller', async () => {
   const automations = ok([{ status: 'active', sessionID: 'ses_child' }, { status: 'stopped', sessionID: 'ses_old' }, null]);
   const unreadable = fakeService({
-    '/api/session/active': none, '/api/experimental/automation': automations, '/api/session/ses_child': { status: 500, body: null },
+    '/api/session/active': none,
+    '/api/experimental/automation': automations,
+    '/api/session/ses_child': { status: 500, body: null },
   });
   assert.deepEqual(await createOpencodeSessions({ service: unreadable, timers }).stop(MAIN, DIRECTORY), { stopped: true, automations: NOT_CHECKED });
   const failing = fakeService({
-    '/api/session/active': none, '/api/experimental/automation': automations, '/api/session/ses_child': new Error('the service fell over'),
+    '/api/session/active': none,
+    '/api/experimental/automation': automations,
+    '/api/session/ses_child': new Error('the service fell over'),
   });
   await assert.rejects(createOpencodeSessions({ service: failing, timers }).stop(MAIN, DIRECTORY), /the service fell over/);
 });

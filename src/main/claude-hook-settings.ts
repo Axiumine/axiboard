@@ -15,8 +15,7 @@ const EVENT = 'SubagentStop';
 
 type Settings = Record<string, unknown> & { hooks?: Record<string, unknown> };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const NOT_CLAUDES = 'its hooks are not in the form Claude Code uses';
 
 /** The command of one of our hooks; undefined for any other. */
@@ -47,7 +46,10 @@ function groupsOf(settings: Settings): unknown[] {
   return isList(groups) ? groups : [];
 }
 
-const hasOurs = (settings: Settings): boolean => groupsOf(settings).flatMap((group) => fieldsOf(group).hooks || []).some(ours);
+const hasOurs = (settings: Settings): boolean =>
+  groupsOf(settings)
+    .flatMap((group) => fieldsOf(group).hooks || [])
+    .some(ours);
 
 /** A group without our hook: itself when it holds none, gone when it held nothing else. */
 function withoutOurs(group: unknown): unknown[] {
@@ -75,7 +77,11 @@ function write(file: string, settings: Settings): void {
     fs.chmodSync(temporary, mode);
     fs.renameSync(temporary, target);
   } catch (err) {
-    try { fs.rmSync(temporary, { force: true }); } catch { /* the first error is the one to tell */ }
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {
+      /* the first error is the one to tell */
+    }
     throw err;
   }
 }
@@ -100,7 +106,13 @@ export function removeSideAnswersHooks({ installed, files }: { installed: boolea
   if (!installed) return;
   try {
     for (const file of files()) {
-      try { removeFrom(file); } catch { /* one that cannot be read or understood stays as it is */ }
+      try {
+        removeFrom(file);
+      } catch {
+        /* one that cannot be read or understood stays as it is */
+      }
     }
-  } catch { /* no accounts to read: the start goes on */ }
+  } catch {
+    /* no accounts to read: the start goes on */
+  }
 }

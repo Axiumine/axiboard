@@ -9,10 +9,18 @@ const { registerSessionOwners, RETURNING } = require(paths.file('src/main/sessio
 
 test('the sessions in a session window, by their real id when they have one', () => {
   const handlers = new Map();
-  const activeSessions = new Map([['main', { owner: null }], ['win', { owner: 7 }], ['old', { owner: 8, realSessionId: 'new' }], ['back', { owner: RETURNING }]]);
-  registerSessionOwners({ handle: (channel, listener) => handlers.set(channel, listener) }, {
-    activeSessions,
-    sessionWindows: { ownerOf: session => (typeof session.owner === 'number' ? {} : session.owner) },
-  });
+  const activeSessions = new Map([
+    ['main', { owner: null }],
+    ['win', { owner: 7 }],
+    ['old', { owner: 8, realSessionId: 'new' }],
+    ['back', { owner: RETURNING }],
+  ]);
+  registerSessionOwners(
+    { handle: (channel, listener) => handlers.set(channel, listener) },
+    {
+      activeSessions,
+      sessionWindows: { ownerOf: (session) => (typeof session.owner === 'number' ? {} : session.owner) },
+    },
+  );
   assert.deepEqual(handlers.get('get-session-owners')({}), ['win', 'new']);
 });

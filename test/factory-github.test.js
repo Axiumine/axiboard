@@ -23,11 +23,13 @@ function setup(...answers) {
 const json = (value) => [0, JSON.stringify(value)];
 
 test('listLabeledIssues reads the open labeled issues through the API, with the author association, and leaves pull requests out', async () => {
-  const { gh, calls } = setup(json([
-    { number: 4, title: 'T', body: 'B', html_url: 'u', user: { login: 'ann' }, author_association: 'OWNER', created_at: 'd' },
-    { number: 5, title: 'T2', body: null, html_url: 'u2', user: null, author_association: 'NONE', created_at: 'd2' },
-    { number: 6, title: 'A pull request', body: '', html_url: 'u3', user: { login: 'bob' }, author_association: 'MEMBER', created_at: 'd3', pull_request: { url: 'x' } },
-  ]));
+  const { gh, calls } = setup(
+    json([
+      { number: 4, title: 'T', body: 'B', html_url: 'u', user: { login: 'ann' }, author_association: 'OWNER', created_at: 'd' },
+      { number: 5, title: 'T2', body: null, html_url: 'u2', user: null, author_association: 'NONE', created_at: 'd2' },
+      { number: 6, title: 'A pull request', body: '', html_url: 'u3', user: { login: 'bob' }, author_association: 'MEMBER', created_at: 'd3', pull_request: { url: 'x' } },
+    ]),
+  );
   const issues = await gh.listLabeledIssues('git.example.com/acme/widgets', 'needs work');
   assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/issues?labels=needs%20work&state=open&per_page=100', '--hostname', 'git.example.com']);
   assert.equal(calls[0].opts.timeoutMs, 30_000);
@@ -41,22 +43,41 @@ test('listLabeledIssues reads the open labeled issues through the API, with the 
 const edits = (...pages) => json(pages.map(({ body = null, comments = [] }) => ({ data: { repository: { issue: { lastEditedAt: body, comments: { nodes: comments } } } } })));
 
 test('issue gives the issue with its comments, the association of its author and when the texts were last edited', async () => {
-  const { gh, calls } = setup(json({
-    number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN',
-    comments: [
-      { author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 'IC_1' },
-      { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE', id: 'IC_2' },
-      { author: { login: 'eve' }, body: 'late', createdAt: 'c3', authorAssociation: 'NONE', id: 'IC_beyond' },
-    ],
-  }), json({ number: 7, author_association: 'CONTRIBUTOR' }), edits({ body: '2026-01-02T00:00:00Z', comments: [{ id: 'IC_1', lastEditedAt: null }] }, { comments: [{ id: 'IC_2', lastEditedAt: '2026-01-03T00:00:00Z' }] }));
+  const { gh, calls } = setup(
+    json({
+      number: 7,
+      title: 'T',
+      body: 'B',
+      url: 'u',
+      author: { login: 'ann' },
+      state: 'OPEN',
+      comments: [
+        { author: { login: 'bob' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', id: 'IC_1' },
+        { author: null, body: 'x', createdAt: 'c2', authorAssociation: 'NONE', id: 'IC_2' },
+        { author: { login: 'eve' }, body: 'late', createdAt: 'c3', authorAssociation: 'NONE', id: 'IC_beyond' },
+      ],
+    }),
+    json({ number: 7, author_association: 'CONTRIBUTOR' }),
+    edits({ body: '2026-01-02T00:00:00Z', comments: [{ id: 'IC_1', lastEditedAt: null }] }, { comments: [{ id: 'IC_2', lastEditedAt: '2026-01-03T00:00:00Z' }] }),
+  );
   const got = await gh.issue('git.example.com/acme/widgets', 7);
   assert.deepEqual(calls[0].args, ['issue', 'view', '7', '-R', 'git.example.com/acme/widgets', '--json', 'number,title,body,url,author,state,comments']);
   assert.deepEqual(calls[1].args, ['api', 'repos/acme/widgets/issues/7', '--hostname', 'git.example.com']);
   assert.deepEqual(calls[2].args.slice(0, 6), ['api', 'graphql', '--paginate', '--slurp', '--hostname', 'git.example.com']);
   assert.ok(calls[2].args.includes('owner=acme') && calls[2].args.includes('name=widgets') && calls[2].args.includes('number=7'));
-  assert.match(calls[2].args.find((a) => a.startsWith('query=')), /lastEditedAt/);
+  assert.match(
+    calls[2].args.find((a) => a.startsWith('query=')),
+    /lastEditedAt/,
+  );
   assert.deepEqual(got, {
-    number: 7, title: 'T', body: 'B', url: 'u', author: 'ann', authorAssociation: 'CONTRIBUTOR', state: 'OPEN', bodyEditedAt: '2026-01-02T00:00:00Z',
+    number: 7,
+    title: 'T',
+    body: 'B',
+    url: 'u',
+    author: 'ann',
+    authorAssociation: 'CONTRIBUTOR',
+    state: 'OPEN',
+    bodyEditedAt: '2026-01-02T00:00:00Z',
     comments: [
       { author: 'bob', body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER', editedAt: null },
       { author: '', body: 'x', createdAt: 'c2', authorAssociation: 'NONE', editedAt: '2026-01-03T00:00:00Z' },
@@ -107,7 +128,13 @@ test('labelActor is null when the label was never put on, and names the host', a
 });
 
 test('canWrite is true for admin, maintain and write, false for read, a 404, an error or a bad login', async () => {
-  for (const [permission, expected] of [['admin', true], ['maintain', true], ['write', true], ['triage', false], ['read', false]]) {
+  for (const [permission, expected] of [
+    ['admin', true],
+    ['maintain', true],
+    ['write', true],
+    ['triage', false],
+    ['read', false],
+  ]) {
     const { gh, calls } = setup(json({ permission }));
     assert.equal(await gh.canWrite(REPO, 'ann'), expected, permission);
     assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/collaborators/ann/permission']);
@@ -192,7 +219,10 @@ test('mergedPr says whether a merged pull request of the repository itself ended
   const found = setup(json([mine]));
   assert.equal(await found.gh.mergedPr(REPO, 'feature/x', OID), true);
   assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'feature/x', '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100']);
-  const others = [{ ...mine, headRefOid: 'f'.repeat(40) }, { ...mine, headRepositoryOwner: { login: 'stranger' } }];
+  const others = [
+    { ...mine, headRefOid: 'f'.repeat(40) },
+    { ...mine, headRepositoryOwner: { login: 'stranger' } },
+  ];
   assert.equal(await setup(json(others)).gh.mergedPr(REPO, 'feature/x', OID), false);
   await assert.rejects(setup(json([])).gh.mergedPr(REPO, '-x', OID), /Not a branch name/);
 });
@@ -274,7 +304,15 @@ test('baseProtection is null when GitHub says the plan has no protection for a p
 });
 
 test('failingChecks names the check runs of the base that failed', async () => {
-  const { gh, calls } = setup(json({ check_runs: [{ name: 'lint', conclusion: 'success' }, { name: 'tests', conclusion: 'failure' }, { name: 'slow', conclusion: null }] }));
+  const { gh, calls } = setup(
+    json({
+      check_runs: [
+        { name: 'lint', conclusion: 'success' },
+        { name: 'tests', conclusion: 'failure' },
+        { name: 'slow', conclusion: null },
+      ],
+    }),
+  );
   assert.deepEqual(await gh.failingChecks('git.example.com/acme/widgets', 'release/1.x'), ['tests']);
   assert.deepEqual(calls[0].args, ['api', 'repos/acme/widgets/commits/release/1.x/check-runs?per_page=100', '--hostname', 'git.example.com']);
   assert.deepEqual(await setup(json({})).gh.failingChecks(REPO, 'main'), []);
@@ -282,7 +320,13 @@ test('failingChecks names the check runs of the base that failed', async () => {
 });
 
 test('repoMeta reads the repository and whether the viewer can write', async () => {
-  for (const [viewerPermission, expected] of [['ADMIN', true], ['MAINTAIN', true], ['WRITE', true], ['TRIAGE', false], ['READ', false]]) {
+  for (const [viewerPermission, expected] of [
+    ['ADMIN', true],
+    ['MAINTAIN', true],
+    ['WRITE', true],
+    ['TRIAGE', false],
+    ['READ', false],
+  ]) {
     const { gh, calls } = setup(json({ nameWithOwner: 'acme/widgets', mergeCommitAllowed: true, viewerPermission }));
     assert.deepEqual(await gh.repoMeta(REPO), { nameWithOwner: 'acme/widgets', mergeCommitAllowed: true, canWrite: expected });
     assert.deepEqual(calls[0].args, ['repo', 'view', REPO, '--json', 'nameWithOwner,mergeCommitAllowed,viewerPermission']);

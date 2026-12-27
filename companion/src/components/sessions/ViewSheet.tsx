@@ -8,10 +8,7 @@ import { Sheet } from '@/components/Sheet';
 import { SEARCH_N_MAX, SEARCH_N_MIN, type ViewPatch, type ViewPrefs } from '@/sessions/list-prefs';
 import { useKnowsPullRequests } from '@/session-extras/list';
 import { samePlace, type PlaceChoice } from '@/sessions/view';
-import {
-  CLI_LABELS, defaults, filtersActive, groupChoices, includesClosed, PERIODS, PIN_FILTERS,
-  sortChoices, STATUS_FILTERS, type Cli, type Place,
-} from '@axiboard/shared/session-view-model';
+import { CLI_LABELS, defaults, filtersActive, groupChoices, includesClosed, PERIODS, PIN_FILTERS, sortChoices, STATUS_FILTERS, type Cli, type Place } from '@axiboard/shared/session-view-model';
 import { chrome, colors, spacing } from '@/theme';
 
 type Props = {
@@ -28,7 +25,11 @@ type Props = {
   windows: boolean;
 };
 
-const WHICH: [ViewPrefs['search']['which'], string][] = [['first', 'First'], ['last', 'Last'], ['all', 'All']];
+const WHICH: [ViewPrefs['search']['which'], string][] = [
+  ['first', 'First'],
+  ['last', 'Last'],
+  ['all', 'All'],
+];
 
 /**
  * "Filter & view", the desktop's Sessions panel as a bottom sheet, in its
@@ -46,12 +47,16 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
   const { folders } = places;
   // A project in one folder has no folder to choose between.
   const showPlace = !inProject || folders.length > 1 || !!filters.place;
-  const placeLabel = filters.place
-    ? [...projects, ...folders].find((c) => samePlace(c.place, filters.place))?.label ?? 'Chosen'
-    : inProject ? 'All folders' : 'All places';
+  const placeLabel = filters.place ? ([...projects, ...folders].find((c) => samePlace(c.place, filters.place))?.label ?? 'Chosen') : inProject ? 'All folders' : 'All places';
   const toggleCli = (cli: Cli) => onChange({ filters: { clis: filters.clis.includes(cli) ? filters.clis.filter((c) => c !== cli) : [...filters.clis, cli] } });
-  const choosePlace = (place: Place | null) => { setPlacesOpen(false); onChange({ filters: { place } }); };
-  const close = () => { setPlacesOpen(false); onClose(); };
+  const choosePlace = (place: Place | null) => {
+    setPlacesOpen(false);
+    onChange({ filters: { place } });
+  };
+  const close = () => {
+    setPlacesOpen(false);
+    onClose();
+  };
 
   return (
     <Sheet visible={visible} title="Filter & view" closeLabel="Done" onClose={close}>
@@ -60,22 +65,14 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
         {search.inMessages && windows ? (
           <>
             <Choices label="Which messages" choices={WHICH} value={search.which} onChange={(which) => onChange({ search: { which } })} />
-            {search.which !== 'all' ? (
-              <Stepper value={search.n} min={SEARCH_N_MIN} max={SEARCH_N_MAX} label="How many messages" onChange={(n) => onChange({ search: { n } })} />
-            ) : null}
+            {search.which !== 'all' ? <Stepper value={search.n} min={SEARCH_N_MIN} max={SEARCH_N_MAX} label="How many messages" onChange={(n) => onChange({ search: { n } })} /> : null}
           </>
         ) : null}
         {search.inMessages && !windows ? <Text style={styles.note}>This computer searches all messages.</Text> : null}
       </Section>
 
       <Section title="Sessions">
-        <Check
-          label="Include closed"
-          checked={closed}
-          disabled={forced}
-          hint={forced ? 'The “Not running” status lists closed sessions' : undefined}
-          onPress={() => onChange({ includeClosed: !view.includeClosed })}
-        />
+        <Check label="Include closed" checked={closed} disabled={forced} hint={forced ? 'The “Not running” status lists closed sessions' : undefined} onPress={() => onChange({ includeClosed: !view.includeClosed })} />
         <Check label="Show archived" checked={view.showArchived} disabled={!closed} onPress={() => onChange({ showArchived: !view.showArchived })} />
       </Section>
 
@@ -90,24 +87,24 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
         <Choices label="Period" choices={PERIODS} value={filters.period} onChange={(period) => onChange({ filters: { period } })} />
         {showPlace ? (
           <>
-            <Pressable
-              onPress={() => setPlacesOpen((open) => !open)}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={`${inProject ? 'Folder' : 'Place'}: ${placeLabel}`}
-              accessibilityState={{ expanded: placesOpen }}
-            >
+            <Pressable onPress={() => setPlacesOpen((open) => !open)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${inProject ? 'Folder' : 'Place'}: ${placeLabel}`} accessibilityState={{ expanded: placesOpen }}>
               <Text style={styles.rowLabel}>{inProject ? 'Folder' : 'Place'}</Text>
-              <Text style={[styles.value, filters.place && styles.valueOn]} numberOfLines={1}>{placeLabel}</Text>
+              <Text style={[styles.value, filters.place && styles.valueOn]} numberOfLines={1}>
+                {placeLabel}
+              </Text>
               <Ionicons name={placesOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textDim} />
             </Pressable>
             {placesOpen ? (
               <View>
                 <PlaceRow label={inProject ? 'All folders' : 'All places'} on={!filters.place} onPress={() => choosePlace(null)} />
                 {projects.length ? <Text style={styles.placeHead}>Projects</Text> : null}
-                {projects.map((c) => <PlaceRow key={`p:${c.label}:${JSON.stringify(c.place)}`} label={c.label} on={samePlace(c.place, filters.place)} onPress={() => choosePlace(c.place)} />)}
+                {projects.map((c) => (
+                  <PlaceRow key={`p:${c.label}:${JSON.stringify(c.place)}`} label={c.label} on={samePlace(c.place, filters.place)} onPress={() => choosePlace(c.place)} />
+                ))}
                 {folders.length ? <Text style={styles.placeHead}>Folders</Text> : null}
-                {folders.map((c) => <PlaceRow key={`f:${JSON.stringify(c.place)}`} label={c.label} on={samePlace(c.place, filters.place)} onPress={() => choosePlace(c.place)} />)}
+                {folders.map((c) => (
+                  <PlaceRow key={`f:${JSON.stringify(c.place)}`} label={c.label} on={samePlace(c.place, filters.place)} onPress={() => choosePlace(c.place)} />
+                ))}
               </View>
             ) : null}
           </>
@@ -130,7 +127,9 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {title}
+      </Text>
       {children}
     </View>
   );
@@ -138,14 +137,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Check({ label, checked, disabled, hint, onPress }: { label: string; checked: boolean; disabled?: boolean; hint?: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.off]}
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked, disabled: !!disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled: !!disabled }}>
       <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? colors.accent : colors.textDim} />
       <View style={styles.rowText}>
         <Text style={styles.checkLabel}>{label}</Text>
@@ -166,13 +158,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Chip({ label, on, role = 'radio', onPress }: { label: string; on: boolean; role?: 'radio' | 'checkbox'; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
-      accessibilityRole={role}
-      accessibilityLabel={label}
-      accessibilityState={{ checked: on }}
-    >
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ checked: on }}>
       <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -181,7 +167,9 @@ function Chip({ label, on, role = 'radio', onPress }: { label: string; on: boole
 function Choices<V extends string>({ label, choices, value, onChange }: { label: string; choices: [V, string][]; value: V; onChange: (value: V) => void }) {
   return (
     <Field label={label}>
-      {choices.map(([key, text]) => <Chip key={key} label={text} on={key === value} onPress={() => onChange(key)} />)}
+      {choices.map(([key, text]) => (
+        <Chip key={key} label={text} on={key === value} onPress={() => onChange(key)} />
+      ))}
     </Field>
   );
 }
@@ -200,14 +188,7 @@ function Stepper({ value, min, max, label, onChange }: { value: number; min: num
 
 function StepButton({ icon, label, disabled, onPress }: { icon: 'add' | 'remove'; label: string; disabled: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.step, pressed && styles.pressed, disabled && styles.off]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.step, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}>
       <Ionicons name={icon} size={18} color={colors.text} />
     </Pressable>
   );
@@ -215,14 +196,10 @@ function StepButton({ icon, label, disabled, onPress }: { icon: 'add' | 'remove'
 
 function PlaceRow({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: on }}
-    >
-      <Text style={[styles.checkLabel, styles.fill, on && styles.valueOn]} numberOfLines={1}>{label}</Text>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.place, pressed && styles.pressed]} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}>
+      <Text style={[styles.checkLabel, styles.fill, on && styles.valueOn]} numberOfLines={1}>
+        {label}
+      </Text>
       {on ? <Ionicons name="checkmark" size={18} color={colors.accent} /> : null}
     </Pressable>
   );
@@ -230,13 +207,7 @@ function PlaceRow({ label, on, onPress }: { label: string; on: boolean; onPress:
 
 function Link({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.link, pressed && styles.pressed, disabled && styles.off]}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.link, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}>
       <Text style={styles.linkText}>{label}</Text>
     </Pressable>
   );

@@ -45,12 +45,24 @@ export abstract class ViewerControls extends ViewerDrafts {
     this._compareHost = null;
     this._previewFindBar = null;
     this._hooks = {
-      editor: (element) => { if (element) this.editorEl = element; },
-      compare: (element) => { if (element) this._compareHost = element; },
-      findAnchor: (element) => { if (element) this.previewFindHost = element; },
-      preview: (element) => { if (element) this.previewEl = element; },
-      notice: (element) => { if (element) this.noticeEl = element; },
-      conflict: (element) => { if (element) this.conflictEl = element; },
+      editor: (element) => {
+        if (element) this.editorEl = element;
+      },
+      compare: (element) => {
+        if (element) this._compareHost = element;
+      },
+      findAnchor: (element) => {
+        if (element) this.previewFindHost = element;
+      },
+      preview: (element) => {
+        if (element) this.previewEl = element;
+      },
+      notice: (element) => {
+        if (element) this.noticeEl = element;
+      },
+      conflict: (element) => {
+        if (element) this.conflictEl = element;
+      },
       onPreviewClick: (e) => this._onPreviewClick(e),
       onConflictClick: (e) => this._onConflictClick(e),
     };
@@ -84,15 +96,21 @@ export abstract class ViewerControls extends ViewerDrafts {
     }
 
     if (toolbar.saveBtn && opts.onSave) {
-      toolbar.saveBtn.addEventListener('click', () => { void this._save(); });
+      toolbar.saveBtn.addEventListener('click', () => {
+        void this._save();
+      });
     }
 
     if (toolbar.openExternalBtn) {
-      toolbar.openExternalBtn.addEventListener('click', () => { void this._openExternally(); });
+      toolbar.openExternalBtn.addEventListener('click', () => {
+        void this._openExternally();
+      });
     }
 
     if (toolbar.shareBtn) {
-      toolbar.shareBtn.addEventListener('click', () => { void this._share(); });
+      toolbar.shareBtn.addEventListener('click', () => {
+        void this._share();
+      });
     }
 
     if (toolbar.revealBtn) {
@@ -120,7 +138,9 @@ export abstract class ViewerControls extends ViewerDrafts {
 
     if (toolbar.closeBtn && opts.onClose) {
       toolbar.closeBtn.addEventListener('click', () => {
-        void this.confirmLeave().then((leave) => { if (leave) opts.onClose?.(); });
+        void this.confirmLeave().then((leave) => {
+          if (leave) opts.onClose?.();
+        });
       });
     }
 
@@ -143,14 +163,19 @@ export abstract class ViewerControls extends ViewerDrafts {
   /** The zoom wheel over the editor or the Markdown preview is A− / A+. */
   _wireZoomWheel(): void {
     const zoom = createZoomWheelListener({
-      mac: IS_MAC_VIEWER, onStep: step => setViewerFontStep(readViewerFontStep() + step),
+      mac: IS_MAC_VIEWER,
+      onStep: (step) => setViewerFontStep(readViewerFontStep() + step),
     });
     const options = { capture: true, passive: false };
     this.editorEl.addEventListener('wheel', zoom, options);
     // The other previews drawn there do not follow the text size.
-    this.previewEl.addEventListener('wheel', (e) => {
-      if (this.previewEl.className === 'markdown-preview') zoom(e);
-    }, options);
+    this.previewEl.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.previewEl.className === 'markdown-preview') zoom(e);
+      },
+      options,
+    );
   }
 
   // Opens the file as saved on disk; unsaved edits stay in this editor.

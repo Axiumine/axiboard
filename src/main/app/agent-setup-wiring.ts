@@ -43,10 +43,15 @@ export function wireAgentSetup({ db, byId, addSink, notifications, ipcMain, ...d
     notifications.send(sessionId, warning, { always: true, evenSeen: true });
   };
   const agentSetup = new AgentSetup({
-    ...deps, tell, database: db.database, dataDir: db.DATA_DIR,
-    projects: { byId, folders: projectId => db.listProjectFolders(projectId).map(folder => folder.path) },
+    ...deps,
+    tell,
+    database: db.database,
+    dataDir: db.DATA_DIR,
+    projects: { byId, folders: (projectId) => db.listProjectFolders(projectId).map((folder) => folder.path) },
   });
-  addSink((channel, args) => { agentSetup.hear(channel, args); });
-  setOwnWriteWatch(files => agentSetup.watch(files));
+  addSink((channel, args) => {
+    agentSetup.hear(channel, args);
+  });
+  setOwnWriteWatch((files) => agentSetup.watch(files));
   registerAgentSetup(ipcMain, agentSetup);
 }

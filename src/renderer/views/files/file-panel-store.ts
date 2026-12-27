@@ -56,8 +56,8 @@ const DIFF_MODE_KEY = 'filePanelDiffMode';
 let defaultPanelWidthValue: number | null = null;
 let diffModeValue: string | null = null;
 
-export const defaultPanelWidth = (): number => (defaultPanelWidthValue ??= (parseInt(localStorage.getItem(PANEL_WIDTH_KEY) ?? '', 10) || 450));
-export const diffMode = (): string => (diffModeValue ??= (localStorage.getItem(DIFF_MODE_KEY) || 'side-by-side'));
+export const defaultPanelWidth = (): number => (defaultPanelWidthValue ??= parseInt(localStorage.getItem(PANEL_WIDTH_KEY) ?? '', 10) || 450);
+export const diffMode = (): string => (diffModeValue ??= localStorage.getItem(DIFF_MODE_KEY) || 'side-by-side');
 
 export function switchDiffMode(): void {
   diffModeValue = diffMode() === 'inline' ? 'side-by-side' : 'inline';
@@ -72,8 +72,12 @@ let currentSessionId: string | null = null;
 
 /** The session whose panel is shown (the page reads it by the name currentPanelSessionId). */
 export const currentPanel = {
-  get sessionId(): string | null { return currentSessionId; },
-  set sessionId(value: string | null) { currentSessionId = value; },
+  get sessionId(): string | null {
+    return currentSessionId;
+  },
+  set sessionId(value: string | null) {
+    currentSessionId = value;
+  },
 };
 
 export function resetPanelStore(): void {

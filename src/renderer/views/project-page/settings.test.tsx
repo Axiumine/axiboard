@@ -86,7 +86,10 @@ describe('saveProjectIcon', () => {
     await saveProjectIcon(project, 'data:png');
     expect(api.setProjectIcon).toHaveBeenCalledWith('p1', 'data:png');
     expect(more.treeCopiesOf).toHaveBeenCalledWith('p1');
-    expect(copies).toEqual([{ id: 'p1', icon: 'png', iconUrl: 'file:///icon.png' }, { id: 'p1', icon: 'png', iconUrl: 'file:///icon.png' }]);
+    expect(copies).toEqual([
+      { id: 'p1', icon: 'png', iconUrl: 'file:///icon.png' },
+      { id: 'p1', icon: 'png', iconUrl: 'file:///icon.png' },
+    ]);
     expect(shell.renderOverview).toHaveBeenCalledTimes(1);
     expect(more.loadProjects).toHaveBeenCalledTimes(1);
   });
@@ -164,7 +167,7 @@ describe('the "Saved" mark', () => {
 });
 
 describe('shortPathLabel', () => {
-  test('is the page\'s short form of a path', () => {
+  test("is the page's short form of a path", () => {
     maybeMore.shortProjectPath.mockReturnValue('~/demo');
     expect(shortPathLabel('/home/user/demo')).toBe('~/demo');
     expect(maybeMore.shortProjectPath).toHaveBeenCalledWith('/home/user/demo');

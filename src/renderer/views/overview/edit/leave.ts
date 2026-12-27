@@ -15,7 +15,9 @@ let inPage: { open: OpenEdit; editor: HTMLElement } | null = null;
 export function setEditInPage(open: OpenEdit, editor: HTMLElement): () => void {
   const mine = { open, editor };
   inPage = mine;
-  return () => { if (inPage === mine) inPage = null; };
+  return () => {
+    if (inPage === mine) inPage = null;
+  };
 }
 
 /** An edit in the page is not always in sight: a session or the settings may be over it. */
@@ -57,7 +59,9 @@ export function leaveEdit(open: OpenEdit): Promise<boolean> {
       alertOnTarget(textIn(error));
       return false;
     })
-    .finally(() => { asked.delete(open); });
+    .finally(() => {
+      asked.delete(open);
+    });
   asked.set(open, answer);
   return answer;
 }
@@ -75,11 +79,14 @@ export async function leaveOverview(): Promise<boolean> {
 export function afterOverview(go: () => void, to?: { projectId: string; tab: string | undefined }): void {
   const stays = to !== undefined && editInSight()?.project.id === to.projectId && (to.tab ?? 'overview') === 'overview';
   if (stays || !isOverviewUnsaved()) go();
-  else void leaveOverview().then((left) => { if (left) go(); });
+  else
+    void leaveOverview().then((left) => {
+      if (left) go();
+    });
 }
 
 async function leaveAll(): Promise<boolean> {
-  for (const open of unsavedEdits()) if (!await leaveEdit(open)) return false;
+  for (const open of unsavedEdits()) if (!(await leaveEdit(open))) return false;
   return true;
 }
 
@@ -89,6 +96,8 @@ export function installOverviewLeaving(): void {
   api?.onOverviewCloseAsked?.(() => {
     // At once, before the user is asked: a page that does not say it got the question is not waited for.
     api.answerOverviewClose?.('asking');
-    void leaveAll().then((goes) => { api.answerOverviewClose?.(goes); });
+    void leaveAll().then((goes) => {
+      api.answerOverviewClose?.(goes);
+    });
   });
 }

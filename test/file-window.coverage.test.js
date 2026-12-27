@@ -17,11 +17,22 @@ function setup(existing = (p) => p) {
     options.push({ kind, spec, opts });
     const win = new EventEmitter();
     Object.assign(win, {
-      sent: [], restored: 0, minimized: false, destroyed: false,
-      loadFile() {}, show() {}, focus() {},
-      isDestroyed() { return win.destroyed; },
-      isMinimized() { return win.minimized; },
-      restore() { win.restored++; },
+      sent: [],
+      restored: 0,
+      minimized: false,
+      destroyed: false,
+      loadFile() {},
+      show() {},
+      focus() {},
+      isDestroyed() {
+        return win.destroyed;
+      },
+      isMinimized() {
+        return win.minimized;
+      },
+      restore() {
+        win.restored++;
+      },
       webContents: { send: (...args) => win.sent.push(args) },
     });
     windows.push(win);
@@ -45,7 +56,13 @@ test('each new window is a little lower and to the right, titled by its file', (
   const s = setup();
   s.openFileWindow('/docs/a.md');
   s.openFileWindow('/docs/b.md');
-  assert.deepEqual(s.options.map((o) => [o.kind, o.spec.title, o.opts.offset]), [['file', 'a.md', 0], ['file', 'b.md', 24]]);
+  assert.deepEqual(
+    s.options.map((o) => [o.kind, o.spec.title, o.opts.offset]),
+    [
+      ['file', 'a.md', 0],
+      ['file', 'b.md', 24],
+    ],
+  );
   assert.equal(s.viewerFileWindows.size, 2);
 });
 

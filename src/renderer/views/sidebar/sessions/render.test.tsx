@@ -17,7 +17,11 @@ const env = vi.hoisted(() => ({
   openSessions: new Map<string, { terminal: { focus(): void } }>(),
   saveExpandedSlugs: vi.fn(),
 }));
-interface TreeProps { bound: Map<string, SidebarSession | undefined>; ui: SidebarUi; generation: number }
+interface TreeProps {
+  bound: Map<string, SidebarSession | undefined>;
+  ui: SidebarUi;
+  generation: number;
+}
 const mountIsland = vi.hoisted(() => vi.fn<(container: HTMLElement, element: ReactElement<TreeProps>, options: unknown) => void>());
 /** The props the last draw gave the tree. */
 const treeProps = (call = 0): TreeProps => {
@@ -39,8 +43,8 @@ vi.mock('./model', () => ({
 import { getSidebarSearchShown, renderFlatSessions, renderProjects, resetSidebarUi, setSidebarSearchShown, sidebarUi } from './render';
 import { unchecked } from '../../../../../testing/stand-in';
 
-const row = (sessionId: string): SessionRowData => (unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId, active: false }));
-const slug = (id: string, rows: SessionRowData[], expanded = false): ItemData => (unchecked<ItemData>({ kind: 'slug', id, expanded, ordered: rows }));
+const row = (sessionId: string): SessionRowData => unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId, active: false });
+const slug = (id: string, rows: SessionRowData[], expanded = false): ItemData => unchecked<ItemData>({ kind: 'slug', id, expanded, ordered: rows });
 const listOf = (visible: ItemData[], older: ItemData[] = []): SessionsListData => unchecked<SessionsListData>({ visible, older });
 
 function model(parts: Partial<SessionsModel> & { folders?: unknown; flat?: unknown } = {}): SessionsModel {
@@ -105,7 +109,10 @@ describe('renderFlatSessions', () => {
     models.flatModel.mockReturnValue(model({ flat: listOf([row('a'), row('b')]) }));
     renderFlatSessions([]);
     const props = treeProps();
-    expect([...props.bound]).toEqual([['a', a], ['b', undefined]]);
+    expect([...props.bound]).toEqual([
+      ['a', a],
+      ['b', undefined],
+    ]);
     expect(props.ui).toBe(sidebarUi);
     expect(props.generation).toBeGreaterThan(0);
   });
@@ -143,7 +150,7 @@ describe('the active session', () => {
     const rows = [row('a'), row('b')];
     models.flatModel.mockReturnValue(model({ flat: listOf(rows) }));
     renderFlatSessions([]);
-    expect(rows.map(r => r.active)).toEqual([false, true]);
+    expect(rows.map((r) => r.active)).toEqual([false, true]);
   });
 
   test('a session that is not in the list marks no row', () => {
@@ -210,20 +217,26 @@ describe('the terminal focus after a draw', () => {
   test.each([
     ['an input', () => document.createElement('input')],
     ['a textarea', () => document.createElement('textarea')],
-    ['an editable element', () => {
-      const el = document.createElement('div');
-      Object.defineProperty(el, 'isContentEditable', { value: true });
-      el.tabIndex = 0;
-      return el;
-    }],
-    ['a dialog', () => {
-      const overlay = document.createElement('div');
-      overlay.className = 'modal-overlay';
-      const button = document.createElement('button');
-      overlay.append(button);
-      document.body.append(overlay);
-      return button;
-    }],
+    [
+      'an editable element',
+      () => {
+        const el = document.createElement('div');
+        Object.defineProperty(el, 'isContentEditable', { value: true });
+        el.tabIndex = 0;
+        return el;
+      },
+    ],
+    [
+      'a dialog',
+      () => {
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        const button = document.createElement('button');
+        overlay.append(button);
+        document.body.append(overlay);
+        return button;
+      },
+    ],
   ])('stays where it is while the user is in %s', (_name, make) => {
     const typing = make();
     if (!typing.isConnected) document.body.append(typing);

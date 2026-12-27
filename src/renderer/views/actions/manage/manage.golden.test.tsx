@@ -39,8 +39,15 @@ type Results = Record<string, unknown>;
 const ok = (value: unknown) => () => Promise.resolve(value);
 
 const repo = (canWrite: boolean, isAdmin = canWrite) => ({
-  nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets',
-  permission: canWrite ? 'write' : 'read', canWrite, isAdmin, defaultBranch: 'main',
+  nameWithOwner: 'acme/widgets',
+  url: 'https://github.com/acme/widgets',
+  host: 'github.com',
+  owner: 'acme',
+  repo: 'widgets',
+  permission: canWrite ? 'write' : 'read',
+  canWrite,
+  isAdmin,
+  defaultBranch: 'main',
 });
 const shell = (canWrite: boolean): Results => ({
   getActionsWorkflows: ok({ ok: true, workflows: [{ id: 11, name: 'CI', path: '.github/workflows/ci.yml', file: 'ci.yml', state: 'active' }], lockfile: false, repo: repo(canWrite), remotes: [] }),
@@ -48,46 +55,95 @@ const shell = (canWrite: boolean): Results => ({
 });
 
 const cache = (id: number, key: string, ref: string, size: number, extra: Record<string, unknown> = {}) => ({
-  id, key, ref, size, version: 'v1', createdAt: '2026-01-08T09:00:00Z', lastAccessedAt: '2026-01-10T11:00:00Z', ...extra,
+  id,
+  key,
+  ref,
+  size,
+  version: 'v1',
+  createdAt: '2026-01-08T09:00:00Z',
+  lastAccessedAt: '2026-01-10T11:00:00Z',
+  ...extra,
 });
 const cachesPage = (page: number) => ({
-  ok: true, total: 3, perPage: 2, usage: { count: 3, size: 3 * 1024 ** 3 + 5 * 1024 ** 2 },
-  caches: page === 1
-    ? [cache(7, 'npm-<linux>-abc123', 'refs/heads/main', 1.5 * 1024 ** 3), cache(8, 'build-cache-"v2"', 'refs/pull/12/merge', 800 * 1024 ** 2, { lastAccessedAt: '2026-01-03T08:00:00Z' })]
-    : [cache(9, 'pip-linux', 'refs/heads/feature/x', 5 * 1024 ** 2, { lastAccessedAt: null })],
+  ok: true,
+  total: 3,
+  perPage: 2,
+  usage: { count: 3, size: 3 * 1024 ** 3 + 5 * 1024 ** 2 },
+  caches: page === 1 ? [cache(7, 'npm-<linux>-abc123', 'refs/heads/main', 1.5 * 1024 ** 3), cache(8, 'build-cache-"v2"', 'refs/pull/12/merge', 800 * 1024 ** 2, { lastAccessedAt: '2026-01-03T08:00:00Z' })] : [cache(9, 'pip-linux', 'refs/heads/feature/x', 5 * 1024 ** 2, { lastAccessedAt: null })],
 });
 
 const runner = (id: number, name: string, status: string, labels: [string, boolean][], extra: Record<string, unknown> = {}) => ({
-  id, name, os: 'Linux', status, labels: labels.map(([n, custom]) => ({ name: n, custom })), ...extra,
+  id,
+  name,
+  os: 'Linux',
+  status,
+  labels: labels.map(([n, custom]) => ({ name: n, custom })),
+  ...extra,
 });
 const runnersAnswer = {
-  ok: true, admin: true, runners: [
-    runner(1, 'builder-<01>', 'idle', [['self-hosted', false], ['Linux', false], ['gpu', true]]),
-    runner(2, 'builder-02', 'active', [['self-hosted', false], ['X64', false]], { ephemeral: true }),
-    runner(3, 'old-box', 'offline', [['self-hosted', false], ['arm', true], ['lab', true]], { os: 'macOS' }),
+  ok: true,
+  admin: true,
+  runners: [
+    runner(1, 'builder-<01>', 'idle', [
+      ['self-hosted', false],
+      ['Linux', false],
+      ['gpu', true],
+    ]),
+    runner(
+      2,
+      'builder-02',
+      'active',
+      [
+        ['self-hosted', false],
+        ['X64', false],
+      ],
+      { ephemeral: true },
+    ),
+    runner(
+      3,
+      'old-box',
+      'offline',
+      [
+        ['self-hosted', false],
+        ['arm', true],
+        ['lab', true],
+      ],
+      { os: 'macOS' },
+    ),
   ],
 };
 
 const deployment = (id: number, environment: string, state: string, extra: Record<string, unknown> = {}) => ({
-  id, environment, state, status: state, ref: 'main', sha: SHA, creator: 'dev-one', createdAt: '2026-01-10T10:00:00Z', ...extra,
+  id,
+  environment,
+  state,
+  status: state,
+  ref: 'main',
+  sha: SHA,
+  creator: 'dev-one',
+  createdAt: '2026-01-10T10:00:00Z',
+  ...extra,
 });
-const deploymentsAnswer = (after?: string) => after
-  ? { ok: true, totalCount: 5, environments: [], deployments: [deployment(31, 'staging', 'inactive', { sha: SHA2, ref: 'v0.9', creator: null, logUrl: 'https://ci.example.com/log/31' })], hasNextPage: false, endCursor: null }
-  : {
-    ok: true, totalCount: 5,
-    environments: [
-      { name: 'production', active: { ref: 'v1.0', sha: SHA, createdAt: '2026-01-09T12:00:00Z', creator: 'dev-two', environmentUrl: 'https://shop.example.com' } },
-      { name: 'staging', active: { ref: null, sha: SHA2, createdAt: '2026-01-10T11:30:00Z', creator: null, environmentUrl: null } },
-      { name: 'preview', active: null },
-    ],
-    deployments: [
-      deployment(41, 'production', 'active', { ref: 'v1.0', actions: { runId: 900, jobId: 5 }, environmentUrl: 'https://shop.example.com' }),
-      deployment(42, 'staging', 'in_progress', { actions: { runId: 901, jobId: null } }),
-      deployment(43, 'preview', 'failure', { status: 'failure', logUrl: 'https://ci.example.com/log/43', ref: '' }),
-      deployment(44, 'preview', 'queued', { status: 'waiting' }),
-    ],
-    hasNextPage: true, endCursor: 'cursor-1',
-  };
+const deploymentsAnswer = (after?: string) =>
+  after
+    ? { ok: true, totalCount: 5, environments: [], deployments: [deployment(31, 'staging', 'inactive', { sha: SHA2, ref: 'v0.9', creator: null, logUrl: 'https://ci.example.com/log/31' })], hasNextPage: false, endCursor: null }
+    : {
+        ok: true,
+        totalCount: 5,
+        environments: [
+          { name: 'production', active: { ref: 'v1.0', sha: SHA, createdAt: '2026-01-09T12:00:00Z', creator: 'dev-two', environmentUrl: 'https://shop.example.com' } },
+          { name: 'staging', active: { ref: null, sha: SHA2, createdAt: '2026-01-10T11:30:00Z', creator: null, environmentUrl: null } },
+          { name: 'preview', active: null },
+        ],
+        deployments: [
+          deployment(41, 'production', 'active', { ref: 'v1.0', actions: { runId: 900, jobId: 5 }, environmentUrl: 'https://shop.example.com' }),
+          deployment(42, 'staging', 'in_progress', { actions: { runId: 901, jobId: null } }),
+          deployment(43, 'preview', 'failure', { status: 'failure', logUrl: 'https://ci.example.com/log/43', ref: '' }),
+          deployment(44, 'preview', 'queued', { status: 'waiting' }),
+        ],
+        hasNextPage: true,
+        endCursor: 'cursor-1',
+      };
 
 export const SCENARIOS: Record<string, { canWrite: boolean; results: Results }> = {
   typical: {
@@ -242,9 +298,7 @@ export async function scenario(view: View, name: string) {
 
 /** What the React pages call in the page: the dialog, the context menu, the relative times. */
 // projects-view.js left the page with R20b (the islands bundle publishes the project page): a script that is gone is not listed.
-const REACT_SCRIPTS = pageScripts([
-  'icons.js', 'session-config.js', 'utils.js', 'projects-view.js',
-]);
+const REACT_SCRIPTS = pageScripts(['icons.js', 'session-config.js', 'utils.js', 'projects-view.js']);
 for (const [name, { results, canWrite }] of Object.entries(SCENARIOS)) {
   test(`manage React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const prHelpers = await pullRequestsBeforeScripts();

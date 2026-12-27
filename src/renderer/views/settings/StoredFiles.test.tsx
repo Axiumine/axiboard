@@ -7,15 +7,26 @@ import { partly } from '../../../../testing/stand-in';
 import { StoredFiles } from './StoredFiles';
 
 const revealFile = vi.fn<(path?: unknown) => Promise<{ ok?: boolean; error?: string } | null>>(() => Promise.resolve({ ok: true }));
-const FILES = [{ path: '/data/engine.gguf', bytes: 2_186_000_000 }, { path: '/data/detector.gguf', bytes: 1_241_056 }];
+const FILES = [
+  { path: '/data/engine.gguf', bytes: 2_186_000_000 },
+  { path: '/data/detector.gguf', bytes: 1_241_056 },
+];
 
 function show(platform: NodeJS.Platform, files = FILES) {
   window.api = partly<typeof window.api>({ platform, revealFile });
   render(<StoredFiles files={files} />);
 }
-const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); await Promise.resolve(); });
+const press = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await Promise.resolve();
+  });
 
-test.each([['darwin', 'Show in Finder'], ['win32', 'Show in Explorer'], ['linux', 'Show in folder']] as const)('on %s each file is shown where it is: %s', async (platform, label) => {
+test.each([
+  ['darwin', 'Show in Finder'],
+  ['win32', 'Show in Explorer'],
+  ['linux', 'Show in folder'],
+] as const)('on %s each file is shown where it is: %s', async (platform, label) => {
   show(platform);
   expect(screen.getAllByRole('listitem').map((file) => file.textContent)).toEqual(['2.2 GB/data/engine.gguf', '1 MB/data/detector.gguf']);
   expect(screen.getByRole('button', { name: `${label}: /data/engine.gguf` })).toHaveAttribute('title', label);

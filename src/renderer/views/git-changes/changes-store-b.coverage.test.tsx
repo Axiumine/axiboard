@@ -8,22 +8,20 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 const alerts = vi.hoisted(() => ({ alertOnTarget: vi.fn() }));
 vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), alertOnTarget: alerts.alertOnTarget }));
 
-import {
-  gitCanDiscard, gitDiscard, gitIgnore, gitStageFiles, gitStageLines, rowMenuItems, storeFor, tabState,
-} from './changes-store';
+import { gitCanDiscard, gitDiscard, gitIgnore, gitStageFiles, gitStageLines, rowMenuItems, storeFor, tabState } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo, Item } from './changes-model';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 let n = 0;
 const original = { refresh: pageDeps.gitGraphRefreshAfterCommit, confirm: pageDeps.gitChangesConfirm };
 const confirm = vi.fn<(question: unknown) => Promise<boolean>>(() => Promise.resolve(true));
 const change = (path: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M', ...extra });
-const repoOf = (changes: GitChange[]): GitRepo => (
-  { path: '/r', git: true, ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes }
-);
+const repoOf = (changes: GitChange[]): GitRepo => ({ path: '/r', git: true, ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes });
 
 function setup() {
   const body = document.createElement('div');
@@ -36,19 +34,23 @@ function setup() {
 /** An API that records its calls and answers each by name from `answers`. */
 function api(answers: Record<string, unknown> = {}, extra: Record<string, unknown> = {}): { calls: unknown[][] } {
   const calls: unknown[][] = [];
-  const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
-    calls.push([name, ...args]);
-    const answer = name in answers ? answers[name] : otherwise;
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-  };
-  Object.assign(window, { api: {
-    getProjectGitInfo: method('info', { ok: true, repositories: [] }),
-    stageProjectGitFiles: method('stage', { ok: true }),
-    stageProjectGitLines: method('lines', { ok: true }),
-    discardProjectGitFiles: method('discard', { ok: true }),
-    ignoreProjectGitPaths: method('ignore', { ok: true }),
-    ...extra,
-  } });
+  const method =
+    (name: string, otherwise: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      const answer = name in answers ? answers[name] : otherwise;
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    };
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: method('info', { ok: true, repositories: [] }),
+      stageProjectGitFiles: method('stage', { ok: true }),
+      stageProjectGitLines: method('lines', { ok: true }),
+      discardProjectGitFiles: method('discard', { ok: true }),
+      ignoreProjectGitPaths: method('ignore', { ok: true }),
+      ...extra,
+    },
+  });
   return { calls };
 }
 
@@ -92,7 +94,7 @@ test('unstaging a renamed file names its old path too', async () => {
   await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' }), change('b.ts', { oldPath: 'b0.ts' })], { stage: false });
   expect(calls[0]?.[3]).toEqual(['new.ts', 'old.ts', 'b.ts', 'b0.ts']);
   await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' })], { stage: true });
-  expect(calls.find(call => call[0] === 'stage' && call[4] === true)?.[3]).toEqual(['new.ts']);
+  expect(calls.find((call) => call[0] === 'stage' && call[4] === true)?.[3]).toEqual(['new.ts']);
 });
 
 test('staging nothing, or while another action runs, does nothing', async () => {
@@ -184,14 +186,14 @@ test('discarding asks first, with the name of a folder, then discards the files 
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('src');
   expect(calls[0]).toEqual(['discard', store.project.id, '/r', ['src/a.ts', 'src/b.ts']]);
   await gitDiscard(store, repo, null);
-  expect(calls.find(call => call[0] === 'discard' && (unchecked<string[]>(call[3])).includes('other.ts'))).toBeDefined();
+  expect(calls.find((call) => call[0] === 'discard' && unchecked<string[]>(call[3]).includes('other.ts'))).toBeDefined();
 });
 
 test('discarding a single file names no folder; nothing to discard, a busy list or a no leaves everything alone', async () => {
   const { store, state } = setup();
   const { calls } = api();
   await gitDiscard(store, repoOf([change('a.ts')]), { path: 'a.ts', dir: false });
-  expect(calls.map(call => call[0])).toEqual(['discard', 'info']);
+  expect(calls.map((call) => call[0])).toEqual(['discard', 'info']);
   calls.length = 0;
   await gitDiscard(store, repoOf([]), null);
   state.busy = true;
@@ -217,7 +219,15 @@ test('a row action that fails, or that moved to the trash only some files, says 
   api({ discard: new Error('thrown') });
   await gitDiscard(store, repo, null);
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('thrown');
-  api({ discard: { ok: true, failed: [{ path: 'a.ts', error: 'busy' }, { path: 'b.ts', error: 'denied' }] } });
+  api({
+    discard: {
+      ok: true,
+      failed: [
+        { path: 'a.ts', error: 'busy' },
+        { path: 'b.ts', error: 'denied' },
+      ],
+    },
+  });
   await gitDiscard(store, repo, null);
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('These could not be moved to the Trash:\na.ts: busy\nb.ts: denied');
   alerts.alertOnTarget.mockClear();
@@ -235,7 +245,7 @@ test('ignoring adds the path to .gitignore, and taking it out of Git asks first'
   expect(calls[0]).toEqual(['ignore', store.project.id, '/r', ['dir/a.ts'], false]);
   await gitIgnore(store, repo, { path: 'dir/sub', dir: true }, true);
   expect(confirm).toHaveBeenCalledTimes(1);
-  expect(calls.filter(call => call[0] === 'ignore')).toHaveLength(2);
+  expect(calls.filter((call) => call[0] === 'ignore')).toHaveLength(2);
   // A path that ends in a slash is asked about by its whole name.
   await gitIgnore(store, repo, { path: 'dir/', dir: true }, true);
   expect(JSON.stringify(confirm.mock.calls[1])).toContain('dir/');
@@ -252,7 +262,7 @@ test('ignoring adds the path to .gitignore, and taking it out of Git asks first'
 });
 
 const icons = { plus: '+', minus: '-', discard: 'x' };
-const label = (list: { label?: string; sep?: boolean }[]) => list.map(entry => (entry.sep ? '---' : entry.label));
+const label = (list: { label?: string; sep?: boolean }[]) => list.map((entry) => (entry.sep ? '---' : entry.label));
 
 test('the menu of a changed file offers stage, discard and ignore, in that order, with a line between', () => {
   const { store } = setup();
@@ -296,25 +306,28 @@ test('the entries of the menu do what they say', async () => {
   const repo = repoOf([change('dir/new.ts', { status: 'untracked', indexStatus: '?', worktreeStatus: '?' }), change('dir/old.ts')]);
   const target = { path: 'dir', dir: true };
   const items = rowMenuItems(store, repo, { side: 'unstaged', target }, icons);
-  const [stage, discard, , ignore, untrack] = [0, 1, 2, 3, 4].map(index => items.at(index));
+  const [stage, discard, , ignore, untrack] = [0, 1, 2, 3, 4].map((index) => items.at(index));
   stage?.onClick?.();
   await tick();
   expect(calls[0]?.[0]).toBe('stage');
   discard?.onClick?.();
   await tick();
-  expect(calls.some(call => call[0] === 'discard')).toBe(true);
+  expect(calls.some((call) => call[0] === 'discard')).toBe(true);
   ignore?.onClick?.();
   await tick();
-  expect(calls.some(call => call[0] === 'ignore' && call[4] === false)).toBe(true);
+  expect(calls.some((call) => call[0] === 'ignore' && call[4] === false)).toBe(true);
   untrack?.onClick?.();
   await tick();
-  expect(calls.some(call => call[0] === 'ignore' && call[4] === true)).toBe(true);
+  expect(calls.some((call) => call[0] === 'ignore' && call[4] === true)).toBe(true);
 });
 
 test('an action started while a question is open leaves the list to that action', async () => {
   const { store, state } = setup();
   const { calls } = api();
-  confirm.mockImplementation(() => { state.busy = true; return Promise.resolve(true); });
+  confirm.mockImplementation(() => {
+    state.busy = true;
+    return Promise.resolve(true);
+  });
   await gitDiscard(store, repoOf([change('a.ts')]), null);
   await gitIgnore(store, repoOf([change('a.ts')]), { path: 'a.ts', dir: false }, true);
   expect(calls).toEqual([]);
@@ -324,7 +337,7 @@ test('a side the lists do not know has no file to stage, and no place to land th
   const { store, state } = setup();
   api();
   const repo = repoOf([change('a.ts')]);
-  expect(rowMenuItems(store, repo, { side: unchecked<never>('nowhere'), target: { path: 'a.ts', dir: false } }, icons).map(entry => entry.label)).not.toContain('Stage Changes');
+  expect(rowMenuItems(store, repo, { side: unchecked<never>('nowhere'), target: { path: 'a.ts', dir: false } }, icons).map((entry) => entry.label)).not.toContain('Stage Changes');
   await gitStageFiles(store, repo, [change('a.ts')], { stage: true, item: { side: unchecked<never>('nowhere'), change: change('a.ts') } });
   expect(state.selectionHint.get('/r')).toEqual({ side: 'nowhere', path: 'a.ts', index: 0 });
 });

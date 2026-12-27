@@ -14,16 +14,17 @@ export function GitGraphCompareButtons({ count, mixed = false }: { count: number
   if (count < 2) return null;
   const max = GG_COMPARE_MAX;
   const tooMany = count > max;
-  const title = mixed
-    ? 'Compare works within one repository: the selected commits are from several'
-    : tooMany
-      ? `Compare up to ${max} commits: ${count} are selected`
-      : 'Compare the selected commits step by step, from the oldest';
+  const title = mixed ? 'Compare works within one repository: the selected commits are from several' : tooMany ? `Compare up to ${max} commits: ${count} are selected` : 'Compare the selected commits step by step, from the oldest';
   const disabled = tooMany || mixed;
   return (
     <>
-      <button type="button" className="gg-toolbar-btn gg-compare-btn" id="gg-compare-btn" title={title} disabled={disabled}><Icon svg={icon('compare', 13)} /><span>{`Compare ${count}`}</span></button>
-      <button type="button" className="gg-icon-btn" id="gg-compare-window-btn" title={disabled ? title : 'Compare the selected commits in a window of their own'} disabled={disabled}><Icon svg={icon('popOut', 13)} /></button>
+      <button type="button" className="gg-toolbar-btn gg-compare-btn" id="gg-compare-btn" title={title} disabled={disabled}>
+        <Icon svg={icon('compare', 13)} />
+        <span>{`Compare ${count}`}</span>
+      </button>
+      <button type="button" className="gg-icon-btn" id="gg-compare-window-btn" title={disabled ? title : 'Compare the selected commits in a window of their own'} disabled={disabled}>
+        <Icon svg={icon('popOut', 13)} />
+      </button>
     </>
   );
 }

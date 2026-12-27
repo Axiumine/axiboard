@@ -18,8 +18,7 @@ import { countText, numberText } from './git-words';
 
 const NOTHING_DONE = 'No activity yet';
 
-const fromActivity = (input: WidgetInput, build: (source: ActivitySource) => WidgetView): WidgetView =>
-  fromSources(input, ['activity'], ({ activity: source }) => build(source));
+const fromActivity = (input: WidgetInput, build: (source: ActivitySource) => WidgetView): WidgetView => fromSources(input, ['activity'], ({ activity: source }) => build(source));
 
 /** What a project with the review of the harness off has nothing of. */
 const REVIEW_OFF: WidgetView = { state: 'off', text: ACTIVITY_OFF.review, act: TURN_ON };
@@ -34,10 +33,7 @@ function totalsView(source: ActivitySource): WidgetView {
     state: 'ready',
     body: {
       kind: 'figures',
-      figures: [
-        figure('sessions', sessions, 'session'), figure('actions', actions, 'action'),
-        { ...figure('errors', errors, 'error'), ...(errors > 0 && { tone: 'bad' as const }) }, figure('agents', agents, 'subagent'),
-      ],
+      figures: [figure('sessions', sessions, 'session'), figure('actions', actions, 'action'), { ...figure('errors', errors, 'error'), ...(errors > 0 && { tone: 'bad' as const }) }, figure('agents', agents, 'subagent')],
     },
     // Its card is mostly too low for the note: the head says it too, as the numbers are not all there.
     count: `last ${DAYS}${source.progress ? ' · still reading' : ''}`,
@@ -45,12 +41,17 @@ function totalsView(source: ActivitySource): WidgetView {
   };
 }
 
-const totals: WidgetDef = { ...CATALOG.totals, sources: ['activity'], shape: 'figures', view: input => fromActivity(input, totalsView) };
+const totals: WidgetDef = { ...CATALOG.totals, sources: ['activity'], shape: 'figures', view: (input) => fromActivity(input, totalsView) };
 
 // --- Signals ---
 
 const SIGNAL_ICONS: Readonly<Record<SignalKind, IconName>> = {
-  'repeated-command': 'tool', 'throwaway-script': 'tool', 'large-output': 'note', 'retried': 'cross', 'failing-tool': 'cross', 'reread-file': 'file',
+  'repeated-command': 'tool',
+  'throwaway-script': 'tool',
+  'large-output': 'note',
+  retried: 'cross',
+  'failing-tool': 'cross',
+  'reread-file': 'file',
 };
 
 function signalRow(signal: ActivitySource['signals'] extends (infer S)[] | null ? S : never): Row {
@@ -67,7 +68,7 @@ function signalsView(source: ActivitySource): WidgetView {
   return { state: 'ready', body: { kind: 'rows', rows: found.map(signalRow) }, count: `${found.length} · ${DAYS}`, total: found.length, ...readingNote(source) };
 }
 
-const signals: WidgetDef = { ...CATALOG.signals, sources: ['activity'], shape: 'rows', view: input => fromActivity(input, signalsView) };
+const signals: WidgetDef = { ...CATALOG.signals, sources: ['activity'], shape: 'rows', view: (input) => fromActivity(input, signalsView) };
 
 // --- Tools and commands ---
 
@@ -78,28 +79,40 @@ function barsView(source: ActivitySource, bars: Bar[], none: string): WidgetView
 
 function toolsView(source: ActivitySource): WidgetView {
   const most = Math.max(...source.tools.map(({ count }) => count));
-  return barsView(source, source.tools.map(({ tool, count, errors }): Bar => {
-    const failed = errors ? ` · ${countText(errors, 'error')}` : '';
-    return { key: tool, label: toolLabel(tool), share: count / most, text: `${numberText(count)}${failed}`, title: `${toolLabel(tool)}: ${countText(count, 'call')}${failed}`, open: ACTIVITY };
-  }), NOTHING_DONE);
+  return barsView(
+    source,
+    source.tools.map(({ tool, count, errors }): Bar => {
+      const failed = errors ? ` · ${countText(errors, 'error')}` : '';
+      return { key: tool, label: toolLabel(tool), share: count / most, text: `${numberText(count)}${failed}`, title: `${toolLabel(tool)}: ${countText(count, 'call')}${failed}`, open: ACTIVITY };
+    }),
+    NOTHING_DONE,
+  );
 }
 
-const tools: WidgetDef = { ...CATALOG.tools, sources: ['activity'], shape: 'bars', view: input => fromActivity(input, toolsView) };
+const tools: WidgetDef = { ...CATALOG.tools, sources: ['activity'], shape: 'bars', view: (input) => fromActivity(input, toolsView) };
 
 function commandBar({ target, count, errors, sessions }: ActivityCommand, most: number): Bar {
   const failed = errors ? `, ${numberText(errors)} failed` : '';
   return {
-    key: target, label: shortTarget(target), share: count / most, text: numberText(count),
-    title: `${target}: ${countText(count, 'time')} in ${countText(sessions, 'session')}${failed}`, open: ACTIVITY,
+    key: target,
+    label: shortTarget(target),
+    share: count / most,
+    text: numberText(count),
+    title: `${target}: ${countText(count, 'time')} in ${countText(sessions, 'session')}${failed}`,
+    open: ACTIVITY,
   };
 }
 
 function commandsView(source: ActivitySource): WidgetView {
   const most = Math.max(...source.commands.map(({ count }) => count));
-  return barsView(source, source.commands.map(command => commandBar(command, most)), 'No commands yet');
+  return barsView(
+    source,
+    source.commands.map((command) => commandBar(command, most)),
+    'No commands yet',
+  );
 }
 
-const commands: WidgetDef = { ...CATALOG.commands, sources: ['activity'], shape: 'bars', view: input => fromActivity(input, commandsView) };
+const commands: WidgetDef = { ...CATALOG.commands, sources: ['activity'], shape: 'bars', view: (input) => fromActivity(input, commandsView) };
 
 // --- Reviews of the harness ---
 
@@ -109,10 +122,16 @@ function reviewRows({ sessionId, todos }: ActivityReview, { day, ticked }: { day
     const done = ticked.get(id) ?? todo.done;
     return { key: id, icon: 'todo', text, check: { done, action: { op: 'set-plan-item', id, done: !done } } };
   });
-  return [...rows, {
-    key: 'review', icon: 'session', text: 'Open the review', ...(!rows.length && { state: 'no todo proposed' }),
-    open: { op: 'open-session', id: sessionId, title: `Review of ${day}` },
-  }];
+  return [
+    ...rows,
+    {
+      key: 'review',
+      icon: 'session',
+      text: 'Open the review',
+      ...(!rows.length && { state: 'no todo proposed' }),
+      open: { op: 'open-session', id: sessionId, title: `Review of ${day}` },
+    },
+  ];
 }
 
 function reviewsView({ reviews: all }: ActivitySource, input: WidgetInput): WidgetView {
@@ -125,6 +144,6 @@ function reviewsView({ reviews: all }: ActivitySource, input: WidgetInput): Widg
   return { state: 'ready', body: { kind: 'rows', rows: reviewRows(last, { day, ticked }) }, count: `${day} · ${countText(last.sessions, 'session')}` };
 }
 
-const reviews: WidgetDef = { ...CATALOG.reviews, sources: ['activity', 'plan'], shape: 'rows', view: input => fromActivity(input, source => reviewsView(source, input)) };
+const reviews: WidgetDef = { ...CATALOG.reviews, sources: ['activity', 'plan'], shape: 'rows', view: (input) => fromActivity(input, (source) => reviewsView(source, input)) };
 
 export { commands, reviews, signals, tools, totals };

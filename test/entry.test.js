@@ -20,21 +20,30 @@ function setup({ lock = true, argv = ['/opt/axiboard'], loadFails = null, app: o
   const steps = [];
   const proc = Object.assign(new EventEmitter(), { argv });
   const app = {
-    name: 'axiboard', isPackaged: false,
-    getName: () => 'axiboard', getVersion: () => '1.2.3', getPath: () => '/data',
+    name: 'axiboard',
+    isPackaged: false,
+    getName: () => 'axiboard',
+    getVersion: () => '1.2.3',
+    getPath: () => '/data',
     exit: (code) => steps.push(['exit', code]),
     isReady: () => true,
     whenReady: () => Promise.resolve(),
     quit: () => steps.push(['quit']),
     setPath: (name, value) => steps.push(['setPath', name, value]),
-    requestSingleInstanceLock: () => { steps.push(['lock']); return lock; },
+    requestSingleInstanceLock: () => {
+      steps.push(['lock']);
+      return lock;
+    },
     ...over,
   };
   const boxes = [];
   const logs = [];
   const dialog = { showErrorBox: (...args) => boxes.push(args) };
   const log = { error: (...args) => logs.push(args), transports: { file: { getFile: () => ({ path: '/logs/main.log' }) } } };
-  const loadMain = () => { steps.push(['main']); if (loadFails) throw loadFails; };
+  const loadMain = () => {
+    steps.push(['main']);
+    if (loadFails) throw loadFails;
+  };
   runEntry({ app, dialog, log, process: proc, loadMain });
   return { steps, proc, boxes, logs };
 }
@@ -59,14 +68,20 @@ test('the signal that opens the inspector of Node opens nothing in an installed 
 test('a second launch quits at the lock and loads nothing more', () => {
   process.env.AXIBOARD_DATA_DIR = path.join(path.sep, 'tmp', 'axiboard-entry');
   const { steps } = setup({ lock: false });
-  assert.deepEqual(steps.map(([name]) => name), ['setPath', 'lock', 'quit']);
+  assert.deepEqual(
+    steps.map(([name]) => name),
+    ['setPath', 'lock', 'quit'],
+  );
 });
 
 test('--version answers and exits before the lock: it is no second launch', () => {
   const written = [];
   const fs = require('node:fs');
   const original = fs.writeSync;
-  fs.writeSync = (fd, text) => { written.push([fd, text]); return text.length; };
+  fs.writeSync = (fd, text) => {
+    written.push([fd, text]);
+    return text.length;
+  };
   try {
     const { steps } = setup({ argv: ['/opt/axiboard', '--version'] });
     assert.deepEqual(steps, [['exit', 0]]);
@@ -78,10 +93,19 @@ test('--version answers and exits before the lock: it is no second launch', () =
 
 test('a step that throws before main.ts is a start that failed too: the box says so, and the app does not stay hidden', () => {
   process.env.AXIBOARD_DATA_DIR = path.join(path.sep, 'tmp', 'axiboard-entry');
-  const { boxes, steps } = setup({ app: { setPath: () => { throw new Error('Failed to set path'); } } });
+  const { boxes, steps } = setup({
+    app: {
+      setPath: () => {
+        throw new Error('Failed to set path');
+      },
+    },
+  });
   assert.equal(boxes.length, 1);
   assert.match(boxes[0].join(' '), /Failed to set path/);
-  assert.deepEqual(steps.map(([name]) => name), ['exit']);
+  assert.deepEqual(
+    steps.map(([name]) => name),
+    ['exit'],
+  );
 });
 
 test('errors nobody catches are handled from the first step on: logged, and the start goes on', () => {
@@ -89,7 +113,10 @@ test('errors nobody catches are handled from the first step on: logged, and the 
   proc.emit('uncaughtException', new Error('early'));
   assert.deepEqual(boxes, []);
   assert.equal(logs[0][0], '[main] uncaught error');
-  assert.equal(steps.some(([name]) => name === 'exit'), false);
+  assert.equal(
+    steps.some(([name]) => name === 'exit'),
+    false,
+  );
 });
 
 test('main.ts failing to load is a start that failed: the box says so, and the app exits', () => {

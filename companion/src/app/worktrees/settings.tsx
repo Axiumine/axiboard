@@ -9,10 +9,7 @@ import { plainProjectId } from '@/git/vcs';
 import { useProject } from '@/projects/queries';
 import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import {
-  DEFAULT_PATH_TEMPLATE, patternsList, patternsText, previewTemplate, START_OPTIONS,
-  type StartAfter, type WorktreeRepository, type WorktreeSettings,
-} from '@/worktrees/model';
+import { DEFAULT_PATH_TEMPLATE, patternsList, patternsText, previewTemplate, START_OPTIONS, type StartAfter, type WorktreeRepository, type WorktreeSettings } from '@/worktrees/model';
 import { ask, patchCachedSettings, setNotice, useProjectWorktrees } from '@/worktrees/queries';
 
 /** The project's worktree settings, as the desktop's dialog has them. */
@@ -48,19 +45,25 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
     setError('');
     setSaving(true);
     type Saved = { ok?: boolean; error?: string; settings?: WorktreeSettings };
-    let result = await ask<Saved>('set-worktree-settings', [projectId, {
-      pathTemplate: template.trim(),
-      copyPatterns: patternsList(copy),
-      copyIgnores: patternsList(ignore),
-      postCreateCmd: post,
-      preRemoveCmd: pre,
-      startAfterCreate: after,
-    }]);
+    let result = await ask<Saved>('set-worktree-settings', [
+      projectId,
+      {
+        pathTemplate: template.trim(),
+        copyPatterns: patternsList(copy),
+        copyIgnores: patternsList(ignore),
+        postCreateCmd: post,
+        preRemoveCmd: pre,
+        startAfterCreate: after,
+      },
+    ]);
     if (result.ok && canSetForAgents && forAgents !== (settings.postCreateForAgents === true)) {
       result = await ask<Saved>('set-worktree-agent-hook', [projectId, { postCreateForAgents: forAgents }]);
     }
     setSaving(false);
-    if (!result.ok || !result.settings) { setError(result.error || 'Could not save the settings.'); return; }
+    if (!result.ok || !result.settings) {
+      setError(result.error || 'Could not save the settings.');
+      return;
+    }
     patchCachedSettings(projectId, result.settings);
     setNotice(projectId, { kind: 'ok', text: 'Saved the worktree settings' });
     router.back();
@@ -82,29 +85,25 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
         <Label>New worktree folder</Label>
         <Field value={template} onChangeText={setTemplate} mono maxLength={500} placeholder={DEFAULT_PATH_TEMPLATE} />
         <Hint>
-          <Code>$BASE_PATH</Code> the repository, <Code>$BASE_ROOT</Code> its parent folder, <Code>$BASE_NAME</Code> its name,{' '}
-          <Code>$REF_NAME</Code> the branch, <Code>$INDEX</Code> a number, <Code>$PROJECT_ROOT</Code> this project&apos;s folder.
+          <Code>$BASE_PATH</Code> the repository, <Code>$BASE_ROOT</Code> its parent folder, <Code>$BASE_NAME</Code> its name, <Code>$REF_NAME</Code> the branch, <Code>$INDEX</Code> a number, <Code>$PROJECT_ROOT</Code> this project&apos;s folder.
         </Hint>
         {sample ? (
-          <Hint>For <Text style={{ color: colors.text, fontWeight: '600' }}>{sample.name}</Text>: <Code>{previewTemplate(template || DEFAULT_PATH_TEMPLATE, sample, 'feature/example', projectRoot)}</Code></Hint>
+          <Hint>
+            For <Text style={{ color: colors.text, fontWeight: '600' }}>{sample.name}</Text>: <Code>{previewTemplate(template || DEFAULT_PATH_TEMPLATE, sample, 'feature/example', projectRoot)}</Code>
+          </Hint>
         ) : null}
 
         <Label>Copy into new worktrees</Label>
         <Field value={copy} onChangeText={setCopy} mono multiline placeholder={'.env*\nconfig/local.json'} />
-        <Hint>One pattern per line, relative to the repository (<Code>*</Code>, <Code>**</Code>, <Code>?</Code>). Files git does not check out, like .env or local config. A matching folder is copied whole.</Hint>
+        <Hint>
+          One pattern per line, relative to the repository (<Code>*</Code>, <Code>**</Code>, <Code>?</Code>). Files git does not check out, like .env or local config. A matching folder is copied whole.
+        </Hint>
         <Label>But not</Label>
         <Field value={ignore} onChangeText={setIgnore} mono multiline placeholder=".env.example" />
 
         <Label>After creating, run</Label>
         <Field value={post} onChangeText={setPost} mono maxLength={2000} placeholder="npm install" />
-        {canSetForAgents ? (
-          <SwitchRow
-            label="Also run it in worktrees that agents create"
-            help="It runs in the new session's terminal before Claude or Codex starts, outside their sandbox. Not for OpenCode, on Windows, or in shells other than bash, zsh and sh."
-            value={forAgents}
-            onChange={setForAgents}
-          />
-        ) : null}
+        {canSetForAgents ? <SwitchRow label="Also run it in worktrees that agents create" help="It runs in the new session's terminal before Claude or Codex starts, outside their sandbox. Not for OpenCode, on Windows, or in shells other than bash, zsh and sh." value={forAgents} onChange={setForAgents} /> : null}
         <Label>Before removing, run</Label>
         <Field value={pre} onChangeText={setPre} mono maxLength={2000} placeholder="npm run teardown" />
         <Hint>Both run in the worktree, in your login shell on the computer, with AXIBOARD_WORKTREE, AXIBOARD_MAIN_WORKTREE and AXIBOARD_BRANCH set. If the one before removing fails, the worktree stays.</Hint>

@@ -17,7 +17,10 @@ export type Failure = ErrorShape & { remotes?: unknown };
 /** The project, or why there is none: an error result with the state the status had. */
 export type TargetOutcome = { target: ProjectTarget; failure?: undefined } | { failure: Failure; target?: undefined };
 
-interface Kept<T> { value: T; at: number }
+interface Kept<T> {
+  value: T;
+  at: number;
+}
 
 /** What was kept: the projects by folder and remote, the users by host. Tests empty them. */
 export const caches = { projects: new Map<string, Kept<TargetOutcome>>(), users: new Map<string, Kept<string | null>>() };
@@ -54,7 +57,7 @@ export async function currentUser(host: string): Promise<string | null> {
 
 /** The remotes the view can offer, as the tab names them. */
 function remotesOf(target: ProjectTarget): { name: string; slug: string }[] {
-  return target.remotes.map(remote => ({ name: remote.name, slug: remote.slug }));
+  return target.remotes.map((remote) => ({ name: remote.name, slug: remote.slug }));
 }
 
 /** What every answer of a project carries: its remote, the remotes, and where the project is. */

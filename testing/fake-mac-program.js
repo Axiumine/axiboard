@@ -38,7 +38,9 @@ function fakeMacProgram(answer = () => ({})) {
 
   function start() {
     const stdout = new EventEmitter();
-    const say = (/** @type {object} */ head, /** @type {Buffer | undefined} */ body) => { stdout.emit('data', frameOf(head, body)); };
+    const say = (/** @type {object} */ head, /** @type {Buffer | undefined} */ body) => {
+      stdout.emit('data', frameOf(head, body));
+    };
     const hear = (/** @type {Buffer} */ bytes) => {
       /** @type {Command} */
       const command = JSON.parse(bytes.toString('utf8', 8));
@@ -46,15 +48,23 @@ function fakeMacProgram(answer = () => ({})) {
       const said = mac.answer(command);
       if (!said) return;
       const { body, ...head } = said;
-      queueMicrotask(() => { say({ id: command.id, ok: !('why' in head), ...head }, body); });
+      queueMicrotask(() => {
+        say({ id: command.id, ok: !('why' in head), ...head }, body);
+      });
     };
     const child = Object.assign(new EventEmitter(), {
-      isKilled: false, kills: /** @type {(string | undefined)[]} */ ([]), stdout, say,
+      isKilled: false,
+      kills: /** @type {(string | undefined)[]} */ ([]),
+      stdout,
+      say,
       stdin: Object.assign(new EventEmitter(), { write: hear }),
       kill: (/** @type {string | undefined} */ signal) => {
         child.isKilled = true;
         child.kills.push(signal);
-        if (!mac.isStuck || signal === 'SIGKILL') queueMicrotask(() => { child.emit('exit', signal === 'SIGKILL' ? null : 0); });
+        if (!mac.isStuck || signal === 'SIGKILL')
+          queueMicrotask(() => {
+            child.emit('exit', signal === 'SIGKILL' ? null : 0);
+          });
         return true;
       },
     });

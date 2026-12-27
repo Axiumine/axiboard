@@ -68,7 +68,10 @@ describe('a terminal a project window started in the main window, which could no
     await launchTerminalSession({ projectPath: '/work', projectId: 'p1' });
     const id = must([...pendingSessions.keys()][0]);
     // What the main window tells that window for a terminal it showed (init.ts runForProjectWindow): no reason.
-    doubles.relayedStartFailed.mockImplementation((_window: unknown, startId: string | null, error: string) => { startFailedElsewhere(startId, error); return Promise.resolve(true); });
+    doubles.relayedStartFailed.mockImplementation((_window: unknown, startId: string | null, error: string) => {
+      startFailedElsewhere(startId, error);
+      return Promise.resolve(true);
+    });
     tellTerminalFailed(7, { sessionId: id }, { ok: false, error: 'no shell' }, true);
     expect(relay).toHaveBeenCalledWith(expect.objectContaining({ sessionId: id }), { show: true });
     expect(isSessionRunning(id)).toBe(false);
@@ -105,7 +108,10 @@ describe('tellStartFailed', () => {
   it('hands main the window, the session (or none) and the reason', () => {
     tellStartFailed(7, 't1', 'no shell');
     tellStartFailed(7, null, 'claude not found');
-    expect(callsOf(doubles.relayedStartFailed)).toEqual([[7, 't1', 'no shell'], [7, null, 'claude not found']]);
+    expect(callsOf(doubles.relayedStartFailed)).toEqual([
+      [7, 't1', 'no shell'],
+      [7, null, 'claude not found'],
+    ]);
   });
 
   it('reports a window main could not reach, and goes on', async () => {
@@ -126,7 +132,10 @@ describe('tellTerminalFailed', () => {
     tellTerminalFailed(7, session, { ok: false, error: 'no shell' }, true);
     tellTerminalFailed(7, session, { ok: false }, true);
     tellTerminalFailed(7, session, { ok: true }, true);
-    expect(callsOf(doubles.relayedStartFailed)).toEqual([[7, 't1', ''], [7, 't1', '']]);
+    expect(callsOf(doubles.relayedStartFailed)).toEqual([
+      [7, 't1', ''],
+      [7, 't1', ''],
+    ]);
   });
 
   it('says it did not start when main gave no reason, or the terminal has no session to name', () => {

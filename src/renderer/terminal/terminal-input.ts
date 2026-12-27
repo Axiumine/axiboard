@@ -16,9 +16,7 @@ export function isImeComposing(e: { isComposing?: boolean; keyCode?: number }): 
 // composition: preventDefault-ing the Space there drops the in-progress syllable
 // (e.g. Korean "녕 " came out as " 녕" or lost the syllable entirely).
 export function shouldSendSpaceDirectly(e: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; shiftKey?: boolean; isComposing?: boolean; keyCode?: number }): boolean {
-  return e.key === ' '
-    && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey
-    && !isImeComposing(e);
+  return e.key === ' ' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && !isImeComposing(e);
 }
 
 // Decode an OSC 52 payload into the text the program wants on the clipboard.

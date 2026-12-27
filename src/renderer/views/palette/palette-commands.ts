@@ -45,22 +45,33 @@ type Run = () => unknown;
 
 /** The commands whose keys other modules hear: the same call. */
 const ELSEWHERE: Partial<Record<CommandId, Run>> = {
-  'new-untitled-file': () => { window.api.openUntitledFile(); },
+  'new-untitled-file': () => {
+    window.api.openUntitledFile();
+  },
   'session-overview': () => toggleGridView(),
-  'previous-session': () => { navigateSession(-1); },
-  'next-session': () => { navigateSession(1); },
-  'previous-prompt': () => { promptSteps.run?.(-1); },
-  'next-prompt': () => { promptSteps.run?.(1); },
-  commands: () => { commandsMain()?.toggleCommandPalette(); },
-  'improve-prompt': () => { improverMain()?.openPromptImprover({}); },
+  'previous-session': () => {
+    navigateSession(-1);
+  },
+  'next-session': () => {
+    navigateSession(1);
+  },
+  'previous-prompt': () => {
+    promptSteps.run?.(-1);
+  },
+  'next-prompt': () => {
+    promptSteps.run?.(1);
+  },
+  commands: () => {
+    commandsMain()?.toggleCommandPalette();
+  },
+  'improve-prompt': () => {
+    improverMain()?.openPromptImprover({});
+  },
   dictate: dictateHere,
 };
 
 /** Commands that do something wherever the user is. */
-const ANYWHERE = new Set<CommandId>([
-  'session-overview', 'previous-session', 'next-session', 'back', 'new', 'new-menu', 'new-untitled-file',
-  'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'dictate',
-]);
+const ANYWHERE = new Set<CommandId>(['session-overview', 'previous-session', 'next-session', 'back', 'new', 'new-menu', 'new-untitled-file', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'dictate']);
 
 function inSession(place: Place | null): place is Extract<Place, { kind: 'session' }> {
   return place?.kind === 'session';
@@ -71,10 +82,10 @@ const chatOnScreen = (place: Place | null): boolean => inSession(place) && promp
 /** The commands with a check of their own: the palette itself is not in its list; a session's Improve prompt, Commands and prompts, where it has them. */
 const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = {
   'command-palette': () => false,
-  'improve-prompt': place => inSession(place) && sessionCanImprove(place.session),
-  commands: place => inSession(place) && sessionHasCommandCatalog(place.session),
-  'chat-terminal': place => inSession(place) && canSwitchChat(place.session.sessionId),
-  'close-pane': place => inSession(place) && canClosePane(place.session.sessionId),
+  'improve-prompt': (place) => inSession(place) && sessionCanImprove(place.session),
+  commands: (place) => inSession(place) && sessionHasCommandCatalog(place.session),
+  'chat-terminal': (place) => inSession(place) && canSwitchChat(place.session.sessionId),
+  'close-pane': (place) => inSession(place) && canClosePane(place.session.sessionId),
   'previous-prompt': chatOnScreen,
   'next-prompt': chatOnScreen,
 };
@@ -94,7 +105,11 @@ function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | 
 /** The commands used last, the last one first. */
 function recentCommands(): string[] {
   let saved: unknown;
-  try { saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { saved = []; }
+  try {
+    saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+  } catch {
+    saved = [];
+  }
   return isList(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
 }
 
@@ -105,10 +120,12 @@ export function rememberCommand(id: string): void {
 /** The commands for where the user is, with `more` (the palette's own ones for the place) after them. */
 export function paletteCommands(place: Place | null = currentPlace(), more: PaletteCommand[] = []): PaletteCommand[] {
   const mac = platformIsMac();
-  return COMMANDS.filter(command => availableHere(command, place)).flatMap((command): PaletteCommand[] => {
-    const run = RUN[command.id] ?? ELSEWHERE[command.id];
-    return run ? [{ id: command.id, label: command.label, group: command.group, keys: showKeys(keysNow(command.id), mac), run }] : [];
-  }).concat(more);
+  return COMMANDS.filter((command) => availableHere(command, place))
+    .flatMap((command): PaletteCommand[] => {
+      const run = RUN[command.id] ?? ELSEWHERE[command.id];
+      return run ? [{ id: command.id, label: command.label, group: command.group, keys: showKeys(keysNow(command.id), mac), run }] : [];
+    })
+    .concat(more);
 }
 
 /** The five used last among the commands and the places it goes to (`jumps`), the last one first, then the other commands in their order. */

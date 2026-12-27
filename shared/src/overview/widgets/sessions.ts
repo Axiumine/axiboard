@@ -16,7 +16,12 @@ import type { WidgetDef } from '../widget';
 import { countOf, nameOf } from './session-words';
 
 /** What a session wants, in words, and the button that answers it. */
-interface Asked { id: string; icon: IconName; detail: string; button: string }
+interface Asked {
+  id: string;
+  icon: IconName;
+  detail: string;
+  button: string;
+}
 
 function questionText(text: string | null, more: number): string {
   const question = text?.replace(/\s+/g, ' ').trim() || 'asks you something';
@@ -25,11 +30,16 @@ function questionText(text: string | null, more: number): string {
 
 function askedBy(item: Exclude<WaitingItem, { kind: 'confirmation' }>): Asked {
   switch (item.kind) {
-    case 'question': return { id: item.callId, icon: 'question', detail: questionText(item.text, item.more), button: 'Answer' };
-    case 'diff': return { id: item.diffId, icon: 'file', detail: item.file ? `wants you to review ${baseName(item.file)}` : 'wants you to review a change', button: 'Review' };
-    case 'permission': return { id: '', icon: 'shield', detail: 'asks for a permission', button: 'Answer' };
-    case 'plan': return { id: '', icon: 'phase', detail: 'wants you to approve its plan', button: 'Review' };
-    case 'attention': return { id: '', icon: 'session', detail: 'waits for you', button: 'Open' };
+    case 'question':
+      return { id: item.callId, icon: 'question', detail: questionText(item.text, item.more), button: 'Answer' };
+    case 'diff':
+      return { id: item.diffId, icon: 'file', detail: item.file ? `wants you to review ${baseName(item.file)}` : 'wants you to review a change', button: 'Review' };
+    case 'permission':
+      return { id: '', icon: 'shield', detail: 'asks for a permission', button: 'Answer' };
+    case 'plan':
+      return { id: '', icon: 'phase', detail: 'wants you to approve its plan', button: 'Review' };
+    case 'attention':
+      return { id: '', icon: 'session', detail: 'waits for you', button: 'Open' };
   }
 }
 
@@ -40,8 +50,7 @@ const ASK_CHARS = 600;
 const PART_CHARS = 90;
 const partOf = (text: string): string => (text.length > PART_CHARS ? `${text.slice(0, PART_CHARS)}…` : text);
 
-const aboutText = ({ title, details }: Confirmation, wordsOf: (value: string) => string): string =>
-  [title, ...details.map(({ label, value }) => `${label}: ${wordsOf(value)}`)].join('\n');
+const aboutText = ({ title, details }: Confirmation, wordsOf: (value: string) => string): string => [title, ...details.map(({ label, value }) => `${label}: ${wordsOf(value)}`)].join('\n');
 
 /**
  * A question of Axiboard's own. Its yes asks again, with all that it is about, as a yes given without reading may do harm. One
@@ -50,7 +59,7 @@ const aboutText = ({ title, details }: Confirmation, wordsOf: (value: string) =>
  */
 function confirmationButtons(confirmation: Confirmation, open: Action | null): RowButton[] {
   const { id } = confirmation;
-  const all = aboutText(confirmation, value => value);
+  const all = aboutText(confirmation, (value) => value);
   const no: RowButton = { label: "Don't allow", action: { op: 'answer-confirmation', id, yes: false } };
   const yes = (asked: string): RowButton => ({ label: 'Allow', action: { op: 'answer-confirmation', id, yes: true }, confirm: `Allow this?\n\n${asked}` });
   if (all.length <= ASK_CHARS) return [no, yes(all)];
@@ -80,7 +89,7 @@ function waitingView({ items }: WaitingSource, now: number): WidgetView {
   const sessions = asking.length - apps;
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: [...items].sort(byAge).map(item => waitingRow(item, now)) },
+    body: { kind: 'rows', rows: [...items].sort(byAge).map((item) => waitingRow(item, now)) },
     count: [sessions ? countOf(sessions, 'session') : '', apps ? countOf(apps, 'app') : ''].filter(Boolean).join(' · '),
     total: items.length,
   };
@@ -90,7 +99,7 @@ const waiting: WidgetDef = {
   ...CATALOG.waiting,
   sources: ['waiting'],
   shape: 'rows',
-  view: input => fromSources(input, ['waiting'], sources => waitingView(sources.waiting, input.now)),
+  view: (input) => fromSources(input, ['waiting'], (sources) => waitingView(sources.waiting, input.now)),
 };
 
 export { waiting, waitingRow };

@@ -15,7 +15,9 @@ export function caller(env: Env) {
   function call(name: string, ...args: unknown[]): Promise<unknown>;
   async function call(name: string, ...args: unknown[]): Promise<unknown> {
     let out: unknown;
-    await env.run(w => { out = invoke(w, name, ...args); });
+    await env.run((w) => {
+      out = invoke(w, name, ...args);
+    });
     out = await out;
     await env.settle();
     return out;

@@ -16,11 +16,7 @@ config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths || []),
 // packages and the builds of the desktop app, one folder up. A module looks for its packages in every folder above
 // it, so without this a package missing here would come from the desktop app, in the version that one has.
 const inside = (...parts) => new RegExp(`^${path.resolve(__dirname, ...parts).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}[\\\\/].*`);
-config.resolver.blockList = [
-  config.resolver.blockList || [],
-  inside('desktop'),
-  ...['node_modules', 'out', 'dist'].map((folder) => inside('..', folder)),
-].flat();
+config.resolver.blockList = [config.resolver.blockList || [], inside('desktop'), ...['node_modules', 'out', 'dist'].map((folder) => inside('..', folder))].flat();
 
 // On the web the app runs in Axiboard Remote (desktop/): what has no web version
 // gets one of ours (src/shell/shims), which asks the Electron side. The phone's

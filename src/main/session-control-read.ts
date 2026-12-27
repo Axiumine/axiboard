@@ -16,9 +16,16 @@ export interface Message {
 }
 
 /** The session that calls, under the id it has now (session-control-live.ts). */
-export interface Caller { id: string }
+export interface Caller {
+  id: string;
+}
 
-interface ListOptions { scope: string; project?: string; archived?: boolean; offset?: number }
+interface ListOptions {
+  scope: string;
+  project?: string;
+  archived?: boolean;
+  offset?: number;
+}
 
 export interface SessionReadsDeps {
   db: {
@@ -76,10 +83,10 @@ const markFields = ({ trackId = null, starred = null, archived = null }: Session
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 /** The project an agent named, by its id or by its name, or null. */
-export const projectNamed = <P extends Project>(rows: P[], given: string): P | null => rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given)) ?? null;
+export const projectNamed = <P extends Project>(rows: P[], given: string): P | null => rows.find((row) => row.id === given) ?? rows.find((row) => sameName(row.name, given)) ?? null;
 /** The first project whose root or attached folder has a folder. */
-export const holderOf = ({ listProjects, listProjectFolders, isInside }: Pick<SessionReadsDeps['projects'], 'listProjects' | 'listProjectFolders' | 'isInside'>, folder: string): Project | null => (
-  listProjects().find(project => [project.root, ...listProjectFolders(project.id).map(({ path }) => path)].some(own => isInside(folder, own))) ?? null);
+export const holderOf = ({ listProjects, listProjectFolders, isInside }: Pick<SessionReadsDeps['projects'], 'listProjects' | 'listProjectFolders' | 'isInside'>, folder: string): Project | null =>
+  listProjects().find((project) => [project.root, ...listProjectFolders(project.id).map(({ path }) => path)].some((own) => isInside(folder, own))) ?? null;
 /** Said only when it holds: most rows have none of it. */
 const ifSo = <K extends string>(key: K, value: unknown): Partial<Record<K, true>> => {
   const said: Partial<Record<K, true>> = {};
@@ -99,18 +106,21 @@ export class SessionReads {
 
   listProjects({ archived }: { archived?: boolean }) {
     const { projects } = this.deps;
-    return projects.listProjects().filter(project => archived || isOpenProject(project)).map((project) => {
-      const startFolder = (trackId: string | null): string => projects.resolveScheduleContext({ projectId: project.id, trackId }).target.projectPath;
-      return {
-        id: project.id,
-        name: project.name,
-        root: project.root,
-        defaultFolder: startFolder(null),
-        folders: projects.listProjectFolders(project.id).map(({ path, mode }) => ({ path, mode })),
-        tracks: projects.listTracks(project.id).map(({ id, name, status }) => ({ id, name, folder: startFolder(id), ...ifSo('done', status === 'done') })),
-        ...ifSo('done', !isOpenProject(project)),
-      };
-    });
+    return projects
+      .listProjects()
+      .filter((project) => archived || isOpenProject(project))
+      .map((project) => {
+        const startFolder = (trackId: string | null): string => projects.resolveScheduleContext({ projectId: project.id, trackId }).target.projectPath;
+        return {
+          id: project.id,
+          name: project.name,
+          root: project.root,
+          defaultFolder: startFolder(null),
+          folders: projects.listProjectFolders(project.id).map(({ path, mode }) => ({ path, mode })),
+          tracks: projects.listTracks(project.id).map(({ id, name, status }) => ({ id, name, folder: startFolder(id), ...ifSo('done', status === 'done') })),
+          ...ifSo('done', !isOpenProject(project)),
+        };
+      });
   }
 
   /** A session's row for list_sessions, with what is worth saying of it for `callerId`. */
@@ -166,7 +176,12 @@ export class SessionReads {
     const cached: CachedSession = db.getCachedSessionInfo(sessionId) ?? {};
     const { runtime, projectPath = null } = liveState(sessionId) ?? cached;
     return {
-      sessionId, ...savedFields(meta), ...markFields(meta), ...titleFields(cached), projectPath, modified: cached.modified ?? null,
+      sessionId,
+      ...savedFields(meta),
+      ...markFields(meta),
+      ...titleFields(cached),
+      projectPath,
+      modified: cached.modified ?? null,
       // A row from before the CLI was recorded is Claude's.
       runtime: runtime || (projectPath ? DEFAULT_CLI : null),
     };
@@ -193,7 +208,11 @@ export class SessionReads {
   listSessions(caller: Caller, { scope, project: given, archived, offset = 0 }: ListOptions) {
     if (scope === 'project' || given !== undefined) {
       const project = this.projectToRead(caller, given);
-      return project ? this.projectRows(project, archived).slice(offset, offset + PAGE).map(row => ({ ...this.listed(row, project, caller.id), ...activity(row) })) : [];
+      return project
+        ? this.projectRows(project, archived)
+            .slice(offset, offset + PAGE)
+            .map((row) => ({ ...this.listed(row, project, caller.id), ...activity(row) }))
+        : [];
     }
     return this.listSquad(caller);
   }
@@ -201,14 +220,16 @@ export class SessionReads {
   private listSquad(caller: Caller) {
     const { db, squads, projectOf } = this.deps;
     const squadId = db.getMeta(caller.id)?.squadId;
-    const ids = squadId ? db.squadMembers(squadId).map(member => member.sessionId) : [caller.id];
+    const ids = squadId ? db.squadMembers(squadId).map((member) => member.sessionId) : [caller.id];
     const held = squadId ? squads.claims(squadId) : [];
     // In the squad, what each one does and the files it holds (design 9).
-    return ids.map(id => this.rowOf(id)).map(row => ({
-      ...this.listed(row, projectOf(row.sessionId, row.projectPath), caller.id),
-      status: squadId && row.squadName ? squads.statusOf(squadId, row.squadName) : null,
-      claims: held.filter(claim => claim.by === row.squadName).map(({ path, until }) => ({ path, until })),
-    }));
+    return ids
+      .map((id) => this.rowOf(id))
+      .map((row) => ({
+        ...this.listed(row, projectOf(row.sessionId, row.projectPath), caller.id),
+        status: squadId && row.squadName ? squads.statusOf(squadId, row.squadName) : null,
+        claims: held.filter((claim) => claim.by === row.squadName).map(({ path, until }) => ({ path, until })),
+      }));
   }
 
   /**
@@ -224,10 +245,15 @@ export class SessionReads {
     const { projects, liveStates, projectByFolder } = this.deps;
     const known = projects.listProjects();
     const ownerOf = (row: ProjectSessionRow): Project | null => known.find(({ id }) => id === row.projectId) || projectByFolder(known, row.projectPath);
-    const running = new Set(liveStates().filter(session => !session.exited).map(session => session.sessionId));
+    const running = new Set(
+      liveStates()
+        .filter((session) => !session.exited)
+        .map((session) => session.sessionId),
+    );
     const isRunning = (row: ProjectSessionRow): number => Number(running.has(row.sessionId));
-    return projects.listProjectSessions(project.id, archived)
-      .filter(row => (archived || !row.archived) && row.type !== 'terminal' && ownerOf(row)?.id === project.id)
+    return projects
+      .listProjectSessions(project.id, archived)
+      .filter((row) => (archived || !row.archived) && row.type !== 'terminal' && ownerOf(row)?.id === project.id)
       .sort((a, b) => isRunning(b) - isRunning(a) || modifiedAt(b) - modifiedAt(a));
   }
 

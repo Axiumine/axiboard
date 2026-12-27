@@ -27,13 +27,15 @@ export function GgUncommittedView({ repoPath, repoName, maximized, maximizeIcon,
     <div className={`gg-uncommitted${maximized ? ' is-maximized' : ''}`} id="gg-uncommitted">
       <div className="gg-uncommitted-head">
         <span className="gg-uncommitted-title">Uncommitted Changes</span>
-        <span className="gg-uncommitted-repo mono" title={repoPath}>{repoName}</span>
+        <span className="gg-uncommitted-repo mono" title={repoPath}>
+          {repoName}
+        </span>
         <span className="gg-details-diff-actions">
-          <button type="button" className="gg-icon-btn" id="gg-uncommitted-max" title={maxLabel} aria-label={maxLabel} aria-pressed={maximized}
-            onClick={onMaximize} dangerouslySetInnerHTML={{ __html: maximizeIcon }} />
-          <button type="button" className="gg-icon-btn" id="gg-uncommitted-window" title="Open in a window of its own" aria-label="Open in a window of its own"
-            onClick={onWindow} dangerouslySetInnerHTML={{ __html: windowIcon }} />
-          <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-uncommitted-close" title="Close" aria-label="Close" onClick={onClose}>×</button>
+          <button type="button" className="gg-icon-btn" id="gg-uncommitted-max" title={maxLabel} aria-label={maxLabel} aria-pressed={maximized} onClick={onMaximize} dangerouslySetInnerHTML={{ __html: maximizeIcon }} />
+          <button type="button" className="gg-icon-btn" id="gg-uncommitted-window" title="Open in a window of its own" aria-label="Open in a window of its own" onClick={onWindow} dangerouslySetInnerHTML={{ __html: windowIcon }} />
+          <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-uncommitted-close" title="Close" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
         </span>
       </div>
       {children}
@@ -69,12 +71,16 @@ export function GgOpenFileView({ file, status, glyph, expandIcon, windowIcon, on
     <div className="gg-details-diff" id="gg-details-diff">
       <div className="gg-details-diff-head">
         {glyph ? <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span> : null}
-        <span className="gg-details-diff-path mono" title={renamed + file.path}>{renamed + file.path}</span>
+        <span className="gg-details-diff-path mono" title={renamed + file.path}>
+          {renamed + file.path}
+        </span>
         {note ? <span className="gg-details-diff-note">{note}</span> : null}
         <span className="gg-details-diff-actions">
           <button type="button" className="gg-icon-btn" id="gg-file-expand" title="Expand over the window" aria-label="Expand over the window" onClick={onExpand} dangerouslySetInnerHTML={{ __html: expandIcon }} />
           <button type="button" className="gg-icon-btn" id="gg-file-window" title="Open in a window of its own" aria-label="Open in a window of its own" onClick={onWindow} dangerouslySetInnerHTML={{ __html: windowIcon }} />
-          <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-file-close" title="Close the file" aria-label="Close the file" onClick={onClose}>×</button>
+          <button type="button" className="gg-icon-btn gg-details-diff-close" id="gg-file-close" title="Close the file" aria-label="Close the file" onClick={onClose}>
+            ×
+          </button>
         </span>
       </div>
       <div className="gg-inline-diff-body" id="gg-inline-diff-body"></div>
@@ -91,9 +97,15 @@ export function GgFileWindowView({ file, spec, status, glyph }: FileWindowProps)
     <div className="gg-file-in-window">
       <div className="gg-details-diff-head gg-file-window-head">
         {spec.label ? <span className="mono gg-file-window-commit">{spec.label}</span> : null}
-        {spec.subject ? <span className="gg-file-window-subject" title={spec.subject}>{spec.subject}</span> : null}
+        {spec.subject ? (
+          <span className="gg-file-window-subject" title={spec.subject}>
+            {spec.subject}
+          </span>
+        ) : null}
         {glyph ? <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span> : null}
-        <span className="gg-details-diff-path mono" title={renamed + file.path}>{renamed + file.path}</span>
+        <span className="gg-details-diff-path mono" title={renamed + file.path}>
+          {renamed + file.path}
+        </span>
         {note ? <span className="gg-details-diff-note">{note}</span> : null}
       </div>
       <div className="gg-inline-diff-body" id="gg-file-window-body"></div>
@@ -118,15 +130,27 @@ export function GgCommitPeople({ authorName, authorEmail, committerName, avatar,
   return (
     <>
       <div className="gg-detail-field">
-        <span className="gg-detail-label">Author:</span>{' '}
-        {avatar}
-        {authorName}{' <'}<a className="gg-link" href={`mailto:${authorEmail}`}>{authorEmail}</a>{'>'}
+        <span className="gg-detail-label">Author:</span> {avatar}
+        {authorName}
+        {' <'}
+        <a className="gg-link" href={`mailto:${authorEmail}`}>
+          {authorEmail}
+        </a>
+        {'>'}
       </div>
       <div className="gg-detail-field">
         <span className="gg-detail-label">Date:</span> {authorDate}
-        {committed === null ? null : <>{' '}<span className="gg-detail-secondary">(committed {committed})</span></>}
+        {committed === null ? null : (
+          <>
+            {' '}
+            <span className="gg-detail-secondary">(committed {committed})</span>
+          </>
+        )}
       </div>
-      <div className="gg-detail-field"><span className="gg-detail-label">Committer:</span>{' '}{committerName}<Icon svg={signatureHtml} /></div>
+      <div className="gg-detail-field">
+        <span className="gg-detail-label">Committer:</span> {committerName}
+        <Icon svg={signatureHtml} />
+      </div>
     </>
   );
 }
@@ -135,8 +159,12 @@ export function GgCommitPeople({ authorName, authorEmail, committerName, avatar,
 export function GgFileViewButtons({ fileViewType, onChoose }: Readonly<{ fileViewType: string; onChoose: (view: string) => void }>): ReactElement {
   return (
     <div className="gg-file-view-toggle">
-      <button type="button" className={`gg-toggle-btn${fileViewType !== 'list' ? ' active' : ''}`} data-view="tree" onClick={() => onChoose('tree')}>Tree</button>
-      <button type="button" className={`gg-toggle-btn${fileViewType === 'list' ? ' active' : ''}`} data-view="list" onClick={() => onChoose('list')}>List</button>
+      <button type="button" className={`gg-toggle-btn${fileViewType !== 'list' ? ' active' : ''}`} data-view="tree" onClick={() => onChoose('tree')}>
+        Tree
+      </button>
+      <button type="button" className={`gg-toggle-btn${fileViewType === 'list' ? ' active' : ''}`} data-view="list" onClick={() => onChoose('list')}>
+        List
+      </button>
     </div>
   );
 }
@@ -156,7 +184,9 @@ type GridProps = Readonly<{
 export function GgRecordGrid({ onClose, bar, files, header, file }: GridProps): ReactElement {
   return (
     <>
-      <button type="button" className="gg-details-close" id="gg-details-close" onClick={onClose}>×</button>
+      <button type="button" className="gg-details-close" id="gg-details-close" onClick={onClose}>
+        ×
+      </button>
       <div className={`gg-details-grid${file ? ' gg-details-has-file' : ''}`}>
         <div className="gg-details-files">
           <div className="gg-details-files-bar">{bar}</div>
@@ -175,7 +205,9 @@ export function GgRecordGrid({ onClose, bar, files, header, file }: GridProps): 
 export function GgDiffHostView({ onClose }: Readonly<{ onClose: () => void }>): ReactElement {
   return (
     <>
-      <button type="button" className="gg-details-close" onClick={onClose}>×</button>
+      <button type="button" className="gg-details-close" onClick={onClose}>
+        ×
+      </button>
       <div className="gg-diff-host-content"></div>
     </>
   );
@@ -197,10 +229,17 @@ export function GgSubjectLinks({ value, re, url: template, onLinkMenu }: Subject
   let lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(value))) {
-    if (m[0] === '') { re.lastIndex += 1; continue; } // never loop forever on a zero-width match
+    if (m[0] === '') {
+      re.lastIndex += 1;
+      continue;
+    } // never loop forever on a zero-width match
     const url = issueUrlOf(template, m);
     if (m.index > lastIndex) parts.push(value.slice(lastIndex, m.index));
-    parts.push(<a key={parts.length} className="gg-link" data-gg-kind="link" href={url} target="_blank" rel="noopener" onContextMenu={onLinkMenu}>{m[0]}</a>);
+    parts.push(
+      <a key={parts.length} className="gg-link" data-gg-kind="link" href={url} target="_blank" rel="noopener" onContextMenu={onLinkMenu}>
+        {m[0]}
+      </a>,
+    );
     lastIndex = m.index + m[0].length;
   }
   if (lastIndex < value.length) parts.push(value.slice(lastIndex));
@@ -215,8 +254,42 @@ export function GgParentLinks({ parents, onMenu, onOpen }: ParentLinksProps): Re
   return (
     <>
       {parents.map((p, i) => (
-        <Fragment key={p}>{i > 0 ? ', ' : null}<a className="gg-link mono" data-gg-kind="link" data-gg-hash={p} href="#" onContextMenu={onMenu} onClick={(e) => onOpen(e, p)}>{p}</a></Fragment>
+        <Fragment key={p}>
+          {i > 0 ? ', ' : null}
+          <a className="gg-link mono" data-gg-kind="link" data-gg-hash={p} href="#" onContextMenu={onMenu} onClick={(e) => onOpen(e, p)}>
+            {p}
+          </a>
+        </Fragment>
       ))}
+    </>
+  );
+}
+
+export function GgLoading(): ReactElement {
+  return (
+    <div className="gg-loading">
+      <span className="gg-loading-dot"></span>Loading…
+    </div>
+  );
+}
+
+type CommitFieldsProps = Readonly<{ hash: string; subject: ReactNode; parents: ReactNode; people: ReactNode; bodyHtml: string; onBodyMenu: (e: ReactMouseEvent<HTMLElement>) => void }>;
+
+/** A commit of the record: its hash, subject and parents, its people and dates, then its body (HTML already escaped). */
+export function GgCommitFields({ hash, subject, parents, people, bodyHtml, onBodyMenu }: CommitFieldsProps): ReactElement {
+  return (
+    <>
+      <div className="gg-detail-field">
+        <span className="gg-detail-label">Commit:</span> <span className="mono">{hash}</span>
+      </div>
+      <div className="gg-detail-field">
+        <span className="gg-detail-label">Subject:</span> {subject}
+      </div>
+      <div className="gg-detail-field">
+        <span className="gg-detail-label">Parents:</span> {parents}
+      </div>
+      {people}
+      <div className="gg-detail-body" onContextMenu={onBodyMenu} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
     </>
   );
 }

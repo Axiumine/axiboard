@@ -17,7 +17,13 @@ export function useLaterExtra(session: Session | null, running: boolean) {
     const before = bySession[session.sessionId];
     const open = () => setTarget({ session, running, before });
     if (before) {
-      options.push({ label: 'Bring back now', hint: `set aside until ${snoozeWakeDescription(before.until)}`, onPress: () => { void setLater(session.sessionId, null); } });
+      options.push({
+        label: 'Bring back now',
+        hint: `set aside until ${snoozeWakeDescription(before.until)}`,
+        onPress: () => {
+          void setLater(session.sessionId, null);
+        },
+      });
       options.push({ label: 'Change when it comes back…', onPress: open });
     } else {
       options.push({ label: 'Later…', onPress: open });

@@ -10,10 +10,7 @@
 // so a jsdom document is the global one while a component renders.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  GgDetailsBody, GgDetailsDiffNone, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLoading,
-  GgOpenFilePane, GgSingleCommitHeader,
-} from '../../src/renderer/views/git-graph/details';
+import { GgDetailsBody, GgDetailsDiffNone, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLoading, GgOpenFilePane, GgSingleCommitHeader } from '../../src/renderer/views/git-graph/details';
 
 type Props<T> = T extends (props: infer P) => unknown ? P : never;
 
@@ -51,9 +48,7 @@ export function gitGraphFileWindowHtml(file: Props<typeof GgFileWindow>['file'],
   return markup(<GgFileWindow file={file} spec={spec} />);
 }
 
-export function gitGraphSingleCommitHeaderHtml(
-  commit: Props<typeof GgSingleCommitHeader>['commit'], kind?: string, state?: Props<typeof GgSingleCommitHeader>['state'],
-): string {
+export function gitGraphSingleCommitHeaderHtml(commit: Props<typeof GgSingleCommitHeader>['commit'], kind?: string, state?: Props<typeof GgSingleCommitHeader>['state']): string {
   return markup(<GgSingleCommitHeader commit={commit} kind={kind} state={state} />);
 }
 

@@ -24,7 +24,7 @@ interface StageOptions {
 }
 
 export function pressIn(win: Window): void {
-  win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
+  win.dispatchEvent(new (unchecked<typeof globalThis>(win).MouseEvent)('pointerdown'));
 }
 
 export function sidebarStage(makeBridge: (win: Window) => SidebarBridge, { sweep, before, close }: StageOptions): SidebarStage {
@@ -35,7 +35,10 @@ export function sidebarStage(makeBridge: (win: Window) => SidebarBridge, { sweep
   const stage: SidebarStage = unchecked<SidebarStage>({
     reveals,
     whereIs: (selector: string) => {
-      const holders = [['child', stage.child.document], ['main', document]] as const;
+      const holders = [
+        ['child', stage.child.document],
+        ['main', document],
+      ] as const;
       return holders.find(([, doc]) => doc.body.querySelector(selector))?.[0] ?? null;
     },
   });
@@ -47,7 +50,12 @@ export function sidebarStage(makeBridge: (win: Window) => SidebarBridge, { sweep
     stage.bridge = makeBridge(window);
     page.sidebarBridge = stage.bridge;
     before?.();
-    page.api = { revealMainFromSidebar: (...args: unknown[]) => { reveals.push(args); return Promise.resolve(); } };
+    page.api = {
+      revealMainFromSidebar: (...args: unknown[]) => {
+        reveals.push(args);
+        return Promise.resolve();
+      },
+    };
   });
 
   afterEach(() => {

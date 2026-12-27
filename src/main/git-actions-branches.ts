@@ -171,7 +171,7 @@ export const branchActions: Record<string, ActionDefinition> = {
       if (!targets) {
         const allRemotes = await git.remoteList(dir);
         if (!allRemotes.length) throw new Error('This repository has no remote to push the tag to');
-        const origin = allRemotes.find(r => r.name === 'origin');
+        const origin = allRemotes.find((r) => r.name === 'origin');
         targets = [origin ? origin.name : present(allRemotes[0], 'remote').name];
       }
       const pushed: string[] = [];

@@ -42,7 +42,10 @@ export class NotStarted extends Refusal {
   }
 }
 
-export interface Started { sessionId: string; projectId: string }
+export interface Started {
+  sessionId: string;
+  projectId: string;
+}
 
 const DEFAULT_CLI = 'claude';
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a sentence, not a user's name
@@ -72,8 +75,11 @@ export class VoiceSessions {
     const makesWorktree = start.options.worktree === true;
     // The last line is the prompt, which it has none of.
     return {
-      title: `${titleOf(start)}${makesWorktree ? ' in a new worktree' : ''}`, projectId: start.project.id, details: detailsOf(start, '').slice(0, -1),
-      makesWorktree, start: () => this.#startSealed({ ...asked, seal }),
+      title: `${titleOf(start)}${makesWorktree ? ' in a new worktree' : ''}`,
+      projectId: start.project.id,
+      details: detailsOf(start, '').slice(0, -1),
+      makesWorktree,
+      start: () => this.#startSealed({ ...asked, seal }),
     };
   }
 
@@ -115,7 +121,7 @@ export class VoiceSessions {
     const { host } = this.#deps;
     const project = projectNamed(host.projects.listProjects(), given) ?? refuse(`No project named "${given}".`);
     const named = { ...(cli && { cli }), ...(model === undefined ? {} : { model }), ...(effort === undefined ? {} : { effort }) };
-    return askedStart(host, { project, model, effort, choose: settings => withStartChoice(named, DEFAULT_CLI, settings, host.isCliEnabled) });
+    return askedStart(host, { project, model, effort, choose: (settings) => withStartChoice(named, DEFAULT_CLI, settings, host.isCliEnabled) });
   }
 
   /** The starts run one at a time, for the whole app (session-starts.ts). */
@@ -128,10 +134,18 @@ export class VoiceSessions {
     const start = this.#startOf(asked);
     if (sealOf(start) !== asked.seal) refuse(CHANGED);
     const { project, folder, cli, options } = start;
-    const launched = await launcher.launch({
-      mode: 'new', projectPath: folder, projectId: project.id, trackId: null, runtime: cli, options,
-      ...(asked.prompt !== undefined && { initialPrompt: startingPrompt(asked.prompt) }),
-    }, { origin: 'voice' });
+    const launched = await launcher.launch(
+      {
+        mode: 'new',
+        projectPath: folder,
+        projectId: project.id,
+        trackId: null,
+        runtime: cli,
+        options,
+        ...(asked.prompt !== undefined && { initialPrompt: startingPrompt(asked.prompt) }),
+      },
+      { origin: 'voice' },
+    );
     if (!launched.sessionId) throw new NotStarted(launched.error ?? '');
     const sessionId = core.live.noteStarted(launched.sessionId);
     changes.sessionStarted(sessionId, project.id);

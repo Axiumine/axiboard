@@ -19,10 +19,12 @@ async function run(golden, opts, body) {
   const page = await loadSessionsPage(golden, opts);
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ label, /** @type {{ extra?: Record<string, unknown> }} */ more = {}) => { steps.push(page.snap(label, more)); };
+  const add = (/** @type {string} */ label, /** @type {{ extra?: Record<string, unknown> }} */ more = {}) => {
+    steps.push(page.snap(label, more));
+  };
   try {
     await body(page, add);
-    return { steps, errors: page.env.errors.map(e => String(e && e.message || e)) };
+    return { steps, errors: page.env.errors.map((e) => String((e && e.message) || e)) };
   } finally {
     page.env.close();
   }
@@ -43,21 +45,17 @@ const sess = (folder, id, more = {}) => makeSession(id, { projectPath: folder, .
 /** Two folders with a few sessions each. */
 function twoFolders() {
   return [
-    makeFolder(ALPHA, [
-      sess(ALPHA, 'a1', { modified: iso(5), name: 'Fix the login bug' }),
-      sess(ALPHA, 'a2', { modified: iso(60), name: '', aiTitle: 'Plan the release', messageCount: 12 }),
-      sess(ALPHA, 'a3', { modified: iso(DAY), name: '', aiTitle: '', summary: 'Refactor the API', messageCount: 0 }),
-    ]),
-    makeFolder(BETA, [
-      sess(BETA, 'b1', { modified: iso(30), runtime: 'codex', name: 'Codex run' }),
-      sess(BETA, 'b2', { modified: iso(90), type: 'terminal', name: 'zsh' }),
-    ]),
+    makeFolder(ALPHA, [sess(ALPHA, 'a1', { modified: iso(5), name: 'Fix the login bug' }), sess(ALPHA, 'a2', { modified: iso(60), name: '', aiTitle: 'Plan the release', messageCount: 12 }), sess(ALPHA, 'a3', { modified: iso(DAY), name: '', aiTitle: '', summary: 'Refactor the API', messageCount: 0 })]),
+    makeFolder(BETA, [sess(BETA, 'b1', { modified: iso(30), runtime: 'codex', name: 'Codex run' }), sess(BETA, 'b2', { modified: iso(90), type: 'terminal', name: 'zsh' })]),
   ];
 }
 
 /** Six sessions, the oldest ones past the limit. */
 function manySessions(count = 6) {
-  return makeFolder(ALPHA, Array.from({ length: count }, (/** @type {unknown} */ _, i) => sess(ALPHA, `m${i + 1}`, { modified: iso(10 + i * 60), name: `Session m${i + 1}` })));
+  return makeFolder(
+    ALPHA,
+    Array.from({ length: count }, (/** @type {unknown} */ _, i) => sess(ALPHA, `m${i + 1}`, { modified: iso(10 + i * 60), name: `Session m${i + 1}` })),
+  );
 }
 
 module.exports = { SCENARIOS, run, call, ALPHA, BETA, GAMMA, sess, twoFolders, manySessions };

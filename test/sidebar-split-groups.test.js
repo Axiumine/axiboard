@@ -9,19 +9,26 @@ const { installSessionLaunches } = require('../testing/project-helpers-vm');
 const { installProjectList } = require('../testing/project-list-vm');
 
 // Arrays built inside a vm context have that context's prototypes.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const NOW = Date.parse('2026-11-25T11:00:00');
 const at = (sessionId, extra = {}) => ({ sessionId, time: NOW, ...extra });
 
 function groupingContext({ states = {}, sessions = [] } = {}) {
   const context = vm.createContext({
-    sessionEventTime: s => s.time,
-    sessionState: s => states[s.sessionId] || '',
+    sessionEventTime: (s) => s.time,
+    sessionState: (s) => states[s.sessionId] || '',
     trackColors: () => ({ fg: '#fff' }),
-    projectSessionsAll: p => [...p.sessions, ...p.tracks.flatMap(t => t.sessions)],
-    Date: class extends Date { static now() { return Date.parse('2026-11-25T12:00:00'); } },
-    sessionMap: new Map(sessions.map(s => [s.sessionId, s])), cleanDisplayName: name => name, escapeHtml: String, escapeAttr: String,
+    projectSessionsAll: (p) => [...p.sessions, ...p.tracks.flatMap((t) => t.sessions)],
+    Date: class extends Date {
+      static now() {
+        return Date.parse('2026-11-25T12:00:00');
+      }
+    },
+    sessionMap: new Map(sessions.map((s) => [s.sessionId, s])),
+    cleanDisplayName: (name) => name,
+    escapeHtml: String,
+    escapeAttr: String,
   });
   installSessionLaunches(context);
   installProjectList(context);
@@ -41,14 +48,17 @@ const leaves = (first, ...others) => others.reduce((tree, id) => pane(tree, { se
 function splitSections(project, mode, layouts, options = {}) {
   const context = groupingContext(options);
   context.splitLayouts = () => Object.entries(layouts).map(([id, ids]) => ({ id, tree: leaves(...ids) }));
-  return plain(context.groupSessions(project, mode)).map(g => [g.key, g.sessions.map(s => s.sessionId), (g.splits || []).map(x => `${x.id}:${x.head.sessionId}`)]);
+  return plain(context.groupSessions(project, mode)).map((g) => [g.key, g.sessions.map((s) => s.sessionId), (g.splits || []).map((x) => `${x.id}:${x.head.sessionId}`)]);
 }
 
 test('in every grouping the sessions of a page are one group, in the first section that has one of them', () => {
   const project = () => ({
     id: 'p1',
     sessions: [at('agent', { time: NOW - 5000 }), at('shell', { time: NOW - 10, launchedBy: 'lead' }), at('lead', { time: NOW - 9000 }), at('alone', { time: NOW - 4000 })],
-    tracks: [{ id: 't1', name: 'API', sessions: [at('api', { time: NOW - 100 })] }, { id: 't2', name: 'Web', sessions: [at('web')] }],
+    tracks: [
+      { id: 't1', name: 'API', sessions: [at('api', { time: NOW - 100 })] },
+      { id: 't2', name: 'Web', sessions: [at('web')] },
+    ],
   });
   const layouts = { L1: ['agent', 'shell'] };
   // The shell runs, the agent beside it has stopped: the page is among what is live.
@@ -56,17 +66,25 @@ test('in every grouping the sessions of a page are one group, in the first secti
     ['now', ['alone', 'agent', 'shell'], ['L1:agent']],
     ['today', ['web', 'api', 'lead'], []],
   ]);
-  assert.deepEqual(splitSections(project(), 'state', layouts, { states: { shell: 'attention', agent: 'running' } }), [
-    ['attention', ['agent', 'shell'], ['L1:agent']],
-    ['idle', ['web', 'api', 'alone', 'lead'], []],
-  ], 'a section the group left empty is not shown');
-  assert.deepEqual(splitSections(project(), 'track', { L1: ['api', 'web'] }), [
-    ['t1', ['api', 'web'], ['L1:api']],
-    ['t2', [], []],
-    ['general', ['shell', 'alone', 'agent', 'lead'], []],
-  ], 'a track keeps its heading, with its +');
+  assert.deepEqual(
+    splitSections(project(), 'state', layouts, { states: { shell: 'attention', agent: 'running' } }),
+    [
+      ['attention', ['agent', 'shell'], ['L1:agent']],
+      ['idle', ['web', 'api', 'alone', 'lead'], []],
+    ],
+    'a section the group left empty is not shown',
+  );
+  assert.deepEqual(
+    splitSections(project(), 'track', { L1: ['api', 'web'] }),
+    [
+      ['t1', ['api', 'web'], ['L1:api']],
+      ['t2', [], []],
+      ['general', ['shell', 'alone', 'agent', 'lead'], []],
+    ],
+    'a track keeps its heading, with its +',
+  );
   const all = project();
-  assert.deepEqual(splitSections(all, 'launcher', { L1: ['alone', 'shell'] }, { sessions: [...all.sessions, ...all.tracks.flatMap(t => t.sessions)] }), [
+  assert.deepEqual(splitSections(all, 'launcher', { L1: ['alone', 'shell'] }, { sessions: [...all.sessions, ...all.tracks.flatMap((t) => t.sessions)] }), [
     ['lead', ['alone', 'shell', 'lead'], ['L1:alone']],
     ['none', ['web', 'api', 'agent'], []],
   ]);
@@ -85,7 +103,7 @@ test('the name of a page goes to the next session when the first is archived, an
   const layouts = { L1: ['loose', 'api'] };
   assert.deepEqual(splitSections(project, 'time', layouts)[1], ['today', ['loose', 'api'], ['L1:loose']]);
   project.sessions.push({ sessionId: 'third', time: project.sessions[0].time });
-  project.sessions.find(s => s.sessionId === 'loose').archived = 1;
+  project.sessions.find((s) => s.sessionId === 'loose').archived = 1;
   assert.deepEqual(splitSections(project, 'time', { L1: ['loose', 'api', 'third'] })[1], ['today', ['api', 'third'], ['L1:api']]);
   assert.deepEqual(splitSections(project, 'time', layouts)[1][2], []);
 });

@@ -11,7 +11,13 @@ import type { PaletteHost, Session, TerminalEntry } from './controller';
 import { callsOf } from '../../../../testing/must';
 
 const entry = (over: Partial<CommandDoc> & { name: string }): CommandDoc => ({
-  id: `claude:slash:${over.name}`, cli: 'claude', kind: 'slash', command: `/${over.name}`, description: over.name, source: 'official-docs', ...over,
+  id: `claude:slash:${over.name}`,
+  cli: 'claude',
+  kind: 'slash',
+  command: `/${over.name}`,
+  description: over.name,
+  source: 'official-docs',
+  ...over,
 });
 const COMPACT = entry({ name: 'compact', docUrl: 'https://example.com/compact' });
 const EXIT = entry({ name: 'exit', flags: ['endsSession'] });
@@ -19,7 +25,10 @@ const ADD_DIR = entry({ name: 'add-dir', argsRequired: true, inputArgs: '<path>'
 const MODEL = entry({ id: 'claude:flag:model', name: '--model', kind: 'flag', command: '--model', example: 'claude --model opus' });
 const SHORTCUT = entry({ id: 'claude:shortcut:ctrl-r', name: 'Ctrl+R', kind: 'shortcut', command: 'Ctrl+R' });
 const CATALOG: CommandCatalog = {
-  cli: 'claude', target: 'agent', version: {}, docs: { origin: 'bundled' },
+  cli: 'claude',
+  target: 'agent',
+  version: {},
+  docs: { origin: 'bundled' },
   entries: [COMPACT, EXIT, ADD_DIR, MODEL, SHORTCUT],
 };
 
@@ -172,7 +181,11 @@ describe('keys', () => {
     const second = await opened();
     second.key(key('Enter', { metaKey: true }));
     await vi.advanceTimersByTimeAsync(80);
-    expect(sent()).toEqual([['s1', '/compact '], ['s1', '/compact '], ['s1', '\r']]);
+    expect(sent()).toEqual([
+      ['s1', '/compact '],
+      ['s1', '/compact '],
+      ['s1', '\r'],
+    ]);
   });
 
   test('Escape drops a question first, then closes the palette and gives the terminal the focus', async () => {
@@ -210,7 +223,11 @@ describe('keys', () => {
     expect(second.palette?.confirm).toMatchObject({ id: EXIT.id, action: 'run' });
     second.key(key('Enter'));
     await vi.advanceTimersByTimeAsync(80);
-    expect(sent()).toEqual([['s1', '/compact '], ['s1', '/exit '], ['s1', '\r']]);
+    expect(sent()).toEqual([
+      ['s1', '/compact '],
+      ['s1', '/exit '],
+      ['s1', '\r'],
+    ]);
     expect(second.palette).toBeNull();
   });
 
@@ -234,7 +251,7 @@ describe('keys', () => {
     expect(controller.palette?.tab).toBe('shortcuts');
   });
 
-  test('Tab in a catalog without entries has only the Installers tab to go to; other keys are not the palette\'s', async () => {
+  test("Tab in a catalog without entries has only the Installers tab to go to; other keys are not the palette's", async () => {
     const controller = await opened({ ...CATALOG, entries: [] });
     expect(controller.palette?.tab).toBeNull();
     controller.key(key('Tab'));
@@ -278,7 +295,10 @@ describe('a pick', () => {
     await controller.act('confirm');
     expect(sent()).toEqual([['s1', '/exit ']]);
     await vi.advanceTimersByTimeAsync(80);
-    expect(sent()).toEqual([['s1', '/exit '], ['s1', '\r']]);
+    expect(sent()).toEqual([
+      ['s1', '/exit '],
+      ['s1', '\r'],
+    ]);
   });
 
   test('run: a command with nothing to ask runs at once; one that needs an argument or a CLI at work does not run', async () => {
@@ -286,7 +306,10 @@ describe('a pick', () => {
     const controller = await opened();
     await controller.act('run');
     await vi.advanceTimersByTimeAsync(80);
-    expect(sent()).toEqual([['s1', '/compact '], ['s1', '\r']]);
+    expect(sent()).toEqual([
+      ['s1', '/compact '],
+      ['s1', '\r'],
+    ]);
     const needsArgument = await opened();
     needsArgument.clickRow(2);
     await needsArgument.act('run');
@@ -439,7 +462,7 @@ describe('newer docs', () => {
     expect(controller.getSnapshot().focus).toBe('search');
   });
 
-  test('another CLI\'s docs, a failed read, an empty answer and a palette closed meanwhile leave it as it is', async () => {
+  test("another CLI's docs, a failed read, an empty answer and a palette closed meanwhile leave it as it is", async () => {
     const controller = await opened();
     const before = controller.palette?.catalog;
     await controller.catalogUpdated({ cli: 'codex' });
@@ -450,7 +473,11 @@ describe('newer docs', () => {
     await controller.catalogUpdated({ cli: 'claude' });
     expect(controller.palette?.catalog).toBe(before);
     let late: (catalog: CommandCatalog) => void = () => {};
-    api.getCommandCatalog.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.getCommandCatalog.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const pending = controller.catalogUpdated(null);
     controller.close();
     late(NEWER);
@@ -458,7 +485,7 @@ describe('newer docs', () => {
     expect(controller.palette).toBeNull();
   });
 
-  test('a shell\'s catalog is asked by its CLI', async () => {
+  test("a shell's catalog is asked by its CLI", async () => {
     const controller = await opened({ ...CATALOG, target: 'terminal', cli: 'codex' });
     await controller.catalogUpdated(null);
     expect(api.getCommandCatalog).toHaveBeenLastCalledWith('s1', { cli: 'codex', runtime: 'terminal' });

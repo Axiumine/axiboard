@@ -6,15 +6,23 @@ import { followHandoffs, handoffs } from './handoffs';
 import { partly } from '../../../testing/stand-in';
 
 const link = { next: { from: ['old'], title: 'Fix parser' } };
-const settle = () => new Promise(resolve => setTimeout(resolve));
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-beforeEach(() => { handoffs.set({}); });
+beforeEach(() => {
+  handoffs.set({});
+});
 
 describe('the links of the sessions that continue another', () => {
   test('they are read at once and again at each change, and the list is drawn again each time', async () => {
     let changed = (): void => {};
     const getHandoffs = vi.fn().mockResolvedValueOnce(link).mockResolvedValueOnce({});
-    window.api = partly<typeof window.api>({ getHandoffs, onHandoffsChanged: (callback: () => void) => { changed = callback; return () => {}; } });
+    window.api = partly<typeof window.api>({
+      getHandoffs,
+      onHandoffsChanged: (callback: () => void) => {
+        changed = callback;
+        return () => {};
+      },
+    });
     const redraw = vi.fn();
     followHandoffs(redraw);
     await settle();

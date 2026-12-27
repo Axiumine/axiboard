@@ -13,7 +13,7 @@ function side(name, over = {}) {
   return { ...Object.fromEntries(calls.map((call) => [call, (...args) => ({ name, call, args })])), ...over };
 }
 
-test('a plain project id is Git\'s, a scoped one Mercurial\'s with its own id', () => {
+test("a plain project id is Git's, a scoped one Mercurial's with its own id", () => {
   const routed = routeByVcs(side('git'), side('hg'));
   for (const call of PROJECT_CALLS) {
     assert.deepEqual(routed[call]('p1', '/r'), { name: 'git', call, args: ['p1', '/r'] });

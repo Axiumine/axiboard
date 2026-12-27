@@ -27,10 +27,7 @@ test('declarations: nothing, braces that never close, no name, and no object aro
 });
 
 test('declarations: a string with an escaped quote does not end the object, a sibling object before the slash is stepped over', () => {
-  const [a, b] = opencode.parseDeclarations([
-    '[{ name: "x.one", title: "Say \\"hi\\"", slash: { name: "one" } },',
-    '{ name: "x.two", meta: { note: 1 }, title: "Two", slash: { name: "two" } }]',
-  ].join('\n'));
+  const [a, b] = opencode.parseDeclarations(['[{ name: "x.one", title: "Say \\"hi\\"", slash: { name: "one" } },', '{ name: "x.two", meta: { note: 1 }, title: "Two", slash: { name: "two" } }]'].join('\n'));
   assert.deepEqual([a.name, a.id, a.title], ['one', 'x.one', 'Say "hi"']);
   assert.deepEqual([b.name, b.id, b.title], ['two', 'x.two', 'Two']);
 });
@@ -42,11 +39,7 @@ test('declarations: a title, description and category only in a nested object ar
 
 test('keybinds: other tables and rows with missing cells or a repeated id are left out or filled in', () => {
   assert.equal(opencode.parseKeybinds(undefined).size, 0);
-  const md = [
-    '| Name | Value |', '| - | - |', '| `a.b` | `x` |',
-    '## Section', '| ID | Default | Description |', '| - | - | - |',
-    '| `app.exit` | `ctrl+c` | Exit |', '| `app.exit` | `ctrl+d` | Again |', '| plain.id |', '|  | `ctrl+z` | No id |', '| `app.help` | f1 |',
-  ].join('\n');
+  const md = ['| Name | Value |', '| - | - |', '| `a.b` | `x` |', '## Section', '| ID | Default | Description |', '| - | - | - |', '| `app.exit` | `ctrl+c` | Exit |', '| `app.exit` | `ctrl+d` | Again |', '| plain.id |', '|  | `ctrl+z` | No id |', '| `app.help` | f1 |'].join('\n');
   const keys = opencode.parseKeybinds(md);
   assert.deepEqual([...keys.keys()], ['app.exit', 'plain.id', 'app.help']);
   assert.deepEqual({ ...keys.get('app.exit') }, { keys: 'ctrl+c', description: 'Exit', group: 'Section' });
@@ -61,9 +54,10 @@ test('slash commands with no title take it from the id, or from the name; the sa
   const entries = opencode.parseDocs({
     'tui-app': SESSION_FILE,
     'tui-session': 'x([{ title: "Other title", slash: { name: "dup" } }, { name: "a.b", description: "Described", slash: { name: "described" } }])',
-    keybinds: '', 'cli-commands': '',
+    keybinds: '',
+    'cli-commands': '',
   });
-  const byName = Object.fromEntries(entries.filter(e => e.kind === 'slash').map(e => [e.name, e]));
+  const byName = Object.fromEntries(entries.filter((e) => e.kind === 'slash').map((e) => [e.name, e]));
   assert.equal(byName.compact.description, 'Session compact.');
   assert.equal(byName.bare.description, 'bare.');
   assert.equal(byName.dup.description, 'Titled.');
@@ -73,9 +67,9 @@ test('slash commands with no title take it from the id, or from the name; the sa
 test('shortcuts with no description are described by their id, and the sections of the CLI commands may have no text', () => {
   const keybinds = ['| ID | Default | Description |', '| - | - | - |', '| `app.theme.switch` | `ctrl+t` | |', '| `app.none` | `none` | Unbound |'].join('\n');
   const entries = opencode.parseDocs({ keybinds, 'cli-commands': '## empty\n## withcode\n\n```sh\n$ opencode withcode --flag\n$ opencode other\n```\n## text\n\n# Not text\nHello there. More words.' });
-  const shortcut = entries.find(e => e.kind === 'shortcut');
+  const shortcut = entries.find((e) => e.kind === 'shortcut');
   assert.deepEqual([shortcut.name, shortcut.description], ['app.theme.switch', 'App theme switch']);
-  const cli = Object.fromEntries(entries.filter(e => e.kind === 'cli').map(e => [e.command, e]));
+  const cli = Object.fromEntries(entries.filter((e) => e.kind === 'cli').map((e) => [e.command, e]));
   assert.equal(cli['opencode empty'].description, 'opencode empty');
   assert.equal(cli['opencode withcode'].example, 'opencode withcode --flag');
   assert.equal(cli['opencode text'].description, 'Hello there. More words.');

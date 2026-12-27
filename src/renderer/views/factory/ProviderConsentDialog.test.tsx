@@ -62,7 +62,10 @@ describe('I agree', () => {
     expect(agree().disabled).toBe(true);
     fireEvent.keyDown(document, { key: 'Enter', metaKey: true });
     expect(factoryAction).toHaveBeenCalledTimes(1);
-    await act(async () => { pending.resolve({ ok: true }); await pending.promise; });
+    await act(async () => {
+      pending.resolve({ ok: true });
+      await pending.promise;
+    });
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 

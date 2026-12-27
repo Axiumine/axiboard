@@ -202,9 +202,6 @@ export function elapsedLabel(ms: number): string {
  */
 export function sessionSubtitle(session: Pick<Session, 'type' | 'runtime' | 'projectPath'>, { track, state, working }: { track?: string | null; state: SessionState; working?: string }): string {
   const folder = session.projectPath.split(/[\\/]/).filter(Boolean).pop();
-  const doing = state === 'busy' ? (working ? `working ${working}` : 'working')
-    : state === 'attention' ? 'waiting for you'
-      : state === 'subagent' ? 'a subagent is working'
-        : state === 'idle' ? 'not running' : '';
+  const doing = state === 'busy' ? (working ? `working ${working}` : 'working') : state === 'attention' ? 'waiting for you' : state === 'subagent' ? 'a subagent is working' : state === 'idle' ? 'not running' : '';
   return [cliLabel(session), track, folder, doing].filter(Boolean).join(' · ');
 }

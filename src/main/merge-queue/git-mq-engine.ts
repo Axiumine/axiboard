@@ -27,7 +27,11 @@ const DRAIN_TIMEOUT_MS = 2 * 60 * 60_000;
 type Ask = (folder: string, args: string[], request?: Partial<ProgramRequest>) => Promise<unknown>;
 
 function parse(text: string): unknown {
-  try { return JSON.parse(text); } catch { return undefined; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The answer of a command. Some refusals are JSON with a `status` and exit 1: those are answers too. */
@@ -69,9 +73,16 @@ function operand(value: string): string {
 }
 
 const submitArgs = ({ session, owner, replaces, priority, after = [] }: SubmitRequest): string[] => [
-  'submit', '--session', operand(session), '--owner', operand(owner),
-  ...flags([['--replaces', replaces], ['--priority', priority]]),
-  ...after.flatMap(id => ['--after', operand(id)]),
+  'submit',
+  '--session',
+  operand(session),
+  '--owner',
+  operand(owner),
+  ...flags([
+    ['--replaces', replaces],
+    ['--priority', priority],
+  ]),
+  ...after.flatMap((id) => ['--after', operand(id)]),
 ];
 
 interface Inspection {
@@ -97,8 +108,11 @@ async function inspect(ask: Ask, folder: string): Promise<Inspection> {
   const configured = answer.trusted_config_on_target === true;
   const local = main ? path.join(main, '.mq.toml') : null;
   return {
-    commonDir, configured, configFile: !configured && local && fs.existsSync(local) ? local : null,
-    remote: textOf(answer.remote), branch: textOf(answer.target_branch),
+    commonDir,
+    configured,
+    configFile: !configured && local && fs.existsSync(local) ? local : null,
+    remote: textOf(answer.remote),
+    branch: textOf(answer.target_branch),
   };
 }
 
@@ -111,7 +125,17 @@ async function requireConfig(ask: Ask, folder: string): Promise<string | null> {
 
 async function claim(ask: Ask, folder: string, { entryId, owner, session, ttlSeconds }: ClaimRequest): Promise<Claim | null> {
   const which = entryId === undefined ? ['--next'] : [operand(entryId)];
-  const answer = fieldsOf(await ask(folder, ['claim', ...which, ...flags([['--owner', owner], ['--session', session], ['--ttl', ttlSeconds]])]));
+  const answer = fieldsOf(
+    await ask(folder, [
+      'claim',
+      ...which,
+      ...flags([
+        ['--owner', owner],
+        ['--session', session],
+        ['--ttl', ttlSeconds],
+      ]),
+    ]),
+  );
   if (answer.status === 'none_available') return null;
   const lease = fieldsOf(answer.lease);
   if (answer.status !== 'claimed') {
@@ -126,10 +150,12 @@ type Methods<K extends keyof QueueEngine> = Pick<QueueEngine, K>;
 type StatusOf = (folder: string) => Promise<QueueStatus>;
 
 /** The queue as the program lists it, without what Axiboard dropped from it. */
-const statusOf = (ask: Ask, dropped: Dropped): StatusOf => async (folder) => {
-  const status = readStatus(await ask(folder, ['status']));
-  return { ...status, entries: await dropped.read(folder, status.entries) };
-};
+const statusOf =
+  (ask: Ask, dropped: Dropped): StatusOf =>
+  async (folder) => {
+    const status = readStatus(await ask(folder, ['status']));
+    return { ...status, entries: await dropped.read(folder, status.entries) };
+  };
 
 interface Entries {
   ask: Ask;
@@ -143,7 +169,7 @@ async function submit({ ask, git, dropped, status }: Entries, folder: string, re
   await requireClean(git, folder);
   const head = await commitOf(git, folder, 'HEAD');
   // The program would queue a landed commit again, and run the checks for nothing.
-  if ((await status(folder)).entries.some(entry => entry.commit === head && entry.state === 'landed')) {
+  if ((await status(folder)).entries.some((entry) => entry.commit === head && entry.state === 'landed')) {
     throw new QueueError('refused', 'This commit has landed already.');
   }
   const made = read(readSubmission(refuseConflict(await ask(folder, submitArgs(request)))));
@@ -161,8 +187,8 @@ async function cancel({ ask, dropped, status }: Entries, folder: string, entryId
   } catch (err) {
     // The program says it has no abandoned entry to cancel, and keeps listing it.
     const { entries } = await status(folder);
-    const found = entries.find(entry => entry.id === entryId);
-    if (!found || !await dropped.drop(folder, entries, entryId)) throw err;
+    const found = entries.find((entry) => entry.id === entryId);
+    if (!found || !(await dropped.drop(folder, entries, entryId))) throw err;
     return { entry: { ...found, reason: 'cancelled' }, cancelledToo: [] };
   }
   return { entry: read(readEntry(answer)), cancelledToo: textsOf(fieldsOf(answer).cascaded) };
@@ -180,13 +206,13 @@ function entryMethods(ask: Ask, git: RunGit): Methods<'status' | 'submit' | 'cla
     async retry(folder, entryId) {
       await requireConfig(ask, folder);
       // The program would queue a landed entry again.
-      const found = (await status(folder)).entries.find(entry => entry.id === entryId);
+      const found = (await status(folder)).entries.find((entry) => entry.id === entryId);
       if (found && found.state !== 'rejected') throw new QueueError('refused', 'Only a rejected entry can be retried.');
       return read(readEntry(await ask(folder, ['retry', operand(entryId)])));
     },
     async failures(folder, { entryId, all } = {}) {
       const answer = await ask(folder, ['failures', ...flags([['--id', entryId]]), ...(all ? ['--all'] : [])]);
-      return (isList(answer) ? answer : [answer]).map(readCard).filter(card => card !== null);
+      return (isList(answer) ? answer : [answer]).map(readCard).filter((card) => card !== null);
     },
   };
 }
@@ -224,14 +250,22 @@ function guarded(engine: QueueEngine, platform: string): QueueEngine {
   if (!reason) return engine;
   const refuse = () => Promise.reject(new QueueError('unsupported', reason));
   return {
-    ...engine, status: refuse, submit: refuse, claim: refuse, cancel: refuse, retry: refuse, sync: refuse, pause: refuse, resume: refuse,
-    drain: refuse, failures: refuse, events: refuse,
+    ...engine,
+    status: refuse,
+    submit: refuse,
+    claim: refuse,
+    cancel: refuse,
+    retry: refuse,
+    sync: refuse,
+    pause: refuse,
+    resume: refuse,
+    drain: refuse,
+    failures: refuse,
+    events: refuse,
   };
 }
 
-export function createGitMqEngine(
-  { run = createRunner(), git = runGit, platform = process.platform }: { run?: RunProgram; git?: RunGit; platform?: string } = {},
-): QueueEngine {
+export function createGitMqEngine({ run = createRunner(), git = runGit, platform = process.platform }: { run?: RunProgram; git?: RunGit; platform?: string } = {}): QueueEngine {
   const ask = asker(run);
   const watched = ['mq/state.json', 'mq/events.jsonl', 'mq/paused'];
   return guarded({ watched, ...entryMethods(ask, git), ...syncMethod(ask, git), ...queueMethods(ask) }, platform);

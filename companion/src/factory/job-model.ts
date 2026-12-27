@@ -15,7 +15,12 @@ export type RunRow = { key: string; stage: string; provider: string; model: stri
 
 export function runRows(job: Pick<FactoryJobDto, 'runs'>): RunRow[] {
   return (job.runs ?? []).map((run) => ({
-    key: `${run.at}:${run.stage}`, stage: run.stage, provider: PROVIDER_LABELS[run.provider], model: run.model, cost: runCostText(run), at: run.at,
+    key: `${run.at}:${run.stage}`,
+    stage: run.stage,
+    provider: PROVIDER_LABELS[run.provider],
+    model: run.model,
+    cost: runCostText(run),
+    at: run.at,
   }));
 }
 
@@ -60,9 +65,7 @@ export function detailRequest(job: Pick<FactoryJobDto, 'id' | 'stage'>, action: 
 }
 
 /** What a list of files, or one file, is showing: waiting for the computer, its answer, or why there is none. */
-export type FilesView =
-  | { kind: 'note'; text: string; error: boolean }
-  | { kind: 'names'; names: string[] };
+export type FilesView = { kind: 'note'; text: string; error: boolean } | { kind: 'names'; names: string[] };
 
 /** The list of a job's files: its names, "No files yet.", or what went wrong; "Loading…" while it is on its way. */
 export function namesView(answer: FileAnswer | null): FilesView {
@@ -72,9 +75,7 @@ export function namesView(answer: FileAnswer | null): FilesView {
 }
 
 /** What one file shows: a note, or its text (Markdown for a `.md` file, monospace for the others) with the note that it was cut. */
-export type FileView =
-  | { kind: 'note'; text: string; error: boolean }
-  | { kind: 'text'; text: string; markdown: boolean; cut: string | null };
+export type FileView = { kind: 'note'; text: string; error: boolean } | { kind: 'text'; text: string; markdown: boolean; cut: string | null };
 
 export function fileView(name: string, answer: FileAnswer | null, missing: string = FILE_NOTES.missing): FileView {
   if (answer === null) return { kind: 'note', text: FILE_NOTES.loading, error: false };

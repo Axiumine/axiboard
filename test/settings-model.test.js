@@ -8,20 +8,42 @@ const fs = require('node:fs');
 const M = require(srcPaths.file('public/settings-model'));
 
 test('tabs: desktop order, the phone starts with Computer', () => {
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Notifications', 'Features', 'Agents', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver']);
+  assert.deepEqual(
+    M.DESKTOP_TABS.map((t) => t.key),
+    ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver'],
+  );
+  assert.deepEqual(
+    M.PHONE_TABS.map((t) => t.key),
+    ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver'],
+  );
+  assert.deepEqual(
+    M.DESKTOP_TABS.map((t) => t.label),
+    ['Application', 'Notifications', 'Features', 'Agents', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver'],
+  );
   assert.equal(M.PHONE_TABS[0].label, 'Computer');
 });
 
 test('the Notifications tab: what is notified, and how long the list keeps it', () => {
-  const fields = M.FIELDS.filter(f => f.tab === 'notifications');
-  assert.deepEqual(fields.map(f => [f.key, f.default]), [
-    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyQuietMinutes', 30], ['notifyAgents', true],
-    ['agentTextComputer', true], ['agentTextPhone', true],
-    ['notificationsNumber', true], ['notificationsArchiveDays', 0], ['notificationsDeleteDays', 0],
-  ]);
-  assert.ok(fields.every(f => !f.folder), 'for the whole app');
+  const fields = M.FIELDS.filter((f) => f.tab === 'notifications');
+  assert.deepEqual(
+    fields.map((f) => [f.key, f.default]),
+    [
+      ['desktopNotifications', true],
+      ['notifyAttention', true],
+      ['notifyFinished', true],
+      ['notifyQuietMinutes', 30],
+      ['notifyAgents', true],
+      ['agentTextComputer', true],
+      ['agentTextPhone', true],
+      ['notificationsNumber', true],
+      ['notificationsArchiveDays', 0],
+      ['notificationsDeleteDays', 0],
+    ],
+  );
+  assert.ok(
+    fields.every((f) => !f.folder),
+    'for the whole app',
+  );
   const ctx = { harnessIds: [], shellProfileIds: [] };
   for (const ok of [0, 30, 365]) assert.equal(M.validateGlobalPatch({ notificationsDeleteDays: ok }, ctx).ok, true, String(ok));
   for (const bad of [-1, 366, 1.5, '30']) assert.equal(M.validateGlobalPatch({ notificationsArchiveDays: bad }, ctx).ok, false, String(bad));
@@ -108,7 +130,7 @@ test('folder patch: only folder fields, null is "use global"', () => {
   assert.equal(M.validateFolderPatch({ codexSandbox: 'bogus' }).ok, false);
   assert.equal(M.validateFolderPatch({ preLaunchCmd: 'a\nb' }).ok, false);
   assert.equal(M.validateFolderPatch({}).ok, false);
-  const folderKeys = M.FIELDS.filter(f => f.folder).map(f => f.key);
+  const folderKeys = M.FIELDS.filter((f) => f.folder).map((f) => f.key);
   assert.deepEqual(folderKeys, ['permissionMode', 'worktree', 'worktreeName', 'chrome', 'addDirs', 'codexSandbox', 'codexApproval', 'codexModel', 'preLaunchCmd', 'agentSessions']);
 });
 
@@ -124,10 +146,7 @@ test('effective values: stored, then app defaults, then the catalog', () => {
 });
 
 test('effective values: precedence, partial editor prefs, engine and accent', () => {
-  const v = M.effectiveGlobalValues(
-    { visibleSessionCount: 7, accentColor: '#2FC4B2', terminalEngine: 'inside', editorPrefs: { vim: true }, codexModel: '' },
-    { visibleSessionCount: 5, sessionMaxAgeDays: 9, terminalEngine: 'inside', codexModel: 'gpt-5' },
-  );
+  const v = M.effectiveGlobalValues({ visibleSessionCount: 7, accentColor: '#2FC4B2', terminalEngine: 'inside', editorPrefs: { vim: true }, codexModel: '' }, { visibleSessionCount: 5, sessionMaxAgeDays: 9, terminalEngine: 'inside', codexModel: 'gpt-5' });
   assert.equal(v.visibleSessionCount, 7);
   assert.equal(v.sessionMaxAgeDays, 9);
   assert.equal(v.accentColor, '#2fc4b2');
@@ -163,10 +182,12 @@ test('editor prefs: migrate once, then follow the saved ones', () => {
 
 test('the catalog matches the accent (src/renderer/theme/accent.ts) and prefs.mjs', () => {
   const accentWindow = { addEventListener() {} };
-  require(srcPaths.file('src/renderer/theme/accent')).installAccent(Object.assign(accentWindow, {
-    document: { documentElement: { style: { setProperty() {}, removeProperty() {} } } },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-  }));
+  require(srcPaths.file('src/renderer/theme/accent')).installAccent(
+    Object.assign(accentWindow, {
+      document: { documentElement: { style: { setProperty() {}, removeProperty() {} } } },
+      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    }),
+  );
   // Through JSON: an array made in the vm's realm is not the test's own kind of array.
   assert.deepEqual(M.ACCENT_PRESETS, JSON.parse(JSON.stringify(accentWindow.AccentColor.PRESETS)));
   assert.equal(M.ACCENT_DEFAULT, accentWindow.AccentColor.normalize(null));
@@ -177,29 +198,44 @@ test('the catalog matches the accent (src/renderer/theme/accent.ts) and prefs.mj
   for (const m of prefs.matchAll(/^definePref\('(\w+)', \{([\s\S]*?)^}\);/gm)) {
     defined[m[1]] = { label: /label: '([^']+)'/.exec(m[2])[1], fallback: /fallback: (true|false)/.exec(m[2])?.[1] === 'true' };
   }
-  assert.deepEqual(Object.keys(defined).sort(), M.EDITOR_PREFS.map(p => p.name).sort());
+  assert.deepEqual(Object.keys(defined).sort(), M.EDITOR_PREFS.map((p) => p.name).sort());
   for (const pref of M.EDITOR_PREFS) {
     assert.equal(pref.label, defined[pref.name].label, pref.name);
     assert.equal(pref.fallback, defined[pref.name].fallback, pref.name);
   }
-  assert.deepEqual(M.EDITOR_PREFS.map(p => p.name), ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers']);
+  assert.deepEqual(
+    M.EDITOR_PREFS.map((p) => p.name),
+    ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers'],
+  );
 
   // The help of an editor preference is the one the panel shows today.
   const { EDITOR_SETTINGS } = require('../src/renderer/views/settings/sections.tsx');
-  for (const s of EDITOR_SETTINGS) assert.equal(M.EDITOR_PREFS.find(p => p.name === s.name).help, s.help, s.name);
+  for (const s of EDITOR_SETTINGS) assert.equal(M.EDITOR_PREFS.find((p) => p.name === s.name).help, s.help, s.name);
 });
 
-test('the permission and sandbox choices are the session form\'s', () => {
+test("the permission and sandbox choices are the session form's", () => {
   const S = require(srcPaths.file('public/session-config'));
-  const byKey = Object.fromEntries(M.FIELDS.map(f => [f.key, f]));
-  assert.deepEqual(byKey.permissionMode.choices.map(c => c.value), S.PERMISSION_MODES.map(c => c.value));
-  assert.deepEqual(byKey.codexSandbox.choices.map(c => c.value), S.CODEX_SANDBOX_MODES.map(c => c.value));
-  assert.deepEqual(byKey.codexApproval.choices.map(c => c.value), S.CODEX_APPROVAL_POLICIES.map(c => c.value));
+  const byKey = Object.fromEntries(M.FIELDS.map((f) => [f.key, f]));
+  assert.deepEqual(
+    byKey.permissionMode.choices.map((c) => c.value),
+    S.PERMISSION_MODES.map((c) => c.value),
+  );
+  assert.deepEqual(
+    byKey.codexSandbox.choices.map((c) => c.value),
+    S.CODEX_SANDBOX_MODES.map((c) => c.value),
+  );
+  assert.deepEqual(
+    byKey.codexApproval.choices.map((c) => c.value),
+    S.CODEX_APPROVAL_POLICIES.map((c) => c.value),
+  );
 });
 
-test('the Node Knowledge catalog is the panel\'s', () => {
-  assert.deepEqual(M.KNOWLEDGE_CONFIG_FIELDS.map(f => f.key), ['auto_watch', 'watch_non_git', 'ignore_worktrees', 'auto_index', 'auto_index_limit', 'doc_candidates', 'index_max_files', 'index_max_source_mb', 'index_max_rss_mb', 'index_max_duration_seconds']);
-  assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.find(f => f.key === 'auto_index_limit').number, true);
-  assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.find(f => f.key === 'index_max_files').limit, true);
+test("the Node Knowledge catalog is the panel's", () => {
+  assert.deepEqual(
+    M.KNOWLEDGE_CONFIG_FIELDS.map((f) => f.key),
+    ['auto_watch', 'watch_non_git', 'ignore_worktrees', 'auto_index', 'auto_index_limit', 'doc_candidates', 'index_max_files', 'index_max_source_mb', 'index_max_rss_mb', 'index_max_duration_seconds'],
+  );
+  assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.find((f) => f.key === 'auto_index_limit').number, true);
+  assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.find((f) => f.key === 'index_max_files').limit, true);
   assert.deepEqual(Object.keys(M.KNOWLEDGE_SOURCE_LABELS), ['override', 'settings', 'agents', 'installed']);
 });

@@ -84,15 +84,28 @@ test('a read waits for the file to be reachable before touching it on the main t
   // A macOS prompt for the folder (Downloads, Documents…) makes the open wait: it must wait on libuv's threads.
   let reachable;
   let asked;
-  const probing = new Promise((resolve) => { asked = resolve; });
+  const probing = new Promise((resolve) => {
+    asked = resolve;
+  });
   const probed = [];
-  const files = createListedFiles({ listed: () => [listedPath], probe: (filePath) => { probed.push(filePath); asked(); return new Promise((resolve) => { reachable = resolve; }); } });
+  const files = createListedFiles({
+    listed: () => [listedPath],
+    probe: (filePath) => {
+      probed.push(filePath);
+      asked();
+      return new Promise((resolve) => {
+        reachable = resolve;
+      });
+    },
+  });
   const reading = files.read(listedPath);
   assert.ok(reading instanceof Promise);
   await probing;
   assert.deepEqual(probed, [listedPath]);
   let done = false;
-  reading.then(() => { done = true; });
+  reading.then(() => {
+    done = true;
+  });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(done, false);
   reachable();
@@ -103,7 +116,12 @@ test('a read waits for the file to be reachable before touching it on the main t
 test('a file macOS keeps Axiboard out of is refused with the reason', async () => {
   reset();
   const denied = Object.assign(new Error('operation not permitted'), { code: 'EPERM' });
-  const files = createListedFiles({ listed: () => [listedPath], probe: async () => { throw denied; } });
+  const files = createListedFiles({
+    listed: () => [listedPath],
+    probe: async () => {
+      throw denied;
+    },
+  });
   const file = await files.read(listedPath);
   assert.equal(file.ok, false);
   assert.match(file.error, /Privacy & Security/);
@@ -116,7 +134,10 @@ test("a phone's changes to the lists are made in the order asked, and a pin only
   reset();
   const files = createListedFiles({ listed: () => [listedPath], pinnable: () => [listedPath] });
   const made = [];
-  const apply = (name) => () => { made.push(name); return Promise.resolve(`${name} described`); };
+  const apply = (name) => () => {
+    made.push(name);
+    return Promise.resolve(`${name} described`);
+  };
   // Listed under another spelling: the pin is checked on disk, and the change after it waits.
   const pin = files.change(`${dir}/sub/../a.md`, apply('pin'));
   const remove = files.change(null, apply('remove'));

@@ -40,8 +40,7 @@ test('folders get the icon of their name, open or closed', () => {
 });
 
 test('the common folders are all in the subset, open and closed', () => {
-  const names = ['src', 'test', 'tests', 'docs', 'public', 'scripts', 'node_modules', '.github', '.vscode', 'assets', 'images', 'components', 'lib',
-    'dist', 'build', 'config', 'app', 'bin', 'android', 'ios', 'hooks', 'utils', 'api', 'server', 'styles', 'types', 'templates', 'packages', 'tools', '.claude'];
+  const names = ['src', 'test', 'tests', 'docs', 'public', 'scripts', 'node_modules', '.github', '.vscode', 'assets', 'images', 'components', 'lib', 'dist', 'build', 'config', 'app', 'bin', 'android', 'ios', 'hooks', 'utils', 'api', 'server', 'styles', 'types', 'templates', 'packages', 'tools', '.claude'];
   for (const name of names) {
     expect(iconOf(name, true)).not.toBe('folder');
     expect(iconOf(name, true, true)).toBe(`${iconOf(name, true)}-open`);
@@ -49,11 +48,7 @@ test('the common folders are all in the subset, open and closed', () => {
 });
 
 test('every icon the theme names has its SVG', () => {
-  const icons = new Set([
-    FILE_ICON_THEME.file, FILE_ICON_THEME.folder, FILE_ICON_THEME.folderOpen,
-    ...Object.values(FILE_ICON_THEME.fileNames), ...Object.values(FILE_ICON_THEME.fileExtensions),
-    ...Object.values(FILE_ICON_THEME.folderNames).flatMap((icon) => [icon, `${icon}-open`]),
-  ]);
+  const icons = new Set([FILE_ICON_THEME.file, FILE_ICON_THEME.folder, FILE_ICON_THEME.folderOpen, ...Object.values(FILE_ICON_THEME.fileNames), ...Object.values(FILE_ICON_THEME.fileExtensions), ...Object.values(FILE_ICON_THEME.folderNames).flatMap((icon) => [icon, `${icon}-open`])]);
   for (const icon of icons) expect(FILE_ICON_SVG[fileIconFile(FILE_ICON_THEME, icon)]).toContain('<svg');
 });
 
@@ -66,7 +61,10 @@ test('react-native-svg reads every icon, and knows each element in it', () => {
   // An element it has no component for becomes a function named missingTag, which draws nothing.
   const unknown = (node: any, found: string[]) => {
     if (!node || typeof node === 'string') return;
-    if (Array.isArray(node)) { node.forEach((child) => unknown(child, found)); return; }
+    if (Array.isArray(node)) {
+      node.forEach((child) => unknown(child, found));
+      return;
+    }
     if (typeof node.type === 'function' && node.type.name === 'missingTag') found.push(String(node.props?.id ?? 'element'));
     unknown(node.props?.children ?? node.children, found);
   };

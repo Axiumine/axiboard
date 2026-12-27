@@ -5,9 +5,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import type { FactorySource, FactoryStage, WorkItem } from '../../../common/factory/types';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { STAGE_LABELS } from '../../../../shared/src/factory-labels';
-import {
-  EMPTY, JOB_TITLE, LOADING, NO_MATCH, OUTSIDE_AUTHOR, TRUST_BUTTON, TRY_AGAIN, canTrust, fromOutside, issueMeta, labeledByText, matching, trustQuestion, untrustedLabeler,
-} from '../../../../shared/src/factory-queue-lists';
+import { EMPTY, JOB_TITLE, LOADING, NO_MATCH, OUTSIDE_AUTHOR, TRUST_BUTTON, TRY_AGAIN, canTrust, fromOutside, issueMeta, labeledByText, matching, trustQuestion, untrustedLabeler } from '../../../../shared/src/factory-queue-lists';
 import type { Loaded } from './queue-lists';
 
 interface ItemRowProps {
@@ -30,7 +28,11 @@ function Labeler({ login, onTrust }: Readonly<{ login: string; onTrust: (login: 
   return (
     <>
       <span className="fx-row-warn">{labeledByText(login)}</span>
-      {canTrust(login) ? <button type="button" className="fx-btn" onClick={trust}>{TRUST_BUTTON}</button> : null}
+      {canTrust(login) ? (
+        <button type="button" className="fx-btn" onClick={trust}>
+          {TRUST_BUTTON}
+        </button>
+      ) : null}
     </>
   );
 }
@@ -41,7 +43,11 @@ function ItemRow({ item, radio, checked, stage, onPick, onTrust }: Readonly<Item
     <label className="fx-row">
       <input type={radio ? 'radio' : 'checkbox'} name="fx-pick" checked={checked} disabled={stage !== undefined} onChange={onPick} />
       <span className="fx-row-title">{item.title}</span>
-      {stage === undefined ? null : <span className="fx-row-job" title={JOB_TITLE}>{STAGE_LABELS[stage]}</span>}
+      {stage === undefined ? null : (
+        <span className="fx-row-job" title={JOB_TITLE}>
+          {STAGE_LABELS[stage]}
+        </span>
+      )}
       {item.source === 'issue' ? <span className="fx-row-meta">{issueMeta(item)}</span> : null}
       {item.source === 'issue' && fromOutside(item) ? <span className="fx-row-warn">{OUTSIDE_AUTHOR}</span> : null}
       {labeler === null ? null : <Labeler login={labeler} onTrust={onTrust} />}
@@ -69,7 +75,10 @@ export function QueueRows({ source, loaded, filter, radio, picked, busy, onPick,
   if (loaded.status === 'error') {
     return (
       <div className="fx-rows-note fx-error" role="alert">
-        {loaded.error} <button type="button" className="fx-link-btn" onClick={onRetry}>{TRY_AGAIN}</button>
+        {loaded.error}{' '}
+        <button type="button" className="fx-link-btn" onClick={onRetry}>
+          {TRY_AGAIN}
+        </button>
       </div>
     );
   }
@@ -78,7 +87,9 @@ export function QueueRows({ source, loaded, filter, radio, picked, busy, onPick,
   if (items.length === 0) return <div className="fx-rows-note">{NO_MATCH}</div>;
   return (
     <div className="fx-rows">
-      {items.map(item => <ItemRow key={item.key} item={item} radio={radio} checked={picked.has(item.key)} stage={busy.get(item.key)} onPick={() => onPick(item.key)} onTrust={onTrust} />)}
+      {items.map((item) => (
+        <ItemRow key={item.key} item={item} radio={radio} checked={picked.has(item.key)} stage={busy.get(item.key)} onPick={() => onPick(item.key)} onTrust={onTrust} />
+      ))}
     </div>
   );
 }

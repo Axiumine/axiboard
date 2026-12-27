@@ -5,10 +5,7 @@ import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  errorTitle, eventWords, formatBytes, formatDuration, graphLayout, isActive, runDuration, shortSha, stateOf, triggerText, usageRows,
-  type Annotation, type EditParams, type GraphNode,
-} from '@/actions/model';
+import { errorTitle, eventWords, formatBytes, formatDuration, graphLayout, isActive, runDuration, shortSha, stateOf, triggerText, usageRows, type Annotation, type EditParams, type GraphNode } from '@/actions/model';
 import { editActions, useRun, useWorkflows, type ActionsRef } from '@/actions/queries';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
@@ -52,7 +49,10 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
     setBusy(text);
     const result = await editActions(actionsRef, params);
     setBusy('');
-    if (!result.ok) { Alert.alert('GitHub did not do it', result.error || 'Try again.'); return; }
+    if (!result.ok) {
+      Alert.alert('GitHub did not do it', result.error || 'Try again.');
+      return;
+    }
     if (after) after();
   };
   const confirm = (heading: string, text: string, button: string, destructive: boolean, params: EditParams, after?: () => void) => {
@@ -63,7 +63,13 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
   };
 
   if (!answer || (run.isLoading && !answer)) {
-    return <View style={s.center}><Stack.Screen options={{ title: title || 'Workflow run' }} /><ActivityIndicator color={colors.accent} /><Text style={s.emptyText}>Reading the workflow run…</Text></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: title || 'Workflow run' }} />
+        <ActivityIndicator color={colors.accent} />
+        <Text style={s.emptyText}>Reading the workflow run…</Text>
+      </View>
+    );
   }
   if (!answer.ok) {
     return (
@@ -71,7 +77,9 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
         <Stack.Screen options={{ title: title || 'Workflow run' }} />
         <Text style={s.emptyTitle}>{errorTitle(answer.code)}</Text>
         <Text style={s.emptyText}>{answer.error || 'The workflow run could not be read.'}</Text>
-        <Pressable onPress={() => run.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => run.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
@@ -117,7 +125,8 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
 
   const toggle = (key: string) => {
     const next = new Set(open);
-    if (next.has(key)) next.delete(key); else next.add(key);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
     setOpen(next);
   };
 
@@ -127,7 +136,9 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
       return (
         <Pressable key={n.key} disabled={!job} onPress={() => job && openJob(actionsRef, r.id, job.id, job.name)} style={({ pressed }) => [styles.node, !job && styles.idle, pressed && s.pressed]} accessibilityRole="button">
           <StateIcon state={n.state} />
-          <Text style={styles.nodeName} numberOfLines={1}>{n.name}</Text>
+          <Text style={styles.nodeName} numberOfLines={1}>
+            {n.name}
+          </Text>
           <Text style={s.faint}>{n.durationMs !== null ? formatDuration(n.durationMs) : job ? '' : 'Not started'}</Text>
           {job ? <Ionicons name="chevron-forward" size={14} color={colors.textFaint} /> : null}
         </Pressable>
@@ -139,17 +150,23 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
         <Pressable onPress={() => toggle(n.key)} style={({ pressed }) => [styles.node, styles.groupHead, pressed && s.pressed]} accessibilityRole="button" accessibilityState={{ expanded: shown }}>
           <StateIcon state={n.state} />
           <View style={s.flex}>
-            <Text style={styles.nodeName} numberOfLines={1}>{n.kind === 'reusable' ? n.name : `Matrix: ${n.name}`}</Text>
+            <Text style={styles.nodeName} numberOfLines={1}>
+              {n.kind === 'reusable' ? n.name : `Matrix: ${n.name}`}
+            </Text>
             <Text style={s.faint}>{n.jobs.length ? `${n.done} of ${n.jobs.length} job${n.jobs.length === 1 ? '' : 's'} completed` : 'Not started'}</Text>
           </View>
           <Ionicons name={shown ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
         </Pressable>
-        {shown ? n.jobs.map((job) => (
-          <Pressable key={job.id} onPress={() => openJob(actionsRef, r.id, job.id, job.name)} style={({ pressed }) => [styles.child, pressed && s.pressed]} accessibilityRole="button">
-            <StateIcon state={stateOf(job)} size={14} />
-            <Text style={styles.childName} numberOfLines={1}>{job.name}</Text>
-          </Pressable>
-        )) : null}
+        {shown
+          ? n.jobs.map((job) => (
+              <Pressable key={job.id} onPress={() => openJob(actionsRef, r.id, job.id, job.name)} style={({ pressed }) => [styles.child, pressed && s.pressed]} accessibilityRole="button">
+                <StateIcon state={stateOf(job)} size={14} />
+                <Text style={styles.childName} numberOfLines={1}>
+                  {job.name}
+                </Text>
+              </Pressable>
+            ))
+          : null}
       </View>
     );
   };
@@ -166,7 +183,10 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
           <StateIcon state={state} size={22} />
           <View style={s.flex}>
             <Text style={styles.title}>{r.title || r.workflow}</Text>
-            <Text style={s.faint}>{state.label}{answer.attempts > 1 ? ` · attempt #${answer.attempt} of ${answer.attempts}` : ''}</Text>
+            <Text style={s.faint}>
+              {state.label}
+              {answer.attempts > 1 ? ` · attempt #${answer.attempt} of ${answer.attempts}` : ''}
+            </Text>
           </View>
         </View>
         <View style={[s.buttons, styles.pad]}>
@@ -175,13 +195,20 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
           {canWrite && active ? <Btn icon="stop-circle-outline" label="Cancel workflow" danger onPress={() => confirm(`Cancel ${r.workflow} #${r.number}?`, 'Steps that run always() still run. If it does not stop, Force cancel is in "…".', 'Cancel workflow', true, { kind: 'cancel', runId: r.id })} /> : null}
           <Btn icon="ellipsis-horizontal" label="More" onPress={() => setMenu('more')} />
         </View>
-        {busy ? <View style={styles.busy}><ActivityIndicator size="small" color={colors.accent} /><Text style={s.faint}>{busy}</Text></View> : null}
+        {busy ? (
+          <View style={styles.busy}>
+            <ActivityIndicator size="small" color={colors.accent} />
+            <Text style={s.faint}>{busy}</Text>
+          </View>
+        ) : null}
 
         <View style={[s.card, styles.pad]}>
-          <Text style={s.faint}>Triggered via {eventWords(r.event)} {relativeTime(r.createdAt)}</Text>
+          <Text style={s.faint}>
+            Triggered via {eventWords(r.event)} {relativeTime(r.createdAt)}
+          </Text>
           <Text style={s.text}>
             {r.event === 'push' ? `${who} pushed ${shortSha(r.sha)}` : pr ? `${who} · #${pr.number}` : triggerText(r)}
-            {r.branch ? <Text style={s.mono}>  {r.branch}</Text> : null}
+            {r.branch ? <Text style={s.mono}> {r.branch}</Text> : null}
           </Text>
           <View style={styles.facts}>
             <Fact label="Status" value={state.label} />
@@ -192,25 +219,49 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
 
         {r.conclusion === 'action_required' ? (
           <View style={s.banner}>
-            <Text style={s.text}>{'This workflow run needs a maintainer\'s approval: it comes from a fork of a first-time contributor.'}</Text>
-            {canWrite ? <Pressable onPress={() => confirm('Approve and run', 'Read the pull request\'s changes before its workflows run with this repository\'s settings.', 'Approve and run', false, { kind: 'approve-fork', runId: r.id })} accessibilityRole="button"><Text style={s.link}>Approve and run</Text></Pressable> : null}
+            <Text style={s.text}>{"This workflow run needs a maintainer's approval: it comes from a fork of a first-time contributor."}</Text>
+            {canWrite ? (
+              <Pressable onPress={() => confirm('Approve and run', "Read the pull request's changes before its workflows run with this repository's settings.", 'Approve and run', false, { kind: 'approve-fork', runId: r.id })} accessibilityRole="button">
+                <Text style={s.link}>Approve and run</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {answer.pendingDeployments.length ? (
           <View style={s.banner}>
-            <Text style={s.text}>{answer.pendingDeployments.map((p) => p.environment.name).join(', ')} {answer.pendingDeployments.length === 1 ? 'needs' : 'need'} approval to start deploying changes.</Text>
+            <Text style={s.text}>
+              {answer.pendingDeployments.map((p) => p.environment.name).join(', ')} {answer.pendingDeployments.length === 1 ? 'needs' : 'need'} approval to start deploying changes.
+            </Text>
             {answer.pendingDeployments.map((p) => (
-              <Text key={p.environment.name} style={s.faint}>{p.environment.name}{p.reviewers.length ? ` · reviewers: ${p.reviewers.map((x) => x.name).join(', ')}` : ''}{p.waitTimer ? ` · wait timer ${p.waitTimer} min` : ''}</Text>
+              <Text key={p.environment.name} style={s.faint}>
+                {p.environment.name}
+                {p.reviewers.length ? ` · reviewers: ${p.reviewers.map((x) => x.name).join(', ')}` : ''}
+                {p.waitTimer ? ` · wait timer ${p.waitTimer} min` : ''}
+              </Text>
             ))}
-            {answer.pendingDeployments.some((p) => p.canApprove)
-              ? <Pressable onPress={() => router.push({ pathname: '/actions/review', params: { ...refParams(actionsRef), runId: String(r.id) } })} accessibilityRole="button"><Text style={s.link}>Review deployments</Text></Pressable>
-              : <Text style={s.faint}>You are not one of their reviewers.</Text>}
+            {answer.pendingDeployments.some((p) => p.canApprove) ? (
+              <Pressable onPress={() => router.push({ pathname: '/actions/review', params: { ...refParams(actionsRef), runId: String(r.id) } })} accessibilityRole="button">
+                <Text style={s.link}>Review deployments</Text>
+              </Pressable>
+            ) : (
+              <Text style={s.faint}>You are not one of their reviewers.</Text>
+            )}
           </View>
         ) : null}
-        {answer.approvals.map((a, i) => <Text key={i} style={[s.faint, styles.pad]}>{a.user} {a.state} {a.environments.join(', ')}{a.comment ? `: ${a.comment}` : ''}</Text>)}
+        {answer.approvals.map((a, i) => (
+          <Text key={i} style={[s.faint, styles.pad]}>
+            {a.user} {a.state} {a.environments.join(', ')}
+            {a.comment ? `: ${a.comment}` : ''}
+          </Text>
+        ))}
         {answer.concurrency.map((g) => {
           const me = g.members.find((m) => m.runId === r.id);
-          return <Text key={g.name} style={[s.faint, styles.pad]}>Waiting in the concurrency group {g.name}{me && me.position !== null ? ` (position ${me.position + 1} of ${g.members.length})` : ''}.</Text>;
+          return (
+            <Text key={g.name} style={[s.faint, styles.pad]}>
+              Waiting in the concurrency group {g.name}
+              {me && me.position !== null ? ` (position ${me.position + 1} of ${g.members.length})` : ''}.
+            </Text>
+          );
         })}
 
         {graph && graph.nodes.length ? (
@@ -231,9 +282,19 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
             <Text style={s.sectionTitle}>Annotations</Text>
             {annotations.map(({ job, jobId, item }, i) => (
               <Pressable key={i} onPress={() => openJob(actionsRef, r.id, jobId, job)} style={[styles.annotation, { borderLeftColor: item.level === 'failure' ? colors.danger : item.level === 'warning' ? colors.attention : '#8fa7e8' }]} accessibilityRole="button">
-                <Text style={s.faint}>{job}{item.title ? ` · ${item.title}` : ''}</Text>
-                <Text style={s.text} numberOfLines={6}>{item.message}</Text>
-                {item.path && item.path !== '.github' ? <Text style={s.mono}>{item.path}{item.startLine ? `#L${item.startLine}` : ''}</Text> : null}
+                <Text style={s.faint}>
+                  {job}
+                  {item.title ? ` · ${item.title}` : ''}
+                </Text>
+                <Text style={s.text} numberOfLines={6}>
+                  {item.message}
+                </Text>
+                {item.path && item.path !== '.github' ? (
+                  <Text style={s.mono}>
+                    {item.path}
+                    {item.startLine ? `#L${item.startLine}` : ''}
+                  </Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -246,12 +307,24 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
               <View key={a.id} style={styles.artifact}>
                 <View style={s.flex}>
                   <Text style={s.text}>{a.name}</Text>
-                  <Text style={s.faint}>{formatBytes(a.size)}{a.digest ? ` · ${a.digest.slice(0, 19)}…` : ''}{a.expiresAt ? ` · expires ${relativeTime(a.expiresAt)}` : ''}</Text>
+                  <Text style={s.faint}>
+                    {formatBytes(a.size)}
+                    {a.digest ? ` · ${a.digest.slice(0, 19)}…` : ''}
+                    {a.expiresAt ? ` · expires ${relativeTime(a.expiresAt)}` : ''}
+                  </Text>
                 </View>
-                {canZip
-                  ? <DownloadButton prepare={artifactZip(actionsRef, a.id, a.name)} accessibilityLabel={`Download ${a.name}`} size={20} />
-                  : <Pressable onPress={() => openInAppBrowser(r.url)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Download ${a.name} on GitHub`}><Ionicons name="download-outline" size={20} color={colors.textDim} /></Pressable>}
-                {canWrite ? <Pressable onPress={() => confirm(`Delete ${a.name}?`, 'The artifact is deleted on GitHub. This cannot be undone.', 'Delete', true, { kind: 'delete-artifact', artifactId: a.id })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Delete ${a.name}`}><Ionicons name="trash-outline" size={19} color={colors.danger} /></Pressable> : null}
+                {canZip ? (
+                  <DownloadButton prepare={artifactZip(actionsRef, a.id, a.name)} accessibilityLabel={`Download ${a.name}`} size={20} />
+                ) : (
+                  <Pressable onPress={() => openInAppBrowser(r.url)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Download ${a.name} on GitHub`}>
+                    <Ionicons name="download-outline" size={20} color={colors.textDim} />
+                  </Pressable>
+                )}
+                {canWrite ? (
+                  <Pressable onPress={() => confirm(`Delete ${a.name}?`, 'The artifact is deleted on GitHub. This cannot be undone.', 'Delete', true, { kind: 'delete-artifact', artifactId: a.id })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Delete ${a.name}`}>
+                    <Ionicons name="trash-outline" size={19} color={colors.danger} />
+                  </Pressable>
+                ) : null}
               </View>
             ))}
             <Text style={s.faint}>{canZip ? `The computer fetches the zip (64 MB at most) and sends it to this ${DEVICE}.` : `Downloads open the run's page on GitHub, where the files come down to this ${DEVICE}.`}</Text>
@@ -263,12 +336,16 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
           {usage.rows.map((row) => (
             <View key={row.id} style={styles.usage}>
               <StateIcon state={row.state} size={14} />
-              <Text style={[s.text, s.flex]} numberOfLines={1}>{row.name}</Text>
+              <Text style={[s.text, s.flex]} numberOfLines={1}>
+                {row.name}
+              </Text>
               <Text style={s.faint}>{row.ms === null ? '–' : formatDuration(row.ms)}</Text>
             </View>
           ))}
           <Text style={s.faint}>{`Total ${formatDuration(usage.total) || '0s'} · billable minutes are not in GitHub's API any more.`}</Text>
-          <Pressable onPress={() => openGitHubHere(r.url, `${r.workflow} #${r.number}`)} accessibilityRole="button"><Text style={s.link}>View job summaries on GitHub</Text></Pressable>
+          <Pressable onPress={() => openGitHubHere(r.url, `${r.workflow} #${r.number}`)} accessibilityRole="button">
+            <Text style={s.link}>View job summaries on GitHub</Text>
+          </Pressable>
         </View>
       </ScrollView>
       <Sheet visible={!!menu} title={menu === 'attempt' ? 'Attempts' : menu === 'rerun' ? 'Re-run jobs' : `${r.workflow} #${r.number}`} options={sheetOptions()} onClose={() => setMenu(null)} />

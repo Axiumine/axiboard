@@ -59,19 +59,11 @@ async function labelsWithColours(target: Target, iid: number) {
 
 async function overview(target: Target, iid: number) {
   const base = baseOf(target.host);
-  const [mr, discussions, approvals, labels, me] = await Promise.all([
-    restGet(target, mrEndpoint(target, iid)),
-    readPages(target, mrEndpoint(target, iid, '/discussions')),
-    restGet(target, mrEndpoint(target, iid, '/approvals')),
-    labelsWithColours(target, iid),
-    currentUser(target.host),
-  ]);
+  const [mr, discussions, approvals, labels, me] = await Promise.all([restGet(target, mrEndpoint(target, iid)), readPages(target, mrEndpoint(target, iid, '/discussions')), restGet(target, mrEndpoint(target, iid, '/approvals')), labelsWithColours(target, iid), currentUser(target.host)]);
   if ('error' in mr) return mr;
   const head = headOf(fieldsIn(mr.json), base);
   if (labels) head.labels = labels;
-  const timeline = 'error' in discussions
-    ? { items: [], truncated: false, error: discussions.error }
-    : { items: timelineOf(discussions.items, me, base), truncated: discussions.truncated, error: null };
+  const timeline = 'error' in discussions ? { items: [], truncated: false, error: discussions.error } : { items: timelineOf(discussions.items, me, base), truncated: discussions.truncated, error: null };
   return { ok: true as const, part: 'overview' as const, head, timeline, approvals: 'error' in approvals ? null : approvalsOf(approvals.json, base), me };
 }
 
@@ -94,7 +86,9 @@ async function changes(target: Target, iid: number) {
 async function pipelines(target: Target, iid: number) {
   const answer = await restGet(target, `${mrEndpoint(target, iid, '/pipelines')}?per_page=50`);
   if ('error' in answer) return answer;
-  const list = rows(answer.json).map(pipelineViewOf).filter(item => item !== null);
+  const list = rows(answer.json)
+    .map(pipelineViewOf)
+    .filter((item) => item !== null);
   return { ok: true as const, part: 'pipelines' as const, pipelines: list };
 }
 
@@ -119,5 +113,5 @@ export async function detail(dir: string, opts: DetailOptions = {}) {
   if (!isId(id)) return { error: part === 'jobs' ? 'Not a pipeline' : 'Not a merge request', code: 'bad-request' };
   const found: TargetOutcome = await targetFor(dir, opts.remote ?? null);
   if (found.failure) return found.failure;
-  return { ...await readPart(part, found.target, id), ...targetSummary(found.target) };
+  return { ...(await readPart(part, found.target, id)), ...targetSummary(found.target) };
 }

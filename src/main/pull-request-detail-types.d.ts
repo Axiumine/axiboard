@@ -3,11 +3,21 @@
 // What GitHub answers about an open pull request, and the checks as the view takes them.
 
 /** A failure in the view's words: what pull-requests gives for an error. */
-export interface Failure { error: string; code: string }
+export interface Failure {
+  error: string;
+  code: string;
+}
 
-export interface Target { host: string; owner: string; repo: string }
+export interface Target {
+  host: string;
+  owner: string;
+  repo: string;
+}
 
-export interface Actor { login?: string | null; avatarUrl?: string | null }
+export interface Actor {
+  login?: string | null;
+  avatarUrl?: string | null;
+}
 
 export interface ReactionGroup {
   content: string;
@@ -200,6 +210,12 @@ export interface RepositoryData {
   assignableUsers?: Connection<{ id?: string; login?: string; name?: string | null; avatarUrl?: string | null }> | null;
 }
 
-export interface GraphqlData { repository: RepositoryData }
+export interface GraphqlData {
+  repository: RepositoryData;
+}
 
-export interface GhResult { code: number | null; stdout: string; stderr?: string }
+export interface GhResult {
+  code: number | null;
+  stdout: string;
+  stderr?: string;
+}

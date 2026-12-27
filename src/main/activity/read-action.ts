@@ -37,14 +37,13 @@ function shown(value: unknown): string {
 function contentText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!isList(content)) return JSON.stringify(content ?? '');
-  return content.map(part => textOf(recordOf(part).text) || `[${textOf(recordOf(part).type) || 'part'}]`).join('\n');
+  return content.map((part) => textOf(recordOf(part).text) || `[${textOf(recordOf(part).type) || 'part'}]`).join('\n');
 }
 
 type Found = Partial<ActionText>;
 
 /** The first of these fields that is there. */
-const firstOf = (record: Record<string, unknown>, names: readonly string[]): unknown => (
-  names.map(name => record[name]).find(value => value !== undefined && value !== null) ?? '');
+const firstOf = (record: Record<string, unknown>, names: readonly string[]): unknown => names.map((name) => record[name]).find((value) => value !== undefined && value !== null) ?? '';
 
 function inClaude(entry: Record<string, unknown>, callId: string): Found {
   const { content } = recordOf(entry.message);
@@ -83,8 +82,11 @@ export interface MessagesSource {
 
 function readMessages(source: MessagesSource, sessionId: string, callId: string): ActionText {
   const messages = source.readMessagesSince?.(sessionId, 0).messages ?? [];
-  const parts = messages.flatMap(({ data }) => { const { content } = recordOf(data); return Array.isArray(content) ? content as unknown[] : []; });
-  const state = recordOf(parts.filter(isRecord).find(part => part.id === callId)?.state);
+  const parts = messages.flatMap(({ data }) => {
+    const { content } = recordOf(data);
+    return Array.isArray(content) ? (content as unknown[]) : [];
+  });
+  const state = recordOf(parts.filter(isRecord).find((part) => part.id === callId)?.state);
   if (state.input === undefined) return { input: null, output: null };
   const failure = textOf(recordOf(state.error).message);
   return { input: shown(state.input), output: state.content === undefined && !failure ? null : shown(failure || contentText(state.content)) };

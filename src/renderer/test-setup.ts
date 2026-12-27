@@ -18,4 +18,9 @@ const nextMacrotask = setImmediate;
 
 // React queues work that reads `window` (the passive effects of a commit, run by its scheduler). Let it run before the
 // file's DOM is torn down: on a slow runner it otherwise fires afterwards and fails the run with "window is not defined".
-afterAll(() => new Promise<void>((resolve) => { nextMacrotask(() => nextMacrotask(() => resolve())); }));
+afterAll(
+  () =>
+    new Promise<void>((resolve) => {
+      nextMacrotask(() => nextMacrotask(() => resolve()));
+    }),
+);

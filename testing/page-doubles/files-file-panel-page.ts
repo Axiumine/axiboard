@@ -49,8 +49,13 @@ export interface DiffView {
 }
 
 /** A session as app.js keeps it, as far as the panel reads it. */
-interface SessionLike { projectPath?: string }
-interface OpenSessionLike { session?: SessionLike; fitAddon?: { fit(): void } }
+interface SessionLike {
+  projectPath?: string;
+}
+interface OpenSessionLike {
+  session?: SessionLike;
+  fitAddon?: { fit(): void };
+}
 
 const members = (): PageMembers => unchecked<PageMembers>(window);
 
@@ -64,7 +69,10 @@ function member<K extends keyof PageMembers>(name: K): NonNullable<PageMembers[K
 export const page = {
   /** The viewers' index-only hooks, as the page's globals when they are called (a missing one: as its old `typeof` guard skipped it). */
   indexHooks: (): ViewerPageHooks => ({
-    applyProjectFileAction: async (result) => { const fn = members().applyProjectFileAction; if (typeof fn === 'function') await fn(result); },
+    applyProjectFileAction: async (result) => {
+      const fn = members().applyProjectFileAction;
+      if (typeof fn === 'function') await fn(result);
+    },
     projectTreeReveal: (tab) => page.projectTreeReveal(tab),
     gitChangesConfirm: (options) => {
       const fn = members().gitChangesConfirm;

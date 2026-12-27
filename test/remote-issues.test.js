@@ -14,7 +14,12 @@ const ok = { result: { ok: true } };
 
 function setup() {
   const calls = [];
-  const handler = channel => ({ fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } });
+  const handler = (channel) => ({
+    fn: (_e, ...args) => {
+      calls.push([channel, ...args]);
+      return { ok: true };
+    },
+  });
   return { api: createRemoteApi({ getHandler: handler }), calls };
 }
 

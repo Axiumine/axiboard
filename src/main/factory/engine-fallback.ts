@@ -33,9 +33,7 @@ function substituteOf(ctx: EngineCtx, projectId: string, stage: FactoryStage, vi
   const settings = ctx.deps.store.settings(projectId);
   const chosen = providerOfStage(settings, stage);
   if (!rulesOf(settings).recover || !providerBlocked(ctx, views, { provider: chosen, projectId })) return undefined;
-  return SPARES.find((provider) => (
-    provider !== chosen && isSpare(ctx, settings, provider) && (stage !== 'build' || capabilitiesOf(provider).canCommit) && !providerBlocked(ctx, views, { provider, projectId })
-  ));
+  return SPARES.find((provider) => provider !== chosen && isSpare(ctx, settings, provider) && (stage !== 'build' || capabilitiesOf(provider).canCommit) && !providerBlocked(ctx, views, { provider, projectId }));
 }
 
 /** Whether nobody can run a stage now: its provider takes nothing, and there is no other. */

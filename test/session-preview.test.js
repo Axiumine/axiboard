@@ -17,15 +17,20 @@ test('returns the final assistant text and ignores later tool-only records', () 
 });
 
 test('joins text blocks while excluding thinking and tool calls', () => {
-  const entries = [{
-    type: 'assistant',
-    message: { role: 'assistant', content: [
-      { type: 'thinking', thinking: 'private' },
-      { type: 'text', text: 'First paragraph' },
-      { type: 'tool_use', name: 'Bash' },
-      { type: 'text', text: 'Second paragraph' },
-    ] },
-  }];
+  const entries = [
+    {
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: 'private' },
+          { type: 'text', text: 'First paragraph' },
+          { type: 'tool_use', name: 'Bash' },
+          { type: 'text', text: 'Second paragraph' },
+        ],
+      },
+    },
+  ];
 
   assert.deepEqual(lastAssistantMessage(entries), { text: 'First paragraph\n\nSecond paragraph', truncated: false });
 });
@@ -37,12 +42,7 @@ test('supports string content, empty input, and bounded previews', () => {
 });
 
 test('looks past empty and non-assistant entries, and finds an assistant by the role of its message', () => {
-  const entries = [
-    { type: 'message', message: { role: 'assistant', content: 'by role' } },
-    null,
-    { type: 'system' },
-    { type: 'user', message: { role: 'user', content: 'asked' } },
-  ];
+  const entries = [{ type: 'message', message: { role: 'assistant', content: 'by role' } }, null, { type: 'system' }, { type: 'user', message: { role: 'user', content: 'asked' } }];
   assert.deepEqual(lastAssistantMessage(entries), { text: 'by role', truncated: false });
 });
 

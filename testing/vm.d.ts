@@ -56,10 +56,7 @@ export interface StoppedSessionModule {
 }
 
 /** The names worktrees-list.ts's pure helpers keep for the tests. */
-export type WorktreeHelper =
-  | 'wtSortWorktrees' | 'wtFilterMatches' | 'wtMatches' | 'wtVisibleRepositories' | 'wtSessionsByWorktree' | 'wtShortPath'
-  | 'wtGroupKey' | 'wtGroupSelected' | 'wtSelectionForGroup' | 'wtShownGroups' | 'wtTabRepos' | 'wtTabSelection' | 'wtGroupColors'
-  | 'wtLabel' | 'wtPlural';
+export type WorktreeHelper = 'wtSortWorktrees' | 'wtFilterMatches' | 'wtMatches' | 'wtVisibleRepositories' | 'wtSessionsByWorktree' | 'wtShortPath' | 'wtGroupKey' | 'wtGroupSelected' | 'wtSelectionForGroup' | 'wtShownGroups' | 'wtTabRepos' | 'wtTabSelection' | 'wtGroupColors' | 'wtLabel' | 'wtPlural';
 
 export type WorktreesListModule = Record<WorktreeHelper | 'wtRowPath' | 'wtListRows' | 'wtListModel', Fn> & {
   WT_SORT_ORDERS: unknown;
@@ -67,9 +64,7 @@ export type WorktreesListModule = Record<WorktreeHelper | 'wtRowPath' | 'wtListR
   WT_START_OPTIONS: unknown;
 };
 
-export type WorktreesMenusModule = Record<
-  'wtRowMenuItems' | 'wtRepoMenuItems' | 'wtRunningMenuItems' | 'wtSessionMenuItems', (...args: unknown[]) => MenuItem[]
-> & { wtPickRepository: Fn };
+export type WorktreesMenusModule = Record<'wtRowMenuItems' | 'wtRepoMenuItems' | 'wtRunningMenuItems' | 'wtSessionMenuItems', (...args: unknown[]) => MenuItem[]> & { wtPickRepository: Fn };
 
 export type WorktreesChangesModule = Record<'wtChangesVerdict' | 'wtChangesBodyHtml' | 'wtMergedListHtml' | 'wtPatternsText', Fn>;
 

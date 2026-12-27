@@ -13,19 +13,29 @@ import type { AskedAction, FreeChange } from './levels';
 type Kind = Exclude<keyof VoicePermissions, 'unsure'>;
 
 const KINDS = {
-  open: 'write', watch: 'write', add_note: 'write', put_draft: 'write', update_plan: 'write', send_to_session: 'write', undo_change: 'write',
-  start_empty_session: 'start', start_empty_session_in_worktree: 'start', start_more_empty_sessions: 'start', start_session: 'start',
+  open: 'write',
+  watch: 'write',
+  add_note: 'write',
+  put_draft: 'write',
+  update_plan: 'write',
+  send_to_session: 'write',
+  undo_change: 'write',
+  start_empty_session: 'start',
+  start_empty_session_in_worktree: 'start',
+  start_more_empty_sessions: 'start',
+  start_session: 'start',
   stop_session: 'stop',
   approve_plan: 'plans',
   give_screen_control: 'screen',
 } as const satisfies Readonly<Record<AskedAction | FreeChange | 'undo_change', Kind>>;
 
 /** How it was asked for. With the app's name alone it may be a video's, and after a text of others it may be that text's. */
-export interface Heard { by: OpenedBy; hasOthersText: boolean }
+export interface Heard {
+  by: OpenedBy;
+  hasOthersText: boolean;
+}
 
-const needsOf = ({ apps, sessions, marks }: PlanStep): Kind[] => [
-  ...(apps.length ? ['screen' as const] : []), ...(sessions.length ? ['start' as const] : []), ...(marks.length ? ['lasting' as const] : []),
-];
+const needsOf = ({ apps, sessions, marks }: PlanStep): Kind[] => [...(apps.length ? ['screen' as const] : []), ...(sessions.length ? ['start' as const] : []), ...(marks.length ? ['lasting' as const] : [])];
 
 export class Permissions {
   readonly #saved: () => VoicePermissions;
@@ -55,6 +65,6 @@ export class Permissions {
 
   #has(kinds: readonly Kind[], { by, hasOthersText }: Heard): boolean {
     const allowed = this.#saved();
-    return kinds.every(kind => allowed[kind]) && (allowed.unsure || (by === 'hand' && !hasOthersText));
+    return kinds.every((kind) => allowed[kind]) && (allowed.unsure || (by === 'hand' && !hasOthersText));
   }
 }

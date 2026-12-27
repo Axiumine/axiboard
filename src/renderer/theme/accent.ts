@@ -31,40 +31,62 @@ function normalize(color: unknown): string {
 }
 
 function stored(win: ThemeWindow): string | null {
-  try { return win.localStorage.getItem(KEY); } catch { return null; }
+  try {
+    return win.localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
 }
 
 function remember(win: ThemeWindow, c: string): void {
   try {
     if (c === DEFAULT) win.localStorage.removeItem(KEY);
     else win.localStorage.setItem(KEY, c);
-  } catch { /* as before */ }
+  } catch {
+    /* as before */
+  }
+}
+
+/** Puts the choice on the page; an app theme gives its own colour instead. The colour drawn. */
+function draw(win: ThemeWindow, c: string): string {
+  const theme = win.AppTheme ? win.AppTheme.current() : null;
+  const drawn = theme ? present(win.AppThemes, 'AppThemes').accentOf(theme) : c;
+  const root = win.document.documentElement;
+  if (!theme && c === DEFAULT) root.style.removeProperty('--accent');
+  else root.style.setProperty('--accent', drawn);
+  return drawn;
+}
+
+/** Tells what cannot follow --accent by itself. */
+function announce(win: ThemeWindow, drawn: string): void {
+  try {
+    win.dispatchEvent(new win.CustomEvent('accent-color-changed', { detail: drawn }));
+  } catch {
+    /* as before */
+  }
 }
 
 /** Set window.AccentColor and paint the stored choice. */
 export function installAccent(win: ThemeWindow): AccentColorApi {
-  const document = win.document;
   let chosen = DEFAULT; // the choice
   let shown = DEFAULT; // the colour this window draws
 
   // What cannot follow --accent by itself (the Lens, a page of its own) listens to 'accent-color-changed'.
   function paint(color: unknown): string {
     const c = normalize(color);
-    const theme = win.AppTheme ? win.AppTheme.current() : null;
-    const drawn = theme ? present(win.AppThemes, 'AppThemes').accentOf(theme) : c;
-    const root = document.documentElement;
-    if (!theme && c === DEFAULT) root.style.removeProperty('--accent');
-    else root.style.setProperty('--accent', drawn);
+    const drawn = draw(win, c);
     if (c !== chosen || drawn !== shown) {
       chosen = c;
       shown = drawn;
-      try { win.dispatchEvent(new win.CustomEvent('accent-color-changed', { detail: drawn })); } catch { /* as before */ }
+      announce(win, drawn);
     }
     return c;
   }
 
   paint(stored(win));
-  win.addEventListener('storage', (e) => { if (e.key === KEY) paint(e.newValue); });
+  win.addEventListener('storage', (e) => {
+    if (e.key === KEY) paint(e.newValue);
+  });
 
   const api: AccentColorApi = {
     DEFAULT,
@@ -77,7 +99,11 @@ export function installAccent(win: ThemeWindow): AccentColorApi {
     /** Paint the choice again: the app theme changed (app-theme.ts). */
     refresh: () => paint(chosen),
     /** Show a colour here and in every other window (the caller saves the setting). */
-    apply(color) { const c = paint(color); remember(win, c); return c; },
+    apply(color) {
+      const c = paint(color);
+      remember(win, c);
+      return c;
+    },
     /** At start: the saved setting wins over the copy. */
     sync(globalSettings) {
       const c = normalize(globalSettings && globalSettings.accentColor);

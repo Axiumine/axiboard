@@ -12,7 +12,7 @@ const { SessionMarks, Visits } = require(paths.file('src/main/overview/visits'))
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const START = Date.UTC(2026, 11, 24, 12);
-const text = at => new Date(at).toISOString();
+const text = (at) => new Date(at).toISOString();
 
 /** Visits with a clock to move; `started` is the projects a visit started of, `writes` how many times the row was written. */
 function visitsAt() {
@@ -23,7 +23,7 @@ function visitsAt() {
     return database.prepare(sql);
   };
   const counted = { ...database, prepare };
-  const visits = new Visits(counted, { now: () => world.now, started: id => world.started.push(id) });
+  const visits = new Visits(counted, { now: () => world.now, started: (id) => world.started.push(id) });
   /** In view (or left) after so many minutes: the minute the last visit ended, counted from the start; null for the first. */
   const see = (minutes, inView = true) => {
     world.now += minutes * MINUTE;
@@ -74,7 +74,7 @@ test('a clock that is set back: by a minute nothing changes, by a day the visit 
   assert.equal(visits.of('p1'), START, 'an end that is past stays');
 });
 
-test('a project that is deleted takes its visits with it, and by itself the clock is the computer\'s', () => {
+test("a project that is deleted takes its visits with it, and by itself the clock is the computer's", () => {
   const { visits, see, database } = visitsAt();
   see(0);
   see(40);
@@ -92,7 +92,7 @@ function marksAt() {
   database.exec('CREATE TABLE session_cache (sessionId TEXT PRIMARY KEY)');
   const world = { now: START };
   const marks = new SessionMarks(database, { now: () => world.now });
-  const of = id => marks.of(new Set([id])).get(id);
+  const of = (id) => marks.of(new Set([id])).get(id);
   return { database, world, marks, of };
 }
 
@@ -134,7 +134,12 @@ test('the marks follow a session that has another id; one that stays in the list
 
 test('the marks of the sessions in no list go after thirty days, and none while the lists are empty', () => {
   const { database, world, marks } = marksAt();
-  for (const [id, at] of [['listed', 0], ['old', 0], ['recent', DAY]]) marks.finished(id, START + at);
+  for (const [id, at] of [
+    ['listed', 0],
+    ['old', 0],
+    ['recent', DAY],
+  ])
+    marks.finished(id, START + at);
   marks.finished('asked-late', START);
   marks.asked('asked-late', { at: START + 2 * DAY });
   const left = () => [...marks.of(new Set(['listed', 'old', 'recent', 'asked-late'])).keys()].sort();

@@ -24,7 +24,13 @@ import { isSamePlace, NEAR_BUTTON, placeIn } from './same-place';
  * An act in this window. `into`: a click in the place a text goes to; `after`: the last click before it, where nobody says
  * that place. `yes`: the user said yes to it, and what they were told before.
  */
-export interface Press extends Used { name: ActName; window: Pick<SeenWindow, 'id' | 'app' | 'title' | 'area'>; into?: HandAct; after?: HandAct; yes?: readonly ControlWarning[] }
+export interface Press extends Used {
+  name: ActName;
+  window: Pick<SeenWindow, 'id' | 'app' | 'title' | 'area'>;
+  into?: HandAct;
+  after?: HandAct;
+  yes?: readonly ControlWarning[];
+}
 
 /** What text is written in, as a Mac calls it. */
 export const FIELDS: ReadonlySet<string> = new Set(['textfield', 'textarea', 'combobox']);
@@ -41,7 +47,10 @@ const HARMLESS = new Set(['a', 'b', 'c', 'i', 's', 'u', 'v', 'x', 'z', 'up', 'do
 /** One after the other, so often without a question. */
 const MOST_IN_A_ROW = 3;
 
-const isIn = (roles: ReadonlySet<string>) => (thing: Thing | null): boolean => thing !== null && roles.has(thing.role);
+const isIn =
+  (roles: ReadonlySet<string>) =>
+  (thing: Thing | null): boolean =>
+    thing !== null && roles.has(thing.role);
 const isKey = ({ act }: Press): boolean => act.act === 'keys' && PRESSES.has(act.keys.key);
 /** The keys of a shortcut that does something each time, as one name, or ''. */
 const shortcutOf = ({ act }: Press): string => (act.act === 'keys' && act.keys.with.includes('main') && !HARMLESS.has(act.keys.key) ? [...act.keys.with, act.keys.key].join('+') : '');
@@ -56,13 +65,19 @@ function isHarmless({ name, act, things }: Press): boolean {
 const isCounted = (press: Press): boolean => (press.act.act === 'click' || isKey(press) || shortcutOf(press) !== '') && !isHarmless(press);
 
 /** `text`: what was typed last, before it. `times`: so often one after the other, since the user's last yes to it. */
-interface Pressed { names: Set<string>; window: Press['window']; at: Point | null; text: string; times: number }
+interface Pressed {
+  names: Set<string>;
+  window: Press['window'];
+  at: Point | null;
+  text: string;
+  times: number;
+}
 
 /** What whoever thinks calls it, and what the system does; a shortcut does the same whatever has the keyboard. */
 function namesOf(press: Press): string[] {
   const shortcut = shortcutOf(press);
   if (shortcut) return [shortcut];
-  const said = press.things.flatMap(thing => (thing && NAMED.has(thing.role) ? [thing.name] : []));
+  const said = press.things.flatMap((thing) => (thing && NAMED.has(thing.role) ? [thing.name] : []));
   return [press.target, ...said].map(plain).filter(Boolean);
 }
 
@@ -81,7 +96,7 @@ export class Presses {
     if (!isCounted(press)) return false;
     const those = this.#those(press, mayNotComeBack || isInAnyWindow(press));
     if (isKey(press)) return those.length > 0 && ['', those.at(-1)?.text].includes(this.#text);
-    return those.some(each => mayNotComeBack || isStill || each !== this.#last || each.times >= MOST_IN_A_ROW);
+    return those.some((each) => mayNotComeBack || isStill || each !== this.#last || each.times >= MOST_IN_A_ROW);
   }
 
   done(press: Press): void {
@@ -90,14 +105,17 @@ export class Presses {
       return;
     }
     const those = this.#those(press, isInAnyWindow(press));
-    const inARow = isKey(press) ? [] : those.filter(each => each === this.#last);
+    const inARow = isKey(press) ? [] : those.filter((each) => each === this.#last);
     // With the user's yes it begins anew, whatever was pressed before that.
     const known = press.yes ? those : inARow;
     this.#last = {
-      names: new Set([...namesOf(press), ...known.flatMap(({ names }) => [...names])]), window: press.window, at: placeIn(press.window.area, press.act),
-      text: this.#text, times: press.yes ? 0 : (inARow[0]?.times ?? 0) + 1,
+      names: new Set([...namesOf(press), ...known.flatMap(({ names }) => [...names])]),
+      window: press.window,
+      at: placeIn(press.window.area, press.act),
+      text: this.#text,
+      times: press.yes ? 0 : (inARow[0]?.times ?? 0) + 1,
     };
-    this.#all = [...this.#all.filter(each => !known.includes(each)), this.#last];
+    this.#all = [...this.#all.filter((each) => !known.includes(each)), this.#last];
     if (isKey(press)) this.#text = '';
   }
 
@@ -113,11 +131,11 @@ export class Presses {
 
   /** By its name; and by its place, where the system gives it none and whoever thinks may call it anything. */
   #those(press: Press, inAnyWindow: boolean): Pressed[] {
-    const [names, at] = [namesOf(press), press.things.some(thing => thing?.name) ? null : placeIn(press.window.area, press.act)];
+    const [names, at] = [namesOf(press), press.things.some((thing) => thing?.name) ? null : placeIn(press.window.area, press.act)];
     return this.#all.filter(({ names: had, at: was, window: { id, app } }) => {
       const isHere = id === press.window.id;
       const isInReach = isHere || (inAnyWindow && app === press.window.app);
-      return (isInReach && names.some(name => had.has(name))) || (isHere && at !== null && was !== null && isSamePlace(at, was, NEAR_BUTTON));
+      return (isInReach && names.some((name) => had.has(name))) || (isHere && at !== null && was !== null && isSamePlace(at, was, NEAR_BUTTON));
     });
   }
 }

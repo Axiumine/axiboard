@@ -14,14 +14,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   bridge.justUsed.mockReturnValue(true);
   Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
-  (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge = bridge;
+  unchecked<{ sidebarBridge?: unknown }>(globalThis).sidebarBridge = bridge;
 });
 afterEach(() => {
-  delete (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge;
+  delete unchecked<{ sidebarBridge?: unknown }>(globalThis).sidebarBridge;
   Reflect.deleteProperty(window, 'api');
 });
 
-test('after a press in the sidebar\'s window the main window comes forward, with the keyboard when asked', () => {
+test("after a press in the sidebar's window the main window comes forward, with the keyboard when asked", () => {
   revealFromSidebar(true);
   revealFromSidebar(false);
   expect(callsOf(reveal)).toEqual([[true], [false]]);
@@ -30,14 +30,17 @@ test('after a press in the sidebar\'s window the main window comes forward, with
 test('with no press there, or no sidebar window, the main window stays where it is', () => {
   bridge.justUsed.mockReturnValue(false);
   revealFromSidebar(true);
-  delete (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge;
+  delete unchecked<{ sidebarBridge?: unknown }>(globalThis).sidebarBridge;
   revealFromSidebar(true);
   expect(reveal).not.toHaveBeenCalled();
 });
 
 test('an opener reveals first, then runs with its arguments and its this; a session opener takes the keyboard, a page does not', () => {
   const calls: unknown[][] = [];
-  const open = withReveal('openSession', function (this: unknown, ...args: string[]) { calls.push([this, ...args]); return 'opened'; });
+  const open = withReveal('openSession', function (this: unknown, ...args: string[]) {
+    calls.push([this, ...args]);
+    return 'opened';
+  });
   const owner = { open };
   expect(owner.open('s1', 'tab')).toBe('opened');
   expect(reveal).toHaveBeenCalledWith(true);

@@ -42,10 +42,7 @@ interface CatalogEntry<Id extends string = string> {
 }
 
 /** An icon by name: each app has its own figure for it. */
-type IconName =
-  | 'session' | 'question' | 'check' | 'cross' | 'clock' | 'play' | 'pause' | 'branch' | 'pull' | 'merge' | 'issue' | 'file'
-  | 'folder' | 'commit' | 'tree' | 'job' | 'money' | 'tool' | 'server' | 'shield' | 'graph' | 'phase' | 'todo' | 'note' | 'dot'
-  | 'github' | 'gitlab';
+type IconName = 'session' | 'question' | 'check' | 'cross' | 'clock' | 'play' | 'pause' | 'branch' | 'pull' | 'merge' | 'issue' | 'file' | 'folder' | 'commit' | 'tree' | 'job' | 'money' | 'tool' | 'server' | 'shield' | 'graph' | 'phase' | 'todo' | 'note' | 'dot' | 'github' | 'gitlab';
 
 type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
 
@@ -231,6 +228,4 @@ type WidgetView =
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
   | ({ state: 'error'; last?: ReadyView } & Trouble);
 
-export type {
-  Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, Trouble, WidgetView,
-};
+export type { Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, Trouble, WidgetView };

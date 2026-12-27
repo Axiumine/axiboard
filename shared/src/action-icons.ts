@@ -23,9 +23,7 @@ const ACTION_ICONS: Readonly<Record<ActionIconName, readonly ActionIconNode[]>> 
     ['path', { d: 'm21 21-1.9-1.9' }],
     ['circle', { cx: '17', cy: '17', r: '3' }],
   ],
-  folderOpen: [
-    ['path', { d: 'm6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2' }],
-  ],
+  folderOpen: [['path', { d: 'm6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2' }]],
   fileOutput: [
     ['path', { d: 'M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14.172 2H6a2 2 0 0 0-2 2v3.127' }],
     ['path', { d: 'M14 2v5a1 1 0 0 0 1 1h5' }],
@@ -45,11 +43,15 @@ const escapeAttr = (value: unknown): string => String(value).replace(/&/g, '&amp
 function actionIconSvg(name: ActionIconName, size = 14): string {
   const nodes = ACTION_ICONS[name];
   if (!nodes) return '';
-  const inner = nodes.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${escapeAttr(v)}"`).join(' ')}/>`).join('');
+  const inner = nodes
+    .map(
+      ([tag, attrs]) =>
+        `<${tag} ${Object.entries(attrs)
+          .map(([k, v]) => `${k}="${escapeAttr(v)}"`)
+          .join(' ')}/>`,
+    )
+    .join('');
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-action-icon="${name}">${inner}</svg>`;
 }
 
-export {
-  ACTION_ICONS,
-  actionIconSvg,
-};
+export { ACTION_ICONS, actionIconSvg };

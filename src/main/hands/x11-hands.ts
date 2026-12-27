@@ -41,11 +41,26 @@ const WHEEL = { up: 4, down: 5 };
 const HELD = 0x1 | 0x4 | 0x8 | 0x40 | 0x80 | 0x1f00;
 const CAPS = 0x2;
 /** Which of the user's layouts is in use, in the same number. */
-const layoutIn = (mask: number): number => mask >> 13 & 3;
+const layoutIn = (mask: number): number => (mask >> 13) & 3;
 
 const KEYSYMS: Readonly<Record<string, string>> = {
-  main: 'Control_L', shift: 'Shift_L', alt: 'Alt_L', enter: 'Return', tab: 'Tab', escape: 'Escape', backspace: 'BackSpace', delete: 'Delete', space: 'space',
-  up: 'Up', down: 'Down', left: 'Left', right: 'Right', home: 'Home', end: 'End', pageup: 'Prior', pagedown: 'Next',
+  main: 'Control_L',
+  shift: 'Shift_L',
+  alt: 'Alt_L',
+  enter: 'Return',
+  tab: 'Tab',
+  escape: 'Escape',
+  backspace: 'BackSpace',
+  delete: 'Delete',
+  space: 'space',
+  up: 'Up',
+  down: 'Down',
+  left: 'Left',
+  right: 'Right',
+  home: 'Home',
+  end: 'End',
+  pageup: 'Prior',
+  pagedown: 'Next',
 };
 const MODIFIERS = ['shift', 'main', 'alt'];
 
@@ -144,7 +159,13 @@ export class X11Hands implements NativeHands {
   /** While a menu is open it has every key, whichever window has the focus. */
   front(): Target | null {
     const { grab, ours, screen } = this;
-    return this.told(grab.isTaken(screen.focused(), () => { this.read(); }) ? screen.menu(ours) : screen.front());
+    return this.told(
+      grab.isTaken(screen.focused(), () => {
+        this.read();
+      })
+        ? screen.menu(ours)
+        : screen.front(),
+    );
   }
 
   pointer(): Point {
@@ -227,10 +248,18 @@ export class X11Hands implements NativeHands {
 
   letGoOfAll(lent: readonly Lent[] = this.keyboard.lent): boolean {
     tryAll([
-      ...keysOf(BUTTONS).map(button => () => { this.press(button, false); }),
-      ...[...this.down.keys(), ...MODIFIERS].map(name => () => { this.key(name, false); }),
-      ...lent.map(({ code }) => () => { this.tap(code, false); }),
-      () => { this.keyboard.takeBack(lent); },
+      ...keysOf(BUTTONS).map((button) => () => {
+        this.press(button, false);
+      }),
+      ...[...this.down.keys(), ...MODIFIERS].map((name) => () => {
+        this.key(name, false);
+      }),
+      ...lent.map(({ code }) => () => {
+        this.tap(code, false);
+      }),
+      () => {
+        this.keyboard.takeBack(lent);
+      },
     ]);
     this.calls.sync(this.screen.display, 0);
     return true;
@@ -244,7 +273,10 @@ export class X11Hands implements NativeHands {
 
   /** All that has happened by now. */
   private read(): void {
-    const { calls, screen: { display } } = this;
+    const {
+      calls,
+      screen: { display },
+    } = this;
     const event = new Uint8Array(EVENT_BYTES);
     calls.sync(display, 0);
     while (calls.pending(display) > 0) {
@@ -270,14 +302,17 @@ export class X11Hands implements NativeHands {
 
   /** Whether an event of this type is one that was made here, each counted once. */
   private isOurs(type: number): boolean {
-    const at = this.isLate() ? this.made.findIndex(made => made.type === type) : -1;
+    const at = this.isLate() ? this.made.findIndex((made) => made.type === type) : -1;
     if (at >= 0) this.made.splice(at, 1);
     return at >= 0;
   }
 
   /** The way there and what is pressed leave together, with nothing waited for in between: whoever moves the mouse has next to no time to come between them. */
   private button(meant: number, downs: readonly boolean[], at?: Point): void {
-    const { calls, screen: { display } } = this;
+    const {
+      calls,
+      screen: { display },
+    } = this;
     const buttons = new Uint8Array(MOST_BUTTONS);
     calls.buttons(display, buttons, MOST_BUTTONS);
     const button = buttons.indexOf(meant) + 1;
@@ -306,11 +341,14 @@ export class X11Hands implements NativeHands {
 
   /** Asks for every raw event there is, also while a program holds the mouse or the keyboard (XInput 2.1 and later). */
   private listen(): number {
-    const { calls, screen: { display, root } } = this;
+    const {
+      calls,
+      screen: { display, root },
+    } = this;
     const opcode: Out = [0];
     if (!calls.queryExtension(display, 'XInputExtension', opcode, [0], [0])) throw new Error('X11 has no XInput here');
     calls.inputVersion(display, [2], [2]);
-    const mask = new Uint8Array(Uint32Array.of(EVERY_RAW.reduce((bits, type) => bits | 1 << type, 0)).buffer);
+    const mask = new Uint8Array(Uint32Array.of(EVERY_RAW.reduce((bits, type) => bits | (1 << type), 0)).buffer);
     calls.selectEvents(display, root, { deviceid: ALL_MASTERS, mask_len: mask.length, mask }, 1);
     calls.sync(display, 0);
     return written(opcode);

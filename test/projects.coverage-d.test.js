@@ -22,9 +22,13 @@ function start(t, { global = {}, ctx = {} } = {}) {
   const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
   const errors = [];
   projects.init({
-    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
-    buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'),
-    isHarnessId: (id) => id === 'claude', ...ctx,
+    db,
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    isHarnessId: (id) => id === 'claude',
+    ...ctx,
   });
   return { root, db, errors };
 }
@@ -37,7 +41,10 @@ function tempDir(t) {
 
 function makeRepo(t, name) {
   const repo = tempDir(t);
-  const git = (...args) => { const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); };
+  const git = (...args) => {
+    const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+  };
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', name);
@@ -52,7 +59,11 @@ test('a project or a folder that is not there, or a change that says nothing, is
   const { db } = start(t);
   const dir = tempDir(t);
   const { project } = await projects.createProject({ name: 'Changes', folders: [{ path: dir }, { path: dir }] });
-  assert.deepEqual(project.folders.map((folder) => folder.path), [dir], 'a folder given twice is attached once');
+  assert.deepEqual(
+    project.folders.map((folder) => folder.path),
+    [dir],
+    'a folder given twice is attached once',
+  );
   assert.deepEqual(await projects.createProject(null), { error: 'Project name is required' });
   assert.deepEqual(await projects.createProject({ name: 7 }), { error: 'Project name is required' });
   assert.deepEqual(projects.updateProject('nobody', {}), { error: 'Project not found' });
@@ -88,7 +99,10 @@ test('a project row with little in it is a project that is active and in place, 
   const heard = [];
   projects.onFolderChange((event) => heard.push(event));
   assert.equal(projects.deleteProject('raw').ok, true);
-  assert.deepEqual(heard.map((event) => [event.folder.mode, event.folder.sourcePath, event.folder.branch, event.change]), [['in-place', null, null, 'detached']]);
+  assert.deepEqual(
+    heard.map((event) => [event.folder.mode, event.folder.sourcePath, event.folder.branch, event.change]),
+    [['in-place', null, null, 'detached']],
+  );
 });
 
 test('the .env files of a folder: what is not a folder gives none, a big file or one that cannot be looked at is left out, and a copy that cannot be made is skipped', async (t) => {

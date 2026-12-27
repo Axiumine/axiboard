@@ -45,12 +45,12 @@ function sessionInFront(): PSession | null {
 }
 
 /** Whether there is an open session to go to, beside the one in front. A session's window has no others. */
-const hasAnotherSession = (): boolean => !sessionWindow() && getOrderedOpenSessionIds().some(id => id !== sessionInFront()?.sessionId);
+const hasAnotherSession = (): boolean => !sessionWindow() && getOrderedOpenSessionIds().some((id) => id !== sessionInFront()?.sessionId);
 
 /** Its window would start a stopped session again; one that has its window already is only shown. */
 async function canHaveWindow(): Promise<boolean> {
   const id = sessionInFront()?.sessionId;
-  return id !== undefined && (openSessions.get(id)?.shadow === true || await isSessionLive(id));
+  return id !== undefined && (openSessions.get(id)?.shadow === true || (await isSessionLive(id)));
 }
 
 /** From the messages of a stopped session, the Chat and the Terminal would be another session's. */
@@ -77,15 +77,17 @@ async function hasTab(project: PProject, tab: ProjectTab | undefined): Promise<b
       const settings = await window.api.getActivitySettings(project.id);
       return !('error' in settings) && settings.view && settings.index;
     }
-    case 'session': return projectHasOpenSessions(project) || projectHelpers().projectTabSession(project) !== null;
-    default: return true;
+    case 'session':
+      return projectHasOpenSessions(project) || projectHelpers().projectTabSession(project) !== null;
+    default:
+      return true;
   }
 }
 
 /** One that has just been started, from here or from elsewhere, is in the lists of this window only once they are read again. */
 async function sessionNamed(sessionId: string) {
   const known = () => sessionMap().get(sessionId) ?? openSessions.get(sessionId)?.session;
-  if (!known() && await isSessionLive(sessionId)) await loadProjects({ reason: 'sessions' });
+  if (!known() && (await isSessionLive(sessionId))) await loadProjects({ reason: 'sessions' });
   return known();
 }
 
@@ -102,16 +104,19 @@ type AskedFile = Extract<AppCommand, { kind: 'file' }>;
 
 function isInProject({ projectId, folder }: AskedFile): boolean {
   const project = projectNamed(projectId);
-  return !!project && filesRoots(project).some(root => root.path === folder);
+  return !!project && filesRoots(project).some((root) => root.path === folder);
 }
-
 
 async function isThere(asked: AppCommand): Promise<boolean> {
   switch (asked.kind) {
-    case 'command': return await CAN[asked.id]?.() ?? true;
-    case 'settings': return true;
-    case 'session': return canShow(asked.sessionId);
-    case 'file': return isInProject(asked);
+    case 'command':
+      return (await CAN[asked.id]?.()) ?? true;
+    case 'settings':
+      return true;
+    case 'session':
+      return canShow(asked.sessionId);
+    case 'file':
+      return isInProject(asked);
     default: {
       const project = asked.kind === 'tab' ? projectOf(currentPlace()) : projectNamed(asked.projectId);
       return !!project && hasTab(project, asked.tab);
@@ -146,8 +151,8 @@ async function runCommand(id: CommandId): Promise<AppCommandDone> {
     openCommandPalette();
     return true;
   }
-  const command = paletteCommands().find(each => each.id === id);
-  if (!command || IS_OPEN[id]?.() !== true && await command.run() === false) return false;
+  const command = paletteCommands().find((each) => each.id === id);
+  if (!command || (IS_OPEN[id]?.() !== true && (await command.run()) === false)) return false;
   if (!IN_SIDEBAR.has(id) || !sidebarIsAway()) return true;
   await window.api.focusSidebarWindow();
   return 'in-sidebar';
@@ -186,18 +191,29 @@ function goToFile({ projectId, folder, path }: AskedFile): boolean {
 
 async function go(asked: AppCommand): Promise<AppCommandDone> {
   switch (asked.kind) {
-    case 'command': return runCommand(asked.id);
-    case 'project': return goToProject(asked.projectId, asked.tab);
-    case 'tab': return goToTab(asked.tab);
-    case 'session': return goToSession(asked.sessionId);
-    case 'file': return goToFile(asked);
-    case 'settings': return asked.page ? openSettingsPage(asked.page) : runCommand('settings');
+    case 'command':
+      return runCommand(asked.id);
+    case 'project':
+      return goToProject(asked.projectId, asked.tab);
+    case 'tab':
+      return goToTab(asked.tab);
+    case 'session':
+      return goToSession(asked.sessionId);
+    case 'file':
+      return goToFile(asked);
+    case 'settings':
+      return asked.page ? openSettingsPage(asked.page) : runCommand('settings');
   }
 }
 
 /** The commands that go to a tab of the project the user is in: the same as asking for the tab. */
 const TAB_OF: Partial<Record<CommandId, ProjectTab>> = {
-  'project-overview': 'overview', 'project-sessions': 'session', 'project-plan': 'plan', 'project-todos': 'todos', 'project-files': 'files', 'project-git': 'git',
+  'project-overview': 'overview',
+  'project-sessions': 'session',
+  'project-plan': 'plan',
+  'project-todos': 'todos',
+  'project-files': 'files',
+  'project-git': 'git',
 };
 
 function asPlace(asked: AppCommand): AppCommand {
@@ -209,5 +225,5 @@ export async function runAsked(command: AskedAppCommand): Promise<AppCommandDone
   const asked = asPlace(command);
   const mayBegin = (): boolean => Date.now() <= command.until && !document.querySelector(DIALOGS) && !leavesUnsaved(asked);
   // Again after a look that took its time: the page may have changed under it.
-  return mayBegin() && await isThere(asked) && mayBegin() && go(asked);
+  return mayBegin() && (await isThere(asked)) && mayBegin() && go(asked);
 }

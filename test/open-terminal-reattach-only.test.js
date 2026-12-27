@@ -12,16 +12,26 @@ const { register } = require(srcPaths.file('src/main/app/open-terminal.ts'));
 function load(open = []) {
   const handlers = {};
   const reattached = [];
-  const activeSessions = new Map(open.map(id => [id, { id }]));
-  register({ handle: (name, fn) => { handlers[name] = fn; } }, () => ({
-    withoutWindowLaunch: (_event, options) => options,
-    mainWindow: {},
-    sessionsReady: null,
-    shouldBlockArchivedSession: () => false,
-    getMeta: () => null,
-    activeSessions,
-    reattachSession: (...args) => { reattached.push(args); return { ok: true, reattached: true }; },
-  }));
+  const activeSessions = new Map(open.map((id) => [id, { id }]));
+  register(
+    {
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+    },
+    () => ({
+      withoutWindowLaunch: (_event, options) => options,
+      mainWindow: {},
+      sessionsReady: null,
+      shouldBlockArchivedSession: () => false,
+      getMeta: () => null,
+      activeSessions,
+      reattachSession: (...args) => {
+        reattached.push(args);
+        return { ok: true, reattached: true };
+      },
+    }),
+  );
   return { open: (...args) => handlers['open-terminal'](...args), reattached, activeSessions };
 }
 

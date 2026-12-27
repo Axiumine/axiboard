@@ -11,19 +11,43 @@ export function ComputersLoading() {
   const unreadable = useConnection((s) => s.unreadable);
   const init = useConnection((s) => s.init);
   const startOver = useConnection((s) => s.startOver);
-  if (!unreadable) return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
+  if (!unreadable)
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
 
-  const ask = () => Alert.alert('Forget the paired computers?', `This ${DEVICE} pairs with each of them again. On the computers nothing changes.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Forget them', style: 'destructive', onPress: () => { startOver().catch((err) => Alert.alert('Nothing was forgotten', (err as Error).message)); } },
-  ]);
+  const ask = () =>
+    Alert.alert('Forget the paired computers?', `This ${DEVICE} pairs with each of them again. On the computers nothing changes.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Forget them',
+        style: 'destructive',
+        onPress: () => {
+          startOver().catch((err) => Alert.alert('Nothing was forgotten', (err as Error).message));
+        },
+      },
+    ]);
   return (
     <View style={styles.center}>
       <Text style={styles.title}>The paired computers cannot be read</Text>
       <Text style={styles.text}>{`Their keys are in the keychain of this ${DEVICE}, which did not give them. Nothing was lost: allow the access, then try again.`}</Text>
-      <Text style={styles.detail} selectable>{unreadable}</Text>
-      <Pressable accessibilityRole="button" style={styles.button} onPress={() => { init(); }}><Text style={styles.buttonText}>Try again</Text></Pressable>
-      <Pressable accessibilityRole="button" style={styles.link} onPress={ask}><Text style={styles.linkText}>Forget them and pair again</Text></Pressable>
+      <Text style={styles.detail} selectable>
+        {unreadable}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        style={styles.button}
+        onPress={() => {
+          init();
+        }}
+      >
+        <Text style={styles.buttonText}>Try again</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" style={styles.link} onPress={ask}>
+        <Text style={styles.linkText}>Forget them and pair again</Text>
+      </Pressable>
     </View>
   );
 }

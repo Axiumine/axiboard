@@ -34,7 +34,11 @@ function signOf({ hasFile, isIgnored, unread }: EnvFolder): Sign {
 function envRow(folder: EnvFolder): Row {
   const { path, isOwn, unread } = folder;
   return {
-    key: path, icon: 'folder', text: isOwn ? 'Project folder' : baseName(path), ...SIGNS[signOf(folder)], ...(unread !== undefined && { detail: unread }),
+    key: path,
+    icon: 'folder',
+    text: isOwn ? 'Project folder' : baseName(path),
+    ...SIGNS[signOf(folder)],
+    ...(unread !== undefined && { detail: unread }),
     open: { op: 'open-tab', tab: 'env', repoPath: path },
   };
 }
@@ -50,7 +54,7 @@ const preload: WidgetDef = {
   ...CATALOG.preload,
   sources: ['env'],
   shape: 'rows',
-  view: input => fromSources(input, ['env'], ({ env }) => preloadView(env)),
+  view: (input) => fromSources(input, ['env'], ({ env }) => preloadView(env)),
 };
 
 /** The question before a session that works is restarted: the handlers ask it too, when it began to work since. */
@@ -58,7 +62,10 @@ const RESTART_QUESTION = 'This session is working. Restart it anyway?';
 
 function staleRow({ sessionId, title, folder, startedAt, busy }: StaleSession, now: number): Row {
   return {
-    key: sessionId, icon: 'session', text: nameOf(title), detail: `${folder} · started at ${clockText(startedAt, now)}`,
+    key: sessionId,
+    icon: 'session',
+    text: nameOf(title),
+    detail: `${folder} · started at ${clockText(startedAt, now)}`,
     ...(busy ? { state: 'working', tone: 'busy' } : { tone: 'warn' }),
     open: { op: 'open-session', id: sessionId },
     buttons: [{ label: 'Restart', action: { op: 'restart-session', id: sessionId, busy }, ...(busy && { confirm: RESTART_QUESTION }) }],
@@ -69,20 +76,25 @@ function unreadTrouble(unread: readonly UnreadFolder[]): Trouble | undefined {
   if (!unread.length) return undefined;
   const which = unread.length === 1 ? 'a folder' : `${unread.length} folders`;
   return {
-    text: `Could not look at ${which}`, why: unread.map(({ message }) => message).join('\n'),
+    text: `Could not look at ${which}`,
+    why: unread.map(({ message }) => message).join('\n'),
     act: { label: 'Retry', action: { op: 'read-again', sources: ['restart'] } },
   };
 }
 
 /** Its tools run in a service that all its sessions share: a restart of the session leaves that as it is. */
-const OPENCODE = "OpenCode loads local.sh when its service starts: its sessions are not listed";
+const OPENCODE = 'OpenCode loads local.sh when its service starts: its sessions are not listed';
 
 function staleView({ sessions, openCode, unread }: RestartSource, now: number): WidgetView {
   const trouble = unreadTrouble(unread);
   if (!sessions.length) return noneOr(openCode ? 'Nothing to restart but the service of OpenCode' : 'Nothing to restart', trouble);
   return {
-    state: 'ready', body: { kind: 'rows', rows: sessions.map(session => staleRow(session, now)) }, total: sessions.length,
-    count: `${sessions.length}${trouble ? '+' : ''}`, ...(trouble && { isLeast: true, trouble }), ...(openCode > 0 && { note: OPENCODE }),
+    state: 'ready',
+    body: { kind: 'rows', rows: sessions.map((session) => staleRow(session, now)) },
+    total: sessions.length,
+    count: `${sessions.length}${trouble ? '+' : ''}`,
+    ...(trouble && { isLeast: true, trouble }),
+    ...(openCode > 0 && { note: OPENCODE }),
   };
 }
 
@@ -90,7 +102,7 @@ const stale: WidgetDef = {
   ...CATALOG.stale,
   sources: ['restart'],
   shape: 'rows',
-  view: input => fromSources(input, ['restart'], ({ restart }) => staleView(restart, input.now)),
+  view: (input) => fromSources(input, ['restart'], ({ restart }) => staleView(restart, input.now)),
 };
 
 /** What the Preload tab of both apps shows: the sessions to restart, and the notes under them. What was last read stays while it cannot be read again. */

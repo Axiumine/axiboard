@@ -109,9 +109,8 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
 function folderDefaults(deps: SessionLauncherDeps, projectPath: string): SessionOptions {
   const { sessionConfig } = deps;
   const effective = deps.effectiveSettings(projectPath) || {};
-  const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap(runtime =>
-    sessionConfig.fieldsFor(runtime).map(field => field.key)));
-  return Object.fromEntries([...keys].filter(key => sessionConfig.own(effective, key)).map(key => [key, effective[key]]));
+  const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime).map((field) => field.key)));
+  return Object.fromEntries([...keys].filter((key) => sessionConfig.own(effective, key)).map((key) => [key, effective[key]]));
 }
 
 function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
@@ -122,9 +121,7 @@ function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessio
 }
 
 /** What the terminal is opened with, or the answer when nothing is. */
-type Planned =
-  | { sessionId: string; projectPath: string; isNew: boolean; options: SessionOptions }
-  | { result: LaunchResult };
+type Planned = { sessionId: string; projectPath: string; isNew: boolean; options: SessionOptions } | { result: LaunchResult };
 
 /** A session gone on with: resumed under its own id, or forked under a new one. */
 function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
@@ -231,10 +228,7 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     const { schedule, target } = resolved;
     const runtime = resolved.runtime || 'claude';
     const options = sessionConfig.resolveOptions(runtime, deps.effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
-    return launch({
-      mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId,
-      runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options,
-    });
+    return launch({ mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId, runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options });
   }
 
   return { launch, runSchedule, defaultOptions };

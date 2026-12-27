@@ -95,7 +95,7 @@ function unhideProject(ctx: ProjectsDeps, projectPath: string): void {
   ctx.dbModule.withImmediateTransaction(() => {
     const global = ctx.getSetting('global') || {};
     if (!global.hiddenProjects?.includes(projectPath)) return;
-    global.hiddenProjects = global.hiddenProjects.filter(p => p !== projectPath);
+    global.hiddenProjects = global.hiddenProjects.filter((p) => p !== projectPath);
     if (global.hiddenProjectTimestamps) delete global.hiddenProjectTimestamps[projectPath];
     ctx.setSetting('global', global);
   });
@@ -120,13 +120,16 @@ function hideProject(ctx: ProjectsDeps, projectPath: string): void {
  * watchers (app/projects-watcher.ts, app/harness-watchers.ts) index its folder, and this only finds what they missed.
  */
 const FOLDER_CHECK_REST_MS = 30_000;
-const restingFolderCheck = (ctx: ProjectsDeps) => atMostEvery({
-  run: () => { ctx.reconcileCacheFromFilesystem(); },
-  restMs: FOLDER_CHECK_REST_MS,
-  // It never keeps the process from ending.
-  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms).unref(), clearTimeout: timer => clearTimeout(timer) },
-  onError: err => ctx.console.error('Error checking the session folders:', err),
-});
+const restingFolderCheck = (ctx: ProjectsDeps) =>
+  atMostEvery({
+    run: () => {
+      ctx.reconcileCacheFromFilesystem();
+    },
+    restMs: FOLDER_CHECK_REST_MS,
+    // It never keeps the process from ending.
+    timers: { setTimeout: (fn, ms) => setTimeout(fn, ms).unref(), clearTimeout: (timer) => clearTimeout(timer) },
+    onError: (err) => ctx.console.error('Error checking the session folders:', err),
+  });
 
 const browseFolders = async (ctx: ProjectsDeps, event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
   const { BrowserWindow, LAST_ADDED_FOLDER_KEY, dialog, getSetting, pickerStartFolder } = ctx;
@@ -142,7 +145,7 @@ const browseFolders = async (ctx: ProjectsDeps, event: IpcMainInvokeEvent, lastA
 
 /** Seed a minimal .jsonl so deriveProjectPath can read the cwd. */
 function seedTranscript({ fs, path }: ProjectsDeps, folderPath: string, projectPath: string): void {
-  if (!fs.readdirSync(folderPath).some(f => f.endsWith('.jsonl'))) {
+  if (!fs.readdirSync(folderPath).some((f) => f.endsWith('.jsonl'))) {
     const { randomUUID }: typeof import('crypto') = require('crypto');
     const seedId = randomUUID();
     const seedFile = path.join(folderPath, seedId + '.jsonl');
@@ -222,7 +225,11 @@ function leaveTrack({ activeSessions, log }: ProjectsDeps, { id, name, archiveSe
     session.formerTrackName = name;
     if (archiveSessions && !session.exited) {
       session.stopRequested = true;
-      try { session.pty.kill(); } catch (error) { log.error('[delete-track] stop failed', error); }
+      try {
+        session.pty.kill();
+      } catch (error) {
+        log.error('[delete-track] stop failed', error);
+      }
     }
   }
 }
@@ -251,7 +258,8 @@ function listProjects(ctx: ProjectsDeps, folderCheck: { ask(): void }, showArchi
 
     // Pick up folders changed while the app was closed, or never indexed by an
     // older build, so sessions/worktrees don't silently go missing.
-    if (sessionIndexer.initialComplete) folderCheck.ask(); else reconcileCacheFromFilesystem();
+    if (sessionIndexer.initialComplete) folderCheck.ask();
+    else reconcileCacheFromFilesystem();
     // Backstop for a dropped fs.watch event: a session waiting for its
     // transcript would otherwise stay stuck under its temporary id. Only runs
     // while something is actually waiting.
@@ -294,56 +302,103 @@ function registerAddRemove(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   });
 }
 
-/** The projects themselves: listed as a tree, made, changed, deleted, their icons and folders. */
+/** The projects themselves: listed as a tree, made, changed, put in the Starred order. */
 function registerProjects(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
-  ipcMain.handle('get-project-tree', ctx.guarded((showArchived: unknown) => {
-    const { isCachePopulated, isSearchIndexPopulated, projects, sessionIndexer } = ctx;
-    // Mirrors get-projects: while the first index fills the cache there is nothing to file, and the renderer
-    // is told via projects-changed once it is done; then an empty cache is a new install's, still filed.
-    if (!sessionIndexer.initialComplete && (!isCachePopulated() || !isSearchIndexPopulated())) return { projects: [] };
-    return projects.buildProjectTree(!!showArchived);
-  }));
-  ipcMain.handle('create-project', ctx.guarded(async (spec: NonNullable<Parameters<Projects['createProject']>[0]> & { folders?: Array<{ path?: string }> }) => {
-    const { LAST_ADDED_FOLDER_KEY, dbModule, projectFolderPaths, projects, setSetting, trustFolders } = ctx;
-    const result = await projects.createProject(spec || {});
-    const id = result?.project?.id;
-    if (id) {
-      const row = dbModule.getProject(id);
-      trustFolders([row?.root, ...projectFolderPaths(id)]);
-      const added = spec.folders?.at(-1)?.path;
-      if (added) setSetting(LAST_ADDED_FOLDER_KEY, added);
-    }
-    return result;
-  }));
-  ipcMain.handle('update-project', ctx.guarded((id: string, patch: Parameters<Projects['updateProject']>[1]) => ctx.projects.updateProject(id, patch || {})));
+  ipcMain.handle(
+    'get-project-tree',
+    ctx.guarded((showArchived: unknown) => {
+      const { isCachePopulated, isSearchIndexPopulated, projects, sessionIndexer } = ctx;
+      // Mirrors get-projects: while the first index fills the cache there is nothing to file, and the renderer
+      // is told via projects-changed once it is done; then an empty cache is a new install's, still filed.
+      if (!sessionIndexer.initialComplete && (!isCachePopulated() || !isSearchIndexPopulated())) return { projects: [] };
+      return projects.buildProjectTree(!!showArchived);
+    }),
+  );
+  ipcMain.handle(
+    'create-project',
+    ctx.guarded(async (spec: NonNullable<Parameters<Projects['createProject']>[0]> & { folders?: Array<{ path?: string }> }) => {
+      const { LAST_ADDED_FOLDER_KEY, dbModule, projectFolderPaths, projects, setSetting, trustFolders } = ctx;
+      const result = await projects.createProject(spec || {});
+      const id = result?.project?.id;
+      if (id) {
+        const row = dbModule.getProject(id);
+        trustFolders([row?.root, ...projectFolderPaths(id)]);
+        const added = spec.folders?.at(-1)?.path;
+        if (added) setSetting(LAST_ADDED_FOLDER_KEY, added);
+      }
+      return result;
+    }),
+  );
+  ipcMain.handle(
+    'update-project',
+    ctx.guarded((id: string, patch: Parameters<Projects['updateProject']>[1]) => ctx.projects.updateProject(id, patch || {})),
+  );
   // The Starred section in the order it was dragged into (pinned-order.js).
-  ipcMain.handle('set-starred-order', ctx.guarded((ids: unknown) => ctx.projects.setStarredOrder(ids)));
+  ipcMain.handle(
+    'set-starred-order',
+    ctx.guarded((ids: unknown) => ctx.projects.setStarredOrder(ids)),
+  );
+}
+
+/** A project's picture, its deletion and its attached folders. */
+function registerProjectIconsAndFolders(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   // A project's picture, shown in its square instead of the initials (project-icons.js).
-  ipcMain.handle('set-project-icon', ctx.guarded((id: string, png: unknown) => ctx.projects.setProjectIcon(id, png)));
-  ipcMain.handle('get-project-icon', ctx.guarded((id: string) => ctx.projects.projectIcon(id)));
-  ipcMain.handle('import-project-icon', ctx.guarded(async (id: string, name: string, base64: string) => {
-    const { dbModule, projects, renderProjectIcon } = ctx;
-    if (!dbModule.getProject(id)) return { error: 'Project not found' };
-    const made = await renderProjectIcon(name, base64);
-    return made.error ? { error: made.error } : projects.setProjectIcon(id, made.png);
-  }));
-  ipcMain.handle('delete-project', ctx.guarded((id: string) => ctx.projects.deleteProject(id)));
-  ipcMain.handle('attach-project-folder', ctx.guarded(ctx.trustingNewFolders(async (id: string, spec: NonNullable<Parameters<Projects['attachFolder']>[1]>) => {
-    const { LAST_ADDED_FOLDER_KEY, projects, setSetting } = ctx;
-    const result: { error?: unknown; [field: string]: unknown } = await projects.attachFolder(id, spec || {});
-    if (!result?.error) setSetting(LAST_ADDED_FOLDER_KEY, spec.path);
-    return result;
-  })));
-  ipcMain.handle('detach-project-folder', ctx.guarded((id: string, folderPath: string, opts: Parameters<Projects['detachFolder']>[2]) => ctx.projects.detachFolder(id, folderPath, opts || {})));
+  ipcMain.handle(
+    'set-project-icon',
+    ctx.guarded((id: string, png: unknown) => ctx.projects.setProjectIcon(id, png)),
+  );
+  ipcMain.handle(
+    'get-project-icon',
+    ctx.guarded((id: string) => ctx.projects.projectIcon(id)),
+  );
+  ipcMain.handle(
+    'import-project-icon',
+    ctx.guarded(async (id: string, name: string, base64: string) => {
+      const { dbModule, projects, renderProjectIcon } = ctx;
+      if (!dbModule.getProject(id)) return { error: 'Project not found' };
+      const made = await renderProjectIcon(name, base64);
+      return made.error ? { error: made.error } : projects.setProjectIcon(id, made.png);
+    }),
+  );
+  ipcMain.handle(
+    'delete-project',
+    ctx.guarded((id: string) => ctx.projects.deleteProject(id)),
+  );
+  ipcMain.handle(
+    'attach-project-folder',
+    ctx.guarded(
+      ctx.trustingNewFolders(async (id: string, spec: NonNullable<Parameters<Projects['attachFolder']>[1]>) => {
+        const { LAST_ADDED_FOLDER_KEY, projects, setSetting } = ctx;
+        const result: { error?: unknown; [field: string]: unknown } = await projects.attachFolder(id, spec || {});
+        if (!result?.error) setSetting(LAST_ADDED_FOLDER_KEY, spec.path);
+        return result;
+      }),
+    ),
+  );
+  ipcMain.handle(
+    'detach-project-folder',
+    ctx.guarded((id: string, folderPath: string, opts: Parameters<Projects['detachFolder']>[2]) => ctx.projects.detachFolder(id, folderPath, opts || {})),
+  );
 }
 
 /** A session's place in a project or track, and the tracks. */
 function registerTracks(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
-  ipcMain.handle('set-session-assignment', ctx.guarded((sessionId: string, projectId: string | null | undefined, trackId: string | null | undefined) =>
-    assignSession(ctx, sessionId, projectId, trackId)));
-  ipcMain.handle('create-track', ctx.guarded((projectId: string, spec: Parameters<Projects['createTrack']>[1]) => ctx.projects.createTrack(projectId, spec || {})));
-  ipcMain.handle('update-track', ctx.guarded((id: string, patch: Parameters<Projects['updateTrack']>[1]) => ctx.projects.updateTrack(id, patch || {})));
-  ipcMain.handle('delete-track', ctx.guarded((id: string, options: { archiveSessions?: unknown } = {}) => deleteTrack(ctx, id, options)));
+  ipcMain.handle(
+    'set-session-assignment',
+    ctx.guarded((sessionId: string, projectId: string | null | undefined, trackId: string | null | undefined) => assignSession(ctx, sessionId, projectId, trackId)),
+  );
+  ipcMain.handle(
+    'create-track',
+    ctx.guarded((projectId: string, spec: Parameters<Projects['createTrack']>[1]) => ctx.projects.createTrack(projectId, spec || {})),
+  );
+  ipcMain.handle(
+    'update-track',
+    ctx.guarded((id: string, patch: Parameters<Projects['updateTrack']>[1]) => ctx.projects.updateTrack(id, patch || {})),
+  );
+  ipcMain.handle(
+    'delete-track',
+    ctx.guarded((id: string, options: { archiveSessions?: unknown } = {}) => deleteTrack(ctx, id, options)),
+  );
 }
 
 export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
@@ -351,7 +406,11 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   registerPickers(ipcMain, ctx);
   registerAddRemove(ipcMain, ctx);
   registerProjects(ipcMain, ctx);
+  registerProjectIconsAndFolders(ipcMain, ctx);
   registerTracks(ipcMain, ctx);
-  ipcMain.handle('get-projects-root', ctx.guarded(() => ctx.projects.projectsRoot()));
+  ipcMain.handle(
+    'get-projects-root',
+    ctx.guarded(() => ctx.projects.projectsRoot()),
+  );
   ipcMain.handle('get-projects', (_event: unknown, showArchived: unknown) => listProjects(ctx, folderCheck, showArchived));
 }

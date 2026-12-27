@@ -17,7 +17,10 @@ function setUp(settings = {}) {
   const store = memoryStore();
   saveSettings(store, 'p', { enabled: true, repository: repo.root, landing: 'direct', strategy: 'merge', target: 'main', written: null, ...settings });
   const asked = [];
-  const create = startingFromTarget(store, async (projectId, spec) => { asked.push(spec); return { ok: true }; });
+  const create = startingFromTarget(store, async (projectId, spec) => {
+    asked.push(spec);
+    return { ok: true };
+  });
   return { repo, store, asked, create };
 }
 
@@ -55,13 +58,13 @@ test('without origin in reach the last fetch is used', async () => {
 test('anything else is left as it was asked', async () => {
   const other = makeRepo();
   const cases = [
-    [{}, 'off', repo => ({ repoPath: repo.root, mode: 'new' })],
-    [{ enabled: false }, 'p', repo => ({ repoPath: repo.root, mode: 'new' })],
-    [{}, 'p', repo => ({ repoPath: repo.root, mode: 'existing' })],
-    [{}, 'p', repo => ({ repoPath: repo.root, mode: 'new', startPoint: 'v1' })],
+    [{}, 'off', (repo) => ({ repoPath: repo.root, mode: 'new' })],
+    [{ enabled: false }, 'p', (repo) => ({ repoPath: repo.root, mode: 'new' })],
+    [{}, 'p', (repo) => ({ repoPath: repo.root, mode: 'existing' })],
+    [{}, 'p', (repo) => ({ repoPath: repo.root, mode: 'new', startPoint: 'v1' })],
     [{}, 'p', () => ({ repoPath: other.root, mode: 'new' })],
-    [{}, 'p', repo => ({ repoPath: repo.base, mode: 'new' })],
-    [{ target: 'gone' }, 'p', repo => ({ repoPath: repo.root, mode: 'new' })],
+    [{}, 'p', (repo) => ({ repoPath: repo.base, mode: 'new' })],
+    [{ target: 'gone' }, 'p', (repo) => ({ repoPath: repo.root, mode: 'new' })],
     [{}, 'p', () => undefined],
   ];
   for (const [settings, projectId, make] of cases) {

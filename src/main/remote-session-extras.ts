@@ -15,7 +15,7 @@ import { fields, isInt, isString, optional, type Check } from './remote-checks';
 const isId = isString(200);
 const isSetAside = fields({ until: isString(40), note: optional(isString(1000)) }, ['until']);
 /** Until when, or null to bring it back now; the handler refuses a date that is past. */
-const isLater: Check = value => value === null || isSetAside(value);
+const isLater: Check = (value) => value === null || isSetAside(value);
 
 allow('get-sessions-later');
 allow('set-session-later', [isId, isLater]);
@@ -32,7 +32,7 @@ async function getOpenQuestions(): Promise<unknown> {
   const questions = await getHandler('get-open-questions')?.fn(null);
   const isHidden = await agentWordsStayHere();
   if (!isList(questions)) return [];
-  return isHidden ? questions.map(question => ({ ...fieldsOf(question), text: ATTENTION_BODY })) : questions;
+  return isHidden ? questions.map((question) => ({ ...fieldsOf(question), text: ATTENTION_BODY })) : questions;
 }
 
 allow('get-open-questions', [], { run: getOpenQuestions });

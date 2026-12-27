@@ -12,10 +12,7 @@ import { cache, disabledHarnessIds, harnesses, notifyRendererProjectsChanged, se
 import type { FolderPlan, Harness, HarnessRegistry, SessionCacheContext, SessionCacheDb } from './session-cache-state';
 import { backgroundFolders, pendingRead, populateCacheViaWorker, resetBackgroundFailure, startBackgroundRead } from './session-cache-workers';
 
-export {
-  buildProjectsFromCache, indexFoldersInWorker, initializeHiddenProjectTimestamps,
-  populateCacheViaWorker, refreshHarnessTitles, sendStatus
-};
+export { buildProjectsFromCache, indexFoldersInWorker, initializeHiddenProjectTimestamps, populateCacheViaWorker, refreshHarnessTitles, sendStatus };
 /** @public The tests read these from here, by a path knip does not follow. */
 export { notifyRendererProjectsChanged };
 export type { SessionCacheDb };
@@ -24,10 +21,7 @@ export type { SessionCacheDb };
 // members), so it is required and typed here rather than imported.
 const { getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses } = require('./harnesses') as HarnessRegistry;
 
-setRuntime(
-  { getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses },
-  (name, workerData) => new Worker((require('./app-paths') as typeof import('./app-paths')).worker(name), { workerData }),
-);
+setRuntime({ getHarness, DEFAULT_HARNESS, harnessForFolder, availableHarnesses }, (name, workerData) => new Worker((require('./app-paths') as typeof import('./app-paths')).worker(name), { workerData }));
 
 // A reconcile pass that has to re-read more than this many bytes of
 // transcripts reads them on a worker thread. Ordinary passes re-read a few
@@ -66,7 +60,7 @@ export function changedFolders(harness: Harness): string[] {
   for (const folder of metaMap.keys()) {
     if (harness.folderPrefix && folder.startsWith(harness.folderPrefix)) folders.add(folder);
   }
-  return [...folders].filter(folder => folderChanged(harness, folder, metaMap.get(folder)));
+  return [...folders].filter((folder) => folderChanged(harness, folder, metaMap.get(folder)));
 }
 
 /** Refresh a single folder incrementally: only re-read changed/new transcripts */

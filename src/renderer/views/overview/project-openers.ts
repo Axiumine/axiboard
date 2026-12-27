@@ -22,7 +22,10 @@ import { openChanges, showGit } from './git-openers';
 import { readSourcesAgain } from './use-sources';
 
 /** A repository to act on: `label` tells it from the others. Without `act` there is nothing to do in it. */
-interface Choice { label: string; act?: () => unknown }
+interface Choice {
+  label: string;
+  act?: () => unknown;
+}
 
 /** What is picked in a menu is done after the button of the widget is over with: why it failed is told here. */
 async function pick(act: () => unknown): Promise<void> {
@@ -37,7 +40,19 @@ async function pick(act: () => unknown): Promise<void> {
 function chooseOne(choices: readonly Choice[], { anchor }: Run, none: string): unknown {
   if (!choices.some(({ act }) => act)) throw new Error(none);
   if (choices.length === 1) return choices.at(0)?.act?.();
-  showContextMenu(choices.map(({ label, act }) => ({ label, ...(act ? { onClick: () => { void pick(act); } } : { disabled: true }) })), { anchor });
+  showContextMenu(
+    choices.map(({ label, act }) => ({
+      label,
+      ...(act
+        ? {
+            onClick: () => {
+              void pick(act);
+            },
+          }
+        : { disabled: true }),
+    })),
+    { anchor },
+  );
   return undefined;
 }
 
@@ -45,8 +60,7 @@ function chooseOne(choices: readonly Choice[], { anchor }: Run, none: string): u
 function repositoriesIn(answer: unknown, folder: string | undefined): (Record<string, unknown> & { path: string })[] {
   const { error, repositories } = fieldsOf(answer);
   if (typeof error === 'string' && error) throw new Error(error);
-  return (isList(repositories) ? repositories.map(fieldsOf) : []).flatMap(repo =>
-    (typeof repo.path === 'string' && (!folder || repo.path === folder) ? { ...repo, path: repo.path } : []));
+  return (isList(repositories) ? repositories.map(fieldsOf) : []).flatMap((repo) => (typeof repo.path === 'string' && (!folder || repo.path === folder) ? { ...repo, path: repo.path } : []));
 }
 
 /** The dialog commits what is staged. With nothing staged yet it is the changes that open, where the files are chosen. */
@@ -62,7 +76,11 @@ function commitChoice({ path, branch, changes }: Record<string, unknown> & { pat
 
 async function commit({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
   const repos = repositoriesIn(await whileHere(run, window.api.getProjectGitInfo(run.project.id)), repoPath).filter(({ git }) => git !== false);
-  await chooseOne(repos.map(repo => commitChoice(repo, run)), run, repos.length ? 'There is nothing to commit.' : 'This project has no Git repository.');
+  await chooseOne(
+    repos.map((repo) => commitChoice(repo, run)),
+    run,
+    repos.length ? 'There is nothing to commit.' : 'This project has no Git repository.',
+  );
 }
 
 /** The dialog of the Pull Requests view, over the Overview. */
@@ -72,8 +90,8 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
   openNewPullRequest({
     repo: baseName(path),
     api: {
-      branches: query => prApi('getPullRequestBranches', id, path, { ...chosen, query }),
-      create: fields => prApi('editPullRequest', id, path, { ...chosen, kind: 'create', ...fields }),
+      branches: (query) => prApi('getPullRequestBranches', id, path, { ...chosen, query }),
+      create: (fields) => prApi('editPullRequest', id, path, { ...chosen, kind: 'create', ...fields }),
     },
     onClosed: () => undefined,
     onCreated: ({ message }) => {
@@ -86,7 +104,9 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
 /** GitLab's is a page of its view. Another window that has it is given the repository that was picked: it must not ask again. */
 function newOnGitLab(repoPath: string, run: Run): Promise<boolean> {
   const { id } = run.project;
-  return showGit({ ...run, action: { op: 'new-pull-request', repoPath, service: 'gitlab' } }, 'gitlab-mrs', repoPath, () => { newMrs.want(id, repoPath, true); });
+  return showGit({ ...run, action: { op: 'new-pull-request', repoPath, service: 'gitlab' } }, 'gitlab-mrs', repoPath, () => {
+    newMrs.want(id, repoPath, true);
+  });
 }
 
 async function newPullRequest({ repoPath, service }: { repoPath?: string; service?: 'gitlab' }, run: Run): Promise<void> {
@@ -95,14 +115,27 @@ async function newPullRequest({ repoPath, service }: { repoPath?: string; servic
     return;
   }
   const repos = repositoriesIn(await whileHere(run, window.api.getProjectForges(run.project.id)), repoPath);
-  await chooseOne(repos.flatMap(({ path, github, gitlab }) => [
-    ...(github === true ? [{ label: `${baseName(path)} · GitHub`, act: () => { newOnGitHub(path, run); } }] : []),
-    ...(gitlab === true ? [{ label: `${baseName(path)} · GitLab`, act: () => newOnGitLab(path, run) }] : []),
-  ]), run, 'No repository of this project is on GitHub or on GitLab.');
+  await chooseOne(
+    repos.flatMap(({ path, github, gitlab }) => [
+      ...(github === true
+        ? [
+            {
+              label: `${baseName(path)} · GitHub`,
+              act: () => {
+                newOnGitHub(path, run);
+              },
+            },
+          ]
+        : []),
+      ...(gitlab === true ? [{ label: `${baseName(path)} · GitLab`, act: () => newOnGitLab(path, run) }] : []),
+    ]),
+    run,
+    'No repository of this project is on GitHub or on GitLab.',
+  );
 }
 
 async function openSchedule({ id }: { id: string }, run: Run): Promise<void> {
-  const schedule = (await whileHere(run, loadSchedules())).find(one => one.id === id);
+  const schedule = (await whileHere(run, loadSchedules())).find((one) => one.id === id);
   if (!schedule) throw new Gone('This schedule is no longer there.');
   showScheduleDialog({ schedule, project: run.project });
 }
@@ -116,7 +149,7 @@ function openPage({ page }: { page: 'stats' | 'task-manager' | 'schedules' }, { 
 }
 
 export const PROJECT_OPENERS = {
-  'commit': commit,
+  commit: commit,
   'new-pull-request': newPullRequest,
   'open-schedule': openSchedule,
   'open-page': openPage,

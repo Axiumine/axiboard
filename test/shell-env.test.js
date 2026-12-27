@@ -48,7 +48,13 @@ test('terminalEnvLaunch: sh with no ENV of its own passes on an empty one', () =
 
 test('terminalEnvLaunch leaves the terminal alone without files, without a POSIX shell, and drops a path with a line break', () => {
   const env = { HOME: '/home/dev' };
-  for (const [shell, files] of [['/bin/zsh', []], ['/bin/zsh', undefined], ['/opt/homebrew/bin/fish', FILES], ['powershell.exe', FILES], ['wsl.exe', FILES]]) {
+  for (const [shell, files] of [
+    ['/bin/zsh', []],
+    ['/bin/zsh', undefined],
+    ['/opt/homebrew/bin/fish', FILES],
+    ['powershell.exe', FILES],
+    ['wsl.exe', FILES],
+  ]) {
     const launch = terminalEnvLaunch(shell, files, { wrapperDir: '/w', env, args: ['-l', '-i'] });
     assert.deepEqual(launch, { args: ['-l', '-i'], env, files: [] }, `${shell} ${files}`);
   }
@@ -95,18 +101,13 @@ function runTerminal(shell, { startup, userEnv = () => ({}) }) {
     const wrapperDir = ensureWrappers(path.join(home, 'data', 'shell-env'));
     const env = { HOME: home, PATH: '/usr/bin:/bin', TERM: 'dumb', ...userEnv(home) };
     const launch = terminalEnvLaunch(shell, [path.join(project, 'local.sh'), path.join(folder, 'local.sh')], {
-      wrapperDir, env, args: shellArgs(shell), windows: false,
+      wrapperDir,
+      env,
+      args: shellArgs(shell),
+      windows: false,
     });
-    const ask = [
-      'echo "AX_VAR=$AX_VAR"',
-      'printenv AX_PLAIN | sed "s/^/AX_PLAIN=/"',
-      'echo "TRACE=$AX_TRACE"',
-      'echo "ZDOTDIR=${ZDOTDIR-unset}"',
-      'echo "HISTFILE=${HISTFILE-unset}"',
-      'echo "LEFT=$(env | grep -c ^AXIBOARD_)"',
-      'echo "ALIAS=$(alias sbalias >/dev/null 2>&1 && echo yes || echo no)"',
-      'exit',
-    ].join('\n') + '\n';
+    const ask =
+      ['echo "AX_VAR=$AX_VAR"', 'printenv AX_PLAIN | sed "s/^/AX_PLAIN=/"', 'echo "TRACE=$AX_TRACE"', 'echo "ZDOTDIR=${ZDOTDIR-unset}"', 'echo "HISTFILE=${HISTFILE-unset}"', 'echo "LEFT=$(env | grep -c ^AXIBOARD_)"', 'echo "ALIAS=$(alias sbalias >/dev/null 2>&1 && echo yes || echo no)"', 'exit'].join('\n') + '\n';
     const run = spawnSync(shell, launch.args, { cwd: folder, env: launch.env, input: ask, encoding: 'utf8', timeout: 20000 });
     const answers = {};
     for (const line of run.stdout.split('\n')) {
@@ -139,7 +140,7 @@ test('zsh terminal: every startup file of the user runs in order, then the files
   else assert.ok(!String(answers.HISTFILE).includes('shell-env'), 'the history is not kept with the startup files');
 });
 
-test('zsh terminal: a ZDOTDIR of the user\'s own, set before or by ~/.zshenv, is followed and kept', { skip: !have('/bin/zsh') && 'no zsh' }, () => {
+test("zsh terminal: a ZDOTDIR of the user's own, set before or by ~/.zshenv, is followed and kept", { skip: !have('/bin/zsh') && 'no zsh' }, () => {
   const preset = runTerminal('/bin/zsh', { startup: () => zshFiles('cfg'), userEnv: (home) => ({ ZDOTDIR: path.join(home, 'cfg') }) });
   assert.equal(preset.answers.TRACE, 'env profile rc login', 'the files of the ZDOTDIR in the environment');
   assert.equal(preset.answers.AX_VAR, 'folder');
@@ -173,7 +174,7 @@ test('bash terminal: what a login reads, then the files', { skip: !have('/bin/ba
   assert.equal(answers.ALIAS, 'yes');
 });
 
-test('sh terminal: the profile and the user\'s ENV, then the files', { skip: !have('/bin/sh') && 'no sh' }, () => {
+test("sh terminal: the profile and the user's ENV, then the files", { skip: !have('/bin/sh') && 'no sh' }, () => {
   const { answers } = runTerminal('/bin/sh', {
     startup: () => ({
       '.profile': 'AX_TRACE="${AX_TRACE}profile "\nexport AX_VAR=rc\n',

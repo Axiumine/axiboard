@@ -42,11 +42,13 @@ function withEnv(t, changes) {
   const saved = {};
   for (const [key, value] of Object.entries(changes)) {
     saved[key] = process.env[key];
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
   t.after(() => {
     for (const [key, value] of Object.entries(saved)) {
-      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
   });
 }
@@ -82,22 +84,28 @@ test('on Windows: cmd, PowerShell 7 and 5, Git Bash, MSYS2 and each WSL distribu
     'C:\\msys64\\usr\\bin\\bash.exe',
   ];
   fakeFiles(t, there);
-  assert.deepEqual(shells.discoverShellProfiles('Ubuntu\0\r\n\0Debian\r\n\r\n').map((p) => [p.id, p.name, p.args ?? null]), [
-    ['cmd', 'Command Prompt', null],
-    ['pwsh', 'PowerShell 7', null],
-    ['powershell', 'Windows PowerShell', null],
-    ['git-bash', 'Git Bash', null],
-    ['msys2', 'MSYS2', null],
-    ['wsl:Ubuntu', 'WSL — Ubuntu', ['-d', 'Ubuntu']],
-    ['wsl:Debian', 'WSL — Debian', ['-d', 'Debian']],
-  ]);
+  assert.deepEqual(
+    shells.discoverShellProfiles('Ubuntu\0\r\n\0Debian\r\n\r\n').map((p) => [p.id, p.name, p.args ?? null]),
+    [
+      ['cmd', 'Command Prompt', null],
+      ['pwsh', 'PowerShell 7', null],
+      ['powershell', 'Windows PowerShell', null],
+      ['git-bash', 'Git Bash', null],
+      ['msys2', 'MSYS2', null],
+      ['wsl:Ubuntu', 'WSL — Ubuntu', ['-d', 'Ubuntu']],
+      ['wsl:Debian', 'WSL — Debian', ['-d', 'Debian']],
+    ],
+  );
 });
 
 test('on Windows without any of them, and without WSL, there is no profile; with the first PowerShell 7 folder it is found there', (t) => {
   withEnv(t, { COMSPEC: undefined, ProgramFiles: undefined, SystemRoot: undefined, LOCALAPPDATA: undefined });
   const shells = load('win32');
   fakeFiles(t, [require('node:path').join('C:\\Program Files', 'PowerShell', '7', 'pwsh.exe')]);
-  assert.deepEqual(shells.discoverShellProfiles().map((p) => p.id), ['pwsh']);
+  assert.deepEqual(
+    shells.discoverShellProfiles().map((p) => p.id),
+    ['pwsh'],
+  );
 });
 
 test('the profiles are discovered once, and a chosen one is used while it is there', (t) => {

@@ -5,7 +5,11 @@
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import { byName } from '../../../testing/must';
 
-vi.mock('../views/stats/island', () => ({ installStatsIsland: () => { throw new Error('stats failed'); } }));
+vi.mock('../views/stats/island', () => ({
+  installStatsIsland: () => {
+    throw new Error('stats failed');
+  },
+}));
 
 const w = byName(window);
 

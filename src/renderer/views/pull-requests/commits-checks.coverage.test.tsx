@@ -15,8 +15,13 @@ const ICONS = { chevronRight: () => '<i></i>', globe: () => '<i data-i="globe"><
 const NOW = new Date('2026-01-10T12:00:00Z');
 const commit = (n: number, extra: Partial<Commit> = {}): Commit => ({ oid: `oid${n}`, short: `s${n}`, headline: `Commit ${n}`, author: 'dev-one', date: '2026-01-09T10:00:00Z', url: `https://github.com/acme/widgets/commit/oid${n}`, ...extra });
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const el = (selector: string): HTMLElement => first(document, selector);
 
@@ -24,14 +29,21 @@ type LiveMocks = { [K in keyof CommitsLive]: Mock<CommitsLive[K]> };
 
 function makeCommitsLive(): LiveMocks {
   return {
-    retry: vi.fn<CommitsLive['retry']>(), toggle: vi.fn<CommitsLive['toggle']>(), copySha: vi.fn<CommitsLive['copySha']>(), web: vi.fn<CommitsLive['web']>(),
+    retry: vi.fn<CommitsLive['retry']>(),
+    toggle: vi.fn<CommitsLive['toggle']>(),
+    copySha: vi.fn<CommitsLive['copySha']>(),
+    web: vi.fn<CommitsLive['web']>(),
     files: vi.fn<CommitsLive['files']>(() => <i data-files="1" />),
   };
 }
 
 describe('the date of a row', () => {
   test('a date has its text and is the title; no date, no text', () => {
-    expect(render(<When iso="2026-01-09T10:00:00Z" now={NOW} />).container.querySelector('.pr-when')?.getAttribute('title')).toBe('2026-01-09T10:00:00Z');
+    expect(
+      render(<When iso="2026-01-09T10:00:00Z" now={NOW} />)
+        .container.querySelector('.pr-when')
+        ?.getAttribute('title'),
+    ).toBe('2026-01-09T10:00:00Z');
     expect(render(<When iso={null} now={NOW} />).container.innerHTML).toBe('');
     expect(render(<When iso="nope" now={NOW} />).container.innerHTML).toBe('');
     expect(render(<CheckDot state="UNKNOWN" />).container.innerHTML).toBe('');
@@ -39,9 +51,7 @@ describe('the date of a row', () => {
 });
 
 describe('the Commits tab, live', () => {
-  const open = (live: LiveMocks, list: Commit[], extra: object = {}) => render(
-    <Commits entry={{ list }} openCommits={new Set()} now={NOW} icons={ICONS} live={live} {...extra} />,
-  );
+  const open = (live: LiveMocks, list: Commit[], extra: object = {}) => render(<Commits entry={{ list }} openCommits={new Set()} now={NOW} icons={ICONS} live={live} {...extra} />);
 
   test('an entry with nothing in it says there are no commits', () => {
     expect(render(<Commits entry={{}} openCommits={new Set()} icons={ICONS} />).container.textContent).toBe('No commits.');
@@ -50,7 +60,7 @@ describe('the Commits tab, live', () => {
 
   test('commits of one day share its heading, commits of another have their own', () => {
     const { container } = open(makeCommitsLive(), [commit(1), commit(2), commit(3, { date: '2026-01-08T10:00:00Z' })]);
-    expect([...container.querySelectorAll('.pr-day')].map(d => d.textContent)).toEqual(['Commits on 9 Jan 2026', 'Commits on 8 Jan 2026']);
+    expect([...container.querySelectorAll('.pr-day')].map((d) => d.textContent)).toEqual(['Commits on 9 Jan 2026', 'Commits on 8 Jan 2026']);
     expect(container.querySelectorAll('.pr-commit')).toHaveLength(3);
   });
 
@@ -62,7 +72,9 @@ describe('the Commits tab, live', () => {
     expect(live.copySha).toHaveBeenCalledWith(expect.objectContaining({ oid: 'oid1' }));
     expect(sha.className).toBe('pr-sha mono is-done');
     expect(live.toggle).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(1300); });
+    act(() => {
+      vi.advanceTimersByTime(1300);
+    });
     expect(sha.className).toBe('pr-sha mono');
   });
 
@@ -71,7 +83,9 @@ describe('the Commits tab, live', () => {
     const view = open(live, [commit(1)]);
     fireEvent.click(el('[data-act="copy-sha"]'));
     view.unmount();
-    expect(() => { vi.advanceTimersByTime(2000); }).not.toThrow();
+    expect(() => {
+      vi.advanceTimersByTime(2000);
+    }).not.toThrow();
   });
 
   test('a click on the commit opens it, a click on its tools does not, Enter and Space do, other keys and keys on a child do not', () => {

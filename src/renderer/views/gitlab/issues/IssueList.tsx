@@ -23,10 +23,20 @@ interface ViewProps {
 function Toolbar({ ctl, repo, target }: Readonly<ViewProps>): ReactElement {
   return (
     <div className="git-tab-top">
-      <div className="pr-heading"><div className="git-tab-title">Issues</div><div className="git-tab-path" id="iss-summary" title={repo.path}>{target.path}</div></div>
+      <div className="pr-heading">
+        <div className="git-tab-title">Issues</div>
+        <div className="git-tab-path" id="iss-summary" title={repo.path}>
+          {target.path}
+        </div>
+      </div>
       <div className="pr-top-actions">
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="iss-refresh" title="Refresh" disabled={ctl.data.loading} onClick={() => ctl.refresh()}><Icon name="refresh" /></button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="iss-new" onClick={() => ctl.go({ kind: 'new' })}><Icon name="plus" size={12} />New issue</button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="iss-refresh" title="Refresh" disabled={ctl.data.loading} onClick={() => ctl.refresh()}>
+          <Icon name="refresh" />
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="iss-new" onClick={() => ctl.go({ kind: 'new' })}>
+          <Icon name="plus" size={12} />
+          New issue
+        </button>
       </div>
     </div>
   );
@@ -36,7 +46,18 @@ function Failure({ ctl }: Readonly<{ ctl: IssuesController }>): ReactElement {
   return (
     <Empty title="Could not read the issues">
       {ctl.data.error}
-      <div><button type="button" className="ws-btn ws-btn--sm" id="iss-retry" onClick={() => { void ctl.load(); }}>Try again</button></div>
+      <div>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          id="iss-retry"
+          onClick={() => {
+            void ctl.load();
+          }}
+        >
+          Try again
+        </button>
+      </div>
     </Empty>
   );
 }
@@ -60,11 +81,23 @@ function Rows({ ctl, repo, target }: Readonly<ViewProps>): ReactElement {
   return (
     <>
       <div className="pr-rows">
-        {data.items.map(issue => <IssueRow key={issue.number} source={source} issue={issue} links={data.links} onOpen={() => ctl.go({ kind: 'issue', number: issue.number })} />)}
+        {data.items.map((issue) => (
+          <IssueRow key={issue.number} source={source} issue={issue} links={data.links} onOpen={() => ctl.go({ kind: 'issue', number: issue.number })} />
+        ))}
       </div>
       {data.error ? <Failure ctl={ctl} /> : null}
       {data.nextPage ? (
-        <button type="button" className="ws-btn ws-btn--sm iss-more" id="iss-more" disabled={data.loading} onClick={() => { void ctl.load({ more: true }); }}>{data.loading ? 'Reading…' : 'Load more'}</button>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm iss-more"
+          id="iss-more"
+          disabled={data.loading}
+          onClick={() => {
+            void ctl.load({ more: true });
+          }}
+        >
+          {data.loading ? 'Reading…' : 'Load more'}
+        </button>
       ) : null}
     </>
   );
@@ -76,7 +109,9 @@ export function IssueList({ ctl, repo, target }: Readonly<ViewProps>): ReactElem
       <Toolbar ctl={ctl} repo={repo} target={target} />
       <FilterBar ctl={ctl} />
       <NoticeLine notice={ctl.data.notice} onClose={() => ctl.notice(null)} />
-      <div className="pr-list" id="iss-list"><Rows ctl={ctl} repo={repo} target={target} /></div>
+      <div className="pr-list" id="iss-list">
+        <Rows ctl={ctl} repo={repo} target={target} />
+      </div>
     </div>
   );
 }

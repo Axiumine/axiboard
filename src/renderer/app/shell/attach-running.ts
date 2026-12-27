@@ -29,10 +29,12 @@ async function attach(session: AppSession): Promise<void> {
   // A session waits its turn in a long list: its terminal may have been made by the user meanwhile.
   if (openSessions.has(sessionId)) return;
   const entry = createTerminalEntry(session);
-  const result = await answerOfStart(() => window.api.openTerminal(sessionId, projectPath, false, {
-    reattachOnly: true,
-    ...(session.type === 'terminal' ? { type: 'terminal' } : {}),
-  }));
+  const result = await answerOfStart(() =>
+    window.api.openTerminal(sessionId, projectPath, false, {
+      reattachOnly: true,
+      ...(session.type === 'terminal' ? { type: 'terminal' } : {}),
+    }),
+  );
   endTerminalReplay(entry, result);
   // Taken away meanwhile (closed, moved to a window): nothing to say of it.
   if (openSessions.get(sessionId) !== entry) return;
@@ -41,7 +43,8 @@ async function attach(session: AppSession): Promise<void> {
     return;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
-  if (result.ideLost) ideLostSessions.add(sessionId); else ideLostSessions.delete(sessionId);
+  if (result.ideLost) ideLostSessions.add(sessionId);
+  else ideLostSessions.delete(sessionId);
 }
 
 /** The sessions to reattach: one in a window of its own stays there (a main window loaded again). */
@@ -67,7 +70,6 @@ export async function attachRunningSessions(ids: ReadonlySet<string> | readonly 
   }
   const here = await notInWindows(sessions);
   for (let i = 0; i < here.length; i += AT_ONCE) {
-    await Promise.all(here.slice(i, i + AT_ONCE).map(session =>
-      stepAsync(`attach running session ${session.sessionId}`, () => attach(session)).finally(() => attaching.delete(session.sessionId))));
+    await Promise.all(here.slice(i, i + AT_ONCE).map((session) => stepAsync(`attach running session ${session.sessionId}`, () => attach(session)).finally(() => attaching.delete(session.sessionId))));
   }
 }

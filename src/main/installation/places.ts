@@ -42,7 +42,7 @@ async function isWritable(dir: string): Promise<boolean> {
 
 async function checkDataFolder({ computer, dataDir, freeBytesOf }: PlaceDeps): Promise<InstallationFinding> {
   const folder = dataFolderInShell(dataDir, computer);
-  if (!await isWritable(dataDir)) return { state: 'fix', text: 'Axiboard cannot write in it: nothing you change is kept.', command: writableCommand(folder, computer) };
+  if (!(await isWritable(dataDir))) return { state: 'fix', text: 'Axiboard cannot write in it: nothing you change is kept.', command: writableCommand(folder, computer) };
   const free = freeBytesOf(dataDir);
   if (free >= LOW_ROOM_BYTES) return { state: 'ok', text: `Axiboard can write in it. Free on its disk: ${formatBytes(free)}.` };
   return withCommand({ state: 'fix', text: `Its disk is almost full: ${formatBytes(free)} left. Compact now, under Database, gives some back.` }, roomCommand(folder, computer));

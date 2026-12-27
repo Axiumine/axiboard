@@ -14,7 +14,9 @@ const { createBranchOps } = require(srcPaths.file('src/main/factory/git-branch.t
 const { createGitOps } = require(srcPaths.file('src/main/factory/git-ops.ts'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 /** A scripted git: answers come from `answers` in order, every call is recorded. */
 function scripted(...answers) {
@@ -43,10 +45,13 @@ test('worktreeBranch gives the branch of a worktree, and null for a detached HEA
   assert.equal(await ops.worktreeBranch('/gone'), null);
 });
 
-test('attachWorktree forgets the worktrees whose folder is gone, then adds one on the branch, and throws with git\'s words', async () => {
+test("attachWorktree forgets the worktrees whose folder is gone, then adds one on the branch, and throws with git's words", async () => {
   const { ops, calls } = scripted({}, {}, {}, { code: 128, stderr: 'fatal: already checked out\n' });
   await ops.attachWorktree({ repoDir: '/repo', path: '/wt', branch: 'job/1' });
-  assert.deepEqual(calls, [[['worktree', 'prune'], '/repo'], [['worktree', 'add', '/wt', 'job/1'], '/repo']]);
+  assert.deepEqual(calls, [
+    [['worktree', 'prune'], '/repo'],
+    [['worktree', 'add', '/wt', 'job/1'], '/repo'],
+  ]);
   await assert.rejects(ops.attachWorktree({ repoDir: '/repo', path: '/wt', branch: 'job/1' }), /git worktree add \/wt job\/1 failed \(128\): fatal: already checked out/);
 });
 
@@ -87,7 +92,10 @@ test('remoteRefs lists every branch and tag of the remote with its commit, an an
     stdout: `${sha(1)}\trefs/heads/main\n${sha(2)}\trefs/heads/job/1\n${sha(3)}\trefs/tags/v1\n${sha(4)}\trefs/tags/v2\n${sha(5)}\trefs/tags/v2^{}\n\n`,
   });
   assert.deepEqual(await ops.remoteRefs('/repo'), {
-    'refs/heads/main': sha(1), 'refs/heads/job/1': sha(2), 'refs/tags/v1': sha(3), 'refs/tags/v2': sha(5),
+    'refs/heads/main': sha(1),
+    'refs/heads/job/1': sha(2),
+    'refs/tags/v1': sha(3),
+    'refs/tags/v2': sha(5),
   });
   assert.deepEqual(calls[0], [['ls-remote', '--heads', '--tags', 'origin'], '/repo']);
   assert.deepEqual(await scripted({ stdout: '' }).ops.remoteRefs('/repo'), {});
@@ -117,13 +125,7 @@ test('with real git, remoteRefs sees a branch, a lightweight tag and an annotate
 
 test('defaultBranch is the branch origin/HEAD points to without its remote, else the checked out branch, else main', async () => {
   const oid = { stdout: `${'a'.repeat(40)}\n` };
-  const { ops, calls } = scripted(
-    { stdout: 'origin/master\n' }, oid,
-    { stdout: 'origin/release/2\n' }, oid,
-    { code: 128, stderr: 'fatal: ref refs/remotes/origin/HEAD is not a symbolic ref\n' }, { stdout: 'trunk\n' },
-    { stdout: '\n' }, { stdout: 'wip\n' },
-    { code: 128 }, { code: 1 },
-  );
+  const { ops, calls } = scripted({ stdout: 'origin/master\n' }, oid, { stdout: 'origin/release/2\n' }, oid, { code: 128, stderr: 'fatal: ref refs/remotes/origin/HEAD is not a symbolic ref\n' }, { stdout: 'trunk\n' }, { stdout: '\n' }, { stdout: 'wip\n' }, { code: 128 }, { code: 1 });
   assert.equal(await ops.defaultBranch('/repo'), 'master');
   assert.deepEqual(calls[0], [['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], '/repo']);
   assert.deepEqual(calls[1], [['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/master'], '/repo'], 'the branch it names must exist');

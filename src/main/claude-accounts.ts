@@ -36,10 +36,7 @@ export interface ClaudeAccount {
 }
 
 /** What add() answers: the account, why it cannot be, or what to ask first. */
-export type AddAccountResult =
-  | { ok: true; id: string; added: boolean }
-  | { ok: false; error: string; confirm?: undefined }
-  | { ok: false; confirm: string; error?: undefined };
+export type AddAccountResult = { ok: true; id: string; added: boolean } | { ok: false; error: string; confirm?: undefined } | { ok: false; confirm: string; error?: undefined };
 
 export interface ClaudeAccountsOptions {
   getSetting: (key: string) => unknown;
@@ -50,8 +47,20 @@ export interface ClaudeAccountsOptions {
   defaultProjectsDir?: string;
 }
 
-const realOr = (p: string): string => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
-const isDirectory = (p: string): boolean => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const realOr = (p: string): string => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+const isDirectory = (p: string): boolean => {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
 
 /** A session's folder key → the directory of its transcripts: a name under `projectsDir` (~/.claude), or a path of another account. */
 export function claudeFolderPath(projectsDir: string, folder: string): string {
@@ -111,14 +120,21 @@ function createSignIns(configFile: (id: string) => string): (id: string) => bool
   return function signedIn(id: string): boolean {
     const file = configFile(id);
     let stamp: string;
-    try { const stat = fs.statSync(file); stamp = `${stat.mtimeMs}:${stat.size}`; } catch { return false; }
+    try {
+      const stat = fs.statSync(file);
+      stamp = `${stat.mtimeMs}:${stat.size}`;
+    } catch {
+      return false;
+    }
     const known = signIns.get(file);
     if (known?.stamp === stamp) return known.signedIn;
     let value: boolean;
     try {
       const config = JSON.parse(fs.readFileSync(file, 'utf8')) as { oauthAccount?: unknown; primaryApiKey?: unknown } | null;
       value = !!(config?.oauthAccount || config?.primaryApiKey);
-    } catch { return known?.signedIn ?? false; } // being written: what it said before
+    } catch {
+      return known?.signedIn ?? false;
+    } // being written: what it said before
     signIns.set(file, { stamp, signedIn: value });
     return value;
   };
@@ -131,7 +147,7 @@ function createRegistry(places: Places) {
   /** The known account with this folder, or null. */
   function idOfDir(dir: string): string | null {
     const real = realOr(dir);
-    return idsOf(places).find(id => realOr(dirIn(places, id)) === real) || null;
+    return idsOf(places).find((id) => realOr(dirIn(places, id)) === real) || null;
   }
 
   /** The account a CLAUDE_CONFIG_DIR value stands for (empty or null: unset), remembered when it is new. */
@@ -140,13 +156,16 @@ function createRegistry(places: Places) {
     const known = idOfDir(value);
     if (known) return { id: known, added: false };
     if (!isDirectory(value)) return { id: value, added: false }; // not an account yet, nor one to list
-    setSetting(DIRS_KEY, [...savedDirs(places).filter(dir => dir !== value), value]);
+    setSetting(DIRS_KEY, [...savedDirs(places).filter((dir) => dir !== value), value]);
     return { id: value, added: true };
   }
 
   /** Stop using a folder; its files stay. */
   function forget(id: string): void {
-    setSetting(DIRS_KEY, savedDirs(places).filter(dir => dir !== id));
+    setSetting(
+      DIRS_KEY,
+      savedDirs(places).filter((dir) => dir !== id),
+    );
     setSetting(BY_FOLDER_KEY, Object.fromEntries(Object.entries(accountsByFolder(places)).filter(([, used]) => used !== id)));
   }
 
@@ -181,8 +200,8 @@ function prepareFolder(dir: string, confirmed: boolean, label: () => string): Ad
       return null;
     }
     if (!isDirectory(dir)) return { ok: false, error: `${label()} is not a folder` };
-    const entries = fs.readdirSync(dir).filter(name => name !== '.DS_Store');
-    if (entries.length && !confirmed && !entries.some(name => CLAUDE_FILES.includes(name))) {
+    const entries = fs.readdirSync(dir).filter((name) => name !== '.DS_Store');
+    if (entries.length && !confirmed && !entries.some((name) => CLAUDE_FILES.includes(name))) {
       return { ok: false, confirm: `${label()} has other files in it, and none of Claude Code's. Use it for a Claude account anyway?` };
     }
     return null;
@@ -210,12 +229,14 @@ function createAdd(places: Places, { idOfDir, remember }: Registry) {
 /** One of each account's files or folders (`of` gives it), each place once: accounts may share it by a link. */
 function eachOf(places: Places, of: (id: string) => string): { id: string; path: string }[] {
   const seen = new Set<string>();
-  return idsOf(places).map(id => ({ id, path: of(id) })).filter((entry) => {
-    const real = realOr(entry.path);
-    if (seen.has(real)) return false;
-    seen.add(real);
-    return true;
-  });
+  return idsOf(places)
+    .map((id) => ({ id, path: of(id) }))
+    .filter((entry) => {
+      const real = realOr(entry.path);
+      if (seen.has(real)) return false;
+      seen.add(real);
+      return true;
+    });
 }
 
 /** Where the conversations of the accounts are, and whose a folder of them is. */
@@ -225,14 +246,14 @@ function createRoots(places: Places) {
    * one (a link) have the first one's.
    */
   function projectsRoots(): { id: string; root: string }[] {
-    return eachOf(places, id => rootIn(places, id)).map(({ id, path: root }) => ({ id, root }));
+    return eachOf(places, (id) => rootIn(places, id)).map(({ id, path: root }) => ({ id, root }));
   }
 
   /** The key of a project's folder (its encoded name) in an account: the name alone for ~/.claude, else its whole path. */
   function folderKey(id: string, encoded: string): string {
     const root = rootIn(places, id);
     const real = realOr(root);
-    const shared = projectsRoots().find(entry => realOr(entry.root) === real) || { id, root };
+    const shared = projectsRoots().find((entry) => realOr(entry.root) === real) || { id, root };
     return shared.id === DEFAULT_ACCOUNT ? encoded : path.join(shared.root, encoded);
   }
 
@@ -240,7 +261,7 @@ function createRoots(places: Places) {
   function idOfFolder(folder: string | null | undefined): string {
     if (!folder || !path.isAbsolute(folder)) return DEFAULT_ACCOUNT;
     const dir = path.dirname(path.dirname(folder));
-    return idsOf(places).find(id => id !== DEFAULT_ACCOUNT && path.resolve(id) === dir) || dir;
+    return idsOf(places).find((id) => id !== DEFAULT_ACCOUNT && path.resolve(id) === dir) || dir;
   }
 
   return { projectsRoots, folderKey, idOfFolder };
@@ -283,7 +304,13 @@ export function createClaudeAccounts({ getSetting, setSetting, home = os.homedir
   const { remember, forget } = registry;
 
   return {
-    each, ids, has, label, remember, forget, configFile,
+    each,
+    ids,
+    has,
+    label,
+    remember,
+    forget,
+    configFile,
     add: createAdd(places, registry),
     ...createLastUsed(places, remember, has),
     ...createRoots(places),

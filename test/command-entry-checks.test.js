@@ -17,17 +17,22 @@ test('compact drops the undefined, empty and empty-list fields and nothing else'
 
 test('entryProblems is empty for entries that have what is expected', () => {
   const entries = [entry('a', { aliases: ['b'] }), entry('c'), entry('d', { kind: 'flag' })];
-  assert.deepEqual(entryProblems(entries, [['slash', 2, ['a', 'b', 'c']], ['flag', 1, []]]), []);
+  assert.deepEqual(
+    entryProblems(entries, [
+      ['slash', 2, ['a', 'b', 'c']],
+      ['flag', 1, []],
+    ]),
+    [],
+  );
 });
 
 test('entryProblems names too few of a kind, a missing name, a repeated id and a missing description', () => {
   const entries = [entry('a'), entry('a'), entry('c', { description: '' })];
-  assert.deepEqual(entryProblems(entries, [['slash', 4, ['a', 'z']], ['cli', 1, ['x']]]), [
-    'slash: 3 entries, expected at least 4',
-    'slash: z is missing',
-    'cli: 0 entries, expected at least 1',
-    'cli: x is missing',
-    'duplicate id a',
-    'c: no description',
-  ]);
+  assert.deepEqual(
+    entryProblems(entries, [
+      ['slash', 4, ['a', 'z']],
+      ['cli', 1, ['x']],
+    ]),
+    ['slash: 3 entries, expected at least 4', 'slash: z is missing', 'cli: 0 entries, expected at least 1', 'cli: x is missing', 'duplicate id a', 'c: no description'],
+  );
 });

@@ -23,15 +23,8 @@ function whyEnded(job: FactoryJob): string {
 }
 
 /** The jobs the approver passed on its own since `since`: it said APPROVE, and no person was asked. */
-function decidedSince(
-  store: EngineDeps['store'],
-  jobs: readonly FactoryJob[],
-  since: string,
-): FactoryReport['decided'] {
-  const approved = (job: FactoryJob): boolean =>
-    store
-      .events(job.projectId, job.id, EVENTS_READ)
-      .some((event) => event.at > since && event.kind === 'approve' && fieldsOf(event.data).decision === 'APPROVE');
+function decidedSince(store: EngineDeps['store'], jobs: readonly FactoryJob[], since: string): FactoryReport['decided'] {
+  const approved = (job: FactoryJob): boolean => store.events(job.projectId, job.id, EVENTS_READ).some((event) => event.at > since && event.kind === 'approve' && fieldsOf(event.data).decision === 'APPROVE');
   return jobs.filter(approved).map((job) => ({ ...entry(job), decision: 'APPROVE' }));
 }
 
@@ -60,11 +53,7 @@ function measuresOf(deps: Pick<EngineDeps, 'store' | 'now'>, jobs: readonly Fact
 }
 
 /** The report from the jobs that changed after the user last looked (or in the last 24 hours), null when nothing did. */
-function buildReport(
-  deps: Pick<EngineDeps, 'store' | 'now'>,
-  settings: FactorySettings,
-  jobs: readonly FactoryJob[],
-): FactoryReport | null {
+function buildReport(deps: Pick<EngineDeps, 'store' | 'now'>, settings: FactorySettings, jobs: readonly FactoryJob[]): FactoryReport | null {
   const since = settings.seenAt ?? new Date(deps.now().getTime() - DAY_MS).toISOString();
   const recent = jobs.filter((job) => job.updatedAt > since);
   const ended = recent.filter((job) => job.stage === 'stopped' || (job.stage === 'rejected' && job.question !== undefined));

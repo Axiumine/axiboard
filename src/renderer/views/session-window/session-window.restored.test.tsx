@@ -20,7 +20,11 @@ vi.mock('../tiles/tile-view', () => ({
 import { startSessionWindow } from './session-window';
 import { sessionMap } from '../../app/shell/state';
 
-afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+  Reflect.deleteProperty(window, 'api');
+});
 
 test('it keeps its panes and takes back its other sessions, then shows its own', async () => {
   Object.assign(window, { api: { setSessionWindowViewing: vi.fn() } });

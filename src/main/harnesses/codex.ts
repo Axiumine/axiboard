@@ -80,9 +80,7 @@ const groupsByProject = false;
 // --- Layout ---
 
 function codexHome(): string {
-  return process.env.CODEX_HOME
-    ? resolve(process.env.CODEX_HOME)
-    : join(homedir(), '.codex');
+  return process.env.CODEX_HOME ? resolve(process.env.CODEX_HOME) : join(homedir(), '.codex');
 }
 
 function sessionsRoot(): string {
@@ -112,23 +110,26 @@ function readSessionTitles(): Map<string, string | null> | null {
     return null;
   }
 
-  if (cachedTitleIndex
-      && cachedTitleIndex.filePath === filePath
-      && cachedTitleIndex.mtimeMs === stat.mtimeMs
-      && cachedTitleIndex.ctimeMs === stat.ctimeMs
-      && cachedTitleIndex.ino === stat.ino
-      && cachedTitleIndex.size === stat.size) {
+  if (cachedTitleIndex && cachedTitleIndex.filePath === filePath && cachedTitleIndex.mtimeMs === stat.mtimeMs && cachedTitleIndex.ctimeMs === stat.ctimeMs && cachedTitleIndex.ino === stat.ino && cachedTitleIndex.size === stat.size) {
     return cachedTitleIndex.titles;
   }
 
   let body: string;
-  try { body = readFileSync(filePath, 'utf8'); } catch { return null; }
+  try {
+    body = readFileSync(filePath, 'utf8');
+  } catch {
+    return null;
+  }
 
   const titles = new Map<string, string | null>();
   for (const line of body.split('\n')) {
     if (!line.trim()) continue;
     let entry: { id?: unknown; thread_name?: unknown } | null;
-    try { entry = JSON.parse(line); } catch { continue; }
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
     if (typeof entry?.id !== 'string' || typeof entry?.thread_name !== 'string') continue;
     const title = entry.thread_name.trim();
     // Keep an empty newest record too: it means the title was cleared and must
@@ -137,8 +138,12 @@ function readSessionTitles(): Map<string, string | null> | null {
   }
 
   cachedTitleIndex = {
-    filePath, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs, ino: stat.ino,
-    size: stat.size, titles,
+    filePath,
+    mtimeMs: stat.mtimeMs,
+    ctimeMs: stat.ctimeMs,
+    ino: stat.ino,
+    size: stat.size,
+    titles,
   };
   return titles;
 }
@@ -160,8 +165,8 @@ function available(): boolean {
 function subdirs(dir: string): string[] {
   try {
     return readdirSync(dir, { withFileTypes: true })
-      .filter(d => d.isDirectory())
-      .map(d => d.name);
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
   } catch {
     return [];
   }
@@ -208,8 +213,8 @@ function deriveProjectPath(): null {
 function listTranscripts(dir: string): string[] {
   try {
     return readdirSync(dir)
-      .filter(f => ROLLOUT_RE.test(f))
-      .map(f => join(dir, f));
+      .filter((f) => ROLLOUT_RE.test(f))
+      .map((f) => join(dir, f));
   } catch {
     return [];
   }
@@ -272,12 +277,18 @@ function readLaunchSignals(filePath: string): LaunchSignals | null {
     } finally {
       closeSync(fd);
     }
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 
   const newline = head.indexOf('\n');
   if (newline === -1) return null; // line 1 still being written
   let entry: RolloutEntry | null;
-  try { entry = JSON.parse(head.slice(0, newline)); } catch { return null; }
+  try {
+    entry = JSON.parse(head.slice(0, newline));
+  } catch {
+    return null;
+  }
   if (!entry || entry.type !== 'session_meta') return null;
 
   const payload = entry.payload || {};
@@ -344,7 +355,8 @@ function matchesLaunch(signals: LaunchSignals | null, { tag, forkFrom, projectPa
 // instead of just its first character: the item order is configurable, and a
 // title that is merely in an unexpected shape must not silently read as idle
 // and leave a blocked session looking finished.
-const SPINNER_MIN = 0x2800, SPINNER_MAX = 0x28FF;
+const SPINNER_MIN = 0x2800,
+  SPINNER_MAX = 0x28ff;
 const ACTION_REQUIRED_RE = /action required/i;
 
 function hasSpinnerFrame(text: string): boolean {
@@ -407,7 +419,7 @@ function readModelCatalog(): ModelCatalogEntry[] {
     out.push({
       slug: m.slug,
       label: typeof m.display_name === 'string' && m.display_name ? m.display_name : m.slug,
-      efforts: levels.map(l => (typeof l === 'string' ? l : fieldsIn(l).effort)).filter((e): e is string => typeof e === 'string' && !!e),
+      efforts: levels.map((l) => (typeof l === 'string' ? l : fieldsIn(l).effort)).filter((e): e is string => typeof e === 'string' && !!e),
       defaultEffort: typeof m.default_reasoning_level === 'string' ? m.default_reasoning_level : null,
       visible: m.visibility !== 'hide',
     });
@@ -416,15 +428,35 @@ function readModelCatalog(): ModelCatalogEntry[] {
 }
 
 const harness = {
-  id, label, binary, folderPrefix, groupsByProject,
-  titleIndexPath, readSessionTitles,
-  parseTitleState, classifyNotification,
-  buildLaunchArgs, launchEnv, originatorTag, readLaunchSignals, matchesLaunch, needsIdDetection,
+  id,
+  label,
+  binary,
+  folderPrefix,
+  groupsByProject,
+  titleIndexPath,
+  readSessionTitles,
+  parseTitleState,
+  classifyNotification,
+  buildLaunchArgs,
+  launchEnv,
+  originatorTag,
+  readLaunchSignals,
+  matchesLaunch,
+  needsIdDetection,
   readModelCatalog,
-  available, codexHome, sessionsRoot, listFolders, folderPath, folderForProject,
-  listTranscripts, sessionIdFromPath, transcriptPath, isSubagentMeta,
+  available,
+  codexHome,
+  sessionsRoot,
+  listFolders,
+  folderPath,
+  folderForProject,
+  listTranscripts,
+  sessionIdFromPath,
+  transcriptPath,
+  isSubagentMeta,
   deriveProjectPath,
-  readSessionFile, toViewerEntries,
+  readSessionFile,
+  toViewerEntries,
 };
 
 // Checked against the interface without the excess-property check: each

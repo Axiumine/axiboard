@@ -9,16 +9,32 @@ import type { DictationEvent, DictationRequest, ListeningNow, ListeningState, Sh
 export const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
 
 export const engine = (id: string, more: Partial<ShownSpeechEngine> = {}): ShownSpeechEngine => ({
-  id, name: `Engine ${id}`, state: 'missing', bytes: 0, totalBytes: 2_000_000_000, error: null, files: [], isBest: false, isUsed: false,
-  license: { name: 'Apache-2.0', url: 'https://example.com/license', credit: `Engine ${id} by its makers`, page: `https://example.com/${id}` }, ...more,
+  id,
+  name: `Engine ${id}`,
+  state: 'missing',
+  bytes: 0,
+  totalBytes: 2_000_000_000,
+  error: null,
+  files: [],
+  isBest: false,
+  isUsed: false,
+  license: { name: 'Apache-2.0', url: 'https://example.com/license', credit: `Engine ${id} by its makers`, page: `https://example.com/${id}` },
+  ...more,
 });
 
 /** Those who listen to one kind of news. */
 function news<T>(): { on: (listener: (value: T) => void) => () => void; tell: (value: T) => void; count: () => number } {
   const listeners = new Set<(value: T) => void>();
   return {
-    on: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    tell: (value) => { for (const listener of [...listeners]) listener(value); },
+    on: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    tell: (value) => {
+      for (const listener of [...listeners]) listener(value);
+    },
     count: () => listeners.size,
   };
 }
@@ -30,7 +46,14 @@ export function fakeVoiceApi() {
   const models: LocalModelState = { isRunning: true, chosen: '', models: [], download: null, problem: null };
   let last = 0;
   return {
-    now, engines, models, listening, speech, heard, settings, model,
+    now,
+    engines,
+    models,
+    listening,
+    speech,
+    heard,
+    settings,
+    model,
     api: {
       getLocalModel: vi.fn((): Promise<LocalModelState | null> => Promise.resolve(structuredClone(models))),
       onLocalModelChanged: model.on,

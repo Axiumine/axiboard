@@ -29,9 +29,15 @@ const colorOf = ({ tone }: Bar): string => (tone && tone !== 'neutral' ? TONES[t
 /** A long press reads it whole: there is no room for the text of each column, nor for a long name. */
 function BarBox({ bar, title, style, onAction, children }: { bar: Bar; title: string; style: StyleProp<ViewStyle>; onAction: RunAction; children: ReactNode }) {
   const all = barText(bar);
-  return bar.open
-    ? <ActionArea action={bar.open} label={all} longPress={wholeText(title, all)} style={style} onAction={onAction}>{children}</ActionArea>
-    : <View style={style} accessible accessibilityLabel={all}>{children}</View>;
+  return bar.open ? (
+    <ActionArea action={bar.open} label={all} longPress={wholeText(title, all)} style={style} onAction={onAction}>
+      {children}
+    </ActionArea>
+  ) : (
+    <View style={style} accessible accessibilityLabel={all}>
+      {children}
+    </View>
+  );
 }
 
 function BarList({ bars, height, width, title, opens, onAction }: Omit<BarsProps, 'as' | 'series'>) {
@@ -39,14 +45,25 @@ function BarList({ bars, height, width, title, opens, onAction }: Omit<BarsProps
   const isTight = width <= tightTo;
   // As high as each other: with one that can be pressed, all are as high as a finger needs.
   const row = bars.some(({ open }) => open) ? fit.heights.bar : quietBar;
-  const { count, more } = fit.fitRows(height, bars.map(() => row));
+  const { count, more } = fit.fitRows(
+    height,
+    bars.map(() => row),
+  );
   return (
     <>
       {bars.slice(0, count).map((bar) => (
         <BarBox key={bar.key} bar={bar} title={title} style={[styles.bar, { height: row }]} onAction={onAction}>
-          <CardText style={isTight ? styles.tightLabel : styles.label} numberOfLines={1}>{bar.label}</CardText>
-          {isTight ? null : <View style={styles.track}><View style={[styles.part, { width: percentOf(bar.share), backgroundColor: colorOf(bar) }]} /></View>}
-          <CardText style={[styles.text, isTight && styles.tightText]} numberOfLines={1}>{bar.text}</CardText>
+          <CardText style={isTight ? styles.tightLabel : styles.label} numberOfLines={1}>
+            {bar.label}
+          </CardText>
+          {isTight ? null : (
+            <View style={styles.track}>
+              <View style={[styles.part, { width: percentOf(bar.share), backgroundColor: colorOf(bar) }]} />
+            </View>
+          )}
+          <CardText style={[styles.text, isTight && styles.tightText]} numberOfLines={1}>
+            {bar.text}
+          </CardText>
         </BarBox>
       ))}
       <More more={more} shown={count} isLeast={false} title={title} opens={opens} onAction={onAction} />
@@ -62,7 +79,11 @@ function Column({ share, text, color, isHalf = false, wide, style }: ColumnProps
   const top = line(TOP);
   return (
     <View style={[styles.fill, isHalf && !wide && styles.half, wide && (wide === 'left' ? styles.toLeft : styles.toRight), { paddingTop: top }]}>
-      {text === null ? null : <CardText style={[styles.top, !isHalf && styles.wider, { height: top, marginTop: -top }, wide && [styles.wide, { textAlign: wide === 'left' ? 'right' : 'left' }]]} numberOfLines={1} adjustsFontSizeToFit={!wide}>{text}</CardText>}
+      {text === null ? null : (
+        <CardText style={[styles.top, !isHalf && styles.wider, { height: top, marginTop: -top }, wide && [styles.wide, { textAlign: wide === 'left' ? 'right' : 'left' }]]} numberOfLines={1} adjustsFontSizeToFit={!wide}>
+          {text}
+        </CardText>
+      )}
       <View style={[styles.body, isHalf && (wide ? styles.thin : styles.whole), { height: percentOf(share), backgroundColor: color }, style]} />
     </View>
   );
@@ -110,8 +131,12 @@ function Columns({ bars, series, height, width, title, onAction }: Omit<BarsProp
       <View style={[styles.columns, isWide && styles.room, { height: height - legend }]}>
         {bars.map((bar, index) => (
           <BarBox key={bar.key} bar={bar} title={title} style={styles.column} onAction={onAction}>
-            <View style={styles.sides}><Sides bar={bar} color={colorOf(bar)} isLast={index === bars.length - 1} hasText={!!withText?.has(index)} isWide={isWide} /></View>
-            <CardText style={[styles.unit, !!series && styles.wider, { height: line(UNIT) }]} numberOfLines={1} adjustsFontSizeToFit>{bar.label}</CardText>
+            <View style={styles.sides}>
+              <Sides bar={bar} color={colorOf(bar)} isLast={index === bars.length - 1} hasText={!!withText?.has(index)} isWide={isWide} />
+            </View>
+            <CardText style={[styles.unit, !!series && styles.wider, { height: line(UNIT) }]} numberOfLines={1} adjustsFontSizeToFit>
+              {bar.label}
+            </CardText>
           </BarBox>
         ))}
       </View>

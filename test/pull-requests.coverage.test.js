@@ -16,14 +16,17 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pull-requests-cov-'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const saved = process.env.AXIBOARD_GH;
 after(() => {
-  if (saved === undefined) delete process.env.AXIBOARD_GH; else process.env.AXIBOARD_GH = saved;
+  if (saved === undefined) delete process.env.AXIBOARD_GH;
+  else process.env.AXIBOARD_GH = saved;
   pr.init({});
 });
 
 /** A `gh` for the runner: a script that does what its first argument says. */
 function writeFakeGh() {
   const file = path.join(dir, 'gh');
-  fs.writeFileSync(file, `#!${process.execPath}
+  fs.writeFileSync(
+    file,
+    `#!${process.execPath}
 const mode = process.argv[2];
 if (mode === 'echo') {
   let input = '';
@@ -43,7 +46,9 @@ if (mode === 'echo') {
 } else {
   process.stdout.write(Buffer.from([0, 1, 2, 255]));
 }
-`, { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
   return file;
 }
 
@@ -98,16 +103,37 @@ const remote = { name: 'origin', url: 'git@github.com:acme/widgets.git' };
 const git = { remoteList: async () => [remote], configListIncludes: async () => [] };
 
 test('gh that fails while the files of a pull request are read, or an action runs, is a failure with its reason', async () => {
-  pr.init({ git, runGh: async () => { throw Object.assign(new Error('boom'), { code: 'gh-failed' }); } });
+  pr.init({
+    git,
+    runGh: async () => {
+      throw Object.assign(new Error('boom'), { code: 'gh-failed' });
+    },
+  });
   assert.deepEqual(await pr.files('/code/widgets', { number: 7 }), { error: 'boom', code: 'gh-failed' });
   assert.deepEqual(await pr.runAction('/code/widgets', { number: 7, action: 'close' }), { error: 'boom', code: 'gh-failed' });
   assert.deepEqual(await pr.runAction('/code/widgets', { number: 7, action: 'close' }), { error: 'boom', code: 'gh-failed' }, 'the folder is free again');
 });
 
 test('a repository that git cannot read is a failure of git, not a throw', async () => {
-  pr.init({ git: { remoteList: async () => { throw new Error('not a git repository'); }, configListIncludes: async () => [] }, runGh: async () => ({}) });
+  pr.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('not a git repository');
+      },
+      configListIncludes: async () => [],
+    },
+    runGh: async () => ({}),
+  });
   assert.deepEqual(await pr.targetFor('/code/widgets'), { failure: { error: 'not a git repository', code: 'git-failed' } });
-  pr.init({ git: { remoteList: async () => { throw Object.assign(Object.create(null), { toString: () => 'plain' }); }, configListIncludes: async () => [] }, runGh: async () => ({}) });
+  pr.init({
+    git: {
+      remoteList: async () => {
+        throw Object.assign(Object.create(null), { toString: () => 'plain' });
+      },
+      configListIncludes: async () => [],
+    },
+    runGh: async () => ({}),
+  });
   assert.deepEqual(await pr.targetFor('/code/widgets'), { failure: { error: 'plain', code: 'git-failed' } });
   assert.deepEqual(pr.targetSummary({ remote: 'origin', remotes: ['origin'], extra: 1 }), { remote: 'origin', remotes: ['origin'] });
   assert.equal(pr.repoArg({ host: 'github.com', owner: 'acme', repo: 'widgets' }), 'acme/widgets');

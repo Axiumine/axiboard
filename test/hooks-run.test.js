@@ -40,7 +40,7 @@ test('runGroups runs the tasks in the root, with colours on, and gives each task
   assert.equal(fs.readFileSync(path.join(root, 'without'), 'utf8'), `${fs.realpathSync(root)}|1|`);
 });
 
-test('runGroups keeps git\'s repository variables from the tasks, so a test\'s git never acts on this repository', async (t) => {
+test("runGroups keeps git's repository variables from the tasks, so a test's git never acts on this repository", async (t) => {
   const root = tempDir(t);
   const saved = { ...process.env };
   t.after(() => {
@@ -64,18 +64,11 @@ test('taskEnvironment drops every variable git lists as local to a repository, a
 
 test('runGroups shows the output of a task that fails, ends it with a line break, and stops after that group', async (t) => {
   const root = tempDir(t);
-  const failing = [
-    js('bare', 'process.stdout.write("no line break"); process.exit(1)'),
-    js('lined', 'process.stderr.write("with line break\\n"); process.exit(3)'),
-    js('fine', 'process.exit(0)'),
-  ];
+  const failing = [js('bare', 'process.stdout.write("no line break"); process.exit(1)'), js('lined', 'process.stderr.write("with line break\\n"); process.exit(3)'), js('fine', 'process.exit(0)')];
   const later = js('later', 'require("fs").writeFileSync("ran", "yes")');
   const { status, text } = await run('demo', [failing, [later]], root);
   assert.equal(status, 1);
-  assert.equal(
-    text,
-    'FAIL bare (Ns)\nno line break\nFAIL lined (Ns)\nwith line break\nok   fine (Ns)\ndemo: failed. Fix the above, or see docs/quality-gates.md.\n',
-  );
+  assert.equal(text, 'FAIL bare (Ns)\nno line break\nFAIL lined (Ns)\nwith line break\nok   fine (Ns)\ndemo: failed. Fix the above, or see docs/quality-gates.md.\n');
   assert.equal(fs.existsSync(path.join(root, 'ran')), false);
 });
 
@@ -123,7 +116,7 @@ test('runGroups does not fail a task that exits without reading its input', asyn
   assert.equal(text, 'ok   deaf (Ns)\ndemo: all checks passed in Ns\n');
 });
 
-const BIN = ['eslint', 'secretlint'];
+const BIN = ['eslint', 'prettier', 'secretlint'];
 const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts', 'check-coverage.ts'];
 
 /**
@@ -136,15 +129,7 @@ function repository(t) {
   initRepo(root);
   const stubs = pathStubs(t, ['npm', 'shellcheck', 'actionlint']);
   for (const name of BIN) {
-    const body = [
-      '#!/bin/sh',
-      `echo "$*" >> "${root}/${name}.log"`,
-      'for f in "$@"; do',
-      '  if [ -f "$f" ] && grep -q LEAK "$f"; then echo "$f"; exit 1; fi',
-      'done',
-      'exit 0',
-      '',
-    ];
+    const body = ['#!/bin/sh', `echo "$*" >> "${root}/${name}.log"`, 'for f in "$@"; do', '  if [ -f "$f" ] && grep -q LEAK "$f"; then echo "$f"; exit 1; fi', 'done', 'exit 0', ''];
     put(root, `node_modules/.bin/${name}`, body.join('\n'), 0o755);
   }
   for (const name of TASK_SCRIPTS) put(root, `scripts/${name}`, `require('node:fs').appendFileSync('${name}.log', 'ran\\n');\n`);
@@ -181,18 +166,9 @@ test('pre-commit checks what is staged: the added, modified and renamed files th
 
   const { status, text } = await hook('pre-commit', { root, has: () => true });
   assert.equal(status, 0, text);
-  assert.equal(
-    text,
-    [
-      'ok   check-code-caps.ts (Ns)',
-      'ok   secrets (Ns)',
-      'ok   eslint (Ns)',
-      'ok   shellcheck (Ns)',
-      'ok   actionlint (Ns)',
-      'pre-commit: all checks passed in Ns\n',
-    ].join('\n'),
-  );
+  assert.equal(text, ['ok   check-code-caps.ts (Ns)', 'ok   secrets (Ns)', 'ok   prettier (Ns)', 'ok   eslint (Ns)', 'ok   shellcheck (Ns)', 'ok   actionlint (Ns)', 'pre-commit: all checks passed in Ns\n'].join('\n'));
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets .githooks/pre-commit .github/workflows/ci.yml src/add.ts src/mod.ts src/new.ts']);
+  assert.deepEqual(callsOf(root, 'prettier'), ['--check --ignore-unknown .githooks/pre-commit .github/workflows/ci.yml src/add.ts src/mod.ts src/new.ts']);
   assert.deepEqual(callsOf(root, 'eslint'), ['--max-warnings 0 --no-warn-ignored --cache --cache-location node_modules/.cache/eslint/ src/add.ts src/mod.ts src/new.ts']);
   assert.deepEqual(callsOf(stubs, 'shellcheck'), ['.githooks/pre-commit']);
   assert.deepEqual(callsOf(stubs, 'actionlint'), ['.github/workflows/ci.yml']);
@@ -206,7 +182,7 @@ test('pre-commit leaves shellcheck and actionlint out when they are not installe
   git(root, 'add', 'run.sh', '.github');
   const { status, text } = await hook('pre-commit', { root, has: () => false });
   assert.equal(status, 0, text);
-  assert.equal(text, 'ok   check-code-caps.ts (Ns)\nok   secrets (Ns)\npre-commit: all checks passed in Ns\n');
+  assert.equal(text, 'ok   check-code-caps.ts (Ns)\nok   secrets (Ns)\nok   prettier (Ns)\npre-commit: all checks passed in Ns\n');
   assert.deepEqual(callsOf(stubs, 'shellcheck'), []);
 });
 
@@ -237,10 +213,10 @@ test('pre-commit fails, with the output of the check, when a check fails', async
   git(root, 'add', 'notes.md');
   const { status, text } = await hook('pre-commit', { root, has: () => false });
   assert.equal(status, 1);
-  assert.equal(text, 'ok   check-code-caps.ts (Ns)\nFAIL secrets (Ns)\nnotes.md\npre-commit: failed. Fix the above, or see docs/quality-gates.md.\n');
+  assert.equal(text, 'ok   check-code-caps.ts (Ns)\nFAIL secrets (Ns)\nnotes.md\nFAIL prettier (Ns)\nnotes.md\npre-commit: failed. Fix the above, or see docs/quality-gates.md.\n');
 });
 
-test('pre-push runs the static checks and no test, with git\'s refs on the standard input of the companion check', async (t) => {
+test("pre-push runs the static checks and no test, with git's refs on the standard input of the companion check", async (t) => {
   const { root, stubs } = repository(t);
   put(root, 'tracked.txt', 'x\n');
   git(root, 'add', 'tracked.txt');
@@ -253,6 +229,7 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
       'ok   typecheck (Ns)',
       'ok   check-strict-types.ts (Ns)',
       'ok   eslint (Ns)',
+      'ok   prettier (Ns)',
       'ok   check-knip.ts (Ns)',
       'ok   dependency-cruiser (Ns)',
       'ok   check-code-caps.ts (Ns)',
@@ -264,7 +241,7 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent format:check', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
   assert.deepEqual(callsOf(root, 'eslint'), [], 'npm run lint starts it, with its two workers');
@@ -280,6 +257,7 @@ test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the te
       'pre-push: AXIBOARD_SKIP_SLOW_CHECKS=1, so ESLint and the tests with coverage are left out. The release runs them, and npm run check does now.',
       'ok   typecheck (Ns)',
       'ok   check-strict-types.ts (Ns)',
+      'ok   prettier (Ns)',
       'ok   check-knip.ts (Ns)',
       'ok   dependency-cruiser (Ns)',
       'ok   check-code-caps.ts (Ns)',
@@ -289,7 +267,7 @@ test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the te
     ].join('\n'),
   );
   assert.deepEqual(callsOf(root, 'eslint'), []);
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent format:check', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--no-lint');
 });
 
@@ -310,7 +288,7 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
   assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent format:check', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--all');
 });
 
@@ -333,17 +311,17 @@ test('check does not run the tests when a static check fails', async (t) => {
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
   assert.ok(text.endsWith('ok   check-companion.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
-  assert.equal(callsOf(stubs, 'npm').some(call => call.includes('test:coverage')), false);
+  assert.equal(
+    callsOf(stubs, 'npm').some((call) => call.includes('test:coverage')),
+    false,
+  );
 });
 
-test('pre-push reads git\'s refs from the standard input unless it is given them', async (t) => {
+test("pre-push reads git's refs from the standard input unless it is given them", async (t) => {
   const { root } = repository(t);
   const { readStdin } = await load();
   assert.equal(typeof readStdin, 'function');
-  const echo = node(
-    ['--input-type=module', '-e', `import { readStdin } from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/hooks.ts')).href)}; process.stdout.write(readStdin());`],
-    { cwd: root, input: 'refs/heads/main 1 refs/heads/main 2\n' },
-  );
+  const echo = node(['--input-type=module', '-e', `import { readStdin } from ${JSON.stringify(pathToFileURL(path.join(REPO, 'scripts/hooks.ts')).href)}; process.stdout.write(readStdin());`], { cwd: root, input: 'refs/heads/main 1 refs/heads/main 2\n' });
   assert.equal(echo.status, 0, echo.stderr);
   assert.equal(echo.stdout, 'refs/heads/main 1 refs/heads/main 2\n');
 });

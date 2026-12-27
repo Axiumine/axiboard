@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 function make() {
-  const env = { sessionMap: new Map(sessions.map(s => [s.sessionId, s])), openFileInWindow: vi.fn() };
+  const env = { sessionMap: new Map(sessions.map((s) => [s.sessionId, s])), openFileInWindow: vi.fn() };
   return { env, launches: createSessionLaunches(env) };
 }
 
@@ -34,11 +34,11 @@ describe('the launch menu rows', () => {
     const open = vi.fn();
     const lead = sessions.at(0) ?? { sessionId: 'lead' };
     const items = launches.launchMenuItems(lead, launches.buildLaunchIndex(sessions), open);
-    const launched = items.find(item => item.label === 'Launched sessions');
-    expect(launched?.submenu?.map(row => row.hint)).toEqual(['tester', '']);
+    const launched = items.find((item) => item.label === 'Launched sessions');
+    expect(launched?.submenu?.map((row) => row.hint)).toEqual(['tester', '']);
     launched?.submenu?.[1]?.onClick?.();
     expect(open).toHaveBeenCalledWith(sessions[2]);
-    expect(items.map(item => item.label)).toEqual(['Launched sessions', 'Squad messages']);
+    expect(items.map((item) => item.label)).toEqual(['Launched sessions', 'Squad messages']);
   });
 
   test('a session that nobody launched and that launched nothing has no rows', () => {
@@ -46,7 +46,7 @@ describe('the launch menu rows', () => {
     expect(launches.launchMenuItems({ sessionId: 'x' }, launches.buildLaunchIndex(sessions), vi.fn())).toEqual([]);
   });
 
-  test('the squad\'s messages open in a window, or the reason they cannot is shown', async () => {
+  test("the squad's messages open in a window, or the reason they cannot is shown", async () => {
     const { env, launches } = make();
     window.api = partly<typeof window.api>({ getSquadStory: vi.fn().mockResolvedValueOnce({ file: '/demo/story.md' }).mockResolvedValueOnce({ error: 'no story yet' }) });
     await launches.openSquadMessages({ sessionId: 'lead' });
@@ -67,7 +67,7 @@ describe('the launch menu rows', () => {
 describe('a session that an app outside Axiboard started', () => {
   const session: PSession = { sessionId: 'out', summary: 'Fix it', launchedBy: 'client:c1', launchedFrom: 'Claude web', squadName: 'fixer' };
 
-  test('its chip and its group have the app\'s name, and it has no messages', () => {
+  test("its chip and its group have the app's name, and it has no messages", () => {
     const { launches } = make();
     const index = buildLaunchIndex([session]);
     expect(launchChip(session, index)).toEqual({ text: '↳ Claude web · fixer', title: 'Started from Claude web, an app outside Axiboard' });
@@ -90,7 +90,7 @@ describe('a session the user started from the phone or by voice', () => {
     expect(launchGroupOf(spoken, index)).toEqual({ key: 'user:voice', label: 'Started by voice' });
   });
 
-  test('one that started others says how many, stays with them, and has its squad\'s messages', () => {
+  test("one that started others says how many, stays with them, and has its squad's messages", () => {
     const { launches } = make();
     const index = buildLaunchIndex([lead, child]);
     expect(launchChip(lead, index)?.text).toBe('⇢ 1');
@@ -122,7 +122,7 @@ describe('a session that continues another one', () => {
     const { launches } = make();
     const open = vi.fn();
     const items = launches.launchMenuItems(next, launches.buildLaunchIndex([...sessions, next]), open);
-    expect(items.map(item => [item.label, item.hint])).toEqual([['Open previous session', 'Plain child']]);
+    expect(items.map((item) => [item.label, item.hint])).toEqual([['Open previous session', 'Plain child']]);
     items[0]?.onClick?.();
     expect(open).toHaveBeenCalledWith(sessions[2]);
   });

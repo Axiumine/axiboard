@@ -4,9 +4,32 @@
 // neighbours, and what a saved tree has to be to be read (the store of the layouts is in tile-layout-store.test.tsx).
 import { describe, expect, it } from 'vitest';
 import {
-  TILE_CARDS, TILE_RATIO_LIMITS, dockBesideCards, graftTile, parseTileDock, parseTileTree, placeTile, pruneTiles,
-  rekeyTileTree, removeTile, replaceTileId, setTileRatio, splitTile, tileClampRatio, tileCopy, tileDropRect, tileDropSide,
-  tileHasCards, tileHasSession, tileIds, tileIsCards, tileIsSplit, tileNeighbor, tileRects, tileReplaceLeaf, tileSplitKind,
+  TILE_CARDS,
+  TILE_RATIO_LIMITS,
+  dockBesideCards,
+  graftTile,
+  parseTileDock,
+  parseTileTree,
+  placeTile,
+  pruneTiles,
+  rekeyTileTree,
+  removeTile,
+  replaceTileId,
+  setTileRatio,
+  splitTile,
+  tileClampRatio,
+  tileCopy,
+  tileDropRect,
+  tileDropSide,
+  tileHasCards,
+  tileHasSession,
+  tileIds,
+  tileIsCards,
+  tileIsSplit,
+  tileNeighbor,
+  tileRects,
+  tileReplaceLeaf,
+  tileSplitKind,
 } from './tile-layout-model';
 import type { TileNode, TileRect, TileSplit, TileSplitKind } from './tile-layout-model';
 import { unchecked } from '../../../../testing/stand-in';
@@ -29,8 +52,7 @@ function asSplit(tree: TileNode | null): TileSplit {
 
 describe('the checks and the copy', () => {
   it('tell a split from a card leaf from a session, whatever they are given', () => {
-    expect([tileIsSplit(null), tileIsSplit('row'), tileIsSplit({}), tileIsSplit({ split: 4 }), tileIsSplit(split('row', leaf('A'), leaf('B')))])
-      .toEqual([false, false, false, false, true]);
+    expect([tileIsSplit(null), tileIsSplit('row'), tileIsSplit({}), tileIsSplit({ split: 4 }), tileIsSplit(split('row', leaf('A'), leaf('B')))]).toEqual([false, false, false, false, true]);
     expect([tileIsCards(null), tileIsCards(7), tileIsCards({ cards: false }), tileIsCards(CARDS)]).toEqual([false, false, false, true]);
   });
 
@@ -52,10 +74,8 @@ describe('the checks and the copy', () => {
 
   it('know the sessions and the cards a tree holds', () => {
     const tree = split('row', leaf('A'), split('col', leaf('B'), CARDS));
-    expect([tileHasSession(tree, 'A'), tileHasSession(tree, 'B'), tileHasSession(tree, 'Z'), tileHasSession(null, 'A'), tileHasSession(CARDS, 'A')])
-      .toEqual([true, true, false, false, false]);
-    expect([tileHasCards(tree), tileHasCards(CARDS), tileHasCards(leaf('A')), tileHasCards(null), tileHasCards(split('row', leaf('A'), leaf('B')))])
-      .toEqual([true, true, false, false, false]);
+    expect([tileHasSession(tree, 'A'), tileHasSession(tree, 'B'), tileHasSession(tree, 'Z'), tileHasSession(null, 'A'), tileHasSession(CARDS, 'A')]).toEqual([true, true, false, false, false]);
+    expect([tileHasCards(tree), tileHasCards(CARDS), tileHasCards(leaf('A')), tileHasCards(null), tileHasCards(split('row', leaf('A'), leaf('B')))]).toEqual([true, true, false, false, false]);
   });
 
   it('list the ids in reading order, without the cards', () => {
@@ -90,10 +110,8 @@ describe('how a pane splits', () => {
     const make = (parent: TileSplitKind | null): TileNode => split('row', leaf(String(parent)), leaf('N'));
     const matchB = (node: TileNode): boolean => tileHasSession(node, 'B') && !tileIsSplit(node);
     expect(tileReplaceLeaf(tree, matchB, make, null)).toEqual(split('row', leaf('A'), split('col', split('row', leaf('col'), leaf('N')), leaf('C'))));
-    expect(tileReplaceLeaf(tree, node => tileHasSession(node, 'A') && !tileIsSplit(node), make, null))
-      .toEqual(split('row', split('row', leaf('row'), leaf('N')), split('col', leaf('B'), leaf('C'))));
-    expect(tileReplaceLeaf(tree, node => tileHasSession(node, 'C') && !tileIsSplit(node), make, null))
-      .toEqual(split('row', leaf('A'), split('col', leaf('B'), split('row', leaf('col'), leaf('N')))));
+    expect(tileReplaceLeaf(tree, (node) => tileHasSession(node, 'A') && !tileIsSplit(node), make, null)).toEqual(split('row', split('row', leaf('row'), leaf('N')), split('col', leaf('B'), leaf('C'))));
+    expect(tileReplaceLeaf(tree, (node) => tileHasSession(node, 'C') && !tileIsSplit(node), make, null)).toEqual(split('row', leaf('A'), split('col', leaf('B'), split('row', leaf('col'), leaf('N')))));
     expect(tileReplaceLeaf(tree, () => false, make, null)).toBeNull();
   });
 
@@ -182,12 +200,12 @@ describe('removing, moving and re-keying', () => {
 
   it('pruneTiles drops the sessions that are rejected, and keeps the cards', () => {
     const withCards = split('row', leaf('A'), split('col', leaf('B'), CARDS));
-    expect(pruneTiles(withCards, id => id !== 'B')).toEqual(split('row', leaf('A'), CARDS));
-    expect(pruneTiles(withCards, id => id === 'B')).toEqual(split('col', leaf('B'), CARDS));
+    expect(pruneTiles(withCards, (id) => id !== 'B')).toEqual(split('row', leaf('A'), CARDS));
+    expect(pruneTiles(withCards, (id) => id === 'B')).toEqual(split('col', leaf('B'), CARDS));
     expect(pruneTiles(withCards, () => true)).toEqual(withCards);
     expect(pruneTiles(withCards, () => false)).toEqual(CARDS);
     expect(pruneTiles(split('row', leaf('A'), leaf('B')), () => false)).toBeNull();
-    expect(pruneTiles(split('row', leaf('A'), leaf('B')), id => id === 'A')).toEqual(leaf('A'));
+    expect(pruneTiles(split('row', leaf('A'), leaf('B')), (id) => id === 'A')).toEqual(leaf('A'));
     expect(pruneTiles(null, () => true)).toBeNull();
   });
 });
@@ -202,7 +220,7 @@ describe('ratios, rects and neighbours', () => {
     const nested = asSplit(setTileRatio(tree, ['b'], 0.7));
     expect(nested.ratio).toBeCloseTo(0.5);
     expect(asSplit(nested.b).ratio).toBeCloseTo(0.7);
-        const aside = asSplit(setTileRatio(split('row', split('col', leaf('A'), leaf('B')), leaf('C')), ['a'], 0.3));
+    const aside = asSplit(setTileRatio(split('row', split('col', leaf('A'), leaf('B')), leaf('C')), ['a'], 0.3));
     expect(asSplit(aside.a).ratio).toBeCloseTo(0.3);
     expect(setTileRatio(tree, ['a'], 0.3)).toEqual(tree);
     expect(setTileRatio(tree, ['b', 'a', 'a'], 0.3)).toEqual(tree);
@@ -228,8 +246,7 @@ describe('ratios, rects and neighbours', () => {
     const near = (id: string, dir: string) => tileNeighbor(grid, WIDE, id, dir);
     expect([near('A', 'right'), near('A', 'left'), near('A', 'up'), near('A', 'down')]).toEqual(['B', null, null, null]);
     expect([near('B', 'left'), near('B', 'down'), near('B', 'up'), near('B', 'right')]).toEqual(['A', 'C', null, null]);
-    expect([near('C', 'up'), near('C', 'right'), near('C', 'left'), near('D', 'left'), near('D', 'up'), near('D', 'down')])
-      .toEqual(['B', 'D', 'A', 'C', 'B', null]);
+    expect([near('C', 'up'), near('C', 'right'), near('C', 'left'), near('D', 'left'), near('D', 'up'), near('D', 'down')]).toEqual(['B', 'D', 'A', 'C', 'B', null]);
     expect(near('Z', 'left')).toBeNull();
     expect(near('A', 'sideways')).toBeNull();
     expect(near('cards', 'left')).toBeNull();
@@ -290,11 +307,26 @@ describe('reading a saved tree', () => {
 
   it('reads null for anything the view could not draw', () => {
     const bad: unknown[] = [
-      split('row', leaf('A'), leaf('B'), 2), split('row', leaf('A'), leaf('B'), 0.1), split('row', leaf('A'), leaf('B'), Number.NaN),
-      { split: 'row', ratio: 'x', a: leaf('A'), b: leaf('B') }, split('row', unchecked<TileNode>({}), leaf('B')), split('row', leaf('A'), leaf('')),
-      split('row', leaf('A'), leaf('A')), split('row', leaf('A'), split('col', leaf('B'), leaf('A'))),
-      { split: 'diagonal', ratio: 0.5, a: leaf('A'), b: leaf('B') }, { split: 'row', ratio: 0.5, a: leaf('A'), b: null },
-      split('row', CARDS, split('col', leaf('A'), CARDS)), { cards: false }, { session: 7 }, '{"session":"A"}', 'row', null, undefined, 42, [], {},
+      split('row', leaf('A'), leaf('B'), 2),
+      split('row', leaf('A'), leaf('B'), 0.1),
+      split('row', leaf('A'), leaf('B'), Number.NaN),
+      { split: 'row', ratio: 'x', a: leaf('A'), b: leaf('B') },
+      split('row', unchecked<TileNode>({}), leaf('B')),
+      split('row', leaf('A'), leaf('')),
+      split('row', leaf('A'), leaf('A')),
+      split('row', leaf('A'), split('col', leaf('B'), leaf('A'))),
+      { split: 'diagonal', ratio: 0.5, a: leaf('A'), b: leaf('B') },
+      { split: 'row', ratio: 0.5, a: leaf('A'), b: null },
+      split('row', CARDS, split('col', leaf('A'), CARDS)),
+      { cards: false },
+      { session: 7 },
+      '{"session":"A"}',
+      'row',
+      null,
+      undefined,
+      42,
+      [],
+      {},
     ];
     for (const value of bad) expect(parseTileTree(value), JSON.stringify(value)).toBeNull();
   });
@@ -314,7 +346,7 @@ describe('reading a saved tree', () => {
     expect(parseTileDock(dock)).not.toBe(dock);
     const none: unknown[] = [null, undefined, 'row', { side: 'right' }, CARDS, split('row', leaf('A'), leaf('B')), split('row', leaf('A'), CARDS, 0.95)];
     for (const value of none) expect(parseTileDock(value), JSON.stringify(value)).toBeNull();
-    expect(parseTileDock(dock, id => id === 'B')).toEqual(split('col', leaf('B'), CARDS));
+    expect(parseTileDock(dock, (id) => id === 'B')).toEqual(split('col', leaf('B'), CARDS));
     expect(parseTileDock(dock, () => false)).toBeNull();
     expect(parseTileDock(dock, () => true)).toEqual(dock);
     expect(parseTileDock(dock, null)).toEqual(dock);

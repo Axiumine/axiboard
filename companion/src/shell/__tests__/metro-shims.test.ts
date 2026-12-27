@@ -7,8 +7,7 @@ import { expect, jest, test } from '@jest/globals';
 type Resolver = { resolveRequest: (context: object, name: string, platform: string) => { type: string; filePath: string } };
 const { resolver } = jest.requireActual<{ resolver: Resolver }>('../../../metro.config');
 
-const resolve = (filePath: string, platform = 'web', from = '/app/src/screen.tsx') =>
-  resolver.resolveRequest({ originModulePath: from, resolveRequest: () => ({ type: 'sourceFile', filePath }) }, 'react-native-web/dist/exports/BackHandler', platform).filePath;
+const resolve = (filePath: string, platform = 'web', from = '/app/src/screen.tsx') => resolver.resolveRequest({ originModulePath: from, resolveRequest: () => ({ type: 'sourceFile', filePath }) }, 'react-native-web/dist/exports/BackHandler', platform).filePath;
 
 test('a part that does nothing on a computer is ours, by its path', () => {
   expect(resolve('/app/node_modules/react-native-web/dist/exports/BackHandler/index.js')).toMatch(/src[\\/]shell[\\/]shims[\\/]back-handler\.ts$/);

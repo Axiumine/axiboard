@@ -20,9 +20,8 @@ export function LargestOutputs({ actions, sessions, onOpenSession }: Readonly<La
       <h3 className="ac-h">Largest outputs</h3>
       <div className="ac-card">
         <ul className="ac-action-list">
-          {actions.map(action => (
-            <ActionRow key={action.id} action={action} showSize session={sessionLink(action, sessions, onOpenSession)}
-              onShow={() => openConversation(action.sessionId, action.title, { id: action.callId, at: action.at })} />
+          {actions.map((action) => (
+            <ActionRow key={action.id} action={action} showSize session={sessionLink(action, sessions, onOpenSession)} onShow={() => openConversation(action.sessionId, action.title, { id: action.callId, at: action.at })} />
           ))}
         </ul>
       </div>

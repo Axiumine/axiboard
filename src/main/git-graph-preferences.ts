@@ -45,9 +45,7 @@ const GLOBAL_PREFS_VALIDATORS: Partial<Record<string, Validator>> = {
   markdownRendering: isBoolean,
   enhancedAccessibility: isBoolean,
   graphUncommittedChangesStyle: isEnumOf('openAtUncommitted', 'openAtCheckedOutCommit'),
-  commitDetailsView: (v) => isPlainObject(v)
-    && (v.location === undefined || isEnumOf('inline', 'docked')(v.location))
-    && (v.autoCenter === undefined || isBoolean(v.autoCenter)),
+  commitDetailsView: (v) => isPlainObject(v) && (v.location === undefined || isEnumOf('inline', 'docked')(v.location)) && (v.autoCenter === undefined || isBoolean(v.autoCenter)),
   fileViewType: isEnumOf('tree', 'list'),
   compactFolders: isBoolean,
   customBranchGlobPatterns: isArrayOfStrings,

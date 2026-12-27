@@ -77,7 +77,8 @@ function createServerAndTunnels(deps: RemoteBootDeps, remoteAccessSettings: Sett
     accessKey: () => remoteAuth.accessKey(),
     routes: () => remoteTunnels.routes(),
     onStatus: (status) => emit('remote-access-status', createStatus(deps, remoteAccessSettings, remoteServer, remoteTunnels)(status)),
-    onClientClosed, web: externalApps.serve,
+    onClientClosed,
+    web: externalApps.serve,
   });
   addSink(remoteServer.eventSink);
   purgeDownloads();
@@ -134,9 +135,20 @@ function registerHandlers(deps: RemoteBootDeps, remote: ReturnType<typeof create
     return remoteAccessStatus();
   }
   registerRemote(ipcMain, () => ({
-    remoteAccessStatus, setRemoteAccessEnabled, remoteAccessSettings, setSetting, remoteServer, remoteTunnels, remoteAuth,
+    remoteAccessStatus,
+    setRemoteAccessEnabled,
+    remoteAccessSettings,
+    setSetting,
+    remoteServer,
+    remoteTunnels,
+    remoteAuth,
     moveRemoteAccess: remoteRun.moveTo,
-    reachableAddresses, os, pairingLink, desktopName, qrcode, emit,
+    reachableAddresses,
+    os,
+    pairingLink,
+    desktopName,
+    qrcode,
+    emit,
   }));
   return remoteAccessStatus;
 }

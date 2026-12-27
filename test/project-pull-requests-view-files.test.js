@@ -20,7 +20,7 @@ function fakeApi(answers) {
   return { api, calls };
 }
 
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('every open one is read, then a first page of 10 when the filter asks for closed or merged ones', async () => {
   const { api, calls } = fakeApi({
@@ -42,7 +42,7 @@ test('every open one is read, then a first page of 10 when the filter asks for c
 
   await ctx.prLoadPage({ id: 'p1' }, state, '/code/widgets', { more: true });
   assert.deepEqual(calls.at(-1), ['getPullRequestsPage', 'p1', '/code/widgets', { remote: 'origin', states: ['MERGED'], first: 10, after: 'c1' }]);
-  assert.deepEqual(plain(data.page.items.map(p => p.number)), [3, 1]);
+  assert.deepEqual(plain(data.page.items.map((p) => p.number)), [3, 1]);
   assert.equal(data.page.hasNextPage, false);
 
   // Reading again (after an action) reads as many as were read: 2, so a first page of 10.
@@ -72,9 +72,12 @@ test('a failed read keeps what was on screen when it was only a refresh', async 
 test('an answer for a remote no longer chosen is dropped', async () => {
   let release;
   const { api } = fakeApi({
-    getPullRequests: (_id, _path, opts) => (opts.remote === 'upstream'
-      ? { ok: true, remote: 'upstream', remotes: [], repo: REPO, items: [pr(9)], totalCount: 1 }
-      : new Promise(resolve => { release = () => resolve({ ok: true, remote: 'origin', remotes: [], repo: REPO, items: [pr(1)], totalCount: 1 }); })),
+    getPullRequests: (_id, _path, opts) =>
+      opts.remote === 'upstream'
+        ? { ok: true, remote: 'upstream', remotes: [], repo: REPO, items: [pr(9)], totalCount: 1 }
+        : new Promise((resolve) => {
+            release = () => resolve({ ok: true, remote: 'origin', remotes: [], repo: REPO, items: [pr(1)], totalCount: 1 });
+          }),
   });
   const ctx = loadContext(api);
   const state = ctx.prTabState('p1');
@@ -85,7 +88,7 @@ test('an answer for a remote no longer chosen is dropped', async () => {
   await ctx.prLoad({ id: 'p1' }, state, '/r');
   release();
   await first;
-  assert.deepEqual(plain(state.repos.get('/r').open.items.map(p => p.number)), [9]);
+  assert.deepEqual(plain(state.repos.get('/r').open.items.map((p) => p.number)), [9]);
 });
 
 test('a chosen remote is remembered per project and repository', () => {
@@ -138,7 +141,7 @@ test('the title: a pencil beside it when GitHub lets this account change it, a f
   assert.equal(ctx.prTitleEditOf(data, pr(4)).text, 'Draft title');
 });
 
-test('a pull request\'s files can be marked as viewed, as on GitHub', () => {
+test("a pull request's files can be marked as viewed, as on GitHub", () => {
   const ctx = loadContext();
   const html = ctx.prFilesHtml(FILES, { viewed: { 'src/app.js': 'VIEWED', 'logo.png': 'DISMISSED' } });
   assert.match(html, /<div class="pr-file-line">\s*<button type="button" class="pr-file tree is-viewed" data-file="0"/);
@@ -167,9 +170,9 @@ const texts = (number, extra = {}) => ({ number, updatedAt: null, body: '', comm
 test('People shows the pull requests of the authors chosen; none chosen is everyone', () => {
   const ctx = loadContext();
   const data = listData(ctx, [pr(3, { author: 'bob' }), pr(2, { author: 'alice' }), pr(1, { author: 'bob' })]);
-  assert.deepEqual(plain(ctx.prShownView(data, viewState()).items.map(p => p.number)), [3, 2, 1]);
+  assert.deepEqual(plain(ctx.prShownView(data, viewState()).items.map((p) => p.number)), [3, 2, 1]);
   const view = ctx.prShownView(data, viewState({ people: ['bob'] }));
-  assert.deepEqual(plain(view.items.map(p => p.number)), [3, 1]);
+  assert.deepEqual(plain(view.items.map((p) => p.number)), [3, 1]);
   assert.equal(view.narrowed, true);
   const html = ctx.prListHtml(data, ['open'], new Date('2026-04-01T00:00:00Z'), ctx.prShownView(data, viewState({ people: ['carol'] })));
   assert.match(html, /No open pull requests by carol/);
@@ -181,7 +184,7 @@ test('the search shows what matches, marks the title, says where else it found t
   const data = listData(ctx, items, [texts(2, { files: ['db/002_sessions.sql'], comments: ['see the login flow'] })]);
   const view = ctx.prShownView(data, viewState({ search: 'login' }));
   // 3 by its title, 2 by a comment; 1 waits for its texts.
-  assert.deepEqual(plain(view.items.map(p => p.number)), [3, 2]);
+  assert.deepEqual(plain(view.items.map((p) => p.number)), [3, 2]);
   assert.equal(view.read, 1);
   assert.equal(view.unread, 2);
   const html = ctx.prListHtml(data, ['open'], new Date('2026-04-01T00:00:00Z'), view);
@@ -189,7 +192,7 @@ test('the search shows what matches, marks the title, says where else it found t
   assert.match(html, /Found in 1 comment/);
   assert.match(html, /Searching descriptions, comments and files: 1 of 3 read/);
   const files = ctx.prShownView(data, viewState({ search: '*.sql' }));
-  assert.deepEqual(plain(files.items.map(p => p.number)), [2]);
+  assert.deepEqual(plain(files.items.map((p) => p.number)), [2]);
   assert.match(ctx.prListHtml(data, ['open'], new Date(), files), /title="Files: db\/002_sessions\.sql">Found in 1 file/);
 });
 
@@ -220,10 +223,11 @@ test('the search reads the texts it needs, 20 pull requests a request and two re
   const asked = [];
   const answers = [];
   const api = {
-    getPullRequestTexts: (projectId, repoPath, opts) => new Promise((resolve) => {
-      asked.push(opts.numbers);
-      answers.push(() => resolve({ ok: true, items: opts.numbers.map(n => texts(n, { body: `body ${n}` })) }));
-    }),
+    getPullRequestTexts: (projectId, repoPath, opts) =>
+      new Promise((resolve) => {
+        asked.push(opts.numbers);
+        answers.push(() => resolve({ ok: true, items: opts.numbers.map((n) => texts(n, { body: `body ${n}` })) }));
+      }),
   };
   const ctx = loadContext(api);
   const project = { id: 'p1' };
@@ -233,14 +237,17 @@ test('the search reads the texts it needs, 20 pull requests a request and two re
   state.repos.set('/code/widgets', data);
   ctx.prSearchEnsure(project, state, '/code/widgets', ctx.prShownView(data, state));
   assert.equal(asked.length, 2);
-  assert.deepEqual(asked.map(a => a.length), [20, 20]);
+  assert.deepEqual(
+    asked.map((a) => a.length),
+    [20, 20],
+  );
   // Newest first, as the list shows them.
   assert.equal(asked[0][0], 45);
   // Asking again while they run asks for nothing more.
   ctx.prSearchEnsure(project, state, '/code/widgets', ctx.prShownView(data, state));
   assert.equal(asked.length, 2);
-  answers.forEach(answer => answer());
-  await new Promise(resolve => setImmediate(resolve));
+  answers.forEach((answer) => answer());
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(data.texts.map.size, 40);
   assert.equal(data.texts.running, 0);
   // The last 5 come with the next ask (a repaint makes it).
@@ -271,22 +278,27 @@ async function withFilesPage(ctx, entry, props, run) {
   try {
     paint();
     // A click is a person's: React paints what it changed before the next one.
-    const click = async (el) => { el.click(); await tick(); };
-    await run({ slot, paint, click, diff: index => slot.querySelector(`[data-diff="${index}"]`), file: index => slot.querySelector(`[data-file="${index}"]`) });
+    const click = async (el) => {
+      el.click();
+      await tick();
+    };
+    await run({ slot, paint, click, diff: (index) => slot.querySelector(`[data-diff="${index}"]`), file: (index) => slot.querySelector(`[data-file="${index}"]`) });
   } finally {
     flushSync(() => root.unmount());
     if (own) Object.defineProperty(globalThis, 'document', own);
   }
 }
 
-const NO_PATCH = () => ({ files: [
-  { path: 'prompts/system.txt', oldPath: null, status: 'modified', insertions: 0, deletions: 0, patch: null },
-  { path: 'src/app.js', oldPath: null, status: 'modified', insertions: 1, deletions: 1, patch: '@@ -1 +1 @@\n-a\n+b' },
-] });
+const NO_PATCH = () => ({
+  files: [
+    { path: 'prompts/system.txt', oldPath: null, status: 'modified', insertions: 0, deletions: 0, patch: null },
+    { path: 'src/app.js', oldPath: null, status: 'modified', insertions: 1, deletions: 1, patch: '@@ -1 +1 @@\n-a\n+b' },
+  ],
+});
 
 test('a file GitHub gave no patch for shows the diff read for it, or why there is none', () => {
   const ctx = loadContext();
-  const file = textDiff => ({ path: 'p.txt', status: 'modified', insertions: 0, deletions: 0, patch: null, textDiff });
+  const file = (textDiff) => ({ path: 'p.txt', status: 'modified', insertions: 0, deletions: 0, patch: null, textDiff });
   assert.equal(ctx.prNeedsTextDiff(FILES.files[0]), false, 'GitHub gave its patch');
   assert.equal(ctx.prNeedsTextDiff(FILES.files[1]), false, 'only renamed');
   assert.equal(ctx.prNeedsTextDiff(FILES.files[2]), true);
@@ -305,7 +317,12 @@ test('it reads that diff when the file opens, once, and paints it when it comes'
   const entry = NO_PATCH();
   const asked = [];
   let answer = null;
-  const loadDiff = (f) => { asked.push(f.path); return new Promise((resolve) => { answer = resolve; }); };
+  const loadDiff = (f) => {
+    asked.push(f.path);
+    return new Promise((resolve) => {
+      answer = resolve;
+    });
+  };
   const openPaths = new Set();
   const live = { loadDiff, repaint() {}, retry() {}, onView() {} };
   await withFilesPage(ctx, entry, { open: openPaths, closedFolders: new Set(), live }, async ({ slot, paint, click, diff, file }) => {
@@ -352,16 +369,24 @@ test('at most three of those diffs are read at once', async () => {
   let running = 0;
   let most = 0;
   const ends = [];
-  const read = () => new Promise((resolve) => {
-    running++;
-    most = Math.max(most, running);
-    ends.push(() => { running--; resolve({ ok: true }); });
-  });
+  const read = () =>
+    new Promise((resolve) => {
+      running++;
+      most = Math.max(most, running);
+      ends.push(() => {
+        running--;
+        resolve({ ok: true });
+      });
+    });
   const all = Array.from({ length: 7 }, () => ctx.prReadTextDiff(read));
   await tick();
   assert.equal(ends.length, 3);
   let done = 0;
-  while (ends.length) { ends.shift()(); done++; await tick(); }
+  while (ends.length) {
+    ends.shift()();
+    done++;
+    await tick();
+  }
   assert.equal((await Promise.all(all)).length, 7);
   assert.equal(done, 7);
   assert.equal(most, 3);

@@ -27,7 +27,11 @@ export async function prRunAction({ project, state, repoPath, pr }: PrTarget, pa
 }
 
 export type ActionDialogOptions = {
-  title: string; body: ReactNode; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string;
+  title: string;
+  body: ReactNode;
+  primaryLabel: string;
+  primaryDanger?: boolean;
+  focusSelector?: string;
   params: () => Record<string, unknown>;
 };
 
@@ -40,7 +44,10 @@ export function prOpenActionDialog(target: PrTarget, { title, body, primaryLabel
   state.dialogOpen = true;
   ctl.showDialog(
     <PrActionDialog
-      title={title} primaryLabel={primaryLabel} primaryDanger={primaryDanger} {...(focusSelector ? { focusSelector } : {})}
+      title={title}
+      primaryLabel={primaryLabel}
+      primaryDanger={primaryDanger}
+      {...(focusSelector ? { focusSelector } : {})}
       onCancel={() => {
         state.dialogOpen = false;
         ctl.closeDialog();
@@ -55,7 +62,9 @@ export function prOpenActionDialog(target: PrTarget, { title, body, primaryLabel
           throw err;
         }
       }}
-    >{body}</PrActionDialog>,
+    >
+      {body}
+    </PrActionDialog>,
   );
   return true;
 }
@@ -75,20 +84,22 @@ export function prConfirmDialog(target: PrTarget, action: string): boolean {
   });
 }
 
-
 export function prMergeDialog(project: Project, state: PrTabState, repoPath: string, pr: Pr): boolean {
   const data = prRepoState(project.id, state, repoPath);
   const repo = data.open?.repo;
   if (prMergeBlock(pr, repo)) return false;
   const method = createRef<HTMLSelectElement>();
   const deleteBox = createRef<HTMLInputElement>();
-  return prOpenActionDialog({ project, state, repoPath, pr }, {
-    title: `Merge pull request #${pr.number}`,
-    body: <PrMergeBody pr={pr} repo={repo} methodRef={method} deleteRef={deleteBox} />,
-    primaryLabel: 'Merge',
-    focusSelector: '#pr-merge-method',
-    params: () => mergeParams(method.current?.value, !!deleteBox.current?.checked, pr),
-  });
+  return prOpenActionDialog(
+    { project, state, repoPath, pr },
+    {
+      title: `Merge pull request #${pr.number}`,
+      body: <PrMergeBody pr={pr} repo={repo} methodRef={method} deleteRef={deleteBox} />,
+      primaryLabel: 'Merge',
+      focusSelector: '#pr-merge-method',
+      params: () => mergeParams(method.current?.value, !!deleteBox.current?.checked, pr),
+    },
+  );
 }
 
 /**

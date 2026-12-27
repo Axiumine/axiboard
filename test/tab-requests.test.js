@@ -11,8 +11,11 @@ const paths = require('../testing/paths');
 const { TabRequests } = require(paths.file('src/main/ipc/tab-requests'));
 const { register } = require(paths.file('src/main/ipc/windows'));
 
-const pageOf = () => { const page = Object.assign(new EventEmitter(), { sent: [], send: (...args) => page.sent.push(args) }); return page; };
-const loadsAgain = page => page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+const pageOf = () => {
+  const page = Object.assign(new EventEmitter(), { sent: [], send: (...args) => page.sent.push(args) });
+  return page;
+};
+const loadsAgain = (page) => page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
 
 test('a page that is not ready gets what it was asked when it is, in order, and one that is loaded again waits once more', () => {
   const requests = new TabRequests();
@@ -21,11 +24,18 @@ test('a page that is not ready gets what it was asked when it is, in order, and 
   requests.ask(page, ['p1', 'second']);
   assert.deepEqual(page.sent, []);
   requests.ready(page);
-  assert.deepEqual(page.sent, [['tab-window-action', 'p1', 'first'], ['tab-window-action', 'p1', 'second']]);
+  assert.deepEqual(page.sent, [
+    ['tab-window-action', 'p1', 'first'],
+    ['tab-window-action', 'p1', 'second'],
+  ]);
   requests.ask(page, ['p1', 'third']);
   requests.ready(page);
   assert.equal(page.sent.length, 3, 'nothing is done twice');
-  for (const elsewhere of [{ isMainFrame: false, isSameDocument: false }, { isMainFrame: true, isSameDocument: true }]) page.emit('did-start-navigation', elsewhere);
+  for (const elsewhere of [
+    { isMainFrame: false, isSameDocument: false },
+    { isMainFrame: true, isSameDocument: true },
+  ])
+    page.emit('did-start-navigation', elsewhere);
   requests.ask(page, ['p1', 'fourth']);
   assert.equal(page.sent.length, 4);
   loadsAgain(page);
@@ -40,10 +50,22 @@ test('only a window of the same project is asked, and it comes forward', () => {
   const forward = [];
   const windowOf = (over = {}) => ({ webContents: pageOf(), isDestroyed: () => false, ...over });
   const [overview, git, other] = [windowOf(), windowOf(), windowOf()];
-  const projectWindows = new Map([['p1\noverview', overview], ['p1\ngit', git], ['p1\nplan', windowOf({ isDestroyed: () => true })], ['p2\nfiles', other]]);
-  register(ipc.ipcMain, { projectWindows, bringForward: win => forward.push(win), windowPin: {}, sessionWindows: {} });
+  const projectWindows = new Map([
+    ['p1\noverview', overview],
+    ['p1\ngit', git],
+    ['p1\nplan', windowOf({ isDestroyed: () => true })],
+    ['p2\nfiles', other],
+  ]);
+  register(ipc.ipcMain, { projectWindows, bringForward: (win) => forward.push(win), windowPin: {}, sessionWindows: {} });
   const ask = (sender, ...args) => ipc.handlers.get('ask-tab-window')({ sender }, ...args);
-  const asks = [[other.webContents, 'git'], [pageOf(), 'git'], [overview.webContents, 'files'], [overview.webContents, 'plan'], [overview.webContents, 'overview'], [overview.webContents, null]];
+  const asks = [
+    [other.webContents, 'git'],
+    [pageOf(), 'git'],
+    [overview.webContents, 'files'],
+    [overview.webContents, 'plan'],
+    [overview.webContents, 'overview'],
+    [overview.webContents, null],
+  ];
   for (const [sender, tab] of asks) assert.equal(ask(sender, tab, 'x'), false, String(tab));
   assert.deepEqual(forward, []);
   assert.equal(ask(overview.webContents, 'git', { op: 'commit' }), true);

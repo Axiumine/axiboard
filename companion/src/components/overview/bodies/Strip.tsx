@@ -40,9 +40,17 @@ type LineProps = { cells: readonly Cell[]; /** The widget's. */ title: string; o
 function Line({ cells, onAction }: LineProps) {
   return (
     <View style={styles.line}>
-      {cells.map((cell) => (cell.open
-        ? <ActionArea key={cell.key} action={cell.open} label={cell.title} style={styles.cell} onAction={onAction}><Fill cell={cell} /></ActionArea>
-        : <View key={cell.key} style={styles.cell} accessible accessibilityLabel={cell.title}><Fill cell={cell} /></View>))}
+      {cells.map((cell) =>
+        cell.open ? (
+          <ActionArea key={cell.key} action={cell.open} label={cell.title} style={styles.cell} onAction={onAction}>
+            <Fill cell={cell} />
+          </ActionArea>
+        ) : (
+          <View key={cell.key} style={styles.cell} accessible accessibilityLabel={cell.title}>
+            <Fill cell={cell} />
+          </View>
+        ),
+      )}
     </View>
   );
 }
@@ -50,16 +58,35 @@ function Line({ cells, onAction }: LineProps) {
 /** The same where they are too narrow for that: the line is one press, which lists them, the last one first. */
 function CrowdedLine({ cells, title, onAction }: LineProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const options = cells.flatMap(({ title: label, open }) => (open ? [{ label, onPress: () => { void onAction(open, {}); } }] : [])).reverse();
+  const options = cells
+    .flatMap(({ title: label, open }) =>
+      open
+        ? [
+            {
+              label,
+              onPress: () => {
+                void onAction(open, {});
+              },
+            },
+          ]
+        : [],
+    )
+    .reverse();
   return (
     <>
       <Pressable
-        onPress={() => { if (!isSecondPress()) setIsOpen(true); }}
+        onPress={() => {
+          if (!isSecondPress()) setIsOpen(true);
+        }}
         style={({ pressed }) => [styles.line, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`${title}: the last ${cells.length}, one by one`}
       >
-        {cells.map((cell) => <View key={cell.key} style={styles.cell}><Fill cell={cell} /></View>)}
+        {cells.map((cell) => (
+          <View key={cell.key} style={styles.cell}>
+            <Fill cell={cell} />
+          </View>
+        ))}
       </Pressable>
       <Sheet visible={isOpen} title={title} options={options} onClose={() => setIsOpen(false)} />
     </>
@@ -73,7 +100,9 @@ function Block({ cells, rows, size }: { cells: readonly Cell[]; rows: number; si
     <View style={styles.block} aria-hidden>
       {columns.map((column) => (
         <View key={column[0]?.key} style={styles.column}>
-          {column.map((cell) => <View key={cell.key} style={[styles.square, { width: size, height: size }, fillOf(cell)]} />)}
+          {column.map((cell) => (
+            <View key={cell.key} style={[styles.square, { width: size, height: size }, fillOf(cell)]} />
+          ))}
         </View>
       ))}
     </View>
@@ -95,7 +124,9 @@ export function Strip({ cells, rowsPerColumn, caption, title, height, width, onA
     <>
       {rowsPerColumn === 1 ? <SingleLine cells={cells} title={title} onAction={onAction} /> : block}
       <Whole title={title} text={caption} isCut={widthOf(caption, 13) > width} style={{ height: captionHeight }}>
-        <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>{caption}</CardText>
+        <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>
+          {caption}
+        </CardText>
       </Whole>
     </>
   );

@@ -21,7 +21,7 @@ async function fileOf(git: RunGit, folder: string): Promise<string | null> {
 function readIds(file: string): string[] {
   try {
     const ids: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return isList(ids) ? ids.filter(id => typeof id === 'string') : [];
+    return isList(ids) ? ids.filter((id) => typeof id === 'string') : [];
   } catch {
     return [];
   }
@@ -48,18 +48,22 @@ export function droppedEntries(git: RunGit): Dropped {
     async read(folder, entries) {
       const file = entries.some(isAbandoned) ? await fileOf(git, folder) : null;
       const ids = new Set(file ? readIds(file) : []);
-      return entries.map(entry => (isAbandoned(entry) && ids.has(entry.id) ? { ...entry, reason: 'cancelled' } : entry));
+      return entries.map((entry) => (isAbandoned(entry) && ids.has(entry.id) ? { ...entry, reason: 'cancelled' } : entry));
     },
     async drop(folder, entries, id) {
-      const file = entries.some(entry => entry.id === id && isAbandoned(entry)) ? await fileOf(git, folder) : null;
+      const file = entries.some((entry) => entry.id === id && isAbandoned(entry)) ? await fileOf(git, folder) : null;
       if (!file) return false;
-      write(file, [...readIds(file).filter(one => one !== id), id]);
+      write(file, [...readIds(file).filter((one) => one !== id), id]);
       return true;
     },
     async restore(folder, id) {
       const file = await fileOf(git, folder);
       const ids = file ? readIds(file) : [];
-      if (file && ids.includes(id)) write(file, ids.filter(one => one !== id));
+      if (file && ids.includes(id))
+        write(
+          file,
+          ids.filter((one) => one !== id),
+        );
     },
   };
 }

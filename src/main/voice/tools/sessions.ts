@@ -33,7 +33,7 @@ const TOOLS = {
   send: {
     name: 'send_to_session',
     description: 'Send a message to an open session for the user, when they want to tell or ask that session something. The user is asked first.',
-    inputSchema: schema({ text: text('The message, in the user\'s words.', { minLength: 1, maxLength: 5000 }), session: sessionArgument() }, ['text']),
+    inputSchema: schema({ text: text("The message, in the user's words.", { minLength: 1, maxLength: 5000 }), session: sessionArgument() }, ['text']),
     annotations: MAKES_OTHERS_ACT,
   },
   stop: {
@@ -53,18 +53,17 @@ const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'> | InTheWay, string>> = 
   failed: 'It could not be sent.',
 };
 
-export function sessionTools({ named, projectOf, core, delivery, inTheWay, record }: SessionToolsDeps): VoiceTool[] {
-  const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
-    named.session({ given: args.session, conversation, withChosen: ref => ({ ...args, session: ref }) }));
-  /** Which session it is, for the question. */
-  function whichOne({ id, name }: NamedThing): { projectId?: string; details: ConfirmationDetail[] } {
-    const project = projectOf(id);
-    return { ...(project && { projectId: project.id }), details: [{ label: 'Session', value: quoted(name) }, ...(project ? [{ label: 'Project', value: quoted(project.name) }] : [])] };
-  }
+/** Which session it is, for the question. */
+function whichOne(projectOf: ProjectOf, { id, name }: NamedThing): { projectId?: string; details: ConfirmationDetail[] } {
+  const project = projectOf(id);
+  return { ...(project && { projectId: project.id }), details: [{ label: 'Session', value: quoted(name) }, ...(project ? [{ label: 'Project', value: quoted(project.name) }] : [])] };
+}
 
+export function sessionTools({ named, projectOf, core, delivery, inTheWay, record }: SessionToolsDeps): VoiceTool[] {
+  const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => named.session({ given: args.session, conversation, withChosen: (ref) => ({ ...args, session: ref }) });
   /** Refuses when a message may not go there now. */
   async function mustBeReady(id: string): Promise<void> {
-    const why = delivery.canSendNow(id) ?? await inTheWay(id);
+    const why = delivery.canSendNow(id) ?? (await inTheWay(id));
     if (why) refuse(NOT_SENT[why]);
   }
 
@@ -72,9 +71,10 @@ export function sessionTools({ named, projectOf, core, delivery, inTheWay, recor
     const message = typedText(args.text);
     const to = await session(args, conversation);
     await mustBeReady(core.live.currentId(to.id));
-    const { details, ...where } = whichOne(to);
+    const { details, ...where } = whichOne(projectOf, to);
     return {
-      action: 'send_to_session', shown: { action: 'Write to the session', name: to.name },
+      action: 'send_to_session',
+      shown: { action: 'Write to the session', name: to.name },
       asking: { title: 'Send a message to a session', ...where, details: [...details, { label: 'Message', value: visible(message) }] },
       act: async (look) => {
         const id = core.live.currentId(to.id);
@@ -91,7 +91,9 @@ export function sessionTools({ named, projectOf, core, delivery, inTheWay, recor
     const one = await session(args, conversation);
     if (!core.live.isRunning(core.live.currentId(one.id))) refuse('That session is not running.');
     return {
-      action: 'stop_session', shown: { action: 'Stop the session', name: one.name }, asking: { title: 'Stop a session', ...whichOne(one) },
+      action: 'stop_session',
+      shown: { action: 'Stop the session', name: one.name },
+      asking: { title: 'Stop a session', ...whichOne(projectOf, one) },
       act: async () => {
         await core.stop(core.live.currentId(one.id));
         record({ op: 'stop_session', session: one.id });
@@ -100,5 +102,8 @@ export function sessionTools({ named, projectOf, core, delivery, inTheWay, recor
     };
   }
 
-  return [{ tool: TOOLS.send, prepare: send }, { tool: TOOLS.stop, prepare: stop }];
+  return [
+    { tool: TOOLS.send, prepare: send },
+    { tool: TOOLS.stop, prepare: stop },
+  ];
 }

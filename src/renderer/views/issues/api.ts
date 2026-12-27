@@ -11,19 +11,20 @@ export type IssuesCall = 'getIssues' | 'getIssue' | 'getIssueCandidates' | 'getI
 export function answerOf<T extends Answer = Answer>(call: () => Promise<unknown>): Promise<T>;
 export async function answerOf(call: () => Promise<unknown>): Promise<unknown> {
   try {
-    return await call() || { error: 'No answer from Axiboard.' };
+    return (await call()) || { error: 'No answer from Axiboard.' };
   } catch (err) {
     return { error: messageIn(err) };
   }
 }
 
 /** Calls a method of window.api for a repository of a project. */
-export const ask = <T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> =>
-  answerOf<T>(() => window.api[name](projectId, folder, opts));
+export const ask = <T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> => answerOf<T>(() => window.api[name](projectId, folder, opts));
 
 /** The options of a call that names a remote only when one was chosen. */
 export const withRemote = (remote: string | null, opts: Record<string, unknown> = {}): Record<string, unknown> => (remote ? { remote, ...opts } : opts);
 
 /** GitHub's own rendering of a text, for the editors' Preview. */
-export const previewer = (projectId: string, folder: string, remote: string | null) =>
-  (text: string): Promise<Answer & { html?: string }> => ask('renderPullRequestMarkdown', projectId, folder, withRemote(remote, { text }));
+export const previewer =
+  (projectId: string, folder: string, remote: string | null) =>
+  (text: string): Promise<Answer & { html?: string }> =>
+    ask('renderPullRequestMarkdown', projectId, folder, withRemote(remote, { text }));

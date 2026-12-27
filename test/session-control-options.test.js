@@ -23,39 +23,71 @@ const OPENCODE_MODEL = 'Axiboard could not set the model for this OpenCode sessi
 test('permission fields from the agent are ignored', async () => {
   // "worktree" is the name of a new branch here, never Claude's option (see design 11 below).
   const fields = {
-    permissionMode: 'bypassPermissions', dangerouslySkipPermissions: true, allowedTools: 'Bash', customArgs: '--x',
-    preLaunchCmd: 'sh', addDirs: '/', appendSystemPrompt: 'x', chrome: true, worktreeName: 'x',
-    mcpEmulation: true, codexSandbox: 'danger-full-access', codexApproval: 'never', codexModel: 'x', codexEffort: 'ultra',
-    opencodeModel: 'p/x', opencodeEffort: 'x',
-    options: { dangerouslySkipPermissions: true }, launch: { squadId: 'x' }, mcpServers: [{}], mcpConfig: '/x',
-    mode: 'resume', sessionId: 'lead', resumeExisting: true, runtime: 'terminal', type: 'terminal',
-    planItem: {}, scheduleId: 'x', initialPrompt: '--x', projectPath: '/',
+    permissionMode: 'bypassPermissions',
+    dangerouslySkipPermissions: true,
+    allowedTools: 'Bash',
+    customArgs: '--x',
+    preLaunchCmd: 'sh',
+    addDirs: '/',
+    appendSystemPrompt: 'x',
+    chrome: true,
+    worktreeName: 'x',
+    mcpEmulation: true,
+    codexSandbox: 'danger-full-access',
+    codexApproval: 'never',
+    codexModel: 'x',
+    codexEffort: 'ultra',
+    opencodeModel: 'p/x',
+    opencodeEffort: 'x',
+    options: { dangerouslySkipPermissions: true },
+    launch: { squadId: 'x' },
+    mcpServers: [{}],
+    mcpConfig: '/x',
+    mode: 'resume',
+    sessionId: 'lead',
+    resumeExisting: true,
+    runtime: 'terminal',
+    type: 'terminal',
+    planItem: {},
+    scheduleId: 'x',
+    initialPrompt: '--x',
+    projectPath: '/',
   };
   for (const cli of ['claude', 'codex', 'opencode']) {
     const app = createApp();
     await app.start({ cli, ...fields });
-    assert.deepEqual(app.launches, [{
-      spec: {
-        mode: 'new', projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', runtime: cli,
-        initialPrompt: 'Task:\nDo the work', options: sessionConfig.resolveOptions(cli, SETTINGS, {}),
+    assert.deepEqual(app.launches, [
+      {
+        spec: {
+          mode: 'new',
+          projectPath: '/Users/demo/app',
+          projectId: 'p1',
+          trackId: 't1',
+          runtime: cli,
+          initialPrompt: 'Task:\nDo the work',
+          options: sessionConfig.resolveOptions(cli, SETTINGS, {}),
+        },
+        trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` }, renewTrust: true },
       },
-      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` }, renewTrust: true },
-    }]);
+    ]);
   }
 });
 
-test('the options come from the new session\'s folder, plus only the model and the effort', async () => {
+test("the options come from the new session's folder, plus only the model and the effort", async () => {
   const there = { permissionMode: 'plan', codexSandbox: 'read-only' };
   const app = createApp({ folders: { '/Users/demo/app-api': there } });
   const settings = { ...SETTINGS, ...there };
   await app.start({ folder: '/Users/demo/app-api', model: 'm', effort: 'max' });
   await app.start({ folder: '/Users/demo/app-api', cli: 'codex', model: 'm', effort: 'ultra' });
   await app.start({ folder: '/Users/demo/app-api', cli: 'codex', model: 'm' });
-  assert.deepEqual(app.launches.map(l => l.spec.options), [
-    { ...sessionConfig.resolveOptions('claude', settings, {}), model: 'm', effort: 'max' },
-    { ...sessionConfig.resolveOptions('codex', settings, {}), codexModel: 'm', codexEffort: 'ultra' },
-    { ...sessionConfig.resolveOptions('codex', settings, {}), codexModel: 'm' },
-  ]);
+  assert.deepEqual(
+    app.launches.map((l) => l.spec.options),
+    [
+      { ...sessionConfig.resolveOptions('claude', settings, {}), model: 'm', effort: 'max' },
+      { ...sessionConfig.resolveOptions('codex', settings, {}), codexModel: 'm', codexEffort: 'ultra' },
+      { ...sessionConfig.resolveOptions('codex', settings, {}), codexModel: 'm' },
+    ],
+  );
 });
 
 test('a model that is not only a name is refused', async () => {
@@ -89,13 +121,10 @@ test("OpenCode's model and effort go to its own options, whether OpenCode is cho
   await app.start({ model: 'p/m' }, 'oc');
   const base = sessionConfig.resolveOptions('opencode', SETTINGS, {});
   assert.deepEqual([base.opencodeModel, base.opencodeEffort], ['', ''], "without a choice, OpenCode's own");
-  assert.deepEqual(app.launches.map(l => l.spec.options), [
-    { ...base, opencodeModel: 'openrouter/meta/llama-3', opencodeEffort: 'high' },
-    { ...base, opencodeModel: 'fake/fake' },
-    { ...base, opencodeEffort: 'deep-think_2.5' },
-    base,
-    { ...base, opencodeModel: 'p/m' },
-  ]);
+  assert.deepEqual(
+    app.launches.map((l) => l.spec.options),
+    [{ ...base, opencodeModel: 'openrouter/meta/llama-3', opencodeEffort: 'high' }, { ...base, opencodeModel: 'fake/fake' }, { ...base, opencodeEffort: 'deep-think_2.5' }, base, { ...base, opencodeModel: 'p/m' }],
+  );
 });
 
 test('an OpenCode model that is not "provider/model", or an effort that is not a name, is refused before anything starts', async () => {
@@ -104,8 +133,7 @@ test('an OpenCode model that is not "provider/model", or an effort that is not a
   }
   assert.equal(await createApp().refused({ cli: 'opencode', model: 'gpt-4' }), '"model" must be "provider/model" for opencode.');
   for (const effort of ['', 'high ', '-x', 'a b', '$(id)', 'x'.repeat(65), 'mé']) {
-    assert.equal(await createApp().refused({ cli: 'opencode', model: 'p/m', effort }),
-      '"effort" must be the name of one of the model\'s variants for opencode: letters, digits and . _ -, starting with a letter or a digit.', JSON.stringify(effort));
+    assert.equal(await createApp().refused({ cli: 'opencode', model: 'p/m', effort }), '"effort" must be the name of one of the model\'s variants for opencode: letters, digits and . _ -, starting with a letter or a digit.', JSON.stringify(effort));
   }
 });
 
@@ -126,29 +154,92 @@ test('whether OpenCode has the names is said by the start itself, in its words',
 const LIMIT = 100000;
 
 const PROMPTS = [
-  'Fix the login form', 'Fix\nit', 'logout now', 'Fix.', '42',
+  'Fix the login form',
+  'Fix\nit',
+  'logout now',
+  'Fix.',
+  '42',
   // options
-  '--dangerously-skip-permissions', '-c x', '-', '- fix this\n- and that', '\n--flag', '  --flag', '--', '-p',
+  '--dangerously-skip-permissions',
+  '-c x',
+  '-',
+  '- fix this\n- and that',
+  '\n--flag',
+  '  --flag',
+  '--',
+  '-p',
   // single words, subcommands
-  'logout', 'mcp-server', 'logout \n', ' logout', '\nlogout', '\tlogout\t', 'exec', 'resume',
+  'logout',
+  'mcp-server',
+  'logout \n',
+  ' logout',
+  '\nlogout',
+  '\tlogout\t',
+  'exec',
+  'resume',
   // slash commands, also after white space
-  '/review', '/review --all ', '/plan', ' /plan', '  /plan', '\t/plan', '\n/plan', '\n\n/plan', ' \n\t /config', '\r\n/model', '/ plan',
+  '/review',
+  '/review --all ',
+  '/plan',
+  ' /plan',
+  '  /plan',
+  '\t/plan',
+  '\n/plan',
+  '\n\n/plan',
+  ' \n\t /config',
+  '\r\n/model',
+  '/ plan',
   // other first characters
-  '!ls -la', '#remember this', '@/Users/demo/app/notes.md', '\\/plan', '"/plan"', '`x`', '$(id)', '~/x', '[x]', '{"a":1}',
+  '!ls -la',
+  '#remember this',
+  '@/Users/demo/app/notes.md',
+  '\\/plan',
+  '"/plan"',
+  '`x`',
+  '$(id)',
+  '~/x',
+  '[x]',
+  '{"a":1}',
   // tags
-  '<task>Fix the login</task>', '  \n\t<task>Fix the login</task>', '<environment_context>\nnot really', '<Task>Fix the login</Task>',
-  '<task id="1">Fix the login</task>', 'Fix <task>this</task>',
+  '<task>Fix the login</task>',
+  '  \n\t<task>Fix the login</task>',
+  '<environment_context>\nnot really',
+  '<Task>Fix the login</Task>',
+  '<task id="1">Fix the login</task>',
+  'Fix <task>this</task>',
   // text that already starts with the line
-  'Task:\n/plan', 'Task:\n<task>Fix the login</task>', 'Task: fix it', 'task:\nfix it', 'Task:\n\nTask:\nTwice',
+  'Task:\n/plan',
+  'Task:\n<task>Fix the login</task>',
+  'Task: fix it',
+  'task:\nfix it',
+  'Task:\n\nTask:\nTwice',
   // white space around
-  '  Fix it  ', '\n\nFix it\n\n', 'Fix it \n', '\tFix it\t', 'Fix it\r\n',
+  '  Fix it  ',
+  '\n\nFix it\n\n',
+  'Fix it \n',
+  '\tFix it\t',
+  'Fix it\r\n',
   // Unicode spaces and invisible characters at the start
-  ' /plan', ' /plan', '　/plan', ' /plan', '​/plan', '‍/plan', '⁠/plan', '﻿/plan', '\u202E/plan',
-  '­--flag', '​-c x', ' logout', '​Fix it',
+  ' /plan',
+  ' /plan',
+  '　/plan',
+  ' /plan',
+  '​/plan',
+  '‍/plan',
+  '⁠/plan',
+  '﻿/plan',
+  '\u202E/plan',
+  '­--flag',
+  '​-c x',
+  ' logout',
+  '​Fix it',
   // the limit
-  'x'.repeat(LIMIT), `/${'x'.repeat(LIMIT - 1)}`, `--${'x'.repeat(LIMIT - 2)}`, '\u{1F600}'.repeat(LIMIT),
+  'x'.repeat(LIMIT),
+  `/${'x'.repeat(LIMIT - 1)}`,
+  `--${'x'.repeat(LIMIT - 2)}`,
+  '\u{1F600}'.repeat(LIMIT),
 ];
-const sentFor = prompt => `Task:\n${prompt}`;
+const sentFor = (prompt) => `Task:\n${prompt}`;
 
 test('every prompt reaches the launcher as the fixed line and then exactly what the agent wrote', async () => {
   for (const prompt of PROMPTS) {
@@ -158,13 +249,16 @@ test('every prompt reaches the launcher as the fixed line and then exactly what 
   }
 });
 
-test('the fixed line is the same for all three CLIs, and for the caller\'s own CLI', async () => {
+test("the fixed line is the same for all three CLIs, and for the caller's own CLI", async () => {
   const limits = { agentSessionsMaxChildren: 20, agentSessionsMaxRunning: 50 };
   for (const cli of ['claude', 'codex', 'opencode']) {
     const named = createApp({ settings: limits });
     for (const prompt of ['/plan', '--x', 'logout', '<task>x</task>', ' lead ']) await named.start({ prompt, cli });
-    assert.deepEqual(named.launches.map(l => l.spec.initialPrompt),
-      ['Task:\n/plan', 'Task:\n--x', 'Task:\nlogout', 'Task:\n<task>x</task>', 'Task:\n lead '], cli);
+    assert.deepEqual(
+      named.launches.map((l) => l.spec.initialPrompt),
+      ['Task:\n/plan', 'Task:\n--x', 'Task:\nlogout', 'Task:\n<task>x</task>', 'Task:\n lead '],
+      cli,
+    );
     const own = createApp();
     own.open('same', { runtime: cli });
     await own.start({ prompt: '/plan' }, 'same');
@@ -220,9 +314,14 @@ test('through the real launcher, each CLI gets the prompt as a prompt', async ()
       const sent = sentFor(prompt);
       const opened = [];
       const realLauncher = createSessionLauncher({
-        openTerminal: async (...args) => { opened.push(args); return { ok: true }; },
+        openTerminal: async (...args) => {
+          opened.push(args);
+          return { ok: true };
+        },
         effectiveSettings: () => ({ ...SETTINGS, dangerouslySkipPermissions: true }),
-        sessionConfig, getCachedSession: () => null, activeSessions: new Map(),
+        sessionConfig,
+        getCachedSession: () => null,
+        activeSessions: new Map(),
       });
       const app = createApp();
       await app.start({ cli, prompt });
@@ -231,13 +330,19 @@ test('through the real launcher, each CLI gets the prompt as a prompt', async ()
       const [sessionId, , isNew, options] = opened[0];
       const argv = harness.buildLaunchArgs({ sessionId, isNew, options });
       const label = `${cli} ${JSON.stringify(prompt.slice(0, 40))}`;
-      assert.equal(argv.filter(arg => arg === sent).length, 1, label);
-      assert.ok(argv.every(arg => arg === sent || !arg.includes('Task:\n')), label);
-      assert.ok(!argv.includes('--dangerously-skip-permissions'), 'neither the agent nor the launcher\'s own defaults');
+      assert.equal(argv.filter((arg) => arg === sent).length, 1, label);
+      assert.ok(
+        argv.every((arg) => arg === sent || !arg.includes('Task:\n')),
+        label,
+      );
+      assert.ok(!argv.includes('--dangerously-skip-permissions'), "neither the agent nor the launcher's own defaults");
       assert.equal(argv.includes('--worktree'), cli === 'claude');
       // OpenCode takes its prompt with an option; for the others no option may take it.
-      assert.deepEqual(valuesOf(cli, argv).filter(([option, value]) => option === null || value === sent),
-        [[cli === 'opencode' ? '--prompt' : null, sent]], label);
+      assert.deepEqual(
+        valuesOf(cli, argv).filter(([option, value]) => option === null || value === sent),
+        [[cli === 'opencode' ? '--prompt' : null, sent]],
+        label,
+      );
     }
   }
 });
@@ -269,8 +374,10 @@ test('a Codex session is indexed, and its prompt and answer can be read, whateve
       const row = codex.readSessionFile(file, 'codex/2026/01/01');
       const label = JSON.stringify(prompt.slice(0, 40));
       assert.equal(row?.messageCount, 2, `${label} is indexed, without Codex's own text`);
-      assert.deepEqual(lastMessages((await readViewerEntriesSince(codex, row, 0)).entries, 5, 'codex'),
-        [{ role: 'user', text: sent.trim() }, { role: 'assistant', text: 'It is fixed.' }]);
+      assert.deepEqual(lastMessages((await readViewerEntriesSince(codex, row, 0)).entries, 5, 'codex'), [
+        { role: 'user', text: sent.trim() },
+        { role: 'assistant', text: 'It is fixed.' },
+      ]);
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -285,7 +392,7 @@ const CLI_OFF = {
   opencode: "OpenCode is turned off in Axiboard's settings.",
 };
 
-test('a CLI turned off in Settings is refused, whether it is named or the caller\'s own', async () => {
+test("a CLI turned off in Settings is refused, whether it is named or the caller's own", async () => {
   for (const [cli, error] of Object.entries(CLI_OFF)) {
     const app = createApp();
     app.clisOff.add(cli);
@@ -319,7 +426,10 @@ test('OpenCode turned off says so, also when a model or an effort is given', asy
 test('a CLI turned off while a call waits for its turn is refused', async () => {
   const app = createApp();
   let release;
-  app.beforeOpen = () => new Promise(resolve => { release = resolve; });
+  app.beforeOpen = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
   const first = app.call('lead', 'start_session', { prompt: 'Do the work' });
   const next = app.call('lead', 'start_session', { prompt: 'Do the work', cli: 'codex' });
   await soon();
@@ -334,11 +444,13 @@ test('a CLI turned off while a call waits for its turn is refused', async () => 
 test('a CLI that is refused leaves nothing behind, and the next call works', async () => {
   const app = createApp();
   app.clisOff.add('codex');
-  const [off, on] = await Promise.all(['codex', 'claude'].map(
-    cli => app.call('lead', 'start_session', { prompt: 'Do the work', cli, name: 'dev' })));
+  const [off, on] = await Promise.all(['codex', 'claude'].map((cli) => app.call('lead', 'start_session', { prompt: 'Do the work', cli, name: 'dev' })));
   assert.deepEqual(off, { ok: false, error: CLI_OFF.codex });
   assert.equal(on.value?.name, 'dev', 'the name is still free');
-  assert.deepEqual(app.launches.map(l => l.spec.runtime), ['claude']);
+  assert.deepEqual(
+    app.launches.map((l) => l.spec.runtime),
+    ['claude'],
+  );
 
   const alone = createApp();
   alone.clisOff.add('codex');
@@ -354,8 +466,11 @@ test('a running session can still be read, waited for and stopped when its CLI i
   app.member('child', 'dev', 'lead', { runtime: 'codex' });
   app.clisOff.add('codex').add('claude');
   for (const [tool, args] of [
-    ['list_sessions', {}], ['read_session', { sessionId: 'child' }],
-    ['wait_for_sessions', { sessionIds: ['child'] }], ['stop_session', { sessionId: 'child' }],
-  ]) assert.equal((await app.call('lead', tool, args)).ok, true, tool);
+    ['list_sessions', {}],
+    ['read_session', { sessionId: 'child' }],
+    ['wait_for_sessions', { sessionIds: ['child'] }],
+    ['stop_session', { sessionId: 'child' }],
+  ])
+    assert.equal((await app.call('lead', tool, args)).ok, true, tool);
   assert.deepEqual(app.stops, ['child']);
 });

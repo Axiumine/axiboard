@@ -21,21 +21,25 @@ const ALWAYS_THERE: ReadonlySet<CatalogTabKey> = new Set(['application', 'notifi
 export function settingsTabs(caps: { global: boolean; knowledge: boolean; improver: boolean }, info?: GlobalSettingsInfo): readonly { key: PhoneSettingsTab; label: string }[] {
   const shown = (key: string) => {
     switch (key) {
-      case 'computer': return true;
+      case 'computer':
+        return true;
       case 'application':
       case 'notifications':
       case 'features':
       case 'agents':
       case 'voice':
-      case 'editor': return caps.global && (info ? hasRows(key, info) : ALWAYS_THERE.has(key));
-      case 'knowledge': return caps.knowledge;
-      case 'improver': return caps.improver;
-      default: return false;
+      case 'editor':
+        return caps.global && (info ? hasRows(key, info) : ALWAYS_THERE.has(key));
+      case 'knowledge':
+        return caps.knowledge;
+      case 'improver':
+        return caps.improver;
+      default:
+        return false;
     }
   };
   return PHONE_TABS.filter((t) => shown(t.key)) as { key: PhoneSettingsTab; label: string }[];
 }
 
 /** Whether the tab has a control to draw with these settings. */
-const hasRows = (tab: CatalogTabKey, info: GlobalSettingsInfo): boolean =>
-  fieldsFor(tab).some(({ fields }) => fields.some((f) => isFieldShown(f, info.values) && computerHas(f, info)));
+const hasRows = (tab: CatalogTabKey, info: GlobalSettingsInfo): boolean => fieldsFor(tab).some(({ fields }) => fields.some((f) => isFieldShown(f, info.values) && computerHas(f, info)));

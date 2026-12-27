@@ -14,7 +14,9 @@ export function GitlabIssuesView({ ctl: tab, repo, target }: Readonly<SubviewPro
   const issues = issuesController(tab.project, repo.path);
   const { remote, host, path } = target;
   useSyncExternalStore(issues.subscribe, issues.getVersion);
-  useEffect(() => { void issues.open({ remote, host, path }); }, [issues, remote, host, path]);
+  useEffect(() => {
+    void issues.open({ remote, host, path });
+  }, [issues, remote, host, path]);
   const { view } = issues.data;
   const here = { remote, host, path };
   if (view.kind === 'issue') return <IssuePage ctl={issues} repo={repo} target={here} number={view.number} />;

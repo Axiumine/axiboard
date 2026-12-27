@@ -53,15 +53,20 @@ const grown = ({ x, y, width, height }: Area, by: number): Area => ({ x: x - by,
 /** What the shape of a mark covers; null for a label, which is words alone. */
 function shapeArea(mark: Mark): Area | null {
   switch (mark.kind) {
-    case 'circle': return grown(around(mark.at, mark.radius), EDGE);
-    case 'box': return grown(mark.area, EDGE);
+    case 'circle':
+      return grown(around(mark.at, mark.radius), EDGE);
+    case 'box':
+      return grown(mark.area, EDGE);
     case 'arrow': {
       const [x, y] = [Math.min(mark.from.x, mark.to.x), Math.min(mark.from.y, mark.to.y)];
       return grown({ x, y, width: Math.abs(mark.from.x - mark.to.x), height: Math.abs(mark.from.y - mark.to.y) }, HEAD);
     }
-    case 'pointer': return grown(around(mark.at, { width: 11, height: 11 }), EDGE);
-    case 'step': return grown(around(mark.at, { width: 14, height: 14 }), EDGE);
-    case 'label': return null;
+    case 'pointer':
+      return grown(around(mark.at, { width: 11, height: 11 }), EDGE);
+    case 'step':
+      return grown(around(mark.at, { width: 14, height: 14 }), EDGE);
+    case 'label':
+      return null;
   }
 }
 
@@ -71,12 +76,18 @@ export const hasRoom = ({ width, height }: Area): boolean => width >= LEAST.widt
 /** Where the words of a mark begin: beside its shape, never on it. */
 function besideOf(mark: Mark): Point {
   switch (mark.kind) {
-    case 'circle': return { x: mark.at.x, y: mark.at.y + mark.radius.height + 8 };
-    case 'box': return { x: mark.area.x, y: mark.area.y + mark.area.height + 8 };
-    case 'arrow': return { x: mark.from.x, y: mark.from.y + 8 };
-    case 'pointer': return { x: mark.at.x + 16, y: mark.at.y + 8 };
-    case 'step': return { x: mark.at.x + 20, y: mark.at.y - 12 };
-    case 'label': return mark.at;
+    case 'circle':
+      return { x: mark.at.x, y: mark.at.y + mark.radius.height + 8 };
+    case 'box':
+      return { x: mark.area.x, y: mark.area.y + mark.area.height + 8 };
+    case 'arrow':
+      return { x: mark.from.x, y: mark.from.y + 8 };
+    case 'pointer':
+      return { x: mark.at.x + 16, y: mark.at.y + 8 };
+    case 'step':
+      return { x: mark.at.x + 20, y: mark.at.y - 12 };
+    case 'label':
+      return mark.at;
   }
 }
 
@@ -87,7 +98,10 @@ export function wordsArea(mark: Mark, about: Area): Area {
   const width = Math.min(WORDS.sides + (mark.text ?? '').length * WORDS.letter, WORDS.most, about.width - MARGIN * 2);
   const { x, y } = besideOf(mark);
   return {
-    x: between(x, about.x + MARGIN, about.x + about.width - MARGIN - width), y: between(y, about.y + MARGIN, about.y + about.height - MARGIN - WORDS.height), width, height: WORDS.height,
+    x: between(x, about.x + MARGIN, about.x + about.width - MARGIN - width),
+    y: between(y, about.y + MARGIN, about.y + about.height - MARGIN - WORDS.height),
+    width,
+    height: WORDS.height,
   };
 }
 
@@ -103,6 +117,6 @@ export function tagArea(about: Area, tag: string): Area {
 /** All that a drawing covers. */
 export function extentsOf(drawing: ShownDrawing): Area[] {
   const { about, marks } = drawing;
-  const covered = marks.flatMap(mark => [shapeArea(mark), mark.text ? wordsArea(mark, about) : null]);
-  return [...covered.filter(area => area !== null), tagArea(about, tagOf(drawing))];
+  const covered = marks.flatMap((mark) => [shapeArea(mark), mark.text ? wordsArea(mark, about) : null]);
+  return [...covered.filter((area) => area !== null), tagArea(about, tagOf(drawing))];
 }

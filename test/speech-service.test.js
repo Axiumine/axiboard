@@ -14,15 +14,24 @@ const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
 
 const [QWEN, PARAKEET] = ENGINES;
-const tick = () => new Promise((resolve) => { setImmediate(resolve); });
+const tick = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech' } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-service-'));
-  t.after(() => { fs.rmSync(dataDir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
   const models = path.join(dataDir, 'speech-models');
   fs.mkdirSync(models);
   // Files of the right size and nothing in them: they take no room on the disk.
-  const put = (file) => { const at = path.join(models, storedName(file)); fs.writeFileSync(at, ''); fs.truncateSync(at, file.bytes); };
+  const put = (file) => {
+    const at = path.join(models, storedName(file));
+    fs.writeFileSync(at, '');
+    fs.truncateSync(at, file.bytes);
+  };
   for (const engine of installed) for (const file of [VOICE_DETECTOR, engine.file]) put(file);
   const beside = otherAppIn(path.join(dataDir, 'other'));
   other(beside);
@@ -31,28 +40,52 @@ function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], pla
   const settings = { chosen, language };
   let changes = 0;
   const speech = createSpeech({
-    dataDir, platform, arch, otherApps: [beside.app], coreMlProgram, preparedModels: path.join(dataDir, 'prepared'),
+    dataDir,
+    platform,
+    arch,
+    otherApps: [beside.app],
+    coreMlProgram,
+    preparedModels: path.join(dataDir, 'prepared'),
     utilityProcess: {
       fork: (...args) => {
         const child = new FakeChild();
         const post = child.postMessage.bind(child);
         child.postMessage = (message) => {
           post(message);
-          if (message.type === 'probe') queueMicrotask(() => { child.answer(gpu === null ? { type: 'unusable', message: 'no library' } : { type: 'probed', gpu }); });
+          if (message.type === 'probe')
+            queueMicrotask(() => {
+              child.answer(gpu === null ? { type: 'unusable', message: 'no library' } : { type: 'probed', gpu });
+            });
         };
         children.push(child);
         forks.push(args);
         return child;
       },
     },
-    fetchImpl: async () => { throw new Error('no network in the tests'); },
-    chosenEngine: () => settings.chosen, language: () => settings.language, projectNames: () => projects,
-    onChange: () => { changes += 1; },
+    fetchImpl: async () => {
+      throw new Error('no network in the tests');
+    },
+    chosenEngine: () => settings.chosen,
+    language: () => settings.language,
+    projectNames: () => projects,
+    onChange: () => {
+      changes += 1;
+    },
   });
-  t.after(() => { speech.dispose(); });
+  t.after(() => {
+    speech.dispose();
+  });
   const open = (mode = 'dictation') => {
     const events = [];
-    return { events, microphone: speech.open({ mode, onEvent: (event) => { events.push(event); } }) };
+    return {
+      events,
+      microphone: speech.open({
+        mode,
+        onEvent: (event) => {
+          events.push(event);
+        },
+      }),
+    };
   };
   return { speech, children, forks, settings, models, open, beside, changes: () => changes, sent: (type) => children.flatMap((child) => child.sent).filter((message) => message.type === type) };
 }
@@ -73,7 +106,10 @@ test('dictation is opened, fed and closed, and its close brings the text', async
   child.answer({ type: 'text', stream, text: 'Apri il piano', from: 0 });
   child.answer({ type: 'closed', stream, text: 'Apri il piano' });
   assert.equal(await text, 'Apri il piano');
-  assert.deepEqual(events, [{ type: 'voice', speaking: true }, { type: 'text', text: 'Apri il piano', startedAt: events[1].startedAt }]);
+  assert.deepEqual(events, [
+    { type: 'voice', speaking: true },
+    { type: 'text', text: 'Apri il piano', startedAt: events[1].startedAt },
+  ]);
   const [[file, args, options]] = forks;
   assert.match(file, /speech-engine\.(ts|js)$/);
   assert.deepEqual([args, options], [[], { serviceName: 'Axiboard Dictation', stdio: 'ignore' }]);
@@ -123,7 +159,10 @@ test('an engine that is not on the computer is told at once, to whoever opened a
   const { microphone, events } = open();
   microphone.push(new Float32Array(10));
   await assert.rejects(microphone.close(), { code: 'no-model', message: /Qwen3-ASR 1.7B is not on this computer/ });
-  assert.deepEqual(events.map(({ type, code }) => [type, code]), [['failed', 'no-model']]);
+  assert.deepEqual(
+    events.map(({ type, code }) => [type, code]),
+    [['failed', 'no-model']],
+  );
   assert.deepEqual(sent('load'), []);
 });
 
@@ -148,7 +187,10 @@ test('a dictation that is cancelled says nothing more, before it began and after
   const early = open();
   early.microphone.cancel();
   await tick();
-  assert.deepEqual(sent('drop').map((message) => message.stream), [1]);
+  assert.deepEqual(
+    sent('drop').map((message) => message.stream),
+    [1],
+  );
   const { microphone, events } = open();
   await tick();
   microphone.cancel();
@@ -172,13 +214,21 @@ test('the list has what to show of each engine, and which one is in use', async 
   const { speech, settings } = setUp(t, { installed: [PARAKEET] });
   const { unavailable, engines } = await speech.status();
   assert.equal(unavailable, null);
-  assert.deepEqual(engines.map((engine) => [engine.id, engine.state, engine.isBest, engine.isUsed]), [
-    [QWEN.id, 'missing', true, true], [PARAKEET.id, 'ready', false, false], ['nemotron-3.5-asr', 'missing', false, false],
-  ]);
+  assert.deepEqual(
+    engines.map((engine) => [engine.id, engine.state, engine.isBest, engine.isUsed]),
+    [
+      [QWEN.id, 'missing', true, true],
+      [PARAKEET.id, 'ready', false, false],
+      ['nemotron-3.5-asr', 'missing', false, false],
+    ],
+  );
   assert.equal(engines[0].name, 'Qwen3-ASR 1.7B');
   assert.equal(engines[0].license.name, 'Apache-2.0');
   settings.chosen = PARAKEET.id;
-  assert.deepEqual((await speech.status()).engines.map((engine) => engine.isUsed), [false, true, false]);
+  assert.deepEqual(
+    (await speech.status()).engines.map((engine) => engine.isUsed),
+    [false, true, false],
+  );
 });
 
 test('on Windows for Arm there is no dictation, and nothing is started to find it out', async (t) => {
@@ -223,11 +273,29 @@ test('an engine that does not load is checked, and a damaged one is to be downlo
   open();
   await tick();
   children[0].answer({ type: 'unusable', message: 'not a model' });
-  while (fs.existsSync(path.join(models, storedName(small)))) await new Promise((resolve) => { setTimeout(resolve, 20); });
+  while (fs.existsSync(path.join(models, storedName(small))))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
   while (changes() === 0) await tick();
   const status = (await speech.status()).engines.find((engine) => engine.id === PARAKEET.id);
   assert.equal(status.error.code, 'damaged');
   assert.notEqual(status.state, 'ready');
+});
+
+test('an engine that does not load and cannot be read to be checked is left where it is, and that is said', async (t) => {
+  const warned = [];
+  t.mock.method(console, 'warn', (line) => warned.push(line));
+  t.mock.method(fs, 'createReadStream', () => {
+    throw new Error('EIO: i/o error, read');
+  });
+  const { open, children, models } = setUp(t, { chosen: PARAKEET.id });
+  open();
+  await tick();
+  children[0].answer({ type: 'unusable', message: 'not a model' });
+  while (warned.length === 0) await tick();
+  assert.deepEqual(warned, ['[speech] could not check the engine: EIO: i/o error, read']);
+  assert.ok(fs.existsSync(path.join(models, storedName(PARAKEET.file))));
 });
 
 test('downloads go through, and are cancelled', async (t) => {
@@ -273,7 +341,9 @@ test('who only looks is told what is on the disk and which engine is used, and n
 });
 
 const V3 = 'fluidvoice-parakeet-v3';
-const withV3 = ({ putModel }) => { putModel('parakeet-tdt-0.6b-v3-coreml'); };
+const withV3 = ({ putModel }) => {
+  putModel('parakeet-tdt-0.6b-v3-coreml');
+};
 
 test('a Core ML model that another app has is run where it is, by the program made for it', async (t) => {
   const { open, sent, beside, speech } = setUp(t, { chosen: V3, other: withV3 });
@@ -302,9 +372,19 @@ test('what macOS made ready for that program is in the list once it is there', a
 });
 
 test('where nothing runs them, Core ML models are not offered, and the files of the catalog are', async (t) => {
-  const { speech, open, sent, beside } = setUp(t, { installed: [PARAKEET], coreMlProgram: null, other: (app) => { withV3(app); app.putFile(QWEN.file.name, QWEN.file.bytes); } });
+  const { speech, open, sent, beside } = setUp(t, {
+    installed: [PARAKEET],
+    coreMlProgram: null,
+    other: (app) => {
+      withV3(app);
+      app.putFile(QWEN.file.name, QWEN.file.bytes);
+    },
+  });
   const { engines } = await speech.status();
-  assert.deepEqual(engines.map(({ id }) => id), ENGINES.map(({ id }) => id));
+  assert.deepEqual(
+    engines.map(({ id }) => id),
+    ENGINES.map(({ id }) => id),
+  );
   open();
   await tick();
   const [load] = sent('load');
@@ -314,7 +394,9 @@ test('where nothing runs them, Core ML models are not offered, and the files of 
 test('without another app there is nothing of one', async (t) => {
   const { speech } = setUp(t);
   const alone = createSpeech({ ...speech.deps, otherApps: undefined, preparedModels: undefined });
-  t.after(() => { alone.dispose(); });
+  t.after(() => {
+    alone.dispose();
+  });
   assert.equal((await alone.status()).prepared, null);
   assert.equal(alone.atRest().engines.length, ENGINES.length);
 });

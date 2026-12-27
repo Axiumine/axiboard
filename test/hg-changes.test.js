@@ -15,7 +15,13 @@ const chosen = (repo) => [...hgChosen(repo)].sort();
 /** A Trash that only removes, and remembers. */
 const bin = () => {
   const taken = [];
-  return { taken, trash: async (abs) => { taken.push(path.basename(abs)); fs.rmSync(abs); } };
+  return {
+    taken,
+    trash: async (abs) => {
+      taken.push(path.basename(abs));
+      fs.rmSync(abs);
+    },
+  };
 };
 
 test('files and folders are chosen for the next commit and taken out of it', { skip: fx.skip }, async (t) => {
@@ -102,8 +108,13 @@ test('what the Trash refuses is reported and left as it is', { skip: fx.skip }, 
   };
   const result = await discardFiles(repo, null, { trash });
   assert.deepEqual(result, {
-    restored: 0, trashed: 1, left: [],
-    failed: [{ path: 'forgot', error: 'no Trash' }, { path: 'd/new', error: 'no Trash' }],
+    restored: 0,
+    trashed: 1,
+    left: [],
+    failed: [
+      { path: 'forgot', error: 'no Trash' },
+      { path: 'd/new', error: 'no Trash' },
+    ],
   });
   assert.equal(fx.read(repo, 'forgot'), 'edited\n');
 });

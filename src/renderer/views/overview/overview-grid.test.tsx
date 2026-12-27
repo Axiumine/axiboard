@@ -5,9 +5,7 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { deferred, query } from '../../../../testing/test-dom';
-import {
-  button, compose, inSight, isWatched, key, layoutOf, main, newProject, page, pass, places, press, resize, says, setUp, show, showApp, slot, tearDown,
-} from '../../../../testing/overview-grid-kit';
+import { button, compose, inSight, isWatched, key, layoutOf, main, newProject, page, pass, places, press, resize, says, setUp, show, showApp, slot, tearDown } from '../../../../testing/overview-grid-kit';
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Placed } from '../../../../shared/src/overview/types';
 import type { OverviewLayoutDto } from '../../../../shared/src/remote/dto-overview';
@@ -18,7 +16,13 @@ import type * as Card from './WidgetCard';
 const drawn = vi.hoisted(() => vi.fn<(id: string) => void>());
 vi.mock('./WidgetCard', async (original) => {
   const real = await original<typeof Card>();
-  return { ...real, WidgetCard: (props: Parameters<typeof real.WidgetCard>[0]) => { drawn(props.def.id); return <real.WidgetCard {...props} />; } };
+  return {
+    ...real,
+    WidgetCard: (props: Parameters<typeof real.WidgetCard>[0]) => {
+      drawn(props.def.id);
+      return <real.WidgetCard {...props} />;
+    },
+  };
 });
 
 const ITEMS: readonly Placed[] = [
@@ -32,7 +36,7 @@ beforeEach(setUp);
 afterEach(tearDown);
 
 const card = (id: string): HTMLElement => query(document, `[data-widget="${id}"]`);
-const cards = (): string[] => [...document.querySelectorAll('[data-widget]')].map(one => one.getAttribute('data-widget') ?? '');
+const cards = (): string[] => [...document.querySelectorAll('[data-widget]')].map((one) => one.getAttribute('data-widget') ?? '');
 const placeOf = (id: string): string[] => [card(id).style.gridColumn, card(id).style.gridRow];
 const shape = (): string => query(document, '.ov-w-grid').className;
 const byName = (a: string, b: string): number => a.localeCompare(b);
@@ -86,7 +90,13 @@ describe('its layout', () => {
   });
 
   test('a widget of a newer version is not drawn, and leaves no hole', async () => {
-    await show(newProject(), layoutOf([{ id: 'from-the-future', x: 0, y: 0, w: 12, h: 5 }, { id: 'plan', x: 0, y: 5, w: 4, h: 3 }]));
+    await show(
+      newProject(),
+      layoutOf([
+        { id: 'from-the-future', x: 0, y: 0, w: 12, h: 5 },
+        { id: 'plan', x: 0, y: 5, w: 4, h: 3 },
+      ]),
+    );
     expect(cards()).toEqual(['plan']);
     expect(placeOf('plan')).toEqual(['1 / span 4', '1 / span 3']);
   });
@@ -310,7 +320,12 @@ describe('what is drawn again', () => {
   });
 
   test('is only the one that has another height, while the Overview is composed', async () => {
-    await compose(layoutOf([{ id: 'needs', x: 0, y: 0, w: 4, h: 6 }, { id: 'todos', x: 4, y: 0, w: 4, h: 6 }]));
+    await compose(
+      layoutOf([
+        { id: 'needs', x: 0, y: 0, w: 4, h: 6 },
+        { id: 'todos', x: 4, y: 0, w: 4, h: 6 },
+      ]),
+    );
     slot('needs').focus();
     draws();
     key('ArrowRight');
@@ -333,9 +348,13 @@ describe('to its editor and back', () => {
   test('its command starts it on a page that is there, and only for its project', async () => {
     const project = newProject();
     await show(project, layoutOf(ITEMS));
-    act(() => { askEdit('another project'); });
+    act(() => {
+      askEdit('another project');
+    });
     expect(screen.queryByRole('region', { name: 'Edit overview' })).toBeNull();
-    act(() => { askEdit(project.id); });
+    act(() => {
+      askEdit(project.id);
+    });
     expect(screen.getByRole('region', { name: 'Edit overview' })).toBeVisible();
   });
 
@@ -343,7 +362,9 @@ describe('to its editor and back', () => {
     const { project } = await compose(layoutOf(ITEMS));
     slot('plan').focus();
     key('Delete');
-    act(() => { askEdit(project.id); });
+    act(() => {
+      askEdit(project.id);
+    });
     expect(Object.keys(places())).toEqual(['needs', 'quicktodo', 'todos']);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

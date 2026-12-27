@@ -30,7 +30,7 @@ function isLightTheme(type: string | undefined): boolean {
 const openExternal = (url: string) => window.api?.openExternal(url);
 
 /** What OpenUI reports that stops, or spoils, the UI: its warnings (a UI that still renders) are left out. */
-const failures = (errors: OpenUIError[]): OpenUIError[] => errors.filter(error => error.severity !== 'warning');
+const failures = (errors: OpenUIError[]): OpenUIError[] => errors.filter((error) => error.severity !== 'warning');
 
 /** OpenUI's messages list every component of the library: the first part says what is wrong. */
 const clip = (text: string, max = 240): string => (text.length > max ? `${text.slice(0, max).trimEnd()}…` : text);
@@ -56,11 +56,14 @@ export default function GenUiRenderer({ source, onSend, className, onOpenUrl = o
 
   const onError = useCallback((next: OpenUIError[]) => {
     const found = failures(next);
-    setErrors(previous => (previous.length === 0 && found.length === 0 ? previous : found));
+    setErrors((previous) => (previous.length === 0 && found.length === 0 ? previous : found));
   }, []);
-  const onAction = useCallback((event: GenUiActionEvent) => {
-    handleGenUiAction(event, { onSend, openExternal: onOpenUrl });
-  }, [onSend, onOpenUrl]);
+  const onAction = useCallback(
+    (event: GenUiActionEvent) => {
+      handleGenUiAction(event, { onSend, openExternal: onOpenUrl });
+    },
+    [onSend, onOpenUrl],
+  );
 
   const classes = useMemo(() => ['genui-root', className].filter(Boolean).join(' '), [className]);
   const failed = errors.length > 0;
@@ -74,7 +77,9 @@ export default function GenUiRenderer({ source, onSend, className, onOpenUrl = o
           <div className="genui-error" role="alert">
             <div className="genui-error-head">
               <span className="genui-error-title">This interface has problems</span>
-              <button type="button" className="genui-source-toggle" aria-pressed={showSource} onClick={() => setShowSource(shown => !shown)}>Source</button>
+              <button type="button" className="genui-source-toggle" aria-pressed={showSource} onClick={() => setShowSource((shown) => !shown)}>
+                Source
+              </button>
             </div>
             <ErrorList errors={errors} />
             {showSource ? <pre className="genui-source">{source}</pre> : null}

@@ -24,7 +24,8 @@ export interface StepsNow {
 }
 
 const sentences = ({ goal, risks, touches, alternatives, questions }: PlanContent): string[] => [goal, ...risks, ...touches, ...alternatives, ...questions];
-const without = (all: readonly string[], some: readonly string[]): string[] => all.filter(each => !some.includes(each));
+const without = (all: readonly string[], some: readonly string[]): string[] => all.filter((each) => !some.includes(each));
+const textOf = ({ text }: PlanStep): string => text;
 /** All that the user reads of a step. */
 const saysOf = ({ text, apps, sessions }: PlanStep): string => JSON.stringify([text, apps, sessions.map(({ details }) => details)]);
 
@@ -42,8 +43,16 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
     const isYours = now.isYours(plan, step.id);
     const started = now.startedFor(key);
     return {
-      id: step.id, text: step.text, marks: step.marks, apps: step.apps, never: neverOf(step.apps), state, isYours, isNew: had !== undefined && !had.includes(saysOf(step)),
-      note: now.noteOf(key) || (isYours ? noteOn(plan, step, whyNoScreen) : ''), where: isYours ? now.whereOf(step.id) : null,
+      id: step.id,
+      text: step.text,
+      marks: step.marks,
+      apps: step.apps,
+      never: neverOf(step.apps),
+      state,
+      isYours,
+      isNew: had !== undefined && !had.includes(saysOf(step)),
+      note: now.noteOf(key) || (isYours ? noteOn(plan, step, whyNoScreen) : ''),
+      where: isYours ? now.whereOf(step.id) : null,
       sessions: step.sessions.map(({ details }, index) => {
         const sessionId = started[index]?.sessionId ?? null;
         return { details, sessionId, state: sessionId && now.stateOf(sessionId) };
@@ -51,11 +60,24 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
     };
   };
   const { id, revision, hash, state, mode, answers, expiresAt } = plan;
-  const texts = content.steps.map(({ text }) => text);
+  const texts = content.steps.map(textOf);
   return {
-    id, revision, hash, state, mode, answers, expiresAt, whyNoScreen, goal: content.goal, steps: content.steps.map(stepOf),
-    risks: content.risks, touches: content.touches, alternatives: content.alternatives, questions: content.questions,
-    added: before ? without(sentences(content), sentences(before)) : [], gone: before ? without(before.steps.map(({ text }) => text), texts) : [],
+    id,
+    revision,
+    hash,
+    state,
+    mode,
+    answers,
+    expiresAt,
+    whyNoScreen,
+    goal: content.goal,
+    steps: content.steps.map(stepOf),
+    risks: content.risks,
+    touches: content.touches,
+    alternatives: content.alternatives,
+    questions: content.questions,
+    added: before ? without(sentences(content), sentences(before)) : [],
+    gone: before ? without(before.steps.map(textOf), texts) : [],
   };
 }
 

@@ -8,5 +8,4 @@ import type { NativeHands } from './native';
 import { Win32Hands, type Win32HandsOptions } from './win32-hands';
 import { X11Hands, type X11HandsOptions } from './x11-hands';
 
-export const handsOf = (platform: NodeJS.Platform, koffi: NativeCalls, options: X11HandsOptions & Win32HandsOptions): NativeHands =>
-  platform === 'win32' ? new Win32Hands(koffi, options) : new X11Hands(koffi, options);
+export const handsOf = (platform: NodeJS.Platform, koffi: NativeCalls, options: X11HandsOptions & Win32HandsOptions): NativeHands => (platform === 'win32' ? new Win32Hands(koffi, options) : new X11Hands(koffi, options));

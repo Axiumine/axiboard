@@ -6,7 +6,12 @@
 
 import { readHg } from './hg-exec';
 
-interface DagNode { rev: number; hash: string; time: number; parents: DagNode[] }
+interface DagNode {
+  rev: number;
+  hash: string;
+  time: number;
+  parents: DagNode[];
+}
 
 interface Queue {
   push(node: DagNode): void;
@@ -89,7 +94,7 @@ function childCounts(set: ReadonlySet<DagNode>): Map<DagNode, number> {
 function ordered(set: ReadonlySet<DagNode>, order: string, want: number): DagNode[] {
   const waiting = childCounts(set);
   // A plain array is a stack: the line of the last parent pushed is followed to its end first.
-  const ready: Queue = order === 'topo' ? [] as DagNode[] : dateQueue();
+  const ready: Queue = order === 'topo' ? ([] as DagNode[]) : dateQueue();
   for (const node of [...set].filter((one) => !waiting.has(one)).sort((a, b) => a.rev - b.rev)) ready.push(node);
   const out: DagNode[] = [];
   for (let node = ready.pop(); node && out.length < want; node = ready.pop()) {

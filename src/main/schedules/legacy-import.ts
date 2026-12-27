@@ -29,20 +29,26 @@ interface ImportContext {
 
 /** Preserve the old runner's options without inheriting new folder defaults. */
 function legacyScheduleConfig(cli: Record<string, unknown> = {}) {
-  return normalizeByCli({ claude: {
-    permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
-    allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
-    appendSystemPrompt: cli['append-system-prompt'] || '',
-    addDirs: cli['add-dirs'] || '',
-    dangerouslySkipPermissions: false,
-    worktree: false, worktreeName: '', chrome: false, mcpEmulation: false,
-    preLaunchCmd: '', customArgs: '',
-    // The old runner passed --model. Effort did not exist, so it is pinned
-    // unset rather than picking up a folder default the old run never had.
-    model: cli.model || '',
-    effort: '',
-    // Budget is deliberately omitted from legacy migration.
-  } });
+  return normalizeByCli({
+    claude: {
+      permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
+      allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
+      appendSystemPrompt: cli['append-system-prompt'] || '',
+      addDirs: cli['add-dirs'] || '',
+      dangerouslySkipPermissions: false,
+      worktree: false,
+      worktreeName: '',
+      chrome: false,
+      mcpEmulation: false,
+      preLaunchCmd: '',
+      customArgs: '',
+      // The old runner passed --model. Effort did not exist, so it is pinned
+      // unset rather than picking up a folder default the old run never had.
+      model: cli.model || '',
+      effort: '',
+      // Budget is deliberately omitted from legacy migration.
+    },
+  });
 }
 
 function legacyTiming(cron: unknown) {
@@ -56,10 +62,15 @@ function legacyRow(file: ScannedSchedule & { filePath: string; projectPath: stri
   return {
     id: crypto.randomUUID(),
     name: file.name || path.basename(file.filePath, '.md').replace(/^schedule-/, ''),
-    projectId: null, trackId: null, cwd: file.projectPath,
+    projectId: null,
+    trackId: null,
+    cwd: file.projectPath,
     prompt: `Run the scheduled task defined in ${file.filePath}. Read that file and follow its instructions.`,
     ...legacyTiming(file.cron),
-    cli: 'claude', sessionConfig: config, enabled: false, catchUp: false,
+    cli: 'claude',
+    sessionConfig: config,
+    enabled: false,
+    catchUp: false,
     sourceFile: file.filePath,
     created: new Date().toISOString(),
   };

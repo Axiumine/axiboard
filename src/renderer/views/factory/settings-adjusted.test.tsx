@@ -39,7 +39,11 @@ describe('adjustedFields', () => {
   });
 
   test('hours that are not whole hours of the day come back as any time', () => {
-    for (const [from, to, text] of [[9, 24, 'Hours 9-24 to any time'], [-1, 18, 'Hours -1-18 to any time'], [9.5, 18, 'Hours 9.5-18 to any time']] as const) {
+    for (const [from, to, text] of [
+      [9, 24, 'Hours 9-24 to any time'],
+      [-1, 18, 'Hours -1-18 to any time'],
+      [9.5, 18, 'Hours 9.5-18 to any time'],
+    ] as const) {
       const patch: Partial<FactorySettings> = { hours: { from, to } };
       expect(adjustedFields(patch, answer(patch))).toEqual([text]);
     }

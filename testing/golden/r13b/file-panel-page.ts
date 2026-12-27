@@ -131,11 +131,7 @@ export const PAGE_LEXICAL = ['sessionMap', 'openSessions', 'pendingSessions', 'I
 
 // --- Driving the page ---
 
-export async function playScenario(
-  env: Env,
-  scenario: Scenario,
-  normalize: (element: unknown) => string,
-): Promise<unknown[]> {
+export async function playScenario(env: Env, scenario: Scenario, normalize: (element: unknown) => string): Promise<unknown[]> {
   const steps: unknown[] = [];
   const win = env.window;
   const page = (code: string): unknown => evaluate(win, code);
@@ -156,7 +152,9 @@ export async function playScenario(
       await env.settle();
       return result;
     },
-    start(name, ...args) { return Promise.resolve(fn(name)(...args)); },
+    start(name, ...args) {
+      return Promise.resolve(fn(name)(...args));
+    },
     snap(label, extra) {
       const area = element(env.document.getElementById('terminal-area'));
       steps.push({
@@ -167,21 +165,27 @@ export async function playScenario(
         log: log(),
         storage: storage(),
         console: env.console.splice(0),
-        errors: env.errors.splice(0).map(error => String(error.message).slice(0, 200)),
+        errors: env.errors.splice(0).map((error) => String(error.message).slice(0, 200)),
         extra: extra ?? null,
       });
     },
-    record(label, value) { steps.push({ label, value: copyOf(value) }); },
+    record(label, value) {
+      steps.push({ label, value: copyOf(value) });
+    },
     page,
     viewer(sessionId, filePath) {
       const panel = page(`(filePanelState.get(${JSON.stringify(sessionId)}).editors.find(${JSON.stringify(filePath)}) || {}).panel || null`);
       return jsonOrNull(panel);
     },
-    lastDiffView() { return editableView(page('__views[__views.length - 1]')); },
-    answer(method, result) { env.fake.setResult(method, result); },
+    lastDiffView() {
+      return editableView(page('__views[__views.length - 1]'));
+    },
+    answer(method, result) {
+      env.fake.setResult(method, result);
+    },
   };
   await scenario.run(h);
   await env.settle();
-  steps.push({ label: 'end', calls: env.fake.take(), log: log(), storage: storage(), console: env.console.splice(0), errors: env.errors.splice(0).map(error => String(error.message).slice(0, 200)) });
+  steps.push({ label: 'end', calls: env.fake.take(), log: log(), storage: storage(), console: env.console.splice(0), errors: env.errors.splice(0).map((error) => String(error.message).slice(0, 200)) });
   return steps;
 }

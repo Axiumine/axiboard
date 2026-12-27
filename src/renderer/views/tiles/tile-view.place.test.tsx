@@ -24,10 +24,7 @@ vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenar
 
 import { app, openSessions } from '../../app/shell/state';
 import { addSession, fns, resetWorld } from './tile-view.scenarios';
-import {
-  TILE_ICONS, isTileFocusKey, moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, syncTileLayout, tileDropTargetAt, tileRectOf,
-  tileState, tileStore, tileTargetRect,
-} from './tile-view';
+import { TILE_ICONS, isTileFocusKey, moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, syncTileLayout, tileDropTargetAt, tileRectOf, tileState, tileStore, tileTargetRect } from './tile-view';
 import * as view from './tile-view';
 import type { TileNode } from './tile-layout-model';
 import { must } from '../../../../testing/must';
@@ -49,8 +46,12 @@ function four(): void {
 }
 const keyEvent = (init: KeyboardEventInit): KeyboardEvent => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
 
-beforeEach(() => { resetWorld(view); });
-afterEach(() => { vi.unstubAllGlobals(); });
+beforeEach(() => {
+  resetWorld(view);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('the icons of the split', () => {
   it('draw at 12 pixels unless told another size', () => {
@@ -188,7 +189,7 @@ describe('where a drag would drop', () => {
     expect(tileDropTargetAt(inside)).toBeNull();
   });
 
-  it('on a session shown alone: the session and its terminal\'s rect', () => {
+  it("on a session shown alone: the session and its terminal's rect", () => {
     const entry = addSession('Solo', { visible: true });
     laidOut(entry.element, 500, 300);
     app.activeSessionId = 'Solo';

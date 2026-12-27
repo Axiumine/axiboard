@@ -9,7 +9,9 @@ vi.mock('../../genui/GenUiView', () => ({
   GenUiView: ({ source, onSend }: { source: string; onSend?: (text: string) => void }) => (
     <div data-testid="genui-view">
       <pre>{source}</pre>
-      <button type="button" onClick={() => onSend?.('Approve the plan')}>send</button>
+      <button type="button" onClick={() => onSend?.('Approve the plan')}>
+        send
+      </button>
     </div>
   ),
 }));
@@ -56,12 +58,20 @@ describe('GenUiDialog', () => {
 
   test('with only an id it says Loading, then shows the loaded record', async () => {
     let resolve!: (value: typeof RECORD) => void;
-    api.getGenUi.mockReturnValue(new Promise(r => { resolve = r; }));
+    api.getGenUi.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
     mount();
-    act(() => { store.open({ id: RECORD.id, sessionId: 's1' }); });
+    act(() => {
+      store.open({ id: RECORD.id, sessionId: 's1' });
+    });
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(api.getGenUi).toHaveBeenCalledWith(RECORD.id);
-    await act(async () => { resolve(RECORD); });
+    await act(async () => {
+      resolve(RECORD);
+    });
     expect(screen.queryByText('Loading…')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Release plan' })).toBeInTheDocument();
     expect(screen.getByTestId('genui-view')).toHaveTextContent('root = Card()');
@@ -70,7 +80,9 @@ describe('GenUiDialog', () => {
   test('an unknown id says the interface is no longer available', async () => {
     api.getGenUi.mockResolvedValue(null);
     mount();
-    await act(async () => { store.open({ id: 'zzzzzzzzzz', sessionId: 's1' }); });
+    await act(async () => {
+      store.open({ id: 'zzzzzzzzzz', sessionId: 's1' });
+    });
     expect(screen.getByText('This interface is no longer available.')).toBeInTheDocument();
     expect(screen.queryByTestId('genui-view')).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy source' })).toBeDisabled();
@@ -79,17 +91,29 @@ describe('GenUiDialog', () => {
   test('a failing load is the same as an unknown id', async () => {
     api.getGenUi.mockRejectedValue(new Error('boom'));
     mount();
-    await act(async () => { store.open({ id: 'zzzzzzzzzz', sessionId: 's1' }); });
+    await act(async () => {
+      store.open({ id: 'zzzzzzzzzz', sessionId: 's1' });
+    });
     expect(screen.getByText('This interface is no longer available.')).toBeInTheDocument();
   });
 
   test('a load that finishes after another open does not replace it', async () => {
     let resolveFirst!: (value: typeof RECORD) => void;
-    api.getGenUi.mockReturnValue(new Promise(r => { resolveFirst = r; }));
+    api.getGenUi.mockReturnValue(
+      new Promise((r) => {
+        resolveFirst = r;
+      }),
+    );
     mount();
-    act(() => { store.open({ id: RECORD.id, sessionId: 's1' }); });
-    act(() => { store.open({ title: 'Other', source: 'other', sessionId: 's1' }); });
-    await act(async () => { resolveFirst(RECORD); });
+    act(() => {
+      store.open({ id: RECORD.id, sessionId: 's1' });
+    });
+    act(() => {
+      store.open({ title: 'Other', source: 'other', sessionId: 's1' });
+    });
+    await act(async () => {
+      resolveFirst(RECORD);
+    });
     expect(screen.getByTestId('genui-view')).toHaveTextContent('other');
   });
 
@@ -100,10 +124,12 @@ describe('GenUiDialog', () => {
     expect(sendLine).toHaveBeenCalledWith('terminal-session', 'Approve the plan');
   });
 
-  test('an action falls back to the record\'s session when the opener has none', async () => {
+  test("an action falls back to the record's session when the opener has none", async () => {
     api.getGenUi.mockResolvedValue(RECORD);
     mount();
-    await act(async () => { store.open({ id: RECORD.id, sessionId: null }); });
+    await act(async () => {
+      store.open({ id: RECORD.id, sessionId: null });
+    });
     fireEvent.click(screen.getByRole('button', { name: 'send' }));
     expect(sendLine).toHaveBeenCalledWith('session-of-record', 'Approve the plan');
   });
@@ -117,8 +143,12 @@ describe('GenUiDialog', () => {
 
   test('Copy source puts the source on the clipboard', async () => {
     mount();
-    act(() => { store.open({ title: 'T', source: 'root = Card()', sessionId: 's1' }); });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy source' })); });
+    act(() => {
+      store.open({ title: 'T', source: 'root = Card()', sessionId: 's1' });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy source' }));
+    });
     expect(api.writeClipboard).toHaveBeenCalledWith('root = Card()');
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
@@ -147,7 +177,7 @@ describe('GenUiDialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('openGenUiDialog opens the page\'s one store', () => {
+  test("openGenUiDialog opens the page's one store", () => {
     render(<GenUiDialog />);
     act(() => dialog.openGenUiDialog({ title: 'Page', source: 'x', sessionId: 's1' }));
     expect(screen.getByRole('heading', { name: 'Page' })).toBeInTheDocument();
@@ -167,7 +197,7 @@ describe('open.ts', () => {
     open.setGenUiOpener(received);
     open.openGenUiDialog({ id: 'aB3dE6gH9j', sessionId: 's1' });
     expect(received).toHaveBeenCalledWith({ id: 'aB3dE6gH9j', sessionId: 's1' });
-    open.setGenUiOpener(opts => dialog.genUiStore.open(opts));
+    open.setGenUiOpener((opts) => dialog.genUiStore.open(opts));
     spy.mockRestore();
   });
 });

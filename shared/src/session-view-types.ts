@@ -65,12 +65,13 @@ type GroupContext<S> = {
   now: number;
 };
 
-type ListContext<S> = CardContext<S> & GroupContext<S> & {
-  /** Whether the session has a live terminal (running or just exited). */
-  isOpen(id: string): boolean;
-  /** The search's results; null or left out without a search. */
-  searchIds?: Set<string> | null;
-};
+type ListContext<S> = CardContext<S> &
+  GroupContext<S> & {
+    /** Whether the session has a live terminal (running or just exited). */
+    isOpen(id: string): boolean;
+    /** The search's results; null or left out without a search. */
+    searchIds?: Set<string> | null;
+  };
 
 type SessionCard<S> = {
   id: string;
@@ -94,6 +95,4 @@ type SessionGroup<C> = {
 
 type Choices<V> = [V, string][];
 
-export type {
-  StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices,
-};
+export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices };

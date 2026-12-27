@@ -20,10 +20,14 @@ import { FilterChips } from './ListControls';
 export function OverviewHeader({ model, shown }: { model: ListModel; shown: readonly string[] }) {
   const canOpenWindows = useCanOpenWindows();
   const { toOpen, onShown } = useShownSessions();
-  useEffect(() => { onShown(shown); }, [shown, onShown]);
+  useEffect(() => {
+    onShown(shown);
+  }, [shown, onShown]);
   return (
     <View style={styles.header}>
-      <Text style={styles.title} accessibilityRole="header">Session Overview</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Session Overview
+      </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.middle} contentContainerStyle={styles.chips}>
         <Text style={styles.count}>{model.data.ready ? countLabel(model.list.total, model.list.running) : ''}</Text>
         <FilterChips model={model} />

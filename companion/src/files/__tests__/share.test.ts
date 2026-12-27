@@ -15,23 +15,37 @@ jest.mock('expo-file-system', () => {
   class Directory {
     uri: string;
     exists = false;
-    constructor(...parts: unknown[]) { this.uri = parts.map(uriOf).join('/'); }
-    delete() { this.exists = false; }
-    create() { this.exists = true; }
+    constructor(...parts: unknown[]) {
+      this.uri = parts.map(uriOf).join('/');
+    }
+    delete() {
+      this.exists = false;
+    }
+    create() {
+      this.exists = true;
+    }
   }
   class File {
     uri: string;
     name: string;
-    constructor(...parts: unknown[]) { this.uri = parts.map(uriOf).join('/'); this.name = this.uri.split('/').pop()!; }
+    constructor(...parts: unknown[]) {
+      this.uri = parts.map(uriOf).join('/');
+      this.name = this.uri.split('/').pop()!;
+    }
     create() {}
-    async write(content: string, options?: { encoding?: string; append?: boolean }) { mockWrites.push({ uri: this.uri, content, options }); }
+    async write(content: string, options?: { encoding?: string; append?: boolean }) {
+      mockWrites.push({ uri: this.uri, content, options });
+    }
   }
   return { Directory, File, Paths: { cache: { uri: 'cache' } } };
 });
 
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: async () => true,
-  shareAsync: async (uri: string) => { mockShared.push(uri); await mockShareSheet(); },
+  shareAsync: async (uri: string) => {
+    mockShared.push(uri);
+    await mockShareSheet();
+  },
 }));
 
 jest.mock('@/store/connection', () => ({ request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
@@ -67,7 +81,10 @@ describe('shareProjectFile', () => {
 
   it('refuses a second share while the share sheet is still open, then takes the next one', async () => {
     let close: (() => void) | undefined;
-    mockShareSheet = () => new Promise<void>((resolve) => { close = resolve; });
+    mockShareSheet = () =>
+      new Promise<void>((resolve) => {
+        close = resolve;
+      });
     const first = shareProjectFile('/code/web', 'a.md', 'a.md', { text: 'a' });
     // Until the share sheet is open.
     for (let i = 0; i < 50 && !close; i++) await new Promise<void>((resolve) => setImmediate(() => resolve()));

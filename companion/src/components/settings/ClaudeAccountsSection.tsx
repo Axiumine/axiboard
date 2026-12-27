@@ -34,7 +34,12 @@ export function ClaudeAccountsSection() {
   const run = (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    action().catch((err) => setError(messageOf(err))).finally(() => { setBusy(false); void refresh(); });
+    action()
+      .catch((err) => setError(messageOf(err)))
+      .finally(() => {
+        setBusy(false);
+        void refresh();
+      });
   };
 
   const add = async (confirmed: boolean): Promise<void> => {
@@ -50,17 +55,19 @@ export function ClaudeAccountsSection() {
     setFolder('');
   };
 
-  const forget = (account: ClaudeAccount) => Alert.alert(`Forget ${account.label}?`, 'Axiboard stops using this folder and its conversations leave the lists. Its files stay on the computer.', [
-    { text: 'Cancel', style: 'cancel' },
-    {
-      text: 'Forget',
-      style: 'destructive',
-      onPress: () => run(async () => {
-        const result = await act<Added>('forget-claude-folder', [account.id]);
-        if (!result.ok) throw new Error(result.error || 'The folder could not be forgotten.');
-      }),
-    },
-  ]);
+  const forget = (account: ClaudeAccount) =>
+    Alert.alert(`Forget ${account.label}?`, 'Axiboard stops using this folder and its conversations leave the lists. Its files stay on the computer.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Forget',
+        style: 'destructive',
+        onPress: () =>
+          run(async () => {
+            const result = await act<Added>('forget-claude-folder', [account.id]);
+            if (!result.ok) throw new Error(result.error || 'The folder could not be forgotten.');
+          }),
+      },
+    ]);
 
   return (
     <Section title="Claude accounts">
@@ -68,7 +75,9 @@ export function ClaudeAccountsSection() {
       {data?.accounts.map((account) => (
         <View key={account.id} style={styles.row}>
           <View style={styles.name}>
-            <Text style={styles.label} numberOfLines={2}>{account.label}</Text>
+            <Text style={styles.label} numberOfLines={2}>
+              {account.label}
+            </Text>
             {account.signedIn ? null : <Text style={styles.note}>not signed in</Text>}
           </View>
           {account.signedIn ? null : <FactoryButton label="Sign in" accessibilityLabel={`Sign in ${account.label}`} onPress={() => signIn(account.id)} />}

@@ -14,10 +14,7 @@ import { colors, spacing } from '@/theme';
 type Editing = { remote: Remote | null };
 
 /** A repository's remotes: shown or not in the graph, fetched (with prune), added, edited and deleted. */
-export function Remotes({ projectId, folder, remotes, hidden, onVisible, prune, pruneTags }: {
-  projectId: string; folder: string; remotes: readonly Remote[]; hidden: Record<string, boolean>;
-  onVisible: (name: string, visible: boolean) => void; prune: boolean; pruneTags: boolean;
-}) {
+export function Remotes({ projectId, folder, remotes, hidden, onVisible, prune, pruneTags }: { projectId: string; folder: string; remotes: readonly Remote[]; hidden: Record<string, boolean>; onVisible: (name: string, visible: boolean) => void; prune: boolean; pruneTags: boolean }) {
   const client = useQueryClient();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busy, setBusy] = useState('');
@@ -29,26 +26,55 @@ export function Remotes({ projectId, folder, remotes, hidden, onVisible, prune, 
     await client.invalidateQueries({ queryKey: ['git-graph', projectId, folder] });
     return done;
   };
-  const remove = ({ name }: Remote) => Alert.alert('Delete remote', `Delete the remote ${name}? Its remote branches leave the repository.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => { void run(`Deleting ${name}`, 'deleteRemote', { name }); } },
-  ]);
+  const remove = ({ name }: Remote) =>
+    Alert.alert('Delete remote', `Delete the remote ${name}? Its remote branches leave the repository.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void run(`Deleting ${name}`, 'deleteRemote', { name });
+        },
+      },
+    ]);
   return (
     <>
       {remotes.map((remote) => (
         <View key={remote.name} style={styles.remote}>
           <SwitchRow label={remote.name} help={remote.url} value={hidden[remote.name] !== false} onChange={(visible) => onVisible(remote.name, visible)} />
           <View style={styles.actions}>
-            <Pressable onPress={() => { void run(`Fetching ${remote.name}`, 'fetchRemote', { remote: remote.name, prune, pruneTags }); }} disabled={!!busy} accessibilityRole="button"><Text style={formStyles.link}>Fetch</Text></Pressable>
-            <Pressable onPress={() => { void run(`Pruning ${remote.name}`, 'fetchRemote', { remote: remote.name, prune: true, pruneTags }); }} disabled={!!busy} accessibilityRole="button"><Text style={formStyles.link}>Fetch and prune</Text></Pressable>
-            <Pressable onPress={() => setEditing({ remote })} accessibilityRole="button" accessibilityLabel={`Edit ${remote.name}`}><Ionicons name="create-outline" size={18} color={colors.accent} /></Pressable>
-            <Pressable onPress={() => remove(remote)} accessibilityRole="button" accessibilityLabel={`Delete ${remote.name}`}><Ionicons name="trash-outline" size={18} color={colors.danger} /></Pressable>
+            <Pressable
+              onPress={() => {
+                void run(`Fetching ${remote.name}`, 'fetchRemote', { remote: remote.name, prune, pruneTags });
+              }}
+              disabled={!!busy}
+              accessibilityRole="button"
+            >
+              <Text style={formStyles.link}>Fetch</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                void run(`Pruning ${remote.name}`, 'fetchRemote', { remote: remote.name, prune: true, pruneTags });
+              }}
+              disabled={!!busy}
+              accessibilityRole="button"
+            >
+              <Text style={formStyles.link}>Fetch and prune</Text>
+            </Pressable>
+            <Pressable onPress={() => setEditing({ remote })} accessibilityRole="button" accessibilityLabel={`Edit ${remote.name}`}>
+              <Ionicons name="create-outline" size={18} color={colors.accent} />
+            </Pressable>
+            <Pressable onPress={() => remove(remote)} accessibilityRole="button" accessibilityLabel={`Delete ${remote.name}`}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            </Pressable>
           </View>
         </View>
       ))}
       {!remotes.length ? <Hint>No remotes configured.</Hint> : null}
       {busy ? <Hint>{busy}…</Hint> : null}
-      <Pressable onPress={() => setEditing({ remote: null })} accessibilityRole="button"><Text style={formStyles.link}>Add Remote…</Text></Pressable>
+      <Pressable onPress={() => setEditing({ remote: null })} accessibilityRole="button">
+        <Text style={formStyles.link}>Add Remote…</Text>
+      </Pressable>
       {editing ? <RemoteSheet editing={editing} onClose={() => setEditing(null)} onSave={(actionId, params) => run('Remote', actionId, params)} /> : null}
     </>
   );
@@ -59,7 +85,9 @@ function RemoteSheet({ editing: { remote }, onClose, onSave }: { editing: Editin
   const [url, setUrl] = useState(remote?.url ?? '');
   const save = () => {
     const params = remote ? { oldName: remote.name, newName: name.trim(), url: url.trim() } : { name: name.trim(), url: url.trim() };
-    void onSave(remote ? 'editRemote' : 'addRemote', params).then((done) => { if (done) onClose(); });
+    void onSave(remote ? 'editRemote' : 'addRemote', params).then((done) => {
+      if (done) onClose();
+    });
   };
   return (
     <Sheet visible title={remote ? `Edit ${remote.name}` : 'Add remote'} onClose={onClose}>

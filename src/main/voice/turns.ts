@@ -33,12 +33,12 @@ export class Turns {
 
   /** One that is no longer kept is left alone. */
   change(id: number, change: Change): void {
-    this.#set(this.#turns.map(turn => (turn.id === id ? { ...turn, ...change } : turn)));
+    this.#set(this.#turns.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)));
   }
 
   /** It goes on, whatever was said after it: what comes of it is the last thing there is to see. */
   bringLast(id: number): void {
-    this.#set([...this.#turns.filter(turn => turn.id !== id), ...this.#turns.filter(turn => turn.id === id)]);
+    this.#set([...this.#turns.filter((turn) => turn.id !== id), ...this.#turns.filter((turn) => turn.id === id)]);
   }
 
   #set(turns: readonly VoiceTurn[]): void {

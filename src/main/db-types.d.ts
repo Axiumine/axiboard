@@ -72,7 +72,8 @@ export interface ProjectRow {
   lspServers: string | null;
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
-  planStore: string | null; planDatesSince: string | null; // plan-marks.ts
+  planStore: string | null;
+  planDatesSince: string | null; // plan-marks.ts
 }
 
 export interface ProjectFolderRow {
@@ -106,7 +107,8 @@ export interface ScheduleRow {
   atHour: number | null;
   atMinute: number | null;
   weekday: number | null;
-  cron: string | null; runAt: string | null;
+  cron: string | null;
+  runAt: string | null;
   cli: string | null;
   enabled: number;
   catchUp: number;
@@ -178,8 +180,7 @@ export interface TrackInput {
 }
 
 type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
-  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
+export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>> & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
 
 export interface PlanLinkInput {
   projectId: string;

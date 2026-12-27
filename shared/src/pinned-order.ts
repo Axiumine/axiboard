@@ -59,8 +59,4 @@ function dropIndex(ids: readonly string[], fromId: string, targetId: string, aft
   return to === from ? null : to;
 }
 
-export {
-  compareByRank,
-  moveId,
-  dropIndex,
-};
+export { compareByRank, moveId, dropIndex };

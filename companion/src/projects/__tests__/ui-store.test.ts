@@ -36,7 +36,10 @@ describe('selecting from the store', () => {
     let last = useProjectUiStore.getState().get('p1').tab;
     const unsubscribe = useProjectUiStore.subscribe((state) => {
       const tab = state.byProject.p1?.tab ?? 'overview';
-      if (tab !== last) { last = tab; seen.push(tab); }
+      if (tab !== last) {
+        last = tab;
+        seen.push(tab);
+      }
     });
     rememberScroll('p1', 'plan', 300);
     rememberScroll('p1', 'overview', 40);

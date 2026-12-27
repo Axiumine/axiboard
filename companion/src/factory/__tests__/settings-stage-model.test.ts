@@ -23,8 +23,14 @@ describe('stageRows', () => {
     const [intake] = rows(draft());
     expect(intake?.provider).toBe('claude');
     expect(intake?.control).toEqual({
-      kind: 'claude', value: 'opus',
-      options: [{ key: 'haiku', label: 'haiku' }, { key: 'sonnet', label: 'sonnet' }, { key: 'opus', label: 'opus (default)' }, { key: 'fable', label: 'fable' }],
+      kind: 'claude',
+      value: 'opus',
+      options: [
+        { key: 'haiku', label: 'haiku' },
+        { key: 'sonnet', label: 'sonnet' },
+        { key: 'opus', label: 'opus (default)' },
+        { key: 'fable', label: 'fable' },
+      ],
     });
   });
 
@@ -82,7 +88,7 @@ describe('what the controls change', () => {
     expect(setStageAlias(draft(), 'spec', 'haiku')).toEqual({ models: { intake: 'opus', spec: 'haiku', build: 'sonnet', approve: 'opus' } });
   });
 
-  it('the model of a stage on Codex is typed, and blank is Codex\'s own default', () => {
+  it("the model of a stage on Codex is typed, and blank is Codex's own default", () => {
     expect(setCodexModel(draft(), 'build', 'gpt-5.5')).toEqual({ providerModels: { build: 'gpt-5.5' } });
     expect(setCodexModel(draft({ providerModels: { build: 'gpt-5.5' } }), 'build', '')).toEqual({ providerModels: {} });
   });

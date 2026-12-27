@@ -30,13 +30,7 @@ export default function PullRequestWebScreen() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      <PullRequestWebPage
-        url={page}
-        handleBack
-        onClose={() => router.back()}
-        onWindow={(current) => openPullRequestWindow(current, name, canOpenWindows, { replace: true })}
-        windowLabel={windowActionLabel(canOpenWindows)}
-      />
+      <PullRequestWebPage url={page} handleBack onClose={() => router.back()} onWindow={(current) => openPullRequestWindow(current, name, canOpenWindows, { replace: true })} windowLabel={windowActionLabel(canOpenWindows)} />
     </>
   );
 }

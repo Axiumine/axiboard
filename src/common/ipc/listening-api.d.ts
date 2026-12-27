@@ -28,7 +28,10 @@ export interface ListeningState {
 }
 
 /** What the page that has the microphone is to do. `name`: the device the user chose, '' for the system's own. */
-export interface MicrophoneWanted { isWanted: boolean; name: string }
+export interface MicrophoneWanted {
+  isWanted: boolean;
+  name: string;
+}
 
 /** The keys that open the microphone from any app. */
 export interface VoiceShortcutState {
@@ -48,17 +51,21 @@ export interface ListeningNow {
 }
 
 /** What a dictation brings to the page that opened it. */
-export type DictationEvent = { id: number } & (
+export type DictationEvent = { id: number } &
   /** A sentence to write where the user is. */
-  | { type: 'text'; text: string }
-  /** One that could not be put in its session, and why: it is the user's to copy. */
-  | { type: 'kept'; text: string; why: string }
-  /** It is over; `problem`: what stopped it. */
-  | { type: 'end'; problem: string | null }
-);
+  (
+    | { type: 'text'; text: string }
+    /** One that could not be put in its session, and why: it is the user's to copy. */
+    | { type: 'kept'; text: string; why: string }
+    /** It is over; `problem`: what stopped it. */
+    | { type: 'end'; problem: string | null }
+  );
 
 /** `sessionId`: the words go in that session. `isTest`: the try of the settings. */
-export interface DictationRequest { sessionId?: string; isTest?: boolean }
+export interface DictationRequest {
+  sessionId?: string;
+  isTest?: boolean;
+}
 
 /** A speech model, as the settings list it (src/main/speech/service.ts). */
 export interface ShownSpeechEngine {
@@ -82,7 +89,12 @@ export interface ShownSpeechEngine {
   isUsed: boolean;
 }
 /** `detector`: the voice detector every engine needs, once it is here. `prepared`: what macOS made ready of the Core ML models that were used. */
-export interface SpeechEngines { unavailable: string | null; engines: ShownSpeechEngine[]; detector: StoredFile | null; prepared: StoredFile | null }
+export interface SpeechEngines {
+  unavailable: string | null;
+  engines: ShownSpeechEngine[];
+  detector: StoredFile | null;
+  prepared: StoredFile | null;
+}
 
 /** Why the page could not open the microphone, or lost it. */
 export type MicrophoneLoss = 'denied' | 'missing' | 'unplugged' | 'failed';

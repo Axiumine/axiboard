@@ -83,10 +83,17 @@ class ScheduleClock {
     const { watch, pausedReason, log } = this.deps;
     if (this.checking.has(id) || pausedReason(id)) return;
     this.checking.add(id);
-    void watch.check(id)
-      .then(news => { if (news) this.startChecked(id, reason, news); })
-      .catch((err: unknown) => { log.error(`[schedule] checking ${id} failed`, err); })
-      .finally(() => { this.checking.delete(id); });
+    void watch
+      .check(id)
+      .then((news) => {
+        if (news) this.startChecked(id, reason, news);
+      })
+      .catch((err: unknown) => {
+        log.error(`[schedule] checking ${id} failed`, err);
+      })
+      .finally(() => {
+        this.checking.delete(id);
+      });
   }
 
   /** A check takes a while: the task, its pause and the page are asked about again. */
@@ -117,11 +124,16 @@ class ScheduleClock {
     }
     const now = [...kept];
     kept.clear();
-    for (const [id, why] of now) attempt(log, 'schedule', `launching ${id}`, () => { this.launch(id, why); });
+    for (const [id, why] of now)
+      attempt(log, 'schedule', `launching ${id}`, () => {
+        this.launch(id, why);
+      });
   }
 
   private run(what: string, reason: string, find: () => string[]): void {
-    try { this.fire(find(), reason); } catch (err) {
+    try {
+      this.fire(find(), reason);
+    } catch (err) {
       this.deps.log.error(`[schedule] ${what} failed`, err);
     }
   }
@@ -141,7 +153,13 @@ class ScheduleClock {
     const { projects, isBusy } = this.deps;
     const tick = () => this.run('tick', 'due', () => projects.dueSchedules(new Date(), isBusy));
     // Align to the minute so a 9:00 schedule fires at 9:00:00, not 9:00:37.
-    setTimeout(() => { tick(); setInterval(tick, 60 * 1000); }, (60 - new Date().getSeconds()) * 1000);
+    setTimeout(
+      () => {
+        tick();
+        setInterval(tick, 60 * 1000);
+      },
+      (60 - new Date().getSeconds()) * 1000,
+    );
     // Catch-up runs, for schedules that asked for it, once the renderer has had
     // time to load. Missed while the app was closed means missed since the last
     // run (projects.missedSchedules).

@@ -76,7 +76,7 @@ export function gitGraphDraw(container: Element | null | undefined, node: ReactN
   const last = isMounted(container) ? changedSinceDraw(container) : null;
   if (last) {
     // Not drawn as the root left it, so the root did draw it.
-    if (last.every(node => node.parentNode === container)) {
+    if (last.every((node) => node.parentNode === container)) {
       // Only additions (an element put in after the draw): they go, as with an innerHTML.
       const kept = new Set<ChildNode>(last);
       for (const node of Array.from(container.childNodes)) if (!kept.has(node)) container.removeChild(node);
@@ -93,8 +93,12 @@ export function gitGraphDraw(container: Element | null | undefined, node: ReactN
   const draw = (draws.get(container) || 0) + 1;
   draws.set(container, draw);
   let key = opts.keep && isMounted(container) ? keptKey.get(container) : undefined;
-  if (key === undefined) { generation += 1; key = generation; }
-  if (opts.keep) keptKey.set(container, key); else keptKey.delete(container);
+  if (key === undefined) {
+    generation += 1;
+    key = generation;
+  }
+  if (opts.keep) keptKey.set(container, key);
+  else keptKey.delete(container);
   const content = opts.ctx ? <GgDrawContext.Provider value={{ ...opts.ctx, draw }}>{node}</GgDrawContext.Provider> : node;
   mountIsland(container, <Fragment key={key}>{content}</Fragment>, { sync: true });
   drawn.set(container, Array.from(container.childNodes));
@@ -148,9 +152,15 @@ const topics = new WeakMap<object, Map<string, { version: number; listeners: Set
 
 function topicOf(owner: object, name: string): { version: number; listeners: Set<() => void> } {
   let byName = topics.get(owner);
-  if (!byName) { byName = new Map(); topics.set(owner, byName); }
+  if (!byName) {
+    byName = new Map();
+    topics.set(owner, byName);
+  }
   let topic = byName.get(name);
-  if (!topic) { topic = { version: 0, listeners: new Set() }; byName.set(name, topic); }
+  if (!topic) {
+    topic = { version: 0, listeners: new Set() };
+    byName.set(name, topic);
+  }
   return topic;
 }
 
@@ -159,7 +169,9 @@ export function gitGraphNotify(owner: object, name: string): void {
   const topic = topicOf(owner, name);
   topic.version += 1;
   if (!topic.listeners.size) return;
-  flushSync(() => { for (const listener of [...topic.listeners]) listener(); });
+  flushSync(() => {
+    for (const listener of [...topic.listeners]) listener();
+  });
 }
 
 /** The component redraws whenever gitGraphNotify(owner, topic) is called. */
@@ -167,7 +179,12 @@ export function useGitGraphTopic(owner: object, name: string): number {
   const topic = topicOf(owner, name);
   const read = () => topic.version;
   return useSyncExternalStore(
-    (listener) => { topic.listeners.add(listener); return () => { topic.listeners.delete(listener); }; },
+    (listener) => {
+      topic.listeners.add(listener);
+      return () => {
+        topic.listeners.delete(listener);
+      };
+    },
     read,
     read,
   );
@@ -200,7 +217,10 @@ export function gitGraphDrawInBody(node: ReactNode, doc: Document = document, { 
 export function gitGraphUndrawInBody(el: Element | null | undefined): void {
   if (!el) return;
   const root = bodyRoots.get(el);
-  if (!root) { el.remove(); return; }
+  if (!root) {
+    el.remove();
+    return;
+  }
   bodyRoots.delete(el);
   // Taken out by something else already: nothing of the root is left in the page.
   if (el.parentNode === el.ownerDocument.body) flushSync(() => root.unmount());

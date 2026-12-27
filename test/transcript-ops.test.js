@@ -18,9 +18,7 @@ const toolCall = (id) => ({ type: 'assistant', message: { role: 'assistant', con
 const toolResult = (id, size = 10) => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'o'.repeat(size) }] } });
 /** A conversation of `turns` question and answer pairs, each with a tool call, and what the CLI writes for itself. */
 function conversation(turns, { result = 10 } = {}) {
-  return Array.from({ length: turns }, (_, i) => [
-    { type: 'summary', summary: `s${i}` }, says('user', `question ${i}`), toolCall(`t${i}`), toolResult(`t${i}`, result), says('assistant', `answer ${i}`),
-  ]).flat();
+  return Array.from({ length: turns }, (_, i) => [{ type: 'summary', summary: `s${i}` }, says('user', `question ${i}`), toolCall(`t${i}`), toolResult(`t${i}`, result), says('assistant', `answer ${i}`)]).flat();
 }
 
 function fixture(t, entries, { tail = '' } = {}) {
@@ -32,9 +30,17 @@ function fixture(t, entries, { tail = '' } = {}) {
 }
 
 /** What the app read before: the whole file, split into lines, each parsed. */
-const wholeFile = (file) => fs.readFileSync(file, 'utf8').split('\n').flatMap((line) => {
-  try { return line.trim() ? [JSON.parse(line)] : []; } catch { return []; }
-});
+const wholeFile = (file) =>
+  fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        return line.trim() ? [JSON.parse(line)] : [];
+      } catch {
+        return [];
+      }
+    });
 
 /** A CLI that writes a file of Claude's format; its transcriptPath is the row's file. */
 const claudeLike = { id: 'claude', transcriptPath: (row) => row.file, toViewerEntries: (entries) => entries };
@@ -100,7 +106,10 @@ test('every entry of a session, the last line with no newline too, mapped by the
   const file = fixture(t, conversation(5), { tail: JSON.stringify(says('assistant', 'unfinished')) });
   const mapped = { ...claudeLike, toViewerEntries: (entries) => entries.map((entry) => ({ ...entry, viewer: true })) };
   const entries = await run(mapped, { op: 'entries', row: { file } });
-  assert.deepEqual(entries, wholeFile(file).map((entry) => ({ ...entry, viewer: true })));
+  assert.deepEqual(
+    entries,
+    wholeFile(file).map((entry) => ({ ...entry, viewer: true })),
+  );
   assert.equal(entries.at(-1).message.content[0].text, 'unfinished');
   await assert.rejects(run(claudeLike, { op: 'entries', row: { file: path.join(path.dirname(file), 'gone.jsonl') } }), /ENOENT/);
   await assert.rejects(run(claudeLike, { op: 'entries', row: { file: null } }), /path/);
@@ -142,14 +151,20 @@ test('the recent entries hold at least the messages asked for, and say whether t
   const some = await run(mapped, { op: 'recent', row, messages: 20 });
   assert.equal(some.complete, false);
   assert.ok(some.entries.length < wholeFile(big).length / 2, 'only the end of the file');
-  assert.equal(some.entries.every((entry) => entry.viewer), true);
+  assert.equal(
+    some.entries.every((entry) => entry.viewer),
+    true,
+  );
   assert.equal(some.entries.filter((entry) => entry.type === 'user' || entry.type === 'assistant').filter((entry) => entry.message?.content?.[0]?.type === 'text').length >= 20, true);
   assert.deepEqual(some.entries.at(-1), { ...wholeFile(big).at(-1), viewer: true });
   const everything = await run(mapped, { op: 'recent', row, messages: 10 ** 6 });
   assert.deepEqual(everything, { entries: wholeFile(big).map((entry) => ({ ...entry, viewer: true })), complete: true });
   // What the CLI has not finished writing waits for its newline, as in a read from a cursor.
   const open = fixture(t, conversation(2), { tail: JSON.stringify(says('assistant', 'still writing')) });
-  assert.equal((await run(claudeLike, { op: 'recent', row: { file: open }, messages: 10 ** 6 })).entries.some((entry) => entry.message?.content?.[0]?.text === 'still writing'), false);
+  assert.equal(
+    (await run(claudeLike, { op: 'recent', row: { file: open }, messages: 10 ** 6 })).entries.some((entry) => entry.message?.content?.[0]?.text === 'still writing'),
+    false,
+  );
   // An entry that is not an object does not stop the count.
   const odd = fixture(t, [5, null, says('user', 'hello')]);
   assert.equal((await run(claudeLike, { op: 'recent', row: { file: odd }, messages: 1 })).complete, true);
@@ -160,9 +175,16 @@ test('a CLI that keeps its sessions in a database answers every read from its ow
   const entries = [says('user', 'asked'), says('assistant', 'answered'), says('user', 'again')];
   const database = {
     id: 'opencode',
-    transcriptPath: () => { throw new Error('no file'); },
-    toViewerEntries: () => { throw new Error('already viewer entries'); },
-    readEntriesSince: (row, cursor) => { calls.push([row.sessionId, cursor]); return { entries, cursor: 3, reset: false }; },
+    transcriptPath: () => {
+      throw new Error('no file');
+    },
+    toViewerEntries: () => {
+      throw new Error('already viewer entries');
+    },
+    readEntriesSince: (row, cursor) => {
+      calls.push([row.sessionId, cursor]);
+      return { entries, cursor: 3, reset: false };
+    },
   };
   const row = { runtime: 'opencode', sessionId: 'ses_1' };
   assert.deepEqual(await run(database, { op: 'entries', row }), entries);
@@ -171,15 +193,21 @@ test('a CLI that keeps its sessions in a database answers every read from its ow
   assert.deepEqual(await run(database, { op: 'before', row, before: 2, count: 1 }), conversationBefore(entries, 2, 1));
   assert.deepEqual(await run(database, { op: 'lastAssistant', row }), { text: 'answered', truncated: false });
   assert.deepEqual(await run(database, { op: 'recent', row, messages: 1 }), { entries, complete: true });
-  assert.deepEqual(calls.map(([, cursor]) => cursor), [0, 2, 0, 0, 0, 0]);
+  assert.deepEqual(
+    calls.map(([, cursor]) => cursor),
+    [0, 2, 0, 0, 0, 0],
+  );
 });
 
-test('a read nobody knows is refused, and the CLI is the one of the session\'s row', async (t) => {
+test("a read nobody knows is refused, and the CLI is the one of the session's row", async (t) => {
   await assert.rejects(runTranscriptRequest({ op: 'delete', row: {} }, harnessOf(claudeLike)), /Unknown transcript read: delete/);
   await assert.rejects(runTranscriptRequest({ op: 'constructor', row: {} }, harnessOf(claudeLike)), /Unknown transcript read: constructor/);
   const asked = [];
   const file = fixture(t, conversation(1));
-  await runTranscriptRequest({ op: 'since', row: { runtime: 'codex', file }, cursor: 0 }, (runtime) => { asked.push(runtime); return claudeLike; });
+  await runTranscriptRequest({ op: 'since', row: { runtime: 'codex', file }, cursor: 0 }, (runtime) => {
+    asked.push(runtime);
+    return claudeLike;
+  });
   assert.deepEqual(asked, ['codex']);
 });
 

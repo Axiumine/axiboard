@@ -13,9 +13,9 @@ const REASONS: Record<string, ReasonInfo | undefined> = {
   runners_offline: { text: 'Runners offline', bucket: 'failure', hint: 'Runners with its labels exist, none is online.', stuck: true },
   no_runner: { text: 'No runner matches', bucket: 'failure', hint: 'No runner this repository may use has all its labels. It will not start by itself.', stuck: true },
   idle_runner_available: { text: 'Idle runner available', bucket: 'action', hint: 'A matching runner is free. Normal for a moment; suspicious if it lasts.', stuck: false },
-  waiting_approval: { text: 'Waiting for approval', bucket: 'waiting', hint: 'An environment or a fork\'s pull request needs someone to approve it.', stuck: false },
+  waiting_approval: { text: 'Waiting for approval', bucket: 'waiting', hint: "An environment or a fork's pull request needs someone to approve it.", stuck: false },
   concurrency: { text: 'Concurrency limit', bucket: 'queued', hint: 'Another run of the same concurrency group goes first.', stuck: false },
-  github_hosted: { text: 'GitHub-hosted queue', bucket: 'queued', hint: 'Waiting for one of GitHub\'s machines.', stuck: false },
+  github_hosted: { text: 'GitHub-hosted queue', bucket: 'queued', hint: "Waiting for one of GitHub's machines.", stuck: false },
   no_jobs: { text: 'No jobs yet', bucket: 'neutral', hint: 'The run is queued and GitHub has created no job for it.', stuck: false },
   unknown: { text: 'Runners not readable', bucket: 'neutral', hint: 'The account may not read every runner this repository can use, so it cannot tell.', stuck: false },
 };

@@ -15,7 +15,12 @@ const CHANGED = 'overview-source-changed';
 /** A reader that answers at once with how many times it was read. */
 function counter(about = {}) {
   const reader = { kind: 'heavy', events: [], count: 0, ...about };
-  return Object.assign(reader, { read: async () => { reader.count += 1; return { value: reader.count }; } });
+  return Object.assign(reader, {
+    read: async () => {
+      reader.count += 1;
+      return { value: reader.count };
+    },
+  });
 }
 const ready = (value, readAt = Date.now()) => ({ state: 'ready', value, readAt });
 const stateOf = async (promise) => {
@@ -35,7 +40,14 @@ test('a source this app does not know, and a project that is gone, are answers i
 });
 
 test('a hub whose projects cannot be read answers with the error', async () => {
-  const { hub } = startHub({ a: counter() }, { projectOf: () => { throw new Error('the database is busy'); } });
+  const { hub } = startHub(
+    { a: counter() },
+    {
+      projectOf: () => {
+        throw new Error('the database is busy');
+      },
+    },
+  );
   assert.deepEqual(await hub.read('p1', 'a'), { state: 'error', message: 'the database is busy' });
 });
 
@@ -82,11 +94,18 @@ test('who asks while it is read waits for that read; after an event, all of them
   await settle();
   assert.equal(reader.reads.length, 1, 'two reads of a source never overlap');
   reader.reads[0].end({ value: 'before' });
-  assert.deepEqual([await first, await second].map(({ value }) => value), ['before', 'before'], 'who asked before the event has its answer');
+  assert.deepEqual(
+    [await first, await second].map(({ value }) => value),
+    ['before', 'before'],
+    'who asked before the event has its answer',
+  );
   await settle();
   assert.equal(reader.reads.length, 2);
   reader.reads[1].end({ value: 'after' });
-  assert.deepEqual([await third, await fourth].map(({ value }) => value), ['after', 'after']);
+  assert.deepEqual(
+    [await third, await fourth].map(({ value }) => value),
+    ['after', 'after'],
+  );
   assert.equal(reader.reads.length, 2);
 });
 
@@ -138,7 +157,10 @@ test('a read that began without it is followed by the forced one; a forced one i
   assert.equal(reader.reads[1].tools.maxAge, 5000, 'what others kept is asked for only when it is of the last seconds');
   const late = hub.read('p1', 'a', { force: true });
   reader.reads[1].end({ value: 'new' });
-  assert.deepEqual((await Promise.all([...forced, joined, late])).map(({ value }) => value), ['new', 'new', 'new', 'new']);
+  assert.deepEqual(
+    (await Promise.all([...forced, joined, late])).map(({ value }) => value),
+    ['new', 'new', 'new', 'new'],
+  );
   assert.equal(reader.reads.length, 2);
   await pass(60_000);
   assert.equal((await hub.read('p1', 'a')).value, 'new');
@@ -149,13 +171,20 @@ test('a read that waits for its turn takes what is asked of it until it begins',
   const { hub } = startHub(readers);
   const asked = [hub.read('p1', 'a'), hub.read('p1', 'b'), hub.read('p1', 'c'), hub.read('p1', 'c', { force: true })];
   await settle();
-  assert.deepEqual(Object.values(readers).map(({ reads }) => reads.length), [1, 1, 0], 'two heavy ones at a time');
+  assert.deepEqual(
+    Object.values(readers).map(({ reads }) => reads.length),
+    [1, 1, 0],
+    'two heavy ones at a time',
+  );
   readers.a.reads[0].end({ value: 'a' });
   await settle();
   assert.equal(readers.c.reads[0].tools.maxAge, 5000, 'the forced one is not lost');
   readers.b.reads[0].end({ value: 'b' });
   readers.c.reads[0].end({ value: 'c' });
-  assert.deepEqual((await Promise.all(asked)).map(({ value }) => value), ['a', 'b', 'c', 'c']);
+  assert.deepEqual(
+    (await Promise.all(asked)).map(({ value }) => value),
+    ['a', 'b', 'c', 'c'],
+  );
   assert.equal(readers.c.reads.length, 1);
 });
 
@@ -165,7 +194,10 @@ test('the heavy ones of another project, and those that wait for work done elsew
   for (const name of Object.keys(readers)) void hub.read('p1', name);
   void hub.read('p2', 'a');
   await settle();
-  assert.deepEqual(Object.values(readers).map(({ reads }) => reads.length), [2, 1, 1, 1]);
+  assert.deepEqual(
+    Object.values(readers).map(({ reads }) => reads.length),
+    [2, 1, 1, 1],
+  );
 });
 
 test('a reader that fails keeps what it gave, says why, and is tried again after a minute', async () => {
@@ -191,14 +223,32 @@ test('a reader that fails keeps what it gave, says why, and is tried again after
 });
 
 test('a reader that throws before it reads anything is an error too', async () => {
-  const { hub } = startHub({ a: { kind: 'now', events: [], read: () => { throw new Error('no such column'); } } });
+  const { hub } = startHub({
+    a: {
+      kind: 'now',
+      events: [],
+      read: () => {
+        throw new Error('no such column');
+      },
+    },
+  });
   assert.deepEqual(await hub.read('p1', 'a'), { state: 'error', message: 'no such column' });
 });
 
 test('parts that failed are tried again within the minute, or when the first limit of requests ends', async () => {
   let failures = [new SourceError('one'), new SourceError('one'), new SourceError('limit', { resetAt: START + 20_000 })];
   let count = 0;
-  const { hub, warned } = startHub({ a: { kind: 'network', maxAge: 600_000, events: [], read: async () => { count += 1; return { value: count, failures }; } } });
+  const { hub, warned } = startHub({
+    a: {
+      kind: 'network',
+      maxAge: 600_000,
+      events: [],
+      read: async () => {
+        count += 1;
+        return { value: count, failures };
+      },
+    },
+  });
   await hub.read('p1', 'a');
   assert.deepEqual(warned, ['a of project p1: one; limit']);
   await pass(20_000);
@@ -219,17 +269,13 @@ test('what is turned off, or not there, has nothing to keep; what nobody is sign
   const { hub } = startHub({ a: { kind: 'now', events: [], read: async () => answers.shift() ?? Promise.reject(new Error('no')) } });
   const all = [];
   while (answers.length) all.push(await hub.read('p1', 'a'));
-  assert.deepEqual(all, [
-    ready(1), { state: 'missing', text: 'Sign in', act }, { state: 'error', message: 'no', last: { value: 1, readAt: START } },
-    { state: 'off', text: 'It is off' }, { state: 'error', message: 'no' },
-    ready(2), { state: 'missing', text: 'There is none' }, { state: 'error', message: 'no' },
-  ]);
+  assert.deepEqual(all, [ready(1), { state: 'missing', text: 'Sign in', act }, { state: 'error', message: 'no', last: { value: 1, readAt: START } }, { state: 'off', text: 'It is off' }, { state: 'error', message: 'no' }, ready(2), { state: 'missing', text: 'There is none' }, { state: 'error', message: 'no' }]);
 });
 
 test('a reader that never answers is an error at its time, gives its turn, and what it answers later is dropped', async () => {
   const readers = { quick: heldReader({ kind: 'now' }), a: heldReader(), b: heldReader(), c: heldReader() };
   const { hub } = startHub(readers, { ask: () => 'an answer' });
-  const asked = Object.keys(readers).map(name => hub.read('p1', name));
+  const asked = Object.keys(readers).map((name) => hub.read('p1', name));
   await pass(15_000);
   assert.deepEqual(await stateOf(asked[0]), { state: 'error', message: 'It did not answer within 15 seconds.' });
   assert.equal(await stateOf(asked[1]), 'waits');
@@ -245,12 +291,18 @@ test('a reader that never answers is an error at its time, gives its turn, and w
 
 test('a service is asked 8 things at once for all the projects, and one that hangs gives its place back', async () => {
   const asked = [];
-  const reader = channel => ({ kind: 'network', events: [], read: async (_project, { ask }) => ({ value: await Promise.all(Array.from({ length: 6 }, () => ask(channel))) }) });
-  const { hub } = startHub({ hub: reader('get-pull-requests'), lab: reader('get-gitlab-merge-requests') }, {
-    ask: channel => new Promise((resolve) => { asked.push({ channel, resolve }); }),
-  });
-  const ofService = prefix => asked.filter(({ channel }) => channel.startsWith(prefix));
-  const [one, two] = ['p1', 'p2'].map(id => hub.read(id, 'hub'));
+  const reader = (channel) => ({ kind: 'network', events: [], read: async (_project, { ask }) => ({ value: await Promise.all(Array.from({ length: 6 }, () => ask(channel))) }) });
+  const { hub } = startHub(
+    { hub: reader('get-pull-requests'), lab: reader('get-gitlab-merge-requests') },
+    {
+      ask: (channel) =>
+        new Promise((resolve) => {
+          asked.push({ channel, resolve });
+        }),
+    },
+  );
+  const ofService = (prefix) => asked.filter(({ channel }) => channel.startsWith(prefix));
+  const [one, two] = ['p1', 'p2'].map((id) => hub.read(id, 'hub'));
   await settle();
   assert.equal(ofService('get-pull').length, 8);
   void hub.read('p1', 'lab');
@@ -279,7 +331,10 @@ test('a project that goes while its read waits for its turn is not read, and not
   hub.forget('p1');
   readers.a.reads[0].fail(new Error('its folder is gone'));
   readers.b.reads[0].end({ value: 'b' });
-  assert.deepEqual((await Promise.all(asked)).map(({ state }) => state), ['error', 'ready', 'error']);
+  assert.deepEqual(
+    (await Promise.all(asked)).map(({ state }) => state),
+    ['error', 'ready', 'error'],
+  );
   assert.equal((await asked[2]).message, 'There is no such project.');
   assert.equal(readers.c.reads.length, 0);
   assert.deepEqual(await heard(), []);

@@ -27,12 +27,7 @@ function pngHeader(width, height, filler = 0) {
 test('only a PNG of the icon size is taken', () => {
   const good = pngHeader(PROJECT_ICON_SIZE, PROJECT_ICON_SIZE);
   assert.deepEqual(decodeIcon(good.toString('base64')).bytes, good);
-  for (const bad of [
-    pngHeader(512, 512).toString('base64'),
-    pngHeader(PROJECT_ICON_SIZE, 100).toString('base64'),
-    Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64'),
-    '', undefined, 42, 'A'.repeat(2 * 1024 * 1024),
-  ]) {
+  for (const bad of [pngHeader(512, 512).toString('base64'), pngHeader(PROJECT_ICON_SIZE, 100).toString('base64'), Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64'), '', undefined, 42, 'A'.repeat(2 * 1024 * 1024)]) {
     assert.match(decodeIcon(bad).error, /icon/, String(bad).slice(0, 40));
   }
 });
@@ -116,10 +111,27 @@ test('the project square shows the picture, else the initials', () => {
 function fakeWindow(answer) {
   const seen = { windows: 0, destroyed: 0, scripts: [], options: null };
   class BrowserWindow {
-    constructor(options) { seen.windows++; seen.options = options; this.gone = false; this.webContents = { executeJavaScript: async (script) => { seen.scripts.push(script); return answer(); } }; }
-    async loadFile(file) { seen.page = path.basename(file); }
-    isDestroyed() { return this.gone; }
-    destroy() { this.gone = true; seen.destroyed++; }
+    constructor(options) {
+      seen.windows++;
+      seen.options = options;
+      this.gone = false;
+      this.webContents = {
+        executeJavaScript: async (script) => {
+          seen.scripts.push(script);
+          return answer();
+        },
+      };
+    }
+    async loadFile(file) {
+      seen.page = path.basename(file);
+    }
+    isDestroyed() {
+      return this.gone;
+    }
+    destroy() {
+      this.gone = true;
+      seen.destroyed++;
+    }
   }
   return { BrowserWindow, seen };
 }
@@ -142,7 +154,9 @@ test('a file that is not a picture opens no window; a failing or endless one clo
   assert.match((await render('logo.png', '')).error, /empty/);
   assert.equal(refused.seen.windows, 0);
 
-  const failing = fakeWindow(() => { throw new Error('gone'); });
+  const failing = fakeWindow(() => {
+    throw new Error('gone');
+  });
   assert.match((await createIconRenderer({ BrowserWindow: failing.BrowserWindow })('logo.png', 'aGk=')).error, /gone/);
   assert.equal(failing.seen.destroyed, 1);
 
@@ -161,9 +175,12 @@ test("the sidebar's square is a button that changes the picture", () => {
   assert.match(html, /<span class="proj-mark-camera" aria-hidden="true"><svg><\/svg><\/span><\/button>$/);
 });
 
-test('the icon window\'s page only loads project-icon.js, under a CSP that allows its pictures and nothing else; that script gives projectIconFromBase64', () => {
+test("the icon window's page only loads project-icon.js, under a CSP that allows its pictures and nothing else; that script gives projectIconFromBase64", () => {
   const page = fs.readFileSync(srcPaths.file('public/project-icon.html'), 'utf8');
-  assert.deepEqual([...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]), ['project-icon.js']);
+  assert.deepEqual(
+    [...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]),
+    ['project-icon.js'],
+  );
   assert.doesNotMatch(page.replace(/<script src="[^"]+"><\/script>/g, ''), /<script/);
   assert.match(page, /content="default-src 'none'; script-src 'self'; img-src data: blob:; style-src 'unsafe-inline'"/);
   assert.equal(typeof require(srcPaths.file('public/project-icon')).projectIconFromBase64, 'function');

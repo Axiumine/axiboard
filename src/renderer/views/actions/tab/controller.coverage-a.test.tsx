@@ -181,4 +181,3 @@ describe('the controller: state', () => {
     expect(ctl.current()?.data.remote).toBe('upstream');
   });
 });
-

@@ -31,14 +31,17 @@ async function bring({ uri, name }: UploadItem): Promise<string> {
   }
 }
 
-const bringAll = (files: UploadItem[]): Promise<string[]> => oneTransfer(() => keptAwake(async () => {
-  const ids: string[] = [];
-  for (const [i, file] of files.entries()) {
-    showInBar(file.name, { upload: true, index: i + 1, count: files.length });
-    ids.push(await bring(file));
-  }
-  return ids;
-}));
+const bringAll = (files: UploadItem[]): Promise<string[]> =>
+  oneTransfer(() =>
+    keptAwake(async () => {
+      const ids: string[] = [];
+      for (const [i, file] of files.entries()) {
+        showInBar(file.name, { upload: true, index: i + 1, count: files.length });
+        ids.push(await bring(file));
+      }
+      return ids;
+    }),
+  );
 
 /** Sends it: how many devices got it, or null when Cancel stopped it. Rejects with a message to show. */
 export async function sendToDevices({ to, text, files }: Draft): Promise<number | null> {
@@ -54,15 +57,14 @@ export async function sendToDevices({ to, text, files }: Draft): Promise<number 
 }
 
 /** Why the draft cannot go as it is; '' when it can. */
-export const draftProblem = ({ to, text, files }: Draft): string => (
-  sendProblem({ to, text, files: files.map(({ name, size = 0 }) => ({ name, size })) }));
+export const draftProblem = ({ to, text, files }: Draft): string => sendProblem({ to, text, files: files.map(({ name, size = 0 }) => ({ name, size })) });
 
 /** Sends what is written in the dialog, which is out of the way meanwhile: back as it was when it did not go. */
 export async function sendDraft(): Promise<void> {
   const { draft, close, clear, openSend } = useCenterDialogs.getState();
   close();
   try {
-    if (await sendToDevices(draft) === null) openSend();
+    if ((await sendToDevices(draft)) === null) openSend();
     else clear();
   } catch (err: any) {
     openSend(`It was not sent: ${err?.message || String(err)}`);

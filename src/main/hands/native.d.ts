@@ -32,7 +32,10 @@ export interface Target {
 export type Button = 'left' | 'right';
 
 /** A key of the user's keyboard that means nothing there, and the letter it has for now. */
-export interface Lent { code: number; letter: string }
+export interface Lent {
+  code: number;
+  letter: string;
+}
 
 /** What is down: a key by its name in keys.ts, or a modifier; or a button, with the window it went down in and whether the mouse moved since. */
 export type Held = { key: string } | { button: Button; window: string | null; isDrag: boolean };

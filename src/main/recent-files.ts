@@ -21,15 +21,23 @@ const MOST_ENTRIES = 10_000;
 const AT_ONCE = 16;
 
 /** `relativePath` is from the folder walked. */
-export interface RecentFile { name: string; relativePath: string; size: number; addedMs: number }
-export interface RecentFiles { files: RecentFile[]; isPart: boolean }
+export interface RecentFile {
+  name: string;
+  relativePath: string;
+  size: number;
+  addedMs: number;
+}
+export interface RecentFiles {
+  files: RecentFile[];
+  isPart: boolean;
+}
 
 type Entry = fs.Dirent & { at: string };
 
 const entriesOf = async (root: string, dir: string): Promise<Entry[]> => {
   // A folder that cannot be opened hides what is in it, and nothing else.
   const entries = await fs.promises.readdir(path.join(root, dir), { withFileTypes: true }).catch(() => []);
-  return entries.filter(({ name }) => !name.startsWith('.')).map(entry => Object.assign(entry, { at: path.join(dir, entry.name) }));
+  return entries.filter(({ name }) => !name.startsWith('.')).map((entry) => Object.assign(entry, { at: path.join(dir, entry.name) }));
 };
 
 const isWalked = ({ name, at }: Entry): boolean => at !== REPOS_DIR && !ENV_SKIP_DIRS.has(name);
@@ -58,12 +66,12 @@ export async function recentFilesIn(root: string, most: number): Promise<RecentF
   let left = MOST_ENTRIES;
   let level = [''];
   for (let depth = 0; level.length && left > 0 && depth <= MOST_LEVELS; depth += 1) {
-    const entries = (await mapLimit(level, AT_ONCE, dir => entriesOf(root, dir))).flat();
+    const entries = (await mapLimit(level, AT_ONCE, (dir) => entriesOf(root, dir))).flat();
     const looked = entries.slice(0, left);
     left -= entries.length;
-    const files = looked.filter(entry => entry.isFile() && !NOT_LISTED.has(entry.at));
-    found.push(...(await mapLimit(files, AT_ONCE, entry => fileAt(root, entry))).filter(file => file !== null));
-    level = looked.filter(entry => entry.isDirectory() && isWalked(entry)).map(({ at }) => at);
+    const files = looked.filter((entry) => entry.isFile() && !NOT_LISTED.has(entry.at));
+    found.push(...(await mapLimit(files, AT_ONCE, (entry) => fileAt(root, entry))).filter((file) => file !== null));
+    level = looked.filter((entry) => entry.isDirectory() && isWalked(entry)).map(({ at }) => at);
   }
   found.sort((a, b) => b.addedMs - a.addedMs || a.relativePath.localeCompare(b.relativePath));
   // The folders of the next level, when what was looked at ends just before them, were not.

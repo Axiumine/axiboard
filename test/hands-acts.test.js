@@ -10,7 +10,7 @@ const { ShotMap } = require(file('src/main/screen/coordinates'));
 
 // A window at 100,50 of 800 by 400, on a screen to the left of the main one; the image is half as large.
 const MAP = new ShotMap({ width: 400, height: 200 }, { x: -900, y: 50, width: 800, height: 400 });
-const read = args => readAct(args, MAP);
+const read = (args) => readAct(args, MAP);
 
 test('a click is at the middle of what the pixel shows', () => {
   assert.deepEqual(read({ act: 'click', x: 10, y: 20 }), { act: 'click', at: { x: -879, y: 91 }, button: 'left', times: 1 });
@@ -39,7 +39,13 @@ test('text and keys go where the keyboard is, and need no place', () => {
 
 test('no place, or one outside the image, is never guessed', () => {
   for (const act of ['click', 'double-click', 'right-click', 'scroll', 'drag']) assert.throws(() => read({ act, by: 1, toX: 1, toY: 1 }), /"x" and "y"/, act);
-  for (const [x, y] of [[-1, 0], [400, 0], [0, 200], [NaN, 0]]) assert.throws(() => read({ act: 'click', x, y }), /outside the image/, [x, y].join(', '));
+  for (const [x, y] of [
+    [-1, 0],
+    [400, 0],
+    [0, 200],
+    [NaN, 0],
+  ])
+    assert.throws(() => read({ act: 'click', x, y }), /outside the image/, [x, y].join(', '));
 });
 
 test('there is nothing else to ask for', () => {

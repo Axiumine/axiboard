@@ -59,7 +59,9 @@ interface Ending {
 }
 
 /** A mark that waits for the database. The session is the one it is about, by its id now. */
-interface Held { sessionId: string }
+interface Held {
+  sessionId: string;
+}
 
 const asksItself = ({ _titleAttention, _needsAttention }: MarkedSession): boolean => Boolean(_titleAttention) || Boolean(_needsAttention);
 
@@ -69,11 +71,36 @@ class Recorder implements MarksRecorder {
   readonly #held = new Set<Held>();
   readonly #heard = new QuestionHeard();
   readonly #routes = new Map<string, (sessionId: string, args: readonly unknown[]) => void>([
-    ['terminal-notification', (id, [, words, kind]) => { this.#noticed(id, typeof words === 'string' ? words : '', kind); }],
-    ['cli-busy-state', (id, [, isBusy]) => { this.#worked(id, isBusy === true); }],
-    ['process-exited', (id) => { this.#heard.forget(id); }],
-    ['session-detected', (id, [, newId]) => { this.#renamed(id, newId); }],
-    ['session-forked', (id, [, newId]) => { this.#renamed(id, newId); }],
+    [
+      'terminal-notification',
+      (id, [, words, kind]) => {
+        this.#noticed(id, typeof words === 'string' ? words : '', kind);
+      },
+    ],
+    [
+      'cli-busy-state',
+      (id, [, isBusy]) => {
+        this.#worked(id, isBusy === true);
+      },
+    ],
+    [
+      'process-exited',
+      (id) => {
+        this.#heard.forget(id);
+      },
+    ],
+    [
+      'session-detected',
+      (id, [, newId]) => {
+        this.#renamed(id, newId);
+      },
+    ],
+    [
+      'session-forked',
+      (id, [, newId]) => {
+        this.#renamed(id, newId);
+      },
+    ],
   ]);
 
   constructor(deps: MarksRecorderDeps) {
@@ -150,7 +177,13 @@ class Recorder implements MarksRecorder {
 
   /** The end of a turn waits a moment: a CLI between two steps stops and goes on, and one that asks says so after it stops. */
   #endSoon(sessionId: string): void {
-    const ending: Ending = { sessionId, at: this.#deps.now(), timer: setTimeout(() => { this.#end(ending); }, FINISHED_DELAY_MS) };
+    const ending: Ending = {
+      sessionId,
+      at: this.#deps.now(),
+      timer: setTimeout(() => {
+        this.#end(ending);
+      }, FINISHED_DELAY_MS),
+    };
     ending.timer.unref();
     this.#endings.set(sessionId, ending);
   }
@@ -171,10 +204,17 @@ class Recorder implements MarksRecorder {
 
   /** Writes a mark, now or when the database can take it; `mark` says whether anything changed. */
   #write(id: string, mark: () => boolean): void {
-    const write = (): void => { if (mark()) this.#deps.changed(id); };
+    const write = (): void => {
+      if (mark()) this.#deps.changed(id);
+    };
     const held: Held = { sessionId: id };
     // One that was dropped meanwhile is no longer in the set.
-    if (this.#deps.hold(() => { if (this.#held.delete(held)) write(); })) this.#held.add(held);
+    if (
+      this.#deps.hold(() => {
+        if (this.#held.delete(held)) write();
+      })
+    )
+      this.#held.add(held);
     else write();
   }
 }

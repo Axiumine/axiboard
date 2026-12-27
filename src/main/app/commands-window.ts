@@ -29,15 +29,11 @@ const text = (value: unknown, max: number) => (typeof value === 'string' ? value
 
 /** What the page is told of its session, in its address. The folder as it is: a path may have two spaces. */
 function aboutSession(info: CommandsWindowInfo): Record<string, string> {
-  const said = ['runtime', 'type', 'cli'].map(key => [key, text(info[key], 40)] as const);
+  const said = ['runtime', 'type', 'cli'].map((key) => [key, text(info[key], 40)] as const);
   return Object.fromEntries([...said, ['folder', typeof info.folder === 'string' ? info.folder : ''] as const].filter(([, value]) => value !== ''));
 }
 
-function createCommandsWindow(
-  ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown },
-  addSink: (sink: (channel: string, args: unknown[]) => void) => unknown,
-  get: () => CommandsWindowDeps,
-) {
+function createCommandsWindow(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => CommandsWindowDeps) {
   // --- The terminal's Commands palette in a window of its own ---
   // From the palette's window button (src/renderer/views/commands):
   // commands.html for one session, filling the window and kept open, above the
@@ -70,7 +66,9 @@ function createCommandsWindow(
     const win = createPageWindow('commands', { ...COMMANDS_WINDOW_SPEC, title: title ? `Commands · ${title}` : COMMANDS_WINDOW_SPEC.title }, { offset: 24 * commandsWindows.size });
     commandsWindows.set(sessionId, win);
     logLoad(win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(shown) } }), 'the commands window');
-    win.on('closed', () => { if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId); });
+    win.on('closed', () => {
+      if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId);
+    });
     return true;
   }
 

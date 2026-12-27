@@ -3,9 +3,7 @@
 // Snooze (flows.ts). Hidden until a wake time; the sessions keep running. The decision is made
 // from the clock at render (see snooze.js), so waking costs nothing and the
 // only timer is the one below, armed at the earliest wake.
-import {
-  nextWakeDelayMs, projectSnoozed, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue,
-} from '../../../../shared/src/snooze';
+import { nextWakeDelayMs, projectSnoozed, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue } from '../../../../shared/src/snooze';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { escapeHtml } from '../../ui/utils';
 import { listenOnThisWindow } from '../sidebar/owner-document';
@@ -27,7 +25,11 @@ function isProjectSnoozed(env: FlowsEnv, project: FlowProject): boolean {
 const byCodeUnit = (a: string, b: string): number => Number(a > b) - Number(a < b);
 
 const projectSnoozedKey = ({ flows }: FlowContext, projects: readonly FlowProject[]): string =>
-  projects.filter((p) => flows().isProjectSnoozed(p)).map((p) => p.id).sort(byCodeUnit).join('|');
+  projects
+    .filter((p) => flows().isProjectSnoozed(p))
+    .map((p) => p.id)
+    .sort(byCodeUnit)
+    .join('|');
 
 /**
  * One timer for the whole list, and none while nothing is snoozed. A late
@@ -36,15 +38,24 @@ const projectSnoozedKey = ({ flows }: FlowContext, projects: readonly FlowProjec
  * too, so the list catches up on its own.
  */
 function armProjectWakeTimer(env: FlowsEnv, wake: Wake, projects: readonly FlowProject[]): void {
-  if (wake.timer) { window.clearTimeout(wake.timer); wake.timer = null; }
+  if (wake.timer) {
+    window.clearTimeout(wake.timer);
+    wake.timer = null;
+  }
   const delay = nextWakeDelayMs([...projects], Date.now());
   if (delay === null) return;
-  wake.timer = window.setTimeout(() => { wake.timer = null; env.renderProjectList(); }, delay);
+  wake.timer = window.setTimeout(() => {
+    wake.timer = null;
+    env.renderProjectList();
+  }, delay);
 }
 
 async function snoozeProject(env: FlowsEnv, project: FlowProject, snoozedUntil: string | null): Promise<void> {
   const result = answer(await window.api.updateProject(project.id, { snoozedUntil }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   // Out of sight means the page too: snoozing the open project closes it.
   // The shelf itself is left as the user set it; it starts collapsed.
   if (snoozedUntil && env.projectsUi.selectedProjectId === project.id) {
@@ -61,13 +72,20 @@ async function pickSnoozeTime({ env, flows }: FlowContext, project: FlowProject)
   const suggested = new Date(now.getTime() + 60 * 60 * 1000);
   suggested.setMinutes(0, 0, 0);
   const value = await env.showPromptDialog({
-    title: `Snooze ${project.name}`, label: 'Wake up at', confirm: 'Snooze',
-    type: 'datetime-local', value: toLocalInputValue(suggested), min: toLocalInputValue(now),
+    title: `Snooze ${project.name}`,
+    label: 'Wake up at',
+    confirm: 'Snooze',
+    type: 'datetime-local',
+    value: toLocalInputValue(suggested),
+    min: toLocalInputValue(now),
     help: 'The project moves to the Snoozed shelf until then. Its sessions keep running.',
   });
   if (!value) return;
   const wake = new Date(value);
-  if (!Number.isFinite(wake.getTime()) || wake.getTime() <= Date.now()) { alertOnTarget('Pick a time in the future.'); return; }
+  if (!Number.isFinite(wake.getTime()) || wake.getTime() <= Date.now()) {
+    alertOnTarget('Pick a time in the future.');
+    return;
+  }
   void flows().snoozeProject(project, wake.toISOString());
 }
 
@@ -113,15 +131,15 @@ export function snoozeFlows(context: FlowContext): SnoozeFlows {
   const { env, flows } = context;
   const wake: Wake = { timer: null };
   return {
-    isProjectSnoozed: project => isProjectSnoozed(env, project),
-    projectSnoozedKey: projects => projectSnoozedKey(context, projects),
-    armProjectWakeTimer: projects => armProjectWakeTimer(env, wake, projects),
+    isProjectSnoozed: (project) => isProjectSnoozed(env, project),
+    projectSnoozedKey: (projects) => projectSnoozedKey(context, projects),
+    armProjectWakeTimer: (projects) => armProjectWakeTimer(env, wake, projects),
     snoozeProject: (project, snoozedUntil) => snoozeProject(env, project, snoozedUntil),
-    wakeProject: project => flows().snoozeProject(project, null),
-    pickSnoozeTime: project => pickSnoozeTime(context, project),
-    snoozeSubmenu: project => snoozeSubmenu(context, project),
-    snoozeMenuItems: project => snoozeMenuItems(context, project),
-    projectStatusChip: project => projectStatusChip(context, project),
+    wakeProject: (project) => flows().snoozeProject(project, null),
+    pickSnoozeTime: (project) => pickSnoozeTime(context, project),
+    snoozeSubmenu: (project) => snoozeSubmenu(context, project),
+    snoozeMenuItems: (project) => snoozeMenuItems(context, project),
+    projectStatusChip: (project) => projectStatusChip(context, project),
     installFocusRepaint: () => installFocusRepaint(env),
   };
 }

@@ -14,8 +14,15 @@ type Timer = ReturnType<typeof setTimeout>;
 export type SpawnFn = (file: string, args: string[], options: SpawnOptionsWithoutStdio) => ChildProcessWithoutNullStreams;
 export type LspState = 'starting' | 'ready' | 'indexing' | 'restarted' | 'error' | 'stopped';
 
-export interface LocatedServer { bin: string; path: string; args: string[] }
-export interface Place { projectId: string; folder: string }
+export interface LocatedServer {
+  bin: string;
+  path: string;
+  args: string[];
+}
+export interface Place {
+  projectId: string;
+  folder: string;
+}
 
 export interface LspSessionInfo {
   sessionId: string;
@@ -58,10 +65,7 @@ export interface Session {
 }
 
 /** A session that has not started yet, in `place`, for the window `ownerId`. */
-export function newSession(
-  { id, key, ownerId, server, located, now }: { id: string; key: string; ownerId: number; server: ServerDef; located: LocatedServer; now: number },
-  place: Place,
-): Session {
+export function newSession({ id, key, ownerId, server, located, now }: { id: string; key: string; ownerId: number; server: ServerDef; located: LocatedServer; now: number }, place: Place): Session {
   return {
     id,
     key,

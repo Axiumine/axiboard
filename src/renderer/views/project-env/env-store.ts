@@ -43,20 +43,18 @@ export function envTabState(project: Project): TabState {
 
 /** The folders that main knows a file of, in `roots`' order and with their labels. */
 export function knownEntries(roots: readonly Root[] | undefined, state: Pick<TabState, 'entries'>): Entry[] {
-  const known = new Map((state.entries || []).map(entry => [entry.path, entry]));
-  return (roots ?? [])
-    .map(root => ({ ...root, ...(known.get(root.path) || {}), label: root.label }))
-    .filter(entry => known.has(entry.path));
+  const known = new Map((state.entries || []).map((entry) => [entry.path, entry]));
+  return (roots ?? []).map((root) => ({ ...root, ...(known.get(root.path) || {}), label: root.label })).filter((entry) => known.has(entry.path));
 }
 
 /** The folder that is picked, which has a file; the first that has one in the place of one without. */
 export function pickedEntry(state: TabState, entries: readonly Entry[]): Entry | undefined {
-  if (!entries.some(entry => entry.path === state.selected && entry.exists)) state.selected = entries.find(entry => entry.exists)?.path || null;
-  return entries.find(entry => entry.path === state.selected);
+  if (!entries.some((entry) => entry.path === state.selected && entry.exists)) state.selected = entries.find((entry) => entry.exists)?.path || null;
+  return entries.find((entry) => entry.path === state.selected);
 }
 
 /** The folder another part of the page asked for, when it has a file. */
 export function wantedEntry(project: Project, entries: readonly Entry[]): Entry | undefined {
   const wanted = takeWantedEnvFolder(project.id);
-  return entries.find(entry => entry.path === wanted && entry.exists);
+  return entries.find((entry) => entry.path === wanted && entry.exists);
 }

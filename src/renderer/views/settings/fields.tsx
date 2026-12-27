@@ -14,12 +14,17 @@ export const FormContext = React.createContext<Ctx | null>(null);
 export const useCtx = () => present(React.useContext(FormContext), 'settings of the form');
 
 /** A select whose option `value` carries `selected` as the legacy markup did (only when it matches). */
-export const selectedValue = (values: string[], value: unknown) => values.find(v => v === value);
+export const selectedValue = (values: string[], value: unknown) => values.find((v) => v === value);
 
 function UseGlobal({ field }: Readonly<{ field: string }>) {
   const { d, usesGlobal } = useCtx();
   if (!d.isProject) return null;
-  return <label className="settings-use-global"><input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />{' Use global default'}</label>;
+  return (
+    <label className="settings-use-global">
+      <input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />
+      {' Use global default'}
+    </label>
+  );
 }
 
 export function FieldNote({ slot }: Readonly<{ slot: string }>) {
@@ -39,9 +44,18 @@ export function Field({ name, slot, label, wide, description, whyOff, children }
   return (
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
       <div className="settings-field-info">
-        {name !== undefined
-          ? <div className="settings-field-header"><span className="settings-label">{label}</span><FieldNote slot={where} /><UseGlobal field={name} /></div>
-          : <><span className="settings-label">{label}</span><FieldNote slot={where} /></>}
+        {name !== undefined ? (
+          <div className="settings-field-header">
+            <span className="settings-label">{label}</span>
+            <FieldNote slot={where} />
+            <UseGlobal field={name} />
+          </div>
+        ) : (
+          <>
+            <span className="settings-label">{label}</span>
+            <FieldNote slot={where} />
+          </>
+        )}
         <div className="settings-description">{description}</div>
         {typeof whyOff === 'string' && <div className="settings-notice">{whyOff}</div>}
         <FieldNotice slot={where} />
@@ -61,9 +75,15 @@ export function HarnessRow({ harness }: Readonly<{ harness: Harness }>) {
       <div className="settings-field-info">
         <span className="settings-label">{harness.label}</span>
         <FieldNote slot={`harness:${harness.id}`} />
-        {locked
-          ? <div className="settings-description" data-original-text={original}>Kept on — at least one CLI must stay enabled</div>
-          : <div className="settings-description">Scan for <code>{harness.id}</code> sessions, show them, and offer it when starting one</div>}
+        {locked ? (
+          <div className="settings-description" data-original-text={original}>
+            Kept on — at least one CLI must stay enabled
+          </div>
+        ) : (
+          <div className="settings-description">
+            Scan for <code>{harness.id}</code> sessions, show them, and offer it when starting one
+          </div>
+        )}
         <FieldNotice slot={`harness:${harness.id}`} />
       </div>
       <div className="settings-field-control">
@@ -74,5 +94,10 @@ export function HarnessRow({ harness }: Readonly<{ harness: Harness }>) {
 }
 
 export function Toggle({ id, on, disabled, className, data }: Readonly<{ id?: string; on: boolean; disabled?: boolean; className?: string; data?: Record<string, string> }>) {
-  return <label className="settings-toggle"><input type="checkbox" id={id} className={className} defaultChecked={on} disabled={disabled} {...data} /><span className="settings-toggle-slider"></span></label>;
+  return (
+    <label className="settings-toggle">
+      <input type="checkbox" id={id} className={className} defaultChecked={on} disabled={disabled} {...data} />
+      <span className="settings-toggle-slider"></span>
+    </label>
+  );
 }

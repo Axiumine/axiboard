@@ -83,7 +83,11 @@ function runScript({ script, args = [], preload = '', stubs = {}, writes = true,
       env: { ...process.env, ...(electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}), SCRIPT_RUNNER_WRITES: log, SCRIPT_RUNNER_STUBS: JSON.stringify(stubUrls), ...env },
     });
     /** @type {Write[]} */
-    const made = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+    const made = fs
+      .readFileSync(log, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
     return { status: run.status, stdout: run.stdout, stderr: run.stderr, writes: made };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

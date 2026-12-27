@@ -9,5 +9,5 @@ import { ActivityTab } from './ActivityTab';
 const draw = tabDrawer();
 
 export function renderActivityTab(project: PProject, body: HTMLElement, onLeave: () => void): void {
-  draw(project.id, body, key => <ActivityTab key={key} project={project} body={body} onLeave={onLeave} />);
+  draw(project.id, body, (key) => <ActivityTab key={key} project={project} body={body} onLeave={onLeave} />);
 }

@@ -7,7 +7,7 @@ import { useJobStore } from '../job-store';
 
 beforeEach(() => useJobStore.setState({ open: {}, forms: {}, views: {}, writing: {}, asking: {} }));
 
-describe('the job open in a project\'s Factory tab', () => {
+describe("the job open in a project's Factory tab", () => {
   it('keeps one job for each project, and closes it with null', () => {
     useJobStore.getState().show('p1', 'job-1');
     useJobStore.getState().show('p2', 'job-2');

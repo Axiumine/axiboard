@@ -11,7 +11,10 @@ interface ShellMapsFixture {
   sessionBusyState: Map<string, boolean>;
 }
 
-const fill = <K, V>(map: Map<K, V>, from: Map<K, V>): void => { map.clear(); for (const [k, v] of from) map.set(k, v); };
+const fill = <K, V>(map: Map<K, V>, from: Map<K, V>): void => {
+  map.clear();
+  for (const [k, v] of from) map.set(k, v);
+};
 
 /** Puts the fixture's maps in the app's state; returns what empties them. */
 export function fillShellMaps(from: ShellMapsFixture): () => void {

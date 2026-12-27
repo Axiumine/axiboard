@@ -16,9 +16,15 @@ export function Marked({ text, search, whole = false }: MarkedProps): ReactEleme
   const pieces = prMarkPieces(text, search, { whole });
   return (
     <>
-      {pieces.map((piece, i) => (piece.hit
-        ? <mark key={i} className="pr-hit">{piece.text}</mark>
-        : <Fragment key={i}>{piece.text}</Fragment>))}
+      {pieces.map((piece, i) =>
+        piece.hit ? (
+          <mark key={i} className="pr-hit">
+            {piece.text}
+          </mark>
+        ) : (
+          <Fragment key={i}>{piece.text}</Fragment>
+        ),
+      )}
     </>
   );
 }

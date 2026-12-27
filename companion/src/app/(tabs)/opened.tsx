@@ -57,14 +57,25 @@ export default function OpenedFilesScreen() {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const local = useMemo(() => loadLocalOpened(), [shown, localVersion]);
-  const localSection = useMemo<Section[]>(() => (local.length ? [{
-    key: 'local',
-    title: `On this ${DEVICE}`,
-    data: local.map((entry) => ({
-      key: `local:${entry.uri}`, file: { filePath: entry.uri, filename: entry.name, displayPath: new Date(entry.openedAt).toLocaleString() },
-      pinned: false, opened: false, local: entry,
-    })),
-  }] : []), [local]);
+  const localSection = useMemo<Section[]>(
+    () =>
+      local.length
+        ? [
+            {
+              key: 'local',
+              title: `On this ${DEVICE}`,
+              data: local.map((entry) => ({
+                key: `local:${entry.uri}`,
+                file: { filePath: entry.uri, filename: entry.name, displayPath: new Date(entry.openedAt).toLocaleString() },
+                pinned: false,
+                opened: false,
+                local: entry,
+              })),
+            },
+          ]
+        : [],
+    [local],
+  );
 
   const computerSections = useMemo<Section[]>(() => {
     if (!opened.data && !memories.data) return [];
@@ -76,9 +87,13 @@ export default function OpenedFilesScreen() {
     });
     const pinnedPaths = new Set((opened.data?.pinned || []).map((f) => f.filePath));
     const openedPaths = new Set((opened.data?.opened || []).map((f) => f.filePath));
-    const rows = (key: string, files: FileEntry[]): Row[] => files.map((file) => ({
-      key: `${key}:${file.filePath}`, file, pinned: pinnedPaths.has(file.filePath), opened: openedPaths.has(file.filePath),
-    }));
+    const rows = (key: string, files: FileEntry[]): Row[] =>
+      files.map((file) => ({
+        key: `${key}:${file.filePath}`,
+        file,
+        pinned: pinnedPaths.has(file.filePath),
+        opened: openedPaths.has(file.filePath),
+      }));
     return [
       { key: 'pinned', title: 'Pinned', data: rows('pinned', built.pinned) },
       ...built.pinnedGroups.map((g) => ({ key: `pinned-group:${g.key}`, title: g.label, data: rows(g.key, g.files) })),
@@ -127,12 +142,10 @@ export default function OpenedFilesScreen() {
     setLocalVersion((v) => v + 1);
   };
 
-  const menuOptions = (row: Row): SheetOption[] => row.local ? [
-    { label: 'Remove from list', destructive: true, onPress: () => forgetLocal(row.local!.uri) },
-  ] : [
-    { label: row.pinned ? 'Unpin' : 'Pin', onPress: () => change('set-file-pinned', [row.file.filePath, !row.pinned]) },
-    ...(row.opened ? [{ label: 'Remove from list', destructive: true, onPress: () => change('remove-opened-file', [row.file.filePath]) }] : []),
-  ];
+  const menuOptions = (row: Row): SheetOption[] =>
+    row.local
+      ? [{ label: 'Remove from list', destructive: true, onPress: () => forgetLocal(row.local!.uri) }]
+      : [{ label: row.pinned ? 'Unpin' : 'Pin', onPress: () => change('set-file-pinned', [row.file.filePath, !row.pinned]) }, ...(row.opened ? [{ label: 'Remove from list', destructive: true, onPress: () => change('remove-opened-file', [row.file.filePath]) }] : [])];
 
   // What the computer's part says when it shows nothing: under the phone's own files, or alone.
   let note: string | null = null;
@@ -146,13 +159,7 @@ export default function OpenedFilesScreen() {
     <View style={styles.screen}>
       <ScrollView horizontal style={styles.filters} contentContainerStyle={styles.filtersContent} showsHorizontalScrollIndicator={false}>
         {FILES_FILTERS.map(([value, label]) => (
-          <Pressable
-            key={value}
-            onPress={() => chooseFilter(value)}
-            style={[styles.filter, filter === value && styles.filterOn]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: filter === value }}
-          >
+          <Pressable key={value} onPress={() => chooseFilter(value)} style={[styles.filter, filter === value && styles.filterOn]} accessibilityRole="button" accessibilityState={{ selected: filter === value }}>
             <Text style={[styles.filterText, filter === value && styles.filterTextOn]}>{label}</Text>
           </Pressable>
         ))}
@@ -167,17 +174,15 @@ export default function OpenedFilesScreen() {
         ListFooterComponent={footer ? <Text style={styles.empty}>{footer}</Text> : undefined}
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         renderItem={({ item }) => (
-          <Pressable
-            onPress={() => open(item)}
-            onLongPress={() => setMenu(item)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.file.filename || item.file.filePath}${item.pinned ? ', pinned' : ''}`}
-          >
+          <Pressable onPress={() => open(item)} onLongPress={() => setMenu(item)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${item.file.filename || item.file.filePath}${item.pinned ? ', pinned' : ''}`}>
             <FileIcon name={String(item.file.filename || '')} />
             <View style={styles.rowText}>
-              <Text style={[styles.name, item.file.unreachable ? styles.away : item.file.exists === false && styles.gone]} numberOfLines={1}>{item.file.filename || item.file.filePath}</Text>
-              <Text style={styles.meta} numberOfLines={1}>{[item.file.unreachable && 'Cannot be reached now', item.file.projectName, item.file.displayPath].filter(Boolean).join(' · ')}</Text>
+              <Text style={[styles.name, item.file.unreachable ? styles.away : item.file.exists === false && styles.gone]} numberOfLines={1}>
+                {item.file.filename || item.file.filePath}
+              </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {[item.file.unreachable && 'Cannot be reached now', item.file.projectName, item.file.displayPath].filter(Boolean).join(' · ')}
+              </Text>
             </View>
           </Pressable>
         )}

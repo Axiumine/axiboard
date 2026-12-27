@@ -36,8 +36,7 @@ const matchAt = (pattern: RegExp, text: string, at: number): RegExpExecArray | n
   return pattern.exec(text);
 };
 
-const firstAt = (patterns: readonly RegExp[], text: string, at: number): string | undefined =>
-  patterns.map(pattern => matchAt(pattern, text, at)?.[0]).find(found => found !== undefined);
+const firstAt = (patterns: readonly RegExp[], text: string, at: number): string | undefined => patterns.map((pattern) => matchAt(pattern, text, at)?.[0]).find((found) => found !== undefined);
 
 /** Whether a place of a double-quoted text is in a command that it runs: after a $( or a backtick that is still open. */
 function isSubstituted(literal: string, at: number): boolean {
@@ -61,9 +60,7 @@ function quotedOperators(piece: string, from: number): Operator[] {
   if (piece.startsWith('\\')) return [];
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const pattern = piece.startsWith('"') && /\$\(|`/.test(piece) ? SUBSTITUTED_OPERATOR : QUOTED_OPERATOR;
-  return [...piece.matchAll(pattern)]
-    .filter(({ index, 0: operator }) => partsCommands(piece, index, operator))
-    .map(({ index, 0: operator }) => [from + index, operator]);
+  return [...piece.matchAll(pattern)].filter(({ index, 0: operator }) => partsCommands(piece, index, operator)).map(({ index, 0: operator }) => [from + index, operator]);
 }
 
 /** Whether the quote that follows `command` holds code: what sh -c, eval, ssh or an interpreter runs. */

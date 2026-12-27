@@ -48,10 +48,28 @@ export function resetWorktreesPage(): void {
 
 const SEAM_CALLS: (keyof WtPageDeps)[] = [
   'launchNewSession',
-  'showContextMenu', 'attachFolderAsk', 'showNewSessionDialog', 'launchTerminalSession', 'resolveDefaultSessionOptions',
-  'launchTargetFor', 'setProjectTab', 'selectedProject', 'projectTab', 'projectGitView', 'setProjectGitView', 'showProjectTab',
-  'renderOverview', 'gitTabState', 'gitGraphState', 'gitGraphSaveUiPrefs', 'gitDiffLines', 'fileIconHtml', 'knOpenImpact',
-  'sessionTitle', 'sessionActivity', 'cliIcon',
+  'showContextMenu',
+  'attachFolderAsk',
+  'showNewSessionDialog',
+  'launchTerminalSession',
+  'resolveDefaultSessionOptions',
+  'launchTargetFor',
+  'setProjectTab',
+  'selectedProject',
+  'projectTab',
+  'projectGitView',
+  'setProjectGitView',
+  'showProjectTab',
+  'renderOverview',
+  'gitTabState',
+  'gitGraphState',
+  'gitGraphSaveUiPrefs',
+  'gitDiffLines',
+  'fileIconHtml',
+  'knOpenImpact',
+  'sessionTitle',
+  'sessionActivity',
+  'cliIcon',
 ];
 
 /**

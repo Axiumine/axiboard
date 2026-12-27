@@ -27,7 +27,10 @@ function rig({ answers = [], settings = { enabled: true, port: 47000 }, retryMs 
       state.running = answer.running;
       return answer;
     },
-    stop: async () => { log.push('stop'); state.running = false; },
+    stop: async () => {
+      log.push('stop');
+      state.running = false;
+    },
     status: () => ({ running: state.running }),
   };
   const tunnels = { start: () => log.push('tunnels start'), stop: () => log.push('tunnels stop'), portChanged: () => log.push('tunnels portChanged') };

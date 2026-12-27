@@ -25,7 +25,11 @@ const fraction = (value: number): number => Number(value.toFixed(5));
 
 function Bar({ bar }: Readonly<{ bar: GanttBar }>): ReactElement {
   const place = bar.kind === 'planned' ? vars({ '--fx-slot-at': bar.slot }) : vars({ '--fx-from': fraction(bar.from), '--fx-span': fraction(bar.span) });
-  return <span className={`fx-gantt-bar fx-gantt-bar-${bar.kind} fx-gantt-st-${bar.stage}`} style={place} title={bar.title} aria-label={bar.title}>{bar.labelled ? bar.label : null}</span>;
+  return (
+    <span className={`fx-gantt-bar fx-gantt-bar-${bar.kind} fx-gantt-st-${bar.stage}`} style={place} title={bar.title} aria-label={bar.title}>
+      {bar.labelled ? bar.label : null}
+    </span>
+  );
 }
 
 export function GanttView({ jobs, now, onOpen }: Readonly<GanttViewProps>): ReactElement {
@@ -36,16 +40,26 @@ export function GanttView({ jobs, now, onOpen }: Readonly<GanttViewProps>): Reac
       <div className="fx-gantt-axis">
         <span className="fx-gantt-head">Job</span>
         <span className="fx-gantt-track">
-          {ticks.map(tick => <span key={tick.at} className="fx-gantt-tick" style={vars({ '--fx-from': tick.at })}>{tick.label}</span>)}
+          {ticks.map((tick) => (
+            <span key={tick.at} className="fx-gantt-tick" style={vars({ '--fx-from': tick.at })}>
+              {tick.label}
+            </span>
+          ))}
         </span>
       </div>
       {rows.map(({ job, running, bars }) => (
         <button key={job.id} type="button" className={`fx-gantt-row${running ? '' : ' fx-gantt-row-over'}`} onClick={() => onOpen(job)}>
           <span className="fx-gantt-name">
-            <span className="fx-gantt-title" title={job.item.title}>{job.item.title}</span>
+            <span className="fx-gantt-title" title={job.item.title}>
+              {job.item.title}
+            </span>
             <span className="fx-gantt-stage">{stageLabelOf(job)}</span>
           </span>
-          <span className="fx-gantt-track">{bars.map(bar => <Bar key={bar.key} bar={bar} />)}</span>
+          <span className="fx-gantt-track">
+            {bars.map((bar) => (
+              <Bar key={bar.key} bar={bar} />
+            ))}
+          </span>
         </button>
       ))}
     </div>

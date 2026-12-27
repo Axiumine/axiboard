@@ -30,7 +30,7 @@ describe('issueFactoryKey', () => {
     expect(issueFactoryKey(state, '/demo/repo', 12)).toBeNull();
   });
 
-  test('is null while a job works on the issue, and back when that job is over or is another one\'s', () => {
+  test("is null while a job works on the issue, and back when that job is over or is another one's", () => {
     const job = (key: string, stage: 'build' | 'merged') => makeJob({ stage, item: makeItem({ key }) });
     expect(issueFactoryKey(factory({ jobs: [job('issue:12', 'build')] }), '/demo/repo', 12)).toBeNull();
     expect(issueFactoryKey(factory({ jobs: [job('issue:12', 'merged')] }), '/demo/repo', 12)).toBe('issue:12');
@@ -43,7 +43,7 @@ describe('useIssueFactoryKey', () => {
     return <span>{useIssueFactoryKey('p-issue-key', '/demo/repo', 3) ?? 'none'}</span>;
   }
 
-  test('reads the project\'s factory: none while it is read, then the key', async () => {
+  test("reads the project's factory: none while it is read, then the key", async () => {
     installApi({ getFactoryState: vi.fn().mockResolvedValue(stateOf({ defaultFolder: '/demo/repo' }, { enabled: true })), onFactoryChanged: vi.fn(() => () => undefined) });
     render(<Probe />);
     expect(screen.getByText('none')).toBeTruthy();

@@ -31,15 +31,34 @@ export type ChatRow =
 export type ToolKind = 'read' | 'search' | 'websearch' | 'fetch' | 'command' | 'edit' | 'write' | 'agent' | 'other';
 
 const KINDS: Record<string, ToolKind> = {
-  Read: 'read', NotebookRead: 'read', read_file: 'read', view_image: 'read',
-  Grep: 'search', Glob: 'search', LS: 'search', grep_files: 'search', list_dir: 'search',
-  WebSearch: 'websearch', web_search: 'websearch',
+  Read: 'read',
+  NotebookRead: 'read',
+  read_file: 'read',
+  view_image: 'read',
+  Grep: 'search',
+  Glob: 'search',
+  LS: 'search',
+  grep_files: 'search',
+  list_dir: 'search',
+  WebSearch: 'websearch',
+  web_search: 'websearch',
   WebFetch: 'fetch',
-  Bash: 'command', BashOutput: 'command', KillShell: 'command', KillBash: 'command', PowerShell: 'command',
-  shell: 'command', exec_command: 'command', local_shell: 'command', write_stdin: 'command',
-  Edit: 'edit', MultiEdit: 'edit', NotebookEdit: 'edit', apply_patch: 'edit',
+  Bash: 'command',
+  BashOutput: 'command',
+  KillShell: 'command',
+  KillBash: 'command',
+  PowerShell: 'command',
+  shell: 'command',
+  exec_command: 'command',
+  local_shell: 'command',
+  write_stdin: 'command',
+  Edit: 'edit',
+  MultiEdit: 'edit',
+  NotebookEdit: 'edit',
+  apply_patch: 'edit',
   Write: 'write',
-  Task: 'agent', Agent: 'agent',
+  Task: 'agent',
+  Agent: 'agent',
 };
 
 /** What a tool does, by its name (Claude Code's, and Codex's as the desktop maps them). */
@@ -73,8 +92,7 @@ function toolsSummary(tools: ToolItem[]): string {
 }
 
 // A plan up for approval, a generative UI and a question shown as a card are never folded away.
-const foldable = (item: ChatItem, cards: boolean) =>
-  (item.kind === 'tool' && !planOf(item) && !isShowUiName(item.name) && !(cards && questionsOf(item))) || item.kind === 'thinking';
+const foldable = (item: ChatItem, cards: boolean) => (item.kind === 'tool' && !planOf(item) && !isShowUiName(item.name) && !(cards && questionsOf(item))) || item.kind === 'thinking';
 
 // The conversation going on: a question or a plan before one of these is no longer waiting.
 const MOVED_ON = new Set<ChatItem['kind']>(['user', 'assistant', 'command', 'compact']);
@@ -113,14 +131,23 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
   };
   for (const item of items) {
     if (foldable(item, questionCards)) run.push(item);
-    else { flush(); plain(item); }
+    else {
+      flush();
+      plain(item);
+    }
   }
   flush();
   // Only the latest tools can still be running.
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
-    if (row.kind === 'tools') { row.running = row.tools[row.tools.length - 1].result === undefined; break; }
-    if (row.kind === 'item' && row.item.kind === 'tool') { row.running = row.item.result === undefined; break; }
+    if (row.kind === 'tools') {
+      row.running = row.tools[row.tools.length - 1].result === undefined;
+      break;
+    }
+    if (row.kind === 'item' && row.item.kind === 'tool') {
+      row.running = row.item.result === undefined;
+      break;
+    }
   }
   markOpen(rows, questionCards);
   return rows;
@@ -167,10 +194,4 @@ function withSeparators(rows: ChatRow[], now: number): ChatRow[] {
   return out;
 }
 
-export {
-  toolKind,
-  toolsSummary,
-  groupTools,
-  timeLabel,
-  withSeparators,
-};
+export { toolKind, toolsSummary, groupTools, timeLabel, withSeparators };

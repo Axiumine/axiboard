@@ -22,19 +22,30 @@ import { StaleSessions } from './StaleSessions';
 type Restart = { sessions: { sessionId: string; title: string }[]; openCode: number; unread: { message: string }[] };
 const api = { readOverviewSource: vi.fn(), onOverviewSourceChanged: vi.fn(() => () => {}) };
 const answer = (value: Partial<Restart>) => ({ state: 'ready', readAt: 1, value: { sessions: [], openCode: 0, unread: [], ...value } });
-const TWO = answer({ sessions: [{ sessionId: 'a', title: 'Fix the parser' }, { sessionId: 'b', title: '' }] });
+const TWO = answer({
+  sessions: [
+    { sessionId: 'a', title: 'Fix the parser' },
+    { sessionId: 'b', title: '' },
+  ],
+});
 
 /** A project of its own for each test: the window keeps what it read of one. */
 let projects = 0;
 async function draw(): Promise<string> {
   const id = `p${++projects}`;
   render(<StaleSessions projectId={id} />);
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   return id;
 }
-const listed = () => [...document.querySelectorAll('.ws-env-stale-row span')].map(row => row.textContent);
+const listed = () => [...document.querySelectorAll('.ws-env-stale-row span')].map((row) => row.textContent);
 const buttons = () => screen.getAllByRole<HTMLButtonElement>('button', { name: 'Restart session' });
-const press = (at = 0) => act(async () => { fireEvent.click(must(buttons()[at])); await Promise.resolve(); });
+const press = (at = 0) =>
+  act(async () => {
+    fireEvent.click(must(buttons()[at]));
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -44,7 +55,10 @@ beforeEach(() => {
   api.onOverviewSourceChanged.mockReturnValue(() => {});
   window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('what is listed', () => {
   test('the sessions main tells, by title', async () => {
@@ -78,11 +92,16 @@ describe('Restart session', () => {
     await press();
     expect(h.confirm).toHaveBeenCalledWith(expect.stringContaining('It stops now'));
     expect(h.restartSession).toHaveBeenCalledWith('a', { isShown: true });
-    expect(buttons().map(button => button.disabled)).toEqual([true, true]);
+    expect(buttons().map((button) => button.disabled)).toEqual([true, true]);
     api.readOverviewSource.mockResolvedValue(answer({ sessions: [{ sessionId: 'b', title: 'Second' }] }));
-    await act(async () => { restarted.resolve({ ok: true }); await restarted.promise; });
+    await act(async () => {
+      restarted.resolve({ ok: true });
+      await restarted.promise;
+    });
     expect(api.readOverviewSource).toHaveBeenLastCalledWith(id, 'restart', { force: true });
-    await vi.waitFor(() => { expect(buttons().map(button => button.disabled)).toEqual([false]); });
+    await vi.waitFor(() => {
+      expect(buttons().map((button) => button.disabled)).toEqual([false]);
+    });
     expect(listed()).toEqual(['Second']);
     expect(h.alert).not.toHaveBeenCalled();
   });
@@ -92,7 +111,7 @@ describe('Restart session', () => {
     h.confirm.mockReturnValue(false);
     await press(1);
     expect(h.restartSession).not.toHaveBeenCalled();
-    expect(buttons().map(button => button.disabled)).toEqual([false, false]);
+    expect(buttons().map((button) => button.disabled)).toEqual([false, false]);
   });
 
   test('a session that could not be restarted says why, and can be tried again', async () => {
@@ -100,6 +119,8 @@ describe('Restart session', () => {
     h.restartSession.mockResolvedValueOnce({ ok: false, error: 'The session did not stop.' });
     await press();
     expect(h.alert).toHaveBeenCalledWith('The session did not stop.');
-    await vi.waitFor(() => { expect(buttons().map(button => button.disabled)).toEqual([false, false]); });
+    await vi.waitFor(() => {
+      expect(buttons().map((button) => button.disabled)).toEqual([false, false]);
+    });
   });
 });

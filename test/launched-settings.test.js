@@ -42,24 +42,41 @@ function ask(command, input) {
   assert.equal(run.status, 0, run.stderr);
   return run.stdout;
 }
-const bash = command => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
+const bash = (command) => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
 
 test("the guard's hook on Windows is PowerShell's, with the paths in single quotes and the event piped in", () => {
   const hooks = guardHooks("C:\\data\\O'Brien\u2019s\\forbid.txt", 'C:\\Program Files\\Demo $1\\Demo.exe', 'win32');
-  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
-    type: 'command',
-    shell: 'powershell',
-    command: `$env:ELECTRON_RUN_AS_NODE='1'; $input | & 'C:\\Program Files\\Demo $1\\Demo.exe' '${GUARD.replaceAll("'", "''")}' `
-      + "'C:\\data\\O''Brien\u2019\u2019s\\forbid.txt' | Write-Output; exit $LASTEXITCODE",
-  }] }] });
+  assert.deepEqual(hooks, {
+    PreToolUse: [
+      {
+        matcher: 'Bash|PowerShell',
+        hooks: [
+          {
+            type: 'command',
+            shell: 'powershell',
+            command: `$env:ELECTRON_RUN_AS_NODE='1'; $input | & 'C:\\Program Files\\Demo $1\\Demo.exe' '${GUARD.replaceAll("'", "''")}' ` + "'C:\\data\\O''Brien\u2019\u2019s\\forbid.txt' | Write-Output; exit $LASTEXITCODE",
+          },
+        ],
+      },
+    ],
+  });
 });
 
 test("the guard's hook: Bash and PowerShell commands go to agent-guard.js, with this program as Node and the rules file", () => {
   const hooks = guardHooks('/Users/demo/data/session-mcp/forbid.txt', '/Applications/Demo.app/Contents/MacOS/Demo', 'darwin');
-  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
-    type: 'command',
-    command: `ELECTRON_RUN_AS_NODE=1 "/Applications/Demo.app/Contents/MacOS/Demo" "${GUARD}" "/Users/demo/data/session-mcp/forbid.txt"`,
-  }] }] });
+  assert.deepEqual(hooks, {
+    PreToolUse: [
+      {
+        matcher: 'Bash|PowerShell',
+        hooks: [
+          {
+            type: 'command',
+            command: `ELECTRON_RUN_AS_NODE=1 "/Applications/Demo.app/Contents/MacOS/Demo" "${GUARD}" "/Users/demo/data/session-mcp/forbid.txt"`,
+          },
+        ],
+      },
+    ],
+  });
   assert.deepEqual(launchedClaudeSettings(hooks), { hooks });
 });
 

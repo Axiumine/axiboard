@@ -76,8 +76,8 @@ function rowOf(node: Node): IssueRow {
     author: str(dig(node, 'author', 'login')) || 'ghost',
     authorAvatar: text(dig(node, 'author', 'avatarUrl')),
     comments: num(dig(node, 'comments', 'totalCount')),
-    labels: nodes(node.labels).map(label => ({ id: str(label.id), name: str(label.name), color: colorOf(label.color) })),
-    assignees: nodes(node.assignees).map(user => ({ login: str(user.login), avatar: text(user.avatarUrl) })),
+    labels: nodes(node.labels).map((label) => ({ id: str(label.id), name: str(label.name), color: colorOf(label.color) })),
+    assignees: nodes(node.assignees).map((user) => ({ login: str(user.login), avatar: text(user.avatarUrl) })),
     milestone: milestoneOf(node.milestone),
   };
 }
@@ -122,8 +122,13 @@ export async function list(dir: string, { remote = null, query = DEFAULT_QUERY, 
   if (failure) return failure;
   const repo = `${target.owner}/${target.repo}`;
   const answer = await pr.graphql<Node>(target, LIST_QUERY, {
-    owner: target.owner, repo: target.repo, first: PAGE_SIZE, after: after || null,
-    q: scopedQuery(asked, repo), openQ: scopedQuery(withState(asked, 'open'), repo), closedQ: scopedQuery(withState(asked, 'closed'), repo),
+    owner: target.owner,
+    repo: target.repo,
+    first: PAGE_SIZE,
+    after: after || null,
+    q: scopedQuery(asked, repo),
+    openQ: scopedQuery(withState(asked, 'open'), repo),
+    closedQ: scopedQuery(withState(asked, 'closed'), repo),
   });
   if (!answer.ok) return { ...answer, ...pr.targetSummary(target) };
   if (dig(answer.data, 'repository', 'hasIssuesEnabled') === false) {

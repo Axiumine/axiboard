@@ -24,7 +24,9 @@ let home;
 let root;
 let project;
 
-before(() => { box = fs.mkdtempSync(path.join(os.tmpdir(), 'overview-billing-')); });
+before(() => {
+  box = fs.mkdtempSync(path.join(os.tmpdir(), 'overview-billing-'));
+});
 after(() => fs.rmSync(box, { recursive: true, force: true }));
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(box, 'home-'));
@@ -33,7 +35,15 @@ beforeEach(() => {
   for (const folder of [path.join(home, '.claude', 'projects'), path.join(root, '.claude')]) fs.mkdirSync(folder, { recursive: true });
 });
 
-const accountsWith = (settings = {}) => createClaudeAccounts({ home, env: {}, getSetting: key => settings[key] ?? null, setSetting: (key, value) => { settings[key] = value; } });
+const accountsWith = (settings = {}) =>
+  createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (key) => settings[key] ?? null,
+    setSetting: (key, value) => {
+      settings[key] = value;
+    },
+  });
 const write = (file, value) => fs.writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
 const FILES = { config: () => path.join(home, '.claude.json'), user: () => path.join(home, '.claude', 'settings.json'), shared: () => path.join(root, '.claude', 'settings.json'), local: () => path.join(root, '.claude', 'settings.local.json') };
 
@@ -46,7 +56,7 @@ async function claude({ env = {}, ...files } = {}) {
 }
 
 const LOGIN = { oauthAccount: { emailAddress: 'someone@example.com' } };
-const approved = keys => ({ customApiKeyResponses: { approved: keys, rejected: [] } });
+const approved = (keys) => ({ customApiKeyResponses: { approved: keys, rejected: [] } });
 
 test('Claude Code: a login is a plan, one of the Console is by use, and nothing to read is not known', async () => {
   assert.equal(await claude({ config: LOGIN }), 'plan');
@@ -85,14 +95,31 @@ test('a file that cannot be read makes it not known, and says nothing of what is
 });
 
 test('Codex is a plan or by use as its login says, OpenCode says its own cost, and any other CLI is not known', async () => {
-  const of = mode => createBilling({ env: {}, accountOf: () => 'default', accounts: accountsWith(), codexAuthMode: () => mode })('codex', project);
+  const of = (mode) => createBilling({ env: {}, accountOf: () => 'default', accounts: accountsWith(), codexAuthMode: () => mode })('codex', project);
   assert.deepEqual(await Promise.all(['chatgpt', 'apikey', null].map(of)), ['plan', 'api', 'unknown']);
   const asked = [];
-  const billingOf = async (cli) => { asked.push(cli); return cli === 'opencode' ? 'own' : 'plan'; };
+  const billingOf = async (cli) => {
+    asked.push(cli);
+    return cli === 'opencode' ? 'own' : 'plan';
+  };
   assert.equal(await createBilling({})('opencode', project), 'own');
-  assert.deepEqual(await withBilling([{ cli: 'claude', usd: 1 }, { cli: 'hermes', usd: 2 }, { cli: 'opencode', usd: 3 }, { cli: 'claude', usd: 4 }], billingOf), [
-    { cli: 'claude', usd: 1, billing: 'plan' }, { cli: 'hermes', usd: 2, billing: 'unknown' }, { cli: 'opencode', usd: 3, billing: 'own' }, { cli: 'claude', usd: 4, billing: 'plan' },
-  ]);
+  assert.deepEqual(
+    await withBilling(
+      [
+        { cli: 'claude', usd: 1 },
+        { cli: 'hermes', usd: 2 },
+        { cli: 'opencode', usd: 3 },
+        { cli: 'claude', usd: 4 },
+      ],
+      billingOf,
+    ),
+    [
+      { cli: 'claude', usd: 1, billing: 'plan' },
+      { cli: 'hermes', usd: 2, billing: 'unknown' },
+      { cli: 'opencode', usd: 3, billing: 'own' },
+      { cli: 'claude', usd: 4, billing: 'plan' },
+    ],
+  );
   assert.deepEqual(asked, ['claude', 'opencode'], 'each is asked about once');
 });
 
@@ -115,45 +142,71 @@ test('the account is the one the project chose, or the one its folder used last,
 });
 
 /** The cost of the week as the source gives it, with how each CLI is paid for. */
-const cost = (costs, billings, isPartial = false) => costReader({ weekCost: () => ({ costs, isPartial }), billingOf: async cli => billings[cli] }).read(project, tools);
+const cost = (costs, billings, isPartial = false) => costReader({ weekCost: () => ({ costs, isPartial }), billingOf: async (cli) => billings[cli] }).read(project, tools);
 
 test('the cost of the week with a plan, with a key, with both and with no login', async () => {
   const claudeCost = { cli: 'claude', usd: 39.3, unpriced: [] };
   const codexCost = { cli: 'codex', usd: 12.1, unpriced: ['gpt-next'] };
   assert.deepEqual(await cost([claudeCost], { claude: 'plan' }), { value: { parts: [{ ...claudeCost, billing: 'plan' }] } });
   assert.deepEqual(await cost([claudeCost], { claude: 'api' }), { value: { parts: [{ ...claudeCost, billing: 'api' }] } });
-  assert.deepEqual(await cost([claudeCost, codexCost], { claude: 'plan', codex: 'api' }, true), {
-    value: { parts: [{ ...claudeCost, billing: 'plan' }, { ...codexCost, billing: 'api' }], isPartial: true },
-  }, 'the two are never one number');
+  assert.deepEqual(
+    await cost([claudeCost, codexCost], { claude: 'plan', codex: 'api' }, true),
+    {
+      value: {
+        parts: [
+          { ...claudeCost, billing: 'plan' },
+          { ...codexCost, billing: 'api' },
+        ],
+        isPartial: true,
+      },
+    },
+    'the two are never one number',
+  );
   assert.deepEqual(await cost([claudeCost], { claude: 'unknown' }), { value: { parts: [{ ...claudeCost, billing: 'unknown' }] } });
   assert.deepEqual(await cost([], {}), { value: { parts: [] } });
 });
 
-test('with the activity or its costs off, the cost says what to turn on, and is asked from this Monday\'s time', async () => {
+test("with the activity or its costs off, the cost says what to turn on, and is asked from this Monday's time", async () => {
   const asked = [];
-  const reader = off => costReader({ weekCost: (...args) => { asked.push(args); return { off }; }, billingOf: () => assert.fail('nobody to ask') });
-  const [index, costs] = await Promise.all(['index', 'cost'].map(off => reader(off).read(project, tools)));
+  const reader = (off) =>
+    costReader({
+      weekCost: (...args) => {
+        asked.push(args);
+        return { off };
+      },
+      billingOf: () => assert.fail('nobody to ask'),
+    });
+  const [index, costs] = await Promise.all(['index', 'cost'].map((off) => reader(off).read(project, tools)));
   assert.match(index.off, /Activity|activity/);
   assert.match(costs.off, /cost/i);
   assert.notEqual(index.off, costs.off);
   assert.equal(typeof costs.act.label, 'string');
-  assert.deepEqual(asked, [['p1', new Date(NOW)], ['p1', new Date(NOW)]]);
+  assert.deepEqual(asked, [
+    ['p1', new Date(NOW)],
+    ['p1', new Date(NOW)],
+  ]);
 });
 
 test('the windows of a Claude plan: those of all the models, then those of one that was used', () => {
   const resets = '2026-12-18T10:00:00Z';
   const limits = [
-    { kind: 'session', percent: 42, resets_at: resets }, { kind: 'weekly_all', percent: 0, resets_at: 'not a time' },
-    { kind: 'weekly_scoped', percent: 7, scope: { model: { display_name: 'Opus' } } }, { kind: 'weekly_scoped', percent: 0, scope: { model: { display_name: 'Haiku' } } },
-    { kind: 'weekly_scoped', percent: 3 }, { kind: 'session', percent: null },
+    { kind: 'session', percent: 42, resets_at: resets },
+    { kind: 'weekly_all', percent: 0, resets_at: 'not a time' },
+    { kind: 'weekly_scoped', percent: 7, scope: { model: { display_name: 'Opus' } } },
+    { kind: 'weekly_scoped', percent: 0, scope: { model: { display_name: 'Haiku' } } },
+    { kind: 'weekly_scoped', percent: 3 },
+    { kind: 'session', percent: null },
   ];
   assert.deepEqual(claudeWindows({ limits }), [
-    { key: '5 hours', label: '5 hours', used: 42, resetsAt: Date.parse(resets) }, { key: 'week', label: 'week', used: 0, resetsAt: null },
-    { key: 'week, Opus', label: 'week, Opus', used: 7, resetsAt: null }, { key: 'week, other', label: 'week, other', used: 3, resetsAt: null },
+    { key: '5 hours', label: '5 hours', used: 42, resetsAt: Date.parse(resets) },
+    { key: 'week', label: 'week', used: 0, resetsAt: null },
+    { key: 'week, Opus', label: 'week, Opus', used: 7, resetsAt: null },
+    { key: 'week, other', label: 'week, other', used: 3, resetsAt: null },
   ]);
   // The answer of before, with no list.
   assert.deepEqual(claudeWindows({ five_hour: { utilization: 12.5, resets_at: resets }, seven_day: { utilization: 80 } }), [
-    { key: '5 hours', label: '5 hours', used: 12.5, resetsAt: Date.parse(resets) }, { key: 'week', label: 'week', used: 80, resetsAt: null },
+    { key: '5 hours', label: '5 hours', used: 12.5, resetsAt: Date.parse(resets) },
+    { key: 'week', label: 'week', used: 80, resetsAt: null },
   ]);
   assert.deepEqual(claudeWindows({ limits: [], five_hour: { utilization: Number.NaN } }), []);
 });
@@ -164,13 +217,11 @@ test('the windows of a Codex plan are named by their length, and those of a mode
   assert.deepEqual(main(window(5), window(24 * 7)), ['5 hours', 'week']);
   assert.deepEqual(main(window(24 * 3), window(24 * 30)), ['3 days', 'month']);
   assert.deepEqual(main({ used_percent: 1 }, null), ['plan'], 'a length it does not say');
-  const extras = [
-    { limit_name: 'Fast', rate_limit: { primary_window: window(5, 20), secondary_window: window(168, 0) } },
-    { limit_name: '', metered_feature: 'review', rate_limit: { primary_window: window(168, 1) } }, { rate_limit: { primary_window: window(168, 2) } },
-  ];
+  const extras = [{ limit_name: 'Fast', rate_limit: { primary_window: window(5, 20), secondary_window: window(168, 0) } }, { limit_name: '', metered_feature: 'review', rate_limit: { primary_window: window(168, 1) } }, { rate_limit: { primary_window: window(168, 2) } }];
   assert.deepEqual(codexWindows({ additional_rate_limits: extras }), [
     { key: '5 hours, Fast', label: '5 hours, Fast', used: 20, resetsAt: 1_800_000_000_000 },
-    { key: 'week, review', label: 'week, review', used: 1, resetsAt: 1_800_000_000_000 }, { key: 'week, other', label: 'week, other', used: 2, resetsAt: 1_800_000_000_000 },
+    { key: 'week, review', label: 'week, review', used: 1, resetsAt: 1_800_000_000_000 },
+    { key: 'week, other', label: 'week, other', used: 2, resetsAt: 1_800_000_000_000 },
   ]);
 });
 
@@ -186,10 +237,18 @@ test('an answer that says nothing of the plan is a failure, and one for too many
 function quota({ billings = { claude: 'plan', codex: 'plan' }, enabled = ['claude', 'codex'], ids = ['default', '/h/.claude-work'], claudeUsage, codexUsage } = {}) {
   const asked = [];
   const reader = quotaReader({
-    isEnabled: cli => enabled.includes(cli), billingOf: async cli => billings[cli], accountOf: () => ids.at(-1),
-    accounts: { ids: () => ids, label: account => `~${account}`, configDir: account => (account === 'default' ? null : account) },
-    claudeUsage: async (dir) => { asked.push(dir); return claudeUsage ? claudeUsage() : { five_hour: { utilization: 50 } }; },
-    codexUsage: async () => { asked.push('codex'); return codexUsage ? codexUsage() : { rate_limit: { primary_window: { used_percent: 5, limit_window_seconds: 18_000 } } }; },
+    isEnabled: (cli) => enabled.includes(cli),
+    billingOf: async (cli) => billings[cli],
+    accountOf: () => ids.at(-1),
+    accounts: { ids: () => ids, label: (account) => `~${account}`, configDir: (account) => (account === 'default' ? null : account) },
+    claudeUsage: async (dir) => {
+      asked.push(dir);
+      return claudeUsage ? claudeUsage() : { five_hour: { utilization: 50 } };
+    },
+    codexUsage: async () => {
+      asked.push('codex');
+      return codexUsage ? codexUsage() : { rate_limit: { primary_window: { used_percent: 5, limit_window_seconds: 18_000 } } };
+    },
   });
   return { asked, read: () => reader.read(project, tools) };
 }
@@ -197,9 +256,13 @@ function quota({ billings = { claude: 'plan', codex: 'plan' }, enabled = ['claud
 test('the quota is that of the plans that pay for the project, with the account when there are more than one', async () => {
   const both = quota();
   assert.deepEqual(await both.read(), {
-    value: { account: '~/h/.claude-work', parts: [
-      { cli: 'claude', windows: [{ key: '5 hours', label: '5 hours', used: 50, resetsAt: null }] }, { cli: 'codex', windows: [{ key: '5 hours', label: '5 hours', used: 5, resetsAt: null }] },
-    ] },
+    value: {
+      account: '~/h/.claude-work',
+      parts: [
+        { cli: 'claude', windows: [{ key: '5 hours', label: '5 hours', used: 50, resetsAt: null }] },
+        { cli: 'codex', windows: [{ key: '5 hours', label: '5 hours', used: 5, resetsAt: null }] },
+      ],
+    },
   });
   assert.deepEqual(both.asked, ['/h/.claude-work', 'codex']);
   const one = quota({ ids: ['default'], billings: { claude: 'plan', codex: 'api' } });
@@ -211,10 +274,15 @@ test('the quota is that of the plans that pay for the project, with the account 
 });
 
 test('a plan that does not answer leaves the other in sight; when none does the source could not be read', async () => {
-  const silent = async () => { throw new Error('getaddrinfo ENOTFOUND'); };
+  const silent = async () => {
+    throw new Error('getaddrinfo ENOTFOUND');
+  };
   const { value, failures } = await quota({ claudeUsage: silent }).read();
   assert.deepEqual(value.parts[0], { cli: 'claude', windows: [], failed: 'Claude Code: getaddrinfo ENOTFOUND' });
   assert.equal(value.parts[1].windows.length, 1);
-  assert.deepEqual(failures.map(({ message }) => message), ['Claude Code: getaddrinfo ENOTFOUND']);
+  assert.deepEqual(
+    failures.map(({ message }) => message),
+    ['Claude Code: getaddrinfo ENOTFOUND'],
+  );
   await assert.rejects(quota({ claudeUsage: async () => ({ _rateLimited: true, retryAfterSeconds: 600 }), codexUsage: silent }).read(), { resetAt: NOW + 600_000 });
 });

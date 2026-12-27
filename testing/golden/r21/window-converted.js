@@ -16,21 +16,21 @@ const VIEWS = path.resolve(__dirname, '../../../src/renderer/views');
 
 /** The sidebar window's parts, as the page installs them. */
 const CONTENTS = [
-      "import { installTwoWindows } from './sidebar/two-windows';",
-      "import { startSidebarWindowParts } from './sidebar/install';",
-      "import * as lookups from './sidebar/page-lookups';",
-      "import * as overlays from '../ui/overlay-target';",
-      "import { OPENERS, withReveal } from './sidebar/reveal';",
-      // What the page's modules use to reach the sidebar's window (R21b part 2), for the scenarios.
-      "window.__pageWindows = { ...lookups, ...overlays, OPENERS, withReveal };",
-      // The openers' stand-ins, published as their modules publish them: with the sidebar's reveal.
-      "for (const name of Object.keys(OPENERS)) if (typeof window[name] === 'function') window[name] = withReveal(name, window[name]);",
-      // R23g: PROJECT_WINDOW and SESSION_WINDOW the world set are the window mode the modules ask (testing/page-names/app/shell/window-mode.ts).
-      "import { publishWindowMode } from '../../../testing/page-names/app/shell/window-mode';",
-      "publishWindowMode(window);",
-      "installTwoWindows(window);",
-      "startSidebarWindowParts();",
-    ].join('\n');
+  "import { installTwoWindows } from './sidebar/two-windows';",
+  "import { startSidebarWindowParts } from './sidebar/install';",
+  "import * as lookups from './sidebar/page-lookups';",
+  "import * as overlays from '../ui/overlay-target';",
+  "import { OPENERS, withReveal } from './sidebar/reveal';",
+  // What the page's modules use to reach the sidebar's window (R21b part 2), for the scenarios.
+  'window.__pageWindows = { ...lookups, ...overlays, OPENERS, withReveal };',
+  // The openers' stand-ins, published as their modules publish them: with the sidebar's reveal.
+  "for (const name of Object.keys(OPENERS)) if (typeof window[name] === 'function') window[name] = withReveal(name, window[name]);",
+  // R23g: PROJECT_WINDOW and SESSION_WINDOW the world set are the window mode the modules ask (testing/page-names/app/shell/window-mode.ts).
+  "import { publishWindowMode } from '../../../testing/page-names/app/shell/window-mode';",
+  'publishWindowMode(window);',
+  'installTwoWindows(window);',
+  'startSidebarWindowParts();',
+].join('\n');
 
 /** @type {string | null} */
 let built = null;

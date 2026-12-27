@@ -23,7 +23,9 @@ function Sent({ sent }: Readonly<{ sent: readonly string[] }>): ReactElement {
   return (
     <details className="voice-sent">
       <summary>{sent.length === 1 ? 'One text left this computer: read it' : `${sent.length} texts left this computer: read them`}</summary>
-      {sent.map((text, index) => <pre key={index}>{text}</pre>)}
+      {sent.map((text, index) => (
+        <pre key={index}>{text}</pre>
+      ))}
     </details>
   );
 }
@@ -33,13 +35,27 @@ export function ThoughtBy({ board, act }: Readonly<{ board: VoiceBoard; act: Doi
   const canRedo = others.length > 0 && !thinking && plan?.state === 'proposed';
   return (
     <div className="voice-thought">
-      <p>{whoWrote(by)}{by && isLocal(by) && by.model ? <span className="voice-line-detail">{` ${by.model}`}</span> : null}</p>
+      <p>
+        {whoWrote(by)}
+        {by && isLocal(by) && by.model ? <span className="voice-line-detail">{` ${by.model}`}</span> : null}
+      </p>
       <Sent sent={sent} />
       {isInOtherLanguage ? <p>It came in another language than yours, twice.</p> : null}
       {canRedo ? (
         <div className="voice-buttons">
           <span>Think again with</span>
-          {others.map(({ provider, label }) => <button key={provider} type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'think-with', provider }); }}>{label}</button>)}
+          {others.map(({ provider, label }) => (
+            <button
+              key={provider}
+              type="button"
+              className="ws-btn ws-btn--sm"
+              onClick={() => {
+                act({ act: 'think-with', provider });
+              }}
+            >
+              {label}
+            </button>
+          ))}
           <span className="voice-line-detail">(it leaves this computer)</span>
         </div>
       ) : null}

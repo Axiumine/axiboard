@@ -12,7 +12,9 @@ const { sessionsBarProject, showProjectTerminal } = vi.hoisted(() => ({
 vi.mock('../sessions-tab/sessions-tab', () => ({ sessionsBarProject, showProjectTerminal }));
 vi.mock('./ChatPanel', () => ({
   ChatPanel: ({ sessionId, onOpenTerminal }: { sessionId: string | null; onOpenTerminal: () => void }) => (
-    <button type="button" onClick={onOpenTerminal}>chat of {sessionId ?? 'nobody'}</button>
+    <button type="button" onClick={onOpenTerminal}>
+      chat of {sessionId ?? 'nobody'}
+    </button>
   ),
 }));
 
@@ -20,7 +22,11 @@ import { isMounted } from '../../app/mount';
 import { mountChatHost } from './chat-host';
 
 /** Runs `fn` inside act and lets the render it asked for land. */
-const flush = (fn: () => void) => act(async () => { fn(); await Promise.resolve(); });
+const flush = (fn: () => void) =>
+  act(async () => {
+    fn();
+    await Promise.resolve();
+  });
 
 let el: HTMLElement;
 beforeEach(() => {

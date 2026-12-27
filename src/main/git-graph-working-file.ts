@@ -31,7 +31,11 @@ function unreadable(err: unknown): WorkingFile {
  */
 export async function readWorkingFile(absolute: string): Promise<WorkingFile> {
   let handle: fs.promises.FileHandle;
-  try { handle = await fs.promises.open(absolute, 'r'); } catch (err) { return unreadable(err); }
+  try {
+    handle = await fs.promises.open(absolute, 'r');
+  } catch (err) {
+    return unreadable(err);
+  }
   try {
     const stat = await handle.stat();
     if (!stat.isFile()) return { content: '' };

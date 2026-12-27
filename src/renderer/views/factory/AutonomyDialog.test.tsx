@@ -22,7 +22,9 @@ function open(from: FactoryAutonomy, to: FactoryAutonomy, factoryAction = vi.fn(
 
 const apply = (): HTMLButtonElement => screen.getByText<HTMLButtonElement>('Apply');
 const applyAndRun = (): HTMLButtonElement => screen.getByText<HTMLButtonElement>('Apply and run 2 marked items now');
-const type = (text: string): void => { fireEvent.change(screen.getByLabelText('Project name'), { target: { value: text } }); };
+const type = (text: string): void => {
+  fireEvent.change(screen.getByLabelText('Project name'), { target: { value: text } });
+};
 
 describe('what changes', () => {
   test('going up to L2 says what will run without you, and its limits', () => {
@@ -144,7 +146,9 @@ describe('the keys and Cancel', () => {
   test('Cmd+Enter does nothing while the name of the project is still to type', async () => {
     const factoryAction = open('pr', 'merge');
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(factoryAction).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -152,7 +156,9 @@ describe('the keys and Cancel', () => {
   test('Cmd+Enter applies, without running the queue', async () => {
     const factoryAction = open('manual', 'assisted');
     fireEvent.keyDown(document, { key: 'Enter', metaKey: true });
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'autonomy', to: 'assisted' });
   });
 });

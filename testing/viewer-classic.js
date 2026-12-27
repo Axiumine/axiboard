@@ -22,10 +22,7 @@ const MODULES = ['json-reader', 'file-actions', 'editor-tabs', 'viewer-toolbar',
 // (a test's stubs, or what another classic script published) are still what they reach: the imports of
 // these modules resolve to stand-ins that call/read the global of the same name when there is one
 // (testing/forward-globals.js), and viewerPageHooks (what only index.html provides) reads them too.
-const FORWARD_MORE = [
-  'ui/icons', 'ui/prompt-dialog', 'ui/scrolling-tabs', 'terminal/terminal-zoom',
-  '../../shared/src/file-icons',
-];
+const FORWARD_MORE = ['ui/icons', 'ui/prompt-dialog', 'ui/scrolling-tabs', 'terminal/terminal-zoom', '../../shared/src/file-icons'];
 const FORWARD_VALUES = { 'ui/icons': ['ICONS', 'PICONS'], '../../shared/src/file-icons': ['fileIconHtml'] };
 const HOOKS = ['applyProjectFileAction', 'applyBrowserFileAction', 'canManageBrowserEntry', 'projectTreeReveal', 'gitChangesConfirm', 'flushViewerDrafts'];
 const GLOBAL = '__axViewerModules';
@@ -36,15 +33,26 @@ let built = null;
 /** The IIFE that sets `__axViewerModules` to the modules' exports (built once). */
 function modulesScript() {
   if (built) return built;
-  const present = MODULES.filter(name => ['.ts', '.tsx'].some(ext => fs.existsSync(path.join(VIEWER, name + ext))));
+  const present = MODULES.filter((name) => ['.ts', '.tsx'].some((ext) => fs.existsSync(path.join(VIEWER, name + ext))));
   const { buildClassic, FORWARDED } = require('./forward-globals');
   built = buildClassic({
     // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own namespace.
-    contents: [
-      ...present.map(name => `export * from './${name}';`),
-      ...present.map((name, i) => [i, require('./page-names').mirrorOf(`views/viewer/${name}`)]).filter(([, mirror]) => mirror)
-        .map(([i, mirror]) => `export * as __axPageNames${i} from ${JSON.stringify(path.relative(VIEWER, /** @type {string} */ (mirror)).split(path.sep).join('/'))};`),
-    ].join('\n') || 'export {};',
+    contents:
+      [
+        ...present.map((name) => `export * from './${name}';`),
+        ...present
+          .map((name, i) => [i, require('./page-names').mirrorOf(`views/viewer/${name}`)])
+          .filter(([, mirror]) => mirror)
+          .map(
+            ([i, mirror]) =>
+              `export * as __axPageNames${i} from ${JSON.stringify(
+                path
+                  .relative(VIEWER, /** @type {string} */ (mirror))
+                  .split(path.sep)
+                  .join('/'),
+              )};`,
+          ),
+      ].join('\n') || 'export {};',
     resolveDir: VIEWER,
     globalName: GLOBAL,
     define: { 'process.env.NODE_ENV': '"production"' },

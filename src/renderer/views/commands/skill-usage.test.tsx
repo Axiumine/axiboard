@@ -40,18 +40,30 @@ afterEach(() => {
 
 function paletteFor(type?: string) {
   return new CommandPaletteController({
-    inWindow: false, isMac: () => false, activeSessionId: () => 's1', openSessions: () => new Map(),
-    sessionMap: () => new Map([['s1', { sessionId: 's1', runtime: 'claude', ...(type && { type }) }]]), attention: () => new Set(), busy: () => new Map(),
+    inWindow: false,
+    isMac: () => false,
+    activeSessionId: () => 's1',
+    openSessions: () => new Map(),
+    sessionMap: () => new Map([['s1', { sessionId: 's1', runtime: 'claude', ...(type && { type }) }]]),
+    attention: () => new Set(),
+    busy: () => new Map(),
   });
 }
 async function opened(type?: string) {
   const controller = paletteFor(type);
   render(<CommandPaletteView controller={controller} />);
-  await act(async () => { await controller.loadClis(); await controller.open(); });
+  await act(async () => {
+    await controller.loadClis();
+    await controller.open();
+  });
   return controller;
 }
 const rows = () => screen.queryAllByRole('option').map((row) => row.textContent);
-const press = (element: Element) => act(async () => { fireEvent.click(element); await Promise.resolve(); });
+const press = (element: Element) =>
+  act(async () => {
+    fireEvent.click(element);
+    await Promise.resolve();
+  });
 const click = (name: string) => press(screen.getByRole('button', { name }));
 
 describe('the palette', () => {
@@ -111,7 +123,11 @@ describe('the palette', () => {
 
   test('a palette closed while it reads stays closed, and the filter with no palette does nothing', async () => {
     let answer: (usage: SkillUsageMap) => void = () => {};
-    api.getSkillUsage.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    api.getSkillUsage.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const controller = paletteFor();
     await controller.loadClis();
     const opening = controller.open();

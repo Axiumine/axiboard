@@ -19,7 +19,9 @@ async function steps(golden, body, opts) {
   const page = await loadPanelPage(golden, opts);
   /** @type {object[]} */
   const out = [];
-  const step = (/** @type {string} */ name, /** @type {string} */ selector = '#overview-panel') => { out.push({ step: name, ...page.snap(selector) }); };
+  const step = (/** @type {string} */ name, /** @type {string} */ selector = '#overview-panel') => {
+    out.push({ step: name, ...page.snap(selector) });
+  };
   try {
     const extra = await body(page, step);
     return { ...(extra || {}), steps: out };

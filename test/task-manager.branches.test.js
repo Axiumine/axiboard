@@ -18,20 +18,41 @@ class FakeProcess {
     this.exitListeners = [];
     this.writes = [];
   }
-  onData(listener) { this.dataListeners.push(listener); }
-  onExit(listener) { this.exitListeners.push(listener); }
-  write(data) { this.writes.push(data); }
+  onData(listener) {
+    this.dataListeners.push(listener);
+  }
+  onExit(listener) {
+    this.exitListeners.push(listener);
+  }
+  write(data) {
+    this.writes.push(data);
+  }
   resize() {}
-  kill() { this.exit(0, 15); }
-  output(data) { this.dataListeners.forEach((listener) => listener(data)); }
-  exit(exitCode, signal = 0) { this.exitListeners.forEach((listener) => listener({ exitCode, signal })); }
+  kill() {
+    this.exit(0, 15);
+  }
+  output(data) {
+    this.dataListeners.forEach((listener) => listener(data));
+  }
+  exit(exitCode, signal = 0) {
+    this.exitListeners.forEach((listener) => listener({ exitCode, signal }));
+  }
 }
 
 const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 
 const leaf = (label, extra = {}) => ({
-  label, type: 'process', executable: 'node', args: [label], cwd: process.cwd(), env: {},
-  useShell: false, dependsOn: [], dependsOrder: 'parallel', supported: true, ...extra,
+  label,
+  type: 'process',
+  executable: 'node',
+  args: [label],
+  cwd: process.cwd(),
+  env: {},
+  useShell: false,
+  dependsOn: [],
+  dependsOrder: 'parallel',
+  supported: true,
+  ...extra,
 });
 const compound = (label, dependsOn) => ({ label, type: 'compound', dependsOn, dependsOrder: 'parallel', supported: true });
 
@@ -67,17 +88,16 @@ test('a manager made with a shell profile only reads the real tasks, and an empt
 });
 
 test('an error that is not an Error is told as its text', () => {
-  const { manager } = makeManager(() => { throw 'tasks file is locked'; });
+  const { manager } = makeManager(() => {
+    throw 'tasks file is locked';
+  });
   const run = manager.startTask('/project', 'dev');
   assert.equal(run.error, 'tasks file is locked');
   assert.match(run.output, /Task failed to start: tasks file is locked/);
 });
 
 test('a task with no env gets the terminal variables, one that sets a variable to null or undefined takes it away, and the shell profile may have no arguments', async () => {
-  const tasks = [
-    leaf('plain', { env: undefined }),
-    leaf('custom', { env: { KEEP: 'yes', DROP: null, LATER: undefined, PORT: 8080 } }),
-  ];
+  const tasks = [leaf('plain', { env: undefined }), leaf('custom', { env: { KEEP: 'yes', DROP: null, LATER: undefined, PORT: 8080 } })];
   const { manager, spawns } = makeManager(tasks, {
     baseEnv: { PATH: '/usr/bin', DROP: 'base', LATER: 'base' },
     getShellProfile: () => ({ path: '/bin/zsh' }),
@@ -92,16 +112,19 @@ test('a task with no env gets the terminal variables, one that sets a variable t
 });
 
 test('a task with no executable or no arguments is a command with only what it has', async () => {
-  const tasks = [
-    leaf('bare-shell', { type: 'shell', executable: undefined, args: undefined }),
-    leaf('shell-args', { type: 'shell', executable: 'npm', args: ['run', 'dev'] }),
-    leaf('bare-process', { executable: undefined, args: undefined }),
-    leaf('no-args', { args: [] }),
-  ];
+  const tasks = [leaf('bare-shell', { type: 'shell', executable: undefined, args: undefined }), leaf('shell-args', { type: 'shell', executable: 'npm', args: ['run', 'dev'] }), leaf('bare-process', { executable: undefined, args: undefined }), leaf('no-args', { args: [] })];
   const { manager, spawns } = makeManager(tasks);
   for (const { label } of tasks) manager.startTask('/project', label);
   await nextTurn();
-  assert.deepEqual(spawns.map((spawn) => spawn.args), [['-l', '-i'], ['-l', '-i', '-c', "npm 'run' 'dev'"], ['-l', '-i', '-c', "''"], ['-l', '-i', '-c', "'node'"]]);
+  assert.deepEqual(
+    spawns.map((spawn) => spawn.args),
+    [
+      ['-l', '-i'],
+      ['-l', '-i', '-c', "npm 'run' 'dev'"],
+      ['-l', '-i', '-c', "''"],
+      ['-l', '-i', '-c', "'node'"],
+    ],
+  );
 });
 
 test('output goes once to a run that two tasks send each other, so it does not go round', async () => {
@@ -153,7 +176,12 @@ test('a run that started at time 0 is listed with no start, and a process that c
   manager.startTask('/project', 'dev');
   await nextTurn();
   spawns[0].process.pid = 77;
-  assert.deepEqual(manager.listProcesses().map(({ pid, startedAt }) => [pid, startedAt]), [[77, null]]);
-  spawns[0].process.kill = () => { throw new Error('gone already'); };
+  assert.deepEqual(
+    manager.listProcesses().map(({ pid, startedAt }) => [pid, startedAt]),
+    [[77, null]],
+  );
+  spawns[0].process.kill = () => {
+    throw new Error('gone already');
+  };
   assert.doesNotThrow(() => manager.shutdown());
 });

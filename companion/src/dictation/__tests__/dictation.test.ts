@@ -19,7 +19,12 @@ let mockHears: (listener: MicrophoneListener) => void;
 /** The microphones that were opened, and whether each is still open. */
 let mockMicrophones: (MicrophoneListener & { isOpen: boolean })[] = [];
 
-jest.mock('@/store/connection', () => ({ request: (method: string, params: unknown[]) => { mockCalls.push([method, params]); return mockAnswer(method, params); } }));
+jest.mock('@/store/connection', () => ({
+  request: (method: string, params: unknown[]) => {
+    mockCalls.push([method, params]);
+    return mockAnswer(method, params);
+  },
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `dictation-${mockMicrophones.length}-0123456789` }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {} }));
 jest.mock('../microphone', () => ({
@@ -29,12 +34,16 @@ jest.mock('../microphone', () => ({
     mockHears(listener);
     await mockOpen();
     mockMicrophones.push(one);
-    return () => { one.isOpen = false; };
+    return () => {
+      one.isOpen = false;
+    };
   },
 }));
 
 const SESSION = 's1';
-const settled = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const settled = async () => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 const now = () => useDictation.getState();
 const microphone = () => mockMicrophones.at(-1)!;
 const speak = (samples = DICTATION_PIECE_SAMPLES) => microphone().onSound(new Int16Array(samples).fill(3000));
@@ -54,7 +63,9 @@ beforeEach(async () => {
   app = fakeAppState();
 });
 // One that is left open looks at its clock every second, and the test's process would stay for it.
-afterEach(() => { cancelDictation(); });
+afterEach(() => {
+  cancelDictation();
+});
 
 describe('a dictation', () => {
   it('goes to the computer in numbered pieces, and its text into the field, sent to nobody', async () => {
@@ -116,7 +127,7 @@ describe('a dictation', () => {
 
   it('ends by itself at two minutes', async () => {
     await startDictation(SESSION);
-    speak(DICTATION_MS / 1000 * DICTATION_RATE - 1);
+    speak((DICTATION_MS / 1000) * DICTATION_RATE - 1);
     expect(now().phase).toBe('listening');
     speak(1);
     expect(microphone().isOpen).toBe(false);
@@ -142,13 +153,22 @@ describe('a dictation', () => {
 });
 
 describe('the microphone is open only while it is heard and seen to be', () => {
-  beforeEach(() => { jest.useFakeTimers(); });
-  afterEach(() => { jest.useRealTimers(); });
-  const pass = async (ms: number) => { await jest.advanceTimersByTimeAsync(ms); };
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const pass = async (ms: number) => {
+    await jest.advanceTimersByTimeAsync(ms);
+  };
 
   it('one that gives no more sound, taken by a call or an alarm, is closed, and what was said is written', async () => {
     await startDictation(SESSION);
-    for (let second = 0; second < 6; second++) { await pass(1000); speak(); }
+    for (let second = 0; second < 6; second++) {
+      await pass(1000);
+      speak();
+    }
     expect(now().phase).toBe('listening');
     await pass(6000);
     expect(microphone().isOpen).toBe(false);
@@ -166,7 +186,10 @@ describe('the microphone is open only while it is heard and seen to be', () => {
 
   it('two minutes are of the clock too, when the sound comes slower than it is said', async () => {
     await startDictation(SESSION);
-    for (let second = 0; second < DICTATION_MS / 1000 - 1; second++) { await pass(1000); speak(100); }
+    for (let second = 0; second < DICTATION_MS / 1000 - 1; second++) {
+      await pass(1000);
+      speak(100);
+    }
     expect(now().phase).toBe('listening');
     await pass(2000);
     expect(microphone().isOpen).toBe(false);
@@ -174,7 +197,9 @@ describe('the microphone is open only while it is heard and seen to be', () => {
   });
 
   it('it is not opened behind another app, when the user left while the system asked', async () => {
-    mockAsk = async () => { app.goes('background'); };
+    mockAsk = async () => {
+      app.goes('background');
+    };
     const started = startDictation(SESSION);
     await pass(3000);
     await started;
@@ -183,8 +208,10 @@ describe('the microphone is open only while it is heard and seen to be', () => {
     expect(now()).toMatchObject({ phase: 'idle', problem: { text: expect.stringMatching(/in front/) } });
   });
 
-  it('it opens once the app is back from the system\'s question', async () => {
-    mockAsk = async () => { app.goes('background'); };
+  it("it opens once the app is back from the system's question", async () => {
+    mockAsk = async () => {
+      app.goes('background');
+    };
     const started = startDictation(SESSION);
     await pass(300);
     expect(mockMicrophones).toEqual([]);
@@ -196,11 +223,21 @@ describe('the microphone is open only while it is heard and seen to be', () => {
 
   it('Done while it opens, with something heard already, closes it as it comes', async () => {
     let open = () => {};
-    mockOpen = () => new Promise((done) => { open = done; });
+    mockOpen = () =>
+      new Promise((done) => {
+        open = done;
+      });
     let hears = () => {};
-    mockHears = (listener) => { hears = () => listener.onSound(new Int16Array(DICTATION_PIECE_SAMPLES)); };
+    mockHears = (listener) => {
+      hears = () => listener.onSound(new Int16Array(DICTATION_PIECE_SAMPLES));
+    };
     let write = (_: unknown) => {};
-    mockAnswer = (method) => (method === 'finish-dictation' ? new Promise((done) => { write = done; }) : Promise.resolve({ ok: true }));
+    mockAnswer = (method) =>
+      method === 'finish-dictation'
+        ? new Promise((done) => {
+            write = done;
+          })
+        : Promise.resolve({ ok: true });
     const started = startDictation(SESSION);
     await pass(0);
     hears();
@@ -217,7 +254,12 @@ describe('the microphone is open only while it is heard and seen to be', () => {
 });
 
 describe('a text put in the field by the app, which tells nobody where the cursor went', () => {
-  const dictate = async () => { await startDictation(SESSION); speak(); await finishDictation(); return getDraft(SESSION).text; };
+  const dictate = async () => {
+    await startDictation(SESSION);
+    speak();
+    await finishDictation();
+    return getDraft(SESSION).text;
+  };
 
   it('in front of what was written, the cursor stays where it was in it', async () => {
     setDraftText(SESSION, 'fix the tests');
@@ -254,7 +296,12 @@ describe('cancelled', () => {
 
   it('while the text is written, the text goes nowhere', async () => {
     let answer = (_: unknown) => {};
-    mockAnswer = (method) => (method === 'finish-dictation' ? new Promise((done) => { answer = done; }) : Promise.resolve({ ok: true }));
+    mockAnswer = (method) =>
+      method === 'finish-dictation'
+        ? new Promise((done) => {
+            answer = done;
+          })
+        : Promise.resolve({ ok: true });
     await startDictation(SESSION);
     speak();
     const done = finishDictation();
@@ -267,7 +314,10 @@ describe('cancelled', () => {
 
   it('while the microphone opens, or the system asks, it does not stay open', async () => {
     let open = () => {};
-    mockOpen = () => new Promise((done) => { open = done; });
+    mockOpen = () =>
+      new Promise((done) => {
+        open = done;
+      });
     const started = startDictation(SESSION);
     await settled();
     cancelDictation();
@@ -277,7 +327,10 @@ describe('cancelled', () => {
     expect(now().phase).toBe('idle');
 
     let allow = () => {};
-    mockAsk = () => new Promise((done) => { allow = done; });
+    mockAsk = () =>
+      new Promise((done) => {
+        allow = done;
+      });
     const asked = startDictation(SESSION);
     cancelDictation();
     allow();
@@ -287,7 +340,10 @@ describe('cancelled', () => {
 
   it('the app going away as the microphone opens cancels it: nothing was said', async () => {
     let open = () => {};
-    mockOpen = () => new Promise((done) => { open = done; });
+    mockOpen = () =>
+      new Promise((done) => {
+        open = done;
+      });
     const started = startDictation(SESSION);
     await settled();
     app.goes('background');
@@ -310,7 +366,9 @@ describe('what goes wrong is said', () => {
   const problem = () => now().problem?.text;
 
   it('a microphone that is refused, with the way to its settings, and nothing asked of the computer', async () => {
-    mockAsk = async () => { throw new MicrophoneRefused(); };
+    mockAsk = async () => {
+      throw new MicrophoneRefused();
+    };
     await startDictation(SESSION);
     expect(now()).toMatchObject({ sessionId: SESSION, phase: 'idle', problem: { isRefused: true } });
     expect(problem()).toMatch(/may not use the microphone/);
@@ -320,7 +378,9 @@ describe('what goes wrong is said', () => {
   });
 
   it('one that does not open, and the computer forgets the dictation', async () => {
-    mockOpen = async () => { throw new Error('No microphone was found.'); };
+    mockOpen = async () => {
+      throw new Error('No microphone was found.');
+    };
     await startDictation(SESSION);
     expect(now().problem).toEqual({ text: 'No microphone was found.', isRefused: false });
     expect(methods()).toEqual(['start-dictation', 'cancel-dictation']);
@@ -328,7 +388,10 @@ describe('what goes wrong is said', () => {
   });
 
   it('what the computer says, as soon as it says it: the microphone closes', async () => {
-    mockAnswer = async (method) => { if (method === 'send-dictation-piece') throw new Error('Download a dictation engine on the computer first.'); return { ok: true }; };
+    mockAnswer = async (method) => {
+      if (method === 'send-dictation-piece') throw new Error('Download a dictation engine on the computer first.');
+      return { ok: true };
+    };
     await startDictation(SESSION);
     speak();
     speak();
@@ -339,7 +402,10 @@ describe('what goes wrong is said', () => {
   });
 
   it('a connection that goes, in words of its own', async () => {
-    mockAnswer = async (method) => { if (method === 'finish-dictation') throw new ConnectionError('The computer did not answer finish-dictation'); return { ok: true }; };
+    mockAnswer = async (method) => {
+      if (method === 'finish-dictation') throw new ConnectionError('The computer did not answer finish-dictation');
+      return { ok: true };
+    };
     setDraftText(SESSION, 'Mine');
     await startDictation(SESSION);
     speak();
@@ -349,7 +415,10 @@ describe('what goes wrong is said', () => {
   });
 
   it('no words, and words that are missing', async () => {
-    for (const [answer, said, text] of [[{ text: ' ', isPartial: false }, /No words/, ''], [{ text: 'Half', isPartial: true }, /Some of what you said is missing/, 'Half']] as const) {
+    for (const [answer, said, text] of [
+      [{ text: ' ', isPartial: false }, /No words/, ''],
+      [{ text: 'Half', isPartial: true }, /Some of what you said is missing/, 'Half'],
+    ] as const) {
       mockAnswer = async () => answer;
       await startDictation(SESSION);
       speak();

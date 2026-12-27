@@ -12,10 +12,7 @@ import { vcsOf } from '@/git/vcs';
 import { act } from '@/projects/queries';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
-import {
-  basename, CREATE_MODES, createSpec, existingChoices, formRef, parentFolder, refFolderName, remoteLocalName, shortPath, START_OPTIONS, startPointChoices,
-  type Branches, type CreateForm, type CreateMode, type CreateResult, type StartAfter,
-} from '@/worktrees/model';
+import { basename, CREATE_MODES, createSpec, existingChoices, formRef, parentFolder, refFolderName, remoteLocalName, shortPath, START_OPTIONS, startPointChoices, type Branches, type CreateForm, type CreateMode, type CreateResult, type StartAfter } from '@/worktrees/model';
 import { afterCreate, ask, SLOW_TIMEOUT_MS, useProjectWorktrees } from '@/worktrees/queries';
 
 /**
@@ -98,7 +95,10 @@ export default function NewWorktreeScreen() {
       const result = await ask<{ ok?: boolean; path?: string }>('suggest-worktree-path', [projectId, repoMain, ref || 'worktree']);
       if (!stale && result.ok && result.path) setPath(result.path);
     }, 150);
-    return () => { stale = true; clearTimeout(timer); };
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   }, [projectId, repoMain, ref, pathEdited, online]);
 
   const pickRepository = (key: string) => {
@@ -118,12 +118,18 @@ export default function NewWorktreeScreen() {
   const submit = async () => {
     if (!current) return;
     const built = createSpec(form);
-    if (built.error) { setError(built.error); return; }
+    if (built.error) {
+      setError(built.error);
+      return;
+    }
     setError('');
     setBusy(true);
     const result = await ask('worktree-create', [projectId, built.spec], SLOW_TIMEOUT_MS);
     setBusy(false);
-    if (!result.ok) { setError(result.error || 'Could not create the worktree.'); return; }
+    if (!result.ok) {
+      setError(result.error || 'Could not create the worktree.');
+      return;
+    }
     router.back();
     afterCreate(projectId, { result: result as unknown as CreateResult, runPost: !!settings?.postCreateCmd && runPost, after: afterValue });
   };
@@ -154,20 +160,24 @@ export default function NewWorktreeScreen() {
         {repos.length > 1 ? (
           <>
             <Label>Repository</Label>
-            <SelectRow
-              title="Repository"
-              choices={repos.map((r) => ({ key: r.mainPath, label: `${r.name} · ${shortPath(r.mainPath, homeDir)}` }))}
-              selected={current.mainPath}
-              onSelect={pickRepository}
-            />
+            <SelectRow title="Repository" choices={repos.map((r) => ({ key: r.mainPath, label: `${r.name} · ${shortPath(r.mainPath, homeDir)}` }))} selected={current.mainPath} onSelect={pickRepository} />
           </>
         ) : (
-          <Hint>In <Text style={{ color: colors.text, fontWeight: '600' }}>{current.name}</Text> · <Code>{shortPath(current.mainPath, homeDir)}</Code></Hint>
+          <Hint>
+            In <Text style={{ color: colors.text, fontWeight: '600' }}>{current.name}</Text> · <Code>{shortPath(current.mainPath, homeDir)}</Code>
+          </Hint>
         )}
 
         <Label>Check out</Label>
         {/* Mercurial has no remote branches. */}
-        <Chips items={hg ? CREATE_MODES.filter((item) => item.key !== 'remote') : CREATE_MODES} selected={mode} onSelect={(m) => { setMode(m); setError(''); }} />
+        <Chips
+          items={hg ? CREATE_MODES.filter((item) => item.key !== 'remote') : CREATE_MODES}
+          selected={mode}
+          onSelect={(m) => {
+            setMode(m);
+            setError('');
+          }}
+        />
         {branches.error ? <ErrorText>{(branches.error as Error).message || 'Could not read the branches.'}</ErrorText> : null}
 
         {mode === 'new' ? (
@@ -180,15 +190,7 @@ export default function NewWorktreeScreen() {
         ) : mode === 'existing' ? (
           <>
             <Label>Branch</Label>
-            <SelectRow
-              title="Branch"
-              choices={existingList}
-              selected={existingValue}
-              onSelect={setExisting}
-              placeholder={branches.isLoading ? 'Reading branches…' : 'No local branches'}
-              loading={branches.isLoading}
-              disabledReason={(choice) => checkedOutIn(choice.key)}
-            />
+            <SelectRow title="Branch" choices={existingList} selected={existingValue} onSelect={setExisting} placeholder={branches.isLoading ? 'Reading branches…' : 'No local branches'} loading={branches.isLoading} disabledReason={(choice) => checkedOutIn(choice.key)} />
           </>
         ) : mode === 'remote' ? (
           <>
@@ -197,7 +199,10 @@ export default function NewWorktreeScreen() {
               title="Remote branch"
               choices={remoteList}
               selected={remoteValue}
-              onSelect={(key) => { setRemoteBranch(key); setLocalBranch(null); }}
+              onSelect={(key) => {
+                setRemoteBranch(key);
+                setLocalBranch(null);
+              }}
               placeholder={branches.isLoading ? 'Reading branches…' : 'No remote branches (fetch first)'}
               loading={branches.isLoading}
             />
@@ -212,7 +217,16 @@ export default function NewWorktreeScreen() {
         )}
 
         <Label>Folder</Label>
-        <Field value={path} onChangeText={(value) => { setPath(value); setPathEdited(!!value.trim()); }} mono multiline style={{ minHeight: 44 }} />
+        <Field
+          value={path}
+          onChangeText={(value) => {
+            setPath(value);
+            setPathEdited(!!value.trim());
+          }}
+          mono
+          multiline
+          style={{ minHeight: 44 }}
+        />
         <Pressable onPress={() => setBrowsing(!browsing)} accessibilityRole="button" accessibilityState={{ expanded: browsing }}>
           <Text style={formStyles.link}>{browsing ? 'Hide the folders' : 'Choose the folder to put it in…'}</Text>
         </Pressable>
@@ -230,12 +244,7 @@ export default function NewWorktreeScreen() {
         ) : null}
         <Hint>From the folder template in Worktree settings. Change it freely.</Hint>
 
-        <SwitchRow
-          label="Attach to the project"
-          help="Listed with the project's folders and in the Git tab, and added to new sessions of the project."
-          value={attach}
-          onChange={setAttach}
-        />
+        <SwitchRow label="Attach to the project" help="Listed with the project's folders and in the Git tab, and added to new sessions of the project." value={attach} onChange={setAttach} />
 
         {envFiles.length ? (
           <>
@@ -245,9 +254,22 @@ export default function NewWorktreeScreen() {
             ))}
           </>
         ) : null}
-        {settings?.copyPatterns?.length ? <Hint>Also copies what matches <Code>{settings.copyPatterns.join(', ')}</Code>.</Hint> : null}
+        {settings?.copyPatterns?.length ? (
+          <Hint>
+            Also copies what matches <Code>{settings.copyPatterns.join(', ')}</Code>.
+          </Hint>
+        ) : null}
         {settings?.postCreateCmd ? (
-          <SwitchRow label={<>Then run <Code>{settings.postCreateCmd}</Code></>} help="In the new worktree, before anything opens there." value={runPost} onChange={setRunPost} />
+          <SwitchRow
+            label={
+              <>
+                Then run <Code>{settings.postCreateCmd}</Code>
+              </>
+            }
+            help="In the new worktree, before anything opens there."
+            value={runPost}
+            onChange={setRunPost}
+          />
         ) : null}
 
         <Label>Then open</Label>

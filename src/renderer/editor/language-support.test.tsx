@@ -7,7 +7,15 @@ import { expect, test, vi } from 'vitest';
 import { languageSupport } from './language-support';
 
 /** A language of no syntax, as many times as it is called for. */
-const plain = () => new LanguageSupport(StreamLanguage.define<null>({ token: (stream) => { stream.skipToEnd(); return null; } }));
+const plain = () =>
+  new LanguageSupport(
+    StreamLanguage.define<null>({
+      token: (stream) => {
+        stream.skipToEnd();
+        return null;
+      },
+    }),
+  );
 
 test('a language is built the first time it is asked for, and once', () => {
   const scss = plain();

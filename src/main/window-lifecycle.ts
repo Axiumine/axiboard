@@ -31,7 +31,7 @@ export function keepWindowOnClose(win: BrowserWindow, { platform, keepAlive, isQ
   let reported = true;
   const report = (): void => {
     const onScreen = !hidden && !win.isMinimized();
-    if (onScreen !== reported) onVisibility(reported = onScreen);
+    if (onScreen !== reported) onVisibility((reported = onScreen));
   };
   const hide = () => {
     win.hide();
@@ -70,10 +70,7 @@ export function showWindow(win: BrowserWindow): void {
 }
 
 /** Hold off idle sleep while `wanted()`; call update() whenever that may have changed. */
-export function createPowerSaveGuard({ powerSaveBlocker, wanted }: {
-  powerSaveBlocker: Pick<PowerSaveBlocker, 'start' | 'stop'>;
-  wanted: () => unknown;
-}) {
+export function createPowerSaveGuard({ powerSaveBlocker, wanted }: { powerSaveBlocker: Pick<PowerSaveBlocker, 'start' | 'stop'>; wanted: () => unknown }) {
   let id: number | null = null;
   return {
     update(): void {

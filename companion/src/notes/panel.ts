@@ -36,7 +36,9 @@ let flusher: NoteFlush | null = null;
 /** The open note's panel (or window) registers how to save it; returns the way to unregister. */
 export function registerNoteFlush(flush: NoteFlush): () => void {
   flusher = flush;
-  return () => { if (flusher === flush) flusher = null; };
+  return () => {
+    if (flusher === flush) flusher = null;
+  };
 }
 
 /**

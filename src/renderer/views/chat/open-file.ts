@@ -35,10 +35,7 @@ export async function openFileRef(sessionId: string, ref: string, at: Position =
     return;
   }
   if (target.choices?.length) {
-    const menu = showContextMenu([
-      { head: 'Open which file?' },
-      ...target.choices.map((choice) => ({ label: choice.label ?? formatTarget(choice), hint: formatTarget(choice), onClick: () => open(sessionId, choice) })),
-    ], at);
+    const menu = showContextMenu([{ head: 'Open which file?' }, ...target.choices.map((choice) => ({ label: choice.label ?? formatTarget(choice), hint: formatTarget(choice), onClick: () => open(sessionId, choice) }))], at);
     placeMenu(menu, at);
     return;
   }

@@ -127,9 +127,7 @@ function checkHint(draft: FolderFields, view: FolderView | undefined): string {
 const builtInOf = (view: FolderView | undefined): readonly string[] => view?.builtInPaths ?? [];
 
 /** What the box of protected paths holds: the user's own lines when the built-in ones are listed apart, else the whole list. */
-const protectedHint = (builtIn: readonly string[]): string => (builtIn.length > 0
-  ? 'Your own paths, one per line. The built-in ones, listed below, always apply too. A job may not change any of them.'
-  : 'One per line. Added to the built-in list, which always applies. A job may not change them.');
+const protectedHint = (builtIn: readonly string[]): string => (builtIn.length > 0 ? 'Your own paths, one per line. The built-in ones, listed below, always apply too. A job may not change any of them.' : 'One per line. Added to the built-in list, which always applies. A job may not change them.');
 
 /** The title of the folded list of built-in protected paths. */
 const builtInTitle = (count: number): string => `Built-in paths, always on (${count})`;
@@ -166,8 +164,5 @@ const FORM_TEXT = {
   hours: { from: 'From hour', to: 'To hour', between: 'to' },
 } as const;
 
-export {
-  CHECK_RULE, FORM_TEXT, COMMIT_STYLE_OPTIONS, CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FOUND, NO_REMOTE_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle,
-  checkHint, concurrencyHint, foundBase, foundCheck, limitsText, preflightKind, preflightLevelText, protectedHint,
-};
+export { CHECK_RULE, FORM_TEXT, COMMIT_STYLE_OPTIONS, CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FOUND, NO_REMOTE_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, concurrencyHint, foundBase, foundCheck, limitsText, preflightKind, preflightLevelText, protectedHint };
 export type { FieldText, FolderFields, Limits, PreflightItem };

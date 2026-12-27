@@ -42,7 +42,7 @@ function counts(file: string): boolean {
 /** Whether someone holds the lock of this folder, besides the file named `own`. */
 function isLocked(folder: string, own = ''): boolean {
   if (!fs.existsSync(folder)) return false;
-  return fs.readdirSync(folder).filter(name => name !== own && counts(path.join(folder, name))).length > 0;
+  return fs.readdirSync(folder).filter((name) => name !== own && counts(path.join(folder, name))).length > 0;
 }
 
 /** The lock, or null when another has it. */
@@ -57,7 +57,11 @@ function tryLock(folder: string, beatMs = BEAT_MS): Lock | null {
   }
   const beat = setInterval(() => {
     const now = new Date();
-    try { fs.utimesSync(file, now, now); } catch { /* the folder went */ }
+    try {
+      fs.utimesSync(file, now, now);
+    } catch {
+      /* the folder went */
+    }
   }, beatMs);
   beat.unref();
   return {
@@ -68,7 +72,10 @@ function tryLock(folder: string, beatMs = BEAT_MS): Lock | null {
   };
 }
 
-const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** The lock, waiting for whoever has it. */
 async function lock(folder: string, waitMs = WAIT_MS): Promise<Lock> {

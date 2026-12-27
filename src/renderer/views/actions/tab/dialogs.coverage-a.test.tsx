@@ -19,9 +19,17 @@ const run = (extra: Partial<Run> = {}): Run => ({ ...RUN, ...extra });
 
 /** Draws the dialog the controller is showing. */
 const show = (ctl: ActionsTabController) => render(<>{ctl.dialog?.node}</>);
-const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 
-beforeEach(() => { kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, { editActions: { ok: true, message: 'Cancelled.' } }); });
+beforeEach(() => {
+  kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, { editActions: { ok: true, message: 'Cancelled.' } });
+});
 afterEach(() => {
   cleanup();
   resetActionsTabState();
@@ -70,9 +78,14 @@ describe('actRunMenuItems', () => {
 });
 
 describe('actConfirm', () => {
-  const confirm = (ctl: ActionsTabController, extra: Record<string, unknown> = {}) => actConfirm(ctl, {
-    title: 'Cancel run?', body: <p>The body</p>, primaryLabel: 'Cancel run', params: { kind: 'cancel', runId: 900 }, ...extra,
-  });
+  const confirm = (ctl: ActionsTabController, extra: Record<string, unknown> = {}) =>
+    actConfirm(ctl, {
+      title: 'Cancel run?',
+      body: <p>The body</p>,
+      primaryLabel: 'Cancel run',
+      params: { kind: 'cancel', runId: 900 },
+      ...extra,
+    });
 
   test('does nothing without a repository', () => {
     const ctl = readyController();
@@ -121,7 +134,7 @@ describe('actConfirm', () => {
     expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Done.' });
   });
 
-  test('a refusal stays in the dialog with GitHub\'s words, or with ours when it said none', async () => {
+  test("a refusal stays in the dialog with GitHub's words, or with ours when it said none", async () => {
     kit.api.editActions.mockResolvedValueOnce({ ok: false, error: 'Not allowed' }).mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(null);
     const ctl = readyController();
     confirm(ctl);
@@ -164,7 +177,7 @@ describe('actEditNow', () => {
     expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Done.' });
   });
 
-  test('a refusal is a notice with GitHub\'s words or ours, and nothing follows it', async () => {
+  test("a refusal is a notice with GitHub's words or ours, and nothing follows it", async () => {
     const ctl = readyController();
     vi.spyOn(ctl, 'refreshSoon').mockImplementation(() => {});
     const after = vi.fn();
@@ -249,7 +262,7 @@ describe('the status badge dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy status badge Markdown' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
     expect(copy).toHaveBeenCalledWith(md.value);
-    expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'The status badge\'s Markdown is copied.' });
+    expect(ctl.state.notice).toEqual({ kind: 'ok', text: "The status badge's Markdown is copied." });
     expect(ctl.state.dialogOpen).toBe(false);
   });
 

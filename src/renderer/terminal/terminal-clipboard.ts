@@ -51,14 +51,35 @@ export function attachTerminalMenu(terminal: Terminal, container: HTMLElement): 
     if (terminal.modes.mouseTrackingMode !== 'none' && !e.shiftKey) return;
     e.preventDefault();
     const mac = isMac();
-    showContextMenu([
-      {
-        label: 'Copy', hint: mac ? '⌘C' : 'Ctrl+Shift+C', disabled: !terminal.hasSelection(),
-        onClick: () => { void window.api.writeClipboard(terminal.getSelection()); terminal.focus(); },
-      },
-      { label: 'Paste', hint: mac ? '⌘V' : 'Ctrl+Shift+V', onClick: () => { terminal.focus(); void pasteInto(terminal); } },
-      { sep: true },
-      { label: 'Select All', onClick: () => { terminal.selectAll(); terminal.focus(); } },
-    ], { x: e.clientX, y: e.clientY });
+    showContextMenu(
+      [
+        {
+          label: 'Copy',
+          hint: mac ? '⌘C' : 'Ctrl+Shift+C',
+          disabled: !terminal.hasSelection(),
+          onClick: () => {
+            void window.api.writeClipboard(terminal.getSelection());
+            terminal.focus();
+          },
+        },
+        {
+          label: 'Paste',
+          hint: mac ? '⌘V' : 'Ctrl+Shift+V',
+          onClick: () => {
+            terminal.focus();
+            void pasteInto(terminal);
+          },
+        },
+        { sep: true },
+        {
+          label: 'Select All',
+          onClick: () => {
+            terminal.selectAll();
+            terminal.focus();
+          },
+        },
+      ],
+      { x: e.clientX, y: e.clientY },
+    );
   });
 }

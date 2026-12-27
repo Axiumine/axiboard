@@ -13,7 +13,7 @@ const { readSettings, saveSettings } = require('../src/main/merge-queue/settings
 
 ownGitConfig();
 
-const squadOf = w => w.host.getMeta('s1').squadId;
+const squadOf = (w) => w.host.getMeta('s1').squadId;
 
 test('a commit is offered a fixer when its session is closed or did not take it in time', async () => {
   const w = fixerWorld();
@@ -107,7 +107,9 @@ test('a claim the queue refuses is only noted: the fixer replaces the commit any
   const w = fixerWorld();
   const id = await w.rejected();
   w.close('s1');
-  w.engine.claim = async () => { throw new Error('held'); };
+  w.engine.claim = async () => {
+    throw new Error('held');
+  };
   await w.fixers.start('p', id);
   assert.ok(w.warned.includes('held'));
   w.work(w.one, 'fix');
@@ -228,8 +230,8 @@ test('by itself only when asked: one fixer at a time, twice for a commit, then t
   await w.look();
   await w.look();
   assert.equal(w.sessions.launched.length, 4);
-  const gaveUp = w.sessions.notices.filter(notice => /gave up/i.test(notice.title));
-  assert.deepEqual(gaveUp.map(notice => notice.sessionId).sort(), ['s1', 's2']);
+  const gaveUp = w.sessions.notices.filter((notice) => /gave up/i.test(notice.title));
+  assert.deepEqual(gaveUp.map((notice) => notice.sessionId).sort(), ['s1', 's2']);
 });
 
 test('by itself, what stops a fixer is told once and tried again later', async () => {
@@ -295,7 +297,9 @@ test('nothing is looked at before the queue is read, two looks do not overlap, a
   w.state.status = await w.engine.status(w.repo.root);
   await Promise.all([w.fixers.look(), w.fixers.look()]);
   assert.equal(w.sessions.launched.length, 1);
-  w.sessions.ready = async () => { throw new Error('not yet'); };
+  w.sessions.ready = async () => {
+    throw new Error('not yet');
+  };
   await w.fixers.look();
   assert.ok(w.warned.includes('not yet'));
 });
@@ -324,13 +328,15 @@ test('a new worktree runs the post-create command, and what Claude Code could no
   w.close('s1');
   w.sessions.open.set('other', w.one);
   const make = w.sessions.createWorktree;
-  w.sessions.createWorktree = async (...args) => ({ ...await make(...args), postCreateCmd: 'npm ci', postCreateForAgents: true });
-  w.sessions.carryAnswers = async () => { throw new Error('no file'); };
+  w.sessions.createWorktree = async (...args) => ({ ...(await make(...args)), postCreateCmd: 'npm ci', postCreateForAgents: true });
+  w.sessions.carryAnswers = async () => {
+    throw new Error('no file');
+  };
   await w.fixers.start('p', id);
   const [{ request, extra }] = w.sessions.launched;
   assert.equal(extra.setup.command, 'npm ci');
   assert.match(request.initialPrompt, /new worktree that starts from that commit[\s\S]*AXIBOARD_POST_CREATE_EXIT/);
-  assert.ok(w.warned.some(said => said.includes('no file')));
+  assert.ok(w.warned.some((said) => said.includes('no file')));
 });
 
 test('a rejected commit of a session that is not known any more is offered, with nobody to notify', async () => {

@@ -39,7 +39,8 @@ export function knAskAgentButtonHtml(kind: string): string {
 export function AskAgentButton({ kind, onClick }: { kind: KnAskKind; onClick: () => void }) {
   return (
     <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" data-kn-act="ask-agent" data-kn-ask={kind} title={askTitle(kind)} onClick={onClick}>
-      <KnIcon name="messages" size={11} /><span>Ask an agent…</span>
+      <KnIcon name="messages" size={11} />
+      <span>Ask an agent…</span>
     </button>
   );
 }
@@ -47,7 +48,7 @@ export function AskAgentButton({ kind, onClick }: { kind: KnAskKind; onClick: ()
 /** A dialog: the question (or the change), the CLI; then the session starts with CBM's prompt. */
 export function knAskAgent(project: KnProject, folder: string, kind: string, defaults: KnAskDefaults = {}): void {
   const review = kind === 'review';
-  const cliOptions = LAUNCH_CLIS.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
+  const cliOptions = LAUNCH_CLIS.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(harnessLabel(c))}</option>`).join('');
   const fields = review
     ? `<label class="gg-field"><span class="gg-field-label">The change</span><input type="text" class="gg-field-input" data-kn-field="change" value="${escapeAttr(defaults.change || 'the uncommitted changes')}"></label>
        <label class="gg-field"><span class="gg-field-label">Base branch (empty: main or master)</span><input type="text" class="gg-field-input" data-kn-field="base" value="${escapeAttr(defaults.base_branch || '')}"></label>`
@@ -77,7 +78,10 @@ export function knAskAgent(project: KnProject, folder: string, kind: string, def
 /** The agents' integration by CBM's installer: its --dry-run in a dialog, then install. */
 export async function knInstallAgents(onDone?: (result: KnResult) => void): Promise<void> {
   const preview = await knCall('knowledgeInstallAgents', { dryRun: true });
-  if (preview?.error && !preview.output) { alertOnTarget(preview.error); return; }
+  if (preview?.error && !preview.output) {
+    alertOnTarget(preview.error);
+    return;
+  }
   const handle = knOpenDialog({
     title: 'Set up codebase-memory-mcp for your agents',
     bodyHtml: `<p class="kn-dialog-text">codebase-memory-mcp's installer registers its MCP server with every coding agent it finds on this computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</p>

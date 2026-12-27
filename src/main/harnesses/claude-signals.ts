@@ -21,8 +21,10 @@ const textOf = (said: unknown): string => (typeof said === 'string' ? said : '')
 // Claude marks a working session by prefixing its terminal title with a spinner
 // frame, and an idle one with U+2733. Versions through 2.1.227 used braille;
 // 2.1.228+ use the four rotating half-circle glyphs U+25D0-U+25D3.
-const SPINNER_MIN = 0x2800, SPINNER_MAX = 0x28FF;
-const HALF_CIRCLE_MIN = 0x25D0, HALF_CIRCLE_MAX = 0x25D3;
+const SPINNER_MIN = 0x2800,
+  SPINNER_MAX = 0x28ff;
+const HALF_CIRCLE_MIN = 0x25d0,
+  HALF_CIRCLE_MAX = 0x25d3;
 const IDLE_MARK = '\u2733'; // ✳
 
 /** What an OSC 0 title says about the session: 'busy', 'idle', or nothing. */
@@ -30,8 +32,7 @@ export function parseTitleState(title: unknown): 'busy' | 'idle' | null {
   const first = textOf(title).charAt(0);
   if (!first) return null;
   const code = first.charCodeAt(0);
-  if ((code >= SPINNER_MIN && code <= SPINNER_MAX) ||
-      (code >= HALF_CIRCLE_MIN && code <= HALF_CIRCLE_MAX)) return 'busy';
+  if ((code >= SPINNER_MIN && code <= SPINNER_MAX) || (code >= HALF_CIRCLE_MIN && code <= HALF_CIRCLE_MAX)) return 'busy';
   if (first === IDLE_MARK) return 'idle';
   return null;
 }
@@ -167,7 +168,7 @@ function readEntry(file: string, sessionId: string): RegistryEntry | null {
 /** The files of the registry (not the `.key` ones beside them), or none when there is no folder: Claude Code is older, or has not run. */
 function registryNames(dir: string): string[] {
   try {
-    return readdirSync(dir).filter(name => name.endsWith('.json'));
+    return readdirSync(dir).filter((name) => name.endsWith('.json'));
   } catch {
     return [];
   }
@@ -191,7 +192,7 @@ function findEntry(dir: string, names: string[], sessionId: string): { file: str
   const updated = (one: LiveFile): number => (typeof one.entry.updatedAt === 'number' ? one.entry.updatedAt : 0);
   const newest = live.reduce<LiveFile | undefined>((best, one) => (best && updated(best) >= updated(one) ? best : one), undefined);
   if (!newest) return null;
-  const peers = new Map(live.filter(one => one !== newest).map(one => [one.file, one.stamp]));
+  const peers = new Map(live.filter((one) => one !== newest).map((one) => [one.file, one.stamp]));
   return { file: newest.file, entry: newest.entry, peers };
 }
 

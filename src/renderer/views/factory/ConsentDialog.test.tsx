@@ -107,7 +107,9 @@ describe('the keys and Cancel', () => {
     expect(factoryAction).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Demo' } });
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(factoryAction).toHaveBeenCalledTimes(1);
   });
 

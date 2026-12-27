@@ -8,13 +8,36 @@ export const NOW = Date.parse('2026-12-18T12:00:00Z');
 
 export function makeJob(over: Partial<FactoryJobDto> = {}): FactoryJobDto {
   return {
-    id: '001-add-the-thing', seq: 1, title: 'Add the thing', source: 'todo', stage: 'build', level: 'pr', round: 1, roundLimit: 3, reviews: {}, costUsd: 0.5,
-    active: false, updatedAt: '2026-12-18T11:00:00Z', ...over,
+    id: '001-add-the-thing',
+    seq: 1,
+    title: 'Add the thing',
+    source: 'todo',
+    stage: 'build',
+    level: 'pr',
+    round: 1,
+    roundLimit: 3,
+    reviews: {},
+    costUsd: 0.5,
+    active: false,
+    updatedAt: '2026-12-18T11:00:00Z',
+    ...over,
   };
 }
 
 export function makeState(over: Partial<FactoryStateDto> = {}): FactoryStateDto {
   return {
-    projectId: 'p1', rev: '1', enabled: true, level: 'pr', paused: false, autopilot: false, running: 0, concurrency: 3, startedToday: 0, dailyJobs: 5, quota: null, jobs: [], ...over,
+    projectId: 'p1',
+    rev: '1',
+    enabled: true,
+    level: 'pr',
+    paused: false,
+    autopilot: false,
+    running: 0,
+    concurrency: 3,
+    startedToday: 0,
+    dailyJobs: 5,
+    quota: null,
+    jobs: [],
+    ...over,
   };
 }

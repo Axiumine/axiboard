@@ -7,16 +7,29 @@ import { partly } from '../../../testing/stand-in';
 import { followSessionPullRequests, pullRequestsOf, sessionPullRequests } from './session-pull-requests';
 
 const pr = (number: number, title = ''): SessionPullRequest => ({ url: `https://github.com/o/shop/pull/${number}`, repo: 'o/shop', number, title, isDraft: false, review: null, checks: null, state: 'OPEN', readAt: 1 });
-const settle = () => new Promise(resolve => setTimeout(resolve));
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-beforeEach(() => { sessionPullRequests.set({}); });
+beforeEach(() => {
+  sessionPullRequests.set({});
+});
 
 test('they are read at once and at each change, the list is drawn again, and what did not change stays the same', async () => {
   let changed = (): void => {};
-  const getSessionPullRequests = vi.fn().mockResolvedValueOnce({ bySession: { a: [pr(1)], b: [pr(2)] } }).mockResolvedValueOnce({ bySession: { a: [pr(1)], b: [pr(2, 'New')] } });
-  window.api = partly<typeof window.api>({ getSessionPullRequests, onSessionPullRequestsChanged: (callback: () => void) => { changed = callback; return () => {}; } });
+  const getSessionPullRequests = vi
+    .fn()
+    .mockResolvedValueOnce({ bySession: { a: [pr(1)], b: [pr(2)] } })
+    .mockResolvedValueOnce({ bySession: { a: [pr(1)], b: [pr(2, 'New')] } });
+  window.api = partly<typeof window.api>({
+    getSessionPullRequests,
+    onSessionPullRequestsChanged: (callback: () => void) => {
+      changed = callback;
+      return () => {};
+    },
+  });
   let redrawn = 0;
-  followSessionPullRequests(() => { redrawn += 1; });
+  followSessionPullRequests(() => {
+    redrawn += 1;
+  });
   await settle();
   const before = pullRequestsOf('a');
   expect([before[0]?.number, pullRequestsOf('b')[0]?.title, redrawn]).toEqual([1, '', 1]);

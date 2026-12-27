@@ -68,7 +68,10 @@ afterEach(() => {
 describe('renderDefaultStatus', () => {
   it('counts the sessions and the folders, the running ones and the active projects', async () => {
     const { sb, view, state, figures } = await load();
-    state.app.cachedAllProjects = [{ projectPath: '/a', sessions: [{ sessionId: '1' }, { sessionId: '2', archived: 1 }] }, { projectPath: '/b', sessions: [] }];
+    state.app.cachedAllProjects = [
+      { projectPath: '/a', sessions: [{ sessionId: '1' }, { sessionId: '2', archived: 1 }] },
+      { projectPath: '/b', sessions: [] },
+    ];
     state.app.activePtyIds = new Set(['1']);
     Object.assign(state.app, { cachedProjectTreeAll: { projects: [{ status: 'active' }, { status: 'active' }, { status: 'archived' }] } });
     sb.renderDefaultStatus();
@@ -106,7 +109,11 @@ describe('the memory of a row', () => {
     const parent = document.createElement('div');
     const span = sb.sessionMemoryElement('s1');
     parent.append(span);
-    for (const [bytes, level, text] of [[512 * 1024 ** 2, 'low', '512 MB'], [GB, 'mid', '1.00 GB'], [3 * GB, 'high', '3.00 GB']] as const) {
+    for (const [bytes, level, text] of [
+      [512 * 1024 ** 2, 'low', '512 MB'],
+      [GB, 'mid', '1.00 GB'],
+      [3 * GB, 'high', '3.00 GB'],
+    ] as const) {
       state.app.sessionMemoryById = new Map([['s1', bytes]]);
       sb.paintSessionMemory(span);
       expect(span.hidden).toBe(false);
@@ -167,8 +174,8 @@ describe('refreshResourceStatus', () => {
     await sb.refreshResourceStatus();
     expect(document.querySelector('.session-ram')?.textContent).toBe('3.00 GB');
     const shown = resources(view);
-    expect(shown?.parts.map(part => part.text)).toEqual(['RAM 3 / 8 / 16 GB', 'Disk 250 / 500 GB']);
-    expect(shown?.parts.map(part => part.level)).toEqual(['low', 'low']);
+    expect(shown?.parts.map((part) => part.text)).toEqual(['RAM 3 / 8 / 16 GB', 'Disk 250 / 500 GB']);
+    expect(shown?.parts.map((part) => part.level)).toEqual(['low', 'low']);
     expect(shown?.title).toContain('\nClick to open the Task Manager');
   });
 
@@ -240,7 +247,10 @@ describe('refreshQuotaGauge, with one Claude account', () => {
     await sb.refreshQuotaGauge();
     const bar = view.statusBarView.get();
     expect(bar.quotaShown).toBe(true);
-    expect(bar.quota?.map(group => [group.runtime, group.rows.map(row => row.percent)])).toEqual([['claude', [40]], ['codex', [70]]]);
+    expect(bar.quota?.map((group) => [group.runtime, group.rows.map((row) => row.percent)])).toEqual([
+      ['claude', [40]],
+      ['codex', [70]],
+    ]);
   });
 
   it('hides the gauge, with the bars it had, when no CLI has any', async () => {
@@ -257,16 +267,16 @@ describe('refreshQuotaGauge, with one Claude account', () => {
     api.getUsage.mockResolvedValue({ session: 10 });
     Reflect.deleteProperty(window.api, 'getCodexUsage');
     await sb.refreshQuotaGauge();
-    expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude']);
+    expect(view.statusBarView.get().quota?.map((group) => group.runtime)).toEqual(['claude']);
 
     api.getCodexUsage = vi.fn().mockResolvedValue({ session: 5 });
     window.api.getCodexUsage = api.getCodexUsage;
     await sb.refreshQuotaGauge();
-    expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude', 'codex']);
+    expect(view.statusBarView.get().quota?.map((group) => group.runtime)).toEqual(['claude', 'codex']);
     api.getCodexUsage.mockClear();
     await sb.refreshQuotaGauge({ sessionOnly: true });
     expect(api.getCodexUsage).not.toHaveBeenCalled();
-    expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude', 'codex']);
+    expect(view.statusBarView.get().quota?.map((group) => group.runtime)).toEqual(['claude', 'codex']);
   });
 
   it('drops the Codex bars when Codex reports none any more', async () => {
@@ -275,13 +285,19 @@ describe('refreshQuotaGauge, with one Claude account', () => {
     api.getCodexUsage.mockResolvedValueOnce({ session: 5 }).mockResolvedValueOnce({});
     await sb.refreshQuotaGauge();
     await sb.refreshQuotaGauge();
-    expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude']);
+    expect(view.statusBarView.get().quota?.map((group) => group.runtime)).toEqual(['claude']);
   });
 
   it('lets the last turn win when two answers cross', async () => {
     const { sb, view } = await load();
     let release: (value: unknown) => void = () => {};
-    api.getUsage.mockReturnValueOnce(new Promise(resolve => { release = resolve; })).mockResolvedValue({ session: 99 });
+    api.getUsage
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      )
+      .mockResolvedValue({ session: 99 });
     api.getCodexUsage.mockResolvedValue({});
     const first = sb.refreshQuotaGauge();
     await sb.refreshQuotaGauge();
@@ -293,7 +309,9 @@ describe('refreshQuotaGauge, with one Claude account', () => {
   it('swallows a failure outside the two requests', async () => {
     const { sb, view } = await load();
     api.getUsage.mockResolvedValue({ session: 10 });
-    api.getCodexUsage.mockImplementation(() => { throw new Error('sync failure'); });
+    api.getCodexUsage.mockImplementation(() => {
+      throw new Error('sync failure');
+    });
     await expect(sb.refreshQuotaGauge()).resolves.toBeUndefined();
     expect(view.statusBarView.get().quota).toBeNull();
   });
@@ -301,7 +319,13 @@ describe('refreshQuotaGauge, with one Claude account', () => {
 
 describe('refreshQuotaGauge, with several Claude accounts', () => {
   const accountsAnswer = (extra: Record<string, unknown> = {}) => ({
-    current: '/a2', pending: false, accounts: [{ id: '/a1', label: 'one', dir: '/a1', signedIn: true }, { id: '/a2', label: 'two', dir: '/a2dir', signedIn: true }], ...extra,
+    current: '/a2',
+    pending: false,
+    accounts: [
+      { id: '/a1', label: 'one', dir: '/a1', signedIn: true },
+      { id: '/a2', label: 'two', dir: '/a2dir', signedIn: true },
+    ],
+    ...extra,
   });
 
   async function severalLoaded() {

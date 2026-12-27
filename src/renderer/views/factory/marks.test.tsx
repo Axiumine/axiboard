@@ -21,15 +21,25 @@ afterEach(() => {
 function Probe({ id }: Readonly<{ id: string }>): ReactElement {
   const factory = useFactoryProject(id);
   if (!factory) return <span>none</span>;
-  return <span>{`${factory.enabled ? 'on' : 'off'} ${([...factory.marks].join(',') || '-')} ${factory.jobs.length}`}</span>;
+  return <span>{`${factory.enabled ? 'on' : 'off'} ${[...factory.marks].join(',') || '-'} ${factory.jobs.length}`}</span>;
 }
 
 /** A fake onFactoryChanged that keeps its callbacks, so a test can fire the event. */
 function events() {
   const callbacks = new Set<(id: string) => void>();
   return {
-    onFactoryChanged: vi.fn((callback: (id: string) => void) => { callbacks.add(callback); return () => { callbacks.delete(callback); }; }),
-    fire: async (id: string) => { await act(() => { callbacks.forEach(callback => callback(id)); return Promise.resolve(); }); },
+    onFactoryChanged: vi.fn((callback: (id: string) => void) => {
+      callbacks.add(callback);
+      return () => {
+        callbacks.delete(callback);
+      };
+    }),
+    fire: async (id: string) => {
+      await act(() => {
+        callbacks.forEach((callback) => callback(id));
+        return Promise.resolve();
+      });
+    },
     callbacks,
   };
 }
@@ -48,7 +58,9 @@ describe('useFactoryProject', () => {
     const other = vi.fn();
     installApi(unchecked({ openExternal: other }));
     render(<Probe id="p-none" />);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText('none')).toBeTruthy();
     expect(other).not.toHaveBeenCalled();
   });
@@ -56,7 +68,9 @@ describe('useFactoryProject', () => {
   test('stays null when there is no window.api at all', async () => {
     restoreApi();
     render(<Probe id="p-noapi" />);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.getByText('none')).toBeTruthy();
   });
 
@@ -73,14 +87,25 @@ describe('useFactoryProject', () => {
   });
 
   test('reads again when the project changes, once for rows that hear it together, and not for another project', async () => {
-    const getFactoryState = vi.fn().mockResolvedValueOnce(stateOf({}, { enabled: true })).mockResolvedValue(stateOf({ marks: ['todo:9'] }, { enabled: true }));
+    const getFactoryState = vi
+      .fn()
+      .mockResolvedValueOnce(stateOf({}, { enabled: true }))
+      .mockResolvedValue(stateOf({ marks: ['todo:9'] }, { enabled: true }));
     const api = events();
     installApi({ getFactoryState, ...api });
-    render(<><Probe id="p-change" /><Probe id="p-change" /><Probe id="p-change" /></>);
+    render(
+      <>
+        <Probe id="p-change" />
+        <Probe id="p-change" />
+        <Probe id="p-change" />
+      </>,
+    );
     await waitFor(() => expect(screen.getAllByText('on - 0')).toHaveLength(3));
     expect(getFactoryState).toHaveBeenCalledTimes(1);
     await api.fire('other');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(getFactoryState).toHaveBeenCalledTimes(1);
     await api.fire('p-change');
     await waitFor(() => expect(screen.getAllByText('on todo:9 0')).toHaveLength(3));
@@ -89,17 +114,27 @@ describe('useFactoryProject', () => {
 
   test('a change that comes while a read is on its way is read after it', async () => {
     const gate: { release?: (state: ReturnType<typeof stateOf>) => void } = {};
-    const getFactoryState = vi.fn()
-      .mockReturnValueOnce(new Promise(resolve => { gate.release = resolve; }))
+    const getFactoryState = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          gate.release = resolve;
+        }),
+      )
       .mockResolvedValue(stateOf({ marks: ['plan:7'] }, { enabled: true }));
     const api = events();
     installApi({ getFactoryState, ...api });
     render(<Probe id="p-busy" />);
     await waitFor(() => expect(getFactoryState).toHaveBeenCalledTimes(1));
     await api.fire('p-busy');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(getFactoryState).toHaveBeenCalledTimes(1);
-    await act(async () => { gate.release?.(stateOf({}, { enabled: false })); await Promise.resolve(); });
+    await act(async () => {
+      gate.release?.(stateOf({}, { enabled: false }));
+      await Promise.resolve();
+    });
     await waitFor(() => expect(screen.getByText('on plan:7 0')).toBeTruthy());
     expect(getFactoryState).toHaveBeenCalledTimes(2);
   });
@@ -123,7 +158,13 @@ describe('the listener of the changes', () => {
     const getFactoryState = vi.fn().mockResolvedValue(stateOf({ marks: ['todo:3'] }, { enabled: true }));
     const api = events();
     installApi({ getFactoryState, ...api });
-    const rows = render(<>{Array.from({ length: 40 }, (_, index) => <Probe key={index} id="p-many" />)}</>);
+    const rows = render(
+      <>
+        {Array.from({ length: 40 }, (_, index) => (
+          <Probe key={index} id="p-many" />
+        ))}
+      </>,
+    );
     expect(api.onFactoryChanged).toHaveBeenCalledTimes(1);
     expect(api.callbacks.size).toBe(1);
     await waitFor(() => expect(screen.getAllByText('on todo:3 0')).toHaveLength(40));
@@ -138,7 +179,12 @@ describe('the listener of the changes', () => {
     const getFactoryState = vi.fn().mockResolvedValue(stateOf({}, { enabled: true }));
     const api = events();
     installApi({ getFactoryState, ...api });
-    render(<><Probe id="p-one" /><Probe id="p-two" /></>);
+    render(
+      <>
+        <Probe id="p-one" />
+        <Probe id="p-two" />
+      </>,
+    );
     expect(api.callbacks.size).toBe(2);
   });
 

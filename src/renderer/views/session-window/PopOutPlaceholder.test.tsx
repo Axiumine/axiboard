@@ -18,7 +18,11 @@ test('each button calls its own handler and its click goes no further', () => {
   const onBringBack = vi.fn();
   const onShowWindow = vi.fn();
   const outer = vi.fn();
-  render(<div onClick={outer}><PopOutPlaceholder onBringBack={onBringBack} onShowWindow={onShowWindow} /></div>);
+  render(
+    <div onClick={outer}>
+      <PopOutPlaceholder onBringBack={onBringBack} onShowWindow={onShowWindow} />
+    </div>,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Bring back' }));
   expect(onBringBack).toHaveBeenCalledTimes(1);
   expect(onShowWindow).not.toHaveBeenCalled();

@@ -20,13 +20,21 @@ interface MarkProps {
 function Mark({ quiet, className, sentence }: Readonly<{ quiet: SessionQuiet; className: string | undefined; sentence: boolean }>): ReactElement {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => { setNow(Date.now()); }, MINUTE);
-    return () => { window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, MINUTE);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, []);
   // A mark that stays while what it says changes: never a time before that.
   const at = Math.max(now, quiet.since);
   const text = quietText(quiet, at);
-  return <span className={className ? `quiet-mark ${className}` : 'quiet-mark'} title={text}>{sentence ? text : quietShort(quiet, at)}</span>;
+  return (
+    <span className={className ? `quiet-mark ${className}` : 'quiet-mark'} title={text}>
+      {sentence ? text : quietShort(quiet, at)}
+    </span>
+  );
 }
 
 export function QuietMark({ sessionId, className, sentence = false }: Readonly<MarkProps>): ReactElement | null {

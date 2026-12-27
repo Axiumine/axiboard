@@ -14,7 +14,7 @@ import { unchecked } from '../../../../testing/stand-in';
 import { must } from '../../../../testing/must';
 
 const questions = vi.hoisted(() => ({ confirm: vi.fn(() => true) }));
-vi.mock('../../ui/overlay-target', async original => ({ ...await original<object>(), confirmOnTarget: questions.confirm }));
+vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), confirmOnTarget: questions.confirm }));
 
 let paused: boolean[];
 
@@ -29,15 +29,23 @@ beforeEach(async () => {
     return Promise.resolve({ ok: true });
   };
   vi.stubGlobal('api', {
-    platform: 'darwin', getShortcuts: () => Promise.resolve(saved), resetShortcuts: () => keep({}),
+    platform: 'darwin',
+    getShortcuts: () => Promise.resolve(saved),
+    resetShortcuts: () => keep({}),
     setShortcut: (id: CommandId, asked: string | null | undefined, take: boolean) => {
       const keys = asked === undefined ? firstKeys(id, true) : asked;
       const usedBy = keys && holderOf(keys, { ...saved, [id]: null }, true);
       if (usedBy && !take) return Promise.resolve({ ok: false, usedBy });
       return keep({ ...saved, ...(usedBy ? { [usedBy]: null } : {}), [id]: keys });
     },
-    onShortcutsChanged: (callback: typeof told) => { told = callback; return () => {}; },
-    pauseShortcuts: (on: boolean) => { paused.push(on); return Promise.resolve(); },
+    onShortcutsChanged: (callback: typeof told) => {
+      told = callback;
+      return () => {};
+    },
+    pauseShortcuts: (on: boolean) => {
+      paused.push(on);
+      return Promise.resolve();
+    },
   });
   await startShortcuts();
   render(<ShortcutsSection />);
@@ -51,12 +59,20 @@ afterEach(() => {
 const fieldOf = (label: string) => must(screen.getByText(label).closest<HTMLElement>('.settings-field'));
 const row = (label: string) => within(fieldOf(label));
 const keysOf = (label: string) => fieldOf(label).querySelector('kbd')?.textContent;
-const click = (label: string, name: string) => act(async () => { fireEvent.click(row(label).getByRole('button', { name })); await Promise.resolve(); });
-const press = (key: string, code: string, over: KeyboardEventInit = {}) => act(async () => { fireEvent.keyDown(document.body, { key, code, ...over }); await Promise.resolve(); });
+const click = (label: string, name: string) =>
+  act(async () => {
+    fireEvent.click(row(label).getByRole('button', { name }));
+    await Promise.resolve();
+  });
+const press = (key: string, code: string, over: KeyboardEventInit = {}) =>
+  act(async () => {
+    fireEvent.keyDown(document.body, { key, code, ...over });
+    await Promise.resolve();
+  });
 
 test('every command is listed under its group, with its keys or none', () => {
   expect(document.querySelectorAll('kbd')).toHaveLength(COMMANDS.length);
-  expect([...document.querySelectorAll('.settings-section-title')].map(title => title.textContent)).toEqual(['New', 'Session', 'Project', 'Project tabs', 'App', 'All shortcuts']);
+  expect([...document.querySelectorAll('.settings-section-title')].map((title) => title.textContent)).toEqual(['New', 'Session', 'Project', 'Project tabs', 'App', 'All shortcuts']);
   expect(keysOf('New untitled file')).toBe('⇧⌘N');
   expect(keysOf('Fork session')).toBe('Not set');
 });
@@ -85,7 +101,15 @@ test('a command gets the keys pressed, at once; they can be removed and the firs
 test('while it records, no shortcut runs; Escape, Cancel and another window leave things as they were', async () => {
   const heard = vi.fn((event: KeyboardEvent) => commandOf(event));
   document.addEventListener('keydown', heard);
-  for (const leave of [() => press('Escape', 'Escape'), () => click('Commands', 'Cancel'), () => act(async () => { fireEvent.blur(window); await Promise.resolve(); })]) {
+  for (const leave of [
+    () => press('Escape', 'Escape'),
+    () => click('Commands', 'Cancel'),
+    () =>
+      act(async () => {
+        fireEvent.blur(window);
+        await Promise.resolve();
+      }),
+  ]) {
     await click('Commands', 'Change');
     await leave();
     expect(row('Commands').queryByRole('status')).toBeNull();
@@ -134,7 +158,7 @@ test('keys another command has are taken from it only when asked', async () => {
   expect([keysNow('new'), keysNow('fork')]).toEqual(['Cmd+KeyN', null]);
 });
 
-test('keys a terminal\'s program uses are told, and can still be used', async () => {
+test("keys a terminal's program uses are told, and can still be used", async () => {
   await click('Fork session', 'Set');
   await press('t', 'KeyT', { ctrlKey: true });
   expect(row('Fork session').getByRole('alert')).toHaveTextContent('In a terminal ⌃T goes to the program: Claude Code, Codex, OpenCode or the shell would no longer get it.');
@@ -158,7 +182,11 @@ test('what main refuses is said', async () => {
 });
 
 test('all of them go back to the first ones, once agreed', async () => {
-  const reset = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reset all shortcuts' })); await Promise.resolve(); });
+  const reset = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reset all shortcuts' }));
+      await Promise.resolve();
+    });
   expect(screen.getByRole('button', { name: 'Reset all shortcuts' })).toBeDisabled();
   await click('Commands', 'Remove');
   questions.confirm.mockReturnValueOnce(false);

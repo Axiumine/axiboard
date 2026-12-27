@@ -30,7 +30,9 @@ const TIMEOUT = 60_000;
 
 // Each scenario is a fresh page for the legacy tab: give the island fresh
 // modules too (the tab states, the watcher bound once per page).
-beforeEach(() => { vi.resetModules(); });
+beforeEach(() => {
+  vi.resetModules();
+});
 
 for (const name of Object.keys(SCENARIOS)) {
   test(`git graph React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {

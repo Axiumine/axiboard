@@ -184,7 +184,7 @@ export function renderProjectList(): void {
   let projects: PProject[] = tree?.projects || [];
 
   const found = searchFound(projects);
-  if (found) projects = projects.filter(p => found.has(p.id));
+  if (found) projects = projects.filter((p) => found.has(p.id));
   const before = models.get(projectsContent);
   const model: ListModel = { entries: [], rows: new Map(), drawers: before?.drawers ?? new Map(), searchRows: new Map() };
   const draft: Draft = { model, found, shown: [] };
@@ -194,7 +194,7 @@ export function renderProjectList(): void {
 
   E.projectsUi.searchShown = draft.shown;
   dropClosedDrawers(model);
-  resetOrderRowMarks(group => group === 'starred');
+  resetOrderRowMarks((group) => group === 'starred');
   commitList(projectsContent, model);
   refreshProjectDrawers();
   // Every row shows plan and todo counts: read those two files once per project.

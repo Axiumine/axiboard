@@ -19,7 +19,7 @@ const NOT_RUNNING = { error: 'The merge queue is not running on this computer.' 
 const isId = isString(200);
 const isQueueAction = fields({ op: oneOf('retry', 'cancel', 'start-fixer', 'pause', 'resume', 'approve'), entryId: optional(isId), entryIds: optional(arrayOf(isId, 1000)) }, ['op']);
 const isFixerSwitch = fields({ op: oneOf('auto-fixer'), on: isBool }, ['op', 'on']);
-const isAction: Check = action => isQueueAction(action) || isFixerSwitch(action);
+const isAction: Check = (action) => isQueueAction(action) || isFixerSwitch(action);
 /** The repository and how its commits land; both are chosen, never left to a default. */
 const isRequest = fields({ repository: isPath, landing: oneOf('direct', 'approve', 'integration') }, ['repository', 'landing']);
 
@@ -34,7 +34,7 @@ async function getMergeQueue(_client: unknown, projectId: string): Promise<Recor
 
 /** An approval is answered as its check starts (repo-queue.ts): the events tell how the landing goes. */
 async function mergeQueueAction(_client: unknown, projectId: string, action: unknown): Promise<unknown> {
-  return await getHandler('merge-queue-action')?.fn(null, projectId, action) ?? NOT_RUNNING;
+  return (await getHandler('merge-queue-action')?.fn(null, projectId, action)) ?? NOT_RUNNING;
 }
 
 allow('get-merge-queue', [isId], { run: getMergeQueue });

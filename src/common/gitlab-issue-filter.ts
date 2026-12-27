@@ -27,7 +27,12 @@ export interface GitlabIssueFilter {
   sort: string;
 }
 
-export interface IssueSort { key: string; label: string; orderBy: string; direction: 'asc' | 'desc' }
+export interface IssueSort {
+  key: string;
+  label: string;
+  orderBy: string;
+  direction: 'asc' | 'desc';
+}
 
 export const DEFAULT_SORT = 'created-desc';
 
@@ -67,8 +72,7 @@ const isLabel = (value: unknown): value is string => validText(value) && value.t
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && !Array.isArray(value);
 
 /** Whether nothing the caller sent was refused: each part of the filter has a value. */
-const isComplete = (parsed: { [K in keyof GitlabIssueFilter]: GitlabIssueFilter[K] | null }): parsed is GitlabIssueFilter =>
-  !Object.values(parsed).includes(null);
+const isComplete = (parsed: { [K in keyof GitlabIssueFilter]: GitlabIssueFilter[K] | null }): parsed is GitlabIssueFilter => !Object.values(parsed).includes(null);
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T | null {
   if (value === undefined) return fallback;
@@ -78,7 +82,7 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
 function texts(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!isList(value) || value.length > MAX_LABELS) return null;
-  return value.every(isLabel) ? value.map(item => item.trim()) : null;
+  return value.every(isLabel) ? value.map((item) => item.trim()) : null;
 }
 
 function text(value: unknown): string | null {
@@ -98,7 +102,11 @@ export function normalizeFilter(raw: unknown): GitlabIssueFilter | null {
     labels: texts(raw.labels),
     milestone: text(raw.milestone),
     confidential: oneOf<ConfidentialFilter>(raw.confidential, CONFIDENTIAL, 'any'),
-    sort: oneOf(raw.sort, SORTS.map(item => item.key), DEFAULT_SORT),
+    sort: oneOf(
+      raw.sort,
+      SORTS.map((item) => item.key),
+      DEFAULT_SORT,
+    ),
   };
   return isComplete(parsed) ? parsed : null;
 }
@@ -130,13 +138,22 @@ function narrowParams(filter: GitlabIssueFilter): Params {
 export function filterParams(filter: GitlabIssueFilter, { counts = false } = {}): Params {
   if (counts) return narrowParams(filter);
   const state = STATE_PARAM[filter.state];
-  const sort = SORTS.find(item => item.key === filter.sort);
-  return [...(state ? [['state', state] as [string, string]] : []), ...narrowParams(filter), ...(sort ? [['order_by', sort.orderBy], ['sort', sort.direction]] as Params : [])];
+  const sort = SORTS.find((item) => item.key === filter.sort);
+  return [
+    ...(state ? [['state', state] as [string, string]] : []),
+    ...narrowParams(filter),
+    ...(sort
+      ? ([
+          ['order_by', sort.orderBy],
+          ['sort', sort.direction],
+        ] as Params)
+      : []),
+  ];
 }
 
 /** A value in a request's address: everything outside letters, digits and `-_~` is escaped, so it cannot leave the endpoint. */
 export function encodeValue(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*.]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  return encodeURIComponent(value).replace(/[!'()*.]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
 /** The parameters as the query of an address. */

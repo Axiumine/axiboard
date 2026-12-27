@@ -17,7 +17,8 @@ process.env.HOME = home;
 process.env.USERPROFILE = home;
 after(() => {
   for (const [key, value] of Object.entries(saved)) {
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -26,11 +27,24 @@ after(() => {
 const dbFile = srcPaths.file('db');
 const projectPath = path.join(home, 'work', 'demo');
 require.cache[dbFile] = {
-  id: dbFile, filename: dbFile, loaded: true, children: [], paths: [],
-  exports: { getAllFolderMeta: () => new Map([['-work-demo', { projectPath }], ['-no-path', {}], ['-null-row', null]]) },
+  id: dbFile,
+  filename: dbFile,
+  loaded: true,
+  children: [],
+  paths: [],
+  exports: {
+    getAllFolderMeta: () =>
+      new Map([
+        ['-work-demo', { projectPath }],
+        ['-no-path', {}],
+        ['-null-row', null],
+      ]),
+  },
 };
 const runner = require(srcPaths.file('schedule-runner'));
-after(() => { delete require.cache[dbFile]; });
+after(() => {
+  delete require.cache[dbFile];
+});
 
 const projects = path.join(home, '.claude', 'projects');
 
@@ -43,7 +57,10 @@ test('the database says where a project is, so its transcripts are not read; a s
   fs.mkdirSync(path.join(projects, '-no-path'), { recursive: true });
   const warnings = [];
   const found = runner.scanSchedules({ warn: (...args) => warnings.push(args.map(String).join(' ')), error() {} });
-  assert.deepEqual(found.map((schedule) => [schedule.file, schedule.projectPath, schedule.folder]), [['schedule-daily.md', projectPath, '-work-demo']]);
+  assert.deepEqual(
+    found.map((schedule) => [schedule.file, schedule.projectPath, schedule.folder]),
+    [['schedule-daily.md', projectPath, '-work-demo']],
+  );
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /\[schedule] Failed to parse schedule-folder\.md:.*EISDIR/);
   // Without a log the same scan says nothing and gives the same schedules.
@@ -71,7 +88,10 @@ test('a project with no commands folder, a commands folder that cannot be read, 
   });
   const warnings = [];
   const found = runner.scanSchedules({ warn: (...args) => warnings.push(args.join(' ')), error() {} });
-  assert.deepEqual(found.map((schedule) => schedule.folder), ['-work-demo']);
+  assert.deepEqual(
+    found.map((schedule) => schedule.folder),
+    ['-work-demo'],
+  );
   assert.equal(warnings.length, 1, 'only the folder named schedule-folder.md of the first test is said');
 });
 

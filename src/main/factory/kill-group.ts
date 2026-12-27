@@ -7,8 +7,14 @@ function killGroup(): { add: (kill: () => void) => void; killAll: () => void; ki
   const kills: (() => void)[] = [];
   let killed = false;
   return {
-    add: (kill) => { if (killed) kill(); else kills.push(kill); },
-    killAll: () => { killed = true; for (const kill of kills) kill(); },
+    add: (kill) => {
+      if (killed) kill();
+      else kills.push(kill);
+    },
+    killAll: () => {
+      killed = true;
+      for (const kill of kills) kill();
+    },
     killed: () => killed,
   };
 }

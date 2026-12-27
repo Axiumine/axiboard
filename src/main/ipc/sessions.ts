@@ -118,8 +118,12 @@ function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } |
       }
     };
     ctx.processMonitor.stopTree(pid, hangUp).then(
-      (result) => { if (!result.ok) ctx.log.error('[stop-session]', result.error); },
-      (err: unknown) => { reject(new Error(messageIn(err))); },
+      (result) => {
+        if (!result.ok) ctx.log.error('[stop-session]', result.error);
+      },
+      (err: unknown) => {
+        reject(new Error(messageIn(err)));
+      },
     );
   });
 }
@@ -136,17 +140,22 @@ function stopSession(ctx: SessionsDeps, sessionId: string): object {
   session.stopRequested = true;
   const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
   if (!stopping) return closeSession(ctx, session);
-  const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
-  return stopping.then((agent) => {
-    closeTerminal();
-    if (!agent) return { ok: true };
-    if (agent.stopped) return { ok: true, automations: agent.automations };
-    return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
-  }, (err: unknown) => {
-    log.error('[opencode] could not stop a session through its service', err);
-    closeTerminal();
-    return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
-  });
+  const closeTerminal = () => {
+    if (!session.exited) session.pty.kill();
+  };
+  return stopping.then(
+    (agent) => {
+      closeTerminal();
+      if (!agent) return { ok: true };
+      if (agent.stopped) return { ok: true, automations: agent.automations };
+      return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
+    },
+    (err: unknown) => {
+      log.error('[opencode] could not stop a session through its service', err);
+      closeTerminal();
+      return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
+    },
+  );
 }
 
 /** The searches over the sessions, and the preview of each in a list. */
@@ -219,27 +228,33 @@ function registerTranscripts(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // The transcripts are read on the transcript worker, so that a large one does not freeze the windows (transcript-reads.ts).
   ipcMain.handle('read-session-jsonl', (_event: unknown, sessionId: string) => readOf(ctx, sessionId, async (row) => ({ entries: await ctx.transcripts.entries(row) })));
 
-  ipcMain.handle('get-session-last-message', (_event: unknown, sessionId: string) => readOf(ctx, sessionId, async (row) => {
-    const { text, truncated } = await ctx.transcripts.lastAssistant(row);
-    return { text, truncated };
-  }));
+  ipcMain.handle('get-session-last-message', (_event: unknown, sessionId: string) =>
+    readOf(ctx, sessionId, async (row) => {
+      const { text, truncated } = await ctx.transcripts.lastAssistant(row);
+      return { text, truncated };
+    }),
+  );
 
   // The entries written since `cursor` (from the previous call: a byte offset, or a database CLI's own position), so a client that
   // follows a live session does not re-read it all. More than an answer may hold: the tail below in their place, with `reset`, to
   // start over from. `maxBytes`, here and in the next two, is the size of an answer to a device (remote-api.ts); the window has none.
-  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
-    const read = await ctx.transcripts.since(row, cursor || 0, maxBytes);
-    return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };
-  }));
+  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined, maxBytes?: number) =>
+    readOf(ctx, sessionId, async (row) => {
+      const read = await ctx.transcripts.since(row, cursor || 0, maxBytes);
+      return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };
+    }),
+  );
 
   // The last `count` entries of a conversation, for a first look at a long one:
   // all of it would take seconds to decrypt and lay out on a phone. `earlier`
   // says how many messages are left out, `before` where the entries start (for
   // read-session-before); `cursor` follows on as above.
-  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
-    const tail = await ctx.transcripts.tail(row, count, maxBytes);
-    return { ...tail, entries: [...tail.entries, ...ctx.sideQuestions(sessionId)] };
-  }));
+  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number, maxBytes?: number) =>
+    readOf(ctx, sessionId, async (row) => {
+      const tail = await ctx.transcripts.tail(row, count, maxBytes);
+      return { ...tail, entries: [...tail.entries, ...ctx.sideQuestions(sessionId)] };
+    }),
+  );
 
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.

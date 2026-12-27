@@ -10,21 +10,38 @@ function setUp(t, given = {}) {
   const { world } = worldOnDisk(t);
   const app = createToolsApp({ world, ...given });
   // A question left open waits a minute for its answer, and node with it.
-  t.after(() => { app.host.app.confirmations().closeAll(); });
+  t.after(() => {
+    app.host.app.confirmations().closeAll();
+  });
   return app;
 }
-const details = app => Object.fromEntries(app.question().details.map(({ label, value }) => [label, value]));
-const launched = app => app.did.filter(([what]) => what === 'launch').map(([, spec]) => [spec.projectId, spec.runtime, spec.initialPrompt]);
+const details = (app) => Object.fromEntries(app.question().details.map(({ label, value }) => [label, value]));
+const launched = (app) => app.did.filter(([what]) => what === 'launch').map(([, spec]) => [spec.projectId, spec.runtime, spec.initialPrompt]);
 
 test('an empty session opens at once in the project in front, or in the one the user named', async (t) => {
   const app = setUp(t);
   app.conversation.hears('Open codex on Bosco', 'hand');
   const { value } = await app.call('start_session', { project: 'Bosco', cli: 'codex' });
-  assert.deepEqual([value, app.conversation.resolve(value.project)], [{ session: 's1', project: 'p2' }, { kind: 'project', id: 'bosco' }]);
+  assert.deepEqual(
+    [value, app.conversation.resolve(value.project)],
+    [
+      { session: 's1', project: 'p2' },
+      { kind: 'project', id: 'bosco' },
+    ],
+  );
   assert.deepEqual([app.steps[0].shown, app.steps[1].acted.outcome], [{ action: 'New session in', name: 'Bosco' }, 'The session was started.']);
   app.conversation.hears('Open claude', 'hand');
   await app.call('start_session', {});
-  assert.deepEqual([launched(app), app.question()], [[['bosco', 'codex', undefined], ['vela', 'claude', undefined]], undefined]);
+  assert.deepEqual(
+    [launched(app), app.question()],
+    [
+      [
+        ['bosco', 'codex', undefined],
+        ['vela', 'claude', undefined],
+      ],
+      undefined,
+    ],
+  );
 });
 
 test('what the user did not say is asked about: a project, a CLI or a model the model put in by itself', async (t) => {
@@ -76,7 +93,10 @@ test('with a task the user reads it all first', async (t) => {
   const app = setUp(t);
   const { value } = await app.call('start_session', { project: 'Bosco', prompt: 'Write the tests' });
   assert.deepEqual([app.question().tool, app.question().answers, details(app).Prompt, launched(app)], ['start_session', 'voice-or-click', 'Write the tests', []]);
-  assert.deepEqual(app.steps.map(({ is }) => is), ['begun', 'asked']);
+  assert.deepEqual(
+    app.steps.map(({ is }) => is),
+    ['begun', 'asked'],
+  );
   assert.equal((await app.yes(value.requestId)).status, 'done');
   assert.deepEqual(launched(app), [['bosco', 'claude', 'Task:\nWrite the tests']]);
 });
@@ -92,13 +112,20 @@ test('a message is sent on the yes, to the session as it is then', async (t) => 
 
 test('no message to a session that cannot take one, before the question or after it', async (t) => {
   const app = setUp(t);
-  for (const [cannot, why] of [['not-ready', /at work, waits/], ['has-draft', /a draft in its terminal/]]) {
+  for (const [cannot, why] of [
+    ['not-ready', /at work, waits/],
+    ['has-draft', /a draft in its terminal/],
+  ]) {
     app.answers.cannot = cannot;
     assert.match((await app.call('send_to_session', { text: 'x' })).error, why);
     assert.equal(app.question(), undefined);
   }
   app.answers.cannot = null;
-  for (const [sent, why] of [['not-ready', /at work, waits/], ['has-draft', /a draft/], ['failed', /could not be sent/]]) {
+  for (const [sent, why] of [
+    ['not-ready', /at work, waits/],
+    ['has-draft', /a draft/],
+    ['failed', /could not be sent/],
+  ]) {
     app.answers.sent = sent;
     const { value } = await app.call('send_to_session', { text: 'x' });
     const { status, message } = await app.yes(value.requestId);
@@ -109,7 +136,11 @@ test('no message to a session that cannot take one, before the question or after
 
 test('no message where a menu, a text or nobody knows what would take it: before the question, and after the yes', async (t) => {
   const app = setUp(t);
-  for (const [inTheWay, why] of [['menu', /shows a menu/], ['has-draft', /a draft in its terminal/], ['unread', /could not be read/]]) {
+  for (const [inTheWay, why] of [
+    ['menu', /shows a menu/],
+    ['has-draft', /a draft in its terminal/],
+    ['unread', /could not be read/],
+  ]) {
     app.answers.inTheWay = inTheWay;
     assert.match((await app.call('send_to_session', { text: '1' })).error, why);
     assert.equal(app.question(), undefined);
@@ -130,7 +161,7 @@ test('a message that its CLI would take for a command is not sent', async (t) =>
   assert.deepEqual([app.question(), app.did], [undefined, []]);
 });
 
-test('a stop takes the user\'s click', async (t) => {
+test("a stop takes the user's click", async (t) => {
   const app = setUp(t);
   assert.match((await app.call('stop_session', { session: 'Login tests' })).error, /not running/);
   const { value } = await app.call('stop_session', { session: 'Menu' });

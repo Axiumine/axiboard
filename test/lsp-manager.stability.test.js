@@ -16,7 +16,9 @@ const GOPLS = { bin: 'gopls', path: '/bin/gopls', args: [] };
 /** A promise the test settles when it wants what waits on it to go on. */
 function gate() {
   let open;
-  const opened = new Promise((resolve) => { open = resolve; });
+  const opened = new Promise((resolve) => {
+    open = resolve;
+  });
   return { opened, open };
 }
 
@@ -33,7 +35,12 @@ test('a server that dies under a write: the broken pipe it reports later is logg
 
 test('windows that open the same server together share one start, each described with the language of its file', async () => {
   const wait = gate();
-  const { manager, children, spawned } = makeManager({ locate: async () => { await wait.opened; return { bin: 'ts', path: '/bin/ts', args: [] }; } });
+  const { manager, children, spawned } = makeManager({
+    locate: async () => {
+      await wait.opened;
+      return { bin: 'ts', path: '/bin/ts', args: [] };
+    },
+  });
   const first = manager.open({ ownerId: 1, filePath: '/code/a.ts' });
   const second = manager.open({ ownerId: 1, filePath: '/code/b.tsx' });
   const third = manager.open({ ownerId: 1, filePath: '/code/c.ts' });
@@ -52,12 +59,20 @@ test('windows that open the same server together share one start, each described
 test('windows that ask for a server that is not installed are all told so, and a later ask looks again', async () => {
   const wait = gate();
   let located = null;
-  const { manager, children } = makeManager({ locate: async () => { await wait.opened; return located; } });
+  const { manager, children } = makeManager({
+    locate: async () => {
+      await wait.opened;
+      return located;
+    },
+  });
   const asks = [manager.open({ ownerId: 1, filePath: '/code/a.go' }), manager.open({ ownerId: 1, filePath: '/code/b.go' })];
   await tick();
   wait.open();
   const answers = await Promise.all(asks);
-  assert.deepEqual(answers.map((answer) => answer.unavailable), ['not-installed', 'not-installed']);
+  assert.deepEqual(
+    answers.map((answer) => answer.unavailable),
+    ['not-installed', 'not-installed'],
+  );
   located = GOPLS;
   const later = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
   assert.equal(later.state, 'starting');
@@ -74,7 +89,10 @@ test('a start that fails for every window that waited on it leaves nothing behin
   const { manager, children } = makeManager({ locate });
   const asks = [manager.open({ ownerId: 1, filePath: '/code/a.go' }), manager.open({ ownerId: 1, filePath: '/code/b.go' })];
   const settled = await Promise.allSettled(asks);
-  assert.deepEqual(settled.map(({ status }) => status), ['rejected', 'rejected']);
+  assert.deepEqual(
+    settled.map(({ status }) => status),
+    ['rejected', 'rejected'],
+  );
   assert.equal(manager.list().length, 0);
   fail = false;
   const again = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
@@ -100,7 +118,12 @@ test('an environment that cannot be made leaves the session in error, where Rest
 
 /** MAX_SERVERS windows with a server each whose start waits for `wait`, then one more window asking. */
 async function crowd(wait) {
-  const rig = makeManager({ env: async () => { await wait.opened; return { PATH: '/bin' }; } });
+  const rig = makeManager({
+    env: async () => {
+      await wait.opened;
+      return { PATH: '/bin' };
+    },
+  });
   const opens = [];
   for (let owner = 1; owner <= MAX_SERVERS; owner++) opens.push(rig.manager.open({ ownerId: owner, filePath: '/code/a.go' }));
   await tick();
@@ -113,17 +136,31 @@ test('a server that is still starting is not stopped to make room for another', 
   const wait = gate();
   const { manager, children, opens, extra } = await crowd(wait);
   assert.equal(extra.unavailable, 'too-many');
-  assert.deepEqual(manager.list().map((session) => session.state), Array(MAX_SERVERS).fill('starting'));
+  assert.deepEqual(
+    manager.list().map((session) => session.state),
+    Array(MAX_SERVERS).fill('starting'),
+  );
   wait.open();
   const infos = await Promise.all(opens);
-  assert.deepEqual(infos.map((info) => info.state), Array(MAX_SERVERS).fill('starting'));
+  assert.deepEqual(
+    infos.map((info) => info.state),
+    Array(MAX_SERVERS).fill('starting'),
+  );
   assert.equal(children.length, MAX_SERVERS);
-  assert.equal(children.every((child) => child.killed.length === 0), true);
+  assert.equal(
+    children.every((child) => child.killed.length === 0),
+    true,
+  );
 });
 
 test('a window that closes while its server is starting leaves no process behind', async () => {
   const wait = gate();
-  const { manager, children } = makeManager({ env: async () => { await wait.opened; return { PATH: '/bin' }; } });
+  const { manager, children } = makeManager({
+    env: async () => {
+      await wait.opened;
+      return { PATH: '/bin' };
+    },
+  });
   const pending = manager.open({ ownerId: 1, filePath: '/code/a.go' });
   await tick();
   await manager.closeOwner(1);

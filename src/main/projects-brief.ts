@@ -35,7 +35,9 @@ function foldersSection(folderPaths: string[]): string {
   if (!folderPaths.length) {
     lines.push('No folders are attached yet. Attach the repos this project works in from the project settings in Axiboard.');
   } else {
-    lines.push("These attached folders are part of the project's working context. Unless the user specifies otherwise, interpret their requests—including questions, explanations, investigations, reviews, planning, and changes—in the context of these folders. Inspect the relevant attached folders to understand the request and ground your response in their contents. The project folder holds shared plans, notes, drafts, and context; it is not the full scope of the work. The first time you work in an attached folder in a session, read its own instructions (CLAUDE.md or AGENTS.md at its root) and follow them there. Once read, they hold for the rest of the session; do not re-read them before each task.");
+    lines.push(
+      "These attached folders are part of the project's working context. Unless the user specifies otherwise, interpret their requests—including questions, explanations, investigations, reviews, planning, and changes—in the context of these folders. Inspect the relevant attached folders to understand the request and ground your response in their contents. The project folder holds shared plans, notes, drafts, and context; it is not the full scope of the work. The first time you work in an attached folder in a session, read its own instructions (CLAUDE.md or AGENTS.md at its root) and follow them there. Once read, they hold for the rest of the session; do not re-read them before each task.",
+    );
     for (const p of folderPaths) lines.push(`- ${p}`);
   }
   return lines.join('\n') + '\n';
@@ -129,9 +131,16 @@ function writeBriefBlock(projectId: string): void {
   const project = state.db.getProject(projectId);
   if (!project) return;
   const folders = state.db.listProjectFolders(projectId);
-  const block = managedBlock(project.name, project.root, folders.map(f => f.path), extraBriefSections(projectId));
+  const block = managedBlock(
+    project.name,
+    project.root,
+    folders.map((f) => f.path),
+    extraBriefSections(projectId),
+  );
   for (const file of BRIEF_FILES) {
-    try { syncBriefFile(path.join(project.root, file), block); } catch (err) {
+    try {
+      syncBriefFile(path.join(project.root, file), block);
+    } catch (err) {
       state.log.error?.(`[projects] could not update ${file} in ${project.root}`, err);
     }
   }
@@ -156,20 +165,28 @@ const projectRows = (): ProjectRow[] | undefined => state.db.listProjects();
 
 /** Every project, or null when they could not be listed. */
 function listedProjects(): ProjectRow[] | null {
-  try { return projectRows() || []; } catch (err) {
+  try {
+    return projectRows() || [];
+  } catch (err) {
     state.log.error?.('[projects] could not list projects to sync briefs', err);
     return null;
   }
 }
 
 async function syncOneProject(project: ProjectRow): Promise<void> {
-  try { await syncProjectBrief(project.id); } catch (err) {
+  try {
+    await syncProjectBrief(project.id);
+  } catch (err) {
     state.log.error?.(`[projects] could not sync the brief for ${project.name}`, err);
   }
-  try { await migrateLegacyEnvFiles(project); } catch (err) {
+  try {
+    await migrateLegacyEnvFiles(project);
+  } catch (err) {
     state.log.error?.(`[projects] could not rename ${LEGACY_ENV_FILE_NAME} for ${project.name}`, err);
   }
-  try { ensureProjectEnvFile(project); } catch (err) {
+  try {
+    ensureProjectEnvFile(project);
+  } catch (err) {
     state.log.error?.(`[projects] could not create ${ENV_FILE_NAME} for ${project.name}`, err);
   }
 }

@@ -40,13 +40,25 @@ import { fieldsOf } from '../common/unknown-values';
 // The shared settings model is still a plain script (the page loads it too).
 const { COMPUTER_ONLY, KNOWLEDGE_CONFIG_FIELDS } = require('../../shared/src/settings-model') as { COMPUTER_ONLY: readonly string[]; KNOWLEDGE_CONFIG_FIELDS: Array<{ key: string }> };
 
-const isText = (max: number) => (v: unknown): boolean => typeof v === 'string' && v.length <= max;
+const isText =
+  (max: number) =>
+  (v: unknown): boolean =>
+    typeof v === 'string' && v.length <= max;
 const isPlainObject = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v);
-const oneOf = (values: unknown[]) => (v: unknown): boolean => values.includes(v);
+const oneOf =
+  (values: unknown[]) =>
+  (v: unknown): boolean =>
+    values.includes(v);
 /** A JSON value no larger than `max` bytes. */
-const smallJson = (max: number) => (v: unknown): boolean => {
-  try { return Buffer.byteLength(JSON.stringify(v)) <= max; } catch { return false; }
-};
+const smallJson =
+  (max: number) =>
+  (v: unknown): boolean => {
+    try {
+      return Buffer.byteLength(JSON.stringify(v)) <= max;
+    } catch {
+      return false;
+    }
+  };
 
 // The values are checked by the patch; here only the shape, and a size well
 // above the longest field (a command, a path, a prompt).
@@ -58,7 +70,7 @@ const isPatch = (v: unknown): boolean => isPlainObject(v) && smallJson(MAX_PATCH
  * remote-speech.ts): saved here, it could open the computer's microphone.
  */
 const NOT_IN_A_PATCH: readonly string[] = [...COMPUTER_ONLY, 'voiceEngine'];
-const isGlobalPatch = (v: unknown): boolean => isPatch(v) && !NOT_IN_A_PATCH.some(key => key in fieldsOf(v));
+const isGlobalPatch = (v: unknown): boolean => isPatch(v) && !NOT_IN_A_PATCH.some((key) => key in fieldsOf(v));
 
 const FOLDER_KEY = 'project:';
 const isFolderKey = (v: unknown): boolean => typeof v === 'string' && v.length <= 4096 && v.startsWith(FOLDER_KEY) && isPath(v.slice(FOLDER_KEY.length));
@@ -69,7 +81,7 @@ allow('get-global-settings', []);
 allow('set-global-settings', [isGlobalPatch]);
 allow('get-knowledge-binary', []);
 allow('get-knowledge-config', []);
-allow('set-knowledge-config', [oneOf(KNOWLEDGE_CONFIG_FIELDS.map(field => field.key)), isText(64)]);
+allow('set-knowledge-config', [oneOf(KNOWLEDGE_CONFIG_FIELDS.map((field) => field.key)), isText(64)]);
 allow('updater-state', []);
 allow('updater-check', []);
 allow('updater-download', []);

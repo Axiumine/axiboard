@@ -32,7 +32,7 @@ test('without a theme there are the plain file and folder icons', () => {
   assert.equal(F.fileIconName(null, 'a', { dir: true, open: true }), 'folder-open');
 });
 
-test('a folder gets the icon of its name, open or closed, or the theme\'s own', () => {
+test("a folder gets the icon of its name, open or closed, or the theme's own", () => {
   assert.equal(F.fileIconName(theme, 'src', { dir: true }), 'folder-src');
   assert.equal(F.fileIconName(theme, 'SRC', { dir: true, open: true }), 'folder-src-open');
   assert.equal(F.fileIconName(theme, '.rust', { dir: true }), 'folder-rust');
@@ -50,7 +50,7 @@ test('a file gets its exact name first, then its extensions from the longest, th
   assert.equal(F.fileIconName(theme, null), 'file');
 });
 
-test('an icon has its own svg unless the theme says it reuses another\'s', () => {
+test("an icon has its own svg unless the theme says it reuses another's", () => {
   assert.equal(F.fileIconFile(theme, 'typescript'), 'ts');
   assert.equal(F.fileIconFile(theme, 'markdown'), 'markdown');
   assert.equal(F.fileIconFile({ ...theme, files: undefined }, 'typescript'), 'typescript');
@@ -71,7 +71,8 @@ test('without a theme in the options the html finds the global one', () => {
   try {
     assert.match(F.fileIconHtml('a.md'), /markdown\.svg/);
   } finally {
-    if (had) Object.defineProperty(globalThis, 'FILE_ICON_THEME', had); else delete globalThis.FILE_ICON_THEME;
+    if (had) Object.defineProperty(globalThis, 'FILE_ICON_THEME', had);
+    else delete globalThis.FILE_ICON_THEME;
   }
   assert.match(F.fileIconHtml('a.md'), /\/file\.svg/);
 });

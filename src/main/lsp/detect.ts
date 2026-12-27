@@ -11,16 +11,16 @@ import childProcess from 'child_process';
 import { serverForFile } from './servers';
 
 /** What a detection found, by server id. */
-export interface FoundEntry { files: number; extensions: Record<string, number> }
+export interface FoundEntry {
+  files: number;
+  extensions: Record<string, number>;
+}
 export type Found = Record<string, FoundEntry>;
 /** The shape of child_process.execFile the git listing needs (tests give a fake). */
-export type ExecFileFn = (
-  file: string,
-  args: string[],
-  options: { timeout: number; maxBuffer: number; windowsHide: boolean },
-  callback: (err: Error | null, stdout: string | Buffer) => void,
-) => unknown;
-export interface DetectOptions { run?: ExecFileFn }
+export type ExecFileFn = (file: string, args: string[], options: { timeout: number; maxBuffer: number; windowsHide: boolean }, callback: (err: Error | null, stdout: string | Buffer) => void) => unknown;
+export interface DetectOptions {
+  run?: ExecFileFn;
+}
 
 export const MAX_FILES = 20000;
 export const MAX_DIRS = 5000;
@@ -28,25 +28,38 @@ const MAX_DEPTH = 8;
 const MAX_WALK_MS = 3000;
 // Folders read between two turns of the event loop.
 const DIRS_PER_SLICE = 50;
-export const SKIP_DIRS = new Set([
-  '.git', '.hg', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__',
-  'Pods', '.next', '.nuxt', '.gradle', '.idea', '.vscode', 'bin', 'obj', '.dart_tool', '_build', 'deps', '.terraform',
-]);
+export const SKIP_DIRS = new Set(['.git', '.hg', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', '.venv', 'venv', '__pycache__', 'Pods', '.next', '.nuxt', '.gradle', '.idea', '.vscode', 'bin', 'obj', '.dart_tool', '_build', 'deps', '.terraform']);
 
 /** The files git tracks in `folder` (relative paths), or null when it is not a repository. */
 export function gitFiles(folder: string, { run = childProcess.execFile as ExecFileFn }: DetectOptions = {}): Promise<string[] | null> {
   return new Promise((resolve) => {
-    run('git', ['-C', folder, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-      timeout: 15000, maxBuffer: 128 * 1024 * 1024, windowsHide: true,
-    }, (err, stdout) => {
-      if (err) return resolve(null);
-      resolve(String(stdout).split('\0').filter(Boolean).slice(0, MAX_FILES * 5));
-    });
+    run(
+      'git',
+      ['-C', folder, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      {
+        timeout: 15000,
+        maxBuffer: 128 * 1024 * 1024,
+        windowsHide: true,
+      },
+      (err, stdout) => {
+        if (err) return resolve(null);
+        resolve(
+          String(stdout)
+            .split('\0')
+            .filter(Boolean)
+            .slice(0, MAX_FILES * 5),
+        );
+      },
+    );
   });
 }
 
 function readEntries(dir: string): fs.Dirent[] {
-  try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }
 
 const walkable = (name: string): boolean => !SKIP_DIRS.has(name) && !name.startsWith('.');
@@ -62,7 +75,7 @@ export async function walkFiles(folder: string, { now = Date.now }: { now?: () =
   const spent = (): boolean => files.length >= MAX_FILES || dirs >= MAX_DIRS || now() - started > MAX_WALK_MS;
   const visit = async (dir: string, depth: number): Promise<void> => {
     if (depth > MAX_DEPTH || spent()) return;
-    if (++dirs % DIRS_PER_SLICE === 0) await new Promise<void>(resolve => setImmediate(resolve));
+    if (++dirs % DIRS_PER_SLICE === 0) await new Promise<void>((resolve) => setImmediate(resolve));
     for (const entry of readEntries(dir)) {
       if (files.length >= MAX_FILES) return;
       if (entry.isDirectory()) {
@@ -80,7 +93,7 @@ export async function walkFiles(folder: string, { now = Date.now }: { now?: () =
 export function countLanguages(files: string[]): Found {
   const found: Found = {};
   for (const file of files) {
-    if (file.split(/[\\/]/).some(part => SKIP_DIRS.has(part))) continue;
+    if (file.split(/[\\/]/).some((part) => SKIP_DIRS.has(part))) continue;
     const match = serverForFile(file);
     if (!match) continue;
     const key = path.extname(file).toLowerCase() || path.basename(file);

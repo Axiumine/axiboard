@@ -82,7 +82,7 @@ export class Confirmations {
   }
 
   list(): Confirmation[] {
-    return [...this.open.values()].map(entry => entry.question);
+    return [...this.open.values()].map((entry) => entry.question);
   }
 
   /** Those a paired phone may hear of. */
@@ -92,13 +92,17 @@ export class Confirmations {
 
   /** Asks the user; null when the session already has a question open. */
   request(question: Question, { timeoutMs = ANSWER_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Asked | null {
-    if (this.list().some(other => other.sessionId === question.sessionId)) return null;
+    if (this.list().some((other) => other.sessionId === question.sessionId)) return null;
     const id = randomUUID();
     if (signal?.aborted) return { id, answer: Promise.resolve('cancelled') };
     const askedAt = this.now();
     const answer = new Promise<Outcome>((resolve) => {
-      const cancelled = () => { this.settle(id, 'cancelled'); };
-      const timer = setTimeout(() => { this.settle(id, 'timeout'); }, timeoutMs);
+      const cancelled = () => {
+        this.settle(id, 'cancelled');
+      };
+      const timer = setTimeout(() => {
+        this.settle(id, 'timeout');
+      }, timeoutMs);
       signal?.addEventListener('abort', cancelled, { once: true });
       this.open.set(id, {
         question: { ...question, ...whereOf(question), id, askedAt, expiresAt: askedAt + timeoutMs },
@@ -157,7 +161,7 @@ export class Confirmations {
   }
 
   sessionClosed(sessionId: string): void {
-    this.closeThose(question => question.sessionId === sessionId);
+    this.closeThose((question) => question.sessionId === sessionId);
   }
 
   closeAll(): void {
@@ -166,7 +170,7 @@ export class Confirmations {
 
   /** A session changed its id: its question goes with it. */
   rekey(from: string, to: string): void {
-    const found = [...this.open.values()].find(entry => entry.question.sessionId === from);
+    const found = [...this.open.values()].find((entry) => entry.question.sessionId === from);
     if (!found) return;
     found.question = { ...found.question, sessionId: to };
     this.tell();

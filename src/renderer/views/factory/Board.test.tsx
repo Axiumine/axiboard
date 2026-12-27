@@ -13,15 +13,10 @@ describe('Board', () => {
   });
 
   test('every column has its header and count; an empty one shows nothing else', () => {
-    const jobs = [
-      makeJob({ id: 'a', stage: 'queued' }),
-      makeJob({ id: 'b', stage: 'build', item: makeItem({ title: 'Second' }) }),
-      makeJob({ id: 'c', stage: 'gate', item: makeItem({ title: 'Third' }) }),
-      makeJob({ id: 'd', stage: 'needs-human' }),
-    ];
+    const jobs = [makeJob({ id: 'a', stage: 'queued' }), makeJob({ id: 'b', stage: 'build', item: makeItem({ title: 'Second' }) }), makeJob({ id: 'c', stage: 'gate', item: makeItem({ title: 'Third' }) }), makeJob({ id: 'd', stage: 'needs-human' })];
     const { container } = render(<Board jobs={jobs} onOpen={() => undefined} />);
-    expect([...container.querySelectorAll('.fx-column-name')].map(name => name.textContent)).toEqual(['Queued', 'Intake', 'Spec', 'Build', 'Review', 'PR ready', 'Done']);
-    expect([...container.querySelectorAll('.fx-column-count')].map(count => count.textContent)).toEqual(['1', '0', '0', '2', '0', '0', '0']);
+    expect([...container.querySelectorAll('.fx-column-name')].map((name) => name.textContent)).toEqual(['Queued', 'Intake', 'Spec', 'Build', 'Review', 'PR ready', 'Done']);
+    expect([...container.querySelectorAll('.fx-column-count')].map((count) => count.textContent)).toEqual(['1', '0', '0', '2', '0', '0', '0']);
     const intake = screen.getByRole('region', { name: 'Intake' });
     expect(intake.children).toHaveLength(1);
     expect(within(screen.getByRole('region', { name: 'Build' })).getAllByRole('button')).toHaveLength(2);
@@ -30,7 +25,7 @@ describe('Board', () => {
 
   test('the ready column is called Branch ready when its jobs have no pull request', () => {
     const { container } = render(<Board jobs={[makeJob({ id: 'a', stage: 'pr-ready' })]} onOpen={() => undefined} />);
-    expect([...container.querySelectorAll('.fx-column-name')].map(name => name.textContent)).toContain('Branch ready');
+    expect([...container.querySelectorAll('.fx-column-name')].map((name) => name.textContent)).toContain('Branch ready');
     expect(screen.getByRole('region', { name: 'Branch ready' })).toBeInTheDocument();
   });
 

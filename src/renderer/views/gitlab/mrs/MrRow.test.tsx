@@ -11,7 +11,9 @@ import { callsOf } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const source: MrSource = { project: { id: 'p1' }, repoPath: '/code/widgets', host: 'gitlab.com', fullPath: FULL };
@@ -35,10 +37,10 @@ describe('what the row says', () => {
   });
 
   test('shows at most three labels, and "+N" with the others in its title', () => {
-    const labels = ['a', 'b', 'c', 'd', 'e'].map(name => ({ name, color: '', description: '' }));
+    const labels = ['a', 'b', 'c', 'd', 'e'].map((name) => ({ name, color: '', description: '' }));
     const { container } = draw({ labels });
     const chips = [...container.querySelectorAll('.pr-label')];
-    expect(chips.map(label => label.textContent)).toEqual(['a', 'b', 'c', '+2']);
+    expect(chips.map((label) => label.textContent)).toEqual(['a', 'b', 'c', '+2']);
     expect(chips[3]?.getAttribute('title')).toBe('d\ne');
     expect(draw({ labels: labels.slice(0, 3) }).container.querySelectorAll('.pr-label')).toHaveLength(3);
   });

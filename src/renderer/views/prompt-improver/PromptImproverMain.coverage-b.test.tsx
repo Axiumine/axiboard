@@ -21,12 +21,17 @@ function terminal(lines: string[]): TerminalEntry['terminal'] {
     cols: 100,
     rows: lines.length,
     focus: vi.fn(),
-    buffer: { active: { baseY: 0, getLine: (y: number) => {
-      const text = lines.at(y);
-      if (text === undefined) return undefined;
-      const chars = Array.from(text);
-      return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
-    } } },
+    buffer: {
+      active: {
+        baseY: 0,
+        getLine: (y: number) => {
+          const text = lines.at(y);
+          if (text === undefined) return undefined;
+          const chars = Array.from(text);
+          return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
+        },
+      },
+    },
   });
 }
 
@@ -39,7 +44,9 @@ type Listener<T> = (value: T) => void;
 function listenerOf<T>(mock: { mock: { calls: unknown[][] } }): Listener<T> {
   const listener = mock.mock.calls.at(0)?.at(0);
   if (typeof listener !== 'function') throw new Error('nothing subscribed');
-  return (value) => { Reflect.apply(listener, undefined, [value]); };
+  return (value) => {
+    Reflect.apply(listener, undefined, [value]);
+  };
 }
 
 /** What the page last told main about an apply request. */
@@ -77,7 +84,9 @@ beforeEach(() => {
   target = { sessionId: 's1', session: entry.session, entry };
   paletteCalls.commandCatalogTarget = () => target;
   paletteCalls.commandCatalogState = () => state;
-  paletteCalls.focusCommandTerminal = (id) => { focused.push(id); };
+  paletteCalls.focusCommandTerminal = (id) => {
+    focused.push(id);
+  };
   paletteCalls.showSession = vi.fn();
   api.getPromptImproverSettings.mockResolvedValue(settings());
   window.api = partly<typeof window.api>(api);
@@ -98,7 +107,9 @@ const header = (): HTMLElement => {
 const button = (): HTMLElement => must(document.getElementById('prompt-improver-btn'));
 const press = (init: KeyboardEventInit): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true, ...init });
-  act(() => { document.dispatchEvent(event); });
+  act(() => {
+    document.dispatchEvent(event);
+  });
   return event;
 };
 
@@ -111,7 +122,7 @@ describe('the functions the shell calls', () => {
     setup = setupPromptImproverMain();
   });
 
-  test('a session can be improved when the settings are on and its CLI is one of the improver\'s', () => {
+  test("a session can be improved when the settings are on and its CLI is one of the improver's", () => {
     setup = setupPromptImproverMain();
     const can = improverMain()?.sessionCanImprove;
     expect(can?.({ runtime: 'claude' })).toBe(false);
@@ -145,7 +156,9 @@ describe('the button in the terminal header', () => {
     expect(button().style.display).toBe('');
     await improverMain()?.initPromptImprover();
     expect(controls.querySelectorAll('#prompt-improver-btn')).toHaveLength(1);
-    act(() => { button().click(); });
+    act(() => {
+      button().click();
+    });
     expect(setup.controller.dialog).not.toBeNull();
   });
 
@@ -214,7 +227,7 @@ describe('the button in the terminal header', () => {
       document.body.append(card);
     }
     improverMain()?.updatePromptImproverButton();
-    const display = [...document.querySelectorAll<HTMLElement>('.grid-card-improve-btn')].map(btn => btn.style.display);
+    const display = [...document.querySelectorAll<HTMLElement>('.grid-card-improve-btn')].map((btn) => btn.style.display);
     expect(display).toEqual(['', '', 'none', 'none']);
   });
 });
@@ -259,12 +272,14 @@ describe('opening the window', () => {
     expect(setup.controller.dialog).toBeNull();
   });
 
-  test('the key of another window\'s listener, already handled, is left alone', () => {
+  test("the key of another window's listener, already handled, is left alone", () => {
     setup = setupPromptImproverMain();
     setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
     Object.assign(event, { _promptImproverHandled: true });
-    act(() => { document.dispatchEvent(event); });
+    act(() => {
+      document.dispatchEvent(event);
+    });
     expect(setup.controller.dialog).toBeNull();
   });
 });
@@ -274,7 +289,9 @@ describe('what main tells the window', () => {
     setup = setupPromptImproverMain();
     header();
     const listener = listenerOf<unknown>(api.onPromptImproverSettingsChanged);
-    act(() => { listener({ enabled: true }); });
+    act(() => {
+      listener({ enabled: true });
+    });
     expect(setup.controller.settings).toEqual({ enabled: true });
   });
 
@@ -294,7 +311,9 @@ describe('what main tells the window', () => {
   test('a request that throws is answered with the message of the failure, or the failure as text', () => {
     setup = setupPromptImproverMain();
     const listener = listenerOf<unknown>(api.onPromptImproverApplyRequest);
-    const fail = (value: unknown) => () => { throw value; };
+    const fail = (value: unknown) => () => {
+      throw value;
+    };
     paletteCalls.focusCommandTerminal = fail(new Error('no focus'));
     listener({ id: 'r3', sessionId: 's1', how: 'insert', text: 'x' });
     expect(lastAnswer()).toEqual({ id: 'r3', ok: false, error: 'no focus' });
@@ -328,7 +347,9 @@ describe('the overlay and what the dialog asks of the page', () => {
     setup = setupPromptImproverMain();
     setup.controller.settings = partly<PromptImproverSettings>({ enabled: true, engine: 'session', context: 'recent' });
     render(<PromptImproverOverlay controller={setup.controller} />);
-    act(() => { improverMain()?.openPromptImprover(); });
+    act(() => {
+      improverMain()?.openPromptImprover();
+    });
     Object.assign(setup.controller.dialog ?? {}, extra);
   };
 
@@ -337,17 +358,25 @@ describe('the overlay and what the dialog asks of the page', () => {
     render(<PromptImproverOverlay controller={setup.controller} />);
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
     setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
-    act(() => { improverMain()?.openPromptImprover(); });
+    act(() => {
+      improverMain()?.openPromptImprover();
+    });
     expect(document.querySelector('.gg-dialog-overlay .pi-dialog')).not.toBeNull();
     expect(document.querySelector<HTMLTextAreaElement>('#pi-source')?.value).toBe('make it faster');
   });
 
   test('closing it gives the terminal the keyboard back, unless it was closed to open a window', () => {
     open();
-    act(() => { setup.controller.close(); });
+    act(() => {
+      setup.controller.close();
+    });
     expect(focused).toEqual(['s1']);
-    act(() => { improverMain()?.openPromptImprover(); });
-    act(() => { setup.controller.close({ focus: false }); });
+    act(() => {
+      improverMain()?.openPromptImprover();
+    });
+    act(() => {
+      setup.controller.close({ focus: false });
+    });
     expect(focused).toEqual(['s1']);
   });
 
@@ -375,7 +404,9 @@ describe('the overlay and what the dialog asks of the page', () => {
     open();
     const d = must(setup.controller.dialog);
     d.improved = 'Better prompt';
-    await act(async () => { await setup.controller.apply(d, 'insert'); });
+    await act(async () => {
+      await setup.controller.apply(d, 'insert');
+    });
     expect(api.sendInput).toHaveBeenCalledWith('s1', 'Better prompt');
     expect(setup.controller.dialog).toBeNull();
   });

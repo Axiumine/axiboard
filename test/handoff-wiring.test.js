@@ -17,8 +17,12 @@ const { ActivityService } = require(paths.file('src/main/activity/service'));
 const registry = require(paths.file('src/main/ipc-registry'));
 
 let dir;
-beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-wiring-')); });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-wiring-'));
+});
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 /** The sessions that are open, as the handler of the app lists them. */
 function open(...ids) {
@@ -48,16 +52,25 @@ function rig({ entries = ENTRIES, copies } = {}) {
     DATA_DIR: dir,
     listProjects: () => [{ id: 'p1', root: app }],
     getAllMeta: () => meta,
-    getMeta: id => meta.get(id) ?? null,
-    getCachedSessionInfo: id => cached.get(id) ?? null,
+    getMeta: (id) => meta.get(id) ?? null,
+    getCachedSessionInfo: (id) => cached.get(id) ?? null,
   };
   const service = new ActivityService({ database, db, progress: () => null, todosOf: () => [] });
   const asked = [];
   const ipc = fakeIpc();
   if (copies) fs.writeFileSync(path.join(dir, 'handoffs'), copies);
   wireHandoffs(ipc.ipcMain, {
-    db, service, wrappers, emit() {}, addSink() {},
-    transcripts: { lastMessages: async (row, count, fold) => { asked.push([row.sessionId, count]); return fold(entries, count); } },
+    db,
+    service,
+    wrappers,
+    emit() {},
+    addSink() {},
+    transcripts: {
+      lastMessages: async (row, count, fold) => {
+        asked.push([row.sessionId, count]);
+        return fold(entries, count);
+      },
+    },
   });
   return { ...ipc, app, meta, service, asked, file: path.join(dir, 'handoffs', 'old.md') };
 }

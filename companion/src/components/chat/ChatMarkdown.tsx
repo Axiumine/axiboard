@@ -27,18 +27,27 @@ export function CodeCard({ code, language }: { code: string; language?: string }
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = () => { Clipboard.setStringAsync(code).then(() => setCopied(true), () => {}); };
+  const copy = () => {
+    Clipboard.setStringAsync(code).then(
+      () => setCopied(true),
+      () => {},
+    );
+  };
   return (
     <View style={styles.code}>
       <View style={styles.codeHeader}>
-        <Text style={styles.language} numberOfLines={1}>{language || 'code'}</Text>
+        <Text style={styles.language} numberOfLines={1}>
+          {language || 'code'}
+        </Text>
         <Pressable onPress={copy} hitSlop={{ top: 4, bottom: 4 }} style={styles.copy} accessibilityRole="button" accessibilityLabel={copied ? 'Copied' : 'Copy code'}>
           <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={14} color={colors.textDim} />
           <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
         </Pressable>
       </View>
       <HScroll contentContainerStyle={styles.codeBody} fadeColor={CODE_BACKGROUND}>
-        <Text style={styles.codeText} selectable>{code}</Text>
+        <Text style={styles.codeText} selectable>
+          {code}
+        </Text>
       </HScroll>
     </View>
   );
@@ -65,7 +74,12 @@ export function tableColumns(table: ASTNode, width: number): { columns: number[]
   for (const part of table.children || []) {
     for (const row of part.children || []) {
       (row.children || []).forEach((cell, i) => {
-        const longest = Math.max(0, ...textOf(cell).split('\n').map((line) => line.trim().length));
+        const longest = Math.max(
+          0,
+          ...textOf(cell)
+            .split('\n')
+            .map((line) => line.trim().length),
+        );
         const wanted = Math.min(MAX_COLUMN, Math.max(MIN_COLUMN, Math.ceil(longest * CHAR_WIDTH) + CELL_PADDING));
         columns[i] = Math.max(columns[i] || 0, wanted);
       });
@@ -93,7 +107,12 @@ type OpenFile = ((path: string, section?: string) => void) | null;
 /** `code` that names a file, as a link that opens it (with `openFile`); other `code` as usual. */
 export function pathCodeRule(openFile: OpenFile): NonNullable<RenderRules['code_inline']> {
   return function codeInline(node, _children, _parent, mdStyles, inheritedStyles = {}) {
-    if (!openFile || !looksLikePath(node.content)) return <Text key={node.key} style={[inheritedStyles, mdStyles.code_inline, styles.inlineCode]}>{node.content}</Text>;
+    if (!openFile || !looksLikePath(node.content))
+      return (
+        <Text key={node.key} style={[inheritedStyles, mdStyles.code_inline, styles.inlineCode]}>
+          {node.content}
+        </Text>
+      );
     return (
       <Text key={node.key} style={[inheritedStyles, mdStyles.code_inline, styles.inlineCode, styles.pathCode]} onPress={() => openFile(node.content)} accessibilityRole="link" accessibilityHint="Opens the file">
         {node.content}
@@ -146,7 +165,11 @@ export function fileLinkPress(openFile: OpenFile, showSection?: (section: string
 function FileName({ text, openFile, style }: { text: string; openFile: NonNullable<OpenFile>; style: any }) {
   const known = useFileKnown(text);
   if (!known) return <Text style={style}>{text}</Text>;
-  return <Text style={[style, styles.pathText]} onPress={() => openFile(text)} accessibilityRole="link" accessibilityHint="Opens the file">{text}</Text>;
+  return (
+    <Text style={[style, styles.pathText]} onPress={() => openFile(text)} accessibilityRole="link" accessibilityHint="Opens the file">
+      {text}
+    </Text>
+  );
 }
 
 /** Plain text with the files it names (`ChatView.tsx`, `src/app.ts:12`) as links to open them. */
@@ -155,7 +178,12 @@ export function pathTextRule(openFile: OpenFile): NonNullable<RenderRules['text'
     const style = [inheritedStyles, mdStyles.text];
     // A link's own text is the link already.
     const parts = openFile && !parent.some((ancestor) => ancestor.type === 'link') ? pathsInText(node.content) : null;
-    if (!parts || parts.every((part) => typeof part === 'string')) return <Text key={node.key} style={style}>{node.content}</Text>;
+    if (!parts || parts.every((part) => typeof part === 'string'))
+      return (
+        <Text key={node.key} style={style}>
+          {node.content}
+        </Text>
+      );
     return (
       <Text key={node.key} style={style}>
         {parts.map((part, i) => (typeof part === 'string' ? part : <FileName key={i} text={part.path} openFile={openFile!} style={style} />))}
@@ -174,7 +202,11 @@ function chatRules(width: number, openFile: OpenFile): RenderRules {
   const cell = (node: ASTNode, children: ReactNode[], parent: ASTNode[], style: any) => {
     const table = parent.find((ancestor) => ancestor.type === 'table');
     const column = table ? layoutOf(table, width).columns[node.index] : undefined;
-    return <View key={node.key} style={[style, column ? { flex: column } : null]}>{children}</View>;
+    return (
+      <View key={node.key} style={[style, column ? { flex: column } : null]}>
+        {children}
+      </View>
+    );
   };
   return {
     code_inline: pathCodeRule(openFile),
@@ -200,7 +232,11 @@ export const ChatMarkdown = memo(function ChatMarkdown({ text, width, small = fa
   const openFile = useOpenFile();
   const rules = useMemo(() => chatRules(width, openFile), [width, openFile]);
   const onLinkPress = useMemo(() => fileLinkPress(openFile), [openFile]);
-  return <Markdown style={small ? smallMarkdown : markdown} rules={rules} onLinkPress={onLinkPress} markdownit={markdownParser}>{text}</Markdown>;
+  return (
+    <Markdown style={small ? smallMarkdown : markdown} rules={rules} onLinkPress={onLinkPress} markdownit={markdownParser}>
+      {text}
+    </Markdown>
+  );
 });
 
 // The code card's background: rgba(0,0,0,0.3) over the chat's, as one color for the fades.

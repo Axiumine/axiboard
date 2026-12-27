@@ -43,7 +43,11 @@ const SSH_ALIAS_RE = /^(github\.com|gitlab\.com|bitbucket\.org)-.+$/;
 const AZURE_SSH_HOSTS = new Set(['ssh.dev.azure.com', 'vs-ssh.visualstudio.com']);
 
 function decodeSegment(segment: string): string {
-  try { return decodeURIComponent(segment); } catch { return segment; }
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
 }
 
 /** A remote's path as its segments, without the slashes around it and the final ".git". */
@@ -54,7 +58,7 @@ function pathSegments(remotePath: string): string[] {
 }
 
 function pageUrl(protocol: string, host: string, segments: string[]): string | null {
-  if (!segments.length || segments.some(s => s === '.' || s === '..')) return null;
+  if (!segments.length || segments.some((s) => s === '.' || s === '..')) return null;
   return `${protocol}//${host}/${segments.map(encodeURIComponent).join('/')}`;
 }
 
@@ -85,7 +89,11 @@ export function remoteWebUrl(url: unknown): string | null {
   const text = typeof url === 'string' ? url.trim() : '';
   if (/^[a-z][\w+.-]*:\/\//i.test(text)) {
     let parsed: URL;
-    try { parsed = new URL(text); } catch { return null; }
+    try {
+      parsed = new URL(text);
+    } catch {
+      return null;
+    }
     // The pages are where the clone is: the same protocol, host and port.
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       return pageUrl(parsed.protocol, parsed.host, pathSegments(parsed.pathname));
@@ -115,16 +123,19 @@ async function hgRemotes(folderPath: string): Promise<RemoteEntry[] | null> {
   const root = hgRootOf(folderPath);
   if (root === null || hasGitEntry(root)) return null;
   const output = await readHg(['paths', '--template={name}\\0{url}\\x1e'], root, { raw: true }).catch(() => '');
-  return output.split('\x1e').filter(Boolean).map((record) => {
-    const [name = '', url = null] = record.split('\0');
-    // Mercurial's main remote is "default": it ranks as origin does.
-    return { name: name === 'default' ? 'origin' : name, url };
-  });
+  return output
+    .split('\x1e')
+    .filter(Boolean)
+    .map((record) => {
+      const [name = '', url = null] = record.split('\0');
+      // Mercurial's main remote is "default": it ranks as origin does.
+      return { name: name === 'default' ? 'origin' : name, url };
+    });
 }
 
 /** { ok, url } for a folder: its repository's page; url null outside a repository and without a remote that has one. */
 export async function folderWebUrl(folderPath: string | null | undefined): Promise<FolderWebUrlResult> {
   // A relative or empty path would be read from the app's own working folder.
   if (!folderPath || !path.isAbsolute(folderPath)) return { ok: true, url: null };
-  return { ok: true, url: repositoryWebUrl(await hgRemotes(folderPath) ?? await git.remoteList(folderPath)) };
+  return { ok: true, url: repositoryWebUrl((await hgRemotes(folderPath)) ?? (await git.remoteList(folderPath))) };
 }

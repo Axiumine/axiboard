@@ -43,8 +43,8 @@ function endpointOf(target: ProjectTarget, kind: Kind, query: string): string {
 function itemsOf(target: ProjectTarget, kind: Kind, answer: Extract<RestResult<unknown>, { ok: true }>): unknown[] {
   const found = list(answer.json);
   if (kind === 'labels') return found.map(labelOf);
-  if (kind === 'users') return found.map(user => person(target.host, user));
-  return found.map(milestoneItem).filter(item => !!item);
+  if (kind === 'users') return found.map((user) => person(target.host, user));
+  return found.map(milestoneItem).filter((item) => !!item);
 }
 
 function askedOf(kind: unknown, query: unknown): { kind: Kind; query: string } | Failure {
@@ -64,7 +64,12 @@ export async function candidates(dir: string, { remote = null, kind, query = nul
   return { ok: true as const, kind: asked.kind, items: itemsOf(target, asked.kind, answer), totalCount: answer.total ?? list(answer.json).length };
 }
 
-export interface Template { name: string; title: string; about: string; body: string }
+export interface Template {
+  name: string;
+  title: string;
+  about: string;
+  body: string;
+}
 
 const isTemplateFile = (entry: Json): boolean => entry.type === 'blob' && /\.md$/i.test(str(entry.name)) && !!str(entry.path);
 
@@ -89,7 +94,7 @@ export async function templates(dir: string, { remote = null }: { remote?: strin
   const tree = await restGet(target, projectEndpoint(target, `/repository/tree?path=${encodeValue(TEMPLATES_DIR)}&per_page=${PAGE}`));
   if ('error' in tree) return noFolder(tree) ? { ok: true as const, templates: [] as Template[], ...summary(target) } : { ...tree, ...summary(target) };
   const entries = list(tree.json).map(obj).filter(isTemplateFile).slice(0, MAX_TEMPLATES);
-  const bodies = await Promise.all(entries.map(entry => fileText(target, str(entry.path))));
+  const bodies = await Promise.all(entries.map((entry) => fileText(target, str(entry.path))));
   const found: Template[] = [];
   entries.forEach((entry, at) => {
     const body = bodies[at];

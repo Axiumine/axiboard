@@ -15,14 +15,19 @@ const claude = { provider: 'claude', model: '', effort: '' };
 
 function asking(t, more = {}, signal = new AbortController().signal) {
   const confirmations = new Confirmations({ changed: () => {} });
-  t.after(() => { confirmations.closeAll(); });
+  t.after(() => {
+    confirmations.closeAll();
+  });
   const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, stops: { pause: 'Touch the mouse.', end: 'Click Stop.' } };
-  const allowed = allowControl(confirmations, asked, signal).then(() => 'yes', err => err.message);
+  const allowed = allowControl(confirmations, asked, signal).then(
+    () => 'yes',
+    (err) => err.message,
+  );
   return { confirmations, allowed, question: confirmations.list()[0], said: Object.fromEntries(confirmations.list().flatMap(({ details }) => details.map(({ label, value }) => [label, value]))) };
 }
 
 test('the yes to the plan is enough only when nothing leaves the computer, the step is not marked and the system asks nothing', () => {
-  const needs = more => needsYes({ step: stepOf(), who: local, app: 'Numbers', code: null, ...more });
+  const needs = (more) => needsYes({ step: stepOf(), who: local, app: 'Numbers', code: null, ...more });
   assert.deepEqual([needs({}), needs({ who: claude }), needs({ step: stepOf({ marks: ['deletes'] }) }), needs({ step: stepOf({ marks: ['unsure'] }) }), needs({ code: '123' })], [false, true, true, true, true]);
 });
 

@@ -17,10 +17,29 @@ function fakeAddon(withResults = true) {
   let send: ((results: Results) => void) | null = null;
   let disposed = 0;
   const addon = {
-    findNext: (...args: unknown[]) => { calls.push(['findNext', ...args]); return true; },
-    findPrevious: (...args: unknown[]) => { calls.push(['findPrevious', ...args]); return true; },
-    clearDecorations: () => { calls.push(['clear']); },
-    ...(withResults ? { onDidChangeResults: (listener: (results: Results) => void) => { send = listener; return { dispose: () => { disposed++; } }; } } : {}),
+    findNext: (...args: unknown[]) => {
+      calls.push(['findNext', ...args]);
+      return true;
+    },
+    findPrevious: (...args: unknown[]) => {
+      calls.push(['findPrevious', ...args]);
+      return true;
+    },
+    clearDecorations: () => {
+      calls.push(['clear']);
+    },
+    ...(withResults
+      ? {
+          onDidChangeResults: (listener: (results: Results) => void) => {
+            send = listener;
+            return {
+              dispose: () => {
+                disposed++;
+              },
+            };
+          },
+        }
+      : {}),
   };
   return { addon, calls, send: (results: Results) => send?.(results), disposed: () => disposed };
 }
@@ -30,7 +49,15 @@ const query = (patch: Partial<FindQuery> = {}): FindQuery => ({ query: 'abc', is
 
 function fakeTerminal(selection = '') {
   const focused: number[] = [];
-  return { terminal: { getSelection: () => selection, focus: () => { focused.push(1); } }, focused };
+  return {
+    terminal: {
+      getSelection: () => selection,
+      focus: () => {
+        focused.push(1);
+      },
+    },
+    focused,
+  };
 }
 
 afterEach(() => {
@@ -38,7 +65,7 @@ afterEach(() => {
 });
 
 describe('createTerminalFindEngine', () => {
-  test('a search is incremental, with the bar\'s options and the decorations', () => {
+  test("a search is incremental, with the bar's options and the decorations", () => {
     const { addon, calls } = fakeAddon();
     const engine = createTerminalFindEngine(fakeTerminal().terminal, addon, () => DECORATIONS);
     expect(engine.search(query({ isRegex: true, matchCase: true, wholeWord: true }))).toEqual({ total: 0, active: -1 });
@@ -50,13 +77,13 @@ describe('createTerminalFindEngine', () => {
     const engine = createTerminalFindEngine(fakeTerminal().terminal, addon, () => DECORATIONS);
     engine.search(query());
     engine.search(query({ query: 'abcd' }));
-    expect(calls.map(call => call[0])).toEqual(['findNext', 'findNext']);
+    expect(calls.map((call) => call[0])).toEqual(['findNext', 'findNext']);
     for (const patch of [{ isRegex: true }, { matchCase: true }, { wholeWord: true }]) {
       calls.length = 0;
       engine.search(query());
       calls.length = 0;
       engine.search(query(patch));
-      expect(calls.map(call => call[0])).toEqual(['clear', 'findNext']);
+      expect(calls.map((call) => call[0])).toEqual(['clear', 'findNext']);
     }
   });
 
@@ -67,7 +94,7 @@ describe('createTerminalFindEngine', () => {
     expect(calls).toEqual([['clear']]);
   });
 
-  test('a step goes next or previous with the query\'s options, and does nothing without a query', () => {
+  test("a step goes next or previous with the query's options, and does nothing without a query", () => {
     const { addon, calls } = fakeAddon();
     const engine = createTerminalFindEngine(fakeTerminal().terminal, addon, () => DECORATIONS);
     expect(engine.step(1)).toEqual({ total: 0, active: -1 });
@@ -77,7 +104,10 @@ describe('createTerminalFindEngine', () => {
     engine.step(1);
     engine.step(-1);
     const options = { regex: false, caseSensitive: true, wholeWord: false, decorations: DECORATIONS };
-    expect(calls).toEqual([['findNext', 'abc', options], ['findPrevious', 'abc', options]]);
+    expect(calls).toEqual([
+      ['findNext', 'abc', options],
+      ['findPrevious', 'abc', options],
+    ]);
     engine.search(null);
     calls.length = 0;
     engine.step(-1);
@@ -97,27 +127,30 @@ describe('createTerminalFindEngine', () => {
     expect(focused).toEqual([1]);
   });
 
-  test('the add-on\'s results reach the listeners once a query is set, with the limit flag', () => {
+  test("the add-on's results reach the listeners once a query is set, with the limit flag", () => {
     const fake = fakeAddon();
     const engine = createTerminalFindEngine(fakeTerminal().terminal, fake.addon, () => DECORATIONS);
     const seen: FindStatus[] = [];
-    const stop = engine.onChange?.(status => seen.push(status));
+    const stop = engine.onChange?.((status) => seen.push(status));
     fake.send({ resultIndex: 0, resultCount: 3 });
     expect(seen).toEqual([]);
     engine.search(query());
     fake.send({ resultIndex: 1, resultCount: 3 });
     fake.send({ resultIndex: -1, resultCount: 1000 });
-    expect(seen).toEqual([{ total: 3, active: 1, limited: false }, { total: 1000, active: -1, limited: true }]);
+    expect(seen).toEqual([
+      { total: 3, active: 1, limited: false },
+      { total: 1000, active: -1, limited: true },
+    ]);
     stop?.();
     fake.send({ resultIndex: 0, resultCount: 1 });
     expect(seen).toHaveLength(2);
   });
 
-  test('dispose stops the add-on\'s listener and forgets the listeners', () => {
+  test("dispose stops the add-on's listener and forgets the listeners", () => {
     const fake = fakeAddon();
     const engine = createTerminalFindEngine(fakeTerminal().terminal, fake.addon, () => DECORATIONS);
     const seen: FindStatus[] = [];
-    engine.onChange?.(status => seen.push(status));
+    engine.onChange?.((status) => seen.push(status));
     engine.search(query());
     engine.dispose();
     expect(fake.disposed()).toBe(1);

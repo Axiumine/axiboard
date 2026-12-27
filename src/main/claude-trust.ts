@@ -81,9 +81,7 @@ export const DEFAULT_PROJECT = Object.freeze({
 });
 
 export function configPath(env: NodeJS.ProcessEnv = process.env): string {
-  return env.CLAUDE_CONFIG_DIR
-    ? path.join(env.CLAUDE_CONFIG_DIR, '.claude.json')
-    : path.join(os.homedir(), '.claude.json');
+  return env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(os.homedir(), '.claude.json');
 }
 
 /** A path as Claude Code writes it in projects: real, and with forward slashes on Windows. */
@@ -92,16 +90,25 @@ function configKey(p: string): string {
 }
 
 function realPath(p: string): string | null {
-  try { return fs.realpathSync(path.resolve(p)); } catch { return null; }
+  try {
+    return fs.realpathSync(path.resolve(p));
+  } catch {
+    return null;
+  }
 }
 
 function runGit(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
-    childProcess.execFile('git', ['-C', cwd, ...args], {
-      timeout: 5000,
-      env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
-      windowsHide: true,
-    }, (err, stdout) => resolve(err ? null : String(stdout)));
+    childProcess.execFile(
+      'git',
+      ['-C', cwd, ...args],
+      {
+        timeout: 5000,
+        env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0' },
+        windowsHide: true,
+      },
+      (err, stdout) => resolve(err ? null : String(stdout)),
+    );
   });
 }
 
@@ -161,7 +168,7 @@ export async function isTrusted(folder: string, config: ClaudeConfig | null | un
   const where = await locate(folder);
   if (!where) return true; // A folder that is gone gets no question either way.
   const keys = [where.repoRoot || where.real, where.mainRoot].filter((key): key is string => Boolean(key)).map(configKey);
-  if (keys.some(key => accepted(config, key))) return true;
+  if (keys.some((key) => accepted(config, key))) return true;
   // A trusted parent counts, up to the repository's root inside a repository.
   const stop = where.repoRoot;
   let dir = where.real;
@@ -177,13 +184,17 @@ export async function isTrusted(folder: string, config: ClaudeConfig | null | un
 /** The attached folders Claude Code would ask about. Never throws: an unreadable config asks about none. */
 export async function untrustedFolders(folders: Array<string | null | undefined> | null | undefined, { file = configPath() }: TrustOptions = {}): Promise<string[]> {
   let config: ClaudeConfig;
-  try { config = readConfig(file); } catch { return []; }
+  try {
+    config = readConfig(file);
+  } catch {
+    return [];
+  }
   const list = [...new Set((folders || []).filter((f): f is string => Boolean(f)))];
-  const checks = await Promise.all(list.map(folder => isTrusted(folder, config)));
+  const checks = await Promise.all(list.map((folder) => isTrusted(folder, config)));
   return list.filter((_, i) => !checks[i]);
 }
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Take the lock Claude Code takes on its config (proper-lockfile: a directory next to it). */
 async function withLock<T>(file: string, fn: () => T | Promise<T>): Promise<T> {
@@ -195,19 +206,27 @@ async function withLock<T>(file: string, fn: () => T | Promise<T>): Promise<T> {
     } catch (err) {
       if (codeOf(err) !== 'EEXIST') throw err;
       let stale = false;
-      try { stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS; } catch { continue; }
-      if (stale) {
-        try { fs.rmdirSync(lock); } catch {}
+      try {
+        stale = Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS;
+      } catch {
         continue;
       }
-      if (attempt >= LOCK_TRIES) throw new Error('Claude Code\'s config is locked');
+      if (stale) {
+        try {
+          fs.rmdirSync(lock);
+        } catch {}
+        continue;
+      }
+      if (attempt >= LOCK_TRIES) throw new Error("Claude Code's config is locked");
       await sleep(LOCK_WAIT_MS);
     }
   }
   try {
     return await fn();
   } finally {
-    try { fs.rmdirSync(lock); } catch {}
+    try {
+      fs.rmdirSync(lock);
+    } catch {}
   }
 }
 
@@ -233,7 +252,11 @@ async function changeProjects(file: string, change: (projects: Projects) => stri
       fs.renameSync(tmp, target);
     } catch (err) {
       // A full disk or a refused rename must not leave a copy of the whole config in the home folder.
-      try { fs.rmSync(tmp, { force: true }); } catch { /* the write's own error is the one to report */ }
+      try {
+        fs.rmSync(tmp, { force: true });
+      } catch {
+        /* the write's own error is the one to report */
+      }
       throw err;
     }
     return { ok: true, keys };
@@ -269,7 +292,7 @@ export async function recordTrust(folders: Array<string | null | undefined> | nu
   try {
     const keys: string[] = [];
     for (const folder of [...new Set((folders || []).filter((f): f is string => Boolean(f)))]) {
-      keys.push(...await trustKeysFor(folder));
+      keys.push(...(await trustKeysFor(folder)));
     }
     return await accept(keys, file);
   } catch (err) {
@@ -280,7 +303,7 @@ export async function recordTrust(folders: Array<string | null | undefined> | nu
 /** For each folder whose record is its own, or that of a repository which is one of the folders too: that record. */
 async function ownKeys(folders: string[]): Promise<string[]> {
   const located = await Promise.all(folders.map(locate));
-  const attached = new Set(located.map(where => where?.real));
+  const attached = new Set(located.map((where) => where?.real));
   return located.flatMap((where) => {
     const root = where && (where.repoRoot || where.real);
     return root && attached.has(root) ? [configKey(root)] : [];
@@ -324,7 +347,7 @@ export async function copyIncludesDecision(from: string, to: string, { file = co
     const config = readConfig(existing);
     if (!config || typeof config !== 'object' || Array.isArray(config)) return { error: 'Unexpected config format' };
     const records = config.projects && typeof config.projects === 'object' ? Object.values(config.projects) : [];
-    if (!records.some(record => includesAnswer(record) !== null)) return { ok: true, keys: [] };
+    if (!records.some((record) => includesAnswer(record) !== null)) return { ok: true, keys: [] };
     const [source, target] = await Promise.all([projectKeyFor(from), projectKeyFor(to)]);
     if (!source || !target || source === target || !keepsRecord(target)) return { ok: true, keys: [] };
     return await changeProjects(file, (projects) => {

@@ -4,20 +4,14 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { setTimeout: delay } = require('node:timers/promises');
-const {
-  LIMIT, opened, test, within, request, toolCall, toolResult, fakeControl, fakeTokens, serve, connect, rawRequest, rawMessage, exchange, post, PING, PONG, assertRefused, chunked, CHUNKED, captureServers,
-} = require('./helpers/session-control-mcp-rig');
+const { LIMIT, opened, test, within, request, toolCall, toolResult, fakeControl, fakeTokens, serve, connect, rawRequest, rawMessage, exchange, post, PING, PONG, assertRefused, chunked, CHUNKED, captureServers } = require('./helpers/session-control-mcp-rig');
 
 const MAX_BODY = 1_048_576;
 
 test('a body of exactly 1 MB is read, whether its length is given or not', async () => {
   const { port } = await serve();
   const body = PING.padEnd(MAX_BODY, ' ');
-  for (const text of [
-    rawRequest(port, { body }),
-    rawRequest(port, { headers: CHUNKED, body: chunked(body) }),
-    rawRequest(port, { headers: CHUNKED, body: chunked(body, { size: MAX_BODY }) }),
-  ]) {
+  for (const text of [rawRequest(port, { body }), rawRequest(port, { headers: CHUNKED, body: chunked(body) }), rawRequest(port, { headers: CHUNKED, body: chunked(body, { size: MAX_BODY }) })]) {
     const answer = await exchange(port, text);
     assert.deepEqual([answer.status, answer.body], [200, PONG]);
   }
@@ -63,19 +57,33 @@ test('a client that waits to be asked for its body is asked only once its token 
 test('a client that is still sending a long body gets its refusal, every time', async () => {
   const { port } = await serve();
   const body = Buffer.alloc(4 * MAX_BODY, 'a');
-  const withHttp = token => within(new Promise((resolve) => {
-    const sent = http.request({
-      port, host: '127.0.0.1', path: '/mcp', method: 'POST', agent: false,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Length': body.length },
-    });
-    sent.on('socket', socket => opened.add(socket));
-    sent.on('response', (response) => { response.resume(); resolve(response.statusCode); });
-    sent.on('error', err => resolve(err.code));
-    sent.end(body);
-  }), 'an answer to http.request');
+  const withHttp = (token) =>
+    within(
+      new Promise((resolve) => {
+        const sent = http.request({
+          port,
+          host: '127.0.0.1',
+          path: '/mcp',
+          method: 'POST',
+          agent: false,
+          headers: { Authorization: `Bearer ${token}`, 'Content-Length': body.length },
+        });
+        sent.on('socket', (socket) => opened.add(socket));
+        sent.on('response', (response) => {
+          response.resume();
+          resolve(response.statusCode);
+        });
+        sent.on('error', (err) => resolve(err.code));
+        sent.end(body);
+      }),
+      'an answer to http.request',
+    );
   const withFetch = (token) => {
     const options = { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body, signal: AbortSignal.timeout(LIMIT) };
-    return fetch(`http://127.0.0.1:${port}/mcp`, options).then(response => response.status, err => err.cause?.code || err.message);
+    return fetch(`http://127.0.0.1:${port}/mcp`, options).then(
+      (response) => response.status,
+      (err) => err.cause?.code || err.message,
+    );
   };
   for (let round = 0; round < 8; round++) {
     assert.deepEqual([await withHttp('token-1'), await withFetch('token-1')], [413, 413]);
@@ -89,13 +97,15 @@ test('after a refusal, the connection closes even if the body never ends', async
     [401, rawRequest(port, { token: 'wrong', headers: ['Content-Length: 1000'] })],
     [413, rawRequest(port, { headers: CHUNKED, body: chunked('a'.repeat(MAX_BODY + 1), { ended: false }) })],
   ];
-  await Promise.all(endless.map(async ([status, text]) => {
-    const connection = connect(port);
-    connection.write(text);
-    const answer = await connection.answer();
-    assert.deepEqual([answer.status, answer.headers.connection], [status, 'close']);
-    await connection.closed();
-  }));
+  await Promise.all(
+    endless.map(async ([status, text]) => {
+      const connection = connect(port);
+      connection.write(text);
+      const answer = await connection.answer();
+      assert.deepEqual([answer.status, answer.headers.connection], [status, 'close']);
+      await connection.closed();
+    }),
+  );
 });
 
 test('a body that stops halfway runs nothing, and the server goes on', async () => {
@@ -110,9 +120,14 @@ test('a body that stops halfway runs nothing, and the server goes on', async () 
     rawRequest(port, { headers: CHUNKED, body: '40\r\n{"json' }),
   ];
   for (const half of halves) {
-    for (const leave of [socket => socket.destroy(), socket => socket.end(), socket => socket.resetAndDestroy()]) {
+    for (const leave of [(socket) => socket.destroy(), (socket) => socket.end(), (socket) => socket.resetAndDestroy()]) {
       const connection = connect(port);
-      await within(new Promise((resolve) => { connection.socket.write(half, resolve); }), 'half of a request is sent');
+      await within(
+        new Promise((resolve) => {
+          connection.socket.write(half, resolve);
+        }),
+        'half of a request is sent',
+      );
       leave(connection.socket);
       await connection.closed();
     }
@@ -126,7 +141,10 @@ test('a call whose connection is already gone when its body has arrived does not
   const { port, control, log } = await serve();
   let gone = 0;
   servers[0].prependListener('request', (req) => {
-    req.once('end', () => { gone += 1; req.socket.destroy(); });
+    req.once('end', () => {
+      gone += 1;
+      req.socket.destroy();
+    });
   });
   const connection = connect(port);
   connection.write(rawMessage(port, toolCall(1, 'list_sessions')));
@@ -144,7 +162,9 @@ test('text that arrives in pieces is put together as it was', async () => {
   connection.write(rawRequest(port, { headers: [`Content-Length: ${body.length}`] }));
   for (const byte of body) {
     connection.write(Buffer.from([byte]));
-    await new Promise((resolve) => { setImmediate(resolve); });
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
   }
   assert.deepEqual(JSON.parse((await connection.answer()).body), toolResult('è🙂', '["done"]'));
   assert.deepEqual(control.calls[0].slice(0, 3), ['s1', 'start_session', { prompt: 'perché 🙂' }]);
@@ -164,7 +184,10 @@ test('several requests on one connection are each checked on their own', async (
     connection.write(text);
     assert.equal((await connection.answer()).status, status);
   }
-  assert.deepEqual(control.calls.map(([callerId]) => callerId), ['s1', 's2', 's1']);
+  assert.deepEqual(
+    control.calls.map(([callerId]) => callerId),
+    ['s1', 's2', 's1'],
+  );
   // A token that was accepted before does not help the next request.
   connection.write(rawMessage(port, toolCall(4, 'list_sessions'), { token: null }));
   assertRefused(await connection.answer(), 401);
@@ -182,7 +205,7 @@ test('requests sent together on one connection are answered in order', async () 
   });
   const { port } = await serve({ control });
   const connection = connect(port);
-  connection.write([1, 2, 3].map(n => rawMessage(port, toolCall(n, 'list_sessions', { n }))).join(''));
+  connection.write([1, 2, 3].map((n) => rawMessage(port, toolCall(n, 'list_sessions', { n }))).join(''));
   await post(port, request(1, 'ping'));
   assert.equal(connection.hasAnswer(), false);
   first.resolve();
@@ -192,8 +215,7 @@ test('requests sent together on one connection are answered in order', async () 
 test('an error on one connection or request does not stop the server', async (t) => {
   const servers = captureServers(t);
   const { port, log } = await serve();
-  for (const garbage of ['\0\0\0', 'GET\r\n\r\n', 'POST /mcp HTTP/9.9\r\n\r\n', `POST /mcp HTTP/1.1\r\nX: ${'a'.repeat(100_000)}\r\n\r\n`,
-    rawRequest(port, { headers: ['Content-Length: 5', 'Transfer-Encoding: chunked'] }), 'CONNECT example.com:443 HTTP/1.1\r\nHost: x\r\n\r\n']) {
+  for (const garbage of ['\0\0\0', 'GET\r\n\r\n', 'POST /mcp HTTP/9.9\r\n\r\n', `POST /mcp HTTP/1.1\r\nX: ${'a'.repeat(100_000)}\r\n\r\n`, rawRequest(port, { headers: ['Content-Length: 5', 'Transfer-Encoding: chunked'] }), 'CONNECT example.com:443 HTTP/1.1\r\nHost: x\r\n\r\n']) {
     const connection = connect(port);
     connection.write(garbage);
     await connection.closed();
@@ -225,7 +247,10 @@ test('an unexpected error outside an answer gets 500 and says nothing, and is lo
   // At the second, the token had been accepted.
   [lookups, failsAt] = [0, 2];
   assertRefused(await exchange(port, rawMessage(port, toolCall(1, 'list_sessions'))), 500);
-  assert.deepEqual(log.entries.map(entry => entry.at(-1)), [cause]);
+  assert.deepEqual(
+    log.entries.map((entry) => entry.at(-1)),
+    [cause],
+  );
   assert.deepEqual(control.calls, []);
   failsAt = 0;
   assert.equal((await post(port, request(1, 'ping'))).status, 200);

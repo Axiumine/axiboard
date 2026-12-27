@@ -32,7 +32,9 @@ const computerListeners = new Set<() => void>();
 
 const heard = <T>(listeners: Set<T>, listener: T) => {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 export const onDesktopEvent = (listener: (event: DesktopEvent, args: any[]) => void) => heard(eventListeners, listener);
@@ -48,13 +50,19 @@ export const computer = {
   /** The parameters of each call of a method, in the order they came. */
   callsOf: (method: string): (readonly unknown[])[] => computer.asked.filter((one) => one.method === method).map(({ params }) => params),
   /** What it answers from now on, besides what it did; one that throws is a refusal. */
-  answers: (more: Record<string, Answer>): void => { answers = { ...answers, ...more }; },
+  answers: (more: Record<string, Answer>): void => {
+    answers = { ...answers, ...more };
+  },
   /** Connected, to a computer that offers these methods. */
   offers: (...methods: string[]): void => useConnection.setState({ status: online(methods) }),
   lost: (): void => useConnection.setState({ status: { state: 'connecting' } }),
-  tells: (event: DesktopEvent, ...args: unknown[]): void => { for (const listener of [...eventListeners]) listener(event, args); },
+  tells: (event: DesktopEvent, ...args: unknown[]): void => {
+    for (const listener of [...eventListeners]) listener(event, args);
+  },
   /** Another computer is in use. */
-  changes: (): void => { for (const listener of [...computerListeners]) listener(); },
+  changes: (): void => {
+    for (const listener of [...computerListeners]) listener();
+  },
   /** What is registered once, as the app starts, stays: its modules do not start again. */
   reset: (): void => {
     computer.asked = [];

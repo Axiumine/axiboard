@@ -15,8 +15,14 @@ if (!parentPort) throw new Error('speech-engine must run in a utility process');
 
 serveEngine(
   {
-    postMessage: (message) => { parentPort.postMessage(message); },
-    onMessage: (listener) => { parentPort.on('message', ({ data }: { data: unknown }) => { listener(data); }); },
+    postMessage: (message) => {
+      parentPort.postMessage(message);
+    },
+    onMessage: (listener) => {
+      parentPort.on('message', ({ data }: { data: unknown }) => {
+        listener(data);
+      });
+    },
   },
   speechLibrary({ open: () => openNative(), env: process.env, platform: process.platform, cores: os.availableParallelism() }),
 );

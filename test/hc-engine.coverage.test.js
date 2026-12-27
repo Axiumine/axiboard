@@ -36,7 +36,7 @@ function scriptedCore({ subscribe = () => ({ seq: 0, terminals: [], channel: EVE
       terminals.push({ address: 't1', state: 'live', labels: params.labels, pid: 4242 });
       send(id, { address: 't1', pid: 4242 });
     } else if (method === 'terminal.attach') send(id, { channel: 7, terminal: terminals[0], resize_notifications: false, automatic_input: false });
-    else send(id, { terminals: terminals.filter(t => t.state === 'live'), hidden_finished: 0, machines: [] });
+    else send(id, { terminals: terminals.filter((t) => t.state === 'live'), hidden_finished: 0, machines: [] });
   };
   fromEngine.on('data', (chunk) => {
     buffered = Buffer.concat([buffered, chunk]);
@@ -71,7 +71,7 @@ const event = (type, terminal, data) => `${JSON.stringify({ jsonrpc: '2.0', meth
 /** Turns of the event loop until the deadline (setImmediate: setTimeout is mocked in one test). */
 const until = async (check) => {
   const deadline = Date.now() + 15000;
-  while (!check() && Date.now() < deadline) await new Promise(resolve => setImmediate(resolve));
+  while (!check() && Date.now() < deadline) await new Promise((resolve) => setImmediate(resolve));
   assert.ok(check(), 'the condition never held');
 };
 
@@ -79,7 +79,7 @@ async function engineWithTerminal(core) {
   const engine = await createHcEngine({ connect: core.connect, log: quiet });
   const pty = engine.spawn('/bin/sh', [], { cwd: '/' });
   pty.exits = [];
-  pty.onExit(info => pty.exits.push(info));
+  pty.onExit((info) => pty.exits.push(info));
   await until(() => pty.channel !== null);
   return { engine, pty };
 }
@@ -141,7 +141,7 @@ test('a subscription with no event channel listens to nothing, and one with term
   const core = scriptedCore({ subscribe: () => ({ seq: 0, terminals: [{ address: 'unknown', pid: 1, foreground: { name: 'sh' } }] }) });
   const { engine, pty } = await engineWithTerminal(core);
   core.events(event('foreground', 't1', { name: 'ignored' }));
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(pty.process, '');
   assert.equal(pty.pid, 4242);
   engine.close();
@@ -149,13 +149,26 @@ test('a subscription with no event channel listens to nothing, and one with term
 
 test('a reconnection takes the pid and the foreground program from the new subscription', async (t) => {
   const timers = [];
-  t.mock.method(globalThis, 'setTimeout', (fn) => { timers.push(fn); return fn; });
+  t.mock.method(globalThis, 'setTimeout', (fn) => {
+    timers.push(fn);
+    return fn;
+  });
   const terminals = [];
   const cores = [];
   const connect = () => {
     const core = scriptedCore({
       terminals,
-      subscribe: () => ({ seq: 0, channel: EVENTS, terminals: cores.length > 1 ? [{ address: 't1', pid: 777, foreground: { name: 'node' } }, { address: 't1', foreground: {} }] : [] }),
+      subscribe: () => ({
+        seq: 0,
+        channel: EVENTS,
+        terminals:
+          cores.length > 1
+            ? [
+                { address: 't1', pid: 777, foreground: { name: 'node' } },
+                { address: 't1', foreground: {} },
+              ]
+            : [],
+      }),
     });
     cores.push(core);
     return core.connect();

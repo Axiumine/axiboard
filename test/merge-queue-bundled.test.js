@@ -49,7 +49,7 @@ test('it runs from the data folder, copied once for each run, and stays when the
   assert.equal(fs.readFileSync(kept, 'utf8'), 'newer\n');
 });
 
-test('without a data folder of its own the copy is in ~/.axiboard, and one that cannot be written leaves the app\'s', (t) => {
+test("without a data folder of its own the copy is in ~/.axiboard, and one that cannot be written leaves the app's", (t) => {
   const { resources, program } = app(t);
   const home = folder(t);
   const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
@@ -66,7 +66,9 @@ test('it comes before an installed one, and AXIBOARD_GIT_MQ before both', (t) =>
   const installed = app(t).program;
   const data = folder(t);
   const before = process.resourcesPath;
-  t.after(() => { process.resourcesPath = before; });
+  t.after(() => {
+    process.resourcesPath = before;
+  });
   process.resourcesPath = resources;
   const env = { PATH: path.dirname(installed), AXIBOARD_DATA_DIR: data };
   assert.equal(locateGitMq(env), path.join(data, 'bin', 'git-mq'));

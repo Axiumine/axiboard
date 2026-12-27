@@ -63,7 +63,11 @@ export function checkInstaller(value: unknown): CheckedInstaller {
 }
 
 /** The parts of a link's path, without the `.git` of a repository. */
-const partsOf = (url: URL): string[] => url.pathname.split('/').filter(Boolean).map((part, at, all) => (at === all.length - 1 ? part.replace(/\.git$/, '') : part));
+const partsOf = (url: URL): string[] =>
+  url.pathname
+    .split('/')
+    .filter(Boolean)
+    .map((part, at, all) => (at === all.length - 1 ? part.replace(/\.git$/, '') : part));
 
 /** What two links to the same place have in common: GitHub ignores case, and a `.git` or a `/` at the end says nothing. */
 export function urlKey(url: string): string {
@@ -74,7 +78,11 @@ export function urlKey(url: string): string {
 }
 
 function decoded(part: string): string {
-  try { return decodeURIComponent(part); } catch { return part; }
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
 }
 
 /** The name an entry has in the list, from its link: the repository and its owner, or the page and its site. */
@@ -93,13 +101,13 @@ const sameText = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 /** The categories in use, each once whatever its case, in alphabetical order. */
 export function categoriesOf(installers: readonly InstallerFields[]): string[] {
   const found: string[] = [];
-  for (const { category } of installers) if (!found.some(known => sameText(known, category))) found.push(category);
+  for (const { category } of installers) if (!found.some((known) => sameText(known, category))) found.push(category);
   return found.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 }
 
 /** A category typed by hand, spelled as the one already there, if any. */
 export function adoptCategory(category: string, installers: readonly InstallerFields[]): string {
-  return installers.find(known => sameText(known.category, category))?.category ?? category;
+  return installers.find((known) => sameText(known.category, category))?.category ?? category;
 }
 
 /** How well an entry answers a search: 0 is best, -1 not at all. */
@@ -110,15 +118,16 @@ function rank(installer: InstallerFields, query: string): number {
   if (title.includes(query)) return 1;
   if (`${owner} ${installer.category}`.toLowerCase().includes(query)) return 2;
   const all = `${title} ${owner} ${installer.category} ${installer.description}`.toLowerCase();
-  return query.split(/\s+/).every(word => all.includes(word)) ? 3 : -1;
+  return query.split(/\s+/).every((word) => all.includes(word)) ? 3 : -1;
 }
 
 /** The entries of the chosen categories (null: all) that answer `query`, the best first. */
 export function searchInstallers<T extends InstallerFields>(installers: readonly T[], query: string, categories: readonly string[] | null): T[] {
-  const shown = installers.filter(({ category }) => categories === null || categories.some(chosen => sameText(chosen, category)));
+  const shown = installers.filter(({ category }) => categories === null || categories.some((chosen) => sameText(chosen, category)));
   const wanted = query.trim().toLowerCase();
   if (!wanted) return shown;
-  return shown.map(installer => ({ installer, at: rank(installer, wanted) }))
+  return shown
+    .map((installer) => ({ installer, at: rank(installer, wanted) }))
     .filter(({ at }) => at >= 0)
     .sort((a, b) => a.at - b.at)
     .map(({ installer }) => installer);

@@ -6,22 +6,38 @@ import { createRoot } from 'test-renderer';
 
 import { useViewing } from '../viewing';
 
-const mockState = { viewing: null as string | null, setViewing: (id: string | null) => { mockState.viewing = id; } };
+const mockState = {
+  viewing: null as string | null,
+  setViewing: (id: string | null) => {
+    mockState.viewing = id;
+  },
+};
 jest.mock('@/store/connection', () => ({ useConnection: { getState: () => mockState } }));
 
 const touch: Record<string, () => void> = {};
-const keep = (id: string, touched: () => void) => { touch[id] = touched; };
+const keep = (id: string, touched: () => void) => {
+  touch[id] = touched;
+};
 function Screen({ id, shown = true, on }: { id: string; shown?: boolean; on: typeof keep }) {
   on(id, useViewing(id, shown));
   return null;
 }
 
 let renderer: ReturnType<typeof createRoot>;
-const show = (...screens: { id: string; shown?: boolean }[]) => act(async () => {
-  renderer.render(<>{screens.map((screen) => <Screen key={screen.id} {...screen} on={keep} />)}</>);
-});
+const show = (...screens: { id: string; shown?: boolean }[]) =>
+  act(async () => {
+    renderer.render(
+      <>
+        {screens.map((screen) => (
+          <Screen key={screen.id} {...screen} on={keep} />
+        ))}
+      </>,
+    );
+  });
 
-beforeEach(() => { renderer = createRoot(); });
+beforeEach(() => {
+  renderer = createRoot();
+});
 
 it('the session used last is the one seen, and the one before takes its place when it closes', async () => {
   await show({ id: 'main' });

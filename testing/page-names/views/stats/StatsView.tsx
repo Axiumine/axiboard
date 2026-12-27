@@ -13,25 +13,36 @@ export function StatsIsland(): React.ReactElement {
   const onReady = React.useCallback((load: () => Promise<void>) => {
     Object.assign(window, { loadStats: load });
   }, []);
-  React.useEffect(() => () => { Reflect.deleteProperty(window, 'loadStats'); }, []);
+  React.useEffect(
+    () => () => {
+      Reflect.deleteProperty(window, 'loadStats');
+    },
+    [],
+  );
   return <StatsBody onReady={onReady} />;
 }
 
 /** The harness of the golden tests: StatsIsland in index.html, with the helpers the page loads before it. */
-export async function renderStatsIsland<V>(golden: {
-  loadLegacy: (opts: object) => Promise<object>;
-  renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
-}, opts: object): Promise<V> {
+export async function renderStatsIsland<V>(
+  golden: {
+    loadLegacy: (opts: object) => Promise<object>;
+    renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
+  },
+  opts: object,
+): Promise<V> {
   resetStatsCache();
   const env = await golden.loadLegacy(opts);
   return golden.renderReact(<StatsIsland />, { env, container: '#stats-viewer-body' });
 }
 
 /** The harness of the golden tests: StatsWindow in stats.html's markup. */
-export async function renderStatsWindow<V>(golden: {
-  renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
-  legacyPageHtml: (page: string) => string;
-}, opts: object): Promise<V> {
+export async function renderStatsWindow<V>(
+  golden: {
+    renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
+    legacyPageHtml: (page: string) => string;
+  },
+  opts: object,
+): Promise<V> {
   resetStatsCache();
   return golden.renderReact(<StatsWindow />, { ...opts, html: golden.legacyPageHtml('stats'), container: '#stats-viewer-body' });
 }

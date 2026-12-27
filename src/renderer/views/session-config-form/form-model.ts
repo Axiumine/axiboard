@@ -58,16 +58,18 @@ export class FormModel implements FormHandle {
     this.saved = SessionConfig.normalizeOverrides(runtime, overrides);
     this.values = SessionConfig.resolveOptions(runtime, defaults, this.saved);
     this.initial = { ...this.values };
-    this.fields = SessionConfig.fieldsFor(runtime).filter(f => !f.hidden && !(resume && f.newOnly) && !without.includes(f.key));
+    this.fields = SessionConfig.fieldsFor(runtime).filter((f) => !f.hidden && !(resume && f.newOnly) && !without.includes(f.key));
     // Revealing them is one-way, so a field typed into can never be tucked away again.
     this.behindMore = new Set(SessionConfig.fieldsBehindMore(runtime, this.values));
-    this.tucked = this.fields.filter(f => this.behindMore.has(f.key));
-    this.visible = this.fields.filter(f => !this.behindMore.has(f.key));
+    this.tucked = this.fields.filter((f) => this.behindMore.has(f.key));
+    this.visible = this.fields.filter((f) => !this.behindMore.has(f.key));
   }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -86,7 +88,7 @@ export class FormModel implements FormHandle {
 
   /** Has the user set the row (so "Use folder default" is offered)? */
   isCustom(field: Field): boolean {
-    return this.keys(field).some(key => SessionConfig.own(this.saved, key));
+    return this.keys(field).some((key) => SessionConfig.own(this.saved, key));
   }
 
   /** A permission button was pressed: 'dangerous-skip', a mode, or '' for Default. */

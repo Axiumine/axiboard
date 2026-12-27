@@ -10,7 +10,9 @@ import type { TimelineEvent } from './model';
 import { Event, EventText, Timeline } from './Timeline';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const say = (item: TimelineEvent): string => {
@@ -73,9 +75,20 @@ describe('the sentence of each event', () => {
 
 describe('the row of an event', () => {
   test.each([
-    ['closed', 'check'], ['reopened', 'refresh'], ['renamed', 'pencil'], ['labeled', 'tag'], ['unlabeled', 'tag'], ['assigned', 'file'],
-    ['unassigned', 'file'], ['milestoned', 'list'], ['demilestoned', 'list'], ['locked', 'gear'], ['unlocked', 'gear'], ['pinned', 'note'],
-    ['unpinned', 'note'], ['referenced', 'link'],
+    ['closed', 'check'],
+    ['reopened', 'refresh'],
+    ['renamed', 'pencil'],
+    ['labeled', 'tag'],
+    ['unlabeled', 'tag'],
+    ['assigned', 'file'],
+    ['unassigned', 'file'],
+    ['milestoned', 'list'],
+    ['demilestoned', 'list'],
+    ['locked', 'gear'],
+    ['unlocked', 'gear'],
+    ['pinned', 'note'],
+    ['unpinned', 'note'],
+    ['referenced', 'link'],
   ] as const)('%s has the %s icon', (type, icon) => {
     const { container } = render(<Event event={event(type)} />);
     expect(container.querySelector('.pr-event')?.className).toBe(`pr-event pr-event--${type}`);
@@ -94,7 +107,7 @@ describe('the timeline', () => {
     const { ctl } = makeCtl();
     const ctx = ctxOf(ctl, { detail: { items: [message('C1', { body: 'first' }), event('closed'), message('C2', { body: 'second' }), event('reopened')] } });
     const { container } = render(<Timeline ctx={ctx} />);
-    const parts = [...container.querySelectorAll('.pr-timeline > *')].map(node => node.getAttribute('data-msg') ?? node.className);
+    const parts = [...container.querySelectorAll('.pr-timeline > *')].map((node) => node.getAttribute('data-msg') ?? node.className);
     expect(parts).toEqual(['C1', 'pr-event pr-event--closed', 'C2', 'pr-event pr-event--reopened']);
   });
 

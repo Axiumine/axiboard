@@ -18,12 +18,21 @@ function underElectron(script) {
   const home = path.join(dir, 'home');
   fs.mkdirSync(home);
   const env = {
-    ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: path.join(dir, 'data'), HOME: home, USERPROFILE: home,
-    CODEX_HOME: path.join(home, '.codex'), XDG_DATA_HOME: path.join(home, '.local', 'share'),
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    AXIBOARD_DATA_DIR: path.join(dir, 'data'),
+    HOME: home,
+    USERPROFILE: home,
+    CODEX_HOME: path.join(home, '.codex'),
+    XDG_DATA_HOME: path.join(home, '.local', 'share'),
   };
   for (const name of ['CLAUDE_CONFIG_DIR', 'OPENCODE_DB']) delete env[name];
   try {
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
@@ -53,7 +62,10 @@ function underElectron(script) {
         clearInterval(alive);
         console.log('ALL ASSERTIONS RAN');
       })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: 60_000 });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env, encoding: 'utf8', timeout: 60_000 },
+    );
     assert.equal(result.status, 0, result.stderr || result.error?.message);
     assert.match(result.stdout, /ALL ASSERTIONS RAN/);
   } finally {

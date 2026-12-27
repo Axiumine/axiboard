@@ -12,9 +12,25 @@ export function makeItem(patch: Partial<WorkItem> = {}): WorkItem {
 
 export function makeJob(patch: Partial<FactoryJobView> = {}): FactoryJobView {
   return {
-    id: '001-export-csv', projectId: 'p1', seq: 1, item: makeItem(), folder: '/work/app', stage: 'build', level: 'pr', round: 0, roundLimit: 3,
-    surfaces: [], reviewers: {}, reviews: {}, baseBranch: 'main', dependsOn: [], costUsd: 0, createdAt: '2026-12-18T10:00:00.000Z',
-    updatedAt: '2026-12-18T11:00:00.000Z', active: false, ...patch,
+    id: '001-export-csv',
+    projectId: 'p1',
+    seq: 1,
+    item: makeItem(),
+    folder: '/work/app',
+    stage: 'build',
+    level: 'pr',
+    round: 0,
+    roundLimit: 3,
+    surfaces: [],
+    reviewers: {},
+    reviews: {},
+    baseBranch: 'main',
+    dependsOn: [],
+    costUsd: 0,
+    createdAt: '2026-12-18T10:00:00.000Z',
+    updatedAt: '2026-12-18T11:00:00.000Z',
+    active: false,
+    ...patch,
   };
 }
 
@@ -24,5 +40,7 @@ export function installApi(api: Record<string, unknown>): () => void {
   Object.assign(window, { api: { openExternal: vi.fn(), ...api } });
   // jsdom has no scrollIntoView, which a composer calls when it opens.
   Element.prototype.scrollIntoView = vi.fn();
-  return () => { Object.assign(window, { api: before }); };
+  return () => {
+    Object.assign(window, { api: before });
+  };
 }

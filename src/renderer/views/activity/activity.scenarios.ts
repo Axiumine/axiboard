@@ -3,9 +3,7 @@
 // Synthetic activity and a fake window.api for the Activity tab's tests.
 import { vi } from 'vitest';
 import { fieldsOf } from '../../../common/unknown-values';
-import type {
-  ActivityAction, ActivityOverview, ActivityPage, ActivityReview, ActivitySession, ActivitySettings, ActivitySignal, ActivityUsage, ActivityWeek,
-} from '../../../../shared/src/activity-types';
+import type { ActivityAction, ActivityOverview, ActivityPage, ActivityReview, ActivitySession, ActivitySettings, ActivitySignal, ActivityUsage, ActivityWeek } from '../../../../shared/src/activity-types';
 import type { PProject } from '../projects/types';
 
 export const ALL_ON: ActivitySettings = { index: true, cost: true, output: true, view: true, review: true };
@@ -20,8 +18,16 @@ export function makeUsage(patch: Partial<ActivityUsage> = {}): ActivityUsage {
 
 export function makeSession(patch: Partial<ActivitySession> = {}): ActivitySession {
   return {
-    sessionId: 's1', title: 'Fix the export', cli: 'claude', startedAt: '2026-12-18T10:00:00.000Z', endedAt: '2026-12-18T11:00:00.000Z',
-    actions: 12, errors: 2, agents: 0, usage: [makeUsage()], ...patch,
+    sessionId: 's1',
+    title: 'Fix the export',
+    cli: 'claude',
+    startedAt: '2026-12-18T10:00:00.000Z',
+    endedAt: '2026-12-18T11:00:00.000Z',
+    actions: 12,
+    errors: 2,
+    agents: 0,
+    usage: [makeUsage()],
+    ...patch,
   };
 }
 
@@ -35,8 +41,15 @@ export function makeSignal(patch: Partial<ActivitySignal> = {}): ActivitySignal 
 
 export function makeReview(patch: Partial<ActivityReview> = {}): ActivityReview {
   return {
-    id: 'r1', sessionId: 'rs1', at: '2026-12-17T09:00:00.000Z', sessions: 5,
-    todos: [{ id: 't1', text: 'Add a script for the build', done: false }, { id: 't2', text: 'Note the test command in AGENTS.md', done: true }], ...patch,
+    id: 'r1',
+    sessionId: 'rs1',
+    at: '2026-12-17T09:00:00.000Z',
+    sessions: 5,
+    todos: [
+      { id: 't1', text: 'Add a script for the build', done: false },
+      { id: 't2', text: 'Note the test command in AGENTS.md', done: true },
+    ],
+    ...patch,
   };
 }
 
@@ -45,7 +58,10 @@ export function makeOverview(patch: Partial<ActivityOverview> = {}): ActivityOve
     settings: ALL_ON,
     progress: null,
     totals: { sessions: 2, actions: 20, errors: 3, agents: 1 },
-    tools: [{ tool: 'Bash', count: 12, errors: 3 }, { tool: 'Read', count: 8, errors: 0 }],
+    tools: [
+      { tool: 'Bash', count: 12, errors: 3 },
+      { tool: 'Read', count: 8, errors: 0 },
+    ],
     commands: [{ target: 'npm test', count: 5, errors: 1, sessions: 2 }],
     usage: [makeUsage()],
     weeks: [makeWeek(), makeWeek({ week: '2026-12-21', costUsd: 4 })],
@@ -68,8 +84,15 @@ export function makeProject(patch: Partial<PProject> = {}): PProject {
 export function changeListeners(): { api: (callback: (projectId: string | null) => void) => () => void; fire: (projectId: string | null) => void; count: () => number } {
   const listeners = new Set<(projectId: string | null) => void>();
   return {
-    api: (callback) => { listeners.add(callback); return () => { listeners.delete(callback); }; },
-    fire: projectId => { for (const listener of [...listeners]) listener(projectId); },
+    api: (callback) => {
+      listeners.add(callback);
+      return () => {
+        listeners.delete(callback);
+      };
+    },
+    fire: (projectId) => {
+      for (const listener of [...listeners]) listener(projectId);
+    },
     count: () => listeners.size,
   };
 }
@@ -80,13 +103,17 @@ export function installApi(api: Record<string, unknown>): () => void {
   Object.assign(window, { api: { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), ...api } });
   // jsdom has no scrollIntoView, which the tab calls when a press takes the user to a part of it.
   Element.prototype.scrollIntoView = vi.fn();
-  return () => { Object.assign(window, { api: before }); };
+  return () => {
+    Object.assign(window, { api: before });
+  };
 }
 
 /** A promise a test settles by hand, to see what the view does while an answer is on its way. */
 export function deferred<T = unknown>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>(done => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 

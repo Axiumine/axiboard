@@ -10,7 +10,7 @@ const { RESTART_QUESTION, staleList } = require('../shared/src/overview/widgets/
 const { DAY, failed, HOUR, MINUTE, NOW, partOf, ready, rowsOf, SHOP, viewIn, wrongStates } = require('../testing/overview-rig');
 
 const file = (path, ago = HOUR) => ({ path, at: NOW - ago });
-const openFile = path => ({ op: 'open-file', path });
+const openFile = (path) => ({ op: 'open-file', path });
 const recentOf = (files, rest = {}) => viewIn('recentfiles', { recent: { files, isPart: false, ...rest } });
 const env = (path, rest = {}) => ({ path, isOwn: false, hasFile: true, isIgnored: true, ...rest });
 const stale = (sessionId, rest = {}) => ({ sessionId, title: `Session ${sessionId}`, folder: 'shop', startedAt: NOW - DAY, busy: false, ...rest });
@@ -45,17 +45,23 @@ test('with nothing to show each says so', () => {
     ['lsp', { lsp: { servers: [] } }, 'No language servers for this project'],
     ['folders', { folders: { folders: [] } }, 'No attached folders'],
     ['setup', { setup: { folders: [] } }, 'Nothing changed'],
-  ]) assert.deepEqual(viewIn(id, values), { state: 'empty', text });
+  ])
+    assert.deepEqual(viewIn(id, values), { state: 'empty', text });
   assert.deepEqual(viewIn('brief', { brief: { lines: [] } }), { state: 'empty', text: 'No brief yet', act: { label: 'Write one', action: { op: 'write-file', name: 'CLAUDE.md' } } });
 });
 
 test('a file is told by its name, with its folder and how long it is there', () => {
   assert.deepEqual(recentOf([file('note.md', MINUTE), file('docs/plan/costs.md'), file('docs\\old.md')]), {
-    state: 'ready', total: 3, body: { kind: 'rows', rows: [
-      { key: 'note.md', icon: 'file', text: 'note.md', meta: '1m', open: openFile('note.md') },
-      { key: 'docs/plan/costs.md', icon: 'file', text: 'costs.md', detail: 'docs/plan', meta: '1h', open: openFile('docs/plan/costs.md') },
-      { key: 'docs\\old.md', icon: 'file', text: 'old.md', detail: 'docs', meta: '1h', open: openFile('docs\\old.md') },
-    ] },
+    state: 'ready',
+    total: 3,
+    body: {
+      kind: 'rows',
+      rows: [
+        { key: 'note.md', icon: 'file', text: 'note.md', meta: '1m', open: openFile('note.md') },
+        { key: 'docs/plan/costs.md', icon: 'file', text: 'costs.md', detail: 'docs/plan', meta: '1h', open: openFile('docs/plan/costs.md') },
+        { key: 'docs\\old.md', icon: 'file', text: 'old.md', detail: 'docs', meta: '1h', open: openFile('docs\\old.md') },
+      ],
+    },
   });
 });
 
@@ -72,7 +78,14 @@ test('the place for new files is there with none too, and its files are listed w
 });
 
 test('a pinned file says where it is, and when its disk does not answer', () => {
-  const view = viewIn('pinned', { pinned: { files: [{ path: `${SHOP}/src/cart.ts`, folder: 'shop/src' }, { path: '/disk/a.ts', folder: '', isAway: true }] } });
+  const view = viewIn('pinned', {
+    pinned: {
+      files: [
+        { path: `${SHOP}/src/cart.ts`, folder: 'shop/src' },
+        { path: '/disk/a.ts', folder: '', isAway: true },
+      ],
+    },
+  });
   assert.deepEqual(rowsOf(view), [
     { key: `${SHOP}/src/cart.ts`, icon: 'file', text: 'cart.ts', detail: 'shop/src', open: openFile(`${SHOP}/src/cart.ts`) },
     { key: '/disk/a.ts', icon: 'file', text: 'a.ts', state: 'out of reach', tone: 'warn', open: openFile('/disk/a.ts') },
@@ -81,9 +94,14 @@ test('a pinned file says where it is, and when its disk does not answer', () => 
 });
 
 test('the memory shows its titles strong with how each begins, the brief its first lines', () => {
-  const entries = [{ title: 'Taxes', text: 'Rounded per line' }, { title: 'Names', text: '' }];
+  const entries = [
+    { title: 'Taxes', text: 'Rounded per line' },
+    { title: 'Names', text: '' },
+  ];
   assert.deepEqual(viewIn('memorymd', { memoryFile: { entries, lines: 1240 } }), {
-    state: 'ready', count: 'memory.md · 1,240 lines', body: { kind: 'text', lines: [{ text: 'Taxes', strong: true }, { text: 'Rounded per line' }, { text: 'Names', strong: true }] },
+    state: 'ready',
+    count: 'memory.md · 1,240 lines',
+    body: { kind: 'text', lines: [{ text: 'Taxes', strong: true }, { text: 'Rounded per line' }, { text: 'Names', strong: true }] },
   });
   assert.equal(viewIn('memorymd', { memoryFile: { entries, lines: null } }).count, 'memory.md');
   const lines = [{ text: 'Shop', strong: true }, { text: 'It sells tea' }];
@@ -91,14 +109,9 @@ test('the memory shows its titles strong with how each begins, the brief its fir
 });
 
 test('whether each folder has a local.sh is told, what git would commit first, and never what is in it', () => {
-  const view = viewIn('preload', { env: { folders: [
-    env(SHOP, { isOwn: true, hasFile: false, isIgnored: null }), env('/work/api'), env('/work/lab', { isIgnored: null }), env('/work/web', { hasFile: false, isIgnored: null, unread: 'No access.' }), env('/work/pay', { isIgnored: false }),
-  ] } });
+  const view = viewIn('preload', { env: { folders: [env(SHOP, { isOwn: true, hasFile: false, isIgnored: null }), env('/work/api'), env('/work/lab', { isIgnored: null }), env('/work/web', { hasFile: false, isIgnored: null, unread: 'No access.' }), env('/work/pay', { isIgnored: false })] } });
   const row = (path, ...[text, state, tone, rest]) => ({ key: path, icon: 'folder', text, state, tone, open: { op: 'open-tab', tab: 'env', repoPath: path }, ...rest });
-  assert.deepEqual(rowsOf(view), [
-    row('/work/pay', 'pay', 'not ignored by Git', 'warn'), row('/work/web', 'web', 'cannot be read', 'warn', { detail: 'No access.' }),
-    row('/work/api', 'api', 'present', 'good'), row('/work/lab', 'lab', 'present', 'good'), row(SHOP, 'Project folder', 'not present', 'neutral'),
-  ]);
+  assert.deepEqual(rowsOf(view), [row('/work/pay', 'pay', 'not ignored by Git', 'warn'), row('/work/web', 'web', 'cannot be read', 'warn', { detail: 'No access.' }), row('/work/api', 'api', 'present', 'good'), row('/work/lab', 'lab', 'present', 'good'), row(SHOP, 'Project folder', 'not present', 'neutral')]);
   assert.deepEqual([view.count, view.total], ['local.sh', 5]);
 });
 
@@ -126,45 +139,96 @@ test('a folder that could not be looked at leaves the sessions to restart uncert
 test('the Preload tab has the same sessions, with what it cannot tell', () => {
   const openCode = "OpenCode sessions are not listed: their tools run in OpenCode's shared service, which gets the new variables only after the service itself restarts.";
   assert.deepEqual(staleList({}), { sessions: [], notes: [] });
-  assert.deepEqual(staleList({ restart: ready(restartOf([stale('a')], { openCode: 1, unread: [{ folder: SHOP, message: 'No access.' }, { folder: 'b', message: 'Gone.' }] })) }), {
-    sessions: [stale('a')], notes: [openCode, 'Could not tell every session to restart: No access. Gone.'],
-  });
+  assert.deepEqual(
+    staleList({
+      restart: ready(
+        restartOf([stale('a')], {
+          openCode: 1,
+          unread: [
+            { folder: SHOP, message: 'No access.' },
+            { folder: 'b', message: 'Gone.' },
+          ],
+        }),
+      ),
+    }),
+    {
+      sessions: [stale('a')],
+      notes: [openCode, 'Could not tell every session to restart: No access. Gone.'],
+    },
+  );
   // What was last read stays, with why it is not of now.
   assert.deepEqual(staleList({ restart: failed('Slow.', restartOf([stale('a')])) }), { sessions: [stale('a')], notes: ['Could not tell every session to restart: Slow.'] });
 });
 
 test('a language server is on, off or not installed: nobody knows whether it answers', () => {
-  const servers = [['ts', 'on'], ['py', 'off'], ['go', 'missing']].map(([id, state]) => ({ id, label: id, state }));
+  const servers = [
+    ['ts', 'on'],
+    ['py', 'off'],
+    ['go', 'missing'],
+  ].map(([id, state]) => ({ id, label: id, state }));
   const view = viewIn('lsp', { lsp: { servers } });
-  assert.deepEqual(rowsOf(view), [['ts', 'on', 'good'], ['py', 'off', 'neutral'], ['go', 'not installed', 'warn']].map(([id, state, tone]) => ({ key: id, icon: 'server', text: id, state, tone, open: settings })));
+  assert.deepEqual(
+    rowsOf(view),
+    [
+      ['ts', 'on', 'good'],
+      ['py', 'off', 'neutral'],
+      ['go', 'not installed', 'warn'],
+    ].map(([id, state, tone]) => ({ key: id, icon: 'server', text: id, state, tone, open: settings })),
+  );
   assert.deepEqual([view.count, view.total], ['1 of 3 on', 3]);
 });
 
 test('an attached folder says how it is worked in, its branch, and what is not committed in it', () => {
-  const git = { parts: [
-    partOf([gitState({ changed: 3 })], { key: '/work/api', repoPath: '/work/api' }), partOf([gitState({ branch: null })], { key: '/work/mono', repoPath: '/work/mono' }),
-    partOf([gitState({ branch: 'fix' })], { key: '/work/tree', repoPath: '/work/tree' }), partOf([gitState({ conflicts: 1 })], { key: '/work/bad', repoPath: '/work/bad', failed: { message: 'No' } }),
-    partOf([], { key: '/work/empty', repoPath: '/work/empty' }),
-  ] };
+  const git = {
+    parts: [
+      partOf([gitState({ changed: 3 })], { key: '/work/api', repoPath: '/work/api' }),
+      partOf([gitState({ branch: null })], { key: '/work/mono', repoPath: '/work/mono' }),
+      partOf([gitState({ branch: 'fix' })], { key: '/work/tree', repoPath: '/work/tree' }),
+      partOf([gitState({ conflicts: 1 })], { key: '/work/bad', repoPath: '/work/bad', failed: { message: 'No' } }),
+      partOf([], { key: '/work/empty', repoPath: '/work/empty' }),
+    ],
+  };
   const long = 'feat/a-branch-with-a-very-long-name';
   const folders = [
-    attached('api'), attached('mono/packages/ui', { name: 'ui' }), attached('tree', { isWorktree: true, branch: 'old' }), attached('bad', { isWorktree: true, branch: 'mend' }),
-    attached('long', { isWorktree: true, branch: long }), attached('docs'), attached('empty', { isWorktree: true }),
-    attached('gone', { isWorktree: true, trouble: { isGone: true, message: '' } }), attached('locked', { trouble: { isGone: false, message: '' } }),
+    attached('api'),
+    attached('mono/packages/ui', { name: 'ui' }),
+    attached('tree', { isWorktree: true, branch: 'old' }),
+    attached('bad', { isWorktree: true, branch: 'mend' }),
+    attached('long', { isWorktree: true, branch: long }),
+    attached('docs'),
+    attached('empty', { isWorktree: true }),
+    attached('gone', { isWorktree: true, trouble: { isGone: true, message: '' } }),
+    attached('locked', { trouble: { isGone: false, message: '' } }),
   ];
   const view = viewIn('folders', { folders: { folders }, git });
-  assert.deepEqual(rowsOf(view).map(({ text, icon, detail, state, tone }) => [text, icon, detail, state, tone]), [
-    ['gone', 'branch', 'worktree', 'not there', 'bad'], ['locked', 'folder', 'in place', 'cannot be opened', 'bad'],
-    ['api', 'folder', 'main', 'in place · 3 changed', 'warn'], ['ui', 'folder', 'detached at abcdef0', 'in place', undefined], ['tree', 'branch', undefined, 'worktree · fix', undefined],
-    // Git could not be read there: the branch the worktree was made for.
-    ['bad', 'branch', undefined, 'worktree · mend', undefined], ['long', 'branch', long, 'worktree', undefined], ['docs', 'folder', undefined, 'in place', undefined], ['empty', 'branch', undefined, 'worktree', undefined],
-  ]);
+  assert.deepEqual(
+    rowsOf(view).map(({ text, icon, detail, state, tone }) => [text, icon, detail, state, tone]),
+    [
+      ['gone', 'branch', 'worktree', 'not there', 'bad'],
+      ['locked', 'folder', 'in place', 'cannot be opened', 'bad'],
+      ['api', 'folder', 'main', 'in place · 3 changed', 'warn'],
+      ['ui', 'folder', 'detached at abcdef0', 'in place', undefined],
+      ['tree', 'branch', undefined, 'worktree · fix', undefined],
+      // Git could not be read there: the branch the worktree was made for.
+      ['bad', 'branch', undefined, 'worktree · mend', undefined],
+      ['long', 'branch', long, 'worktree', undefined],
+      ['docs', 'folder', undefined, 'in place', undefined],
+      ['empty', 'branch', undefined, 'worktree', undefined],
+    ],
+  );
   assert.deepEqual([view.count, view.total, rowsOf(view)[0].key, rowsOf(view)[0].open], ['9', 9, '/work/gone', { op: 'open-tab', tab: 'files', repoPath: '/work/gone' }]);
   assert.equal(rowsOf(viewIn('folders', { folders: { folders: [attached('api')] } }))[0].state, 'in place', 'it does not wait for Git');
 });
 
 test('what changed in the setup of the agents is counted by folder, with a button to look at it', () => {
-  const view = viewIn('setup', { setup: { folders: [{ path: SHOP, name: 'shop', files: 1 }, { path: '/work/api', name: 'api', files: 4 }] } });
+  const view = viewIn('setup', {
+    setup: {
+      folders: [
+        { path: SHOP, name: 'shop', files: 1 },
+        { path: '/work/api', name: 'api', files: 4 },
+      ],
+    },
+  });
   const look = { op: 'open-agent-setup' };
   assert.deepEqual(rowsOf(view)[0], { key: SHOP, icon: 'shield', text: 'shop', state: '1 file changed', tone: 'warn', open: look, buttons: [{ label: 'Look', action: look }] });
   assert.deepEqual([rowsOf(view)[1].state, view.count, view.total], ['4 files changed', '5 files', 2]);
@@ -173,8 +237,16 @@ test('what changed in the setup of the agents is counted by folder, with a butto
 test('the room the project takes is told, with how much of it is old', () => {
   const view = viewIn('space', { space: { bytes: 42 * 1024 * 1024, actions: 12_400, sessions: 1, days: 90 } });
   const hint = 'Older than 90 days';
-  assert.deepEqual(view, { state: 'ready', note: 'Old is more than 90 days ago', body: { kind: 'figures', figures: [
-    { key: 'bytes', value: '42 MB', label: 'in the database', hint: 'About: the texts of its sessions are not counted', open: settings },
-    { key: 'actions', value: '12,400', label: 'old actions', hint, open: settings }, { key: 'sessions', value: '1', label: 'old session', hint, open: settings },
-  ] } });
+  assert.deepEqual(view, {
+    state: 'ready',
+    note: 'Old is more than 90 days ago',
+    body: {
+      kind: 'figures',
+      figures: [
+        { key: 'bytes', value: '42 MB', label: 'in the database', hint: 'About: the texts of its sessions are not counted', open: settings },
+        { key: 'actions', value: '12,400', label: 'old actions', hint, open: settings },
+        { key: 'sessions', value: '1', label: 'old session', hint, open: settings },
+      ],
+    },
+  });
 });

@@ -46,7 +46,10 @@ export default function MergePullRequestScreen() {
     setBusy(true);
     const answer = await runPullRequestAction(projectId, folder, chosenRemote, { number: pr.number, action: 'merge', method: how, deleteBranch: remove, headOid: pr.headOid });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitHub did not merge it.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitHub did not merge it.');
+      return;
+    }
     setPullNotice(projectId, { kind: 'ok', text: answer.message || `Merged pull request #${pr.number}.` });
     router.back();
   };
@@ -63,18 +66,23 @@ export default function MergePullRequestScreen() {
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content}>
       <Stack.Screen options={{ title: `Merge #${pr.number}` }} />
       <Text style={formStyles.title}>{pr.title}</Text>
-      <Hint mono>{pr.head} → {pr.base}</Hint>
-      {mergeWarnings(pr).map((warning) => <Text key={warning} style={formStyles.warn}>{warning}</Text>)}
+      <Hint mono>
+        {pr.head} → {pr.base}
+      </Hint>
+      {mergeWarnings(pr).map((warning) => (
+        <Text key={warning} style={formStyles.warn}>
+          {warning}
+        </Text>
+      ))}
       {block ? <Text style={formStyles.warn}>{block}</Text> : null}
       <Label>Merge method</Label>
-      <SelectRow
-        title="Merge method"
-        choices={repo.mergeMethods.map((key) => ({ key, label: METHOD_LABELS[key] }))}
-        selected={how ?? ''}
-        onSelect={(key) => setMethod(key as MergeMethod)}
-      />
+      <SelectRow title="Merge method" choices={repo.mergeMethods.map((key) => ({ key, label: METHOD_LABELS[key] }))} selected={how ?? ''} onSelect={(key) => setMethod(key as MergeMethod)} />
       <SwitchRow
-        label={<>Delete the branch <Code>{pr.head}</Code> after merging</>}
+        label={
+          <>
+            Delete the branch <Code>{pr.head}</Code> after merging
+          </>
+        }
         help={fork ? 'Its branch is in another repository (a fork), so it stays.' : 'On GitHub only: the branch on the computer, and any worktree on it, stay.'}
         value={remove}
         onChange={setDeleteBranch}

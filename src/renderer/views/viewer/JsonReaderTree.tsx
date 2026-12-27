@@ -40,10 +40,7 @@ function Key({ field }: { field: NodeKey | null }): ReactElement | null {
   const classes = field.index ? 'json-reader-key json-reader-index' : 'json-reader-key';
   return (
     <>
-      <span
-        className={field.duplicate ? `${classes} json-reader-dup` : classes}
-        title={field.duplicate ? 'Duplicate key. Most JSON readers keep only the last one.' : undefined}
-      >
+      <span className={field.duplicate ? `${classes} json-reader-dup` : classes} title={field.duplicate ? 'Duplicate key. Most JSON readers keep only the last one.' : undefined}>
         {field.index ? String(field.name) : JSON.stringify(field.name)}
       </span>
       <span className="json-reader-colon">: </span>
@@ -89,12 +86,12 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
   }
   const [brace, close] = node.type === 'object' ? ['{', '}'] : ['[', ']'];
   if (!count) return <LeafRow field={field} className="json-reader-brace" text={brace + close} />;
-  const noun = node.type === 'object' ? (count === 1 ? 'key' : 'keys') : (count === 1 ? 'item' : 'items');
+  const noun = node.type === 'object' ? (count === 1 ? 'key' : 'keys') : count === 1 ? 'item' : 'items';
   return (
     <details
       className="json-reader-node"
       open={isOpen}
-      onToggle={event => {
+      onToggle={(event) => {
         const now = event.currentTarget.open;
         if (now) {
           open.add(path);
@@ -110,9 +107,7 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
         <span className="json-reader-brace">{`${brace}…${close}`}</span>
         <span className="json-reader-count">{`${count} ${noun}`}</span>
       </summary>
-      <div className="json-reader-children">
-        {built ? <Children node={node} path={path} depth={depth} open={open} firstRender={firstRender} count={count} /> : null}
-      </div>
+      <div className="json-reader-children">{built ? <Children node={node} path={path} depth={depth} open={open} firstRender={firstRender} count={count} /> : null}</div>
     </details>
   );
 }
@@ -131,10 +126,7 @@ interface ChildrenProps {
 
 /** The first `shown` items of an array. */
 function arrayChildren(node: ArrayNode, { path, depth, open, firstRender, count }: ChildrenProps, shown: number): ReactElement[] {
-  return node.items.slice(0, shown).map((item, index) => (
-    <Node key={index} node={item} field={{ name: index, index: true }} path={`${path}/${index}`}
-      depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
-  ));
+  return node.items.slice(0, shown).map((item, index) => <Node key={index} node={item} field={{ name: index, index: true }} path={`${path}/${index}`} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />);
 }
 
 /** The first `shown` entries of an object, a key that is in the object more than once marked wherever it comes. */
@@ -148,10 +140,7 @@ function objectChildren(node: ObjectNode, { path, depth, open, firstRender, coun
     // encodeURIComponent never emits '#', so a duplicate's marker cannot
     // collide with another key's name.
     const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
-    return (
-      <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: Number(totals.get(entry.key)) > 1 }}
-        path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
-    );
+    return <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: Number(totals.get(entry.key)) > 1 }} path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />;
   });
 }
 
@@ -176,8 +165,6 @@ function Children(props: ChildrenProps): ReactElement {
 }
 
 /** The tree of a parsed JSON value. `state.open` is the set of expanded node paths (made by the first render). */
-export function JsonReaderTree({ tree, state, firstRender }: {
-  tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean;
-}): ReactElement {
+export function JsonReaderTree({ tree, state, firstRender }: { tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean }): ReactElement {
   return <Node node={tree} field={null} path="" depth={0} open={present(state.open, 'open nodes')} firstRender={firstRender} siblings={1} />;
 }

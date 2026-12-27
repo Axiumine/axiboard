@@ -21,7 +21,9 @@ afterEach(tearDown);
 const isEditing = (): boolean => screen.queryByRole('region', { name: 'Edit overview' }) !== null;
 
 describe('on a widget', () => {
-  beforeEach(async () => { await compose(layoutOf(ITEMS)); });
+  beforeEach(async () => {
+    await compose(layoutOf(ITEMS));
+  });
 
   test.each([
     ['plan', 'ArrowRight', false, '1,4 4x3', 'Plan, column 2, row 5'],
@@ -94,7 +96,9 @@ describe('on a widget', () => {
 });
 
 describe('undo and redo', () => {
-  beforeEach(async () => { await compose(layoutOf(ITEMS)); });
+  beforeEach(async () => {
+    await compose(layoutOf(ITEMS));
+  });
 
   test('go back and again from anywhere in the editor, and say what they undo', () => {
     slot('plan').focus();
@@ -213,7 +217,9 @@ describe('the keys that are not of the editor', () => {
     button('Another view').focus();
     expect(isLeft('Escape')).toBe(true);
     expect(isLeft('z', { metaKey: true })).toBe(true);
-    act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
     expect(isEditing()).toBe(true);
   });
 

@@ -19,10 +19,15 @@ import { useConnection } from '@/store/connection';
 /** Asks whether unsaved edits may go; true to go on. */
 function askToLose(): Promise<boolean> {
   return new Promise((resolve) => {
-    Alert.alert('Leave this computer?', 'A file open here has edits that were not saved. They are lost when another computer is used.', [
-      { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Leave', style: 'destructive', onPress: () => resolve(true) },
-    ], { cancelable: false });
+    Alert.alert(
+      'Leave this computer?',
+      'A file open here has edits that were not saved. They are lost when another computer is used.',
+      [
+        { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Leave', style: 'destructive', onPress: () => resolve(true) },
+      ],
+      { cancelable: false },
+    );
   });
 }
 

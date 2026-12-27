@@ -70,7 +70,7 @@ async function shownData(filePath: string, result: PanelFileData | null | undefi
 
 /** Reads the file into the session's panel; nothing when the session, the tab or the file asked for changed meanwhile. */
 async function openRead(sessionId: string, state: SessionState, filePath: string, location: Location): Promise<ViewerPanel | null> {
-  const request = state.fileOpenRequest = (state.fileOpenRequest || 0) + 1;
+  const request = (state.fileOpenRequest = (state.fileOpenRequest || 0) + 1);
   const previousTab = state.currentTab;
   const result = await readPanelFile(filePath);
   const effectiveSessionId = sessionIdForState(state, sessionId);

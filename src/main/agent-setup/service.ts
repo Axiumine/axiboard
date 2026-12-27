@@ -59,8 +59,8 @@ interface Paced {
 /** A write is of a folder when a written file lies in it, or one it is looked at for leads to it. */
 function isTouched(folder: string, files: Map<string, SetupFile>, written: readonly string[]): boolean {
   const real = realOrResolved(folder);
-  if (written.some(file => isInside(file, real))) return true;
-  return [...new Set([...SETUP_FILES, ...files.keys()])].some(name => mayLeadOut(folder, name) && written.includes(realOrResolved(path.join(folder, name))));
+  if (written.some((file) => isInside(file, real))) return true;
+  return [...new Set([...SETUP_FILES, ...files.keys()])].some((name) => mayLeadOut(folder, name) && written.includes(realOrResolved(path.join(folder, name))));
 }
 
 /**
@@ -78,7 +78,7 @@ function nameAmong(folder: string, folders: readonly string[]): string {
   const names = namesOf(folder);
   const tail = (one: string, count: number): string => namesOf(one).slice(-count).join('/');
   let count = 1;
-  while (count < names.length && folders.some(other => other !== folder && tail(other, count) === tail(folder, count))) count += 1;
+  while (count < names.length && folders.some((other) => other !== folder && tail(other, count) === tail(folder, count))) count += 1;
   return tail(folder, count);
 }
 
@@ -134,7 +134,7 @@ export class AgentSetup {
       const { rows, pending } = this.#pending(projectId);
       if (reviewHash(pending) !== seen) return { ok: false, error: 'CHANGED' };
       for (const [folder, row] of rows) {
-        const reviewed = pending.filter(one => one.folder === folder);
+        const reviewed = pending.filter((one) => one.folder === folder);
         if (!reviewed.length) continue;
         for (const one of reviewed) accept(row, one);
         this.#store.save(projectId, folder, row);
@@ -149,8 +149,9 @@ export class AgentSetup {
   watch(files: readonly string[]): () => void {
     if (!this.#deps.isOn()) return () => undefined;
     const written = files.map(realOrResolved);
-    const seen = this.#store.all()
-      .filter(row => isTouched(row.folder, row.files, written))
+    const seen = this.#store
+      .all()
+      .filter((row) => isTouched(row.folder, row.files, written))
       .map(({ projectId, folder }) => ({ projectId, folder, before: this.#open().read(folder) }));
     return () => {
       for (const { projectId, folder, before } of seen) {
@@ -254,8 +255,8 @@ export class AgentSetup {
     if (!project) return;
     const folders = this.#foldersOf(project);
     const rows = this.#store.read(projectId);
-    const news = folders.flatMap(({ folder, prefix }) => this.#lookIn(projectId, folder, rows.get(folder)).map(name => prefix + name));
-    for (const folder of rows.keys()) if (!folders.some(one => one.folder === folder)) this.#store.remove(projectId, folder);
+    const news = folders.flatMap(({ folder, prefix }) => this.#lookIn(projectId, folder, rows.get(folder)).map((name) => prefix + name));
+    for (const folder of rows.keys()) if (!folders.some((one) => one.folder === folder)) this.#store.remove(projectId, folder);
     if (news.length) this.#deps.tell(sessionId, project, news);
   }
 

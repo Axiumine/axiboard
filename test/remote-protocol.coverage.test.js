@@ -41,7 +41,7 @@ test('equalBytes compares content and length, and a missing side is never equal'
   assert.equal(P.equalBytes(Uint8Array.of(1), null), false);
 });
 
-test('a channel writes its own direction in each frame\'s nonce and counts up', () => {
+test("a channel writes its own direction in each frame's nonce and counts up", () => {
   const key = nacl.randomBytes(32);
   const toPhone = protocol.createChannel(key, P.DIRECTION_TO_PHONE);
   const toDesktop = protocol.createChannel(key, P.DIRECTION_TO_DESKTOP);

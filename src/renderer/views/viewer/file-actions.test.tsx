@@ -6,16 +6,21 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const ui = vi.hoisted(() => ({ alerts: [] as string[], menus: [] as unknown[][], positions: [] as object[], prompt: null as string | null }));
 
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { ui.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: string) => {
+    ui.alerts.push(message);
+  },
+}));
 vi.mock('../../ui/context-menu', () => ({
-  showContextMenu: (items: unknown[], position: object) => { ui.menus.push(items); ui.positions.push(position); },
+  showContextMenu: (items: unknown[], position: object) => {
+    ui.menus.push(items);
+    ui.positions.push(position);
+  },
 }));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(ui.prompt) }));
 
 import { must, nth } from '../../../../testing/test-dom';
-import {
-  bindFileEntryMenu, fileEntryMenuItems, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative,
-} from './file-actions';
+import { bindFileEntryMenu, fileEntryMenuItems, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative } from './file-actions';
 import type { FileActionChange, FileEntry, FileMenuItem } from './file-actions';
 import { clearViewerHooks } from './editor-tabs.scenarios';
 import { setViewerPageHooks } from './page-hooks';
@@ -53,8 +58,11 @@ describe('projectEntryPath', () => {
 function change(projectPath: string, relativePath: string, to?: string, extra: object = {}): FileActionChange {
   const sep = projectPath.includes('\\') ? '\\' : '/';
   return {
-    projectPath, relativePath, filePath: projectPath + sep + relativePath,
-    ...(to ? { newRelativePath: to, newFilePath: projectPath + sep + to } : {}), ...extra,
+    projectPath,
+    relativePath,
+    filePath: projectPath + sep + relativePath,
+    ...(to ? { newRelativePath: to, newFilePath: projectPath + sep + to } : {}),
+    ...extra,
   };
 }
 
@@ -129,22 +137,22 @@ describe('openUnsupportedFile', () => {
     api.openFileExternally.mockRejectedValueOnce(new Error('Blocked'));
     api.openFileExternally.mockRejectedValueOnce(new Error(''));
     for (let i = 0; i < 4; i++) expect(await openUnsupportedFile({ code: 'PREVIEW_UNAVAILABLE' }, '/a.bin')).toBe(true);
-    expect(ui.alerts).toEqual([
-      'No app', 'Could not open the file in its default application.', 'Blocked', 'Could not open the file in its default application.',
-    ]);
+    expect(ui.alerts).toEqual(['No app', 'Could not open the file in its default application.', 'Blocked', 'Could not open the file in its default application.']);
   });
 });
 
 const entry = (extra: Partial<FileEntry> = {}): FileEntry => ({ name: 'a.ts', relativePath: 'src/a.ts', type: 'file', viewable: true, ...extra });
-const item = (items: FileMenuItem[], label: string): FileMenuItem => must(items.find((one) => one.label === label), label);
+const item = (items: FileMenuItem[], label: string): FileMenuItem =>
+  must(
+    items.find((one) => one.label === label),
+    label,
+  );
 
 describe('fileEntryMenuItems', () => {
   test('lists the actions of a file, named for the platform', () => {
     const open = vi.fn();
     const items = fileEntryMenuItems('/repo', entry(), open);
-    expect(items.map((one) => one.head ?? one.label ?? '---')).toEqual([
-      'a.ts', 'Open in editor / preview', 'Reveal in File Manager', '---', 'Copy path', 'Copy relative path', '---', 'Rename…', 'Move to Trash…',
-    ]);
+    expect(items.map((one) => one.head ?? one.label ?? '---')).toEqual(['a.ts', 'Open in editor / preview', 'Reveal in File Manager', '---', 'Copy path', 'Copy relative path', '---', 'Rename…', 'Move to Trash…']);
     expect(item(items, 'Open in editor / preview').onClick).toBe(open);
     expect(item(items, 'Open in editor / preview').disabled).toBe(false);
     api.platform = 'darwin';
@@ -169,7 +177,10 @@ describe('fileEntryMenuItems', () => {
     const items = fileEntryMenuItems('/repo', entry({ type: 'directory' }));
     await nth(items, 1).onClick?.();
     await item(items, 'Reveal in File Manager').onClick?.();
-    expect(callsOf(api.manageProjectEntry)).toEqual([['/repo', 'src/a.ts', 'open-folder', undefined], ['/repo', 'src/a.ts', 'reveal', undefined]]);
+    expect(callsOf(api.manageProjectEntry)).toEqual([
+      ['/repo', 'src/a.ts', 'open-folder', undefined],
+      ['/repo', 'src/a.ts', 'reveal', undefined],
+    ]);
     expect(ui.alerts).toEqual([]);
   });
 
@@ -199,8 +210,12 @@ describe('fileEntryMenuItems', () => {
   test('tells the explorers of a rename or a move to the Trash, unless it was cancelled', async () => {
     const applied: string[] = [];
     setViewerPageHooks({
-      applyProjectFileAction: (result) => { applied.push(`project:${JSON.stringify(result)}`); },
-      applyBrowserFileAction: (result) => { applied.push(`browser:${JSON.stringify(result)}`); },
+      applyProjectFileAction: (result) => {
+        applied.push(`project:${JSON.stringify(result)}`);
+      },
+      applyBrowserFileAction: (result) => {
+        applied.push(`browser:${JSON.stringify(result)}`);
+      },
     });
     const items = fileEntryMenuItems('/repo', entry());
     api.manageProjectEntry.mockResolvedValueOnce({ ok: true, cancelled: true });
@@ -257,7 +272,7 @@ describe('bindFileEntryMenu', () => {
       expect(down.defaultPrevented).toBe(false);
     }
     expect(ui.positions).toEqual([{ x: 12, y: 34 }, { anchor: row }, { anchor: row }]);
-    expect((unchecked<FileMenuItem[]>(ui.menus[0]))[0]).toEqual({ head: 'a.ts' });
+    expect(unchecked<FileMenuItem[]>(ui.menus[0])[0]).toEqual({ head: 'a.ts' });
     row.remove();
   });
 });

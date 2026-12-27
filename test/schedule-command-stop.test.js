@@ -13,7 +13,12 @@ const { runCommand } = require(srcPaths.file('schedules/command'));
 const { createSchedules } = require(srcPaths.file('app/schedule-wiring'));
 
 const alive = (pid) => {
-  try { process.kill(pid, 0); return true; } catch { return false; }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 };
 async function until(done) {
   for (const end = performance.now() + 5000; !done() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
@@ -28,7 +33,9 @@ test('at the quit a command still running is ended with what it started, and non
   database.exec('CREATE TABLE schedules (id TEXT PRIMARY KEY, lastRunAt TEXT, lastSessionId TEXT)');
   const schedules = createSchedules({ db: { database }, addSink() {} });
   let answered = false;
-  const note = () => { answered = true; };
+  const note = () => {
+    answered = true;
+  };
   const file = path.join(dir, 'pid');
   void runCommand(`sleep 47 & echo $! > '${file}'; wait`, dir, env).then(note);
   assert.equal(await until(() => fs.existsSync(file) && fs.readFileSync(file, 'utf8').endsWith('\n')), true);

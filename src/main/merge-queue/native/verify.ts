@@ -62,7 +62,11 @@ function writeLog({ repo, batch, gateRuns }: Run, log: string): string {
   fs.mkdirSync(folder, { recursive: true });
   const file = path.join(folder, `${Date.now()}-${batch}-${gateRuns}.log`);
   fs.writeFileSync(file, log);
-  for (const old of fs.readdirSync(folder).sort((a, b) => a.localeCompare(b)).slice(0, -MAX_LOGS)) fs.rmSync(path.join(folder, old), { force: true });
+  for (const old of fs
+    .readdirSync(folder)
+    .sort((a, b) => a.localeCompare(b))
+    .slice(0, -MAX_LOGS))
+    fs.rmSync(path.join(folder, old), { force: true });
   return file;
 }
 
@@ -71,15 +75,19 @@ async function showGate(run: Run, gate: Gate, status: string, elapsedSeconds: nu
     // There is one while a drain verifies.
     const batch = present(state.batch, 'batch');
     batch.currentGate = status === 'running' ? gate.name : null;
-    batch.gates = batch.gates.map(one => (one.name === gate.name ? { name: one.name, status, elapsedSeconds } : one));
+    batch.gates = batch.gates.map((one) => (one.name === gate.name ? { name: one.name, status, elapsedSeconds } : one));
   });
 }
 
 function failed(run: Run, gate: Gate, result: CheckResult): Failure {
   const how = result.timedOut ? `timed out after ${Math.round(gate.timeoutMs / 1000)}s` : `failed with exit code ${result.code ?? 'none'}`;
   return {
-    reason: result.timedOut ? 'timeout' : 'check-failed', gate: gate.name, exitCode: result.code,
-    summary: `check '${gate.name}' ${how}`, log: result.log.slice(-CARD_LOG_CHARS), logPath: writeLog(run, result.log),
+    reason: result.timedOut ? 'timeout' : 'check-failed',
+    gate: gate.name,
+    exitCode: result.code,
+    summary: `check '${gate.name}' ${how}`,
+    log: result.log.slice(-CARD_LOG_CHARS),
+    logPath: writeLog(run, result.log),
   };
 }
 
@@ -92,7 +100,10 @@ async function runGates(run: Run): Promise<Failure | null> {
     const left = run.deadline - started;
     run.gateRuns += 1;
     const result = await runCheck(run.programs, {
-      command: gate.run, cwd: run.folder, timeoutMs: Math.min(gate.timeoutMs, left), signal: run.signal,
+      command: gate.run,
+      cwd: run.folder,
+      timeoutMs: Math.min(gate.timeoutMs, left),
+      signal: run.signal,
     });
     // A check cut because the drain was stopped or out of time says nothing of the commits.
     if (result.stopped || (result.timedOut && left < gate.timeoutMs)) throwIfStopped({ ...run, deadline: started });
@@ -119,24 +130,33 @@ async function assemble(run: Run, entries: StoredEntry[]): Promise<Failure | nul
 export function markLanded(state: State, emit: Emit, ids: string[], landing: { commit: string; batch: number; seconds: number | null }): string[] {
   const { commit, batch, seconds } = landing;
   const now = Date.now();
-  return state.entries.filter(entry => ids.includes(entry.id) && entry.state !== 'landed').map((entry) => {
-    Object.assign(entry, {
-      state: 'landed', reason: null, summary: null, landedCommit: commit, finishedAt: now, verifySeconds: seconds,
-      owner: null, ownerExpiresAt: null, claim: null, card: null,
+  return state.entries
+    .filter((entry) => ids.includes(entry.id) && entry.state !== 'landed')
+    .map((entry) => {
+      Object.assign(entry, {
+        state: 'landed',
+        reason: null,
+        summary: null,
+        landedCommit: commit,
+        finishedAt: now,
+        verifySeconds: seconds,
+        owner: null,
+        ownerExpiresAt: null,
+        claim: null,
+        card: null,
+      });
+      emit({ kind: 'landed', entryId: entry.id, batch, commit, durationSeconds: seconds });
+      return entryRef(entry.id);
     });
-    emit({ kind: 'landed', entryId: entry.id, batch, commit, durationSeconds: seconds });
-    return entryRef(entry.id);
-  });
 }
 
 /** Whether the push went: false when the target moved meanwhile. */
 async function pushed(run: Run, head: string): Promise<boolean> {
   const branch = `refs/heads/${run.target}`;
   // The hook that stops direct pushes lets this one through.
-  const { code, stderr } = await run.repo.git(
-    ['-c', 'axiboard.queuepush=1', 'push', `--force-with-lease=${branch}:${run.base}`, 'origin', `${head}:${branch}`], run.folder);
+  const { code, stderr } = await run.repo.git(['-c', 'axiboard.queuepush=1', 'push', `--force-with-lease=${branch}:${run.base}`, 'origin', `${head}:${branch}`], run.folder);
   if (code === 0) return true;
-  if (!await fetchTarget(run.repo, run.target)) throw new QueueError('failed', `git push failed: ${stderr.trim().slice(0, 500)}`);
+  if (!(await fetchTarget(run.repo, run.target))) throw new QueueError('failed', `git push failed: ${stderr.trim().slice(0, 500)}`);
   if (await ok(run.repo.git, run.repo.root, ['merge-base', '--is-ancestor', head, originRef(run.target)])) return true;
   const tip = (await say(run.repo.git, run.repo.root, ['rev-parse', originRef(run.target)])).trim();
   if (tip !== run.base) return false;
@@ -147,7 +167,9 @@ async function land(run: Run, ids: string[]): Promise<boolean> {
   const head = (await say(run.repo.git, run.folder, ['rev-parse', 'HEAD'])).trim();
   throwIfStopped(run);
   await keep(run.repo, PUSHING_REF, head);
-  await updateState(run.repo.dir, (state) => { state.pushing = { commit: head, entries: ids }; });
+  await updateState(run.repo.dir, (state) => {
+    state.pushing = { commit: head, entries: ids };
+  });
   const went = await pushed(run, head);
   const seconds = (Date.now() - run.startedAt) / 1000;
   const refs = await updateState(run.repo.dir, (state, emit) => {
@@ -166,8 +188,15 @@ export async function verify(run: Run, entries: StoredEntry[]): Promise<Verdict>
   throwIfStopped(run);
   // What landed may have changed the check, when the repository keeps its configuration in the branch.
   run.config = parseConfig((await findConfig(run.repo)).text);
-  const failure = await assemble(run, entries) ?? await runGates(run);
+  const failure = (await assemble(run, entries)) ?? (await runGates(run));
   if (failure) return { kind: 'failed', failure };
   if (run.config.approve && !run.push) return { kind: 'held' };
-  return { kind: await land(run, entries.map(entry => entry.id)) ? 'landed' : 'moved' };
+  return {
+    kind: (await land(
+      run,
+      entries.map((entry) => entry.id),
+    ))
+      ? 'landed'
+      : 'moved',
+  };
 }

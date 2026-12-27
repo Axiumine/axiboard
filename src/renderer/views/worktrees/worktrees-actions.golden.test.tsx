@@ -13,9 +13,6 @@
 // Run: npx vitest run src/renderer/views/worktrees/worktrees-actions
 /// <reference types="node" />
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { createWorktreeActions, wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import type { WtPageDeps } from './page-deps';
 import { pagePart, pointPageLoosely } from '../../../../testing/worktrees-page';
@@ -24,21 +21,7 @@ import type { Worktree, WorktreeRepo, WtNotice } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import type { LaunchTarget } from '../projects/types';
 import { partly, unchecked } from '../../../../testing/stand-in';
-
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
+import { GOLDENS, block, hasLegacy, readLegacy as read } from '../../../../testing/worktrees-legacy';
 
 // --- The world both sides see: a recording page and a scripted window.api ---
 
@@ -55,11 +38,16 @@ interface World {
 }
 
 const world: World = {
-  trace: [], apiCalls: [], responses: {}, dialogAnswer: true, stateOf: () => partly<WtTabState>({}),
-  active: { projectId: null, tab: 'git', view: 'worktrees' }, sessionOptions: null,
+  trace: [],
+  apiCalls: [],
+  responses: {},
+  dialogAnswer: true,
+  stateOf: () => partly<WtTabState>({}),
+  active: { projectId: null, tab: 'git', view: 'worktrees' },
+  sessionOptions: null,
 };
 
-const clone = <T,>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T);
+const clone = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
@@ -68,7 +56,8 @@ const gitGraphStates = new Map<string, { selectedRepo: string | null; selectedHa
 
 function installPage(missing: string[] = []) {
   const set = (name: keyof WtPageDeps, fn: (...args: never[]) => unknown) => {
-    if (missing.includes(name)) Reflect.deleteProperty(window, name); else Reflect.set(window, name, fn);
+    if (missing.includes(name)) Reflect.deleteProperty(window, name);
+    else Reflect.set(window, name, fn);
     // The twin reads the page through the view's seams (page-deps.ts).
     pointPageLoosely(name, fn);
     if (name === 'gitTabState' || name === 'gitGraphState' || name === 'gitGraphSaveUiPrefs') pagePart(name, !missing.includes(name));
@@ -77,16 +66,30 @@ function installPage(missing: string[] = []) {
   set('projectTab', () => world.active.tab);
   set('projectGitView', () => world.active.view);
   set('launchTargetFor', (project: { id: string }) => ({ projectId: project.id, projectPath: '/work/demo', trackId: 't1' }));
-  set('launchTerminalSession', (target: unknown) => { world.trace.push(['launchTerminalSession', clone(target)]); return 'terminal-started'; });
+  set('launchTerminalSession', (target: unknown) => {
+    world.trace.push(['launchTerminalSession', clone(target)]);
+    return 'terminal-started';
+  });
   set('resolveDefaultSessionOptions', async (target: unknown) => {
     world.trace.push(['resolveDefaultSessionOptions', clone(target)]);
     return clone(world.sessionOptions) ?? { runtime: 'claude', worktree: true, worktreeName: 'wt-1', model: 'fast' };
   });
-  set('launchNewSession', (target: unknown, options: unknown) => { world.trace.push(['launchNewSession', clone(target), clone(options)]); return 'session-started'; });
-  set('setProjectGitView', (project: { id: string }, view: string) => { world.trace.push(['setProjectGitView', project.id, view]); });
-  set('setProjectTab', (project: { id: string }, tab: string) => { world.trace.push(['setProjectTab', project.id, tab]); });
-  set('showProjectTab', (project: { id: string }, tab: string) => { world.trace.push(['showProjectTab', project.id, tab]); });
-  set('renderOverview', () => { world.trace.push(['renderOverview']); });
+  set('launchNewSession', (target: unknown, options: unknown) => {
+    world.trace.push(['launchNewSession', clone(target), clone(options)]);
+    return 'session-started';
+  });
+  set('setProjectGitView', (project: { id: string }, view: string) => {
+    world.trace.push(['setProjectGitView', project.id, view]);
+  });
+  set('setProjectTab', (project: { id: string }, tab: string) => {
+    world.trace.push(['setProjectTab', project.id, tab]);
+  });
+  set('showProjectTab', (project: { id: string }, tab: string) => {
+    world.trace.push(['showProjectTab', project.id, tab]);
+  });
+  set('renderOverview', () => {
+    world.trace.push(['renderOverview']);
+  });
   set('gitTabState', (id: string) => {
     if (!gitTabStates.has(id)) gitTabStates.set(id, { selectedRepo: null });
     return gitTabStates.get(id);
@@ -95,14 +98,13 @@ function installPage(missing: string[] = []) {
     if (!gitGraphStates.has(id)) gitGraphStates.set(id, { selectedRepo: '/work/demo/other', selectedHash: 'abc', detailsData: { x: 1 }, repositories: [1] });
     return gitGraphStates.get(id);
   });
-  set('gitGraphSaveUiPrefs', (id: string, state: unknown) => { world.trace.push(['gitGraphSaveUiPrefs', id, clone(state)]); });
+  set('gitGraphSaveUiPrefs', (id: string, state: unknown) => {
+    world.trace.push(['gitGraphSaveUiPrefs', id, clone(state)]);
+  });
 }
 
 function installApi(missing: string[] = []) {
-  const names = [
-    'getProjectWorktrees', 'openPath', 'writeClipboard', 'setWorktreeSettings', 'attachWorktreeToProject', 'detachWorktreeFromProject',
-    'unlockWorktree', 'repairWorktrees', 'browseFolder',
-  ];
+  const names = ['getProjectWorktrees', 'openPath', 'writeClipboard', 'setWorktreeSettings', 'attachWorktreeToProject', 'detachWorktreeFromProject', 'unlockWorktree', 'repairWorktrees', 'browseFolder'];
   const api: Record<string, unknown> = { platform: 'linux' };
   for (const name of names) {
     if (missing.includes(name)) continue;
@@ -143,10 +145,7 @@ interface LegacyFns {
   homeDir(): string;
 }
 
-const FNS = [
-  'wtApi', 'wtTabState', 'wtSetNotice', 'wtReload', 'wtLaunchTarget', 'wtStartSession', 'wtOpenFolder', 'wtCopyPath', 'wtOpenInGitTab',
-  'wtOpenInGitGraph', 'wtToggleGroup', 'wtAttach', 'wtDetach', 'wtUnlock', 'wtRepair', 'wtRepairMoved',
-];
+const FNS = ['wtApi', 'wtTabState', 'wtSetNotice', 'wtReload', 'wtLaunchTarget', 'wtStartSession', 'wtOpenFolder', 'wtCopyPath', 'wtOpenInGitTab', 'wtOpenInGitGraph', 'wtToggleGroup', 'wtAttach', 'wtDetach', 'wtUnlock', 'wtRepair', 'wtRepairMoved'];
 
 function loadLegacy(): LegacyFns {
   for (const file of ['session-config.js', 'repo-colors.js', 'repo-selection.js']) window.eval(read(file));
@@ -194,12 +193,24 @@ let legacyFns: LegacyFns | null = null;
 function legacyImpl(l: LegacyFns): Impl {
   return {
     actions: {
-      setNotice: l.wtSetNotice, reload: l.wtReload, launchTarget: l.wtLaunchTarget, startSession: l.wtStartSession,
-      openFolder: l.wtOpenFolder, copyPath: l.wtCopyPath, openInGitTab: l.wtOpenInGitTab, openInGitGraph: l.wtOpenInGitGraph,
-      toggleGroup: l.wtToggleGroup, attach: l.wtAttach, detach: l.wtDetach, unlock: l.wtUnlock,
-      repair: l.wtRepair, repairMoved: l.wtRepairMoved,
+      setNotice: l.wtSetNotice,
+      reload: l.wtReload,
+      launchTarget: l.wtLaunchTarget,
+      startSession: l.wtStartSession,
+      openFolder: l.wtOpenFolder,
+      copyPath: l.wtCopyPath,
+      openInGitTab: l.wtOpenInGitTab,
+      openInGitGraph: l.wtOpenInGitGraph,
+      toggleGroup: l.wtToggleGroup,
+      attach: l.wtAttach,
+      detach: l.wtDetach,
+      unlock: l.wtUnlock,
+      repair: l.wtRepair,
+      repairMoved: l.wtRepairMoved,
     },
-    api: l.wtApi, tabState: l.wtTabState, homeDir: l.homeDir,
+    api: l.wtApi,
+    tabState: l.wtTabState,
+    homeDir: l.homeDir,
   };
 }
 
@@ -207,7 +218,10 @@ function twinImpl(): Impl {
   const actions = createWorktreeActions({
     paintTab: (_project, state) => recordPaint('tab', state),
     paintList: (_project, state) => recordPaint('list', state),
-    formDialog: (options) => { recordDialog(options); return Promise.resolve(world.dialogAnswer); },
+    formDialog: (options) => {
+      recordDialog(options);
+      return Promise.resolve(world.dialogAnswer);
+    },
   });
   return { actions, api: wtApi, tabState: wtTabState, homeDir: wtHomeDir };
 }
@@ -266,7 +280,7 @@ async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtAc
   return clone({
     result: result === undefined ? '(undefined)' : result,
     api: world.apiCalls,
-    page: world.trace.map(entry => JSON.parse(JSON.stringify(entry).split(project.id).join('PROJECT')) as unknown),
+    page: world.trace.map((entry) => JSON.parse(JSON.stringify(entry).split(project.id).join('PROJECT')) as unknown),
     slotHtml: slot ? norm(slot) : null,
     bodyHtml: body ? norm(body) : null,
     state,
@@ -338,32 +352,53 @@ describe('wtSetNotice', () => {
     ['null', null],
   ];
   for (const [name, notice] of notices) {
-    test(`on screen: ${name}`, () => check(`notice-${name}`, {}, (impl, project) => { impl.actions.setNotice(project, notice); }));
+    test(`on screen: ${name}`, () =>
+      check(`notice-${name}`, {}, (impl, project) => {
+        impl.actions.setNotice(project, notice);
+      }));
   }
-  test('not on screen: the state keeps it', () => check('notice-inactive', { inactive: true }, (impl, project) => { impl.actions.setNotice(project, { kind: 'info', text: 'kept' }); }));
-  test('no body', () => check('notice-no-body', { body: null }, (impl, project) => { impl.actions.setNotice(project, { kind: 'info', text: 'kept' }); }));
-  test('other tab', () => check('notice-other-tab', { tab: 'changes' }, (impl, project) => { impl.actions.setNotice(project, { kind: 'info', text: 'kept' }); }));
-  test('other git view', () => check('notice-other-view', { view: 'history' }, (impl, project) => { impl.actions.setNotice(project, { kind: 'info', text: 'kept' }); }));
-  test('no slot', () => check('notice-no-slot', { body: '<div id="wt-list"></div>' }, (impl, project) => { impl.actions.setNotice(project, { kind: 'info', text: 'kept' }); }));
-  test('the close button clears it', () => check('notice-dismiss', {}, (impl, project) => {
-    impl.actions.setNotice(project, { kind: 'error', text: 'Oops', output: 'x' });
-    document.querySelector<HTMLElement>('#wt-notice .wt-notice-close')?.click();
-    return impl.tabState(project.id).notice;
-  }));
-  test('busy has no close button', () => check('notice-busy-no-close', {}, (impl, project) => {
-    impl.actions.setNotice(project, { kind: 'busy', text: 'Wait' });
-    return document.querySelectorAll('#wt-notice .wt-notice-close').length;
-  }));
+  test('not on screen: the state keeps it', () =>
+    check('notice-inactive', { inactive: true }, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'info', text: 'kept' });
+    }));
+  test('no body', () =>
+    check('notice-no-body', { body: null }, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'info', text: 'kept' });
+    }));
+  test('other tab', () =>
+    check('notice-other-tab', { tab: 'changes' }, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'info', text: 'kept' });
+    }));
+  test('other git view', () =>
+    check('notice-other-view', { view: 'history' }, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'info', text: 'kept' });
+    }));
+  test('no slot', () =>
+    check('notice-no-slot', { body: '<div id="wt-list"></div>' }, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'info', text: 'kept' });
+    }));
+  test('the close button clears it', () =>
+    check('notice-dismiss', {}, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'error', text: 'Oops', output: 'x' });
+      document.querySelector<HTMLElement>('#wt-notice .wt-notice-close')?.click();
+      return impl.tabState(project.id).notice;
+    }));
+  test('busy has no close button', () =>
+    check('notice-busy-no-close', {}, (impl, project) => {
+      impl.actions.setNotice(project, { kind: 'busy', text: 'Wait' });
+      return document.querySelectorAll('#wt-notice .wt-notice-close').length;
+    }));
 });
 
 describe('wtReload', () => {
   test('first load paints the whole tab', () => check('reload-first', { body: BODY_NO_LIST, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project)));
   test('first load with a notice', () => check('reload-first-notice', { body: BODY_NO_LIST, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project, { notice: true })));
   test('second load paints the list', () => check('reload-second', { state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project)));
-  test('second load, notice cleared when busy', () => check('reload-second-notice', { state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, async (impl, project) => {
-    await impl.actions.reload(project, { notice: true });
-    return impl.tabState(project.id).notice;
-  }));
+  test('second load, notice cleared when busy', () =>
+    check('reload-second-notice', { state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, async (impl, project) => {
+      await impl.actions.reload(project, { notice: true });
+      return impl.tabState(project.id).notice;
+    }));
   test('second load keeps an other notice', () => check('reload-keeps-notice', { state: { repositories: [], notice: { kind: 'ok', text: 'kept' } }, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project, { notice: true })));
   test('list element missing: whole tab again', () => check('reload-no-list', { body: BODY_NO_LIST, state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project)));
   test('no body: state only', () => check('reload-no-body', { body: null, responses: { getProjectWorktrees: OK_LIST } }, (impl, project) => impl.actions.reload(project)));
@@ -375,10 +410,11 @@ describe('wtReload', () => {
   test('error after a load: a notice', () => check('reload-error-later', { state: { repositories: [] }, responses: { getProjectWorktrees: { ok: false, error: 'Lost it' } } }, (impl, project) => impl.actions.reload(project)));
   test('api missing', () => check('reload-api-missing', { missingApi: ['getProjectWorktrees'] }, (impl, project) => impl.actions.reload(project)));
   test('api throws', () => check('reload-api-throws', { state: { repositories: [] }, responses: { getProjectWorktrees: new Error('crash') } }, (impl, project) => impl.actions.reload(project)));
-  test('the older request is dropped', () => check('reload-stale', { state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, async (impl, project) => {
-    await Promise.all([impl.actions.reload(project, { notice: true }), impl.actions.reload(project)]);
-    return impl.tabState(project.id).request;
-  }));
+  test('the older request is dropped', () =>
+    check('reload-stale', { state: { repositories: [] }, responses: { getProjectWorktrees: OK_LIST } }, async (impl, project) => {
+      await Promise.all([impl.actions.reload(project, { notice: true }), impl.actions.reload(project)]);
+      return impl.tabState(project.id).request;
+    }));
 });
 
 describe('launch', () => {
@@ -403,10 +439,11 @@ describe('the Git tab and the Git Graph', () => {
   test('Git tab, no folder', () => check('git-tab-no-folder', {}, (impl, project) => impl.actions.openInGitTab(project, null)));
   test('Git tab, no gitTabState', () => check('git-tab-no-state', { missingPage: ['gitTabState'] }, (impl, project) => impl.actions.openInGitTab(project, { path: SHOP })));
   test('Git Graph, another folder', () => check('graph-other', {}, (impl, project) => impl.actions.openInGitGraph(project, { path: SHOP })));
-  test('Git Graph, the same folder', () => check('graph-same', {}, (impl, project) => {
-    (Reflect.get(window, 'gitGraphState') as (id: string) => { selectedRepo: string })(project.id).selectedRepo = SHOP;
-    impl.actions.openInGitGraph(project, { path: SHOP });
-  }));
+  test('Git Graph, the same folder', () =>
+    check('graph-same', {}, (impl, project) => {
+      (Reflect.get(window, 'gitGraphState') as (id: string) => { selectedRepo: string })(project.id).selectedRepo = SHOP;
+      impl.actions.openInGitGraph(project, { path: SHOP });
+    }));
   test('Git Graph, no folder', () => check('graph-no-folder', {}, (impl, project) => impl.actions.openInGitGraph(project, undefined)));
   test('Git Graph, no gitGraphState', () => check('graph-no-state', { missingPage: ['gitGraphState'] }, (impl, project) => impl.actions.openInGitGraph(project, { path: SHOP })));
   test('Git Graph, no prefs saver', () => check('graph-no-prefs', { missingPage: ['gitGraphSaveUiPrefs'] }, (impl, project) => impl.actions.openInGitGraph(project, { path: SHOP })));
@@ -448,7 +485,12 @@ describe('attach, detach, unlock, repair', () => {
   test('repair a moved folder: picked', () => check('moved-picked', { state: { repositories: [] }, responses: { ...list, browseFolder: '/work/demo/moved', repairWorktrees: { ok: true, output: 'repaired' } } }, (impl, project) => impl.actions.repairMoved(project, repoShop)));
   test('repair a moved folder: nothing to repair', () => check('moved-nothing', { state: { repositories: [] }, responses: { ...list, browseFolder: '/work/demo/moved', repairWorktrees: { ok: true } } }, (impl, project) => impl.actions.repairMoved(project, repoShop)));
   test('repair a moved folder: error', () => check('moved-error', { state: { repositories: [] }, responses: { ...list, browseFolder: '/work/demo/moved', repairWorktrees: { ok: false, error: 'not a worktree' } } }, (impl, project) => impl.actions.repairMoved(project, repoShop)));
-  for (const [name, answer] of [['cancelled', null], ['empty', ''], ['not a string', { path: '/x' }], ['api missing', undefined]] as const) {
+  for (const [name, answer] of [
+    ['cancelled', null],
+    ['empty', ''],
+    ['not a string', { path: '/x' }],
+    ['api missing', undefined],
+  ] as const) {
     test(`repair a moved folder: ${name}`, () => check(`moved-${name.replace(/ /g, '-')}`, { state: { repositories: [] }, missingApi: name === 'api missing' ? ['browseFolder'] : [], responses: { ...list, browseFolder: answer } }, (impl, project) => impl.actions.repairMoved(project, repoShop)));
   }
 });

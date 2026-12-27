@@ -19,7 +19,9 @@ async function run(golden, opts, body) {
   const page = await loadOverviewPage(golden, opts);
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ name, /** @type {object} */ extra = {}) => { steps.push({ step: name, ...extra, ...page.snap() }); };
+  const add = (/** @type {string} */ name, /** @type {object} */ extra = {}) => {
+    steps.push({ step: name, ...extra, ...page.snap() });
+  };
   try {
     await body(page, add);
   } finally {
@@ -29,7 +31,7 @@ async function run(golden, opts, body) {
 }
 
 /** Saved prefs under the page's key. @param {import('./types').OverviewSavedPrefs} prefs */
-const saved = prefs => ({ 'overview.prefs.v1': JSON.stringify(prefs) });
+const saved = (prefs) => ({ 'overview.prefs.v1': JSON.stringify(prefs) });
 
 const rect = (/** @type {number} */ width, /** @type {number} */ height) => () => ({ left: 0, top: 0, width, height, right: width, bottom: height, x: 0, y: 0 });
 

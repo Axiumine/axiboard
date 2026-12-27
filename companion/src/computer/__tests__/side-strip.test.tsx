@@ -22,18 +22,26 @@ const tabs = () => renderer.container.queryAll((node) => node.props.accessibilit
 async function press(label: string) {
   let fiber = (tabs().find((node) => node.props.accessibilityLabel === label)?.unstable_fiber ?? null) as Fiber | null;
   while (fiber && !fiber.memoizedProps?.onPress) fiber = fiber.return;
-  await act(async () => { fiber?.memoizedProps?.onPress?.(); });
+  await act(async () => {
+    fiber?.memoizedProps?.onPress?.();
+  });
 }
 
 beforeEach(async () => {
   onTab.mockClear();
   renderer = createRoot();
-  await act(async () => { renderer.render(<SideStrip side="projects" main="stats" onTab={onTab} bottomInset={0} />); });
+  await act(async () => {
+    renderer.render(<SideStrip side="projects" main="stats" onTab={onTab} bottomInset={0} />);
+  });
 });
 
 it('has the pages in the upper row and the lists in the lower one, lit while they show', () => {
   expect(tabs().map((node) => node.props.accessibilityLabel)).toEqual(['processes', 'stats', 'notifications', 'settings', 'projects', 'index', 'plans', 'opened']);
-  expect(tabs().filter((node) => (node.props.accessibilityState as { selected: boolean }).selected).map((node) => node.props.accessibilityLabel)).toEqual(['stats', 'projects']);
+  expect(
+    tabs()
+      .filter((node) => (node.props.accessibilityState as { selected: boolean }).selected)
+      .map((node) => node.props.accessibilityLabel),
+  ).toEqual(['stats', 'projects']);
 });
 
 it('writes the number of a page beside its icon, and opens what is pressed', async () => {

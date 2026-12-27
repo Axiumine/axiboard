@@ -63,8 +63,4 @@ function repoColor(paths: readonly string[], path: string): string {
   return map[path] || REPO_COLORS[preferredSlot(path)];
 }
 
-export {
-  REPO_COLORS,
-  repoColorMap,
-  repoColor,
-};
+export { REPO_COLORS, repoColorMap, repoColor };

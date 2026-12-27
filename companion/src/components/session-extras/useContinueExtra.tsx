@@ -11,8 +11,6 @@ import { ContinueDialog } from './ContinueDialog';
 export function useContinueExtra(session: Session | null) {
   const supported = useCapability('continue-session');
   const [target, setTarget] = useState<string | null>(null);
-  const options: SheetOption[] = session && supported && session.type !== 'terminal'
-    ? [{ label: 'Continue in…', onPress: () => setTarget(session.sessionId) }]
-    : [];
+  const options: SheetOption[] = session && supported && session.type !== 'terminal' ? [{ label: 'Continue in…', onPress: () => setTarget(session.sessionId) }] : [];
   return { options, dialog: target ? <ContinueDialog sessionId={target} onClose={() => setTarget(null)} /> : null };
 }

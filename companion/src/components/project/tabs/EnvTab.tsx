@@ -32,7 +32,11 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
   const [busy, setBusy] = useState<string | null>(null);
 
   if (!supported) {
-    return <View style={styles.page}><Text style={styles.empty}>The computer does not offer the Preload tab. Update Axiboard on it.</Text></View>;
+    return (
+      <View style={styles.page}>
+        <Text style={styles.empty}>The computer does not offer the Preload tab. Update Axiboard on it.</Text>
+      </View>
+    );
   }
 
   // The computer's own name for the file: an older desktop still calls it local.env.sh.
@@ -73,29 +77,18 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
         {rows.map((row) => (
           <View key={row.path} style={styles.row}>
             <View style={styles.rowLine}>
-              <Pressable
-                onPress={() => open(row)}
-                disabled={!row.exists}
-                style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel={row.exists ? `Open ${fileName} of ${row.label}` : `${row.label}: no ${fileName} yet`}
-              >
+              <Pressable onPress={() => open(row)} disabled={!row.exists} style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={row.exists ? `Open ${fileName} of ${row.label}` : `${row.label}: no ${fileName} yet`}>
                 <Ionicons name={row.kind === 'project' ? 'grid-outline' : 'folder-outline'} size={18} color={row.exists ? colors.accent : colors.textFaint} />
                 <View style={styles.rowText}>
-                  <Text style={[styles.label, !row.exists && styles.labelMissing]} numberOfLines={1}>{row.label}</Text>
+                  <Text style={[styles.label, !row.exists && styles.labelMissing]} numberOfLines={1}>
+                    {row.label}
+                  </Text>
                   <Text style={styles.detail}>{row.exists ? loadOrderText(row.kind) : `No ${fileName} yet`}</Text>
                 </View>
                 {row.exists ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : null}
               </Pressable>
               {!row.exists ? (
-                <Pressable
-                  onPress={() => run(row, 'create-project-env-file')}
-                  disabled={busy === row.path}
-                  style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Create ${fileName} in ${row.label}`}
-                  hitSlop={6}
-                >
+                <Pressable onPress={() => run(row, 'create-project-env-file')} disabled={busy === row.path} style={({ pressed }) => [styles.add, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Create ${fileName} in ${row.label}`} hitSlop={6}>
                   {busy === row.path ? <ActivityIndicator color={colors.accent} size="small" /> : <Ionicons name="add" size={20} color={colors.text} />}
                 </Pressable>
               ) : null}
@@ -103,13 +96,7 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
             {envNeedsIgnore(row) ? (
               <View style={styles.warn}>
                 <Text style={styles.warnText}>Not ignored by Git: it could be committed.</Text>
-                <Pressable
-                  onPress={() => run(row, 'exclude-project-env-file')}
-                  disabled={busy === row.path}
-                  style={({ pressed }) => [styles.warnButton, pressed && styles.pressed]}
-                  accessibilityRole="button"
-                  accessibilityHint="Adds it to this clone's .git/info/exclude, which is never committed"
-                >
+                <Pressable onPress={() => run(row, 'exclude-project-env-file')} disabled={busy === row.path} style={({ pressed }) => [styles.warnButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Adds it to this clone's .git/info/exclude, which is never committed">
                   <Text style={styles.warnButtonText}>Ignore in this clone</Text>
                 </Pressable>
               </View>

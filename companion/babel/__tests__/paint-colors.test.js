@@ -7,12 +7,13 @@ const paintColors = require('../paint-colors');
 
 const SRC = path.join(__dirname, '..', '..', 'src');
 
-const transform = (code, file = 'components/Example.tsx') => transformSync(code, {
-  filename: path.join(SRC, file),
-  babelrc: false,
-  configFile: false,
-  plugins: [[require.resolve('@babel/plugin-syntax-typescript'), { isTSX: true }], paintColors],
-}).code;
+const transform = (code, file = 'components/Example.tsx') =>
+  transformSync(code, {
+    filename: path.join(SRC, file),
+    babelrc: false,
+    configFile: false,
+    plugins: [[require.resolve('@babel/plugin-syntax-typescript'), { isTSX: true }], paintColors],
+  }).code;
 
 test('a literal colour becomes a variable of the module, painted once', () => {
   const out = transform(`

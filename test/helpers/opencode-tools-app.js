@@ -11,20 +11,28 @@ const { createOpencodeTools } = require(srcPaths.file('opencode-tools'));
 const HOME = '/Users/demo';
 const APP = '/Users/demo/app';
 const STATE_HOME = '/Users/demo/.local/state'; // the app's own idea of where the service is registered
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(resolve => setImmediate(resolve)); };
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
 
 function fakeTimers() {
   let now = 0;
   const pending = new Set();
   return {
     now: () => now,
-    setTimeout(fn, ms) { const timer = { at: now + ms, fn }; pending.add(timer); return timer; },
-    clearTimeout(timer) { pending.delete(timer); },
+    setTimeout(fn, ms) {
+      const timer = { at: now + ms, fn };
+      pending.add(timer);
+      return timer;
+    },
+    clearTimeout(timer) {
+      pending.delete(timer);
+    },
     async advance(ms) {
       await settle();
       const end = now + ms;
       for (;;) {
-        const [next] = [...pending].filter(timer => timer.at <= end).sort((a, b) => a.at - b.at);
+        const [next] = [...pending].filter((timer) => timer.at <= end).sort((a, b) => a.at - b.at);
         if (!next) break;
         pending.delete(next);
         now = next.at;
@@ -38,13 +46,20 @@ function fakeTimers() {
 }
 
 /** A session as open-terminal keeps it. */
-const liveSession = (projectPath = APP, extra = {}) => ({ projectPath, runtime: 'opencode', exited: false, pty: { relabel(labels) { this.labels = { ...this.labels, ...labels }; } }, ...extra });
+const liveSession = (projectPath = APP, extra = {}) => ({
+  projectPath,
+  runtime: 'opencode',
+  exited: false,
+  pty: {
+    relabel(labels) {
+      this.labels = { ...this.labels, ...labels };
+    },
+  },
+  ...extra,
+});
 
 /** `texts` has the OpenCode ids whose text the app wrote, as the database keeps them (db.js opencodeText). */
-function makeTools(t, {
-  settings = {}, platform = 'darwin', support = 'yes', folders = {}, discovered = () => true, texts = new Set(), answer = null, version = '2.4.3',
-  reason = 'missing', registered = discovered, hangs = null,
-} = {}) {
+function makeTools(t, { settings = {}, platform = 'darwin', support = 'yes', folders = {}, discovered = () => true, texts = new Set(), answer = null, version = '2.4.3', reason = 'missing', registered = discovered, hangs = null } = {}) {
   const dataDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oc-tools-')));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const events = [];
@@ -59,29 +74,39 @@ function makeTools(t, {
   const isReady = new Map(); // folder → a promise ready() resolves with, else true at once
   const graphs = []; // the code graph of each service (opencode-graph.js), with what it was asked
   const tools = createOpencodeTools({
-    dataDir, home: HOME, env: {}, platform, timers, log,
+    dataDir,
+    home: HOME,
+    env: {},
+    platform,
+    timers,
+    log,
     hasRegistration: () => registered(),
-    texts: { has: id => texts.has(id), set: (id, written) => (written ? texts.add(id) : texts.delete(id)) },
+    texts: { has: (id) => texts.has(id), set: (id, written) => (written ? texts.add(id) : texts.delete(id)) },
     harness: () => ({
-      parentSessionId: id => ({ ses_child: 'ses_a' }[id] ?? null),
-      sessionFolder: id => folders[id] ?? APP,
+      parentSessionId: (id) => ({ ses_child: 'ses_a' })[id] ?? null,
+      sessionFolder: (id) => folders[id] ?? APP,
     }),
     handleRpc: async () => null,
-    checkCaller: id => ({ ok: true, callerId: id }),
-    settingsFor: folder => ({ agentSessions: settings[folder] ?? true }),
+    checkCaller: (id) => ({ ok: true, callerId: id }),
+    settingsFor: (folder) => ({ agentSessions: settings[folder] ?? true }),
     sessions,
     emit: (...event) => events.push(event),
-    realpath: folder => (folder.endsWith('-link') ? folder.slice(0, -5) : folder),
+    realpath: (folder) => (folder.endsWith('-link') ? folder.slice(0, -5) : folder),
     makeService({ stateHome }) {
       const service = {
         stateHome,
         discoveries: 0,
         async discover({ signal } = {}) {
           service.discoveries += 1;
-          if (hangs?.discover) return new Promise((resolve) => { signal?.addEventListener('abort', () => resolve({ ok: false, reason: 'unreachable' })); });
+          if (hangs?.discover)
+            return new Promise((resolve) => {
+              signal?.addEventListener('abort', () => resolve({ ok: false, reason: 'unreachable' }));
+            });
           return discovered() ? { ok: true, id: 'svc', version } : { ok: false, reason };
         },
-        async supportsClientMcp() { return support; },
+        async supportsClientMcp() {
+          return support;
+        },
         async request(method, apiPath, { directory, body, signal } = {}) {
           record.push([method, apiPath, directory, body?.value ?? null]);
           if (signal?.aborted) return { status: 0, body: null };
@@ -93,30 +118,57 @@ function makeTools(t, {
     },
     makeHost({ service, callerOf, name }) {
       const host = {
-        service, callerOf, name, held: new Map(),
-        retain(folder, holder) { const real = folder.endsWith('-link') ? folder.slice(0, -5) : folder; record.push(['retain', real]); host.held.set(`${real} ${holder}`, true); return real; },
-        release(folder, holder) { record.push(['release', folder]); host.held.delete(`${folder} ${holder}`); },
-        ready: folder => isReady.get(folder) ?? Promise.resolve(support === 'yes'),
+        service,
+        callerOf,
+        name,
+        held: new Map(),
+        retain(folder, holder) {
+          const real = folder.endsWith('-link') ? folder.slice(0, -5) : folder;
+          record.push(['retain', real]);
+          host.held.set(`${real} ${holder}`, true);
+          return real;
+        },
+        release(folder, holder) {
+          record.push(['release', folder]);
+          host.held.delete(`${folder} ${holder}`);
+        },
+        ready: (folder) => isReady.get(folder) ?? Promise.resolve(support === 'yes'),
         serverName: () => name,
-        close() { record.push(['close']); },
+        close() {
+          record.push(['close']);
+        },
       };
       hosts.push(host);
       return host;
     },
     makeGraph({ service, registered }) {
       const graph = {
-        service, registered, calls: [],
-        ensure(folder, server) { graph.calls.push(['ensure', folder, server]); return Promise.resolve('added'); },
-        release(folder) { graph.calls.push(['release', folder]); },
-        remove(folder) { graph.calls.push(['remove', folder]); return Promise.resolve(true); },
-        close() { graph.calls.push(['close']); },
+        service,
+        registered,
+        calls: [],
+        ensure(folder, server) {
+          graph.calls.push(['ensure', folder, server]);
+          return Promise.resolve('added');
+        },
+        release(folder) {
+          graph.calls.push(['release', folder]);
+        },
+        remove(folder) {
+          graph.calls.push(['remove', folder]);
+          return Promise.resolve(true);
+        },
+        close() {
+          graph.calls.push(['close']);
+        },
       };
       graphs.push(graph);
       return graph;
     },
     prepare(input, deps) {
       const entry = { input, deps, result: null };
-      entry.done = new Promise((resolve) => { entry.finish = resolve; });
+      entry.done = new Promise((resolve) => {
+        entry.finish = resolve;
+      });
       prepared.push(entry);
       return entry.done;
     },
@@ -138,7 +190,13 @@ function launch(made, { key = 'temp-1', launchId = 'ses_new', projectPath = APP,
 // --- Model and effort, states and stops (design 5c) ---
 
 const modelInfo = (providerID, id, variants = []) => ({
-  id, modelID: id, providerID, name: id, variants: variants.map(variant => ({ id: variant })), status: 'active', enabled: true,
+  id,
+  modelID: id,
+  providerID,
+  name: id,
+  variants: variants.map((variant) => ({ id: variant })),
+  status: 'active',
+  enabled: true,
 });
 
 /** The answer to what is asked of one session, or null for any other route. */
@@ -162,7 +220,7 @@ function opencodeAnswers(world) {
     if (method === 'GET' && at === '/api/model') return { status: 200, body: { location: { directory }, data: world.models } };
     if (method === 'GET' && at === '/api/model/default') return { status: 200, body: { location: { directory }, data: world.models[0] ?? null } };
     if (method === 'GET' && at === '/api/session/active') {
-      return { status: 200, body: { data: Object.fromEntries([...world.active].map(id => [id, { type: 'running' }])) } };
+      return { status: 200, body: { data: Object.fromEntries([...world.active].map((id) => [id, { type: 'running' }])) } };
     }
     const session = sessionAnswer({ world, method, at, directory });
     if (session) return session;
@@ -173,7 +231,11 @@ function opencodeAnswers(world) {
 }
 
 const openCodeWorld = (more = {}) => ({
-  models: [modelInfo('fake', 'fake', ['low', 'high']), modelInfo('fake', 'fake2', ['deep'])], active: new Set(), parents: {}, automations: [], ...more,
+  models: [modelInfo('fake', 'fake', ['low', 'high']), modelInfo('fake', 'fake2', ['deep'])],
+  active: new Set(),
+  parents: {},
+  automations: [],
+  ...more,
 });
 
 /** A promise's value, with the fake time moving meanwhile. */

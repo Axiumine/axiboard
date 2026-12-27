@@ -10,7 +10,9 @@ import type { CommandPaletteController, Palette, PaletteHost } from './controlle
 import { paletteKey } from './palette-keys';
 
 const calls = { act: vi.fn(() => Promise.resolve()), setQuery: vi.fn(), select: vi.fn(), pickTab: vi.fn(), closeTool: vi.fn(), render: vi.fn() };
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 type TabId = CatalogTab['id'];
 
@@ -21,7 +23,7 @@ function press(init: KeyboardEventInit, { palette = {}, isMac = false, rows = 3,
     palette: palette && partly<Palette>({ query: '', selected: 0, tab: 'commands', window: false, ...palette }),
     host: partly<PaletteHost>({ isMac: () => isMac }),
     count: () => rows,
-    tabs: () => tabs.map(id => ({ id, label: id })),
+    tabs: () => tabs.map((id) => ({ id, label: id })),
   });
   paletteKey(controller, event);
   return event;

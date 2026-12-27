@@ -11,15 +11,18 @@ function baseOf(apiName: unknown): string {
   const name = textOf(apiName || '');
   const slash = name.indexOf(' / ');
   const paren = name.indexOf(' (');
-  const cuts = [slash, paren].filter(i => i > 0);
+  const cuts = [slash, paren].filter((i) => i > 0);
   return cuts.length ? name.slice(0, Math.min(...cuts)) : name;
 }
 
 /** Puts each job of the run in the node of the file's job it belongs to; returns those put. */
 function placeJobs(nodes: GraphDef[], jobs: JobLike[]): Set<JobLike> {
-  const byName = new Map(nodes.map(n => [n.name, n]));
+  const byName = new Map(nodes.map((n) => [n.name, n]));
   const taken = new Set<JobLike>();
-  const place = (job: JobLike, node: GraphDef) => { node.jobs.push(job); taken.add(job); };
+  const place = (job: JobLike, node: GraphDef) => {
+    node.jobs.push(job);
+    taken.add(job);
+  };
   const placeNamed = (job: JobLike, name: string) => {
     const node = byName.get(name);
     if (node && !node.pattern) place(job, node);
@@ -29,7 +32,7 @@ function placeJobs(nodes: GraphDef[], jobs: JobLike[]): Set<JobLike> {
   for (const job of jobs) if (!taken.has(job)) placeNamed(job, baseOf(job.name));
   for (const job of jobs) {
     if (taken.has(job)) continue;
-    const node = nodes.find(n => n.pattern && (n.pattern.test(job.name) || n.pattern.test(baseOf(job.name))));
+    const node = nodes.find((n) => n.pattern && (n.pattern.test(job.name) || n.pattern.test(baseOf(job.name))));
     if (node) place(job, node);
   }
   return taken;
@@ -40,12 +43,13 @@ function depthReader(nodes: GraphDef[]): (node: GraphDef) => number {
   const depth = new Map<string, number>();
   const visiting = new Set<string>();
   const depthOf = (node: GraphDef): number => {
-    const known = depth.get(node.key); if (known !== undefined) return known;
+    const known = depth.get(node.key);
+    if (known !== undefined) return known;
     if (visiting.has(node.key)) return 0;
     visiting.add(node.key);
     let d = 0;
     for (const need of node.needs) {
-      const other = nodes.find(n => n.key === need);
+      const other = nodes.find((n) => n.key === need);
       if (other) d = Math.max(d, depthOf(other) + 1);
     }
     visiting.delete(node.key);

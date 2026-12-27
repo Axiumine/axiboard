@@ -23,8 +23,14 @@ const ctxFor = (over = {}) => ({
 });
 
 test('the lists the model offers', () => {
-  assert.deepEqual(M.STATUS_FILTERS.map(([v]) => v), ['all', 'running', 'attention', 'stopped']);
-  assert.deepEqual(M.PIN_FILTERS.map(([v]) => v), ['all', 'pinned', 'unpinned']);
+  assert.deepEqual(
+    M.STATUS_FILTERS.map(([v]) => v),
+    ['all', 'running', 'attention', 'stopped'],
+  );
+  assert.deepEqual(
+    M.PIN_FILTERS.map(([v]) => v),
+    ['all', 'pinned', 'unpinned'],
+  );
   assert.deepEqual(M.CLIS, ['claude', 'codex', 'opencode', 'terminal']);
   assert.deepEqual(M.CLI_LABELS, { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', terminal: 'Terminal' });
   assert.deepEqual(M.DEFAULTS.sort, { by: 'activity', dir: 'desc' });
@@ -74,19 +80,25 @@ test('normalizeView keeps what it knows and defaults the rest', () => {
 
 test('sortChoices and groupChoices narrow inside a project', () => {
   assert.equal(M.sortChoices(), M.SORTS);
-  assert.deepEqual(M.sortChoices(true).find(([v]) => v === 'place'), ['place', 'Folder']);
-  assert.deepEqual(M.sortChoices(true).find(([v]) => v === 'name'), ['name', 'Name']);
-  const left = (...args) => M.GROUPS.filter(choice => !M.groupChoices(...args).includes(choice)).map(([v]) => v);
+  assert.deepEqual(
+    M.sortChoices(true).find(([v]) => v === 'place'),
+    ['place', 'Folder'],
+  );
+  assert.deepEqual(
+    M.sortChoices(true).find(([v]) => v === 'name'),
+    ['name', 'Name'],
+  );
+  const left = (...args) => M.GROUPS.filter((choice) => !M.groupChoices(...args).includes(choice)).map(([v]) => v);
   assert.deepEqual(left(), ['next'], 'offered only where the pull requests are known');
   assert.deepEqual(left(true), ['project', 'next']);
   assert.deepEqual([left(false, true), left(true, true)], [[], ['project']]);
 });
 
 test('grouped by next step: what the session does now, then its pull requests', () => {
-  const pr = state => ({ url: 'u', repo: 'o/r', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 });
+  const pr = (state) => ({ url: 'u', repo: 'o/r', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 });
   const known = { a: [pr('OPEN')], b: [pr('OPEN')], c: [pr('MERGED')] };
   const groupOf = (id, state, ctx) => M.groupOf('next', { id, state }, ctx).label;
-  const ctx = { pullRequestsOf: id => known[id] ?? [] };
+  const ctx = { pullRequestsOf: (id) => known[id] ?? [] };
   assert.deepEqual([groupOf('a', 'attention', ctx), groupOf('b', 'working', ctx), groupOf('b', 'ready', ctx), groupOf('c', 'stopped', ctx), groupOf('d', 'idle', ctx)], ['Needs you', 'Working', 'In review', 'Done', 'Idle']);
   assert.equal(groupOf('a', 'idle', {}), 'Idle', 'where the pull requests are not known');
 });
@@ -150,7 +162,10 @@ test('periods: periodOf bands, passesPeriod filters, midnight is local', () => {
   assert.equal(M.midnight(NOW, 0), new Date(2026, 8, 15).getTime());
   assert.equal(M.midnight(NOW, 1), new Date(2026, 8, 14).getTime());
   const at = (back) => M.midnight(NOW, back) + 1000;
-  assert.deepEqual([0, 1, 2, 6, 29, 30].map((b) => M.periodOf(at(b), NOW)), ['today', 'yesterday', '3d', '7d', '30d', 'older']);
+  assert.deepEqual(
+    [0, 1, 2, 6, 29, 30].map((b) => M.periodOf(at(b), NOW)),
+    ['today', 'yesterday', '3d', '7d', '30d', 'older'],
+  );
   assert.equal(M.passesPeriod(at(0), 'today', NOW), true);
   assert.equal(M.passesPeriod(at(1), 'today', NOW), false);
   assert.equal(M.passesPeriod(at(1), 'yesterday', NOW), true);
@@ -166,8 +181,10 @@ test('periods: periodOf bands, passesPeriod filters, midnight is local', () => {
 
 test('liveStateOf orders attention, working, ready, idle, stopped', () => {
   const ctx = ctxFor();
-  assert.deepEqual(['run-attn', 'run-busy', 'run-ready', 'run-idle', 'closed'].map((id) => M.liveStateOf(id, ctx)),
-    ['attention', 'working', 'ready', 'idle', 'stopped']);
+  assert.deepEqual(
+    ['run-attn', 'run-busy', 'run-ready', 'run-idle', 'closed'].map((id) => M.liveStateOf(id, ctx)),
+    ['attention', 'working', 'ready', 'idle', 'stopped'],
+  );
 });
 
 test('passesStatusAndPin and passesFilters combine every filter', () => {
@@ -197,15 +214,31 @@ test('passesStatusAndPin and passesFilters combine every filter', () => {
 });
 
 const card = (id, over = {}) => ({
-  id, session: { sessionId: id, ...(over.session || {}) }, state: 'idle', sortTime: 0, pinned: false, running: false, placeLabel: '', ...over,
+  id,
+  session: { sessionId: id, ...(over.session || {}) },
+  state: 'idle',
+  sortTime: 0,
+  pinned: false,
+  running: false,
+  placeLabel: '',
+  ...over,
 });
 
 test('sessionCard reads the live state, the pin, the time and the place label', () => {
   const ctx = ctxFor();
   const withProject = M.sessionCard({ sessionId: 'run-attn', modified: new Date(NOW).toISOString(), starred: 1, project: 'p', folder: '/x' }, ctx);
-  assert.deepEqual({ ...withProject, session: undefined }, {
-    id: 'run-attn', session: undefined, state: 'attention', sortTime: NOW, pinned: true, running: true, placeLabel: 'P-p',
-  });
+  assert.deepEqual(
+    { ...withProject, session: undefined },
+    {
+      id: 'run-attn',
+      session: undefined,
+      state: 'attention',
+      sortTime: NOW,
+      pinned: true,
+      running: true,
+      placeLabel: 'P-p',
+    },
+  );
   const inProject = M.sessionCard({ sessionId: 'a', modified: new Date(NOW).toISOString(), project: 'p', folder: '/x' }, { ...ctx, inProject: true });
   assert.equal(inProject.placeLabel, '/x');
   assert.equal(inProject.pinned, false);
@@ -219,7 +252,10 @@ test('sortCards orders by each sort, ties go by time, asc reverses', () => {
     card('b', { sortTime: 3, running: true, state: 'attention', placeLabel: 'b10', session: { sessionId: 'b', name: 'alpha', created: '2026-01-01T00:00:00Z' } }),
     card('c', { sortTime: 2, running: true, pinned: true, state: 'idle', placeLabel: 'b2', session: { sessionId: 'c', name: 'alpha', created: '2026-01-03T00:00:00Z' } }),
   ];
-  const ids = (sort) => M.sortCards(cards, sort).map((c) => c.id).join('');
+  const ids = (sort) =>
+    M.sortCards(cards, sort)
+      .map((c) => c.id)
+      .join('');
   assert.equal(ids({ by: 'activity', dir: 'desc' }), 'bca');
   assert.equal(ids({ by: 'activity', dir: 'asc' }), 'acb');
   assert.equal(ids({ by: 'priority', dir: 'desc' }), 'cba');
@@ -230,7 +266,13 @@ test('sortCards orders by each sort, ties go by time, asc reverses', () => {
   assert.equal(ids({ by: 'unknown', dir: 'desc' }), 'bca', 'an unknown sort falls back to time');
   const same = [card('x', { sortTime: 1, state: 'idle', session: { sessionId: 'x' } }), card('y', { sortTime: 2, state: 'idle', session: { sessionId: 'y' } })];
   for (const by of ['priority', 'created', 'status']) {
-    assert.equal(M.sortCards(same, { by, dir: 'desc' }).map((c) => c.id).join(''), 'yx', `${by}: a tie goes by time`);
+    assert.equal(
+      M.sortCards(same, { by, dir: 'desc' })
+        .map((c) => c.id)
+        .join(''),
+      'yx',
+      `${by}: a tie goes by time`,
+    );
   }
   assert.equal(M.sortCards(same, { by: 'status', dir: 'desc' }).length, 2);
   assert.equal(M.sortCards([card('p', { placeLabel: undefined }), card('q', { placeLabel: undefined })], { by: 'place', dir: 'desc' }).length, 2);
@@ -258,15 +300,13 @@ test('fixedGroups, lastGroupsLast and groupCards keep each order', () => {
   assert.equal(M.fixedGroups('status'), M.STATUS_BUCKETS);
   assert.equal(M.fixedGroups('pinned'), M.PINNED_BUCKETS);
   assert.equal(M.fixedGroups('folder'), null);
-  assert.deepEqual(M.lastGroupsLast([{ key: M.NO_PROJECT_KEY }, { key: 'a', last: true }, { key: 'b' }, { key: 'c' }]).map((g) => g.key),
-    ['b', 'c', M.NO_PROJECT_KEY, 'a']);
+  assert.deepEqual(
+    M.lastGroupsLast([{ key: M.NO_PROJECT_KEY }, { key: 'a', last: true }, { key: 'b' }, { key: 'c' }]).map((g) => g.key),
+    ['b', 'c', M.NO_PROJECT_KEY, 'a'],
+  );
 
   const ctx = ctxFor();
-  const cards = [
-    card('1', { state: 'stopped', pinned: false, session: { sessionId: '1', project: 'p' } }),
-    card('2', { state: 'attention', pinned: true, session: { sessionId: '2' } }),
-    card('3', { state: 'stopped', pinned: false, session: { sessionId: '3', project: 'q' } }),
-  ];
+  const cards = [card('1', { state: 'stopped', pinned: false, session: { sessionId: '1', project: 'p' } }), card('2', { state: 'attention', pinned: true, session: { sessionId: '2' } }), card('3', { state: 'stopped', pinned: false, session: { sessionId: '3', project: 'q' } })];
   const keys = (by) => M.groupCards(cards, by, ctx).map((g) => `${g.key}:${g.cards.map((c) => c.id).join('')}`);
   assert.deepEqual(keys('status'), ['attention:2', 'stopped:13'], 'the fixed order, and a group holds its cards');
   assert.deepEqual(keys('pinned'), ['pinned:2', 'others:13']);
@@ -291,13 +331,19 @@ test('buildSessionGroups lists, filters, sorts and groups, in a project too', ()
   const closed = M.buildSessionGroups(sessions, { ...M.defaults(), includeClosed: true, group: { by: 'folder' } }, ctx);
   assert.equal(closed.total, 3);
   assert.equal(closed.running, 2);
-  assert.deepEqual(closed.groups.map((g) => g.key), ['/a', '/b']);
+  assert.deepEqual(
+    closed.groups.map((g) => g.key),
+    ['/a', '/b'],
+  );
   const archived = M.buildSessionGroups(sessions, { ...M.defaults(), includeClosed: true, showArchived: true }, ctx);
   assert.equal(archived.total, 4);
 
   const searching = M.buildSessionGroups(sessions, M.defaults(), { ...ctx, searchIds: new Set(['closed-1', 'run-1']) });
   assert.equal(searching.total, 2, 'a search looks through closed ones, and keeps only its hits');
-  assert.deepEqual(searching.groups[0].cards.map((c) => c.id), ['run-1', 'closed-1']);
+  assert.deepEqual(
+    searching.groups[0].cards.map((c) => c.id),
+    ['run-1', 'closed-1'],
+  );
 
   const view = { ...M.defaults(), filters: { ...M.defaults().filters, place: { kind: 'folder', path: '/zzz' } }, group: { by: 'project' } };
   const inProject = M.buildSessionGroups(sessions.slice(0, 1), view, { ...ctx, inProject: true });

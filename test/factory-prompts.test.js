@@ -46,10 +46,7 @@ test('the judges cannot write or run anything and the builder is not told so', (
 
 test('the intake reads the item, lists the open items and the three decisions', () => {
   const text = prompts.intakePrompt(withContext({ worktree: undefined }));
-  includesAll(text, [
-    '/jobs/p1/7-add-filter/item.md', '/repos/app', 'ACCEPT', 'NEEDS-INFO', 'REJECT', 'smaller first slice', 'fewest questions',
-    'duplicates', 'risk', 'surfaces', 'rescoped', 'senior engineer', 'dependsOn', '- plan:12: Add the filter bar',
-  ]);
+  includesAll(text, ['/jobs/p1/7-add-filter/item.md', '/repos/app', 'ACCEPT', 'NEEDS-INFO', 'REJECT', 'smaller first slice', 'fewest questions', 'duplicates', 'risk', 'surfaces', 'rescoped', 'senior engineer', 'dependsOn', '- plan:12: Add the filter bar']);
   assert.ok(!text.includes('Worktree'));
 });
 
@@ -65,18 +62,29 @@ test('the intake with no open items says so, and quotes the answers of the user'
 
 test('the spec binds the intake scope and asks for checkable criteria', () => {
   const text = prompts.specPrompt(CONTEXT);
-  includesAll(text, [
-    '/jobs/p1/7-add-filter/item.md', '/jobs/p1/7-add-filter/intake.md', 'binding', '/trees/p1/7-add-filter', 'assumptions',
-    'acceptance criteria', 'only has the repository', 'touches', 'Reuse', 'test runner', 'protected path', 'numbered', 'outOfScope',
-  ]);
+  includesAll(text, ['/jobs/p1/7-add-filter/item.md', '/jobs/p1/7-add-filter/intake.md', 'binding', '/trees/p1/7-add-filter', 'assumptions', 'acceptance criteria', 'only has the repository', 'touches', 'Reuse', 'test runner', 'protected path', 'numbered', 'outOfScope']);
 });
 
 test('the builder checks the branch, runs the setup and the check command and commits in the repository style', () => {
   const text = prompts.buildPrompt(CONTEXT);
   includesAll(text, [
-    '/trees/p1/7-add-filter', 'git branch --show-current', 'job/7-add-filter', 'setup', 'npm run verify', 'acceptance criterion', 'evidence',
-    '<type>(<scope>): <subject>', '150 characters', 'Co-Authored-By', 'assistant or an AI', 'explicit paths', 'git status --porcelain',
-    'Do not push', 'BLOCKED', 'protected path', 'Round: 1',
+    '/trees/p1/7-add-filter',
+    'git branch --show-current',
+    'job/7-add-filter',
+    'setup',
+    'npm run verify',
+    'acceptance criterion',
+    'evidence',
+    '<type>(<scope>): <subject>',
+    '150 characters',
+    'Co-Authored-By',
+    'assistant or an AI',
+    'explicit paths',
+    'git status --porcelain',
+    'Do not push',
+    'BLOCKED',
+    'protected path',
+    'Round: 1',
   ]);
   assert.ok(!text.includes('This is round'));
   assert.ok(!text.includes('Feedback from the user'));
@@ -117,10 +125,7 @@ test('a free commit style asks for the log of the repository instead of a form',
 
 test('from round 2 the builder reads the gate log, the reviews and the feedback and skips the setup', () => {
   const text = prompts.buildPrompt(withContext({ round: 3, feedback: ['feedback-1.md'] }));
-  includesAll(text, [
-    'This is round 3', 'round-2/checks.md', 'round-2/review-*.md', 'CHANGES', '- /jobs/p1/7-add-filter/feedback-1.md',
-    'comes before the reviews and the spec', 'Round: 3',
-  ]);
+  includesAll(text, ['This is round 3', 'round-2/checks.md', 'round-2/review-*.md', 'CHANGES', '- /jobs/p1/7-add-filter/feedback-1.md', 'comes before the reviews and the spec', 'Round: 3']);
   assert.ok(!text.includes('run the setup'));
 });
 
@@ -146,10 +151,7 @@ test('each reviewer has the lens of its role and reads the round files', () => {
   };
   for (const [role, words] of Object.entries(lenses)) {
     const text = prompts.reviewPrompt(withContext({ role, round: 2 }));
-    includesAll(text, [
-      ...words, '/jobs/p1/7-add-filter/spec.md', '/jobs/p1/7-add-filter/build.md', '/jobs/p1/7-add-filter/round-2/diff.patch',
-      '/jobs/p1/7-add-filter/round-2/checks.md', 'npm run verify', `round-1/review-${role}.md`, 'CHANGES', 'PASS', 'notes', 'Do not ask for the checks to run again',
-    ]);
+    includesAll(text, [...words, '/jobs/p1/7-add-filter/spec.md', '/jobs/p1/7-add-filter/build.md', '/jobs/p1/7-add-filter/round-2/diff.patch', '/jobs/p1/7-add-filter/round-2/checks.md', 'npm run verify', `round-1/review-${role}.md`, 'CHANGES', 'PASS', 'notes', 'Do not ask for the checks to run again']);
   }
 });
 
@@ -171,9 +173,24 @@ test('a reviewer is told about the feedback of the user', () => {
 test('the approver approves on evidence and escalates a real decision, not out of caution', () => {
   const text = prompts.approvePrompt(withContext({ round: 2, feedback: ['feedback-1.md'] }));
   includesAll(text, [
-    'APPROVE', 'ESCALATE', 'Take each one as not done until you find the evidence', 'has met false', '/jobs/p1/7-add-filter/round-2/checks.md', '/jobs/p1/7-add-filter/round-2/diff.patch', 'every review',
-    'scope of intake', 'money, access or identity', 'deploy, CI or hosting', 'migration', 'new dependency', 'product or business decision',
-    'Do not escalate just to be safe', 'forHuman', 'kind', 'feedback-1.md', 'item.md',
+    'APPROVE',
+    'ESCALATE',
+    'Take each one as not done until you find the evidence',
+    'has met false',
+    '/jobs/p1/7-add-filter/round-2/checks.md',
+    '/jobs/p1/7-add-filter/round-2/diff.patch',
+    'every review',
+    'scope of intake',
+    'money, access or identity',
+    'deploy, CI or hosting',
+    'migration',
+    'new dependency',
+    'product or business decision',
+    'Do not escalate just to be safe',
+    'forHuman',
+    'kind',
+    'feedback-1.md',
+    'item.md',
   ]);
 });
 
@@ -232,9 +249,17 @@ test('every stage with a graph says its date, its tools and that they are bound 
   for (const fn of EVERY_PROMPT) {
     const text = fn(withContext({ graph: GRAPH }));
     includesAll(text, [
-      '## Code graph', 'indexed on 2026-12-18T09:30:00Z', 'the code before this job\'s change', 'mcp__codebase-memory-mcp__search_graph',
-      'trace_path', 'Never try to index, delete or edit a graph', 'pass no "project"', 'ask for nothing outside this repository',
-      'mcp__codebase-memory-mcp__get_code_snippet', 'mcp__codebase-memory-mcp__search_code', 'mcp__codebase-memory-mcp__query_graph',
+      '## Code graph',
+      'indexed on 2026-12-18T09:30:00Z',
+      "the code before this job's change",
+      'mcp__codebase-memory-mcp__search_graph',
+      'trace_path',
+      'Never try to index, delete or edit a graph',
+      'pass no "project"',
+      'ask for nothing outside this repository',
+      'mcp__codebase-memory-mcp__get_code_snippet',
+      'mcp__codebase-memory-mcp__search_code',
+      'mcp__codebase-memory-mcp__query_graph',
     ]);
     assert.ok(!text.includes('project "app-main"') && !text.includes('holds other projects'));
     assert.ok(!text.includes('mcp__codebase-memory-mcp__index_repository') && !text.includes('list_projects'));

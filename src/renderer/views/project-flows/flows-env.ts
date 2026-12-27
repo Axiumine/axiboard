@@ -144,26 +144,48 @@ export const pageFlowsEnv: FlowsEnv = {
   gitGraphOpenDialog: (options) => gitGraphOpenDialog(options),
   saveProjectsUi: () => projectHelpers().saveProjectsUi(),
   leaveProjectViews: () => leaveProjectViews(),
-  renderProjectList: () => { renderProjectList(); },
+  renderProjectList: () => {
+    renderProjectList();
+  },
   pollActiveSessions: () => pollActiveSessions(),
   projectSessionsAll: (project: PProject) => projectHelpers().projectSessionsAll(project),
   isSessionRunning: (sessionId) => isSessionRunning(sessionId),
-  get taskPseudoProject() { return projectHelpers().taskPseudoProject; },
+  get taskPseudoProject() {
+    return projectHelpers().taskPseudoProject;
+  },
   sessionTitle: (session) => projectHelpers().sessionTitle(session),
   pathBasename: (path) => pathBasename(path),
   shortPathLabel: (path) => shortPathLabel(path),
   lastAttachedFolder: (project: PProject) => lastAttachedFolder(project),
   projectBranchName: (project: PProject) => projectHelpers().projectBranchName(project),
-  forgetTerminalHistory: (sessionId) => { forgetTerminalHistory(sessionId); },
-  forgetPersistedTerminalSession: (sessionId) => { forgetPersistedTerminalSession(sessionId); },
-  persistTerminalSession: (session) => { persistTerminalSession(session); },
+  forgetTerminalHistory: (sessionId) => {
+    forgetTerminalHistory(sessionId);
+  },
+  forgetPersistedTerminalSession: (sessionId) => {
+    forgetPersistedTerminalSession(sessionId);
+  },
+  persistTerminalSession: (session) => {
+    persistTerminalSession(session);
+  },
   groupState: (sessions) => projectHelpers().groupState(sessions),
   currentProjectTree: () => projectHelpers().currentProjectTree(),
   schedulesForProject: (project: PProject) => schedulesForProject(project),
-  get projectsUi() { return projectsUi(); },
-  get placeholder() { return el('placeholder'); },
-  get sessionMap() { return sessionMap(); },
-  get activePtyIds() { return app.activePtyIds; },
-  get sessionBusyState() { return sessionBusyState; },
-  get PICONS() { return PICONS; },
+  get projectsUi() {
+    return projectsUi();
+  },
+  get placeholder() {
+    return el('placeholder');
+  },
+  get sessionMap() {
+    return sessionMap();
+  },
+  get activePtyIds() {
+    return app.activePtyIds;
+  },
+  get sessionBusyState() {
+    return sessionBusyState;
+  },
+  get PICONS() {
+    return PICONS;
+  },
 };

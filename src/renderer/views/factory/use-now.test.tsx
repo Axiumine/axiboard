@@ -11,7 +11,9 @@ test('reads the time at once, again at every interval, and stops when the compon
   vi.setSystemTime(1000);
   const { result, unmount } = renderHook(() => useNow(500));
   expect(result.current).toBe(1000);
-  act(() => { vi.advanceTimersByTime(500); });
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
   expect(result.current).toBe(1500);
   unmount();
   expect(vi.getTimerCount()).toBe(0);

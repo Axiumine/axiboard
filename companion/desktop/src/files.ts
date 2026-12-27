@@ -11,7 +11,10 @@ import { replaceFile } from './replace-file';
 // on this side. A folder the user picks becomes a root of its own.
 
 export function createFiles({ document, cache }: { document: string; cache: string }) {
-  const roots = new Map<string, string>([['document', document], ['cache', cache]]);
+  const roots = new Map<string, string>([
+    ['document', document],
+    ['cache', cache],
+  ]);
   // What a run before left behind: copies on their way somewhere else.
   fs.rmSync(cache, { recursive: true, force: true });
   for (const dir of [document, cache]) fs.mkdirSync(dir, { recursive: true });
@@ -41,7 +44,9 @@ export function createFiles({ document, cache }: { document: string; cache: stri
     exists: (ref: FileRef) => fs.existsSync(where(ref)),
     size: (ref: FileRef) => fs.statSync(where(ref)).size,
     list: (ref: FileRef) => fs.readdirSync(where(ref), { withFileTypes: true }).map((entry) => ({ name: entry.name, folder: entry.isDirectory() })),
-    makeFolder(ref: FileRef) { fs.mkdirSync(where(ref), { recursive: true }); },
+    makeFolder(ref: FileRef) {
+      fs.mkdirSync(where(ref), { recursive: true });
+    },
     remove(ref: FileRef) {
       // Only what the app made itself: never in a folder of the user's.
       if (ref.root !== 'document' && ref.root !== 'cache') throw new Error('Not in this folder');
@@ -78,7 +83,9 @@ export function createFiles({ document, cache }: { document: string; cache: stri
       }
     },
     /** Never over a file that is there: the app picked a free name a moment ago. */
-    async copy(from: FileRef, to: FileRef) { await fs.promises.copyFile(where(from), where(to), fs.constants.COPYFILE_EXCL); },
+    async copy(from: FileRef, to: FileRef) {
+      await fs.promises.copyFile(where(from), where(to), fs.constants.COPYFILE_EXCL);
+    },
   };
 }
 

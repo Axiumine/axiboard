@@ -15,7 +15,10 @@ const session = partly<PSession>({ sessionId: 's1' });
 const env = partly<HelpersEnv>({ sessionBusyState: new Map<string, boolean>(), sessionEventTime: () => 7, sidebarBridge: undefined, renderJsonlText: undefined });
 let row: HTMLElement;
 
-const flush = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0); });
+const flush = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,7 +51,11 @@ describe('showSessionHoverPreview', () => {
   test('an answer that comes after the pointer left is dropped, and asked for again the next time', async () => {
     const preview = createHoverPreview(env);
     const late: { answer: (value: unknown) => void } = { answer: () => undefined };
-    api.getSessionLastMessage.mockReturnValueOnce(new Promise(resolve => { late.answer = resolve; }));
+    api.getSessionLastMessage.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late.answer = resolve;
+      }),
+    );
     const shown = preview.showSessionHoverPreview(row, session);
     preview.hideSessionHoverPreview();
     late.answer({ text: 'late words' });

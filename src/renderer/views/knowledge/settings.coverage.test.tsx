@@ -24,30 +24,34 @@ const draw = async (status: KnStatus | null, proj = P) => {
   return view;
 };
 const full = (extra: Partial<KnStatus> = {}): KnStatus => ({
-  binary: BIN, client: { running: true }, settings: { enabled: true, autoRefresh: true, crossRepo: false, mode: 'fast', toolProfile: 'all' }, agents: { claude: 'global' },
-  folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false }], ...extra,
+  binary: BIN,
+  client: { running: true },
+  settings: { enabled: true, autoRefresh: true, crossRepo: false, mode: 'fast', toolProfile: 'all' },
+  agents: { claude: 'global' },
+  folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false }],
+  ...extra,
 });
 
 describe('the agents', () => {
   const rows = (agents: Record<string, string | undefined> | undefined, enabled: boolean | undefined, platform?: string) => {
     const { container } = render(<KnAgentRows {...(agents === undefined ? {} : { agents })} {...(enabled === undefined ? {} : { enabled })} {...(platform === undefined ? {} : { platform })} />);
-    return [...container.querySelectorAll('.ws-row')].map(r => [r.querySelector('.ws-row-k span')?.textContent, r.querySelector('.kn-label')?.textContent, r.querySelector('.kn-label')?.className]);
+    return [...container.querySelectorAll('.ws-row')].map((r) => [r.querySelector('.ws-row-k span')?.textContent, r.querySelector('.kn-label')?.textContent, r.querySelector('.kn-label')?.className]);
   };
 
   test('their own config, a command line of the session, nothing; the label says which', () => {
     const [claude, codex, opencode] = rows({ claude: 'global', codex: 'session', opencode: undefined }, true);
     expect(claude).toEqual(['Claude Code has codebase-memory-mcp in its own config: every session sees the graph.', 'Its own', 'kn-label']);
-    expect(codex).toEqual(['Codex has no codebase-memory-mcp of its own: Axiboard gives this project\'s sessions the server on their command line.', 'Per session', 'kn-label kn-label--muted']);
+    expect(codex).toEqual(["Codex has no codebase-memory-mcp of its own: Axiboard gives this project's sessions the server on their command line.", 'Per session', 'kn-label kn-label--muted']);
     expect(opencode).toEqual(['Needs codebase-memory-mcp.', '—', 'kn-label kn-label--muted']);
   });
 
   test('with the graph off, a session that would get the server is told it needs the graph on; OpenCode asks for its version and its shared service', () => {
-    expect(rows({ codex: 'session' }, false)[1]?.[0]).toBe('Codex has no codebase-memory-mcp of its own: with the code graph on, Axiboard gives this project\'s sessions the server.');
+    expect(rows({ codex: 'session' }, false)[1]?.[0]).toBe("Codex has no codebase-memory-mcp of its own: with the code graph on, Axiboard gives this project's sessions the server.");
     expect(rows({ opencode: 'session' }, true)[2]?.[0]).toMatch(/shared service.*Needs OpenCode 2\.4\.1 or newer\.$/);
     expect(rows({ opencode: 'session' }, false)[2]?.[0]).toMatch(/^OpenCode has no codebase-memory-mcp of its own: with the code graph on.* Needs OpenCode 2\.4\.1 or newer\.$/);
   });
 
-  test('on Windows OpenCode never gets it; the platform is the window\'s without one given', () => {
+  test("on Windows OpenCode never gets it; the platform is the window's without one given", () => {
     expect(rows({ opencode: 'session' }, true, 'win32')[2]).toEqual(['OpenCode has no codebase-memory-mcp of its own: on Windows, Axiboard does not add the server to its sessions.', '—', 'kn-label kn-label--muted']);
     expect(rows(undefined, true)[0]?.[1]).toBe('—');
     const { container } = render(<KnAgentRows />);
@@ -75,7 +79,13 @@ describe('the view', () => {
   });
 
   test('the program, from each place it can come from, and with a path or not', async () => {
-    const places: [string, string][] = [['override', 'from AXIBOARD_CBM'], ['settings', 'chosen in Axiboard'], ['agents', 'the one your agents use'], ['installed', 'installed on this computer'], ['elsewhere', '']];
+    const places: [string, string][] = [
+      ['override', 'from AXIBOARD_CBM'],
+      ['settings', 'chosen in Axiboard'],
+      ['agents', 'the one your agents use'],
+      ['installed', 'installed on this computer'],
+      ['elsewhere', ''],
+    ];
     for (const [source, text] of places) {
       const view = await draw(full({ binary: { found: { path: '/opt/cbm', version: '0.12.1', source, ok: true } } }));
       expect(view.container.querySelector('.ws-row-k span')?.textContent).toBeDefined();
@@ -85,7 +95,7 @@ describe('the view', () => {
     }
   });
 
-  test('an update is announced, with the release page the status gives or the project\'s own', async () => {
+  test("an update is announced, with the release page the status gives or the project's own", async () => {
     const open = vi.fn();
     Object.assign(window, { api: { openExternal: open, platform: 'linux' } });
     const view = await draw(full({ binary: { ...BIN, updateAvailable: true, latest: '0.13.0', releasePage: 'https://example.test/rel' } }));
@@ -106,7 +116,7 @@ describe('the view', () => {
       if (client === undefined) delete status.client;
       else status.client = client;
       const view = await draw(status);
-      const row = [...view.container.querySelectorAll('.ws-row')].find(r => r.querySelector('.ws-row-k b')?.textContent === 'Session');
+      const row = [...view.container.querySelectorAll('.ws-row')].find((r) => r.querySelector('.ws-row-k b')?.textContent === 'Session');
       view.unmount();
       return row?.querySelector('.ws-row-k span')?.textContent;
     };
@@ -117,13 +127,25 @@ describe('the view', () => {
   });
 
   test('folders: the project folder cannot be shared or deleted; one being indexed shows it; one without a graph offers to index it', async () => {
-    const proj: StateModule.KnProject = { id: 'p1', root: '/work/proj', folders: [{ path: '/work/api', mode: 'in-place' }, { path: '/work/wt', mode: 'worktree' }] };
+    const proj: StateModule.KnProject = {
+      id: 'p1',
+      root: '/work/proj',
+      folders: [
+        { path: '/work/api', mode: 'in-place' },
+        { path: '/work/wt', mode: 'worktree' },
+      ],
+    };
     h.page.selected = proj;
-    const view = await draw(full({ folders: [
-      { path: '/work/proj', mode: 'project', indexed: true, name: 'proj', index: ready('/work/proj', 'p').index },
-      { ...ready('/work/api', 'api'), mode: 'in-place', shared: true },
-      { path: '/work/wt', mode: 'worktree', indexed: false, job: { state: 'running', kind: 'index' } },
-    ] }), proj);
+    const view = await draw(
+      full({
+        folders: [
+          { path: '/work/proj', mode: 'project', indexed: true, name: 'proj', index: ready('/work/proj', 'p').index },
+          { ...ready('/work/api', 'api'), mode: 'in-place', shared: true },
+          { path: '/work/wt', mode: 'worktree', indexed: false, job: { state: 'running', kind: 'index' } },
+        ],
+      }),
+      proj,
+    );
     const folder = (path: string) => pick(view.container, `[data-kn-folder="${path}"]`);
     expect(folder('/work/proj').querySelector('[data-kn-share]')).toBeNull();
     expect(folder('/work/proj').querySelector('[data-kn-act="delete"]')).toBeNull();
@@ -144,7 +166,7 @@ describe('the view', () => {
 
 describe('what the controls do', () => {
   const saved = (view: { container: HTMLElement }) => pick(view.container, '#kn-set-saved');
-  const settings = () => h.calls.filter(c => c[0] === 'setKnowledgeSettings').map(c => c[1][1]);
+  const settings = () => h.calls.filter((c) => c[0] === 'setKnowledgeSettings').map((c) => c[1][1]);
 
   test('each switch and each choice is saved at once, and what CBM answers is the new setting; the Saved mark flashes', async () => {
     const flash = vi.spyOn(pageDeps, 'flashSaved').mockImplementation(() => undefined);
@@ -177,7 +199,9 @@ describe('what the controls do', () => {
     await settle();
     expect(settings().at(-1)).toEqual({ share: { '/work/web': true } });
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => {
+      alerts.push(String(text));
+    });
     h.answers.setKnowledgeSettings = () => ({ error: 'read-only' });
     flash.mockClear();
     fireEvent.click(pick(view.container, '#kn-set-enabled'));
@@ -209,20 +233,28 @@ describe('what the controls do', () => {
     const view = await draw(full());
     const link = pickOf(view.container, '[data-kn-act="link"]', HTMLButtonElement);
     expect(link.title).toBe('');
-    await act(async () => { link.click(); await Promise.resolve(); });
+    await act(async () => {
+      link.click();
+      await Promise.resolve();
+    });
     await settle();
     expect(redraw).toHaveBeenCalledTimes(1);
     expect(link.disabled).toBe(false);
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => {
+      alerts.push(String(text));
+    });
     h.answers.knowledgeLinkCrossRepo = () => ({ error: 'no daemon' });
-    await act(async () => { link.click(); await Promise.resolve(); });
+    await act(async () => {
+      link.click();
+      await Promise.resolve();
+    });
     await settle();
     expect(alerts).toEqual(['no daemon']);
     expect(redraw).toHaveBeenCalledTimes(1);
   });
 
-  test('the buttons of the folders and of the program call the tab\'s actions', async () => {
+  test("the buttons of the folders and of the program call the tab's actions", async () => {
     const index = vi.spyOn(StateModule, 'knIndex').mockImplementation(() => Promise.resolve());
     const indexAll = vi.spyOn(StateModule, 'knIndexAll').mockImplementation(() => Promise.resolve());
     const ignore = vi.spyOn(StateModule, 'knEditIgnore').mockImplementation(() => Promise.resolve());
@@ -245,11 +277,17 @@ describe('what the controls do', () => {
     expect(indexAll).toHaveBeenCalledTimes(1);
     fireEvent.click(pick(view.container, '[data-kn-act="pick-binary"]'));
     expect(pickBinary).toHaveBeenCalledWith(P);
-    await act(async () => { fireEvent.click(pick(view.container, '[data-kn-act="clear-binary"]')); await Promise.resolve(); });
-    await act(async () => { fireEvent.click(pick(view.container, '[data-kn-act="restart"]')); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(pick(view.container, '[data-kn-act="clear-binary"]'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      fireEvent.click(pick(view.container, '[data-kn-act="restart"]'));
+      await Promise.resolve();
+    });
     await settle();
-    expect(h.calls.find(c => c[0] === 'setKnowledgeGlobal')?.[1]).toEqual([{ binaryPath: '' }]);
-    expect(h.calls.some(c => c[0] === 'knowledgeRestart')).toBe(true);
+    expect(h.calls.find((c) => c[0] === 'setKnowledgeGlobal')?.[1]).toEqual([{ binaryPath: '' }]);
+    expect(h.calls.some((c) => c[0] === 'knowledgeRestart')).toBe(true);
     expect(redraw).toHaveBeenCalledTimes(2);
   });
 });

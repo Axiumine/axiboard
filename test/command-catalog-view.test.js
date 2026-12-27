@@ -42,7 +42,10 @@ async function setup({ sessions = {}, attention = [], busy = [], active = 's1' }
       activeSessionId: active,
     },
   });
-  env.window.setTimeout = (fn, ms) => { timers.push(ms); fn(); };
+  env.window.setTimeout = (fn, ms) => {
+    timers.push(ms);
+    fn();
+  };
   const React = require('react');
   const view = await golden.renderReact(React.createElement('div'), { env, lexical: true });
   // The app's state the palette reads (app/shell/state.ts), as the page globals above.
@@ -63,8 +66,17 @@ async function setup({ sessions = {}, attention = [], busy = [], active = 's1' }
 /** Open the palette on the session in front with these entries, `selected` picked. */
 function open(controller, { selected = 0, target = 'agent', sessionId = 's1', tab = 'commands' } = {}) {
   controller.palette = {
-    sessionId, catalog: { cli: 'claude', target, version: { session: '2.1.331' }, docs: { origin: 'bundled' }, entries: ENTRIES },
-    empty: null, tab, query: '', selected, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false,
+    sessionId,
+    catalog: { cli: 'claude', target, version: { session: '2.1.331' }, docs: { origin: 'bundled' }, entries: ENTRIES },
+    empty: null,
+    tab,
+    query: '',
+    selected,
+    cli: 'claude',
+    confirm: null,
+    anchor: null,
+    window: false,
+    pinned: false,
   };
 }
 
@@ -100,7 +112,10 @@ test('Insert types the command and a space, no Enter, and goes back to the termi
   const { controller, calls, view } = await setup({ sessions: { s1: { sessionId: 's1', runtime: 'claude' } } });
   open(controller);
   await controller.act('primary');
-  assert.deepEqual(calls, [['input', 's1', '/compact '], ['focus', 's1']]);
+  assert.deepEqual(calls, [
+    ['input', 's1', '/compact '],
+    ['focus', 's1'],
+  ]);
   assert.equal(controller.palette, null);
   await view.unmount();
 });
@@ -109,7 +124,11 @@ test('Run types the command, then Enter 80 ms later', { skip }, async () => {
   const { controller, calls, timers, view } = await setup({ sessions: { s1: { sessionId: 's1', runtime: 'claude' } } });
   open(controller);
   await controller.act('run');
-  assert.deepEqual(calls, [['input', 's1', '/compact '], ['input', 's1', '\r'], ['focus', 's1']]);
+  assert.deepEqual(calls, [
+    ['input', 's1', '/compact '],
+    ['input', 's1', '\r'],
+    ['focus', 's1'],
+  ]);
   assert.deepEqual(timers, [80]);
   await view.unmount();
 });
@@ -121,7 +140,11 @@ test('Run asks first for a command that ends the session, and runs after the ans
   assert.deepEqual(calls, []);
   assert.match(controller.palette.confirm.question, /^Run \/exit\? It ends the session/);
   await controller.act('confirm');
-  assert.deepEqual(calls, [['input', 's1', '/exit '], ['input', 's1', '\r'], ['focus', 's1']]);
+  assert.deepEqual(calls, [
+    ['input', 's1', '/exit '],
+    ['input', 's1', '\r'],
+    ['focus', 's1'],
+  ]);
   await view.unmount();
 });
 
@@ -201,7 +224,10 @@ test('pinned, the palette stays open after a pick and when the click is outside 
   open(controller);
   controller.palette.pinned = true;
   await controller.act('primary');
-  assert.deepEqual(calls, [['input', 's1', '/compact '], ['focus', 's1']]);
+  assert.deepEqual(calls, [
+    ['input', 's1', '/compact '],
+    ['focus', 's1'],
+  ]);
   assert.notEqual(controller.palette, null);
   controller.outside({ target: {} });
   assert.notEqual(controller.palette, null);
@@ -216,7 +242,10 @@ test('in a window of its own, the palette is the window: a pick, Escape or the k
   open(controller);
   controller.palette.window = true;
   await controller.act('run');
-  assert.deepEqual(calls.slice(0, 2), [['input', 's1', '/compact '], ['input', 's1', '\r']]);
+  assert.deepEqual(calls.slice(0, 2), [
+    ['input', 's1', '/compact '],
+    ['input', 's1', '\r'],
+  ]);
   controller.key({ key: 'Escape', preventDefault() {} });
   controller.outside({ target: {} });
   assert.notEqual(controller.palette, null);

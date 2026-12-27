@@ -185,7 +185,7 @@ export class TerminalRegistry {
   private entryOf(token: TerminalOwnership): PlacedTerminal | undefined {
     const byId = this.entry(token.id);
     if (byId && byId.element === token.element) return byId;
-    return [...this.sessions.values()].find(entry => entry.element === token.element);
+    return [...this.sessions.values()].find((entry) => entry.element === token.element);
   }
 }
 

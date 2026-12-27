@@ -24,11 +24,15 @@ function makeFakeDb(projectsRoot) {
   return {
     rows,
     getSetting: (key) => (key === 'global' ? { projectsRoot } : (rows.settings.get(key) ?? null)),
-    setSetting: (key, value) => { rows.settings.set(key, value); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, value);
+    },
     listProjects: () => rows.projects.map((r) => ({ ...r })),
     getProject: (id) => rows.projects.find((r) => r.id === id) || null,
     getProjectBySlug: (slug) => rows.projects.find((r) => r.slug === slug) || null,
-    insertProject: (row) => { rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 }); },
+    insertProject: (row) => {
+      rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 });
+    },
     updateProject: (id, patch) => {
       const row = rows.projects.find((r) => r.id === id);
       if (!row) return 0;
@@ -42,13 +46,18 @@ function makeFakeDb(projectsRoot) {
     upsertProjectFolder: (row) => {
       const i = rows.folders.findIndex((f) => f.projectId === row.projectId && f.path === row.path);
       const clean = { mode: 'in-place', sourcePath: null, branch: null, sortOrder: 0, ...row };
-      if (i === -1) rows.folders.push(clean); else rows.folders[i] = clean;
+      if (i === -1) rows.folders.push(clean);
+      else rows.folders[i] = clean;
     },
-    deleteProjectFolder: (projectId, p) => { rows.folders = rows.folders.filter((f) => !(f.projectId === projectId && f.path === p)); },
+    deleteProjectFolder: (projectId, p) => {
+      rows.folders = rows.folders.filter((f) => !(f.projectId === projectId && f.path === p));
+    },
     listTracks: (projectId) => rows.tracks.filter((t) => t.projectId === projectId),
     listAllTracks: () => rows.tracks.slice(),
     getTrack: (id) => rows.tracks.find((t) => t.id === id) || null,
-    insertTrack: (row) => { rows.tracks.push({ ...row }); },
+    insertTrack: (row) => {
+      rows.tracks.push({ ...row });
+    },
     updateTrack: () => 1,
     setSessionAssignment() {},
     listPlanLinks: () => [],
@@ -113,7 +122,12 @@ test('a module started with no log, no codex folder and no command environment f
   const codex = path.join(env.base, 'codex-env');
   const home = path.join(env.base, 'home');
   const saved = { CODEX_HOME: process.env.CODEX_HOME, HOME: process.env.HOME };
-  t.after(() => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
   const kind = (dir) => worktrees.worktreeKind({ isMain: false, path: dir }, env.app, { root: env.base }, null);
   fs.mkdirSync(path.join(codex, 'worktrees', 'a'), { recursive: true });
   fs.mkdirSync(path.join(home, '.codex', 'worktrees', 'b'), { recursive: true });
@@ -192,7 +206,10 @@ test('a bare repository and two repositories with one name are listed in a stead
   fs.rmSync(path.join(env.app, 'README.md'));
   const listed = await worktrees.listProjectWorktrees(env.projectId);
   const apps = listed.repositories.filter((repo) => repo.name === 'app');
-  assert.deepEqual(apps.map((repo) => path.relative(env.workspace, repo.mainPath)), ['app', path.join('other', 'app')]);
+  assert.deepEqual(
+    apps.map((repo) => path.relative(env.workspace, repo.mainPath)),
+    ['app', path.join('other', 'app')],
+  );
   const kept = listed.repositories.find((repo) => repo.mainPath === root);
   assert.deepEqual([kept.name, kept.bare, kept.worktrees[0].exists, kept.worktrees[0].dirty], ['hosted-root', true, true, null]);
   const gone = apps[0].worktrees.find((item) => item.path === wt);
@@ -220,10 +237,19 @@ test('a repository whose git folder is at the root of the disk and that git cann
   const real = childProcess.execFile;
   t.mock.method(childProcess, 'execFile', (file, args, ...rest) => {
     const done = rest.at(-1);
-    if (file === 'git' && args.includes('--git-common-dir')) { setImmediate(() => done(null, '/.git\n', '')); return { on() {}, kill() {} }; }
-    if (file === 'git' && args[0] === 'worktree' && args[1] === 'list') { setImmediate(() => done(new Error('no list'), '', 'no list')); return { on() {}, kill() {} }; }
+    if (file === 'git' && args.includes('--git-common-dir')) {
+      setImmediate(() => done(null, '/.git\n', ''));
+      return { on() {}, kill() {} };
+    }
+    if (file === 'git' && args[0] === 'worktree' && args[1] === 'list') {
+      setImmediate(() => done(new Error('no list'), '', 'no list'));
+      return { on() {}, kill() {} };
+    }
     return real(file, args, ...rest);
   });
   const listed = await worktrees.listProjectWorktrees(env.projectId);
-  assert.deepEqual(listed.repositories.map((repo) => [repo.name, repo.error]), [[path.parse(env.workspace).root, 'no list']]);
+  assert.deepEqual(
+    listed.repositories.map((repo) => [repo.name, repo.error]),
+    [[path.parse(env.workspace).root, 'no list']],
+  );
 });

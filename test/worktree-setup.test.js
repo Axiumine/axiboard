@@ -39,7 +39,12 @@ test('what is held is taken once, and let go when its launch ends, also one that
     assert.notEqual(postCreatePrefix('s', '/bin/sh', undefined, 'linux'), '');
     assert.equal(postCreatePrefix('s', '/bin/sh', undefined, 'linux'), '');
   });
-  await assert.rejects(withSetup('s', SETUP, async () => { throw new Error('no PTY'); }), /no PTY/);
+  await assert.rejects(
+    withSetup('s', SETUP, async () => {
+      throw new Error('no PTY');
+    }),
+    /no PTY/,
+  );
   assert.equal(postCreatePrefix('s', '/bin/sh', undefined, 'linux'), '');
   await withSetup('s', SETUP, async () => {});
   assert.equal(postCreatePrefix('s', '/bin/sh', undefined, 'linux'), '', 'a launch that never asked for it');
@@ -56,7 +61,9 @@ test('quotes and shell characters in the paths, the branch and the command are o
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const odd = `${dir}/a 'b' "c" $(touch ${dir}/no) \`id\`;& !x`;
   const out = await run(`printf '%s\\n' "$AXIBOARD_WORKTREE" "$AXIBOARD_MAIN_WORKTREE" "$AXIBOARD_BRANCH" 'q"u'\\''o'\nexit 0`, 'echo cli', {
-    worktreePath: odd, mainPath: `${odd}\\`, branch: "it's-$(x)!",
+    worktreePath: odd,
+    mainPath: `${odd}\\`,
+    branch: "it's-$(x)!",
   });
   assert.equal(out, `${odd}\n${odd}\\\nit's-$(x)!\nq"u'o\ncli\n`);
   assert.equal(fs.existsSync(`${dir}/no`), false);
@@ -81,12 +88,14 @@ test('a Ctrl+C stops the command and not the shell, which goes on to the CLI', p
     out += chunk;
     if (out === 'ready\n') process.kill(-child.pid, 'SIGINT');
   });
-  await new Promise((resolve) => { child.on('close', resolve); });
+  await new Promise((resolve) => {
+    child.on('close', resolve);
+  });
   assert.equal(out, 'ready\ncli 130\n');
 });
 
 test('a session with a command in front of its CLI awaits it until it is seen at work, or is launched again without one', async () => {
-  const launch = setup => withSetup('w', setup, async () => postCreatePrefix('w', '/bin/sh', undefined, 'linux'));
+  const launch = (setup) => withSetup('w', setup, async () => postCreatePrefix('w', '/bin/sh', undefined, 'linux'));
   assert.equal(awaitsPostCreate('w', false), false);
   await launch(SETUP);
   assert.equal(awaitsPostCreate('w', false), true);
@@ -113,13 +122,15 @@ async function typedWhileRunning(shell, key) {
     terminal.write(key);
   });
   const limit = setTimeout(() => terminal.kill(), 10_000);
-  await new Promise((resolve) => { terminal.onExit(resolve); });
+  await new Promise((resolve) => {
+    terminal.onExit(resolve);
+  });
   clearTimeout(limit);
   return out;
 }
 
 test('a Ctrl+Z does nothing while the command runs, and the suspend key is back for the CLI', posix, async () => {
-  for (const shell of ['/bin/sh', '/bin/bash', '/bin/zsh'].filter(file => fs.existsSync(file))) {
+  for (const shell of ['/bin/sh', '/bin/bash', '/bin/zsh'].filter((file) => fs.existsSync(file))) {
     const out = await typedWhileRunning(shell, '\x1a');
     for (const shown of [/done\r\n/, /cli 0\r\n/, /susp = \^Z/]) assert.match(out, shown, `${shell}: ${JSON.stringify(out)}`);
   }

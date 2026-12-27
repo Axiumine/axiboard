@@ -21,8 +21,7 @@ const MAX_IDS = 500;
 
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const isIds = (v: unknown): boolean => isList(v) && v.length <= MAX_IDS && v.every(isCount);
-const isStart = (v: unknown): boolean => v === undefined || v === null
-  || (typeof v === 'object' && Object.keys(v).length === 2 && isCount(fieldsOf(v).lastAt) && isCount(fieldsOf(v).id));
+const isStart = (v: unknown): boolean => v === undefined || v === null || (typeof v === 'object' && Object.keys(v).length === 2 && isCount(fieldsOf(v).lastAt) && isCount(fieldsOf(v).id));
 const isOwn = (v: unknown): boolean => v === undefined || v === null || typeof v === 'boolean';
 
 allow('get-notifications', [isBox, isStart, isOwn], { local: true });
@@ -32,7 +31,9 @@ allow('delete-notifications', [isIds], { local: true });
 allow('delete-all-notifications', [isBox, isCount, isOwn], { local: true });
 allowEvent('notifications-changed');
 
-interface Caller { device: RemoteDevice }
+interface Caller {
+  device: RemoteDevice;
+}
 type Own = boolean | null | undefined;
 
 export interface PhoneNotificationsDeps {
@@ -53,8 +54,7 @@ export function phoneNotifications({ center, takesSent }: PhoneNotificationsDeps
       return center().page(box, before, deviceOf(client, own));
     },
     'move-notifications': (client: Caller, ids: number[], to: NotificationBox): NotificationChange => center().move(ids, to, client.device.id),
-    'move-all-notifications': (client: Caller, from: NotificationBox, to: NotificationBox, ...[upTo, own]: [upTo: number, own?: Own]): NotificationChange => (
-      center().moveAll(from, to, upTo, deviceOf(client, own))),
+    'move-all-notifications': (client: Caller, from: NotificationBox, to: NotificationBox, ...[upTo, own]: [upTo: number, own?: Own]): NotificationChange => center().moveAll(from, to, upTo, deviceOf(client, own)),
     'delete-notifications': (client: Caller, ids: number[]): NotificationChange => center().remove(ids, client.device.id),
     'delete-all-notifications': (client: Caller, box: NotificationBox, upTo: number, own?: Own): NotificationChange => center().removeAll(box, upTo, deviceOf(client, own)),
   };

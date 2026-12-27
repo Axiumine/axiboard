@@ -78,7 +78,10 @@ const REAL_IO: FactoryIo = {
   statfs: (dir) => fs.promises.statfs(dir),
   exists: (file) => fs.existsSync(file),
   realpath: (file) => fs.realpathSync(file),
-  sleep: (ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }),
+  sleep: (ms) =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, ms);
+    }),
 };
 
 /**
@@ -102,7 +105,10 @@ type ProjectsOf = Pick<EngineDeps, 'projectIds' | 'projectName' | 'defaultFolder
  */
 function gitFolders(deps: FactoryWiringDeps, io: Pick<FactoryIo, 'exists'>, projectId: string): string[] {
   try {
-    return deps.projects.projectGitFolders(projectId).map((folder) => folder.path).filter((folder) => io.exists(path.join(folder, '.git')));
+    return deps.projects
+      .projectGitFolders(projectId)
+      .map((folder) => folder.path)
+      .filter((folder) => io.exists(path.join(folder, '.git')));
   } catch {
     return [];
   }
@@ -163,7 +169,11 @@ const isPlanOp = (value: unknown): value is PlanOp => isObject(value) && typeof 
 /** The ops of the plan the engine makes (it ticks items off), as the factory. */
 function planOpsOf(deps: FactoryWiringDeps): EngineDeps['planOps'] {
   return (projectId, ops) => {
-    const result = deps.projects.planTools().applyOps(projectId, ops.map(op => narrowed(op, isPlanOp, 'a change of the plan')), 'factory');
+    const result = deps.projects.planTools().applyOps(
+      projectId,
+      ops.map((op) => narrowed(op, isPlanOp, 'a change of the plan')),
+      'factory',
+    );
     return result.ok ? { ok: true, created: result.created } : { error: result.error };
   };
 }
@@ -269,8 +279,16 @@ function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => strin
 /** Claude Code and Codex behind one runner; a stage that names a provider this computer cannot run fails in plain words. */
 function agentRunnerOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): StageRunner {
   const codexDeps = {
-    run: io.runShell, home: io.home, codexHome: io.codexHome(), dataDir: deps.dataDir, gitLayoutOf: createGitLayoutOf(io), commandEnvOf: createCodexEnvOf(deps),
-    writeFile, readFile, realpath, appendLog,
+    run: io.runShell,
+    home: io.home,
+    codexHome: io.codexHome(),
+    dataDir: deps.dataDir,
+    gitLayoutOf: createGitLayoutOf(io),
+    commandEnvOf: createCodexEnvOf(deps),
+    writeFile,
+    readFile,
+    realpath,
+    appendLog,
   };
   return createAgentRunner({
     claude: async (spec) => ({ ...(await runClaudeStage(spec, { run: io.runShell, binary: parts.findClaude() ?? 'claude', appendLog, now: () => io.now().getTime() })), provider: 'claude' as const }),
@@ -392,7 +410,10 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
   const awake = createAwake(io.powerSaveBlocker);
   const engine = createFactoryEngine({ ...engineDepsOf(deps, parts, io, project), onRunning: awake });
   registerFactory(ipcMain, deps.wrappers, () => ({
-    engine, files: parts.files, projectIds: project.projectIds, openrouter: { models: parts.opencode.models, setKey: parts.opencode.setKey },
+    engine,
+    files: parts.files,
+    projectIds: project.projectIds,
+    openrouter: { models: parts.opencode.models, setKey: parts.opencode.setKey },
   }));
   followPlans(deps, engine);
   // A paired phone reaches the engine through remote-factory.ts, which checks every field it sends: it does what the tab does.

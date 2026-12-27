@@ -27,7 +27,10 @@ export const META_KEY = 'ai.opencode/sessionID';
 export const OPENCODE_ID = /^ses_[0-9A-Za-z]{1,64}$/;
 const MAX_LEVELS = 10;
 
-export interface CallerRefusal { ok: false; error: string }
+export interface CallerRefusal {
+  ok: false;
+  error: string;
+}
 export type CallerOfResult = { ok: true; callerId: string } | CallerRefusal;
 type LaunchKeyResult = { ok: true; key: string } | CallerRefusal;
 
@@ -69,7 +72,8 @@ export function createOpencodeCaller({ parentOf, folderOf, liveSession, enabledF
     const seen = new Set<string>();
     let id = openCodeId;
     for (let level = 0; ; level++) {
-      const key = launches.get(id); if (key !== undefined) return { ok: true, key };
+      const key = launches.get(id);
+      if (key !== undefined) return { ok: true, key };
       if (level === MAX_LEVELS) return refused(REFUSALS.notOurs);
       seen.add(id);
       let parent: string | null | undefined;
@@ -97,7 +101,9 @@ export function createOpencodeCaller({ parentOf, folderOf, liveSession, enabledF
   }
 
   return {
-    track(openCodeId: string, launchKey: string) { launches.set(openCodeId, launchKey); },
+    track(openCodeId: string, launchKey: string) {
+      launches.set(openCodeId, launchKey);
+    },
     rekey(fromKey: string, toKey: string) {
       for (const [id, key] of launches) if (key === fromKey) launches.set(id, toKey);
     },

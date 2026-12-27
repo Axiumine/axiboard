@@ -46,10 +46,17 @@ test('a cursor that is not a number to count from starts the messages again, and
   fs.mkdirSync(path.join(dir, 'sq', 'cursors'), { recursive: true });
   for (const junk of ['junk', '-3', '0', '1.5']) {
     fs.writeFileSync(path.join(dir, 'sq', 'cursors', 'dev1'), junk);
-    assert.deepEqual(store.unread('sq', 'dev1', { peek: true }).map((message) => message.subject), ['one', 'two'], junk);
+    assert.deepEqual(
+      store.unread('sq', 'dev1', { peek: true }).map((message) => message.subject),
+      ['one', 'two'],
+      junk,
+    );
   }
   fs.writeFileSync(path.join(dir, 'sq', 'cursors', 'dev1'), '1');
-  assert.deepEqual(store.unread('sq', 'dev1', { peek: true }).map((message) => message.subject), ['two']);
+  assert.deepEqual(
+    store.unread('sq', 'dev1', { peek: true }).map((message) => message.subject),
+    ['two'],
+  );
 });
 
 test('claims that are not a list, or are not claims, are no claims', (t) => {
@@ -67,5 +74,8 @@ test('a claim released by an absolute path needs no folder', (t) => {
   const { store } = makeStore(t);
   store.claim('sq', 'dev1', { folder: '/work', paths: ['a.js', 'b.js'], minutes: 60 });
   assert.equal(store.release('sq', 'dev1', [path.resolve('/work/a.js')]), 1);
-  assert.deepEqual(store.claims('sq').map((claim) => claim.path), [path.resolve('/work/b.js')]);
+  assert.deepEqual(
+    store.claims('sq').map((claim) => claim.path),
+    [path.resolve('/work/b.js')],
+  );
 });

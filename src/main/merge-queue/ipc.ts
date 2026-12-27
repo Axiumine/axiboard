@@ -12,12 +12,13 @@ import type { MergeQueueService } from './service';
 import { queueLog, queueSetup, queueState } from './tab-state';
 import type { SetupDeps, TabStateDeps } from './tab-state';
 
-export type QueueIpcDeps = Omit<TabStateDeps, 'service' | 'fixers'> & Omit<SetupDeps, 'service'> & {
-  fixers: Pick<Fixers, 'fixOf' | 'auto' | 'setAuto' | 'start' | 'forget'>;
-  projectIds: () => string[];
-  service: Pick<MergeQueueService, 'view' | 'repositories' | 'sharing' | 'activate' | 'deactivate' | 'pause' | 'resume' | 'retry' | 'cancel' | 'approve'>;
-  dashboards: Pick<Dashboards, 'open' | 'input' | 'resize' | 'close'>;
-};
+export type QueueIpcDeps = Omit<TabStateDeps, 'service' | 'fixers'> &
+  Omit<SetupDeps, 'service'> & {
+    fixers: Pick<Fixers, 'fixOf' | 'auto' | 'setAuto' | 'start' | 'forget'>;
+    projectIds: () => string[];
+    service: Pick<MergeQueueService, 'view' | 'repositories' | 'sharing' | 'activate' | 'deactivate' | 'pause' | 'resume' | 'retry' | 'cancel' | 'approve'>;
+    dashboards: Pick<Dashboards, 'open' | 'input' | 'resize' | 'close'>;
+  };
 
 type Ipc = Pick<IpcMainLike, 'handle' | 'on'>;
 type Handler = (event: unknown, projectId: unknown, ...args: unknown[]) => Promise<unknown>;
@@ -26,18 +27,20 @@ const LANDINGS: readonly QueueLanding[] = ['direct', 'integration', 'approve'];
 const NOT_ON = { error: 'The merge queue of this project is not on.' };
 
 /** A handler for a project the app knows. */
-const forProject = (deps: QueueIpcDeps, run: (projectId: string, ...args: unknown[]) => unknown): Handler => async (_event, projectId, ...args) => {
-  if (typeof projectId !== 'string' || !deps.projectIds().includes(projectId)) return { error: 'There is no such project.' };
-  try {
-    return await run(projectId, ...args);
-  } catch (err) {
-    return { error: messageOf(err) };
-  }
-};
+const forProject =
+  (deps: QueueIpcDeps, run: (projectId: string, ...args: unknown[]) => unknown): Handler =>
+  async (_event, projectId, ...args) => {
+    if (typeof projectId !== 'string' || !deps.projectIds().includes(projectId)) return { error: 'There is no such project.' };
+    try {
+      return await run(projectId, ...args);
+    } catch (err) {
+      return { error: messageOf(err) };
+    }
+  };
 
 function requestOf(value: unknown): MergeQueueRequest | null {
   const { repository, landing } = fieldsOf(value);
-  const known = LANDINGS.find(one => one === landing);
+  const known = LANDINGS.find((one) => one === landing);
   return typeof repository === 'string' && repository && known ? { repository, landing: known } : null;
 }
 
@@ -47,7 +50,7 @@ function entryActionOf(op: unknown, entryId: unknown): MergeQueueAction | null {
 }
 
 function approvalOf(entryIds: unknown): MergeQueueAction | null {
-  return isList(entryIds) && entryIds.every(id => typeof id === 'string') ? { op: 'approve', entryIds } : null;
+  return isList(entryIds) && entryIds.every((id) => typeof id === 'string') ? { op: 'approve', entryIds } : null;
 }
 
 function actionOf(value: unknown): MergeQueueAction | null {
@@ -85,24 +88,49 @@ function openDashboard({ service, dashboards }: QueueIpcDeps, projectId: string,
 
 function registerDashboard(ipcMain: Ipc, deps: QueueIpcDeps): void {
   const { dashboards } = deps;
-  ipcMain.handle('open-merge-queue-dashboard', forProject(deps, (projectId, size) => openDashboard(deps, projectId, size)));
-  ipcMain.on('merge-queue-dashboard-input', (_event, id, data) => { dashboards.input(id, data); });
-  ipcMain.on('resize-merge-queue-dashboard', (_event, id, size) => { dashboards.resize(id, size); });
-  ipcMain.on('close-merge-queue-dashboard', (_event, id) => { dashboards.close(id); });
+  ipcMain.handle(
+    'open-merge-queue-dashboard',
+    forProject(deps, (projectId, size) => openDashboard(deps, projectId, size)),
+  );
+  ipcMain.on('merge-queue-dashboard-input', (_event, id, data) => {
+    dashboards.input(id, data);
+  });
+  ipcMain.on('resize-merge-queue-dashboard', (_event, id, size) => {
+    dashboards.resize(id, size);
+  });
+  ipcMain.on('close-merge-queue-dashboard', (_event, id) => {
+    dashboards.close(id);
+  });
 }
 
 export function registerMergeQueue(ipcMain: Ipc, deps: QueueIpcDeps): void {
-  ipcMain.handle('get-merge-queue', forProject(deps, projectId => queueState(deps, projectId)));
-  ipcMain.handle('get-merge-queue-setup', forProject(deps, projectId => queueSetup(deps, projectId)));
-  ipcMain.handle('activate-merge-queue', forProject(deps, (projectId, request) => activate(deps, projectId, request)));
-  ipcMain.handle('deactivate-merge-queue', forProject(deps, async (projectId) => {
-    await deps.service.deactivate(projectId);
-    deps.fixers.forget(projectId);
-    return { ok: true };
-  }));
-  ipcMain.handle('merge-queue-action', forProject(deps, (projectId, action) => act(deps, projectId, action)));
-  ipcMain.handle('read-merge-queue-log', forProject(deps, (projectId, entryId) => (
-    typeof entryId === 'string' && entryId ? queueLog(deps, projectId, entryId) : { error: 'This is not an entry of the queue.' }
-  )));
+  ipcMain.handle(
+    'get-merge-queue',
+    forProject(deps, (projectId) => queueState(deps, projectId)),
+  );
+  ipcMain.handle(
+    'get-merge-queue-setup',
+    forProject(deps, (projectId) => queueSetup(deps, projectId)),
+  );
+  ipcMain.handle(
+    'activate-merge-queue',
+    forProject(deps, (projectId, request) => activate(deps, projectId, request)),
+  );
+  ipcMain.handle(
+    'deactivate-merge-queue',
+    forProject(deps, async (projectId) => {
+      await deps.service.deactivate(projectId);
+      deps.fixers.forget(projectId);
+      return { ok: true };
+    }),
+  );
+  ipcMain.handle(
+    'merge-queue-action',
+    forProject(deps, (projectId, action) => act(deps, projectId, action)),
+  );
+  ipcMain.handle(
+    'read-merge-queue-log',
+    forProject(deps, (projectId, entryId) => (typeof entryId === 'string' && entryId ? queueLog(deps, projectId, entryId) : { error: 'This is not an entry of the queue.' })),
+  );
   registerDashboard(ipcMain, deps);
 }

@@ -25,7 +25,16 @@ export function renderPlanTab(project: ShellProject, body: HTMLElement, tab: str
   // is on screen — a running session writes constantly, and blanking the tab
   // each time made the todos flicker away and took any open field with them.
   if (state.data || state.error) own.renderPlanBody(project, body, state, tab);
-  else { draws += 1; mountIsland(body, <DrawContext.Provider value={draws}><PlanLoading tab={tab} /></DrawContext.Provider>, { sync: true }); }
+  else {
+    draws += 1;
+    mountIsland(
+      body,
+      <DrawContext.Provider value={draws}>
+        <PlanLoading tab={tab} />
+      </DrawContext.Provider>,
+      { sync: true },
+    );
+  }
   const before = own.planSignature(state, tab);
   own.loadProjectPlan(project).then(() => {
     if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== tab) return;
@@ -47,13 +56,25 @@ export function renderPlanBody(project: ShellProject, body: HTMLElement, state: 
 /** The Plan tab: the phases of the plan, with its text a click away. */
 export function renderPhasesBody(project: ShellProject, body: HTMLElement, state: PlanTabState): void {
   draws += 1;
-  mountIsland(body, <DrawContext.Provider value={draws}><PhasesView project={project} state={state} redraw={() => renderPhasesBody(project, body, state)} /></DrawContext.Provider>, { sync: true });
+  mountIsland(
+    body,
+    <DrawContext.Provider value={draws}>
+      <PhasesView project={project} state={state} redraw={() => renderPhasesBody(project, body, state)} />
+    </DrawContext.Provider>,
+    { sync: true },
+  );
 }
 
 /** The Todos tab: the todos, open first, the done ones on request. */
 export function renderTodosBody(project: ShellProject, body: HTMLElement, state: PlanTabState): void {
   draws += 1;
-  mountIsland(body, <DrawContext.Provider value={draws}><TodosView project={project} state={state} redraw={() => own.renderTodosBody(project, body, state)} /></DrawContext.Provider>, { sync: true });
+  mountIsland(
+    body,
+    <DrawContext.Provider value={draws}>
+      <TodosView project={project} state={state} redraw={() => own.renderTodosBody(project, body, state)} />
+    </DrawContext.Provider>,
+    { sync: true },
+  );
 }
 
 /** Read the plan again (the metas count from the same answer) and draw the tab that shows it. */

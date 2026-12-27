@@ -26,9 +26,19 @@ const TRACKER = `# Feature plan tracker
 test('parsePlan reads level-2 headings as phases and knows which is next', () => {
   const plan = parsePlan(TRACKER);
   assert.equal(plan.total, 4);
-  assert.deepEqual(plan.phases.map(p => p.title), ['Phase 1: Groundwork', 'Phase 2: Build', 'Phase 3: Ship', 'Phase 4: Follow-ups']);
-  assert.deepEqual(plan.phases.map(p => p.done), [true, false, false, true], 'all items ticked, heading unticked, open, heading ticked');
-  assert.deepEqual(plan.phases.map(p => `${p.ticked}/${p.items.length}`), ['2/2', '1/3', '0/1', '0/0']);
+  assert.deepEqual(
+    plan.phases.map((p) => p.title),
+    ['Phase 1: Groundwork', 'Phase 2: Build', 'Phase 3: Ship', 'Phase 4: Follow-ups'],
+  );
+  assert.deepEqual(
+    plan.phases.map((p) => p.done),
+    [true, false, false, true],
+    'all items ticked, heading unticked, open, heading ticked',
+  );
+  assert.deepEqual(
+    plan.phases.map((p) => `${p.ticked}/${p.items.length}`),
+    ['2/2', '1/3', '0/1', '0/0'],
+  );
   assert.equal(plan.done, 2);
   assert.equal(plan.next.title, 'Phase 2: Build');
   assert.equal(plan.phases[1].line, 6, 'heading line is recorded for ticking');
@@ -37,7 +47,13 @@ test('parsePlan reads level-2 headings as phases and knows which is next', () =>
 
 test('parsePlan with no headings treats top-level items as phases; empty input is empty', () => {
   const plan = parsePlan('- [x] first\n- [ ] second\n  - [ ] nested\n');
-  assert.deepEqual(plan.phases.map(p => [p.title, p.done]), [['first', true], ['second', false]]);
+  assert.deepEqual(
+    plan.phases.map((p) => [p.title, p.done]),
+    [
+      ['first', true],
+      ['second', false],
+    ],
+  );
   assert.equal(plan.next.title, 'second');
   assert.deepEqual(parsePlan(''), { phases: [], done: 0, total: 0, next: null });
   assert.deepEqual(parsePlan(null).phases, []);
@@ -45,7 +61,10 @@ test('parsePlan with no headings treats top-level items as phases; empty input i
 
 test('parseTodos lists every checkbox with its line', () => {
   const items = parseTodos('# Todos\r\n\r\n- [ ] one\r\n* [x] two\r\nplain text\r\n');
-  assert.deepEqual(items, [{ line: 2, text: 'one', done: false }, { line: 3, text: 'two', done: true }]);
+  assert.deepEqual(items, [
+    { line: 2, text: 'one', done: false },
+    { line: 3, text: 'two', done: true },
+  ]);
 });
 
 test('toggleLine flips one item or heading and leaves the rest untouched', () => {
@@ -71,6 +90,6 @@ test('appendItem starts an empty file with a heading and appends a line', () => 
 test('tickedTexts diffs which items and phases got done', () => {
   const before = tickedTexts(TRACKER);
   const after = tickedTexts(toggleLine(toggleLine(TRACKER, 8, true).content, 6, true).content);
-  const newly = [...after].filter(t => !before.has(t));
+  const newly = [...after].filter((t) => !before.has(t));
   assert.deepEqual(newly.sort(), ['Phase 2: Build', 'Renderer']);
 });

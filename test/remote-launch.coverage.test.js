@@ -12,7 +12,10 @@ const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
 function build({ openResult = { ok: true }, effective = () => null, resolveScheduleLaunch } = {}) {
   const opened = [];
   const launcher = createSessionLauncher({
-    openTerminal: async (...args) => { opened.push(args); return openResult; },
+    openTerminal: async (...args) => {
+      opened.push(args);
+      return openResult;
+    },
     effectiveSettings: effective,
     sessionConfig,
     getCachedSession: () => null,
@@ -52,5 +55,5 @@ test('a schedule with no CLI named runs in Claude, with the defaults of its fold
   const options = opened[0][3];
   assert.equal(options.runtime, 'claude');
   assert.deepEqual([options.initialPrompt, options.scheduleId], ['Check the build', 'nightly']);
-  assert.equal(options.permissionMode, sessionConfig.resolveOptions('claude', {}, {}).permissionMode, 'the CLI\'s own default');
+  assert.equal(options.permissionMode, sessionConfig.resolveOptions('claude', {}, {}).permissionMode, "the CLI's own default");
 });

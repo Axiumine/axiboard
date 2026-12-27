@@ -28,11 +28,10 @@ export interface HcMessage {
 /** A part of an error with each of its texts and names cleaned, at any depth. */
 function cleanPart(part: unknown, clean: (text: string) => string): unknown {
   if (typeof part === 'string') return clean(part);
-  if (isList(part)) return part.map(inside => cleanPart(inside, clean));
+  if (isList(part)) return part.map((inside) => cleanPart(inside, clean));
   if (!isRecord(part)) return part;
   return Object.fromEntries(Object.entries(part).map(([name, value]) => [clean(name), cleanPart(value, clean)]));
 }
-
 
 /**
  * The error of an answer. It may quote a terminal's environment and labels, and
@@ -46,7 +45,8 @@ export function answerError(said: unknown, clean: (text: string) => string): HcE
     const { kind } = fieldsOf(error.data);
     if (typeof kind === 'string') answer.kind = kind;
     return answer;
-  } catch { // too deep, or a message that cannot become text
+  } catch {
+    // too deep, or a message that cannot become text
     return new Error("herdr-core's error could not be read");
   }
 }

@@ -10,7 +10,7 @@ const fs = require('node:fs');
 // the hooks in the files shared with upstream that make the tab open the page
 // instead of listing sessions.
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 
 // The panel is TypeScript now (R18a, views/overview/panel.ts and OverviewPanel.tsx): vm runs use the script that
 // stands for it (installOverviewPanel, window = the context), the assertions about its text read the modules.

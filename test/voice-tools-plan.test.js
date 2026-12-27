@@ -11,13 +11,13 @@ const { VoiceConversation } = require(srcPaths.file('src/main/voice/conversation
 const { changePlan, entriesOf, undoPlan } = require(srcPaths.file('src/main/manage/plan-undo'));
 const { entryNamed, planOf } = require(srcPaths.file('src/main/voice/tools/plan-entries'));
 
-const json = value => JSON.parse(JSON.stringify(value));
+const json = (value) => JSON.parse(JSON.stringify(value));
 function setUp(t) {
   const { world } = worldOnDisk(t);
   const app = createToolsApp({ world });
   const shape = () => {
     const { phases, todos } = app.plans.read('vela');
-    return { phases: phases.map(({ title, done, archivedAt, items }) => [title, done, Boolean(archivedAt), items.map(item => `${item.done ? 'x' : ' '} ${item.text}`)]), todos: todos.map(({ text, done }) => `${done ? 'x' : ' '} ${text}`) };
+    return { phases: phases.map(({ title, done, archivedAt, items }) => [title, done, Boolean(archivedAt), items.map((item) => `${item.done ? 'x' : ' '} ${item.text}`)]), todos: todos.map(({ text, done }) => `${done ? 'x' : ' '} ${text}`) };
   };
   const change = (...changes) => app.call('update_plan', { changes });
   /** Asked, and given a yes. */
@@ -31,17 +31,38 @@ function setUp(t) {
   const undo = () => app.world.userUndo('user:voice', app.changes.of('user:voice')[0].id);
   return { ...app, shape, change, changed, undo };
 }
-const asked = app => app.question().details.map(({ label, value }) => `${label}: ${value}`);
+const asked = (app) => app.question().details.map(({ label, value }) => `${label}: ${value}`);
 
 test('read_plan gives what is open, or what is done, and with a phase its items', async (t) => {
   const app = setUp(t);
   const { value } = await app.call('read_plan');
-  assert.deepEqual([value.phases.map(({ title, openItems }) => [title, openItems]), value.todos.map(({ text }) => text), value.howMany], [
-    [['Phase 1: Login', 1], ['Phase 2: Payments', 0]], ['Choose the logo', 'Ask for the texts'], { phases: 2, todos: 2 },
-  ]);
-  assert.deepEqual((await app.call('read_plan', { done: true })).value.phases.map(({ title }) => title), ['Setup']);
+  assert.deepEqual(
+    [value.phases.map(({ title, openItems }) => [title, openItems]), value.todos.map(({ text }) => text), value.howMany],
+    [
+      [
+        ['Phase 1: Login', 1],
+        ['Phase 2: Payments', 0],
+      ],
+      ['Choose the logo', 'Ask for the texts'],
+      { phases: 2, todos: 2 },
+    ],
+  );
+  assert.deepEqual(
+    (await app.call('read_plan', { done: true })).value.phases.map(({ title }) => title),
+    ['Setup'],
+  );
   const items = (await app.call('read_plan', { phase: 'login' })).value;
-  assert.deepEqual([items.phase, items.howMany, items.items.map(({ text, done }) => [text, done])], ['Phase 1: Login', 2, [['Draw the form', true], ['Check the password', false]]]);
+  assert.deepEqual(
+    [items.phase, items.howMany, items.items.map(({ text, done }) => [text, done])],
+    [
+      'Phase 1: Login',
+      2,
+      [
+        ['Draw the form', true],
+        ['Check the password', false],
+      ],
+    ],
+  );
   const { ref } = value.phases[0];
   assert.equal((await app.call('read_plan', { phase: ref })).value.phase, 'Phase 1: Login');
   assert.match((await app.call('read_plan', { phase: 'xyzzy' })).error, /^Nothing is called "xyzzy"/);
@@ -75,9 +96,16 @@ test('each change is read by the user as it is, before it is made', async (t) =>
 
 test('every kind of change is made on the yes, and is given back by the user', async (t) => {
   for (const change of [
-    { op: 'add_phase', text: 'Security', after: 'login' }, { op: 'add_todo', text: 'Call' }, { op: 'add_item', phase: 'payments', text: 'Card' }, { op: 'set_done', entry: 'logo' },
-    { op: 'set_text', entry: 'logo', text: 'Draw the logo' }, { op: 'delete', entry: 'login' }, { op: 'archive', entry: 'payments' }, { op: 'move', entry: 'check the password', phase: 'payments' },
-    { op: 'move', entry: 'texts', after: '' }, { op: 'move', entry: 'check the password', after: '' },
+    { op: 'add_phase', text: 'Security', after: 'login' },
+    { op: 'add_todo', text: 'Call' },
+    { op: 'add_item', phase: 'payments', text: 'Card' },
+    { op: 'set_done', entry: 'logo' },
+    { op: 'set_text', entry: 'logo', text: 'Draw the logo' },
+    { op: 'delete', entry: 'login' },
+    { op: 'archive', entry: 'payments' },
+    { op: 'move', entry: 'check the password', phase: 'payments' },
+    { op: 'move', entry: 'texts', after: '' },
+    { op: 'move', entry: 'check the password', after: '' },
   ]) {
     const app = setUp(t);
     const before = app.shape();
@@ -127,8 +155,19 @@ test('a name of several: one that is open before one that is done, and else the 
   const { error } = await app.change({ op: 'add_todo', text: 'Other' }, { op: 'set_done', entry: 'logo' });
   assert.match(error, /the user is choosing/);
   const { candidates, withChosen } = app.steps.at(-1);
-  assert.deepEqual(candidates.map(({ name, where }) => [name, where]), [['Choose the logo', 'Todo'], ['Logo of the shop', 'Todo']]);
-  assert.deepEqual(withChosen('t9'), { changes: [{ op: 'add_todo', text: 'Other' }, { op: 'set_done', entry: 't9' }] });
+  assert.deepEqual(
+    candidates.map(({ name, where }) => [name, where]),
+    [
+      ['Choose the logo', 'Todo'],
+      ['Logo of the shop', 'Todo'],
+    ],
+  );
+  assert.deepEqual(withChosen('t9'), {
+    changes: [
+      { op: 'add_todo', text: 'Other' },
+      { op: 'set_done', entry: 't9' },
+    ],
+  });
   await app.changed({ op: 'set_done', entry: candidates[0].ref });
   assert.equal((await app.change({ op: 'set_done', entry: 'logo' })).value.status, 'waiting', 'the other one is done');
   assert.match(asked(app)[1], /Logo of the shop/);
@@ -136,7 +175,10 @@ test('a name of several: one that is open before one that is done, and else the 
   // The items say which phase they are of.
   await app.changed({ op: 'add_item', phase: 'payments', text: 'Check the password again' });
   await app.change({ op: 'set_done', entry: 'check password' });
-  assert.deepEqual(app.steps.at(-1).candidates.map(({ where }) => where), ['Item of Phase 1: Login', 'Item of Phase 2: Payments']);
+  assert.deepEqual(
+    app.steps.at(-1).candidates.map(({ where }) => where),
+    ['Item of Phase 1: Login', 'Item of Phase 2: Payments'],
+  );
   assert.match((await app.call('read_plan', { phase: 'phase' })).error, /the user is choosing/);
   assert.deepEqual(app.steps.at(-1).withChosen('h1'), { done: false, phase: 'h1' });
 });
@@ -144,9 +186,15 @@ test('a name of several: one that is open before one that is done, and else the 
 test('a change that lacks what it needs is refused before anyone is asked', async (t) => {
   const app = setUp(t);
   for (const [change, why] of [
-    [{ op: 'add_phase' }, /needs "text"/], [{ op: 'add_item', text: 'x' }, /needs "phase"/], [{ op: 'set_done' }, /needs "entry"/], [{ op: 'set_text', entry: 'logo' }, /needs "text"/],
-    [{ op: 'archive', entry: 'texts' }, /^Nothing is called "texts"/], [{ op: 'explode' }, /^"changes" must be a list of 1 to 20 changes, .* entry, phase/], [{ op: 'set_done', id: 'x' }, /^"changes" must be a list of 1 to 20/],
-  ]) assert.match((await app.change(change)).error, why);
+    [{ op: 'add_phase' }, /needs "text"/],
+    [{ op: 'add_item', text: 'x' }, /needs "phase"/],
+    [{ op: 'set_done' }, /needs "entry"/],
+    [{ op: 'set_text', entry: 'logo' }, /needs "text"/],
+    [{ op: 'archive', entry: 'texts' }, /^Nothing is called "texts"/],
+    [{ op: 'explode' }, /^"changes" must be a list of 1 to 20 changes, .* entry, phase/],
+    [{ op: 'set_done', id: 'x' }, /^"changes" must be a list of 1 to 20/],
+  ])
+    assert.match((await app.change(change)).error, why);
   assert.equal(app.question(), undefined);
 });
 
@@ -183,18 +231,39 @@ test('a plan that cannot be read says so', async (t) => {
 test('a plan of another version, with what it leaves out, is read all the same', () => {
   const at = { done: false, archivedAt: null };
   const entries = entriesOf({ phases: [{ id: 'p', ...at }], todos: [{ id: 't', text: 'Logo', ...at }] });
-  assert.deepEqual(entries.map(({ kind, text }) => [kind, text]), [['phase', ''], ['todo', 'Logo']]);
-  const item = id => ({ ...entries[1], kind: 'item', id, text: 'Form', phase: 'gone' });
+  assert.deepEqual(
+    entries.map(({ kind, text }) => [kind, text]),
+    [
+      ['phase', ''],
+      ['todo', 'Logo'],
+    ],
+  );
+  const item = (id) => ({ ...entries[1], kind: 'item', id, text: 'Form', phase: 'gone' });
   const looking = { entries: [item('a'), item('b')], conversation: new VoiceConversation(() => {}), withChosen: () => ({}) };
-  assert.throws(() => entryNamed('form', ['item'], looking), ({ candidates }) => candidates.every(({ where }) => where === 'Item of ') && candidates.length === 2);
+  assert.throws(
+    () => entryNamed('form', ['item'], looking),
+    ({ candidates }) => candidates.every(({ where }) => where === 'Item of ') && candidates.length === 2,
+  );
 });
 
 test('a phase that was in the archive goes back there', async (t) => {
   const app = setUp(t);
-  const { phases: [phase] } = app.plans.read('vela');
+  const {
+    phases: [phase],
+  } = app.plans.read('vela');
   app.plans.applyOps('vela', [{ op: 'archive', id: phase.id }], null);
   // As a plan that says it again to one that is there already, and one that takes it out.
-  const change = { projectId: 'vela', ops: [{ op: 'archive', id: phase.id }, { op: 'unarchive', id: phase.id }], by: 'user:voice' };
+  const change = {
+    projectId: 'vela',
+    ops: [
+      { op: 'archive', id: phase.id },
+      { op: 'unarchive', id: phase.id },
+    ],
+    by: 'user:voice',
+  };
   const { before } = changePlan(app.plans, change);
-  assert.deepEqual(json(before).ops.map(({ op }) => op), ['archive']);
+  assert.deepEqual(
+    json(before).ops.map(({ op }) => op),
+    ['archive'],
+  );
 });

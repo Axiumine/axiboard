@@ -8,10 +8,7 @@ import { pageWindow } from '../../publish';
 /** The view's functions that were called by name:
  * gitGraphState, gitGraphSaveUiPrefs, gitGraphFocusPending, renderProjectGitGraphTab (views/project-files/files-tab.tsx), gitGraphRenderFileWindow
  * (the project window), gitGraphMarkStale, gitGraphRefreshAfterCommit (the golden scenarios). */
-export const GIT_GRAPH_VIEW_GLOBALS = [
-  'gitGraphState', 'gitGraphSaveUiPrefs', 'gitGraphFocusPending', 'renderProjectGitGraphTab', 'gitGraphRenderFileWindow',
-  'gitGraphMarkStale', 'gitGraphRefreshAfterCommit',
-] as const;
+export const GIT_GRAPH_VIEW_GLOBALS = ['gitGraphState', 'gitGraphSaveUiPrefs', 'gitGraphFocusPending', 'renderProjectGitGraphTab', 'gitGraphRenderFileWindow', 'gitGraphMarkStale', 'gitGraphRefreshAfterCommit'] as const;
 
 export function installGitGraph(target: Record<string, unknown> = pageWindow()): void {
   const from = { ...View };

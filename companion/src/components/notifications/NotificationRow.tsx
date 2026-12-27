@@ -13,10 +13,17 @@ import { colors, spacing } from '@/theme';
 type Icon = keyof typeof Ionicons.glyphMap;
 
 const KIND_ICONS: Record<NotificationKind, Icon> = {
-  attention: 'alert-circle-outline', finished: 'checkmark-circle-outline', agent: 'notifications-outline', message: 'chatbox-outline', sent: 'paper-plane-outline',
+  attention: 'alert-circle-outline',
+  finished: 'checkmark-circle-outline',
+  agent: 'notifications-outline',
+  message: 'chatbox-outline',
+  sent: 'paper-plane-outline',
 };
 const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
-  read: 'mail-open-outline', unread: 'mail-unread-outline', archived: 'archive-outline', deleted: 'trash-outline',
+  read: 'mail-open-outline',
+  unread: 'mail-unread-outline',
+  archived: 'archive-outline',
+  deleted: 'trash-outline',
 };
 
 /**
@@ -24,12 +31,7 @@ const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
  * was raised in it, what it says, when and from where. A tap opens its session, or what another device sent;
  * the buttons at its right are what its box offers.
  */
-export function NotificationRow({ item, now, onOpen, onAction }: {
-  item: UserNotification;
-  now: number;
-  onOpen: (item: UserNotification) => void;
-  onAction: (action: NotificationAction, id: number) => void;
-}) {
+export function NotificationRow({ item, now, onOpen, onAction }: { item: UserNotification; now: number; onOpen: (item: UserNotification) => void; onAction: (action: NotificationAction, id: number) => void }) {
   const unread = item.box === 'unread';
   const about = aboutText(item) || filesText(item.files ?? []);
   const when = relativeTime(new Date(item.lastAt).toISOString(), now);
@@ -37,28 +39,24 @@ export function NotificationRow({ item, now, onOpen, onAction }: {
   const color = !unread ? colors.textFaint : item.kind === 'attention' ? colors.attention : colors.accent;
   return (
     <View style={styles.row}>
-      <Pressable
-        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
-        onPress={() => onOpen(item)}
-        accessibilityRole="button"
-        accessibilityLabel={[kindLabel(item.kind), times ? `${item.count} times` : '', item.title, item.body, about, when].filter(Boolean).join(', ')}
-      >
+      <Pressable style={({ pressed }) => [styles.open, pressed && styles.pressed]} onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={[kindLabel(item.kind), times ? `${item.count} times` : '', item.title, item.body, about, when].filter(Boolean).join(', ')}>
         <NumberIcon name={KIND_ICONS[item.kind]} size={24} color={color} lit litColor={color} text={times || undefined} />
         <View style={styles.words}>
-          <Text style={[styles.title, unread && styles.unread]} numberOfLines={2}>{item.title}</Text>
-          {item.body ? <Text style={styles.body} numberOfLines={4}>{item.body}</Text> : null}
-          <Text style={styles.meta} numberOfLines={1}>{[when, about].filter(Boolean).join(' · ')}</Text>
+          <Text style={[styles.title, unread && styles.unread]} numberOfLines={2}>
+            {item.title}
+          </Text>
+          {item.body ? (
+            <Text style={styles.body} numberOfLines={4}>
+              {item.body}
+            </Text>
+          ) : null}
+          <Text style={styles.meta} numberOfLines={1}>
+            {[when, about].filter(Boolean).join(' · ')}
+          </Text>
         </View>
       </Pressable>
       {actionsFor(item.box).one.map((action) => (
-        <Pressable
-          key={action.to}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-          hitSlop={4}
-          onPress={() => onAction(action, item.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`${action.label}: ${item.title}`}
-        >
+        <Pressable key={action.to} style={({ pressed }) => [styles.action, pressed && styles.pressed]} hitSlop={4} onPress={() => onAction(action, item.id)} accessibilityRole="button" accessibilityLabel={`${action.label}: ${item.title}`}>
           <Ionicons name={ACTION_ICONS[action.to]} size={19} color={colors.textDim} />
         </Pressable>
       ))}

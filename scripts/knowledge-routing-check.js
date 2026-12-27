@@ -57,7 +57,9 @@ const SAMPLE = 5;
 /** @param {string} folder */
 function readBrief(folder) {
   for (const file of ['CLAUDE.md', 'AGENTS.md']) {
-    try { return fs.readFileSync(path.join(folder, file), 'utf8'); } catch {}
+    try {
+      return fs.readFileSync(path.join(folder, file), 'utf8');
+    } catch {}
   }
   throw new Error(`No CLAUDE.md or AGENTS.md in ${folder}`);
 }
@@ -131,7 +133,7 @@ async function countCrossLinks(client, project) {
   try {
     const schema = await client.call('get_graph_schema', { project });
     const types = Array.isArray(schema.edge_types) ? schema.edge_types : Array.isArray(schema.edge_types?.rows) ? schema.edge_types.rows : [];
-    cross = types.filter(t => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
+    cross = types.filter((t) => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
   } catch {}
   return cross;
 }
@@ -148,10 +150,13 @@ async function readGraphs(client, graphs, report) {
   /** @type {Map<string, string[]>} */
   const owners = new Map();
   for (const g of graphs) {
-    const entry = listed.find(p => p.name === g.name);
-    if (!entry) { report.graphs.push({ ...g, error: 'not in CBM' }); continue; }
+    const entry = listed.find((p) => p.name === g.name);
+    if (!entry) {
+      report.graphs.push({ ...g, error: 'not in CBM' });
+      continue;
+    }
     const root = entry.root_path;
-    const files = (await allRows(client, g.name, 'MATCH (f:File) RETURN f.file_path')).map(r => path.join(root, String(r[0])));
+    const files = (await allRows(client, g.name, 'MATCH (f:File) RETURN f.file_path')).map((r) => path.join(root, String(r[0])));
     for (const f of files) owners.set(f, [...(owners.get(f) || []), g.name]);
     const cross = await countCrossLinks(client, g.name);
     report.graphs.push({ ...g, root, files: files.length, cross });
@@ -166,7 +171,7 @@ async function readGraphs(client, graphs, report) {
  * @param {Report} report
  */
 function checkRouting(graphs, owners, report) {
-  const folders = graphs.map(g => ({ ...g, real: path.resolve(g.folder) }));
+  const folders = graphs.map((g) => ({ ...g, real: path.resolve(g.folder) }));
   for (const [file, names] of owners) {
     if (names.length > 1) report.duplicates.push({ file, graphs: names });
     // The innermost folder of the table that holds the file.
@@ -186,7 +191,11 @@ function checkModule(m, owners) {
   /** @type {Set<string>} */
   const holders = new Set();
   let count = 0;
-  for (const [file, names] of owners) if (inside(file, m.path)) { count += 1; names.forEach(n => holders.add(n)); }
+  for (const [file, names] of owners)
+    if (inside(file, m.path)) {
+      count += 1;
+      names.forEach((n) => holders.add(n));
+    }
   const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(String(m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
   return { ...m, files: count, holders: [...holders], ok };
 }
@@ -214,7 +223,7 @@ function printReport(report, graphCount, moduleCount) {
 
 /** @param {Report} report a file in two graphs or in the wrong one, or a repository inside that is not where the brief says */
 function isBad(report) {
-  return report.duplicates.length || report.misrouted.length || report.modules.some(m => !m.ok);
+  return report.duplicates.length || report.misrouted.length || report.modules.some((m) => !m.ok);
 }
 
 /** @param {string[]} [args] the command line after the script's name */
@@ -245,7 +254,10 @@ async function main(args = process.argv.slice(2)) {
 }
 
 if (require.main === module) {
-  main().catch((/** @type {Error} */ err) => { console.error(err.message); process.exit(2); });
+  main().catch((/** @type {Error} */ err) => {
+    console.error(err.message);
+    process.exit(2);
+  });
 }
 
 module.exports = { parseTable, readBrief, inside, allRows, main };

@@ -16,8 +16,11 @@ const { instructionsFor, toolsFor } = require(srcPaths.file('src/main/external/t
 const READ = ['list_projects', 'list_sessions', 'read_plan', 'read_axiboard'];
 const CONTENT = ['read_session', 'search_sessions', 'search_actions', 'read_activity', 'read_action', 'read_tasks'];
 const START = ['start_session', 'check_request', 'wait_for_sessions', 'stop_session', 'notify_user', 'list_devices', 'send_to_devices'];
-const names = spec => toolsFor(spec).map(tool => tool.name).sort();
-const ids = sessions => sessions.map(({ sessionId }) => sessionId);
+const names = (spec) =>
+  toolsFor(spec)
+    .map((tool) => tool.name)
+    .sort();
+const ids = (sessions) => sessions.map(({ sessionId }) => sessionId);
 
 test('each level has the tools of the one before, and what was said is a choice of its own', () => {
   assert.deepEqual(names({ level: 'read', readsContent: false }), [...READ].sort());
@@ -26,7 +29,7 @@ test('each level has the tools of the one before, and what was said is a choice 
   assert.deepEqual(names({ level: 'read', readsContent: true }), [...READ, ...CONTENT].sort());
 });
 
-test('every tool says what it takes, and one of the sessions\' takes no more than it does there', () => {
+test("every tool says what it takes, and one of the sessions' takes no more than it does there", () => {
   for (const tool of toolsFor({ level: 'start', readsContent: true })) {
     const { properties, required = [] } = tool.inputSchema;
     assert.ok(tool.description.length > 10 && tool.annotations, tool.name);
@@ -60,7 +63,10 @@ test('the control answers for the app of the token, as it is now', async () => {
 
 test('it sees its projects, and the others are not there', async () => {
   const app = createExternalApp();
-  assert.deepEqual((await app.use('list_projects')).map(({ name }) => name), ['App']);
+  assert.deepEqual(
+    (await app.use('list_projects')).map(({ name }) => name),
+    ['App'],
+  );
   assert.deepEqual(ids(await app.use('list_sessions', { project: 'App' })), ['lead', 'child', 'neighbour']);
   for (const project of ['Shop', 'shop', 'Nowhere']) {
     assert.equal(await app.refused('list_sessions', { project }), `No project named "${project}".`);
@@ -68,7 +74,10 @@ test('it sees its projects, and the others are not there', async () => {
   }
   assert.equal(await app.refused('read_session', { sessionId: 'stranger' }), 'There is no session with this id.');
   app.change({ everyProject: true, projectIds: [] });
-  assert.deepEqual((await app.use('list_projects')).map(({ name }) => name), ['App', 'Shop']);
+  assert.deepEqual(
+    (await app.use('list_projects')).map(({ name }) => name),
+    ['App', 'Shop'],
+  );
   assert.deepEqual(ids(await app.use('list_sessions', { project: 'Shop' })), ['stranger']);
 });
 
@@ -90,8 +99,7 @@ test('who started a session is said only when the app may know them', async () =
   const starters = { 'of-lead': 'lead', 'of-stranger': 'stranger', 'of-me': `client:${app.client.id}`, 'of-other-app': 'client:other' };
   for (const [id, launchedBy] of Object.entries(starters)) addSession(world, id, { launchedBy });
   const sessions = await app.use('list_sessions', { project: 'App' });
-  assert.deepEqual(Object.fromEntries(sessions.filter(({ sessionId }) => starters[sessionId]).map(({ sessionId, launchedBy }) => [sessionId, launchedBy])),
-    { 'of-lead': 'lead', 'of-stranger': null, 'of-me': `client:${app.client.id}`, 'of-other-app': null });
+  assert.deepEqual(Object.fromEntries(sessions.filter(({ sessionId }) => starters[sessionId]).map(({ sessionId, launchedBy }) => [sessionId, launchedBy])), { 'of-lead': 'lead', 'of-stranger': null, 'of-me': `client:${app.client.id}`, 'of-other-app': null });
 });
 
 test('without leave to read what was said, a title is one that was given', async () => {
@@ -99,7 +107,7 @@ test('without leave to read what was said, a title is one that was given', async
   addSession(world, 'untitled', { title: '' });
   world.cached.get('untitled').summary = 'the first prompt';
   addSession(world, 'named', { title: '', name: 'Parser work' });
-  const titles = async spec => Object.fromEntries((await createExternalApp(spec, { world }).use('list_sessions', { project: 'App' })).map(({ sessionId, title }) => [sessionId, title]));
+  const titles = async (spec) => Object.fromEntries((await createExternalApp(spec, { world }).use('list_sessions', { project: 'App' })).map(({ sessionId, title }) => [sessionId, title]));
   const quiet = await titles({ readsContent: false });
   assert.deepEqual([quiet.untitled, quiet.named, quiet.lead], ['Untitled', 'Parser work', 'Title of lead']);
   assert.equal((await titles({ readsContent: true })).untitled, 'the first prompt');
@@ -115,15 +123,27 @@ test('the plan: one project, all of them, and never one it does not see', async 
   const world = createWorld();
   world.plans = { app: { phases: [{ id: 'a', title: 'A', done: false }], todos: [] }, shop: { phases: [{ id: 's', title: 'S', done: false }], todos: [] } };
   const app = createExternalApp({}, { world });
-  assert.deepEqual((await app.use('read_plan', { project: 'App' })).phases.map(({ title }) => title), ['A']);
-  assert.deepEqual((await app.use('read_plan', { everyProject: true })).map(({ project }) => project.name), ['App']);
+  assert.deepEqual(
+    (await app.use('read_plan', { project: 'App' })).phases.map(({ title }) => title),
+    ['A'],
+  );
+  assert.deepEqual(
+    (await app.use('read_plan', { everyProject: true })).map(({ project }) => project.name),
+    ['App'],
+  );
   assert.match(await app.refused('read_plan', { project: 'Shop' }), /No project named "Shop"/);
   assert.match(await app.refused('read_plan'), /Name one with "project"/);
 });
 
-test('a change of the plan is under the app\'s own id, which is no session', async () => {
+test("a change of the plan is under the app's own id, which is no session", async () => {
   const changed = [];
-  const plans = { read: () => ({ ok: true, phases: [], todos: [] }), applyOps: (...args) => { changed.push(args); return { ok: true, changed: true, ids: {}, created: [], previous: {} }; } };
+  const plans = {
+    read: () => ({ ok: true, phases: [], todos: [] }),
+    applyOps: (...args) => {
+      changed.push(args);
+      return { ok: true, changed: true, ids: {}, created: [], previous: {} };
+    },
+  };
   const app = createExternalApp({ level: 'plan' }, { given: { plans } });
   await app.use('update_plan', { project: 'App', changes: [{ op: 'add_todo', text: 'Ship it' }] });
   assert.deepEqual([changed[0][0], changed[0].at(-1)], ['app', `client:${app.client.id}`]);
@@ -133,20 +153,32 @@ test('a change of the plan is under the app\'s own id, which is no session', asy
 test('how Axiboard is now: only its projects, and the words only with leave', async () => {
   const world = createWorld();
   for (const id of ['neighbour', 'stranger']) world.live.get(id).attention = true;
-  world.alerts = [{ sessionId: 'neighbour', kind: 'attention', title: 'x', body: 'Allow rm?', at: 1000 }, { sessionId: 'stranger', kind: 'attention', title: 'x', body: 'No', at: 1000 }];
+  world.alerts = [
+    { sessionId: 'neighbour', kind: 'attention', title: 'x', body: 'Allow rm?', at: 1000 },
+    { sessionId: 'stranger', kind: 'attention', title: 'x', body: 'No', at: 1000 },
+  ];
   const schedule = { every: 'day', atHour: 9, atMinute: 0, weekday: null, cron: null, enabled: true, paused: false, lastRunAt: null, cli: 'claude', trackId: null, sessionConfig: {} };
-  world.schedules = [{ ...schedule, id: 'n', name: 'Nightly', projectId: 'app', cwd: null, prompt: 'secret words' }, { ...schedule, id: 's', name: 'Shop one', projectId: 'shop', cwd: null, prompt: 'x' }];
+  world.schedules = [
+    { ...schedule, id: 'n', name: 'Nightly', projectId: 'app', cwd: null, prompt: 'secret words' },
+    { ...schedule, id: 's', name: 'Shop one', projectId: 'shop', cwd: null, prompt: 'x' },
+  ];
   const read = async (readsContent, parts) => createExternalApp({ readsContent }, { world }).use('read_axiboard', parts && { parts });
-  assert.deepEqual((await read(false)).overview.map(({ project }) => project), ['App']);
+  assert.deepEqual(
+    (await read(false)).overview.map(({ project }) => project),
+    ['App'],
+  );
   const quiet = await read(false, ['waiting', 'schedules', 'waiting']);
   assert.deepEqual(ids(quiet.waiting), ['neighbour']);
-  assert.deepEqual(quiet.schedules.map(({ name }) => name), ['Nightly']);
+  assert.deepEqual(
+    quiet.schedules.map(({ name }) => name),
+    ['Nightly'],
+  );
   assert.doesNotMatch(JSON.stringify(quiet), /Allow rm|secret words|inOtherProjects/);
   const full = await read(true, ['waiting', 'schedules', 'notifications']);
   assert.deepEqual([full.waiting[0].asks, full.schedules[0].prompt, full.notifications], ['Allow rm?', 'secret words', []]);
 });
 
-test('a session\'s folder is told unless it is nearest to a project it does not see', async () => {
+test("a session's folder is told unless it is nearest to a project it does not see", async () => {
   const world = createWorld();
   const [{ root: app }, { root: shop }] = world.projects;
   world.projects.push({ id: 'inner', name: 'Inner', root: `${app}/inner`, status: 'active' });
@@ -156,7 +188,10 @@ test('a session\'s folder is told unless it is nearest to a project it does not 
   for (const [id, folder] of Object.entries(folders)) addSession(world, id, { folder });
   const rows = await createExternalApp({}, { world }).use('list_sessions', { project: 'App' });
   const told = Object.fromEntries(rows.map(({ sessionId, folder }) => [sessionId, folder]));
-  assert.deepEqual(Object.keys(folders).map(id => told[id]), [folders.own, folders.both, folders.nobody, null, null]);
+  assert.deepEqual(
+    Object.keys(folders).map((id) => told[id]),
+    [folders.own, folders.both, folders.nobody, null, null],
+  );
 });
 
 test('the tasks that run are counted only in its projects', async () => {
@@ -164,7 +199,10 @@ test('the tasks that run are counted only in its projects', async () => {
   const [app, shop] = world.projects.filter(({ id }) => id === 'app' || id === 'shop');
   world.tasks = [app, app, shop].map(({ root }) => ({ projectPath: root, label: 'dev' }));
   const { overview } = await createExternalApp({}, { world }).use('read_axiboard', { parts: ['overview'] });
-  assert.deepEqual(overview.map(({ project, runningTasks }) => [project, runningTasks]), [['App', 2]]);
+  assert.deepEqual(
+    overview.map(({ project, runningTasks }) => [project, runningTasks]),
+    [['App', 2]],
+  );
 });
 
 test('a session that waits without saying what for is listed too', async () => {
@@ -174,12 +212,18 @@ test('a session that waits without saying what for is listed too', async () => {
   assert.deepEqual([waiting.sessionId, 'asks' in waiting], ['neighbour', false]);
 });
 
-test('the quotas: without the account\'s name, asked once a minute, and a part that fails says so alone', async () => {
+test("the quotas: without the account's name, asked once a minute, and a part that fails says so alone", async () => {
   const world = createWorld();
   const app = createExternalApp({}, { world });
   assert.deepEqual(await app.use('read_axiboard', { parts: ['overview', 'quota'] }), { overview: [{ project: 'App', projectId: 'app', openSessions: 3 }], quota: { problem: 'Axiboard could not read this now.' } });
   assert.match(String(world.errors[0]), /could not read "quota"/);
-  world.handlers['get-claude-accounts'] = { current: 'a', accounts: [{ id: 'a', label: 'me@example.com' }, { id: 'b', label: 'Work' }] };
+  world.handlers['get-claude-accounts'] = {
+    current: 'a',
+    accounts: [
+      { id: 'a', label: 'me@example.com' },
+      { id: 'b', label: 'Work' },
+    ],
+  };
   world.handlers['get-usage'] = null;
   world.handlers['get-codex-usage'] = null;
   world.asked = [];
@@ -193,7 +237,13 @@ test('the quotas: without the account\'s name, asked once a minute, and a part t
 test('an answer about the quotas that fails late does not take away a newer one', async () => {
   const quotas = new QuotaReads();
   let fail;
-  const slow = quotas.read(0, () => new Promise((_resolve, reject) => { fail = reject; }));
+  const slow = quotas.read(
+    0,
+    () =>
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+  );
   const newer = quotas.read(60_000, async () => 'newer');
   fail(new Error('late'));
   await assert.rejects(slow, /late/);
@@ -205,13 +255,29 @@ test('what was said: a session, words in it, and what the agents did', async () 
   const world = createWorld();
   world.messages.neighbour = [{ role: 'user', text: 'hello' }];
   const asked = [];
-  world.found = (query) => { asked.push(query); return [{ id: 'neighbour', text: '…hello…' }, { id: 'child' }]; };
+  world.found = (query) => {
+    asked.push(query);
+    return [{ id: 'neighbour', text: '…hello…' }, { id: 'child' }];
+  };
   const app = createExternalApp({}, { world });
   assert.deepEqual(await app.use('read_session', { sessionId: 'neighbour' }), [{ role: 'user', text: 'hello' }]);
   const found = await app.use('search_sessions', { query: ' hello ' });
-  assert.deepEqual(found.map(({ sessionId, text }) => [sessionId, text]), [['neighbour', '…hello…'], ['child', undefined]]);
+  assert.deepEqual(
+    found.map(({ sessionId, text }) => [sessionId, text]),
+    [
+      ['neighbour', '…hello…'],
+      ['child', undefined],
+    ],
+  );
   await app.use('search_sessions', { query: 'hello', project: 'App' });
-  assert.deepEqual(asked.map(({ query, sessionIds }) => [query, sessionIds]), [['hello', ['lead', 'child', 'neighbour']], ['hello', ['lead', 'child', 'neighbour']]], 'only among those it may read');
+  assert.deepEqual(
+    asked.map(({ query, sessionIds }) => [query, sessionIds]),
+    [
+      ['hello', ['lead', 'child', 'neighbour']],
+      ['hello', ['lead', 'child', 'neighbour']],
+    ],
+    'only among those it may read',
+  );
   assert.match(await app.refused('search_sessions', { query: '  a  ' }), /3 to 200 characters/);
   assert.equal(await app.refused('search_actions'), 'Name a "project" or a "sessionId".');
   assert.equal(await app.refused('read_activity'), 'Name a "project" or a "sessionId".');
@@ -224,7 +290,17 @@ test('what was said: a session, words in it, and what the agents did', async () 
 test('a notification has the name of the app, and a title', async () => {
   const sent = [];
   const answers = [{ id: 1 }, { error: 'Too many.' }];
-  const app = createExternalApp({}, { given: { notify: (...args) => { sent.push(args); return answers.shift(); } } });
+  const app = createExternalApp(
+    {},
+    {
+      given: {
+        notify: (...args) => {
+          sent.push(args);
+          return answers.shift();
+        },
+      },
+    },
+  );
   assert.deepEqual(await app.use('notify_user', { title: ' Build \n done ', message: ' All green ' }), { notified: true });
   assert.deepEqual(sent, [[`client:${app.client.id}`, { kind: 'agent', title: 'Build done', body: 'All green' }]]);
   assert.equal(await app.refused('notify_user', { title: 'Again' }), 'Too many.');
@@ -240,7 +316,16 @@ test('the log says who called what, never with what', async () => {
 });
 
 test('a wrong argument, and a fault of the app, are refused in words', async () => {
-  const app = createExternalApp({}, { given: { readTail: async () => { throw new Error('disk'); } } });
+  const app = createExternalApp(
+    {},
+    {
+      given: {
+        readTail: async () => {
+          throw new Error('disk');
+        },
+      },
+    },
+  );
   assert.match(await app.refused('list_sessions', { project: 5 }), /"project"/);
   const error = await app.refused('read_session', { sessionId: 'lead' });
   assert.doesNotMatch(error, /disk/);

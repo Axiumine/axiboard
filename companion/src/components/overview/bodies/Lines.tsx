@@ -23,7 +23,12 @@ export function Lines({ lines, title, height, width }: LinesProps) {
     <Whole title={title} text={lines.map(({ text }) => text).join('\n')} isCut={needed > most}>
       <CardText style={styles.text} numberOfLines={most}>
         {/* The lines of a text have no name of their own, and may repeat. */}
-        {lines.map(({ text, strong }, index) => <Fragment key={index}>{index ? '\n' : ''}<CardText style={strong ? styles.strong : null}>{text}</CardText></Fragment>)}
+        {lines.map(({ text, strong }, index) => (
+          <Fragment key={index}>
+            {index ? '\n' : ''}
+            <CardText style={strong ? styles.strong : null}>{text}</CardText>
+          </Fragment>
+        ))}
       </CardText>
     </Whole>
   );

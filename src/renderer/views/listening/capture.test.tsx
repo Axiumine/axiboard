@@ -7,7 +7,9 @@ import { Capture } from './capture';
 
 class FakeTrack extends EventTarget {
   isStopped = false;
-  stop() { this.isStopped = true; }
+  stop() {
+    this.isStopped = true;
+  }
 }
 
 /** The microphones that are connected, by their names, and what the page asked of them. */
@@ -16,7 +18,7 @@ function setUp(names = ['Built-in', 'USB']) {
   const asked: (string | undefined)[] = [];
   const tracks: FakeTrack[] = [];
   const media = Object.assign(new EventTarget(), {
-    enumerateDevices: () => Promise.resolve([partly<MediaDeviceInfo>({ kind: 'videoinput', label: 'USB', deviceId: 'camera' }), ...devices.names.map(label => partly<MediaDeviceInfo>({ kind: 'audioinput', label, deviceId: `id of ${label}` }))]),
+    enumerateDevices: () => Promise.resolve([partly<MediaDeviceInfo>({ kind: 'videoinput', label: 'USB', deviceId: 'camera' }), ...devices.names.map((label) => partly<MediaDeviceInfo>({ kind: 'audioinput', label, deviceId: `id of ${label}` }))]),
     getUserMedia: vi.fn(({ audio }: { audio: { deviceId?: { exact: string } } }) => {
       asked.push(audio.deviceId?.exact);
       if (devices.refusal) return Promise.reject(new DOMException('no', devices.refusal));
@@ -35,21 +37,47 @@ function setUp(names = ['Built-in', 'USB']) {
       if (reading.why) throw reading.why;
       reading.count += 1;
       reading.onSamples = onSamples;
-      return () => { reading.count -= 1; };
+      return () => {
+        reading.count -= 1;
+      };
     },
-    onSamples: (samples) => { heard.push(samples); },
-    onLost: (why) => { lost.push(why); },
-    onDevicesChanged: () => { changes += 1; },
+    onSamples: (samples) => {
+      heard.push(samples);
+    },
+    onLost: (why) => {
+      lost.push(why);
+    },
+    onDevicesChanged: () => {
+      changes += 1;
+    },
   });
-  return { capture, devices, media, asked, tracks, reading, heard, lost, changes: () => changes, plug: () => { media.dispatchEvent(new Event('devicechange')); } };
+  return {
+    capture,
+    devices,
+    media,
+    asked,
+    tracks,
+    reading,
+    heard,
+    lost,
+    changes: () => changes,
+    plug: () => {
+      media.dispatchEvent(new Event('devicechange'));
+    },
+  };
 }
 
-const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+const settled = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 const open = (name = '') => ({ isWanted: true, name });
 const CLOSED = { isWanted: false, name: '' };
 
 describe('the microphone', () => {
-  beforeEach(() => { vi.restoreAllMocks(); });
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
 
   test('opens when it is wanted, gives its audio, and is let go when it is not', async () => {
     const { capture, asked, tracks, reading, heard } = setUp();
@@ -65,7 +93,7 @@ describe('the microphone', () => {
     expect([tracks[0]?.isStopped, reading.count]).toEqual([true, 0]);
   });
 
-  test('the one the user chose opens, and the system\'s when that is not connected', async () => {
+  test("the one the user chose opens, and the system's when that is not connected", async () => {
     const { capture, asked, tracks, devices, plug, changes } = setUp();
     await capture.set(open('USB'));
     expect(asked).toEqual(['id of USB']);
@@ -108,7 +136,11 @@ describe('the microphone', () => {
   });
 
   test('why it does not open is told', async () => {
-    for (const [name, why] of [['NotAllowedError', 'denied'], ['NotFoundError', 'missing'], ['NotReadableError', 'failed']] as const) {
+    for (const [name, why] of [
+      ['NotAllowedError', 'denied'],
+      ['NotFoundError', 'missing'],
+      ['NotReadableError', 'failed'],
+    ] as const) {
       const { capture, devices, lost, reading } = setUp();
       devices.refusal = name;
       await capture.set(open());

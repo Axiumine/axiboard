@@ -51,20 +51,10 @@ function readVersion(bin: string, exec: ExecFn): Version | null {
 /** Where herdr-core's own installer puts it on this computer, in the order to try (the override comes before these). */
 function installedHcPaths({ windows, home, localAppData }: { windows: boolean; home: string; localAppData: string | undefined }): string[] {
   if (!windows) {
-    return [
-      join(home, '.local', 'bin', 'herdr-core'),
-      join(home, '.local', 'bin', 'hc'),
-      '/opt/homebrew/bin/herdr-core',
-      '/opt/homebrew/bin/hc',
-      '/usr/local/bin/herdr-core',
-      '/usr/local/bin/hc',
-    ];
+    return [join(home, '.local', 'bin', 'herdr-core'), join(home, '.local', 'bin', 'hc'), '/opt/homebrew/bin/herdr-core', '/opt/homebrew/bin/hc', '/usr/local/bin/herdr-core', '/usr/local/bin/hc'];
   }
   if (!localAppData) return [];
-  return [
-    join(localAppData, 'Programs', 'herdr-core', 'herdr-core.exe'),
-    join(localAppData, 'Programs', 'herdr-core', 'hc.exe'),
-  ];
+  return [join(localAppData, 'Programs', 'herdr-core', 'herdr-core.exe'), join(localAppData, 'Programs', 'herdr-core', 'hc.exe')];
 }
 
 /** The shipped program copied to `copy`, through a temporary name, with what it loads from beside it on Windows. */
@@ -93,7 +83,16 @@ interface LocateOptions {
 }
 
 /** The options of locateHc, with this computer's values for those left out. */
-function withDefaults({ home = homedir(), resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath, userDataDir, override = process.env.AXIBOARD_HC, exec = execFileSync, fsImpl = { existsSync, mkdirSync, copyFileSync, chmodSync, renameSync, cpSync }, platform = process.platform, localAppData = process.env.LOCALAPPDATA }: LocateOptions) {
+function withDefaults({
+  home = homedir(),
+  resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath,
+  userDataDir,
+  override = process.env.AXIBOARD_HC,
+  exec = execFileSync,
+  fsImpl = { existsSync, mkdirSync, copyFileSync, chmodSync, renameSync, cpSync },
+  platform = process.platform,
+  localAppData = process.env.LOCALAPPDATA,
+}: LocateOptions) {
   return { home, resourcesPath, userDataDir, override, exec, fsImpl, windows: platform === 'win32', localAppData };
 }
 
@@ -138,7 +137,6 @@ function findBundled({ resourcesPath, userDataDir, windows, exec, fsImpl }: Reso
 export function locateHc(options: LocateOptions = {}): HcLocation | null {
   const resolved = withDefaults(options);
   const { home, override, windows, localAppData } = resolved;
-  const candidates = [override, ...installedHcPaths({ windows, home, localAppData })]
-    .filter((candidate): candidate is string => Boolean(candidate));
+  const candidates = [override, ...installedHcPaths({ windows, home, localAppData })].filter((candidate): candidate is string => Boolean(candidate));
   return findInstalled(candidates, resolved) ?? findBundled(resolved);
 }

@@ -24,7 +24,8 @@ describe('the run bar', () => {
     expect(runChips(facts({}))).toEqual([]);
     expect(runChips(facts({ paused: true }))).toEqual([{ key: 'paused', label: 'Paused' }]);
     expect(runChips(facts({ paused: true, pausedWhy: 'Paused by Stop all.', quota }))).toEqual([
-      { key: 'paused', label: 'Paused', title: 'Paused by Stop all.', why: 'Paused by Stop all.' }, { key: 'quota', label: 'Paused: quota' },
+      { key: 'paused', label: 'Paused', title: 'Paused by Stop all.', why: 'Paused by Stop all.' },
+      { key: 'quota', label: 'Paused: quota' },
     ]);
     expect(runChips(facts({ quota: { ...quota, pausedBy: 'unreadable' } }))).toEqual([{ key: 'quota', label: 'Paused: quota unreadable' }]);
     expect(runChips(facts({ waitingFor: 'budget' })).map(({ key, label }) => [key, label])).toEqual([['budget', 'Day cap reached']]);
@@ -32,7 +33,16 @@ describe('the run bar', () => {
   });
 
   test('says in a few words what holds the factory back first, else how many jobs run', () => {
-    expect(runHeadline([{ key: 'paused', label: 'Paused' }, { key: 'machine', label: 'Waiting for CPU or memory' }], 2, 3)).toBe('Paused');
+    expect(
+      runHeadline(
+        [
+          { key: 'paused', label: 'Paused' },
+          { key: 'machine', label: 'Waiting for CPU or memory' },
+        ],
+        2,
+        3,
+      ),
+    ).toBe('Paused');
     expect([runHeadline([], 2, 3), runHeadline([], 0, 3)]).toEqual(['Running 2 of 3', 'Idle']);
   });
 });
@@ -40,7 +50,13 @@ describe('the run bar', () => {
 describe('the buttons of the run bar', () => {
   test('say the same on every screen', () => {
     expect(RUN_TEXT).toEqual({
-      queue: 'Run the queue', one: 'Run one item...', pause: 'Pause', resume: 'Resume', stopAll: 'Stop all', stopQuestion: 'Stop every running job?', autonomy: 'Autonomy',
+      queue: 'Run the queue',
+      one: 'Run one item...',
+      pause: 'Pause',
+      resume: 'Resume',
+      stopAll: 'Stop all',
+      stopQuestion: 'Stop every running job?',
+      autonomy: 'Autonomy',
     });
     expect(OPEN_APP_NOTE).toBe('Works only while Axiboard is open.');
   });

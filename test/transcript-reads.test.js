@@ -25,12 +25,23 @@ class FakeWorker extends EventEmitter {
     if (this.refused) throw this.refused;
     this.posted.push(message);
   }
-  ref() { this.unrefed = false; }
-  unref() { this.unrefed = true; }
-  terminate() { this.terminated = true; return Promise.resolve(0); }
+  ref() {
+    this.unrefed = false;
+  }
+  unref() {
+    this.unrefed = true;
+  }
+  terminate() {
+    this.terminated = true;
+    return Promise.resolve(0);
+  }
   /** The worker answers the read it was asked. */
-  answer(result, index = this.posted.length - 1) { this.emit('message', { id: this.posted[index].id, result }); }
-  fail(error, index = this.posted.length - 1) { this.emit('message', { id: this.posted[index].id, error }); }
+  answer(result, index = this.posted.length - 1) {
+    this.emit('message', { id: this.posted[index].id, result });
+  }
+  fail(error, index = this.posted.length - 1) {
+    this.emit('message', { id: this.posted[index].id, error });
+  }
 }
 
 function setup(t, options = {}) {
@@ -38,13 +49,16 @@ function setup(t, options = {}) {
   const real = workerThreads.Worker;
   workerThreads.Worker = FakeWorker;
   const reads = createTranscriptReads(options);
-  t.after(() => { reads.close(); workerThreads.Worker = real; });
+  t.after(() => {
+    reads.close();
+    workerThreads.Worker = real;
+  });
   return { reads, worker: (n = 0) => FakeWorker.instances[n] };
 }
 
 const row = { runtime: 'claude', sessionId: 's1', folder: '-work-app', sessionFile: '/work/s1.jsonl' };
 
-test('each read is a message to the worker with the read, the session\'s row and what it needs, and its answer is the result', async (t) => {
+test("each read is a message to the worker with the read, the session's row and what it needs, and its answer is the result", async (t) => {
   const { reads, worker } = setup(t);
   const since = reads.since(row, 12);
   assert.equal(worker().file.endsWith('read-conversation.ts') || worker().file.endsWith('read-conversation.js'), true);

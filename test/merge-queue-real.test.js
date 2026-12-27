@@ -31,7 +31,9 @@ function repository(t) {
   fs.mkdirSync(home);
   // The engine runs git itself too, with the environment of the process.
   const before = { ...process.env };
-  t.after(() => { process.env = before; });
+  t.after(() => {
+    process.env = before;
+  });
   Object.assign(process.env, { AXIBOARD_GIT_MQ: found, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(home, '.gitconfig') });
   const env = { ...process.env };
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the git of the computer that runs the test
@@ -57,7 +59,7 @@ function repository(t) {
   return { repo, commit, git, work, engine: createGitMqEngine({ run: createRunner({ env, graceMs: 500 }) }) };
 }
 
-const by = session => ({ owner: 'agent', session: `axiboard://session/${session}` });
+const by = (session) => ({ owner: 'agent', session: `axiboard://session/${session}` });
 
 test('the whole round with the real program', { skip, timeout: 120000 }, async (t) => {
   const { engine, repo, commit, git, work } = repository(t);
@@ -73,7 +75,14 @@ test('the whole round with the real program', { skip, timeout: 120000 }, async (
   const again = await engine.submit(good, by('s1'));
   const second = await engine.submit(bad, by('s2'));
   const waiting = (await engine.status(repo)).entries;
-  assert.deepEqual(waiting.map(entry => [entry.state, entry.submittedBy]), [['queued', 'agent'], ['queued', 'agent'], ['queued', 'agent']]);
+  assert.deepEqual(
+    waiting.map((entry) => [entry.state, entry.submittedBy]),
+    [
+      ['queued', 'agent'],
+      ['queued', 'agent'],
+      ['queued', 'agent'],
+    ],
+  );
   assert.deepEqual(await engine.pause(repo), { paused: true });
   assert.equal((await engine.drain(repo)).paused, true);
   assert.deepEqual(await engine.resume(repo), { paused: false });
@@ -101,7 +110,7 @@ test('the whole round with the real program', { skip, timeout: 120000 }, async (
   assert.ok(synced.behindBefore > 0);
   assert.equal(synced.headCommit, synced.targetCommit);
   assert.ok(fs.existsSync(path.join(repo, 'more')));
-  const kinds = new Set((await engine.events(repo)).map(event => event.kind));
+  const kinds = new Set((await engine.events(repo)).map((event) => event.kind));
   for (const kind of ['submitted', 'landed', 'rejected', 'claimed', 'retried', 'cancelled']) assert.ok(kinds.has(kind), kind);
 });
 
@@ -115,7 +124,10 @@ test('a conflict is solved with a merge of the target and sent again', { skip, t
   const late = work('late', 'a', 'late\n');
   await engine.submit(left, by('s1'));
   const { id, overlaps } = await engine.submit(right, by('s2'));
-  assert.deepEqual(overlaps.map(row => row.files), [['a']]);
+  assert.deepEqual(
+    overlaps.map((row) => row.files),
+    [['a']],
+  );
   assert.deepEqual((await engine.drain(repo)).rejected, [id]);
   await assert.rejects(engine.submit(late, by('s3')), { code: 'preflight-conflict', files: ['a'] });
 
@@ -143,6 +155,8 @@ test('a drain that is stopped ends its check too', { skip, timeout: 120000 }, as
   await assert.rejects(engine.drain(repo), { code: 'busy' });
   controller.abort();
   await drain;
-  const orphans = execFileSync('/bin/ps', ['-A', '-o', 'command='], { encoding: 'utf8' }).split('\n').filter(line => line === 'sleep 29.37');
+  const orphans = execFileSync('/bin/ps', ['-A', '-o', 'command='], { encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => line === 'sleep 29.37');
   assert.equal(orphans.length, 0);
 });

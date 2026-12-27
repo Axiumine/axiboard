@@ -10,7 +10,7 @@
 // The inputs are repo-tabs.golden.scenarios.ts.
 // Run: npx vitest run src/renderer/views/worktrees/repo-tabs
 /// <reference types="node" />
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { createElement as h, useState } from 'react';
 import fs from 'node:fs';
@@ -24,7 +24,8 @@ import type { Sel } from './repo-tabs.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
-
+import { boxesOf, clickAll, makeHandlers } from '../../../../testing/golden/r7/repo-tabs-clicks';
+import type { Calls, Driven, Handlers, ToggleResult } from '../../../../testing/golden/r7/repo-tabs-clicks';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY = path.join(import.meta.dirname, '../../legacy');
@@ -44,7 +45,6 @@ function check(name: string, legacyOut: (() => unknown) | null, twinOut: () => u
   golden.matchGolden(name, actual, { dir: GOLDENS });
 }
 
-interface Handlers { onOnly?: (repo: RepoTabRepo) => void; onToggle?: (repo: RepoTabRepo) => boolean | void }
 interface Legacy {
   gitRepoColors(project: RepoColorProject | null | undefined, repos: readonly RepoTabRepo[] | null | undefined): Record<string, string>;
   gitRepoTabLabel(repo: RepoTabRepo): string;
@@ -115,7 +115,10 @@ describe('pure helpers equal the legacy ones', () => {
   test('gitRepoTabLabel', () => {
     const run = (h: Pick<Legacy, 'gitRepoTabLabel'>) => {
       const out: Record<string, string> = {};
-      for (const [rn, repos] of Object.entries(REPO_SETS)) (repos || []).forEach((repo, i) => { out[`${rn} / ${i}`] = h.gitRepoTabLabel(repo); });
+      for (const [rn, repos] of Object.entries(REPO_SETS))
+        (repos || []).forEach((repo, i) => {
+          out[`${rn} / ${i}`] = h.gitRepoTabLabel(repo);
+        });
       return out;
     };
     check('repo-tabs-labels', legacySide(run), () => run(twin));
@@ -152,11 +155,12 @@ describe('pure helpers equal the legacy ones', () => {
 
   test('gitSetRepoSelection', () => {
     const selections: Partial<RepoSelection>[] = [{}, { primary: null, paths: [] }, { primary: '/a', paths: ['/a', '/b'] }, { primary: '/a' }, { paths: ['/z'] }];
-    const run = (h: Pick<Legacy, 'gitSetRepoSelection'>) => selections.map((selection) => {
-      const state: RepoSelectionState = { selectedRepo: 'x', selectedRepos: ['x'] };
-      h.gitSetRepoSelection(state, selection);
-      return state;
-    });
+    const run = (h: Pick<Legacy, 'gitSetRepoSelection'>) =>
+      selections.map((selection) => {
+        const state: RepoSelectionState = { selectedRepo: 'x', selectedRepos: ['x'] };
+        h.gitSetRepoSelection(state, selection);
+        return state;
+      });
     check('repo-tabs-set-selection', legacySide(run), () => run(twin));
   });
 
@@ -170,8 +174,10 @@ describe('pure helpers equal the legacy ones', () => {
             const only = clone(state);
             const toggle = clone(state);
             out[`${sn} / ${rn} / ${repo.path}`] = {
-              only: h.gitRepoSelectOnly(only, repos, repo), onlyState: only,
-              toggle: h.gitRepoToggle(toggle, repos, repo), toggleState: toggle,
+              only: h.gitRepoSelectOnly(only, repos, repo),
+              onlyState: only,
+              toggle: h.gitRepoToggle(toggle, repos, repo),
+              toggleState: toggle,
             };
           }
         }
@@ -242,17 +248,6 @@ describe('RepoTabs renders the legacy markup', () => {
 
 // ---- Interactions ----
 
-interface Calls { only: RepoTabRepo[]; toggle: RepoTabRepo[]; parentClicks: number }
-type ToggleResult = boolean | undefined | 'absent';
-
-function makeHandlers(toggleResult: ToggleResult, calls: Calls): Handlers {
-  const handlers: Handlers = { onOnly: vi.fn((repo: RepoTabRepo) => { calls.only.push(repo); }) };
-  if (toggleResult !== 'absent') handlers.onToggle = vi.fn((repo: RepoTabRepo) => { calls.toggle.push(repo); return toggleResult; });
-  return handlers;
-}
-
-interface Driven { calls: Calls; boxes: boolean[]; html: string }
-
 /** Clicks every name, then every checkbox, in the legacy markup wired by gitWireRepoTabs (`api`: the legacy functions, or the twin's). */
 function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, toggleResult: ToggleResult, order: 'names' | 'boxes', api: Pick<Legacy, 'gitRepoTabsHtml' | 'gitWireRepoTabs'> = ref): Driven {
   const host = document.createElement('div');
@@ -260,7 +255,9 @@ function driveLegacy(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, t
   host.appendChild(container);
   document.body.appendChild(host);
   const calls: Calls = { only: [], toggle: [], parentClicks: 0 };
-  host.addEventListener('click', () => { calls.parentClicks++; });
+  host.addEventListener('click', () => {
+    calls.parentClicks++;
+  });
   container.innerHTML = api.gitRepoTabsHtml(repos, selection, opts);
   api.gitWireRepoTabs(container, repos, makeHandlers(toggleResult, calls));
   clickAll(container, order);
@@ -275,7 +272,9 @@ function driveReact(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, to
   host.appendChild(container);
   document.body.appendChild(host);
   const calls: Calls = { only: [], toggle: [], parentClicks: 0 };
-  host.addEventListener('click', () => { calls.parentClicks++; });
+  host.addEventListener('click', () => {
+    calls.parentClicks++;
+  });
   const handlers = makeHandlers(toggleResult, calls);
   const { unmount } = render(h(RepoTabs, { repos, selection, ...opts, ...handlers }), { container });
   clickAll(container, order);
@@ -285,22 +284,15 @@ function driveReact(repos: RepoTabRepo[], selection: Sel, opts: RepoTabsOpts, to
   return out;
 }
 
-function clickAll(container: Element, order: 'names' | 'boxes'): void {
-  const names = () => container.querySelectorAll<HTMLElement>('.gg-repo-name');
-  const boxes = () => container.querySelectorAll<HTMLElement>('.gg-repo-check');
-  const sequence = order === 'names' ? [names, boxes] : [boxes, names];
-  for (const group of sequence) {
-    for (const el of Array.from(group())) act(() => { el.click(); });
-  }
-}
-
-const boxesOf = (container: Element): boolean[] => Array.from(container.querySelectorAll<HTMLInputElement>('.gg-repo-check')).map((box) => box.checked);
-
 describe('gitWireRepoTabs', () => {
   test('calls the handlers of the name and the checkbox clicked, and puts a refused box back', () => {
     const run = (api: Pick<Legacy, 'gitRepoTabsHtml' | 'gitWireRepoTabs'>) => {
       const out: Record<string, unknown> = {};
-      const sets: [string, RepoTabRepo[]][] = [['two', must(REPO_SETS.two)], ['four', must(REPO_SETS.four)], ['escaping', must(REPO_SETS.escaping)]];
+      const sets: [string, RepoTabRepo[]][] = [
+        ['two', must(REPO_SETS.two)],
+        ['four', must(REPO_SETS.four)],
+        ['escaping', must(REPO_SETS.escaping)],
+      ];
       for (const [rn, repos] of sets) {
         for (const sn of ['one', 'two', 'all']) {
           for (const on of ['multiFalse', 'multi', 'multiColors']) {
@@ -308,8 +300,10 @@ describe('gitWireRepoTabs', () => {
               for (const order of ['names', 'boxes'] as const) {
                 const got = driveLegacy(repos, SELECTIONS[sn], OPTS[on] || {}, result, order, api);
                 out[`${rn} / ${sn} / ${on} / toggle ${String(result)} / ${order} first`] = {
-                  only: got.calls.only.map((repo) => repo.path), toggle: got.calls.toggle.map((repo) => repo.path),
-                  parentClicks: got.calls.parentClicks, boxes: got.boxes,
+                  only: got.calls.only.map((repo) => repo.path),
+                  toggle: got.calls.toggle.map((repo) => repo.path),
+                  parentClicks: got.calls.parentClicks,
+                  boxes: got.boxes,
                 };
               }
             }
@@ -380,7 +374,10 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
   test('handlers are optional', () => {
     const repos = must(REPO_SETS.three);
     const { container, unmount } = render(h(RepoTabs, { repos, selection: SELECTIONS.one, multi: true }));
-    for (const el of Array.from(container.querySelectorAll<HTMLElement>('.gg-repo-name, .gg-repo-check'))) act(() => { el.click(); });
+    for (const el of Array.from(container.querySelectorAll<HTMLElement>('.gg-repo-name, .gg-repo-check')))
+      act(() => {
+        el.click();
+      });
     expect(boxesOf(container)).toEqual([true, false, false]);
     unmount();
   });
@@ -391,7 +388,16 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
 describe('the tabs in a view that keeps the selection', () => {
   const repos = must(REPO_SETS.four);
   const steps: ['name' | 'box', number][] = [
-    ['box', 1], ['box', 2], ['box', 0], ['box', 1], ['box', 2], ['name', 3], ['box', 0], ['name', 0], ['name', 0], ['box', 3],
+    ['box', 1],
+    ['box', 2],
+    ['box', 0],
+    ['box', 1],
+    ['box', 2],
+    ['name', 3],
+    ['box', 0],
+    ['name', 0],
+    ['name', 0],
+    ['box', 3],
   ];
 
   function legacyFlow(multi: boolean, api: Legacy = ref): string[] {
@@ -402,8 +408,14 @@ describe('the tabs in a view that keeps the selection', () => {
     const draw = (): void => {
       container.innerHTML = api.gitRepoTabsHtml(repos, api.gitRepoSelectionOf(state, repos), { multi, colors });
       api.gitWireRepoTabs(container, repos, {
-        onOnly: (repo) => { if (api.gitRepoSelectOnly(state, repos, repo)) draw(); },
-        onToggle: (repo) => { const changed = api.gitRepoToggle(state, repos, repo); if (changed) draw(); return changed; },
+        onOnly: (repo) => {
+          if (api.gitRepoSelectOnly(state, repos, repo)) draw();
+        },
+        onToggle: (repo) => {
+          const changed = api.gitRepoToggle(state, repos, repo);
+          if (changed) draw();
+          return changed;
+        },
       });
     };
     draw();
@@ -428,15 +440,24 @@ describe('the tabs in a view that keeps the selection', () => {
         selection: twin.gitRepoSelectionOf(state, repos),
         multi,
         colors,
-        onOnly: (repo: RepoTabRepo) => { if (twin.gitRepoSelectOnly(state, repos, repo)) redraw(); },
-        onToggle: (repo: RepoTabRepo) => { const changed = twin.gitRepoToggle(state, repos, repo); if (changed) redraw(); return changed; },
+        onOnly: (repo: RepoTabRepo) => {
+          if (twin.gitRepoSelectOnly(state, repos, repo)) redraw();
+        },
+        onToggle: (repo: RepoTabRepo) => {
+          const changed = twin.gitRepoToggle(state, repos, repo);
+          if (changed) redraw();
+          return changed;
+        },
       });
     }
     const { container, unmount } = render(h(View));
     const shots = [golden.normalizeHtml(container, { inner: true })];
     for (const [kind, index] of steps) {
       const el = container.querySelectorAll<HTMLElement>(kind === 'box' ? '.gg-repo-check' : '.gg-repo-name')[index];
-      if (el) act(() => { el.click(); });
+      if (el)
+        act(() => {
+          el.click();
+        });
       shots.push(golden.normalizeHtml(container, { inner: true }));
     }
     unmount();
@@ -446,13 +467,21 @@ describe('the tabs in a view that keeps the selection', () => {
   test('with checkboxes: every step gives the same tabs', () => {
     const actual = reactFlow(true);
     expect(actual).toEqual(legacyFlow(true));
-    check('repo-tabs-flow-multi', legacySide(h => ({ shots: legacyFlow(true, h) })), () => ({ shots: actual }));
+    check(
+      'repo-tabs-flow-multi',
+      legacySide((h) => ({ shots: legacyFlow(true, h) })),
+      () => ({ shots: actual }),
+    );
     expect(new Set(actual).size).toBeGreaterThan(4);
   });
 
   test('without checkboxes: every step gives the same tabs', () => {
     const actual = reactFlow(false);
     expect(actual).toEqual(legacyFlow(false));
-    check('repo-tabs-flow-single', legacySide(h => ({ shots: legacyFlow(false, h) })), () => ({ shots: actual }));
+    check(
+      'repo-tabs-flow-single',
+      legacySide((h) => ({ shots: legacyFlow(false, h) })),
+      () => ({ shots: actual }),
+    );
   });
 });

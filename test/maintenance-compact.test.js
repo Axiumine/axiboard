@@ -8,7 +8,8 @@ const { test } = require('node:test');
 const { file, underElectron: run } = require('../testing/electron-db');
 
 /** Runs `script` with the modules of the compaction, and texts to fill the search index with. */
-const underElectron = script => run(`
+const underElectron = (script) =>
+  run(`
   const compacting = require(${file('src/main/maintenance/compact')});
   const { SessionIndexer } = require(${file('session-indexer')});
   const { FactoryStore } = require(${file('src/main/factory/store')});
@@ -27,7 +28,8 @@ const underElectron = script => run(`
 
 test('the database', { concurrency: 3 }, async (t) => {
   await Promise.all([
-    t.test('it shrinks on the disk, and what it holds is as it was', () => underElectron(`
+    t.test('it shrinks on the disk, and what it holds is as it was', () =>
+      underElectron(`
       fill(6);
       const factory = new FactoryStore(database, { now: () => new Date(0) });
       for (let i = 0; i < 30; i++) factory.addEvent('p', 'j', 'k', i);
@@ -51,8 +53,10 @@ test('the database', { concurrency: 3 }, async (t) => {
       assert.equal(space.parts[0].part, 'search');
       assert.equal(space.parts.reduce((sum, { bytes }) => sum + bytes, 0), after, 'every page is counted once');
       assert.throws(() => compacting.compact(database, () => after * 2), /The disk needs \\d+ MB free to compact the database/);
-    `)),
-    t.test('the worker does it between its other jobs, and says when it was stopped', () => underElectron(`
+    `),
+    ),
+    t.test('the worker does it between its other jobs, and says when it was stopped', () =>
+      underElectron(`
       fill(4);
       const errors = [];
       let turns = 0;
@@ -68,8 +72,10 @@ test('the database', { concurrency: 3 }, async (t) => {
       const waiting = indexer.maintain({ kind: 'compact' });
       await indexer.close();
       assert.deepEqual(await waiting, { error: 'Indexer closed' });
-    `)),
-    t.test('the merge goes a step at a time and leaves the search whole; the quit compacts what is empty', () => underElectron(`
+    `),
+    ),
+    t.test('the merge goes a step at a time and leaves the search whole; the quit compacts what is empty', () =>
+      underElectron(`
       fill(8);
       const before = compacting.spaceOf(database);
       let rests = 0;
@@ -90,6 +96,7 @@ test('the database', { concurrency: 3 }, async (t) => {
       assert.equal(closed, 1);
       assert.match(logged[0], /compacted in \\d+ ms/);
       assert.ok(fs.statSync(DB).size < 40 * compacting.MB, size + ' -> ' + fs.statSync(DB).size);
-    `)),
+    `),
+    ),
   ]);
 });

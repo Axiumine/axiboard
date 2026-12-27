@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-control-mcp.ts: who calls, by its token, and cancelling a call.
 const srcPaths = require('../testing/paths');
-const {
-  test, NOT_OPEN, TOOLS_OFF, request, toolCall, cancelOf, toolResult, until, connect, rawMessage, post, assertRefused, FOLDER, startApp, captureServers,
-} = require('./helpers/session-control-mcp-rig');
+const { test, NOT_OPEN, TOOLS_OFF, request, toolCall, cancelOf, toolResult, until, connect, rawMessage, post, assertRefused, FOLDER, startApp, captureServers } = require('./helpers/session-control-mcp-rig');
 const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { inspect } = require('node:util');
@@ -14,7 +12,7 @@ const CANCELLED = 'The call was cancelled.';
 
 test('each token acts only as its own session, whatever else the request says', async () => {
   const app = await startApp();
-  const [one, two] = ['s1', 's2'].map(id => app.open(id));
+  const [one, two] = ['s1', 's2'].map((id) => app.open(id));
   assert.deepEqual([await app.callerOf(one), await app.callerOf(two)], ['s1', 's2']);
 
   const hash = app.row('s2').controlTokenHash;
@@ -30,7 +28,10 @@ test('each token acts only as its own session, whatever else the request says', 
   const headers = { 'Mcp-Session-Id': 's2', 'X-Session-Id': 's2', 'X-Caller-Id': 's2', Cookie: `token=${two}`, 'Proxy-Authorization': `Bearer ${two}` };
   const { json } = await post(app.port, message, { token: one, headers });
   assert.equal(json.id, 's2');
-  assert.deepEqual(JSON.parse(json.result.content[0].text).map(session => session.sessionId), ['s1']);
+  assert.deepEqual(
+    JSON.parse(json.result.content[0].text).map((session) => session.sessionId),
+    ['s1'],
+  );
   // Neither the id of a session nor its stored hash is a token.
   for (const token of ['s2', hash]) assert.equal((await post(app.port, message, { token })).status, 401);
 });
@@ -103,7 +104,10 @@ async function halfSent(app, message, token) {
   connection.write(text.slice(0, -1));
   return {
     connection,
-    finish() { connection.write(text.slice(-1)); return connection.answer(); },
+    finish() {
+      connection.write(text.slice(-1));
+      return connection.answer();
+    },
   };
 }
 
@@ -111,7 +115,10 @@ test('what changes while a body arrives counts: another id, another session on t
   const asked = [];
   const app = await startApp();
   const { resolve } = app.tokens;
-  app.tokens.resolve = (token) => { asked.push(token); return resolve(token); };
+  app.tokens.resolve = (token) => {
+    asked.push(token);
+    return resolve(token);
+  };
   const slow = async (token) => {
     asked.length = 0;
     const sent = await halfSent(app, toolCall(1, 'list_sessions'), token);
@@ -124,7 +131,10 @@ test('what changes while a body arrives counts: another id, another session on t
   app.move('first', 'second');
   app.open('first');
   let answer = await sent.finish();
-  assert.deepEqual(JSON.parse(JSON.parse(answer.body).result.content[0].text).map(s => s.sessionId), ['second']);
+  assert.deepEqual(
+    JSON.parse(JSON.parse(answer.body).result.content[0].text).map((s) => s.sessionId),
+    ['second'],
+  );
 
   sent = await slow(token);
   app.foldersOff.add(FOLDER);
@@ -154,13 +164,21 @@ const startOne = (id, prompt) => toolCall(id, 'start_session', { prompt });
 
 // Each resolves once the call has been told to stop.
 const CANCELS = {
-  'its connection closes': async (_app, call) => { call.connection.socket.destroy(); },
-  'its connection is reset': async (_app, call) => { call.connection.socket.resetAndDestroy(); },
-  'its client stops sending': async (_app, call) => { call.connection.socket.end(); },
+  'its connection closes': async (_app, call) => {
+    call.connection.socket.destroy();
+  },
+  'its connection is reset': async (_app, call) => {
+    call.connection.socket.resetAndDestroy();
+  },
+  'its client stops sending': async (_app, call) => {
+    call.connection.socket.end();
+  },
   'its session cancels it': async (app, _call, token, id) => {
     assert.equal((await post(app.port, cancelOf(id), { token })).status, 202);
   },
-  'the server stops': async (app) => { await app.server.stop(); },
+  'the server stops': async (app) => {
+    await app.server.stop();
+  },
 };
 
 for (const [how, cancel] of Object.entries(CANCELS)) {
@@ -195,7 +213,10 @@ for (const [how, cancel] of Object.entries(CANCELS)) {
     if (how === 'its session cancels it') assert.deepEqual(await second.answer(), toolResult('next', CANCELLED, true));
     if (how !== 'the server stops') assert.deepEqual(await first.answer(), toolResult(1, 'It did not start.', true));
     await delay(0);
-    assert.deepEqual(app.launches.map(spec => spec.initialPrompt), ['Task:\nThe first one']);
+    assert.deepEqual(
+      app.launches.map((spec) => spec.initialPrompt),
+      ['Task:\nThe first one'],
+    );
     assert.deepEqual(app.log.entries, []);
   });
 }
@@ -209,8 +230,11 @@ test('a call that was behind another one on its connection stops too when that c
   const calls = [];
   for (const id of [1, 2, 3]) calls.push(await startCall(app, token, waitFor(id), connection));
   connection.socket.destroy();
-  await until(() => calls.every(call => call.signal.aborted) && app.timers.size === 0, 'all three stop');
-  assert.ok(calls.every(call => call.signal.aborted), 'all three stopped');
+  await until(() => calls.every((call) => call.signal.aborted) && app.timers.size === 0, 'all three stop');
+  assert.ok(
+    calls.every((call) => call.signal.aborted),
+    'all three stopped',
+  );
 });
 
 test("a session cannot cancel another one's call, also after one of them changes id", async () => {
@@ -246,8 +270,8 @@ test('a cancellation names one id, with its type', async () => {
   app.open('other');
   const ids = [1, '1', 0, '', '0', 'a'];
   const calls = [];
-  for (const id of ids) calls.push({ id, ...await startCall(app, token, waitFor(id)) });
-  const aborted = () => calls.filter(call => call.signal.aborted).map(call => call.id);
+  for (const id of ids) calls.push({ id, ...(await startCall(app, token, waitFor(id))) });
+  const aborted = () => calls.filter((call) => call.signal.aborted).map((call) => call.id);
 
   for (const none of [undefined, null, true, [1], { id: 1 }, 2, '2', 'A']) await post(app.port, cancelOf(none), { token });
   const notCancellations = [{ ...cancelOf(1), id: 99 }, { ...cancelOf(1), jsonrpc: '1.0' }, [cancelOf(1)], { ...cancelOf(1), method: 'cancel' }];
@@ -258,9 +282,13 @@ test('a cancellation names one id, with its type', async () => {
   for (const id of ['1', 0, '']) {
     await post(app.port, cancelOf(id), { token });
     expected.push(id);
-    assert.deepEqual(aborted(), ids.filter(one => expected.includes(one)), inspect(id));
+    assert.deepEqual(
+      aborted(),
+      ids.filter((one) => expected.includes(one)),
+      inspect(id),
+    );
   }
-  for (const call of calls.filter(one => expected.includes(one.id))) {
+  for (const call of calls.filter((one) => expected.includes(one.id))) {
     assert.deepEqual(await call.answer(), toolResult(call.id, CANCELLED, true));
   }
   assert.equal(app.timers.size, 3, 'the others still wait');
@@ -272,12 +300,8 @@ test('when an id is used twice, each call has its own signal, and one cancellati
   const token = app.open('s1');
   app.open('other');
   app.open('third');
-  const [a, b, c] = [
-    await startCall(app, token, waitFor(5, 'other')),
-    await startCall(app, token, waitFor(5, 'third')),
-    await startCall(app, token, waitFor(5, 'third')),
-  ];
-  assert.equal(new Set([a, b, c].map(call => call.signal)).size, 3);
+  const [a, b, c] = [await startCall(app, token, waitFor(5, 'other')), await startCall(app, token, waitFor(5, 'third')), await startCall(app, token, waitFor(5, 'third'))];
+  assert.equal(new Set([a, b, c].map((call) => call.signal)).size, 3);
   app.exit('other');
   const ended = await a.answer();
   assert.deepEqual(JSON.parse(ended.result.content[0].text).done, [{ sessionId: 'other', state: 'exited' }]);
@@ -285,9 +309,15 @@ test('when an id is used twice, each call has its own signal, and one cancellati
   b.connection.socket.destroy();
   await until(() => b.signal.aborted, 'the second one stops');
   const d = await startCall(app, token, waitFor(5, 'third'));
-  assert.deepEqual([a, b, c, d].map(call => call.signal.aborted), [false, true, false, false]);
+  assert.deepEqual(
+    [a, b, c, d].map((call) => call.signal.aborted),
+    [false, true, false, false],
+  );
   await post(app.port, cancelOf(5), { token });
-  assert.deepEqual([a, b, c, d].map(call => call.signal.aborted), [false, true, true, true]);
+  assert.deepEqual(
+    [a, b, c, d].map((call) => call.signal.aborted),
+    [false, true, true, true],
+  );
   for (const call of [c, d]) assert.deepEqual(await call.answer(), toolResult(5, CANCELLED, true));
 });
 
@@ -295,12 +325,14 @@ test('nothing is kept once a call ends, however it ends', async (t) => {
   const servers = captureServers(t);
   const sockets = [];
   const app = await startApp();
-  servers[0].on('connection', (socket) => { sockets.push(socket); });
+  servers[0].on('connection', (socket) => {
+    sockets.push(socket);
+  });
   app.squad('s1', 'other');
   const token = app.open('s1');
   app.open('other');
   const connection = connect(app.port);
-  const listeners = () => ['close', 'error', 'end', 'data'].map(name => sockets[0].listenerCount(name));
+  const listeners = () => ['close', 'error', 'end', 'data'].map((name) => sockets[0].listenerCount(name));
 
   const ended = [];
   const run = async (message) => {
@@ -313,7 +345,9 @@ test('nothing is kept once a call ends, however it ends', async (t) => {
   for (let i = 0; i < 12; i++) await run(toolCall(1, 'list_sessions'));
   await run(toolCall(1, 'no_such_tool')); // refused
   await run(toolCall(1, 'wait_for_sessions', { sessionIds: ['stranger'] }));
-  app.readTail = async () => { throw new Error('unreadable'); };
+  app.readTail = async () => {
+    throw new Error('unreadable');
+  };
   await run(toolCall(1, 'read_session', { sessionId: 'other' })); // fails
   assert.deepEqual(listeners(), before, 'nothing piles up on a connection that is used again');
 
@@ -328,7 +362,10 @@ test('nothing is kept once a call ends, however it ends', async (t) => {
   connection.socket.destroy();
   await until(() => sockets[0].destroyed, 'the server sees it close');
   await app.server.stop();
-  assert.deepEqual(ended.filter(signal => signal.aborted), []);
+  assert.deepEqual(
+    ended.filter((signal) => signal.aborted),
+    [],
+  );
 });
 
 test('a call that is cancelled after the server starts again is not one of before', async () => {

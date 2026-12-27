@@ -18,11 +18,11 @@ function Levels({ rows, onPick }: { rows: readonly LevelRow[]; onPick: (row: Lev
   return (
     <>
       {rows.map((row) => (
-        <Pressable
-          key={row.value} onPress={() => onPick(row)} style={({ pressed }) => [styles.level, pressed && styles.pressed]}
-          accessibilityRole="button" accessibilityState={{ selected: row.current }}
-        >
-          <Text style={styles.name}>{row.label}{row.current ? '  ✓' : ''}</Text>
+        <Pressable key={row.value} onPress={() => onPick(row)} style={({ pressed }) => [styles.level, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ selected: row.current }}>
+          <Text style={styles.name}>
+            {row.label}
+            {row.current ? '  ✓' : ''}
+          </Text>
           <Text style={styles.description}>{row.description}</Text>
         </Pressable>
       ))}
@@ -46,12 +46,35 @@ function Confirmation({ project, from, to, marked, onClose }: { project: Project
   };
   return (
     <FactoryEnableSheet
-      title={change.title} intro={change.intro} points={change.points} extras={change.extras} error={error} closeLabel={changed ? 'Close' : 'Cancel'}
-      typed={change.typed ? { name: project.name, value: typed, onChange: setTyped } : undefined} onClose={onClose}
-      actions={changed ? [] : [
-        { label: 'Apply', disabled: !ready, onPress: () => { void apply(false); } },
-        { label: choice.label, disabled: !ready || choice.disabled, hint: choice.hint, onPress: () => { void apply(true); } },
-      ]}
+      title={change.title}
+      intro={change.intro}
+      points={change.points}
+      extras={change.extras}
+      error={error}
+      closeLabel={changed ? 'Close' : 'Cancel'}
+      typed={change.typed ? { name: project.name, value: typed, onChange: setTyped } : undefined}
+      onClose={onClose}
+      actions={
+        changed
+          ? []
+          : [
+              {
+                label: 'Apply',
+                disabled: !ready,
+                onPress: () => {
+                  void apply(false);
+                },
+              },
+              {
+                label: choice.label,
+                disabled: !ready || choice.disabled,
+                hint: choice.hint,
+                onPress: () => {
+                  void apply(true);
+                },
+              },
+            ]
+      }
     />
   );
 }
@@ -76,7 +99,9 @@ export function FactoryAutonomy({ project, view, marked }: { project: Project; v
         </View>
         <Text style={styles.chevron}>›</Text>
       </Pressable>
-      <Sheet visible={choosing} title={RUN_TEXT.autonomy} onClose={() => setChoosing(false)}><Levels rows={rows} onPick={pick} /></Sheet>
+      <Sheet visible={choosing} title={RUN_TEXT.autonomy} onClose={() => setChoosing(false)}>
+        <Levels rows={rows} onPick={pick} />
+      </Sheet>
       {target ? <Confirmation project={project} from={target.from} to={target.to} marked={marked} onClose={() => setTarget(null)} /> : null}
     </>
   );

@@ -94,7 +94,18 @@ class PhoneDictations {
     if (last && last.client !== client && now - last.heardAt < STILL_LISTENS_MS) throw new Error(IN_ANOTHER_WINDOW);
     if (last) this.end(last);
     const dictation: Dictation = {
-      id, client, startedAt: now, heardAt: now, next: 0, early: new Map(), came: 0, samples: 0, isWriting: false, isPartial: false, failure: null, limit: undefined,
+      id,
+      client,
+      startedAt: now,
+      heardAt: now,
+      next: 0,
+      early: new Map(),
+      came: 0,
+      samples: 0,
+      isWriting: false,
+      isPartial: false,
+      failure: null,
+      limit: undefined,
       microphone: this.speech.open({
         mode: 'dictation',
         onEvent: (event) => {
@@ -139,7 +150,7 @@ class PhoneDictations {
     const written = await dictation.microphone.close().then(
       (text) => ({ text }),
       // Only why, and nothing of the engine's own error.
-      (err: unknown) => ({ failure: err instanceof SpeechError ? err.code : 'engine-failed' as const }),
+      (err: unknown) => ({ failure: err instanceof SpeechError ? err.code : ('engine-failed' as const) }),
     );
     this.forget(dictation);
     if ('failure' in written) throw new Error(FAILURES[written.failure]);
@@ -174,7 +185,9 @@ class PhoneDictations {
 
   private endAfter(dictation: Dictation, ms: number): void {
     clearTimeout(dictation.limit);
-    dictation.limit = setTimeout(() => { this.end(dictation); }, ms);
+    dictation.limit = setTimeout(() => {
+      this.end(dictation);
+    }, ms);
   }
 
   private end(dictation: Dictation): void {
@@ -195,9 +208,27 @@ export function offerDictation(speech: Pick<Speech, 'open' | 'isReady'>): PhoneD
   const dictations = new PhoneDictations(speech);
   // Whether there is an engine now: without one a device shows no microphone.
   allow('get-dictation', [], { local: true, run: async () => ({ isReady: await speech.isReady().catch(() => false) }) });
-  allow('start-dictation', [isId], { local: true, run: (client: ClientHandle, id: string) => { dictations.start(client, id); return DONE; } });
-  allow('send-dictation-piece', [isId, isCount, isSound], { local: true, run: (client: ClientHandle, id: string, at: number, base64: string) => { dictations.take(client, id, at, base64); return DONE; } });
+  allow('start-dictation', [isId], {
+    local: true,
+    run: (client: ClientHandle, id: string) => {
+      dictations.start(client, id);
+      return DONE;
+    },
+  });
+  allow('send-dictation-piece', [isId, isCount, isSound], {
+    local: true,
+    run: (client: ClientHandle, id: string, at: number, base64: string) => {
+      dictations.take(client, id, at, base64);
+      return DONE;
+    },
+  });
   allow('finish-dictation', [isId, isCount], { local: true, run: (client: ClientHandle, id: string, pieces: number) => dictations.finish(client, id, pieces) });
-  allow('cancel-dictation', [isId], { local: true, run: (client: ClientHandle, id: string) => { dictations.cancel(client, id); return DONE; } });
+  allow('cancel-dictation', [isId], {
+    local: true,
+    run: (client: ClientHandle, id: string) => {
+      dictations.cancel(client, id);
+      return DONE;
+    },
+  });
   return dictations;
 }

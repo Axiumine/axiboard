@@ -62,7 +62,9 @@ function createdAtOf(session: SessionRow): number {
     try {
       const birthtimeMs = fs.statSync(session.sessionFile).birthtimeMs;
       if (Number.isFinite(birthtimeMs) && birthtimeMs > 0) creationTimes.push(birthtimeMs);
-    } catch { /* The file is gone: the transcript's own time is left. */ }
+    } catch {
+      /* The file is gone: the transcript's own time is left. */
+    }
   }
   const transcriptCreatedAt = Date.parse(session.created);
   if (Number.isFinite(transcriptCreatedAt)) creationTimes.push(transcriptCreatedAt);
@@ -95,7 +97,7 @@ function restoreProjectsWithNewSessionsImpl(sessions: SessionRow[]): string[] {
   const restored = restoredBy(sessions, hidden, timestamps);
 
   if (!restored.size) return [];
-  global.hiddenProjects = [...hidden].filter(projectPath => !restored.has(projectPath));
+  global.hiddenProjects = [...hidden].filter((projectPath) => !restored.has(projectPath));
   const nextTimestamps = { ...timestamps };
   for (const projectPath of restored) Reflect.deleteProperty(nextTimestamps, projectPath);
   global.hiddenProjectTimestamps = nextTimestamps;
@@ -114,7 +116,7 @@ export function restoreProjectsWithNewSessions(sessions: SessionRow[]): string[]
   const { withImmediateTransaction } = cache.db;
   if (withImmediateTransaction) {
     const hidden = new Set<string | undefined>(globalSettings().hiddenProjects || []);
-    if (!sessions.some(s => hidden.has(s.projectPath))) return [];
+    if (!sessions.some((s) => hidden.has(s.projectPath))) return [];
     return withImmediateTransaction(() => restoreProjectsWithNewSessionsImpl(sessions));
   }
   return restoreProjectsWithNewSessionsImpl(sessions);
@@ -166,7 +168,9 @@ export function applyFolderRefresh(plan: FolderPlan, sessions: SessionRow[], fin
   // transcript permanently absent from search on the next pass.
   const { withImmediateTransaction } = cache.db;
   if (withImmediateTransaction) {
-    withImmediateTransaction(() => { applyFolderRefreshImpl(plan, sessions, finalize); });
+    withImmediateTransaction(() => {
+      applyFolderRefreshImpl(plan, sessions, finalize);
+    });
     return;
   }
   applyFolderRefreshImpl(plan, sessions, finalize);
@@ -212,7 +216,10 @@ function retitleInSearch(row: CachedRow, name: string | null | undefined, title:
  * wins over the first-prompt summary.
  */
 export function refreshHarnessTitles(harness: TitleSource): number {
-  if (cache.indexer) { cache.indexer.titles(harness.id); return 0; }
+  if (cache.indexer) {
+    cache.indexer.titles(harness.id);
+    return 0;
+  }
   if (!harness.readSessionTitles || !cache.db.updateCachedAiTitle) return 0;
   const titles = harness.readSessionTitles();
   if (!(titles instanceof Map)) return 0; // unreadable: retain the last good data

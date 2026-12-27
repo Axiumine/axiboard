@@ -9,7 +9,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('an event\'s target', () => {
+describe("an event's target", () => {
   test('is a node or an element only when it is one', () => {
     const element = document.createElement('div');
     const text = document.createTextNode('words');

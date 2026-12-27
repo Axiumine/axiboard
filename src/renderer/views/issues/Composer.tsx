@@ -34,11 +34,17 @@ export function Composer({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
     <div className="pr-composer">
       {ctx.head.locked ? <div className="pr-muted iss-locked">{lockedWords(ctx.head)}</div> : null}
       <PrEditor
-        editorKey={key} drafts={drafts} placeholder="Leave a comment" buttons={buttonsOf(ctx)}
+        editorKey={key}
+        drafts={drafts}
+        placeholder="Leave a comment"
+        buttons={buttonsOf(ctx)}
         preview={previewer(ctx.ctl.project.id, ctx.path, ctx.ctl.repoData(ctx.path).remote)}
         onAction={async (act, text, ui) => {
           const answer = await comment(ctx, text, THEN[act] ?? null);
-          if (!answer.ok) { ui.setError(answer.error || 'GitHub did not take the change.'); return; }
+          if (!answer.ok) {
+            ui.setError(answer.error || 'GitHub did not take the change.');
+            return;
+          }
           ui.clear();
           drafts.set(key, '');
         }}

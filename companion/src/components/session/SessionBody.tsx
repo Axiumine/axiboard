@@ -34,16 +34,7 @@ export function DiffBanner({ data }: { data: SessionData }) {
 
 /** Resume, options, fork: what a session that is not running offers. */
 export function NotRunning({ data, onResume, onFork }: { data: SessionData; onResume: () => void; onFork: () => void }) {
-  return (
-    <NotRunningCard
-      terminal={data.isTerminal}
-      starting={data.starting}
-      forkable={!data.session || canFork(data.session)}
-      onResume={onResume}
-      onOptions={() => router.push({ pathname: '/new', params: { mode: 'resume', sessionId: data.sessionId } })}
-      onFork={onFork}
-    />
-  );
+  return <NotRunningCard terminal={data.isTerminal} starting={data.starting} forkable={!data.session || canFork(data.session)} onResume={onResume} onOptions={() => router.push({ pathname: '/new', params: { mode: 'resume', sessionId: data.sessionId } })} onFork={onFork} />;
 }
 
 /**
@@ -54,7 +45,18 @@ export function NotRunning({ data, onResume, onFork }: { data: SessionData; onRe
  * `findOpen` shows the find bar of what is shown (chat or terminal);
  * `onFindOpen` is told when it closes or the terminal's own button toggles it.
  */
-export function SessionBody({ data, view, onView, terminalOpened, onResume, onFork, visible = true, onScreen = visible, findOpen = false, onFindOpen }: {
+export function SessionBody({
+  data,
+  view,
+  onView,
+  terminalOpened,
+  onResume,
+  onFork,
+  visible = true,
+  onScreen = visible,
+  findOpen = false,
+  onFindOpen,
+}: {
   data: SessionData;
   view: SessionView;
   onView: (view: SessionView) => void;
@@ -76,33 +78,34 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {terminalMounted ? (
-          <View
-            style={shown === 'terminal' ? styles.body : styles.behind}
-            pointerEvents={shown === 'terminal' ? 'auto' : 'none'}
-            importantForAccessibility={shown === 'terminal' ? 'auto' : 'no-hide-descendants'}
-            accessibilityElementsHidden={shown !== 'terminal'}
-          >
+          <View style={shown === 'terminal' ? styles.body : styles.behind} pointerEvents={shown === 'terminal' ? 'auto' : 'none'} importantForAccessibility={shown === 'terminal' ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={shown !== 'terminal'}>
             <TerminalView key={sessionId} sessionId={sessionId} visible={visible && shown === 'terminal'} cwd={session?.projectPath} findOpen={findOpen && shown === 'terminal'} onFindOpen={onFindOpen} />
           </View>
         ) : null}
-        {shown === 'chat' ? <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
+        {shown === 'chat' ? (
+          <ChatView
+            sessionId={sessionId}
+            cli={session ? cliLabel(session) : 'Claude'}
+            items={transcript.items}
+            error={transcript.error}
+            state={state}
+            loading={transcript.loading}
+            cwd={session?.projectPath}
+            earlier={transcript.earlier}
+            loadingEarlier={transcript.loadingEarlier}
+            onLoadEarlier={transcript.loadEarlier}
+            findOpen={findOpen}
+            onFindOpen={onFindOpen}
+            onOpenTerminal={() => onView('terminal')}
+          />
+        ) : null}
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       {/* The bottom block rides on the keyboard; the body above shrinks. The
           terminal keys belong to the terminal: the chat has its own composer.
           When the session is not running, the card to resume it takes its place. */}
       {running && shown === 'terminal' ? <TerminalComposer sessionId={sessionId} send={send} session={session} state={state} placeholder={isTerminal ? 'Type a command…' : undefined} /> : null}
-      {running && shown === 'chat' ? (
-        <ChatComposer
-          sessionId={sessionId}
-          session={session}
-          cli={session ? cliLabel(session) : 'Claude'}
-          state={state}
-          working={working}
-          onOpenTerminal={() => onView('terminal')}
-          visible={onScreen}
-        />
-      ) : null}
+      {running && shown === 'chat' ? <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => onView('terminal')} visible={onScreen} /> : null}
       {!running ? (
         <View style={shown === 'chat' && styles.chatColumn}>
           <NotRunning data={data} onResume={onResume} onFork={onFork} />

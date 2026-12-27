@@ -23,7 +23,9 @@ type Ask = ReturnType<typeof useJobWords>['ask'];
 
 function Screen({ owner, askRef }: { owner: string; askRef: RefObject<Ask | null> }): ReactElement | null {
   const words = useJobWords('p1', owner);
-  useEffect(() => { askRef.current = words.ask; });
+  useEffect(() => {
+    askRef.current = words.ask;
+  });
   return words.element;
 }
 
@@ -35,15 +37,25 @@ describe('the box of words of a job', () => {
   it('is back with the words in it when the screen that drew it is drawn again, as it is after the computer was gone for a while', async () => {
     const askRef: RefObject<Ask | null> = { current: null };
     const first = createRoot();
-    await act(async () => { first.render(<Screen owner="detail" askRef={askRef} />); });
+    await act(async () => {
+      first.render(<Screen owner="detail" askRef={askRef} />);
+    });
     expect(boxes(first)).toHaveLength(0);
-    await act(async () => { askRef.current?.(job, 'feedback'); });
+    await act(async () => {
+      askRef.current?.(job, 'feedback');
+    });
     expect(boxes(first)).toHaveLength(1);
-    await act(async () => { boxes(first)[0]?.props.onChangeText('a long feedback, typed while the connection dropped'); });
-    await act(async () => { first.unmount(); });
+    await act(async () => {
+      boxes(first)[0]?.props.onChangeText('a long feedback, typed while the connection dropped');
+    });
+    await act(async () => {
+      first.unmount();
+    });
 
     const second = createRoot();
-    await act(async () => { second.render(<Screen owner="detail" askRef={askRef} />); });
+    await act(async () => {
+      second.render(<Screen owner="detail" askRef={askRef} />);
+    });
     expect(boxes(second)).toHaveLength(1);
     expect(boxes(second)[0]?.props.value).toBe('a long feedback, typed while the connection dropped');
   });
@@ -52,8 +64,13 @@ describe('the box of words of a job', () => {
     const askRef: RefObject<Ask | null> = { current: null };
     const detail = createRoot();
     const list = createRoot();
-    await act(async () => { detail.render(<Screen owner="detail" askRef={askRef} />); list.render(<Screen owner="list" askRef={askRef} />); });
-    await act(async () => { askRef.current?.(job, 'answer'); });
+    await act(async () => {
+      detail.render(<Screen owner="detail" askRef={askRef} />);
+      list.render(<Screen owner="list" askRef={askRef} />);
+    });
+    await act(async () => {
+      askRef.current?.(job, 'answer');
+    });
     expect(boxes(detail).length + boxes(list).length).toBe(1);
   });
 });

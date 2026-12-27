@@ -35,7 +35,9 @@ test('a draft is read once, then the list follows what the store keeps and drops
   assert.deepEqual(await paths(store), [at('a.md'), at('b.md')]);
   const read = fs.promises.readFile;
   fs.promises.readFile = () => assert.fail('a draft read again');
-  t.after(() => { fs.promises.readFile = read; });
+  t.after(() => {
+    fs.promises.readFile = read;
+  });
   store.set(at('c.md'), { content: 'c', base: '' });
   store.remove(at('a.md'));
   store.move(at('b.md'), at('z.md'));
@@ -50,9 +52,13 @@ test('what the store does while the folder is read is kept', async (t) => {
   const store = createDraftStore({ dir });
   const read = fs.promises.readFile;
   let release;
-  const held = new Promise((resolve) => { release = resolve; });
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
   let waiting;
-  const reading = new Promise((resolve) => { waiting = resolve; });
+  const reading = new Promise((resolve) => {
+    waiting = resolve;
+  });
   // Each file's text is read at once, and given only later: as old as the read.
   fs.promises.readFile = async (...args) => {
     const text = await read(...args);
@@ -60,7 +66,9 @@ test('what the store does while the folder is read is kept', async (t) => {
     await held;
     return text;
   };
-  t.after(() => { fs.promises.readFile = read; });
+  t.after(() => {
+    fs.promises.readFile = read;
+  });
   const listing = store.list();
   await reading;
   store.remove(at('a.md'));
@@ -68,7 +76,10 @@ test('what the store does while the folder is read is kept', async (t) => {
   store.set(at('b.md'), { content: 'again', base: '' });
   store.set(at('new.md'), { content: 'new', base: '' });
   release();
-  assert.deepEqual((await listing).map((draft) => draft.filePath), [at('b.md'), at('new.md')]);
+  assert.deepEqual(
+    (await listing).map((draft) => draft.filePath),
+    [at('b.md'), at('new.md')],
+  );
 });
 
 test('a folder or a draft that cannot be read is tried again at the next list', async (t) => {
@@ -98,7 +109,9 @@ test('a draft that goes while the folder is read is no error', async (t) => {
     reads++;
     throw Object.assign(new Error('gone'), { code: 'ENOENT' });
   };
-  t.after(() => { fs.promises.readFile = read; });
+  t.after(() => {
+    fs.promises.readFile = read;
+  });
   const store = createDraftStore({ dir });
   assert.deepEqual(await paths(store), []);
   assert.deepEqual(await paths(store), []);
@@ -111,14 +124,26 @@ test('a draft of a file that does not answer is listed, as one that is gone', as
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const stat = fs.promises.stat;
   let asked;
-  const asking = new Promise((resolve) => { asked = resolve; });
+  const asking = new Promise((resolve) => {
+    asked = resolve;
+  });
   let end;
-  fs.promises.stat = () => { asked(); return new Promise((resolve, reject) => { end = reject; }); };
-  t.after(() => { fs.promises.stat = stat; });
+  fs.promises.stat = () => {
+    asked();
+    return new Promise((resolve, reject) => {
+      end = reject;
+    });
+  };
+  t.after(() => {
+    fs.promises.stat = stat;
+  });
   const listing = createDraftStore({ dir, lookup: createFileLookup({ timeoutMs: 100 }) }).list();
   await asking;
   t.mock.timers.tick(100);
-  assert.deepEqual((await listing).map((draft) => [draft.filePath, draft.exists]), [[at('a.md'), false]]);
+  assert.deepEqual(
+    (await listing).map((draft) => [draft.filePath, draft.exists]),
+    [[at('a.md'), false]],
+  );
   end(new Error('the system gave up'));
 });
 

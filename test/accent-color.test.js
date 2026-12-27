@@ -13,15 +13,21 @@ const { installAccent } = require(srcPaths.file('src/renderer/theme/accent'));
 function openWindow(storage = new Map()) {
   const props = new Map();
   const listeners = {};
-  const window = { addEventListener: (type, fn) => { listeners[type] = fn; } };
-  installAccent(Object.assign(window, {
-    document: { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
-    localStorage: {
-      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
-      setItem: (k, v) => storage.set(k, String(v)),
-      removeItem: (k) => storage.delete(k),
+  const window = {
+    addEventListener: (type, fn) => {
+      listeners[type] = fn;
     },
-  }));
+  };
+  installAccent(
+    Object.assign(window, {
+      document: { documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } } },
+      localStorage: {
+        getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+        setItem: (k, v) => storage.set(k, String(v)),
+        removeItem: (k) => storage.delete(k),
+      },
+    }),
+  );
   return { api: window.AccentColor, props, storage, fire: (key, newValue) => listeners.storage?.({ key, newValue }) };
 }
 
@@ -66,12 +72,12 @@ test('at start the saved setting wins over the copy', () => {
 
 test('the presets are valid and the default is one of them', () => {
   const { api } = openWindow();
-  assert.ok(api.PRESETS.some(p => p.color === api.DEFAULT));
+  assert.ok(api.PRESETS.some((p) => p.color === api.DEFAULT));
   for (const p of api.PRESETS) assert.equal(api.normalize(p.color), p.color);
 });
 
 test('every page loads the accent (theme-boot.js) in its head, after the stylesheets', () => {
-  for (const page of fs.readdirSync(PAGES).filter(f => f.endsWith('.html'))) {
+  for (const page of fs.readdirSync(PAGES).filter((f) => f.endsWith('.html'))) {
     const html = fs.readFileSync(srcPaths.file('public/' + page), 'utf8');
     if (!html.includes('href="style.css"')) continue;
     const head = html.slice(0, html.indexOf('</head>'));
@@ -81,8 +87,8 @@ test('every page loads the accent (theme-boot.js) in its head, after the stylesh
 });
 
 // A sheet as palette.css paints it with the app's own look (its colours are variables, scripts/css-vars).
-const palette = Object.fromEntries([...fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8').matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)].map(m => [m[1], m[2]]));
-const sheet = file => fs.readFileSync(srcPaths.file('public/' + file), 'utf8').replace(/var\((--axc-[a-z0-9-]+)\)/g, (whole, name) => palette[name] ?? whole);
+const palette = Object.fromEntries([...fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8').matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)].map((m) => [m[1], m[2]]));
+const sheet = (file) => fs.readFileSync(srcPaths.file('public/' + file), 'utf8').replace(/var\((--axc-[a-z0-9-]+)\)/g, (whole, name) => palette[name] ?? whole);
 
 test('the stylesheets draw the accent from --accent, not from its old values', () => {
   const old = /#8088ff|#a6abff|rgba?\(\s*(120\s*,\s*130|122\s*,\s*132|128\s*,\s*136)\s*,\s*255\b/gi;

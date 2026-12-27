@@ -14,12 +14,21 @@ const mockShell = {
   files: {
     exists: (ref: FileRef) => mockDisk.has(mockKey(ref)),
     size: (ref: FileRef) => (mockDisk.get(mockKey(ref)) ?? '').length,
-    list: () => [{ name: 'a b.txt', folder: false }, { name: 'sub', folder: true }],
-    makeFolder: (ref: FileRef) => { mockDisk.set(mockKey(ref), ''); },
-    remove: (ref: FileRef) => { mockDisk.delete(mockKey(ref)); },
+    list: () => [
+      { name: 'a b.txt', folder: false },
+      { name: 'sub', folder: true },
+    ],
+    makeFolder: (ref: FileRef) => {
+      mockDisk.set(mockKey(ref), '');
+    },
+    remove: (ref: FileRef) => {
+      mockDisk.delete(mockKey(ref));
+    },
     rename: jest.fn(),
     readText: (ref: FileRef) => mockDisk.get(mockKey(ref)) ?? '',
-    writeText: (ref: FileRef, text: string) => { mockDisk.set(mockKey(ref), text); },
+    writeText: (ref: FileRef, text: string) => {
+      mockDisk.set(mockKey(ref), text);
+    },
     write: jest.fn(async () => {}),
     copy: jest.fn(async (_from: FileRef, _to: FileRef) => {}),
     pickFolder: jest.fn(async () => null as { ref: FileRef; name: string } | null),
@@ -29,12 +38,22 @@ const mockShell = {
     open: jest.fn((_url: string, _headers?: Record<string, string>) => 5),
     send: jest.fn(),
     close: jest.fn(),
-    onEvent: (listener: typeof hear) => { hear = listener; return () => {}; },
+    onEvent: (listener: typeof hear) => {
+      hear = listener;
+      return () => {};
+    },
   },
   ask: jest.fn(async (_box: MessageBox) => mockAnswer),
 };
-jest.mock('../shell', () => ({ get shell() { return mockShell; }, needShell: () => mockShell }));
-beforeEach(() => { mockDisk.clear(); });
+jest.mock('../shell', () => ({
+  get shell() {
+    return mockShell;
+  },
+  needShell: () => mockShell,
+}));
+beforeEach(() => {
+  mockDisk.clear();
+});
 
 describe('expo-file-system', () => {
   const { Directory, File, Paths } = jest.requireActual<typeof import('../shims/file-system')>('../shims/file-system');
@@ -77,10 +96,13 @@ describe('Alert', () => {
   const { default: Alert, dismissIndex } = jest.requireActual<typeof import('../shims/alert')>('../shims/alert');
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it('runs the button pressed, in the system\'s message box', async () => {
+  it("runs the button pressed, in the system's message box", async () => {
     const remove = jest.fn();
     mockAnswer = 1;
-    Alert.alert('Remove it?', 'For good.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: remove }]);
+    Alert.alert('Remove it?', 'For good.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: remove },
+    ]);
     expect(mockShell.ask).toHaveBeenCalledWith({ title: 'Remove it?', message: 'For good.', buttons: ['Cancel', 'Remove'], cancel: 0, warning: true });
     await settle();
     expect(remove).toHaveBeenCalledTimes(1);
@@ -90,7 +112,15 @@ describe('Alert', () => {
     const pressed = jest.fn();
     const onDismiss = jest.fn();
     mockAnswer = null;
-    Alert.alert('Which?', undefined, [{ text: 'A', onPress: pressed }, { text: 'B', onPress: pressed }], { onDismiss });
+    Alert.alert(
+      'Which?',
+      undefined,
+      [
+        { text: 'A', onPress: pressed },
+        { text: 'B', onPress: pressed },
+      ],
+      { onDismiss },
+    );
     await settle();
     expect(pressed).not.toHaveBeenCalled();
     expect(onDismiss).toHaveBeenCalled();

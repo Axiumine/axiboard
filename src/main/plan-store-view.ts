@@ -28,8 +28,18 @@ export interface PhaseView extends PlanMarks {
   archivedAt: string | null;
 }
 /** How much is in the archive: what a reader that leaves it out still counts. */
-export interface PlanArchiveCounts { phases: number; phasesDone: number; todos: number; todosDone: number }
-export interface PlanView { phases: PhaseView[]; done: number; total: number; next: PhaseView | null }
+export interface PlanArchiveCounts {
+  phases: number;
+  phasesDone: number;
+  todos: number;
+  todosDone: number;
+}
+export interface PlanView {
+  phases: PhaseView[];
+  done: number;
+  total: number;
+  next: PhaseView | null;
+}
 
 /** The plan as the page and a phone read it, besides the paths and the flags projects.ts adds. */
 export interface PlanSnapshot {
@@ -51,15 +61,18 @@ interface Tree {
 }
 
 export function treeOf(rows: PlanEntryRow[]): Tree {
-  const all = new Map(rows.map(row => [row.id, row]));
-  const live = rows.filter(row => !row.deletedAt);
-  const phases = live.filter(row => row.kind === 'phase').sort(byPlace).map(row => ({ row, items: Array.of<PlanEntryRow>() }));
-  const items = new Map(phases.map(phase => [phase.row.id, phase.items]));
+  const all = new Map(rows.map((row) => [row.id, row]));
+  const live = rows.filter((row) => !row.deletedAt);
+  const phases = live
+    .filter((row) => row.kind === 'phase')
+    .sort(byPlace)
+    .map((row) => ({ row, items: Array.of<PlanEntryRow>() }));
+  const items = new Map(phases.map((phase) => [phase.row.id, phase.items]));
   for (const row of live) {
     if (row.kind === 'item' && row.phaseId) items.get(row.phaseId)?.push(row);
   }
   for (const list of items.values()) list.sort(byPlace);
-  const todos = live.filter(row => row.kind === 'todo').sort(byPlace);
+  const todos = live.filter((row) => row.kind === 'todo').sort(byPlace);
   return { all, phases, todos };
 }
 
@@ -74,26 +87,26 @@ function phaseEntry({ row: phase, items }: Tree['phases'][number]) {
     done: phase.done === null ? null : !!phase.done,
     isDone: phaseDone(phase, items),
     kept: { archivedAt: phase.archivedAt, ...marksOf(phase, phaseDone(phase, items)) },
-    items: items.map(item => ({ id: item.id, text: item.text, done: !!item.done, ...marksOf(item, !!item.done) })),
+    items: items.map((item) => ({ id: item.id, text: item.text, done: !!item.done, ...marksOf(item, !!item.done) })),
   };
 }
 
 const todoEntry = (todo: PlanEntryRow) => ({ id: todo.id, text: todo.text, done: !!todo.done, createdAt: todo.createdAt, archivedAt: todo.archivedAt, ...marksOf(todo, !!todo.done) });
 
 function phaseView(phase: ReturnType<typeof phaseEntry>, lines: Map<string, number>): PhaseView {
-  const items = phase.items.map(item => ({ ...item, line: Number(lines.get(item.id)) }));
-  const ticked = items.filter(item => item.done).length;
+  const items = phase.items.map((item) => ({ ...item, line: Number(lines.get(item.id)) }));
+  const ticked = items.filter((item) => item.done).length;
   return { id: phase.id, title: phase.text, line: Number(lines.get(phase.id)), headingDone: phase.done, items, ticked, done: phase.isDone, ...phase.kept };
 }
 
 function archiveCounts(phases: PhaseView[], todos: { done: boolean; archivedAt: string | null }[]): PlanArchiveCounts {
-  const archivedPhases = phases.filter(phase => phase.archivedAt);
-  const archivedTodos = todos.filter(todo => todo.archivedAt);
+  const archivedPhases = phases.filter((phase) => phase.archivedAt);
+  const archivedTodos = todos.filter((todo) => todo.archivedAt);
   return {
     phases: archivedPhases.length,
-    phasesDone: archivedPhases.filter(phase => phase.done).length,
+    phasesDone: archivedPhases.filter((phase) => phase.done).length,
     todos: archivedTodos.length,
-    todosDone: archivedTodos.filter(todo => todo.done).length,
+    todosDone: archivedTodos.filter((todo) => todo.done).length,
   };
 }
 
@@ -105,15 +118,15 @@ export function snapshotOf(rows: PlanEntryRow[]): PlanSnapshot {
   const todoText = serializer.renderTodos(todos);
   const trackerLines = linesOf(tracker.ids);
   const todoLines = linesOf(todoText.ids);
-  const phaseViews = phases.map(phase => phaseView(phase, trackerLines));
+  const phaseViews = phases.map((phase) => phaseView(phase, trackerLines));
   return {
     plan: {
       phases: phaseViews,
-      done: phaseViews.filter(phase => phase.done).length,
+      done: phaseViews.filter((phase) => phase.done).length,
       total: phaseViews.length,
-      next: phaseViews.find(phase => !phase.done && !phase.archivedAt) || null,
+      next: phaseViews.find((phase) => !phase.done && !phase.archivedAt) || null,
     },
-    todos: todos.map(todo => ({ ...todo, line: Number(todoLines.get(todo.id)) })),
+    todos: todos.map((todo) => ({ ...todo, line: Number(todoLines.get(todo.id)) })),
     archive: archiveCounts(phaseViews, todos),
     trackerIds: tracker.ids,
     todoIds: todoText.ids,
@@ -123,12 +136,12 @@ export function snapshotOf(rows: PlanEntryRow[]): PlanSnapshot {
 /** The id of the entry on a line of the tracker ('plan') or the todos ('todos'), as the snapshot numbers them. */
 export function entryAt(shot: PlanSnapshot, kind: string, line: number): string | null {
   const ids = kind === 'todos' ? shot.todoIds : (kind === 'plan' && shot.trackerIds) || [];
-  return Number.isInteger(line) ? ids[line] ?? null : null;
+  return Number.isInteger(line) ? (ids[line] ?? null) : null;
 }
 
 /** The Markdown of the tracker and the todos, as the files were before the plan moved into the database. */
 export function markdownOf(shot: PlanSnapshot, projectName: string): Record<'plan-tracker.md' | 'todos.md', string> {
-  const phases = shot.plan.phases.map(phase => ({ text: phase.title, done: phase.headingDone, items: phase.items }));
+  const phases = shot.plan.phases.map((phase) => ({ text: phase.title, done: phase.headingDone, items: phase.items }));
   return {
     'plan-tracker.md': serializer.renderTracker(phases, `${projectName} plan tracker`).text,
     'todos.md': serializer.renderTodos(shot.todos, `${projectName} todos`).text,

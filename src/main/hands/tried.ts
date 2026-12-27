@@ -18,14 +18,16 @@ const TRIED: readonly string[] = ['linux', 'darwin'];
 const WHY = 'For now this works only on a Mac and on Linux with X11, so it stays off on this computer.';
 
 /** The computer, and the program that runs: both are of `process`. */
-export interface Here { platform: string; execPath: string }
+export interface Here {
+  platform: string;
+  execPath: string;
+}
 
 /** Electron's own program runs the source. */
 const isSource = (execPath: string): boolean => path.basename(execPath, path.extname(execPath)).toLowerCase() === 'electron';
 
 /** Why there are none here yet, for the user; '' where they may be. */
-export const whyNotTried = ({ platform, execPath }: Here = process): string =>
-  (TRIED.includes(platform) || isTestPackage(execPath) || isSource(execPath) ? '' : WHY);
+export const whyNotTried = ({ platform, execPath }: Here = process): string => (TRIED.includes(platform) || isTestPackage(execPath) || isSource(execPath) ? '' : WHY);
 
 /** The switches that are not for this computer yet, each with why. */
 export function notHere(here?: Here): Readonly<Record<string, string>> {

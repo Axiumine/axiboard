@@ -11,16 +11,23 @@ import { nodeOf } from '../../ui/event-target';
 import { ORDER_DRAG_TYPE, clearOrderDropMarks, currentOrderDrag, setCurrentOrderDrag } from './order-drag';
 import { queryAllInPage } from '../sidebar/owner-document';
 
-interface RowKey { group: string; id: string }
+interface RowKey {
+  group: string;
+  id: string;
+}
 
 let dragging: RowKey | null = null;
 let mark: (RowKey & { after: boolean }) | null = null;
 const listeners = new Set<() => void>();
 
-function emit(): void { for (const listener of [...listeners]) listener(); }
+function emit(): void {
+  for (const listener of [...listeners]) listener();
+}
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 /** `a` when it is that row's, else null. */
 const same = <K extends RowKey>(a: K | null, group: string, id: string): K | null => (a && a.group === group && a.id === id ? a : null);
@@ -40,8 +47,14 @@ export function clearOrderRowMarks(except?: Element | null): void {
  */
 export function resetOrderRowMarks(redrawn: (group: string) => boolean): void {
   let changed = false;
-  if (dragging && redrawn(dragging.group)) { dragging = null; changed = true; }
-  if (mark && redrawn(mark.group)) { mark = null; changed = true; }
+  if (dragging && redrawn(dragging.group)) {
+    dragging = null;
+    changed = true;
+  }
+  if (mark && redrawn(mark.group)) {
+    mark = null;
+    changed = true;
+  }
   if (changed) emit();
 }
 
@@ -82,9 +95,7 @@ function dropOnRow(e: ReactDragEvent<HTMLElement>, { group, id }: RowKey, onOrde
   const { group: from, id: fromId } = drag;
   const after = lowerHalf(e);
   clearOrderDropMarks();
-  const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
-    .filter(el => el.dataset.orderGroup === from)
-    .map(el => present(el.dataset.orderId, 'order id'));
+  const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')].filter((el) => el.dataset.orderGroup === from).map((el) => present(el.dataset.orderId, 'order id'));
   const index = dropIndex(ids, fromId, id, after);
   if (index !== null) onOrder(moveId(ids, fromId, index), from);
 }
@@ -104,7 +115,10 @@ function orderRowProps(group: string, id: string, onOrder: (ids: string[], group
     },
     onDragEnd() {
       setCurrentOrderDrag(null);
-      if (same(dragging, group, id)) { dragging = null; emit(); }
+      if (same(dragging, group, id)) {
+        dragging = null;
+        emit();
+      }
       clearOrderDropMarks();
     },
     onDragOver(e: ReactDragEvent<HTMLElement>) {
@@ -113,13 +127,21 @@ function orderRowProps(group: string, id: string, onOrder: (ids: string[], group
       e.dataTransfer.dropEffect = 'move';
       clearOrderDropMarks(e.currentTarget);
       const after = lowerHalf(e);
-      if (same(mark, group, id)?.after !== after) { mark = { group, id, after }; emit(); }
+      if (same(mark, group, id)?.after !== after) {
+        mark = { group, id, after };
+        emit();
+      }
     },
     onDragLeave(e: ReactDragEvent<HTMLElement>) {
       if (e.currentTarget.contains(nodeOf(e.relatedTarget))) return;
-      if (same(mark, group, id)) { mark = null; emit(); }
+      if (same(mark, group, id)) {
+        mark = null;
+        emit();
+      }
     },
-    onDrop(e: ReactDragEvent<HTMLElement>) { dropOnRow(e, { group, id }, onOrder); },
+    onDrop(e: ReactDragEvent<HTMLElement>) {
+      dropOnRow(e, { group, id }, onOrder);
+    },
   };
 }
 

@@ -65,7 +65,10 @@ function mcpServerSettings(server: McpServerOption): Setting[] {
   const { url, command, args } = server;
   if (typeof url === 'string' && url) return urlSettings(url, server);
   if (typeof command !== 'string' || !command) return [];
-  return [['command', command], ['args', isList(args) ? args.map(String) : []]];
+  return [
+    ['command', command],
+    ['args', isList(args) ? args.map(String) : []],
+  ];
 }
 
 function permissionArgs(options: CodexLaunchOptions): string[] {
@@ -111,11 +114,13 @@ function mcpArgs(options: CodexLaunchOptions): string[] {
 // every path, and the bypass flag can already write everywhere, so the
 // dirs only go on the command line for the two modes that take them.
 function addDirArgs(options: CodexLaunchOptions): string[] {
-  const canAddDirs = !options.dangerouslySkipPermissions &&
-    (options.codexSandbox === 'workspace-write' || options.codexSandbox === 'danger-full-access');
+  const canAddDirs = !options.dangerouslySkipPermissions && (options.codexSandbox === 'workspace-write' || options.codexSandbox === 'danger-full-access');
   if (!options.addDirs || !canAddDirs) return [];
-  const dirs = asText(options.addDirs).split(',').map(d => d.trim()).filter(Boolean);
-  return dirs.flatMap(dir => ['--add-dir', dir]);
+  const dirs = asText(options.addDirs)
+    .split(',')
+    .map((d) => d.trim())
+    .filter(Boolean);
+  return dirs.flatMap((dir) => ['--add-dir', dir]);
 }
 
 const optionArgs = (options: CodexLaunchOptions): string[] => [...permissionArgs(options), ...modelArgs(options), ...mcpArgs(options), ...addDirArgs(options)];
@@ -139,14 +144,18 @@ export function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput)
   // what drives the sidebar, and 'unfocused' would suppress it. Passed as -c
   // overrides so the user's own config.toml is untouched.
   const args = [
-    '-c', 'tui.notifications=true',
-    '-c', 'tui.notification_method="osc9"',
-    '-c', 'tui.notification_condition="always"',
+    '-c',
+    'tui.notifications=true',
+    '-c',
+    'tui.notification_method="osc9"',
+    '-c',
+    'tui.notification_condition="always"',
     // Pin the title to [activity, project-name]. `activity` is the item that
     // carries the spinner and the "Action Required" message, and the list is
     // otherwise whatever the user configured — a title without it would leave
     // Axiboard unable to see a session working or blocked at all.
-    '-c', 'tui.terminal_title=["activity","project-name"]',
+    '-c',
+    'tui.terminal_title=["activity","project-name"]',
   ];
   if (options?.forkFrom) {
     args.unshift('fork', asText(options.forkFrom));

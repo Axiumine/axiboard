@@ -9,10 +9,18 @@ import { useActivitySettings } from './use-activity-settings';
 import { PAGE, useActionPages } from './use-action-pages';
 
 let restore: (() => void) | null = null;
-afterEach(() => { restore?.(); restore = null; vi.useRealTimers(); });
+afterEach(() => {
+  restore?.();
+  restore = null;
+  vi.useRealTimers();
+});
 /** The tab is in the page. */
 const SHOWN = (): boolean => true;
-const flush = (): Promise<void> => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 describe('useActivitySettings', () => {
   test('reads the settings, saves a switch and reads again when something changed', async () => {
@@ -24,7 +32,9 @@ describe('useActivitySettings', () => {
     expect(result.current.settings).toBeNull();
     await waitFor(() => expect(result.current.settings).toEqual(ALL_ON));
     let error: string | null = 'x';
-    await act(async () => { error = await result.current.save('cost', false); });
+    await act(async () => {
+      error = await result.current.save('cost', false);
+    });
     expect(error).toBeNull();
     expect(saveActivitySetting).toHaveBeenCalledWith('p1', 'cost', false);
     expect(result.current.settings).toEqual({ ...ALL_ON, cost: false });
@@ -54,9 +64,13 @@ describe('useActivitySettings', () => {
     await flush();
     expect(result.current.settings).toEqual(ALL_ON);
     let error: string | null = null;
-    await act(async () => { error = await result.current.save('index', true); });
+    await act(async () => {
+      error = await result.current.save('index', true);
+    });
     expect(error).toBe('Not saved.');
-    await act(async () => { error = await result.current.save('index', true); });
+    await act(async () => {
+      error = await result.current.save('index', true);
+    });
     expect(error).toBe('gone');
   });
 
@@ -66,7 +80,9 @@ describe('useActivitySettings', () => {
     await flush();
     expect(result.current.settings).toBeNull();
     let error: string | null = null;
-    await act(async () => { error = await result.current.save('index', false); });
+    await act(async () => {
+      error = await result.current.save('index', false);
+    });
     expect(error).toMatch(/not available/);
   });
 });
@@ -74,7 +90,8 @@ describe('useActivitySettings', () => {
 describe('useActivity', () => {
   test('reads the overview for the period, and keeps it on screen while another period is read', async () => {
     const pending = deferred();
-    const getActivity = vi.fn()
+    const getActivity = vi
+      .fn()
       .mockResolvedValueOnce(makeOverview())
       .mockImplementationOnce(() => pending.promise);
     restore = installApi({ getActivity });
@@ -87,7 +104,10 @@ describe('useActivity', () => {
     expect(sinceArg(getActivity.mock.lastCall)).toMatch(/^\d{4}-/);
     expect(result.current.overview?.totals.actions).toBe(20);
     expect(result.current.refreshing).toBe(true);
-    await act(async () => { pending.resolve(makeOverview({ totals: { sessions: 1, actions: 5, errors: 0, agents: 0 } })); await Promise.resolve(); });
+    await act(async () => {
+      pending.resolve(makeOverview({ totals: { sessions: 1, actions: 5, errors: 0, agents: 0 } }));
+      await Promise.resolve();
+    });
     expect(result.current.overview?.totals.actions).toBe(5);
     expect(result.current.refreshing).toBe(false);
   });
@@ -132,26 +152,42 @@ describe('useActivity', () => {
     await waitFor(() => expect(result.current.overview).not.toBeNull());
     vi.useFakeTimers();
     act(() => changes.fire('other'));
-    act(() => { vi.advanceTimersByTime(SETTLE_MS * 2); });
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_MS * 2);
+    });
     expect(getActivity).toHaveBeenCalledTimes(1);
-    act(() => { changes.fire('p1'); changes.fire(null); changes.fire('p1'); });
-    act(() => { vi.advanceTimersByTime(SETTLE_MS); });
+    act(() => {
+      changes.fire('p1');
+      changes.fire(null);
+      changes.fire('p1');
+    });
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_MS);
+    });
     expect(getActivity).toHaveBeenCalledTimes(2);
     expect(result.current.round).toBe(1);
     act(() => changes.fire('p1'));
     unmount();
-    act(() => { vi.advanceTimersByTime(SETTLE_MS * 2); });
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_MS * 2);
+    });
     expect(getActivity).toHaveBeenCalledTimes(2);
   });
 
   test('the answer of a read that was left is dropped', async () => {
     const first = deferred();
-    const getActivity = vi.fn().mockImplementationOnce(() => first.promise).mockResolvedValue(makeOverview({ totals: { sessions: 1, actions: 7, errors: 0, agents: 0 } }));
+    const getActivity = vi
+      .fn()
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValue(makeOverview({ totals: { sessions: 1, actions: 7, errors: 0, agents: 0 } }));
     restore = installApi({ getActivity });
     const { result, rerender } = renderHook(({ period }) => useActivity('p1', period, SHOWN), { initialProps: { period: 'all' as 'all' | 'week' } });
     rerender({ period: 'week' });
     await waitFor(() => expect(result.current.overview?.totals.actions).toBe(7));
-    await act(async () => { first.resolve(makeOverview()); await Promise.resolve(); });
+    await act(async () => {
+      first.resolve(makeOverview());
+      await Promise.resolve();
+    });
     expect(result.current.overview?.totals.actions).toBe(7);
   });
 });
@@ -160,16 +196,22 @@ describe('useActionPages', () => {
   const actions = (from: number, count: number) => Array.from({ length: count }, (_, index) => makeAction({ id: from + index }));
 
   test('reads the first page, then the next after the last action', async () => {
-    const searchActivity = vi.fn().mockResolvedValueOnce(makePage(actions(1, 2), true)).mockResolvedValueOnce(makePage(actions(3, 1)));
+    const searchActivity = vi
+      .fn()
+      .mockResolvedValueOnce(makePage(actions(1, 2), true))
+      .mockResolvedValueOnce(makePage(actions(3, 1)));
     restore = installApi({ searchActivity });
     const { result } = renderHook(() => useActionPages('p1', { sessionId: 's1' }, 0));
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.actions).toHaveLength(2));
     expect(searchActivity).toHaveBeenCalledWith('p1', { sessionId: 's1', limit: PAGE });
     expect(result.current.more).toBe(true);
-    act(() => { result.current.showMore(); result.current.showMore(); });
+    act(() => {
+      result.current.showMore();
+      result.current.showMore();
+    });
     expect(result.current.loadingMore).toBe(true);
-    await waitFor(() => expect(result.current.actions.map(one => one.id)).toEqual([1, 2, 3]));
+    await waitFor(() => expect(result.current.actions.map((one) => one.id)).toEqual([1, 2, 3]));
     expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', after: 2, limit: PAGE });
     expect(result.current.more).toBe(false);
     act(() => result.current.showMore());
@@ -177,7 +219,8 @@ describe('useActionPages', () => {
   });
 
   test('a new search starts from nothing; the same one read again replaces the list in one step', async () => {
-    const searchActivity = vi.fn()
+    const searchActivity = vi
+      .fn()
       .mockResolvedValueOnce(makePage(actions(1, 2)))
       .mockResolvedValueOnce(makePage(actions(10, 1)))
       .mockResolvedValueOnce(makePage(actions(10, 3)));
@@ -196,7 +239,10 @@ describe('useActionPages', () => {
   });
 
   test('a list longer than a page is read again as far as it goes', async () => {
-    const searchActivity = vi.fn().mockResolvedValueOnce(makePage(actions(1, 150))).mockResolvedValue(makePage(actions(1, 150)));
+    const searchActivity = vi
+      .fn()
+      .mockResolvedValueOnce(makePage(actions(1, 150)))
+      .mockResolvedValue(makePage(actions(1, 150)));
     restore = installApi({ searchActivity });
     const { result, rerender } = renderHook(({ round }) => useActionPages('p1', {}, round), { initialProps: { round: 0 } });
     await waitFor(() => expect(result.current.actions).toHaveLength(150));
@@ -206,7 +252,8 @@ describe('useActionPages', () => {
   });
 
   test('errors: the first page, the next one, and where there is no search; try again reads once more', async () => {
-    const searchActivity = vi.fn()
+    const searchActivity = vi
+      .fn()
       .mockResolvedValueOnce({ error: 'Not now.' })
       .mockResolvedValueOnce(makePage(actions(1, 1), true))
       .mockRejectedValueOnce(new Error('lost'))
@@ -230,13 +277,19 @@ describe('useActionPages', () => {
 
   test('the answer of a search that was left before it came is dropped', async () => {
     const first = deferred();
-    const searchActivity = vi.fn().mockImplementationOnce(() => first.promise).mockResolvedValue(makePage(actions(5, 1)));
+    const searchActivity = vi
+      .fn()
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValue(makePage(actions(5, 1)));
     restore = installApi({ searchActivity });
     const { result, rerender } = renderHook(({ text }) => useActionPages('p1', { text }, 0), { initialProps: { text: 'a' } });
     rerender({ text: 'b' });
-    await waitFor(() => expect(result.current.actions.map(one => one.id)).toEqual([5]));
-    await act(async () => { first.resolve(makePage(actions(1, 1))); await Promise.resolve(); });
-    expect(result.current.actions.map(one => one.id)).toEqual([5]);
+    await waitFor(() => expect(result.current.actions.map((one) => one.id)).toEqual([5]));
+    await act(async () => {
+      first.resolve(makePage(actions(1, 1)));
+      await Promise.resolve();
+    });
+    expect(result.current.actions.map((one) => one.id)).toEqual([5]);
   });
 
   test('says so where there is no activity, and drops the answer of a next page that was left', async () => {
@@ -246,7 +299,8 @@ describe('useActionPages', () => {
     none.unmount();
     restore();
     const late = deferred();
-    const searchActivity = vi.fn()
+    const searchActivity = vi
+      .fn()
       .mockResolvedValueOnce(makePage(actions(1, 1), true))
       .mockImplementationOnce(() => late.promise)
       .mockResolvedValue(makePage(actions(50, 1)));
@@ -255,9 +309,14 @@ describe('useActionPages', () => {
     await waitFor(() => expect(result.current.actions).toHaveLength(1));
     act(() => result.current.showMore());
     rerender({ text: 'b' });
-    await waitFor(() => expect(result.current.actions.map(one => one.id)).toEqual([50]));
-    await act(async () => { late.resolve(makePage(actions(9, 1))); await Promise.resolve(); });
-    expect(result.current.actions.map(one => one.id)).toEqual([50]);
-    await act(async () => { await Promise.resolve(); });
+    await waitFor(() => expect(result.current.actions.map((one) => one.id)).toEqual([50]));
+    await act(async () => {
+      late.resolve(makePage(actions(9, 1)));
+      await Promise.resolve();
+    });
+    expect(result.current.actions.map((one) => one.id)).toEqual([50]);
+    await act(async () => {
+      await Promise.resolve();
+    });
   });
 });

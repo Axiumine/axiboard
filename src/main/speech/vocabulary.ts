@@ -6,10 +6,7 @@
 // which is found here too.
 
 /** In the order the engines were tried with: the first ones weigh the most. */
-const APP_WORDS = [
-  'Axiboard', 'Claude Code', 'Codex', 'OpenCode', 'GitHub', 'Git', 'pull request', 'merge', 'commit', 'push', 'branch', 'worktree', 'rebase', 'diff',
-  'issue', 'tab', 'sidebar', 'terminal', 'prompt', 'backend', 'frontend', 'deploy', 'release', 'review', 'Docker',
-];
+const APP_WORDS = ['Axiboard', 'Claude Code', 'Codex', 'OpenCode', 'GitHub', 'Git', 'pull request', 'merge', 'commit', 'push', 'branch', 'worktree', 'rebase', 'diff', 'issue', 'tab', 'sidebar', 'terminal', 'prompt', 'backend', 'frontend', 'deploy', 'release', 'review', 'Docker'];
 
 /** A longer list takes the engine longer at each sentence. */
 const MOST_WORDS = 100;

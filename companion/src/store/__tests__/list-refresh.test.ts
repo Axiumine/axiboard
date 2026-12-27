@@ -14,8 +14,12 @@ import { request, useConnection } from '../connection';
 const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
-  setItemAsync: async (key: string, value: string) => { mockKeychain.set(key, value); },
-  deleteItemAsync: async (key: string) => { mockKeychain.delete(key); },
+  setItemAsync: async (key: string, value: string) => {
+    mockKeychain.set(key, value);
+  },
+  deleteItemAsync: async (key: string) => {
+    mockKeychain.delete(key);
+  },
 }));
 
 const ADDRESS = '192.168.1.20';
@@ -28,8 +32,16 @@ let sessions: string[];
 let asked: Record<string, number>;
 let stop: () => void;
 
-const changed = async (...args: unknown[]) => { computer.emit('projects-changed', ...args); await settle(); };
-const counted = <T>(name: string, answer: () => T) => () => { asked[name] = (asked[name] ?? 0) + 1; return answer(); };
+const changed = async (...args: unknown[]) => {
+  computer.emit('projects-changed', ...args);
+  await settle();
+};
+const counted =
+  <T>(name: string, answer: () => T) =>
+  () => {
+    asked[name] = (asked[name] ?? 0) + 1;
+    return answer();
+  };
 
 beforeEach(async () => {
   jest.useFakeTimers();
@@ -39,24 +51,41 @@ beforeEach(async () => {
   computer = new FakeDesktop();
   computer.reachable = new Set([ADDRESS]);
   computer.methods = {
-    'get-projects': counted('projects', () => []), 'get-project-tree': counted('tree', () => ({ projects: [] })),
-    'get-session-states': counted('states', () => sessions.map((sessionId) => ({ sessionId }))), 'set-viewing': () => true,
+    'get-projects': counted('projects', () => []),
+    'get-project-tree': counted('tree', () => ({ projects: [] })),
+    'get-session-states': counted('states', () => sessions.map((sessionId) => ({ sessionId }))),
+    'set-viewing': () => true,
   } as any;
-  (globalThis as any).WebSocket = function FakeWebSocket(url: string) { return computer.factory(url); };
+  (globalThis as any).WebSocket = function FakeWebSocket(url: string) {
+    return computer.factory(url);
+  };
   // The screens on show, the Sessions list and the projects: they ask as soon as the computer is connected.
   const lists = [
     { queryKey: ['projects'], queryFn: () => request<any>('get-projects', [false]) },
     { queryKey: ['project-tree'], queryFn: () => request<any>('get-project-tree', [false]) },
   ];
   const leave: (() => void)[] = [];
-  leave.push(useConnection.subscribe(({ status }) => {
-    if (status.state === 'online' && leave.length === 1) for (const list of lists) leave.push(new QueryObserver<any>(queryClient, list).subscribe(() => {}));
-  }));
-  stop = () => { for (const each of leave) each(); };
-  const paired = state().pair({
-    version: 1, desktopName: 'Studio', addresses: [ADDRESS], port: 47100, desktopKey: computer.identity.publicKey,
-    code: computer.openPairing(), expiresAt: Date.now() + 60_000, routes: {},
-  }, 'Phone');
+  leave.push(
+    useConnection.subscribe(({ status }) => {
+      if (status.state === 'online' && leave.length === 1) for (const list of lists) leave.push(new QueryObserver<any>(queryClient, list).subscribe(() => {}));
+    }),
+  );
+  stop = () => {
+    for (const each of leave) each();
+  };
+  const paired = state().pair(
+    {
+      version: 1,
+      desktopName: 'Studio',
+      addresses: [ADDRESS],
+      port: 47100,
+      desktopKey: computer.identity.publicKey,
+      code: computer.openPairing(),
+      expiresAt: Date.now() + 60_000,
+      routes: {},
+    },
+    'Phone',
+  );
   await settle();
   await paired;
   await settle();

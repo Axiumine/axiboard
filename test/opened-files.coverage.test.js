@@ -51,7 +51,13 @@ test('unpinning what is not pinned changes nothing', () => {
 
 test('dropped paths: a list is needed, an empty entry is named empty, and what is neither a file nor a folder is not a file', async () => {
   assert.deepEqual(await checkDroppedPaths('nope'), { files: [], rejected: [] });
-  assert.deepEqual(await checkDroppedPaths([undefined, 0]), { files: [], rejected: [{ filePath: '', reason: 'Not an absolute path' }, { filePath: '', reason: 'Not an absolute path' }] });
+  assert.deepEqual(await checkDroppedPaths([undefined, 0]), {
+    files: [],
+    rejected: [
+      { filePath: '', reason: 'Not an absolute path' },
+      { filePath: '', reason: 'Not an absolute path' },
+    ],
+  });
   const neither = { isFile: () => false, isDirectory: () => false };
   const folder = { isFile: () => false, isDirectory: () => true };
   const stat = async (filePath) => (filePath === A ? neither : folder);
@@ -66,7 +72,9 @@ test('a dropped file comes under its real path, so that a link to it or another 
   const realpath = async () => B;
   assert.deepEqual(await checkDroppedPaths([A, B], { stat, realpath }), { files: [B], rejected: [], linked: [[A, B]] });
   // One whose real path cannot be had stays as it was given.
-  const broken = async () => { throw new Error('gone'); };
+  const broken = async () => {
+    throw new Error('gone');
+  };
   assert.deepEqual(await checkDroppedPaths([A], { stat, realpath: broken }), { files: [A], rejected: [] });
 });
 
@@ -85,7 +93,10 @@ test('a file opened through a symbolic link and by its own path is one file', { 
 test('an entry and a pin saved under the path of a link become the real path when the file is opened again', () => {
   const state = { opened: [{ filePath: A, openedAt: '2026-01-01T00:00:00.000Z' }], pinned: [A, C] };
   const next = addOpened(state, [B], undefined, [[A, B]]);
-  assert.deepEqual(next.opened.map((entry) => entry.filePath), [B]);
+  assert.deepEqual(
+    next.opened.map((entry) => entry.filePath),
+    [B],
+  );
   assert.deepEqual(next.pinned, [B, C], 'the pin stays where it was');
   // Both spellings saved already: one stays.
   const both = addOpened({ opened: [{ filePath: B }, { filePath: A }], pinned: [A, B] }, [B], undefined, [[A, B]]);

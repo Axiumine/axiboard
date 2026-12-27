@@ -22,25 +22,49 @@ async function runEach(/** @type {typeof import('../index')} */ golden, /** @typ
   const steps = [];
   for (const [label, { late, ...opts }, body] of list) {
     // `late`: layouts the tile store gets once the page has loaded (the main window drops the window ones at load).
-    const out = await run(golden, opts, late ? async (p, add) => { p.config.layouts = JSON.parse(JSON.stringify(late)); await body(p, add); } : body);
+    const out = await run(
+      golden,
+      opts,
+      late
+        ? async (p, add) => {
+            p.config.layouts = JSON.parse(JSON.stringify(late));
+            await body(p, add);
+          }
+        : body,
+    );
     for (const step of out.steps) steps.push({ ...step, step: `${label}: ${step.step}` });
   }
   return { steps };
 }
 
 const FUNCTIONS = [
-  'sessionWindowsHere', 'runSessionWindowAction', 'popOutSession', 'showSessionWindow', 'bringBackSession', 'sessionWindowMenuItems',
-  'popOutButton', 'buildPopOutPlaceholder', 'markPoppedOut', 'clearPoppedOut', 'terminalHere', 'markUnfitted', 'reattachHere',
-  'graftSessionWindowLayout', 'showReturnedPanes', 'onSessionReturning', 'onSessionOwnerChangedHere', 'runForSessionWindow',
+  'sessionWindowsHere',
+  'runSessionWindowAction',
+  'popOutSession',
+  'showSessionWindow',
+  'bringBackSession',
+  'sessionWindowMenuItems',
+  'popOutButton',
+  'buildPopOutPlaceholder',
+  'markPoppedOut',
+  'clearPoppedOut',
+  'terminalHere',
+  'markUnfitted',
+  'reattachHere',
+  'graftSessionWindowLayout',
+  'showReturnedPanes',
+  'onSessionReturning',
+  'onSessionOwnerChangedHere',
+  'runForSessionWindow',
 ];
-const typesOf = (/** @type {import('./types').SessionWindow} */ w) => FUNCTIONS.map(name => `${name}: ${w.eval('typeof ' + name)}`);
+const typesOf = (/** @type {import('./types').SessionWindow} */ w) => FUNCTIONS.map((name) => `${name}: ${w.eval('typeof ' + name)}`);
 
 const leaf = (/** @type {string} */ id) => ({ session: id });
 const split = (/** @type {import('./types').TileTree} */ a, /** @type {import('./types').TileTree} */ b) => ({ split: 'row', ratio: 0.5, a, b });
 const PROJECT = { projectPath: '/demo/app', name: 'App' };
 
 /** The items of a menu as data: label, icon and whether it has a click. @param {import('./types').MenuEntry[]} items */
-const describe = items => items.map(i => ({ keys: Object.keys(i), label: i.label, icon: i.icon ?? null }));
+const describe = (items) => items.map((i) => ({ keys: Object.keys(i), label: i.label, icon: i.icon ?? null }));
 
 /** A session of the main window that stands on another window: its entry is a shadow under its placeholder. @param {import('./types').SessionWindowPage} p @param {string} id @param {Partial<import('./types').WindowSession>} [extra] */
 async function popOut(p, id, extra) {

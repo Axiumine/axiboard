@@ -10,8 +10,7 @@ import type { ScheduleInfo } from './manage-types';
 
 /** A task as it is, or as it would be, and where it runs. */
 export interface ShownSchedule {
-  schedule: Pick<ScheduleInfo, 'name' | 'prompt' | 'every' | 'atHour' | 'atMinute' | 'weekday' | 'cron' | 'runAt' | 'enabled'>
-    & Partial<Pick<ScheduleInfo, 'sessionConfig' | 'sourceFile' | 'condition'>>;
+  schedule: Pick<ScheduleInfo, 'name' | 'prompt' | 'every' | 'atHour' | 'atMinute' | 'weekday' | 'cron' | 'runAt' | 'enabled'> & Partial<Pick<ScheduleInfo, 'sessionConfig' | 'sourceFile' | 'condition'>>;
   project: string | null | undefined;
   folder: string;
   cli: string;
@@ -33,15 +32,16 @@ const WHEN: Record<string, (task: ShownSchedule['schedule']) => string> = {
 
 /** The model and the effort, under the names each CLI's options give them. */
 const MODEL_KEYS: Record<string, [model: string, effort: string]> = {
-  claude: ['model', 'effort'], codex: ['codexModel', 'codexEffort'], opencode: ['opencodeModel', 'opencodeEffort'],
+  claude: ['model', 'effort'],
+  codex: ['codexModel', 'codexEffort'],
+  opencode: ['opencodeModel', 'opencodeEffort'],
 };
 /** None for a CLI that is not known. */
 export const modelKeys = (cli: string): string[] => MODEL_KEYS[cli] ?? [];
 const ALLOWED = new Set(Object.values(MODEL_KEYS).flat());
 
 /** Whether a task sets anything of its sessions but the model and the effort: permissions, arguments, commands. */
-export const hasOwnOptions = (config: Record<string, unknown> | undefined): boolean => Object.values(config ?? {})
-  .some(options => Object.keys(fieldsOf(options)).some(key => !ALLOWED.has(key)));
+export const hasOwnOptions = (config: Record<string, unknown> | undefined): boolean => Object.values(config ?? {}).some((options) => Object.keys(fieldsOf(options)).some((key) => !ALLOWED.has(key)));
 
 function chosen(config: Record<string, unknown> | undefined, cli: string): ConfirmationDetail[] {
   const options = fieldsOf(config?.[cli]);
@@ -55,10 +55,7 @@ function chosen(config: Record<string, unknown> | undefined, cli: string): Confi
 function waits({ condition }: ShownSchedule['schedule']): ConfirmationDetail[] {
   if (!condition) return [];
   const signals = [condition.commits && 'new commits', condition.checks && 'failed checks', condition.pulls && 'updated pull requests'].filter(Boolean);
-  return [
-    ...(signals.length ? [{ label: 'Waits for', value: signals.join(', ') }] : []),
-    ...(condition.command ? [{ label: 'Checks with the command', value: visible(condition.command) }] : []),
-  ];
+  return [...(signals.length ? [{ label: 'Waits for', value: signals.join(', ') }] : []), ...(condition.command ? [{ label: 'Checks with the command', value: visible(condition.command) }] : [])];
 }
 
 export function scheduleDetails({ schedule, project, folder, cli }: ShownSchedule): ConfirmationDetail[] {

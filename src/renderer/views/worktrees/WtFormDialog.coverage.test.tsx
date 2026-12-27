@@ -23,14 +23,26 @@ const errorText = (): string => pick('.wt-dialog-error').textContent;
 /** The click handler React holds for `el`, called as a press that got past the disabled attribute. */
 function pressAnyway(el: HTMLElement): void {
   const press = reactHandler(el, 'onClick');
-  act(() => { press(); });
+  act(() => {
+    press();
+  });
 }
 
-const settle = () => act(async () => { await Promise.resolve(); });
+const settle = () =>
+  act(async () => {
+    await Promise.resolve();
+  });
 
 describe('wtFormDialog', () => {
   test('a submit that throws an Error shows its message and stays open; the label comes back', async () => {
-    const result = wtFormDialog({ title: 'T', html: '<p id="x">hi</p>', confirm: 'Go', submit: () => { throw new Error('disk full'); } });
+    const result = wtFormDialog({
+      title: 'T',
+      html: '<p id="x">hi</p>',
+      confirm: 'Go',
+      submit: () => {
+        throw new Error('disk full');
+      },
+    });
     expect(document.querySelector('#x')?.textContent).toBe('hi');
     expect(confirmButton().textContent).toBe('Go');
     fireEvent.click(confirmButton());
@@ -90,8 +102,16 @@ describe('wtFormDialog', () => {
       body: <input id="name" />,
       danger: true,
       wide: true,
-      onReady: (ui) => { seen.push(ui); ui.setError('heads up'); ui.setConfirm('Delete', false); },
-      submit: (ui) => { expect(ui.confirmBtn).toBe(confirmButton()); expect(ui.dialog).toBe(dialog()); return 'ok'; },
+      onReady: (ui) => {
+        seen.push(ui);
+        ui.setError('heads up');
+        ui.setConfirm('Delete', false);
+      },
+      submit: (ui) => {
+        expect(ui.confirmBtn).toBe(confirmButton());
+        expect(ui.dialog).toBe(dialog());
+        return 'ok';
+      },
     });
     expect(seen.length).toBeGreaterThanOrEqual(1);
     expect(dialog().classList.contains('wt-dialog--wide')).toBe(true);
@@ -100,7 +120,10 @@ describe('wtFormDialog', () => {
     expect(confirmButton().textContent).toBe('Delete');
     expect(confirmButton().disabled).toBe(true);
     // setConfirm with no label keeps the label and only enables.
-    act(() => { must(seen[0]).setConfirm(undefined, true); must(seen[0]).setError(); });
+    act(() => {
+      must(seen[0]).setConfirm(undefined, true);
+      must(seen[0]).setError();
+    });
     expect(confirmButton().textContent).toBe('Delete');
     expect(confirmButton().disabled).toBe(false);
     expect(errorText()).toBe('');
@@ -109,7 +132,17 @@ describe('wtFormDialog', () => {
   });
 
   test('the first field takes the focus, or Cancel when there is none', async () => {
-    const first = wtFormDialog({ title: 'T', body: <><input type="hidden" /><input type="checkbox" /><input id="field" /></>, submit: () => true });
+    const first = wtFormDialog({
+      title: 'T',
+      body: (
+        <>
+          <input type="hidden" />
+          <input type="checkbox" />
+          <input id="field" />
+        </>
+      ),
+      submit: () => true,
+    });
     expect(document.activeElement?.id).toBe('field');
     fireEvent.click(cancelButton());
     await first;
@@ -122,8 +155,18 @@ describe('wtFormDialog', () => {
   test('a field that onReady focused keeps the focus', () => {
     render(
       <WtFormDialog
-        title="T" body={<><input id="a" /><input id="b" /></>} submit={() => true} onFinish={() => {}}
-        onReady={(ui: WtFormUi) => { ui.dialog.querySelector<HTMLElement>('#b')?.focus(); }}
+        title="T"
+        body={
+          <>
+            <input id="a" />
+            <input id="b" />
+          </>
+        }
+        submit={() => true}
+        onFinish={() => {}}
+        onReady={(ui: WtFormUi) => {
+          ui.dialog.querySelector<HTMLElement>('#b')?.focus();
+        }}
       />,
     );
     expect(document.activeElement?.id).toBe('b');
@@ -144,7 +187,12 @@ describe('WtFormDialog', () => {
   test('while a submit runs Escape, Cancel and a second Save do nothing; then the dialog closes with the value', async () => {
     const onFinish = vi.fn();
     let release: (value: string) => void = () => {};
-    const submit = vi.fn(() => new Promise<string>((resolve) => { release = resolve; }));
+    const submit = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          release = resolve;
+        }),
+    );
     render(<WtFormDialog title="T" submit={submit} onFinish={onFinish} />);
     fireEvent.click(confirmButton());
     expect(confirmButton().textContent).toBe('Working…');
@@ -162,7 +210,16 @@ describe('WtFormDialog', () => {
 
   test('a Save pressed while the confirm button is off does nothing', () => {
     const submit = vi.fn(() => true);
-    render(<WtFormDialog title="T" submit={submit} onFinish={() => {}} onReady={(ui: WtFormUi) => { ui.setConfirm(undefined, false); }} />);
+    render(
+      <WtFormDialog
+        title="T"
+        submit={submit}
+        onFinish={() => {}}
+        onReady={(ui: WtFormUi) => {
+          ui.setConfirm(undefined, false);
+        }}
+      />,
+    );
     expect(confirmButton().disabled).toBe(true);
     pressAnyway(confirmButton());
     expect(submit).not.toHaveBeenCalled();

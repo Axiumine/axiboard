@@ -49,12 +49,7 @@ export interface FormOptions {
   submit: (ui: { dialog: HTMLElement; setError(text?: string): void; setConfirm(label?: string, enabled?: boolean): void }) => unknown;
 }
 
-export type OpenArgs =
-  | { kind: 'form'; options: FormOptions }
-  | { kind: 'lock'; wt: DemoWorktree }
-  | { kind: 'move'; wt: DemoWorktree }
-  | { kind: 'remove'; wt: DemoWorktree }
-  | { kind: 'force'; branch: string; why?: string };
+export type OpenArgs = { kind: 'form'; options: FormOptions } | { kind: 'lock'; wt: DemoWorktree } | { kind: 'move'; wt: DemoWorktree } | { kind: 'remove'; wt: DemoWorktree } | { kind: 'force'; branch: string; why?: string };
 
 /** What a scenario drives: the same calls on the legacy page and on the React twin. */
 export interface Driver {
@@ -94,7 +89,9 @@ export const WT_ATTACHED = wt({ path: `${SHOP}.worktrees/attached`, branch: 'att
 
 const deferred = () => {
   let resolve!: (value: unknown) => void;
-  const promise = new Promise<unknown>((r) => { resolve = r; });
+  const promise = new Promise<unknown>((r) => {
+    resolve = r;
+  });
   return { promise, resolve };
 };
 
@@ -142,7 +139,16 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'form-throws': {
     async run(d) {
-      await d.open({ kind: 'form', options: { title: 'Throws', html: '<textarea id="f-t"></textarea>', submit: () => { throw new Error('boom <1>'); } } });
+      await d.open({
+        kind: 'form',
+        options: {
+          title: 'Throws',
+          html: '<textarea id="f-t"></textarea>',
+          submit: () => {
+            throw new Error('boom <1>');
+          },
+        },
+      });
       await d.click(CONFIRM);
       d.snap('error');
       await d.click(CANCEL);
@@ -153,7 +159,15 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       await d.open({
         kind: 'form',
-        options: { title: 'Ready', html: '<input type="text" id="f-x" value="1">', confirm: 'Go', onReady: (ui) => { ui.setConfirm('Go on', false); }, submit: () => true },
+        options: {
+          title: 'Ready',
+          html: '<input type="text" id="f-x" value="1">',
+          confirm: 'Go',
+          onReady: (ui) => {
+            ui.setConfirm('Go on', false);
+          },
+          submit: () => true,
+        },
       });
       d.snap('open');
       await d.click(CONFIRM);
@@ -178,7 +192,17 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'form-set-error-from-ready': {
     async run(d) {
-      await d.open({ kind: 'form', options: { title: 'Hint', html: '<div>body</div>', onReady: (ui) => { ui.setError('Heads up'); }, submit: () => true } });
+      await d.open({
+        kind: 'form',
+        options: {
+          title: 'Hint',
+          html: '<div>body</div>',
+          onReady: (ui) => {
+            ui.setError('Heads up');
+          },
+          submit: () => true,
+        },
+      });
       d.snap('open');
       await d.click(CONFIRM);
       d.snap('closed');

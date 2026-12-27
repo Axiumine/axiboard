@@ -8,7 +8,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { TemplateEditor } from './TemplateEditor';
 
 const view = { text: '', focus: vi.fn() };
-const made = vi.fn((_host: HTMLElement, { doc }: { doc: string }) => { view.text = doc; return view; });
+const made = vi.fn((_host: HTMLElement, { doc }: { doc: string }) => {
+  view.text = doc;
+  return view;
+});
 const save = vi.fn<(text: string | null) => Promise<string | null>>(() => Promise.resolve(null));
 const onClose = vi.fn();
 
@@ -16,12 +19,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('createCodeEditor', made);
   vi.stubGlobal('cmGetText', (from: typeof view) => from.text);
-  vi.stubGlobal('cmSetText', (into: typeof view, text: string) => { into.text = text; });
+  vi.stubGlobal('cmSetText', (into: typeof view, text: string) => {
+    into.text = text;
+  });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-const open = () => render(<TemplateEditor title="Install prompt" text="Mine" usual="Usual" max={10} save={save} onClose={onClose}><div>Placeholders</div></TemplateEditor>);
-const click = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); await Promise.resolve(); });
+const open = () =>
+  render(
+    <TemplateEditor title="Install prompt" text="Mine" usual="Usual" max={10} save={save} onClose={onClose}>
+      <div>Placeholders</div>
+    </TemplateEditor>,
+  );
+const click = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await Promise.resolve();
+  });
 
 test('the editor has the prompt, once, wrapped and with the focus', async () => {
   open();
@@ -57,7 +73,10 @@ test('an empty prompt, and one too long, are not saved', async () => {
 
 test("the editor's own Save saves, Escape leaves, any other key does neither", async () => {
   open();
-  await act(async () => { document.querySelector('.pi-template-host')?.dispatchEvent(new Event('cm-save')); await Promise.resolve(); });
+  await act(async () => {
+    document.querySelector('.pi-template-host')?.dispatchEvent(new Event('cm-save'));
+    await Promise.resolve();
+  });
   expect(save).toHaveBeenCalledTimes(1);
   onClose.mockClear();
   fireEvent.keyDown(document.body, { key: 'a' });

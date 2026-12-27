@@ -8,7 +8,7 @@ const paths = require('../testing/paths');
 const { createSessionAlerts, FINISHED_DELAY_MS, ATTENTION_DELAY_MS, WORDS_DELAY_MS } = require(paths.file('session-alerts'));
 
 const FIXED = 'Finished and is waiting for you';
-const settle = () => new Promise(resolve => setImmediate(resolve));
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 function harness({ off = new Set(), looking = new Set(), cliTitles = {} } = {}) {
   const events = [];
@@ -21,24 +21,31 @@ function harness({ off = new Set(), looking = new Set(), cliTitles = {} } = {}) 
   let nextTimer = 1;
   const alerts = createSessionAlerts({
     emit: (channel, ...args) => events.push([channel, ...args]),
-    titleOf: id => `Session ${id}`,
-    isLooking: id => looking.has(id),
+    titleOf: (id) => `Session ${id}`,
+    isLooking: (id) => looking.has(id),
     onPhone: () => false,
-    show: alert => shown.push(alert),
+    show: (alert) => shown.push(alert),
     close: () => {},
-    record: alert => recorded.push(alert),
-    reword: alert => reworded.push(alert),
-    cliTitleOf: id => cliTitles[id],
-    quotes: where => !off.has(where),
+    record: (alert) => recorded.push(alert),
+    reword: (alert) => reworded.push(alert),
+    cliTitleOf: (id) => cliTitles[id],
+    quotes: (where) => !off.has(where),
     lastSaid: (id, since) => new Promise((resolve, reject) => reads.push({ id, since, resolve, reject })),
     now: () => clock,
-    setTimer: (run, delay) => { timers.set(nextTimer, { run, at: clock + delay }); return nextTimer++; },
-    clearTimer: id => timers.delete(id),
+    setTimer: (run, delay) => {
+      timers.set(nextTimer, { run, at: clock + delay });
+      return nextTimer++;
+    },
+    clearTimer: (id) => timers.delete(id),
   });
   const send = (channel, ...args) => alerts.eventSink(channel, args);
   const advance = (ms) => {
     clock += ms;
-    for (const [id, timer] of [...timers]) if (timer.at <= clock) { timers.delete(id); timer.run(); }
+    for (const [id, timer] of [...timers])
+      if (timer.at <= clock) {
+        timers.delete(id);
+        timer.run();
+      }
   };
   const end = (id) => {
     send('cli-busy-state', id, true);
@@ -57,7 +64,7 @@ test('the end of a turn waits for what the agent said in it, and says it once', 
   h.send('cli-busy-state', 'a', true);
   h.send('cli-busy-state', 'a', false);
   h.advance(FINISHED_DELAY_MS);
-  assert.deepEqual([h.reads.map(read => [read.id, read.since]), h.bodies()], [[['a', 1000]], []]);
+  assert.deepEqual([h.reads.map((read) => [read.id, read.since]), h.bodies()], [[['a', 1000]], []]);
   h.reads[0].resolve('All  done,\npassword=hunter2.');
   await settle();
   assert.deepEqual(h.bodies(), ['All done, password=***']);
@@ -107,7 +114,13 @@ test('what happens while the transcript is read comes first', async () => {
   for (const read of h.reads) read.resolve('Done');
   await settle();
   h.advance(ATTENTION_DELAY_MS);
-  assert.deepEqual(h.alerts.snapshot().map(alert => [alert.sessionId, alert.body]), [['asking', 'Allow Bash?'], ['real', 'Done']]);
+  assert.deepEqual(
+    h.alerts.snapshot().map((alert) => [alert.sessionId, alert.body]),
+    [
+      ['asking', 'Allow Bash?'],
+      ['real', 'Done'],
+    ],
+  );
 });
 
 test('the words off in one place: the fixed sentence there only', async () => {
@@ -166,7 +179,10 @@ test('words that come after a question was said are kept, and it is not said aga
   h.send('terminal-notification', 'b', 'Which size?', 'attention');
   h.advance(ATTENTION_DELAY_MS);
   assert.deepEqual([h.bodies(), h.shown.length], [['Needs your input'], 1]);
-  assert.deepEqual(h.reworded.map(alert => alert.body), ['Which size?']);
+  assert.deepEqual(
+    h.reworded.map((alert) => alert.body),
+    ['Which size?'],
+  );
   // A phone that connects now gets the words.
   assert.equal(h.alerts.snapshot()[0].body, 'Which size?');
   // What is said in words stays.

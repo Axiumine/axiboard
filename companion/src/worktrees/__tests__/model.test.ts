@@ -4,19 +4,75 @@ import { expect, test } from '@jest/globals';
 
 import type { LiveState, Session } from '@/sessions/model';
 import {
-  baseChoices, createSpec, createdText, existingChoices, FILTERS, filterMatches, findWorktree, folderFor, formRef, mergedChoices, parentFolder, patternsList, patternsText,
-  previewTemplate, prunedText, refFolderName, remoteLocalName, removeReady, rowPath, runningSessionChoices, sessionActivity, sessionsByWorktree, shortPath, sortWorktrees, startPointChoices,
-  selectedGroups, SORT_ORDERS, START_OPTIONS, summaryText, toggleGroup, toggleGroupSelection, groupKey, groupSelected, visibleRepositories, worktreeBadges, worktreeLabel, worktreeMatches, worktreeTime,
-  type Branches, type CreateForm, type Worktree, type WorktreeRepository,
+  baseChoices,
+  createSpec,
+  createdText,
+  existingChoices,
+  FILTERS,
+  filterMatches,
+  findWorktree,
+  folderFor,
+  formRef,
+  mergedChoices,
+  parentFolder,
+  patternsList,
+  patternsText,
+  previewTemplate,
+  prunedText,
+  refFolderName,
+  remoteLocalName,
+  removeReady,
+  rowPath,
+  runningSessionChoices,
+  sessionActivity,
+  sessionsByWorktree,
+  shortPath,
+  sortWorktrees,
+  startPointChoices,
+  selectedGroups,
+  SORT_ORDERS,
+  START_OPTIONS,
+  summaryText,
+  toggleGroup,
+  toggleGroupSelection,
+  groupKey,
+  groupSelected,
+  visibleRepositories,
+  worktreeBadges,
+  worktreeLabel,
+  worktreeMatches,
+  worktreeTime,
+  type Branches,
+  type CreateForm,
+  type Worktree,
+  type WorktreeRepository,
 } from '../model';
 
 // The same worktrees as the desktop's test (test/project-worktrees-view.test.js).
 function wt(p: string, extra: Partial<Worktree> = {}): Worktree {
   return {
-    path: p, head: 'abcdef1234567890', branch: '', detached: false, bare: false,
-    locked: false, lockReason: '', prunable: false, prunableReason: '', isMain: false,
-    exists: true, kind: 'classic', attached: false, attachedMode: null, attachedPath: null,
-    dirty: false, ahead: null, behind: null, lastCommit: null, created: null, modified: null, ...extra,
+    path: p,
+    head: 'abcdef1234567890',
+    branch: '',
+    detached: false,
+    bare: false,
+    locked: false,
+    lockReason: '',
+    prunable: false,
+    prunableReason: '',
+    isMain: false,
+    exists: true,
+    kind: 'classic',
+    attached: false,
+    attachedMode: null,
+    attachedPath: null,
+    dirty: false,
+    ahead: null,
+    behind: null,
+    lastCommit: null,
+    created: null,
+    modified: null,
+    ...extra,
   };
 }
 
@@ -33,8 +89,15 @@ const running: LiveState = { busy: false, attention: false, exited: false, start
 const session = (sessionId: string, projectPath: string): Session => ({ sessionId, projectPath });
 
 const branches: Branches = {
-  local: [{ name: 'main', head: 'a', upstream: 'origin/main' }, { name: 'dev', head: 'b', upstream: '' }, { name: 'beta', head: 'c', upstream: '' }],
-  remote: [{ name: 'origin/main', remote: 'origin', head: 'a' }, { name: 'origin/feat/x', remote: 'origin', head: 'd' }],
+  local: [
+    { name: 'main', head: 'a', upstream: 'origin/main' },
+    { name: 'dev', head: 'b', upstream: '' },
+    { name: 'beta', head: 'c', upstream: '' },
+  ],
+  remote: [
+    { name: 'origin/main', remote: 'origin', head: 'a' },
+    { name: 'origin/feat/x', remote: 'origin', head: 'd' },
+  ],
   checkedOut: { main: '/w/app', beta: '/w/app.worktrees/beta' },
   defaultBranch: 'main',
   mainBranch: 'main',
@@ -76,18 +139,21 @@ test('the filter keeps the worktrees it names, the main one included, and hides 
   const gone = wt('/w/app.worktrees/gone', { branch: 'gone', exists: false, locked: true });
   const codex = wt('/w/codex/app', { branch: 'cx', kind: 'codex' });
   const project = wt('/p/repos/app', { branch: 'pr', kind: 'axiboard', attached: true });
-  const repos = [
-    repository('app', '/w/app', [{ ...main, dirty: true }, dirty, ahead, gone, claude, codex, project]),
-    repository('lib', '/w/lib', [wt('/w/lib', { isMain: true, branch: 'main', kind: 'main' })]),
-  ];
+  const repos = [repository('app', '/w/app', [{ ...main, dirty: true }, dirty, ahead, gone, claude, codex, project]), repository('lib', '/w/lib', [wt('/w/lib', { isMain: true, branch: 'main', kind: 'main' })])];
   const live = new Map([['/w/app.worktrees/ahead', [session('s', '/w/app.worktrees/ahead')]]]);
   const shown = (filter: Parameters<typeof filterMatches>[1]) => visibleRepositories(repos, '', 'default', filter, live).map((g) => [g.repo.name, g.worktrees.map((w) => w.branch)]);
-  expect(shown('all')).toEqual([['app', ['main', 'dirty', 'ahead', 'gone', 'fix', 'cx', 'pr']], ['lib', ['main']]]);
+  expect(shown('all')).toEqual([
+    ['app', ['main', 'dirty', 'ahead', 'gone', 'fix', 'cx', 'pr']],
+    ['lib', ['main']],
+  ]);
   expect(shown('changes')).toEqual([['app', ['main', 'dirty']]]);
   expect(shown('unpushed')).toEqual([['app', ['ahead']]]);
   expect(shown('running')).toEqual([['app', ['ahead']]]);
   expect(shown('attached')).toEqual([['app', ['ahead', 'pr']]]);
-  expect(shown('unattached')).toEqual([['app', ['main', 'dirty', 'gone', 'fix', 'cx']], ['lib', ['main']]]);
+  expect(shown('unattached')).toEqual([
+    ['app', ['main', 'dirty', 'gone', 'fix', 'cx']],
+    ['lib', ['main']],
+  ]);
   expect(shown('locked')).toEqual([['app', ['gone']]]);
   expect(shown('missing')).toEqual([['app', ['gone']]]);
   expect(shown('claude')).toEqual([['app', ['fix']]]);
@@ -111,7 +177,10 @@ test('a row shows when it was last modified, or created while sorted by that', (
 test('filtering matches branch, folder, kind and state, and a repository name keeps all its rows', () => {
   const repos = [repository('app', '/w/app', [main, beta, claude]), repository('lib', '/w/lib', [wt('/w/lib', { isMain: true, branch: 'main', kind: 'main' })])];
   const visible = (q: string) => visibleRepositories(repos, q, 'default').map((g) => [g.repo.name, g.worktrees.map((w) => w.branch)]);
-  expect(visible('')).toEqual([['app', ['main', 'beta', 'fix']], ['lib', ['main']]]);
+  expect(visible('')).toEqual([
+    ['app', ['main', 'beta', 'fix']],
+    ['lib', ['main']],
+  ]);
   expect(visible('claude')).toEqual([['app', ['fix']]]);
   expect(visible('BETA')).toEqual([['app', ['beta']]]);
   expect(visible('lib')).toEqual([['lib', ['main']]]);
@@ -120,17 +189,10 @@ test('filtering matches branch, folder, kind and state, and a repository name ke
   expect(worktreeMatches({ ...beta, exists: false }, 'missing')).toBe(true);
 });
 
-test('a running session counts for the deepest worktree it runs in, and through a symlink for git\'s path', () => {
+test("a running session counts for the deepest worktree it runs in, and through a symlink for git's path", () => {
   const linked = { ...alpha, attached: true, attachedPath: '/links/alpha' };
   const repos = [repository('app', '/w/app', [main, beta, claude, linked])];
-  const sessions = [
-    session('s1', '/w/app/.claude/worktrees/fix'),
-    session('s2', '/w/app/src'),
-    session('s3', '/elsewhere'),
-    session('s4', '/w/app.worktrees/beta'),
-    session('s5', '/links/alpha/src'),
-    session('s1', '/w/app/.claude/worktrees/fix'),
-  ];
+  const sessions = [session('s1', '/w/app/.claude/worktrees/fix'), session('s2', '/w/app/src'), session('s3', '/elsewhere'), session('s4', '/w/app.worktrees/beta'), session('s5', '/links/alpha/src'), session('s1', '/w/app/.claude/worktrees/fix')];
   const live = { s1: running, s2: running, s3: running, s4: { ...running, exited: true }, s5: running };
   const byPath = sessionsByWorktree(repos, sessions, live);
   expect([...byPath.keys()].sort()).toEqual(['/w/app', '/w/app.worktrees/alpha', '/w/app/.claude/worktrees/fix']);
@@ -184,14 +246,23 @@ test('branch choices: HEAD first, checked-out branches cannot be picked, a remot
 });
 
 const form = (extra: Partial<CreateForm> = {}): CreateForm => ({
-  repoPath: '/w/app', mode: 'new', branch: '', startPoint: '', existing: '', remoteBranch: '', localBranch: '', path: '', attach: false, copyEnv: [], ...extra,
+  repoPath: '/w/app',
+  mode: 'new',
+  branch: '',
+  startPoint: '',
+  existing: '',
+  remoteBranch: '',
+  localBranch: '',
+  path: '',
+  attach: false,
+  copyEnv: [],
+  ...extra,
 });
 
-test('the create spec leaves out empty values, which the phone\'s channel refuses', () => {
+test("the create spec leaves out empty values, which the phone's channel refuses", () => {
   expect(createSpec(form())).toEqual({ error: 'Name the new branch.' });
   expect(createSpec(form({ branch: ' feat ', path: '  ' })).spec).toEqual({ repoPath: '/w/app', mode: 'new', branch: 'feat', attach: false });
-  expect(createSpec(form({ branch: 'feat', startPoint: 'dev', path: '/w/x', attach: true, copyEnv: ['.env', ''] })).spec)
-    .toEqual({ repoPath: '/w/app', mode: 'new', branch: 'feat', startPoint: 'dev', path: '/w/x', attach: true, copyEnv: ['.env'] });
+  expect(createSpec(form({ branch: 'feat', startPoint: 'dev', path: '/w/x', attach: true, copyEnv: ['.env', ''] })).spec).toEqual({ repoPath: '/w/app', mode: 'new', branch: 'feat', startPoint: 'dev', path: '/w/x', attach: true, copyEnv: ['.env'] });
   expect(createSpec(form({ mode: 'existing' }))).toEqual({ error: 'Pick a branch.' });
   expect(createSpec(form({ mode: 'existing', existing: 'dev', branch: 'ignored' })).spec).toEqual({ repoPath: '/w/app', mode: 'existing', branch: 'dev', attach: false });
   expect(createSpec(form({ mode: 'remote' }))).toEqual({ error: 'Pick a remote branch.' });
@@ -225,12 +296,14 @@ test('removing waits for a locked worktree to be unlocked and a dirty one to los
 });
 
 test('the merged list ticks what can go, but not one with sessions running or no commits of its own', () => {
-  const result = { worktrees: [
-    { path: '/w/app.worktrees/done', branch: 'done', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: false },
-    { path: '/w/app.worktrees/busy', branch: 'busy', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: false },
-    { path: '/w/app.worktrees/dirty', branch: 'dirty', exists: true, dirty: true, locked: false, eligible: false, reason: 'Uncommitted changes', fresh: false },
-    { path: '/w/app.worktrees/new', branch: 'new', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: true },
-  ] };
+  const result = {
+    worktrees: [
+      { path: '/w/app.worktrees/done', branch: 'done', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: false },
+      { path: '/w/app.worktrees/busy', branch: 'busy', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: false },
+      { path: '/w/app.worktrees/dirty', branch: 'dirty', exists: true, dirty: true, locked: false, eligible: false, reason: 'Uncommitted changes', fresh: false },
+      { path: '/w/app.worktrees/new', branch: 'new', exists: true, dirty: false, locked: false, eligible: true, reason: '', fresh: true },
+    ],
+  };
   const live = new Map([['/w/app.worktrees/busy', [session('s', '/w/app.worktrees/busy')]]]);
   const choices = mergedChoices(result, { mainPath: '/w/app' }, '', live);
   expect(choices.map((c) => c.ticked)).toEqual([true, false, false, false]);

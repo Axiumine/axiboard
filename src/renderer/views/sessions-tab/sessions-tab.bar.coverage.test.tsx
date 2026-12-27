@@ -40,7 +40,10 @@ test('the bar follows the project: no project puts the buttons back, shuts the p
   tab.placeSessionsBarButtons(true);
   area().classList.add('sessions-chat');
   m.ui.working = false;
-  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
+  const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    cb(0);
+    return 0;
+  });
   const resized = vi.fn();
   window.addEventListener('resize', resized);
   tab.syncSessionsBar();
@@ -110,7 +113,7 @@ test('Cards view: Sort shows the preference, the order and the count of the choi
   tab.syncSessionsBar();
   expect(btn('[data-mode="cards"]').className).toBe('active');
   expect(barOf().classList.contains('ax-cards')).toBe(true);
-  expect((instance(btn('.ax-sort'), HTMLSelectElement)).value).toBe('name');
+  expect(instance(btn('.ax-sort'), HTMLSelectElement).value).toBe('name');
   expect(btn('.ax-dir').className).toBe('ax-icon-btn ax-dir active');
   expect(btn('.ax-badge').hidden).toBe(false);
   expect(btn('.ax-badge').textContent).toBe('7');
@@ -136,7 +139,7 @@ test('Cards view with no choice on hides the count, and a Sort in focus is left 
   expect(sort.value).toBe('name');
 });
 
-test('the bar\'s buttons do what they say', async () => {
+test("the bar's buttons do what they say", async () => {
   openSession('a');
   openSession('b');
   app.activeSessionId = 'a';
@@ -169,7 +172,7 @@ test('the bar\'s buttons do what they say', async () => {
   fireEvent.click(btn('.ax-add'));
   expect(m.showContextMenu).toHaveBeenCalledTimes(1);
   const [items] = must(m.showContextMenu.mock.calls[0]);
-  expect(items.map(i => i.label)).toEqual(['title b']);
+  expect(items.map((i) => i.label)).toEqual(['title b']);
   items[0]?.onClick();
   expect(m.placeTileSplit).toHaveBeenCalledWith('a', 'b');
 
@@ -179,7 +182,7 @@ test('the bar\'s buttons do what they say', async () => {
   await vi.waitFor(() => expect(m.refreshSidebar).toHaveBeenCalledTimes(1));
 });
 
-test('Add to split offers the open sessions not on screen: none with Cards open or another project in focus, the split\'s panes are left out', () => {
+test("Add to split offers the open sessions not on screen: none with Cards open or another project in focus, the split's panes are left out", () => {
   openSession('a');
   openSession('b');
   openSession('sh');
@@ -189,13 +192,13 @@ test('Add to split offers the open sessions not on screen: none with Cards open 
   app.activeSessionId = 'd';
   expect(tab.addToSplitCandidates(P)).toEqual([]);
   app.activeSessionId = 'a';
-  expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['b', 'sh']);
+  expect(tab.addToSplitCandidates(P).map((s) => s.sessionId)).toEqual(['b', 'sh']);
   m.tileState.tree = { split: 'row', ratio: 0.5, a: { session: 'a' }, b: { session: 'b' } };
-  expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['sh']);
+  expect(tab.addToSplitCandidates(P).map((s) => s.sessionId)).toEqual(['sh']);
   m.tileState.tree = { split: 'row', ratio: 0.5, a: { session: 'b' }, b: { session: 'sh' } };
-  expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['b', 'sh']);
+  expect(tab.addToSplitCandidates(P).map((s) => s.sessionId)).toEqual(['b', 'sh']);
   openSession('b', { shadow: true });
-  expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['sh']);
+  expect(tab.addToSplitCandidates(P).map((s) => s.sessionId)).toEqual(['sh']);
   m.overview.open = true;
   m.overview.scope = 'p';
   expect(tab.addToSplitCandidates(P)).toEqual([]);
@@ -255,7 +258,10 @@ test('a bar that goes away while it is being refreshed is not drawn into', () =>
   tab.syncSessionsBar();
   const bar = must(tab.sessionsTab.bar);
   const html = bar.innerHTML;
-  m.flows.runningWorkInProject = vi.fn(() => { tab.sessionsTab.bar = null; return { sessions: [SESSIONS.a], busy: [] }; });
+  m.flows.runningWorkInProject = vi.fn(() => {
+    tab.sessionsTab.bar = null;
+    return { sessions: [SESSIONS.a], busy: [] };
+  });
   tab.refreshSessionsBar();
   expect(bar.innerHTML).toBe(html);
 });

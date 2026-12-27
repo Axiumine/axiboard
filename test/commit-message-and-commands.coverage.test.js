@@ -14,12 +14,9 @@ const { scanClaudeLocal } = require(srcPaths.file('claude-local-commands'));
 const codexLocal = require(srcPaths.file('codex-local-commands'));
 const claudeLocal = require(srcPaths.file('claude-local-commands'));
 
-const reindented = [
-  'diff --git a/src/a.js b/src/a.js', 'index 1..2 100644', '--- a/src/a.js', '+++ b/src/a.js',
-  '@@ -1,2 +1,3 @@', '-const a = {b: 1,', '-  c: 2};', '+const a = {', '+    b: 1, c: 2', '+};', '',
-].join('\n');
+const reindented = ['diff --git a/src/a.js b/src/a.js', 'index 1..2 100644', '--- a/src/a.js', '+++ b/src/a.js', '@@ -1,2 +1,3 @@', '-const a = {b: 1,', '-  c: 2};', '+const a = {', '+    b: 1, c: 2', '+};', ''].join('\n');
 
-const message = diff => generateCommitMessage({ nameStatus: 'M\0src/a.js\0', numstat: '3\t2\tsrc/a.js\0', diff }).subject;
+const message = (diff) => generateCommitMessage({ nameStatus: 'M\0src/a.js\0', numstat: '3\t2\tsrc/a.js\0', diff }).subject;
 
 test('a diff that also names a binary file or a submodule is not read as a change of whitespace', () => {
   assert.equal(message(reindented), 'style(a): update a.js');
@@ -44,7 +41,10 @@ test('a synced plugin whose root is one skill gives it the plugin prefix, unless
     plugin('acme', 'tools', '---\nname: review\ndescription: Review the change\n---\nbody\n');
     plugin('acme', 'bare', '---\ndescription: No name of its own\n---\nbody\n');
     plugin('acme', 'prefixed', '---\nname: prefixed:check\ndescription: Already named\n---\nbody\n');
-    const names = scanClaudeLocal({ cwd: null, home, env: {} }).filter(entry => entry.kind === 'skill').map(entry => entry.name).sort();
+    const names = scanClaudeLocal({ cwd: null, home, env: {} })
+      .filter((entry) => entry.kind === 'skill')
+      .map((entry) => entry.name)
+      .sort();
     assert.deepEqual(names, ['bare:bare', 'prefixed:check', 'tools:review']);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
@@ -59,10 +59,22 @@ test('codex-local-commands hands on the boolean reader of the claude ones', () =
 
 test('a numstat record without a path counts nothing, and a path listed twice stays twice', () => {
   const zero = { added: 0, deleted: 0, binary: false };
-  assert.deepEqual(parseStagedChanges('M\0a.js\0', '5\t2\t\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })), [zero]);
-  assert.deepEqual(parseStagedChanges('M\0a.js\0', '5\t2\t\0\0\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })), [zero]);
+  assert.deepEqual(
+    parseStagedChanges('M\0a.js\0', '5\t2\t\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })),
+    [zero],
+  );
+  assert.deepEqual(
+    parseStagedChanges('M\0a.js\0', '5\t2\t\0\0\0').map(({ added, deleted, binary }) => ({ added, deleted, binary })),
+    [zero],
+  );
   const twice = parseStagedChanges('M\0a.js\0M\0a.js\0', '1\t0\ta.js\0');
-  assert.deepEqual(twice.map(file => [file.path, file.added]), [['a.js', 1], ['a.js', 1]]);
+  assert.deepEqual(
+    twice.map((file) => [file.path, file.added]),
+    [
+      ['a.js', 1],
+      ['a.js', 1],
+    ],
+  );
 });
 
 test('a first hunk that changes more than whitespace makes the diff a fix, not a style change', () => {

@@ -46,7 +46,9 @@ const TIMEOUT = 60_000;
 /** schedule-time.ts as the page loads it: a classic script, types stripped. */
 const scheduleTime = (): string => ts.transpileModule(fs.readFileSync(path.join(COMMON, 'schedule-time.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('scheduled tasks, React twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
@@ -54,7 +56,10 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
         // The legacy dialog had no "Start from": switched off, the twin's is the same.
-        results: { getSetting: { scheduleTemplates: false }, ...scenario.results }, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
+        results: { getSetting: { scheduleTemplates: false }, ...scenario.results },
+        time: NOW,
+        dialogs: { confirm: scenario.confirm ?? true },
+        lexical: ['PICONS'],
       });
       // The page's console, as the legacy page's jsdom console was recorded.
       const real = console.error.bind(console);
@@ -65,7 +70,7 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       new vm.Script(scheduleTime()).runInContext(env.dom.getInternalVMContext());
       installSchedulesIsland();
       publishScheduleNames();
-      const steps = await playScenario(env, scenario, element => golden.normalizeHtml(instance(element, Node)));
+      const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
       golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

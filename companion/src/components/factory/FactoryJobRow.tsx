@@ -35,13 +35,26 @@ function SpecPreview({ projectId, job, isAsked }: { projectId: string; job: Fact
         <Text style={styles.link}>{specToggleLabel(open)}</Text>
       </Pressable>
       {view?.kind === 'note' ? <Text style={[styles.note, view.error && styles.error]}>{view.text}</Text> : null}
-      {view?.kind === 'text' ? <ScrollView style={styles.preview} nestedScrollEnabled><ChatMarkdown text={view.text} width={width} /></ScrollView> : null}
+      {view?.kind === 'text' ? (
+        <ScrollView style={styles.preview} nestedScrollEnabled>
+          <ChatMarkdown text={view.text} width={width} />
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
 
 /** A job that waits for the user: where it comes from, why, what it asks, and the buttons that fit it. */
-export function FactoryInboxRow({ projectId, row, job, busy, isSpecAsked, onWords, onSend, onOpen }: {
+export function FactoryInboxRow({
+  projectId,
+  row,
+  job,
+  busy,
+  isSpecAsked,
+  onWords,
+  onSend,
+  onOpen,
+}: {
   projectId: string;
   row: InboxRow;
   job: FactoryJobDto;
@@ -59,7 +72,11 @@ export function FactoryInboxRow({ projectId, row, job, busy, isSpecAsked, onWord
         <Text style={styles.source}>{row.source}</Text>
         <Text style={styles.reason}>{row.reason}</Text>
       </View>
-      <Pressable onPress={() => onOpen(row.id)} accessibilityRole="button"><Text style={styles.title} numberOfLines={3}>{row.title}</Text></Pressable>
+      <Pressable onPress={() => onOpen(row.id)} accessibilityRole="button">
+        <Text style={styles.title} numberOfLines={3}>
+          {row.title}
+        </Text>
+      </Pressable>
       {row.merge ? <FactoryJobMerge hint={row.merge} /> : row.question ? <Text style={styles.question}>{row.question}</Text> : null}
       {row.specReview && canRead ? <SpecPreview projectId={projectId} job={job} isAsked={isSpecAsked} /> : null}
       <View style={styles.actions}>
@@ -87,13 +104,23 @@ export function FactoryInboxRow({ projectId, row, job, busy, isSpecAsked, onWord
 export function FactoryBoardRow({ row, onOpen }: { row: JobRow; onOpen: (jobId: string) => void }) {
   return (
     <Pressable onPress={() => onOpen(row.id)} style={({ pressed }) => [styles.board, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={jobLabel(row)}>
-      <Text style={styles.title} numberOfLines={2}>{row.title}</Text>
+      <Text style={styles.title} numberOfLines={2}>
+        {row.title}
+      </Text>
       <Text style={styles.meta}>{[row.source, row.stage, row.risk, row.round].filter(Boolean).join(' · ')}</Text>
-      {row.reason === null ? null : <Text style={styles.meta} numberOfLines={1}>{row.reason}</Text>}
+      {row.reason === null ? null : (
+        <Text style={styles.meta} numberOfLines={1}>
+          {row.reason}
+        </Text>
+      )}
       {row.waiting === null ? null : <Text style={styles.wait}>{row.waiting}</Text>}
       {row.chips.length ? (
         <View style={styles.chips}>
-          {row.chips.map((chip) => <Text key={chip.key} style={[styles.chip, { color: TONES[chip.tone] ?? colors.textDim }]}>{chip.text}</Text>)}
+          {row.chips.map((chip) => (
+            <Text key={chip.key} style={[styles.chip, { color: TONES[chip.tone] ?? colors.textDim }]}>
+              {chip.text}
+            </Text>
+          ))}
         </View>
       ) : null}
       <Text style={styles.meta}>{[row.cost, row.age, row.pr, row.active ? 'Active' : null].filter(Boolean).join(' · ')}</Text>

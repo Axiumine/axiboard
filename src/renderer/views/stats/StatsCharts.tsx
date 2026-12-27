@@ -15,7 +15,7 @@ export function dailyCounts(stats: Stats): Record<string, number> {
     for (const entry of rawDaily) dailyMap[entry.date] = entry.messageCount || 0;
   } else {
     for (const [date, data] of Object.entries(rawDaily)) {
-      dailyMap[date] = typeof data === 'number' ? data : (data?.messageCount || data?.messages || data?.count || 0);
+      dailyMap[date] = typeof data === 'number' ? data : data?.messageCount || data?.messages || data?.count || 0;
     }
   }
   return dailyMap;
@@ -43,7 +43,11 @@ function monthLabelsOf(weekStarts: Date[]): React.ReactElement[] {
   for (const [w, start] of weekStarts.entries()) {
     const m = start.getMonth();
     if (m !== lastMonth) {
-      monthLabels.push(<span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: (w * COL_WIDTH) + 'px' }}>{MONTHS[m]}</span>);
+      monthLabels.push(
+        <span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: w * COL_WIDTH + 'px' }}>
+          {MONTHS[m]}
+        </span>,
+      );
       lastMonth = m;
     }
   }
@@ -53,7 +57,9 @@ function monthLabelsOf(weekStarts: Date[]): React.ReactElement[] {
 type Quartiles = { q1: number; q2: number; q3: number };
 
 function quartilesOf(counts: Record<string, number>): Quartiles {
-  const nonZero = Object.values(counts).filter(c => c > 0).sort((a, b) => a - b);
+  const nonZero = Object.values(counts)
+    .filter((c) => c > 0)
+    .sort((a, b) => a - b);
   const q1 = nonZero[Math.floor(nonZero.length * 0.25)] || 1;
   const q2 = nonZero[Math.floor(nonZero.length * 0.5)] || 2;
   const q3 = nonZero[Math.floor(nonZero.length * 0.75)] || 3;
@@ -101,16 +107,24 @@ export function Heatmap({ counts }: { counts: Record<string, number> }): React.R
 
   return (
     <div className="heatmap-container">
-      <div className="heatmap-month-labels" style={{ position: 'relative', height: '16px' }}>{monthLabels}</div>
+      <div className="heatmap-month-labels" style={{ position: 'relative', height: '16px' }}>
+        {monthLabels}
+      </div>
       <div className="heatmap-grid-wrapper">
         <div className="heatmap-day-labels">
-          {DAY_NAMES.map((name, i) => <div key={i} className="heatmap-day-label">{name}</div>)}
+          {DAY_NAMES.map((name, i) => (
+            <div key={i} className="heatmap-day-label">
+              {name}
+            </div>
+          ))}
         </div>
         <div className="heatmap-grid">{cells}</div>
       </div>
       <div className="heatmap-legend">
         <span className="heatmap-legend-label">Less</span>
-        {[0, 1, 2, 3, 4].map(i => <div key={i} className={`heatmap-legend-cell heatmap-level-${i}`}></div>)}
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className={`heatmap-legend-cell heatmap-level-${i}`}></div>
+        ))}
         <span className="heatmap-legend-label">More</span>
       </div>
     </div>
@@ -148,9 +162,9 @@ function dailySeries(stats: Stats) {
     d.setDate(d.getDate() - i);
     days.push(d.toISOString().slice(0, 10));
   }
-  const tokenValues = days.map(d => tokenMap[d] || 0);
-  const msgValues = days.map(d => activityMap[d]?.messageCount || 0);
-  const toolValues = days.map(d => activityMap[d]?.toolCallCount || 0);
+  const tokenValues = days.map((d) => tokenMap[d] || 0);
+  const msgValues = days.map((d) => activityMap[d]?.messageCount || 0);
+  const toolValues = days.map((d) => activityMap[d]?.toolCallCount || 0);
   const maxTokens = Math.max(...tokenValues, 1);
   const maxMsgs = Math.max(...msgValues, 1);
   return { days, tokenValues, msgValues, toolValues, maxTokens, maxMsgs };
@@ -181,7 +195,10 @@ export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
         })}
       </div>
       <div className="daily-chart-legend">
-        <span className="daily-chart-legend-dot tokens"></span>{' Tokens '}<span className="daily-chart-legend-dot msgs"></span>{' Messages'}
+        <span className="daily-chart-legend-dot tokens"></span>
+        {' Tokens '}
+        <span className="daily-chart-legend-dot msgs"></span>
+        {' Messages'}
       </div>
     </div>
   );
@@ -243,7 +260,10 @@ export function StatsSummary({ stats, dailyMap }: { stats: Stats; dailyMap: Reco
   return (
     <div className="stats-summary">
       {cards.map((card, i) => (
-        <div key={i} className="stat-card"><span className="stat-card-value">{card.value}</span><span className="stat-card-label">{card.label}</span></div>
+        <div key={i} className="stat-card">
+          <span className="stat-card-value">{card.value}</span>
+          <span className="stat-card-label">{card.label}</span>
+        </div>
       ))}
     </div>
   );
@@ -254,7 +274,11 @@ export function StatsNotice({ stats }: { stats: Stats }): React.ReactElement {
   const lastDate = stats.lastComputedDate || 'unknown';
   return (
     <div className="stats-notice">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ verticalAlign: '-2px', marginRight: '6px', flexShrink: 0 }}><circle cx="8" cy="8" r="7" /><line x1="8" y1="5" x2="8" y2="9" /><circle cx="8" cy="11.5" r="0.5" fill="currentColor" stroke="none" /></svg>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ verticalAlign: '-2px', marginRight: '6px', flexShrink: 0 }}>
+        <circle cx="8" cy="8" r="7" />
+        <line x1="8" y1="5" x2="8" y2="9" />
+        <circle cx="8" cy="11.5" r="0.5" fill="currentColor" stroke="none" />
+      </svg>
       {`Data sourced from Claude’s stats cache (last updated ${lastDate}).`}
     </div>
   );

@@ -44,24 +44,41 @@ interface MinimapLayoutInput {
 }
 
 /** A find match as the minimap draws it. */
-interface SearchMark { line: number; fromCol: number; toCol: number; active: boolean }
+interface SearchMark {
+  line: number;
+  fromCol: number;
+  toCol: number;
+  active: boolean;
+}
 /** A change of a diff as the minimap draws it. */
-interface DiffMark { fromLine: number; toLine: number; kind: 'added' | 'changed' | 'deleted' }
+interface DiffMark {
+  fromLine: number;
+  toLine: number;
+  kind: 'added' | 'changed' | 'deleted';
+}
 /** An error or a warning as the minimap draws it. */
-interface DiagnosticMark { fromLine: number; toLine: number; severity: 'error' | 'warning' }
+interface DiagnosticMark {
+  fromLine: number;
+  toLine: number;
+  severity: 'error' | 'warning';
+}
 
 /** What the minimap's measure step reads: nothing but `shown` when the editor is too narrow. */
-type Measured = { shown: false } | {
-  shown: true;
-  top: number;
-  height: number;
-  dpr: number;
-  layout: MinimapLayout;
-  textColor: string;
-};
+type Measured =
+  | { shown: false }
+  | {
+      shown: true;
+      top: number;
+      height: number;
+      dpr: number;
+      layout: MinimapLayout;
+      textColor: string;
+    };
 
 /** What the minimap reads of the find bar's state (find.ts, searchState). */
-interface SearchStateLike { matches?: { from: number; to: number }[] }
+interface SearchStateLike {
+  matches?: { from: number; to: number }[];
+}
 
 const WIDTH = 80;
 const LINE_HEIGHT = 2;
@@ -190,6 +207,17 @@ const minimapTheme = EditorView.theme({
   '.cm-minimap-probe': { display: 'none' },
 });
 
+/** The selected lines, as far as they are drawn, in the fill the context has. */
+function drawSelections(ctx: CanvasRenderingContext2D, state: EditorState, layout: MinimapLayout, y: (line: number) => number): void {
+  for (const range of state.selection.ranges) {
+    if (range.empty) continue;
+    const from = state.doc.lineAt(range.from).number;
+    const to = state.doc.lineAt(range.to).number;
+    if (to < layout.firstDrawn || from > layout.lastDrawn) continue;
+    ctx.fillRect(4, y(from), WIDTH - 4, (to - from + 1) * LINE_HEIGHT);
+  }
+}
+
 class MinimapView {
   declare view: EditorView;
   declare dom: HTMLDivElement;
@@ -219,7 +247,11 @@ class MinimapView {
     this.colors = new Map(); // highlight class → its colour
     this.palette = null; // the canvas's own colours, read once per app theme
     this.layout = null;
-    this.onTheme = () => { this.colors.clear(); this.palette = null; this.schedule(); };
+    this.onTheme = () => {
+      this.colors.clear();
+      this.palette = null;
+      this.schedule();
+    };
     if (typeof window !== 'undefined') window.addEventListener?.(THEME_EVENT, this.onTheme);
     this.onScroll = () => this.schedule();
     view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
@@ -243,9 +275,7 @@ class MinimapView {
   }
 
   update(update: ViewUpdate): void {
-    if (update.docChanged || update.viewportChanged || update.geometryChanged || update.selectionSet
-      || update.focusChanged || update.transactions.some(tr => effectsOf(tr).length || tr.reconfigured)
-      || syntaxTree(update.startState) !== syntaxTree(update.state)) this.schedule();
+    if (update.docChanged || update.viewportChanged || update.geometryChanged || update.selectionSet || update.focusChanged || update.transactions.some((tr) => effectsOf(tr).length || tr.reconfigured) || syntaxTree(update.startState) !== syntaxTree(update.state)) this.schedule();
   }
 
   schedule(): void {
@@ -299,7 +329,11 @@ class MinimapView {
 
   draw(measured: Measured): void {
     this.makeRoom(measured.shown);
-    if (!measured.shown) { this.dom.style.display = 'none'; this.layout = null; return; }
+    if (!measured.shown) {
+      this.dom.style.display = 'none';
+      this.layout = null;
+      return;
+    }
     this.dom.style.display = '';
     const { top, height, dpr, layout } = measured;
     this.layout = layout;
@@ -315,13 +349,7 @@ class MinimapView {
     if (!this.palette) this.palette = canvasColors();
     // The selections, under the text.
     ctx.fillStyle = this.palette.selection;
-    for (const range of state.selection.ranges) {
-      if (range.empty) continue;
-      const from = state.doc.lineAt(range.from).number;
-      const to = state.doc.lineAt(range.to).number;
-      if (to < layout.firstDrawn || from > layout.lastDrawn) continue;
-      ctx.fillRect(4, y(from), WIDTH - 4, (to - from + 1) * LINE_HEIGHT);
-    }
+    drawSelections(ctx, state, layout, y);
 
     this.drawText(ctx, layout, y, measured.textColor);
 
@@ -422,7 +450,9 @@ class MinimapView {
     };
     this.slider.classList.add('cm-minimap-dragging');
     this.dom.setPointerCapture(event.pointerId);
-    const move = (e: PointerEvent): void => { if (onSlider) scroller.scrollTop = startScroll + (e.clientY - startY) * ratio(); };
+    const move = (e: PointerEvent): void => {
+      if (onSlider) scroller.scrollTop = startScroll + (e.clientY - startY) * ratio();
+    };
     const up = () => {
       this.slider.classList.remove('cm-minimap-dragging');
       this.dom.removeEventListener('pointermove', move);

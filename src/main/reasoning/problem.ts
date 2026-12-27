@@ -9,4 +9,6 @@ export class ReasoningProblem extends Error {
   }
 }
 
-export const stopHere = (forUser: string): never => { throw new ReasoningProblem(forUser); };
+export const stopHere = (forUser: string): never => {
+  throw new ReasoningProblem(forUser);
+};

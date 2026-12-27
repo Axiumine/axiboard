@@ -8,27 +8,15 @@ import { Chips, ErrorText, Field, Hint, Label, MONO, SwitchRow } from '@/compone
 import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
-import {
-  binaryText,
-  commitKnowledgeField,
-  currentKnowledgeConfig,
-  knowledgeControl,
-  knowledgeFields,
-  knowledgeTextAfterSave,
-  saveKnowledgeConfig,
-  useKnowledgeBinary,
-  useKnowledgeConfig,
-  type KnowledgeCommit,
-  type KnowledgeKeyKind,
-} from '@/settings/knowledge';
+import { binaryText, commitKnowledgeField, currentKnowledgeConfig, knowledgeControl, knowledgeFields, knowledgeTextAfterSave, saveKnowledgeConfig, useKnowledgeBinary, useKnowledgeConfig, type KnowledgeCommit, type KnowledgeKeyKind } from '@/settings/knowledge';
 import type { KnowledgeConfigField } from '@axiboard/shared/settings-model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const SAVED_MS = 1600;
-const CONFIG_NOTE = 'codebase-memory-mcp\'s own settings: every CBM process reads them, your agents\' sessions too. Each one saves as it changes; the watcher ones apply when CBM\'s daemon next starts.';
-const CLOSING = 'The Lens is in the computer\'s Settings.';
-const OLD_CLOSING = 'Choosing or downloading the program, setting it up for your agents and the Lens are in the computer\'s Settings.';
+const CONFIG_NOTE = "codebase-memory-mcp's own settings: every CBM process reads them, your agents' sessions too. Each one saves as it changes; the watcher ones apply when CBM's daemon next starts.";
+const CLOSING = "The Lens is in the computer's Settings.";
+const OLD_CLOSING = "Choosing or downloading the program, setting it up for your agents and the Lens are in the computer's Settings.";
 
 type Note = { saved: true } | { error: string };
 
@@ -47,13 +35,7 @@ export function KnowledgeSettingsTab() {
   const saves = useSaves();
 
   if (!binary.data) {
-    return (
-      <View style={styles.center}>
-        {binary.isError
-          ? <Text style={styles.message}>{(binary.error as Error)?.message || 'The computer did not answer.'}</Text>
-          : online ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.message}>Not connected to the computer.</Text>}
-      </View>
-    );
+    return <View style={styles.center}>{binary.isError ? <Text style={styles.message}>{(binary.error as Error)?.message || 'The computer did not answer.'}</Text> : online ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.message}>Not connected to the computer.</Text>}</View>;
   }
 
   const text = binaryText(binary.data);
@@ -68,7 +50,11 @@ export function KnowledgeSettingsTab() {
             {text.problem ? <Text style={styles.problem}>{` · ${text.problem}`}</Text> : null}
             {text.newer ? ` · ${text.newer}` : null}
           </Text>
-          {text.path ? <Text style={styles.path} selectable>{text.path}</Text> : null}
+          {text.path ? (
+            <Text style={styles.path} selectable>
+              {text.path}
+            </Text>
+          ) : null}
           {managed ? <ProgramActions bin={binary.data} /> : null}
         </SettingRow>
         {usable && config.isError ? <ErrorText>{(config.error as Error)?.message || 'The computer did not answer.'}</ErrorText> : null}
@@ -171,9 +157,12 @@ function useSaves() {
 
 function Control(props: ControlProps) {
   switch (knowledgeControl(props.kind)) {
-    case 'switch': return <SwitchControl {...props} />;
-    case 'chips': return <ChipsControl {...props} />;
-    default: return <FieldControl {...props} />;
+    case 'switch':
+      return <SwitchControl {...props} />;
+    case 'chips':
+      return <ChipsControl {...props} />;
+    default:
+      return <FieldControl {...props} />;
   }
 }
 
@@ -188,14 +177,20 @@ function SwitchControl({ field, value, pending, notes, change }: ControlProps) {
 }
 
 function ChipsControl({ field, kind, value, pending, notes, change }: ControlProps) {
-  const selected = field.key in pending ? pending[field.key] : value ?? null;
+  const selected = field.key in pending ? pending[field.key] : (value ?? null);
   const items = (kind as readonly string[]).map((v) => ({ key: v, label: v }));
   return (
     <>
       <Label>{field.label}</Label>
       <Hint>{field.help}</Hint>
       <View style={styles.control}>
-        <Chips items={items} selected={selected} onSelect={(v) => { if (v !== selected) change(field.key, v, true); }} />
+        <Chips
+          items={items}
+          selected={selected}
+          onSelect={(v) => {
+            if (v !== selected) change(field.key, v, true);
+          }}
+        />
       </View>
       <FieldNote note={notes[field.key]} />
     </>
@@ -224,7 +219,10 @@ function FieldControl({ field, kind, value, notes, commit }: ControlProps) {
   const end = (raw: string) => {
     if (!editing.current) return;
     editing.current = false;
-    if (!typed.current) { setText(latest.current); return; }
+    if (!typed.current) {
+      setText(latest.current);
+      return;
+    }
     typed.current = false;
     // Then the value the computer read back after the save (or the one in
     // force), even when it is the one shown before: 99999999999 is capped.
@@ -243,8 +241,14 @@ function FieldControl({ field, kind, value, notes, commit }: ControlProps) {
       <View style={styles.control}>
         <Field
           value={text}
-          onChangeText={(t) => { typed.current = true; setText(t); }}
-          onFocus={() => { editing.current = true; typed.current = false; }}
+          onChangeText={(t) => {
+            typed.current = true;
+            setText(t);
+          }}
+          onFocus={() => {
+            editing.current = true;
+            typed.current = false;
+          }}
           onSubmitEditing={(e) => end(e.nativeEvent.text)}
           onEndEditing={(e) => end(e.nativeEvent.text)}
           placeholder={limit ? 'off' : undefined}

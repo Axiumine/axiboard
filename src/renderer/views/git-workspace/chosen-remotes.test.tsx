@@ -11,7 +11,9 @@ import { chooseRemote, chosenRemote, loadChosenRemotes, noteRemote, prRemotesKey
 
 const api = { setChosenRemote: vi.fn(), getChosenRemotes: vi.fn() };
 const GITLAB_KEY = 'axiboard.gitlab.remotes.';
-const save = (key: string, value: unknown): void => { localStorage.setItem(key, JSON.stringify(value)); };
+const save = (key: string, value: unknown): void => {
+  localStorage.setItem(key, JSON.stringify(value));
+};
 
 /** A project of its own for each test: what was chosen is kept as long as the window. */
 let projects = 0;
@@ -25,7 +27,10 @@ beforeEach(() => {
   api.getChosenRemotes.mockResolvedValue([]);
   window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { localStorage.clear(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  localStorage.clear();
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('a choice', () => {
   test('is of one repository of one project on one service, and main is told of it', () => {
@@ -59,7 +64,10 @@ describe('a choice', () => {
 
 describe('as the window opens', () => {
   test('main tells the choices', async () => {
-    api.getChosenRemotes.mockResolvedValue([{ projectId: P, service: 'github', path: '/a', remote: 'one' }, { projectId: P, service: 'gitlab', path: '/b', remote: 'two' }]);
+    api.getChosenRemotes.mockResolvedValue([
+      { projectId: P, service: 'github', path: '/a', remote: 'one' },
+      { projectId: P, service: 'gitlab', path: '/b', remote: 'two' },
+    ]);
     await loadChosenRemotes();
     expect(chosenRemote('github', P, '/a')).toBe('one');
     expect(chosenRemote('gitlab', P, '/b')).toBe('two');
@@ -70,10 +78,12 @@ describe('as the window opens', () => {
     save(`${GITLAB_KEY}${P}`, { '/b': 'mirror' });
     save('something.else', { '/a': 'x' });
     await loadChosenRemotes();
-    expect(callsOf(api.setChosenRemote)).toEqual(expect.arrayContaining([
-      [{ projectId: P, service: 'github', path: '/a', remote: 'fork' }, true],
-      [{ projectId: P, service: 'gitlab', path: '/b', remote: 'mirror' }, true],
-    ]));
+    expect(callsOf(api.setChosenRemote)).toEqual(
+      expect.arrayContaining([
+        [{ projectId: P, service: 'github', path: '/a', remote: 'fork' }, true],
+        [{ projectId: P, service: 'gitlab', path: '/b', remote: 'mirror' }, true],
+      ]),
+    );
     expect(api.setChosenRemote).toHaveBeenCalledTimes(2);
     expect(Object.keys(localStorage)).toEqual(['something.else']);
     expect(Math.max(...api.setChosenRemote.mock.invocationCallOrder)).toBeLessThan(Math.min(...api.getChosenRemotes.mock.invocationCallOrder));

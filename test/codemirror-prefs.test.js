@@ -9,12 +9,16 @@ const { pathToFileURL } = require('node:url');
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = {
-  getItem: key => (stored.has(key) ? stored.get(key) : null),
-  setItem: (key, value) => { stored.set(key, String(value)); },
-  removeItem: key => { stored.delete(key); },
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => {
+    stored.set(key, String(value));
+  },
+  removeItem: (key) => {
+    stored.delete(key);
+  },
 };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 const codemirror = async () => ({ ...(await import('@codemirror/state')), ...(await import('@codemirror/view')) });
 
 beforeEach(() => stored.clear());
@@ -30,7 +34,7 @@ test('a preference reads its default until it is set, then what was set', async 
 test('a change is heard here (the event) and from another window (storage)', async () => {
   const { setPref, onPrefChange } = await editorModule('prefs');
   const heard = [];
-  const off = onPrefChange(name => heard.push(name));
+  const off = onPrefChange((name) => heard.push(name));
   setPref('whitespace', true);
   const other = new Event('storage');
   other.key = 'editorShowWhitespace';
@@ -55,7 +59,7 @@ test('the one editor has the preferences; a box without a status bar is compact'
   const { editorExtensions } = await editorModule('core');
   const { editorContext } = await editorModule('prefs');
   const { EditorState } = await codemirror();
-  const context = options => EditorState.create({ extensions: editorExtensions(options).extensions }).facet(editorContext);
+  const context = (options) => EditorState.create({ extensions: editorExtensions(options).extensions }).facet(editorContext);
   assert.equal(context({ filename: 'a.js' }).compact, false);
   assert.equal(context({ filename: 'q.cypher', statusBar: false }).compact, true);
   assert.equal(context({ filename: 'a.js', merge: true, statusBar: false, readOnly: true }).compact, true);
@@ -67,14 +71,14 @@ test('the right-click menu ticks the preferences', async () => {
   const { EditorState, EditorView } = await codemirror();
   setPref('whitespace', true);
   const view = { state: EditorState.create({ extensions: EditorView.editable.of(false) }), dispatch() {}, focus() {} };
-  const item = menuItems(view).find(i => i && i.label === 'Show Whitespace');
+  const item = menuItems(view).find((i) => i && i.label === 'Show Whitespace');
   assert.equal(item.checked, true);
 });
 
-test('the language servers\' switch goes to the main process, not back when the change comes from there', async () => {
+test("the language servers' switch goes to the main process, not back when the change comes from there", async () => {
   const { setPref, readPref } = await editorModule('prefs');
   const told = [];
-  window.api = { setLanguageServers: on => told.push(on) };
+  window.api = { setLanguageServers: (on) => told.push(on) };
   setPref('languageServers', false);
   assert.deepEqual(told, [false]);
   assert.equal(readPref('languageServers'), false);

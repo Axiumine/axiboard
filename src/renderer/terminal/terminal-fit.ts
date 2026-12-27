@@ -39,6 +39,8 @@ export function fitAndScroll(entry: FittedTerminal): void {
     try {
       safeFit(entry);
       if (wasAtBottom) entry.terminal.scrollToBottom();
-    } catch { /* its renderer went meanwhile: nothing to fit */ }
+    } catch {
+      /* its renderer went meanwhile: nothing to fit */
+    }
   });
 }

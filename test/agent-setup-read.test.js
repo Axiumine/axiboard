@@ -10,7 +10,7 @@ const path = require('path');
 
 const { createSetupReader, setupFolders } = require('../src/main/agent-setup/read');
 
-const hash = original => require('crypto').createHash('sha256').update(original).digest('hex');
+const hash = (original) => require('crypto').createHash('sha256').update(original).digest('hex');
 
 function folder(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-setup-')));
@@ -23,9 +23,15 @@ const put = (root, rel, text) => {
 };
 const link = (t, target, at) => {
   fs.mkdirSync(path.dirname(at), { recursive: true });
-  try { fs.symlinkSync(target, at); return true; } catch { t.skip('no links here'); return false; }
+  try {
+    fs.symlinkSync(target, at);
+    return true;
+  } catch {
+    t.skip('no links here');
+    return false;
+  }
 };
-const shown = setup => Object.fromEntries([...setup.files].map(([name, entries]) => [name, entries.map(entry => entry.t ?? entry.n)]));
+const shown = (setup) => Object.fromEntries([...setup.files].map(([name, entries]) => [name, entries.map((entry) => entry.t ?? entry.n)]));
 /** A system call that refuses the paths ending in `ending`, as a file of another user would. */
 function refuse(t, name, ending) {
   const real = fs[name];
@@ -35,13 +41,15 @@ function refuse(t, name, ending) {
   });
 }
 
-test('the project folder and each attached one, once each', t => {
-  const root = folder(t), other = folder(t), alias = path.join(folder(t), 'alias');
+test('the project folder and each attached one, once each', (t) => {
+  const root = folder(t),
+    other = folder(t),
+    alias = path.join(folder(t), 'alias');
   assert.deepEqual(setupFolders(root, [other, root, other]), [root, other]);
   if (link(t, other, alias)) assert.deepEqual(setupFolders(root, [alias, other]), [root, alias]);
 });
 
-test('the files of the table and the scripts, each with what it says; the rest is not read', t => {
+test('the files of the table and the scripts, each with what it says; the rest is not read', (t) => {
   const root = folder(t);
   put(root, 'local.sh', '\uFEFFA=1\n');
   put(root, '.mcp.json', '{"a": "x"}');
@@ -71,7 +79,7 @@ test('the files of the table and the scripts, each with what it says; the rest i
   assert.deepEqual(setup.unread, []);
 });
 
-test('a file that says nothing is as one that is not there; a folder that is not there is null', t => {
+test('a file that says nothing is as one that is not there; a folder that is not there is null', (t) => {
   const root = folder(t);
   put(root, 'local.sh', '# nothing yet\n\n');
   put(root, '.mcp.json', '');
@@ -83,7 +91,7 @@ test('a file that says nothing is as one that is not there; a folder that is not
   assert.deepEqual(reader.read(root).unread, []);
 });
 
-test('a big or binary file is compared whole, by size and date above a megabyte', t => {
+test('a big or binary file is compared whole, by size and date above a megabyte', (t) => {
   const root = folder(t);
   const reader = createSetupReader(hash);
   put(root, 'local.sh', `TOKEN=hunter2\n${'# x\n'.repeat(20000)}`);
@@ -96,7 +104,7 @@ test('a big or binary file is compared whole, by size and date above a megabyte'
   assert.notDeepEqual(reader.read(root).files.get('.claude/hooks/huge'), before.files.get('.claude/hooks/huge'));
 });
 
-test('past fifty scripts the names of the others are compared together', t => {
+test('past fifty scripts the names of the others are compared together', (t) => {
   const root = folder(t);
   for (let i = 0; i < 52; i++) put(root, `.claude/hooks/h${String(i).padStart(2, '0')}`, 'x');
   const reader = createSetupReader(hash);
@@ -108,8 +116,9 @@ test('past fifty scripts the names of the others are compared together', t => {
   assert.notDeepEqual(reader.read(root).files.get('.claude/hooks/'), first.get('.claude/hooks/'));
 });
 
-test('local.sh and the JSON files are followed through a link; a link among the scripts is not', t => {
-  const root = folder(t), outside = folder(t);
+test('local.sh and the JSON files are followed through a link; a link among the scripts is not', (t) => {
+  const root = folder(t),
+    outside = folder(t);
   put(outside, 'env.sh', 'A=1\n');
   put(outside, 'dir/s.sh', 'x');
   if (!link(t, path.join(outside, 'env.sh'), path.join(root, 'local.sh'))) return;
@@ -122,7 +131,7 @@ test('local.sh and the JSON files are followed through a link; a link among the 
   assert.notEqual(reader.read(root).files.get('.claude/hooks/out')[0].h, before.files.get('.claude/hooks/out')[0].h);
 });
 
-test('what cannot be read is said, not taken for removed', t => {
+test('what cannot be read is said, not taken for removed', (t) => {
   const root = folder(t);
   put(root, 'local.sh', 'A=1');
   put(root, '.claude/hooks/s.sh', 'x');
@@ -136,15 +145,17 @@ test('what cannot be read is said, not taken for removed', t => {
   assert.deepEqual([...setup.files.keys()], ['.claude/hooks/s.sh']);
 });
 
-test('a link that goes away while it is read is left out', t => {
+test('a link that goes away while it is read is left out', (t) => {
   const root = folder(t);
   if (!link(t, 'nowhere', path.join(root, '.claude/hooks/l'))) return;
-  t.mock.method(fs, 'readlinkSync', () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }); });
+  t.mock.method(fs, 'readlinkSync', () => {
+    throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+  });
   const setup = createSetupReader(hash).read(root);
   assert.deepEqual([setup.files.size, setup.unread], [0, []]);
 });
 
-test('a file that did not change is not read again, until the cache is cleared', t => {
+test('a file that did not change is not read again, until the cache is cleared', (t) => {
   const root = folder(t);
   put(root, 'local.sh', 'A=1');
   const reader = createSetupReader(hash);
@@ -159,14 +170,16 @@ test('a file that did not change is not read again, until the cache is cleared',
   assert.equal(reader.read(root).files.get('local.sh')[0].h, hash('A=12'));
 });
 
-test('what a system or Python makes by itself among the scripts is nobody\'s script', t => {
+test("what a system or Python makes by itself among the scripts is nobody's script", (t) => {
   const root = folder(t);
   for (const name of ['h.py', '.DS_Store', 'Thumbs.db', '__pycache__/u.cpython-312.pyc', 'sub/desktop.ini', 'alone.pyc']) put(root, `.claude/hooks/${name}`, 'x');
   assert.deepEqual([...createSetupReader(hash).read(root).files.keys()], ['.claude/hooks/alone.pyc', '.claude/hooks/h.py']);
 });
 
-test('a folder of scripts that a link leads out of the project is not listed', t => {
-  const root = folder(t), outside = folder(t), inside = folder(t);
+test('a folder of scripts that a link leads out of the project is not listed', (t) => {
+  const root = folder(t),
+    outside = folder(t),
+    inside = folder(t);
   put(outside, 'private-notes.txt', 'y');
   if (!link(t, outside, path.join(root, '.claude/hooks'))) return;
   put(inside, 'shared/s.sh', 'x');
@@ -181,7 +194,7 @@ test('a folder of scripts that a link leads out of the project is not listed', t
   assert.deepEqual(shown(reader.read(above)), { '.claude/hooks/': ['a link'] });
 });
 
-test('the walk of a folder of scripts stops once it has enough names', t => {
+test('the walk of a folder of scripts stops once it has enough names', (t) => {
   const root = folder(t);
   for (let i = 0; i < 500; i++) put(root, `.claude/hooks/h${String(i).padStart(3, '0')}`, 'x');
   const reader = createSetupReader(hash);

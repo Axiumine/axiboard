@@ -23,8 +23,12 @@ const JOB_PAGE: RunPageRef = { kind: 'job', runId: 900, jobId: 7, attempt: null 
 
 const open = (results: Record<string, unknown> = {}, props: Parameters<typeof mountRunView>[0] = {}) => {
   api = installApi({
-    getActionsRun: runAnswer({ jobs: [jobInfo(7)] }), getActionsJob: jobAnswer(jobInfo(7)), getActionsStepLog: { ok: true, text: 'x\n', truncated: false },
-    editActions: { ok: true }, saveActionsArtifact: { ok: true }, ...results,
+    getActionsRun: runAnswer({ jobs: [jobInfo(7)] }),
+    getActionsJob: jobAnswer(jobInfo(7)),
+    getActionsStepLog: { ok: true, text: 'x\n', truncated: false },
+    editActions: { ok: true },
+    saveActionsArtifact: { ok: true },
+    ...results,
   });
   const keep = new Map<string, unknown>();
   return mountRunView({ keep, ...props }).then((m) => ({ m, keep }));
@@ -100,7 +104,9 @@ describe('a job drawn from what the tab kept', () => {
     const { m, store } = await revisit({});
     expect(document.querySelectorAll('.act-step.is-open')).toHaveLength(0);
     await m.press('job-more');
-    act(() => { menuItem(m.host, 1).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 1).onClick?.();
+    });
     await settle();
     expect(document.querySelectorAll('.act-step.is-open').length).toBeGreaterThan(0);
     store.openSteps.clear();
@@ -113,7 +119,9 @@ describe('a job drawn from what the tab kept', () => {
     const { m } = await open({ getActionsJob: answer }, { page: JOB_PAGE });
     await m.press('step-toggle', { step: '1' });
     await m.press('job-more');
-    act(() => { menuItem(m.host, 1).onClick?.(); });
+    act(() => {
+      menuItem(m.host, 1).onClick?.();
+    });
     expect(document.body.textContent).toContain('This job has no steps.');
   });
 

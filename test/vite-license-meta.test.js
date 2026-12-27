@@ -22,7 +22,7 @@ test('an input is named by its path from the app folder, with forward slashes', 
   assert.equal(inputKey(path.join(APP, '..', 'other', 'src', 'a.ts'), APP), '../other/src/a.ts');
 });
 
-test("a module Vite or Rolldown adds of their own is given to its package", async () => {
+test('a module Vite or Rolldown adds of their own is given to its package', async () => {
   const { inputKey } = await load();
   assert.equal(inputKey('\0vite/preload-helper.js', APP), 'node_modules/vite/preload-helper.js');
   assert.equal(inputKey('\0rolldown/runtime.js', APP), 'node_modules/rolldown/runtime.js');
@@ -31,20 +31,27 @@ test("a module Vite or Rolldown adds of their own is given to its package", asyn
 test('every chunk lists its modules, every asset the files it was made from, under out/-relative paths', async () => {
   const { bundleMeta } = await load();
   const outDir = path.join(APP, 'out', 'renderer');
-  const meta = bundleMeta({
-    'islands-index.js': {
-      type: 'chunk', fileName: 'islands-index.js', code: 'abc',
-      modules: {
-        [path.join(APP, 'src', 'renderer', 'islands', 'index.tsx')]: { renderedLength: 2 },
-        [path.join(APP, 'node_modules', 'react', 'index.js')]: { renderedLength: 1 },
+  const meta = bundleMeta(
+    {
+      'islands-index.js': {
+        type: 'chunk',
+        fileName: 'islands-index.js',
+        code: 'abc',
+        modules: {
+          [path.join(APP, 'src', 'renderer', 'islands', 'index.tsx')]: { renderedLength: 2 },
+          [path.join(APP, 'node_modules', 'react', 'index.js')]: { renderedLength: 1 },
+        },
       },
+      'chunks/state-1a2b.js': {
+        type: 'chunk',
+        fileName: 'chunks/state-1a2b.js',
+        code: 'xy',
+        modules: { [path.join(APP, 'node_modules', '@codemirror', 'state', 'dist', 'index.js')]: { renderedLength: 2 } },
+      },
+      'index.html': { type: 'asset', fileName: 'index.html', source: '<html>', originalFileNames: ['index.html'] },
     },
-    'chunks/state-1a2b.js': {
-      type: 'chunk', fileName: 'chunks/state-1a2b.js', code: 'xy',
-      modules: { [path.join(APP, 'node_modules', '@codemirror', 'state', 'dist', 'index.js')]: { renderedLength: 2 } },
-    },
-    'index.html': { type: 'asset', fileName: 'index.html', source: '<html>', originalFileNames: ['index.html'] },
-  }, { appDir: APP, outDir });
+    { appDir: APP, outDir },
+  );
   assert.deepEqual(meta.inputs, {});
   assert.deepEqual(meta.outputs['out/renderer/islands-index.js'], {
     inputs: { 'src/renderer/islands/index.tsx': { bytesInOutput: 2 }, 'node_modules/react/index.js': { bytesInOutput: 1 } },
@@ -63,12 +70,18 @@ test('the plugin writes the metafile, with the files copied beside the bundle, e
     fs.writeFileSync(path.join(outDir, 'style.css'), 'body{}');
     const metaFile = path.join(dir, 'build', 'licenses', 'meta', 'renderer.json');
     const plugin = licenseMeta({
-      appDir: dir, outDir, metaFile,
+      appDir: dir,
+      outDir,
+      metaFile,
       copied: () => ({ [path.join(outDir, 'style.css')]: path.join(dir, 'src', 'renderer', 'legacy', 'style.css') }),
     });
-    plugin.generateBundle.call(null, {}, {
-      'islands-stats.js': { type: 'chunk', fileName: 'islands-stats.js', code: 'x', modules: { [path.join(dir, 'src', 'renderer', 'islands', 'stats.tsx')]: { renderedLength: 1 } } },
-    });
+    plugin.generateBundle.call(
+      null,
+      {},
+      {
+        'islands-stats.js': { type: 'chunk', fileName: 'islands-stats.js', code: 'x', modules: { [path.join(dir, 'src', 'renderer', 'islands', 'stats.tsx')]: { renderedLength: 1 } } },
+      },
+    );
     plugin.closeBundle.call(null);
     const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
     assert.deepEqual(Object.keys(meta.outputs).sort(), ['out/renderer/islands-stats.js', 'out/renderer/style.css']);
@@ -81,12 +94,15 @@ test('the plugin writes the metafile, with the files copied beside the bundle, e
 test('a chunk without modules, a module without a size, an asset of bytes or without source files are told as they are', async () => {
   const { bundleMeta } = await load();
   const outDir = path.join(APP, 'out', 'renderer');
-  const meta = bundleMeta({
-    'empty.js': { type: 'chunk', fileName: 'empty.js', code: '' },
-    'sized.js': { type: 'chunk', fileName: 'sized.js', code: 'ab', modules: { [path.join(APP, 'src', 'a.ts')]: {} } },
-    'font.woff2': { type: 'asset', fileName: 'font.woff2', source: new Uint8Array([1, 2, 3, 4]), originalFileNames: ['node_modules/f/font.woff2'] },
-    'made.txt': { type: 'asset', fileName: 'made.txt', source: 'text' },
-  }, { appDir: APP, outDir });
+  const meta = bundleMeta(
+    {
+      'empty.js': { type: 'chunk', fileName: 'empty.js', code: '' },
+      'sized.js': { type: 'chunk', fileName: 'sized.js', code: 'ab', modules: { [path.join(APP, 'src', 'a.ts')]: {} } },
+      'font.woff2': { type: 'asset', fileName: 'font.woff2', source: new Uint8Array([1, 2, 3, 4]), originalFileNames: ['node_modules/f/font.woff2'] },
+      'made.txt': { type: 'asset', fileName: 'made.txt', source: 'text' },
+    },
+    { appDir: APP, outDir },
+  );
   assert.deepEqual(meta.outputs['out/renderer/empty.js'], { inputs: {}, bytes: 0 });
   assert.deepEqual(meta.outputs['out/renderer/sized.js'].inputs, { 'src/a.ts': { bytesInOutput: 0 } });
   assert.deepEqual(meta.outputs['out/renderer/font.woff2'], { inputs: { 'node_modules/f/font.woff2': { bytesInOutput: 4 } }, bytes: 4 });

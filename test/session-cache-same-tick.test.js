@@ -18,14 +18,26 @@ function memoryDb() {
   return {
     rows,
     db: {
-      getCachedByFolder: folder => [...rows.values()].filter(row => row.folder === folder),
-      getCachedSession: id => rows.get(id) || null,
-      upsertCachedSessions(sessions) { for (const s of sessions) rows.set(s.sessionId, { ...s }); },
-      getAllFolderMeta: () => new Map(), getAllMeta: () => new Map(), getAllCached: () => [...rows.values()],
-      getSetting: () => ({}), getMeta: () => null,
-      deleteCachedFolder: none, deleteCachedSession: none, deleteSearchFolder: none, deleteSearchSession: none,
-      upsertSearchEntries: none, setFolderMeta: none, setSetting: none, setName: none,
-      updateCachedAiTitle: () => 0, updateSearchTitle: none,
+      getCachedByFolder: (folder) => [...rows.values()].filter((row) => row.folder === folder),
+      getCachedSession: (id) => rows.get(id) || null,
+      upsertCachedSessions(sessions) {
+        for (const s of sessions) rows.set(s.sessionId, { ...s });
+      },
+      getAllFolderMeta: () => new Map(),
+      getAllMeta: () => new Map(),
+      getAllCached: () => [...rows.values()],
+      getSetting: () => ({}),
+      getMeta: () => null,
+      deleteCachedFolder: none,
+      deleteCachedSession: none,
+      deleteSearchFolder: none,
+      deleteSearchSession: none,
+      upsertSearchEntries: none,
+      setFolderMeta: none,
+      setSetting: none,
+      setName: none,
+      updateCachedAiTitle: () => 0,
+      updateSearchTitle: none,
     },
   };
 }

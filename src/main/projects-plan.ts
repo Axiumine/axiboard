@@ -33,7 +33,11 @@ export function retryPlanMigration(projectId: unknown) {
   return { ok: true, backupDir: result.backupDir };
 }
 
-interface PlanPaths { planPath: string; trackerPath: string; todosPath: string }
+interface PlanPaths {
+  planPath: string;
+  trackerPath: string;
+  todosPath: string;
+}
 
 const planPaths = (project: ProjectRow): PlanPaths => ({
   planPath: path.join(project.root, PLAN_FILE),
@@ -73,7 +77,7 @@ export function readProjectPlan(projectId: string, { archive = true }: { archive
   const { project, store, migration } = parts;
   if (project.planStore !== 'db') return planInFiles(parts, projectId);
   const shot = store.snapshot(project.id);
-  const shownEntries = <T extends { archivedAt?: string | null }>(entries: T[]) => (archive ? entries : entries.filter(entry => !entry.archivedAt));
+  const shownEntries = <T extends { archivedAt?: string | null }>(entries: T[]) => (archive ? entries : entries.filter((entry) => !entry.archivedAt));
   return {
     ok: true,
     plan: { ...shot.plan, phases: shownEntries(shot.plan.phases) },
@@ -101,10 +105,10 @@ export interface PlanLine {
 /** The text of an entry that is there. */
 function entryText(parts: PlanParts, id: string): string {
   const shot = parts.store.snapshot(parts.project.id);
-  const phase = shot.plan.phases.find(p => p.id === id);
+  const phase = shot.plan.phases.find((p) => p.id === id);
   if (phase) return phase.title;
   // The id is of an entry that is there: a phase, an item of one, or a todo.
-  const item = shot.plan.phases.flatMap(p => p.items).find(it => it.id === id) || shot.todos.find(t => t.id === id);
+  const item = shot.plan.phases.flatMap((p) => p.items).find((it) => it.id === id) || shot.todos.find((t) => t.id === id);
   return present(item, 'plan entry').text;
 }
 
@@ -165,7 +169,7 @@ export function appendPlanItem(projectId: string, kind: string, text: unknown) {
   if (!PLAN_FILE_BY_KIND[kind]) return { error: `Unknown file: ${kind}` };
   const clean = shown(text || '').trim();
   if (!clean) return { error: 'Nothing to add' };
-  const phases = parts.store.snapshot(parts.project.id).plan.phases.filter(phase => !phase.archivedAt);
+  const phases = parts.store.snapshot(parts.project.id).plan.phases.filter((phase) => !phase.archivedAt);
   const result = parts.store.applyOps(parts.project.id, [appendOp(kind, clean, phases.at(-1))]);
   return result.ok ? { ok: true } : { error: result.error };
 }

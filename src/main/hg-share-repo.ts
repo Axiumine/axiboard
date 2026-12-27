@@ -18,12 +18,20 @@ export interface ShareRecord {
 }
 
 function isDirectory(dir: string): boolean {
-  try { return fs.statSync(dir).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** The path links lead to; one that is not there, as it is written. */
 function realOf(file: string): string {
-  try { return fs.realpathSync(file); } catch { return path.resolve(file); }
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return path.resolve(file);
+  }
 }
 
 const samePath = (a: string, b: string): boolean => realOf(a) === realOf(b);
@@ -32,7 +40,11 @@ const samePath = (a: string, b: string): boolean => realOf(a) === realOf(b);
 function sharedSource(dir: string): string | null {
   const meta = path.join(dir, '.hg');
   let text: string;
-  try { text = fs.readFileSync(path.join(meta, 'sharedpath'), 'utf8'); } catch { return null; }
+  try {
+    text = fs.readFileSync(path.join(meta, 'sharedpath'), 'utf8');
+  } catch {
+    return null;
+  }
   // Absolute, or relative to the share's own .hg (hg share --relative).
   const store = path.resolve(meta, text.replace(/\r?\n$/, ''));
   return path.basename(store) === '.hg' && isDirectory(store) ? realOf(path.dirname(store)) : null;
@@ -42,10 +54,13 @@ const recordsFile = (source: string): string => path.join(source, '.hg', RECORDS
 
 function readRecords(source: string): ShareRecord[] {
   let parsed: unknown;
-  try { parsed = JSON.parse(fs.readFileSync(recordsFile(source), 'utf8')); } catch { return []; }
+  try {
+    parsed = JSON.parse(fs.readFileSync(recordsFile(source), 'utf8'));
+  } catch {
+    return [];
+  }
   if (!isList(parsed)) return [];
-  return parsed.map(fieldsOf).flatMap(({ path: folder, start }) =>
-    (typeof folder === 'string' && path.isAbsolute(folder) ? [{ path: folder, start: typeof start === 'string' ? start : '' }] : []));
+  return parsed.map(fieldsOf).flatMap(({ path: folder, start }) => (typeof folder === 'string' && path.isAbsolute(folder) ? [{ path: folder, start: typeof start === 'string' ? start : '' }] : []));
 }
 
 function writeRecords(source: string, records: ShareRecord[]): void {
@@ -65,16 +80,17 @@ function dropRecord(source: string, folder: string): void {
 
 function childFolders(dir: string): string[] {
   let entries: fs.Dirent[];
-  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
   return entries.filter((entry) => entry.isDirectory()).map((entry) => path.join(dir, entry.name));
 }
 
 /** The folders shares of `source` are usually made in: beside it, and where the worktree tools put theirs. */
 function usualParents(source: string): string[] {
-  return [
-    path.dirname(source), `${source}.worktrees`, path.join(source, '.worktrees'),
-    path.join(source, '.repos'), path.join(source, '.claude', 'worktrees'),
-  ];
+  return [path.dirname(source), `${source}.worktrees`, path.join(source, '.worktrees'), path.join(source, '.repos'), path.join(source, '.claude', 'worktrees')];
 }
 
 /**
@@ -83,11 +99,7 @@ function usualParents(source: string): string[] {
  */
 function findShares(source: string, folders: readonly string[], parents: readonly string[]): string[] {
   const real = realOf(source);
-  const candidates = [
-    ...readRecords(source).map((record) => record.path),
-    ...folders,
-    ...[...usualParents(real), ...parents].flatMap(childFolders),
-  ];
+  const candidates = [...readRecords(source).map((record) => record.path), ...folders, ...[...usualParents(real), ...parents].flatMap(childFolders)];
   return [...new Set(candidates.map(realOf))].filter((folder) => sharedSource(folder) === real);
 }
 

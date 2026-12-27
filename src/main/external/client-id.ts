@@ -23,7 +23,7 @@ export function readClientNames(nameOf: NameOf): void {
 
 /** The name of an app by the id it has here, also of one that was removed; null for the id of anything else. */
 export function clientName(id: unknown): string | null {
-  return isClientId(id) ? names.of(idOfClient(id)) ?? REMOVED : null;
+  return isClientId(id) ? (names.of(idOfClient(id)) ?? REMOVED) : null;
 }
 
 /** What a session's row says of its start: the session or the app that asked for it, with the app's name, or where the user did, when not in the window. */

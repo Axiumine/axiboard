@@ -5,7 +5,12 @@
 import type { Entry, ManageHost } from './types';
 
 export function Loading({ text }: Readonly<{ text: string }>) {
-  return <div className="git-loading act-loading"><span className="git-loading-dot" />{text}</div>;
+  return (
+    <div className="git-loading act-loading">
+      <span className="git-loading-dot" />
+      {text}
+    </div>
+  );
 }
 
 /** actErrorHtml. */
@@ -18,14 +23,14 @@ export function ErrorState({ entry, what, host }: Readonly<{ entry: Entry<unknow
     'rate-limited': 'GitHub needs a pause',
   };
   const title = (entry.errorCode && titles[entry.errorCode]) || `${what} could not be read`;
-  const text = entry.errorCode === 'no-github-remote'
-    ? 'GitHub Actions is shown for repositories on GitHub, and this one has no GitHub remote.'
-    : entry.error;
+  const text = entry.errorCode === 'no-github-remote' ? 'GitHub Actions is shown for repositories on GitHub, and this one has no GitHub remote.' : entry.error;
   return (
     <div className="git-empty-state act-empty">
       <div className="git-empty-title">{title}</div>
       <div>{text}</div>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={() => host.retry()}>Try again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={() => host.retry()}>
+        Try again
+      </button>
     </div>
   );
 }

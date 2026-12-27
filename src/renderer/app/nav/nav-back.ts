@@ -165,15 +165,17 @@ function tabScreenGone(screen: TabEntry, plan: Plan | undefined): boolean {
 
 /** The page of a project and, on its Session tab, the session it shows; the projects' home without a project. */
 function showProjectScreen(screen: TabEntry): void {
-  if (!screen.projectId) { showProjectHome(); return; }
+  if (!screen.projectId) {
+    showProjectHome();
+    return;
+  }
   projectHelpers().setProjectTab(screen.projectId, String(screen.projectTab));
   if (screen.sessionId) projectNavigation(screen.projectId).sessionId = screen.sessionId;
   withReveal('selectProject', selectProject)(screen.projectId);
 }
 
 /** The plan a Plans screen showed, when it is still among the plans. */
-const planOfScreen = (screen: TabEntry): Plan | undefined =>
-  screen.tab === 'plans' && screen.filename ? app.cachedPlans.find(known => planKey(known) === screen.filename) : undefined;
+const planOfScreen = (screen: TabEntry): Plan | undefined => (screen.tab === 'plans' && screen.filename ? app.cachedPlans.find((known) => planKey(known) === screen.filename) : undefined);
 
 /** A sidebar tab's screen again. Answers false when it is gone. */
 async function restoreTabScreen(screen: TabEntry): Promise<boolean> {
@@ -226,7 +228,11 @@ function screenRecorder(history: NavHistory<Screen>): ScreenRecorder {
 
   function record(): void {
     settleTimer = undefined;
-    try { history.record(currentScreen()); } catch { /* the page may not be ready */ }
+    try {
+      history.record(currentScreen());
+    } catch {
+      /* the page may not be ready */
+    }
   }
 
   return {
@@ -272,10 +278,13 @@ function followDepthSetting(history: NavHistory<Screen>, noteScreen: () => void)
     if (history.depth > 0 && !history.size) noteScreen();
   }
   const api = optionalApi();
-  api?.getSetting?.('global').then(global => {
-    if (isRecord(global) && global.navBackDepth !== undefined) applyDepth(global.navBackDepth);
-    else noteScreen();
-  }).catch(() => noteScreen());
+  api
+    ?.getSetting?.('global')
+    .then((global) => {
+      if (isRecord(global) && global.navBackDepth !== undefined) applyDepth(global.navBackDepth);
+      else noteScreen();
+    })
+    .catch(() => noteScreen());
   api?.onGlobalSettingsChanged?.(({ settings, changed }) => {
     if ((changed || []).includes('navBackDepth')) applyDepth(settings && settings.navBackDepth);
   });
@@ -292,7 +301,7 @@ export function installNavBack(): void {
   const { noteScreen, recordNow } = screenRecorder(history);
 
   async function goBack(): Promise<boolean> {
-    if (!history.canBack() || (isOverviewUnsaved() && !await leaveOverview())) return false;
+    if (!history.canBack() || (isOverviewUnsaved() && !(await leaveOverview()))) return false;
     // What is on show now may not be recorded yet.
     recordNow();
     const target = await history.back(restoreScreen);

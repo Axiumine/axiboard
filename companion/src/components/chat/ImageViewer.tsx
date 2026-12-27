@@ -7,15 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  GestureDetector,
-  GestureHandlerRootView,
-  useExclusiveGestures,
-  usePanGesture,
-  usePinchGesture,
-  useSimultaneousGestures,
-  useTapGesture,
-} from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView, useExclusiveGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 
@@ -111,7 +103,9 @@ export function ImageViewer() {
   const { images, index } = useViewer();
   const insets = useWindowInsets();
   const [canShare, setCanShare] = useState(false);
-  useEffect(() => { Sharing.isAvailableAsync().then(setCanShare, () => setCanShare(false)); }, []);
+  useEffect(() => {
+    Sharing.isAvailableAsync().then(setCanShare, () => setCanShare(false));
+  }, []);
   const image = images[index];
   const step = (by: number) => useViewer.setState({ index: Math.min(Math.max(index + by, 0), images.length - 1) });
 
@@ -126,12 +120,18 @@ export function ImageViewer() {
           <Pressable onPress={close} style={styles.button} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={26} color={fixed.white} />
           </Pressable>
-          {images.length > 1 ? <Text style={styles.count}>{index + 1} / {images.length}</Text> : null}
+          {images.length > 1 ? (
+            <Text style={styles.count}>
+              {index + 1} / {images.length}
+            </Text>
+          ) : null}
           {canShare && image ? (
             <Pressable onPress={() => shareImage(image)} style={styles.button} accessibilityRole="button" accessibilityLabel="Share image">
               <Ionicons name="share-outline" size={23} color={fixed.white} />
             </Pressable>
-          ) : <View style={styles.button} />}
+          ) : (
+            <View style={styles.button} />
+          )}
         </View>
         <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.sm }]}>
           {images.length > 1 ? (

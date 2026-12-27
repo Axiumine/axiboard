@@ -21,7 +21,9 @@ export function useFeatureSwitch(key: string): boolean {
       if (live) setOn(isOn(saved, key));
     };
     read().catch((err: unknown) => console.error('Could not read the settings:', err));
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [key]);
   const onChange = useCallback((listener: SettingsListener) => window.api.onGlobalSettingsChanged(listener), []);
   useIpcEvent(onChange, ({ settings, changed }) => {

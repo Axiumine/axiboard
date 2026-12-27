@@ -88,8 +88,7 @@ const GIT_MULTI_REPO_VIEWS = ['history', 'pulls', 'worktrees'];
 
 type ProjectRef = string | { id?: string } | null | undefined;
 
-const projectIdOf = (projectOrId: ProjectRef): string | undefined =>
-  typeof projectOrId === 'string' ? projectOrId : projectOrId?.id;
+const projectIdOf = (projectOrId: ProjectRef): string | undefined => (typeof projectOrId === 'string' ? projectOrId : projectOrId?.id);
 
 export function projectGitView(projectOrId: ProjectRef): GitViewId {
   const projectId = projectIdOf(projectOrId);
@@ -138,13 +137,16 @@ function gitCarryRepoSelection(from: RepoState | undefined, to: RepoState | unde
   if (!from || !to || from === to || !from.selectedRepo) return;
   const fromMulti = GIT_MULTI_REPO_VIEWS.includes(fromView);
   const toMulti = GIT_MULTI_REPO_VIEWS.includes(toView);
-  if (!toMulti) { to.selectedRepo = from.selectedRepo; return; }
+  if (!toMulti) {
+    to.selectedRepo = from.selectedRepo;
+    return;
+  }
   if (fromMulti && Array.isArray(from.selectedRepos) && from.selectedRepos.length) {
     to.selectedRepo = from.selectedRepo;
     to.selectedRepos = [...from.selectedRepos];
     return;
   }
-  const target = { primary: to.selectedRepo || null, paths: Array.isArray(to.selectedRepos) ? to.selectedRepos : (to.selectedRepo ? [to.selectedRepo] : []) };
+  const target = { primary: to.selectedRepo || null, paths: Array.isArray(to.selectedRepos) ? to.selectedRepos : to.selectedRepo ? [to.selectedRepo] : [] };
   const carried = RepoSelection.carryRepoSelection(target, from.selectedRepo);
   to.selectedRepo = carried.primary;
   to.selectedRepos = carried.paths;
@@ -153,12 +155,18 @@ function gitCarryRepoSelection(from: RepoState | undefined, to: RepoState | unde
 /** What each view keeps of the repositories it shows. */
 function repoStateOf(projectId: string, view: GitViewId): RepoState | undefined {
   switch (view) {
-    case 'history': return pageDeps.gitGraphState(projectId);
-    case 'worktrees': return pageDeps.wtTabState(projectId);
-    case 'pulls': return pageDeps.prTabState(projectId);
-    case 'issues': return pageDeps.issuesTabState(projectId);
-    case 'actions': return pageDeps.actTabState(projectId);
-    default: return pageDeps.gitlabTabState(projectId);
+    case 'history':
+      return pageDeps.gitGraphState(projectId);
+    case 'worktrees':
+      return pageDeps.wtTabState(projectId);
+    case 'pulls':
+      return pageDeps.prTabState(projectId);
+    case 'issues':
+      return pageDeps.issuesTabState(projectId);
+    case 'actions':
+      return pageDeps.actTabState(projectId);
+    default:
+      return pageDeps.gitlabTabState(projectId);
   }
 }
 
@@ -168,7 +176,7 @@ export const shownGitRepo = (projectId: string): string | null => repoStateOf(pr
 /** Pull Requests is one list of several repositories: of the ones handed over it takes those that are on GitHub. */
 function keepOnGithub(projectId: string, state: RepoState | undefined): void {
   if (!state?.selectedRepos) return;
-  state.selectedRepos = state.selectedRepos.filter(path => path === state.selectedRepo || forgesOfRepo(projectId, path)?.github !== false);
+  state.selectedRepos = state.selectedRepos.filter((path) => path === state.selectedRepo || forgesOfRepo(projectId, path)?.github !== false);
 }
 
 /** Opens a view on the repositories shown in the one the user leaves, or on `repoPath` alone. */
@@ -229,11 +237,20 @@ export function renderProjectGitWorkspace(project: Project, body: HTMLElement): 
     view,
     handed: () => ({ primary: state?.selectedRepo ?? null, paths: state?.selectedRepos ?? [] }),
     // It comes after a read: the user may have gone to another tab.
-    onMove: (next, repoPath) => { if (body.isConnected) go(next, repoPath); },
+    onMove: (next, repoPath) => {
+      if (body.isConnected) go(next, repoPath);
+    },
   });
   refreshForges(project.id);
   body.className = 'ws-body git-workspace-body';
-  mountGitWorkspaceShell(body, { projectId: project.id, view, onPick: (next) => { if (next !== projectGitView(project)) go(next); }, onMove: go });
+  mountGitWorkspaceShell(body, {
+    projectId: project.id,
+    view,
+    onPick: (next) => {
+      if (next !== projectGitView(project)) go(next);
+    },
+    onMove: go,
+  });
   drawView(project, view, present(body.querySelector<HTMLElement>('#git-workspace-view'), 'view of the Git workspace'));
 }
 
@@ -248,19 +265,21 @@ export function renderProjectGitWorkspace(project: Project, body: HTMLElement): 
 export function gitDiffLines(diff: unknown, { filename = '' }: { filename?: string } = {}): string {
   const lines = String(diff || '').split('\n');
   const code = filename ? gitDiffCodeLines(lines, filename) : null;
-  return lines.map((line, i) => {
-    let cls = '';
-    if (line.startsWith('@@')) cls = ' hunk';
-    else if (line.startsWith('+') && !line.startsWith('+++')) cls = ' add';
-    else if (line.startsWith('-') && !line.startsWith('---')) cls = ' remove';
-    else if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity index|rename (from|to))/.test(line)) cls = ' header';
-    if (code && code[i] !== null) {
-      // Inside a hunk the first character is the line's kind, whatever follows it.
-      const kind = line[0] === '+' ? ' add' : line[0] === '-' ? ' remove' : '';
-      return `<span class="git-diff-line code${kind}"><span class="git-diff-sign">${escapeHtml(line[0] || ' ')}</span>${code[i]}</span>`;
-    }
-    return `<span class="git-diff-line${cls}">${line ? escapeHtml(line) : ' '}</span>`;
-  }).join('');
+  return lines
+    .map((line, i) => {
+      let cls = '';
+      if (line.startsWith('@@')) cls = ' hunk';
+      else if (line.startsWith('+') && !line.startsWith('+++')) cls = ' add';
+      else if (line.startsWith('-') && !line.startsWith('---')) cls = ' remove';
+      else if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity index|rename (from|to))/.test(line)) cls = ' header';
+      if (code && code[i] !== null) {
+        // Inside a hunk the first character is the line's kind, whatever follows it.
+        const kind = line[0] === '+' ? ' add' : line[0] === '-' ? ' remove' : '';
+        return `<span class="git-diff-line code${kind}"><span class="git-diff-sign">${escapeHtml(line[0] || ' ')}</span>${code[i]}</span>`;
+      }
+      return `<span class="git-diff-line${cls}">${line ? escapeHtml(line) : ' '}</span>`;
+    })
+    .join('');
 }
 
 type Highlighter = (text: string, filename: string) => string[] | null;
@@ -280,7 +299,10 @@ function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] 
   let i = 0;
   const at = (n: number): string => present(lines[n], 'line of the diff');
   while (i < lines.length) {
-    if (!at(i).startsWith('@@')) { i++; continue; }
+    if (!at(i).startsWith('@@')) {
+      i++;
+      continue;
+    }
     const before: number[] = [];
     const after: number[] = [];
     let j = i + 1;
@@ -288,14 +310,19 @@ function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] 
       const kind = at(j)[0];
       if (kind === '-') before.push(j);
       else if (kind === '+') after.push(j);
-      else if (kind === ' ' || lines[j] === '') { before.push(j); after.push(j); }
+      else if (kind === ' ' || lines[j] === '') {
+        before.push(j);
+        after.push(j);
+      }
     }
     // The new side last: a context line shows as it reads now.
     for (const rows of [before, after]) {
       if (!rows.length) continue;
-      const html = highlight(rows.map(r => at(r).slice(1)).join('\n'), filename);
+      const html = highlight(rows.map((r) => at(r).slice(1)).join('\n'), filename);
       if (!Array.isArray(html)) return null;
-      rows.forEach((r, k) => { out[r] = html[k] ?? ''; });
+      rows.forEach((r, k) => {
+        out[r] = html[k] ?? '';
+      });
     }
     i = j;
   }
@@ -304,11 +331,23 @@ function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] 
 
 // --- The tree of changed files ---
 
-export interface GitTreeFile<C = unknown> { kind: 'file'; name: string; change: C }
-export interface GitTreeFolder<C = unknown> { kind: 'folder'; name: string; children: GitTreeNode<C>[] }
+export interface GitTreeFile<C = unknown> {
+  kind: 'file';
+  name: string;
+  change: C;
+}
+export interface GitTreeFolder<C = unknown> {
+  kind: 'folder';
+  name: string;
+  children: GitTreeNode<C>[];
+}
 export type GitTreeNode<C = unknown> = GitTreeFile<C> | GitTreeFolder<C>;
 
-interface BuildFolder<C> { kind: 'folder'; name: string; children: Map<string, BuildNode<C>> }
+interface BuildFolder<C> {
+  kind: 'folder';
+  name: string;
+  children: Map<string, BuildNode<C>>;
+}
 type BuildNode<C> = GitTreeFile<C> | BuildFolder<C>;
 
 function gitNaturalCompare(a: unknown, b: unknown): number {
@@ -355,8 +394,7 @@ export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): 
     const fileName = parts.at(-1) || path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
-  const toArray = (map: Map<string, BuildNode<C>>): GitTreeNode<C>[] =>
-    [...map.values()].map(node => node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node);
+  const toArray = (map: Map<string, BuildNode<C>>): GitTreeNode<C>[] => [...map.values()].map((node) => (node.kind === 'folder' ? { ...node, children: toArray(node.children) } : node));
   return gitSortTreeLevel(toArray(root));
 }
 
@@ -366,9 +404,7 @@ function gitTreeFileCount(node: GitTreeFolder): number {
   return count;
 }
 
-export type GitTreeRow<C = unknown> =
-  | { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
-  | { kind: 'file'; depth: number; name: string; key: string; change: C };
+export type GitTreeRow<C = unknown> = { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean } | { kind: 'file'; depth: number; name: string; key: string; change: C };
 
 // Visible rows in display order; collapsed folders keep their own row only.
 export function gitTreeRows<C>(tree: GitTreeNode<C>[], collapsedSet: Set<string>, keyPrefix: string, depth = 0): GitTreeRow<C>[] {
@@ -392,7 +428,12 @@ export function gitChangesConfirm({ title, detail, confirm }: { title: string; d
   if (typeof document === 'undefined' || !document.body) return Promise.resolve(false);
   return new Promise<boolean>((resolve) => {
     let closed = false;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        finish(false);
+      }
+    };
     function finish(value: boolean) {
       if (closed) return;
       closed = true;

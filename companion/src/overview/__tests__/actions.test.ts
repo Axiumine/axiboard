@@ -38,7 +38,9 @@ beforeEach(() => {
   alerts = hearAlerts();
 });
 
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 const TASK = { folder: '/work/shop', name: 'dev' };
 
@@ -74,7 +76,14 @@ describe('what each action changes on the computer', () => {
 
   it.each(cases.filter(([, changes]) => changes.length))('says why when the computer does not: %j', async (action, [change]) => {
     const [method] = change as [string];
-    computer.answers({ [method]: () => { throw new ConnectionError('The connection was lost'); }, 'get-project-plan': () => { throw new ConnectionError('The connection was lost'); } });
+    computer.answers({
+      [method]: () => {
+        throw new ConnectionError('The connection was lost');
+      },
+      'get-project-plan': () => {
+        throw new ConnectionError('The connection was lost');
+      },
+    });
     expect(await run(action)).toBe(false);
     expect(alerts.texts()).toEqual(['That did not work: The connection was lost']);
     // What is on screen may still be right: nothing is read again.
@@ -86,7 +95,11 @@ describe('what each action changes on the computer', () => {
     await run({ op: 'task', do: 'start', ...TASK });
     await run({ op: 'queue', do: 'retry', entryId: 'q1' });
     expect(computer.asked.filter(({ method }) => method !== 'read-overview-source').map(({ timeoutMs }) => timeoutMs)).toEqual([60_000, 120_000]);
-    computer.answers({ 'start-task': () => { throw new TimeoutError('start-task timed out'); } });
+    computer.answers({
+      'start-task': () => {
+        throw new TimeoutError('start-task timed out');
+      },
+    });
     expect(await run({ op: 'task', do: 'start', ...TASK })).toBe(false);
     expect(alerts.texts()).toEqual(['That did not work: The computer took too long to answer.']);
   });
@@ -182,14 +195,26 @@ describe('restarting a session', () => {
     running = ['s1'];
     computer.answers({
       'get-active-sessions': () => running,
-      'stop-session': () => { running = []; return { ok: true }; },
+      'stop-session': () => {
+        running = [];
+        return { ok: true };
+      },
       'launch-session': () => ({ sessionId: 's1' }),
     });
   });
-  afterEach(() => { jest.useRealTimers(); });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
   it('stops it, waits for its end and resumes it, once for two presses', async () => {
-    computer.answers({ 'stop-session': () => { setTimeout(() => { running = []; }, 900); return { ok: true }; } });
+    computer.answers({
+      'stop-session': () => {
+        setTimeout(() => {
+          running = [];
+        }, 900);
+        return { ok: true };
+      },
+    });
     const both = Promise.all([run(RESTART), run(RESTART)]);
     await jest.advanceTimersByTimeAsync(600);
     expect(computer.callsOf('launch-session')).toEqual([]);
@@ -241,14 +266,26 @@ describe('restarting a session', () => {
     expect(alerts.texts().at(-1)).toBe('That did not work: The session did not stop, so it was not resumed.');
     expect(computer.callsOf('launch-session')).toEqual([]);
 
-    computer.answers({ 'stop-session': () => { running = []; return { ok: true }; }, 'launch-session': () => { throw new ConnectionError('The connection was lost'); } });
+    computer.answers({
+      'stop-session': () => {
+        running = [];
+        return { ok: true };
+      },
+      'launch-session': () => {
+        throw new ConnectionError('The connection was lost');
+      },
+    });
     expect(await run(RESTART)).toBe(false);
     expect(alerts.texts().at(-1)).toBe('That did not work: The session stopped, and did not start again: The connection was lost\n\nOpen it to try again.');
   });
 });
 
 it('never rejects, and shows what was read before for a source that cannot be read again', async () => {
-  computer.answers({ 'read-overview-source': () => { throw new Error('busy'); } });
+  computer.answers({
+    'read-overview-source': () => {
+      throw new Error('busy');
+    },
+  });
   await readSourcesAgain('p', ['waiting']);
   expect(await run({ op: 'read-again', sources: ['waiting'] })).toBe(true);
   expect(alerts.told).toEqual([]);

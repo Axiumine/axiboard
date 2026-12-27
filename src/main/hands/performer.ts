@@ -60,8 +60,7 @@ export class Cut extends Error {
 }
 
 /** Whether it is the window an act is for, or a menu of it: of one that does not say whose it is, the program counts. */
-const isMeant = (target: Target, on: On): boolean =>
-  target.app === on.app && (target.id === on.id || (target.isMenu === true && (target.of === undefined || target.of === on.id)));
+const isMeant = (target: Target, on: On): boolean => target.app === on.app && (target.id === on.id || (target.isMenu === true && (target.of === undefined || target.of === on.id)));
 
 /** The places the mouse can be at are pixels, and it is sent to the nearest. */
 const isAt = (pointer: Point, { x, y }: Point): boolean => pointer.x === Math.round(x) && pointer.y === Math.round(y);
@@ -74,7 +73,10 @@ export function partsOf(letters: readonly string[], different: number): string[]
   for (const letter of letters) {
     const last = parts.at(-1);
     if (last && (now.has(letter) || now.size < different)) last.push(letter);
-    else { parts.push([letter]); now = new Set(); }
+    else {
+      parts.push([letter]);
+      now = new Set();
+    }
     now.add(letter);
   }
   return parts;
@@ -143,16 +145,28 @@ export class Performer {
 
   /** What is down goes up, a button at a place. */
   private letGo(at?: Point): void {
-    tryAll(this.down.splice(0).reverse().map(up => () => { up(at); }));
+    tryAll(
+      this.down
+        .splice(0)
+        .reverse()
+        .map((up) => () => {
+          up(at);
+        }),
+    );
   }
 
   private go(act: HandAct, on: On): Promise<void> {
     switch (act.act) {
-      case 'click': return this.click(act.at, act, on);
-      case 'drag': return this.drag(act.from, act.to, on);
-      case 'scroll': return this.scroll(act.at, act.by, on);
-      case 'type': return this.type(Array.from(act.text), on);
-      case 'keys': return this.keys([...act.keys.with, act.keys.key], on);
+      case 'click':
+        return this.click(act.at, act, on);
+      case 'drag':
+        return this.drag(act.from, act.to, on);
+      case 'scroll':
+        return this.scroll(act.at, act.by, on);
+      case 'type':
+        return this.type(Array.from(act.text), on);
+      case 'keys':
+        return this.keys([...act.keys.with, act.keys.key], on);
     }
   }
 
@@ -217,7 +231,11 @@ export class Performer {
     const { native } = this.deps;
     const front = native.front();
     if (!front || !isMeant(front, on)) return;
-    tryAll([true, false].map(down => () => { native.key('escape', down); }));
+    tryAll(
+      [true, false].map((down) => () => {
+        native.key('escape', down);
+      }),
+    );
   }
 
   private async scroll(at: Point, by: number, on: On): Promise<void> {
@@ -250,7 +268,9 @@ export class Performer {
     const { native } = this.deps;
     this.check(native.front(), on, names);
     for (const name of names) {
-      this.down.push(() => { native.key(name, false); });
+      this.down.push(() => {
+        native.key(name, false);
+      });
       native.key(name, true);
     }
     this.did += 1;
@@ -271,7 +291,9 @@ export class Performer {
 
   private hold(button: Button, at: Point): void {
     const { native } = this.deps;
-    this.down.push((back) => { native.press(button, false, back); });
+    this.down.push((back) => {
+      native.press(button, false, back);
+    });
     native.press(button, true, at);
     this.did += 1;
   }

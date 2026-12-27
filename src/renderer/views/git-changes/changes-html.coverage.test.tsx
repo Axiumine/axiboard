@@ -34,9 +34,18 @@ test('an element with no child is an empty element', () => {
 
 test('the icons are drawn at their own size unless a size is given', () => {
   for (const [icon, size] of [
-    [GICONS.plus, 13], [GICONS.minus, 13], [GICONS.check, 13], [GICONS.edit, 13], [GICONS.discard, 13],
-    [PICONS.chevronDown, 11], [PICONS.chevronRight, 11], [PICONS.folder, 12], [PICONS.branch, 12],
-    [PICONS.list, 14], [PICONS.tree, 14], [PICONS.refresh, 14],
+    [GICONS.plus, 13],
+    [GICONS.minus, 13],
+    [GICONS.check, 13],
+    [GICONS.edit, 13],
+    [GICONS.discard, 13],
+    [PICONS.chevronDown, 11],
+    [PICONS.chevronRight, 11],
+    [PICONS.folder, 12],
+    [PICONS.branch, 12],
+    [PICONS.list, 14],
+    [PICONS.tree, 14],
+    [PICONS.refresh, 14],
   ] as const) {
     expect(icon()).toContain(`width="${size}" height="${size}"`);
     expect(icon(20)).toContain('width="20" height="20"');

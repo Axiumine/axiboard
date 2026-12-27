@@ -43,12 +43,17 @@ test('the popup is an overlay and a dialog panel at the end of the body, and a p
 
 test('a popup with no handler does nothing when the overlay is pressed', () => {
   const { overlay } = gitGraphDrawComparePopup();
-  expect(() => { fireEvent.mouseDown(overlay); }).not.toThrow();
+  expect(() => {
+    fireEvent.mouseDown(overlay);
+  }).not.toThrow();
   expect(document.getElementById('gg-cmp-overlay')).not.toBeNull();
   gitGraphUndrawComparePopup(overlay);
 });
 
-const COMMITS = [{ name: '', subject: 'one' }, { name: '', subject: 'two' }];
+const COMMITS = [
+  { name: '', subject: 'one' },
+  { name: '', subject: 'two' },
+];
 
 test('the view in a popup has a close button and, when asked, a window button; with no state no view button is on', () => {
   const onClose = vi.fn();
@@ -86,13 +91,17 @@ test('with no window button there is none, and with zero steps the diffs area st
   expect(first(container, '#gg-cmp-diffs').style.getPropertyValue('--gg-cmp-steps')).toBe('1');
 });
 
-test('the active view button and the summary follow the comparison\'s state', () => {
+test("the active view button and the summary follow the comparison's state", () => {
   const view: CompareViewState = { stepFiles: null, error: null, selectedPath: null, fileView: 'list', collapsed: new Set() };
   const { container } = render(<CompareView inPopup commits={COMMITS} stepCount={1} hasWindowButton={false} hasCloseButton view={view} />);
   expect(container.querySelector('.gg-toggle-btn.active')?.textContent).toBe('List');
-  act(() => { gitGraphSetCompareSummary(view, '3 files changed'); });
+  act(() => {
+    gitGraphSetCompareSummary(view, '3 files changed');
+  });
   expect(container.querySelector('#gg-cmp-summary')?.textContent).toBe('3 files changed');
-  act(() => { gitGraphSetCompareSummary(view, null); });
+  act(() => {
+    gitGraphSetCompareSummary(view, null);
+  });
   expect(container.querySelector('#gg-cmp-summary')?.textContent).toBe('');
 });
 
@@ -103,12 +112,15 @@ const ROWS: TableRow[] = [
   { key: 'src/a.ts', kind: 'file', depth: 1, name: 'a.ts', path: 'src/a.ts', title: 'src/a.ts', selected: true, cells: [FILE, null] },
   { key: 'src/b.ts', kind: 'file', depth: 0, name: 'b.ts', path: 'src/b.ts', title: 'src/b.ts', list: true, dir: 'src/', base: 'b.ts' },
 ];
-const STEPS = [{ title: 'A to B', label: 'A → B' }, { title: 'B to C', label: 'B → C' }];
+const STEPS = [
+  { title: 'A to B', label: 'A → B' },
+  { title: 'B to C', label: 'B → C' },
+];
 
 test('the table draws folders, files, the cells of each step, and the unchanged ones as a dot', () => {
   const { container } = render(<CompareTable steps={STEPS} rows={ROWS} />);
-  expect([...container.querySelectorAll('th.gg-cmp-step')].map(th => th.textContent)).toEqual(['A → B', 'B → C']);
-  expect([...container.querySelectorAll('.gg-cmp-folder .gg-tree-folder-count')].map(count => count.textContent)).toEqual(['2', '']);
+  expect([...container.querySelectorAll('th.gg-cmp-step')].map((th) => th.textContent)).toEqual(['A → B', 'B → C']);
+  expect([...container.querySelectorAll('.gg-cmp-folder .gg-tree-folder-count')].map((count) => count.textContent)).toEqual(['2', '']);
   expect(container.querySelectorAll('.gg-cmp-folder .ic').item(0).getAttribute('data-name')).toBe('chevronDown');
   expect(container.querySelectorAll('.gg-cmp-folder .ic').item(2).getAttribute('data-name')).toBe('chevronRight');
   const rows = container.querySelectorAll('tr.gg-cmp-row');

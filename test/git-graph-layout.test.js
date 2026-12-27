@@ -38,7 +38,7 @@ test('two branches that never touch get distinct, stable lanes and colours', () 
     { hash: 'a1', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
   assert.notEqual(byHash.b2.lane, byHash.a2.lane);
   assert.notEqual(byHash.b2.colorIndex, byHash.a2.colorIndex);
   assert.equal(byHash.b1.lane, byHash.b2.lane);
@@ -61,7 +61,7 @@ test('normal 2-parent merge: mainline colour survives; feature branch reconverge
     { hash: 'base', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits, 'topo');
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
 
   assert.equal(byHash.m.lane, 0);
   assert.deepEqual(byHash.m.edges.map(withoutVia), [
@@ -78,11 +78,11 @@ test('normal 2-parent merge: mainline colour survives; feature branch reconverge
   assert.equal(byHash.base.lane, 0);
   assert.equal(byHash.base.colorIndex, byHash.main1.colorIndex);
   assert.deepEqual(byHash.feat1.edges.map(withoutVia), [{ parentHash: 'base', toLane: 0, style: 'merge-in' }]);
-  const maxLane = Math.max(...rows.map(r => r.lane));
+  const maxLane = Math.max(...rows.map((r) => r.lane));
   assert.equal(maxLane, 1, 'no lane beyond the two genuinely concurrent lines was ever allocated');
 });
 
-test('additional-parent lane dedup (step 2e): a merge\'s second parent already awaited by another lane gets no new lane', () => {
+test("additional-parent lane dedup (step 2e): a merge's second parent already awaited by another lane gets no new lane", () => {
   // z opens its own line toward `y`. By the time merge commit `m` is
   // processed, z's lane is already awaiting `y` — so m's second parent
   // must draw straight into that existing lane, not open a third one, and
@@ -95,7 +95,7 @@ test('additional-parent lane dedup (step 2e): a merge\'s second parent already a
     { hash: 'y', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
 
   assert.deepEqual(byHash.z.edges.map(withoutVia), [{ parentHash: 'y', toLane: 0, style: 'same-lane' }], 'never demoted');
   assert.deepEqual(byHash.m.edges.map(withoutVia), [
@@ -104,7 +104,7 @@ test('additional-parent lane dedup (step 2e): a merge\'s second parent already a
   ]);
   assert.equal(byHash.y.lane, 0);
   assert.equal(byHash.x.lane, 1);
-  const maxLane = Math.max(...rows.map(r => r.lane));
+  const maxLane = Math.max(...rows.map((r) => r.lane));
   assert.equal(maxLane, 1, 'the reused lane means only two lanes were ever needed');
 });
 
@@ -116,9 +116,12 @@ test('octopus merge: every extra parent gets its own branch-out lane and edge', 
     { hash: 'c', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
-  assert.deepEqual(byHash.m.edges.map(e => e.style), ['same-lane', 'branch-out', 'branch-out']);
-  const lanes = byHash.m.edges.map(e => e.toLane);
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
+  assert.deepEqual(
+    byHash.m.edges.map((e) => e.style),
+    ['same-lane', 'branch-out', 'branch-out'],
+  );
+  const lanes = byHash.m.edges.map((e) => e.toLane);
   assert.deepEqual(new Set(lanes).size, 3, 'three distinct parents get three distinct lanes');
   assert.equal(byHash.a.lane, byHash.m.edges[0].toLane);
   assert.equal(byHash.b.lane, byHash.m.edges[1].toLane);
@@ -132,7 +135,7 @@ test('root commit reached mid-window frees its lane for reuse; a shallow-clone b
     { hash: 'y1', parents: [] }, // a later, unrelated tip
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
   assert.equal(byHash.x1.edges.length, 0);
   // The freed lane (0) is reused for the next new tip...
   assert.equal(byHash.y1.lane, 0);
@@ -145,10 +148,13 @@ test('lane-reuse keeps column count minimal across many sequential open/close cy
   const commits = [];
   for (let i = 0; i < 20; i++) commits.push({ hash: `t${i}`, parents: [] });
   const rows = computeGitGraphLayout(commits);
-  const maxLane = Math.max(...rows.map(r => r.lane));
+  const maxLane = Math.max(...rows.map((r) => r.lane));
   assert.equal(maxLane, 0, 'sequential, non-overlapping tips must all reuse lane 0, never grow monotonically');
   // Colour still advances every allocation, cycling through the palette.
-  assert.deepEqual(rows.map(r => r.colorIndex), Array.from({ length: 20 }, (_, i) => i % 12));
+  assert.deepEqual(
+    rows.map((r) => r.colorIndex),
+    Array.from({ length: 20 }, (_, i) => i % 12),
+  );
 });
 
 test('merge-convergence colour continuity: the first-parent-descending lane wins even against a lower lane index', () => {
@@ -165,7 +171,7 @@ test('merge-convergence colour continuity: the first-parent-descending lane wins
     { hash: 'base', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
 
   // p is allocated only after m's own two lanes (0 for m itself, 1 for its
   // branch-out toward w) already exist, so p's lane is the higher index —
@@ -173,8 +179,8 @@ test('merge-convergence colour continuity: the first-parent-descending lane wins
   assert.equal(byHash.p.lane, 2);
 
   assert.equal(byHash.w.lane, 2, 'the higher-indexed first-parent lane wins the convergence, not lane 1');
-  assert.equal(byHash.w.colorIndex, byHash.p.colorIndex, 'w keeps the winning lane\'s colour');
-  assert.notEqual(byHash.w.colorIndex, byHash.m.colorIndex, 'w does NOT inherit m\'s own lane colour');
+  assert.equal(byHash.w.colorIndex, byHash.p.colorIndex, "w keeps the winning lane's colour");
+  assert.notEqual(byHash.w.colorIndex, byHash.m.colorIndex, "w does NOT inherit m's own lane colour");
 
   // The losing lane's edge, recorded back when `m` was processed, is
   // corrected in place — not replaced, not left stale — once the
@@ -193,7 +199,7 @@ test('stash and Uncommitted pseudo-commits lay out with zero special-casing, inc
     { hash: 'base', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
 
   assert.equal(byHash['#uncommitted'].lane, 0);
   assert.equal(byHash.stash1.lane, 1);
@@ -207,14 +213,14 @@ test('stash and Uncommitted pseudo-commits lay out with zero special-casing, inc
   assert.equal(byHash.base.lane, 0);
 });
 
-test('a single stash cleanly attaches to its base commit\'s row when nothing else contends for it', () => {
+test("a single stash cleanly attaches to its base commit's row when nothing else contends for it", () => {
   const commits = [
     { hash: 'stash1', parents: ['base'], kind: 'stash' },
     { hash: 'head', parents: ['base'] },
     { hash: 'base', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits);
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
   assert.equal(byHash.stash1.lane, 0);
   assert.deepEqual(byHash.stash1.edges.map(withoutVia), [{ parentHash: 'base', toLane: 0, style: 'same-lane' }]);
   // head, a second independent tip, gets its own lane and later converges
@@ -252,7 +258,7 @@ test('the order argument is accepted for the frozen call shape but never changes
   assert.deepStrictEqual(byDate, noOrder);
 });
 
-test('firstParentOnly suppresses every non-first parent\'s lane and edge entirely', () => {
+test("firstParentOnly suppresses every non-first parent's lane and edge entirely", () => {
   const commits = [
     { hash: 'm', parents: ['a', 'b', 'c'] },
     { hash: 'a', parents: [] },
@@ -260,7 +266,7 @@ test('firstParentOnly suppresses every non-first parent\'s lane and edge entirel
     { hash: 'c', parents: [] },
   ];
   const rows = computeGitGraphLayout(commits, 'date', { firstParentOnly: true });
-  const byHash = Object.fromEntries(rows.map(r => [r.hash, r]));
+  const byHash = Object.fromEntries(rows.map((r) => [r.hash, r]));
   assert.deepEqual(byHash.m.edges.map(withoutVia), [{ parentHash: 'a', toLane: 0, style: 'same-lane' }]);
   // b and c are never awaited at all now: nothing in the whole output points
   // at them (contrast the plain octopus test above, where m.edges lists
@@ -291,7 +297,7 @@ test('incremental re-layout ("Load More") matches laying out the combined window
   // `row` is local to each call (always the index within that call's own
   // array) and is expected to differ between the fresh and incremental
   // runs; compare everything else.
-  const strip = rows => rows.map(({ row, ...rest }) => rest);
+  const strip = (rows) => rows.map(({ row, ...rest }) => rest);
   assert.deepStrictEqual(strip(secondResult), strip(fresh.slice(2)));
 
   // The convergence at `w` started on the first page (m's branch-out edge)
@@ -307,7 +313,7 @@ test('incremental re-layout also matches from-scratch on a purely linear split (
   const fresh = computeGitGraphLayout(all);
   const firstResult = computeGitGraphLayout(all.slice(0, 4), null);
   const secondResult = computeGitGraphLayout(all.slice(4), null, { priorState: firstResult.state });
-  const strip = rows => rows.map(({ row, ...rest }) => rest);
+  const strip = (rows) => rows.map(({ row, ...rest }) => rest);
   assert.deepStrictEqual(strip(firstResult), strip(fresh.slice(0, 4)));
   assert.deepStrictEqual(strip(secondResult), strip(fresh.slice(4)));
 });
@@ -385,20 +391,23 @@ test('performance smoke test: ~10k commits / ~2k fork events lay out well within
     assert.ok(Number.isInteger(row.lane) && row.lane >= 0);
     assert.ok(Number.isInteger(row.colorIndex) && row.colorIndex >= 0);
   }
-  const maxLane = Math.max(...rows.map(r => r.lane));
+  const maxLane = Math.max(...rows.map((r) => r.lane));
   assert.ok(maxLane < 200, `lane count should stay well bounded by reuse, got ${maxLane + 1} lanes`);
   assert.ok(elapsedMs < 3000, `expected a linear-time layout well under 3s, took ${elapsedMs}ms`);
 });
 
 test('an edge keeps the lane it runs down (viaLane) when a convergence moves its parent into another lane', () => {
   // m merges feat (lane 1); feat's line later converges into base on lane 0.
-  const rows = computeGitGraphLayout([
-    { hash: 'm', parents: ['main1', 'feat1'] },
-    { hash: 'main1', parents: ['base'] },
-    { hash: 'feat1', parents: ['base'] },
-    { hash: 'base', parents: [] },
-  ], 'date');
-  const feat = rows.find(r => r.hash === 'feat1');
+  const rows = computeGitGraphLayout(
+    [
+      { hash: 'm', parents: ['main1', 'feat1'] },
+      { hash: 'main1', parents: ['base'] },
+      { hash: 'feat1', parents: ['base'] },
+      { hash: 'base', parents: [] },
+    ],
+    'date',
+  );
+  const feat = rows.find((r) => r.hash === 'feat1');
   assert.equal(feat.edges[0].toLane, 0);
   assert.equal(feat.edges[0].viaLane, feat.lane);
   assert.notEqual(feat.edges[0].viaLane, feat.edges[0].toLane);

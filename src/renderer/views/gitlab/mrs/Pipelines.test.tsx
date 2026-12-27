@@ -12,8 +12,13 @@ import { Pipelines, byStage } from './Pipelines';
 import { first } from '../../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 function draw(pipelines: PipelineView[], jobs: Record<number, JobView[]> = {}, open: number[] = []) {
   const ctx = ctxOf(makeCtl().ctl);
@@ -27,7 +32,7 @@ function draw(pipelines: PipelineView[], jobs: Record<number, JobView[]> = {}, o
 describe('the pipelines', () => {
   test('each has its number, its status in words, its source and when, and a way to GitLab', () => {
     const { container } = draw([pipeline(9), pipeline(8, { status: 'failed', source: '', iid: 0, url: null, updatedAt: null })]);
-    const heads = [...container.querySelectorAll('.pr-check-group-head')].map(head => head.textContent);
+    const heads = [...container.querySelectorAll('.pr-check-group-head')].map((head) => head.textContent);
     expect(heads[0]).toContain('Pipeline #1009');
     expect(heads[0]).toContain('passed · merge request event');
     expect(heads[1]).toContain('Pipeline #8');
@@ -57,12 +62,12 @@ describe('the jobs', () => {
   test('are grouped by stage, each with its status, its time and a link', () => {
     const jobs = [job(1), job(2, { stage: 'build', status: 'failed', allowFailure: true, duration: null, url: null }), job(3, { status: 'manual' }), job(4, { status: 'skipped' })];
     const { container } = draw([pipeline(9)], { 9: jobs }, [9]);
-    expect([...container.querySelectorAll('.pr-check-group-head span')].map(stage => stage.textContent).filter(text => text === 'test' || text === 'build')).toEqual(['test', 'build']);
-    const text = [...container.querySelectorAll('.pr-check')].map(check => check.textContent);
+    expect([...container.querySelectorAll('.pr-check-group-head span')].map((stage) => stage.textContent).filter((text) => text === 'test' || text === 'build')).toEqual(['test', 'build']);
+    const text = [...container.querySelectorAll('.pr-check')].map((check) => check.textContent);
     expect(text[0]).toContain('job-1');
     expect(text[0]).toContain('12 s');
     expect(text[1]).toContain('job-3');
-    expect(text.find(line => line.includes('job-2'))).toContain('failed (allowed to fail)');
+    expect(text.find((line) => line.includes('job-2'))).toContain('failed (allowed to fail)');
     expect(container.querySelector('.pr-check-icon--pass')).not.toBeNull();
     expect(container.querySelector('.pr-check-icon--fail')).not.toBeNull();
     expect(container.querySelector('.pr-check-icon--pending')).not.toBeNull();
@@ -102,6 +107,9 @@ describe('the part', () => {
   });
 
   test('jobs are grouped by stage in the order they come', () => {
-    expect(byStage([job(1), job(2, { stage: 'build' }), job(3)]).map(([stage, list]) => [stage, list.map(item => item.id)])).toEqual([['test', [1, 3]], ['build', [2]]]);
+    expect(byStage([job(1), job(2, { stage: 'build' }), job(3)]).map(([stage, list]) => [stage, list.map((item) => item.id)])).toEqual([
+      ['test', [1, 3]],
+      ['build', [2]],
+    ]);
   });
 });

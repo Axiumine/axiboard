@@ -61,7 +61,9 @@ function ViewLog({ task, taskPath, actions }: RowActionProps): ReactElement {
         actions.closeTaskPopover();
         await actions.showTaskLog(taskPath, task.label);
       }}
-    >View log</button>
+    >
+      View log
+    </button>
   );
 }
 
@@ -110,9 +112,7 @@ function RunOrStop({ task, taskPath, actions }: RowActionProps): ReactElement {
 /** Under the task's name: why it failed, or what it is. */
 function rowDetail(task: ProjectTask, failed: boolean): string | undefined {
   const run = task.run;
-  return failed
-    ? (run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.'))
-    : (task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type));
+  return failed ? run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.') : task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type);
 }
 
 function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskProject; actions: PopoverActions }): ReactElement {
@@ -162,17 +162,18 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
   );
 
   if (project.taskError) {
-    return (<>{header}<div className="task-popover-error">{project.taskError}</div></>);
+    return (
+      <>
+        {header}
+        <div className="task-popover-error">{project.taskError}</div>
+      </>
+    );
   }
   if (!tasks.length) {
     return (
       <>
         {header}
-        <div className="task-popover-empty">
-          {project.hasTaskFile
-            ? 'No tasks are configured in .vscode/tasks.json.'
-            : 'Create a .vscode/tasks.json to get started.'}
-        </div>
+        <div className="task-popover-empty">{project.hasTaskFile ? 'No tasks are configured in .vscode/tasks.json.' : 'Create a .vscode/tasks.json to get started.'}</div>
       </>
     );
   }
@@ -186,14 +187,17 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
       children.push(
         <div className="task-popover-group" key={`group-${index}`}>
           {task.groupLabel || pathBasename(taskPath)}
-          {source?.inherited && (
-            <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(String(source.parentPath))}`}</div>
-          )}
+          {source?.inherited && <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(String(source.parentPath))}`}</div>}
         </div>,
       );
       lastGroup = taskPath;
     }
     children.push(<TaskRow key={`task-${index}`} task={task} project={project} actions={actions} />);
   });
-  return (<>{header}{children}</>);
+  return (
+    <>
+      {header}
+      {children}
+    </>
+  );
 }

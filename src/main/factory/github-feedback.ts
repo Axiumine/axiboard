@@ -48,7 +48,9 @@ async function prFeedback(run: RunGh, repo: string, n: number): Promise<PrCommen
   const data = await graphql(run, t, { query: FEEDBACK_QUERY, variables: { owner, name, number: Number(number(n)) } });
   const pr = fields(fields(data.repository).pullRequest);
   const reviews = nodes(pr.reviews).map((one) => ({ author: login(one.author), where: '', body: str(one.body).trim(), at: str(one.submittedAt) }));
-  const threads = nodes(pr.reviewThreads).filter((thread) => thread.isResolved !== true).flatMap((thread) => nodes(thread.comments));
+  const threads = nodes(pr.reviewThreads)
+    .filter((thread) => thread.isResolved !== true)
+    .flatMap((thread) => nodes(thread.comments));
   const inline = threads.map((one) => ({ author: login(one.author), where: placeOf(one), body: str(one.body).trim(), at: str(one.createdAt) }));
   const said = [...reviews, ...inline].filter(({ body }) => body !== '');
   said.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));

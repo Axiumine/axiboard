@@ -44,9 +44,7 @@ export type ProcessUsage = Omit<UsageData, 'owners' | 'disks'> & {
 
 export type ProjectDisk = ProjectDiskUsage;
 
-export type OwnerRef =
-  | { kind: 'task'; projectPath: string | undefined; label: string | undefined }
-  | { kind: 'session'; id: string };
+export type OwnerRef = { kind: 'task'; projectPath: string | undefined; label: string | undefined } | { kind: 'session'; id: string };
 
 export type SessionInfo = { sessionId?: string; name?: string | null; aiTitle?: string | null; summary?: string | null };
 

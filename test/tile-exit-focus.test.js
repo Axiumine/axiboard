@@ -10,33 +10,49 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 
-const leaf = id => ({ session: id });
+const leaf = (id) => ({ session: id });
 const split = (kind, a, b) => ({ split: kind, ratio: 0.5, a, b });
 
 function memoryStorage() {
   const data = new Map();
-  return { getItem: key => (data.has(key) ? data.get(key) : null), setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key) };
+  return { getItem: (key) => (data.has(key) ? data.get(key) : null), setItem: (key, value) => data.set(key, String(value)), removeItem: (key) => data.delete(key) };
 }
 
 function layout({ tree, focusedId, live, known }) {
   const listeners = {};
   const timers = [];
   const log = [];
-  const field = (name, inLayout) => ({ name, inLayout, focus() { log.push(['focus', name]); document.activeElement = this; } });
+  const field = (name, inLayout) => ({
+    name,
+    inLayout,
+    focus() {
+      log.push(['focus', name]);
+      document.activeElement = this;
+    },
+  });
   const document = { addEventListener() {}, body: field('body', false), activeElement: null };
-  const terminals = new Map(live.map(id => [id, field(`terminal ${id}`, true)]));
+  const terminals = new Map(live.map((id) => [id, field(`terminal ${id}`, true)]));
   const context = vm.createContext({
-    console, Map, Set, JSON, Object, Array,
+    console,
+    Map,
+    Set,
+    JSON,
+    Object,
+    Array,
     document,
     localStorage: memoryStorage(),
-    setTimeout: fn => timers.push(fn),
+    setTimeout: (fn) => timers.push(fn),
     addEventListener() {},
     api: {
-      onSessionDetected() {}, onSessionForked() {}, onCliBusyState() {},
-      onProcessExited: fn => { listeners.exited = fn; },
+      onSessionDetected() {},
+      onSessionForked() {},
+      onCliBusyState() {},
+      onProcessExited: (fn) => {
+        listeners.exited = fn;
+      },
     },
-    openSessions: new Map(live.map(id => [id, { session: { sessionId: id }, terminal: { focus: () => terminals.get(id).focus() } }])),
-    sessionMap: new Map(known.map(id => [id, { sessionId: id }])),
+    openSessions: new Map(live.map((id) => [id, { session: { sessionId: id }, terminal: { focus: () => terminals.get(id).focus() } }])),
+    sessionMap: new Map(known.map((id) => [id, { sessionId: id }])),
     activeSessionId: focusedId,
   });
   context.window = context;
@@ -44,8 +60,10 @@ function layout({ tree, focusedId, live, known }) {
   vm.runInContext(legacyScript('tile-view.js'), context);
   vm.runInContext('tileStore()', context).set('L', tree, 'main');
   Object.assign(vm.runInContext('tileState', context), {
-    layoutId: 'L', tree, focusedId,
-    mount: { root: { isConnected: true, contains: el => !!el?.inLayout } },
+    layoutId: 'L',
+    tree,
+    focusedId,
+    mount: { root: { isConnected: true, contains: (el) => !!el?.inLayout } },
   });
   // What draws the layout is the page's: here only what is on screen and who is shown.
   Object.assign(context, {
@@ -53,7 +71,11 @@ function layout({ tree, focusedId, live, known }) {
     tileViewBlocked: () => false,
     releaseTilePane() {},
     refreshTileView() {},
-    showSession: id => { log.push(['show', id]); context.activeSessionId = id; terminals.get(id).focus(); },
+    showSession: (id) => {
+      log.push(['show', id]);
+      context.activeSessionId = id;
+      terminals.get(id).focus();
+    },
   });
   // app.js's own listener runs between the two: the terminal goes, and so
   // does the session unless it is a CLI that died (it keeps its pane).
@@ -73,7 +95,10 @@ test('a pane beside the one in focus that ends leaves the keys where they are', 
     ['keys nowhere', 'body', true],
   ]) {
     const { document, field, log, exit } = layout({
-      tree: split('row', leaf('A'), split('col', leaf('B'), leaf('C'))), focusedId: 'A', live: ['A', 'B', 'C'], known: ['A'],
+      tree: split('row', leaf('A'), split('col', leaf('B'), leaf('C'))),
+      focusedId: 'A',
+      live: ['A', 'B', 'C'],
+      known: ['A'],
     });
     document.activeElement = { editor: field('editor', false), pane: field('terminal B', true), body: document.body }[active];
     const before = document.activeElement;
@@ -87,29 +112,47 @@ test('a pane beside the one in focus that ends leaves the keys where they are', 
 
 test('the pane in focus that ends hands the layout to its neighbour, and the keys stay outside it', () => {
   const { document, field, log, exit } = layout({
-    tree: split('row', leaf('A'), leaf('B')), focusedId: 'B', live: ['A', 'B'], known: ['A'],
+    tree: split('row', leaf('A'), leaf('B')),
+    focusedId: 'B',
+    live: ['A', 'B'],
+    known: ['A'],
   });
   const editor = field('editor', false);
   document.activeElement = editor;
   log.length = 0;
   exit('B');
   // A is shown in front (its header, the session in focus), and the keys go back to the editor.
-  assert.deepEqual(log, [['show', 'A'], ['focus', 'terminal A'], ['focus', 'editor']]);
+  assert.deepEqual(log, [
+    ['show', 'A'],
+    ['focus', 'terminal A'],
+    ['focus', 'editor'],
+  ]);
   assert.equal(document.activeElement, editor);
 });
 
 test('a session in focus that died keeps its pane, and its neighbour takes the keys only from the layout', () => {
   for (const inLayout of [false, true]) {
     const { document, field, log, exit } = layout({
-      tree: split('row', leaf('A'), leaf('B')), focusedId: 'B', live: ['A', 'B'], known: ['A', 'B'],
+      tree: split('row', leaf('A'), leaf('B')),
+      focusedId: 'B',
+      live: ['A', 'B'],
+      known: ['A', 'B'],
     });
     const before = inLayout ? field('terminal B', true) : field('search', false);
     document.activeElement = before;
     log.length = 0;
     exit('B', { died: true });
-    if (inLayout) assert.deepEqual(log, [['show', 'A'], ['focus', 'terminal A']]);
+    if (inLayout)
+      assert.deepEqual(log, [
+        ['show', 'A'],
+        ['focus', 'terminal A'],
+      ]);
     else {
-      assert.deepEqual(log, [['show', 'A'], ['focus', 'terminal A'], ['focus', 'search']]);
+      assert.deepEqual(log, [
+        ['show', 'A'],
+        ['focus', 'terminal A'],
+        ['focus', 'search'],
+      ]);
       assert.equal(document.activeElement, before);
     }
   }

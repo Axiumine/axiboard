@@ -49,12 +49,7 @@ function Fade({ side, color }: { side: 'left' | 'right'; color: string }) {
  * tabs' swipe until the finger lifts. Content that fits leaves all of this
  * alone.
  */
-export function HScroll({ children, style, contentContainerStyle, fadeColor = colors.background }: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  contentContainerStyle?: StyleProp<ViewStyle>;
-  fadeColor?: string;
-}) {
+export function HScroll({ children, style, contentContainerStyle, fadeColor = colors.background }: { children: ReactNode; style?: StyleProp<ViewStyle>; contentContainerStyle?: StyleProp<ViewStyle>; fadeColor?: string }) {
   const swipe = useSwipeTabsGesture();
   const [frame, setFrame] = useState(0);
   const [content, setContent] = useState(0);
@@ -68,11 +63,22 @@ export function HScroll({ children, style, contentContainerStyle, fadeColor = co
     return swipe ? gesture.blocksExternalGesture(swipe) : gesture;
   }, [swipe, wide]);
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setX(event.nativeEvent.contentOffset.x);
-  const release = () => { clearTimeout(press.current?.timer); press.current = null; };
+  const release = () => {
+    clearTimeout(press.current?.timer);
+    press.current = null;
+  };
   const grant = (event: GestureResponderEvent) => {
     release();
     const at = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
-    press.current = { ...at, timer: onLongPress ? setTimeout(() => { press.current = null; onLongPress(); }, LONG_PRESS_MS) : undefined };
+    press.current = {
+      ...at,
+      timer: onLongPress
+        ? setTimeout(() => {
+            press.current = null;
+            onLongPress();
+          }, LONG_PRESS_MS)
+        : undefined,
+    };
   };
   const move = (event: GestureResponderEvent) => {
     const at = press.current;
@@ -94,14 +100,7 @@ export function HScroll({ children, style, contentContainerStyle, fadeColor = co
     >
       {/* The touch is held in here, inside the scroller: the view holding it takes
           the rest of the touch on Android, so around it the scroller could not. */}
-      <View
-        onStartShouldSetResponder={() => wide}
-        onResponderGrant={grant}
-        onResponderMove={move}
-        onResponderRelease={release}
-        onResponderTerminationRequest={() => true}
-        onResponderTerminate={release}
-      >
+      <View onStartShouldSetResponder={() => wide} onResponderGrant={grant} onResponderMove={move} onResponderRelease={release} onResponderTerminationRequest={() => true} onResponderTerminate={release}>
         {children}
       </View>
     </ScrollView>

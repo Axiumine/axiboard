@@ -18,7 +18,7 @@ export interface BriefRead {
 }
 
 /** The file that was open, of the two. */
-const openFile = (root: string, read: BriefRead | undefined): string => path.join(root, BRIEF_FILES.find(file => file === read?.file) ?? 'CLAUDE.md');
+const openFile = (root: string, read: BriefRead | undefined): string => path.join(root, BRIEF_FILES.find((file) => file === read?.file) ?? 'CLAUDE.md');
 
 /** Writes the brief, or answers why not: an agent may have written the file since the editor read it. */
 export function writeBrief(root: string, content: string, read?: BriefRead): SaveFailure | { error: string } | null {

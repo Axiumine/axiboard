@@ -2,8 +2,36 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import {
-  DEFAULT_FOLDER, EMPTY, FILTER_PLACEHOLDER, FOLDER_LABEL, ISSUE_FOLDER_HINT, JOB_TITLE, LEVEL_FIELD, LOADING, NO_MATCH, OUTSIDE_AUTHOR, TAB_LABELS, TRUST_BUTTON, TRY_AGAIN, canTrust, fromOutside, inOrder, issueFolderHint, issueMeta, labeledByText, levelsUpTo,
-  matching, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled, trustQuestion, untrustedLabeler,
+  DEFAULT_FOLDER,
+  EMPTY,
+  FILTER_PLACEHOLDER,
+  FOLDER_LABEL,
+  ISSUE_FOLDER_HINT,
+  JOB_TITLE,
+  LEVEL_FIELD,
+  LOADING,
+  NO_MATCH,
+  OUTSIDE_AUTHOR,
+  TAB_LABELS,
+  TRUST_BUTTON,
+  TRY_AGAIN,
+  canTrust,
+  fromOutside,
+  inOrder,
+  issueFolderHint,
+  issueMeta,
+  labeledByText,
+  levelsUpTo,
+  matching,
+  moveKey,
+  orderedKeys,
+  queueTitle,
+  runLabel,
+  sourceOf,
+  titleOf,
+  toggled,
+  trustQuestion,
+  untrustedLabeler,
 } from '../../../../shared/src/factory-queue-lists';
 import type { Lists } from './queue-lists';
 import { itemOf } from './panels.scenarios';
@@ -71,16 +99,14 @@ describe('sourceOf', () => {
 });
 
 describe('the words of the picker', () => {
-  test('are the desktop dialog\'s', () => {
+  test("are the desktop dialog's", () => {
     expect(TAB_LABELS).toEqual({ plan: 'Plan', todo: 'Todos', issue: 'Issues' });
-    expect([FILTER_PLACEHOLDER, NO_MATCH, FOLDER_LABEL, DEFAULT_FOLDER, LEVEL_FIELD, LOADING, TRY_AGAIN]).toEqual([
-      'Filter by title', 'Nothing matches the filter.', 'Folder', 'Default folder', 'Level for this run', 'Loading...', 'Try again',
-    ]);
+    expect([FILTER_PLACEHOLDER, NO_MATCH, FOLDER_LABEL, DEFAULT_FOLDER, LEVEL_FIELD, LOADING, TRY_AGAIN]).toEqual(['Filter by title', 'Nothing matches the filter.', 'Folder', 'Default folder', 'Level for this run', 'Loading...', 'Try again']);
     expect(EMPTY.issue).toBe('No open issues with the factory label.');
     expect([queueTitle(false), queueTitle(true), runLabel(false, 3), runLabel(true, 1)]).toEqual(['Run the queue', 'Run one item', 'Run 3', 'Run']);
   });
 
-  test('a run goes no further than the project\'s level', () => {
+  test("a run goes no further than the project's level", () => {
     expect(levelsUpTo('spec')).toEqual(['spec']);
     expect(levelsUpTo('pr')).toEqual(['spec', 'pr']);
     expect(levelsUpTo('merge')).toEqual(['spec', 'pr', 'merge']);
@@ -130,8 +156,11 @@ describe('the rows of the picker', () => {
   });
 
   test('the filter matches the title, whatever the case', () => {
-    const items = [{ key: 'a', title: 'Export CSV' }, { key: 'b', title: 'Fix login' }];
-    expect(matching(items, ' csv ').map(item => item.key)).toEqual(['a']);
+    const items = [
+      { key: 'a', title: 'Export CSV' },
+      { key: 'b', title: 'Fix login' },
+    ];
+    expect(matching(items, ' csv ').map((item) => item.key)).toEqual(['a']);
     expect(matching(items, '')).toHaveLength(2);
     expect(matching(items, 'zzz')).toEqual([]);
   });

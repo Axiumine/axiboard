@@ -47,7 +47,15 @@ function place() {
 async function startBridge(where, { version = '1.0.0', ...extra } = {}) {
   const state = { exited: false };
   const bridge = createIdeBridge({
-    ...where, version, log: silent, exit: () => { state.exited = true; bridges.delete(bridge); }, checkEveryMs: 20, ...extra,
+    ...where,
+    version,
+    log: silent,
+    exit: () => {
+      state.exited = true;
+      bridges.delete(bridge);
+    },
+    checkEveryMs: 20,
+    ...extra,
   });
   bridges.add(bridge);
   const started = await bridge.start();
@@ -55,11 +63,26 @@ async function startBridge(where, { version = '1.0.0', ...extra } = {}) {
 }
 
 /** Axiboard's side; `spawn` starts a bridge (in this process) when none answers. */
-function appClient(where, { version = '1.0.0', spawn = () => { void startBridge(where, { version }); }, onCall = () => {} } = {}) {
+function appClient(
+  where,
+  {
+    version = '1.0.0',
+    spawn = () => {
+      void startBridge(where, { version });
+    },
+    onCall = () => {},
+  } = {},
+) {
   const calls = [];
   const client = createIdeBridgeClient({
-    dataDir: where.dataDir, version, spawnBridge: spawn, log: silent,
-    onCall: (key, callId, name, args) => { calls.push({ key, callId, name, args }); onCall(key, callId, name, args); },
+    dataDir: where.dataDir,
+    version,
+    spawnBridge: spawn,
+    log: silent,
+    onCall: (key, callId, name, args) => {
+      calls.push({ key, callId, name, args });
+      onCall(key, callId, name, args);
+    },
     startTimeoutMs: 3000,
   });
   return Object.assign(client, { calls });
@@ -83,7 +106,7 @@ async function isFree(port) {
 /** A free port with the two after it. */
 async function freePort() {
   for (let base = 40000 + (process.pid % 9000); ; base += 3) {
-    if (await isFree(base) && await isFree(base + 1) && await isFree(base + 2)) return base;
+    if ((await isFree(base)) && (await isFree(base + 1)) && (await isFree(base + 2))) return base;
   }
 }
 
@@ -97,8 +120,14 @@ async function cli(port, token) {
     const message = JSON.parse(data.toString());
     replies.get(message.id)?.(message);
   });
-  ws.on('close', (code) => { closedWith = code; });
-  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); ws.once('close', resolve); });
+  ws.on('close', (code) => {
+    closedWith = code;
+  });
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+    ws.once('close', resolve);
+  });
   let id = 0;
   const request = (method, params) => {
     const rid = ++id;
@@ -114,7 +143,7 @@ async function cli(port, token) {
   };
 }
 
-const text = (reply) => reply.result.content.map(c => c.text).join(' ');
+const text = (reply) => reply.result.content.map((c) => c.text).join(' ');
 const later = (promise, ms = 150) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms, 'no answer'))]);
 
 test('a server for a session: from the base port, with its lock file; the bridge answers the handshake', async () => {
@@ -125,16 +154,27 @@ test('a server for a session: from the base port, with its lock file; the bridge
   const port = await app.open('k1', ['/work/app'], base);
   assert.equal(port, base);
   const lock = lockOf(where, port);
-  assert.deepEqual({ ...lock, authToken: typeof lock.authToken }, {
-    pid: process.pid, workspaceFolders: ['/work/app'], ideName: 'Axiboard', transport: 'ws', runningInWindows: false, authToken: 'string',
-  });
+  assert.deepEqual(
+    { ...lock, authToken: typeof lock.authToken },
+    {
+      pid: process.pid,
+      workspaceFolders: ['/work/app'],
+      ideName: 'Axiboard',
+      transport: 'ws',
+      runningInWindows: false,
+      authToken: 'string',
+    },
+  );
   assert.equal(fs.statSync(path.join(where.ideDir, `${port}.lock`)).mode & 0o777, 0o600);
 
   const claude = await cli(port, lock.authToken);
   const init = await claude.request('initialize', {});
   assert.equal(init.result.serverInfo.name, 'Axiboard');
   const list = await claude.request('tools/list', {});
-  assert.deepEqual(list.result.tools.map(t => t.name), ['openDiff', 'openFile', 'close_tab', 'closeAllDiffTabs', 'getDiagnostics']);
+  assert.deepEqual(
+    list.result.tools.map((t) => t.name),
+    ['openDiff', 'openFile', 'close_tab', 'closeAllDiffTabs', 'getDiagnostics'],
+  );
   assert.equal((await claude.request('resources/list', {})).error.code, -32601);
 
   const stranger = await cli(port, 'not the token');
@@ -162,7 +202,11 @@ test('the next session takes the next free port; one in use is passed over; the 
 test('a tool call goes to Axiboard, and its answer back to the CLI', async () => {
   const where = place();
   let answer = null;
-  const app = appClient(where, { onCall: (key, callId, name) => { answer = { key, callId, name }; } });
+  const app = appClient(where, {
+    onCall: (key, callId, name) => {
+      answer = { key, callId, name };
+    },
+  });
   const port = await app.open('k', [], 0);
   const claude = await cli(port, lockOf(where, port).authToken);
   const reply = claude.call('openDiff', { tab_name: 'tab', new_file_contents: 'x' });
@@ -215,7 +259,7 @@ test('a diff Axiboard was showing when it quit is shown again by the next one; t
   const next = appClient(where);
   await next.start();
   await until(() => next.calls.length === 1, 'the diff to come again');
-  assert.equal(next.calls[0].callId, app.calls.find(c => c.name === 'openDiff').callId);
+  assert.equal(next.calls[0].callId, app.calls.find((c) => c.name === 'openDiff').callId);
   next.reply('k', next.calls[0].callId, { result: { content: [{ type: 'text', text: 'TAB_CLOSED' }] } });
   assert.equal(text(await diff), 'TAB_CLOSED');
   next.disconnect();
@@ -252,11 +296,21 @@ test('an app of another version replaces the bridge, which hands its servers ove
   oldApp.disconnect();
 
   let spawned = null;
-  const app = appClient(where, { version: '2.0.0', spawn: () => { void startBridge(where, { version: '2.0.0' }).then((b) => { spawned = b; }); } });
+  const app = appClient(where, {
+    version: '2.0.0',
+    spawn: () => {
+      void startBridge(where, { version: '2.0.0' }).then((b) => {
+        spawned = b;
+      });
+    },
+  });
   assert.equal(await app.start(), true);
   assert.equal(old.state.exited, true);
   assert.ok(spawned);
-  assert.deepEqual(app.servers().map(s => [s.key, s.port]), [['k', port]]);
+  assert.deepEqual(
+    app.servers().map((s) => [s.key, s.port]),
+    [['k', port]],
+  );
   assert.equal(lockOf(where, port).authToken, token);
   app.disconnect();
 });

@@ -58,11 +58,14 @@ useConnection.subscribe((now, before) => {
 /** The choices known here, by the folder of the repository, and how to make one. */
 export function useChosenRemotes(projectId: string, service: ChosenRemote['service']): [Record<string, string> | undefined, (folder: string, remote: string) => void] {
   const [remotes] = useProjectUi(projectId, (ui) => ui[FIELDS[service]]);
-  const choose = useCallback((path: string, remote: string) => {
-    const choice: ChosenRemote = { projectId, service, path, remote };
-    note(choice);
-    if (keepsChoices()) void keep(choice);
-  }, [projectId, service]);
+  const choose = useCallback(
+    (path: string, remote: string) => {
+      const choice: ChosenRemote = { projectId, service, path, remote };
+      note(choice);
+      if (keepsChoices()) void keep(choice);
+    },
+    [projectId, service],
+  );
   return [remotes, choose];
 }
 

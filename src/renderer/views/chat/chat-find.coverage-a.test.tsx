@@ -14,8 +14,12 @@ import { first } from '../../../../testing/must';
 
 class FakeHighlight {
   ranges: Range[];
-  constructor(...ranges: Range[]) { this.ranges = ranges; }
-  add(range: Range) { this.ranges.push(range); }
+  constructor(...ranges: Range[]) {
+    this.ranges = ranges;
+  }
+  add(range: Range) {
+    this.ranges.push(range);
+  }
 }
 const highlights = new Map<string, FakeHighlight>();
 const marked = (name: string) => (highlights.get(name)?.ranges ?? []).map((r) => r.toString());
@@ -31,7 +35,11 @@ const open = vi.fn<(ids: string[]) => void>();
 const focus = vi.fn<() => void>();
 
 const host: ChatFindHost = { column: () => column, scroller: () => scroller, folds: () => folds, open: (ids) => open(ids), focus: () => focus() };
-const makeEngine = () => { const engine = createChatFindEngine(host); engines.push(engine); return engine; };
+const makeEngine = () => {
+  const engine = createChatFindEngine(host);
+  engines.push(engine);
+  return engine;
+};
 const rows = (...html: string[]) => {
   const el = document.createElement('div');
   for (const markup of html) {
@@ -190,7 +198,9 @@ describe('stepping', () => {
     column = rows('<p>bug</p>', '<p>bug</p>');
     scroller = document.createElement('div');
     const bar = scroller;
-    const view = (top: number, bottom: number) => { bar.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top }); };
+    const view = (top: number, bottom: number) => {
+      bar.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top });
+    };
     view(100, 200);
     const engine = makeEngine();
     // Nothing is in sight, so typing leaves no current match.

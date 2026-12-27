@@ -40,17 +40,30 @@ function openFileCommands(project: FilesProject): PaletteCommand[] {
   const preview = panel.toolbar.previewBtn;
   return [
     own('format', 'Format document', filesKeyHint('⇧⌥F', 'Shift+Alt+F'), () => editor.formatDocument(view)),
-    own('go-to-line', 'Go to line…', filesKeyHint('⌃G', 'Ctrl+G'), () => { panel._setPreview(false); editor.openGotoLine(view); }),
-    own('go-to-symbol', 'Go to symbol…', filesKeyHint('⇧⌘O', 'Ctrl+Shift+O'), () => { panel._setPreview(false); editor.openSymbolPicker(view); }),
-    ...NAVIGATION.map(([command, label, mac, other]) => own(`navigate-${command}`, label, filesKeyHint(mac, other), () => { panel._setPreview(false); editor.navigate(view, command); })),
-    ...(preview && !preview.hidden ? [own('preview', 'Show or hide the preview', '', () => { panel._togglePreview(); })] : []),
+    own('go-to-line', 'Go to line…', filesKeyHint('⌃G', 'Ctrl+G'), () => {
+      panel._setPreview(false);
+      editor.openGotoLine(view);
+    }),
+    own('go-to-symbol', 'Go to symbol…', filesKeyHint('⇧⌘O', 'Ctrl+Shift+O'), () => {
+      panel._setPreview(false);
+      editor.openSymbolPicker(view);
+    }),
+    ...NAVIGATION.map(([command, label, mac, other]) =>
+      own(`navigate-${command}`, label, filesKeyHint(mac, other), () => {
+        panel._setPreview(false);
+        editor.navigate(view, command);
+      }),
+    ),
+    ...(preview && !preview.hidden
+      ? [
+          own('preview', 'Show or hide the preview', '', () => {
+            panel._togglePreview();
+          }),
+        ]
+      : []),
   ];
 }
 
 export function editorCommands(project: FilesProject): PaletteCommand[] {
-  return [
-    own('new-file', 'New file…', '', () => newEntry(project, 'file')),
-    own('new-folder', 'New folder…', '', () => newEntry(project, 'folder')),
-    ...openFileCommands(project),
-  ];
+  return [own('new-file', 'New file…', '', () => newEntry(project, 'file')), own('new-folder', 'New folder…', '', () => newEntry(project, 'folder')), ...openFileCommands(project)];
 }

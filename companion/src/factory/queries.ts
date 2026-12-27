@@ -7,9 +7,7 @@ import { Alert } from 'react-native';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
-import type {
-  FactoryActionAnswer, FactoryAskAnswerDto, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto,
-} from '@axiboard/shared/remote/dto-factory';
+import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 
 // A project's software factory, on the computer (remote-factory.ts): its state, what the user does to it, and Ask the factory.
 

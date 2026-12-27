@@ -7,10 +7,7 @@ import { noRects } from '../../../testing/editor/rects';
 import { EditorState, StateEffect, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { BlockInfo } from '@codemirror/view';
-import {
-  KEY_SCOPE, MATCH_LIMIT, editorRegExp, editorTarget, findMatches, firstMatchAfter, nextMatchIndex, parseLineTarget,
-  pushHistory, readHistory, searchState, setSearchQuery,
-} from './find';
+import { KEY_SCOPE, MATCH_LIMIT, editorRegExp, editorTarget, findMatches, firstMatchAfter, nextMatchIndex, parseLineTarget, pushHistory, readHistory, searchState, setSearchQuery } from './find';
 import { closeEditors, openEditor } from '../../../testing/editor/find-kit';
 import { partly } from '../../../testing/stand-in';
 
@@ -30,12 +27,33 @@ describe('what find exports from the shared search', () => {
     expect(MATCH_LIMIT).toBe(20000);
     expect(KEY_SCOPE).toBe('ax-editor-keys');
     expect(editorRegExp({ query: 'a.c', isRegex: false, matchCase: false, wholeWord: false }).flags).toContain('m');
-    expect(findMatches('abab', regexOf('ab'), null)).toEqual([{ from: 0, to: 2 }, { from: 2, to: 4 }]);
-    expect(firstMatchAfter([{ from: 0, to: 1 }, { from: 5, to: 6 }], 3)).toBe(1);
-    expect(nextMatchIndex([{ from: 0, to: 1 }, { from: 5, to: 6 }], 0, 1, 1)).toBe(1);
+    expect(findMatches('abab', regexOf('ab'), null)).toEqual([
+      { from: 0, to: 2 },
+      { from: 2, to: 4 },
+    ]);
+    expect(
+      firstMatchAfter(
+        [
+          { from: 0, to: 1 },
+          { from: 5, to: 6 },
+        ],
+        3,
+      ),
+    ).toBe(1);
+    expect(
+      nextMatchIndex(
+        [
+          { from: 0, to: 1 },
+          { from: 5, to: 6 },
+        ],
+        0,
+        1,
+        1,
+      ),
+    ).toBe(1);
   });
 
-  test('the history of what was searched is the page\'s shared one', () => {
+  test("the history of what was searched is the page's shared one", () => {
     pushHistory('find', 'needle');
     expect(readHistory('find')).toContain('needle');
   });
@@ -58,12 +76,15 @@ describe('parseLineTarget', () => {
   });
 });
 
-describe('the query in an editor\'s state', () => {
+describe("the query in an editor's state", () => {
   test('none until set; set, it finds the matches of the document; cleared, none again', () => {
     const view = openEditor('foo bar foo');
     expect(view.state.field(searchState)).toBeNull();
     view.dispatch({ effects: setSearchQuery.of({ regex: regexOf('foo'), scope: null }) });
-    expect(view.state.field(searchState)?.matches).toEqual([{ from: 0, to: 3 }, { from: 8, to: 11 }]);
+    expect(view.state.field(searchState)?.matches).toEqual([
+      { from: 0, to: 3 },
+      { from: 8, to: 11 },
+    ]);
     view.dispatch({ effects: setSearchQuery.of(null) });
     expect(view.state.field(searchState)).toBeNull();
   });
@@ -89,14 +110,20 @@ describe('the query in an editor\'s state', () => {
 });
 
 describe('the marks on the text', () => {
-  const marks = (view: EditorView) => [...view.dom.querySelectorAll('.cm-find-match')].map(el => [el.textContent, el.classList.contains('cm-find-match-active')]);
+  const marks = (view: EditorView) => [...view.dom.querySelectorAll('.cm-find-match')].map((el) => [el.textContent, el.classList.contains('cm-find-match-active')]);
 
   test('every match is marked, the one selected as the active one', () => {
     const view = openEditor('foo bar foo');
     view.dispatch({ effects: setSearchQuery.of({ regex: regexOf('foo'), scope: null }) });
-    expect(marks(view)).toEqual([['foo', false], ['foo', false]]);
+    expect(marks(view)).toEqual([
+      ['foo', false],
+      ['foo', false],
+    ]);
     view.dispatch({ selection: { anchor: 8, head: 11 } });
-    expect(marks(view)).toEqual([['foo', false], ['foo', true]]);
+    expect(marks(view)).toEqual([
+      ['foo', false],
+      ['foo', true],
+    ]);
   });
 
   test('the ranges of Find in Selection are marked, and the marks follow the text', () => {
@@ -144,18 +171,18 @@ describe('the marks on the scrollbar', () => {
     const dom = ruler(view);
     expect([dom?.style.top, dom?.style.right, dom?.style.height]).toEqual(['3px', '20px', '100px']);
     const rows = [...(dom?.querySelectorAll<HTMLElement>('.cm-find-ruler-mark') ?? [])];
-    expect(rows.map(row => row.style.top)).toEqual(['0px', '25px', '50px', '75px']);
-    expect(rows.map(row => row.classList.contains('active'))).toEqual([true, false, false, false]);
+    expect(rows.map((row) => row.style.top)).toEqual(['0px', '25px', '50px', '75px']);
+    expect(rows.map((row) => row.classList.contains('active'))).toEqual([true, false, false, false]);
   });
 
-  test('a match below the bottom is kept two pixels inside it, and the document\'s padding is counted', async () => {
+  test("a match below the bottom is kept two pixels inside it, and the document's padding is counted", async () => {
     const view = openEditor('foo');
     measured(view, { height: 10, total: 10 });
     Object.defineProperty(view, 'documentPadding', { value: { top: 5, bottom: 0 }, configurable: true });
     view.lineBlockAt = () => blockAt(500);
     view.dispatch({ effects: setSearchQuery.of({ regex: regexOf('foo'), scope: null }) });
     await vi.waitFor(() => expect(ruler(view)?.style.display).toBe(''));
-    expect([...(ruler(view)?.querySelectorAll<HTMLElement>('.cm-find-ruler-mark') ?? [])].map(row => row.style.top)).toEqual(['8px']);
+    expect([...(ruler(view)?.querySelectorAll<HTMLElement>('.cm-find-ruler-mark') ?? [])].map((row) => row.style.top)).toEqual(['8px']);
   });
 
   test('an editor without a document padding is measured from the top', async () => {
@@ -165,7 +192,7 @@ describe('the marks on the scrollbar', () => {
     view.lineBlockAt = () => blockAt(500);
     view.dispatch({ effects: setSearchQuery.of({ regex: regexOf('foo'), scope: null }) });
     await vi.waitFor(() => expect(ruler(view)?.style.display).toBe(''));
-    expect([...(ruler(view)?.querySelectorAll<HTMLElement>('.cm-find-ruler-mark') ?? [])].map(row => row.style.top)).toEqual(['50px']);
+    expect([...(ruler(view)?.querySelectorAll<HTMLElement>('.cm-find-ruler-mark') ?? [])].map((row) => row.style.top)).toEqual(['50px']);
   });
 
   test('is hidden again when the query goes away, and goes with the editor', async () => {
@@ -195,18 +222,21 @@ describe('the target of an editor', () => {
     expect(editorTarget(openEditor('a  b', { selection: { anchor: 2 } })).seed()).toBe('');
   });
 
-  test('Find in Selection: the ranges selected, or the cursor\'s line', () => {
+  test("Find in Selection: the ranges selected, or the cursor's line", () => {
     const ranged = editorTarget(openEditor('one\ntwo\nthree', { selection: { anchor: 4, head: 7 } }));
     expect(ranged.scopeFromSelection()).toEqual([{ from: 4, to: 7 }]);
     expect(editorTarget(openEditor('one\ntwo\nthree', { selection: { anchor: 5 } })).scopeFromSelection()).toEqual([{ from: 4, to: 7 }]);
   });
 
-  test('sets and gives back the query\'s matches; its selection and the active one', () => {
+  test("sets and gives back the query's matches; its selection and the active one", () => {
     const view = openEditor('foo bar foo', { selection: { anchor: 8, head: 11 } });
     const target = editorTarget(view);
     expect(target.matches()).toEqual([]);
     target.setQuery(regexOf('foo'));
-    expect(target.matches()).toEqual([{ from: 0, to: 3 }, { from: 8, to: 11 }]);
+    expect(target.matches()).toEqual([
+      { from: 0, to: 3 },
+      { from: 8, to: 11 },
+    ]);
     expect(target.selection()).toMatchObject({ from: 8, to: 11 });
     expect(target.activeIndex(target.matches())).toBe(1);
     target.setQuery(null);
@@ -221,8 +251,17 @@ describe('the target of an editor', () => {
     target.reveal({ from: 8, to: 11 });
     expect(view.state.selection.main).toMatchObject({ from: 8, to: 11 });
     const focus = vi.spyOn(view, 'focus');
-    target.selectAll([{ from: 0, to: 3 }, { from: 8, to: 11 }], 1);
-    expect(view.state.selection.ranges.map(r => [r.from, r.to])).toEqual([[0, 3], [8, 11]]);
+    target.selectAll(
+      [
+        { from: 0, to: 3 },
+        { from: 8, to: 11 },
+      ],
+      1,
+    );
+    expect(view.state.selection.ranges.map((r) => [r.from, r.to])).toEqual([
+      [0, 3],
+      [8, 11],
+    ]);
     expect(view.state.selection.mainIndex).toBe(1);
     expect(focus).toHaveBeenCalled();
     target.selectAll([{ from: 0, to: 3 }], -1);
@@ -235,7 +274,7 @@ describe('the target of an editor', () => {
     expect(view.state.selection.main.head).toBe(1);
   });
 
-  test('gives its text and the text of a match, and replaces as a user\'s input', () => {
+  test("gives its text and the text of a match, and replaces as a user's input", () => {
     const view = openEditor('foo bar');
     const target = editorTarget(view);
     expect(target.text()).toBe('foo bar');

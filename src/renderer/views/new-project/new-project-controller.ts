@@ -21,10 +21,17 @@ import { showProjectOverview } from '../project-page/routing';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 
 /** A repository found inside a folder (find-folder-repositories). */
-export interface FoundRepo { path: string; rel: string; kind?: string }
+export interface FoundRepo {
+  path: string;
+  rel: string;
+  kind?: string;
+}
 
 /** What get-folder-git-status answers. */
-export interface FolderGit { git?: boolean; branch?: string }
+export interface FolderGit {
+  git?: boolean;
+  branch?: string;
+}
 
 /** A folder row of the dialog. `mode` is null until the folder is known: a plain folder becomes in-place on its own, a repository asks. */
 export interface NpFolder {
@@ -41,7 +48,13 @@ export interface NpFolder {
   foundNote: string;
 }
 
-interface ProjectFolder { path: string; mode: string | null; branch: string; copyEnv: string[]; nested: boolean }
+interface ProjectFolder {
+  path: string;
+  mode: string | null;
+  branch: string;
+  copyEnv: string[];
+  nested: boolean;
+}
 
 /** The classic script new-project-model.js (src/common/new-project-model.ts): window.NewProjectModel. */
 interface NewProjectModelApi {
@@ -65,14 +78,19 @@ export const NP_REPO_KINDS: Record<string, string> = { submodule: 'submodule', c
 
 /** The branch and folder name a project name makes (legacy slugifyClient). */
 export function slugifyClient(name: unknown): string {
-  let slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  let slug = String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
   if (slug.length > 60) slug = slug.slice(0, 60).replace(/-+$/g, '');
   return slug || 'project';
 }
 
 /** The last segment of a path, on either separator (legacy pathBasename). */
 export function pathBasename(p: string): string {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -81,9 +99,17 @@ export interface NewProjectOptions {
   folders?: Array<{ path: string; mode?: string | null }>;
 }
 
-
 const newFolder = (folderPath: string, mode: string | null = null): NpFolder => ({
-  path: folderPath, mode, branch: '', git: null, envFiles: [], copyEnv: new Set(), scanning: false, found: [], foundSelected: new Set(), foundNote: '',
+  path: folderPath,
+  mode,
+  branch: '',
+  git: null,
+  envFiles: [],
+  copyEnv: new Set(),
+  scanning: false,
+  found: [],
+  foundSelected: new Set(),
+  foundNote: '',
 });
 
 /** The preview's markup: the project folder and its files, each worktree on its branch, the folders used in place. */
@@ -91,16 +117,11 @@ function previewMarkup(c: NewProjectController): string {
   const model = newProjectModel();
   const s = c.slug();
   const chosen = model.projectFolders(c.folders);
-  const worktrees = chosen.filter(f => f.mode === 'worktree');
+  const worktrees = chosen.filter((f) => f.mode === 'worktree');
   // A repository still being asked about is left out until it is decided.
-  const inPlace = chosen.filter(f => f.mode === 'in-place'
-    || (f.mode === null && !f.nested && c.folders.find(row => row.path === f.path)?.git?.git !== true));
+  const inPlace = chosen.filter((f) => f.mode === 'in-place' || (f.mode === null && !f.nested && c.folders.find((row) => row.path === f.path)?.git?.git !== true));
   const dirs = c.worktreeDirs();
-  const tree = [
-    `<span class="np-tree-root">${escapeHtml(c.shortPath(c.root))}/${escapeHtml(s)}/</span>`,
-    `<span class="np-tree-item">CLAUDE.md <em>· the brief, read by every session</em></span>`,
-    `<span class="np-tree-item">AGENTS.md <em>· the same brief, for Codex</em></span>`,
-  ];
+  const tree = [`<span class="np-tree-root">${escapeHtml(c.shortPath(c.root))}/${escapeHtml(s)}/</span>`, `<span class="np-tree-item">CLAUDE.md <em>· the brief, read by every session</em></span>`, `<span class="np-tree-item">AGENTS.md <em>· the same brief, for Codex</em></span>`];
   if (worktrees.length) {
     tree.push(`<span class="np-tree-item np-tree-dir">repos/</span>`);
     for (const f of worktrees) {
@@ -111,7 +132,7 @@ function previewMarkup(c: NewProjectController): string {
   return `
       <div class="np-preview-title">What you get</div>
       <div class="np-tree mono">${tree.join('')}</div>
-      ${inPlace.length ? `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${inPlace.map(f => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('')}</div>` : ''}
+      ${inPlace.length ? `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${inPlace.map((f) => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('')}</div>` : ''}
       <div class="np-preview-foot">Sessions start in the project folder and can read every folder listed here.</div>`;
 }
 
@@ -120,12 +141,14 @@ async function requestProject(name: string, c: Pick<NewProjectController, 'folde
   try {
     return await window.api.createProject({
       name,
-      folders: newProjectModel().projectFolders(c.folders).map(f => ({
-        path: f.path,
-        mode: f.mode || 'in-place',
-        branch: f.mode === 'worktree' && !c.shared ? f.branch.trim() : '',
-        copyEnv: f.mode === 'worktree' ? f.copyEnv : [],
-      })),
+      folders: newProjectModel()
+        .projectFolders(c.folders)
+        .map((f) => ({
+          path: f.path,
+          mode: f.mode || 'in-place',
+          branch: f.mode === 'worktree' && !c.shared ? f.branch.trim() : '',
+          copyEnv: f.mode === 'worktree' ? f.copyEnv : [],
+        })),
       sharedBranch: c.shared,
       branchName: c.branchValue.trim(),
     });
@@ -184,12 +207,14 @@ export class NewProjectController {
     const { name = '', folders = [] } = options;
     this.initialName = name;
     this.name = name;
-    this.folders = folders.map(f => newFolder(f.path, f.mode || null));
+    this.folders = folders.map((f) => newFolder(f.path, f.mode || null));
   }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -201,24 +226,38 @@ export class NewProjectController {
 
   // --- what the fields say ---
 
-  slug(): string { return slugifyClient(this.name); }
-  branchName(): string { return (this.shared && this.branchValue.trim()) || this.slug(); }
+  slug(): string {
+    return slugifyClient(this.name);
+  }
+  branchName(): string {
+    return (this.shared && this.branchValue.trim()) || this.slug();
+  }
   /** With one shared name every worktree uses it; otherwise each repo names its own, defaulting to the slug. */
-  branchFor(folder: { branch: string }): string { return this.shared ? this.branchName() : (folder.branch.trim() || this.slug()); }
-  hasWorktree(): boolean { return this.folders.some(f => f.mode === 'worktree'); }
-  scanning(): boolean { return this.folders.some(f => f.scanning); }
-  shortPath(p: string): string { return shortProjectPath(p); }
+  branchFor(folder: { branch: string }): string {
+    return this.shared ? this.branchName() : folder.branch.trim() || this.slug();
+  }
+  hasWorktree(): boolean {
+    return this.folders.some((f) => f.mode === 'worktree');
+  }
+  scanning(): boolean {
+    return this.folders.some((f) => f.scanning);
+  }
+  shortPath(p: string): string {
+    return shortProjectPath(p);
+  }
 
   /** The name under repos/ of each worktree, as projects.js gives them: Map(source path to name). */
   worktreeDirs(): Map<string, string> {
     const model = newProjectModel();
-    const worktrees = model.projectFolders(this.folders).filter(f => f.mode === 'worktree');
-    const names = model.uniqueNames(worktrees.map(f => pathBasename(f.path)));
+    const worktrees = model.projectFolders(this.folders).filter((f) => f.mode === 'worktree');
+    const names = model.uniqueNames(worktrees.map((f) => pathBasename(f.path)));
     return new Map(worktrees.map((f, i) => [f.path, names[i]]));
   }
 
   /** The repositories found inside a folder that are not rows of their own. */
-  foundRepos(folder: NpFolder): FoundRepo[] { return newProjectModel().foundRepos(folder, this.folders); }
+  foundRepos(folder: NpFolder): FoundRepo[] {
+    return newProjectModel().foundRepos(folder, this.folders);
+  }
 
   // --- painting (what legacy did to its DOM at each step) ---
 
@@ -247,14 +286,15 @@ export class NewProjectController {
     this.rowPlaceholder = this.slug();
     this.paintDetails();
     this.renderBranchLine();
-    const undecided = this.folders.some(f => f.mode === null && f.git?.git === true);
+    const undecided = this.folders.some((f) => f.mode === null && f.git?.git === true);
     this.createDisabled = undecided || this.scanning();
-    this.createTitle = undecided ? 'Choose how to work in each repository first.'
-      : this.scanning() ? 'Still looking for repositories.' : '';
+    this.createTitle = undecided ? 'Choose how to work in each repository first.' : this.scanning() ? 'Still looking for repositories.' : '';
   }
 
   /** What Create will make: the preview is drawn from the folders as they are. */
-  previewHtml(): string { return previewMarkup(this); }
+  previewHtml(): string {
+    return previewMarkup(this);
+  }
 
   showError(text: string): void {
     this.error = text;
@@ -265,7 +305,11 @@ export class NewProjectController {
 
   /** Waits for the projects root, then starts: the repositories inside the first folder, the git state of each. */
   async open(): Promise<void> {
-    try { this.root = (await window.api.getProjectsRoot()) || this.root; } catch { /* the default root stays */ }
+    try {
+      this.root = (await window.api.getProjectsRoot()) || this.root;
+    } catch {
+      /* the default root stays */
+    }
     this.ready = true;
     if (this.folders.length) void this.findInside(this.folders[0]);
     this.renderFolders();
@@ -280,15 +324,15 @@ export class NewProjectController {
   }
 
   private repaint(folder: NpFolder): void {
-    if (this.folders.includes(folder)) { this.renderFolders(); this.changed(); }
+    if (this.folders.includes(folder)) {
+      this.renderFolders();
+      this.changed();
+    }
   }
 
   /** A worktree only gets the repository's tracked files, so ask the folder what .env files it has at the same time as its git state. */
   async readFolder(folder: NpFolder): Promise<void> {
-    const [git, env] = await Promise.all([
-      window.api.getFolderGitStatus(folder.path).catch(() => ({ git: false })),
-      window.api.listEnvFiles(folder.path).catch(() => null),
-    ]);
+    const [git, env] = await Promise.all([window.api.getFolderGitStatus(folder.path).catch(() => ({ git: false })), window.api.listEnvFiles(folder.path).catch(() => null)]);
     folder.git = git || { git: false };
     folder.envFiles = env?.files || [];
     folder.copyEnv = new Set(env?.defaults || []);
@@ -300,17 +344,21 @@ export class NewProjectController {
   async findInside(folder: NpFolder): Promise<void> {
     folder.scanning = true;
     let result: FoundReposAnswer = {};
-    try { result = (await window.api.findFolderRepositories(folder.path)) ?? {}; } catch { /* a note below says so */ }
+    try {
+      result = (await window.api.findFolderRepositories(folder.path)) ?? {};
+    } catch {
+      /* a note below says so */
+    }
     folder.scanning = false;
     folder.found = result.repos || [];
-    folder.foundSelected = new Set(folder.found.map(repo => repo.path));
+    folder.foundSelected = new Set(folder.found.map((repo) => repo.path));
     if (!result.repos) folder.foundNote = 'Could not look for repositories inside this folder.';
     else if (result.limited) folder.foundNote = 'The search stopped early: some repositories may be missing.';
     this.repaint(folder);
   }
 
   async addFolder(folderPath: string | null | undefined): Promise<void> {
-    if (!folderPath || this.folders.some(f => f.path === folderPath)) return;
+    if (!folderPath || this.folders.some((f) => f.path === folderPath)) return;
     const folder = newFolder(folderPath);
     this.folders.push(folder);
     if (this.folders.length === 1) void this.findInside(folder);
@@ -320,8 +368,8 @@ export class NewProjectController {
   }
 
   async browse(): Promise<void> {
-    const picked = (await window.api.browseFolders(this.folders.at(-1)?.path));
-    await Promise.all((picked || []).map(folder => this.addFolder(folder)));
+    const picked = await window.api.browseFolders(this.folders.at(-1)?.path);
+    await Promise.all((picked || []).map((folder) => this.addFolder(folder)));
   }
 
   // --- what the fields and buttons do ---
@@ -378,7 +426,9 @@ export class NewProjectController {
   }
 
   /** A box of the environment files changed: only the preview shows it. */
-  envChanged(): void { this.changed(); }
+  envChanged(): void {
+    this.changed();
+  }
 
   async create(): Promise<void> {
     const name = this.name.trim();
@@ -397,7 +447,8 @@ export class NewProjectController {
     const result = await requestProject(name, this);
     this.createDisabled = false;
     this.createLabel = 'Create project';
-    if (!result || 'error' in result) { // a failure may say nothing: main answers an empty or missing message for a throw that had none
+    if (!result || 'error' in result) {
+      // a failure may say nothing: main answers an empty or missing message for a throw that had none
       this.showError(result?.error || 'Could not create the project.');
       this.changed();
       return;

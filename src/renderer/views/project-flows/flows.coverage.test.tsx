@@ -9,11 +9,17 @@ import type { Mock } from 'vitest';
 const h = vi.hoisted(() => ({ alerts: [] as unknown[], dropped: [] as string[] }));
 
 vi.mock('../../ui/overlay-target', () => ({
-  alertOnTarget: (message: unknown) => { h.alerts.push(message); },
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
   confirmOnTarget: () => true,
 }));
 
-vi.mock('../overview/edit/open-edits', () => ({ dropEdit: (projectId: string) => { h.dropped.push(projectId); } }));
+vi.mock('../overview/edit/open-edits', () => ({
+  dropEdit: (projectId: string) => {
+    h.dropped.push(projectId);
+  },
+}));
 
 import { must } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
@@ -22,7 +28,12 @@ import type { FlowDialogs } from './flows-dialogs';
 import type { FlowProject, FlowSession, FlowsEnv } from './flows-env';
 
 type Spy = ReturnType<typeof vi.fn>;
-interface Api { renameSession: Spy; updateProject: Spy; detachProjectFolder: Spy; getProjectGitStatus: Spy }
+interface Api {
+  renameSession: Spy;
+  updateProject: Spy;
+  detachProjectFolder: Spy;
+  getProjectGitStatus: Spy;
+}
 let api: Api;
 /** The members of the environment a test sets or reads as mocks; the others are plain stand-ins. */
 type Mocked = 'loadProjects' | 'showPromptDialog' | 'projectSessionsAll' | 'currentProjectTree' | 'renderProjectList';
@@ -64,7 +75,9 @@ beforeEach(() => {
     markDone: vi.fn<FlowDialogs['markDone']>().mockResolvedValue({ deleteWorktrees: false }),
   };
 });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('renaming a session', () => {
   test('with no AI title and no summary the field starts empty, and any name is a new one', async () => {
@@ -94,11 +107,14 @@ describe('the work still running in a project', () => {
 
   test('a task list with no tasks, and tasks that are not running, count for nothing; a busy session is marked', () => {
     env.projectSessionsAll.mockReturnValue([session('s1'), session('s2')]);
-    env.sessionBusyState = new Map([['s2', true], ['s1', false]]);
+    env.sessionBusyState = new Map([
+      ['s2', true],
+      ['s1', false],
+    ]);
     env.taskPseudoProject = vi.fn(() => ({ tasks: [{ label: 'build', run: { running: true } }, { label: 'idle', run: null }, { label: 'later' }] }));
     const running = flowsOf().runningWorkInProject(project());
-    expect(running.tasks.map(task => task.label)).toEqual(['build']);
-    expect(running.busy.map(s => s.sessionId)).toEqual(['s2']);
+    expect(running.tasks.map((task) => task.label)).toEqual(['build']);
+    expect(running.busy.map((s) => s.sessionId)).toEqual(['s2']);
     env.taskPseudoProject = vi.fn(() => null);
     expect(flowsOf().runningWorkInProject(project()).tasks).toEqual([]);
     env.taskPseudoProject = vi.fn(() => ({}));
@@ -126,7 +142,10 @@ describe('marking a project done', () => {
   });
 
   test('a worktree that stays on disk is said once, and a few of them are counted', async () => {
-    const folders = [{ path: '/demo/wt1', mode: 'worktree', branch: 'one' }, { path: '/demo/wt2', mode: 'worktree' }];
+    const folders = [
+      { path: '/demo/wt1', mode: 'worktree', branch: 'one' },
+      { path: '/demo/wt2', mode: 'worktree' },
+    ];
     api.getProjectGitStatus.mockResolvedValue({ byPath: { '/demo/wt1': { git: true, dirty: true } } });
     api.detachProjectFolder.mockResolvedValue({ error: 'busy', dirty: true });
     dialogs.markDone.mockResolvedValue({ deleteWorktrees: true });
@@ -154,7 +173,10 @@ describe('deleting the worktrees of a finished project', () => {
 describe('removing a project', () => {
   /** Removes p1 with the word typed; `answer` is what main says. */
   async function remove(answer: object | null, selected: string): Promise<{ places: string[]; placeholder: HTMLElement; asked: Mock }> {
-    const navigationByProject = new Map([['p1', {}], ['p2', {}]]);
+    const navigationByProject = new Map([
+      ['p1', {}],
+      ['p2', {}],
+    ]);
     const placeholder = document.createElement('div');
     placeholder.style.display = 'none';
     const deleteProject = vi.fn().mockResolvedValue(answer);
@@ -170,7 +192,7 @@ describe('removing a project', () => {
     const { places, placeholder } = await remove(null, 'p1');
     expect([h.dropped, places]).toEqual([['p1'], ['p2']]);
     expect(env.projectsUi?.selectedProjectId).toBeNull();
-    expect([env.saveProjectsUi, env.leaveProjectViews, env.loadProjects].map(fn => vi.mocked(must(fn)).mock.calls.length)).toEqual([1, 1, 1]);
+    expect([env.saveProjectsUi, env.leaveProjectViews, env.loadProjects].map((fn) => vi.mocked(must(fn)).mock.calls.length)).toEqual([1, 1, 1]);
     expect(placeholder.style.display).toBe('');
   });
 
@@ -201,7 +223,7 @@ describe('snoozing', () => {
   test('each preset of the submenu snoozes the project until its time; the last row picks a time', async () => {
     const flows = flowsOf();
     const items = flows.snoozeSubmenu(project());
-    const presets = items.filter(item => item.onClick && item.label !== 'Pick a time…');
+    const presets = items.filter((item) => item.onClick && item.label !== 'Pick a time…');
     expect(presets.length).toBeGreaterThan(0);
     await must(presets.at(0)).onClick?.();
     expect(api.updateProject).toHaveBeenCalledWith('p1', { snoozedUntil: expect.stringContaining('T') as unknown });

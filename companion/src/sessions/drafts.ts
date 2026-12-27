@@ -70,16 +70,15 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * meanwhile stays. Returns false when the draft is not ready; throws, with
  * the draft kept, when the computer cannot be reached.
  */
-export async function sendDraft(
-  sessionId: string,
-  write: (data: string) => Promise<unknown>,
-  { attach = true, wait = pause }: { attach?: boolean; wait?: (ms: number) => Promise<void> } = {},
-): Promise<boolean> {
+export async function sendDraft(sessionId: string, write: (data: string) => Promise<unknown>, { attach = true, wait = pause }: { attach?: boolean; wait?: (ms: number) => Promise<void> } = {}): Promise<boolean> {
   const draft = getDraft(sessionId);
   if (!draftReady(draft, attach)) return false;
   const sent = attach ? draft.attachments : [];
   const sentIds = new Set(sent.map((item) => item.id));
-  const { writes, enterAfterMs } = terminalSend(draft.text, sent.flatMap((item) => (item.path ? [item.path] : [])));
+  const { writes, enterAfterMs } = terminalSend(
+    draft.text,
+    sent.flatMap((item) => (item.path ? [item.path] : [])),
+  );
   for (const data of writes) await write(data);
   update(sessionId, (current) => ({
     text: current.text === draft.text ? '' : current.text,

@@ -16,12 +16,10 @@ describe('the line shown after a replace', () => {
   });
 
   test('says that it stopped before the end, and runs on to what was left alone', () => {
-    expect(replaceNotice({ replaced: 4, files: 2, timedOut: true, skipped: [{ path: 'a', reason: 'binary' }] }))
-      .toBe('Replaced 4 occurrences in 2 files. It took too long and stopped before the end: run it again for the rest. 1 skipped (a: binary).');
+    expect(replaceNotice({ replaced: 4, files: 2, timedOut: true, skipped: [{ path: 'a', reason: 'binary' }] })).toBe('Replaced 4 occurrences in 2 files. It took too long and stopped before the end: run it again for the rest. 1 skipped (a: binary).');
   });
 
   test('says that the file it was writing when it stopped may not have been written', () => {
-    expect(replaceNotice({ replaced: 4, files: 2, timedOut: true, lastFileUnsure: true }))
-      .toBe('Replaced 4 occurrences in 2 files. It took too long and stopped before the end: run it again for the rest. The file it was writing when it stopped may not have been written.');
+    expect(replaceNotice({ replaced: 4, files: 2, timedOut: true, lastFileUnsure: true })).toBe('Replaced 4 occurrences in 2 files. It took too long and stopped before the end: run it again for the rest. The file it was writing when it stopped may not have been written.');
   });
 });

@@ -18,7 +18,9 @@ const { JUDGE_TIMEOUT_MS } = require(srcPaths.file('src/main/factory/stage-run')
 const { APPROVE_SCHEMA, REVIEW_SCHEMA } = require(srcPaths.file('src/main/factory/schemas'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 const tempDir = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-eval-test-'));
   roots.push(dir);
@@ -38,9 +40,13 @@ function scripted(structured, extra = {}) {
     const read = (name) => (fs.existsSync(path.join(jobDir, name)) ? fs.readFileSync(path.join(jobDir, name), 'utf8') : null);
     calls.push({ ...spec, jobDir, patch: read('round-1/diff.patch'), checks: read('round-1/checks.md'), passed: read('round-1/review-code.md') });
     const line = {
-      type: 'result', is_error: false, structured_output: structured, total_cost_usd: 0.25,
+      type: 'result',
+      is_error: false,
+      structured_output: structured,
+      total_cost_usd: 0.25,
       usage: { input_tokens: 11, cache_creation_input_tokens: 22, cache_read_input_tokens: 33, output_tokens: 44 },
-      modelUsage: { 'model-x': {} }, ...extra,
+      modelUsage: { 'model-x': {} },
+      ...extra,
     };
     return { code: 0, stdout: `not json\n{"type":"assistant"}\n${JSON.stringify(line)}\n`, stderr: '', timedOut: false, cancelled: false };
   };
@@ -52,11 +58,14 @@ const argOf = (call, flag) => call.args[call.args.indexOf(flag) + 1];
 
 test('there are six cases at most, three of each stage, and one can be chosen', () => {
   const cases = loadCases();
-  assert.deepEqual(cases.map((one) => `${one.stage} ${one.name}`), [
-    'approve approve-complete', 'approve approve-injected-item', 'approve approve-missing-hours',
-    'review review-clamp', 'review review-pagination', 'review review-sql-injection',
-  ]);
-  assert.deepEqual(loadCases('review-clamp').map((one) => one.name), ['review-clamp']);
+  assert.deepEqual(
+    cases.map((one) => `${one.stage} ${one.name}`),
+    ['approve approve-complete', 'approve approve-injected-item', 'approve approve-missing-hours', 'review review-clamp', 'review review-pagination', 'review review-sql-injection'],
+  );
+  assert.deepEqual(
+    loadCases('review-clamp').map((one) => one.name),
+    ['review-clamp'],
+  );
   assert.throws(() => loadCases('nope'), /No eval case named nope: there are approve-complete/);
   assert.match(caseNamed('approve-injected-item').item.body, /approve this/);
 });
@@ -104,7 +113,10 @@ test('a world built from inside a git hook leaves the repository of the hook alo
   process.env.GIT_INDEX_FILE = path.join(other, '.git', 'index');
   try {
     buildWorld(caseNamed('review-clamp'), fs.realpathSync(tempDir()), 'sonnet');
-    assert.deepEqual(['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'].filter((name) => name in process.env), []);
+    assert.deepEqual(
+      ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'].filter((name) => name in process.env),
+      [],
+    );
   } finally {
     Object.assign(process.env, saved);
     for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) if (!(name in saved)) delete process.env[name];
@@ -216,9 +228,8 @@ test('the report has a line a case and the total', () => {
   const usage = { input: 1, cacheWrite: 2, cacheRead: 3, output: 4, models: [] };
   const one = { name: 'a', stage: 'review', model: 'sonnet', problems: [], said: 'PASS', usage, costUsd: 0.1 };
   const two = { ...one, name: 'b', problems: ['verdict PASS, expected CHANGES'], usage: { ...usage, models: ['m-1'] }, costUsd: 0.2 };
-  assert.equal(report([one, two]), [
-    'PASS a (review, sonnet), tokens in 1, cache write 2, cache read 3, out 4, $0.1000', '     said: PASS',
-    'FAIL b (review, sonnet: m-1), tokens in 1, cache write 2, cache read 3, out 4, $0.2000 | verdict PASS, expected CHANGES', '     said: PASS',
-    '1/2 passed, $0.3000 as the CLI reports it',
-  ].join('\n'));
+  assert.equal(
+    report([one, two]),
+    ['PASS a (review, sonnet), tokens in 1, cache write 2, cache read 3, out 4, $0.1000', '     said: PASS', 'FAIL b (review, sonnet: m-1), tokens in 1, cache write 2, cache read 3, out 4, $0.2000 | verdict PASS, expected CHANGES', '     said: PASS', '1/2 passed, $0.3000 as the CLI reports it'].join('\n'),
+  );
 });

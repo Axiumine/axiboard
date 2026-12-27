@@ -71,13 +71,18 @@ function readsIn(dir: string): Reads {
 function startReading(reads: Reads, dir: string, read: Reader): Reading {
   const startedAt = performance.now();
   const reading: Reading = { order: ++reads.started, answer: read(dir) };
-  reading.answer.then(() => {
-    if (reading.order < reads.answered) return;
-    reads.answered = reading.order;
-    reads.tookMs = performance.now() - startedAt;
-    // The folder answers: an older read that still hangs is nobody's to wait for.
-    if (reads.late && reads.late.order <= reading.order) reads.late = null;
-  }, () => { if (reads.late === reading) reads.late = null; });
+  reading.answer.then(
+    () => {
+      if (reading.order < reads.answered) return;
+      reads.answered = reading.order;
+      reads.tookMs = performance.now() - startedAt;
+      // The folder answers: an older read that still hangs is nobody's to wait for.
+      if (reads.late && reads.late.order <= reading.order) reads.late = null;
+    },
+    () => {
+      if (reads.late === reading) reads.late = null;
+    },
+  );
   return reading;
 }
 
@@ -105,21 +110,32 @@ function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = 
  */
 function notRead(err: unknown): object {
   return {
-    git: true, error: fieldsOf(err).message ? messageOf(err) : String(err),
-    branch: 'unavailable', detached: false, head: '', dirty: false, ahead: null, behind: null, operation: null,
-    changes: [], stats: { insertions: 0, deletions: 0 }, commits: [],
+    git: true,
+    error: fieldsOf(err).message ? messageOf(err) : String(err),
+    branch: 'unavailable',
+    detached: false,
+    head: '',
+    dirty: false,
+    ahead: null,
+    behind: null,
+    operation: null,
+    changes: [],
+    stats: { insertions: 0, deletions: 0 },
+    commits: [],
   };
 }
 
 /** One entry of `repositories` per folder, in the folders' order. */
 function readRepositories(folders: readonly OverviewFolder[], options: OverviewOptions) {
-  return Promise.all(folders.map(async (folder) => ({
-    path: folder.path,
-    mode: folder.mode || 'in-place',
-    sourcePath: folder.sourcePath || null,
-    ...(folder.project ? { project: true, label: options.projectLabel } : {}),
-    ...(await answerInTime(folder.path, options).catch(notRead)),
-  })));
+  return Promise.all(
+    folders.map(async (folder) => ({
+      path: folder.path,
+      mode: folder.mode || 'in-place',
+      sourcePath: folder.sourcePath || null,
+      ...(folder.project ? { project: true, label: options.projectLabel } : {}),
+      ...(await answerInTime(folder.path, options).catch(notRead)),
+    })),
+  );
 }
 
 export { OVERVIEW_WAIT_MS, readRepositories };

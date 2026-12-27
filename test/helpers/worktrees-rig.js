@@ -11,7 +11,7 @@ const { spawnSync } = require('child_process');
 const projects = require(srcPaths.file('projects'));
 const worktrees = require(srcPaths.file('worktrees'));
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file)) || 'git';
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file)) || 'git';
 const haveGit = spawnSync(GIT, ['--version'], { encoding: 'utf8' }).status === 0;
 const skip = !haveGit && 'git not installed';
 const quiet = { info() {}, error() {} };
@@ -22,33 +22,42 @@ function makeFakeDb(projectsRoot) {
   return {
     rows,
     getSetting: (key) => (key === 'global' ? { projectsRoot } : (rows.settings.get(key) ?? null)),
-    setSetting: (key, value) => { rows.settings.set(key, value); },
-    listProjects: () => rows.projects.map(r => ({ ...r })),
-    getProject: (id) => rows.projects.find(r => r.id === id) || null,
-    getProjectBySlug: (slug) => rows.projects.find(r => r.slug === slug) || null,
-    insertProject: (row) => { rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 }); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, value);
+    },
+    listProjects: () => rows.projects.map((r) => ({ ...r })),
+    getProject: (id) => rows.projects.find((r) => r.id === id) || null,
+    getProjectBySlug: (slug) => rows.projects.find((r) => r.slug === slug) || null,
+    insertProject: (row) => {
+      rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 });
+    },
     updateProject: (id, patch) => {
-      const row = rows.projects.find(r => r.id === id);
+      const row = rows.projects.find((r) => r.id === id);
       if (!row) return 0;
       for (const key of ['name', 'status', 'sharedBranch', 'branchName', 'defaultCwd', 'snoozedUntil', 'snoozedAt', 'modified']) {
         if (key in patch) row[key] = patch[key];
       }
       return 1;
     },
-    listProjectFolders: (projectId) => rows.folders.filter(f => f.projectId === projectId).sort((a, b) => a.sortOrder - b.sortOrder),
+    listProjectFolders: (projectId) => rows.folders.filter((f) => f.projectId === projectId).sort((a, b) => a.sortOrder - b.sortOrder),
     listAllProjectFolders: () => rows.folders.slice(),
     upsertProjectFolder: (row) => {
-      const i = rows.folders.findIndex(f => f.projectId === row.projectId && f.path === row.path);
+      const i = rows.folders.findIndex((f) => f.projectId === row.projectId && f.path === row.path);
       const clean = { mode: 'in-place', sourcePath: null, branch: null, sortOrder: 0, ...row };
-      if (i === -1) rows.folders.push(clean); else rows.folders[i] = clean;
+      if (i === -1) rows.folders.push(clean);
+      else rows.folders[i] = clean;
     },
-    deleteProjectFolder: (projectId, p) => { rows.folders = rows.folders.filter(f => !(f.projectId === projectId && f.path === p)); },
-    listTracks: (projectId) => rows.tracks.filter(t => t.projectId === projectId),
+    deleteProjectFolder: (projectId, p) => {
+      rows.folders = rows.folders.filter((f) => !(f.projectId === projectId && f.path === p));
+    },
+    listTracks: (projectId) => rows.tracks.filter((t) => t.projectId === projectId),
     listAllTracks: () => rows.tracks.slice(),
-    getTrack: (id) => rows.tracks.find(t => t.id === id) || null,
-    insertTrack: (row) => { rows.tracks.push({ ...row }); },
+    getTrack: (id) => rows.tracks.find((t) => t.id === id) || null,
+    insertTrack: (row) => {
+      rows.tracks.push({ ...row });
+    },
     updateTrack: (id, patch) => {
-      const t = rows.tracks.find(r => r.id === id);
+      const t = rows.tracks.find((r) => r.id === id);
       if (!t) return 0;
       for (const key of ['name', 'cwd', 'cli', 'status', 'sortOrder']) if (key in patch) t[key] = patch[key];
       return 1;
@@ -97,13 +106,18 @@ async function setup() {
   const created = await projects.createProject({ name: 'Demo', folders: [{ path: workspace, mode: 'in-place' }] });
   assert.equal(created.ok, true);
   return {
-    base, root, workspace, app, lib, db,
+    base,
+    root,
+    workspace,
+    app,
+    lib,
+    db,
     projectId: created.project.id,
     project: created.project,
     cleanup: () => fs.rmSync(base, { recursive: true, force: true }),
   };
 }
 
-const byName = (result) => new Map(result.repositories.map(repo => [repo.name, repo]));
+const byName = (result) => new Map(result.repositories.map((repo) => [repo.name, repo]));
 
 module.exports = { skip, gitIn, makeRepo, commitIn, setup, byName };

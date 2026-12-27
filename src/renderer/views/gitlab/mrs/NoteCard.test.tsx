@@ -31,7 +31,10 @@ function draw(card: (ctx: MrCtx) => CardData, extra: Parameters<typeof ctxOf>[1]
   return { ...view, ctx, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
-const aNote = (extra: Parameters<typeof note>[1] = {}) => (): CardData => cardOfNote(note(5, extra));
+const aNote =
+  (extra: Parameters<typeof note>[1] = {}) =>
+  (): CardData =>
+    cardOfNote(note(5, extra));
 const description = (ctx: MrCtx): CardData => cardOfDescription(ctx.head, ctx.detail.me);
 
 describe('a note', () => {
@@ -159,7 +162,7 @@ describe('editing', () => {
     expect(ctx.detail.editing).toBeNull();
   });
 
-  test('the preview renders the text with the page\'s parser', async () => {
+  test("the preview renders the text with the page's parser", async () => {
     const { container } = edit(aNote({ mine: true }));
     fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
     await flush();

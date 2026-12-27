@@ -32,10 +32,15 @@ beforeEach(() => {
   started = [];
   host = {
     tabState: () => state,
-    setNotice: (_project, notice) => { notices.push(notice); },
+    setNotice: (_project, notice) => {
+      notices.push(notice);
+    },
     reload: () => Promise.resolve(),
     sessionsByWorktree: () => new Map(),
-    startSession: (...args: unknown[]) => { started.push(args); return Promise.resolve(); },
+    startSession: (...args: unknown[]) => {
+      started.push(args);
+      return Promise.resolve();
+    },
   };
   win.api = {
     listWorktreeBranches: () => Promise.resolve({ ok: true, mainBranch: 'main', local: [{ name: 'main' }], remote: [], checkedOut: {} }),
@@ -55,7 +60,7 @@ afterEach(() => {
 const ui = (): WtFormUi => ({ dialog: document.createElement('div'), confirmBtn: document.createElement('button'), setError: () => {}, setConfirm: () => {} });
 
 describe('the default host', () => {
-  test('it has what the dialogs\' host has and the session start, read through the tab\'s actions', () => {
+  test("it has what the dialogs' host has and the session start, read through the tab's actions", () => {
     expect(typeof defaultCreateHost.tabState).toBe('function');
     expect('startSession' in defaultCreateHost).toBe(true);
     expect('nothing' in defaultCreateHost).toBe(false);
@@ -80,7 +85,11 @@ describe('wtCreateDialog', () => {
 
   test('a cancelled dialog, or one closed with true, ends with nothing made; the tab is marked busy while it is open', async () => {
     const given: WtFormOptions[] = [];
-    shell.stand = (options) => { given.push(options); expect(state.dialogOpen).toBe(true); return Promise.resolve(null); };
+    shell.stand = (options) => {
+      given.push(options);
+      expect(state.dialogOpen).toBe(true);
+      return Promise.resolve(null);
+    };
     expect(await wtCreateDialog({ id: 'p' }, repo, host, '/w')).toBeNull();
     expect(must(given[0]).title).toBe('New worktree');
     expect(state.dialogOpen).toBe(false);
@@ -91,7 +100,10 @@ describe('wtCreateDialog', () => {
 
   test('a submit before the form is wired says it is not ready', async () => {
     const seen: WtFormOptions[] = [];
-    shell.stand = (options) => { seen.push(options); return Promise.resolve(null); };
+    shell.stand = (options) => {
+      seen.push(options);
+      return Promise.resolve(null);
+    };
     await wtCreateDialog({ id: 'p' }, null, host);
     expect(await must(seen[0]).submit(ui())).toEqual({ error: 'Not ready.' });
   });
@@ -107,7 +119,9 @@ describe('wtCreateDialog', () => {
 
   test('the real form with no settings makes the worktree through the preload api', async () => {
     const answer = wtCreateDialog({ id: 'p' }, null, host, '/w');
-    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 30);
+    });
     const branch = document.querySelector('#wt-c-branch');
     expect(branch).toBeInstanceOf(HTMLInputElement);
     if (branch instanceof HTMLInputElement) branch.value = 'feat';

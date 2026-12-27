@@ -36,13 +36,16 @@ function closeServers() {
 
 after(() => {
   closeServers();
-  http.createServer = () => { throw new Error('The tests are over.'); };
+  http.createServer = () => {
+    throw new Error('The tests are over.');
+  };
 });
 
-const test = (name, fn) => plainTest(name, { timeout: 60_000 }, (t) => {
-  t.after(closeServers);
-  return fn(t);
-});
+const test = (name, fn) =>
+  plainTest(name, { timeout: 60_000 }, (t) => {
+    t.after(closeServers);
+    return fn(t);
+  });
 
 /** The HTTP server opened last: the one of the tools, once the app has started it. */
 const lastServer = () => [...opened].findLast((server) => server instanceof http.Server);
@@ -69,7 +72,10 @@ function cut(from, to) {
 // --- When the server starts and stops ---
 
 const PORT = 'agentSessions:port';
-const soon = () => new Promise((resolve) => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** What stays when the app closes: its settings and the hashes of the tokens. */
 function createStore(savedPort) {
@@ -97,8 +103,10 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
 
   const db = {
     DATA_DIR: '/Users/demo/.axiboard-test', // nothing is written there: no message is sent
-    setControlTokenHash: (id, hash) => { store.hashes.set(id, hash); },
-    sessionIdForTokenHash: hash => [...store.hashes].find(([, saved]) => saved === hash)?.[0] ?? null,
+    setControlTokenHash: (id, hash) => {
+      store.hashes.set(id, hash);
+    },
+    sessionIdForTokenHash: (hash) => [...store.hashes].find(([, saved]) => saved === hash)?.[0] ?? null,
     clearControlTokenHashes() {
       fails.deleteHashes?.();
       steps.push('hashes deleted');
@@ -106,18 +114,40 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
   };
   const nothing = () => {};
-  const context = vm.createContext({ ...require('../../testing/main-startup').startupImports(srcPaths), ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
-    URL, SettingsModel: require(srcPaths.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
+  const context = vm.createContext({
+    ...require('../../testing/main-startup').startupImports(srcPaths),
+    ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
+    URL,
+    SettingsModel: require(srcPaths.file('public/settings-model.js')),
+    sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} },
+    windowTheme: { apply() {}, track() {}, options: () => ({}) },
     // The app's start calls app/start-theme.ts.
-    require: name => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name), process, path,
+    require: (name) => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name),
+    process,
+    path,
     console: { log: nothing, error: nothing },
-    log: { info: nothing, warn: nothing, debug: nothing, error: (...args) => { errors.push(args); } },
+    log: {
+      info: nothing,
+      warn: nothing,
+      debug: nothing,
+      error: (...args) => {
+        errors.push(args);
+      },
+    },
     app: {
       getVersion: () => '1.2.3',
-      whenReady: () => ({ then: (fn) => { whenReady = fn; } }),
-      on: (name, fn) => { listeners[name] = fn; },
+      whenReady: () => ({
+        then: (fn) => {
+          whenReady = fn;
+        },
+      }),
+      on: (name, fn) => {
+        listeners[name] = fn;
+      },
     },
-    addSink: (sink) => { t.after(addSink(sink)); },
+    addSink: (sink) => {
+      t.after(addSink(sink));
+    },
     getSetting: (key) => {
       if (key === PORT) fails.readPort?.();
       return store.settings.get(key) ?? null;
@@ -135,31 +165,74 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       server = makeServer(deps);
       return {
         url: () => server.url(),
-        start(port) { steps.push(['start', port]); return server.start(port); },
-        stop() { steps.push('stop'); return server.stop(); },
+        start(port) {
+          steps.push(['start', port]);
+          return server.start(port);
+        },
+        stop() {
+          steps.push('stop');
+          return server.stop();
+        },
       };
     },
     createSessionControl: () => ({
-      onLiveEvent: (...args) => { events.push(args); },
-      checkCaller: id => ({ ok: true, callerId: id }),
-      call: async callerId => ({ ok: true, value: callerId }),
+      onLiveEvent: (...args) => {
+        events.push(args);
+      },
+      checkCaller: (id) => ({ ok: true, callerId: id }),
+      call: async (callerId) => ({ ok: true, value: callerId }),
       tools: () => [],
     }),
     // OpenCode's tools: opencode-tools.test.js has them.
-    os: require('node:os'), emit: nothing, createRpcHandler: () => nothing,
+    os: require('node:os'),
+    emit: nothing,
+    createRpcHandler: () => nothing,
     createOpencodeTools: () => ({
-      removeOldLaunches() { app.opencode.removedOld += 1; }, close() { app.opencode.closed += 1; }, rekey: nothing,
+      removeOldLaunches() {
+        app.opencode.removedOld += 1;
+      },
+      close() {
+        app.opencode.closed += 1;
+      },
+      rekey: nothing,
     }),
     // The squads' messages: the real modules, which touch nothing until a message is sent.
-    ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
-    lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
-    buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, places: {}, agentSends: {}, claudeAccounts: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(), ipcMain: { handle: nothing }, isLooking: () => false, listPendingDiffs: () => [], sessionWindows: { windowFor: () => null },
+    ...require(srcPaths.file('squad-store')),
+    ...require(srcPaths.file('squad-delivery')),
+    newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
+    lastMessages: nothing,
+    sessionLauncher: {},
+    dbModule: db,
+    sessionStates: () => [],
+    activeSessions: new Map(),
+    buildProjectsFromCache: () => [],
+    getCachedSession: nothing,
+    readViewerEntriesSince: nothing,
+    getHarness: nothing,
+    getHandler: nothing,
+    places: {},
+    agentSends: {},
+    claudeAccounts: {},
+    effectiveSettings: nothing,
+    disabledHarnessIds: () => new Set(),
+    ipcMain: { handle: nothing },
+    isLooking: () => false,
+    listPendingDiffs: () => [],
+    sessionWindows: { windowFor: () => null },
 
     // When Electron is ready
-    protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
-    webPage: { setupWebPages: nothing }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
-    buildMenu: nothing, openLaunchFiles: nothing, initializeHiddenProjectTimestamps: nothing, ...require(srcPaths.file('src/main/app/steps.ts')),
+    protocol: { handle: nothing },
+    PREVIEW_SCHEME: 'preview',
+    handlePreviewAssetRequest: nothing,
+    webPage: { setupWebPages: nothing },
+    electronSession: {},
+    shell: {},
+    clipboard: {},
+    Menu: {},
+    buildMenu: nothing,
+    openLaunchFiles: nothing,
+    initializeHiddenProjectTimestamps: nothing,
+    ...require(srcPaths.file('src/main/app/steps.ts')),
     startTerminalEngine() {
       steps.push('engine');
       app.atEngineStart();
@@ -169,33 +242,83 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing, stop: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    startProjectsWatcher: nothing,
+    startHarnessWatchers: nothing,
+    dialog: {},
+    watchPages: nothing,
+    windowOfPage: nothing,
+    scheduleClock: { start: nothing, stop: nothing },
+    importLegacySchedules: nothing,
+    sweepCodeGraphsLater: nothing,
+    stopSessions: nothing,
     projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
-    remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
-    populateCacheViaWorker: nothing, appUpdates: { start: nothing }, factory: { start: nothing, stop: nothing }, mergeQueue: { start: nothing, stop: nothing }, maintenance: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
+    remoteAccessSettings: () => ({ enabled: false }),
+    startRemoteAccess: nothing,
+    searchFtsRecreated: false,
+    populateCacheViaWorker: nothing,
+    appUpdates: { start: nothing },
+    factory: { start: nothing, stop: nothing },
+    mergeQueue: { start: nothing, stop: nothing },
+    maintenance: { start: nothing },
+    stopsWithTheApp: (session) => !session.exited && !session.pty?.detach,
+    BrowserWindow: {},
 
     // Before it quits
-    unsavedClose: { mayQuit(event) { const may = !unkept.length || app.closeAnyway; if (!may) { event.preventDefault(); } return may; } },
-    mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
-    remoteTunnels: { stop: nothing }, voice: { speech: { dispose: nothing }, listening: { start: nothing, dispose: nothing }, leaving: { begin: nothing } }, remoteServer: { stop() { steps.push('remote access stops'); } },
-    knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
-    lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
-    startIdeBridge: nothing, reconcileMcpServers: async () => {},
-    stopProjectsWatcher: nothing, hcEngine: null, launchHelpers: { settleLaunches: kept => { app.settled.push(kept); } }, // the launches of sessions with no process left go (session-launches.ts, settle)
+    unsavedClose: {
+      mayQuit(event) {
+        const may = !unkept.length || app.closeAnyway;
+        if (!may) {
+          event.preventDefault();
+        }
+        return may;
+      },
+    },
+    mainWindow: null,
+    appIsQuitting: false,
+    freezeOpenWindows: nothing,
+    remoteTunnels: { stop: nothing },
+    voice: { speech: { dispose: nothing }, listening: { start: nothing, dispose: nothing }, leaving: { begin: nothing } },
+    remoteServer: {
+      stop() {
+        steps.push('remote access stops');
+      },
+    },
+    knowledge: { startWatching: nothing, stopWatching: nothing },
+    cbmClient: { stop: nothing },
+    lspManager: { stopAll: nothing },
+    shutdownAllMcp: nothing,
+    taskManager: { shutdown: nothing },
+    installerRunner: { stopAll: nothing },
+    startIdeBridge: nothing,
+    reconcileMcpServers: async () => {},
+    stopProjectsWatcher: nothing,
+    hcEngine: null,
+    launchHelpers: {
+      settleLaunches: (kept) => {
+        app.settled.push(kept);
+      },
+    }, // the launches of sessions with no process left go (session-launches.ts, settle)
   });
   context.state = context; // what changes while the app runs is read and written as main.ts's state
   context.make = context; // and the factories main.ts hands to the session tools are these globals
-  vm.runInContext([
-    // Axiboard's tools for sessions (app/session-boot.ts), then the start and the quit (app/lifecycle-boot.ts).
-    cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
-    cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),
-    cut('/** At the quit: the sessions', '\n  return {'),
-    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', '\n}\n'),
-    cut("app.on('before-quit'", '// Close SQLite after all windows are closed'),
-  ].join('\n'), context);
+  context.host = context.steps = context.background = context; // and what app/lifecycle-boot.ts hands its lists of steps
+  vm.runInContext(
+    [
+      // Axiboard's tools for sessions (app/session-boot.ts), then the start and the quit (app/lifecycle-boot.ts).
+      cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
+      cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),
+      cut('/** At the quit: the sessions', '\n  return {'),
+      cut('function startTerminals() {', 'function importLegacySchedules() {'),
+      cut('function openingSteps(', 'function bootReady('),
+      cut('app.whenReady().then(() => runStartup(', '\n}\n'),
+      cut("app.on('before-quit'", '\n}\n'),
+    ].join('\n'),
+    context,
+  );
 
-  const read = name => vm.runInContext(name, context);
+  const read = (name) => vm.runInContext(name, context);
+  context.sessionTools = read('sessionTools'); // a const of the lines run, which the start's steps read from their host
   return Object.assign(app, {
     context,
     tokens: read('sessionTools.tokens'),
@@ -214,7 +337,11 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     quit({ unsaved = false } = {}) {
       unkept = unsaved ? ['/Users/demo/app/notes.md'] : [];
       let cancelled = false;
-      const returned = listeners['before-quit']({ preventDefault: () => { cancelled = true; } });
+      const returned = listeners['before-quit']({
+        preventDefault: () => {
+          cancelled = true;
+        },
+      });
       assert.equal(returned, undefined, 'it waits for nothing');
       return cancelled;
     },

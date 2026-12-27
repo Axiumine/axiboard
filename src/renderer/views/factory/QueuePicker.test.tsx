@@ -55,10 +55,17 @@ describe('the tabs', () => {
   test('shows a loading note while the list is on its way', async () => {
     let finish: (items: WorkItem[]) => void = () => {};
     const api = open();
-    api.getFactoryWorkItems.mockReturnValue(new Promise<WorkItem[]>((resolve) => { finish = resolve; }));
+    api.getFactoryWorkItems.mockReturnValue(
+      new Promise<WorkItem[]>((resolve) => {
+        finish = resolve;
+      }),
+    );
     fireEvent.click(tab('Todos'));
     expect(screen.getByText('Loading...')).toBeInTheDocument();
-    await act(async () => { finish(TODOS); await Promise.resolve(); });
+    await act(async () => {
+      finish(TODOS);
+      await Promise.resolve();
+    });
     expect(await screen.findByText('Shortcut for chat')).toBeInTheDocument();
   });
 
@@ -88,9 +95,14 @@ describe('the tabs', () => {
 });
 
 describe('a bot that labeled an issue', () => {
-  const labeled = (key: string, title: string, labeledBy: string, trusted = false): WorkItem => itemOf({
-    source: 'issue', key: `issue:${key}`, id: key, title, provenance: { trusted, author: 'someone', authorAssociation: 'OWNER', labeledBy },
-  });
+  const labeled = (key: string, title: string, labeledBy: string, trusted = false): WorkItem =>
+    itemOf({
+      source: 'issue',
+      key: `issue:${key}`,
+      id: key,
+      title,
+      provenance: { trusted, author: 'someone', authorAssociation: 'OWNER', labeledBy },
+    });
   const BOTS = [labeled('21', 'Error in production', 'sentry[bot]'), labeled('22', 'A person labeled it', 'alice'), labeled('23', 'Already trusted', 'renovate[bot]', true)];
 
   async function openIssues() {
@@ -103,7 +115,7 @@ describe('a bot that labeled an issue', () => {
   test('is named, with a button to trust it only for a bot; a trusted labeler is not named', async () => {
     await openIssues();
     const rows = [...document.querySelectorAll<HTMLElement>('.fx-row')];
-    expect(rows.map(row => [...row.querySelectorAll('.fx-row-warn')].map(warn => warn.textContent))).toEqual([['Labeled by sentry[bot]'], ['Labeled by alice'], []]);
+    expect(rows.map((row) => [...row.querySelectorAll('.fx-row-warn')].map((warn) => warn.textContent))).toEqual([['Labeled by sentry[bot]'], ['Labeled by alice'], []]);
     expect(screen.getAllByText('Trust this bot')).toHaveLength(1);
     expect(rows[0]?.contains(screen.getByText('Trust this bot'))).toBe(true);
   });
@@ -119,7 +131,7 @@ describe('a bot that labeled an issue', () => {
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByText('Trust this bot'));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'trust-bot', login: 'sentry[bot]' }));
-    await waitFor(() => expect(callsOf(api.getFactoryWorkItems).filter(call => call[1] === 'issue')).toHaveLength(2));
+    await waitFor(() => expect(callsOf(api.getFactoryWorkItems).filter((call) => call[1] === 'issue')).toHaveLength(2));
     confirm.mockRestore();
   });
 
@@ -129,7 +141,7 @@ describe('a bot that labeled an issue', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByText('Trust this bot'));
     expect(await screen.findByText('Not a bot login.')).toBeInTheDocument();
-    expect(callsOf(api.getFactoryWorkItems).filter(call => call[1] === 'issue')).toHaveLength(1);
+    expect(callsOf(api.getFactoryWorkItems).filter((call) => call[1] === 'issue')).toHaveLength(1);
   });
 });
 
@@ -139,8 +151,8 @@ describe('the rows', () => {
     fireEvent.click(tab('Issues'));
     await screen.findByText('Dark mode for the diff');
     const rows = [...document.querySelectorAll<HTMLElement>('.fx-row')];
-    expect(rows.map(row => row.querySelector('.fx-row-meta')?.textContent)).toEqual(['#14 · @owner', '#15 · @stranger', '#16', '#17 · @mem']);
-    expect(rows.map(row => row.querySelector('.fx-row-warn')?.textContent ?? null)).toEqual([null, 'outside author', 'outside author', null]);
+    expect(rows.map((row) => row.querySelector('.fx-row-meta')?.textContent)).toEqual(['#14 · @owner', '#15 · @stranger', '#16', '#17 · @mem']);
+    expect(rows.map((row) => row.querySelector('.fx-row-warn')?.textContent ?? null)).toEqual([null, 'outside author', 'outside author', null]);
   });
 
   test('the filter keeps the titles that match, and says when none does', async () => {
@@ -187,7 +199,7 @@ describe('picking', () => {
     expect(api.factoryAction).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:a', 'plan:b', 'todo:1', 'issue:14'], level: 'spec' });
   });
 
-  test('the level of the run starts at the project\'s', async () => {
+  test("the level of the run starts at the project's", async () => {
     const api = open({ level: 'merge', marks: ['plan:a'] });
     await screen.findByText('Dark theme');
     expect(screen.getByLabelText<HTMLSelectElement>('Level for this run').value).toBe('merge');
@@ -217,7 +229,7 @@ describe('the folder', () => {
     await screen.findByText('Dark theme');
     const select = screen.getByLabelText<HTMLSelectElement>('Folder');
     expect(select.value).toBe('');
-    expect([...select.options].map(option => option.textContent)).toEqual(['Default folder', '/work/app', '/work/docs']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['Default folder', '/work/app', '/work/docs']);
     fireEvent.click(run('Run 1'));
     await waitFor(() => expect(api.factoryAction).toHaveBeenLastCalledWith('p1', { op: 'enqueue', keys: ['plan:a'], level: 'pr' }));
     document.body.innerHTML = '';
@@ -249,7 +261,10 @@ describe('the folder of an issue', () => {
 });
 
 describe('the order', () => {
-  const order = (): string[] => within(screen.getByRole('list', { name: 'Run order' })).getAllByRole('listitem').map(row => row.querySelector('.fx-order-title')?.textContent ?? '');
+  const order = (): string[] =>
+    within(screen.getByRole('list', { name: 'Run order' }))
+      .getAllByRole('listitem')
+      .map((row) => row.querySelector('.fx-order-title')?.textContent ?? '');
 
   test('one item picked has nothing to order, and a single choice never does', async () => {
     open({ marks: ['plan:a'] });
@@ -301,7 +316,11 @@ describe('a mark whose item is gone', () => {
     const api = open({ marks: ['todo:1', 'issue:14', 'other:1'] });
     expect(run('Run 0')).toBeDisabled();
     await waitFor(() => expect(run('Run 2')).toBeEnabled());
-    expect(callsOf(api.getFactoryWorkItems).map(call => String(call[1])).sort((a, b) => a.localeCompare(b))).toEqual(['issue', 'plan', 'todo']);
+    expect(
+      callsOf(api.getFactoryWorkItems)
+        .map((call) => String(call[1]))
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['issue', 'plan', 'todo']);
   });
 
   test('one item: the marks that still exist count, and the first of them is the one picked', async () => {
@@ -314,9 +333,13 @@ describe('a mark whose item is gone', () => {
 });
 
 describe('the level of a run', () => {
-  const offered = (): string[] => screen.getAllByRole('option').map(option => option.textContent).filter(text => /spec|pull request|Merge/.test(text));
+  const offered = (): string[] =>
+    screen
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+      .filter((text) => /spec|pull request|Merge/.test(text));
 
-  test('goes no further than the project\'s autonomy allows', async () => {
+  test("goes no further than the project's autonomy allows", async () => {
     open({ level: 'spec', marks: ['plan:a'] });
     await screen.findByText('Dark theme');
     expect(offered()).toEqual(['Approve the spec first']);
@@ -395,10 +418,7 @@ function planItem(index: number): WorkItem {
 
 describe('an item that already has a job', () => {
   test('shows the stage of a job that is not over, and its row cannot be picked; a finished job blocks nothing', async () => {
-    const jobs = [
-      makeJob({ id: 'a', stage: 'build', item: planItem(0) }),
-      makeJob({ id: 'b', stage: 'merged', item: planItem(1) }),
-    ];
+    const jobs = [makeJob({ id: 'a', stage: 'build', item: planItem(0) }), makeJob({ id: 'b', stage: 'merged', item: planItem(1) })];
     open({ jobs });
     await screen.findByText('Add export button');
     const blocked = screen.getByLabelText<HTMLInputElement>(/Add export button/);

@@ -10,7 +10,10 @@ async function promptNewTrack(env: FlowsEnv, project: FlowProject): Promise<void
   const name = await env.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build', confirm: 'Create', help: 'A track is one line of work inside the project, with its own sessions. It starts in the project folder unless you change it.' });
   if (!name) return;
   const result = answer(await window.api.createTrack(project.id, { name, cwd: null }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
@@ -18,7 +21,10 @@ async function renameProjectFlow(env: FlowsEnv, project: FlowProject): Promise<v
   const name = await env.showPromptDialog({ title: 'Rename project', label: 'Name', value: project.name, confirm: 'Rename', help: 'The folder on disk keeps its name.' });
   if (!name || name === project.name) return;
   const result = answer(await window.api.updateProject(project.id, { name }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
@@ -26,7 +32,10 @@ async function renameTrackFlow(env: FlowsEnv, track: FlowTrack): Promise<void> {
   const name = await env.showPromptDialog({ title: 'Rename track', label: 'Name', value: track.name, confirm: 'Rename' });
   if (!name || name === track.name) return;
   const result = answer(await window.api.updateTrack(track.id, { name }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
@@ -52,7 +61,7 @@ async function askBranch(env: FlowsEnv, project: FlowProject, folder: string): P
 }
 
 async function attachFolderFlow(env: FlowsEnv, project: FlowProject, mode: string, folderPath: string | null): Promise<void> {
-  const folder = folderPath || await window.api.browseFolder(env.lastAttachedFolder(project));
+  const folder = folderPath || (await window.api.browseFolder(env.lastAttachedFolder(project)));
   if (!folder) return;
   let branch: string | null = null;
   if (mode === 'worktree' && !env.projectBranchName(project)) {
@@ -60,7 +69,10 @@ async function attachFolderFlow(env: FlowsEnv, project: FlowProject, mode: strin
     if (!branch) return;
   }
   const result = answer(await window.api.attachProjectFolder(project.id, { path: folder, mode, branch }));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
@@ -86,12 +98,14 @@ async function detachFolderFlow({ env, flows }: FlowContext, project: FlowProjec
   if (result?.dirty && confirmOnTarget(`The worktree has uncommitted changes.\n\n${result.error}\n\nRemove it anyway and lose those changes?`)) {
     result = answer(await window.api.detachProjectFolder(project.id, folder.path, { removeWorktree: true, force: true }));
   }
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   env.loadProjects();
 }
 
-const wasInTrack = (session: FlowSession, track: FlowTrack, result: ApiResult | null | undefined): boolean =>
-  session.trackId === track.id || !!result?.sessionIds?.includes(session.sessionId);
+const wasInTrack = (session: FlowSession, track: FlowTrack, result: ApiResult | null | undefined): boolean => session.trackId === track.id || !!result?.sessionIds?.includes(session.sessionId);
 
 /** A deleted track's session: without it, archived when asked, its terminal kept or forgotten to match. */
 function leaveTrack(env: FlowsEnv, session: FlowSession, result: ApiResult | null | undefined, archive: boolean): void {
@@ -108,7 +122,10 @@ async function deleteTrackFlow({ env, dialogs }: FlowContext, project: FlowProje
   const choice = await dialogs.deleteTrack({ trackName: track.name, projectName: project.name });
   if (!choice) return;
   const result = answer(await window.api.deleteTrack(track.id, choice));
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   for (const session of env.sessionMap.values()) {
     if (wasInTrack(session, track, result)) leaveTrack(env, session, result, choice.archiveSessions);
   }
@@ -121,10 +138,10 @@ type EditFlows = Pick<ProjectFlows, 'promptNewTrack' | 'renameProjectFlow' | 're
 export function editFlows(context: FlowContext): EditFlows {
   const { env } = context;
   return {
-    promptNewTrack: project => promptNewTrack(env, project),
-    renameProjectFlow: project => renameProjectFlow(env, project),
+    promptNewTrack: (project) => promptNewTrack(env, project),
+    renameProjectFlow: (project) => renameProjectFlow(env, project),
     renameTrackFlow: (_project, track) => renameTrackFlow(env, track),
-    renameSessionFlow: session => renameSessionFlow(env, session),
+    renameSessionFlow: (session) => renameSessionFlow(env, session),
     attachFolderFlow: (project, mode, folderPath = null) => attachFolderFlow(env, project, mode, folderPath),
     confirmDetachFolder: (project, folder) => confirmDetachFolder(context, project, folder),
     detachFolderFlow: (project, folder) => detachFolderFlow(context, project, folder),

@@ -44,7 +44,8 @@ afterEach(() => {
   childProcess.execFile = realExecFile;
   console.error = realConsoleError;
   Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
-  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
+  if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+  else process.env.CLAUDE_CONFIG_DIR = prevConfigDir;
   delete require.cache[require.resolve(MODULE)];
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -53,7 +54,10 @@ test('a Keychain that waits for the user is waited for without blocking, and a t
   fs.writeFileSync(path.join(tmp, '.credentials.json'), reply('tok-file'));
   const { getOAuthToken } = load();
   let settled = false;
-  const token = getOAuthToken().then((value) => { settled = true; return value; });
+  const token = getOAuthToken().then((value) => {
+    settled = true;
+    return value;
+  });
   await tick();
   assert.equal(asked.length, 1);
   assert.equal(asked[0].options.timeout, 10_000);
@@ -102,8 +106,12 @@ test('an answer that is not JSON, and a login name that cannot be found, are log
   assert.equal(errors.length, 1);
   const user = process.env.USER;
   delete process.env.USER;
-  t.after(() => { if (user !== undefined) process.env.USER = user; });
-  t.mock.method(os, 'userInfo', () => { throw new Error('no such user'); });
+  t.after(() => {
+    if (user !== undefined) process.env.USER = user;
+  });
+  t.mock.method(os, 'userInfo', () => {
+    throw new Error('no such user');
+  });
   assert.deepEqual(await getOAuthToken(), { accessToken: 'tok-file' });
   assert.equal(asked.length, 1, 'no question without a name to ask for');
   assert.equal(errors.at(-1)[1], 'no such user');

@@ -12,20 +12,43 @@ import { callable } from './must';
 export const log: unknown[][] = [];
 
 /** The first entry of the log named `what`, with its arguments. */
-export const calls = (what: string): unknown[][] => log.filter(entry => entry[0] === what).map(entry => entry.slice(1));
+export const calls = (what: string): unknown[][] => log.filter((entry) => entry[0] === what).map((entry) => entry.slice(1));
 
 type Handler = (...args: never[]) => unknown;
 
 /** The fields of a keydown the manager's key handler reads. */
 export interface KeyEventLike {
-  key: string; type: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; shiftKey: boolean; keyCode: number; isComposing: boolean;
-  preventDefault(): void; _handled?: boolean;
+  key: string;
+  type: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  keyCode: number;
+  isComposing: boolean;
+  preventDefault(): void;
+  _handled?: boolean;
 }
 
-export interface FakeLinkHandler { activate(event: unknown, uri: string): Promise<unknown>; hover(event: unknown, uri: string): unknown; leave(): void }
-export interface FakeLink { text: string; activate(event: unknown, text?: string): unknown }
-export interface FakeLinkProvider { provideLinks(y: number, callback: (links: FakeLink[] | undefined) => void): unknown }
-export interface FakeBuffer { viewportY: number; baseY: number; length: number; getLine(y: number): unknown; getNullCell?(): unknown }
+export interface FakeLinkHandler {
+  activate(event: unknown, uri: string): Promise<unknown>;
+  hover(event: unknown, uri: string): unknown;
+  leave(): void;
+}
+export interface FakeLink {
+  text: string;
+  activate(event: unknown, text?: string): unknown;
+}
+export interface FakeLinkProvider {
+  provideLinks(y: number, callback: (links: FakeLink[] | undefined) => void): unknown;
+}
+export interface FakeBuffer {
+  viewportY: number;
+  baseY: number;
+  length: number;
+  getLine(y: number): unknown;
+  getNullCell?(): unknown;
+}
 /** What the manager makes a terminal with, as far as a test reads it. */
 export type FakeOptions = Record<string, unknown> & { linkHandler?: FakeLinkHandler };
 
@@ -33,32 +56,61 @@ export class FakeAddon {
   readonly name: string;
   readonly args: unknown[];
   disposed = 0;
-  constructor(name = 'addon', ...args: unknown[]) { this.name = name; this.args = args; }
+  constructor(name = 'addon', ...args: unknown[]) {
+    this.name = name;
+    this.args = args;
+  }
   activatedWith: unknown;
-  activate(terminal?: unknown): void { this.activatedWith = terminal; log.push([`${this.name}.activate`]); }
-  dispose(): void { this.disposed += 1; log.push([`${this.name}.dispose`]); }
+  activate(terminal?: unknown): void {
+    this.activatedWith = terminal;
+    log.push([`${this.name}.activate`]);
+  }
+  dispose(): void {
+    this.disposed += 1;
+    log.push([`${this.name}.dispose`]);
+  }
 }
 
 export class FakeFitAddon extends FakeAddon {
   dims: { cols: number; rows: number } | undefined = { cols: 100, rows: 30 };
-  constructor() { super('FitAddon'); }
-  proposeDimensions() { return this.dims; }
-  fit() { log.push(['fit']); }
+  constructor() {
+    super('FitAddon');
+  }
+  proposeDimensions() {
+    return this.dims;
+  }
+  fit() {
+    log.push(['fit']);
+  }
 }
 
 /** Three matches for any query but 'none'; with decorations on, each search says which one is current. */
 export class FakeSearchAddon extends FakeAddon {
   listeners: ((results: { resultIndex: number; resultCount: number }) => void)[] = [];
-  constructor() { super('SearchAddon'); }
+  constructor() {
+    super('SearchAddon');
+  }
   get onDidChangeResults() {
     return (listener: (results: { resultIndex: number; resultCount: number }) => void) => {
       this.listeners.push(listener);
-      return { dispose: () => { this.listeners = this.listeners.filter(l => l !== listener); } };
+      return {
+        dispose: () => {
+          this.listeners = this.listeners.filter((l) => l !== listener);
+        },
+      };
     };
   }
-  findNext(query: string, options?: unknown) { log.push(['findNext', query, options]); return query !== 'none'; }
-  findPrevious(query: string, options?: unknown) { log.push(['findPrevious', query, options]); return query !== 'none'; }
-  clearDecorations() { log.push(['clearDecorations']); }
+  findNext(query: string, options?: unknown) {
+    log.push(['findNext', query, options]);
+    return query !== 'none';
+  }
+  findPrevious(query: string, options?: unknown) {
+    log.push(['findPrevious', query, options]);
+    return query !== 'none';
+  }
+  clearDecorations() {
+    log.push(['clearDecorations']);
+  }
 }
 
 export class FakeTerminal {
@@ -82,7 +134,11 @@ export class FakeTerminal {
   readonly parser = {
     registerOscHandler: (code: number, handler: (payload: string) => boolean) => {
       this.osc.set(code, handler);
-      return { dispose: () => { log.push(['osc.dispose', code]); } };
+      return {
+        dispose: () => {
+          log.push(['osc.dispose', code]);
+        },
+      };
     },
   };
   constructor(options: FakeOptions = {}) {
@@ -90,7 +146,10 @@ export class FakeTerminal {
     this.rows = Number(options.rows ?? 24);
     FakeTerminal.all.push(this);
   }
-  loadAddon(addon: FakeAddon) { this.addons.push(addon); addon.activate(this); }
+  loadAddon(addon: FakeAddon) {
+    this.addons.push(addon);
+    addon.activate(this);
+  }
   open(container: HTMLElement) {
     const element = document.createElement('div');
     element.className = 'xterm';
@@ -98,45 +157,93 @@ export class FakeTerminal {
     container.appendChild(element);
     this.element = element;
   }
-  attachCustomKeyEventHandler(handler: (event: KeyEventLike) => boolean) { this.keyHandler = handler; }
+  attachCustomKeyEventHandler(handler: (event: KeyEventLike) => boolean) {
+    this.keyHandler = handler;
+  }
   on(kind: 'data' | 'resize' | 'title' | 'scroll', handler: Handler) {
     this.handlers[kind].push(handler);
-    return { dispose: () => { this.handlers[kind] = this.handlers[kind].filter(h => h !== handler); } };
+    return {
+      dispose: () => {
+        this.handlers[kind] = this.handlers[kind].filter((h) => h !== handler);
+      },
+    };
   }
-  onData(handler: (data: string) => void) { return this.on('data', handler); }
-  onResize(handler: (size: { cols: number; rows: number }) => void) { return this.on('resize', handler); }
-  onTitleChange(handler: (title: string) => void) { return this.on('title', handler); }
-  onScroll(handler: () => void) { return this.on('scroll', handler); }
+  onData(handler: (data: string) => void) {
+    return this.on('data', handler);
+  }
+  onResize(handler: (size: { cols: number; rows: number }) => void) {
+    return this.on('resize', handler);
+  }
+  onTitleChange(handler: (title: string) => void) {
+    return this.on('title', handler);
+  }
+  onScroll(handler: () => void) {
+    return this.on('scroll', handler);
+  }
   registerLinkProvider(provider: FakeLinkProvider) {
     this.linkProviders.push(provider);
-    return { dispose: () => { log.push(['linkProvider.dispose']); } };
+    return {
+      dispose: () => {
+        log.push(['linkProvider.dispose']);
+      },
+    };
   }
-  write(data: string, callback?: () => void) { this.written.push(data); callback?.(); }
+  write(data: string, callback?: () => void) {
+    this.written.push(data);
+    callback?.();
+  }
   resize(cols: number, rows: number) {
     this.cols = cols;
     this.rows = rows;
     for (const handler of this.handlers.resize) callable(handler)({ cols, rows });
   }
-  focus() { log.push(['focus']); }
-  selectAll() { log.push(['selectAll']); }
-  paste(text: string) { this.pasted.push(text); }
-  scrollToBottom() { log.push(['scrollToBottom']); }
-  scrollLines(lines: number) { log.push(['scrollLines', lines]); }
-  hasSelection() { return !!this.selection; }
-  getSelection() { return this.selection; }
+  focus() {
+    log.push(['focus']);
+  }
+  selectAll() {
+    log.push(['selectAll']);
+  }
+  paste(text: string) {
+    this.pasted.push(text);
+  }
+  scrollToBottom() {
+    log.push(['scrollToBottom']);
+  }
+  scrollLines(lines: number) {
+    log.push(['scrollLines', lines]);
+  }
+  hasSelection() {
+    return !!this.selection;
+  }
+  getSelection() {
+    return this.selection;
+  }
   dispose() {
     this.disposed += 1;
     for (const addon of [...this.addons].reverse()) addon.dispose();
   }
   // Test drivers, not xterm's.
-  type(data: string) { for (const handler of this.handlers.data) callable(handler)(data); }
-  title(text: string) { for (const handler of this.handlers.title) callable(handler)(text); }
+  type(data: string) {
+    for (const handler of this.handlers.data) callable(handler)(data);
+  }
+  title(text: string) {
+    for (const handler of this.handlers.title) callable(handler)(text);
+  }
   /** A key through the custom handler: what it answered, whether it prevented the default, and whether the page's listeners are told. */
   key(init: Partial<KeyEventLike> & { key: string }) {
     let prevented = false;
     const event: KeyEventLike = {
-      type: 'keydown', ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, keyCode: 0, isComposing: false, ...init,
-      preventDefault: () => { prevented = true; },
+      type: 'keydown',
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+      shiftKey: false,
+      keyCode: 0,
+      isComposing: false,
+      ...init,
+      preventDefault: () => {
+        prevented = true;
+      },
     };
     const result = this.keyHandler?.(event);
     return { result, prevented, handled: !!event._handled };
@@ -144,12 +251,18 @@ export class FakeTerminal {
 }
 
 type WorldWindow = Window & {
-  Terminal?: unknown; FitAddon?: unknown; WebLinksAddon?: unknown; SearchAddon?: unknown; UnicodeGraphemesAddon?: unknown; WebglAddon?: unknown;
-  AppTheme?: unknown; api?: unknown;
+  Terminal?: unknown;
+  FitAddon?: unknown;
+  WebLinksAddon?: unknown;
+  SearchAddon?: unknown;
+  UnicodeGraphemesAddon?: unknown;
+  WebglAddon?: unknown;
+  AppTheme?: unknown;
+  api?: unknown;
 };
 
 /** The calls window.api records, by name: [name, ...arguments]. */
-export const apiCalls = (name: string): unknown[][] => log.filter(entry => entry[0] === `api.${name}`).map(entry => entry.slice(1));
+export const apiCalls = (name: string): unknown[][] => log.filter((entry) => entry[0] === `api.${name}`).map((entry) => entry.slice(1));
 
 /** Puts the fakes on window (xterm's stand-ins read them), the page's elements in the document, and a recording window.api. */
 export function installTerminalWorld({ platform = 'linux', results = {} }: { platform?: string; results?: Record<string, unknown> } = {}): void {
@@ -159,10 +272,21 @@ export function installTerminalWorld({ platform = 'linux', results = {} }: { pla
   win.Terminal = FakeTerminal;
   win.FitAddon = { FitAddon: FakeFitAddon };
   win.SearchAddon = { SearchAddon: FakeSearchAddon };
-  win.WebLinksAddon = { WebLinksAddon: class extends FakeAddon { constructor(handler?: unknown, options?: unknown) { super('WebLinksAddon', handler, options); } } };
-  win.UnicodeGraphemesAddon = { UnicodeGraphemesAddon: class extends FakeAddon { constructor() { super('UnicodeGraphemesAddon'); } } };
-  document.body.innerHTML = '<div id="placeholder"></div><span id="grid-viewer-count"></span><div id="terminals"></div>'
-    + '<div class="session-item" data-session-id="s1"></div><div class="session-item active" data-session-id="s2"></div>';
+  win.WebLinksAddon = {
+    WebLinksAddon: class extends FakeAddon {
+      constructor(handler?: unknown, options?: unknown) {
+        super('WebLinksAddon', handler, options);
+      }
+    },
+  };
+  win.UnicodeGraphemesAddon = {
+    UnicodeGraphemesAddon: class extends FakeAddon {
+      constructor() {
+        super('UnicodeGraphemesAddon');
+      }
+    },
+  };
+  document.body.innerHTML = '<div id="placeholder"></div><span id="grid-viewer-count"></span><div id="terminals"></div>' + '<div class="session-item" data-session-id="s1"></div><div class="session-item active" data-session-id="s2"></div>';
   const own: Record<string, unknown> = { platform };
   /** What a call of window.api's method `key` answers (every one is recorded). */
   const call = (key: string, args: unknown[]): unknown => {
@@ -173,7 +297,13 @@ export function installTerminalWorld({ platform = 'linux', results = {} }: { pla
   };
   const read = (key: string): unknown => (key in own ? own[key] : (...args: unknown[]) => call(key, args));
   Reflect.set(win, 'api', new Proxy(own, { get: (_target, key) => (typeof key === 'string' ? read(key) : undefined) }));
-  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 }
 
 /** Takes the world away. */

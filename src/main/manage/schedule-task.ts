@@ -52,7 +52,7 @@ export function createScheduleTask({ projects, refuse, runningSession, settingsF
   }
 
   function checkRoom(): void {
-    const waiting = projects.listSchedules().filter(task => task.every === 'once' && task.enabled && !task.lastRunAt);
+    const waiting = projects.listSchedules().filter((task) => task.every === 'once' && task.enabled && !task.lastRunAt);
     if (waiting.length >= MAX_WAITING) refuse(`${MAX_WAITING} one-time tasks are already waiting. Ask the user to delete some.`);
   }
 

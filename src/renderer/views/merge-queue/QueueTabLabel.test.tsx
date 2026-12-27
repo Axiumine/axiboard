@@ -8,7 +8,13 @@ import { QueueTabLabel } from './QueueTabLabel';
 afterEach(removeQueueApi);
 
 const label = (): string | null => screen.getByTestId('label').textContent;
-const show = (): void => { render(<span data-testid="label"><QueueTabLabel projectId="p1" /></span>); };
+const show = (): void => {
+  render(
+    <span data-testid="label">
+      <QueueTabLabel projectId="p1" />
+    </span>,
+  );
+};
 
 describe('the tab label', () => {
   test('counts what waits for the user, and follows the changes of this project', async () => {

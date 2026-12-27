@@ -27,7 +27,7 @@ function fieldDefault(type: DispatchField['type'], declared: unknown, options: s
 /** One field, from what the file says of the input. */
 function dispatchField(name: string, given: unknown): DispatchField {
   const def = isRecord(given) ? given : {};
-  const type: DispatchField['type'] = INPUT_TYPES.find(known => known === def.type) ?? 'string';
+  const type: DispatchField['type'] = INPUT_TYPES.find((known) => known === def.type) ?? 'string';
   const options: string[] = type === 'choice' && isList(def.options) ? def.options.map(plain) : [];
   return {
     name,
@@ -46,7 +46,7 @@ function dispatchField(name: string, given: unknown): DispatchField {
  */
 function dispatchFields(inputs: unknown): DispatchField[] {
   if (!isRecord(inputs) || isList(inputs)) return [];
-  return Object.keys(inputs).map(name => dispatchField(name, inputs[name]));
+  return Object.keys(inputs).map((name) => dispatchField(name, inputs[name]));
 }
 
 /** What is wrong with a value for its field's type, or null. */
@@ -68,7 +68,7 @@ function fieldProblem(field: DispatchField, value: string): string | null {
 function readInputs(list: DispatchField[], given: Record<string, unknown>): { inputs: Record<string, string>; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   for (const key of Object.keys(given)) {
-    if (!list.some(f => f.name === key)) errors[key] = 'The workflow has no such input';
+    if (!list.some((f) => f.name === key)) errors[key] = 'The workflow has no such input';
   }
   const inputs: Record<string, string> = {};
   for (const field of list) {
@@ -85,9 +85,7 @@ function readInputs(list: DispatchField[], given: Record<string, unknown>): { in
  * The inputs to send for the form's values, every value a string as GitHub
  * takes them: { inputs } or { errors: { name: words }, error }.
  */
-function validateDispatch(fields: DispatchField[], values: Record<string, string | boolean | number>):
-  | { inputs: Record<string, string>; errors?: undefined; error?: undefined }
-  | { errors: Record<string, string>; error: string; inputs?: undefined } {
+function validateDispatch(fields: DispatchField[], values: Record<string, string | boolean | number>): { inputs: Record<string, string>; errors?: undefined; error?: undefined } | { errors: Record<string, string>; error: string; inputs?: undefined } {
   const list: DispatchField[] = Array.isArray(fields) ? fields : [];
   const given: unknown = values;
   const { inputs, errors } = readInputs(list, isRecord(given) ? given : {});

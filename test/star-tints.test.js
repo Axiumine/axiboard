@@ -14,8 +14,14 @@ test('the palette has ten colors, all different', () => {
 test('a pin takes a color no other pinned session has', () => {
   const used = [0, 1, 2, 3, 4, 5, 6, 8, 9];
   // Whatever the draw, the one free color.
-  assert.equal(pickStarTint(used, () => 0), 7);
-  assert.equal(pickStarTint(used, () => 0.999), 7);
+  assert.equal(
+    pickStarTint(used, () => 0),
+    7,
+  );
+  assert.equal(
+    pickStarTint(used, () => 0.999),
+    7,
+  );
 });
 
 test('the first pins are all different', () => {
@@ -26,19 +32,41 @@ test('the first pins are all different', () => {
 
 test('once every color is taken, a pin takes one of the least used', () => {
   const used = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7];
-  assert.equal(pickStarTint(used, () => 0), 8);
-  assert.equal(pickStarTint(used, () => 0.99), 9);
+  assert.equal(
+    pickStarTint(used, () => 0),
+    8,
+  );
+  assert.equal(
+    pickStarTint(used, () => 0.99),
+    9,
+  );
 });
 
 test('the draw is random among the free colors', () => {
-  assert.equal(pickStarTint([], () => 0), 0);
-  assert.equal(pickStarTint([], () => 0.55), 5);
-  assert.equal(pickStarTint([], () => 0.999), 9);
+  assert.equal(
+    pickStarTint([], () => 0),
+    0,
+  );
+  assert.equal(
+    pickStarTint([], () => 0.55),
+    5,
+  );
+  assert.equal(
+    pickStarTint([], () => 0.999),
+    9,
+  );
 });
 
 test('tints outside the palette do not count', () => {
-  assert.equal(pickStarTint([null, undefined, -1, 10, 2.5, 'x', 0], () => 0), 1);
-  assert.equal(pickStarTint(null, () => 0), 0, 'no pins at all');
+  assert.equal(
+    pickStarTint([null, undefined, -1, 10, 2.5, 'x', 0], () => 0),
+    1,
+  );
+  assert.equal(
+    pickStarTint(null, () => 0),
+    0,
+    'no pins at all',
+  );
 });
 
 test('a session shows its own tint', () => {

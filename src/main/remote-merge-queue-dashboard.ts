@@ -58,8 +58,20 @@ function closeDeviceDashboards(device: Device): void {
 }
 
 allow('open-merge-queue-dashboard', [isId, isSize], { run: openDashboard });
-allow('merge-queue-dashboard-input', [isId, isString(4096)], { run: (device: Device, id: string, data: string) => { open.get(device)?.input(id, data); } });
-allow('resize-merge-queue-dashboard', [isId, isSize], { run: (device: Device, id: string, size: unknown) => { open.get(device)?.resize(id, size); } });
-allow('close-merge-queue-dashboard', [isId], { run: (device: Device, id: string) => { open.get(device)?.close(id); } });
+allow('merge-queue-dashboard-input', [isId, isString(4096)], {
+  run: (device: Device, id: string, data: string) => {
+    open.get(device)?.input(id, data);
+  },
+});
+allow('resize-merge-queue-dashboard', [isId, isSize], {
+  run: (device: Device, id: string, size: unknown) => {
+    open.get(device)?.resize(id, size);
+  },
+});
+allow('close-merge-queue-dashboard', [isId], {
+  run: (device: Device, id: string) => {
+    open.get(device)?.close(id);
+  },
+});
 
 export { closeDeviceDashboards };

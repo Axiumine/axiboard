@@ -24,11 +24,21 @@ const listeners = new Set<(counts: NotificationCounts) => void>();
 const settingsListeners = new Set<(change: unknown) => void>();
 
 const item = (id: number, extra: Partial<UserNotification> = {}): UserNotification => ({
-  id, sessionId: `s${id}`, kind: 'finished', title: `Session ${id}`, body: 'Finished and is waiting for you', session: `Session ${id}`, project: 'Shop',
-  count: 1, box: 'unread', createdAt: NOW, lastAt: NOW - id * MINUTE, ...extra,
+  id,
+  sessionId: `s${id}`,
+  kind: 'finished',
+  title: `Session ${id}`,
+  body: 'Finished and is waiting for you',
+  session: `Session ${id}`,
+  project: 'Shop',
+  count: 1,
+  box: 'unread',
+  createdAt: NOW,
+  lastAt: NOW - id * MINUTE,
+  ...extra,
 });
 const counts = (): NotificationCounts => {
-  const of = (box: NotificationBox): number => items.filter(one => one.box === box).length;
+  const of = (box: NotificationBox): number => items.filter((one) => one.box === box).length;
   return { unread: of('unread'), read: of('read'), archived: of('archived') };
 };
 const changed = () => {
@@ -36,27 +46,35 @@ const changed = () => {
   return Promise.resolve({ counts: counts() });
 };
 const put = (picked: (one: UserNotification) => boolean, box: NotificationBox) => {
-  items = items.map(one => (picked(one) ? { ...one, box } : one));
+  items = items.map((one) => (picked(one) ? { ...one, box } : one));
   return changed();
 };
 const drop = (picked: (one: UserNotification) => boolean) => {
-  items = items.filter(one => !picked(one));
+  items = items.filter((one) => !picked(one));
   return changed();
 };
 const api = {
-  getNotifications: vi.fn((box: NotificationBox, before?: { id: number }) => Promise.resolve({
-    items: before ? [item(99, { box })] : items.filter(one => one.box === box), counts: counts(), more: more && !before,
-  })),
-  moveNotifications: vi.fn((ids: number[], to: NotificationBox): Promise<unknown> => put(one => ids.includes(one.id), to)),
-  moveAllNotifications: vi.fn((from: NotificationBox, to: NotificationBox) => put(one => one.box === from, to)),
-  deleteNotifications: vi.fn((ids: number[]) => drop(one => ids.includes(one.id))),
-  deleteAllNotifications: vi.fn((box: NotificationBox) => drop(one => one.box === box)),
-  openNotification: vi.fn((id: number) => put(one => one.id === id, 'read').then(() => ({ opened: !gone }))),
+  getNotifications: vi.fn((box: NotificationBox, before?: { id: number }) =>
+    Promise.resolve({
+      items: before ? [item(99, { box })] : items.filter((one) => one.box === box),
+      counts: counts(),
+      more: more && !before,
+    }),
+  ),
+  moveNotifications: vi.fn((ids: number[], to: NotificationBox): Promise<unknown> => put((one) => ids.includes(one.id), to)),
+  moveAllNotifications: vi.fn((from: NotificationBox, to: NotificationBox) => put((one) => one.box === from, to)),
+  deleteNotifications: vi.fn((ids: number[]) => drop((one) => ids.includes(one.id))),
+  deleteAllNotifications: vi.fn((box: NotificationBox) => drop((one) => one.box === box)),
+  openNotification: vi.fn((id: number) => put((one) => one.id === id, 'read').then(() => ({ opened: !gone }))),
   onNotificationsChanged: (listener: (counts: NotificationCounts) => void) => {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   },
-  onGlobalSettingsChanged: (listener: (change: unknown) => void) => { settingsListeners.add(listener); },
+  onGlobalSettingsChanged: (listener: (change: unknown) => void) => {
+    settingsListeners.add(listener);
+  },
   getSetting: () => Promise.resolve(settings),
   openToolWindow: vi.fn(() => Promise.resolve(true)),
   getWindowOnTop: () => Promise.resolve(false),
@@ -64,13 +82,24 @@ const api = {
 };
 
 const el = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
-const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const button = (name: string): HTMLElement => must([...document.querySelectorAll<HTMLElement>('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name));
-const click = (target: HTMLElement) => act(async () => { target.click(); await Promise.resolve(); });
-const key = (name: string) => act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await Promise.resolve(); });
+const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map((node) => node.textContent);
+const button = (name: string): HTMLElement => must([...document.querySelectorAll<HTMLElement>('button')].find((one) => one.textContent === name || one.getAttribute('aria-label') === name));
+const click = (target: HTMLElement) =>
+  act(async () => {
+    target.click();
+    await Promise.resolve();
+  });
+const key = (name: string) =>
+  act(async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+    await Promise.resolve();
+  });
 
 async function openBubble(): Promise<void> {
-  await act(async () => { startNotifications(); await Promise.resolve(); });
+  await act(async () => {
+    startNotifications();
+    await Promise.resolve();
+  });
   await click(el('#notifications-btn'));
 }
 
@@ -97,19 +126,31 @@ afterEach(async () => {
 
 test('the bell has the number of the unread ones, and follows it', async () => {
   items = [item(1), item(2), item(3, { box: 'read' })];
-  await act(async () => { startNotifications(); await Promise.resolve(); });
+  await act(async () => {
+    startNotifications();
+    await Promise.resolve();
+  });
   expect(el('#notifications-btn').querySelectorAll('svg')).toHaveLength(1);
   expect(tabFigures.get().notifications).toBe('2');
-  await act(async () => { await api.moveNotifications([1, 2], 'read'); });
+  await act(async () => {
+    await api.moveNotifications([1, 2], 'read');
+  });
   expect(tabFigures.get().notifications).toBe('');
 });
 
 test('Settings hides the number, and brings it back', async () => {
   items = [item(1)];
   settings = { notificationsNumber: false };
-  await act(async () => { startNotifications(); await Promise.resolve(); });
+  await act(async () => {
+    startNotifications();
+    await Promise.resolve();
+  });
   expect(tabFigures.get().notifications ?? '').toBe('');
-  const save = (notificationsNumber: boolean) => { act(() => { for (const listener of settingsListeners) listener({ settings: { notificationsNumber } }); }); };
+  const save = (notificationsNumber: boolean) => {
+    act(() => {
+      for (const listener of settingsListeners) listener({ settings: { notificationsNumber } });
+    });
+  };
   save(true);
   expect(tabFigures.get().notifications).toBe('1');
   save(false);
@@ -119,7 +160,10 @@ test('Settings hides the number, and brings it back', async () => {
 test('the bell is set up as the page is parsed, and not where there is no sidebar', async () => {
   installNotifications();
   expect(el('#notifications-btn').childElementCount).toBe(0);
-  await act(async () => { window.dispatchEvent(new Event('DOMContentLoaded')); await Promise.resolve(); });
+  await act(async () => {
+    window.dispatchEvent(new Event('DOMContentLoaded'));
+    await Promise.resolve();
+  });
   expect(el('#notifications-btn').childElementCount).toBe(1);
 
   document.body.innerHTML = '<button id="notifications-btn"></button>';
@@ -127,7 +171,9 @@ test('the bell is set up as the page is parsed, and not where there is no sideba
   startNotifications();
   expect(el('#notifications-btn').childElementCount).toBe(0);
   document.body.innerHTML = '';
-  expect(() => { startNotifications(); }).not.toThrow();
+  expect(() => {
+    startNotifications();
+  }).not.toThrow();
 });
 
 test('the bubble lists the unread ones: what, when, where from, and how many times in the icon', async () => {
@@ -140,8 +186,10 @@ test('the bubble lists the unread ones: what, when, where from, and how many tim
   expect(texts('.notif-body')).toEqual(['Finished and is waiting for you']);
   expect(texts('.notif-about')).toEqual(['Shop', 'Session 2']);
   expect(texts('.notif-icon .tab-figure')).toEqual(['3']);
-  expect([...document.querySelectorAll('.notif-icon')].map(icon => icon.getAttribute('aria-label'))).toEqual(['Finished, 3 times', 'From the agent', 'Finished']);
-  act(() => { vi.advanceTimersByTime(MINUTE); });
+  expect([...document.querySelectorAll('.notif-icon')].map((icon) => icon.getAttribute('aria-label'))).toEqual(['Finished, 3 times', 'From the agent', 'Finished']);
+  act(() => {
+    vi.advanceTimersByTime(MINUTE);
+  });
   expect(texts('.notif-time')).toEqual(['2m ago', '3m ago', '4m ago']);
 });
 
@@ -178,7 +226,7 @@ test('a whole box goes at once, up to the newest in sight; an empty one offers n
   await click(button('Mark all as unread'));
   await click(button('Unread2'));
   await click(button('Archive all'));
-  expect(items.map(one => one.box)).toEqual(['archived', 'archived']);
+  expect(items.map((one) => one.box)).toEqual(['archived', 'archived']);
 });
 
 test('Delete all asks first: Cancel and Escape keep them and the bubble, Continue deletes', async () => {
@@ -234,17 +282,31 @@ test('a slower answer for the box before does not replace the one in sight', asy
   items = [item(1), item(2, { box: 'read' })];
   await openBubble();
   let answer: () => void = () => undefined;
-  api.getNotifications.mockImplementationOnce(() => new Promise((resolve) => { answer = () => { resolve({ items: [item(1)], counts: counts(), more: false }); }; }));
+  api.getNotifications.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        answer = () => {
+          resolve({ items: [item(1)], counts: counts(), more: false });
+        };
+      }),
+  );
   await click(button('Archived0'));
   await click(button('Read1'));
-  await act(async () => { answer(); await Promise.resolve(); });
+  await act(async () => {
+    answer();
+    await Promise.resolve();
+  });
   expect(texts('.notif-title')).toEqual(['Session 2']);
   const asked = api.getNotifications.mock.calls.length;
   await click(button('Read1'));
   expect(api.getNotifications).toHaveBeenCalledTimes(asked);
 });
 
-const press = (target: EventTarget) => act(async () => { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await Promise.resolve(); });
+const press = (target: EventTarget) =>
+  act(async () => {
+    target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await Promise.resolve();
+  });
 
 test('a press outside, Escape, its X and the bell close the bubble; a press in it and other keys do not', async () => {
   const bell = el('#notifications-btn');
@@ -290,7 +352,9 @@ test('it keeps its place in the sidebar when the window changes size', async () 
   const { style } = el('.notif-bubble');
   expect([style.left, style.top, style.width, style.maxHeight, style.getPropertyValue('--tail')]).toEqual(['8px', '55px', '328px', '737px', '197px']);
   bottom = 500;
-  act(() => { window.dispatchEvent(new Event('resize')); });
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
   expect(style.maxHeight).toBe('437px');
 });
 
@@ -305,7 +369,10 @@ test('its window has the same center with a pin, and stays when a session opens'
   installNotificationsWindow();
   items = [item(1), item(2)];
   document.body.innerHTML = '<div id="notifications-window"></div>';
-  await act(async () => { installNotificationsWindow(); await Promise.resolve(); });
+  await act(async () => {
+    installNotificationsWindow();
+    await Promise.resolve();
+  });
   await click(el('#tool-window-pin'));
   expect(api.setWindowOnTop).toHaveBeenCalledWith(true);
   await click(el('.notif-open'));

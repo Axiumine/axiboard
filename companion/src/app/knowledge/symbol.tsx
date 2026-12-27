@@ -27,7 +27,7 @@ export default function KnowledgeSymbolScreen() {
   const go = (name: string) => router.push({ pathname: '/knowledge/symbol', params: { projectId, folder, qn: name } });
   const title = data?.name || qn.split('.').pop() || 'Symbol';
   const lines = data ? data.source.replace(/\n$/, '').split('\n') : [];
-  const first = data?.sourceMode === 'outline' ? null : data?.start ?? 1;
+  const first = data?.sourceMode === 'outline' ? null : (data?.start ?? 1);
 
   return (
     <View style={styles.screen}>
@@ -38,26 +38,47 @@ export default function KnowledgeSymbolScreen() {
         {choices ? (
           <KCard title="Which one?">
             <Text style={[kstyles.help, styles.pad]}>{choices.message}</Text>
-            {choices.suggestions.map((s, i) => <SymbolRow key={`${s.qn}${i}`} item={s} onPress={() => go(s.qn)} />)}
+            {choices.suggestions.map((s, i) => (
+              <SymbolRow key={`${s.qn}${i}`} item={s} onPress={() => go(s.qn)} />
+            ))}
           </KCard>
         ) : null}
         {data ? (
           <>
             <View style={kstyles.bar}>
               {data.label ? <Text style={styles.label}>{data.label}</Text> : null}
-              <Text style={styles.where} numberOfLines={2}>{data.file}{data.start ? `:${data.start}${data.end && data.end !== data.start ? `-${data.end}` : ''}` : ''}</Text>
+              <Text style={styles.where} numberOfLines={2}>
+                {data.file}
+                {data.start ? `:${data.start}${data.end && data.end !== data.start ? `-${data.end}` : ''}` : ''}
+              </Text>
             </View>
             <KCard title={`Called by ${data.callers}`}>
-              {data.callerNames.length ? <View style={styles.names}>{data.callerNames.slice(0, 40).map((n) => <KButton key={n} label={n} onPress={() => go(n)} />)}</View> : <KEmpty>None</KEmpty>}
+              {data.callerNames.length ? (
+                <View style={styles.names}>
+                  {data.callerNames.slice(0, 40).map((n) => (
+                    <KButton key={n} label={n} onPress={() => go(n)} />
+                  ))}
+                </View>
+              ) : (
+                <KEmpty>None</KEmpty>
+              )}
             </KCard>
             <KCard title={`Calls ${data.callees}`}>
-              {data.calleeNames.length ? <View style={styles.names}>{data.calleeNames.slice(0, 40).map((n) => <KButton key={n} label={n} onPress={() => go(n)} />)}</View> : <KEmpty>None</KEmpty>}
+              {data.calleeNames.length ? (
+                <View style={styles.names}>
+                  {data.calleeNames.slice(0, 40).map((n) => (
+                    <KButton key={n} label={n} onPress={() => go(n)} />
+                  ))}
+                </View>
+              ) : (
+                <KEmpty>None</KEmpty>
+              )}
             </KCard>
             <ScrollView horizontal style={styles.code}>
               <View>
                 {lines.map((text, i) => (
                   <Text key={i} style={styles.line}>
-                    {first != null ? <Text style={styles.no}>{String(first + i).padStart(4, ' ')}  </Text> : null}
+                    {first != null ? <Text style={styles.no}>{String(first + i).padStart(4, ' ')} </Text> : null}
                     {text || ' '}
                   </Text>
                 ))}

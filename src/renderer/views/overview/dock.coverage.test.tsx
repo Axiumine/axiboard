@@ -12,9 +12,12 @@ import { splitSession } from '../split/session-split';
 import * as dock from './dock';
 import * as ov from './overview';
 
-const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
 const savedPrefs = (key = 'overview.prefs.v1'): { dock?: unknown } => JSON.parse(localStorage.getItem(key) ?? '{}') as { dock?: unknown };
-const cardIds = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('.ov-cards .ov-card')].map(card => card.dataset.sessionId);
+const cardIds = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('.ov-cards .ov-card')].map((card) => card.dataset.sessionId);
 /** A dock tree with `id` beside the cards. */
 const docked = (id: string): { split: 'row'; ratio: number; a: { session: string }; b: { cards: true } } => ({ split: 'row', ratio: 0.5, a: { session: id }, b: { cards: true } });
 /** The `place` the last split was given: what puts the session it started in the dock. */
@@ -43,7 +46,7 @@ describe('what is docked', () => {
     expect([dock.isOverviewDockId(''), dock.isOverviewDockId(4), dock.isOverviewDockId('S1')]).toEqual([false, false, true]);
   });
 
-  test('a project\'s Cards keep one dock per project', () => {
+  test("a project's Cards keep one dock per project", () => {
     demoSessions(3);
     ov.openSessionOverview({ projectId: 'p1' });
     expect(dock.overviewDockValue()).toBeNull();
@@ -148,7 +151,7 @@ describe('Split on a card', () => {
   });
 });
 
-describe('a docked pane\'s splits', () => {
+describe("a docked pane's splits", () => {
   test('a new session starts beside the pane, in the dock and in focus', async () => {
     demoSessions(2);
     ov.openSessionOverview();
@@ -196,7 +199,7 @@ describe('the menus', () => {
     expect(dock.overviewDockMenuItems(makeSession(1))).toEqual([]);
     expect(dock.overviewDockMenuItems(undefined)).toEqual([]);
     const items = dock.overviewDockMenuItems(makeSession(0));
-    expect(items.map(item => item.label)).toEqual(['Remove from split']);
+    expect(items.map((item) => item.label)).toEqual(['Remove from split']);
     items[0]?.onClick?.();
     expect(dock.isOverviewDocked('S1-0000')).toBe(false);
   });
@@ -205,7 +208,7 @@ describe('the menus', () => {
     demoSessions(2);
     ov.openSessionOverview();
     const items = dock.overviewSplitMenuItems(makeSession(1));
-    expect(items.map(item => item.label)).toEqual(['Split', 'New split session', undefined]);
+    expect(items.map((item) => item.label)).toEqual(['Split', 'New split session', undefined]);
     items[0]?.onClick?.();
     expect(dock.isOverviewDocked('S2-0000')).toBe(true);
     const fresh = dock.overviewSplitMenuItems(makeSession(0));
@@ -222,7 +225,7 @@ describe('the menus', () => {
     ov.openSessionOverview();
     dock.dockInOverview('S1-0000');
     const items = dock.overviewSplitMenuItems(makeSession(0));
-    expect(items.map(item => item.label)).toEqual(['Split', 'Split right', 'Split down', undefined]);
+    expect(items.map((item) => item.label)).toEqual(['Split', 'Split right', 'Split down', undefined]);
     for (const [i, direction] of (['auto', 'right', 'down'] as const).entries()) {
       must(items[i]?.submenu?.[0]).onClick?.();
       await flush();

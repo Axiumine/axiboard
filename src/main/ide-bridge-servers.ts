@@ -21,7 +21,11 @@ function listenWs(port: number): Promise<WebSocketServer> {
     });
     const onError = (err: Error) => {
       wss.off('listening', onListening);
-      try { wss.close(); } catch { /* It never listened. */ }
+      try {
+        wss.close();
+      } catch {
+        /* It never listened. */
+      }
       reject(err);
     };
     const onListening = () => {
@@ -61,18 +65,30 @@ function closeServer({ servers, store }: { servers: ServerList; store: BridgeSto
   if (!handover) for (const callId of [...server.calls.keys()]) answer(server, callId, { result: text('TAB_CLOSED') });
   server.calls.clear();
   if (server.ws) {
-    try { server.ws.terminate(); } catch { /* It is gone already. */ }
+    try {
+      server.ws.terminate();
+    } catch {
+      /* It is gone already. */
+    }
   }
   for (const client of server.wss.clients) {
-    try { client.terminate(); } catch { /* It is gone already. */ }
+    try {
+      client.terminate();
+    } catch {
+      /* It is gone already. */
+    }
   }
-  try { server.wss.close(); } catch { /* It is closed already. */ }
+  try {
+    server.wss.close();
+  } catch {
+    /* It is closed already. */
+  }
   if (!handover) store.removeLock(server);
 }
 
 /** The ports a new server tries: from the base one up, those this bridge does not use; then any. */
 function candidatePorts(servers: ServerList, basePort: unknown): number[] {
-  const used = new Set([...servers.values()].map(s => s.port));
+  const used = new Set([...servers.values()].map((s) => s.port));
   const ports: number[] = [];
   if (typeof basePort === 'number' && Number.isInteger(basePort) && basePort >= 1024 && basePort <= 65535) {
     for (let port = basePort; port < Math.min(65536, basePort + PORT_SPAN); port++) if (!used.has(port)) ports.push(port);
@@ -86,7 +102,11 @@ function writeLockOrClose(store: BridgeStore, server: Server): void {
   try {
     store.writeLock(server);
   } catch (err) {
-    try { server.wss.close(); } catch { /* The first error is the one that counts. */ }
+    try {
+      server.wss.close();
+    } catch {
+      /* The first error is the one that counts. */
+    }
     throw err;
   }
 }
@@ -106,7 +126,9 @@ export function createServers({ cli, store, log }: ServersDeps) {
     return server;
   }
 
-  const save = (): void => { store.save([...servers.values()]); };
+  const save = (): void => {
+    store.save([...servers.values()]);
+  };
 
   /** A server for a new session, with a token of its own. */
   async function add(key: string, folders: string[], basePort: unknown): Promise<Server> {
@@ -132,8 +154,10 @@ export function createServers({ cli, store, log }: ServersDeps) {
     save();
   }
 
-  const close = (server: Server, how: { handover: boolean }): void => { closeServer({ servers, store }, server, how); };
-  const list = (): BridgeServerInfo[] => [...servers.values()].map(s => ({ key: s.key, port: s.port, folders: s.folders, connected: !!s.ws }));
+  const close = (server: Server, how: { handover: boolean }): void => {
+    closeServer({ servers, store }, server, how);
+  };
+  const list = (): BridgeServerInfo[] => [...servers.values()].map((s) => ({ key: s.key, port: s.port, folders: s.folders, connected: !!s.ws }));
 
   return { servers, add, reopen, close, save, list };
 }

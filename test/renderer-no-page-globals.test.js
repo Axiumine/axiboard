@@ -39,7 +39,10 @@ const FORBIDDEN = [
 
 test('no module of the renderer publishes or reads page globals by name (R23g)', () => {
   const files = sources();
-  assert.ok(files.some(file => file.endsWith(path.join('islands', 'index.tsx'))), 'the renderer sources are read');
+  assert.ok(
+    files.some((file) => file.endsWith(path.join('islands', 'index.tsx'))),
+    'the renderer sources are read',
+  );
   const found = [];
   for (const file of files) {
     const text = fs.readFileSync(file, 'utf8');
@@ -51,10 +54,11 @@ test('no module of the renderer publishes or reads page globals by name (R23g)',
 });
 
 /** The vendor libraries and helpers the entries published on window until R23g (app/vendors*.ts, the editor's globals...). */
-const VENDOR_GLOBALS = /\bwindow\.(?:createCodeEditor|createPlanEditor|createReadOnlyViewer|createEditableViewer|createMergeViewer|createUnifiedMergeViewer|cm[A-Z]\w*|CMEditorView|CMEditorState|CMMergeView|marked|JsoncParser|DOMPurify|__axEditorAddons|__axEditorModules|Terminal|FitAddon|WebLinksAddon|SearchAddon|UnicodeGraphemesAddon|WebglAddon|ActionIcons|terminalGpu|NavBack|SessionConfigForm)\b/;
+const VENDOR_GLOBALS =
+  /\bwindow\.(?:createCodeEditor|createPlanEditor|createReadOnlyViewer|createEditableViewer|createMergeViewer|createUnifiedMergeViewer|cm[A-Z]\w*|CMEditorView|CMEditorState|CMMergeView|marked|JsoncParser|DOMPurify|__axEditorAddons|__axEditorModules|Terminal|FitAddon|WebLinksAddon|SearchAddon|UnicodeGraphemesAddon|WebglAddon|ActionIcons|terminalGpu|NavBack|SessionConfigForm)\b/;
 
 /** `text` without its comments (good enough for the check: a string holding // only loses matches). */
-const withoutComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
 
 test('no production module reads or writes the vendors and helpers on window (R23g)', () => {
   const found = [];
@@ -73,13 +77,71 @@ test('no production module reads or writes the vendors and helpers on window (R2
  */
 const WINDOW_KEEPS = new Set(['api', '__ax', 'AppTheme', 'AppThemes', 'AccentColor', 'AppFont', 'AppThemeData']);
 const WINDOW_NATIVE = new Set([
-  'location', 'document', 'getComputedStyle', 'addEventListener', 'removeEventListener', 'dispatchEvent', 'open', 'close', 'focus', 'blur',
-  'matchMedia', 'devicePixelRatio', 'localStorage', 'sessionStorage', 'requestAnimationFrame', 'cancelAnimationFrame',
-  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight',
-  'getSelection', 'navigator', 'confirm', 'alert', 'prompt', 'history', 'scrollTo', 'scrollX', 'scrollY', 'print', 'postMessage',
-  'performance', 'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'requestIdleCallback', 'cancelIdleCallback',
-  'parent', 'top', 'opener', 'CSS', 'Highlight', 'queueMicrotask', 'btoa', 'atob', 'fetch', 'crypto', 'screen', 'visualViewport',
-  'isSecureContext', 'name', 'event', 'window', 'Event', 'Node', 'Element', 'HTMLElement', 'URL', 'Blob', 'FileReader', 'getSelection',
+  'location',
+  'document',
+  'getComputedStyle',
+  'addEventListener',
+  'removeEventListener',
+  'dispatchEvent',
+  'open',
+  'close',
+  'focus',
+  'blur',
+  'matchMedia',
+  'devicePixelRatio',
+  'localStorage',
+  'sessionStorage',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'innerWidth',
+  'innerHeight',
+  'outerWidth',
+  'outerHeight',
+  'getSelection',
+  'navigator',
+  'confirm',
+  'alert',
+  'prompt',
+  'history',
+  'scrollTo',
+  'scrollX',
+  'scrollY',
+  'print',
+  'postMessage',
+  'performance',
+  'ResizeObserver',
+  'IntersectionObserver',
+  'MutationObserver',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'parent',
+  'top',
+  'opener',
+  'CSS',
+  'Highlight',
+  'queueMicrotask',
+  'btoa',
+  'atob',
+  'fetch',
+  'crypto',
+  'screen',
+  'visualViewport',
+  'isSecureContext',
+  'name',
+  'event',
+  'window',
+  'Event',
+  'Node',
+  'Element',
+  'HTMLElement',
+  'URL',
+  'Blob',
+  'FileReader',
+  'getSelection',
 ]);
 
 /**
@@ -91,14 +153,14 @@ const WINDOW_NATIVE = new Set([
 const OWN_WINDOW_FILES = new Set(['theme/paint.ts', 'views/knowledge/lens.tsx', 'views/knowledge/lens-recolor.ts', 'views/sidebar/two-windows.ts']);
 
 /** The production sources of the renderer (not the tests, the scenarios, the goldens and the drivers). */
-const productionSources = () => sources().filter(file => !/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file));
+const productionSources = () => sources().filter((file) => !/\.test\.tsx?$|scenarios\.tsx?$|golden|driver?\.ts$/.test(file));
 
 test('no production module reads a page global off window by name (R23g)', () => {
   const found = [];
   for (const file of productionSources()) {
     if (OWN_WINDOW_FILES.has(path.relative(RENDERER, file).split(path.sep).join('/'))) continue;
     const text = withoutComments(fs.readFileSync(file, 'utf8'));
-    const where = line => `${path.relative(RENDERER, file)}: ${line.trim().slice(0, 100)}`;
+    const where = (line) => `${path.relative(RENDERER, file)}: ${line.trim().slice(0, 100)}`;
     for (const line of text.split('\n')) {
       // window.X / globalThis.X / self.X for an X that is not on the window any more.
       for (const m of line.matchAll(/\b(?:window|globalThis|self)\??\.([A-Za-z_$][\w$]*)/g)) {

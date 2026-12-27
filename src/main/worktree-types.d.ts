@@ -27,7 +27,10 @@ export interface WorktreeDb extends EnvFilesDb, FolderDb {
 }
 
 /** The answer of a projects.js action: an error, or what the action returns. */
-export interface ActionResult { error?: string; [key: string]: unknown }
+export interface ActionResult {
+  error?: string;
+  [key: string]: unknown;
+}
 
 export interface WorktreeProjects {
   realOrResolved(p: string): string;
@@ -79,18 +82,20 @@ export interface GitStatus {
   changed?: string[];
 }
 
-export type GitSnapshot = { git: false } | {
-  git: true;
-  changes: unknown[];
-  branch: string;
-  detached: boolean;
-  head: string;
-  operation: unknown;
-  ahead: number | null;
-  behind: number | null;
-  stats: unknown;
-  commits: unknown[];
-};
+export type GitSnapshot =
+  | { git: false }
+  | {
+      git: true;
+      changes: unknown[];
+      branch: string;
+      detached: boolean;
+      head: string;
+      operation: unknown;
+      ahead: number | null;
+      behind: number | null;
+      stats: unknown;
+      commits: unknown[];
+    };
 
 export interface GitBranches {
   local: Array<{ name: string; head: string; upstream: string }>;
@@ -148,7 +153,6 @@ export interface RepoCandidate {
   nested: boolean;
   commonDir?: string | null;
 }
-
 
 /**
  * The project's repository that path is a worktree of (any of its worktrees

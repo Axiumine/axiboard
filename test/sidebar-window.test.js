@@ -10,8 +10,12 @@ const { backgroundThrottle } = require(srcPaths.file('src/main/app/main-page.ts'
 function emitter() {
   const handlers = new Map();
   return {
-    on(name, fn) { handlers.set(name, [...(handlers.get(name) || []), fn]); },
-    fire(name, ...args) { for (const fn of handlers.get(name) || []) fn(...args); },
+    on(name, fn) {
+      handlers.set(name, [...(handlers.get(name) || []), fn]);
+    },
+    fire(name, ...args) {
+      for (const fn of handlers.get(name) || []) fn(...args);
+    },
   };
 }
 
@@ -21,7 +25,9 @@ function fakeWindow({ onTop = true } = {}) {
   const contents = {
     ...emitter(),
     send: (channel) => sent.push(channel),
-    setWindowOpenHandler(fn) { contents.openHandler = fn; },
+    setWindowOpenHandler(fn) {
+      contents.openHandler = fn;
+    },
     setBackgroundThrottling: (value) => state.calls.push(`throttling:${value}`),
   };
   const win = {
@@ -33,13 +39,24 @@ function fakeWindow({ onTop = true } = {}) {
     isVisible: () => state.visible,
     isMinimized: () => state.minimized,
     isAlwaysOnTop: () => state.onTop,
-    setAlwaysOnTop(value) { state.onTop = value; },
+    setAlwaysOnTop(value) {
+      state.onTop = value;
+    },
     removeMenu: () => state.calls.push('removeMenu'),
     getBounds: () => ({ x: 10, y: 20, width: 1400, height: 900 }),
-    hide() { state.visible = false; state.calls.push('hide'); },
-    showInactive() { state.visible = true; state.calls.push('showInactive'); },
+    hide() {
+      state.visible = false;
+      state.calls.push('hide');
+    },
+    showInactive() {
+      state.visible = true;
+      state.calls.push('showInactive');
+    },
     moveTop: () => state.calls.push('moveTop'),
-    destroy() { state.destroyed = true; win.fire('closed'); },
+    destroy() {
+      state.destroyed = true;
+      win.fire('closed');
+    },
   };
   return win;
 }
@@ -72,9 +89,14 @@ function setup({ quitting = false, saved = {} } = {}) {
   return { sidebar, main, log, flags, open };
 }
 
-const closeEvent = () => ({ prevented: false, preventDefault() { this.prevented = true; } });
+const closeEvent = () => ({
+  prevented: false,
+  preventDefault() {
+    this.prevented = true;
+  },
+});
 
-test('only the sidebar\'s own blank window may open', () => {
+test("only the sidebar's own blank window may open", () => {
   const { sidebar, open } = setup();
   assert.equal(sidebar.openHandler({ url: 'https://example.com/', frameName: FRAME_NAME }), null);
   assert.equal(sidebar.openHandler({ url: 'about:blank', frameName: 'other' }), null);
@@ -161,7 +183,7 @@ test('hidden with the main window, but not minimised with it', () => {
   assert.equal(win.state.visible, true);
 });
 
-test('only the main window\'s page may drive it', () => {
+test("only the main window's page may drive it", () => {
   const { sidebar, main, open, log } = setup();
   const handlers = new Map();
   sidebar.register({ handle: (channel, fn) => handlers.set(channel, fn) });

@@ -24,15 +24,19 @@ let release: (() => void) | null = null;
  */
 export function registerKeepAliveWork(work: () => () => void): void {
   if (!native) return;
-  AppRegistry.registerHeadlessTask('AxiboardKeepAlive', () => () => new Promise<void>((resolve) => {
-    release?.();
-    const stop = work();
-    release = () => {
-      release = null;
-      stop();
-      resolve();
-    };
-  }));
+  AppRegistry.registerHeadlessTask(
+    'AxiboardKeepAlive',
+    () => () =>
+      new Promise<void>((resolve) => {
+        release?.();
+        const stop = work();
+        release = () => {
+          release = null;
+          stop();
+          resolve();
+        };
+      }),
+  );
 }
 
 /** Starts the service with `text` on its notification; false when Android refuses (from the background). */

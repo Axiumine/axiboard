@@ -26,13 +26,16 @@ const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
 const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy files (removed by R9 phase B) there is nothing to capture: the goldens stay as committed.
-const skip = golden.missingDeps() || LEGACY_SCRIPTS.some(file => !fs.existsSync(legacyOrClassic(legacyDir, file)));
+const skip = golden.missingDeps() || LEGACY_SCRIPTS.some((file) => !fs.existsSync(legacyOrClassic(legacyDir, file)));
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`knowledge tab legacy golden: ${name}`, { skip }, async () => {
     const answers = createAnswers();
     const legacy = await golden.loadLegacy({
-      html: pageHtml(LEGACY_SCRIPTS), results: results(answers), time: TIME, beforeScripts,
+      html: pageHtml(LEGACY_SCRIPTS),
+      results: results(answers),
+      time: TIME,
+      beforeScripts,
     });
     const { driver, steps } = createDriver(legacy, scenario.variant ?? 'full', answers);
     await scenario.run(driver);

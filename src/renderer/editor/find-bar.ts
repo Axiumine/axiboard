@@ -94,8 +94,11 @@ export function step(s: BarState, direction: number) {
 /** The first match at or after `pos` (round the end), as the bar shows when it opens or the query changes. */
 export function goToFrom(s: BarState, pos: number) {
   const list = s.target.matches();
-  if (!list.length) { s.countEl.textContent = countText(s, list); return; }
-  const idx = list.findIndex(m => m.from >= pos);
+  if (!list.length) {
+    s.countEl.textContent = countText(s, list);
+    return;
+  }
+  const idx = list.findIndex((m) => m.from >= pos);
   goTo(s, idx < 0 ? 0 : idx);
 }
 
@@ -109,7 +112,10 @@ export function replaceOne(s: BarState) {
   if (!list.length) return;
   const current = s.target.activeIndex(list);
   // The first press selects the match, as VS Code does when the cursor is elsewhere.
-  if (current < 0) { goToFrom(s, s.target.selection().from); return; }
+  if (current < 0) {
+    goToFrom(s, s.target.selection().from);
+    return;
+  }
   const match = present(list[current], 'current match');
   const insert = replacementFor(s, match, s.target.text());
   s.target.replace({ from: match.from, to: match.to, insert }, 'input.replace');
@@ -123,7 +129,7 @@ export function replaceAll(s: BarState) {
   const list = s.target.matches();
   if (!list.length) return;
   const text = s.target.text();
-  const changes = list.map(m => ({ from: m.from, to: m.to, insert: replacementFor(s, m, text) }));
+  const changes = list.map((m) => ({ from: m.from, to: m.to, insert: replacementFor(s, m, text) }));
   s.target.replace(changes, 'input.replace.all');
   pushHistory('find', s.input.value);
   pushHistory('replace', s.replaceInput.value);
@@ -203,7 +209,10 @@ export function close(s: BarState, { focus = true }: { focus?: boolean } = {}) {
 
 /** Next or previous match from the editor's keys: the bar opens again with what was last searched. */
 export function findNext(s: BarState, direction: number) {
-  if (!s.input.value) { open(s); return; }
+  if (!s.input.value) {
+    open(s);
+    return;
+  }
   if (!isOpen(s)) open(s, { seed: false, reveal: false, focus: false });
   step(s, direction);
 }

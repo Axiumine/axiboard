@@ -23,8 +23,7 @@ export function chooseTerminalFile(event: LinkEvent | undefined, choices: FileTa
   const position = { x: event?.clientX || 20, y: event?.clientY || 20 };
   const menu = showContextMenu([
     { head: 'Open which file?' },
-    // The main process labels every choice.
-    ...choices.map(choice => ({ label: choice.label as string, hint: formatTarget(choice), onClick: () => open(choice) })),
+    ...choices.map(choice => ({ label: choice.label ?? '', hint: formatTarget(choice), onClick: () => open(choice) })),
   ], position);
   menu.classList.add('terminal-file-choices');
   makeRowsButtons(menu, choices);

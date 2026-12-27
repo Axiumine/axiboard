@@ -68,9 +68,9 @@ export function terminalBufferText(buffer: HistoryBuffer | null | undefined, max
 }
 
 /** Grey restored text followed by an explicit reset, so live output is normal. */
-export function restoredTerminalHistoryAnsi(text: unknown): string {
+export function restoredTerminalHistoryAnsi(text: string | number | null | undefined): string {
   if (!text) return '';
-  const safe = (text as string | number).toString().replaceAll('\x1b', '').replace(/\r?\n/g, '\r\n');
+  const safe = String(text).replaceAll('\x1b', '').replace(/\r?\n/g, '\r\n');
   return `\x1b[90m${safe}\x1b[0m\r\n\x1b[2;90m── restored terminal history ──\x1b[0m\r\n`;
 }
 

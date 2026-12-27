@@ -3972,6 +3972,11 @@
       "count": 1
     }
   },
+  "src/renderer/views/actions/tab/ActionsTab.tsx": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
   "src/renderer/views/actions/tab/controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

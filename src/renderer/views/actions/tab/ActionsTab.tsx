@@ -125,7 +125,7 @@ function NoticeLine({ notice, onDismiss }: Readonly<{ notice: Notice; onDismiss:
 }
 
 function RemoteSelect({ controller, repoPath, data }: Readonly<{ controller: ActionsTabController; repoPath: string; data: RepoData }>): React.ReactElement | null {
-  const remotes = data.remotes;
+  const remotes = data.remotes || [];
   const remoteCurrent = data.remote || remotes[0]?.name;
   if (remotes.length < 2) return null;
   const changeRemote = (value: string) => {

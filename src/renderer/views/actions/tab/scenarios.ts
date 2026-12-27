@@ -212,118 +212,141 @@ const pick = (view: Env, label: string) => view.run(() => {
   item.onClick();
 });
 
+async function driveError(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="retry"]');
+  out.retried = shot(view);
+}
+
+async function driveTypical1(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('#act-side-toggle');
+  out.sideOpen = shot(view);
+  await view.click('[data-act="run-menu"][data-id="9001"]');
+  out.runMenu = shot(view);
+  await view.click('[data-act="nav-workflow"][data-id="11"]');
+  out.workflowCi = shot(view);
+  await view.click('[data-act="workflow-menu"]');
+  out.workflowMenu = shot(view);
+  await view.input('#act-query', 'is:failure');
+  await view.keydown('#act-query', 'Enter');
+  out.filtered = shot(view);
+  await view.click('[data-act="clear-filter"]');
+  out.cleared = shot(view);
+  await view.click('[data-act="page-next"]');
+  out.page2 = shot(view);
+  await view.click('[data-act="page-prev"]');
+  await view.click('[data-act="nav-workflow"][data-id="12"]');
+  out.workflowNightly = shot(view);
+}
+
+async function driveTypical2(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="enable"]');
+  out.enabled = shot(view);
+  await view.click('.wt-notice-close');
+  out.noticeClosed = shot(view);
+  await view.tick(3000);
+  out.afterChange = shot(view);
+  await view.click('[data-act="view-workflow-file"]');
+  out.file = shot(view);
+  await view.click('[data-act="back"]');
+  out.back = shot(view);
+  await view.click('[data-act="nav-all"]');
+  await view.input('#act-query', 'widget');
+  await view.keydown('#act-query', 'Enter');
+  out.textFilter = shot(view);
+  await view.keydown('#act-query', 'Escape');
+  out.escaped = shot(view);
+  await view.click('#act-refresh');
+  out.refreshed = shot(view);
+  await view.tick(30000);
+  out.polled = shot(view);
+  await view.tick(60000);
+  out.polledAgain = shot(view);
+}
+
+async function driveDialogs1(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="nav-workflow"][data-id="11"]');
+  out.workflow = shotDialogs(view);
+  await view.click('[data-act="dispatch"]');
+  out.dispatchDialog = shotDialogs(view);
+  await view.input('#act-in-note', 'hi');
+  await view.change('#act-in-level', 'debug');
+  await view.click('.gg-dialog-primary');
+  out.dispatched = shotDialogs(view);
+  await view.click('[data-act="workflow-menu"]');
+  await pick(view, 'Create status badge');
+  out.badgeDialog = shotDialogs(view);
+  await view.input('#act-badge-branch', 'dev');
+  await view.change('#act-badge-event', 'push');
+  out.badgeEdited = shotDialogs(view);
+  await view.click('.gg-dialog-primary');
+  out.badgeCopied = shotDialogs(view);
+}
+
+async function driveDialogs2(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="run-menu"][data-id="9001"]');
+  await pick(view, 'Re-run failed jobs');
+  out.rerunDialog = shotDialogs(view);
+  await view.click('#act-debug');
+  await view.click('.gg-dialog-primary');
+  out.rerunDone = shotDialogs(view);
+  await view.click('[data-act="run-menu"][data-id="9002"]');
+  await pick(view, 'Cancel run');
+  out.cancelDialog = shotDialogs(view);
+  await view.click('.gg-dialog-cancel');
+  out.cancelled = shotDialogs(view);
+  await view.click('[data-act="run-menu"][data-id="9000"]');
+  await pick(view, 'Delete workflow run');
+  await view.click('.gg-dialog-primary');
+  out.deleteFailed = shotDialogs(view);
+  await view.click('.gg-dialog-cancel');
+  await view.click('[data-act="workflow-menu"]');
+  await pick(view, 'Disable workflow');
+  await view.click('.gg-dialog-primary');
+  out.disabled = shotDialogs(view);
+  await view.tick(3000);
+  out.afterChange = shotDialogs(view);
+  await view.click('[data-act="filter-menu"][data-key="event"]');
+  out.eventMenu = shotDialogs(view);
+  await view.click('.act-menu-option[data-value="push"]');
+  out.eventChosen = shotDialogs(view);
+  await view.click('[data-act="filter-menu"][data-key="branch"]');
+  out.branchMenu = shotDialogs(view);
+  await view.input('.act-menu-filter', 'feat');
+  await view.tick(300);
+  out.branchTyped = shotDialogs(view);
+  await view.keydown('.act-menu-filter', 'Enter');
+  out.branchChosen = shotDialogs(view);
+}
+
+async function driveMany(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="nav-more"]');
+  out.showMore = shot(view);
+  await view.click('[data-act="nav-workflow"][data-id="140"]');
+  out.workflowReadOnly = shot(view);
+}
+
+async function driveMulti(view: Env, out: Record<string, unknown>): Promise<void> {
+  await view.click('.gg-repo-name[data-index="1"]');
+  out.second = shot(view);
+  await view.click('[data-act="retry"]');
+  out.retried = shot(view);
+  await view.click('.gg-repo-name[data-index="0"]');
+  out.first = shot(view);
+}
+
+/** The steps of each scenario, in order. */
+const DRIVES: readonly [string, (view: Env, out: Record<string, unknown>) => Promise<void>][] = [
+  ['error', driveError],
+  ['typical', driveTypical1],
+  ['typical', driveTypical2],
+  ['dialogs', driveDialogs1],
+  ['dialogs', driveDialogs2],
+  ['many', driveMany],
+  ['multi', driveMulti],
+];
+
 export async function drive(view: Env, name: string) {
   const out: Record<string, unknown> = { loaded: shot(view) };
-  if (name === 'error') {
-    await view.click('[data-act="retry"]');
-    out.retried = shot(view);
-  }
-  if (name === 'typical') {
-    await view.click('#act-side-toggle');
-    out.sideOpen = shot(view);
-    await view.click('[data-act="run-menu"][data-id="9001"]');
-    out.runMenu = shot(view);
-    await view.click('[data-act="nav-workflow"][data-id="11"]');
-    out.workflowCi = shot(view);
-    await view.click('[data-act="workflow-menu"]');
-    out.workflowMenu = shot(view);
-    await view.input('#act-query', 'is:failure');
-    await view.keydown('#act-query', 'Enter');
-    out.filtered = shot(view);
-    await view.click('[data-act="clear-filter"]');
-    out.cleared = shot(view);
-    await view.click('[data-act="page-next"]');
-    out.page2 = shot(view);
-    await view.click('[data-act="page-prev"]');
-    await view.click('[data-act="nav-workflow"][data-id="12"]');
-    out.workflowNightly = shot(view);
-    await view.click('[data-act="enable"]');
-    out.enabled = shot(view);
-    await view.click('.wt-notice-close');
-    out.noticeClosed = shot(view);
-    await view.tick(3000);
-    out.afterChange = shot(view);
-    await view.click('[data-act="view-workflow-file"]');
-    out.file = shot(view);
-    await view.click('[data-act="back"]');
-    out.back = shot(view);
-    await view.click('[data-act="nav-all"]');
-    await view.input('#act-query', 'widget');
-    await view.keydown('#act-query', 'Enter');
-    out.textFilter = shot(view);
-    await view.keydown('#act-query', 'Escape');
-    out.escaped = shot(view);
-    await view.click('#act-refresh');
-    out.refreshed = shot(view);
-    await view.tick(30000);
-    out.polled = shot(view);
-    await view.tick(60000);
-    out.polledAgain = shot(view);
-  }
-  if (name === 'dialogs') {
-    await view.click('[data-act="nav-workflow"][data-id="11"]');
-    out.workflow = shotDialogs(view);
-    await view.click('[data-act="dispatch"]');
-    out.dispatchDialog = shotDialogs(view);
-    await view.input('#act-in-note', 'hi');
-    await view.change('#act-in-level', 'debug');
-    await view.click('.gg-dialog-primary');
-    out.dispatched = shotDialogs(view);
-    await view.click('[data-act="workflow-menu"]');
-    await pick(view, 'Create status badge');
-    out.badgeDialog = shotDialogs(view);
-    await view.input('#act-badge-branch', 'dev');
-    await view.change('#act-badge-event', 'push');
-    out.badgeEdited = shotDialogs(view);
-    await view.click('.gg-dialog-primary');
-    out.badgeCopied = shotDialogs(view);
-    await view.click('[data-act="run-menu"][data-id="9001"]');
-    await pick(view, 'Re-run failed jobs');
-    out.rerunDialog = shotDialogs(view);
-    await view.click('#act-debug');
-    await view.click('.gg-dialog-primary');
-    out.rerunDone = shotDialogs(view);
-    await view.click('[data-act="run-menu"][data-id="9002"]');
-    await pick(view, 'Cancel run');
-    out.cancelDialog = shotDialogs(view);
-    await view.click('.gg-dialog-cancel');
-    out.cancelled = shotDialogs(view);
-    await view.click('[data-act="run-menu"][data-id="9000"]');
-    await pick(view, 'Delete workflow run');
-    await view.click('.gg-dialog-primary');
-    out.deleteFailed = shotDialogs(view);
-    await view.click('.gg-dialog-cancel');
-    await view.click('[data-act="workflow-menu"]');
-    await pick(view, 'Disable workflow');
-    await view.click('.gg-dialog-primary');
-    out.disabled = shotDialogs(view);
-    await view.tick(3000);
-    out.afterChange = shotDialogs(view);
-    await view.click('[data-act="filter-menu"][data-key="event"]');
-    out.eventMenu = shotDialogs(view);
-    await view.click('.act-menu-option[data-value="push"]');
-    out.eventChosen = shotDialogs(view);
-    await view.click('[data-act="filter-menu"][data-key="branch"]');
-    out.branchMenu = shotDialogs(view);
-    await view.input('.act-menu-filter', 'feat');
-    await view.tick(300);
-    out.branchTyped = shotDialogs(view);
-    await view.keydown('.act-menu-filter', 'Enter');
-    out.branchChosen = shotDialogs(view);
-  }
-  if (name === 'many') {
-    await view.click('[data-act="nav-more"]');
-    out.showMore = shot(view);
-    await view.click('[data-act="nav-workflow"][data-id="140"]');
-    out.workflowReadOnly = shot(view);
-  }
-  if (name === 'multi') {
-    await view.click('.gg-repo-name[data-index="1"]');
-    out.second = shot(view);
-    await view.click('[data-act="retry"]');
-    out.retried = shot(view);
-    await view.click('.gg-repo-name[data-index="0"]');
-    out.first = shot(view);
-  }
+  for (const [scenario, steps] of DRIVES) if (scenario === name) await steps(view, out);
   return out;
 }

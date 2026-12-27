@@ -11,7 +11,7 @@
 // injectPendingIntoTree, dedupTree and treeTaskPaths are the project trees'
 // (views/projects/project-trees.ts); openRawTerminalSession is the launch
 // dialogs' (its chain, which a session window wraps).
-import type { AppProject, AppProjectTree, AppSession } from './state';
+import type { AppProject, AppProjectTree, AppSession, PendingSession } from './state';
 import { app, el, inFolder, openSessions, pendingSessions, sessionMap } from './state';
 import { persistTerminalSession, persistedTerminalSessions } from '../../terminal/terminal-manager';
 import { encodeProjectPath } from '../../ui/utils';
@@ -89,13 +89,71 @@ export async function restorePersistedTerminalProcesses(): Promise<void> {
   }
 }
 
+function showLoading(): void {
+  el('loadingStatus').textContent = 'Loading\u2026';
+  el('loadingStatus').className = 'active';
+  el('loadingStatus').style.display = '';
+}
+
+/** A session still pending is put back in the cached data, in its project or in a synthetic one. */
+function reinjectPending(sid: string, pending: PendingSession): void {
+  for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
+    let proj = projList.find(p => p.projectPath === pending.projectPath);
+    if (!proj) {
+      // Project not in list (no other sessions) — create a synthetic entry
+      proj = { folder: pending.folder, projectPath: pending.projectPath, sessions: [] };
+      projList.unshift(proj);
+    }
+    if (!proj.sessions.some(s => s.sessionId === sid)) {
+      proj.sessions.unshift(pending.session);
+    }
+  }
+  injectPendingIntoTree(pending.session);
+}
+
+/** Pending sessions that now have real data are pending no more; the others are injected again. */
+function reconcilePending(allProjects: AppProject[]): void {
+  for (const [sid, pending] of [...pendingSessions]) {
+    const realExists = allProjects.some(p => p.sessions.some(s => s.sessionId === sid));
+    if (realExists) pendingSessions.delete(sid);
+    else reinjectPending(sid, pending);
+  }
+}
+
+/** The session object already injected by the backend. */
+function cachedSession(sessionId: string): AppSession | undefined {
+  for (const proj of app.cachedAllProjects) {
+    const session = proj.sessions.find(s => s.sessionId === sessionId);
+    if (session) return session;
+  }
+  return undefined;
+}
+
+/** Track active plain terminals in pendingSessions/sessionMap (data now comes from backend). */
+async function adoptActiveTerminals(): Promise<void> {
+  try {
+    const activeTerminals = await window.api.getActiveTerminals();
+    for (const { sessionId, projectPath, projectId, trackId } of activeTerminals) {
+      if (pendingSessions.has(sessionId)) continue; // already tracked
+      const folder = encodeProjectPath(projectPath);
+      const session = cachedSession(sessionId);
+      if (!session) continue;
+      // An attached folder can sit outside the project's root, so cwd alone is
+      // not enough to restore where this ephemeral terminal belongs.
+      if (projectId) session.projectId = projectId;
+      if (trackId) session.trackId = trackId;
+      // Also adopts terminals that were already running when this persistence
+      // feature was introduced; the next restart should retain them too.
+      persistTerminalSession(session);
+      pendingSessions.set(sessionId, { session, projectPath, folder });
+      sessionMap().set(sessionId, session);
+    }
+  } catch {}
+}
+
 export async function loadProjects({ resort = false, reason = 'project' }: { resort?: boolean; reason?: string } = {}): Promise<void> {
   const wasEmpty = app.cachedProjects.length === 0;
-  if (wasEmpty) {
-    el('loadingStatus').textContent = 'Loading\u2026';
-    el('loadingStatus').className = 'active';
-    el('loadingStatus').style.display = '';
-  }
+  if (wasEmpty) showLoading();
   const [defaultProjects, allProjects, tree, treeAll] = await Promise.all([
     window.api.getProjects(false),
     window.api.getProjects(true),
@@ -116,51 +174,8 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
   dedupTree(app.cachedProjectTreeAll);
 
   // Reconcile pending sessions: remove ones that now have real data
-  for (const [sid, pending] of [...pendingSessions]) {
-    const realExists = allProjects.some(p => p.sessions.some(s => s.sessionId === sid));
-    if (realExists) {
-      pendingSessions.delete(sid);
-    } else {
-      // Still pending — re-inject into cached data
-      for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-        let proj = projList.find(p => p.projectPath === pending.projectPath);
-        if (!proj) {
-          // Project not in list (no other sessions) — create a synthetic entry
-          proj = { folder: pending.folder, projectPath: pending.projectPath, sessions: [] };
-          projList.unshift(proj);
-        }
-        if (!proj.sessions.some(s => s.sessionId === sid)) {
-          proj.sessions.unshift(pending.session);
-        }
-      }
-      injectPendingIntoTree(pending.session);
-    }
-  }
-
-  // Track active plain terminals in pendingSessions/sessionMap (data now comes from backend)
-  try {
-    const activeTerminals = await window.api.getActiveTerminals();
-    for (const { sessionId, projectPath, projectId, trackId } of activeTerminals) {
-      if (pendingSessions.has(sessionId)) continue; // already tracked
-      const folder = encodeProjectPath(projectPath);
-      // Find the session object already injected by the backend
-      let session: AppSession | undefined;
-      for (const proj of app.cachedAllProjects) {
-        session = proj.sessions.find(s => s.sessionId === sessionId);
-        if (session) break;
-      }
-      if (!session) continue;
-      // An attached folder can sit outside the project's root, so cwd alone is
-      // not enough to restore where this ephemeral terminal belongs.
-      if (projectId) session.projectId = projectId;
-      if (trackId) session.trackId = trackId;
-      // Also adopts terminals that were already running when this persistence
-      // feature was introduced; the next restart should retain them too.
-      persistTerminalSession(session);
-      pendingSessions.set(sessionId, { session, projectPath, folder });
-      sessionMap().set(sessionId, session);
-    }
-  } catch {}
+  reconcilePending(allProjects);
+  await adoptActiveTerminals();
 
   // A full app exit kills raw PTYs, so the main-process active list is empty on
   // the next launch. Their durable descriptors still put them back in the same

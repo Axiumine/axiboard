@@ -81,71 +81,86 @@ function shot(view: WiredEnv) {
   };
 }
 
+async function driveFlow1(view: WiredEnv, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="open-run"][data-id="9001"]');
+  out.run = shot(view);
+  await view.click('#act-side [data-act="run-tab"][data-tab="usage"]');
+  out.usage = shot(view);
+  await view.click('#act-side [data-act="run-tab"][data-tab="workflow"]');
+  out.workflowFile = shot(view);
+  await view.click('#act-side [data-act="run-tab"][data-tab="summary"]');
+  out.summary = shot(view);
+  await view.click('#act-main [data-act="run-more"]');
+  out.runMore = shot(view);
+  await view.click('#act-side [data-act="open-job"][data-id="7"]');
+  out.job = shot(view);
+  await view.click('#act-main [data-act="step-toggle"][data-step="1"]');
+  out.stepOpened = shot(view);
+  await view.click('#act-main [data-act="job-more"]');
+  out.jobMore = shot(view);
+  await view.click('#act-main [data-act="rerun-job"]');
+  out.rerunDialog = shot(view);
+  await view.click('.gg-dialog-cancel');
+  out.rerunCancelled = shot(view);
+}
+
+async function driveFlow2(view: WiredEnv, out: Record<string, unknown>): Promise<void> {
+  await view.click('#act-main [data-act="back"]');
+  out.backToRun = shot(view);
+  await view.click('#act-side [data-act="back"]');
+  out.backToList = shot(view);
+  await view.tick(30000);
+  out.polled = shot(view);
+  await view.click('[data-act="nav-caches"]');
+  out.caches = shot(view);
+  await view.click('[data-act="nav-runners"]');
+  out.runners = shot(view);
+  await view.click('[data-act="nav-deployments"]');
+  out.deployments = shot(view);
+  await view.click('[data-act="deploy-log"]');
+  out.deployLog = shot(view);
+  await view.click('#act-main [data-act="back"]');
+  out.backToDeployments = shot(view);
+  await view.click('#act-refresh');
+  out.refreshed = shot(view);
+}
+
+async function driveActive(view: WiredEnv, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="open-run"][data-id="9002"]');
+  out.run = shot(view);
+  await view.tick(60000);
+  out.polled = shot(view);
+  await view.click('#act-side [data-act="run-tab"][data-tab="usage"]');
+  await view.tick(60000);
+  out.polledUsage = shot(view);
+  await view.click('#act-main [data-act="cancel-run"]');
+  out.cancelDialog = shot(view);
+  await view.tick(60000);
+  out.heldByDialog = shot(view);
+  await view.click('.gg-dialog-cancel');
+  await view.tick(60000);
+  out.pollingAgain = shot(view);
+}
+
+async function driveError(view: WiredEnv, out: Record<string, unknown>): Promise<void> {
+  await view.click('[data-act="open-run"][data-id="9001"]');
+  out.run = shot(view);
+  await view.click('#act-main [data-act="retry"]');
+  out.retried = shot(view);
+  await view.click('#act-side [data-act="back"]');
+  out.back = shot(view);
+}
+
+/** The steps of each scenario, in order. */
+const DRIVES: readonly [string, (view: WiredEnv, out: Record<string, unknown>) => Promise<void>][] = [
+  ['flow', driveFlow1],
+  ['flow', driveFlow2],
+  ['active', driveActive],
+  ['error', driveError],
+];
+
 export async function drive(view: WiredEnv, name: string) {
   const out: Record<string, unknown> = { loaded: shot(view) };
-  if (name === 'flow') {
-    await view.click('[data-act="open-run"][data-id="9001"]');
-    out.run = shot(view);
-    await view.click('#act-side [data-act="run-tab"][data-tab="usage"]');
-    out.usage = shot(view);
-    await view.click('#act-side [data-act="run-tab"][data-tab="workflow"]');
-    out.workflowFile = shot(view);
-    await view.click('#act-side [data-act="run-tab"][data-tab="summary"]');
-    out.summary = shot(view);
-    await view.click('#act-main [data-act="run-more"]');
-    out.runMore = shot(view);
-    await view.click('#act-side [data-act="open-job"][data-id="7"]');
-    out.job = shot(view);
-    await view.click('#act-main [data-act="step-toggle"][data-step="1"]');
-    out.stepOpened = shot(view);
-    await view.click('#act-main [data-act="job-more"]');
-    out.jobMore = shot(view);
-    await view.click('#act-main [data-act="rerun-job"]');
-    out.rerunDialog = shot(view);
-    await view.click('.gg-dialog-cancel');
-    out.rerunCancelled = shot(view);
-    await view.click('#act-main [data-act="back"]');
-    out.backToRun = shot(view);
-    await view.click('#act-side [data-act="back"]');
-    out.backToList = shot(view);
-    await view.tick(30000);
-    out.polled = shot(view);
-    await view.click('[data-act="nav-caches"]');
-    out.caches = shot(view);
-    await view.click('[data-act="nav-runners"]');
-    out.runners = shot(view);
-    await view.click('[data-act="nav-deployments"]');
-    out.deployments = shot(view);
-    await view.click('[data-act="deploy-log"]');
-    out.deployLog = shot(view);
-    await view.click('#act-main [data-act="back"]');
-    out.backToDeployments = shot(view);
-    await view.click('#act-refresh');
-    out.refreshed = shot(view);
-  }
-  if (name === 'active') {
-    await view.click('[data-act="open-run"][data-id="9002"]');
-    out.run = shot(view);
-    await view.tick(60000);
-    out.polled = shot(view);
-    await view.click('#act-side [data-act="run-tab"][data-tab="usage"]');
-    await view.tick(60000);
-    out.polledUsage = shot(view);
-    await view.click('#act-main [data-act="cancel-run"]');
-    out.cancelDialog = shot(view);
-    await view.tick(60000);
-    out.heldByDialog = shot(view);
-    await view.click('.gg-dialog-cancel');
-    await view.tick(60000);
-    out.pollingAgain = shot(view);
-  }
-  if (name === 'error') {
-    await view.click('[data-act="open-run"][data-id="9001"]');
-    out.run = shot(view);
-    await view.click('#act-main [data-act="retry"]');
-    out.retried = shot(view);
-    await view.click('#act-side [data-act="back"]');
-    out.back = shot(view);
-  }
+  for (const [scenario, steps] of DRIVES) if (scenario === name) await steps(view, out);
   return out;
 }

@@ -21,6 +21,9 @@ function childEnv() {
   /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   for (const name of ['NODE_TEST_CONTEXT', 'NODE_OPTIONS', 'TSX_TSCONFIG_PATH']) delete env[name];
+  // The scenarios start the app and never quit it: testing/hang-guard.cjs ends the file once all of its tests are done.
+  env.AXIBOARD_TEST_LEFT_OPEN = 'expected';
+  env.AXIBOARD_TEST_GRACE_MS = '5000';
   return env;
 }
 
@@ -49,7 +52,9 @@ function runScenarios(file) {
   const coverage = process.env.NODE_V8_COVERAGE;
   const own = coverage ? fs.mkdtempSync(path.join(os.tmpdir(), 'main-process-v8-')) : null;
   if (own) env.NODE_V8_COVERAGE = own;
-  const result = spawnSync(electronBin, ['--test', '--test-force-exit', path.join(__dirname, file)], {
+  // Never --test-force-exit: it ends a file before all of its tests have run, and says nothing of those it left out.
+  const flags = ['--test', '--test-timeout=120000', `--require=${path.join(__dirname, '..', 'hang-guard.cjs')}`];
+  const result = spawnSync(electronBin, [...flags, path.join(__dirname, file)], {
     cwd: path.join(__dirname, '..', '..'),
     env,
     encoding: 'utf8',

@@ -28,7 +28,9 @@ const workflows = (canWrite: boolean) => ok({
   workflows: [{ id: 11, name: 'CI', path: '.github/workflows/ci.yml', state: 'active' }, { id: 12, name: 'Deploy', path: '.github/workflows/deploy.yml', state: 'active' }],
 });
 
-const job = (id: number, name: string, status: string, conclusion: string | null, startAgo: number | null, endAgo: number | null, extra: Record<string, unknown> = {}) => ({
+interface JobState { status: string; conclusion: string | null; startAgo: number | null; endAgo: number | null }
+
+const job = (id: number, name: string, { status, conclusion, startAgo, endAgo }: JobState, extra: Record<string, unknown> = {}) => ({
   id, runId: 900, name, status, conclusion, createdAt: iso(20 * MIN),
   startedAt: startAgo === null ? null : iso(startAgo), completedAt: endAgo === null ? null : iso(endAgo),
   url: `https://github.com/acme/demo-shop/actions/runs/900/job/${id}`, sha: SHA, labels: ['ubuntu-latest'], runnerName: 'runner-1', runnerGroup: 'GitHub Actions', steps: [], ...extra,
@@ -48,13 +50,13 @@ const yamlJobs = [
 ];
 
 const successJobs = [
-  job(1, 'Lint', 'completed', 'success', 19 * MIN, 17 * MIN),
-  job(2, 'Test (node 20)', 'completed', 'success', 17 * MIN, 13 * MIN),
-  job(3, 'Test (node 22)', 'completed', 'success', 17 * MIN, 12 * MIN),
-  job(4, 'Build', 'completed', 'success', 12 * MIN, 10 * MIN),
+  job(1, 'Lint', { status: 'completed', conclusion: 'success', startAgo: 19 * MIN, endAgo: 17 * MIN }),
+  job(2, 'Test (node 20)', { status: 'completed', conclusion: 'success', startAgo: 17 * MIN, endAgo: 13 * MIN }),
+  job(3, 'Test (node 22)', { status: 'completed', conclusion: 'success', startAgo: 17 * MIN, endAgo: 12 * MIN }),
+  job(4, 'Build', { status: 'completed', conclusion: 'success', startAgo: 12 * MIN, endAgo: 10 * MIN }),
 ];
 
-const artifact = (id: number, name: string, size: number, digest: string | null, expires: number | null) => ({
+const artifact = (id: number, name: string, size: number, { digest, expires }: { digest: string | null; expires: number | null }) => ({
   id, name, size, digest, expiresAt: expires === null ? null : new Date(NOW + expires).toISOString(),
 });
 
@@ -79,7 +81,7 @@ const steps = [
   { number: 6, name: 'Post cleanup', status: 'queued', conclusion: null, startedAt: null, completedAt: null },
 ];
 
-const failedJob = job(7, 'Test (node 20)', 'completed', 'failure', 9 * MIN, 8 * MIN, { steps });
+const failedJob = job(7, 'Test (node 20)', { status: 'completed', conclusion: 'failure', startAgo: 9 * MIN, endAgo: 8 * MIN }, { steps });
 
 export interface Scenario {
   results: Results;
@@ -97,7 +99,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       getActionsWorkflows: workflows(true),
       getActionsRun: ok({
         ok: true, run: run(), jobs: successJobs, attempt: 1, attempts: 1, workflow: { jobs: yamlJobs },
-        annotations: {}, artifacts: [artifact(5, 'coverage', 2_345_678, 'sha256:0123456789abcdef0123456789abcdef', 3 * 24 * 60 * MIN), artifact(6, 'dist', 512, null, null)],
+        annotations: {}, artifacts: [artifact(5, 'coverage', 2_345_678, { digest: 'sha256:0123456789abcdef0123456789abcdef', expires: 3 * 24 * 60 * MIN }), artifact(6, 'dist', 512, { digest: null, expires: null })],
         pendingDeployments: [], approvals: [], concurrency: [], rate: { remaining: 4000, limit: 5000 },
       }),
       saveActionsArtifact: ok({ ok: true, message: 'Saved coverage.' }),
@@ -111,13 +113,13 @@ export const SCENARIOS: Record<string, Scenario> = {
       getActionsWorkflows: workflows(false),
       getActionsRun: ok({
         ok: true, run: run({ conclusion: 'failure', event: 'pull_request', pullRequests: [{ number: 17 }], attempt: 2 }),
-        jobs: [job(1, 'Lint', 'completed', 'success', 19 * MIN, 17 * MIN), failedJob, job(8, 'Orphan', 'completed', 'cancelled', 17 * MIN, 16 * MIN)],
+        jobs: [job(1, 'Lint', { status: 'completed', conclusion: 'success', startAgo: 19 * MIN, endAgo: 17 * MIN }), failedJob, job(8, 'Orphan', { status: 'completed', conclusion: 'cancelled', startAgo: 17 * MIN, endAgo: 16 * MIN })],
         attempt: 2, attempts: 3, workflow: { jobs: yamlJobs, error: 'the file has a <syntax> problem' },
         annotations: {
           1: [{ level: 'warning', title: 'Unused', message: 'x is never used', path: 'src/a.js', startLine: 12 }],
           7: { items: [{ level: 'failure', title: '', message: 'Process completed with exit code 1.', path: '.github' }, { level: 'notice', message: 'See the log', path: 'src/<b>.js' }], total: 5 },
         },
-        artifacts: [artifact(9, 'report <html>', 1024 * 1024 * 12, 'sha256:fedcba9876543210fedcba9876543210', -1000)],
+        artifacts: [artifact(9, 'report <html>', 1024 * 1024 * 12, { digest: 'sha256:fedcba9876543210fedcba9876543210', expires: -1000 })],
         pendingDeployments: [], approvals: [], concurrency: [], rate: null,
       }),
     },
@@ -130,7 +132,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       getActionsWorkflows: workflows(true),
       getActionsRun: ok({
         ok: true, run: run({ status: 'waiting', conclusion: null, event: 'workflow_dispatch', updatedAt: iso(MIN), pullRequests: [] }),
-        jobs: [job(1, 'Lint', 'completed', 'success', 19 * MIN, 17 * MIN), job(2, 'Test (node 20)', 'in_progress', null, 5 * MIN, null), job(3, 'Test (node 22)', 'queued', null, null, null)],
+        jobs: [job(1, 'Lint', { status: 'completed', conclusion: 'success', startAgo: 19 * MIN, endAgo: 17 * MIN }), job(2, 'Test (node 20)', { status: 'in_progress', conclusion: null, startAgo: 5 * MIN, endAgo: null }), job(3, 'Test (node 22)', { status: 'queued', conclusion: null, startAgo: null, endAgo: null })],
         attempt: 1, attempts: 1, workflow: { jobs: yamlJobs },
         annotations: {}, artifacts: [],
         pendingDeployments: [
@@ -180,7 +182,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       getActionsWorkflows: workflows(true),
       getActionsRun: ok({
         ok: true, run: run({ status: 'in_progress', conclusion: null, attempt: 2, updatedAt: iso(MIN) }),
-        jobs: [job(1, 'Lint', 'completed', 'success', 19 * MIN, 17 * MIN), job(2, 'Test (node 20)', 'in_progress', null, 5 * MIN, null)],
+        jobs: [job(1, 'Lint', { status: 'completed', conclusion: 'success', startAgo: 19 * MIN, endAgo: 17 * MIN }), job(2, 'Test (node 20)', { status: 'in_progress', conclusion: null, startAgo: 5 * MIN, endAgo: null })],
         attempt: 2, attempts: 2, workflow: { jobs: yamlJobs }, annotations: {}, artifacts: [], pendingDeployments: [], approvals: [], concurrency: [],
       }),
       editActions: ok({ ok: true, message: 'Cancelling the run.' }),
@@ -193,10 +195,10 @@ export const SCENARIOS: Record<string, Scenario> = {
       ...REMOTE,
       getActionsWorkflows: workflows(true),
       getActionsRun: ok({
-        ok: true, run: run({ conclusion: 'failure' }), jobs: [job(1, 'Lint', 'completed', 'success', 19 * MIN, 17 * MIN), failedJob],
+        ok: true, run: run({ conclusion: 'failure' }), jobs: [job(1, 'Lint', { status: 'completed', conclusion: 'success', startAgo: 19 * MIN, endAgo: 17 * MIN }), failedJob],
         attempt: 1, attempts: 1, workflow: { jobs: yamlJobs },
         annotations: { 7: [{ level: 'failure', message: 'Exit 1', path: 'src/a.js', startLine: 3 }] },
-        artifacts: [artifact(5, 'coverage', 2048, null, null)], pendingDeployments: [], approvals: [], concurrency: [],
+        artifacts: [artifact(5, 'coverage', 2048, { digest: null, expires: null })], pendingDeployments: [], approvals: [], concurrency: [],
       }),
       openFileWindow: ok(true),
       editActions: ok({ ok: false, error: 'GitHub said <no>.' }),
@@ -219,10 +221,10 @@ export const SCENARIOS: Record<string, Scenario> = {
       ...REMOTE,
       getActionsWorkflows: workflows(true),
       getActionsRun: ok({
-        ok: true, run: run({ status: 'in_progress', conclusion: null }), jobs: [job(20, 'Queued job', 'queued', null, null, null)],
+        ok: true, run: run({ status: 'in_progress', conclusion: null }), jobs: [job(20, 'Queued job', { status: 'queued', conclusion: null, startAgo: null, endAgo: null })],
         attempt: 1, attempts: 1, workflow: { jobs: [] }, annotations: {}, artifacts: [], pendingDeployments: [], approvals: [], concurrency: [],
       }),
-      getActionsJob: ok({ ok: true, job: job(20, 'Queued job', 'queued', null, null, null, { labels: [], runnerName: '' }), annotations: [] }),
+      getActionsJob: ok({ ok: true, job: job(20, 'Queued job', { status: 'queued', conclusion: null, startAgo: null, endAgo: null }, { labels: [], runnerName: '' }), annotations: [] }),
     },
     steps: [],
   },

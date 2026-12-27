@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a Claude or Codex session gets for Axiboard's tools, and the files
-// with Claude's, in real temporary folders. session-tools.test.js has the app
+// with Claude's, in real temporary folders. test/helpers/session-tools-world.js has the app
 // around them.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');

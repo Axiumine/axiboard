@@ -28,7 +28,7 @@ test('each need of the view goes to the module that has it', async () => {
   pageDeps.saveRemote('p1', '/code/widgets', 'origin');
   expect(calls.prSaveRemote).toHaveBeenCalledWith('p1', '/code/widgets', 'origin');
   pageDeps.startMenu(project, { itemText: 'a/b#1', prompt: 'go' }, anchor);
-  expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, 'issues', 'a/b#1', 'go', anchor);
+  expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, { kind: 'issues', itemText: 'a/b#1', prompt: 'go' }, anchor);
   pageDeps.openHere('https://x.test/', 'X');
   expect(calls.openWebPagePanel).toHaveBeenCalledWith({ url: 'https://x.test/', title: 'X' });
   const badge = must(pageDeps.Badge({ links: [], itemText: 'a/b#1' }));

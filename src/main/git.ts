@@ -7,35 +7,26 @@
 // carry git's stderr as their message. Nothing here is used unless a project
 // attaches a folder "on a branch", opens the Git tab, or manages worktrees in
 // the Worktrees tab.
+//
+// Here are the reads of a checkout's state, the branches, the diffs and the file editor. Its parts: git-worktrees.ts,
+// git-history.ts, git-changes.ts (staging and discarding), git-exclude.ts (ignoring), git-reads.ts (the Git Graph's
+// reads) and git-common.ts.
 
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { didNotAnswer, execGit, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
-import { ignorePlan } from './git-ignore';
-import type { FolderRefusal } from './git-ignore';
+import { didNotAnswer, readStatusList, run, runRaw, runWithInput } from './git-exec';
 import type { GitError } from './git-exec';
 import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
-import { codeOf, fieldsOf } from '../common/unknown-values';
 import { assertEditable, readText, writeUnchanged } from './edited-file';
+import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runOr, safeRelativePath, STATUS_ARGS } from './git-common';
+import { stageFiles, stagingTarget, workingChanges } from './git-changes';
+import { parseCommits } from './git-history';
+import type { Commit } from './git-history';
 
 type DiffSide = 'unstaged' | 'staged';
-
-const errorMessage = (err: unknown): string => String(fieldsOf(err).message || '');
-const MAX_DIFF_LENGTH = 256 * 1024;
-
-/** `git status` as the Git tab reads it: every untracked file by name. */
-const STATUS_ARGS: string[] = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
-
-/** The output of git, or `fallback` when git says no. A git that did not answer in time is not a no: it rejects. */
-async function runOr(args: string[], cwd: string, fallback = ''): Promise<string> {
-  try { return await runRaw(args, cwd); } catch (err) {
-    if (didNotAnswer(err)) throw err;
-    return fallback;
-  }
-}
 
 async function version(): Promise<string | null> {
   try { return await run(['--version']); } catch { return null; }
@@ -47,185 +38,6 @@ async function isGitRepo(dir: string, { strict = false }: { strict?: boolean } =
     if (strict && didNotAnswer(err)) throw err;
     return false;
   }
-}
-
-/** Top-level directory of the checkout that contains dir. Rejects outside a repo. */
-async function repoRoot(dir: string): Promise<string> {
-  return run(['rev-parse', '--show-toplevel'], dir);
-}
-
-async function branchExists(repo: string, name: string): Promise<boolean> {
-  try {
-    await run(['rev-parse', '--verify', '--quiet', `refs/heads/${name}`], repo);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Check the branch out at targetPath, creating the branch from HEAD if needed.
- *
- * Options, all optional, for the Worktrees tab:
- * - startPoint: the commit a new branch (or a detached checkout) starts from;
- * - createBranch: true or false to skip the "does the branch exist" check;
- * - track: the new branch tracks startPoint (a remote branch). Without it a new
- *   branch made from a start point does not track it, so a feature branch cut
- *   from origin/main does not push to main;
- * - detach: check startPoint out with no branch at all.
- */
-interface WorktreeAddOptions { startPoint?: string; createBranch?: boolean; track?: boolean; detach?: boolean }
-
-async function worktreeAdd(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions = {}): Promise<void> {
-  const { startPoint = '', createBranch, track = false, detach = false } = options;
-  refuseOptionLike(startPoint, 'Start point');
-  if (detach) {
-    await run(['worktree', 'add', '--detach', targetPath, startPoint || 'HEAD'], repo);
-    return;
-  }
-  refuseOptionLike(branch, 'Branch');
-  const create = typeof createBranch === 'boolean' ? createBranch : !(await branchExists(repo, branch));
-  if (!create) {
-    await run(['worktree', 'add', targetPath, branch], repo);
-    return;
-  }
-  const args = ['worktree', 'add'];
-  if (track) args.push('--track');
-  else if (startPoint) args.push('--no-track');
-  args.push('-b', branch, targetPath);
-  if (startPoint) args.push(startPoint);
-  await run(args, repo);
-}
-
-// A value that git would read as an option instead of a name.
-function refuseOptionLike(value: unknown, label: string): void {
-  if (typeof value === 'string' && value.startsWith('-')) throw new Error(`${label} cannot start with "-"`);
-}
-
-/**
- * Remove a worktree. Refuses a dirty one unless force; the branch always stays.
- * prune: false keeps the records of other worktrees whose folder is missing
- * (moved by hand, on a drive that is not mounted) instead of dropping them too.
- */
-async function worktreeRemove(repo: string, targetPath: string, { force = false, prune = true }: { force?: boolean; prune?: boolean } = {}): Promise<void> {
-  const args = ['worktree', 'remove'];
-  if (force) args.push('--force');
-  args.push(targetPath);
-  await run(args, repo);
-  if (prune) try { await run(['worktree', 'prune'], repo); } catch {}
-}
-
-/** True when git refused to remove a worktree because it has local changes. */
-function isDirtyWorktreeError(err: unknown): boolean {
-  return /modified or untracked|use --force|uncommitted|contains modified/i.test(errorMessage(err));
-}
-
-/**
- * Parse `git worktree list --porcelain -z`: one record per worktree, the
- * fields NUL-terminated and the records separated by an empty field. The first
- * record is always the main worktree (or the bare repository).
- */
-interface WorktreeFields {
-  path: string; head: string; branch: string; detached: boolean; bare: boolean;
-  locked: boolean; lockReason: string; prunable: boolean; prunableReason: string;
-}
-interface Worktree extends WorktreeFields { isMain: boolean }
-
-function parseWorktreeList(output: unknown): Worktree[] {
-  const worktrees: WorktreeFields[] = [];
-  let current: WorktreeFields | null = null;
-  for (const field of String(output || '').split('\0')) {
-    if (!field) {
-      if (current) worktrees.push(current);
-      current = null;
-      continue;
-    }
-    const space = field.indexOf(' ');
-    const key = space === -1 ? field : field.slice(0, space);
-    const value = space === -1 ? '' : field.slice(space + 1);
-    if (key === 'worktree') {
-      if (current) worktrees.push(current);
-      current = {
-        path: value, head: '', branch: '', detached: false, bare: false,
-        locked: false, lockReason: '', prunable: false, prunableReason: '',
-      };
-      continue;
-    }
-    if (!current) continue;
-    if (key === 'HEAD') current.head = value;
-    else if (key === 'branch') current.branch = value.replace(/^refs\/heads\//, '');
-    else if (key === 'detached') current.detached = true;
-    else if (key === 'bare') current.bare = true;
-    else if (key === 'locked') { current.locked = true; current.lockReason = value; }
-    else if (key === 'prunable') { current.prunable = true; current.prunableReason = value; }
-  }
-  if (current) worktrees.push(current);
-  return worktrees.map((worktree, index) => ({ ...worktree, isMain: index === 0 }));
-}
-
-/** Every worktree of the repository that contains dir, main worktree first. */
-async function worktreeList(dir: string): Promise<Worktree[]> {
-  let output: string;
-  try {
-    output = await runRaw(['worktree', 'list', '--porcelain', '-z'], dir);
-  } catch (err) {
-    // -z arrived in git 2.36; older versions answer with their usage text.
-    if (/unknown switch|usage: git worktree/i.test(errorMessage(err))) {
-      throw new Error('Listing worktrees needs git 2.36 or newer');
-    }
-    throw err;
-  }
-  return parseWorktreeList(output).map(worktree => ({ ...worktree, path: path.resolve(worktree.path) }));
-}
-
-async function worktreeLock(repo: string, targetPath: string, reason = ''): Promise<void> {
-  const args = ['worktree', 'lock'];
-  if (reason) args.push('--reason', String(reason));
-  args.push(targetPath);
-  await run(args, repo);
-}
-
-async function worktreeUnlock(repo: string, targetPath: string): Promise<void> {
-  await run(['worktree', 'unlock', targetPath], repo);
-}
-
-/** Move a worktree. Git refuses a locked one and the main worktree. */
-async function worktreeMove(repo: string, fromPath: string, toPath: string, { force = false }: { force?: boolean } = {}): Promise<void> {
-  const args = ['worktree', 'move'];
-  if (force) args.push('--force');
-  args.push(fromPath, toPath);
-  await run(args, repo);
-}
-
-/**
- * Drop the records of worktrees whose folder is gone. With dryRun nothing
- * changes. Returns what git reported: [{ name, reason }], where name is the
- * worktree's entry under .git/worktrees. Git writes that report to stderr.
- */
-async function worktreePrune(repo: string, { dryRun = false }: { dryRun?: boolean } = {}): Promise<{ name: string; reason: string }[]> {
-  const args = ['worktree', 'prune', '--verbose'];
-  if (dryRun) args.push('--dry-run');
-  const { stderr } = await runCapture(args, repo);
-  return stderr.split('\n').map(line => line.match(/^Removing worktrees\/(.+?): (.*)$/))
-    .filter((match): match is RegExpMatchArray => match !== null)
-    .map(match => ({ name: match[1], reason: match[2].trim() }));
-}
-
-/** Fix the links between the repository and its worktrees, e.g. after a manual move. */
-async function worktreeRepair(repo: string, paths: string[] = []): Promise<string> {
-  const { stdout, stderr } = await runCapture(['worktree', 'repair', ...paths], repo);
-  return [stdout, stderr].map(text => text.trim()).filter(Boolean).join('\n');
-}
-
-/** Delete a local branch. Without force git refuses one that is not merged. */
-async function deleteBranch(repo: string, name: string, { force = false }: { force?: boolean } = {}): Promise<void> {
-  refuseOptionLike(name, 'Branch');
-  await run(['branch', force ? '-D' : '-d', name], repo);
-}
-
-/** True when git refused to delete a branch because it is not merged. */
-function isUnmergedBranchError(err: unknown): boolean {
-  return /not fully merged/i.test(errorMessage(err));
 }
 
 /** True when git accepts name as a new branch name. */
@@ -290,82 +102,6 @@ async function defaultBranch(repo: string): Promise<string> {
   return '';
 }
 
-/** { hash, time (ms), subject } of the commit checked out in dir, or null. */
-async function lastCommit(dir: string): Promise<{ hash: string; time: number; subject: string } | null> {
-  try {
-    const out = await run(['log', '-1', '--format=%H%x00%ct%x00%s'], dir);
-    if (!out) return null;
-    const [hash, seconds, subject] = out.split('\0');
-    return { hash, time: Number(seconds) * 1000, subject: subject || '' };
-  } catch {
-    return null;
-  }
-}
-
-/** The repository's shared .git directory, absolute, from any of its worktrees. */
-const UNPUSHED_LIST_LIMIT = 200;
-
-/** One commit of `git log --format=%x1e%H%x00%h%x00%an%x00%at%x00%s --shortstat`. */
-interface LogCommit extends ShortStat { hash: string; shortHash: string; author: string; time: number; subject: string; files: number }
-
-function parseLogWithStat(output: unknown): LogCommit[] {
-  return String(output || '').split('\x1e').filter(chunk => chunk.trim()).map((chunk) => {
-    const newline = chunk.indexOf('\n');
-    const head = newline === -1 ? chunk : chunk.slice(0, newline);
-    const rest = newline === -1 ? '' : chunk.slice(newline + 1);
-    const [hash, shortHash, author, seconds, subject] = head.split('\0');
-    const files = Number(rest.match(/(\d+) files? changed/)?.[1] || 0);
-    return { hash, shortHash, author, time: Number(seconds) * 1000, subject: subject || '', files, ...parseShortStat(rest) };
-  });
-}
-
-/**
- * The commits checked out in dir that no remote has, for deciding whether a
- * worktree can go: { kind, base, total, commits, truncated }.
- *
- * kind 'upstream': the branch has an upstream; the commits it is ahead by.
- * kind 'remotes': no upstream (a new branch, a detached head); the commits on
- * no remote-tracking branch. kind 'local': the repository has no remote at
- * all; the commits not in `fallbackBase` (the main worktree's branch), when
- * given. kind 'none': nothing to compare with.
- */
-type UnpushedKind = 'upstream' | 'remotes' | 'local' | 'none';
-interface UnpushedCommits { kind: UnpushedKind; base: string; total: number; commits: LogCommit[]; truncated: boolean }
-
-async function unpushedCommits(dir: string, { fallbackBase = '', limit = UNPUSHED_LIST_LIMIT }: { fallbackBase?: string; limit?: number } = {}): Promise<UnpushedCommits> {
-  const empty = (kind: UnpushedKind, base = ''): UnpushedCommits => ({ kind, base, total: 0, commits: [], truncated: false });
-  // A repository without a commit yet has nothing to push.
-  try { await run(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch { return empty('none'); }
-  let upstream = '';
-  try { upstream = await run(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], dir); } catch {}
-  const remotes = (await runOr(['remote'], dir, '')).split('\n').map(name => name.trim()).filter(Boolean);
-  let range: string[];
-  let kind: UnpushedKind;
-  let base = '';
-  if (upstream) {
-    kind = 'upstream';
-    base = upstream;
-    range = ['@{upstream}..HEAD'];
-  } else if (remotes.length) {
-    kind = 'remotes';
-    range = ['HEAD', '--not', '--remotes'];
-  } else if (fallbackBase && !fallbackBase.startsWith('-')) {
-    kind = 'local';
-    base = fallbackBase;
-    range = ['HEAD', '--not', `refs/heads/${fallbackBase}`];
-  } else {
-    return empty('none');
-  }
-  const max = Math.max(1, Math.min(UNPUSHED_LIST_LIMIT, Number(limit) || UNPUSHED_LIST_LIMIT));
-  const [count, log] = await Promise.all([
-    runOr(['rev-list', '--count', ...range, '--'], dir, '0'),
-    runOr(['log', `-${max}`, '--no-color', '--format=%x1e%H%x00%h%x00%an%x00%at%x00%s', '--shortstat', ...range, '--'], dir, ''),
-  ]);
-  const commits = parseLogWithStat(log);
-  const total = Math.max(Number(count.trim()) || 0, commits.length);
-  return { kind, base, total, commits, truncated: total > commits.length };
-}
-
 async function gitCommonDir(dir: string): Promise<string> {
   const out = await run(['rev-parse', '--git-common-dir'], dir);
   return path.resolve(dir, out);
@@ -376,7 +112,7 @@ async function gitCommonDir(dir: string): Promise<string> {
  * upstream. With `withPaths`, also `changed`: the changed paths, relative to
  * the worktree's root (an untracked folder as one).
  */
-interface GitStatus { branch: string; dirty: boolean; ahead: number | null; behind: number | null; changed?: string[] }
+type GitStatus = { branch: string; dirty: boolean; ahead: number | null; behind: number | null; changed?: string[] };
 
 async function status(dir: string, { withPaths = false }: { withPaths?: boolean } = {}): Promise<GitStatus> {
   const branch = await run(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
@@ -396,19 +132,6 @@ async function status(dir: string, { withPaths = false }: { withPaths?: boolean 
   return result;
 }
 
-interface Commit { hash: string; shortHash: string; author: string; date: string; subject: string }
-
-function parseCommits(output: unknown): Commit[] {
-  return String(output || '')
-    .split('\x1e')
-    .map(record => record.replace(/^\n+|\n+$/g, ''))
-    .filter(Boolean)
-    .map((record) => {
-      const [hash, shortHash, author, date, subject] = record.split('\0');
-      return { hash, shortHash, author, date, subject };
-    });
-}
-
 type GitOperation = 'rebase' | 'merge' | 'cherry-pick' | 'revert' | 'bisect';
 
 function gitOperation(gitDir: string): GitOperation | null {
@@ -422,7 +145,7 @@ function gitOperation(gitDir: string): GitOperation | null {
 }
 
 /** Read-only state used by the project Git tab. */
-interface GitSnapshot {
+type GitSnapshot = {
   git: true;
   branch: string;
   detached: boolean;
@@ -434,7 +157,7 @@ interface GitSnapshot {
   changes: PorcelainChange[];
   stats: ShortStat;
   commits: Commit[];
-}
+};
 
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
   if (!await isGitRepo(dir, { strict: true })) return { git: false };
@@ -475,16 +198,6 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
   };
 }
 
-function safeRelativePath(dir: string, filePath: string): { absolute: string; relative: string } {
-  if (typeof filePath !== 'string' || !filePath) throw new Error('File path is required');
-  const absolute = path.resolve(dir, filePath);
-  const relative = path.relative(dir, absolute);
-  if (!relative || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
-    throw new Error('File is outside the repository');
-  }
-  return { absolute, relative };
-}
-
 /** Return a read-only unified diff for one currently changed file. */
 async function fileDiff(dir: string, filePath: string): Promise<{ path: string; diff: string; truncated: boolean }> {
   const { absolute, relative } = safeRelativePath(dir, filePath);
@@ -518,7 +231,7 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
 // git apply writes to the index (git-diff-model.js builds it). Everything runs
 // at the top of the checkout, where git status paths and diff paths start.
 
-// What git-diff-model.js and git-change-actions.js (shared with the window) give, for what is used here.
+// What git-diff-model.js (shared with the window) gives, for what is used here.
 interface ParsedDiff { binary?: boolean; combined?: boolean }
 interface DiffModel {
   parseUnifiedDiff(text: string): ParsedDiff;
@@ -526,29 +239,7 @@ interface DiffModel {
   changedLineIndices(parsed: ParsedDiff, hunkIndex?: number | null): number[];
   buildPartialPatch(parsed: ParsedDiff, picked: Set<number>, opts?: { reverse?: boolean }): string | null;
 }
-interface ChangeActions {
-  discardTargets(changes: PorcelainChange[], target: { path: string; dir?: boolean } | null, folded?: boolean): PorcelainChange[];
-  discardLeft(changes: PorcelainChange[], target: { path: string; dir?: boolean } | null, folded?: boolean): PorcelainChange[];
-  leftNote(count: number): string;
-  ignorePattern(path: string, isDir: boolean): string;
-}
 const diffModel = require('../../shared/src/git-diff-model') as DiffModel;
-const changeActions = require('../../shared/src/git-change-actions') as ChangeActions;
-
-/** The top of the checkout that holds dir, and a repository path checked to stay inside it. */
-function stagingTarget(dir: string): Promise<{ top: string }>;
-function stagingTarget(dir: string, filePath: string): Promise<{ top: string; relative: string }>;
-async function stagingTarget(dir: string, filePath?: string): Promise<{ top: string; relative?: string }> {
-  const top = await repoRoot(dir);
-  if (filePath === undefined) return { top };
-  if (typeof filePath !== 'string' || !filePath || filePath.includes('\0')) throw new Error('File path is required');
-  const absolute = path.resolve(top, filePath);
-  const relative = path.relative(top, absolute);
-  if (!relative || relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) {
-    throw new Error('File is outside the repository');
-  }
-  return { top, relative: relative.split(path.sep).join('/') };
-}
 
 const DIFF_ARGS: string[] = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--unified=3'];
 
@@ -562,7 +253,7 @@ function diffId(diff: string): string {
  * its old path). `diffId` names the exact text, so lines picked in it can be
  * staged only while the file still has that diff.
  */
-interface SideDiff { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange }
+type SideDiff = { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange };
 
 async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');
@@ -584,28 +275,6 @@ async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<
   return { path: relative, side, diff, truncated, diffId: diffId(diff), change };
 }
 
-/** Stage (git add) or unstage (git reset) whole files; `paths` null for every change. */
-async function stageFiles(dir: string, paths: string[] | null, stage: boolean): Promise<void> {
-  const { top } = await stagingTarget(dir);
-  let relatives: string[] | null = null;
-  if (paths !== null) {
-    if (!Array.isArray(paths) || !paths.length) throw new Error('No files to stage');
-    relatives = [];
-    for (const p of paths) relatives.push((await stagingTarget(top, p)).relative);
-  }
-  if (stage) {
-    // -A: a deleted file is staged as deleted, a conflicted one marked resolved.
-    await run(['add', '-A', '--', ...(relatives || ['.'])], top);
-    return;
-  }
-  const hasHead = await runOr(['rev-parse', '--verify', '-q', 'HEAD'], top, '');
-  if (hasHead.trim()) {
-    await run(['reset', '-q', '--', ...(relatives || ['.'])], top);
-  } else {
-    // Before the first commit there is nothing to reset to: take the files out of the index.
-    await run(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...(relatives || ['.'])], top);
-  }
-}
 
 /**
  * Stage the picked lines of the unstaged diff, or unstage the picked lines
@@ -613,7 +282,8 @@ async function stageFiles(dir: string, paths: string[] | null, stage: boolean): 
  * named by `expectedDiffId`; when the file's diff is no longer that one the
  * call fails with code 'STALE' and nothing changes.
  */
-async function stageLines(dir: string, filePath: string, side: DiffSide, expectedDiffId: string, lines: unknown): Promise<{ whole: boolean }> {
+async function stageLines(dir: string, filePath: string, side: DiffSide, ...picks: [expectedDiffId: string, lines: unknown]): Promise<{ whole: boolean }> {
+  const [expectedDiffId, lines] = picks;
   const current = await sideDiff(dir, filePath, side);
   if (current.diffId !== expectedDiffId) {
     const error: GitError = new Error('The file changed since its diff was shown. Look at it again and pick the lines again.');
@@ -644,73 +314,6 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, expecte
     throw new Error(`Could not ${reverse ? 'unstage' : 'stage'} these lines: ${errorMessage(err)}`);
   }
   return { whole: false };
-}
-
-// --- Discard and .gitignore (the Changes list's row menu) ------------------
-// Paths are pathspecs read literally (--literal-pathspecs), so a file named
-// "a*.txt" never takes "ab.txt" with it.
-
-/** The changes of the checkout at `top`, and whether its untracked files are named one by one (else a folder is one entry). */
-async function workingList(top: string): Promise<{ changes: PorcelainChange[]; whole: boolean }> {
-  const { text, whole } = await readStatusList(runRaw, STATUS_ARGS, top);
-  return { changes: parsePorcelain(text), whole };
-}
-
-async function workingChanges(top: string): Promise<PorcelainChange[]> {
-  return (await workingList(top)).changes;
-}
-
-/** Remove the folders between `abs` and `top` that are now empty, nearest first. */
-async function pruneEmptyFolders(abs: string, top: string): Promise<void> {
-  let dir = path.dirname(abs);
-  while (dir !== top && dir.startsWith(top + path.sep)) {
-    try { await fs.promises.rmdir(dir); } catch { return; }
-    dir = path.dirname(dir);
-  }
-}
-
-/**
- * Discard the working-tree changes ("Changes" in the list) of files and
- * folders, `paths` null for every one: a tracked file goes back to its index
- * version (HEAD's when nothing is staged), an untracked file goes to `trash`
- * (shell.trashItem in main) and the folders it leaves empty go too. What is
- * staged stays staged; conflicts are left alone. A new folder the list shows
- * as one entry (too many new files to name them) may hold files Git ignores:
- * it is left as it is, and `left` names it.
- */
-async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[]; left: string[] }> {
-  const { top } = await stagingTarget(dir);
-  const { changes, whole } = await workingList(top);
-  const picked = new Map<string, PorcelainChange>();
-  const left = new Set<string>();
-  const reach = (target: { path: string; dir: boolean } | null): void => {
-    for (const change of changeActions.discardTargets(changes, target, !whole)) picked.set(change.path, change);
-    for (const change of changeActions.discardLeft(changes, target, !whole)) left.add(change.path);
-  };
-  if (paths !== null && (!Array.isArray(paths) || !paths.length)) throw new Error('No files to discard');
-  if (paths === null) reach(null);
-  else for (const p of paths) reach({ path: (await stagingTarget(top, p)).relative, dir: true });
-  const targets = [...picked.values()];
-  if (!targets.length) throw new Error(left.size ? `There are no changes to discard here. ${changeActions.leftNote(left.size)}` : 'There are no changes to discard here');
-  const tracked = targets.filter(change => change.status !== 'untracked').map(change => change.path);
-  const untracked = targets.filter(change => change.status === 'untracked').map(change => change.path);
-  if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
-  if (tracked.length) {
-    await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));
-  }
-  const failed: { path: string; error: string }[] = [];
-  let trashed = 0;
-  for (const rel of untracked) {
-    const abs = path.join(top, ...rel.split('/'));
-    try {
-      await trash?.(abs);
-      trashed += 1;
-      await pruneEmptyFolders(abs, top);
-    } catch (err) {
-      failed.push({ path: rel, error: errorMessage(err) || String(err) });
-    }
-  }
-  return { restored: tracked.length, trashed, failed, left: [...left] };
 }
 
 // ── Editing a changed file from the diff ─────────────────────────────
@@ -746,23 +349,6 @@ async function readEditableFile(dir: string, filePath: string): Promise<{ conten
 }
 
 /**
- * What the file editor marks a file's changed lines against: the staged copy
- * of `filePath` (an absolute path) as checkout would write it, or null when git
- * has none to give (not in a repository, untracked, in conflict, too big).
- */
-async function stagedVersion(filePath: string): Promise<string | null> {
-  if (typeof filePath !== 'string' || !path.isAbsolute(filePath) || filePath.includes('\0')) return null;
-  try {
-    const abs = await fs.promises.realpath(filePath);
-    const top = await repoRoot(path.dirname(abs));
-    const relative = path.relative(await fs.promises.realpath(top), abs).split(path.sep).join('/');
-    return await runRaw(['cat-file', '--filters', `:0:${relative}`], top);
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Write an edited file to the working tree; the index is left as it is, so the edit shows
  * as a change to stage. With `expectedVersion` (from readEditableFile) a file changed on
  * disk since is not overwritten: the answer says CHANGED, with the version now on disk.
@@ -773,336 +359,21 @@ async function saveEditedFile(dir: string, filePath: string, content: string, ex
   return writeUnchanged(abs, content, expectedVersion, fileVersion);
 }
 
-/**
- * Add files and folders to the .gitignore at the top of the checkout, one
- * anchored line each (git-change-actions.js ignorePattern), never twice. With
- * `untrack`, what Git tracks under them first leaves the index (git rm
- * --cached): the files stay on disk and the removal is staged. A folder shown
- * as one entry is taken only when `folders` names it, else nothing is done.
- */
-async function ignorePaths(dir: string, paths: string[], { untrack = false, folders }: { untrack?: boolean; folders?: unknown } = {}): Promise<{ patterns: string[]; untracked: number } | FolderRefusal> {
-  const { top } = await stagingTarget(dir);
-  if (!Array.isArray(paths) || !paths.length) throw new Error('No files to add to .gitignore');
-  const rows: { sent: string; relative: string }[] = [];
-  for (const sent of paths) rows.push({ sent, relative: (await stagingTarget(top, sent)).relative });
-  const relatives = rows.map(row => row.relative);
-  const plan = await ignorePlan({ top, rows, list: await workingList(top), agreed: folders });
-  if (!('wanted' in plan)) return plan;
-  let untracked = 0;
-  if (untrack) {
-    const listed = await runRaw(['--literal-pathspecs', 'ls-files', '-z', '--', ...relatives], top);
-    untracked = listed.split('\0').filter(Boolean).length;
-    if (untracked) await run(['--literal-pathspecs', 'rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...relatives], top);
-  }
-  const file = path.join(top, '.gitignore');
-  let text = '';
-  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if (codeOf(err) !== 'ENOENT') throw err; }
-  const present = new Set(text.split('\n').map(line => line.replace(/\r$/, '')));
-  const patterns = [...new Set(plan.wanted)].filter(line => !present.has(line));
-  if (patterns.length) {
-    const lead = text && !text.endsWith('\n') ? '\n' : '';
-    await fs.promises.writeFile(file, `${text}${lead}${patterns.join('\n')}\n`);
-  }
-  return { patterns, untracked };
-}
-
-/**
- * Whether Git ignores `name` in dir: true or false, null when dir is not in a
- * repository (or Git cannot run). A tracked file is not ignored, as for
- * `git check-ignore` itself.
- */
-function isIgnored(dir: string, name: string): Promise<boolean | null> {
-  return new Promise(resolve => {
-    execGit(['check-ignore', '-q', '--', name], dir, err => {
-      if (!err) resolve(true);
-      else resolve(err.code === 1 ? false : null);
-    });
-  });
-}
-
-/**
- * Ignore one file of dir in this clone only: an anchored line in the
- * repository's info/exclude, which is never committed and is shared by its
- * worktrees. Never twice. Returns { pattern, file }.
- */
-async function excludeLocally(dir: string, name: string): Promise<{ pattern: string; file: string }> {
-  const prefix = (await runRaw(['rev-parse', '--show-prefix'], dir)).trim();
-  const pattern = changeActions.ignorePattern(prefix + name, false);
-  const file = path.resolve(dir, await run(['rev-parse', '--git-path', 'info/exclude'], dir));
-  let text = '';
-  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if (codeOf(err) !== 'ENOENT') throw err; }
-  if (!text.split('\n').map(line => line.replace(/\r$/, '')).includes(pattern)) {
-    await fs.promises.mkdir(path.dirname(file), { recursive: true });
-    const lead = text && !text.endsWith('\n') ? '\n' : '';
-    await fs.promises.writeFile(file, `${text}${lead}${pattern}\n`);
-  }
-  return { pattern, file };
-}
-
-// --- Git Graph read functions ---------------------------------------------
-// Everything below is read-only (git-actions.js is where mutation lives).
-// Every call adds --no-optional-locks (never contend with a write in
-// flight elsewhere) and, for anything that formats human-readable output,
-// --no-color/--no-show-signature, so a user's own color.ui=always or a
-// slow/missing gpg can never leak into text this code goes on to parse.
-// Multi-field
-// records use NUL between fields and, for git-log output, \x1e between
-// records, the same convention parseCommits() already uses above.
-
-async function tagExists(repo: string, name: string): Promise<boolean> {
-  try {
-    await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', `refs/tags/${name}`], repo);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Normalize a path for use inside a git argv element (git wants '/' even on Windows). */
-function toGitPath(relPath: string): string {
-  return String(relPath).split(path.sep).join('/').split('\\').join('/');
-}
-
-// Node's execFile refuses any argv string containing an actual NUL byte
-// ("must be a string without null bytes") — so the *format strings* below
-// use git's own textual escape for one (`%x00` for git-log/stash-list's
-// pretty-format engine, `%00` for for-each-ref's own, different, format
-// language), and only the *parsed output* (which genuinely does contain
-// raw NUL/RS bytes, written by git itself, safe for Node to read back) is
-// split on the real characters.
-const GG_FIELD_SEP = '\x00';
-const GG_RECORD_SEP = '\x1e';
-const LOG_FIELD_ESCAPE = '%x00';
-const LOG_RECORD_ESCAPE = '%x1e';
-const FOR_EACH_REF_FIELD_ESCAPE = '%00';
-
-const LOG_ORDER_FLAGS: Record<string, string> = { date: '--date-order', 'author-date': '--author-date-order', topo: '--topo-order' };
-
-// A revspec entry starting with '-' is only ever accepted from this fixed
-// list (or one of the prefixes below) — anything else risks being read as
-// a flag rather than a ref/branch-glob, the same class of bug git-actions.js
-// closes for mutating commands with assertSafePositionalArg.
-const REVSPEC_FLAGS = new Set<string>(['--all', '--branches', '--tags', '--remotes', '--first-parent', '--reflog']);
-const REVSPEC_FLAG_PREFIXES = ['--glob=', '--branches=', '--tags=', '--remotes=', '--exclude='];
-
-function assertSafeRevspecEntry(entry: unknown): string {
-  if (typeof entry !== 'string' || !entry || entry.includes('\0')) throw new Error('Invalid revision specifier');
-  if (!entry.startsWith('-')) return entry;
-  if (REVSPEC_FLAGS.has(entry) || REVSPEC_FLAG_PREFIXES.some(prefix => entry.startsWith(prefix))) return entry;
-  throw new Error(`Revision specifier '${entry}' is not on the allowed flag list`);
-}
-
-function logPrettyFormat(useMailmap: boolean): string {
-  const an = useMailmap ? '%aN' : '%an';
-  const ae = useMailmap ? '%aE' : '%ae';
-  const cn = useMailmap ? '%cN' : '%cn';
-  const ce = useMailmap ? '%cE' : '%ce';
-  return ['%H', '%h', '%P', an, ae, '%aI', cn, ce, '%cI', '%s'].join(LOG_FIELD_ESCAPE) + LOG_RECORD_ESCAPE;
-}
-
-interface LogWithParents {
-  hash: string; shortHash: string; parents: string[];
-  authorName: string; authorEmail: string; authorDate: string;
-  committerName: string; committerEmail: string; commitDate: string;
-  subject: string;
-}
-
-function parseLogWithParents(output: unknown): LogWithParents[] {
-  return String(output || '')
-    .split(GG_RECORD_SEP)
-    .map(record => record.replace(/^\n+|\n+$/g, ''))
-    .filter(Boolean)
-    .map((record) => {
-      const [hash, shortHash, parentField, authorName, authorEmail, authorDate,
-        committerName, committerEmail, commitDate, subject] = record.split(GG_FIELD_SEP);
-      return {
-        hash, shortHash,
-        parents: parentField ? parentField.split(' ').filter(Boolean) : [],
-        authorName, authorEmail, authorDate,
-        committerName, committerEmail, commitDate,
-        subject: subject || '',
-      };
-    });
-}
-
-/**
- * Commit list with parent hashes, for graph layout. `order` selects
- * `--date-order` (default) / `--author-date-order` / `--topo-order`.
- * `revspec` is a ref/hash or array of them (default `['HEAD']`); a leading
- * '-' entry must be on the fixed allow-list above. `useMailmap` swaps the
- * author/committer placeholders for their mailmap-aware forms — %an/%ae
- * never consult .mailmap regardless, so this is a format-string choice, not
- * a flag. Degrades to `[]` on an unborn HEAD rather than throwing.
- */
-interface LogOptions { revspec?: string | string[]; order?: string; skip?: number; limit?: number; useMailmap?: boolean }
-
-async function logWithParents(dir: string, { revspec, order = 'date', skip, limit, useMailmap = false }: LogOptions = {}): Promise<LogWithParents[]> {
-  const orderFlag = LOG_ORDER_FLAGS[order] || LOG_ORDER_FLAGS.date;
-  const revArgs = ([] as string[]).concat(revspec == null ? ['HEAD'] : revspec).map(assertSafeRevspecEntry);
-  const args = ['--no-optional-locks', 'log', '--no-color', '--no-show-signature', orderFlag];
-  if (Number(skip) > 0) args.push(`--skip=${Math.floor(Number(skip))}`);
-  if (Number(limit) > 0) args.push(`--max-count=${Math.floor(Number(limit))}`);
-  args.push(`--pretty=format:${logPrettyFormat(useMailmap)}`, ...revArgs);
-  return parseLogWithParents(await runOr(args, dir, ''));
-}
-
-const FOR_EACH_REF_FORMAT = ['%(HEAD)', '%(refname)', '%(objectname)', '%(*objectname)', '%(objecttype)', '%(upstream)'].join(FOR_EACH_REF_FIELD_ESCAPE);
-
-/**
- * Local branches, remote-tracking branches, and tags, via `for-each-ref`.
- * Each head carries `isHead` (this is "which head is HEAD" — an addition
- * beyond the plan's minimal {name,hash,upstream} so that fact isn't lost).
- * Degrades to empty arrays on a repo with no refs at all rather than throwing.
- */
-interface RefHead { name: string; hash: string; isHead: boolean; upstream: string | null }
-interface RefRemote { remote: string; name: string; hash: string }
-interface RefTag { name: string; hash: string; annotated: boolean }
-
-async function forEachRef(dir: string): Promise<{ heads: RefHead[]; remotes: RefRemote[]; tags: RefTag[] }> {
-  const output = await runOr(['--no-optional-locks', 'for-each-ref', '--no-color', `--format=${FOR_EACH_REF_FORMAT}`,
-    'refs/heads', 'refs/remotes', 'refs/tags'], dir, '');
-  const heads: RefHead[] = [];
-  const remotes: RefRemote[] = [];
-  const tags: RefTag[] = [];
-  for (const line of String(output).split('\n')) {
-    if (!line) continue;
-    const [headMarker, refname, objectName, peeledObjectName, objectType, upstream] = line.split(GG_FIELD_SEP);
-    if (refname.startsWith('refs/heads/')) {
-      heads.push({
-        name: refname.slice('refs/heads/'.length),
-        hash: objectName,
-        isHead: headMarker === '*',
-        upstream: upstream ? upstream.replace(/^refs\/remotes\//, '') : null,
-      });
-    } else if (refname.startsWith('refs/remotes/')) {
-      const rest = refname.slice('refs/remotes/'.length);
-      const slash = rest.indexOf('/');
-      if (slash === -1) continue;
-      const name = rest.slice(slash + 1);
-      if (name === 'HEAD') continue; // the remote's own default-branch pointer, not a real branch
-      remotes.push({ remote: rest.slice(0, slash), name, hash: objectName });
-    } else if (refname.startsWith('refs/tags/')) {
-      const annotated = objectType === 'tag';
-      tags.push({ name: refname.slice('refs/tags/'.length), hash: annotated ? (peeledObjectName || objectName) : objectName, annotated });
-    }
-  }
-  return { heads, remotes, tags };
-}
-
-const STASH_FORMAT = ['%H', '%gd', '%gs', '%aI'].join(LOG_FIELD_ESCAPE);
-const STASH_MESSAGE_BRANCH_RE = /^(?:WIP on|On) (.+):/;
-
-/**
- * Stashes, each with `baseCommitHash` — the commit it was taken from,
- * resolved as `<stashHash>^1` (its own first parent) so a stash can be laid
- * into the graph as a pseudo-commit attached to that commit.
- */
-interface StashEntry { hash: string; index: number | null; branch: string | null; message: string; date: string }
-
-async function stashList(dir: string): Promise<(StashEntry & { baseCommitHash: string | null })[]> {
-  const output = await runOr(['--no-optional-locks', 'stash', 'list', '--no-color', `--format=${STASH_FORMAT}`], dir, '');
-  const entries = String(output).split('\n').filter(Boolean).map((line): StashEntry => {
-    const [hash, gd, message, date] = line.split(GG_FIELD_SEP);
-    const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
-    const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
-    return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch ? branchMatch[1] : null, message: message || '', date };
-  });
-  const bases = await Promise.all(entries.map(entry => runOr(['--no-optional-locks', 'rev-parse', `${entry.hash}^1`], dir, '')));
-  return entries.map((entry, i) => ({ ...entry, baseCommitHash: bases[i].trim() || null }));
-}
-
-const REMOTE_V_LINE_RE = /^(\S+)\t(.+) \((fetch|push)\)$/;
-
-/** Configured remotes, with distinct fetch/push URLs when they differ. */
-interface Remote { name: string; url: string | null; pushUrl: string | null }
-
-async function remoteList(dir: string): Promise<Remote[]> {
-  const output = await runOr(['--no-optional-locks', 'remote', '-v'], dir, '');
-  const byName = new Map<string, Remote>();
-  for (const line of String(output).split('\n')) {
-    const match = REMOTE_V_LINE_RE.exec(line);
-    if (!match) continue;
-    const [, name, url, kind] = match;
-    const entry: Remote = byName.get(name) || { name, url: null, pushUrl: null };
-    if (kind === 'fetch') entry.url = url; else entry.pushUrl = url;
-    byName.set(name, entry);
-  }
-  return [...byName.values()].map(entry => ({ ...entry, pushUrl: entry.pushUrl || entry.url }));
-}
-
-/** Effective config across all scopes with [include]/[includeIf] expanded, as {key, value} pairs. */
-async function configListIncludes(dir: string): Promise<{ key: string; value: string }[]> {
-  const output = await runOr(['--no-optional-locks', 'config', '--list', '--includes', '-z'], dir, '');
-  return String(output).split('\0').filter(Boolean).map((entry) => {
-    const nl = entry.indexOf('\n');
-    return nl === -1 ? { key: entry, value: '' } : { key: entry.slice(0, nl), value: entry.slice(nl + 1) };
-  });
-}
-
-/**
- * File content at a revision (a blob, via `git show <rev>:<path>`), for the
- * diff viewer. `--no-textconv` so a repo's own .gitattributes filter can't
- * substitute different bytes than what's actually stored. `relPath` goes
- * through the same containment check as fileDiff(), then is normalized to
- * '/'-separated (git's pathspec syntax wants that even on Windows).
- */
-async function blobAtRevision(dir: string, rev: string, relPath: string): Promise<string> {
-  if (typeof rev !== 'string' || !rev || rev.includes('\0') || rev.startsWith('-')) throw new Error('Invalid revision');
-  const { relative } = safeRelativePath(dir, relPath);
-  return runRaw(['--no-optional-locks', 'show', '--no-color', '--no-textconv', `${rev}:${toGitPath(relative)}`], dir);
-}
-
-/** Whether dir is a shallow clone (`git clone --depth=N`). */
-async function isShallowRepo(dir: string): Promise<boolean> {
-  return (await run(['--no-optional-locks', 'rev-parse', '--is-shallow-repository'], dir)) === 'true';
-}
-
-/** The repo's root commit hash(es) — a cheap repo-identity signal (a path can be reused by a
- * different repo across a worktree remove/add cycle). [] on an unborn HEAD, which has none;
- * any other failure rejects, for a git that cannot answer does not say the repo has no root. */
-async function rootCommitHashes(dir: string): Promise<string[]> {
-  // An unborn HEAD is the one failure with exit code 1 and no words (--quiet).
-  try { await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch (err) {
-    if (fieldsOf(err).code === 1) return [];
-    throw err;
-  }
-  return (await runRaw(['--no-optional-locks', 'rev-list', '--max-parents=0', 'HEAD'], dir)).split(/\s+/).filter(Boolean);
-}
-
-/**
- * The repository's committer identity at the local (this repo only) and
- * global (this user, every repo) config scopes, read separately and never
- * merged — `--local`/`--global` each report exactly what's set at that one
- * scope, unlike a plain `git config user.name` (or configListIncludes()'s
- * effective, --includes-expanded view used elsewhere) which would silently
- * fall back through global/system config and hide whether a local override
- * even exists. A scope with nothing set reads back as null, not an error
- * (`git config --get` exits 1 for a missing key, which runOr's fallback
- * already treats as "no value").
- */
-async function userDetails(dir: string): Promise<{ local: { name: string | null; email: string | null }; global: { name: string | null; email: string | null } }> {
-  const readOne = async (scope: 'local' | 'global', key: string): Promise<string | null> => {
-    const value = await runOr(['--no-optional-locks', 'config', `--${scope}`, '--get', key], dir, '');
-    const trimmed = value.trim();
-    return trimmed || null;
-  };
-  const [localName, localEmail, globalName, globalEmail] = await Promise.all([
-    readOne('local', 'user.name'), readOne('local', 'user.email'),
-    readOne('global', 'user.name'), readOne('global', 'user.email'),
-  ]);
-  return {
-    local: { name: localName, email: localEmail },
-    global: { name: globalName, email: globalEmail },
-  };
-}
-
 export {
-  run, runRaw, version, isGitRepo, repoRoot, branchExists,
-  parseWorktreeList, worktreeList, worktreeLock, worktreeUnlock, worktreeMove, worktreePrune, worktreeRepair,
-  deleteBranch, isUnmergedBranchError, isValidBranchName, listBranches, mergedBranches, defaultBranch, lastCommit,
-  worktreeAdd, worktreeRemove, isDirtyWorktreeError, gitCommonDir, status, unpushedCommits, parseLogWithStat,
-  parsePorcelain, snapshot, fileDiff, sideDiff, stageFiles, stageLines, discardFiles, ignorePaths, isIgnored, excludeLocally, readEditableFile, saveEditedFile, stagedVersion,
-  tagExists, toGitPath, safeRelativePath,
-  logWithParents, forEachRef, stashList, remoteList, configListIncludes,
-  blobAtRevision, isShallowRepo, rootCommitHashes, userDetails,
+  run, runRaw, version, isGitRepo,
+  isValidBranchName, listBranches, mergedBranches, defaultBranch,
+  gitCommonDir, status,
+  parsePorcelain, snapshot, fileDiff, sideDiff, stageLines, readEditableFile, saveEditedFile,
 };
+export { branchExists, repoRoot, safeRelativePath } from './git-common';
+export {
+  deleteBranch, isDirtyWorktreeError, isUnmergedBranchError, parseWorktreeList, worktreeAdd, worktreeList, worktreeLock,
+  worktreeMove, worktreePrune, worktreeRemove, worktreeRepair, worktreeUnlock,
+} from './git-worktrees';
+export { lastCommit, parseLogWithStat, unpushedCommits } from './git-history';
+export { discardFiles, stageFiles } from './git-changes';
+export { excludeLocally, ignorePaths, isIgnored, stagedVersion } from './git-exclude';
+export {
+  blobAtRevision, configListIncludes, forEachRef, isShallowRepo, logWithParents, remoteList, rootCommitHashes, stashList,
+  tagExists, toGitPath, userDetails,
+} from './git-reads';

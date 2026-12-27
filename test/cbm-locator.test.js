@@ -245,7 +245,8 @@ test('install folders follow CBM\'s installers', () => {
 
 test('release assets and checksums', () => {
   assert.deepEqual(cbm.assetFor('darwin', 'arm64'), { name: 'codebase-memory-mcp-darwin-arm64.tar.gz', exe: 'codebase-memory-mcp' });
-  assert.deepEqual(cbm.assetFor('linux', 'x64'), { name: 'codebase-memory-mcp-linux-amd64.tar.gz', exe: 'codebase-memory-mcp' });
+  assert.deepEqual(cbm.assetFor('linux', 'x64'), { name: 'codebase-memory-mcp-linux-amd64-portable.tar.gz', exe: 'codebase-memory-mcp' });
+  assert.equal(cbm.assetFor('linux', 'arm64').name, 'codebase-memory-mcp-linux-arm64-portable.tar.gz');
   assert.deepEqual(cbm.assetFor('win32', 'arm64'), { name: 'codebase-memory-mcp-windows-arm64.zip', exe: 'codebase-memory-mcp.exe' });
   assert.equal(cbm.assetFor('aix', 'x64'), null);
   const sums = `${'a'.repeat(64)}  codebase-memory-mcp-ui-darwin-arm64.tar.gz\n${'b'.repeat(64)}  codebase-memory-mcp-darwin-arm64.tar.gz\n`;
@@ -294,8 +295,8 @@ test('downloadCbm checks the archive and lets the new binary install itself with
   const sha = crypto.createHash('sha256').update(archive).digest('hex');
   const base = 'https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.12.1';
   const { fetchImpl, asked } = fakeFetch({
-    [`${base}/checksums.txt`]: Buffer.from(`${sha}  codebase-memory-mcp-linux-amd64.tar.gz\n`),
-    [`${base}/codebase-memory-mcp-linux-amd64.tar.gz`]: archive,
+    [`${base}/checksums.txt`]: Buffer.from(`${sha}  codebase-memory-mcp-linux-amd64-portable.tar.gz\n`),
+    [`${base}/codebase-memory-mcp-linux-amd64-portable.tar.gz`]: archive,
   });
   const installDir = path.join(tmp(t, 'cbm-dest-'), 'bin');
   const steps = [];
@@ -311,8 +312,8 @@ test('downloadCbm refuses a download that does not match its checksum', { skip: 
   const archive = makeArchive(t, '0.12.1');
   const base = 'https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.12.1';
   const { fetchImpl } = fakeFetch({
-    [`${base}/checksums.txt`]: Buffer.from(`${'0'.repeat(64)}  codebase-memory-mcp-linux-amd64.tar.gz\n`),
-    [`${base}/codebase-memory-mcp-linux-amd64.tar.gz`]: archive,
+    [`${base}/checksums.txt`]: Buffer.from(`${'0'.repeat(64)}  codebase-memory-mcp-linux-amd64-portable.tar.gz\n`),
+    [`${base}/codebase-memory-mcp-linux-amd64-portable.tar.gz`]: archive,
   });
   const installDir = path.join(tmp(t, 'cbm-dest-'), 'bin');
   await assert.rejects(cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir, fetchImpl }), /does not match its checksum/);
@@ -324,8 +325,8 @@ test('downloadCbm refuses a binary that reports another version', { skip: skipTa
   const sha = crypto.createHash('sha256').update(archive).digest('hex');
   const base = 'https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.12.1';
   const { fetchImpl } = fakeFetch({
-    [`${base}/checksums.txt`]: Buffer.from(`${sha}  codebase-memory-mcp-linux-amd64.tar.gz\n`),
-    [`${base}/codebase-memory-mcp-linux-amd64.tar.gz`]: archive,
+    [`${base}/checksums.txt`]: Buffer.from(`${sha}  codebase-memory-mcp-linux-amd64-portable.tar.gz\n`),
+    [`${base}/codebase-memory-mcp-linux-amd64-portable.tar.gz`]: archive,
   });
   await assert.rejects(cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: tmp(t, 'cbm-dest-'), fetchImpl }), /reports codebase-memory-mcp 0\.12\.0/);
 });

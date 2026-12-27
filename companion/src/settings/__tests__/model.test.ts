@@ -25,6 +25,7 @@ const info: GlobalSettingsInfo = {
     shellProfile: 'auto',
     visibleSessionCount: 5,
     sessionMaxAgeDays: 3,
+    sidebarMessageCount: true,
     navBackDepth: 20,
     terminalEngine: 'hc',
     projectsRoot: '',
@@ -69,7 +70,7 @@ describe('fieldsFor', () => {
   it('Application: the desktop\'s fields, in order', () => {
     expect(fieldsFor('application').map((s) => s.section)).toEqual(['Application']);
     expect(fieldsFor('application')[0].fields.map((f) => f.label)).toEqual([
-      'Theme', 'Accent Color', 'Interface Font', 'Code Font', 'Shell Profile', 'Max Visible Sessions', 'Session Max Age (days)', 'Mouse Back Button Steps', 'Terminal Engine', 'Projects Folder', 'IDE Emulation', 'IDE Port',
+      'Theme', 'Accent Color', 'Interface Font', 'Code Font', 'Shell Profile', 'Max Visible Sessions', 'Session Max Age (days)', 'Message Count in Sidebar', 'Mouse Back Button Steps', 'Terminal Engine', 'Projects Folder', 'IDE Emulation', 'IDE Port',
     ]);
   });
 

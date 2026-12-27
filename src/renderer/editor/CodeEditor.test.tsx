@@ -48,7 +48,7 @@ function fakeBundle() {
   };
   const setText = vi.fn((view: FakeView, text: string) => { const changed = view.text !== text; view.text = text; return changed; });
   const createCodeEditor = vi.fn((parent: Element, options: Record<string, unknown> = {}) => make(parent, options, String(options.doc ?? '')));
-  const createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string, options: Record<string, unknown> = {}) => make(parent, { original, filename, ...options }, modified));
+  const createUnifiedMergeViewer = vi.fn((parent: Element, original: string, modified: string, options: Record<string, unknown> = {}) => make(parent, { original, ...options }, modified));
   const createMergeViewer = vi.fn((parent: Element, original: string, modified: string, filename: string) => {
     const b = make(parent, { original, filename, layout: 'split' }, modified);
     return { a: null, b, destroy: () => b.destroy() };
@@ -145,11 +145,11 @@ describe('<MergeView>', () => {
     const onDocChange = vi.fn();
     const view = render(<MergeView className="diff" original="a" modified="b" filename="f.js" readOnly collapse={false} onDocChange={onDocChange} />);
     expect(bundle.createUnifiedMergeViewer).toHaveBeenCalledTimes(1);
-    const [parent, original, modified, filename, options] = nth(bundle.createUnifiedMergeViewer.mock.calls, 0);
+    const [parent, original, modified, options] = nth(bundle.createUnifiedMergeViewer.mock.calls, 0);
     expect(parent).toBe(view.container.querySelector('.diff'));
-    expect([original, modified, filename]).toEqual(['a', 'b', 'f.js']);
     const given = must(options);
-    expect(Object.keys(given).sort()).toEqual(['collapse', 'onDocChange', 'readOnly']);
+    expect([original, modified, given.filename]).toEqual(['a', 'b', 'f.js']);
+    expect(Object.keys(given).sort()).toEqual(['collapse', 'filename', 'onDocChange', 'readOnly']);
     expect(given.readOnly).toBe(true);
     expect(given.collapse).toBe(false);
     callOption(given, 'onDocChange', 'edit');

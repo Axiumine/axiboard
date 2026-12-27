@@ -90,11 +90,11 @@ test('status, overview, changes and commit of a repository through the scoped id
   assert.match((await projects.projectGitDiff('hg:p1', repo, 'a.txt', 'staged')).diff, /\+two/);
   const message = await projects.projectGitCommitMessage('hg:p1', repo);
   assert.equal(message.empty, false);
-  assert.match((await projects.stageProjectGitLines('hg:p1', repo, 'a.txt', 'unstaged', 'id', [1])).error, /./);
+  assert.match((await projects.stageProjectGitLines('hg:p1', repo, { filePath: 'a.txt', side: 'unstaged', diffId: 'id', lines: [1] })).error, /./);
   assert.equal((await projects.readProjectGitEditFile('hg:p1', repo, 'a.txt')).ok, true);
   const read = await projects.readProjectGitEditFile('hg:p1', repo, 'a.txt');
-  assert.equal((await projects.saveProjectGitEditFile('hg:p1', repo, 'a.txt', 'three\n', read.version)).ok, true);
-  assert.equal((await projects.saveProjectGitEditFile('hg:p1', repo, 'a.txt', 'four\n')).ok, true);
+  assert.equal((await projects.saveProjectGitEditFile('hg:p1', repo, { filePath: 'a.txt', content: 'three\n', version: read.version })).ok, true);
+  assert.equal((await projects.saveProjectGitEditFile('hg:p1', repo, { filePath: 'a.txt', content: 'four\n' })).ok, true);
 
   const committed = await projects.runProjectGitGraphAction('hg:p1', repo, 'commitStaged', { message: 'chosen only' });
   assert.equal(committed.ok, true);
@@ -131,7 +131,7 @@ test('history, details, settings, watch and progress of a repository through the
   assert.equal((await projects.projectGitGraphCommitDetail('hg:p1', repo, hash)).ok, true);
   assert.equal((await projects.projectGitGraphCompareDetail('hg:p1', repo, hash)).ok, true);
   assert.equal((await projects.projectGitGraphFileAtRevision('hg:p1', repo, hash, 'a.txt')).ok, true);
-  assert.equal((await projects.projectGitGraphFileDiffBetween('hg:p1', repo, hash, null, 'a.txt')).ok, true);
+  assert.equal((await projects.projectGitGraphFileDiffBetween('hg:p1', repo, { fromRev: hash, toRevOrNull: null, filePath: 'a.txt' })).ok, true);
   assert.equal((await projects.projectGitGraphUserDetails('hg:p1', repo)).ok, true);
   assert.equal((await projects.projectGitGraphRemotes('hg:p1', repo)).ok, true);
   await assert.rejects(projects.projectGitGraphTagDetails('hg:p1', repo, 'none'), /Tag not found/);

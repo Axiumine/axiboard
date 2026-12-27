@@ -62,16 +62,16 @@ test('a move to another volume is a copy and then the removal of the original; a
   fs.mkdirSync(path.join(root, 'src', 'dir'));
   fs.writeFileSync(path.join(root, 'src', 'dir', 'inner.txt'), 'inner');
   const rename = mock.method(fs.promises, 'rename', async () => { throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' }); });
-  const moved = await management.pasteProjectEntry(root, 'src/a.txt', root, 'docs', 'move');
+  const moved = await management.pasteProjectEntry({ projectPath: root, relativePath: 'src/a.txt' }, { projectPath: root, folderRelative: 'docs' }, 'move');
   assert.equal(moved.action, 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'a.txt'), 'utf8'), 'content');
   assert.equal(fs.existsSync(path.join(root, 'src', 'a.txt')), false);
-  await management.pasteProjectEntry(root, 'src/dir', root, 'docs', 'move');
+  await management.pasteProjectEntry({ projectPath: root, relativePath: 'src/dir' }, { projectPath: root, folderRelative: 'docs' }, 'move');
   assert.equal(fs.readFileSync(path.join(root, 'docs', 'dir', 'inner.txt'), 'utf8'), 'inner');
   assert.equal(fs.existsSync(path.join(root, 'src', 'dir')), false);
   rename.mock.mockImplementation(() => { throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); });
   fs.writeFileSync(path.join(root, 'src', 'b.txt'), 'b');
-  await assert.rejects(management.pasteProjectEntry(root, 'src/b.txt', root, 'docs', 'move'), /permission denied/);
+  await assert.rejects(management.pasteProjectEntry({ projectPath: root, relativePath: 'src/b.txt' }, { projectPath: root, folderRelative: 'docs' }, 'move'), /permission denied/);
   assert.equal(fs.existsSync(path.join(root, 'src', 'b.txt')), true);
 });
 

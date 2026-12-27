@@ -127,18 +127,20 @@ function skillEntry(id: string, text: string, { source, origin, file }: { source
   return { id, description: describe(data, body), source, origin, file };
 }
 
-/** Every command of the user's own for an OpenCode 2 session in `cwd`. */
-export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
-  const configDir = path.join(env.XDG_CONFIG_HOME ? path.resolve(env.XDG_CONFIG_HOME) : path.join(home, '.config'), 'opencode');
-  // From the project's root to the session's folder: the nearer replaces the farther.
-  const dirs = projectDirs(cwd, fsImpl, { mainFallback: false }).reverse();
-  const projectDir = dirs[dirs.length - 1] ?? ''; // rel() is only called for what is inside one of dirs
-  const rel = (p: string): string => path.relative(projectDir, p);
+/** Where one scan reads: the user's folder of OpenCode's configuration, and the project's folders. */
+interface ScanPlace {
+  configDir: string;
+  home: string;
+  /** From the project's root to the session's folder: the nearer replaces the farther. */
+  dirs: string[];
+  rel: (p: string) => string;
+  fsImpl: FsImpl;
+}
 
-  // Commands, lower to higher precedence.
+/** Commands, lower to higher precedence, with the project's configurations read on the way. */
+function ownCommands({ configDir, dirs, rel, fsImpl }: ScanPlace, globalConfig: Config[]): { commands: Map<string, CommandInfo>; projectConfigs: Config[] } {
   const commands = new Map<string, CommandInfo>();
   const addCommands = (list: CommandInfo[]): void => { for (const c of list) commands.set(c.name, c); };
-  const globalConfig = configFiles(configDir).map((f) => readJsonc(f, fsImpl)).filter((c): c is Config => Boolean(c));
   for (const config of globalConfig) addCommands(jsonCommands(config, { source: 'user', origin: '~/.config/opencode/opencode.json' }));
   for (const folder of ['command', 'commands']) {
     addCommands(commandFiles(path.join(configDir, folder), { source: 'user', origin: (f) => `~/.config/opencode/${folder}/${f}`, fsImpl }));
@@ -155,8 +157,11 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
       addCommands(commandFiles(at, { source: 'project', origin: (f) => rel(path.join(at, f)), fsImpl }));
     }
   }
+  return { commands, projectConfigs };
+}
 
-  // Skills, lower to higher precedence (skills.md, "Precedence").
+/** Skills, lower to higher precedence (skills.md, "Precedence"). */
+function ownSkills({ configDir, home, dirs, rel, fsImpl }: ScanPlace): Map<string, SkillInfo> {
   const skills = new Map<string, SkillInfo>();
   const addSkills = (root: string, source: string, origin: Origin): void => { for (const s of skillsIn(root, { source, origin, fsImpl })) skills.set(s.id, s); };
   addSkills(path.join(home, '.claude', 'skills'), 'user', (p) => `~/.claude/skills/${p}`);
@@ -165,46 +170,65 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
   for (const dir of dirs) addSkills(path.join(dir, '.agents', 'skills'), 'project', (p) => rel(path.join(dir, '.agents', 'skills', p)));
   addSkills(path.join(configDir, 'skills'), 'user', (p) => `~/.config/opencode/skills/${p}`);
   for (const dir of dirs) addSkills(path.join(dir, '.opencode', 'skills'), 'project', (p) => rel(path.join(dir, '.opencode', 'skills', p)));
+  return skills;
+}
 
-  const out: LocalEntry[] = [];
-  for (const c of commands.values()) {
-    if (out.length >= MAX_ENTRIES) break;
-    out.push({
-      id: `opencode:custom:${slug(c.name)}`,
-      cli: 'opencode',
-      kind: 'custom',
-      command: `/${c.name}`,
-      name: c.name,
-      inputArgs: '[args]',
-      description: c.description,
-      ...(c.agent ? { outputBehavior: `Runs with the ${c.agent} agent.` } : {}),
-      source: c.source,
-      origin: c.origin, ...(c.file ? { file: c.file } : {}),
-    });
-  }
-  for (const s of skills.values()) {
-    if (out.length >= MAX_ENTRIES) break;
-    out.push({ id: `opencode:skill:${slug(s.id)}`, cli: 'opencode', kind: 'skill', command: `@${s.id}`, name: s.id, description: s.description, source: s.source, origin: s.origin, file: s.file });
-  }
-  // MCP servers: the project's over the user's.
+function commandEntry(c: CommandInfo): LocalEntry {
+  return {
+    id: `opencode:custom:${slug(c.name)}`,
+    cli: 'opencode',
+    kind: 'custom',
+    command: `/${c.name}`,
+    name: c.name,
+    inputArgs: '[args]',
+    description: c.description,
+    ...(c.agent ? { outputBehavior: `Runs with the ${c.agent} agent.` } : {}),
+    source: c.source,
+    origin: c.origin, ...(c.file ? { file: c.file } : {}),
+  };
+}
+
+const skillListed = (s: SkillInfo): LocalEntry => ({ id: `opencode:skill:${slug(s.id)}`, cli: 'opencode', kind: 'skill', command: `@${s.id}`, name: s.id, description: s.description, source: s.source, origin: s.origin, file: s.file });
+
+/** The MCP servers of the configurations, the later over the earlier. */
+function configuredServers(configs: Config[]): Map<string, Record<string, unknown>> {
   const servers = new Map<string, Record<string, unknown>>(); // name → its spec
-  for (const config of [...globalConfig, ...projectConfigs]) {
+  for (const config of configs) {
     for (const [key, spec] of entriesOf(fieldsOf(config.mcp).servers)) if (safeName(key) && spec && typeof spec === 'object') servers.set(key, fieldsOf(spec));
   }
-  for (const [name, spec] of servers) {
-    if (out.length >= MAX_ENTRIES) break;
-    const what = spec.url ? `${asText(spec.type || 'remote')} ${asText(spec.url)}` : isList(spec.command) ? `local: ${spec.command.join(' ')}` : '';
-    out.push({
-      id: `opencode:mcp:${slug(name)}`,
-      cli: 'opencode',
-      kind: 'mcp',
-      command: '/mcps',
-      name,
-      description: `MCP server${spec.disabled ? ', switched off' : ''}${what ? `: ${what.slice(0, 160)}` : ''}.`,
-      outputBehavior: '/mcps lists the servers and their state.',
-      source: 'config',
-      origin: 'opencode.json',
-    });
-  }
-  return out;
+  return servers;
+}
+
+function serverEntry([name, spec]: [string, Record<string, unknown>]): LocalEntry {
+  const what = spec.url ? `${asText(spec.type || 'remote')} ${asText(spec.url)}` : isList(spec.command) ? `local: ${spec.command.join(' ')}` : '';
+  return {
+    id: `opencode:mcp:${slug(name)}`,
+    cli: 'opencode',
+    kind: 'mcp',
+    command: '/mcps',
+    name,
+    description: `MCP server${spec.disabled ? ', switched off' : ''}${what ? `: ${what.slice(0, 160)}` : ''}.`,
+    outputBehavior: '/mcps lists the servers and their state.',
+    source: 'config',
+    origin: 'opencode.json',
+  };
+}
+
+/** Every command of the user's own for an OpenCode 2 session in `cwd`. */
+export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
+  const configDir = path.join(env.XDG_CONFIG_HOME ? path.resolve(env.XDG_CONFIG_HOME) : path.join(home, '.config'), 'opencode');
+  const dirs = projectDirs(cwd, fsImpl, { mainFallback: false }).reverse();
+  const projectDir = dirs[dirs.length - 1] ?? ''; // rel() is only called for what is inside one of dirs
+  const place: ScanPlace = { configDir, home, dirs, rel: (p) => path.relative(projectDir, p), fsImpl };
+
+  const globalConfig = configFiles(configDir).map((f) => readJsonc(f, fsImpl)).filter((c): c is Config => Boolean(c));
+  const { commands, projectConfigs } = ownCommands(place, globalConfig);
+  const skills = ownSkills(place);
+  // MCP servers: the project's over the user's.
+  const servers = configuredServers([...globalConfig, ...projectConfigs]);
+  return [
+    ...[...commands.values()].map(commandEntry),
+    ...[...skills.values()].map(skillListed),
+    ...[...servers].map(serverEntry),
+  ].slice(0, MAX_ENTRIES);
 }

@@ -288,6 +288,15 @@ class MinimapView {
     return present(this.colors.get(cls), 'colour');
   }
 
+  /** The canvas as large as the minimap, in device pixels; a resize clears it. */
+  sizeCanvas(height: number, dpr: number): void {
+    if (this.canvas.width === WIDTH * dpr && this.canvas.height === height * dpr) return;
+    this.canvas.width = WIDTH * dpr;
+    this.canvas.height = height * dpr;
+    this.canvas.style.width = `${WIDTH}px`;
+    this.canvas.style.height = `${height}px`;
+  }
+
   draw(measured: Measured): void {
     this.makeRoom(measured.shown);
     if (!measured.shown) { this.dom.style.display = 'none'; this.layout = null; return; }
@@ -296,12 +305,7 @@ class MinimapView {
     this.layout = layout;
     this.dom.style.top = `${top}px`;
     this.dom.style.height = `${height}px`;
-    if (this.canvas.width !== WIDTH * dpr || this.canvas.height !== height * dpr) {
-      this.canvas.width = WIDTH * dpr;
-      this.canvas.height = height * dpr;
-      this.canvas.style.width = `${WIDTH}px`;
-      this.canvas.style.height = `${height}px`;
-    }
+    this.sizeCanvas(height, dpr);
     const ctx = present(this.canvas.getContext('2d'), '2d context');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, WIDTH, height);
@@ -319,7 +323,7 @@ class MinimapView {
       ctx.fillRect(4, y(from), WIDTH - 4, (to - from + 1) * LINE_HEIGHT);
     }
 
-    this.drawText(ctx, state, layout, y, measured.textColor);
+    this.drawText(ctx, layout, y, measured.textColor);
 
     for (const m of searchMarks(state)) {
       if (m.line < layout.firstDrawn || m.line > layout.lastDrawn) continue;
@@ -343,7 +347,8 @@ class MinimapView {
   }
 
   /** Each line's characters as blocks, coloured by the syntax highlighting where there is one. */
-  drawText(ctx: CanvasRenderingContext2D, state: EditorState, layout: MinimapLayout, y: (line: number) => number, textColor: string): void {
+  drawText(ctx: CanvasRenderingContext2D, layout: MinimapLayout, y: (line: number) => number, textColor: string): void {
+    const { state } = this.view;
     const tree = syntaxTree(state);
     const doc = state.doc;
     if (layout.firstDrawn > layout.lastDrawn) return;
@@ -354,7 +359,7 @@ class MinimapView {
       // Plain text first, dimmed.
       ctx.globalAlpha = 0.45;
       ctx.fillStyle = textColor;
-      this.drawRuns(ctx, text, 0, text.length, top);
+      this.drawRuns(ctx, { text, top }, 0, text.length);
       ctx.globalAlpha = 0.85;
       // Then the tokens in their colours.
       tree.iterate({
@@ -369,7 +374,7 @@ class MinimapView {
           const to = Math.min(node.to, line.from + text.length) - line.from;
           if (to <= from) return;
           ctx.fillStyle = this.colorOf(cls);
-          this.drawRuns(ctx, text, from, to, top);
+          this.drawRuns(ctx, { text, top }, from, to);
         },
       });
       ctx.globalAlpha = 1;
@@ -377,7 +382,7 @@ class MinimapView {
   }
 
   /** The non-blank characters of text[from, to) as blocks, tabs as four columns. */
-  drawRuns(ctx: CanvasRenderingContext2D, text: string, from: number, to: number, top: number): void {
+  drawRuns(ctx: CanvasRenderingContext2D, { text, top }: { text: string; top: number }, from: number, to: number): void {
     let col = 0;
     for (let i = 0; i < from; i++) col += text.charCodeAt(i) === 9 ? 4 - (col % 4) : 1;
     let runStart = -1;

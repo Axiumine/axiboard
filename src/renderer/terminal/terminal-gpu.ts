@@ -88,148 +88,161 @@ export interface GpuBudget {
 export const TERMINAL_GPU_MAX = 10;
 export const TERMINAL_GPU_RETRY_MS = 5000;
 
+/** A budget's state: its options, the terminals it knows and the count of touches. */
+interface Budget extends Required<GpuBudgetOptions> {
+  // id -> { id, terminal, element, visible, held, touched, addon, waiting, unsupported, retryTimer, stopObserving, onFocus }
+  entries: Map<string, GpuEntry>;
+  clock: number;
+}
+
+function disposeAddon(budget: Budget, addon: GpuAddon): void {
+  const { warn } = budget;
+  try { addon.dispose(); } catch (e) { warn('[terminal] WebGL addon dispose failed', e); }
+}
+
+// Disposes the addon. A deliberate release also frees its WebGL context at
+// once: the addon never does, and a context nobody frees lives until it is
+// garbage-collected, while the browser holds only 16 and evicts the oldest
+// live one (maybe a terminal on screen) for the 17th. A context the GPU has
+// already taken away needs no freeing.
+function release(budget: Budget, entry: GpuEntry, { free = true }: { free?: boolean } = {}): void {
+  const { addon } = entry;
+  if (!addon) return;
+  const { freeContext, warn } = budget;
+  entry.addon = null;
+  let freed: (() => void) | null | undefined = null;
+  if (free) {
+    try { freed = freeContext(entry.element); } catch (e) { warn('[terminal] finding the WebGL context failed', e); }
+  }
+  disposeAddon(budget, addon);
+  if (freed) {
+    try { freed(); } catch (e) { warn('[terminal] freeing the WebGL context failed', e); }
+  }
+}
+
+function acquire(budget: Budget, entry: GpuEntry): void {
+  const { makeAddon, warn } = budget;
+  let addon: GpuAddon | null = null;
+  try {
+    addon = makeAddon();
+    const made = addon;
+    made.onContextLoss(() => loseContext(budget, entry, made));
+    entry.terminal.loadAddon(made);
+    entry.addon = addon;
+  } catch (e) {
+    // No WebGL here: the DOM renderer stays, as it did before the budget.
+    if (addon) disposeAddon(budget, addon);
+    entry.unsupported = true;
+    warn('[terminal] WebGL addon failed, falling back to DOM renderer', e);
+  }
+}
+
+// The visible terminals, most recently touched first, share the budget. A
+// terminal waiting to retry after a context loss is not asked for one, nor is
+// one held back.
+function rebalance(budget: Budget): void {
+  const wanted = new Set(
+    [...budget.entries.values()]
+      .filter(entry => entry.visible && !entry.held && !entry.waiting && !entry.unsupported)
+      .sort((a, b) => b.touched - a.touched)
+      .slice(0, budget.max),
+  );
+  for (const entry of budget.entries.values()) if (!wanted.has(entry)) release(budget, entry);
+  for (const entry of wanted) if (!entry.addon) acquire(budget, entry);
+}
+
+function loseContext(budget: Budget, entry: GpuEntry, addon: GpuAddon): void {
+  if (entry.addon !== addon || budget.entries.get(entry.id) !== entry) return;
+  release(budget, entry, { free: false });
+  entry.waiting = true;
+  const { setTimer } = budget;
+  entry.retryTimer = setTimer(() => {
+    entry.retryTimer = null;
+    entry.waiting = false;
+    rebalance(budget); // loads again only if it is still on screen and within the budget
+  }, TERMINAL_GPU_RETRY_MS);
+  rebalance(budget);
+}
+
+/**
+ * The entry of session `id`, or, given its terminal, the entry of that
+ * terminal whatever its id (a re-key the budget did not hear of). Never
+ * another terminal's entry.
+ */
+function entryOf(budget: Budget, id: string, terminal?: object): GpuEntry | undefined {
+  const entry = budget.entries.get(id);
+  if (!terminal || (entry && isTerminal(entry.terminal, terminal))) return entry;
+  return [...budget.entries.values()].find(candidate => isTerminal(candidate.terminal, terminal));
+}
+
+function touchEntry(budget: Budget, entry: GpuEntry): void {
+  if (budget.entries.get(entry.id) !== entry) return;
+  entry.touched = ++budget.clock;
+  rebalance(budget);
+}
+
+function touch(budget: Budget, id: string, terminal?: object): void {
+  const entry = entryOf(budget, id, terminal);
+  if (entry) touchEntry(budget, entry);
+}
+
+/** The session of a terminal changed id: the entry moves with it, unless the new id is taken. */
+function rekey(budget: Budget, oldId: string, newId: string): void {
+  const entry = budget.entries.get(oldId);
+  if (!entry || oldId === newId || budget.entries.has(newId)) return;
+  budget.entries.delete(oldId);
+  entry.id = newId;
+  budget.entries.set(newId, entry);
+}
+
+/** `held`: the terminal is on screen but draws nothing, and gets no WebGL until it is let go. */
+function hold(budget: Budget, id: string, held: unknown, terminal?: object): void {
+  const entry = entryOf(budget, id, terminal);
+  if (!entry || entry.held === !!held) return;
+  entry.held = !!held;
+  rebalance(budget);
+}
+
+function unregister(budget: Budget, id: string, terminal?: object): void {
+  const entry = entryOf(budget, id, terminal);
+  if (!entry) return;
+  const { clearTimer } = budget;
+  budget.entries.delete(entry.id);
+  entry.stopObserving?.();
+  entry.element.removeEventListener('focusin', entry.onFocus);
+  if (entry.retryTimer !== null) clearTimer(entry.retryTimer);
+  release(budget, entry);
+  rebalance(budget);
+}
+
+function register(budget: Budget, id: string, terminal: GpuTerminal, element: HTMLElement): void {
+  if (budget.entries.has(id)) unregister(budget, id);
+  const { observe } = budget;
+  const entry: GpuEntry = {
+    id, terminal, element, visible: false, held: false, touched: ++budget.clock, addon: null,
+    waiting: false, unsupported: false, retryTimer: null, stopObserving: null, onFocus: () => touchEntry(budget, entry),
+  };
+  budget.entries.set(id, entry);
+  element.addEventListener('focusin', entry.onFocus);
+  entry.stopObserving = observe(element, visible => {
+    entry.visible = Boolean(visible);
+    rebalance(budget);
+  });
+}
+
 export function createGpuBudget({
   max = TERMINAL_GPU_MAX, makeAddon, observe,
   freeContext = () => null, setTimer = setTimeout, clearTimer = clearBrowserTimer, warn = console.warn,
 }: GpuBudgetOptions): GpuBudget {
-  // id -> { id, terminal, element, visible, held, touched, addon, waiting, unsupported, retryTimer, stopObserving, onFocus }
-  const entries = new Map<string, GpuEntry>();
-  let clock = 0;
-
-  // Disposes the addon. A deliberate release also frees its WebGL context at
-  // once: the addon never does, and a context nobody frees lives until it is
-  // garbage-collected, while the browser holds only 16 and evicts the oldest
-  // live one (maybe a terminal on screen) for the 17th. A context the GPU has
-  // already taken away needs no freeing.
-  function release(entry: GpuEntry, { free = true }: { free?: boolean } = {}): void {
-    const { addon } = entry;
-    if (!addon) return;
-    entry.addon = null;
-    let freed: (() => void) | null | undefined = null;
-    if (free) {
-      try { freed = freeContext(entry.element); } catch (e) { warn('[terminal] finding the WebGL context failed', e); }
-    }
-    disposeAddon(addon);
-    if (freed) {
-      try { freed(); } catch (e) { warn('[terminal] freeing the WebGL context failed', e); }
-    }
-  }
-
-  function disposeAddon(addon: GpuAddon): void {
-    try { addon.dispose(); } catch (e) { warn('[terminal] WebGL addon dispose failed', e); }
-  }
-
-  function acquire(entry: GpuEntry): void {
-    let addon: GpuAddon | null = null;
-    try {
-      addon = makeAddon();
-      const made = addon;
-      made.onContextLoss(() => loseContext(entry, made));
-      entry.terminal.loadAddon(made);
-      entry.addon = addon;
-    } catch (e) {
-      // No WebGL here: the DOM renderer stays, as it did before the budget.
-      if (addon) disposeAddon(addon);
-      entry.unsupported = true;
-      warn('[terminal] WebGL addon failed, falling back to DOM renderer', e);
-    }
-  }
-
-  // The visible terminals, most recently touched first, share the budget. A
-  // terminal waiting to retry after a context loss is not asked for one, nor is
-  // one held back.
-  function rebalance(): void {
-    const wanted = new Set(
-      [...entries.values()]
-        .filter(entry => entry.visible && !entry.held && !entry.waiting && !entry.unsupported)
-        .sort((a, b) => b.touched - a.touched)
-        .slice(0, max),
-    );
-    for (const entry of entries.values()) if (!wanted.has(entry)) release(entry);
-    for (const entry of wanted) if (!entry.addon) acquire(entry);
-  }
-
-  function loseContext(entry: GpuEntry, addon: GpuAddon): void {
-    if (entry.addon !== addon || entries.get(entry.id) !== entry) return;
-    release(entry, { free: false });
-    entry.waiting = true;
-    entry.retryTimer = setTimer(() => {
-      entry.retryTimer = null;
-      entry.waiting = false;
-      rebalance(); // loads again only if it is still on screen and within the budget
-    }, TERMINAL_GPU_RETRY_MS);
-    rebalance();
-  }
-
-  /**
-   * The entry of session `id`, or, given its terminal, the entry of that
-   * terminal whatever its id (a re-key the budget did not hear of). Never
-   * another terminal's entry.
-   */
-  function entryOf(id: string, terminal?: object): GpuEntry | undefined {
-    const entry = entries.get(id);
-    if (!terminal || (entry && isTerminal(entry.terminal, terminal))) return entry;
-    return [...entries.values()].find(candidate => isTerminal(candidate.terminal, terminal));
-  }
-
-  function touchEntry(entry: GpuEntry): void {
-    if (entries.get(entry.id) !== entry) return;
-    entry.touched = ++clock;
-    rebalance();
-  }
-
-  function touch(id: string, terminal?: object): void {
-    const entry = entryOf(id, terminal);
-    if (entry) touchEntry(entry);
-  }
-
-  /** The session of a terminal changed id: the entry moves with it, unless the new id is taken. */
-  function rekey(oldId: string, newId: string): void {
-    const entry = entries.get(oldId);
-    if (!entry || oldId === newId || entries.has(newId)) return;
-    entries.delete(oldId);
-    entry.id = newId;
-    entries.set(newId, entry);
-  }
-
-  /** `held`: the terminal is on screen but draws nothing, and gets no WebGL until it is let go. */
-  function hold(id: string, held: unknown, terminal?: object): void {
-    const entry = entryOf(id, terminal);
-    if (!entry || entry.held === !!held) return;
-    entry.held = !!held;
-    rebalance();
-  }
-
-  function register(id: string, terminal: GpuTerminal, element: HTMLElement): void {
-    if (entries.has(id)) unregister(id);
-    const entry: GpuEntry = {
-      id, terminal, element, visible: false, held: false, touched: ++clock, addon: null,
-      waiting: false, unsupported: false, retryTimer: null, stopObserving: null, onFocus: () => touchEntry(entry),
-    };
-    entries.set(id, entry);
-    element.addEventListener('focusin', entry.onFocus);
-    entry.stopObserving = observe(element, visible => {
-      entry.visible = Boolean(visible);
-      rebalance();
-    });
-  }
-
-  function unregister(id: string, terminal?: object): void {
-    const entry = entryOf(id, terminal);
-    if (!entry) return;
-    entries.delete(entry.id);
-    entry.stopObserving?.();
-    entry.element.removeEventListener('focusin', entry.onFocus);
-    if (entry.retryTimer !== null) clearTimer(entry.retryTimer);
-    release(entry);
-    rebalance();
-  }
-
-  function active(): string[] {
-    return [...entries.values()].filter(entry => entry.addon).map(entry => entry.id);
-  }
-
-  return { register, unregister, touch, rekey, hold, active };
+  const budget: Budget = { max, makeAddon, observe, freeContext, setTimer, clearTimer, warn, entries: new Map(), clock: 0 };
+  return {
+    register: (id, terminal, element) => register(budget, id, terminal, element),
+    unregister: (id, terminal) => unregister(budget, id, terminal),
+    touch: (id, terminal) => touch(budget, id, terminal),
+    rekey: (oldId, newId) => rekey(budget, oldId, newId),
+    hold: (id, held, terminal) => hold(budget, id, held, terminal),
+    active: () => [...budget.entries.values()].filter(entry => entry.addon).map(entry => entry.id),
+  };
 }
 
 // Finds the WebGL canvas of a terminal (the addon adds it to .xterm-screen, with

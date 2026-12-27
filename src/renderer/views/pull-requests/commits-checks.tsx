@@ -10,7 +10,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEv
 import { Fresh } from './paint-stamp';
 import {
   CHECK_DOT_TITLES, checkDotKind, checkWord, checkIconName, checksSummaryText, day, duration, relative,
-  type Check, type ChecksEntry, type Commit, type CommitsEntry, type Icons, type JobLog,
+  type Check, type ChecksEntry, type Commit, type CommitsEntry, type Icons, type JobLog, type MaybeText,
 } from './commits-checks-helpers';
 
 type Id = string | number;
@@ -31,7 +31,7 @@ function IconSpan({ className, icons, name, size, title }: { className: string; 
 }
 
 /** The avatar of a login: GitHub's picture at twice the size, else the first letter (prdAvatarHtml). */
-export function Avatar({ login, url, size = 20 }: { login?: string | null; url?: string | null; size?: number }): ReactElement {
+export function Avatar({ login, url, size = 20 }: { login: MaybeText; url: MaybeText; size?: number }): ReactElement {
   const safe = typeof url === 'string' && /^https:\/\//i.test(url) ? url : null;
   if (safe) {
     const sized = `${safe}${safe.includes('?') ? '&' : '?'}s=${size * 2}`;
@@ -136,59 +136,84 @@ export type CommitsProps = {
   live?: CommitsLive;
 };
 
-export function Commits({ entry, openCommits, now = new Date(), icons, live }: CommitsProps): ReactElement {
-  if (!entry || (entry.loading && !entry.list)) return <Loading what="commits" />;
-  if (entry.error && !entry.list) return <LoadError error={entry.error} onRetry={live?.retry} />;
-  const list = entry.list ?? [];
-  if (!list.length) return <div className="pr-files-empty">No commits.</div>;
-  const days: { day: string; key: string; commits: Commit[] }[] = [];
+type CommitDay = { day: string; key: string; commits: Commit[] };
+
+/** The commits of each day, in the order of the list. */
+function commitDays(list: readonly Commit[]): CommitDay[] {
+  const days: CommitDay[] = [];
   for (const commit of list) {
     const label = day(commit.date);
     const last = days[days.length - 1];
     if (!last || last.day !== label) days.push({ day: label, key: label + commit.oid, commits: [commit] });
     else last.commits.push(commit);
   }
+  return days;
+}
+
+type CommitItemProps = Readonly<{
+  commit: Commit;
+  open: boolean;
+  now: Date;
+  icons: Icons;
+  live: CommitsLive | undefined;
+}>;
+
+/** A commit's line: a click opens it; its hash and its page on GitHub at the end. */
+function CommitRow({ commit: c, open, now, icons, live }: CommitItemProps): ReactElement {
+  return (
+    <div
+      className="pr-commit-row"
+      data-act="commit-toggle"
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      onClick={live ? (e: MouseEvent<HTMLElement>) => { if (elementOf(e.target)?.closest('.pr-commit-tools')) return; live.toggle(c); } : undefined}
+      onKeyDown={live ? (e: KeyboardEvent<HTMLElement>) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); live.toggle(c); } } : undefined}
+    >
+      <IconSpan className="pr-chevron" icons={icons} name="chevronRight" size={10} />
+      <Avatar login={c.author} url={c.avatar} size={18} />
+      <div className="pr-commit-main">
+        <div className="pr-commit-title">{c.headline}<CheckDot state={c.checks} /></div>
+        <div className="pr-commit-meta"><b>{c.author}</b> committed <When iso={c.date} now={now} /></div>
+      </div>
+      <span className="pr-commit-tools">
+        <CopySha commit={c} onCopy={live?.copySha} />
+        {isWebUrl(c.url) ? (
+          <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="commit-web" title="Open the commit on GitHub" aria-label={`Open ${c.short} on GitHub`} onClick={live ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.web(c); } : undefined} dangerouslySetInnerHTML={{ __html: icons.globe?.(12) ?? '' }} />
+        ) : null}
+      </span>
+    </div>
+  );
+}
+
+/** A commit: its line and, when it is open, its message and its files. */
+function CommitItem(props: CommitItemProps): ReactElement {
+  const { commit: c, open, live } = props;
+  return (
+    <div className={`pr-commit${open ? ' open' : ''}`} data-commit={c.oid}>
+      <CommitRow {...props} />
+      {open ? (
+        <div className="pr-commit-detail">
+          {c.body ? <pre className="pr-commit-body">{c.body}</pre> : null}
+          <div className="pr-commit-files" data-commit-files={c.oid}>{live ? live.files(c) : null}</div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Commits({ entry, openCommits, now = new Date(), icons, live }: CommitsProps): ReactElement {
+  if (!entry || (entry.loading && !entry.list)) return <Loading what="commits" />;
+  if (entry.error && !entry.list) return <LoadError error={entry.error} onRetry={live?.retry} />;
+  const list = entry.list ?? [];
+  if (!list.length) return <div className="pr-files-empty">No commits.</div>;
   return (
     <>
-      {days.map(({ day: label, key, commits }) => (
+      {commitDays(list).map(({ day: label, key, commits }) => (
         <Fragment key={key}>
           <div className="pr-day">{`Commits on ${label}`}</div>
           <div className="pr-commits">
-            {commits.map((c) => {
-              const open = openCommits.has(c.oid);
-              return (
-                <div key={c.oid} className={`pr-commit${open ? ' open' : ''}`} data-commit={c.oid}>
-                  <div
-                    className="pr-commit-row"
-                    data-act="commit-toggle"
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={open}
-                    onClick={live ? (e: MouseEvent<HTMLElement>) => { if (elementOf(e.target)?.closest('.pr-commit-tools')) return; live.toggle(c); } : undefined}
-                    onKeyDown={live ? (e: KeyboardEvent<HTMLElement>) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); live.toggle(c); } } : undefined}
-                  >
-                    <IconSpan className="pr-chevron" icons={icons} name="chevronRight" size={10} />
-                    <Avatar login={c.author} url={c.avatar} size={18} />
-                    <div className="pr-commit-main">
-                      <div className="pr-commit-title">{c.headline}<CheckDot state={c.checks} /></div>
-                      <div className="pr-commit-meta"><b>{c.author}</b> committed <When iso={c.date} now={now} /></div>
-                    </div>
-                    <span className="pr-commit-tools">
-                      <CopySha commit={c} onCopy={live?.copySha} />
-                      {isWebUrl(c.url) ? (
-                        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="commit-web" title="Open the commit on GitHub" aria-label={`Open ${c.short} on GitHub`} onClick={live ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.web(c); } : undefined} dangerouslySetInnerHTML={{ __html: icons.globe?.(12) ?? '' }} />
-                      ) : null}
-                    </span>
-                  </div>
-                  {open ? (
-                    <div className="pr-commit-detail">
-                      {c.body ? <pre className="pr-commit-body">{c.body}</pre> : null}
-                      <div className="pr-commit-files" data-commit-files={c.oid}>{live ? live.files(c) : null}</div>
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+            {commits.map((c) => <CommitItem key={c.oid} commit={c} open={openCommits.has(c.oid)} now={now} icons={icons} live={live} />)}
           </div>
         </Fragment>
       ))}

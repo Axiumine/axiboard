@@ -88,7 +88,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 
 ## Sessions
 
-The **Sessions** tab opens the [Session Overview](#session-overview), a page with every open session's live terminal, and its sidebar holds the page's controls. The search there finds a session by its title or folder, and by what was discussed, not just when it happened. Any session can be resumed, forked from any point in its history, or read in the message viewer.
+The **Sessions** tab opens the [Session Overview](#session-overview), a page with every open session's live terminal, and its sidebar holds the page's controls. The search there finds a session by its title or folder, and by what was discussed, not just when it happened. Any session can be resumed, forked from any point in its history, or read in the message viewer. A session's row in the sidebar says how many messages it has; **Settings › Application › Message Count in Sidebar** (on) turns that off.
 
 Clicking a session that is stopped or archived does not start it: it shows its last messages, with **Resume** (**Unarchive & resume** for an archived one), **Resume with options…** and **Fork** under them. When there are earlier messages, scroll to the top and a button loads 10 more. Hold it and slide up to choose how many, 10 at a time up to 100, then let go.
 
@@ -554,7 +554,7 @@ A repository on GitLab has **GLab Merge Requests**, **GLab Issues** and **GLab P
 
 ### Node Knowledge
 
-The **Node Knowledge** tab shows each attached folder as a code graph, built and kept by [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) (CBM, MIT) on this computer; the graph stays there (the app only asks GitHub which CBM release is the latest). Axiboard uses the CBM your coding agents already use (registered in `~/.claude.json`, or found in `~/.local/bin`, Homebrew or `PATH`; `AXIBOARD_CBM` names another); CBM wants one build and one cache for every process, so the app never brings its own copy. When there is none, the tab downloads the pinned release (`CBM_VERSION` in `src/main/cbm-locator.ts`), checks it against the release's checksums, and lets it install itself into CBM's usual folder without touching any agent's configuration.
+The **Node Knowledge** tab shows each attached folder as a code graph, built and kept by [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) (CBM, MIT) on this computer; the graph stays there (the app only asks GitHub which CBM release is the latest). Axiboard uses the CBM your coding agents already use (registered in `~/.claude.json`, or found in `~/.local/bin`, Homebrew or `PATH`; `AXIBOARD_CBM` names another); CBM wants one build and one cache for every process, so the app never brings its own copy. When there is none, the tab downloads the pinned release (`CBM_VERSION` in `src/main/cbm-locator.ts`), checks it against the release's checksums (on Linux it takes the statically linked `-portable` build), and lets it install itself into CBM's usual folder without touching any agent's configuration. As CBM's own installer does, that step also adds the folder to your `PATH`, in your shell's startup file (on Windows, in your user variables).
 
 - **Overview** — Each folder's graph (nodes, links, when it was indexed, cross-repo links, files left out) and the architecture of the one picked: languages, packages, entry points, hotspots, routes, layers, boundaries, clusters and call cycles. A symbol opens in the Files tab at its line.
 - **Search** — Symbols by name, words or meaning, with kind and file filters, or text in the source; a symbol opens beside the results with its code, its callers and callees, and the outline of its file. The graph has no file Git ignores, so a `.env` and its secrets do not reach the agents that read it: when a search in the source finds nothing, a button opens it in the Files tab, over the ignored files.
@@ -701,7 +701,7 @@ Settings › Agents › **Who does the work** sets a provider, a model and an ef
 | Reasoning | the local model | Who thinks a task through and writes the plan you approve: the local model, Claude Code, Codex or OpenCode. |
 | Sessions started for you | the settings of the folder | The CLI, the model and the effort of a session that another one starts with `start_session` without naming them. |
 
-The models and the efforts are the ones each CLI lists; a model that is not listed can be written, and with OpenCode both are. Another provider clears the model and the effort of the one before.
+The models and the efforts are the ones each CLI lists; a model that is not listed can be written (**Other…** in the list of models), and with OpenCode both are. Another provider clears the model and the effort of the one before.
 
 For `start_session`, what the agent names always wins, then this choice, then the settings of the folder and the CLI of the session that starts it:
 

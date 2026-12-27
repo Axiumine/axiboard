@@ -45,12 +45,12 @@ export interface SquadDeliveryState {
 }
 
 export interface SquadDeliveryOptions {
-  stateOf(id: string): SquadDeliveryState | null | undefined;
-  write(id: string, data: string): void;
-  confirmIdle(id: string): Promise<boolean>;
-  sendPrompt(id: string, line: string, messageId: string | null): Promise<'sent' | 'failed' | 'unknown' | string>;
-  findPrompt(id: string, messageId: string | null): Promise<'found' | 'missing' | 'unknown' | string>;
-  newMessageId(): string;
+  stateOf: (id: string) => SquadDeliveryState | null | undefined;
+  write: (id: string, data: string) => void;
+  confirmIdle: (id: string) => Promise<boolean>;
+  sendPrompt: (id: string, line: string, messageId: string | null) => Promise<'sent' | 'failed' | 'unknown' | string>;
+  findPrompt: (id: string, messageId: string | null) => Promise<'found' | 'missing' | 'unknown' | string>;
+  newMessageId: () => string;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer | null) => void;
 }
@@ -92,28 +92,12 @@ function draftAfter(isOpen: boolean, data: unknown): boolean {
 
 const isReady = (state: SquadDeliveryState | null | undefined): boolean => !!state?.live && !state.exited && !state.busy && !state.attention;
 
-/**
- *   stateOf(id)        a session by its current id: { live, busy, attention, exited,
- *                      channel: 'terminal' | 'api' }, or null
- *   write(id, data)    types into its terminal
- *   confirmIdle(id)    resolves true when OpenCode's service says it is idle
- *   sendPrompt(id, line, messageId)  resolves 'sent', 'failed' or 'unknown'
- *   findPrompt(id, messageId)        resolves 'found', 'missing' or 'unknown'
- *   newMessageId()     a new id for a message in OpenCode
- *   setTimer, clearTimer  setTimeout and clearTimeout, unless a test says otherwise
- * Returns:
- *   enqueue(id, line)        the wake of a message
- *   onStateChange(id)        on every event that may change a session's state
- *   onUserInput(id, data)    what the user typed into the session, from the window or a phone
- *   rekey(from, to)          the session has another id now
- */
-export function createSquadDelivery({
-  stateOf, write, confirmIdle, sendPrompt, findPrompt, newMessageId,
-  setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
-  clearTimer = (timer: Timer | null) => clearTimeout(timer ?? undefined),
-}: SquadDeliveryOptions): SquadDelivery {
+type SetTimer = (callback: () => void, ms: number) => Timer;
+type ClearTimer = (timer: Timer | null) => void;
+
+/** The wakes that wait, one a session at most. */
+function createQueue(clearTimer: ClearTimer) {
   const waiting = new Map<string, Wake>(); // session id → its wake
-  const drafts = new Set<string>(); // sessions with text typed and not sent
 
   const isCurrent = (wake: Wake): boolean => waiting.get(wake.id) === wake;
 
@@ -125,65 +109,24 @@ export function createSquadDelivery({
     waiting.delete(id);
   }
 
-  /** Give it in 1500 ms, if the session is still ready then. */
-  function later(wake: Wake): void {
-    clearTimer(wake.timer);
-    wake.timer = setTimer(() => {
-      wake.timer = null;
-      give(wake);
-    }, IDLE_DELAY_MS);
+  /** The session has another id now. */
+  function move(from: string, to: string): void {
+    const wake = waiting.get(from);
+    if (!wake) return;
+    waiting.delete(from);
+    drop(to);
+    wake.id = to;
+    waiting.set(to, wake);
   }
 
-  function enqueue(sessionId: string, line: string): void {
-    drop(sessionId);
-    const state = stateOf(sessionId);
-    if (!state?.live) return;
-    const wake: Wake = {
-      id: sessionId, line, wasReady: isReady(state), tries: 0, timer: null, check: null, isSending: false,
-      messageId: null, isLost: false,
-    };
-    waiting.set(sessionId, wake);
-    if (wake.wasReady) later(wake);
-  }
+  return { waiting, isCurrent, drop, move };
+}
 
-  function give(wake: Wake): void {
-    if (!isCurrent(wake) || wake.isSending || wake.check) return;
-    const state = stateOf(wake.id);
-    if (!state?.live) {
-      drop(wake.id);
-      return;
-    }
-    if (!isReady(state)) return;
-    if (state.channel === 'api') void send(wake);
-    else if (!drafts.has(wake.id)) type(wake);
-  }
+type Queue = ReturnType<typeof createQueue>;
 
-  // --- Claude and Codex: the terminal ---
+// --- OpenCode: its service ---
 
-  function type(wake: Wake): void {
-    wake.tries += 1;
-    write(wake.id, wake.line);
-    setTimer(() => write(wake.id, '\r'), ENTER_AFTER_MS);
-    wake.check = setTimer(() => {
-      wake.check = null;
-      if (wake.tries < TERMINAL_TRIES) give(wake);
-    }, CHECK_AFTER_MS);
-  }
-
-  // --- OpenCode: its service ---
-
-  async function send(wake: Wake): Promise<void> {
-    wake.isSending = true;
-    let isSent = false;
-    try {
-      isSent = await sendThrough(wake);
-    } catch {
-      // Not sent, as far as anyone knows: it waits for the next idle.
-    }
-    wake.isSending = false;
-    if (isSent && isCurrent(wake)) drop(wake.id);
-  }
-
+function createServiceSender({ stateOf, confirmIdle, sendPrompt, findPrompt, newMessageId }: SquadDeliveryOptions, { isCurrent, drop }: Queue) {
   /** Whether OpenCode has the message now. */
   async function sendThrough(wake: Wake): Promise<boolean> {
     // Checking and sending are two steps: what the terminal says is read again in between.
@@ -204,7 +147,69 @@ export function createSquadDelivery({
     return result === 'sent';
   }
 
-  // --- What happens to the session ---
+  return async function send(wake: Wake): Promise<void> {
+    wake.isSending = true;
+    let isSent = false;
+    try {
+      isSent = await sendThrough(wake);
+    } catch {
+      // Not sent, as far as anyone knows: it waits for the next idle.
+    }
+    wake.isSending = false;
+    if (isSent && isCurrent(wake)) drop(wake.id);
+  };
+}
+
+/** What gives the wakes to their sessions; `drafts`: the sessions with text typed and not sent. */
+interface Giving {
+  queue: Queue;
+  drafts: Set<string>;
+  setTimer: SetTimer;
+  clearTimer: ClearTimer;
+}
+
+/** Returns `later(wake)`: the wake is given in 1500 ms, if the session is still ready then. */
+function createGiver(options: SquadDeliveryOptions, { queue, drafts, setTimer, clearTimer }: Giving) {
+  const { stateOf, write } = options;
+  const send = createServiceSender(options, queue);
+
+  function give(wake: Wake): void {
+    if (!queue.isCurrent(wake) || wake.isSending || wake.check) return;
+    const state = stateOf(wake.id);
+    if (!state?.live) {
+      queue.drop(wake.id);
+      return;
+    }
+    if (!isReady(state)) return;
+    if (state.channel === 'api') void send(wake);
+    else if (!drafts.has(wake.id)) type(wake);
+  }
+
+  // --- Claude and Codex: the terminal ---
+
+  function type(wake: Wake): void {
+    wake.tries += 1;
+    write(wake.id, wake.line);
+    setTimer(() => { write(wake.id, '\r'); }, ENTER_AFTER_MS);
+    wake.check = setTimer(() => {
+      wake.check = null;
+      if (wake.tries < TERMINAL_TRIES) give(wake);
+    }, CHECK_AFTER_MS);
+  }
+
+  return function later(wake: Wake): void {
+    clearTimer(wake.timer);
+    wake.timer = setTimer(() => {
+      wake.timer = null;
+      give(wake);
+    }, IDLE_DELAY_MS);
+  };
+}
+
+// --- What happens to the session ---
+
+function createSessionEvents({ stateOf }: SquadDeliveryOptions, { queue, drafts, clearTimer }: Giving, later: (wake: Wake) => void) {
+  const { waiting, drop } = queue;
 
   function onStateChange(sessionId: string): void {
     const state = stateOf(sessionId);
@@ -247,15 +252,50 @@ export function createSquadDelivery({
 
   function rekey(from: string, to: string): void {
     if (!from || !to || from === to) return;
-    const wake = waiting.get(from);
-    if (wake) {
-      waiting.delete(from);
-      drop(to);
-      wake.id = to;
-      waiting.set(to, wake);
-    }
+    queue.move(from, to);
     if (drafts.delete(from)) drafts.add(to);
   }
 
-  return { enqueue, onStateChange, onUserInput, rekey, hasDraft: id => drafts.has(id) };
+  return { onStateChange, onUserInput, rekey };
+}
+
+/**
+ *   stateOf(id)        a session by its current id: { live, busy, attention, exited,
+ *                      channel: 'terminal' | 'api' }, or null
+ *   write(id, data)    types into its terminal
+ *   confirmIdle(id)    resolves true when OpenCode's service says it is idle
+ *   sendPrompt(id, line, messageId)  resolves 'sent', 'failed' or 'unknown'
+ *   findPrompt(id, messageId)        resolves 'found', 'missing' or 'unknown'
+ *   newMessageId()     a new id for a message in OpenCode
+ *   setTimer, clearTimer  setTimeout and clearTimeout, unless a test says otherwise
+ * Returns:
+ *   enqueue(id, line)        the wake of a message
+ *   onStateChange(id)        on every event that may change a session's state
+ *   onUserInput(id, data)    what the user typed into the session, from the window or a phone
+ *   rekey(from, to)          the session has another id now
+ */
+export function createSquadDelivery(options: SquadDeliveryOptions): SquadDelivery {
+  const {
+    stateOf,
+    setTimer = setTimeout as SetTimer,
+    clearTimer = (timer: Timer | null) => { clearTimeout(timer ?? undefined); },
+  } = options;
+  const queue = createQueue(clearTimer);
+  const drafts = new Set<string>(); // sessions with text typed and not sent
+  const giving: Giving = { queue, drafts, setTimer, clearTimer };
+  const later = createGiver(options, giving);
+
+  function enqueue(sessionId: string, line: string): void {
+    queue.drop(sessionId);
+    const state = stateOf(sessionId);
+    if (!state?.live) return;
+    const wake: Wake = {
+      id: sessionId, line, wasReady: isReady(state), tries: 0, timer: null, check: null, isSending: false,
+      messageId: null, isLost: false,
+    };
+    queue.waiting.set(sessionId, wake);
+    if (wake.wasReady) later(wake);
+  }
+
+  return { enqueue, ...createSessionEvents(options, giving, later), hasDraft: id => drafts.has(id) };
 }

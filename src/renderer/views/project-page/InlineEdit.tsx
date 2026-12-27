@@ -6,7 +6,7 @@
 // input; Enter saves (by the entry's id through apply-plan-ops, or by line through edit-plan-item
 // for a plan without ids), Escape or leaving the field puts the text back. Only
 // the checkbox ever changes the tick. The span is React's, the field replaces it while it is
-// open, and `editItemInline(project, kind, item, textEl, afterSave)` (the published name, called by
+// open, and `editItemInline({ project, kind, item }, textEl, afterSave)` (the published name, called by
 // the span's double-click) opens the field of the span it is given.
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
@@ -19,7 +19,10 @@ import type { ShellProject } from './shell-state';
 import { alertOnTarget } from '../../ui/overlay-target';
 
 type AfterSave = (() => unknown) | undefined;
-type StartEdit = (project: ShellProject, kind: string, item: PlanItem, afterSave: AfterSave) => void;
+type StartEdit = (afterSave: AfterSave) => void;
+
+/** The entry of the plan or of the todos a field edits. */
+export interface EntryRef { project: ShellProject; kind: string; item: PlanItem }
 
 /** The spans React drew, and how each opens its field: what `editItemInline` finds its span's owner by. */
 const editors = new WeakMap<Element, StartEdit>();
@@ -28,9 +31,10 @@ const editors = new WeakMap<Element, StartEdit>();
  * Open the field that edits `item`'s text in place of `textEl` (the text span of its row).
  * Nothing when the row already has one.
  */
-export function editItemInline(project: ShellProject, kind: string, item: PlanItem, textEl: Element, afterSave?: AfterSave): void {
+export function editItemInline(_entry: EntryRef, textEl: Element, afterSave?: AfterSave): void {
   if (textEl.parentElement?.querySelector('.ws-todo-edit')) return;
-  editors.get(textEl)?.(project, kind, item, afterSave);
+  // The span knows its own entry: the field it opens is the one React drew for it.
+  editors.get(textEl)?.(afterSave);
 }
 
 interface EditFieldProps {
@@ -104,7 +108,7 @@ export function EditableText({ project, kind, item, afterSave, className = 'ws-t
     const node = span.current;
     if (!node) return undefined;
     // Drawn at once: a menu's Edit or Rename opens the field outside a React event.
-    editors.set(node, (_project, _kind, _item, after) => flushSync(() => setEditing({ afterSave: after })));
+    editors.set(node, after => flushSync(() => setEditing({ afterSave: after })));
     return () => { editors.delete(node); };
   });
   if (editing) {
@@ -115,7 +119,7 @@ export function EditableText({ project, kind, item, afterSave, className = 'ws-t
       ref={span}
       className={className}
       title={noDoubleClick ? undefined : 'Double-click to edit'}
-      onDoubleClick={noDoubleClick ? undefined : e => own.editItemInline(project, kind, item, e.currentTarget, afterSave)}
+      onDoubleClick={noDoubleClick ? undefined : e => own.editItemInline({ project, kind, item }, e.currentTarget, afterSave)}
     >{item.text}</span>
   );
 }

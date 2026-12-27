@@ -68,15 +68,15 @@ describe('EditableText', () => {
     const item: PlanItem = { id: 'e1', line: 3, text: 'Write tests', done: false };
     const view = render(<div><EditableText project={project} kind="todos" item={item} /></div>);
     const span = pick(view.container, '.ws-todo-text');
-    editItemInline(project, 'todos', item, span);
+    editItemInline({ project, kind: 'todos', item }, span);
     expect(view.container.querySelector('.ws-todo-edit')).not.toBeNull();
     // A stray span with the field beside it: nothing happens.
     const wrap = document.createElement('div');
     wrap.innerHTML = '<span class="ws-todo-text"></span><input class="ws-todo-edit">';
-    expect(() => editItemInline(project, 'todos', item, must(wrap.firstElementChild))).not.toThrow();
+    expect(() => editItemInline({ project, kind: 'todos', item }, must(wrap.firstElementChild))).not.toThrow();
     // A span React did not draw has no editor.
     const stray = document.createElement('span');
-    expect(() => editItemInline(project, 'todos', item, stray)).not.toThrow();
+    expect(() => editItemInline({ project, kind: 'todos', item }, stray)).not.toThrow();
   });
 
   test('Enter saves an entry with an id through the plan ops, keeps the new text and runs afterSave', async () => {

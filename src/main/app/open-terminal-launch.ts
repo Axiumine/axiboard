@@ -91,81 +91,100 @@ export function optionsToStart(
   return resumed;
 }
 
-export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
-  /**
-   * `launch` in a session's options says which session started it
-   * (session-control.js), and `origin` where the user did. Only the session
-   * launcher (remote-launch.js) may set them, the one caller of open-terminal without an
-   * event. Drops a window's values from a copy, before anything reads the options.
-   */
-  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
-    if (!event || !sessionOptions || !['launch', 'origin'].some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
-    return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => key !== 'launch' && key !== 'origin'));
-  }
+type GetDeps = () => LaunchHelpersDeps;
 
-  /**
-   * A fork of a project session belongs to the same project and track, even when
-   * it is started from the Sessions tab where no project is in play. The fork is
-   * filed under the id it was started with, which is its real one.
-   */
-  function withForkProject<T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions {
-    const { getMeta } = get();
-    if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
-    const source = getMeta(sessionOptions.forkFrom as string);
-    if (!source?.projectId) return sessionOptions;
-    return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
-  }
+/**
+ * `launch` in a session's options says which session started it
+ * (session-control.js), and `origin` where the user did. Only the session
+ * launcher (remote-launch.js) may set them, the one caller of open-terminal without an
+ * event. Drops a window's values from a copy, before anything reads the options.
+ */
+function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
+  if (!event || !sessionOptions || !['launch', 'origin'].some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
+  return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => key !== 'launch' && key !== 'origin'));
+}
 
-  /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
-  function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
-    const { projects, log, getCachedSession } = get();
-    if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
-    const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
-    if (isPlainTerminal || !launch) return;
-    try { projects.recordSessionLaunch(sessionId, launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
-  }
+/**
+ * A fork of a project session belongs to the same project and track, even when
+ * it is started from the Sessions tab where no project is in play. The fork is
+ * filed under the id it was started with, which is its real one.
+ */
+const forkProjectOf = (get: GetDeps) => <T extends LaunchOptions | null | undefined>(sessionOptions: T, isPlainTerminal: boolean): T | LaunchOptions => {
+  const { getMeta } = get();
+  if (isPlainTerminal || !sessionOptions?.forkFrom || sessionOptions.projectId) return sessionOptions;
+  const source = getMeta(sessionOptions.forkFrom as string);
+  if (!source?.projectId) return sessionOptions;
+  return { ...sessionOptions, projectId: source.projectId, trackId: source.trackId || null };
+};
 
-  /**
-   * Why a session that another one asked for (`launch` in its options) cannot
-   * start now, or null. herdr-core would only start it once it is reconnected,
-   * long after this check; asking starts new tries if all had failed. Else it
-   * starts as the user's own session in the same folder would.
-   */
-  function launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null {
-    const { hcEngine } = get();
-    if (!sessionOptions?.launch || !hcEngine || hcEngine.isConnected()) return null;
-    hcEngine.reconnectIfLost();
-    return 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.';
-  }
+/** How a session was started, for recordLaunchLink. */
+interface LaunchLink {
+  startFresh: boolean;
+  isPlainTerminal: boolean;
+  sessionOptions?: LaunchOptions | null;
+  asked?: LaunchOptions | null;
+  engine?: LaunchEngine;
+}
 
-  /**
-   * A start that failed after its process had started: the process is ended, and
-   * the session is no longer open. Its exit then takes away what it was given.
-   */
-  function endFailedStart(sessionId: string, session: StartedSession, error: unknown): { ok: false; error: unknown } {
-    const { activeSessions } = get();
-    session.stopRequested = true;
-    try { session.pty.kill(); } catch {}
-    if (activeSessions.get(sessionId) === session) activeSessions.delete(sessionId);
-    return { ok: false, error };
-  }
+/** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
+function recordLaunchLink(get: GetDeps, sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: LaunchLink): void {
+  const { projects, log, getCachedSession } = get();
+  if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
+  const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
+  if (isPlainTerminal || !launch) return;
+  try { projects.recordSessionLaunch(sessionId, launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
+}
 
-  /** What open-terminal does, and returns, for a session that is open under `key`. A remote call has no `sender`. */
-  function reattachSession(key: string, session: StartedSession, sender: unknown): { ok: true; reattached: true; mcpActive: boolean; ideLost: boolean } {
-    const { sessionWindows } = get();
-    session.rendererAttached = true;
-    session.firstResize = !session.isPlainTerminal;
+/**
+ * Why a session that another one asked for (`launch` in its options) cannot
+ * start now, or null. herdr-core would only start it once it is reconnected,
+ * long after this check; asking starts new tries if all had failed. Else it
+ * starts as the user's own session in the same folder would.
+ */
+function launchedSessionError(get: GetDeps, sessionOptions: LaunchOptions | null | undefined): string | null {
+  const { hcEngine } = get();
+  if (!sessionOptions?.launch || !hcEngine || hcEngine.isConnected()) return null;
+  hcEngine.reconnectIfLost();
+  return 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.';
+}
 
-    // The replay answers this window's request, so it goes to the window
-    // only; a broadcast would repeat the backlog in every other client.
-    // The window that asks takes the session, and gets the replay in the same
-    // step (session-windows.js); a remote call leaves the owner as it is.
-    sessionWindows.reattach(key, session, sender);
+/**
+ * A start that failed after its process had started: the process is ended, and
+ * the session is no longer open. Its exit then takes away what it was given.
+ */
+function endFailedStart(get: GetDeps, sessionId: string, session: StartedSession, error: unknown): { ok: false; error: unknown } {
+  const { activeSessions } = get();
+  session.stopRequested = true;
+  try { session.pty.kill(); } catch {}
+  if (activeSessions.get(sessionId) === session) activeSessions.delete(sessionId);
+  return { ok: false, error };
+}
 
-    return { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: !!session.ideLost };
-  }
+/** What open-terminal does, and returns, for a session that is open under `key`. A remote call has no `sender`. */
+function reattachSession(get: GetDeps, key: string, session: StartedSession, sender: unknown): { ok: true; reattached: true; mcpActive: boolean; ideLost: boolean } {
+  const { sessionWindows } = get();
+  session.rendererAttached = true;
+  session.firstResize = !session.isPlainTerminal;
 
-  return { withoutWindowLaunch, withForkProject, recordLaunchLink, launchedSessionError, endFailedStart, reattachSession, settleLaunches: (kept: string[] | null) => settleLaunches(get(), kept) };
+  // The replay answers this window's request, so it goes to the window
+  // only; a broadcast would repeat the backlog in every other client.
+  // The window that asks takes the session, and gets the replay in the same
+  // step (session-windows.js); a remote call leaves the owner as it is.
+  sessionWindows.reattach(key, session, sender);
+
+  return { ok: true, reattached: true, mcpActive: !!session.mcpServer, ideLost: !!session.ideLost };
+}
+
+export function createLaunchHelpers(get: GetDeps) {
+  return {
+    withoutWindowLaunch,
+    withForkProject: forkProjectOf(get),
+    recordLaunchLink: (sessionId: string, link: LaunchLink): void => recordLaunchLink(get, sessionId, link),
+    launchedSessionError: (sessionOptions: LaunchOptions | null | undefined): string | null => launchedSessionError(get, sessionOptions),
+    endFailedStart: (sessionId: string, session: StartedSession, error: unknown) => endFailedStart(get, sessionId, session, error),
+    reattachSession: (key: string, session: StartedSession, sender: unknown) => reattachSession(get, key, session, sender),
+    settleLaunches: (kept: string[] | null): void => settleLaunches(get(), kept),
+  };
 }
 
 export interface GuardRulesDeps {

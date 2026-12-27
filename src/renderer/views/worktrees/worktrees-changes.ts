@@ -10,7 +10,7 @@ import { escapeHtml, formatDate } from '../../ui/utils';
 import { pageDeps, pageHas } from './page-deps';
 import { PICONS } from './worktrees-icons';
 import { pathBasename, wtPlural, wtRowPath } from './worktrees-list';
-import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
+import type { LiveSession, WorktreeRepo } from './worktrees-list';
 
 /** A value inside a quoted attribute (legacy wtAttr). */
 export function wtAttr(value: unknown): string {
@@ -321,7 +321,7 @@ export function wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, liv
   if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>${note}`;
   return `<div class="wt-merged-list">${result.worktrees.map((item, i) => {
     const running = (live.get(item.path) || []).length;
-    const notes = [wtRowPath(item as Worktree, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
+    const notes = [wtRowPath(item, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
     const ticked = item.eligible && !running && !item.fresh;
     return `
     <label class="wt-check${item.eligible ? '' : ' disabled'}" title="${wtAttr(item.path)}">

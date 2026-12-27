@@ -65,13 +65,33 @@ function Subline({ data }: { data: RowData }): ReactElement {
   return <span className="proj-sub" aria-label={data.subline}>{out}</span>;
 }
 
+/** The right of a row: a new session, and what runs in the project. */
+function ProjectSide({ data }: Readonly<{ data: RowData }>): ReactElement {
+  const bound = data.bound;
+  const taskTitle = `${data.taskCount} task${data.taskCount === 1 ? '' : 's'} running`;
+  return (
+    <span className={'proj-side' + (data.hasStatus ? ' has-status' : '')}>
+      <button
+        type="button" className="proj-new" title="New session in the project" aria-label={`New session in ${data.name}`}
+        onClick={bound ? stop((e) => standIn('showNewSessionMenu', showNewSessionMenu)(E.findTreeProject(bound.id) || bound, null, e.currentTarget)) : undefined}
+      >{htmlNodes(PICONS.plus(12))}</button>
+      <span className="proj-status">
+        <span className="proj-task-indicator" role="img" style={data.taskCount ? undefined : { display: 'none' }} title={taskTitle} aria-label={taskTitle}>
+          {htmlNodes(PICONS.play(10))}<span className="proj-task-running-count">{data.taskCount ? String(data.taskCount) : null}</span>
+        </span>
+        {htmlNodes(data.dotHtml)}
+        {data.runningCount ? <span className="proj-count">{data.runningCount}</span> : null}
+      </span>
+    </span>
+  );
+}
+
 /** A project row: chevron, square, name and star, second line, the + and the status at the right. */
 export function ProjectRowView({ data, selected }: { data: RowData; selected: boolean }): ReactElement {
   const order = useOrderRow(data.ordered ? 'starred' : null, data.id, setStarredOrder);
   const bound = data.bound;
   const toggleLabel = data.expanded ? 'Hide sessions' : 'Show sessions';
   const className = 'proj-row' + (selected ? ' selected' : '') + (data.done ? ' done' : '') + (data.snoozed ? ' snoozed' : '') + (data.expanded ? ' expanded' : '') + (order.marks ? ' ' + order.marks : '');
-  const taskTitle = `${data.taskCount} task${data.taskCount === 1 ? '' : 's'} running`;
   const starLabel = data.starred ? 'Unstar project' : 'Star project';
   return (
     <div
@@ -96,19 +116,7 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
         </span>
         <Subline data={data} />
       </span>
-      <span className={'proj-side' + (data.hasStatus ? ' has-status' : '')}>
-        <button
-          type="button" className="proj-new" title="New session in the project" aria-label={`New session in ${data.name}`}
-          onClick={bound ? stop((e) => standIn('showNewSessionMenu', showNewSessionMenu)(E.findTreeProject(bound.id) || bound, null, e.currentTarget)) : undefined}
-        >{htmlNodes(PICONS.plus(12))}</button>
-        <span className="proj-status">
-          <span className="proj-task-indicator" role="img" style={data.taskCount ? undefined : { display: 'none' }} title={taskTitle} aria-label={taskTitle}>
-            {htmlNodes(PICONS.play(10))}<span className="proj-task-running-count">{data.taskCount ? String(data.taskCount) : null}</span>
-          </span>
-          {htmlNodes(data.dotHtml)}
-          {data.runningCount ? <span className="proj-count">{data.runningCount}</span> : null}
-        </span>
-      </span>
+      <ProjectSide data={data} />
       {data.searching ? (
         <button
           type="button" className="proj-exclude-btn" title="Leave out of this search" aria-label="Leave out of this search"
@@ -179,9 +187,8 @@ function paneRows(list: { sessions: PSession[]; splits?: SplitGroup[] }, rowOf: 
 
 /**
  * A project's sessions as one list, grouped by time, track or state (the drawer under its row).
- * `rev` tells one refresh from the next.
  */
-export function SessionPaneList({ project }: { project: PProject; rev: number }): ReactElement {
+export function SessionPaneList({ project }: { project: PProject }): ReactElement {
   const painter = usePainter();
   const mode = paneGroupMode(project);
   const expanded = E.projectsUi.expandedLists;

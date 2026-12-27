@@ -91,10 +91,9 @@ export interface EditorTabsHandlers<P extends EditorTabPanel = EditorTabPanel> {
   slot(tab: EditorTab<P>, element: HTMLElement): void;
 }
 
-function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: EditorTabRow<P>; id: number; handlers: EditorTabsHandlers<P> }): ReactElement {
-  const { tab, label, active, dirty } = row;
-  const className = `editor-tab editor-tabs-${id}${active ? ' active' : ''}${dirty ? ' dirty' : ''}${tab.pinned ? ' pinned' : ''}`;
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+/** The keys on a tab: its menu, open, close and the arrows to its neighbours. */
+function tabKeyDown<P extends EditorTabPanel>(tab: EditorTab<P>, handlers: EditorTabsHandlers<P>) {
+  return (event: KeyboardEvent<HTMLDivElement>): void => {
     const element = event.currentTarget;
     if (event.target !== element) return;
     if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
@@ -107,6 +106,11 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
     else if (event.key === 'ArrowLeft') { event.preventDefault(); htmlElement(element.previousElementSibling)?.focus(); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); htmlElement(element.nextElementSibling)?.focus(); }
   };
+}
+
+function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: EditorTabRow<P>; id: number; handlers: EditorTabsHandlers<P> }): ReactElement {
+  const { tab, label, active, dirty } = row;
+  const className = `editor-tab editor-tabs-${id}${active ? ' active' : ''}${dirty ? ' dirty' : ''}${tab.pinned ? ' pinned' : ''}`;
   return (
     <div
       className={className}
@@ -127,7 +131,7 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
         event.stopPropagation();
         handlers.menu(tab, { x: event.clientX, y: event.clientY });
       }}
-      onKeyDown={onKeyDown}
+      onKeyDown={tabKeyDown(tab, handlers)}
     >
       <span className="editor-tab-icon" dangerouslySetInnerHTML={{ __html: row.icon }} />
       <span className="editor-tab-label">{label}</span>

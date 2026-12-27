@@ -18,6 +18,7 @@ export const SETTING_DEFAULTS = {
   effort: '',
   visibleSessionCount: 5,
   sidebarWidth: 340,
+  sidebarMessageCount: true,
   appTheme: 'axiboard',
   uiFont: 'default',
   codeFont: 'default',

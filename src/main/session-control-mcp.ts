@@ -272,6 +272,179 @@ export async function listen(server: http.Server, port: number, signal: AbortSig
   return listeningPort(server);
 }
 
+type RpcHandler = ReturnType<typeof createRpcHandler>;
+
+/** A call in progress. Nothing else is kept from one request to the next, and this only serves to cancel them. */
+interface Call {
+  socket: Socket;
+  token: string | null;
+  id: unknown;
+  controller: AbortController;
+}
+
+/** Whose message is run, and where it came from. */
+type Sender = { socket: Socket; token: string | null; sessionId: string };
+
+function createCalls(handleRpc: RpcHandler, control: SessionControl) {
+  const calls = new Set<Call>();
+
+  function abort(matches: (call: { socket: Socket; token: string | null; id: unknown }) => boolean): void {
+    for (const call of calls) if (matches(call)) call.controller.abort();
+  }
+
+  /**
+   * The answer to a message. A session's calls are found by its token: that
+   * stays the same when its id changes, and no other session ever has it.
+   */
+  async function run(message: unknown, { socket, token, sessionId }: Sender) {
+    const cancelledId = cancelledRequest(message);
+    if (cancelledId !== undefined) abort(call => call.token === token && call.id === cancelledId);
+
+    const call = { socket, token, id: fieldsOf(message).id, controller: new AbortController() };
+    calls.add(call);
+    try {
+      return await handleRpc(message, { resolveCaller: () => control.checkCaller(sessionId), signal: call.controller.signal });
+    } finally {
+      calls.delete(call);
+    }
+  }
+
+  function abortAll(): void {
+    abort(() => true);
+    calls.clear();
+  }
+
+  return { run, abort, abortAll };
+}
+
+type Calls = ReturnType<typeof createCalls>;
+
+/** The body of an accepted request; null once the request is refused, or nobody waits for its answer. */
+async function acceptedBody(req: http.IncomingMessage, res: http.ServerResponse): Promise<string | null> {
+  if (headerValues(req, 'expect').length > 0 && !expectsContinue(req)) {
+    refuse(req, res, 417);
+    return null;
+  }
+  let body: string | null;
+  try {
+    body = await readBody(req, res);
+  } catch {
+    return null; // nobody waits for the answer any more
+  }
+  if (body === null) refuse(req, res, 413);
+  return body;
+}
+
+/** What answering a request needs. */
+interface Answering {
+  tokens: ControlTokens;
+  run: Calls['run'];
+}
+
+/** Runs the message of a body that arrived, and answers it. */
+async function answerBody({ tokens, run }: Answering, req: http.IncomingMessage, res: http.ServerResponse, { token, body }: { token: string | null; body: string }): Promise<void> {
+  const { socket } = req;
+  // Nobody waits for this call, and its connection's close may come too late to stop it.
+  if (socket.destroyed) return;
+  // A body can take minutes to arrive. By now the session may have another
+  // id, another session its old one, and this may no longer be its token.
+  // Nothing else runs between this and the check of the caller.
+  const sessionId = tokens.resolve(token);
+  if (!sessionId) {
+    refuse(req, res, 401);
+    return;
+  }
+
+  let message: unknown;
+  try {
+    message = JSON.parse(body);
+  } catch {
+    reply(res, 400, { jsonrpc: '2.0', id: null, error: PARSE_ERROR });
+    return;
+  }
+  const answer = await run(message, { socket, token, sessionId });
+  reply(res, answer ? 200 : 202, answer);
+}
+
+function createRequestListener(answering: Answering, log: Logger) {
+  const { tokens } = answering;
+
+  /** `onAccepted` is called once the request's token is accepted. */
+  async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse, onAccepted: () => void): Promise<void> {
+    const status = refusalStatus(req);
+    if (status) {
+      refuse(req, res, status);
+      return;
+    }
+    const token = bearerToken(req);
+    if (!tokens.resolve(token)) {
+      refuse(req, res, 401);
+      return;
+    }
+    onAccepted();
+    const body = await acceptedBody(req, res);
+    if (body !== null) await answerBody(answering, req, res, { token, body });
+  }
+
+  return function onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
+    let isAccepted = false;
+    handleRequest(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
+      // Before that, anybody may have sent it, as often as they like.
+      if (isAccepted) log.error('[session-control] could not handle a request', err);
+      if (res.headersSent) res.destroy();
+      else refuse(req, res, 500);
+    });
+  };
+}
+
+interface Opened {
+  server: http.Server;
+  port: number | null;
+  starting: AbortController;
+  started: Promise<number>;
+}
+
+interface ServerEvents {
+  onRequest: (req: http.IncomingMessage, res: http.ServerResponse) => void;
+  /** A connection closed. */
+  onClose: (socket: Socket) => void;
+  /** The server does not listen and will not. */
+  onFailed: (opened: Opened) => void;
+  log: Logger;
+}
+
+function openServer(wantedPort: number, { onRequest, onClose, onFailed, log }: ServerEvents): Opened {
+  // Node limits only how long a request takes to arrive (requestTimeout). An
+  // answer may take as long as the longest wait, so server.timeout stays 0.
+  // A missing Host is refused here, like a wrong one.
+  const server = http.createServer({ requireHostHeader: false }, onRequest);
+  server.timeout = 0;
+  // By default, Node drops the headers after the first 1000 or so: an Origin
+  // among them would not be seen. Their total size still has a limit.
+  server.maxHeadersCount = 0;
+  // Node would answer a request with an Expect by itself, before any check.
+  server.on('checkContinue', onRequest);
+  server.on('checkExpectation', onRequest);
+  const opened: Opened = { server, port: null, starting: new AbortController(), started: Promise.resolve(wantedPort) };
+  // Not the request's or the answer's own events: the request's 'close' comes
+  // as soon as its body is read, and an answer may still be waiting its turn.
+  server.on('connection', (socket: Socket) => {
+    socket.once('close', () => onClose(socket));
+  });
+  server.on('error', (err) => {
+    // Before it listens, start rejects with it.
+    if (opened.port !== null) log.error('[session-control] an error in the MCP server', err);
+  });
+  opened.started = listen(server, wantedPort, opened.starting.signal).then((port) => {
+    opened.port = port;
+    return port;
+  }).catch((err: unknown) => {
+    onFailed(opened);
+    throw err;
+  });
+  return opened;
+}
+
 /**
  * The server for Claude and Codex. `control` is the core (createSessionControl),
  * and `tokens` is createControlTokens.
@@ -283,119 +456,18 @@ export async function listen(server: http.Server, port: number, signal: AbortSig
  *   url()        the address for the CLIs, or '' when it does not listen
  */
 export function createMcpHttpServer({ control, tokens, log, appVersion }: { control: SessionControl; tokens: ControlTokens; log: Logger; appVersion: string }) {
-  const handleRpc = createRpcHandler({ control, log, appVersion });
-
-  // The calls in progress: { socket, token, id, controller }. Nothing else is
-  // kept from one request to the next, and this only serves to cancel them.
-  const calls = new Set<{ socket: Socket; token: string | null; id: unknown; controller: AbortController }>();
-
-  function abortCalls(matches: (call: { socket: Socket; token: string | null; id: unknown }) => boolean): void {
-    for (const call of calls) if (matches(call)) call.controller.abort();
-  }
-
-  /**
-   * The answer to a message. A session's calls are found by its token: that
-   * stays the same when its id changes, and no other session ever has it.
-   */
-  async function run(message: unknown, { socket, token, sessionId }: { socket: Socket; token: string | null; sessionId: string }) {
-    const cancelledId = cancelledRequest(message);
-    if (cancelledId !== undefined) abortCalls(call => call.token === token && call.id === cancelledId);
-
-    const call = { socket, token, id: fieldsOf(message).id, controller: new AbortController() };
-    calls.add(call);
-    try {
-      return await handleRpc(message, { resolveCaller: () => control.checkCaller(sessionId), signal: call.controller.signal });
-    } finally {
-      calls.delete(call);
-    }
-  }
-
-  /** `onAccepted` is called once the request's token is accepted. */
-  async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse, onAccepted: () => void): Promise<void> {
-    const { socket } = req;
-    const status = refusalStatus(req);
-    if (status) return refuse(req, res, status);
-    const token = bearerToken(req);
-    if (!tokens.resolve(token)) return refuse(req, res, 401);
-    onAccepted();
-    if (headerValues(req, 'expect').length > 0 && !expectsContinue(req)) return refuse(req, res, 417);
-
-    let body: string | null;
-    try {
-      body = await readBody(req, res);
-    } catch {
-      return undefined; // nobody waits for the answer any more
-    }
-    if (body === null) return refuse(req, res, 413);
-    // Nobody waits for this call, and its connection's close may come too late to stop it.
-    if (socket.destroyed) return undefined;
-    // A body can take minutes to arrive. By now the session may have another
-    // id, another session its old one, and this may no longer be its token.
-    // Nothing else runs between this and the check of the caller.
-    const sessionId = tokens.resolve(token);
-    if (!sessionId) return refuse(req, res, 401);
-
-    let message: unknown;
-    try {
-      message = JSON.parse(body);
-    } catch {
-      return reply(res, 400, { jsonrpc: '2.0', id: null, error: PARSE_ERROR });
-    }
-    const answer = await run(message, { socket, token, sessionId });
-    return reply(res, answer ? 200 : 202, answer);
-  }
-
-  function onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
-    let isAccepted = false;
-    handleRequest(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
-      // Before that, anybody may have sent it, as often as they like.
-      if (isAccepted) log.error('[session-control] could not handle a request', err);
-      if (res.headersSent) res.destroy();
-      else refuse(req, res, 500);
-    });
-  }
-
-  interface Opened {
-    server: http.Server;
-    port: number | null;
-    starting: AbortController;
-    started: Promise<number>;
-  }
+  const calls = createCalls(createRpcHandler({ control, log, appVersion }), control);
+  const onRequest = createRequestListener({ tokens, run: calls.run }, log);
 
   let current: Opened | null = null; // from start to stop: { server, port (null until it listens), starting, started }
   let closed: Promise<void> = Promise.resolve(); // when the last one stopped is closed
 
-  function open(wantedPort: number): Opened {
-    // Node limits only how long a request takes to arrive (requestTimeout). An
-    // answer may take as long as the longest wait, so server.timeout stays 0.
-    // A missing Host is refused here, like a wrong one.
-    const server = http.createServer({ requireHostHeader: false }, onRequest);
-    server.timeout = 0;
-    // By default, Node drops the headers after the first 1000 or so: an Origin
-    // among them would not be seen. Their total size still has a limit.
-    server.maxHeadersCount = 0;
-    // Node would answer a request with an Expect by itself, before any check.
-    server.on('checkContinue', onRequest);
-    server.on('checkExpectation', onRequest);
-    const opened: Opened = { server, port: null, starting: new AbortController(), started: Promise.resolve(wantedPort) };
-    // Not the request's or the answer's own events: the request's 'close' comes
-    // as soon as its body is read, and an answer may still be waiting its turn.
-    server.on('connection', (socket: Socket) => {
-      socket.once('close', () => abortCalls(call => call.socket === socket));
-    });
-    server.on('error', (err) => {
-      // Before it listens, start rejects with it.
-      if (opened.port !== null) log.error('[session-control] an error in the MCP server', err);
-    });
-    opened.started = listen(server, wantedPort, opened.starting.signal).then((port) => {
-      opened.port = port;
-      return port;
-    }).catch((err: unknown) => {
-      if (current === opened) current = null;
-      throw err;
-    });
-    return opened;
-  }
+  const open = (wantedPort: number): Opened => openServer(wantedPort, {
+    onRequest,
+    log,
+    onClose: socket => { calls.abort(call => call.socket === socket); },
+    onFailed: (opened) => { if (current === opened) current = null; },
+  });
 
   async function start(port: number): Promise<number> {
     current ??= open(port);
@@ -410,8 +482,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
       closed = new Promise<void>((resolve) => { server.close(() => resolve()); });
       server.closeAllConnections();
     }
-    abortCalls(() => true);
-    calls.clear();
+    calls.abortAll();
     return closed;
   }
 

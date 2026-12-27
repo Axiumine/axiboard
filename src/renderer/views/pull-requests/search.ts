@@ -238,6 +238,34 @@ function textUnits(raw: string): Array<{ raw: string; text: string }> {
 }
 
 /**
+ * A piece of the HTML between two tags, each found piece of its text in a mark:
+ * the words are found in the text the entities stand for, and marked in the HTML
+ * they are in.
+ */
+function markPieces(raw: string, search: Search): string {
+  const units = textUnits(raw);
+  const ranges = prSearchRanges(units.map(u => u.text).join(''), search);
+  if (!ranges.length) return raw;
+  const starts: number[] = [];
+  let width = 0;
+  for (const u of units) { starts.push(width); width += u.text.length; }
+  const unitAt = (offset: number): number => {
+    let i = starts.length - 1;
+    while (i > 0 && present(starts[i], 'unit start') > offset) i--;
+    return i;
+  };
+  let out = '';
+  let from = 0;
+  for (const [start, end] of ranges) {
+    const first = Math.max(unitAt(start), from);
+    const last = unitAt(end - 1);
+    out += units.slice(from, first).map(u => u.raw).join('') + `<mark class="pr-hit">${units.slice(first, last + 1).map(u => u.raw).join('')}</mark>`;
+    from = last + 1;
+  }
+  return out + units.slice(from).map(u => u.raw).join('');
+}
+
+/**
  * The same marking as prMarkIn, on the HTML before it is put in the page:
  * GitHub's HTML of a message (made safe, as the browser serialises it), each
  * found piece of its text in <mark class="pr-hit">. Fields, scripts, styles,
@@ -252,30 +280,7 @@ export function prMarkInHtml(html: string, search: MaybeSearch): string {
   let out = '';
   let at = 0;
   const tag = /<(\/?)([a-z][a-z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>|<!--[\s\S]*?-->/gi;
-  const markText = (raw: string): string => {
-    if (!raw || skipping()) return raw;
-    // The words are found in the text the entities stand for, and marked in the HTML they are in.
-    const units = textUnits(raw);
-    const ranges = prSearchRanges(units.map(u => u.text).join(''), search);
-    if (!ranges.length) return raw;
-    const starts: number[] = [];
-    let width = 0;
-    for (const u of units) { starts.push(width); width += u.text.length; }
-    const unitAt = (offset: number): number => {
-      let i = starts.length - 1;
-      while (i > 0 && present(starts[i], 'unit start') > offset) i--;
-      return i;
-    };
-    let out = '';
-    let from = 0;
-    for (const [start, end] of ranges) {
-      const first = Math.max(unitAt(start), from);
-      const last = unitAt(end - 1);
-      out += units.slice(from, first).map(u => u.raw).join('') + `<mark class="pr-hit">${units.slice(first, last + 1).map(u => u.raw).join('')}</mark>`;
-      from = last + 1;
-    }
-    return out + units.slice(from).map(u => u.raw).join('');
-  };
+  const markText = (raw: string): string => (!raw || skipping() ? raw : markPieces(raw, search));
   for (let m = tag.exec(html); m; m = tag.exec(html)) {
     out += markText(html.slice(at, m.index)) + m[0];
     at = m.index + m[0].length;

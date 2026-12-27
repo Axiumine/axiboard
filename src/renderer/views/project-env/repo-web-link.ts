@@ -29,77 +29,92 @@ export interface RepoWebLinkDeps {
   escapeAttr(text: string): string;
 }
 
-/** The button's functions over one cache of pages (folder path -> { at, url, request }). */
-export function createRepoWebLinks(deps: RepoWebLinkDeps) {
-  const repoWebLinks = new Map<string, Entry>();
+/** One cache of pages (folder path -> { at, url, request }) and what reads and draws from it. */
+interface Links {
+  readonly deps: RepoWebLinkDeps;
+  readonly pages: Map<string, Entry>;
+}
 
-  function repoWebLinkTitle(url: string | null): string {
-    return url ? `Open ${url} in the browser` : '';
-  }
+function repoWebLinkTitle(url: string | null): string {
+  return url ? `Open ${url} in the browser` : '';
+}
 
-  /** The button's markup for a folder, as far as its page is known: hidden until there is one. */
-  function repoWebLinkHtml(folderPath: string): string {
-    const url = repoWebLinks.get(folderPath)?.url || '';
-    return `<button type="button" class="repo-web-link" data-repo-path="${deps.escapeAttr(folderPath)}" title="${deps.escapeAttr(repoWebLinkTitle(url))}" aria-label="Open the repository's page in the browser"${url ? '' : ' hidden'}>${deps.globe(12)}</button>`;
-  }
+/** The button's markup for a folder, as far as its page is known: hidden until there is one. */
+function repoWebLinkHtml({ deps, pages }: Links, folderPath: string): string {
+  const url = pages.get(folderPath)?.url || '';
+  return `<button type="button" class="repo-web-link" data-repo-path="${deps.escapeAttr(folderPath)}" title="${deps.escapeAttr(repoWebLinkTitle(url))}" aria-label="Open the repository's page in the browser"${url ? '' : ' hidden'}>${deps.globe(12)}</button>`;
+}
 
-  function paintRepoWebLink(button: HTMLElement): void {
-    const url = repoWebLinks.get(button.dataset.repoPath || '')?.url || '';
-    button.hidden = !url;
-    button.title = repoWebLinkTitle(url);
-  }
+function paintRepoWebLink({ pages }: Links, button: HTMLElement): void {
+  const url = pages.get(button.dataset.repoPath || '')?.url || '';
+  button.hidden = !url;
+  button.title = repoWebLinkTitle(url);
+}
 
-  /** Asks for a folder's page, unless it was asked lately, then updates the folder's buttons. */
-  function loadRepoWebLink(folderPath: string): Promise<void> {
-    const known = repoWebLinks.get(folderPath);
-    if (known?.request) return known.request;
-    if (known && deps.now() - known.at < REPO_WEB_LINK_TTL_MS) return Promise.resolve();
-    const entry: Entry = { at: 0, url: known?.url || null, request: null };
-    repoWebLinks.set(folderPath, entry);
-    const answered = (url: string | null) => {
-      Object.assign(entry, { at: deps.now(), url, request: null });
-      for (const button of deps.buttons()) {
-        if (button.dataset.repoPath === folderPath) paintRepoWebLink(button);
-      }
+/** Asks for a folder's page, unless it was asked lately, then updates the folder's buttons. */
+function loadRepoWebLink(links: Links, folderPath: string): Promise<void> {
+  const { deps, pages } = links;
+  const known = pages.get(folderPath);
+  if (known?.request) return known.request;
+  if (known && deps.now() - known.at < REPO_WEB_LINK_TTL_MS) return Promise.resolve();
+  const entry: Entry = { at: 0, url: known?.url || null, request: null };
+  pages.set(folderPath, entry);
+  const answered = (url: string | null) => {
+    Object.assign(entry, { at: deps.now(), url, request: null });
+    for (const button of deps.buttons()) {
+      if (button.dataset.repoPath === folderPath) paintRepoWebLink(links, button);
+    }
+  };
+  // A question that fails keeps what was known.
+  entry.request = deps.getFolderRepoUrl(folderPath).then(
+    result => answered(result?.ok ? result.url ?? null : entry.url),
+    () => answered(entry.url),
+  );
+  return entry.request;
+}
+
+type Root = { querySelectorAll<E extends Element>(selector: string): Iterable<E> } | null | undefined;
+
+/** Wires the buttons under `root`, which was just drawn, and fills in their pages. */
+function bindRepoWebLinks(links: Links, root: Root): void {
+  for (const button of root?.querySelectorAll<HTMLElement>('.repo-web-link') || []) {
+    const folderPath = button.dataset.repoPath || '';
+    // The button sits in headers that do something of their own on a click.
+    button.onclick = event => {
+      event.stopPropagation();
+      const url = links.pages.get(folderPath)?.url;
+      if (url) links.deps.openExternal(url);
     };
-    // A question that fails keeps what was known.
-    entry.request = deps.getFolderRepoUrl(folderPath).then(
-      result => answered(result?.ok ? result.url ?? null : entry.url),
-      () => answered(entry.url),
-    );
-    return entry.request;
+    paintRepoWebLink(links, button);
+    void loadRepoWebLink(links, folderPath);
   }
+}
 
-  /** Wires the buttons under `root`, which was just drawn, and fills in their pages. */
-  function bindRepoWebLinks(root: { querySelectorAll<E extends Element>(selector: string): Iterable<E> } | null | undefined): void {
-    for (const button of root?.querySelectorAll<HTMLElement>('.repo-web-link') || []) {
-      const folderPath = button.dataset.repoPath || '';
-      // The button sits in headers that do something of their own on a click.
-      button.onclick = event => {
-        event.stopPropagation();
-        const url = repoWebLinks.get(folderPath)?.url;
-        if (url) deps.openExternal(url);
-      };
-      paintRepoWebLink(button);
-      void loadRepoWebLink(folderPath);
-    }
+/** The button of `folderPath` right after `name`, in its parent; with no path, none. Safe to call on every draw. */
+function placeRepoWebLink(links: Links, name: Element | null | undefined, folderPath: string): void {
+  const parent = name?.parentElement;
+  if (!name || !parent) return;
+  let button = parent.querySelector<HTMLElement>('.repo-web-link');
+  if (button && button.dataset.repoPath !== folderPath) {
+    button.remove();
+    button = null;
   }
+  if (!folderPath) return;
+  if (!button) name.insertAdjacentHTML('afterend', repoWebLinkHtml(links, folderPath));
+  bindRepoWebLinks(links, parent);
+}
 
-  /** The button of `folderPath` right after `name`, in its parent; with no path, none. Safe to call on every draw. */
-  function placeRepoWebLink(name: Element | null | undefined, folderPath: string): void {
-    const parent = name?.parentElement;
-    if (!name || !parent) return;
-    let button = parent.querySelector<HTMLElement>('.repo-web-link');
-    if (button && button.dataset.repoPath !== folderPath) {
-      button.remove();
-      button = null;
-    }
-    if (!folderPath) return;
-    if (!button) name.insertAdjacentHTML('afterend', repoWebLinkHtml(folderPath));
-    bindRepoWebLinks(parent);
-  }
-
-  return { repoWebLinkTitle, repoWebLinkHtml, paintRepoWebLink, loadRepoWebLink, bindRepoWebLinks, placeRepoWebLink };
+/** The button's functions over one cache of pages. */
+export function createRepoWebLinks(deps: RepoWebLinkDeps) {
+  const links: Links = { deps, pages: new Map() };
+  return {
+    repoWebLinkTitle,
+    repoWebLinkHtml: (folderPath: string): string => repoWebLinkHtml(links, folderPath),
+    paintRepoWebLink: (button: HTMLElement): void => paintRepoWebLink(links, button),
+    loadRepoWebLink: (folderPath: string): Promise<void> => loadRepoWebLink(links, folderPath),
+    bindRepoWebLinks: (root: Root): void => bindRepoWebLinks(links, root),
+    placeRepoWebLink: (name: Element | null | undefined, folderPath: string): void => placeRepoWebLink(links, name, folderPath),
+  };
 }
 
 /** The page's own: its window.api, buttons and clock, read when called (the icons are ui/icons.ts's). */

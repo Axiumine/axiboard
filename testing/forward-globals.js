@@ -66,13 +66,16 @@ const REPLACED = {
   'views/files/file-panel-page': 'page-doubles/files-file-panel-page.ts',
 };
 
-/** The names a module exports as functions (declarations, arrow consts and what terminal-manager hands on from terminal-fit). @param {string} source */
+/** The names a module exports as functions (declarations, arrow consts and what terminal-manager hands on from its terminal-* modules). @param {string} source */
 function exportedFunctions(source) {
   /** @type {Set<string>} */
   const names = new Set();
   for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1] ?? '');
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1] ?? '');
-  for (const m of source.matchAll(/^export \{ ([^}]+) } from '\.\/terminal-fit';$/gm)) for (const name of (m[1] ?? '').split(', ')) names.add(name);
+  // A list may span lines; its constants (UPPER_CASE) are not functions and stay the module's own.
+  for (const m of source.matchAll(/^export \{([^}]+)} from '\.\/terminal-[\w-]+';$/gm)) {
+    for (const name of (m[1] ?? '').split(',').map(part => part.trim())) if (/^[a-z]/.test(name)) names.add(name);
+  }
   return [...names];
 }
 

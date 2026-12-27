@@ -20,9 +20,12 @@ import { harnessLabel, shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
+import { CliField, ConfigModeField, NameField, PromptField, ToggleRow, TrackField, WhenField } from './ScheduleFields';
 import { TemplateHead, useTemplates } from './TemplatePicker';
+import { cliOptionList, defaultRunAt, localInput, readTiming } from './schedule-form';
+import type { CliOption } from './schedule-form';
 import * as SessionConfig from '../../../../shared/src/session-config';
-import { describeNextRun, describeTiming, nextDueAt, presets, weekdays } from './schedule-time-globals';
+import { describeNextRun, describeTiming, nextDueAt } from './schedule-time-globals';
 import type { ScheduleTiming } from './schedule-time-globals';
 import { deleteScheduleFlow, noNextRunLabel, refreshSchedules, scheduleLastRunLabel } from './schedules-model';
 import type { Schedule, ScheduleProject } from './schedules-model';
@@ -43,45 +46,6 @@ interface ConfigForm {
   getOverrides(): Record<string, unknown>;
 }
 
-interface CliOption {
-  id: string;
-  label: string;
-}
-
-const pad2 = (n: number): string => String(n).padStart(2, '0');
-
-/** A date-time field's value ("2026-12-24T09:00", local time) for an instant. */
-const localInput = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-};
-
-/** The timing the form's fields say for a preset (the values are the fields' own text). */
-function readTiming(every: string, cron: string | null, values: { minute: string | undefined; time: string | undefined; weekday: string | undefined; runAt: string | undefined }): ScheduleTiming {
-  const t: ScheduleTiming = { every, atHour: null, atMinute: null, weekday: null, cron: null };
-  if (every === 'cron') { t.cron = cron; return t; }
-  if (every === 'once') {
-    // The field holds local time; main keeps the instant.
-    const at = Date.parse(String(values.runAt));
-    t.runAt = Number.isFinite(at) ? new Date(at).toISOString() : null;
-    return t;
-  }
-  if (every === 'hour') t.atMinute = Number(values.minute) || 0;
-  if (['day', 'weekdays', 'week'].includes(every)) {
-    const [h, m] = String(values.time || '09:00').split(':').map(Number);
-    t.atHour = Number.isFinite(h) ? h as number : 9;
-    t.atMinute = Number.isFinite(m) ? m as number : 0;
-  }
-  if (every === 'week') t.weekday = Number(values.weekday) || 0;
-  return t;
-}
-
-/** What a new one-shot starts on: the next whole hour that is at least half an hour away. */
-const defaultRunAt = (): string => {
-  const hour = 60 * 60 * 1000;
-  return localInput(Math.ceil((Date.now() + hour / 2) / hour) * hour);
-};
-
 const messageOf = (err: unknown): string => {
   const { message } = fieldsIn(err);
   return message == null ? '' : String(message);
@@ -93,334 +57,394 @@ interface DialogProps extends ScheduleDialogOptions {
   onClose: () => void;
 }
 
-interface ToggleProps {
-  readonly label: string;
-  readonly help: string;
-  readonly id: string;
-  readonly inputRef: RefObject<HTMLInputElement | null>;
-  readonly checked: boolean;
+/** The form's fields, read when saving. */
+function useFieldRefs() {
+  return {
+    name: useRef<HTMLInputElement>(null),
+    prompt: useRef<HTMLTextAreaElement>(null),
+    track: useRef<HTMLSelectElement>(null),
+    cli: useRef<HTMLSelectElement>(null),
+    weekday: useRef<HTMLSelectElement>(null),
+    time: useRef<HTMLInputElement>(null),
+    minute: useRef<HTMLInputElement>(null),
+    runAt: useRef<HTMLInputElement>(null),
+    enabled: useRef<HTMLInputElement>(null),
+    catchUp: useRef<HTMLInputElement>(null),
+  };
 }
 
-/** A row with a switch, read when saving. */
-function ToggleRow({ label, help, id, inputRef, checked }: ToggleProps): ReactElement {
-  return (
-    <div className="settings-field">
-      <div className="settings-field-info"><span className="settings-label">{label}</span><div className="settings-description">{help}</div></div>
-      <div className="settings-field-control"><label className="settings-toggle"><input ref={inputRef} type="checkbox" id={id} defaultChecked={checked} /><span className="settings-toggle-slider"></span></label></div>
-    </div>
-  );
+type FieldRefs = ReturnType<typeof useFieldRefs>;
+
+// --- The session settings ---
+
+/** What the dialog holds of the session settings besides what it shows. */
+function useConfigRefs(initialConfigs: Configs) {
+  return {
+    configs: useRef<Configs>(initialConfigs).current,
+    form: useRef<ConfigForm | null>(null),
+    runtime: useRef<string | null>(null),
+    defaults: useRef<Record<string, unknown>>({}),
+    version: useRef(0),
+    request: useRef<Promise<void> | null>(null),
+    ready: useRef(false),
+    mode: useRef('defaults'),
+    fields: useRef<HTMLDivElement>(null),
+  };
 }
 
-interface TrackFieldProps {
-  readonly trackRef: RefObject<HTMLSelectElement | null>;
-  readonly tracks: NonNullable<ScheduleProject['tracks']>;
-  readonly selected: string;
-  readonly onChange: () => void;
-}
-
-/** Which track of the project the task belongs to. */
-function TrackField({ trackRef, tracks, selected, onChange }: TrackFieldProps): ReactElement {
-  return (
-    <div className="settings-field">
-      <div className="settings-field-info"><span className="settings-label">Track</span><div className="settings-description">Sessions it starts land here and run where the track's sessions start</div></div>
-      <div className="settings-field-control">
-        <select ref={trackRef} className="settings-select" id="sd-track" defaultValue={selected || undefined} onChange={onChange}>
-          <option value="">General</option>
-          {tracks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-      </div>
-    </div>
-  );
-}
-
-function ScheduleDialog(props: DialogProps): ReactElement {
-  const { schedule = null, projectId = null, trackId = null, cwd = null, project = null, draft = null, initialConfigs, onClose } = props;
-  const editing = !!schedule;
-  const isProject = editing ? !!schedule.projectId : !!projectId;
-  const tracks = (project?.tracks || []).filter(t => t.status !== 'done' || t.id === schedule?.trackId);
-  const fromFile = !!schedule?.sourceFile;
-  const atHour = schedule?.atHour ?? 9;
-  const atMinute = schedule?.atMinute ?? 0;
-  const weekday = schedule?.weekday ?? 1;
-  const cron = schedule?.cron || null;
-  const runAtStart = schedule?.runAt ? localInput(Date.parse(schedule.runAt)) : defaultRunAt();
-
-  // What the dialog holds besides what it shows.
-  const configs = useRef<Configs>(initialConfigs).current;
-  const configForm = useRef<ConfigForm | null>(null);
-  const configRuntime = useRef<string | null>(null);
-  const effectiveDefaults = useRef<Record<string, unknown>>({});
-  const configVersion = useRef(0);
-  const configRequest = useRef<Promise<void> | null>(null);
-  const configReady = useRef(false);
-  const modeValue = useRef('defaults');
-  const everyValue = useRef((schedule ?? draft)?.every || 'day');
-  const condition = useScheduleCondition(schedule);
-  const closed = useRef(false);
-  const started = useRef(false);
-
-  // What it shows.
-  const [every, setEveryState] = useState(everyValue.current);
-  const [when, setWhen] = useState({ desc: '', next: '' });
-  const [cliOptions, setCliOptions] = useState<CliOption[]>(() => cliOptionList([{ id: 'claude', label: 'Claude' }]));
-  const [cliValue, setCliValue] = useState(schedule?.cli || '');
+/** What it shows of them. */
+function useConfigView() {
   const [defaultsText, setDefaultsText] = useState('Loading folder defaults…');
   const [defaultsTitle, setDefaultsTitle] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState('defaults');
   const [modeDisabled, setModeDisabled] = useState(true);
   const [fieldsHidden, setFieldsHidden] = useState(true);
   const [saveDisabled, setSaveDisabled] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  return { defaultsText, setDefaultsText, defaultsTitle, setDefaultsTitle, mode, setMode, modeDisabled, setModeDisabled, fieldsHidden, setFieldsHidden, saveDisabled, setSaveDisabled };
+}
 
-  const nameRef = useRef<HTMLInputElement>(null);
-  const promptRef = useRef<HTMLTextAreaElement>(null);
-  const trackRef = useRef<HTMLSelectElement>(null);
-  const cliRef = useRef<HTMLSelectElement>(null);
-  const weekdayRef = useRef<HTMLSelectElement>(null);
-  const timeRef = useRef<HTMLInputElement>(null);
-  const minuteRef = useRef<HTMLInputElement>(null);
-  const runAtRef = useRef<HTMLInputElement>(null);
-  const enabledRef = useRef<HTMLInputElement>(null);
-  const catchUpRef = useRef<HTMLInputElement>(null);
-  const fieldsRef = useRef<HTMLDivElement>(null);
+type ConfigRefs = ReturnType<typeof useConfigRefs>;
+type ConfigView = ReturnType<typeof useConfigView>;
 
-  // The CLI list comes from the harness registry, like the track row's does,
-  // so a CLI added later appears here and one switched off in settings does
-  // not. A schedule already naming a disabled one keeps it, visibly.
-  function cliOptionList(harnesses: HarnessAnswer[]): CliOption[] {
-    const options: CliOption[] = [{ id: '', label: isProject ? 'Track default' : 'Default (Claude)' }, ...harnesses.map(h => ({ id: h.id, label: h.label }))];
-    if (schedule?.cli && !options.some(o => o.id === schedule.cli)) options.push({ id: schedule.cli, label: `${schedule.cli} (off in settings)` });
-    return options;
+/** What a read of the session settings asks of the dialog. */
+interface ConfigAsks {
+  place(): object;
+  cli(): string | null;
+  closed(): boolean;
+  showError(message: string): void;
+}
+
+function keepConfiguration(refs: ConfigRefs): void {
+  if (refs.form.current && refs.mode.current === 'custom') refs.configs[present(refs.runtime.current, 'runtime')] = refs.form.current.getOverrides();
+}
+
+function renderConfiguration(refs: ConfigRefs, view: ConfigView): void {
+  const fields = present(refs.fields.current, 'settings fields');
+  const custom = refs.mode.current === 'custom';
+  view.setFieldsHidden(!custom);
+  refs.form.current = null;
+  fields.replaceChildren();
+  if (!custom) return;
+  const { configs } = refs;
+  const runtime = present(refs.runtime.current, 'runtime');
+  if (!SessionConfig.own(configs, runtime)) configs[runtime] = {};
+  refs.form.current = mountSessionConfigForm(fields, {
+    runtime, defaults: refs.defaults.current, overrides: present(configs[runtime], 'settings'), inherit: true,
+    onChange: values => { configs[runtime] = values; },
+  });
+}
+
+function setModeBoth(refs: ConfigRefs, view: ConfigView, next: string): void {
+  refs.mode.current = next;
+  view.setMode(next);
+}
+
+/** The user's choice between the folder's defaults and settings of its own. */
+function chooseMode(refs: ConfigRefs, view: ConfigView, value: string): void {
+  setModeBoth(refs, view, value);
+  if (value === 'defaults') delete refs.configs[present(refs.runtime.current, 'runtime')];
+  renderConfiguration(refs, view);
+}
+
+function resetConfiguration(refs: ConfigRefs, view: ConfigView): void {
+  refs.ready.current = false;
+  refs.form.current = null;
+  view.setFieldsHidden(true);
+  view.setModeDisabled(true);
+  view.setSaveDisabled(true);
+  view.setDefaultsText('Loading folder defaults…');
+}
+
+type Folder = { runtime: string; projectPath: string; defaults: Record<string, unknown> };
+
+function showConfiguration(refs: ConfigRefs, view: ConfigView, { runtime, projectPath, defaults }: Folder): void {
+  refs.runtime.current = runtime;
+  refs.defaults.current = defaults;
+  const label = harnessLabel(runtime);
+  view.setDefaultsText(`${label} defaults from ${projectPath}`);
+  view.setDefaultsTitle(projectPath);
+  setModeBoth(refs, view, SessionConfig.own(refs.configs, runtime) ? 'custom' : 'defaults');
+  view.setModeDisabled(false);
+  renderConfiguration(refs, view);
+  refs.ready.current = true;
+  view.setSaveDisabled(false);
+}
+
+async function refreshConfiguration(refs: ConfigRefs, view: ConfigView, asks: ConfigAsks): Promise<void> {
+  keepConfiguration(refs);
+  const version = ++refs.version.current;
+  resetConfiguration(refs, view);
+  const stale = () => version !== refs.version.current || asks.closed();
+  try {
+    const context = await window.api.getScheduleContext({ ...asks.place(), cli: asks.cli() });
+    if (stale()) return;
+    if (context?.error) { view.setDefaultsText('Could not load session settings'); asks.showError(context.error); return; }
+    const defaults = await window.api.getEffectiveSettings(context.target.projectPath);
+    if (stale()) return;
+    showConfiguration(refs, view, { runtime: context.runtime || 'claude', projectPath: context.target.projectPath, defaults });
+  } catch (err) {
+    if (stale()) return;
+    view.setDefaultsText('Could not load session settings');
+    asks.showError(messageOf(err));
   }
+}
 
+// --- The CLI ---
+
+function useCliList(schedule: Schedule | null, isProject: boolean, cliRef: RefObject<HTMLSelectElement | null>) {
+  const [cliOptions, setCliOptions] = useState<CliOption[]>(() => cliOptionList([{ id: 'claude', label: 'Claude' }], isProject, schedule));
+  const [cliValue, setCliValue] = useState(schedule?.cli || '');
   const renderCli = (harnesses: HarnessAnswer[]): void => {
     const selected = cliRef.current ? cliRef.current.value : (schedule?.cli || '');
-    const options = cliOptionList(harnesses);
+    const options = cliOptionList(harnesses, isProject, schedule);
     setCliOptions(options);
     // A selected CLI that is gone leaves the select on its first row.
     setCliValue(options.some(o => o.id === selected) ? selected : '');
   };
+  return { cliOptions, cliValue, setCliValue, renderCli };
+}
 
-  const showError = (message: string): void => { setError(message); };
+// --- When ---
 
-  const keepConfiguration = (): void => {
-    if (configForm.current && modeValue.current === 'custom') configs[present(configRuntime.current, 'runtime')] = configForm.current.getOverrides();
-  };
+/** When a saved task runs next, with the timing as the fields say it now. */
+function nextLabel(schedule: Schedule, timing: ScheduleTiming, every: string): string {
+  const now = Date.now();
+  const due = nextDueAt({ ...timing, lastRunAt: schedule.lastRunAt ?? null }, now);
+  return due === null ? noNextRunLabel({ every, lastRunAt: schedule.lastRunAt ?? null }) : describeNextRun(due, now);
+}
 
-  const renderConfiguration = (): void => {
-    const fields = present(fieldsRef.current, 'settings fields');
-    const custom = modeValue.current === 'custom';
-    setFieldsHidden(!custom);
-    configForm.current = null;
-    fields.replaceChildren();
-    if (!custom) return;
-    const runtime = present(configRuntime.current, 'runtime');
-    if (!SessionConfig.own(configs, runtime)) configs[runtime] = {};
-    configForm.current = mountSessionConfigForm(fields, {
-      runtime, defaults: effectiveDefaults.current, overrides: present(configs[runtime], 'settings'), inherit: true,
-      onChange: values => { configs[runtime] = values; },
-    });
-  };
-
-  const setModeBoth = (next: string): void => { modeValue.current = next; setMode(next); };
-
-  const placeNow = () => (isProject ? { projectId: editing ? schedule.projectId : projectId, trackId: trackRef.current?.value || null } : { cwd: editing ? schedule.cwd : cwd });
-  const checkPlace = () => ({ ...placeNow(), cli: cliRef.current?.value || null, scheduleId: schedule?.id ?? null });
-
-  async function refreshConfiguration(): Promise<void> {
-    keepConfiguration();
-    const version = ++configVersion.current;
-    configReady.current = false;
-    configForm.current = null;
-    setFieldsHidden(true);
-    setModeDisabled(true);
-    setSaveDisabled(true);
-    setDefaultsText('Loading folder defaults…');
-    try {
-      const context = await window.api.getScheduleContext({ ...placeNow(), cli: cliRef.current?.value || null });
-      if (version !== configVersion.current || closed.current) return;
-      if (context?.error) { setDefaultsText('Could not load session settings'); showError(context.error); return; }
-      const defaults = await window.api.getEffectiveSettings(context.target.projectPath);
-      if (version !== configVersion.current || closed.current) return;
-      configRuntime.current = context.runtime || 'claude';
-      effectiveDefaults.current = defaults;
-      const label = harnessLabel(configRuntime.current);
-      setDefaultsText(`${label} defaults from ${context.target.projectPath}`);
-      setDefaultsTitle(context.target.projectPath);
-      setModeBoth(SessionConfig.own(configs, configRuntime.current) ? 'custom' : 'defaults');
-      setModeDisabled(false);
-      renderConfiguration();
-      configReady.current = true;
-      setSaveDisabled(false);
-    } catch (err) {
-      if (version !== configVersion.current || closed.current) return;
-      setDefaultsText('Could not load session settings');
-      showError(messageOf(err));
-    }
-  }
-  // Another track or CLI may mean another folder: a test made before says nothing of it.
-  const reloadConfiguration = (): void => { condition.forget(); configRequest.current = refreshConfiguration(); };
+function useWhen(schedule: Schedule | null, draft: ScheduleDialogOptions['draft'], refs: FieldRefs) {
+  const everyValue = useRef((schedule ?? draft)?.every || 'day');
+  const [every, setEveryState] = useState(everyValue.current);
+  const [said, setSaid] = useState({ desc: '', next: '' });
+  const cron = schedule?.cron || null;
 
   const currentTiming = (everyNow: string = everyValue.current): ScheduleTiming => readTiming(everyNow, cron, {
-    minute: minuteRef.current?.value, time: timeRef.current?.value, weekday: weekdayRef.current?.value, runAt: runAtRef.current?.value,
+    minute: refs.minute.current?.value, time: refs.time.current?.value, weekday: refs.weekday.current?.value, runAt: refs.runAt.current?.value,
   });
 
-  const updateWhen = (everyNow: string = everyValue.current): void => {
+  const update = (everyNow: string = everyValue.current): void => {
     const timing = currentTiming(everyNow);
-    let next = '';
-    if (editing) {
-      const now = Date.now();
-      const due = nextDueAt({ ...timing, lastRunAt: schedule.lastRunAt ?? null }, now);
-      next = due === null ? noNextRunLabel({ every: everyNow, lastRunAt: schedule.lastRunAt ?? null }) : describeNextRun(due, now);
-    }
-    setWhen({ desc: describeTiming(timing), next });
+    setSaid({ desc: describeTiming(timing), next: schedule ? nextLabel(schedule, timing, everyNow) : '' });
   };
 
   const setEvery = (next: string): void => {
     everyValue.current = next;
     setEveryState(next);
     // A task that is due once should not be lost with the app closed: a new one asks to catch up.
-    if (next === 'once' && !editing && catchUpRef.current) catchUpRef.current.checked = true;
-    updateWhen(next);
+    if (next === 'once' && !schedule && refs.catchUp.current) refs.catchUp.current.checked = true;
+    update(next);
   };
 
-  const templates = useTemplates(!editing && !draft, { name: nameRef, prompt: promptRef, time: timeRef, minute: minuteRef, every: everyValue, setEvery }, condition, checkPlace);
+  return { everyValue, every, said, cron, currentTiming, update, setEvery };
+}
 
-  const close = (): void => {
-    if (closed.current) return;
-    closed.current = true;
-    configVersion.current++;
-    stopKeys.current?.();
-    onClose();
-  };
+// --- The dialog ---
 
-  async function save(): Promise<void> {
-    await configRequest.current;
-    if (closed.current || !configReady.current || templates.checking) return;
-    try { keepConfiguration(); } catch (err) { showError(messageOf(err)); return; }
-    const timing = currentTiming();
-    const wanted = condition.forSave(everyValue.current);
-    if (wanted.error !== undefined) { showError(wanted.error); return; }
-    const patch: Record<string, unknown> = {
-      name: nameRef.current?.value,
-      prompt: promptRef.current?.value,
-      ...timing,
-      cli: cliRef.current?.value || null,
-      sessionConfig: configs,
-      enabled: enabledRef.current?.checked,
-      catchUp: catchUpRef.current?.checked,
-      ...wanted.patch,
-    };
-    if (isProject) patch.trackId = trackRef.current?.value || null;
-    let result: Awaited<ReturnType<typeof window.api.createSchedule>>;
-    if (editing) result = await window.api.updateSchedule(schedule.id, patch);
-    else result = await window.api.createSchedule(isProject ? { ...patch, projectId } : { ...patch, cwd });
-    if (result?.error) { showError(result.error); return; }
-    close();
-    await refreshSchedules();
-  }
+/** Where the task goes: the project and its track, or the folder. */
+function placeOf({ schedule = null, projectId = null, cwd = null }: DialogProps, track: string | null) {
+  const isProject = schedule ? !!schedule.projectId : !!projectId;
+  if (isProject) return { projectId: schedule ? schedule.projectId : projectId, trackId: track };
+  return { cwd: schedule ? schedule.cwd : cwd };
+}
 
-  // Escape and Cmd/Ctrl+Enter, on the document as legacy did (the latest closures through the ref).
-  const saveRef = useRef(save);
-  saveRef.current = save;
-  const closeRef = useRef(close);
-  closeRef.current = close;
+/** What the dialog holds: its fields, the session settings, the timing and the CLIs. */
+function useScheduleParts(props: DialogProps) {
+  const { schedule = null, projectId = null, draft = null, initialConfigs } = props;
+  const isProject = schedule ? !!schedule.projectId : !!projectId;
+  const refs = useFieldRefs();
+  const config = useConfigRefs(initialConfigs);
+  const view = useConfigView();
+  const condition = useScheduleCondition(schedule);
+  const closed = useRef(false);
   // Stops the key listener (on this document and the sidebar window's).
   const stopKeys = useRef<(() => void) | null>(null);
-  const keyHandler = useRef((e: KeyboardEvent): void => {
+  const [error, setError] = useState<string | null>(null);
+  const when = useWhen(schedule, draft, refs);
+  const clis = useCliList(schedule, isProject, refs.cli);
+
+  const placeNow = () => placeOf(props, refs.track.current?.value || null);
+  const cliNow = () => refs.cli.current?.value || null;
+  const checkPlace = () => ({ ...placeNow(), cli: cliNow(), scheduleId: schedule?.id ?? null });
+  const asks: ConfigAsks = { place: placeNow, cli: cliNow, closed: () => closed.current, showError: setError };
+  // Another track or CLI may mean another folder: a test made before says nothing of it.
+  const reload = (): void => { condition.forget(); config.request.current = refreshConfiguration(config, view, asks); };
+
+  return { isProject, refs, config, view, condition, closed, stopKeys, error, setError, when, clis, checkPlace, reload };
+}
+
+type Parts = ReturnType<typeof useScheduleParts>;
+
+/** What createSchedule or updateSchedule gets, but for where a new one goes. */
+function patchOf({ refs, config, isProject }: Parts, timing: ScheduleTiming, wanted: object): Record<string, unknown> {
+  const patch: Record<string, unknown> = {
+    name: refs.name.current?.value,
+    prompt: refs.prompt.current?.value,
+    ...timing,
+    cli: refs.cli.current?.value || null,
+    sessionConfig: config.configs,
+    enabled: refs.enabled.current?.checked,
+    catchUp: refs.catchUp.current?.checked,
+    ...wanted,
+  };
+  if (isProject) patch.trackId = refs.track.current?.value || null;
+  return patch;
+}
+
+function send({ schedule = null, projectId = null, cwd = null }: DialogProps, { isProject }: Parts, patch: Record<string, unknown>) {
+  if (schedule) return window.api.updateSchedule(schedule.id, patch);
+  return window.api.createSchedule(isProject ? { ...patch, projectId } : { ...patch, cwd });
+}
+
+/** Saves what the fields say, then closes; what is refused is shown. */
+async function save(props: DialogProps, parts: Parts, checking: () => boolean, close: () => void): Promise<void> {
+  const { config, condition, when } = parts;
+  await config.request.current;
+  if (parts.closed.current || !config.ready.current || checking()) return;
+  try { keepConfiguration(config); } catch (err) { parts.setError(messageOf(err)); return; }
+  const timing = when.currentTiming();
+  const wanted = condition.forSave(when.everyValue.current);
+  if (wanted.error !== undefined) { parts.setError(wanted.error); return; }
+  const result = await send(props, parts, patchOf(parts, timing, wanted.patch));
+  if (result?.error) { parts.setError(result.error); return; }
+  close();
+  await refreshSchedules();
+}
+
+/** Escape and Cmd/Ctrl+Enter, on the document as legacy did (the latest closures through the ref). */
+function useKeyHandler(saveNow: () => Promise<void>, close: () => void) {
+  const saveRef = useRef(saveNow);
+  saveRef.current = saveNow;
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  return useRef((e: KeyboardEvent): void => {
     if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void saveRef.current();
   });
+}
 
-  // The dialog's first moves, once (a second mount of a strict-mode check starts nothing new).
-  useLayoutEffect(() => { updateWhen(); }, []);
+/** The dialog's first moves, once (a second mount of a strict-mode check starts nothing new). */
+function useOpening({ refs, when, clis, closed, stopKeys, reload }: Parts, keyHandler: RefObject<(e: KeyboardEvent) => void>): void {
+  const started = useRef(false);
+  useLayoutEffect(() => { when.update(); }, []);
   useEffect(() => {
     if (!started.current) {
       started.current = true;
-      window.api.getHarnesses().then((list: HarnessAnswer[] | null | undefined) => { if (!closed.current) renderCli((list || []).filter(h => h.enabled)); }).catch(() => {});
-      reloadConfiguration();
+      window.api.getHarnesses().then((list: HarnessAnswer[] | null | undefined) => { if (!closed.current) clis.renderCli((list || []).filter(h => h.enabled)); }).catch(() => {});
+      reload();
     }
     const handler = keyHandler.current;
     stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
-    const timer = setTimeout(() => nameRef.current?.focus(), 0);
+    const timer = setTimeout(() => refs.name.current?.focus(), 0);
     return () => { stopKeys.current?.(); clearTimeout(timer); };
   }, []);
+}
 
-  const timeRowHidden = every === 'cron' || every === '15m' || every === '30m';
-  const where = isProject
+function useScheduleDialog(props: DialogProps) {
+  const { schedule = null, draft = null, onClose } = props;
+  const parts = useScheduleParts(props);
+  const { refs, when, condition } = parts;
+  const templates = useTemplates(!schedule && !draft, { name: refs.name, prompt: refs.prompt, time: refs.time, minute: refs.minute, every: when.everyValue, setEvery: when.setEvery }, condition, parts.checkPlace);
+
+  const close = (): void => {
+    if (parts.closed.current) return;
+    parts.closed.current = true;
+    parts.config.version.current++;
+    parts.stopKeys.current?.();
+    onClose();
+  };
+  const saveNow = () => save(props, parts, () => templates.checking, close);
+  useOpening(parts, useKeyHandler(saveNow, close));
+
+  return { ...parts, templates, close, save: saveNow };
+}
+
+type Dialog = ReturnType<typeof useScheduleDialog>;
+
+/** What the title says the task is for. */
+function whereOf({ schedule = null, cwd = null, project = null }: DialogProps, d: Dialog): string | undefined {
+  return d.isProject
     ? (project ? project.name : 'this project')
-    : shortProjectPath(editing ? schedule.cwd : cwd);
-  const trackSelected = (editing ? schedule.trackId : trackId) || '';
+    : shortProjectPath(schedule ? schedule.cwd : cwd);
+}
 
+/** The track the task belongs to, in a project. */
+function trackField({ schedule = null, trackId = null, project = null }: DialogProps, d: Dialog): ReactElement | false {
+  const tracks = (project?.tracks || []).filter(t => t.status !== 'done' || t.id === schedule?.trackId);
+  const selected = (schedule ? schedule.trackId : trackId) || '';
+  return d.isProject && <TrackField trackRef={d.refs.track} tracks={tracks} selected={selected} onChange={() => { d.reload(); d.templates.again(); }} />;
+}
+
+/** The title, the name and the track. */
+function headFields(props: DialogProps, d: Dialog): ReactElement {
+  const { schedule = null, draft = null } = props;
+  return (
+    <>
+      <TemplateHead templates={d.templates} title={`${schedule ? 'Edit scheduled task' : 'New scheduled task'} — ${whereOf(props, d)}`} />
+      <NameField inputRef={d.refs.name} value={(schedule ?? draft)?.name || ''} />
+      {trackField(props, d)}
+    </>
+  );
+}
+
+/** When it runs, and whether only when something changed. */
+function whenFields(schedule: Schedule | null, d: Dialog): ReactElement {
+  const start = {
+    weekday: schedule?.weekday ?? 1,
+    atHour: schedule?.atHour ?? 9,
+    atMinute: schedule?.atMinute ?? 0,
+    runAt: schedule?.runAt ? localInput(Date.parse(schedule.runAt)) : defaultRunAt(),
+  };
+  return (
+    <>
+      <WhenField desc={d.when.said.desc} cron={d.when.cron} every={d.when.every} refs={d.refs} start={start} onPick={d.when.setEvery} onChange={() => d.when.update()} />
+      <ScheduleConditionField run={d.condition} every={d.when.every} place={d.checkPlace} />
+    </>
+  );
+}
+
+/** The prompt, the CLI, the session settings and the switches. */
+function sessionFields({ schedule = null, draft = null }: DialogProps, d: Dialog): ReactElement {
+  const { view, config } = d;
+  const help = schedule?.sourceFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.';
+  return (
+    <>
+      <PromptField inputRef={d.refs.prompt} help={help} value={(schedule ?? draft)?.prompt || ''} onChange={d.templates.typed} />
+      <CliField selectRef={d.refs.cli} value={d.clis.cliValue} options={d.clis.cliOptions} onChange={e => { d.clis.setCliValue(e.target.value); d.reload(); }} />
+      <ConfigModeField text={view.defaultsText} title={view.defaultsTitle} mode={view.mode} disabled={view.modeDisabled} onChange={e => chooseMode(config, view, e.target.value)} />
+      <div ref={config.fields} className="session-config-fields" id="sd-config-fields" hidden={view.fieldsHidden}></div>
+      <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={d.refs.enabled} checked={schedule ? !!schedule.enabled : true} />
+      <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={d.refs.catchUp} checked={!!schedule?.catchUp} />
+    </>
+  );
+}
+
+/** The last and next run, the error and the buttons. */
+function footer(schedule: Schedule | null, d: Dialog): ReactElement {
+  return (
+    <>
+      {schedule && <div className="sd-runs mono">Last run: {scheduleLastRunLabel(schedule)} · Next run: <span id="sd-next">{d.when.said.next}</span></div>}
+      <div className="sd-error" id="sd-error" hidden={d.error === null}>{d.error ?? ''}</div>
+      <div className="new-session-actions">
+        {schedule && <button type="button" className="sd-delete-btn" onClick={() => { d.close(); void deleteScheduleFlow(schedule); }}>Delete</button>}
+        <span className="ws-flex"></span>
+        <button type="button" className="new-session-cancel-btn" onClick={d.close}>Cancel</button>
+        <button type="button" className="new-session-start-btn" disabled={d.view.saveDisabled || d.templates.checking} onClick={() => { void d.save(); }}>{schedule ? 'Save' : 'Create'}</button>
+      </div>
+    </>
+  );
+}
+
+function ScheduleDialog(props: Readonly<DialogProps>): ReactElement {
+  const d = useScheduleDialog(props);
+  const schedule = props.schedule ?? null;
   return (
     <div className="new-session-overlay">
       <div className="new-session-dialog schedule-dialog" role="dialog" aria-modal="true">
-        <TemplateHead templates={templates} title={`${editing ? 'Edit scheduled task' : 'New scheduled task'} — ${where}`} />
-        <div className="settings-field settings-field-wide">
-          <div className="settings-field-info"><span className="settings-label">Name</span></div>
-          <div className="settings-field-control"><input ref={nameRef} type="text" className="settings-input" id="sd-name" placeholder="e.g. Morning digest" defaultValue={(schedule ?? draft)?.name || ''} /></div>
-        </div>
-        {isProject && <TrackField trackRef={trackRef} tracks={tracks} selected={trackSelected} onChange={() => { reloadConfiguration(); templates.again(); }} />}
-        <div className="settings-field settings-field-wide">
-          <div className="settings-field-info"><span className="settings-label">When</span><div className="settings-description" id="sd-when-desc">{when.desc}</div></div>
-          <div className="settings-field-control sd-when">
-            <div className="sd-presets" id="sd-presets">
-              {presets().map(p => (
-                <button key={p.every} type="button" className={`permission-option sd-preset${every === p.every ? ' selected' : ''}`} data-every={p.every} onClick={() => setEvery(p.every)}>
-                  <span className="perm-name">{p.label}</span>
-                </button>
-              ))}
-              {every === 'cron' && (
-                <div className="sd-cron-note">Keeps the file's timing: <strong>{describeTiming({ every: 'cron', cron })}</strong>. Pick a preset to replace it — there is no way back.</div>
-              )}
-            </div>
-            <div className="sd-time-row" id="sd-time-row" hidden={timeRowHidden}>
-              <label id="sd-weekday-wrap" hidden={every !== 'week'}>on <select ref={weekdayRef} className="settings-select" id="sd-weekday" defaultValue={String(weekday)} onChange={() => updateWhen()}>{weekdays().map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
-              <label id="sd-time-wrap" hidden={!['day', 'weekdays', 'week'].includes(every)}>at <input ref={timeRef} type="time" className="settings-input settings-input-compact sd-time" id="sd-time" defaultValue={`${pad2(atHour)}:${pad2(atMinute)}`} onInput={() => updateWhen()} /></label>
-              <label id="sd-runat-wrap" hidden={every !== 'once'}>on <input ref={runAtRef} type="datetime-local" className="settings-input sd-runat" id="sd-runat" defaultValue={runAtStart} onInput={() => updateWhen()} /></label>
-              <label id="sd-minute-wrap" hidden={every !== 'hour'}>at minute <input ref={minuteRef} type="number" min="0" max="59" className="settings-input settings-input-compact" id="sd-minute" defaultValue={atMinute} onInput={() => updateWhen()} /></label>
-            </div>
-          </div>
-        </div>
-        <ScheduleConditionField run={condition} every={every} place={checkPlace} />
-        <div className="settings-field settings-field-wide">
-          <div className="settings-field-info"><span className="settings-label">Prompt</span><div className="settings-description">{fromFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.'}</div></div>
-          <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} onChange={templates.typed} /></div>
-        </div>
-        <div className="settings-field">
-          <div className="settings-field-info"><span className="settings-label">CLI</span></div>
-          <div className="settings-field-control">
-            <select ref={cliRef} className="settings-select" id="sd-cli" value={cliValue} onChange={e => { setCliValue(e.target.value); reloadConfiguration(); }}>
-              {cliOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-          </div>
-        </div>
-        <div className="settings-field settings-field-wide">
-          <div className="settings-field-info"><span className="settings-label">Session Settings</span><div className="settings-description" id="sd-defaults-folder" title={defaultsTitle}>{defaultsText}</div></div>
-          <div className="settings-field-control">
-            <select
-              className="settings-select" id="sd-config-mode" aria-label="Session settings" disabled={modeDisabled} value={mode}
-              onChange={e => {
-                setModeBoth(e.target.value);
-                if (e.target.value === 'defaults') delete configs[present(configRuntime.current, 'runtime')];
-                renderConfiguration();
-              }}
-            >
-              <option value="defaults">Use folder defaults</option><option value="custom">Customize</option>
-            </select>
-          </div>
-        </div>
-        <div ref={fieldsRef} className="session-config-fields" id="sd-config-fields" hidden={fieldsHidden}></div>
-        <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={enabledRef} checked={schedule ? !!schedule.enabled : true} />
-        <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={catchUpRef} checked={!!schedule?.catchUp} />
-        {editing && <div className="sd-runs mono">Last run: {scheduleLastRunLabel(schedule)} · Next run: <span id="sd-next">{when.next}</span></div>}
-        <div className="sd-error" id="sd-error" hidden={error === null}>{error ?? ''}</div>
-        <div className="new-session-actions">
-          {editing && <button type="button" className="sd-delete-btn" onClick={() => { close(); void deleteScheduleFlow(schedule); }}>Delete</button>}
-          <span className="ws-flex"></span>
-          <button type="button" className="new-session-cancel-btn" onClick={close}>Cancel</button>
-          <button type="button" className="new-session-start-btn" disabled={saveDisabled || templates.checking} onClick={() => { void save(); }}>{editing ? 'Save' : 'Create'}</button>
-        </div>
+        {headFields(props, d)}
+        {whenFields(schedule, d)}
+        {sessionFields(props, d)}
+        {footer(schedule, d)}
       </div>
     </div>
   );

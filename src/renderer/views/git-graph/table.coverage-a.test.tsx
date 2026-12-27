@@ -71,7 +71,7 @@ describe('the header', () => {
     const body = document.createElement('div');
     const first = render(wrap(<GitGraphHeader state={state} />, state, body));
     fireEvent.contextMenu(firstMatch(first.container, '#gg-thead'), { clientX: 5, clientY: 6 });
-    expect(mocks.contextMenu).toHaveBeenCalledWith(project, state, body, first.container.querySelector('#gg-thead'), { x: 5, y: 6 });
+    expect(mocks.contextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body }), first.container.querySelector('#gg-thead'), { x: 5, y: 6 });
     const resizer = firstMatch(first.container, '.gg-col-resizer[data-col="date"]');
     const cell = must(resizer.closest('.gg-th'));
     vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue(rectWith({ width: 100 }));
@@ -246,7 +246,7 @@ describe('the rows and the table body', () => {
       const { container } = render(wrap(<GitGraphTBody project={project} state={state} />, state, body));
       fireEvent.doubleClick(firstMatch(rowEl(container, 'r1'), '.gg-cell-description'));
       expect(mocks.doubleClick).toHaveBeenCalledTimes(1);
-      const given = fieldsIn(callArg(mocks.doubleClick, 0, 4));
+      const given = fieldsIn(callArg(mocks.doubleClick, 0, 2));
       expect(given.projectId).toBe('p1');
       expect(given.repoPath).toBe('/w/a');
       expect(given.localBranchNames).toEqual(new Set(['main']));
@@ -259,7 +259,7 @@ describe('the rows and the table body', () => {
       const state = makeState(rows());
       const { container } = render(wrap(<GitGraphTBody project={project} state={state} />, state, document.body));
       fireEvent.contextMenu(rowEl(container, 'r3'), { clientX: 8, clientY: 9 });
-      expect(mocks.contextMenu).toHaveBeenCalledWith(project, state, document.body, rowEl(container, 'r3'), { x: 8, y: 9 });
+      expect(mocks.contextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: document.body }), rowEl(container, 'r3'), { x: 8, y: 9 });
       expect(fireEvent.contextMenu(firstMatch(container, '#gg-tbody'))).toBe(true);
       expect(mocks.contextMenu).toHaveBeenCalledTimes(1);
     });

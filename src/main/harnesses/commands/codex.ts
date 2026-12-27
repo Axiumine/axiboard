@@ -299,6 +299,106 @@ function flagValues(args: string | undefined): string[] | undefined {
 
 const INTERNAL = /^(internal:|\[experimental]|\[EXPERIMENTAL])/i;
 
+type Spec = CompleteSpec & { path: string[] };
+
+/** The subcommands read so far, and those that add no entry of their own. */
+interface Subcommands {
+  out: CommandEntry[];
+  byDesc: Map<string, CommandEntry>;
+  hidden: Set<string>;
+  aliases: Set<string>;
+}
+
+/** The subcommand a completion names; null for a flag, or one that says nothing of a subcommand. */
+function subcommandName(s: Spec): string | null {
+  if (s.long || s.short || !s.args || s.path.length > 1) return null;
+  // Only top-level subcommands always carry a description; `mcp list` may not.
+  if (!s.description && !s.path.length) return null;
+  const name = s.args.trim();
+  return /^[\w-]+$/.test(name) && name !== 'help' ? name : null;
+}
+
+/** `codex help exec` and `codex e resume` repeat what is listed already. */
+function isRepeat(s: Spec, { hidden, aliases }: Subcommands): boolean {
+  return s.path.length === 1 && (hidden.has(s.path[0]) || aliases.has(s.path[0]) || s.path[0] === 'help');
+}
+
+function subcommandEntry(s: Spec, full: string[], name: string): CommandEntry {
+  const command = `${CLI} ${full.join(' ')}`;
+  const description = s.description ? firstSentences(s.description, 2) : `The ${name} command of ${CLI} ${s.path.join(' ')}.`;
+  return { id: `${CLI}:cli:${slug(full.join(' '))}`, cli: CLI, kind: 'cli', command, name: command, description, source: 'cli-completion', docUrl: `${DOCS_PAGE}#command-details` };
+}
+
+/** One with the description of the one before is its alias (e for exec). */
+function takeSubcommand(found: Subcommands, s: Spec, name: string): void {
+  const full = [...s.path, name];
+  if (INTERNAL.test(s.description || '')) {
+    found.hidden.add(full.join(' '));
+    return;
+  }
+  if (isRepeat(s, found)) return;
+  const key = `${s.path.join(' ')}\n${s.description}`;
+  const first = s.description ? found.byDesc.get(key) : null;
+  if (first && name.length < String(first.name.split(' ').pop()).length) {
+    first.aliases = [...(first.aliases || []), name];
+    if (!s.path.length) found.aliases.add(name);
+    return;
+  }
+  const entry = subcommandEntry(s, full, name);
+  found.byDesc.set(key, entry);
+  found.out.push(entry);
+}
+
+/** Subcommands, top level first. */
+function subcommandsOf(specs: Spec[]): Subcommands {
+  const found: Subcommands = { out: [], byDesc: new Map(), hidden: new Set(), aliases: new Set() };
+  for (const s of specs) {
+    const name = subcommandName(s);
+    if (name !== null) takeSubcommand(found, s, name);
+  }
+  return found;
+}
+
+/** A global flag, or one of a first-level subcommand that is listed. */
+function isListedFlag(s: Spec, { hidden, aliases }: Subcommands): s is Spec & { long: string } {
+  if (!s.long || s.path.length > 1 || s.long === 'help' || s.long === 'version') return false;
+  const scope = s.path.join(' ');
+  return !(scope && (hidden.has(scope) || aliases.has(scope) || scope === 'help'));
+}
+
+function flagEntry(s: Spec & { long: string }, scope: string): CommandEntry {
+  const flag = `--${s.long}`;
+  return compact({
+    id: `${CLI}:flag:${scope ? `${slug(scope)}:` : ''}${slug(s.long)}`,
+    cli: CLI,
+    kind: 'flag',
+    command: flag,
+    name: flag,
+    aliases: s.short ? [`-${s.short}`] : undefined,
+    inputArgs: s.requiresValue ? '<value>' : undefined,
+    acceptedValues: flagValues(s.args),
+    description: firstSentences(s.description || flag, 2),
+    group: scope ? `${CLI} ${scope}` : undefined,
+    source: 'cli-completion',
+    docUrl: `${DOCS_PAGE}#global-flags`,
+  });
+}
+
+/** Flags: the global ones, then those a first-level subcommand adds. */
+function flagsOf(specs: Spec[], subcommands: Subcommands): CommandEntry[] {
+  const out: CommandEntry[] = [];
+  const global = new Map<string, string | undefined>();
+  for (const s of specs) {
+    if (!isListedFlag(s, subcommands)) continue;
+    const scope = s.path.join(' ');
+    const flag = `--${s.long}`;
+    if (scope && global.get(flag) === s.description) continue;
+    if (!scope) global.set(flag, s.description);
+    out.push(flagEntry(s, scope));
+  }
+  return out;
+}
+
 /**
  * The `codex` subcommands (first and second level) and flags (global, and a
  * first-level subcommand's own: not the global ones it repeats) of a fish
@@ -307,60 +407,9 @@ const INTERNAL = /^(internal:|\[experimental]|\[EXPERIMENTAL])/i;
 export function parseCompletion(script: string | undefined): CommandEntry[] {
   const specs = fishCommands(script).map(completeSpec)
     .map((s) => ({ ...s, path: conditionPath(s.condition) }))
-    .filter((s): s is CompleteSpec & { path: string[] } => s.path !== null);
-  const out: CommandEntry[] = [];
-  const byDesc = new Map<string, CommandEntry>();
-  const hiddenSubs = new Set<string>();
-  const aliasSubs = new Set<string>();
-  // Subcommands, top level first; one with the description of the one before is its alias (e for exec).
-  for (const s of specs) {
-    if (s.long || s.short || !s.args || s.path.length > 1) continue;
-    // Only top-level subcommands always carry a description; `mcp list` may not.
-    if (!s.description && !s.path.length) continue;
-    const name = s.args.trim();
-    if (!/^[\w-]+$/.test(name) || name === 'help') continue;
-    const full = [...s.path, name];
-    if (INTERNAL.test(s.description || '')) { hiddenSubs.add(full.join(' ')); continue; }
-    // `codex help exec` and `codex e resume` repeat what is listed already.
-    if (s.path.length === 1 && (hiddenSubs.has(s.path[0]) || aliasSubs.has(s.path[0]) || s.path[0] === 'help')) continue;
-    const key = `${s.path.join(' ')}\n${s.description}`;
-    const first = s.description ? byDesc.get(key) : null;
-    if (first && name.length < String(first.name.split(' ').pop()).length) {
-      first.aliases = [...(first.aliases || []), name];
-      if (!s.path.length) aliasSubs.add(name);
-      continue;
-    }
-    const command = `${CLI} ${full.join(' ')}`;
-    const description = s.description ? firstSentences(s.description, 2) : `The ${name} command of ${CLI} ${s.path.join(' ')}.`;
-    const entry: CommandEntry = { id: `${CLI}:cli:${slug(full.join(' '))}`, cli: CLI, kind: 'cli', command, name: command, description, source: 'cli-completion', docUrl: `${DOCS_PAGE}#command-details` };
-    byDesc.set(key, entry);
-    out.push(entry);
-  }
-  // Flags: the global ones, then those a first-level subcommand adds.
-  const global = new Map<string, string | undefined>();
-  for (const s of specs) {
-    if (!s.long || s.path.length > 1 || s.long === 'help' || s.long === 'version') continue;
-    const scope = s.path.join(' ');
-    if (scope && (hiddenSubs.has(scope) || aliasSubs.has(scope) || scope === 'help')) continue;
-    const flag = `--${s.long}`;
-    if (scope && global.get(flag) === s.description) continue;
-    if (!scope) global.set(flag, s.description);
-    out.push(compact({
-      id: `${CLI}:flag:${scope ? `${slug(scope)}:` : ''}${slug(s.long)}`,
-      cli: CLI,
-      kind: 'flag',
-      command: flag,
-      name: flag,
-      aliases: s.short ? [`-${s.short}`] : undefined,
-      inputArgs: s.requiresValue ? '<value>' : undefined,
-      acceptedValues: flagValues(s.args),
-      description: firstSentences(s.description || flag, 2),
-      group: scope ? `${CLI} ${scope}` : undefined,
-      source: 'cli-completion',
-      docUrl: `${DOCS_PAGE}#global-flags`,
-    }));
-  }
-  return out;
+    .filter((s): s is Spec => s.path !== null);
+  const subcommands = subcommandsOf(specs);
+  return [...subcommands.out, ...flagsOf(specs, subcommands)];
 }
 
 /**

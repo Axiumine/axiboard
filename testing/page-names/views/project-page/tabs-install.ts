@@ -15,6 +15,13 @@ import { showStartItemMenu, startItemRows } from '../../../../src/renderer/views
 import { pageWindow } from '../../publish';
 import { keysOf } from '../../../must';
 
+type CwdProps = Parameters<typeof buildCwdField>[0];
+
+type ClassicCwdArgs = [project: CwdProps['project'], current: CwdProps['current'], firstOptionLabel: string, extraOptions: CwdProps['extraOptions'], onChange: CwdProps['onChange']];
+
+/** buildCwdField by its classic parameters. */
+const classicCwdField = (...[project, current, firstOptionLabel, extraOptions, onChange]: ClassicCwdArgs): HTMLElement =>
+  buildCwdField({ project, current, firstOptionLabel, extraOptions, onChange });
 
 /** The functions the second half defined, by their global names. */
 export const PROJECT_TABS_FUNCTIONS = {
@@ -24,7 +31,7 @@ export const PROJECT_TABS_FUNCTIONS = {
   planState, loadProjectPlan, linksFor, linkedSessions, phasePrompt, todoPrompt, startItemRows, showStartItemMenu, linkedBadge,
   planSignature, renderPlanTab, renderPlanBody, renderPhasesBody, renderTodosBody, buildPhaseRow, buildTodoRow, reloadPlanAndRender,
   // Settings.
-  chooseProjectIcon, saveProjectIcon, renderSettings, flashSaved, showSavedFlash, shortPathLabel, buildTrackSettingsRow, buildCwdField,
+  chooseProjectIcon, saveProjectIcon, renderSettings, flashSaved, showSavedFlash, shortPathLabel, buildTrackSettingsRow, buildCwdField: classicCwdField,
   // The Move popover.
   closeProjectPopover, dismissProjectPopover, showMovePopover,
 } as const;

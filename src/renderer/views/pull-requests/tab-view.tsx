@@ -16,6 +16,7 @@ import type { ReactElement } from 'react';
 import { pageDeps } from './page-deps';
 import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import type { Icons } from './commits-checks-helpers';
+import type { Pr } from './tab';
 import { PrDetail } from './detail';
 import { FactoryPrBanner } from './FactoryPrBanner';
 import { PaintStamp } from './paint-stamp';
@@ -24,10 +25,9 @@ import type { ListLive, RowProps, SearchPart, StatusView } from './list';
 import { PR_ICONS, prFilterLabel, prIsDefaultFilter } from './list-helpers';
 import { prPeopleLabel } from './search';
 import { itemKey, type ListSnap, type PickerSnap, type PrTabCtl } from './tab-ctl';
-import type { Pr } from './tab';
 import { IconSvg, PrNotice, PrRemoteSelect, PrRemotesButton } from './tab-parts';
 
-const icons = (): Icons => (pageDeps.PICONS() ?? {}) as Icons;
+const icons = (): Icons => pageDeps.PICONS() ?? {};
 const iconOf = (name: string, size: number): string => icons()[name]?.(size) ?? '';
 
 /** A region's counters: `paint:` makes new nodes, `touch:` draws the same ones again. */
@@ -250,10 +250,11 @@ function LiveRow({ ctl, spec, repoPath }: { ctl: PrTabCtl; spec: RowProps; repoP
   // What the row is made of is what it was when it was painted; only its opening is read now.
   /* eslint-disable react-hooks/exhaustive-deps */
   const frozen = useMemo<RowProps>(() => ctl.rowOverrides.get(key) ?? spec, [stamp]);
-  const live = useMemo(() => ctl.actions.rowLive(repoPath, frozen.pr as Pr), [frozen]);
+  const pr: Pr = frozen.pr;
+  const live = useMemo(() => ctl.actions.rowLive(repoPath, pr), [frozen]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const open = ctl.actions.dataOf(repoPath).expanded.has(frozen.pr.number);
   // What is under an open row is the detail's tree, drawn again each time the row is painted.
-  const detail = open ? <><FactoryPrBanner projectId={ctl.project.id} repoPath={repoPath} pr={frozen.pr} /><PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={frozen.pr as Pr} stamp={stamp} /></> : null;
+  const detail = open ? <><FactoryPrBanner projectId={ctl.project.id} repoPath={repoPath} pr={pr} /><PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={pr} stamp={stamp} /></> : null;
   return <PaintStamp stamp={stamp}><PrRow {...frozen} expanded={open} live={live} detail={detail} /></PaintStamp>;
 }

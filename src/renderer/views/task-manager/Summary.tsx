@@ -35,6 +35,57 @@ type RingOptions = {
   details?: (slice: AnySlice) => React.ReactElement[] | null;
 };
 
+/** The attributes of a legend row, as the legacy markup has them, in its order. */
+function legendAttrs(slice: AnySlice, id: string, sub: boolean, open: boolean): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  if (slice.owner) attrs['data-owner'] = ownerKey(slice.owner);
+  if (slice.owner) attrs.title = 'Show it in the list';
+  if (sub) {
+    attrs['data-expand'] = id;
+    attrs['aria-expanded'] = String(open);
+    attrs.title = `${open ? 'Hide' : 'Show'} its folders`;
+  }
+  return attrs;
+}
+
+type LegendContext = Readonly<{
+  ring: 'mem' | 'disk';
+  snap: Snapshot;
+  opts: RingOptions;
+  painter: ReturnType<typeof usePainter>;
+  state: (key: string) => string;
+  share: (bytes: number) => string;
+  shown: (slice: AnySlice) => number;
+}>;
+
+/** A slice's row, followed by its folders when they are open. */
+function legendRow(slice: AnySlice, { ring, snap, opts, painter, state, share, shown }: LegendContext): React.ReactElement {
+  const sub = opts.details ? opts.details(slice) : null;
+  const id = `${ring}:${slice.key}`;
+  const open = !!sub && snap.openLegend.has(id);
+  const shared = slice.display != null && slice.display > slice.bytes;
+  return (
+    <React.Fragment key={slice.key}>
+      <li
+        className={`pm-legend-row${state(slice.key)}${slice.owner || sub ? ' pm-legend-owner' : ''}`}
+        tabIndex={0}
+        data-slice={id}
+        {...legendAttrs(slice, id, !!sub, open)}
+      >
+        <span className="pm-dot" style={painter.style({ background: slice.color })}></span>
+        <span className="pm-legend-name">
+          {sub ? <span className={`pm-legend-chevron${open ? ' open' : ''}`} dangerouslySetInnerHTML={{ __html: CHEVRON }}></span> : null}
+          {slice.label}
+          {shared ? <span className="pm-legend-tag" title="Part of it is also in another project, where the ring counts it">shared</span> : null}
+        </span>
+        <span className="pm-legend-value">{opts.format(shown(slice))}</span>
+        <span className="pm-legend-share">{share(shown(slice))}</span>
+      </li>
+      {open ? sub : null}
+    </React.Fragment>
+  );
+}
+
 /** A ring and its legend; pointing at a slice or a row lights both and shows it in the middle. */
 function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnySlice[]; snap: Snapshot; opts: RingOptions }) {
   const painter = usePainter();
@@ -53,41 +104,7 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
   const middle = pointed
     ? <><span className="pm-ring-big">{opts.format(shown(pointed))}</span><span className="pm-ring-small">{`${pointed.label} · ${share(shown(pointed))}`}</span></>
     : <><span className="pm-ring-big">{opts.center.big}</span><span className="pm-ring-small">{opts.center.small}</span></>;
-  const legend = slices.map(slice => {
-    const sub = opts.details ? opts.details(slice) : null;
-    const id = `${ring}:${slice.key}`;
-    const open = !!sub && snap.openLegend.has(id);
-    const shared = slice.display != null && slice.display > slice.bytes;
-    // Attributes as the legacy markup has them, in its order.
-    const attrs: Record<string, string> = {};
-    if (slice.owner) attrs['data-owner'] = ownerKey(slice.owner);
-    if (slice.owner) attrs.title = 'Show it in the list';
-    if (sub) {
-      attrs['data-expand'] = id;
-      attrs['aria-expanded'] = String(open);
-      attrs.title = `${open ? 'Hide' : 'Show'} its folders`;
-    }
-    return (
-      <React.Fragment key={slice.key}>
-        <li
-          className={`pm-legend-row${state(slice.key)}${slice.owner || sub ? ' pm-legend-owner' : ''}`}
-          tabIndex={0}
-          data-slice={id}
-          {...attrs}
-        >
-          <span className="pm-dot" style={painter.style({ background: slice.color })}></span>
-          <span className="pm-legend-name">
-            {sub ? <span className={`pm-legend-chevron${open ? ' open' : ''}`} dangerouslySetInnerHTML={{ __html: CHEVRON }}></span> : null}
-            {slice.label}
-            {shared ? <span className="pm-legend-tag" title="Part of it is also in another project, where the ring counts it">shared</span> : null}
-          </span>
-          <span className="pm-legend-value">{opts.format(shown(slice))}</span>
-          <span className="pm-legend-share">{share(shown(slice))}</span>
-        </li>
-        {open ? sub : null}
-      </React.Fragment>
-    );
-  });
+  const legend = slices.map(slice => legendRow(slice, { ring, snap, opts, painter, state, share, shown }));
   return (
     <div className="pm-ring-wrap">
       <div className="pm-ring" role="img" aria-label={opts.label}>

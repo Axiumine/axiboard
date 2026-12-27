@@ -215,6 +215,9 @@ test('ngrok lines that are not JSON, not errors or no error are ignored, and its
   const say = (entry) => children[0].print(`${typeof entry === 'string' ? entry : JSON.stringify(entry)}\n`);
   for (const ignored of ['not json at all', { lvl: 'info', msg: 'a message' }, { lvl: 'eror', err: '<nil>' }, { lvl: 'eror' }]) say(ignored);
   assert.equal(tunnels.status().ngrok.error, null);
+  // A complaint of blank lines says nothing: no error to show, and the next line is still read.
+  say({ lvl: 'eror', err: ' \n ' });
+  assert.equal(tunnels.status().ngrok.error, null);
   say({ lvl: 'eror', err: 'tunnel session failed' });
   assert.equal(tunnels.status().ngrok.error, 'tunnel session failed');
   say({ lvl: 'eror', err: 'ERR_NGROK_8012' });

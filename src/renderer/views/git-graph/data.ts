@@ -26,6 +26,7 @@ import {
   gitGraphState,
   gitGraphSyncSlices,
   gitGraphTabState,
+  gitGraphPrimaryRepo,
   gitGraphTakeSelection,
   gitGraphWhileShown,
 } from './state';
@@ -35,8 +36,8 @@ import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
 import { gitGraphEnsureWatcherBound } from './watcher';
-import { gitGraphFetchSlice, gitGraphReadSliceConfig } from './data-slices';
-export { gitGraphFetchSlice, gitGraphReadSliceConfig };
+import { gitGraphFetchSlice, gitGraphLoadRepositories } from './data-slices';
+export { gitGraphFetchSlice, gitGraphLoadRepositories };
 import { GG_LOAD_MORE, gitGraphApplySliceResult, gitGraphBeginLoad, gitGraphForgetHistory, gitGraphLoadQuery, gitGraphRepoList, gitGraphSliceQuery, gitGraphTakeGraph, gitGraphTakeUiPrefs, gitGraphPerRepoLimit, gitGraphSameStringSet } from './data-answers';
 import type { GgLoadOpts, GgSliceAnswer } from './data-answers';
 
@@ -45,18 +46,6 @@ export { gitGraphComputeChildren } from './data-answers';
 export { gitGraphMergedRows, gitGraphMultiRows, gitGraphRecomputeLayout } from './state';
 
 // --- Data loading ---
-
-export function gitGraphLoadRepositories(project: GgProject, state: GgState): Promise<GgRepo[]> {
-  return gitGraphApi('getProjectGitInfo', project.id).then((result) => {
-    // Whether the project folder is a repository (the toolbar's git init offer): kept only when the answer says.
-    if (result && result.ok && result.projectFolder) state.projectFolder = result.projectFolder;
-    else delete state.projectFolder;
-    const list = result && result.ok && result.repositories ? result.repositories : gitGraphRepoList(project);
-    state.repositories = list.filter((r) => r.git !== false);
-    if (!state.repositories.length) state.repositories = list;
-    return state.repositories;
-  });
-}
 
 export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBody, opts: GgLoadOpts = {}): Promise<void> {
   const repo = (state.repositories || []).find((r) => r.path === state.selectedRepo) || (state.repositories || []).find((r) => !r.error) || (state.repositories || [])[0];
@@ -198,6 +187,33 @@ export function gitGraphOpenPendingUncommitted(project: GgProject, state: GgStat
 }
 
 // --- Loading several repositories at once ---
+
+/**
+ * The repository's own config, read once when it joins the History (a
+ * repository's saved branches, what it shows). The primary's is the state's:
+ * it is read only when the state has none yet.
+ */
+export function gitGraphReadSliceConfig(project: GgProject, state: GgState, body: GgBody, slice: GgSlice): Promise<void> {
+  const primary = slice.path === state.selectedRepo;
+  return gitGraphApi('getGitGraphRepoConfig', project.id, slice.path).then(
+    (r: GgApiResult | undefined) => {
+      slice.configLoaded = true;
+      if (!r?.ok) return;
+      if (primary) {
+        pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
+        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
+        const repo = gitGraphPrimaryRepo(state);
+        if (repo) void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
+      } else {
+        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
+        pageDeps.gitGraphApplyOnLoadSelection(slice, r.config, null);
+      }
+    },
+    () => {
+      slice.configLoaded = true;
+    },
+  );
+}
 
 /** What every load of a History of several ends with: the merge, the layout, the paint. */
 export function gitGraphFinishMulti(project: GgProject, state: GgState, body: GgBody, opts: { preserveScroll?: boolean } = {}): void {

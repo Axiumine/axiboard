@@ -292,46 +292,55 @@ export function commandsWindowSession(search: string): WindowSession | null {
   } catch { return null; }
 }
 
+type Followed = { attention: Set<string>; busy: Map<string, boolean> };
+
+/** commands.html's host: the one session of its query, and its state as followed. */
+function windowHost(win: WindowSession | null, { attention, busy }: Followed): PaletteHost {
+  const isMac = !!(ipc() && ipc().platform === 'darwin');
+  const openSessions = new Map<string, TerminalEntry>();
+  const sessionMap = new Map<string, Session>(win ? [[win.sessionId, {
+    sessionId: win.sessionId, runtime: win.runtime || undefined, type: win.type || undefined, name: win.title, projectPath: win.folder,
+  }]] : []);
+  return {
+    inWindow: !!win, chatInsert: insertFromWindow,
+    isMac: () => isMac,
+    activeSessionId: () => (win ? win.sessionId : null),
+    openSessions: () => openSessions,
+    sessionMap: () => sessionMap,
+    attention: () => attention,
+    busy: () => busy,
+  };
+}
+
+/** Follows the session, so that `changed` draws an open palette with its state. */
+function followSession(win: WindowSession, { attention, busy }: Followed, changed: () => void): unknown[] {
+  return [
+    ipc().onCliBusyState?.((sessionId, isBusy) => {
+      if (sessionId !== win.sessionId) return;
+      busy.set(sessionId, !!isBusy);
+      if (isBusy) attention.delete(sessionId);
+      changed();
+    }),
+    ipc().onTerminalNotification?.((sessionId, _message, kind) => {
+      if (sessionId !== win.sessionId) return;
+      if (kind === 'attention') attention.add(sessionId); else if (kind === 'idle' || kind === 'answered') attention.delete(sessionId);
+      if (kind === 'idle') busy.set(sessionId, false);
+      changed();
+    }),
+  ];
+}
+
 /** commands.html: the palette for one session, opened at once and kept open. */
 export function CommandsWindow(): React.ReactElement | null {
   const [controller, setController] = React.useState<CommandPaletteController | null>(null);
   React.useEffect(() => {
     const win = commandsWindowSession(location.search);
-    const isMac = !!(ipc() && ipc().platform === 'darwin');
-    const openSessions = new Map<string, TerminalEntry>();
-    const sessionMap = new Map<string, Session>(win ? [[win.sessionId, {
-      sessionId: win.sessionId, runtime: win.runtime || undefined, type: win.type || undefined, name: win.title, projectPath: win.folder,
-    }]] : []);
-    const attention = new Set<string>();
-    const busy = new Map<string, boolean>();
-    const host: PaletteHost = {
-      inWindow: !!win, chatInsert: insertFromWindow,
-      isMac: () => isMac,
-      activeSessionId: () => (win ? win.sessionId : null),
-      openSessions: () => openSessions,
-      sessionMap: () => sessionMap,
-      attention: () => attention,
-      busy: () => busy,
-    };
-    const made = new CommandPaletteController(host);
+    const followed: Followed = { attention: new Set<string>(), busy: new Map<string, boolean>() };
+    const made = new CommandPaletteController(windowHost(win, followed));
     document.body.classList.add('commands-window');
     if (win) document.title = win.title ? `Commands · ${win.title}` : 'Commands';
     const changed = () => { if (made.palette && made.palette.catalog) made.render(); };
-    const offs: unknown[] = [];
-    if (ipc() && win) {
-      offs.push(ipc().onCliBusyState?.((sessionId, isBusy) => {
-        if (sessionId !== win.sessionId) return;
-        busy.set(sessionId, !!isBusy);
-        if (isBusy) attention.delete(sessionId);
-        changed();
-      }));
-      offs.push(ipc().onTerminalNotification?.((sessionId, _message, kind) => {
-        if (sessionId !== win.sessionId) return;
-        if (kind === 'attention') attention.add(sessionId); else if (kind === 'idle' || kind === 'answered') attention.delete(sessionId);
-        if (kind === 'idle') busy.set(sessionId, false);
-        changed();
-      }));
-    }
+    const offs = ipc() && win ? followSession(win, followed, changed) : [];
     offs.push(onCatalogUpdated(made));
     setController(made);
     let live = true;

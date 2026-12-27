@@ -20,8 +20,7 @@
 // navigateGrid...) are called through `own`, at call time, so a test can replace
 // them; navigateSession is the chain a session window wraps (wrapNavigateSession),
 // called through `own` too.
-import { createElement } from 'react';
-import { mountIsland, unmountIsland } from '../../app/mount';
+import { unmountIsland } from '../../app/mount';
 import { setActiveSession } from '../../app/shell/core';
 import { clearNotifications } from '../../app/shell/activity';
 import { confirmAndStopSession, updateRunningIndicators } from '../../app/shell/running';
@@ -31,7 +30,6 @@ import { replaceable } from '../../app/shell/replaceable';
 import { fitAndScroll, platformIsMac, showSession } from '../../terminal/terminal-manager';
 import { fieldsIn } from '../../../common/unknown-values';
 import { ICONS } from '../../ui/icons';
-import { placeOrder } from '../../ui/place-order';
 import { cleanDisplayName, formatDate, shortProjectPath } from '../../ui/utils';
 import {
   commandPaletteOpenAt, closeCommandPalette, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove,
@@ -42,7 +40,10 @@ import { projectsTabNavRows } from '../projects/drawers-render';
 import { getJsonlSearch } from '../transcript/viewer';
 import { terminalRegistry } from '../../terminal/registry';
 import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
-import { GridCardFooter, GridCardHeader, GridProjectHeading } from './GridCard';
+import { createCard, listenToCard } from './grid-card';
+import type { CardHeaderProps } from './grid-card';
+import { nearestCard } from './grid-geometry';
+import { createProjectHeading, placeInGroup } from './grid-headings';
 
 /** A session row, as the app shell keeps it (the fields the grid reads). */
 interface GridSession {
@@ -81,26 +82,12 @@ export function gridCards(): Map<string, HTMLElement> {
 // showSession runs its chain (terminal-manager's hook: a session window and the overview wrap it).
 const showSessionNow = (sessionId: string): void => { showSession(sessionId); };
 
-export function wrapInGridCard(sessionId: string): void {
-  const entry = gridOpen().get(sessionId);
-  const session = gridSessions().get(sessionId) || (entry && entry.session);
-  if (!session || !entry) return;
-
-  const displayName = cleanDisplayName(session.name || session.aiTitle || session.summary) || sessionId;
-  const shortProject = shortProjectPath(session.projectPath);
-
-  // Create card wrapper
-  const card = document.createElement('div');
-  card.className = 'grid-card';
-  card.dataset.sessionId = sessionId;
-
-  // Header: React draws its content (dot, name, project, buttons) inside it.
-  const header = document.createElement('div');
-  header.className = 'grid-card-header';
-  mountIsland(header, createElement(GridCardHeader, {
+/** What a card's header shows, and what its buttons do. */
+function headerProps(sessionId: string, session: GridSession): CardHeaderProps {
+  return {
     sessionId,
-    displayName,
-    shortProject,
+    displayName: cleanDisplayName(session.name || session.aiTitle || session.summary) || sessionId,
+    shortProject: shortProjectPath(session.projectPath),
     running: app.activePtyIds.has(sessionId),
     // The session's Commands palette (command-catalog-view.js), under this card's button.
     commandsIcon: sessionHasCommandCatalog(session) ? ICONS.commands(12) : null,
@@ -118,12 +105,16 @@ export function wrapInGridCard(sessionId: string): void {
       own.focusGridCard(sessionId);
       openPromptImprover({ anchor: button });
     },
-  }), { sync: true });
+  };
+}
 
-  // Footer
-  const footer = document.createElement('div');
-  footer.className = 'grid-card-footer';
-  mountIsland(footer, createElement(GridCardFooter, { time: formatDate(new Date(session.modified ?? Number.NaN)) }), { sync: true });
+export function wrapInGridCard(sessionId: string): void {
+  const entry = gridOpen().get(sessionId);
+  const session = gridSessions().get(sessionId) || (entry && entry.session);
+  if (!session || !entry) return;
+
+  const parts = createCard(sessionId, headerProps(sessionId, session), formatDate(new Date(session.modified ?? Number.NaN)));
+  const { card, header, footer } = parts;
 
   // Build the card DOM
   card.appendChild(header);
@@ -132,66 +123,19 @@ export function wrapInGridCard(sessionId: string): void {
   // The terminal goes between them through TerminalRegistry (the same xterm; the grid fits it when it shows).
   terminalRegistry.adopt(sessionId, card, { before: footer, fit: false });
 
-  // Insert card into the correct project group in the grid
-  if (app.gridViewActive) {
-    const pp = session.projectPath || '';
-    // Find or create the project heading for this session
-    let targetHeading: HTMLElement | null = null;
-    for (const h of el('terminalsEl').querySelectorAll<HTMLElement>('.grid-project-heading')) {
-      if (h.dataset.projectPath === pp) { targetHeading = h; break; }
-    }
-    if (!targetHeading) {
-      targetHeading = document.createElement('div');
-      targetHeading.className = 'grid-project-heading';
-      targetHeading.dataset.projectPath = pp;
-      mountIsland(targetHeading, createElement(GridProjectHeading, { text: pp ? shortProjectPath(pp) : 'Other' }), { sync: true });
-      // Insert heading in sortedOrder position
-      const orderIndex = new Map(app.sortedOrder.map((e, i) => [e.projectPath, i]));
-      const myIdx = orderIndex.get(pp);
-      let inserted = false;
-      if (myIdx !== undefined) {
-        for (const h of el('terminalsEl').querySelectorAll<HTMLElement>('.grid-project-heading')) {
-          const hIdx = orderIndex.get(String(h.dataset.projectPath));
-          if (hIdx !== undefined && hIdx > myIdx) {
-            el('terminalsEl').insertBefore(targetHeading, h);
-            inserted = true;
-            break;
-          }
-        }
-      }
-      if (!inserted) el('terminalsEl').appendChild(targetHeading);
-    }
-    // Insert card after the heading and any existing cards in this group
-    // (find next heading or end of container)
-    let insertBefore = targetHeading.nextElementSibling;
-    while (insertBefore && !insertBefore.classList.contains('grid-project-heading')) insertBefore = insertBefore.nextElementSibling;
-    el('terminalsEl').insertBefore(card, insertBefore);
-  } else {
-    // Not in grid view: just place where the terminal container was
-    el('terminalsEl').appendChild(card);
-  }
+  // Insert card into the correct project group in the grid; not in grid view, just where the terminal container was
+  if (app.gridViewActive) placeInGroup(el('terminalsEl'), card, session.projectPath || '', app.sortedOrder);
+  else el('terminalsEl').appendChild(card);
 
-  // Click header or footer to focus
-  header.addEventListener('mousedown', (e) => {
-    e.stopPropagation();
-    own.focusGridCard(sessionId);
-  });
-  // Double-click header to switch to full terminal view
-  header.addEventListener('dblclick', (e) => {
-    e.stopPropagation();
-    gridFocusedSessionId = sessionId;
-    own.toggleGridView();
-  });
-  footer.addEventListener('mousedown', (e) => {
-    e.stopPropagation();
-    own.focusGridCard(sessionId);
-  });
-
-  // Clicking/focusing the terminal area also selects the card
-  entry.element.addEventListener('focusin', () => {
-    if (app.gridViewActive && gridFocusedSessionId !== sessionId) {
-      own.focusGridCard(sessionId);
-    }
+  listenToCard(parts, entry.element, {
+    select: () => own.focusGridCard(sessionId),
+    expand: () => {
+      gridFocusedSessionId = sessionId;
+      own.toggleGridView();
+    },
+    focused: () => {
+      if (app.gridViewActive && gridFocusedSessionId !== sessionId) own.focusGridCard(sessionId);
+    },
   });
 
   gridCardMap.set(sessionId, card);
@@ -244,9 +188,8 @@ export function focusGridCard(sessionId: string): void {
   if (entry) entry.terminal.focus();
 }
 
-export function showGridView(): void {
-  app.gridViewActive = true;
-  localStorage.setItem('gridViewActive', '1');
+/** The terminal area alone, with #terminals laid out as a grid. */
+function showTerminalsAsGrid(): void {
   el('placeholder').style.display = 'none';
   el('terminalHeader').style.display = 'none';
 
@@ -262,18 +205,14 @@ export function showGridView(): void {
 
   // Switch #terminals to grid layout
   el('terminalsEl').classList.add('grid-layout');
+}
 
+/** Wraps the open sessions in cards, in the sidebar's order and under their projects' headings; the sessions wrapped. */
+function wrapInSidebarOrder(): string[] {
   // Collect open (non-closed) session IDs
   const openSet = new Set<string>();
   for (const [sid, entry] of openSessions) {
     if (!entry.closed) openSet.add(sid);
-  }
-
-  // Use cachedProjects sorted by sortedOrder: same grouping & order as sidebar
-  const projects = [...app.cachedProjects];
-  if (app.sortedOrder.length > 0) {
-    const orderIndex = new Map(app.sortedOrder.map((e, i) => [e.projectPath, i]));
-    projects.sort((a, b) => placeOrder(orderIndex.get(a.projectPath), orderIndex.get(b.projectPath)) ?? 0);
   }
 
   // Hide all terminals first, then wrap cards in sidebar order (grouped by project)
@@ -292,15 +231,19 @@ export function showGridView(): void {
     // Add the project's heading the first time it comes up
     if (projectPath && !headed.has(projectPath)) {
       headed.add(projectPath);
-      const heading = document.createElement('div');
-      heading.className = 'grid-project-heading';
-      heading.dataset.projectPath = projectPath;
-      mountIsland(heading, createElement(GridProjectHeading, { text: shortProjectPath(projectPath) }), { sync: true });
-      el('terminalsEl').appendChild(heading);
+      el('terminalsEl').appendChild(createProjectHeading(projectPath));
     }
     own.wrapInGridCard(sid);
     sessionIds.push(sid);
   }
+  return sessionIds;
+}
+
+export function showGridView(): void {
+  app.gridViewActive = true;
+  localStorage.setItem('gridViewActive', '1');
+  showTerminalsAsGrid();
+  const sessionIds = wrapInSidebarOrder();
 
   // Show grid header bar with session count
   el('gridViewer').style.display = 'block';
@@ -420,56 +363,22 @@ export function wrapNavigateSession(wrap: (current: (direction: number) => void)
   navigateSessionChain.wrap(wrap);
 }
 
-// Navigate the grid in 2D by visual position using bounding rects.
-// Project headings break the simple index math, so we use actual screen positions.
+/** Focuses the session of a card. */
+function focusCardOf(card: HTMLElement): void {
+  for (const [sid, other] of gridCardMap) {
+    if (other === card) { own.focusGridCard(sid); return; }
+  }
+}
+
+// Navigate the grid in 2D by visual position (grid-geometry.ts).
 export function navigateGrid(direction: string): void {
   if (!app.gridViewActive) return;
   const cards = [...el('terminalsEl').querySelectorAll<HTMLElement>('.grid-card')];
   if (cards.length === 0) return;
   const currentCard = gridCardMap.get(String(gridFocusedSessionId || app.activeSessionId));
-  if (!currentCard || !cards.includes(currentCard)) {
-    for (const [sid, card] of gridCardMap) {
-      if (card === cards[0]) { own.focusGridCard(sid); return; }
-    }
-    return;
-  }
-  const cur = currentCard.getBoundingClientRect();
-  const curCx = cur.left + cur.width / 2;
-  const curCy = cur.top + cur.height / 2;
-  let best: HTMLElement | null = null;
-  let bestDist = Infinity;
-  for (const card of cards) {
-    if (card === currentCard) continue;
-    const r = card.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    // Filter by direction
-    const dx = cx - curCx;
-    const dy = cy - curCy;
-    let valid = false;
-    switch (direction) {
-      case 'left': valid = dx < -10; break;
-      case 'right': valid = dx > 10; break;
-      case 'up': valid = dy < -10; break;
-      case 'down': valid = dy > 10; break;
-    }
-    if (!valid) continue;
-    // For left/right prefer same row (small dy), for up/down prefer same column (small dx)
-    let dist: number;
-    if (direction === 'left' || direction === 'right') {
-      dist = Math.abs(dy) * 3 + Math.abs(dx);
-    } else {
-      dist = Math.abs(dx) * 3 + Math.abs(dy);
-    }
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = card;
-    }
-  }
-  if (!best) return;
-  for (const [sid, card] of gridCardMap) {
-    if (card === best) { own.focusGridCard(sid); return; }
-  }
+  // With no card focused, the first one.
+  const target = !currentCard || !cards.includes(currentCard) ? cards[0] : nearestCard(cards, currentCard, direction);
+  if (target) focusCardOf(target);
 }
 
 // Cmd+Left/Right (Ctrl+Left/Right off the Mac) moves the cursor to the line

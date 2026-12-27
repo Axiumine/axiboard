@@ -53,6 +53,86 @@ export function closeNewSessionPopover(): void {
   openRoot = null;
 }
 
+type Start = (claudeConfigDir?: string) => Promise<void>;
+
+/** With more than one Claude account, a row for each (views/projects/menus-items.ts has them for a project). */
+function accountOptions(label: string, icon: string, start: Start, close: () => void): PopoverOption[] {
+  const options: PopoverOption[] = [];
+  for (const account of claudeAccounts.get()) {
+    options.push({
+      key: `claude-account-${account.id}`, className: 'popover-option-claude',
+      html: `${icon} ${escapeHtml(label)} <span class="popover-option-account">${escapeHtml(account.label)}</span>`,
+      onClick: () => { close(); void start(account.id); },
+    });
+  }
+  options.push({
+    key: 'claude-new-account', html: `${icon} ${escapeHtml(label)}, new account…`, className: 'popover-option-claude',
+    onClick: () => { close(); openNewAccountDialog(id => { void start(id); }); },
+  });
+  return options;
+}
+
+/** A CLI's rows: launch with the folder's defaults (under each account), or configure first. */
+function harnessOptions(project: LaunchProject, h: Harness, close: () => void): PopoverOption[] {
+  const icon = harnessIcon(h.id, 16, `popover-option-icon ${h.id}-icon`);
+  const start = async (claudeConfigDir?: string): Promise<void> => {
+    const options = await resolveDefaultSessionOptions(project);
+    options.runtime = h.id;
+    if (claudeConfigDir) options.claudeConfigDir = claudeConfigDir;
+    void launchNewSession(project, options);
+  };
+  return [
+    {
+      key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
+      onClick: async () => { close(); await start(); },
+    },
+    ...(h.id === 'claude' && severalAccounts() ? accountOptions(h.label, icon, start, close) : []),
+    {
+      key: `${h.id}-configure`, html: `${icon} ${escapeHtml(h.label)} (Configure...)`, className: 'popover-option-' + h.id,
+      onClick: () => { close(); void showNewSessionDialog(project, h.id); },
+    },
+  ];
+}
+
+/**
+ * One pair of rows per CLI, built from what main reports rather than
+ * hardcoded, so a CLI added later appears without a change here. Switching
+ * one off in settings is what takes it out of the list. Then the Terminal row.
+ */
+function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () => void): PopoverOption[] {
+  const terminal: PopoverOption = {
+    key: 'terminal', html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal', className: 'popover-option-terminal',
+    // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
+    onClick: () => { close(); void withReveal('launchTerminalSession', launchTerminalSession)(project); },
+  };
+  return [...harnesses.flatMap(h => harnessOptions(project, h, close)), terminal];
+}
+
+/** Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was. */
+function position(el: HTMLDivElement, anchorEl: HTMLElement): void {
+  const rect = anchorEl.getBoundingClientRect();
+  const popoverHeight = el.offsetHeight;
+  const view = el.ownerDocument?.defaultView || window;
+  if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
+    el.style.top = (rect.top - popoverHeight - 4) + 'px';
+  } else {
+    el.style.top = (rect.bottom + 4) + 'px';
+  }
+  el.style.left = Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8)) + 'px';
+}
+
+/** Close on click outside (in either window). */
+function closeOnOutside(popover: () => HTMLDivElement | null, anchorEl: HTMLElement, close: () => void): void {
+  let stopOutside: (() => void) | null = null;
+  function onClickOutside(e: MouseEvent): void {
+    if (!popover()?.contains(nodeOf(e.target)) && e.target !== anchorEl) {
+      close();
+      stopOutside?.();
+    }
+  }
+  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', onClickOutside); }, 0);
+}
+
 export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElement): void {
   // Remove any existing popover
   closeNewSessionPopover();
@@ -66,62 +146,10 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     if (openRoot === root) closeNewSessionPopover();
   };
 
-  // One pair of rows per CLI, built from what main reports rather than
-  // hardcoded, so a CLI added later appears without a change here. Switching
-  // one off in settings is what takes it out of the list.
   function render(harnesses: Harness[]): void {
-    const options: PopoverOption[] = [];
-    for (const h of harnesses) {
-      const icon = harnessIcon(h.id, 16, `popover-option-icon ${h.id}-icon`);
-      const start = async (claudeConfigDir?: string): Promise<void> => {
-        const options = await resolveDefaultSessionOptions(project);
-        options.runtime = h.id;
-        if (claudeConfigDir) options.claudeConfigDir = claudeConfigDir;
-        void launchNewSession(project, options);
-      };
-      options.push({
-        key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
-        onClick: async () => { close(); await start(); },
-      });
-      // With more than one Claude account, a row for each (views/projects/menus-items.ts has them for a project).
-      if (h.id === 'claude' && severalAccounts()) {
-        for (const account of claudeAccounts.get()) {
-          options.push({
-            key: `claude-account-${account.id}`, className: 'popover-option-claude',
-            html: `${icon} ${escapeHtml(h.label)} <span class="popover-option-account">${escapeHtml(account.label)}</span>`,
-            onClick: () => { close(); void start(account.id); },
-          });
-        }
-        options.push({
-          key: 'claude-new-account', html: `${icon} ${escapeHtml(h.label)}, new account…`, className: 'popover-option-claude',
-          onClick: () => { close(); openNewAccountDialog(id => { void start(id); }); },
-        });
-      }
-      options.push({
-        key: `${h.id}-configure`, html: `${icon} ${escapeHtml(h.label)} (Configure...)`, className: 'popover-option-' + h.id,
-        onClick: () => { close(); void showNewSessionDialog(project, h.id); },
-      });
-    }
-    options.push({
-      key: 'terminal', html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal', className: 'popover-option-terminal',
-      // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
-      onClick: () => { close(); void withReveal('launchTerminalSession', launchTerminalSession)(project); },
-    });
-    const placed = (el: HTMLDivElement | null): void => { if (el) { popover = el; position(el); } };
+    const options = popoverOptions(project, harnesses, close);
+    const placed = (el: HTMLDivElement | null): void => { if (el) { popover = el; position(el, anchorEl); } };
     mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={placed} />, target.body), { sync: true });
-  }
-
-  // Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was.
-  function position(el: HTMLDivElement): void {
-    const rect = anchorEl.getBoundingClientRect();
-    const popoverHeight = el.offsetHeight;
-    const view = el.ownerDocument?.defaultView || window;
-    if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
-      el.style.top = (rect.top - popoverHeight - 4) + 'px';
-    } else {
-      el.style.top = (rect.bottom + 4) + 'px';
-    }
-    el.style.left = Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8)) + 'px';
   }
 
   // Claude alone until main answers, so the popover never renders empty.
@@ -137,13 +165,5 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     })
     .catch(() => {});
 
-  // Close on click outside (in either window)
-  let stopOutside: (() => void) | null = null;
-  function onClickOutside(e: MouseEvent): void {
-    if (!popover?.contains(nodeOf(e.target)) && e.target !== anchorEl) {
-      close();
-      stopOutside?.();
-    }
-  }
-  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', onClickOutside); }, 0);
+  closeOnOutside(() => popover, anchorEl, close);
 }

@@ -4705,10 +4705,10 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 5
@@ -4717,7 +4717,7 @@
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 7
+      "count": 5
     }
   },
   "src/renderer/views/git-graph/data.ts": {

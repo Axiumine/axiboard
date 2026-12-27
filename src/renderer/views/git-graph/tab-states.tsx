@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The tab's shell and its states with nothing to do: not a repository, and loading (a leaf module: paint.tsx re-exports it).
+// The tab's shell and its states with nothing to do: not a repository, loading, and a running action's progress (a leaf
+// module: paint.tsx and control-bar.tsx re-export it).
 import type { ReactNode } from 'react';
 
 /** The tab's shell around the repository tabs and what the tab shows under them. */
@@ -22,5 +23,17 @@ export function GitGraphLoading() {
     <div className="gg-loading">
       <span className="gg-loading-dot"></span>Loading commits…
     </div>
+  );
+}
+
+/** The progress bar's content: the text of the running action and its Cancel. */
+export function GitGraphProgress({ text, onCancel }: Readonly<{ text?: string; onCancel?: () => void }>) {
+  return (
+    <>
+      <span className="gg-progress-text">{text}</span>
+      <button type="button" className="gg-progress-cancel" onClick={onCancel}>
+        Cancel
+      </button>
+    </>
   );
 }

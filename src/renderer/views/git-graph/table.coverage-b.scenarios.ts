@@ -6,7 +6,7 @@ import { rowOf } from './table.scenarios';
 import type { GgProject, GgRow, GgState } from './types';
 
 export const project: GgProject = { id: 'p1', name: 'proj', path: '/w/proj' };
-export const REPOS = [
+const REPOS = [
   { path: '/w/a', git: true, colorKey: 'ka' },
   { path: '/w/b', git: true },
 ];

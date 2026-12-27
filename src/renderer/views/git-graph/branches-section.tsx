@@ -131,7 +131,7 @@ export function gitGraphTypeBranchesFilter(state: GgState, value: string): void 
 }
 
 /** What the dropdown's rows over the list do: a tab, Show Remote, the order, and the three picks in every section. */
-export interface GgBranchesBarActions extends GgBranchesMenuActions {
+interface GgBranchesBarActions extends GgBranchesMenuActions {
   onTab: (next: string) => void;
   onShowRemote: (checked: boolean) => void;
   onSort: () => void;

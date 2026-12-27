@@ -4,12 +4,18 @@ name: Integration suite
 
 on:
   workflow_dispatch:
+    inputs:
+      mutation:
+        description: Also run mutation testing, for hours, as the release does on a 10-core runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: integration-${{ github.ref }}
+  # A run without mutation testing does not cancel the hours of one with it.
+  group: integration-${{ github.ref }}-${{ inputs.mutation }}
   cancel-in-progress: true
 
 jobs:
@@ -34,3 +40,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/companion-checks
+
+  # The release's mutation testing, when asked for: a score and a time before a tag, and on main the results a release
+  # from a tag starts from. With 8 test runners, as a 10-core runner has at most, whichever runner takes it.
+  mutation:
+    name: mutation
+    if: inputs.mutation
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64]
+    # Longer than the release's 720: a run that measures must end, to say how long it takes.
+    timeout-minutes: 1440
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mutation
+        with:
+          nice: '10'
+          args: --concurrency 8

@@ -39,7 +39,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
-| release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
+| release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (85) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
@@ -62,7 +62,7 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
 | 8 | `check` | 10 min |
-| 9 | `mutation` | 2 h 6 min |
+| 9 | `mutation` | 5 to 10 h |
 | 10 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 11 | the draft release | |
 
@@ -150,9 +150,10 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 `npm run test:mutation` (StrykerJS with its vitest runner) changes the renderer's code one mutant at a time and fails when the vitest suite misses more than `thresholds.break` allows.
 
-- **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders the vitest suite covers best: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees` (about 11,000 mutants), then the views at 95% line coverage or more: `new-project`, `schedules`, `stopped-session`, `stats`, `plans`, `session-config-form`, `donate`, `dialogs` and `transcript` (about 5,000 more). Widen it one folder at a time and time the run.
-- **Score.** 76.76% when the gate came, 81.84% for the views added after; `break` is 76. Raise it when the score of a full run rises, never lower it.
-- **Time.** A cold run takes about two hours on the self-hosted runner (16,000 mutants at v1.10.0); the job may take four. `reports/stryker-incremental.json` keeps the results in the Actions cache, so a run reruns only the mutants of code that changed (about 2 minutes with nothing changed); but a run from a tag restores only the cache of its own tag and of `main`, so each release runs cold until a run on `main` (Release, from the Actions tab) keeps one there.
+- **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees`, then the views `new-project`, `schedules`, `stopped-session`, `stats`, `plans`, `session-config-form`, `donate`, `star`, `dialogs`, `transcript`, `web`, `task-manager`, `commands`, `settings`, `actions` and `project-files`: about 39,000 mutants. `views/git-graph` (13,000 more) is left out, as a cold run with it would not end in time. Widen it one folder at a time and time the run.
+- **Score.** 76.76% when the gate came, 86.77% at v1.28.1, about 88% with the 39,000 mutants; `break` is 85. Raise it when the score of a full run rises, never lower it.
+- **Time.** A cold run with 8 test runners takes about 5 hours 20 minutes on a 24-core runner, the dry run being 12 minutes of it, and an estimated 10 hours on a 10-core one; the release's job may take 12. The dry run alone takes over 20 minutes on a 10-core runner (`dryRunTimeoutMinutes` is 60). `reports/stryker-incremental.json` keeps the results in the Actions cache, so a run reruns only the mutants of code that changed; a run from a tag restores only the cache of its own tag and of `main`, so a release runs cold unless a run on `main` kept one there.
+- **Before a tag.** Integration suite with its `mutation` input runs the same mutation testing with 8 test runners (`.github/actions/mutation`, which the release uses too).
 - **No TypeScript checker.** Its planning step grows faster than the number of mutants. Mutants that do not compile run like any other.
 - The node:test suite has no Stryker runner: the main process, the workers, the preload, `shared/` and the scripts are not mutation tested.
 

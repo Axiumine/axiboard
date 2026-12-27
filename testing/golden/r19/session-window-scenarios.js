@@ -47,338 +47,405 @@ const { plain, GOLDENS } = require('./common');
 
 // ---- Windows: what each kind of window gets ----
 
-SCENARIOS['main-window'] = golden => run(golden, { keepLoad: true }, async (p, add) => {
-  const { w } = p;
-  add('loaded in a main window: no SESSION_WINDOW, no body class, the replay end is the only listener, nothing replaced', {
-    listeners: p.listeners(), untouched: p.untouched(), types: typesOf(w), holdMs: w.eval('REPLAY_HOLD_MS'), heard: await p.env.emit('onMoveSessionToWindow', 'S2'),
+SCENARIOS['main-window'] = (golden) =>
+  run(golden, { keepLoad: true }, async (p, add) => {
+    const { w } = p;
+    add('loaded in a main window: no SESSION_WINDOW, no body class, the replay end is the only listener, nothing replaced', {
+      listeners: p.listeners(),
+      untouched: p.untouched(),
+      types: typesOf(w),
+      holdMs: w.eval('REPLAY_HOLD_MS'),
+      heard: await p.env.emit('onMoveSessionToWindow', 'S2'),
+    });
+    p.makeEntry('S1');
+    w.activePtyIds.add('S1');
+    w.beginTerminalReplay(p.w.openSessions.get('S1'));
+    add('the replay hold works in every window', { heard: await p.env.emit('onTerminalReplayed', 'S1') });
+    w.openSessions.delete('S1');
+    add('a process exit and an owner change are not heard here', { exited: await p.env.emit('onProcessExited', 'S1'), owner: await p.env.emit('onSessionOwnerChanged', 'S1', 'main', false) });
   });
-  p.makeEntry('S1');
-  w.activePtyIds.add('S1');
-  w.beginTerminalReplay(p.w.openSessions.get('S1'));
-  add('the replay hold works in every window', { heard: await p.env.emit('onTerminalReplayed', 'S1') });
-  w.openSessions.delete('S1');
-  add('a process exit and an owner change are not heard here', { exited: await p.env.emit('onProcessExited', 'S1'), owner: await p.env.emit('onSessionOwnerChanged', 'S1', 'main', false) });
-});
 
-SCENARIOS['project-window'] = golden => run(golden, { window: 'project', keepLoad: true }, async (p, add) => {
-  add('loaded in a project window: SESSION_WINDOW is null, only the replay end is listened to', { listeners: p.listeners(), untouched: p.untouched(), project: p.w.eval('PROJECT_WINDOW') });
-});
-
-SCENARIOS['empty-session-id'] = golden => run(golden, { url: 'http://localhost/index.html?sessionWindow=', keepLoad: true }, async (p, add) => {
-  add('?sessionWindow= with no id is not a session window', { listeners: p.listeners(), untouched: p.untouched() });
-});
-
-SCENARIOS['load-session-window'] = golden => runWindow(golden, { keepLoad: true, sessionId: 'S1-0000/a b' }, async (p, add) => {
-  const { w } = p;
-  add('loaded as a session window: SESSION_WINDOW from the address (decoded), body.session-window, four listeners in order, the page functions replaced on DOMContentLoaded', {
-    listeners: p.listeners(), untouched: p.untouched(), types: typesOf(w), holdMs: w.eval('REPLAY_HOLD_MS'),
+SCENARIOS['project-window'] = (golden) =>
+  run(golden, { window: 'project', keepLoad: true }, async (p, add) => {
+    add('loaded in a project window: SESSION_WINDOW is null, only the replay end is listened to', { listeners: p.listeners(), untouched: p.untouched(), project: p.w.eval('PROJECT_WINDOW') });
   });
-  add('navigateSession is a no-op, showSession passes its id on', { nav: w.navigateSession('x'), shown: w.showSession('S9') });
-});
+
+SCENARIOS['empty-session-id'] = (golden) =>
+  run(golden, { url: 'http://localhost/index.html?sessionWindow=', keepLoad: true }, async (p, add) => {
+    add('?sessionWindow= with no id is not a session window', { listeners: p.listeners(), untouched: p.untouched() });
+  });
+
+SCENARIOS['load-session-window'] = (golden) =>
+  runWindow(golden, { keepLoad: true, sessionId: 'S1-0000/a b' }, async (p, add) => {
+    const { w } = p;
+    add('loaded as a session window: SESSION_WINDOW from the address (decoded), body.session-window, four listeners in order, the page functions replaced on DOMContentLoaded', {
+      listeners: p.listeners(),
+      untouched: p.untouched(),
+      types: typesOf(w),
+      holdMs: w.eval('REPLAY_HOLD_MS'),
+    });
+    add('navigateSession is a no-op, showSession passes its id on', { nav: w.navigateSession('x'), shown: w.showSession('S9') });
+  });
 
 // ---- Boot: startSessionWindow ----
 
-SCENARIOS['boot-known-session'] = golden => runWindow(golden, {
-  layouts: [
-    { id: 'l1', scope: 'window:S1', tree: { session: 'S1' } },
-    { id: 'l2', scope: 'window:S2', tree: { session: 'S2' } },
-    { id: 'l3', scope: 'main', tree: { session: 'S3' } },
-  ],
-}, async (p, add) => {
-  p.know('S1', { name: 'Fix the build' });
-  const box = await p.start(w => w.startSessionWindow());
-  add('the window opens its own session: scope window:S1, its own stale layout dropped (not S2, not main), the pin, the title and what it views', { outcome: p.outcome(box) });
-});
+SCENARIOS['boot-known-session'] = (golden) =>
+  runWindow(
+    golden,
+    {
+      layouts: [
+        { id: 'l1', scope: 'window:S1', tree: { session: 'S1' } },
+        { id: 'l2', scope: 'window:S2', tree: { session: 'S2' } },
+        { id: 'l3', scope: 'main', tree: { session: 'S3' } },
+      ],
+    },
+    async (p, add) => {
+      p.know('S1', { name: 'Fix the build' });
+      const box = await p.start((w) => w.startSessionWindow());
+      add('the window opens its own session: scope window:S1, its own stale layout dropped (not S2, not main), the pin, the title and what it views', { outcome: p.outcome(box) });
+    },
+  );
 
-SCENARIOS['boot-layouts-kept-on-reload'] = golden => runWindow(golden, {
-  sessionStorage: { 'sessionWindowLayouts.checked': '1' },
-  layouts: [{ id: 'l1', scope: 'window:S1', tree: { session: 'S1' } }],
-}, async (p, add) => {
-  p.know('S1');
-  const box = await p.start(w => w.startSessionWindow());
-  add('a reload keeps the layouts (sessionStorage says they were checked)', { outcome: p.outcome(box) });
-});
+SCENARIOS['boot-layouts-kept-on-reload'] = (golden) =>
+  runWindow(
+    golden,
+    {
+      sessionStorage: { 'sessionWindowLayouts.checked': '1' },
+      layouts: [{ id: 'l1', scope: 'window:S1', tree: { session: 'S1' } }],
+    },
+    async (p, add) => {
+      p.know('S1');
+      const box = await p.start((w) => w.startSessionWindow());
+      add('a reload keeps the layouts (sessionStorage says they were checked)', { outcome: p.outcome(box) });
+    },
+  );
 
-SCENARIOS['boot-without-tiles'] = golden => runWindow(golden, { without: ['tileState', 'tileStore'] }, async (p, add) => {
-  p.know('S1');
-  const box = await p.start(w => w.startSessionWindow());
-  add('with no tile state: no scope, nothing dropped (the check is not marked either)', { outcome: p.outcome(box) });
-});
+SCENARIOS['boot-without-tiles'] = (golden) =>
+  runWindow(golden, { without: ['tileState', 'tileStore'] }, async (p, add) => {
+    p.know('S1');
+    const box = await p.start((w) => w.startSessionWindow());
+    add('with no tile state: no scope, nothing dropped (the check is not marked either)', { outcome: p.outcome(box) });
+  });
 
-SCENARIOS['boot-persisted-terminal'] = golden => runWindow(golden, { sessionId: 'T1' }, async (p, add) => {
-  p.config.persisted = [{ sessionId: 'T1', type: 'terminal', projectPath: '/demo/app', name: 'Shell' }];
-  const box = await p.start(w => w.startSessionWindow());
-  add('a terminal saved here is opened from the saved list (main is not asked)', { outcome: p.outcome(box), known: [...p.w.sessionMap.keys()] });
-});
+SCENARIOS['boot-persisted-terminal'] = (golden) =>
+  runWindow(golden, { sessionId: 'T1' }, async (p, add) => {
+    p.config.persisted = [{ sessionId: 'T1', type: 'terminal', projectPath: '/demo/app', name: 'Shell' }];
+    const box = await p.start((w) => w.startSessionWindow());
+    add('a terminal saved here is opened from the saved list (main is not asked)', { outcome: p.outcome(box), known: [...p.w.sessionMap.keys()] });
+  });
 
-SCENARIOS['boot-from-main-states'] = golden => runEach(golden, [
-  ['agent session', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.states = [{ sessionId: 'S0', exited: false }, { sessionId: 'S1', projectPath: '/demo/app', projectId: 'p1', trackId: 't9', runtime: 'codex' }];
-    const box = await p.start(w => w.startSessionWindow());
-    add('a session only main knows is made from its state', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
-  }],
-  ['terminal', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.states = [{ sessionId: 'S1', type: 'terminal', projectPath: '/demo/app' }];
-    const box = await p.start(w => w.startSessionWindow());
-    add('a terminal state: summary Terminal, type terminal, no runtime', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
-  }],
-  ['plain state', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.states = [{ sessionId: 'S1', projectPath: '/demo/app' }];
-    const box = await p.start(w => w.startSessionWindow());
-    add('no runtime and no ids: claude, null ids', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
-  }],
-]);
+SCENARIOS['boot-from-main-states'] = (golden) =>
+  runEach(golden, [
+    [
+      'agent session',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.states = [
+          { sessionId: 'S0', exited: false },
+          { sessionId: 'S1', projectPath: '/demo/app', projectId: 'p1', trackId: 't9', runtime: 'codex' },
+        ];
+        const box = await p.start((w) => w.startSessionWindow());
+        add('a session only main knows is made from its state', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
+      },
+    ],
+    [
+      'terminal',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.states = [{ sessionId: 'S1', type: 'terminal', projectPath: '/demo/app' }];
+        const box = await p.start((w) => w.startSessionWindow());
+        add('a terminal state: summary Terminal, type terminal, no runtime', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
+      },
+    ],
+    [
+      'plain state',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.states = [{ sessionId: 'S1', projectPath: '/demo/app' }];
+        const box = await p.start((w) => w.startSessionWindow());
+        add('no runtime and no ids: claude, null ids', { outcome: p.outcome(box), session: plain(p.w.sessionMap.get('S1') || null) });
+      },
+    ],
+  ]);
 
-SCENARIOS['boot-nothing-to-open'] = golden => runEach(golden, [
-  ['no states', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    const box = await p.start(w => w.startSessionWindow());
-    add('nothing runs: a warning and the window closes', { outcome: p.outcome(box) });
-  }],
-  ['exited', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.states = [{ sessionId: 'S1', exited: true, projectPath: '/demo/app' }];
-    const box = await p.start(w => w.startSessionWindow());
-    add('an exited session is not opened', { outcome: p.outcome(box) });
-  }],
-  ['null states', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.states = null;
-    const box = await p.start(w => w.startSessionWindow());
-    add('a null answer is no state', { outcome: p.outcome(box) });
-  }],
-  ['states fail', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.config.statesCall = () => Promise.reject(new Error('main is gone'));
-    const box = await p.start(w => w.startSessionWindow());
-    add('a failure to ask says so, then closes', { outcome: p.outcome(box) });
-  }],
-]);
+SCENARIOS['boot-nothing-to-open'] = (golden) =>
+  runEach(golden, [
+    [
+      'no states',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        const box = await p.start((w) => w.startSessionWindow());
+        add('nothing runs: a warning and the window closes', { outcome: p.outcome(box) });
+      },
+    ],
+    [
+      'exited',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.states = [{ sessionId: 'S1', exited: true, projectPath: '/demo/app' }];
+        const box = await p.start((w) => w.startSessionWindow());
+        add('an exited session is not opened', { outcome: p.outcome(box) });
+      },
+    ],
+    [
+      'null states',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.states = null;
+        const box = await p.start((w) => w.startSessionWindow());
+        add('a null answer is no state', { outcome: p.outcome(box) });
+      },
+    ],
+    [
+      'states fail',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.config.statesCall = () => Promise.reject(new Error('main is gone'));
+        const box = await p.start((w) => w.startSessionWindow());
+        add('a failure to ask says so, then closes', { outcome: p.outcome(box) });
+      },
+    ],
+  ]);
 
-SCENARIOS['boot-rekeyed-id'] = golden => runWindow(golden, {
-  localStorage: { 'sessionRekeys.v1': JSON.stringify([['S1', 'S2'], ['S2', 'S3']]) },
-}, async (p, add) => {
-  p.know('S3', { name: 'Third' });
-  const box = await p.start(w => w.startSessionWindow());
-  add('the id changed twice before the window heard: it opens the session under S3', { outcome: p.outcome(box) });
-});
+SCENARIOS['boot-rekeyed-id'] = (golden) =>
+  runWindow(
+    golden,
+    {
+      localStorage: {
+        'sessionRekeys.v1': JSON.stringify([
+          ['S1', 'S2'],
+          ['S2', 'S3'],
+        ]),
+      },
+    },
+    async (p, add) => {
+      p.know('S3', { name: 'Third' });
+      const box = await p.start((w) => w.startSessionWindow());
+      add('the id changed twice before the window heard: it opens the session under S3', { outcome: p.outcome(box) });
+    },
+  );
 
-SCENARIOS['current-session-id'] = golden => run(golden, {
-  localStorage: { 'sessionRekeys.v1': JSON.stringify([['a', 'b'], ['b', 'c'], ['x', 'y'], ['y', 'x']]) },
-}, async (p, add) => {
-  const { w } = p;
-  const ids = ['a', 'b', 'c', 'x', 'q'].map(id => [id, w.currentSessionId(id)]);
-  add('through the kept changes, hop by hop; a loop stops after 8 hops', { ids, loop: w.currentSessionId('y') });
-  p.config.tileRekeys = { s: 'a' };
-  add('this page\'s own change (tileCurrentId) comes first', { ids: [['s', w.currentSessionId('s')]] });
-  w.tileCurrentId = id => id; // R23: no re-key is what its absence gave
-  add('without tileCurrentId the kept changes alone', { ids: [['s', w.currentSessionId('s')], ['a', w.currentSessionId('a')]] });
-  const chain = Array.from({ length: 12 }, (/** @type {unknown} */ _, i) => [`k${i}`, `k${i + 1}`]);
-  p.env.localStorage.setItem('sessionRekeys.v1', JSON.stringify(chain));
-  add('a chain of 12 stops after 8 hops', { id: w.currentSessionId('k0') });
-});
+SCENARIOS['current-session-id'] = (golden) =>
+  run(
+    golden,
+    {
+      localStorage: {
+        'sessionRekeys.v1': JSON.stringify([
+          ['a', 'b'],
+          ['b', 'c'],
+          ['x', 'y'],
+          ['y', 'x'],
+        ]),
+      },
+    },
+    async (p, add) => {
+      const { w } = p;
+      const ids = ['a', 'b', 'c', 'x', 'q'].map((id) => [id, w.currentSessionId(id)]);
+      add('through the kept changes, hop by hop; a loop stops after 8 hops', { ids, loop: w.currentSessionId('y') });
+      p.config.tileRekeys = { s: 'a' };
+      add("this page's own change (tileCurrentId) comes first", { ids: [['s', w.currentSessionId('s')]] });
+      w.tileCurrentId = (id) => id; // R23: no re-key is what its absence gave
+      add('without tileCurrentId the kept changes alone', {
+        ids: [
+          ['s', w.currentSessionId('s')],
+          ['a', w.currentSessionId('a')],
+        ],
+      });
+      const chain = Array.from({ length: 12 }, (/** @type {unknown} */ _, i) => [`k${i}`, `k${i + 1}`]);
+      p.env.localStorage.setItem('sessionRekeys.v1', JSON.stringify(chain));
+      add('a chain of 12 stops after 8 hops', { id: w.currentSessionId('k0') });
+    },
+  );
 
 // ---- The chrome: pin, title, what the window views ----
 
-SCENARIOS['title-and-viewing'] = golden => runWindow(golden, {}, async (p, add) => {
-  const { w, doc } = p;
-  p.know('S1', { name: 'Fix the build' });
-  await p.start(ww => ww.startSessionWindow());
-  const name = doc.getElementById('terminal-header-name');
-  const idEl = doc.getElementById('terminal-header-id');
-  add('after the boot: the title is the header\'s name, the session on screen counts as seen', {});
-  name.textContent = '   Renamed session   ';
-  await p.env.settle();
-  add('the header\'s name changes: the title is trimmed', {});
-  name.textContent = '';
-  await p.env.settle();
-  add('an empty name: Session', {});
-  name.firstChild?.remove();
-  name.appendChild(doc.createTextNode('Typed'));
-  if (name.firstChild) name.firstChild.textContent = 'Typed again';
-  await p.env.settle();
-  add('a text change inside the name (characterData) is followed too', {});
-  idEl.textContent = 'S1-changed';
-  await p.env.settle();
-  add('the id element is watched as well: the same title, told again', {});
-  await p.setHidden(true);
-  add('hidden: nothing is viewed', {});
-  await p.setHidden(false);
-  add('shown again: the active session', {});
-  w.activeSessionId = null;
-  await p.setHidden(false);
-  add('shown with no active session: null', {});
-});
+SCENARIOS['title-and-viewing'] = (golden) =>
+  runWindow(golden, {}, async (p, add) => {
+    const { w, doc } = p;
+    p.know('S1', { name: 'Fix the build' });
+    await p.start((ww) => ww.startSessionWindow());
+    const name = doc.getElementById('terminal-header-name');
+    const idEl = doc.getElementById('terminal-header-id');
+    add("after the boot: the title is the header's name, the session on screen counts as seen", {});
+    name.textContent = '   Renamed session   ';
+    await p.env.settle();
+    add("the header's name changes: the title is trimmed", {});
+    name.textContent = '';
+    await p.env.settle();
+    add('an empty name: Session', {});
+    name.firstChild?.remove();
+    name.appendChild(doc.createTextNode('Typed'));
+    if (name.firstChild) name.firstChild.textContent = 'Typed again';
+    await p.env.settle();
+    add('a text change inside the name (characterData) is followed too', {});
+    idEl.textContent = 'S1-changed';
+    await p.env.settle();
+    add('the id element is watched as well: the same title, told again', {});
+    await p.setHidden(true);
+    add('hidden: nothing is viewed', {});
+    await p.setHidden(false);
+    add('shown again: the active session', {});
+    w.activeSessionId = null;
+    await p.setHidden(false);
+    add('shown with no active session: null', {});
+  });
 
-SCENARIOS['pin'] = golden => runEach(golden, [
-  ['normal', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.know('S1');
-    await p.start(w => w.startSessionWindow());
-    add('the pin is the last control, handed to setupWindowPin', {}, '#terminal-header-controls');
-  }],
-  ['no setupWindowPin', { window: 'session', sessionId: 'S1', without: ['setupWindowPin'] }, async (p, add) => {
-    p.know('S1');
-    await p.start(w => w.startSessionWindow());
-    add('without setupWindowPin there is no pin button', {}, '#terminal-header-controls');
-  }],
-  ['no controls', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.know('S1');
-    p.doc.getElementById('terminal-header-controls').remove();
-    await p.start(w => w.startSessionWindow());
-    add('without #terminal-header-controls there is no pin button either', {}, '#terminal-header');
-  }],
-  ['no header', { window: 'session', sessionId: 'S1' }, async (p, add) => {
-    p.know('S1');
-    p.doc.getElementById('terminal-header-name').remove();
-    p.doc.getElementById('terminal-header-id').remove();
-    await p.start(w => w.startSessionWindow());
-    add('without the name and id elements the title is Session and nothing is observed', {}, '#terminal-header');
-  }],
-]);
+SCENARIOS['pin'] = (golden) =>
+  runEach(golden, [
+    [
+      'normal',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.know('S1');
+        await p.start((w) => w.startSessionWindow());
+        add('the pin is the last control, handed to setupWindowPin', {}, '#terminal-header-controls');
+      },
+    ],
+    [
+      'no setupWindowPin',
+      { window: 'session', sessionId: 'S1', without: ['setupWindowPin'] },
+      async (p, add) => {
+        p.know('S1');
+        await p.start((w) => w.startSessionWindow());
+        add('without setupWindowPin there is no pin button', {}, '#terminal-header-controls');
+      },
+    ],
+    [
+      'no controls',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.know('S1');
+        p.doc.getElementById('terminal-header-controls').remove();
+        await p.start((w) => w.startSessionWindow());
+        add('without #terminal-header-controls there is no pin button either', {}, '#terminal-header');
+      },
+    ],
+    [
+      'no header',
+      { window: 'session', sessionId: 'S1' },
+      async (p, add) => {
+        p.know('S1');
+        p.doc.getElementById('terminal-header-name').remove();
+        p.doc.getElementById('terminal-header-id').remove();
+        await p.start((w) => w.startSessionWindow());
+        add('without the name and id elements the title is Session and nothing is observed', {}, '#terminal-header');
+      },
+    ],
+  ]);
 
 // ---- Replies held while a reattach replays ----
 
-SCENARIOS['replay-begin'] = golden => run(golden, {}, async (p, add) => {
-  const { w } = p;
-  for (const id of ['S1', 'S2', 'S3']) p.makeEntry(id);
-  w.activePtyIds.add('S1');
-  const entry = (/** @type {string} */ id) => w.openSessions.get(id);
-  w.beginTerminalReplay(entry('S1'));
-  w.beginTerminalReplay(entry('S2'));
-  add('a live session is held (mute, 15 s timer); one that is not live answers', {});
-  w.eval("replayExpected.add('S3')");
-  p.env.clock?.tick(5000);
-  w.beginTerminalReplay(entry('S3'));
-  add('an id about to be reattached is held though activePtyIds does not know it', {});
-  w.beginTerminalReplay(null);
-  w.beginTerminalReplay({});
-  w.beginTerminalReplay({ session: {} });
-  add('no entry, or no session id: ignored', {});
-  p.env.clock?.tick(9999);
-  add('14999 ms after S1: still held', {});
-  p.env.clock?.tick(1);
-  add('15000 ms: S1 is released by its timer, S3 (5 s younger) is not', {});
-  p.env.clock?.tick(5000);
-  add('S3 is released 15 s after its own start', {});
-});
-
-SCENARIOS['replay-end'] = golden => run(golden, {}, async (p, add) => {
-  const { w } = p;
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5']) { p.makeEntry(id); w.activePtyIds.add(id); w.beginTerminalReplay(w.openSessions.get(id)); }
-  w.endTerminalReplay(w.openSessions.get('S1'), { ok: true, reattached: true });
-  add('reattached: the replay is still coming, the terminal stays mute', {});
-  w.endTerminalReplay(w.openSessions.get('S2'), { ok: true, reattached: false });
-  add('started instead of reattached: answers at once', {});
-  w.endTerminalReplay(w.openSessions.get('S3'), { ok: true });
-  add('no reattached flag: answers at once', {});
-  w.endTerminalReplay(w.openSessions.get('S4'), undefined);
-  w.endTerminalReplay(w.openSessions.get('S5'), null);
-  add('no result: answers at once', {});
-  w.endTerminalReplay(undefined, { ok: true });
-  w.endTerminalReplay(w.openSessions.get('S2'), { ok: true });
-  add('no entry, or not replaying: nothing', {});
-});
-
-SCENARIOS['replay-replayed'] = golden => run(golden, {}, async (p, add) => {
-  const { w } = p;
-  p.makeEntry('S1');
-  p.makeEntry('S2');
-  w.activePtyIds.add('S1');
-  w.beginTerminalReplay(w.openSessions.get('S1'));
-  w.endTerminalReplay(w.openSessions.get('S1'), { ok: true, reattached: true });
-  add('S1 is holding', {});
-  const heard = await p.env.emit('onTerminalReplayed', 'S2');
-  add('a replay this window did not wait for (S2, or an unknown id) holds nothing and writes nothing', { heard, unknown: await p.env.emit('onTerminalReplayed', 'ZZ') });
-  await p.env.emit('onTerminalReplayed', 'S1');
-  add('the whole replay came: the buffer is flushed, an empty write is queued, the terminal is still mute until xterm reads it', {});
-  w.openSessions.get('S1').terminal.parse();
-  add('xterm read it: the terminal answers again, the timer is gone', {});
-  await p.env.emit('onTerminalReplayed', 'S1');
-  add('a second end changes nothing', {});
-});
-
-SCENARIOS['replay-hold-timeout'] = golden => run(golden, {}, async (p, add) => {
-  const { w } = p;
-  const entry = p.makeEntry('S1');
-  w.holdTerminalReplies(entry);
-  p.env.clock?.tick(10000);
-  w.holdTerminalReplies(entry);
-  add('holding again re-arms the timer (one timer)', {});
-  p.env.clock?.tick(14999);
-  add('14999 ms after the second hold: held', {});
-  p.env.clock?.tick(1);
-  add('15000 ms: released with no replay end', {});
-  w.holdTerminalReplies(entry);
-  w.releaseTerminalReplies(entry);
-  add('released by hand: the timer is cleared', {});
-  w.releaseTerminalReplies(entry);
-  add('releasing twice is harmless', {});
-});
-
-SCENARIOS['replay-shadow-mute'] = golden => run(golden, {}, async (p, add) => {
-  const { w } = p;
-  const entry = p.makeEntry('S1');
-  w.activePtyIds.add('S1');
-  entry.shadow = true;
-  w.muteTerminalInput(entry);
-  add('a shadow answers nothing', {});
-  w.beginTerminalReplay(entry);
-  w.endTerminalReplay(entry, { ok: true, reattached: true });
-  await p.env.emit('onTerminalReplayed', 'S1');
-  entry.terminal.parse();
-  add('the replay ended, the session is still elsewhere: mute', {});
-  entry.shadow = false;
-  w.muteTerminalInput(entry);
-  add('no longer a shadow: answers', {});
-  Object.defineProperty(entry.terminal, 'options', { get() { throw new Error('terminal disposed'); } });
-  w.beginTerminalReplay(entry);
-  add('a terminal whose options cannot be set says so', {});
-});
-
-// ---- Re-keys and layouts ----
-
-SCENARIOS['rekeys-storage'] = golden => run(golden, {}, async (p, add) => {
-  const { w, env } = p;
-  add('nothing stored: none read', { read: w.readSessionRekeys() });
-  for (const [a, b] of [[1, 'x'], ['a', ''], ['', 'b'], ['a', 'a'], [null, 'x'], ['a', undefined]]) w.rememberSessionRekey(a, b);
-  add('bad input and an unchanged id are not kept', { read: w.readSessionRekeys() });
-  w.rememberSessionRekey('a', 'b');
-  w.rememberSessionRekey('c', 'd');
-  w.rememberSessionRekey('a', 'e');
-  add('a new change of the same old id replaces its pair and goes last', { read: w.readSessionRekeys() });
-  env.localStorage.setItem('sessionRekeys.v1', '{not json');
-  add('unreadable JSON reads as none', { read: w.readSessionRekeys() });
-  w.rememberSessionRekey('f', 'g');
-  add('and is overwritten by the next change', { read: w.readSessionRekeys() });
-  env.localStorage.setItem('sessionRekeys.v1', '{"a":1}');
-  add('JSON that is not a list reads as none', { read: w.readSessionRekeys() });
-  env.localStorage.setItem('sessionRekeys.v1', JSON.stringify([['a', 'b'], ['c'], [1, 2], 'x', ['d', 'e', 'f'], null]));
-  add('only the pairs of two or more strings are read', { read: w.readSessionRekeys() });
-  env.localStorage.removeItem('sessionRekeys.v1');
-  for (let i = 0; i < 25; i++) w.rememberSessionRekey(`old${i}`, `new${i}`);
-  add('at most the last 20 are kept', { count: w.readSessionRekeys().length, first: w.readSessionRekeys()[0], last: w.readSessionRekeys().at(-1) });
-  const set = env.localStorage.setItem;
-  env.localStorage.setItem = () => { throw new Error('quota'); };
-  w.rememberSessionRekey('z', 'y');
-  env.localStorage.setItem = set;
-  add('a storage that refuses is not an error', { count: w.readSessionRekeys().length, last: w.readSessionRekeys().at(-1) });
-});
-
-SCENARIOS['stale-layouts'] = golden => runEach(golden, [
-  ['main window', {
-    layouts: [
-      { id: 'l1', scope: 'window:S1', tree: { session: 'S1' } }, { id: 'l2', scope: 'main', tree: { session: 'S2' } }, { id: 'l3', scope: 'window:S7', tree: { session: 'S7' } },
-    ],
-  }, async (p, add) => {
+SCENARIOS['replay-begin'] = (golden) =>
+  run(golden, {}, async (p, add) => {
     const { w } = p;
-    w.dropStaleWindowLayouts(scope => scope.startsWith('window:'));
-    add('the first call drops the layouts whose scope is stale and marks the page', {});
-    p.config.layouts.push({ id: 'l4', scope: 'window:S9', tree: { session: 'S9' } });
-    w.dropStaleWindowLayouts(scope => scope.startsWith('window:'));
-    add('the second call does nothing', {});
-  }],
-  ['no store', { without: ['tileStore'] }, async (p, add) => {
-    p.w.dropStaleWindowLayouts(() => true);
-    add('with no tileStore: marked, nothing dropped', {});
-  }],
-]);
+    for (const id of ['S1', 'S2', 'S3']) p.makeEntry(id);
+    w.activePtyIds.add('S1');
+    const entry = (/** @type {string} */ id) => w.openSessions.get(id);
+    w.beginTerminalReplay(entry('S1'));
+    w.beginTerminalReplay(entry('S2'));
+    add('a live session is held (mute, 15 s timer); one that is not live answers', {});
+    w.eval("replayExpected.add('S3')");
+    p.env.clock?.tick(5000);
+    w.beginTerminalReplay(entry('S3'));
+    add('an id about to be reattached is held though activePtyIds does not know it', {});
+    w.beginTerminalReplay(null);
+    w.beginTerminalReplay({});
+    w.beginTerminalReplay({ session: {} });
+    add('no entry, or no session id: ignored', {});
+    p.env.clock?.tick(9999);
+    add('14999 ms after S1: still held', {});
+    p.env.clock?.tick(1);
+    add('15000 ms: S1 is released by its timer, S3 (5 s younger) is not', {});
+    p.env.clock?.tick(5000);
+    add('S3 is released 15 s after its own start', {});
+  });
 
+SCENARIOS['replay-end'] = (golden) =>
+  run(golden, {}, async (p, add) => {
+    const { w } = p;
+    for (const id of ['S1', 'S2', 'S3', 'S4', 'S5']) {
+      p.makeEntry(id);
+      w.activePtyIds.add(id);
+      w.beginTerminalReplay(w.openSessions.get(id));
+    }
+    w.endTerminalReplay(w.openSessions.get('S1'), { ok: true, reattached: true });
+    add('reattached: the replay is still coming, the terminal stays mute', {});
+    w.endTerminalReplay(w.openSessions.get('S2'), { ok: true, reattached: false });
+    add('started instead of reattached: answers at once', {});
+    w.endTerminalReplay(w.openSessions.get('S3'), { ok: true });
+    add('no reattached flag: answers at once', {});
+    w.endTerminalReplay(w.openSessions.get('S4'), undefined);
+    w.endTerminalReplay(w.openSessions.get('S5'), null);
+    add('no result: answers at once', {});
+    w.endTerminalReplay(undefined, { ok: true });
+    w.endTerminalReplay(w.openSessions.get('S2'), { ok: true });
+    add('no entry, or not replaying: nothing', {});
+  });
+
+SCENARIOS['replay-replayed'] = (golden) =>
+  run(golden, {}, async (p, add) => {
+    const { w } = p;
+    p.makeEntry('S1');
+    p.makeEntry('S2');
+    w.activePtyIds.add('S1');
+    w.beginTerminalReplay(w.openSessions.get('S1'));
+    w.endTerminalReplay(w.openSessions.get('S1'), { ok: true, reattached: true });
+    add('S1 is holding', {});
+    const heard = await p.env.emit('onTerminalReplayed', 'S2');
+    add('a replay this window did not wait for (S2, or an unknown id) holds nothing and writes nothing', { heard, unknown: await p.env.emit('onTerminalReplayed', 'ZZ') });
+    await p.env.emit('onTerminalReplayed', 'S1');
+    add('the whole replay came: the buffer is flushed, an empty write is queued, the terminal is still mute until xterm reads it', {});
+    w.openSessions.get('S1').terminal.parse();
+    add('xterm read it: the terminal answers again, the timer is gone', {});
+    await p.env.emit('onTerminalReplayed', 'S1');
+    add('a second end changes nothing', {});
+  });
+
+SCENARIOS['replay-hold-timeout'] = (golden) =>
+  run(golden, {}, async (p, add) => {
+    const { w } = p;
+    const entry = p.makeEntry('S1');
+    w.holdTerminalReplies(entry);
+    p.env.clock?.tick(10000);
+    w.holdTerminalReplies(entry);
+    add('holding again re-arms the timer (one timer)', {});
+    p.env.clock?.tick(14999);
+    add('14999 ms after the second hold: held', {});
+    p.env.clock?.tick(1);
+    add('15000 ms: released with no replay end', {});
+    w.holdTerminalReplies(entry);
+    w.releaseTerminalReplies(entry);
+    add('released by hand: the timer is cleared', {});
+    w.releaseTerminalReplies(entry);
+    add('releasing twice is harmless', {});
+  });
+
+SCENARIOS['replay-shadow-mute'] = (golden) =>
+  run(golden, {}, async (p, add) => {
+    const { w } = p;
+    const entry = p.makeEntry('S1');
+    w.activePtyIds.add('S1');
+    entry.shadow = true;
+    w.muteTerminalInput(entry);
+    add('a shadow answers nothing', {});
+    w.beginTerminalReplay(entry);
+    w.endTerminalReplay(entry, { ok: true, reattached: true });
+    await p.env.emit('onTerminalReplayed', 'S1');
+    entry.terminal.parse();
+    add('the replay ended, the session is still elsewhere: mute', {});
+    entry.shadow = false;
+    w.muteTerminalInput(entry);
+    add('no longer a shadow: answers', {});
+    Object.defineProperty(entry.terminal, 'options', {
+      get() {
+        throw new Error('terminal disposed');
+      },
+    });
+    w.beginTerminalReplay(entry);
+    add('a terminal whose options cannot be set says so', {});
+  });
+
+require('./session-window-scenarios-layouts');
 require('./session-window-scenarios-relay');
 
 module.exports = { SCENARIOS, GOLDENS, legacySessionWindow };

@@ -45,7 +45,7 @@ inApp('of several kept processes of one session, the exit of one clears only its
 
       if (first === 'the older one') {
         await app.endTerminal(olderTerminal.address);
-        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 32, `${label}: the newer one's token still works`);
+        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 33, `${label}: the newer one's token still works`);
         assert.equal(world.hashOf(id), hashIn(newer), label);
         assert.equal(fileCount(), 1, label);
         await restart();

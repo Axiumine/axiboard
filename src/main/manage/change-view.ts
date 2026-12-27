@@ -41,7 +41,7 @@ const DONE_WITH_A_NAME: Record<string, string> = {
 };
 
 const DONE_TO_A_PROJECT: Record<string, string> = {
-  create_project: 'Created the project', attach_folder: 'Attached folders to', add_track: 'Added a track to', change_plan: 'Changed the plan of', add_note: 'Added a note to',
+  create_project: 'Created the project', attach_folder: 'Attached folders to', detach_folder: 'Detached folders from', add_track: 'Added a track to', change_plan: 'Changed the plan of', add_note: 'Added a note to',
 };
 
 /** What the voice did to a session (voice/tools/record.ts). */

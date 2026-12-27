@@ -144,11 +144,12 @@ test('what was done to a task, a schedule or folders is told in words, and what 
   add({ op: 'start_task', targetType: 'task', targetId: 'dev', after: { name: 'dev' }, confirmed: false });
   add({ op: 'create_project', targetType: 'project', targetId: 'shop', after: { folders: ['/a', '/b'] }, confirmed: true });
   add({ op: 'attach_folder', targetType: 'project', targetId: 'shop', after: { folders: ['/c'] }, confirmed: true });
+  add({ op: 'detach_folder', targetType: 'project', targetId: 'shop', before: { folders: ['/d'] }, after: {}, confirmed: true });
   const rows = view.list('lead');
   assert.deepEqual(rows.map(row => [row.what, row.canUndo]), [
-    ['Attached folders to Shop', false], ['Created the project Shop', false], ['Started the task “dev”', false], ['Turned off the scheduled task “Digest”', true],
+    ['Detached folders from Shop', false], ['Attached folders to Shop', false], ['Created the project Shop', false], ['Started the task “dev”', false], ['Turned off the scheduled task “Digest”', true],
   ]);
-  assert.deepEqual([rows[0].after, rows[3].before], [['Folders: /c'], ['On: yes']]);
+  assert.deepEqual([rows[0].before, rows[1].after, rows[4].before], [['Folders: /d'], ['Folders: /c'], ['On: yes']]);
 });
 
 test('a task turned off is turned on again by the user only', async () => {

@@ -37,8 +37,8 @@ const sessionChange: ToolProperty = {
     sessionId: text('Which.'),
     op: choice('Do.', [...SESSION_OPS]),
     name: text('rename: "" for its own title.', { maxLength: 200 }),
-    project: text('move: the project, by name or id; "" for none.', { maxLength: 200 }),
-    track: text('move: a track of that project.', { maxLength: 200 }),
+    project: text('move: name or id; "" for none.', { maxLength: 200 }),
+    track: text('move: its track.', { maxLength: 200 }),
   },
   required: ['sessionId', 'op'],
   additionalProperties: false,
@@ -47,17 +47,17 @@ const sessionChange: ToolProperty = {
 export const CHANGE_TOOLS: Tool[] = [
   {
     name: 'update_sessions',
-    description: 'Rename, star, archive or move sessions of your project (any, if sessions read all). No archive of a running one; not one starting.',
+    description: 'Rename, star, archive or move sessions of your project (any, if sessions read all).',
     inputSchema: schema({ changes: { type: 'array', description: 'In order.', items: sessionChange, minItems: 1, maxItems: 50 } }, ['changes']),
     annotations: CHANGES,
   },
   {
     name: 'update_project',
-    description: 'A project: "done" closes it and stops its schedules, not while anything runs. Reopening with schedules asks the user.',
+    description: '"done" closes a project and stops its schedules. Reopening may ask the user.',
     inputSchema: schema({
       op: choice('Do.', [...PROJECT_OPS]),
-      project: text('The project, by name or id; yours if left out.', { maxLength: 200 }),
-      track: text('set_track: the track, by name or id.', { maxLength: 200 }),
+      project: text('Name or id; yours if left out.', { maxLength: 200 }),
+      track: text('set_track: name or id.', { maxLength: 200 }),
       name: text('New.', { minLength: 1, maxLength: 100 }),
       status: choice('New.', ['active', 'done']),
     }, ['op']),
@@ -65,7 +65,7 @@ export const CHANGE_TOOLS: Tool[] = [
   },
   {
     name: 'undo_change',
-    description: 'Undo your last change of update_sessions or update_project, or the one with this changeId. Refused if the value was changed since.',
+    description: 'Undo your last update_sessions or update_project change, or a changeId. Not if changed since.',
     inputSchema: schema({ id: { type: 'integer', description: 'The changeId.', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } }),
     annotations: CHANGES,
   },

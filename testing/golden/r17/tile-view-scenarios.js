@@ -15,6 +15,7 @@ const path = require('node:path');
 const LEGACY_DIR = path.resolve(__dirname, '../../../src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages');
 const { must } = require('../../must.ts');
+const { mouse, pointer, key } = require('./tile-view-events');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -39,18 +40,18 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
   const legacy = legacyTileView();
   const modules = ['tile-layout-model.js', 'session-split.js', ...(legacy ? [] : ['tile-view.js'])];
   const converted = rendererScript({
-    modules: modules.flatMap(name => LEGACY[name].modules),
-    install: modules.flatMap(name => LEGACY[name].install || []),
+    modules: modules.flatMap((name) => LEGACY[name].modules),
+    install: modules.flatMap((name) => LEGACY[name].install || []),
   });
   const scripts = ['icons.js', ...(legacy ? ['tile-view.js'] : [])];
-  const html = PAGE.replace('SCRIPTS', scripts.map(src => `<script src="${src}"></script>`).join('\n'));
+  const html = PAGE.replace('SCRIPTS', scripts.map((src) => `<script src="${src}"></script>`).join('\n'));
   /** @type {string[]} */
   const log = [];
   const env = await golden.loadLegacy({
     html,
     scripts,
     primitives: false,
-    beforeScripts: page => {
+    beforeScripts: (page) => {
       const w = page.window;
       const doc = w.document;
       const ids = Array.from({ length: sessions }, (/** @type {unknown} */ _, i) => `S${i + 1}-0000-aaaa-bbbb`);
@@ -69,8 +70,16 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
         element.appendChild(xterm);
         doc.getElementById('terminals').appendChild(element);
         w.openSessions.set(id, {
-          session, element, closed: false,
-          terminal: { focus: () => { log.push(`focus ${id.slice(0, 2)}`); xterm.focus(); }, scrollToBottom: () => log.push(`bottom ${id.slice(0, 2)}`) },
+          session,
+          element,
+          closed: false,
+          terminal: {
+            focus: () => {
+              log.push(`focus ${id.slice(0, 2)}`);
+              xterm.focus();
+            },
+            scrollToBottom: () => log.push(`bottom ${id.slice(0, 2)}`),
+          },
         });
       }
       w.activeSessionId = null;
@@ -85,36 +94,42 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
       w.currentPanelSessionId = null;
       w.commandPalette = null;
       const short = (/** @type {string} */ id) => String(id).slice(0, 2);
-      w.setActiveSession = id => { log.push(`setActiveSession ${short(id)}`); w.activeSessionId = id; };
-      w.clearNotifications = id => log.push(`clearNotifications ${short(id)}`);
-      w.showTerminalHeader = s => log.push(`showTerminalHeader ${short(s.sessionId)}`);
+      w.setActiveSession = (id) => {
+        log.push(`setActiveSession ${short(id)}`);
+        w.activeSessionId = id;
+      };
+      w.clearNotifications = (id) => log.push(`clearNotifications ${short(id)}`);
+      w.showTerminalHeader = (s) => log.push(`showTerminalHeader ${short(s.sessionId)}`);
       w.isAtBottom = () => true;
-      w.safeFit = e => log.push(`safeFit ${short(e.session.sessionId)}`);
-      w.fitAndScroll = e => log.push(`fitAndScroll ${short(e.session.sessionId)}`);
-      w.cleanDisplayName = s => s;
-      w.sessionTitle = s => `${s.name}`;
-      w.sessionMenuItems = s => [{ label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }];
+      w.safeFit = (e) => log.push(`safeFit ${short(e.session.sessionId)}`);
+      w.fitAndScroll = (e) => log.push(`fitAndScroll ${short(e.session.sessionId)}`);
+      w.cleanDisplayName = (s) => s;
+      w.sessionTitle = (s) => `${s.name}`;
+      w.sessionMenuItems = (s) => [{ label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }];
       w.showContextMenu = (items, at) => {
         const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
-        log.push(`menu [${items.map(item => (item.sep ? '-' : item.label + (item.submenu ? `>${item.submenu.length}` : ''))).join('|')}] ${where}`);
+        log.push(`menu [${items.map((item) => (item.sep ? '-' : item.label + (item.submenu ? `>${item.submenu.length}` : ''))).join('|')}] ${where}`);
         w.lastMenu = items;
       };
-      w.confirmAndStopSession = id => log.push(`stop ${short(id)}`);
-      w.popOutSession = id => log.push(`popOut ${short(id)}`);
-      w.showSessionWindow = id => log.push(`showSessionWindow ${short(id)}`);
-      w.openSession = s => { log.push(`openSession ${short(s.sessionId)}`); return Promise.resolve(); };
+      w.confirmAndStopSession = (id) => log.push(`stop ${short(id)}`);
+      w.popOutSession = (id) => log.push(`popOut ${short(id)}`);
+      w.showSessionWindow = (id) => log.push(`showSessionWindow ${short(id)}`);
+      w.openSession = (s) => {
+        log.push(`openSession ${short(s.sessionId)}`);
+        return Promise.resolve();
+      };
       w.projectForSession = () => null;
-      w.terminalGpu = { touch: id => log.push(`gpu.touch ${short(id)}`) };
-      w.sessionHasCommandCatalog = s => !!s.commands;
-      w.sessionCanImprove = s => !!s.improve;
+      w.terminalGpu = { touch: (id) => log.push(`gpu.touch ${short(id)}`) };
+      w.sessionHasCommandCatalog = (s) => !!s.commands;
+      w.sessionCanImprove = (s) => !!s.improve;
       w.openCommandPalette = () => log.push('openCommandPalette');
       w.openPromptImprover = () => log.push('openPromptImprover');
       w.toggleProjectBrowser = () => log.push('toggleProjectBrowser');
       // tile-view.ts imports these (R23) where the script checked typeof: the Session tab is not in this page.
       w.sessionsTabUnavailable = () => true;
-      w.startSessionDrag = e => e.preventDefault();
+      w.startSessionDrag = (e) => e.preventDefault();
       w.LAUNCH_CLIS = ['claude', 'codex', 'opencode'];
-      w.harnessLabel = id => id;
+      w.harnessLabel = (id) => id;
       let launched = 0;
       w.resolveDefaultSessionOptions = async () => ({ model: 'sonnet' });
       w.launchNewSession = async (project, options) => {
@@ -123,7 +138,7 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
         return `N${launched}`;
       };
       // showSession (terminal-manager) in short: the single view, then its hook.
-      w.showSession = id => {
+      w.showSession = (id) => {
         log.push(`showSession ${short(id)}`);
         const entry = w.openSessions.get(id);
         if (!entry) return;
@@ -133,7 +148,9 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
         if (typeof w.syncTileLayout === 'function') w.syncTileLayout(id);
       };
       let uuid = 0;
-      try { Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } }); } catch {}
+      try {
+        Object.defineProperty(w, 'crypto', { configurable: true, value: { randomUUID: () => `uuid-${++uuid}` } });
+      } catch {}
       Object.assign(w, extra);
       w.eval(converted);
     },
@@ -174,39 +191,6 @@ function saveLayout(page, ids, directions = []) {
 }
 
 /**
- * Events, as a user makes them.
- * @param {import('./types').TilePage} page
- * @param {Element} el
- * @param {string} type
- * @param {object} [init]
- */
-function mouse(page, el, type, init = {}) {
-  const { w } = page;
-  el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
-}
-/**
- * @param {import('./types').TilePage} page
- * @param {Element} el
- * @param {string} type
- * @param {object} [init]
- */
-function pointer(page, el, type, init = {}) {
-  const { w } = page;
-  const event = new w.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
-  Object.defineProperty(event, 'pointerId', { value: 1 });
-  el.dispatchEvent(event);
-}
-/**
- * @param {import('./types').TilePage} page
- * @param {Element} target
- * @param {string} keyName
- * @param {object} [mods]
- */
-function key(page, target, keyName, mods = {}) {
-  const { w } = page;
-  target.dispatchEvent(new w.KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true, ...mods }));
-}
-/**
  * @param {import('./types').TilePage} page
  * @param {string} id
  */
@@ -216,7 +200,7 @@ const pane = (page, id) => page.env.document.querySelector(`.tile-pane[data-sess
 const SCENARIOS = {};
 
 for (const count of [1, 2, 3, 4, 5, 6, 8, 12]) {
-  SCENARIOS[`layout-${count}`] = async golden => {
+  SCENARIOS[`layout-${count}`] = async (golden) => {
     const page = await loadTilePage(golden, { sessions: count });
     /** @type {object[]} */ const steps = [];
     saveLayout(page, page.ids, count === 4 ? ['right', 'down', 'auto'] : []);
@@ -231,7 +215,7 @@ for (const count of [1, 2, 3, 4, 5, 6, 8, 12]) {
   };
 }
 
-SCENARIOS['focus-and-maximize'] = async golden => {
+SCENARIOS['focus-and-maximize'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 3 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids);
@@ -245,14 +229,16 @@ SCENARIOS['focus-and-maximize'] = async golden => {
   steps.push({ step: 'maximize 2', ...page.snap() });
   mouse(page, pane(page, must(page.ids[1])).querySelector('.tile-pane-header'), 'dblclick');
   steps.push({ step: 'double-click header 2', ...page.snap() });
-  pane(page, must(page.ids[0])).querySelector('.tile-pane-ide').dispatchEvent(new page.w.FocusEvent('focusin', { bubbles: true }));
+  pane(page, must(page.ids[0]))
+    .querySelector('.tile-pane-ide')
+    .dispatchEvent(new page.w.FocusEvent('focusin', { bubbles: true }));
   pane(page, must(page.ids[0])).querySelector('.xterm-helper-textarea').focus();
   steps.push({ step: 'typing in pane 1', ...page.snap() });
   page.env.close();
   return { steps };
 };
 
-SCENARIOS['remove-and-close'] = async golden => {
+SCENARIOS['remove-and-close'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 4 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids);
@@ -268,7 +254,7 @@ SCENARIOS['remove-and-close'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['drag-divider'] = async golden => {
+SCENARIOS['drag-divider'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 3 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids, ['right', 'down']);
@@ -297,7 +283,7 @@ SCENARIOS['drag-divider'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['drop-and-split'] = async golden => {
+SCENARIOS['drop-and-split'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 5 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids.slice(0, 3));
@@ -307,12 +293,19 @@ SCENARIOS['drop-and-split'] = async golden => {
   steps.push({ step: 'drop 4 (alone) below 2', placed: page.w.placeTileDrop(must(page.ids[1]), must(page.ids[3]), 'down'), ...page.snap() });
   steps.push({ step: 'drop on itself', placed: page.w.placeTileDrop(must(page.ids[1]), must(page.ids[1]), 'down'), ...page.snap() });
   steps.push({ step: 'split 2 down with 5', placed: page.w.placeTileSplit(must(page.ids[1]), must(page.ids[4]), { direction: 'down' }), ...page.snap() });
-  steps.push({ step: 'drop target', target: (() => { const t = page.w.tileDropTargetAt(pane(page, must(page.ids[0])).querySelector('.tile-pane-body')); return t && { id: t.id, rect: t.rect ?? null }; })(), ...page.snap() });
+  steps.push({
+    step: 'drop target',
+    target: (() => {
+      const t = page.w.tileDropTargetAt(pane(page, must(page.ids[0])).querySelector('.tile-pane-body'));
+      return t && { id: t.id, rect: t.rect ?? null };
+    })(),
+    ...page.snap(),
+  });
   page.env.close();
   return { steps };
 };
 
-SCENARIOS['split-buttons'] = async golden => {
+SCENARIOS['split-buttons'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 2 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids);
@@ -333,7 +326,7 @@ SCENARIOS['split-buttons'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['pane-header-states'] = async golden => {
+SCENARIOS['pane-header-states'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 4, running: ['S1-0000-aaaa-bbbb', 'S2-0000-aaaa-bbbb', 'S3-0000-aaaa-bbbb'] });
   /** @type {object[]} */ const steps = [];
   const { w, ids } = page;
@@ -369,7 +362,7 @@ SCENARIOS['pane-header-states'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['keys'] = async golden => {
+SCENARIOS['keys'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 4 });
   /** @type {object[]} */ const steps = [];
   saveLayout(page, page.ids, ['right', 'down', 'auto']);
@@ -390,7 +383,7 @@ SCENARIOS['keys'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['exit-and-rekey'] = async golden => {
+SCENARIOS['exit-and-rekey'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 4 });
   /** @type {object[]} */ const steps = [];
   const { w, ids, env } = page;
@@ -426,7 +419,7 @@ SCENARIOS['exit-and-rekey'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['header-buttons'] = async golden => {
+SCENARIOS['header-buttons'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 2 });
   /** @type {object[]} */ const steps = [];
   const { w, ids, env } = page;
@@ -455,7 +448,7 @@ SCENARIOS['header-buttons'] = async golden => {
   return { steps };
 };
 
-SCENARIOS['blocked'] = async golden => {
+SCENARIOS['blocked'] = async (golden) => {
   const page = await loadTilePage(golden, { sessions: 3 });
   /** @type {object[]} */ const steps = [];
   const { w, ids } = page;

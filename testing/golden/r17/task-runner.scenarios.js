@@ -6,10 +6,9 @@
 // takes a snapshot of the popover, the task buttons, the log view's header and
 // terminals, the window.api calls, what the page's other scripts and the fake
 // xterm were asked, and the runner's state.
-const golden = require('../index.js');
 const { withView } = require('../env');
 const { loadTaskRunnerPage } = require('./task-runner.page');
-const { caller, invoke, must } = require('./call.ts');
+const { createDriver } = require('./task-runner.driver');
 
 const SHOP = '/home/demo/shop';
 const LIBS = '/home/demo/libs';
@@ -40,7 +39,11 @@ function allStates() {
 function multiFolder() {
   const parent = { inherited: true, parentPath: '/home/demo', filePath: '/home/demo/.vscode/tasks.json' };
   return {
-    id: 'proj1', projectPath: SHOP, projectPaths: [SHOP, LIBS, API], hasTaskFile: true, taskError: null,
+    id: 'proj1',
+    projectPath: SHOP,
+    projectPaths: [SHOP, LIBS, API],
+    hasTaskFile: true,
+    taskError: null,
     tasks: [
       task('build', { projectPath: SHOP, groupLabel: 'shop' }),
       task('dev', { projectPath: SHOP, groupLabel: 'shop', run: run(SHOP, 'dev', 'running') }),
@@ -54,12 +57,19 @@ function multiFolder() {
 /** Canned answers of the task api, set per scenario. */
 function createAnswers() {
   /** @type {import('./types').Answers} */ const answers = {
-    tasksFor: {}, runs: {}, started: {}, restarted: {}, stopped: {}, failGetRun: false, failList: false,
-    projectTasks: {}, results: {},
+    tasksFor: {},
+    runs: {},
+    started: {},
+    restarted: {},
+    stopped: {},
+    failGetRun: false,
+    failList: false,
+    projectTasks: {},
+    results: {},
   };
   answers.results = {
-    listTasksForProjects: paths => (answers.failList ? Promise.reject(new Error('offline')) : Promise.resolve(Object.fromEntries(paths.filter(p => p in answers.tasksFor).map(p => [p, answers.tasksFor[p]])))),
-    listProjectTasks: p => (answers.failList ? Promise.reject(new Error('offline')) : Promise.resolve(answers.projectTasks[p])),
+    listTasksForProjects: (paths) => (answers.failList ? Promise.reject(new Error('offline')) : Promise.resolve(Object.fromEntries(paths.filter((p) => p in answers.tasksFor).map((p) => [p, answers.tasksFor[p]])))),
+    listProjectTasks: (p) => (answers.failList ? Promise.reject(new Error('offline')) : Promise.resolve(answers.projectTasks[p])),
     getTaskRun: (p, l) => (answers.failGetRun ? Promise.reject(new Error('gone')) : Promise.resolve(answers.runs[`${p}|${l}`] ?? null)),
     startTask: (p, l) => Promise.resolve(Object.hasOwn(answers.started, `${p}|${l}`) ? answers.started[`${p}|${l}`] : run(p, l, 'running')),
     restartTask: (p, l) => Promise.resolve(Object.hasOwn(answers.restarted, `${p}|${l}`) ? answers.restarted[`${p}|${l}`] : run(p, l, 'running')),
@@ -72,85 +82,9 @@ function createAnswers() {
 const ROW = (/** @type {string} */ label) => `.task-popover-row[data-task-label="${label}"]`;
 const ACTION = (/** @type {string} */ label) => `${ROW(label)} .task-row-action:not(.restart)`;
 const RESTART = (/** @type {string} */ label) => `${ROW(label)} .task-row-action.restart`;
-const HEADER_IDS = [
-  'terminal-header', 'terminal-header-name', 'terminal-header-id', 'terminal-header-status', 'terminal-header-shell',
-  'terminal-header-pty-title', 'terminal-stop-btn', 'terminal-restart-task-btn', 'placeholder', 'grid-viewer',
-];
-
-/** The driver of one scenario on a loaded page; its steps are in `steps`. @param {import('./types').TaskRunnerPage<import('../types').Env>} page @param {import('./types').Answers} answers */
-function createDriver(page, answers) {
-  const { env, effects, terminals, state } = page;
-  /** @type {import('./types').TaskWindow} */ const win = env.window;
-  const document = env.document;
-  /** @type {object[]} */ const steps = [];
-  const call = caller(env);
-  /** @type {import('./types').Driver['setLexical']} */ const setLexical = (name, value) => { win.eval(`(v) => { ${name} = v; }`)(value); };
-  /** @type {() => unknown} */ const stateJson = () => JSON.parse(win.eval(`JSON.stringify({
-    activeTaskView,
-    stored: sessionStorage.getItem('activeTaskView'),
-    views: [...taskLogViews.values()].map(e => ({
-      key: e.key, projectPath: e.projectPath, label: e.label, loading: e.loading, outputMirror: e.outputMirror,
-      queued: e.queued, visible: e.element.classList.contains('visible'), terminal: e.terminal.id,
-      class: e.element.className, style: e.element.getAttribute('style'), container: e.element.parentNode === document.getElementById('terminals'),
-    })),
-    tasksByPath: [...tasksByPath].map(([k, v]) => [k, v.error, v.hasTaskFile, v.tasks.map(t => t.label + ':' + (t.run ? t.run.state : ''))]),
-    popover: openTaskPopover ? {
-      projectPath: openTaskPopover.projectPath, projectPaths: openTaskPopover.projectPaths, projectId: openTaskPopover.projectId,
-      element: openTaskPopover.element.className, attached: document.body.contains(openTaskPopover.element),
-    } : null,
-  })`));
-  const headerState = () => Object.fromEntries(HEADER_IDS.map(id => {
-    const el = document.getElementById(id);
-    return [id, el ? { text: el.textContent.trim(), class: el.className, style: el.getAttribute('style') } : null];
-  }));
-  /** @type {import('./types').Driver} */ const driver = {
-    env, answers, state, terminals,
-    call,
-    setLexical,
-    entry: (projectPath, label) => win.eval(`taskLogViews.get(${JSON.stringify(projectPath + '\0' + label)})`),
-    snap(label) {
-      const popovers = [...document.querySelectorAll('.task-popover')];
-      steps.push({
-        label,
-        popoverCount: popovers.length,
-        popoverHtml: popovers.length ? golden.normalizeHtml(must(popovers[0])) : null,
-        buttonsHtml: golden.normalizeHtml(must(document.getElementById('golden-buttons')), { inner: true }),
-        header: headerState(),
-        terminals: [...must(document.getElementById('terminals')).children].map(el => el.className),
-        calls: env.fake.take(),
-        effects: effects.splice(0),
-        state: stateJson(),
-        subscriptions: Object.fromEntries(['onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'].map(m => [m, env.fake.listeners(m).length])),
-      });
-    },
-    async projects(cached, all = []) { setLexical('cachedProjects', cached); setLexical('cachedAllProjects', all); },
-    async button(p, worktree = false) {
-      const button = await call('createProjectTaskButton', p, worktree);
-      must(document.getElementById('golden-buttons')).appendChild(button);
-      return button;
-    },
-    /** Opens the popover under a button; its geometry is fixed. */
-    async popover(p, anchor) {
-      anchor.getBoundingClientRect = () => ({ left: 400, right: 440, top: 100, bottom: 130, width: 40, height: 30 });
-      await call('showTaskPopover', p, anchor);
-      await driver.tick(1);
-    },
-    click: selector => env.click(selector),
-    pointerdown: selector => env.dispatch(selector, 'pointerdown', {}, 'MouseEvent'),
-    emit: (method, ...args) => env.emit(method, ...args),
-    tick: ms => env.tick(ms),
-    resizeWindow: async () => { await env.run(w => { w.dispatchEvent(new w.Event('resize')); }); await env.tick(20); },
-    typeInto: async (index, data) => { must(terminals[index]).dataHandlers.forEach(fn => fn(data)); await env.settle(); },
-    resizeTerminal: async (index, cols, rows) => { must(terminals[index]).resizeHandlers.forEach(fn => fn({ cols, rows })); await env.settle(); },
-    fitDims(index, dims) { must(must(terminals[index]).addons.find(a => a.__name === 'FitAddon')).dims = dims; },
-    openLink: async (index, url) => { invoke(must(must(terminals[index]).addons.find(a => a.__name === 'WebLinksAddon')), 'handler', {}, url); await env.settle(); },
-  };
-  return { driver, steps };
-}
-
 /** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {
-  'buttons': {
+  buttons: {
     async run(d) {
       const none = project('/home/demo/none', [], { hasTaskFile: false });
       const empty = project('/home/demo/empty', []);
@@ -372,7 +306,9 @@ const SCENARIOS = {
       // Output that arrives while the retained output loads is queued, then appended when the
       // retained output does not already end with it.
       /** @type {(value: unknown) => void} */ let release = () => {};
-      /** @type {Promise<unknown>} */ const gate = new Promise(resolve => { release = resolve; });
+      /** @type {Promise<unknown>} */ const gate = new Promise((resolve) => {
+        release = resolve;
+      });
       d.env.fake.setResult('getTaskRun', () => gate);
       const opening = d.call('showTaskLog', SHOP, 'dev');
       await d.env.settle();
@@ -400,7 +336,7 @@ const SCENARIOS = {
       d.snap('opened-without-webgl');
     },
   },
-  'hydrate': {
+  hydrate: {
     async run(d) {
       const a = project(SHOP, []);
       const b = project(LIBS, []);
@@ -410,7 +346,7 @@ const SCENARIOS = {
       d.answers.tasksFor[API] = { tasks: [task('api')] };
       await d.call('hydrateProjectTasks', [[a], [b, c]], [API, SHOP]);
       d.snap('hydrated');
-      d.state.hydrated = { a: a.tasks.map(t => t.label), b: [b.tasks.length, b.taskError, b.hasTaskFile], c: [c.tasks, c.taskError, c.hasTaskFile] };
+      d.state.hydrated = { a: a.tasks.map((t) => t.label), b: [b.tasks.length, b.taskError, b.hasTaskFile], c: [c.tasks, c.taskError, c.hasTaskFile] };
       await d.call('hydrateProjectTasks', [], []);
       d.answers.failList = true;
       Reflect.set(a, 'tasks', ['kept']);
@@ -443,7 +379,7 @@ const SCENARIOS = {
       d.snap('list-fails');
     },
   },
-  'restore': {
+  restore: {
     sessionStorage: { activeTaskView: JSON.stringify({ projectPath: SHOP, label: 'dev' }) },
     async run(d) {
       const p = project(SHOP, [task('dev', { run: run(SHOP, 'dev', 'running') })]);
@@ -476,9 +412,15 @@ async function runScenario(name) {
   const scenario = SCENARIOS[name];
   const answers = createAnswers();
   const page = await loadTaskRunnerPage({
-    results: answers.results, sessionStorage: scenario.sessionStorage, webglThrows: scenario.webglThrows,
+    results: answers.results,
+    sessionStorage: scenario.sessionStorage,
+    webglThrows: scenario.webglThrows,
   });
-  const env = withView(page.env, () => page.env.document, fn => fn());
+  const env = withView(
+    page.env,
+    () => page.env.document,
+    (fn) => fn(),
+  );
   const { driver, steps } = createDriver({ ...page, env }, answers);
   try {
     // The subscriptions and listeners the runner makes when it loads.

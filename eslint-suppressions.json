@@ -4849,9 +4849,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     }
@@ -4953,11 +4950,8 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 8
+      "count": 6
     }
   },
   "src/renderer/views/git-graph/redraw.test.tsx": {

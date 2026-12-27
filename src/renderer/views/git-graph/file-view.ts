@@ -53,8 +53,11 @@ export function gitGraphFileRevs(state: GgState, kind: string): { fromRev: strin
   return { fromRev, toRev };
 }
 
-/** Opens `filePath` of the open record under the commit's text, as `kind` (gitGraphFileRevs). */
-export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgBody, repo: GgRepo | null | undefined, filePath: string | null | undefined, kind = 'diff'): GgOpenFile | null {
+/** A file of the open record to open: whose it is, its path and as what (gitGraphFileRevs). */
+export interface GgFileTarget { repo: GgRepo | null | undefined; filePath: string | null | undefined; kind?: string }
+
+/** Opens `filePath` of the open record under the commit's text, as `kind`. */
+export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgBody, { repo, filePath, kind = 'diff' }: GgFileTarget): GgOpenFile | null {
   const data = detailsOf(state);
   if (!repo || !filePath || !data || state.detailsLoading) return null;
   const revs = gitGraphFileRevs(state, kind);
@@ -85,7 +88,7 @@ export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgB
  * its old path, gitGraphCompareFileDiff), or the file at its revision. */
 export function gitGraphFetchFileView(projectId: string, file: GgOpenFile): Promise<GgFileResult | null | undefined> {
   if (file.kind === 'revision') return pageDeps.gitGraphCompareCall('getGitGraphFileAtRevision', projectId, file.repoPath, file.toRev, file.path);
-  return pageDeps.gitGraphCompareFileDiff({ projectId, repoPath: file.repoPath }, file.fromRev, file.toRev, file.path, file.oldPath);
+  return pageDeps.gitGraphCompareFileDiff({ projectId, repoPath: file.repoPath }, { fromRev: file.fromRev, toRev: file.toRev, path: file.path, oldPath: file.oldPath });
 }
 
 /** The viewer for `file` in `host`: its diff, or its content read-only. */

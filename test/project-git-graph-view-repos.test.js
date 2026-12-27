@@ -195,7 +195,7 @@ test('a repository that cannot be read does not blank the table: a strip with Re
   assert.match(body.innerHTML, /gg-cell-repo/, 'the rows of the other are still there');
 
   webFails = false;
-  await view.gitGraphReloadSlice(project, state, body, GG_WEB, {});
+  await view.gitGraphReloadSlice({ project, state, body }, GG_WEB, {});
   assert.deepEqual(state.rows.map(r => r.hash).sort(), ['r0:a1', 'r1:b1']);
   assert.doesNotMatch(body.innerHTML, /gg-slice-errors/);
 
@@ -245,7 +245,7 @@ test('the menu of a row carries the plain hashes and its own repository\'s refs,
   const body = fakeElement();
   const web = state.repositories.find(r => r.path === GG_WEB);
 
-  const commit = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b2' });
+  const commit = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b2' });
   assert.equal(commit.folderPath, GG_WEB);
   assert.deepEqual(commit.commit, { hash: 'b2', shortHash: 'b2', subject: 'Commit b2', parents: ['b1'], children: [] });
   assert.deepEqual(commit.head, { hash: 'b2', branch: 'main' });
@@ -255,14 +255,14 @@ test('the menu of a row carries the plain hashes and its own repository\'s refs,
   assert.equal(commit.defaultRemoteName, 'upstream');
   assert.equal(commit.hasUntrackedFiles, true, 'the uncommitted changes of that repository');
 
-  const parent = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b1' });
+  const parent = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b1' });
   assert.deepEqual(parent.commit.children, [{ hash: 'b2', parents: ['b1'] }], 'children come back as plain hashes');
 
-  const tag = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'tag', refName: 'v1', hash: 'r1:b2' });
+  const tag = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'tag', refName: 'v1', hash: 'r1:b2' });
   assert.deepEqual(tag.tag, { name: 'v1', hash: 'b2', annotated: true }, 'the tag of the row\'s repository, not the primary\'s');
-  const branch = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'branch', refType: 'local', refName: 'main', hash: 'r1:b2' });
+  const branch = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'branch', refType: 'local', refName: 'main', hash: 'r1:b2' });
   assert.deepEqual(branch.localBranch, { name: 'main', hash: 'b2' });
-  const stash = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'stash', hash: 'r1:zz' });
+  const stash = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'stash', hash: 'r1:zz' });
   assert.deepEqual(stash.stash, { hash: 'zz' });
 
   // What the right-click is about: the row's repository, the record's for files, the primary's for the header.
@@ -283,11 +283,11 @@ test('ticking and comparing from the menu of a row speaks keys to the History an
   const api = state.repositories.find(r => r.path === GG_API);
   const web = state.repositories.find(r => r.path === GG_WEB);
   state.checkedHashes = new Set(['r0:a1']);
-  const ctx = view.gitGraphBuildMenuCtx(project, state, body, api, { kind: 'commit', hash: 'r0:a2' });
+  const ctx = view.gitGraphBuildMenuCtx({ project, state, body }, api, { kind: 'commit', hash: 'r0:a2' });
   assert.equal(ctx.isChecked('a1'), true);
   assert.equal(ctx.isChecked('a2'), false);
   assert.deepEqual(ctx.compareBase, { hash: 'a1', label: 'a1' }, 'the ticked commit of this repository, by its plain hash');
-  const other = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b1' });
+  const other = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b1' });
   assert.equal(other.compareBase, null, 'no base to compare with in another repository');
   assert.equal(other.isChecked('a1'), false, 'a1 of the other repository is not b1 of this one');
 });
@@ -370,7 +370,7 @@ test('a commit opens its record in its own repository, with the plain hash; file
 
   // A comparison names its repository and sends plain hashes.
   calls.length = 0;
-  view.gitGraphOpenComparison(project, state, body, 'r1:b1', 'r1:b2');
+  view.gitGraphOpenComparison(project, state, body, { fromHash: 'r1:b1', toHash: 'r1:b2' });
   await flush();
   assert.deepEqual(calls[0], ['compare', 'proj-details-multi', GG_WEB, 'b1', 'b2']);
   assert.equal(state.detailsData.repoPath, GG_WEB);

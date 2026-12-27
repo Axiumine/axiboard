@@ -21,7 +21,8 @@ import * as markup from '../../../../../testing/git-graph/settings-markup';
 import { pageDeps } from '../page-deps';
 import { GIT_GRAPH_SETTINGS_GLOBALS, GIT_GRAPH_SETTINGS_VALUES, installGitGraphSettings } from './island';
 import { byId, first } from '../../../../../testing/must';
-import { answerWith, golden, invoke, isMap, isPromise, isSet } from '../../../../../testing/git-graph/kit';
+import { answerWith, golden, invoke, isPromise } from '../../../../../testing/git-graph/kit';
+import { plain, flush, norm, normHtml, CONFIG, PREFS, REPOS, makeState, withDrawer } from './settings.scenarios';
 import { narrowed } from '../../../../common/narrow';
 import { fieldsIn, isList } from '../../../../common/unknown-values';
 
@@ -34,17 +35,6 @@ const call = (name: string, ...args: unknown[]): unknown => invoke(settings, nam
 
 type Json = Record<string, unknown>;
 let calls: unknown[][] = [];
-/** A value as data: functions as '[fn]', sets and maps as lists. */
-const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value === undefined ? null : value, (_key, v: unknown) => {
-  if (typeof v === 'function') return '[fn]';
-  if (isSet(v)) return { set: [...v] };
-  if (isMap(v)) return { map: [...v] };
-  return v;
-}));
-const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
-const norm = (node: Node | null) => (node ? golden.normalizeHtml(node, { inner: true }) : null);
-const normHtml = (html: string) => (html ? golden.normalizeHtml(html) : '');
-
 // --- The page around the settings: the view's functions and the dialogs are stand-ins that record ---
 
 type ApiAnswer = unknown | ((...args: unknown[]) => unknown);
@@ -84,42 +74,6 @@ function setPage(opts: { multi?: boolean; noPlain?: boolean; noDialogs?: boolean
 }
 
 const origConsoleError = console.error;
-
-// --- Fixtures ---
-
-const CONFIG = {
-  customDisplayName: 'Shop <app>', perRemoteVisibility: { fork: false }, issueLinking: { regex: 'PROJ-(\\d+)', url: 'https://issues.example.com/$1' },
-  pullRequestProvider: { kind: 'github', name: 'GitHub' }, showRemoteBranches: true, showStashes: false, commitsOrder: 'topo', onLoadShowSpecificBranches: ['dev', 'release'],
-  fetchAvatars: true, trustedExternalConfig: true, includeCommitsMentionedByReflogs: true, onlyFollowFirstParent: true, muteMergeCommits: false,
-};
-const PREFS = {
-  dateFormat: 'iso', dateType: 'commit', graphStyle: 'angular', graphUncommittedChangesStyle: 'openAtCheckedOutCommit', graphColours: ['#111111', '#222222'],
-  columnVisibility: { date: false, author: true, commit: true }, referenceLabelAlignment: 'branch-leading', combineLocalAndRemoteBranchLabels: false, markdownRendering: false,
-  commitDetailsView: { location: 'docked', autoCenter: false }, fileViewType: 'list', compactFolders: false, initialLoad: 500, loadMore: 25, loadMoreAutomatically: false,
-  fetchAvatars: true, repositoryDropdownOrder: 'name', dialogDefaults: { merge: { squash: true } }, contextMenuActionsVisibility: { commit: { checkout: false } },
-  customBranchGlobPatterns: [{ name: 'Mine', glob: 'me/*' }], customPullRequestProviders: [{ name: 'Corp' }], customEmojiShortcodeMappings: [{ shortcode: 'x', emoji: '<' }],
-};
-const REMOTES = [{ name: 'origin', url: 'https://github.com/acme/shop.git' }, { name: 'fork', url: 'git@gitlab.com:me/shop.git <x>' }, { name: 'bare' }];
-const REPOS = [{ path: '/work/shop' }, { path: '/work/api' }];
-
-function makeState(over: Json = {}): Json {
-  return {
-    repositories: REPOS.map(r => ({ ...r })), selectedRepo: '/work/shop', repoConfig: JSON.parse(JSON.stringify(CONFIG)), remotes: JSON.parse(JSON.stringify(REMOTES)),
-    globalPrefs: JSON.parse(JSON.stringify(PREFS)), headBranchName: 'main', rawCommits: Array.from({ length: 45 }, (_, i) => ({ subject: `c${i}` })),
-    settingsTab: 'repository', avatarCache: new Map([['a@x', 'u']]), branchSelection: 'all', showRemoteBranches: false, order: 'date', columns: { date: true },
-    ...over,
-  };
-}
-const withDrawer = (offsets?: { top: number; height: number }) => {
-  document.body.innerHTML = '<div id="body"><div class="gg-toolbar"></div><div id="gg-settings-drawer"></div></div>';
-  const body = byId('body');
-  if (offsets) {
-    const toolbar = first(body, '.gg-toolbar');
-    Object.defineProperty(toolbar, 'offsetTop', { value: offsets.top });
-    Object.defineProperty(toolbar, 'offsetHeight', { value: offsets.height });
-  }
-  return body;
-};
 
 describe('Git Graph settings goldens', () => {
   beforeAll(() => {
@@ -381,11 +335,11 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
     state = makeState({ codeReview: null });
     await run('endNone', state, () => call('gitGraphEndCodeReview', { id: 'p1' }, state, withDrawer()));
     state = makeState({ codeReview: { key: 'abc', reviewedPaths: new Set(), startedAt: 9 } });
-    await run('setReviewed', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), 'a.js', true));
-    await run('setNotReviewed', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), 'a.js', false));
-    await run('setNoPath', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), '', true));
+    await run('setReviewed', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), { filePath: 'a.js', reviewed: true }));
+    await run('setNotReviewed', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), { filePath: 'a.js', reviewed: false }));
+    await run('setNoPath', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), { filePath: '', reviewed: true }));
     state = makeState({ codeReview: null });
-    await run('setNoReview', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), 'a.js', true));
+    await run('setNoReview', state, () => call('gitGraphSetFileReviewed', { id: 'p1' }, state, withDrawer(), { filePath: 'a.js', reviewed: true }));
     state = makeState({ codeReview: { key: 'abc', reviewedPaths: new Set(['done.js']), startedAt: 1 } });
     await run('markActive', state, () => call('gitGraphMarkFileReviewedIfActive', { id: 'p1' }, state, withDrawer(), 'a.js'));
     await run('markAlready', state, () => call('gitGraphMarkFileReviewedIfActive', { id: 'p1' }, state, withDrawer(), 'done.js'));

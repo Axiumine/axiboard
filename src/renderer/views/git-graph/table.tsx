@@ -12,54 +12,51 @@
 // without a new draw (the ticks, the Find marks, the ticked count, the compare
 // buttons, an avatar) redraw on their own.
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
-import type { GgLayoutEntry, GgProject, GgRow, GgState } from './types';
+import type { GgCtx, GgLayoutEntry, GgProject, GgRow, GgState } from './types';
 import {
-  gitGraphApi, gitGraphIsMulti, gitGraphMixedRepos, gitGraphNoRowsText, gitGraphRowRepo, gitGraphRowView,
-  gitGraphSaveUiPrefs,
+  gitGraphApi, gitGraphCheckedCount, gitGraphCompareBase, gitGraphIsMulti, gitGraphIsOpenRecord, gitGraphMixedRepos, gitGraphNoRowsText,
+  gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs,
 } from './state';
 import { pageDeps } from './page-deps';
 import { GG_COMPARE_MAX } from './compare/compare';
 import type { CompareSpec } from './compare/compare';
-import { closestFrom, repoColorStyle } from './view-values';
-import { present } from '../../../common/present';
-import { FICONS } from '../files-common/icons';
-import type { GgView } from './state';
+import { closestFrom } from './view-values';
 import {
-  gitGraphFormatDate, gitGraphIcon, gitGraphPlainHash, gitGraphRefName, gitGraphRenderGraphSvg, gitGraphRowClasses,
+  gitGraphFormatDate, gitGraphIcon, gitGraphRefName, gitGraphRenderGraphSvg, gitGraphRowClasses,
 } from './render';
-import type { GgPillOptions } from './render';
-import { Icon } from '../../ui/Icon';
 import { GitGraphAvatar, gitGraphAvatarArrived } from './avatar';
 import { GitGraphCompareButtons } from './compare/CompareButtons';
-import { gitGraphDrawCount, gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
+import { gitGraphNotify, useGgDraw, useGitGraphTopic } from './root';
+import type { GgDraw } from './root';
 import { gitGraphLoadGraph, gitGraphStillActive } from './data';
 import { gitGraphHandleDoubleClick, gitGraphOpenContextMenu } from './menu-ctx';
+import type { GgDoubleClickCtx } from './menu-ctx';
 import { GgInlineDetails, gitGraphCloseDetails, gitGraphLinkifySubject, gitGraphOpenDetails } from './details';
-import { listenOnBothWindows } from '../sidebar/owner-document';
-import { usePainter } from '../../theme/react';
+import {
+  GG_COLUMNS, gitGraphAvatarUrlFor, gitGraphAvatarsEnabled, gitGraphDragColumn, gitGraphDrawGraph, gitGraphFindMarks,
+  gitGraphFlashing, gitGraphHoldGraphClip,
+} from './table-holds';
+import type { GgFindMark, GgGraphClip } from './table-holds';
+import { GitGraphClip, GitGraphRepoCell, gitGraphRefPillElements, gitGraphTooltipText, useHoverTitles } from './table-cells';
+import type { GgRefPillsProps, GgRepoMeta, GgShowCols } from './table-cells';
+import { gitGraphBodyHandlers } from './table-events';
+import type { GgBodyPorts } from './table-events';
+import { gitGraphSelectionEntries } from './table-menu';
+import type { GgMenuItem } from './table-menu';
+
+export { gitGraphCheckedCount, gitGraphCompareBase, gitGraphIsOpenRecord } from './state';
+export {
+  GG_COLUMNS, gitGraphAvatarUrlFor, gitGraphAvatarsEnabled, gitGraphClearFindMarks, gitGraphDraggedColumns, gitGraphFindMarks, gitGraphFlashRow,
+  gitGraphHoldGraphWidth, gitGraphIsAncestor, gitGraphNoteColumnDrag, gitGraphSetGraphClip,
+} from './table-holds';
+export { GitGraphClip, GitGraphRepoCell } from './table-cells';
+export type { GgRepoMeta, GgShowCols } from './table-cells';
+export { gitGraphInSelectCell } from './table-events';
 
 type GgBody = HTMLElement;
 
 // --- Table header ---
-
-export interface GgColumn {
-  key: string;
-  label: string;
-  hideable: boolean;
-  multiOnly?: boolean;
-}
-
-export const GG_COLUMNS: GgColumn[] = [
-  // Only while several repositories are shown: the name of each row's repository, in its color.
-  { key: 'repo', label: 'Repository', hideable: false, multiOnly: true },
-  { key: 'graph', label: 'Graph', hideable: false },
-  { key: 'description', label: 'Description', hideable: false },
-  { key: 'date', label: 'Date', hideable: true },
-  { key: 'author', label: 'Author', hideable: true },
-  { key: 'commit', label: 'Commit', hideable: true },
-];
 
 export function GitGraphHeader({ state }: { state: GgState }) {
   const ctx = useGgDraw();
@@ -69,7 +66,7 @@ export function GitGraphHeader({ state }: { state: GgState }) {
   const columns = GG_COLUMNS.filter(col => (!col.multiOnly || multi) && (!col.hideable || state.columns[col.key]));
   const onContextMenu = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
-    gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, e.currentTarget, { x: e.clientX, y: e.clientY });
+    gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
   } : undefined;
   return (
     <div className="gg-thead" id="gg-thead" data-gg-kind="column-header" onContextMenu={onContextMenu}>
@@ -87,69 +84,15 @@ export function GitGraphHeader({ state }: { state: GgState }) {
   );
 }
 
-/**
- * A drag of a column's edge: the column (and, for the graph and the
- * repositories, the table's width of it) follows the pointer; the widths are
- * saved when it is let go. The moves are heard on the document.
- */
+/** A drag of a column's edge (gitGraphDragColumn); the widths are saved when it is let go. */
 export function gitGraphStartColumnResize(project: GgProject, state: GgState, e: Pick<PointerEvent, 'preventDefault' | 'currentTarget' | 'clientX'>, col: string): void {
-  e.preventDefault();
-  const cell = present(closestFrom(e.currentTarget, '.gg-th'), 'header cell of the column');
-  const startX = e.clientX;
-  const startWidth = cell.getBoundingClientRect().width;
-  const onMove = (moveEvent: PointerEvent) => {
-    state.columnWidths[col] = Math.max(30, startWidth + (moveEvent.clientX - startX));
-    gitGraphNoteColumnDrag(state, col);
-    // The header's cell and the table's --gg-graph-width / --gg-repo-col (GitGraphTableWrap) redraw.
-    gitGraphNotify(state, 'columns');
-  };
-  const stops: (() => void)[] = [];
-  const onUp = () => {
-    for (const stop of stops) stop();
+  gitGraphDragColumn(state, e, col, () => {
     gitGraphSaveUiPrefs(project.id, state);
     void pageDeps.gitGraphPatchRepoConfig(project, state, { columnWidths: { ...state.columnWidths } });
-  };
-  stops.push(
-    listenOnBothWindows('document', 'pointermove', onMove),
-    listenOnBothWindows('document', 'pointerup', () => onUp()),
-  );
-}
-
-/** Columns dragged since the tab was drawn: the table's width of the graph follows a drag even before the graph is measured. */
-const draggedColumns = new WeakMap<object, Set<string>>();
-
-export function gitGraphNoteColumnDrag(state: GgState, col: string): void {
-  let cols = draggedColumns.get(state);
-  if (!cols) { cols = new Set(); draggedColumns.set(state, cols); }
-  cols.add(col);
-}
-
-/** The columns dragged since the tab of `state` was drawn (undefined: none). */
-export function gitGraphDraggedColumns(state: GgState): Set<string> | undefined {
-  return draggedColumns.get(state);
+  });
 }
 
 // --- Rows ---
-
-/** What the Repository column shows of one repository. */
-export interface GgRepoMeta {
-  name: string;
-  color: string;
-  title: string;
-}
-
-/** Which optional columns the rows draw (and, with several repositories, their names). */
-export interface GgShowCols {
-  date?: boolean;
-  author?: boolean;
-  commit?: boolean;
-  repoMeta?: Record<string, GgRepoMeta>;
-}
-
-/** A command of the page's own scripts (git-repo-tabs.js): a global function, looked up when called. */
-
-/** A row's Find mark (gitGraphApplyFindHighlight): one of the matches, or the current one. */
-export type GgFindMark = 'match' | 'current';
 
 /** What the rows draw of the tab's state besides each row: the ticks as at the draw and now, the Find marks. */
 interface GgRowsLive {
@@ -161,17 +104,17 @@ interface GgRowsLive {
   draw?: number;
 }
 
-/** The rows from `from` up to `to`, each keyed by its commit (a row stays the same element when the table is drawn again). */
-function gitGraphRowElements(state: GgState, showCols: GgShowCols, from: number, to: number, live: GgRowsLive): ReactElement[] {
-  const rows = state.rows;
+/** The rows, each keyed by its commit (a row stays the same element when the table is drawn again). */
+function gitGraphRowElements(state: GgState, showCols: GgShowCols, live: GgRowsLive): ReactElement[] {
   const out: ReactElement[] = [];
-  for (let index = from; index < to; index++) {
-    const row = rows[index];
+  for (const [index, row] of state.rows.entries()) {
     const checked = !!(state.checkedHashes && state.checkedHashes.has(row.hash));
+    const layoutEntry = state.layout.at(index);
+    const findMark = live.marks?.get(index);
     out.push(
-      <GitGraphRowLive key={`row:${row.hash}`} row={row} layoutEntry={state.layout[index]} state={state} showCols={showCols} index={index}
+      <GitGraphRowLive key={`row:${row.hash}`} row={row} {...(layoutEntry && { layoutEntry })} state={state} showCols={showCols} index={index}
         checked={checked} drawnChecked={live.drawnChecks ? live.drawnChecks.has(row.hash) : checked}
-        findMark={live.marks ? live.marks.get(index) : undefined} flash={!!live.flash && live.flash === row.hash} draw={live.draw ?? 0} />,
+        {...(findMark && { findMark })} flash={!!live.flash && live.flash === row.hash} draw={live.draw ?? 0} />,
     );
   }
   return out;
@@ -195,158 +138,9 @@ export function GitGraphRows({ project, state, live = {} }: { project: GgProject
   const anchor = data ? (data.mode === 'compare' ? state.selectedHash : data.hash) : null;
   // The rows go up to the first one that is the anchor; the details come after it (once).
   const at = data ? state.rows.findIndex(row => row.hash === anchor) : -1;
-  const rows = gitGraphRowElements(state, showCols, 0, state.rows.length, live);
+  const rows = gitGraphRowElements(state, showCols, live);
   if (data) rows.splice(at < 0 ? rows.length : at + 1, 0, <GgInlineDetails key="details" state={state} />);
   return <>{rows}</>;
-}
-
-/** Which columns the rows show (with several repositories, the repositories' names and colors). */
-export function gitGraphShowCols(project: GgProject, state: GgState): GgShowCols {
-  const showCols: GgShowCols = { date: state.columns.date, author: state.columns.author, commit: state.columns.commit };
-  if (gitGraphIsMulti(state)) showCols.repoMeta = gitGraphRepoMeta(project, state);
-  return showCols;
-}
-
-/** The graph's <svg> over the rows (one for the whole table) and the height of its clip. */
-export interface GgGraphClip {
-  svg: string;
-  height: string;
-}
-
-const clipSetters = new WeakMap<Element, (clip: GgGraphClip | null) => void>();
-
-/** Each tab's Find marks: what gitGraphApplyFindHighlight marked since the tab was last drawn. */
-const findMarks = new WeakMap<object, Map<number, GgFindMark>>();
-
-/** The Find marks of the tab of `state` (a draw of the tab starts them again: gitGraphClearFindMarks). */
-export function gitGraphFindMarks(state: GgState): Map<number, GgFindMark> {
-  let marks = findMarks.get(state);
-  if (!marks) { marks = new Map(); findMarks.set(state, marks); }
-  return marks;
-}
-
-/** The row that flashes (H: the checked-out commit brought into view), in the tab's draw `draw`. */
-const flashes = new WeakMap<object, { hash: string; draw: number }>();
-
-/** Flashes the row at `index` for 900 ms (gg-flash), as long as the tab is not drawn again. */
-export function gitGraphFlashRow(state: GgState, body: GgBody, index: number): void {
-  const row = state.rows[index];
-  if (!row) return;
-  const flash = { hash: row.hash, draw: gitGraphDrawCount(body) };
-  flashes.set(state, flash);
-  gitGraphNotify(state, 'flash');
-  setTimeout(() => {
-    const now = flashes.get(state);
-    if (!now || now.hash !== flash.hash || now.draw !== flash.draw) return;
-    flashes.delete(state);
-    gitGraphNotify(state, 'flash');
-  }, 900);
-}
-
-/** A draw of the tab draws every row anew, without the marks of an earlier search step. */
-export function gitGraphClearFindMarks(state: GgState): void {
-  findMarks.get(state)?.clear();
-}
-
-/** The elements of the table a row's listeners act for: an element of the tab with a data-gg-kind, the innermost. */
-function gitGraphKindTarget(e: ReactMouseEvent<HTMLElement>, kind: 'click' | 'contextmenu' | 'dblclick'): HTMLElement | null {
-  // React hands a handler an element (an event on a text node comes with its parent).
-  const el = closestFrom(e.target, '[data-gg-kind]');
-  if (!el || !e.currentTarget.contains(el)) return null;
-  // The inline record's own listeners take its files and links (details.tsx).
-  if (kind === 'click' && el.matches('#gg-details-inline [data-gg-kind="file"], #gg-details-inline [data-gg-kind="link"][data-gg-hash]')) return null;
-  if (kind === 'contextmenu' && el.matches('#gg-details-inline [data-gg-kind="file"], #gg-details-inline [data-gg-kind="link"][href]')) return null;
-  return el;
-}
-
-
-/** The graph's SVG (gitGraphRenderGraphSvg) beside the rows, clipped to their height. */
-export function GitGraphClip({ height, svg }: { height: string | number; svg: string }) {
-  const painter = usePainter();
-  return <div className="gg-graph-clip" style={{ height }} dangerouslySetInnerHTML={{ __html: painter.markup(svg) }} />;
-}
-/**
- * The rows, under the graph's clip once gitGraphMeasureGraph has measured them
- * (gitGraphSetGraphClip): drawing the clip leaves the rows as they are. The
- * rows' clicks, double-clicks and right-clicks are heard here, for the
- * innermost element with a data-gg-kind (a ref pill or a stash badge before
- * its row), each stopping there.
- */
-export function GitGraphTBody({ project, state }: { project: GgProject; state: GgState }) {
-  const ctx = useGgDraw();
-  const draw = ctx ? ctx.draw : 0;
-  // The ticks and the Find marks redraw the rows they change, without a draw of the tab.
-  useGitGraphTopic(state, 'checks');
-  useGitGraphTopic(state, 'find');
-  useGitGraphTopic(state, 'flash');
-  const [clip, setClip] = useState<{ clip: GgGraphClip; draw: number } | null>(null);
-  const drawRef = useRef(draw);
-  drawRef.current = draw;
-  const hold = useCallback((el: HTMLDivElement | null) => {
-    if (el) clipSetters.set(el, (next: GgGraphClip | null) => setClip(next ? { clip: next, draw: drawRef.current } : null));
-  }, []);
-  // The ticks as the draw found them: a box's checked attribute stays that until the next draw.
-  const drawnChecks = useMemo(() => new Set(state.checkedHashes || []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, draw]);
-  const marks = new Map(gitGraphFindMarks(state));
-  const flashing = flashes.get(state);
-  const flash = flashing && flashing.draw === draw ? flashing.hash : null;
-  // Read when the row is double-clicked, as the draw left them.
-  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo);
-  const localBranchNames = new Set(((state.refs && state.refs.heads) || []).map(h => h.name));
-  const clickCtx = { projectId: project.id, repoPath: repo?.path, localBranchNames };
-
-  const onClick = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = gitGraphKindTarget(e, 'click');
-    if (!el) return;
-    // A pill or badge stops here: its row's click would replace what it opened.
-    e.stopPropagation();
-    // The first column ticks the row for Compare: it does not open it.
-    if (gitGraphInSelectCell(closestFrom(e.target, '*'))) { gitGraphToggleChecked(ctx.project, ctx.state, ctx.body, el.dataset.ggHash); return; }
-    gitGraphHandleRowClick(ctx.project, ctx.state, ctx.body, el, e.nativeEvent);
-  } : undefined;
-  const onDoubleClick = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = gitGraphKindTarget(e, 'dblclick');
-    if (!el) return;
-    e.stopPropagation();
-    if (gitGraphInSelectCell(closestFrom(e.target, '*'))) return;
-    gitGraphHandleDoubleClick(ctx.project, ctx.state, ctx.body, el, clickCtx);
-  } : undefined;
-  const onContextMenu = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = gitGraphKindTarget(e, 'contextmenu');
-    if (!el) return;
-    e.preventDefault();
-    e.stopPropagation();
-    gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, el, { x: e.clientX, y: e.clientY });
-  } : undefined;
-  // The inline record's elements with a data-gg-kind get the tooltip of the commit they name, as the rows' did.
-  const onMouseOver = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = closestFrom(e.target, '#gg-details-inline [data-gg-kind]');
-    if (!el || !e.currentTarget.contains(el)) return;
-    const from = closestFrom(e.relatedTarget, '*');
-    if (from && el.contains(from)) return;
-    gitGraphShowTooltip(el, ctx.state);
-  } : undefined;
-  return (
-    <div className="gg-tbody" id="gg-tbody" ref={hold} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} onMouseOver={onMouseOver}>
-      {clip && clip.draw === draw ? <GitGraphClip height={clip.clip.height} svg={clip.clip.svg} /> : null}
-      <GitGraphRows project={project} state={state} live={{ drawnChecks, marks, flash, draw }} />
-    </div>
-  );
-}
-
-/** Draws the graph's clip at the top of the table's rows, before returning (nothing for a table that is not drawn by GitGraphTBody). */
-export function gitGraphSetGraphClip(tbody: Element, clip: GgGraphClip | null): void {
-  const set = clipSetters.get(tbody);
-  if (set) flushSync(() => set(clip));
-}
-
-/** An attribute of the opening tag of an svg string. */
-function svgAttribute(svg: string, name: string): string | null {
-  const open = /^<svg\b[^>]*>/.exec(svg);
-  const found = open ? new RegExp(`\\s${name}="([^"]*)"`).exec(open[0]) : null;
-  return found ? found[1] : null;
 }
 
 /** { path: { name, color, title } } for the repositories of the History: what its Repository column shows. */
@@ -364,12 +158,71 @@ export function gitGraphRepoMeta(project: GgProject, state: GgState): Record<str
   return meta;
 }
 
-/** A row's repository, by name: long names are cut, the color is what tells the repositories apart. */
-export function GitGraphRepoCell({ meta }: { meta: GgRepoMeta | null | undefined }) {
-  const painter = usePainter();
-  if (!meta) return <div className="gg-cell gg-cell-repo"></div>;
-  const style = meta.color ? painter.style(repoColorStyle(meta.color)) : undefined;
-  return <div className="gg-cell gg-cell-repo" title={meta.title || meta.name} style={style}>{meta.name}</div>;
+/** Which columns the rows show (with several repositories, the repositories' names and colors). */
+export function gitGraphShowCols(project: GgProject, state: GgState): GgShowCols {
+  const showCols: GgShowCols = { date: state.columns.date, author: state.columns.author, commit: state.columns.commit };
+  if (gitGraphIsMulti(state)) showCols.repoMeta = gitGraphRepoMeta(project, state);
+  return showCols;
+}
+
+/** The graph's clip of the table body, drawn by gitGraphSetGraphClip; it lasts until the tab is drawn again. */
+function useGraphClip(draw: number) {
+  const [clip, setClip] = useState<{ clip: GgGraphClip; draw: number } | null>(null);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  const hold = useCallback((el: HTMLDivElement | null) => {
+    if (el) gitGraphHoldGraphClip(el, (next: GgGraphClip | null) => setClip(next ? { clip: next, draw: drawRef.current } : null));
+  }, []);
+  return { clip, hold };
+}
+
+/** What a double-click reads of the tab: read when the table is drawn, as the draw left them. */
+function gitGraphClickCtx(project: GgProject, state: GgState): GgDoubleClickCtx {
+  const repo = (state.repositories || []).find(r => r.path === state.selectedRepo);
+  const localBranchNames = new Set(((state.refs && state.refs.heads) || []).map(h => h.name));
+  return { projectId: project.id, repoPath: repo?.path, localBranchNames };
+}
+
+/** What the table body's listeners do with the element each event is for. */
+function gitGraphBodyPorts(ctx: GgDraw, clickCtx: GgDoubleClickCtx): GgBodyPorts {
+  return {
+    toggle: hash => gitGraphToggleChecked(ctx.project, ctx.state, ctx.body, hash),
+    click: (el, event) => gitGraphHandleRowClick(ctx, el, event),
+    doubleClick: el => gitGraphHandleDoubleClick(ctx, el, clickCtx),
+    contextMenu: (el, position) => gitGraphOpenContextMenu(ctx, el, position),
+    hover: el => gitGraphShowTooltip(el, ctx.state),
+  };
+}
+
+/**
+ * The rows, under the graph's clip once gitGraphMeasureGraph has measured them
+ * (gitGraphSetGraphClip): drawing the clip leaves the rows as they are. The
+ * rows' clicks, double-clicks and right-clicks are heard here, for the
+ * innermost element with a data-gg-kind (a ref pill or a stash badge before
+ * its row), each stopping there.
+ */
+export function GitGraphTBody({ project, state }: Readonly<{ project: GgProject; state: GgState }>) {
+  const ctx = useGgDraw();
+  const draw = ctx ? ctx.draw : 0;
+  // The ticks and the Find marks redraw the rows they change, without a draw of the tab.
+  useGitGraphTopic(state, 'checks');
+  useGitGraphTopic(state, 'find');
+  useGitGraphTopic(state, 'flash');
+  const { clip, hold } = useGraphClip(draw);
+  // The ticks as the draw found them: a box's checked attribute stays that until the next draw.
+  const drawnChecks = useMemo(() => new Set(state.checkedHashes || []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, draw]);
+  const marks = new Map(gitGraphFindMarks(state));
+  const flash = gitGraphFlashing(state, draw);
+  const clickCtx = gitGraphClickCtx(project, state);
+  const handlers = gitGraphBodyHandlers(ctx ? gitGraphBodyPorts(ctx, clickCtx) : null);
+  return (
+    <div className="gg-tbody" id="gg-tbody" ref={hold} {...handlers}>
+      {clip && clip.draw === draw ? <GitGraphClip height={clip.clip.height} svg={clip.clip.svg} /> : null}
+      <GitGraphRows project={project} state={state} live={{ drawnChecks, marks, flash, draw }} />
+    </div>
+  );
 }
 
 export interface GitGraphRowProps {
@@ -387,26 +240,6 @@ export interface GitGraphRowProps {
   flash?: boolean;
   /** The tab's draw: a tooltip shown by a hover lasts until the next one, as on the elements of a draw. */
   draw?: number;
-}
-
-/** The elements of a row that took the commit's tooltip by a hover since the tab was drawn (gitGraphShowTooltip). */
-function useHoverTitles(draw: number | undefined): { hovered(key: string): boolean; enter(key: string): void } | null {
-  const [hover, setHover] = useState<{ draw: number; keys: ReadonlySet<string> }>({ draw: -1, keys: new Set() });
-  if (draw === undefined) return null;
-  return {
-    hovered: key => hover.draw === draw && hover.keys.has(key),
-    enter: key => setHover((prev) => {
-      if (prev.draw === draw && prev.keys.has(key)) return prev;
-      const keys = new Set(prev.draw === draw ? prev.keys : []);
-      keys.add(key);
-      return { draw, keys };
-    }),
-  };
-}
-
-/** What a hover shows over a row, a ref pill or a stash badge (gitGraphShowTooltip). */
-function gitGraphTooltipText(row: GgRow): string {
-  return row.isHead ? 'HEAD — the currently checked-out commit' : (row.subject || '');
 }
 
 export function GitGraphRow({ row, state, showCols, index, checked: checkedProp, drawnChecked, findMark, flash, draw }: GitGraphRowProps) {
@@ -465,69 +298,9 @@ const GitGraphRowLive = memo(GitGraphRow, (a, b) => a.row === b.row && a.layoutE
   && a.showCols === b.showCols && a.index === b.index && a.checked === b.checked && a.drawnChecked === b.drawnChecked
   && a.findMark === b.findMark && a.flash === b.flash && a.draw === b.draw);
 
-/**
- * A commit's ref pills (render.ts's gitGraphRenderRefPills as elements): its
- * local branches (each with the remote branch of the same name beside it when
- * local and remote are combined), the other remote branches, then its tags.
- */
-export function GitGraphRefPills({ commit, opts = {}, hover = null, tooltip = '' }: {
-  commit: GgRow;
-  opts?: GgPillOptions;
-  /** In a drawn row: a hover gives the pill the commit's tooltip (`tooltip`) until the next draw. */
-  hover?: { hovered(key: string): boolean; enter(key: string): void } | null;
-  tooltip?: string;
-}) {
-  const combine = opts.combineLocalAndRemote !== false;
-  const refs = commit.refs || { heads: [], remotes: [], tags: [] };
-  const remotes = refs.remotes || [];
-  const pills: ReactElement[] = [];
-  const usedRemotes = new Set<string>();
-  const hash = commit.hash;
-  const titleOf = (name: string): string => (hover && hover.hovered(`pill:${pills.length}`) ? tooltip : name);
-  const enter = (key: number) => (hover ? () => hover.enter(`pill:${key}`) : undefined);
-
-  for (const headEntry of refs.heads || []) {
-    const name = gitGraphRefName(headEntry);
-    if (!name) continue;
-    const isHead = !!commit.isHead && (opts.headBranchName ? name === opts.headBranchName : true);
-    const matchingRemote = combine ? remotes.find(r => r.name === name && !usedRemotes.has(`${r.remote}/${r.name}`)) : null;
-    pills.push(
-      <span key={pills.length} className={`gg-pill gg-pill-local${isHead ? ' gg-pill-head' : ''}`} data-gg-kind="branch" data-gg-ref-name={name} data-gg-hash={hash}
-        data-gg-ref-type={matchingRemote ? 'local' : undefined} title={titleOf(name)} onMouseEnter={enter(pills.length)}><Icon svg={gitGraphIcon('branch', 9)} /><span>{name}</span></span>,
-    );
-    if (matchingRemote) {
-      usedRemotes.add(`${matchingRemote.remote}/${matchingRemote.name}`);
-      pills.push(
-        <span key={pills.length} className="gg-pill gg-pill-remote gg-pill-combined" data-gg-kind="remote-branch" data-gg-ref-name={matchingRemote.name}
-          data-gg-remote={matchingRemote.remote} data-gg-ref-type="remote" data-gg-hash={hash} title={titleOf(`${matchingRemote.remote}/${matchingRemote.name}`)} onMouseEnter={enter(pills.length)}><span>{matchingRemote.remote}</span></span>,
-      );
-    }
-  }
-
-  for (const remote of remotes) {
-    if (usedRemotes.has(`${remote.remote}/${remote.name}`)) continue;
-    pills.push(
-      <span key={pills.length} className="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name={remote.name} data-gg-remote={remote.remote}
-        data-gg-hash={hash} title={titleOf(`${remote.remote}/${remote.name}`)} onMouseEnter={enter(pills.length)}><span>{`${remote.remote}/${remote.name}`}</span></span>,
-    );
-  }
-
-  for (const tagEntry of refs.tags || []) {
-    const name = gitGraphRefName(tagEntry as Parameters<typeof gitGraphRefName>[0]);
-    if (!name) continue;
-    pills.push(
-      <span key={pills.length} className="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name={name} data-gg-hash={hash} title={titleOf(name)} onMouseEnter={enter(pills.length)}><Icon svg={gitGraphIcon('tag', 9)} /><span>{name}</span></span>,
-    );
-  }
-  return <>{pills}</>;
-}
-
-/** The table's measured graph width (--gg-graph-width): set by gitGraphRowsDrawn once the rows are on screen. */
-const graphWidthSetters = new WeakMap<Element, (width: number | null) => void>();
-
-/** Holds the setter of the graph width of the table wrapper `el` (GitGraphTableWrap). */
-export function gitGraphHoldGraphWidth(el: Element, set: (width: number | null) => void): void {
-  graphWidthSetters.set(el, set);
+/** A commit's ref pills (gitGraphRefPillElements). */
+export function GitGraphRefPills(props: Readonly<GgRefPillsProps>) {
+  return <>{gitGraphRefPillElements(props, { refName: gitGraphRefName, icon: gitGraphIcon })}</>;
 }
 
 /**
@@ -538,34 +311,9 @@ export function gitGraphHoldGraphWidth(el: Element, set: (width: number | null) 
 export function gitGraphRowsDrawn(project: GgProject, state: GgState, body: GgBody): void {
   const tbody = body.querySelector<HTMLElement>('#gg-tbody');
   if (!tbody) return;
-  const graphColumns = tbody.querySelectorAll('.gg-cell-graph');
-  if (graphColumns.length) {
-    // One <svg> for the whole loaded window, absolutely positioned over
-    // .gg-tbody (already `position: relative`) so it lines up with every
-    // row's graph cell at once — each individual .gg-cell-graph stays an
-    // empty placeholder that only reserves the column's width. Building a
-    // second, separately-clipped copy of the full svg's markup per row
-    // (every row repeating every other row's paths/circles) was O(rows²)
-    // DOM nodes; this is O(rows).
-    const rowY: number[] = [];
-    let rowHeight = 0;
-    tbody.querySelectorAll<HTMLElement>('.gg-row[data-row-index]').forEach((el) => {
-      rowY[Number(el.dataset.rowIndex)] = el.offsetTop + el.offsetHeight / 2;
-      rowHeight = rowHeight || el.offsetHeight;
-    });
-    const measured = rowY.length === state.rows.length && rowY.some(y => y > 0);
-    const svg = gitGraphRenderGraphSvg(state.rows, state.layout, {
-      style: state.graphStyle, uncommittedChangesStyle: state.uncommittedChangesStyle, palette: state.graphColours,
-      rowY: measured ? rowY : null, height: measured ? tbody.scrollHeight : undefined, bendHeight: measured ? rowHeight : undefined,
-    });
-    // The clip (.gg-graph-clip) is decorative only: clicks and right-clicks fall through to the row underneath.
-    gitGraphSetGraphClip(tbody, { svg, height: `${svgAttribute(svg, 'height')}px` });
-    // The column fits the graph unless the user has resized it; either way the
-    // clip keeps the lanes from ever drawing over the description text.
-    const wrap = body.querySelector('.gg-table-wrap');
-    const setWidth = wrap && graphWidthSetters.get(wrap);
-    if (setWidth) flushSync(() => setWidth(Math.max(60, Number(svgAttribute(svg, 'width')) + 6)));
-  }
+  gitGraphDrawGraph(body, tbody, state.rows.length, places => gitGraphRenderGraphSvg(state.rows, state.layout, {
+    style: state.graphStyle, uncommittedChangesStyle: state.uncommittedChangesStyle, palette: state.graphColours, ...places,
+  }));
 
   // Each avatar is asked for through a repository that has a commit of that author.
   const avatars = new Map<string, string | undefined>();
@@ -573,7 +321,7 @@ export function gitGraphRowsDrawn(project: GgProject, state: GgState, body: GgBo
     if (row.kind !== 'commit' || !row.authorEmail || avatars.has(row.authorEmail)) continue;
     if (gitGraphAvatarsEnabled(state, gitGraphRowView(state, row.hash))) avatars.set(row.authorEmail, row.repoPath);
   }
-  avatars.forEach((repoPath, email) => gitGraphQueueAvatarFetch(project, state, body, email, repoPath));
+  avatars.forEach((repoPath, email) => gitGraphQueueAvatarFetch({ project, state, body }, email, repoPath));
 }
 
 /** Near the end of the table, the next commits load (unless the user turned it off): the table wrapper's scroll (GitGraphTableWrap). */
@@ -590,25 +338,12 @@ export function gitGraphScrollAutoLoad(project: GgProject, state: GgState, body:
 // (gitGraphAvatarHtml); this file owns the actual fetch-and-cache, exactly
 // like every other window.api call in this file.
 
-/** `view`: the data of the repository the avatar is for (its slice), the state's own by default. */
-export function gitGraphAvatarsEnabled(state: GgState, view: GgView = state): boolean {
-  const repoOverride = view.repoConfig && view.repoConfig.fetchAvatars;
-  if (repoOverride === true || repoOverride === false) return repoOverride;
-  return !!state.globalFetchAvatars;
-}
-
-export function gitGraphAvatarUrlFor(state: GgState, email: string | null | undefined): string | null {
-  if (!email || !state.avatarCache) return null;
-  const key = email.trim().toLowerCase();
-  return state.avatarCache.get(key) ?? null;
-}
-
 /** Fetches an avatar URL at most once per email per tab session, then every
  * avatar of that email on screen redraws itself (GitGraphAvatar) — cheaper and
  * less disruptive than a full gitGraphPaint() for what's normally a handful
  * of small image loads trickling in after the row/detail markup is already
  * on screen. */
-export function gitGraphQueueAvatarFetch(project: GgProject, state: GgState, body: GgBody, email: string, repoPath?: string | null): void {
+export function gitGraphQueueAvatarFetch({ project, state, body }: GgCtx, email: string, repoPath?: string | null): void {
   if (!email) return;
   const key = email.trim().toLowerCase();
   if (!state.avatarCache) state.avatarCache = new Map();
@@ -626,34 +361,10 @@ export function gitGraphQueueAvatarFetch(project: GgProject, state: GgState, bod
   });
 }
 
-/**
- * Whether `ancestorHash` is a (possibly indirect) parent of `descendantHash`,
- * walking `.parents` through whichever commits are currently loaded — the
- * only history available client-side. A pseudo-row (Uncommitted, a stash)
- * has its own single-parent link into the real graph, so it walks the same
- * way as any real commit.
- */
-export function gitGraphIsAncestor(rows: readonly GgRow[] | null | undefined, ancestorHash: string, descendantHash: string): boolean {
-  const byHash = new Map((rows || []).map(r => [r.hash, r]));
-  const seen = new Set<string>();
-  const stack = [descendantHash];
-  for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
-    if (seen.has(current)) continue;
-    seen.add(current);
-    const row = byHash.get(current);
-    if (!row) continue;
-    for (const parentHash of row.parents || []) {
-      if (parentHash === ancestorHash) return true;
-      stack.push(parentHash);
-    }
-  }
-  return false;
-}
-
 /** A click opens the commit's record; on the record already open it closes it,
  * and it stays closed. The second click of a double-click (which checks the
  * commit out) leaves the record as the first click made it. */
-export function gitGraphHandleRowClick(project: GgProject, state: GgState, body: GgBody, el: HTMLElement, event: MouseEvent): void {
+export function gitGraphHandleRowClick({ project, state, body }: GgCtx, el: HTMLElement, event: MouseEvent): void {
   const hash = el.dataset.ggHash;
   if (!hash) return;
   if (event && event.detail > 1) return;
@@ -663,12 +374,6 @@ export function gitGraphHandleRowClick(project: GgProject, state: GgState, body:
   state.selectedHash = hash;
   state.compareHash = null;
   gitGraphOpenDetails(project, state, body, row);
-}
-
-/** Whether `hash` is the commit whose record is open (a comparison is not one commit's record). */
-export function gitGraphIsOpenRecord(state: GgState, hash: string): boolean {
-  const data = state.detailsData;
-  return !!(data && data.mode === 'single' && data.hash === hash);
 }
 
 /** Compares `hash` with the selected commit (the one open, or the only one
@@ -689,58 +394,24 @@ export function gitGraphCompareWithSelected(project: GgProject, state: GgState, 
   return true;
 }
 
-/** The commit a two-commit comparison starts from: the open one, or else the
- * only one ticked. Null when there is none. */
-export function gitGraphCompareBase(state: GgState): { hash: string; label: string } | null {
-  let hash = state.selectedHash;
-  if (!hash) {
-    const ticked = pageDeps.gitGraphCompareOrder(state.rows, state.checkedHashes || []);
-    if (ticked.length !== 1) return null;
-    hash = ticked[0];
-  }
-  if (gitGraphPlainHash(hash) === '#uncommitted') return { hash, label: 'Uncommitted Changes' };
-  const row = (state.rows || []).find(r => r.hash === hash);
-  return { hash, label: (row && row.shortHash) || gitGraphPlainHash(hash).slice(0, 8) };
-}
-
 // --- The first column: commits ticked for Compare (git-graph-compare.js) ---
 
-/** An entry of the menu the page's showContextMenu draws. */
-export interface GgMenuItem {
-  label?: string;
-  icon?: string;
-  head?: string;
-  sep?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}
-
-/**
- * The toolbar's "•••": Enable Selection shows the first column; then Select
- * All (the loaded commits, or the ones found while searching), Deselect All,
- * Invert Selection and Cancel Selection, which hides the column and unticks.
- */
+/** The toolbar's "•••" (gitGraphSelectionEntries); Select All takes the loaded commits, or the ones found while searching. */
 export function gitGraphSelectionMenuItems(project: GgProject, state: GgState, body: GgBody): GgMenuItem[] {
-  if (!state.selecting) {
-    return [{ label: 'Enable Selection', icon: FICONS.select(14), onClick: () => gitGraphSetSelecting(project, state, body, true) }];
-  }
-  const count = gitGraphCheckedCount(state);
-  const visible = pageDeps.gitGraphSelectAllHashes(state);
-  return [
-    { head: `${count} selected` },
-    { label: 'Select All', onClick: () => { for (const hash of visible) state.checkedHashes.add(hash); gitGraphRefreshChecks(project, state, body); } },
-    { label: 'Deselect All', disabled: !count, onClick: () => { state.checkedHashes.clear(); gitGraphRefreshChecks(project, state, body); } },
-    {
-      label: 'Invert Selection',
-      onClick: () => {
-        const was = new Set(state.checkedHashes);
-        state.checkedHashes = new Set(visible.filter(hash => !was.has(hash)));
-        gitGraphRefreshChecks(project, state, body);
-      },
-    },
-    { sep: true },
-    { label: 'Cancel Selection', onClick: () => gitGraphSetSelecting(project, state, body, false) },
-  ];
+  const count = state.selecting ? gitGraphCheckedCount(state) : 0;
+  const visible = state.selecting ? pageDeps.gitGraphSelectAllHashes(state) : [];
+  const ticked = (hashes: () => void) => () => { hashes(); gitGraphRefreshChecks(project, state, body); };
+  return gitGraphSelectionEntries(state.selecting, {
+    count,
+    enable: () => gitGraphSetSelecting(project, state, body, true),
+    selectAll: ticked(() => { for (const hash of visible) state.checkedHashes.add(hash); }),
+    deselectAll: ticked(() => state.checkedHashes.clear()),
+    invert: ticked(() => {
+      const was = new Set(state.checkedHashes);
+      state.checkedHashes = new Set(visible.filter(hash => !was.has(hash)));
+    }),
+    cancel: () => gitGraphSetSelecting(project, state, body, false),
+  });
 }
 
 /** Show or hide the first column; hiding it unticks every commit. */
@@ -749,15 +420,6 @@ export function gitGraphSetSelecting(project: GgProject, state: GgState, body: G
   if (!on) state.checkedHashes.clear();
   // The table's gg-no-select (GitGraphTableWrap) and the ticked count (GitGraphSelectedCount) redraw with the checks.
   gitGraphRefreshChecks(project, state, body);
-}
-
-export function gitGraphInSelectCell(target: Element | null | undefined): boolean {
-  return !!(target && typeof target.closest === 'function' && target.closest('.gg-cell-select'));
-}
-
-/** The ticked commits that are still loaded. */
-export function gitGraphCheckedCount(state: GgState): number {
-  return pageDeps.gitGraphCompareOrder(state.rows, state.checkedHashes || []).length;
 }
 
 /** The toolbar's Compare buttons (the compare module's), redrawn with the ticks; their clicks are heard by the slot. */
@@ -816,5 +478,5 @@ export function gitGraphShowTooltip(el: HTMLElement, state: GgState): void {
   const hash = el.dataset.ggHash;
   const row = state.rows.find(r => r.hash === hash);
   if (!row) return;
-  el.title = row.isHead ? 'HEAD — the currently checked-out commit' : (row.subject || '');
+  el.title = gitGraphTooltipText(row);
 }

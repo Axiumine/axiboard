@@ -197,13 +197,13 @@ test('several repositories have a section each, with All and None, and the choic
   expect(sections[0]?.getAttribute('style')).toContain('--repo-color');
   expect(sections[1]?.getAttribute('style') ?? '').not.toContain('--repo-color');
   fireEvent.click(first(nth(sections, 1), '[data-section-act="all"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: 'all' }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: API.path, next: 'all' }]);
   fireEvent.click(first(nth(sections, 0), '[data-section-act="none"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: SHOP.path, next: [] }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: SHOP.path, next: [] }]);
   fireEvent.click(first(menu(body), '[data-act="invert"]'));
-  expect(must(mocks.commit.mock.lastCall)[4]).toHaveLength(2);
+  expect(must(mocks.commit.mock.lastCall)[2]).toHaveLength(2);
   fireEvent.click(first(menu(body), 'input[data-repo="/work/api"][data-name="api-main"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: [] }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: API.path, next: [] }]);
   fireEvent.click(first(body, '#gg-show-remote'));
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledWith(project, state, API.path, { showRemoteBranches: true });
   expect(pageDeps.gitGraphPatchRepoConfigFor).not.toHaveBeenCalledWith(project, state, SHOP.path, expect.anything());
@@ -244,24 +244,24 @@ test('a draw of the tab while the dropdown is open opens it again under its butt
 test('a fetch or a pull shows its progress, reads the repository again on success, only that repository with several, and keeps a failure', async () => {
   const state = stateOf({ remotes: [{ name: 'origin' }] });
   const body = document.createElement('div');
-  gitGraphRunNetworkAction(project, state, body, 'fetchAllRemotes', {});
+  gitGraphRunNetworkAction(project, state, body, { actionId: 'fetchAllRemotes', params: {} });
   expect(state.progress).toEqual({ actionId: 'fetchAllRemotes', text: 'Running fetchAllRemotes…', folderPath: SHOP.path });
   await act(async () => { await Promise.resolve(); });
   expect(state.progress).toBeNull();
   expect(mocks.load).toHaveBeenCalledWith(project, state, body, { reset: true });
   const multi = multiState();
-  gitGraphRunNetworkAction(project, multi, body, 'pullCurrentBranch', {}, API.path);
+  gitGraphRunNetworkAction(project, multi, body, { actionId: 'pullCurrentBranch', params: {}, repoPath: API.path });
   await act(async () => { await Promise.resolve(); });
-  expect(mocks.reload).toHaveBeenCalledWith(project, multi, body, API.path, { keepScroll: true });
+  expect(mocks.reload).toHaveBeenCalledWith(expect.objectContaining({ project, state: multi, body }), API.path, { keepScroll: true });
   mocks.api.mockResolvedValueOnce({ ok: false, error: 'rejected' });
-  gitGraphRunNetworkAction(project, state, body, 'fetchAllRemotes', {});
+  gitGraphRunNetworkAction(project, state, body, { actionId: 'fetchAllRemotes', params: {} });
   await act(async () => { await Promise.resolve(); });
   expect(state.error).toBe('rejected');
   mocks.api.mockResolvedValueOnce(null);
-  gitGraphRunNetworkAction(project, state, body, 'pullCurrentBranch', {});
+  gitGraphRunNetworkAction(project, state, body, { actionId: 'pullCurrentBranch', params: {} });
   await act(async () => { await Promise.resolve(); });
   expect(state.error).toBe('pullCurrentBranch failed.');
-  gitGraphRunNetworkAction(project, stateOf({ repositories: [] }), body, 'fetchAllRemotes', {});
+  gitGraphRunNetworkAction(project, stateOf({ repositories: [] }), body, { actionId: 'fetchAllRemotes', params: {} });
   expect(mocks.api).toHaveBeenCalledTimes(4);
 });
 
@@ -317,7 +317,7 @@ test('a head chip without an upstream has no Pull, a state with no repositories 
   const state = stateOf({ repositories: undefined, remotes: [], showRemoteBranches: true, refs: { heads: [{ name: 'main' }], remotes: undefined }, repoConfig: { perRemoteVisibility: {} } });
   expect(gitGraphBranchesSections(project, stateOf({ showRemoteBranches: true, refs: { heads: [], remotes: undefined }, repoConfig: { perRemoteVisibility: {} } }), 'branches', 1)[0]?.names).toEqual([]);
   const bare = document.createElement('div');
-  gitGraphRunNetworkAction(project, state, bare, 'fetchAllRemotes', {});
+  gitGraphRunNetworkAction(project, state, bare, { actionId: 'fetchAllRemotes', params: {} });
   gitGraphCancelProgress(project, stateOf({ repositories: undefined, progress: { actionId: 'a' } }));
   expect(mocks.api).not.toHaveBeenCalled();
   const { body } = bar(stateOf());

@@ -12,6 +12,8 @@
 // checksums file, and lets that binary install itself where CBM's own
 // installer puts it (`install --skip-config`): the new binary moves running
 // processes over and swaps the file safely, and writes no agent configuration.
+// It does add that folder to the PATH of the user's shell (its startup file; on
+// Windows, the user's PATH), as CBM's own installer does: no option leaves that out.
 // CBM_VERSION is checked before every release, like HC_VERSION and GH_VERSION.
 
 import childProcess from 'node:child_process';
@@ -276,13 +278,16 @@ function createCbmLocate(options: Omit<Parameters<typeof createKeptLocate>[0], '
 const OS_NAMES: Record<string, string> = { darwin: 'darwin', linux: 'linux', win32: 'windows' };
 const ARCH_NAMES: Record<string, string> = { x64: 'amd64', arm64: 'arm64' };
 
-/** The release asset for a platform: codebase-memory-mcp-darwin-arm64.tar.gz, …-windows-amd64.zip. Null when CBM ships none. */
+/** The release asset for a platform: codebase-memory-mcp-darwin-arm64.tar.gz, …-linux-amd64-portable.tar.gz, …-windows-amd64.zip. Null when CBM ships none. */
 function assetFor(platform: string = process.platform, arch: string = process.arch) {
   const osName = OS_NAMES[platform];
   const archName = ARCH_NAMES[arch];
   if (!osName || !archName) return null;
   const ext = platform === 'win32' ? 'zip' : 'tar.gz';
-  return { name: `codebase-memory-mcp-${osName}-${archName}.${ext}`, exe: exeName(platform) };
+  // CBM's plain Linux build needs the glibc of the newest systems (2.43 for 0.13.0 on x64); the portable
+  // one is linked statically, and is the one CBM's own install.sh takes.
+  const build = platform === 'linux' ? '-portable' : '';
+  return { name: `codebase-memory-mcp-${osName}-${archName}${build}.${ext}`, exe: exeName(platform) };
 }
 
 /** The SHA-256 the checksums file gives `asset`, or null. */
@@ -330,6 +335,12 @@ function tarCommand(platform: string = process.platform) {
   return 'tar';
 }
 
+/** CBM's installer refuses a folder that its group or anyone can write to, as a umask of 002 makes them. */
+function dropSharedWrite(dir: string) {
+  const { mode } = fs.statSync(dir);
+  if (mode & 0o022) fs.chmodSync(dir, mode & 0o7755);
+}
+
 /** The release asset of this platform; throws when CBM ships none. */
 function neededAsset(platform: string, arch: string) {
   const asset = assetFor(platform, arch);
@@ -357,6 +368,7 @@ async function unpackedBinary(tmp: string, asset: { name: string; exe: string },
   const unpacked = path.join(tmp, 'x');
   fs.mkdirSync(unpacked);
   await runFile(tarCommand(platform), ['-xf', file, '-C', unpacked]);
+  dropSharedWrite(unpacked);
   const candidate = path.join(unpacked, asset.exe);
   const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
   if (!stat || !stat.isFile()) throw new Error(`codebase-memory-mcp ${version}: the archive has no ${asset.exe}`);
@@ -374,6 +386,7 @@ async function unpackedBinary(tmp: string, asset: { name: string; exe: string },
 /** Lets the binary install itself into `installDir`; resolves to where it is then. */
 async function installInto(candidate: string, installDir: string, exe: string, runFile: RunFile): Promise<string> {
   fs.mkdirSync(installDir, { recursive: true });
+  dropSharedWrite(installDir);
   await runFile(candidate, ['install', '-y', '--force', `--dir=${installDir}`, '--skip-config']);
   const dest = path.join(installDir, exe);
   if (!fs.existsSync(dest)) throw new Error(`codebase-memory-mcp did not install into ${installDir}`);

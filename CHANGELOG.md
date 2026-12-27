@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Node Knowledge: the download of codebase-memory-mcp works on Linux systems with a glibc older than 2.43 (it takes the statically linked build), and where new folders can be written by their group (umask 002). Its installer also adds its folder to your `PATH`, as CBM's own installer does.
 - Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
 - Axiboard Mobile and Axiboard Remote say when a repository has no view of GitLab because the computer has no GitLab CLI (`glab`).
 - New project: a creation that fails without saying why now shows “Could not create the project.” in the dialog, instead of closing it as if the project had been made.

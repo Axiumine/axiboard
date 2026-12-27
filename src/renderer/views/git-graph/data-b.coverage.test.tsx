@@ -258,7 +258,7 @@ test('Load More of several repositories asks only the ones the merge needs; with
   const { project, state, body } = multiTab({ multiLists: [], multiHeld: {}, loadMore: undefined });
   state.slices = new Map([[SHOP.path, sliceOf(SHOP.path, { tag: 'r0', rawCommits: [commit('a')] })], [API.path, sliceOf(API.path, { tag: 'r1', rawCommits: [commit('x')] })]]);
   const slices = [...state.slices.values()];
-  await gitGraphLoadMoreMulti(project, state, body, slices, state.request);
+  await gitGraphLoadMoreMulti({ project, state, body }, slices, state.request);
   expect(state.hasMore).toBe(false);
   expect(mocks.paint).toHaveBeenLastCalledWith(project, state, body, { preserveScroll: true });
   Object.assign(state, { multiLists: [{ tag: 'r0', hashes: ['a'], hasMore: true }] });
@@ -272,15 +272,15 @@ test('Load More of several repositories asks only the ones the merge needs; with
 test('one repository of the History read again keeps the others; a state with no such slice reads the graph', async () => {
   const { project, state, body } = multiTab({ stale: true });
   setApi();
-  await gitGraphReloadSlice(project, state, body, '/work/unknown', { keepScroll: true });
+  await gitGraphReloadSlice({ project, state, body }, '/work/unknown', { keepScroll: true });
   expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
   await gitGraphLoadMultiGraph(project, state, body);
   showing(project);
   calls.length = 0;
-  await gitGraphReloadSlice(project, state, body, SHOP.path, { keepScroll: true });
+  await gitGraphReloadSlice({ project, state, body }, SHOP.path, { keepScroll: true });
   expect(calls.filter(call => call[0] === 'getProjectGitGraph').map(call => call[2])).toEqual([SHOP.path]);
   expect(state.stale).toBe(false);
-  await gitGraphReloadSlice(project, state, body, API.path);
+  await gitGraphReloadSlice({ project, state, body }, API.path);
   expect(calls.filter(call => call[0] === 'getProjectGitGraph').map(call => call[2])).toEqual([SHOP.path, API.path]);
 });
 
@@ -289,15 +289,15 @@ test('a repository read again whose answer is stale, or whose tab left the page,
   await gitGraphLoadMultiGraph(project, state, body);
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
   setApi({ getProjectGitGraph: () => new Promise((resolve) => { gate.release = resolve; }) });
-  const first = gitGraphReloadSlice(project, state, body, API.path);
+  const first = gitGraphReloadSlice({ project, state, body }, API.path);
   setApi();
-  await gitGraphReloadSlice(project, state, body, API.path);
+  await gitGraphReloadSlice({ project, state, body }, API.path);
   gate.release({ ok: true, commits: [commit('late')] });
   await first;
   expect(state.slices.get(API.path)?.rawCommits.map(c => c.hash)).not.toContain('late');
   const painted = mocks.paint.mock.calls.length;
   body.remove();
-  await gitGraphReloadSlice(project, state, body, API.path);
+  await gitGraphReloadSlice({ project, state, body }, API.path);
   expect(mocks.paint.mock.calls).toHaveLength(painted);
 });
 

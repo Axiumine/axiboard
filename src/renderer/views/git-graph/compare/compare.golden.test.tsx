@@ -237,7 +237,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
   t('table-and-title', (m) => {
     const steps = compare.gitGraphCompareSteps(SPEC3.hashes);
     const matrix = compare.gitGraphCompareMatrix(STEP_FILES);
-    const table = (display: unknown, selected: unknown, spec: unknown = SPEC3, mat: unknown = matrix) => normHtml(markupOf('gitGraphCompareTableHtml', spec, steps, mat, selected, display));
+    const table = (display: unknown, selected: unknown, spec: unknown = SPEC3, mat: unknown = matrix) => normHtml(markupOf('gitGraphCompareTableHtml', spec, { steps, matrix: mat }, selected, display));
     const out = {
       tree: table({}, 'src/cart/cart.ts'),
       treeSelectedNone: table(undefined, null),
@@ -245,7 +245,7 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       treeFoldedDeep: table({ fileView: 'tree', collapsed: new Set(['src/cart']) }, 'README.md'),
       list: table({ fileView: 'list' }, 'README.md'),
       noLabels: table({ fileView: 'list' }, null, { hashes: ['a1', 'b2', 'c3'], subjects: [] }),
-      empty: normHtml(markupOf('gitGraphCompareTableHtml', SPEC3, steps, [], null, {})),
+      empty: normHtml(markupOf('gitGraphCompareTableHtml', SPEC3, { steps, matrix: [] }, null, {})),
       title: normHtml(markupOf('gitGraphCompareTitleHtml', SPEC3)),
       titleNoSubjects: normHtml(markupOf('gitGraphCompareTitleHtml', { hashes: ['a1', 'b2'], labels: ['A', 'B'] })),
       titleEmpty: html.gitGraphCompareTitleHtml({}),
@@ -291,21 +291,21 @@ const { bindPageDeps, pageLacking } = require('../../../../../testing/page-deps.
       getGitGraphFileAtRevision: { ok: true, content: 'old\n' },
     });
     const spec = { projectId: 'p', repoPath: '/repo' };
-    out.renamed = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
-    out.sameName = await m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', 'c.txt');
-    out.noOld = await m.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', null);
+    out.renamed = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: 'b2', path: 'b.txt', oldPath: 'a.txt' });
+    out.sameName = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: null, path: 'c.txt', oldPath: 'c.txt' });
+    out.noOld = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: null, path: 'c.txt', oldPath: null });
     installApi({
       getGitGraphFileDiffBetween: { ok: false, error: 'bad diff' },
       getGitGraphFileAtRevision: { ok: true, content: 'old\n' },
     });
-    out.diffFails = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
+    out.diffFails = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: 'b2', path: 'b.txt', oldPath: 'a.txt' });
     installApi({
       getGitGraphFileDiffBetween: { ok: true, newContent: 'n' },
       getGitGraphFileAtRevision: { ok: false },
     });
-    out.oldFails = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
+    out.oldFails = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: 'b2', path: 'b.txt', oldPath: 'a.txt' });
     installApi({ getGitGraphFileDiffBetween: { ok: true }, getGitGraphFileAtRevision: { ok: true } });
-    out.oldEmpty = await m.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
+    out.oldEmpty = await m.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: 'b2', path: 'b.txt', oldPath: 'a.txt' });
     out.calls = calls;
     return out;
   });

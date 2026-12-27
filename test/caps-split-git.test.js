@@ -4,7 +4,7 @@
 // changes turned off asks git for neither. Git is a stand-in: no repository is needed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { setupService } = require('../testing/git-graph-service-rig');
+const { setupService } = require('./helpers/git-graph-service-rig');
 const srcPaths = require('../testing/paths');
 
 const service = require(srcPaths.file('git-graph-service'));

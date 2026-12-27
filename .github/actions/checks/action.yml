@@ -35,6 +35,9 @@ runs:
     - name: ESLint, zero findings outside eslint-suppressions.json
       shell: bash
       run: npm run lint
+    - name: Formatted as Prettier writes it (.prettierrc.json, .prettierignore)
+      shell: bash
+      run: npm run format:check
     - name: Knip, ratcheted (.knip-baseline.json)
       shell: bash
       run: npm run knip

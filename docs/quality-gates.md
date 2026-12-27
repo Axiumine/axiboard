@@ -14,6 +14,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 |---|---|---|---|
 | pre-commit | secrets in the staged files | secretlint | zero findings |
 | pre-commit | lint of the staged files | ESLint (`eslint.config.mjs`) | zero findings outside `eslint-suppressions.json` |
+| pre-commit | format of the staged files, `companion/`'s too | `prettier --check` (`.prettierrc.json`, `.prettierignore`) | every file as Prettier writes it |
 | pre-commit | licence header of the staged files | `scripts/hooks.ts` | every first-party file |
 | pre-commit | file, function, class, params, nesting caps | `scripts/check-code-caps.ts` | every staged file within the caps, no exceptions |
 | pre-commit | shell scripts and workflows, when staged and installed | shellcheck, actionlint | zero findings |
@@ -23,6 +24,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
 | pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
+| pre-push | format of the whole tree, `companion/`'s too | `npm run format:check` (`npm run format` writes it) | every file as Prettier writes it |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
@@ -112,7 +114,7 @@ A failure on a file the change did not touch is a test that reaches some code on
 | Tool | Why not |
 |---|---|
 | Node 26 and Yarn 4 with Corepack | The app runs on the Node 24 of Electron 43, and the database tests run under Electron as Node: the tooling stays on the same Node (`engines`, `.nvmrc`). Node 25 and later no longer ship Corepack, and Yarn would change the lockfile, CI, Dependabot and the docs for nothing two people need. |
-| Biome (format) | The code was never formatted by a tool: Biome would rewrite about 1,300 files in one commit, through every open branch. A formatter is a team decision to take on its own. |
+| Biome (format) | Prettier formats the code (above): the app already carries it. |
 | Biome (lint), `noExcessiveCognitiveComplexity` | ESLint already gates the same ground with type information; `sonarjs/cognitive-complexity` is the cognitive-complexity signal. Two linters report the same line twice. |
 | FTA | A fourth complexity signal next to `complexity` (10), `sonarjs/cognitive-complexity` and the code caps, with no baseline: it would fail on today's code or need a cap set to today's worst file. |
 | `noPropertyAccessFromIndexSignature` | Style only (`obj['x']` instead of `obj.x`), 5,090 edits, and it finds no bug that `noUncheckedIndexedAccess` does not. |

@@ -5190,9 +5190,6 @@
     }
   },
   "src/renderer/views/knowledge/KnowledgeTab.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 2
     },
@@ -5303,7 +5300,7 @@
   },
   "src/renderer/views/knowledge/gate.tsx": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 2
@@ -5317,9 +5314,6 @@
       "count": 2
     },
     "complexity": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
@@ -5337,9 +5331,6 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "security/detect-non-literal-regexp": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
@@ -5410,9 +5401,6 @@
   },
   "src/renderer/views/knowledge/search.tsx": {
     "complexity": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {

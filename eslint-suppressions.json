@@ -6377,9 +6377,6 @@
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
     }
   },
   "src/renderer/views/pull-requests/detail.tsx": {
@@ -6426,9 +6423,6 @@
   },
   "src/renderer/views/pull-requests/list-flows.golden.test.tsx": {
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
       "count": 1
     },
     "@typescript-eslint/require-await": {

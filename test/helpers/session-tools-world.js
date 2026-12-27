@@ -250,6 +250,25 @@ printf '%s\\0' "$@"
       if (typeof result === 'number') return result;
       return result.isError ? { error: result.content[0].text } : JSON.parse(result.content[0].text);
     },
+    /**
+     * Gives the tools server its port, which the app keeps from one start to the next. A port that the system gave
+     * to the app could go to another test while the app is down: the app would then move, and clear every token
+     * hash. So it is below the ports the system gives to whoever asks for any one (from 32768 on Linux, from 49152
+     * on macOS), and the process id keeps apart the worlds that run side by side.
+     */
+    async takePort() {
+      for (let step = 0; step < 20; step += 1) {
+        const port = 10_000 + ((process.pid + step * 1_009) % 20_000);
+        const server = net.createServer();
+        server.listen(port, '127.0.0.1');
+        if (await once(server, 'listening').then(() => true, () => false)) {
+          await once(server.close(), 'close');
+          db.setSetting('agentSessions:port', port);
+          return;
+        }
+      }
+      throw new Error('no port is free for the tools server');
+    },
     async close() {
       for (const app of [...running]) await app.crash();
       bridge.shutdownAll();
@@ -285,6 +304,7 @@ function inApp(name, scenario, { limit = 45_000 } = {}) {
         (async () => {
           const world = createWorld(${JSON.stringify(DESKTOP)}, ${JSON.stringify(base)}, ${JSON.stringify(fakeCoreCode)});
           try {
+            await world.takePort();
             await (${scenario})(world);
           } finally { await world.close(); }
         })().then(() => require('node:fs').writeSync(1, 'finished'), (err) => {

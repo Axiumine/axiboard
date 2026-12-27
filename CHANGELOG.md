@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Settings › Application › Message Count in Sidebar (on): turn it off to hide the number of messages on the rows of the sidebar's sessions.
+- Sessions can detach folders from a project (`detach_project_folder`): up to 50 paths, or every attached folder that is gone from disk, after one yes of yours. Nothing on disk is deleted.
 
 ### Changed
 

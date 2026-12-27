@@ -176,7 +176,7 @@ inApp('what a CLI got works again when the app is back on the same port, and not
     app = await world.start({ engine: 'hc' });
     assert.equal(app.server.url(), url);
     for (const cli of clis) {
-      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 32);
+      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 33);
       assert.equal((await world.use(cli, 'list_projects')).length, 1);
     }
   }

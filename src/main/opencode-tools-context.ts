@@ -135,7 +135,7 @@ export function realOrNull(ctx: ToolsContext, folder: string): string | null {
 export const folderOf = (ctx: ToolsContext, session: ToolsSession): string => realOrNull(ctx, session.projectPath) ?? session.projectPath;
 
 export const isOpen = (session: ToolsSession | null | undefined): session is ToolsSession => !!session && !session.exited && session.runtime === 'opencode';
-export const currentId = (session: ToolsSession, key: string): string => session.realSessionId || key;
+const currentId = (session: ToolsSession, key: string): string => session.realSessionId || key;
 
 export function liveSessions(ctx: ToolsContext): LiveSession[] {
   return [...new Set(ctx.sessions.values())].filter((session): session is LiveSession => isOpen(session) && !!session.opencode);

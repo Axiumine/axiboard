@@ -22,7 +22,7 @@ export const PLAN_FILE = 'plan.md';
 // the files they were kept in before, moved once by plan-migration.ts; a phone
 // still names them. memory.md is the agent's to create when it first needs it.
 // note.md is the user's own notes pad (the Note button), made when first opened.
-export const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'note.md'];
+const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'note.md'];
 
 export const hasNote = (root: string): boolean => isWritten(readTextOrEmpty(path.join(root, NOTE_FILE)));
 

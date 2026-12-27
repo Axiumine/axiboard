@@ -37,7 +37,7 @@ function hasGitEntry(dir: string): boolean {
 }
 
 /** Whether the project folder is a Git repository of its own. */
-export function projectRootIsRepo(project: ProjectRow | null | undefined): boolean {
+function projectRootIsRepo(project: ProjectRow | null | undefined): boolean {
   const root: unknown = project?.root;
   return typeof root === 'string' && path.isAbsolute(root) && hasGitEntry(root);
 }

@@ -19,7 +19,7 @@ function numeric(v: unknown): number {
 
 export const validId = (v: unknown): number | null => { const n = numeric(v); return Number.isSafeInteger(n) && n > 0 ? n : null; };
 export const validInt = (v: unknown, min: number, max: number): number | null => { const n = numeric(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
-export const isWorkflowFile = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v);
+const isWorkflowFile = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v);
 export const isWorkflowPath = (v: unknown): v is string => typeof v === 'string' && /^\.github\/workflows\/[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v);
 export const isSha = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 

@@ -6,8 +6,8 @@ import { narrowed } from '../common/narrow';
 import { fieldsOf, isList, messageOf, present } from '../common/unknown-values';
 
 const CF_API = 'https://api.cloudflare.com/client/v4';
-export const TUNNEL_EDIT = 'Account › Cloudflare Tunnel › Edit';
-export const DNS_EDIT = 'Zone › DNS › Edit';
+const TUNNEL_EDIT = 'Account › Cloudflare Tunnel › Edit';
+const DNS_EDIT = 'Zone › DNS › Edit';
 
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string | undefined }) => Promise<{ status: number; json(): Promise<unknown> }>;
 

@@ -119,7 +119,7 @@ const CHECKOUTS: Partial<Record<string, (context: RepositoryContext, spec: Creat
 
 /** How `spec.mode` checks out, or null when it is no way to. */
 function checkoutOf(mode: unknown) {
-  return typeof mode === 'string' && CREATE_MODES.has(mode) ? CHECKOUTS[mode] ?? null : null;
+  return typeof mode === 'string' && CREATE_MODES.has(mode) ? CHECKOUTS[mode] : null;
 }
 
 function targetOf(context: RepositoryContext, spec: CreateWorktreeSpec, template: string, ref: string): string {

@@ -20,7 +20,6 @@ export interface NewSessionSignals {
   hasSnapshots: boolean;
 }
 
-const SLUG = /"slug"\s*:\s*"([^"]+)"/;
 const SLUGS = /"slug"\s*:\s*"([^"]+)"/g;
 
 const noSignals = (): NewSessionSignals => ({ forkedFrom: null, planContent: false, slug: null, parentSessionId: null, hasSnapshots: false });
@@ -73,8 +72,7 @@ function readOldSessionTail(filePath: string): { hasExitPlanMode: boolean; slug:
     const tail = buf.toString('utf8');
     const hasExitPlanMode = tail.includes('ExitPlanMode');
     // Extract slug from tail (last occurrence)
-    const last = tail.match(SLUGS)?.at(-1);
-    const slug = last === undefined ? null : SLUG.exec(last)?.[1] ?? null;
+    const slug = [...tail.matchAll(SLUGS)].at(-1)?.[1] ?? null;
     return { hasExitPlanMode, slug };
   } catch {
     return { hasExitPlanMode: false, slug: null };

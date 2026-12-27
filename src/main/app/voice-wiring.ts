@@ -254,7 +254,7 @@ function answeringOf(deps: VoiceDeps, state: VoiceState, { board, commands, thin
   return { spoken, immediate };
 }
 
-/** What is heard goes where what is typed goes. */
+/** What is said goes the same way as what is typed. */
 function hearOut(listening: Listening, immediate: Immediate, thinking: VoiceModel['thinking']): void {
   listening.onCommand(({ text, startedAt, by }) => {
     void immediate.said(text, startedAt, by);

@@ -147,13 +147,13 @@ function namesOf(folderPath: string): string | null {
   return null;
 }
 
-function stateOf(own: boolean | undefined, name: string | null): string {
+function stateOf(own: boolean | undefined, name: string | null | undefined): string {
   if (own) return 'own';
   return name ? 'in' : 'unknown';
 }
 
 /** The repositories found, each with the graph its code is in as far as the folders say. */
-function moduleEntries(folderPath: string, found: ModuleHit[], name: string | null): ModuleEntry[] {
+function moduleEntries(folderPath: string, found: ModuleHit[], name: string | null | undefined): ModuleEntry[] {
   const known = allKnowledgeFolders();
   const knownByReal = new Map<string, FolderEntry>([...known.values()].map(e => [realOrResolved(e.path), e]));
   const real = realOrResolved(folderPath);
@@ -179,7 +179,7 @@ function noteScope(asked: ModuleEntry[], scope: CoverageScope): void {
   }
 }
 
-async function markGaps(asked: ModuleEntry[], name: string | null): Promise<void> {
+async function markGaps(asked: ModuleEntry[], name: string | null | undefined): Promise<void> {
   for (let i = 0; i < asked.length; i += SCOPES_MAX) {
     const chunk = asked.slice(i, i + SCOPES_MAX);
     let answer: CoverageAnswer | null | undefined;
@@ -204,7 +204,7 @@ export async function modules(projectId: string, folderPath: string): Promise<Mo
   requireFolder(projectId, folderPath);
   const { modules: found, limited } = await findModules(folderPath);
   const settings = settingsFor(projectId);
-  const name = settings.indexed[folderPath] ? settings.names[folderPath] as string : null;
+  const name = settings.indexed[folderPath] ? settings.names[folderPath] : null;
   const list = moduleEntries(folderPath, found, name);
   await markGaps(list.filter(m => m.state === 'in'), name);
   const result: ModulesResult = { ok: true, folder: folderPath, modules: list, limited, at: deps.now() };

@@ -238,7 +238,7 @@ export interface ModuleEntry {
   attached: boolean;
   state: string;
   gaps: number;
-  graph: string | null;
+  graph: string | null | undefined;
 }
 
 export interface ModulesResult {

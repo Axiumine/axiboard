@@ -37,3 +37,15 @@ test('a graph of the app\'s own folder that CBM does not delete is left for anot
   assert.deepEqual(warned, [['[knowledge] sweep of the app\'s graphs', 'busy']]);
   assert.equal(db.getSetting('knowledge-app-graphs-swept'), null);
 });
+
+test('a part of the context handed as nothing takes the module\'s own', () => {
+  setup({ over: { emit: null } });
+  const { deps } = require(require('../testing/paths').file('knowledge-state'));
+  assert.equal(typeof deps.emit, 'function');
+});
+
+test('an option of the CBM client handed as undefined takes its default', () => {
+  const { createSession } = require(require('../testing/paths').file('cbm-client-session'));
+  const { settings } = createSession({ locate: () => null, callTimeoutMs: undefined });
+  assert.equal(settings.callTimeoutMs, 60_000);
+});

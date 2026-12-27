@@ -87,12 +87,13 @@ function innerGraphs(listed: CbmProject[]): Map<string, InnerGraph[]> {
   for (const graph of listed) {
     const { root_path: rootPath, name: given } = fieldsIn(graph);
     const name = cleanName(given);
-    const root = typeof rootPath === 'string' ? realOrResolved(rootPath) : null;
+    if (typeof rootPath !== 'string') continue;
+    const root = realOrResolved(rootPath);
     if (!root || !name || knownReal.has(root)) continue;
     const owner = ownerOf(root, known);
     if (!owner) continue;
     const list = out.get(owner.path) || [];
-    list.push({ name, path: rootPath as string, rel: path.relative(owner.real, root).split(path.sep).join('/') });
+    list.push({ name, path: rootPath, rel: path.relative(owner.real, root).split(path.sep).join('/') });
     out.set(owner.path, list);
   }
   return out;

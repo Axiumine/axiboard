@@ -26,14 +26,14 @@ export function send(session: Session, proc: CbmProcess, message: Record<string,
 /** The message of a line, or null for one that holds none. */
 function messageIn(line: string): RpcMessage | null {
   if (!line.trim()) return null;
-  let parsed: unknown;
+  let parsed: RpcMessage | null;
   try {
-    parsed = JSON.parse(line);
+    parsed = JSON.parse(line) as RpcMessage | null;
   } catch {
     return null;
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
-  return parsed as RpcMessage;
+  return parsed;
 }
 
 function handleAnswer(session: Session, msg: RpcMessage): void {

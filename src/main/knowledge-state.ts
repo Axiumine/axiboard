@@ -25,7 +25,7 @@ export interface Deps {
 }
 
 /** Filled by init(), before anything else is called. */
-export const deps = {} as Deps;
+export let deps: Deps;
 
 interface Memory {
   /** folderPath → { projectId, name, state, mode, startedAt, finishedAt, error, kind, again } */
@@ -73,7 +73,7 @@ export const memory: Memory = {
 
 /** Start again with what init() is handed: the timers that wait and what was remembered go. */
 export function resetState(next: Deps): void {
-  Object.assign(deps, next);
+  deps = next;
   memory.jobs.clear();
   memory.reconciling = Promise.resolve();
   memory.moduleCache.clear();

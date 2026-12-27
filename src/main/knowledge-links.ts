@@ -48,8 +48,8 @@ async function linkNow(projectId: string): Promise<LinkResult> {
   const settings = settingsFor(projectId);
   const folders = linkableFolders(projectId);
   if (folders.length < 2) return { ok: true, linked: 0 };
-  const listed = new Set((await listProjects()).map(p => p.name));
-  const indexed = folders.filter(p => listed.has(settings.names[p] as string));
+  const listed = new Set<string | undefined>((await listProjects()).map(p => p.name));
+  const indexed = folders.filter(p => listed.has(settings.names[p]));
   if (indexed.length < 2) return { ok: true, linked: 0 };
   const { linked, errors } = await linkEach(settings.names, indexed);
   const before = JSON.stringify(linkErrors(projectId));

@@ -39,7 +39,7 @@ export function assignedNames(): { byFolder: Map<string, string>; taken: Set<str
   const taken = new Set<string>();
   for (const project of deps.db.listProjects()) {
     const { names } = settingsFor(project.id);
-    for (const [folder, name] of Object.entries(names as Record<string, string>)) {
+    for (const [folder, name = ''] of Object.entries(names)) { // every folder held has a name
       if (!byFolder.has(folder)) byFolder.set(folder, name);
       taken.add(name);
     }

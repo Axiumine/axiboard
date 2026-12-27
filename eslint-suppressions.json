@@ -1477,7 +1477,7 @@
       "count": 4
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "security/detect-non-literal-regexp": {
       "count": 1
@@ -1486,16 +1486,13 @@
       "count": 4
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/misplaced-loop-counter": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 4
     },
     "sonarjs/super-linear-regex": {
       "count": 3

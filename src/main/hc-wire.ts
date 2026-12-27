@@ -194,7 +194,9 @@ function readLine(wire: Connection): boolean {
 function deliver(wire: Connection, frame: Frame): void {
   const { channel, kind, payload } = frame;
   if (channel === 0 && kind === KIND.DATA) {
-    try { receive(wire, payload.toString('utf8')); } catch {
+    try {
+      receive(wire, payload.toString('utf8'));
+    } catch {
       // A listener that throws on one message must not stop the ones after it.
     }
     return;
@@ -203,7 +205,7 @@ function deliver(wire: Connection, frame: Frame): void {
   // before anyone listens: keep them until a listener takes the channel.
   const listener = wire.listeners.get(channel);
   if (listener) listener(frame);
-  else wire.backlog.set(channel, [...wire.backlog.get(channel) ?? [], frame]);
+  else wire.backlog.set(channel, [...(wire.backlog.get(channel) ?? []), frame]);
 }
 
 /** Reads the next frame of what came; false when none is whole. */
@@ -239,7 +241,9 @@ function finish(wire: Connection, reason: string, onClose: (reason: string) => v
 
 function send(wire: Connection, channel: number, kind: number, payload?: Buffer): void {
   if (wire.closed) return;
-  try { wire.input.write(frameBytes(channel, kind, payload)); } catch {
+  try {
+    wire.input.write(frameBytes(channel, kind, payload));
+  } catch {
     // The end of the connection says it.
   }
 }
@@ -271,7 +275,9 @@ function listen(wire: Connection, channel: number, fn: (frame: Frame) => void): 
 /** The frames a connection sends on a stream. */
 function streamSenders(wire: Connection): Pick<Wire, 'data' | 'credit' | 'resize' | 'closeChannel'> {
   return {
-    data(channel: number, bytes: Buffer): void { send(wire, channel, KIND.DATA, bytes); },
+    data(channel: number, bytes: Buffer): void {
+      send(wire, channel, KIND.DATA, bytes);
+    },
     credit(channel: number, n: number): void {
       const b = Buffer.alloc(4);
       b.writeUInt32LE(n, 0);
@@ -283,7 +289,9 @@ function streamSenders(wire: Connection): Pick<Wire, 'data' | 'credit' | 'resize
       b.writeUInt16LE(rows, 2);
       send(wire, channel, KIND.RESIZE, b);
     },
-    closeChannel(channel: number): void { send(wire, channel, KIND.CLOSE); },
+    closeChannel(channel: number): void {
+      send(wire, channel, KIND.CLOSE);
+    },
   };
 }
 
@@ -291,33 +299,41 @@ function streamSenders(wire: Connection): Pick<Wire, 'data' | 'credit' | 'resize
  * One connection. `input`/`output` are the core's stdin/stdout (a child
  * process by default; tests pass streams). `readError` returns an error safe to show. Emits 'notification' and 'close'.
  */
-export function createWire({ input, output, onClose = () => {}, readError = error => answerError(error, withoutSecrets) }: {
-  input: WireInput;
-  output: WireOutput;
-  onClose?: (reason: string) => void;
-  readError?: (error: unknown) => HcError;
-}): Wire {
-  const wire: Connection = {
-    input, readError, ev: new EventEmitter(), pending: new Map(), listeners: new Map(), backlog: new Map(),
-    ownerless: 0, maybeOwners: new Map(), nextId: 1, framed: false, closed: false, buf: Buffer.alloc(0),
-  };
-  output.on('data', (chunk) => { read(wire, chunk); });
-  output.on('end', () => { finish(wire, 'end', onClose); });
-  output.on('close', () => { finish(wire, 'close', onClose); });
+export function createWire({ input, output, onClose = () => {}, readError = (error) => answerError(error, withoutSecrets) }: { input: WireInput; output: WireOutput; onClose?: (reason: string) => void; readError?: (error: unknown) => HcError }): Wire {
+  const wire: Connection = { input, readError, ev: new EventEmitter(), pending: new Map(), listeners: new Map(), backlog: new Map(), ownerless: 0, maybeOwners: new Map(), nextId: 1, framed: false, closed: false, buf: Buffer.alloc(0) };
+  output.on('data', (chunk) => {
+    read(wire, chunk);
+  });
+  output.on('end', () => {
+    finish(wire, 'end', onClose);
+  });
+  output.on('close', () => {
+    finish(wire, 'close', onClose);
+  });
 
   return {
     ev: wire.ev,
-    get closed() { return wire.closed; },
-    call<T = unknown>(method: string, params: object = {}): Promise<T> { return call<T>(wire, method, params); },
-    hello(): Promise<HelloResult> { return this.call<HelloResult>('hello', { framed: true, generation: GENERATION }); },
-    listen(channel: number, fn: (frame: Frame) => void): void { listen(wire, channel, fn); },
+    get closed() {
+      return wire.closed;
+    },
+    call<T = unknown>(method: string, params: object = {}): Promise<T> {
+      return call<T>(wire, method, params);
+    },
+    hello(): Promise<HelloResult> {
+      return this.call<HelloResult>('hello', { framed: true, generation: GENERATION });
+    },
+    listen(channel: number, fn: (frame: Frame) => void): void {
+      listen(wire, channel, fn);
+    },
     unlisten(channel: number): void {
       wire.listeners.delete(channel);
       wire.backlog.delete(channel);
     },
     ...streamSenders(wire),
     end(): void {
-      try { input.end(); } catch {
+      try {
+        input.end();
+      } catch {
         // It is over either way.
       }
       finish(wire, 'ended', onClose);

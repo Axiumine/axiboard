@@ -243,7 +243,7 @@ function answerOf<T>(plan: StagePlan<T>, result: AgentStageResult): T {
 
 /** The waits before the new tries a result calls for: none for a good one, or for a failure that would come again. */
 function waitsFor(result: AgentStageResult, schema: AnswerSchema<unknown>): readonly number[] {
-  if (!result.ok) return result.errorKind === undefined ? [] : RETRY_WAITS_MS[result.errorKind] ?? [];
+  if (!result.ok) return result.errorKind === undefined ? [] : (RETRY_WAITS_MS[result.errorKind] ?? []);
   return result.structured !== null && !fits(result.structured, schema) ? INVALID_WAITS_MS : [];
 }
 
@@ -255,7 +255,10 @@ function specAgain(spec: AgentStageSpec, { sessionId }: AgentStageResult): Agent
   return again;
 }
 
-const timer = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const timer = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /**
  * A run, and up to two more, after a wait that grows, when it failed for a rate limit or a passing fault of the provider, or one
@@ -311,21 +314,40 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>,
   let stopped = false;
   try {
     const spec: AgentStageSpec = {
-      mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
-      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: Math.min(plan.budgetUsd, hook.budgetUsd ?? Infinity), addDirs: [jobDir],
+      mode: plan.mode,
+      cwd: plan.cwd,
+      prompt: plan.prompt,
+      graph: grant.graph,
+      model: plan.model,
+      effort: plan.effort,
+      provider: plan.provider,
+      jsonSchema: JSON.stringify(plan.schema),
+      maxBudgetUsd: Math.min(plan.budgetUsd, hook.budgetUsd ?? Infinity),
+      addDirs: [jobDir],
       stallMs: rulesOf(deps.settings(job.projectId)).stallMinutes * MINUTE_MS,
-      ...plan.session, ...(plan.sandbox === undefined ? {} : { sandbox: plan.sandbox }), env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
+      ...plan.session,
+      ...(plan.sandbox === undefined ? {} : { sandbox: plan.sandbox }),
+      env: grant.env,
+      launch,
+      timeoutMs: plan.timeoutMs,
+      logFile: path.join(jobDir, ...plan.log.split('/')),
       // A run that is stopped loses its token at once, before its process is gone.
-      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { stopped = true; grant.revoke(); kill(); }) }),
+      ...(onKill === undefined
+        ? {}
+        : {
+            onKill: (kill: () => void) =>
+              onKill(() => {
+                stopped = true;
+                grant.revoke();
+                kill();
+              }),
+          }),
       ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
     };
     const result = await runOrRetry(deps, spec, { projectId: job.projectId, schema: plan.schema, stopped: () => stopped });
     const output = answerOf(plan, result);
     const model = plan.model === '' ? 'default' : plan.model;
-    const run: StageRunInfo = {
-      stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
-      ...notMeasured(result),
-    };
+    const run: StageRunInfo = { stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}), ...notMeasured(result) };
     return { output, costUsd: result.costUsd, sessionId: result.sessionId, run };
   } finally {
     grant.revoke();

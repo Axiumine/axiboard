@@ -102,7 +102,11 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
 }
 
 export function realPath(p: string): string | null {
-  try { return realpathSync(p); } catch { return null; }
+  try {
+    return realpathSync(p);
+  } catch {
+    return null;
+  }
 }
 
 /** Whether `child` is `parent` or inside it. */
@@ -113,11 +117,19 @@ export function isWithin(child: string, parent: string): boolean {
 }
 
 async function walkEntries(dir: string): Promise<Dirent[]> {
-  try { return await fsp.readdir(dir, { withFileTypes: true }); } catch { return []; }
+  try {
+    return await fsp.readdir(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
 }
 
 async function fileSize(file: string): Promise<number> {
-  try { return (await fsp.lstat(file)).size; } catch { return 0; }
+  try {
+    return (await fsp.lstat(file)).size;
+  } catch {
+    return 0;
+  }
 }
 
 /** Where there is no du: add up file sizes, without following links. */
@@ -171,7 +183,7 @@ function groupsOf(dirs: string[], concurrency: number): string[][] {
 
 /** The sizes of several folders, null for one that cannot be measured. */
 export async function duMany(dirs: string[], concurrency = defaultConcurrency()): Promise<Map<string, number | null>> {
-  const sizes = new Map<string, number | null>(dirs.map(dir => [dir, null]));
+  const sizes = new Map<string, number | null>(dirs.map((dir) => [dir, null]));
   if (process.platform === 'win32') {
     const walked = await mapLimit(dirs, concurrency, async (dir): Promise<[string, number]> => [dir, await walkBytes(dir)]);
     for (const [dir, bytes] of walked) sizes.set(dir, bytes);
@@ -237,7 +249,11 @@ function refused(dir: unknown): DiskChildren {
 }
 
 async function readEntries(dir: string): Promise<Dirent[] | null> {
-  try { return await fsp.readdir(dir, { withFileTypes: true }); } catch { return null; }
+  try {
+    return await fsp.readdir(dir, { withFileTypes: true });
+  } catch {
+    return null;
+  }
 }
 
 /** What a file takes on disk, as du counts it (blocks are 512 bytes; Windows has none). */
@@ -246,17 +262,16 @@ async function fileBytes(file: string): Promise<number | null> {
     const stats = await fsp.lstat(file);
     const blocks: number | undefined = process.platform === 'win32' ? undefined : stats.blocks;
     return blocks === undefined ? stats.size : blocks * 512;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 async function entriesOf(real: string, dirents: Dirent[], sizesOf: Sizes): Promise<DiskEntry[]> {
-  const dirs = dirents.filter(entry => entry.isDirectory()).map(entry => join(real, entry.name));
-  const files = dirents.filter(entry => entry.isFile()).map(entry => join(real, entry.name));
+  const dirs = dirents.filter((entry) => entry.isDirectory()).map((entry) => join(real, entry.name));
+  const files = dirents.filter((entry) => entry.isFile()).map((entry) => join(real, entry.name));
   const [sizes, fileSizes] = await Promise.all([sizesOf(dirs), mapLimit(files, FILE_STAT_CONCURRENCY, fileBytes)]);
-  return [
-    ...dirs.map((dir): DiskEntry => ({ path: dir, name: basename(dir), bytes: sizes.get(dir) ?? null, isDir: true })),
-    ...files.map((file, i): DiskEntry => ({ path: file, name: basename(file), bytes: fileSizes.at(i) ?? null, isDir: false })),
-  ];
+  return [...dirs.map((dir): DiskEntry => ({ path: dir, name: basename(dir), bytes: sizes.get(dir) ?? null, isDir: true })), ...files.map((file, i): DiskEntry => ({ path: file, name: basename(file), bytes: fileSizes.at(i) ?? null, isDir: false }))];
 }
 
 function limitOf(asked: unknown): number {
@@ -266,7 +281,7 @@ function limitOf(asked: unknown): number {
 const largestFirst = (a: DiskEntry, b: DiskEntry): number => (b.bytes ?? -1) - (a.bytes ?? -1) || a.name.localeCompare(b.name);
 
 function marked(entry: DiskEntry, known: string[]): DiskEntry {
-  return entry.isDir && known.some(folder => isWithin(folder, entry.path)) ? { ...entry, hasProjects: true } : entry;
+  return entry.isDir && known.some((folder) => isWithin(folder, entry.path)) ? { ...entry, hasProjects: true } : entry;
 }
 
 /** Every entry of a folder, the largest first; null when it cannot be read. */
@@ -278,12 +293,7 @@ async function listChildren(real: string, sizesOf: Sizes): Promise<DiskEntry[] |
 /** The first `limit` entries, and what the rest adds up to. */
 function firstOf(real: string, all: DiskEntry[], limit: number, known: string[]): DiskChildren {
   const rest = all.slice(limit);
-  return {
-    ok: true,
-    path: real,
-    entries: all.slice(0, limit).map(entry => marked(entry, known)),
-    others: { count: rest.length, bytes: rest.reduce((sum, entry) => sum + (entry.bytes ?? 0), 0) },
-  };
+  return { ok: true, path: real, entries: all.slice(0, limit).map((entry) => marked(entry, known)), others: { count: rest.length, bytes: rest.reduce((sum, entry) => sum + (entry.bytes ?? 0), 0) } };
 }
 
 async function inMount(real: string, mounts: ChildrenOptions['mounts']): Promise<boolean> {
@@ -293,7 +303,9 @@ async function inMount(real: string, mounts: ChildrenOptions['mounts']): Promise
       const root = realPath(mount);
       return root !== null && isWithin(real, root);
     });
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /** The real path of `dir` when it is a folder of a project or on a disk, else null. */
@@ -301,7 +313,7 @@ async function openable(dir: unknown, known: string[], mounts: ChildrenOptions['
   if (typeof dir !== 'string' || !isAbsolute(dir)) return null;
   const real = realPath(dir);
   if (real === null) return null;
-  return (known.some(folder => isWithin(real, folder)) || await inMount(real, mounts)) ? real : null;
+  return known.some((folder) => isWithin(real, folder)) || (await inMount(real, mounts)) ? real : null;
 }
 
 /**
@@ -329,7 +341,9 @@ export function createChildren({ folders, mounts, sizesOf, now, maxEntries = CAC
         if (all) remember(real, all);
         return all;
       })
-      .finally(() => { running.delete(real); });
+      .finally(() => {
+        running.delete(real);
+      });
     running.set(real, job);
     return job;
   }
@@ -343,7 +357,12 @@ export function createChildren({ folders, mounts, sizesOf, now, maxEntries = CAC
     return all ? firstOf(real, all, limitOf(limit), known) : refused(real);
   }
 
-  return { children, forget: () => { cache.clear(); } };
+  return {
+    children,
+    forget: () => {
+      cache.clear();
+    },
+  };
 }
 
 // ---- The projects' sizes ----
@@ -361,35 +380,26 @@ export function summarize(projects: DiskProject[], sizes: Map<string, number | n
       const real = realPath(p);
       if (real && !reals.includes(real)) reals.push(real);
     }
-    const tops = reals.filter(real => !reals.some(other => other !== real && isWithin(real, other)));
+    const tops = reals.filter((real) => !reals.some((other) => other !== real && isWithin(real, other)));
     const bytes = tops.reduce((sum, real) => sum + (sizes.get(real) || 0), 0);
     return { project, reals, tops, bytes };
   });
 
   // Each folder once over all projects: to the largest project that has it.
-  const everything = [...new Set(list.flatMap(item => item.reals))];
-  const globalTops = everything.filter(real => !everything.some(other => other !== real && isWithin(real, other)));
-  const ring = new Map(list.map(item => [item.project.id, 0]));
+  const everything = [...new Set(list.flatMap((item) => item.reals))];
+  const globalTops = everything.filter((real) => !everything.some((other) => other !== real && isWithin(real, other)));
+  const ring = new Map(list.map((item) => [item.project.id, 0]));
   for (const top of globalTops) {
-    const owner = list.filter(item => item.reals.includes(top)).sort((a, b) => b.bytes - a.bytes)[0];
+    const owner = list.filter((item) => item.reals.includes(top)).sort((a, b) => b.bytes - a.bytes)[0];
     if (owner) ring.set(owner.project.id, Number(ring.get(owner.project.id)) + (sizes.get(top) || 0));
   }
 
   const result = list.map(({ project, reals, bytes }) => {
     const rootReal = realPath(project.root);
     const folders = reals.map((real) => {
-      const container = reals.find(other => other !== real && isWithin(real, other));
-      const alsoIn = list
-        .filter(other => other.project.id !== project.id && other.reals.some(r => isWithin(real, r)))
-        .map(other => other.project.name);
-      return {
-        path: real,
-        name: basename(real) || real,
-        bytes: sizes.get(real) ?? null,
-        isRoot: real === rootReal,
-        inside: container ? (basename(container) || container) : null,
-        alsoIn,
-      };
+      const container = reals.find((other) => other !== real && isWithin(real, other));
+      const alsoIn = list.filter((other) => other.project.id !== project.id && other.reals.some((r) => isWithin(real, r))).map((other) => other.project.name);
+      return { path: real, name: basename(real) || real, bytes: sizes.get(real) ?? null, isRoot: real === rootReal, inside: container ? basename(container) || container : null, alsoIn };
     });
     return { id: project.id, name: project.name, status: project.status || null, bytes, ringBytes: ring.get(project.id), folders };
   });
@@ -414,7 +424,12 @@ function projectFolders(projects: DiskProject[]): string[] {
 async function measureAll(dirs: string[], measure: Measure, concurrency: number, log: DiskLog | null): Promise<Map<string, number | null>> {
   const sizes = new Map<string, number | null>();
   await mapLimit(dirs, concurrency, async (dir) => {
-    try { sizes.set(dir, await measure(dir)); } catch (err) { log?.warn?.('[disk-usage]', dir, err); sizes.set(dir, null); }
+    try {
+      sizes.set(dir, await measure(dir));
+    } catch (err) {
+      log?.warn?.('[disk-usage]', dir, err);
+      sizes.set(dir, null);
+    }
   });
   return sizes;
 }
@@ -431,9 +446,7 @@ export function createDiskUsage({ listProjects, measure, measureMany, listMounts
   let measuredAt = 0;
   let running: Promise<void> | null = null;
   // Without a measure of its own, folders go to du in groups; a test's measure is called one by one.
-  const sizesOf = measureMany || (measure
-    ? (dirs: string[]) => measureAll(dirs, measure, concurrency, log)
-    : (dirs: string[]) => duMany(dirs, concurrency));
+  const sizesOf = measureMany || (measure ? (dirs: string[]) => measureAll(dirs, measure, concurrency, log) : (dirs: string[]) => duMany(dirs, concurrency));
   const lister = createChildren({ folders: () => projectFolders(listProjects()), mounts: listMounts, sizesOf, now });
 
   async function run() {
@@ -447,20 +460,20 @@ export function createDiskUsage({ listProjects, measure, measureMany, listMounts
 
   function start(): Promise<void> {
     if (!running) {
-      running = run().catch((err: unknown) => { log?.warn?.('[disk-usage] measuring failed', err); }).finally(() => { running = null; });
+      running = run()
+        .catch((err: unknown) => {
+          log?.warn?.('[disk-usage] measuring failed', err);
+        })
+        .finally(() => {
+          running = null;
+        });
     }
     return running as Promise<void>;
   }
 
   function get({ force = false }: { force?: boolean } = {}) {
     if (force || !result || now() - measuredAt > maxAgeMs) void start();
-    return {
-      ok: true,
-      measuring: !!running,
-      measuredAt: measuredAt || null,
-      projects: result ? result.projects : null,
-      totalBytes: result ? result.totalBytes : null,
-    };
+    return { ok: true, measuring: !!running, measuredAt: measuredAt || null, projects: result ? result.projects : null, totalBytes: result ? result.totalBytes : null };
   }
 
   /** For tests and callers that can wait: resolves when no measurement runs. */

@@ -6,6 +6,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const cp = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -92,4 +93,32 @@ test('an archive whose suggested name is nothing but dots is called archive, and
   const refused = await api.call('run-git-graph-action', ['p1', '/code/app', 'merge', { remote: 'nope' }]);
   assert.deepEqual(refused, { result: { error: '"nope" is not a remote of this repository' } });
   assert.equal(forwarded.length, 1, 'the refused action was not forwarded');
+});
+
+test('a stash action on Git is held to the hash the ref names now, and a ref that names nothing is a stash that changed', async (t) => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'git-graph-cov-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const own = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the git of the computer the tests run on
+  const git = (...args) => cp.execFileSync('git', [...own, ...args], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '--quiet');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+  git('add', 'a.txt');
+  git('commit', '--quiet', '-m', 'first');
+  fs.writeFileSync(path.join(repo, 'a.txt'), 'two\n');
+  git('stash', 'push', '--quiet');
+  const hash = git('rev-parse', 'stash@{0}');
+  const forwarded = [];
+  const ipcMain = { handle() {}, on() {} };
+  install(ipcMain);
+  ipcMain.handle('run-git-graph-action', async (_event, ...args) => {
+    forwarded.push(args);
+    return { ok: true };
+  });
+  const api = createRemoteApi({ getHandler });
+  const drop = async (stashRef, stashHash) => (await api.call('run-git-graph-action', ['p1', repo, 'stashDrop', { stashRef, stashHash }])).result;
+  assert.deepEqual(await drop('stash@{0}', hash), { ok: true });
+  assert.match((await drop('stash@{0}', 'abc1234')).error, /stashes changed/);
+  assert.match((await drop('stash@{1}', hash)).error, /stashes changed/);
+  assert.deepEqual(forwarded, [['p1', repo, 'stashDrop', { stashRef: 'stash@{0}' }]]);
 });

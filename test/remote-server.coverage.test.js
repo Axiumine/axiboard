@@ -7,6 +7,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { EventEmitter } = require('node:events');
 const nacl = require('tweetnacl');
 const WebSocket = require('ws');
 
@@ -14,6 +15,7 @@ const { createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protoc
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
+const { handleConnection } = require(srcPaths.file('remote-server-connection'));
 
 const protocol = createRemoteProtocol(nacl);
 const log = {
@@ -132,4 +134,17 @@ test('a phone that does not answer the heartbeat is dropped at the second one, a
   t.mock.timers.tick(30_000);
   t.mock.timers.tick(30_000);
   assert.equal(await closed(silent), 1006);
+});
+
+test('a socket that answers a ping is alive again, and one that fails is logged with the address of who is on it', (t) => {
+  const warned = [];
+  const ws = new EventEmitter();
+  handleConnection({ log: { info() {}, warn: (line) => warned.push(line), error() {} } }, ws, { socket: { remoteAddress: '192.0.2.7' } });
+  // The close ends the wait for the handshake.
+  t.after(() => ws.emit('close'));
+  ws.isAlive = false;
+  ws.emit('pong');
+  assert.equal(ws.isAlive, true);
+  ws.emit('error', new Error('read ECONNRESET'));
+  assert.deepEqual(warned, ['[remote] 192.0.2.7: read ECONNRESET']);
 });

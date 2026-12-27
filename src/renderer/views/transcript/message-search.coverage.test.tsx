@@ -5,9 +5,21 @@
 import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-// A small limit, so the stop at the limit needs three matches, not twenty thousand.
-vi.mock('../../../../shared/src/text-search', async (importOriginal) => ({ ...(await importOriginal<object>()), MATCH_LIMIT: 3 }));
+// A small limit, so the stop at the limit needs three matches, not twenty thousand. And one query the bar's own check of
+// a pattern lets through and the search then cannot build.
+vi.mock('../../../../shared/src/text-search', async (importOriginal) => {
+  const actual = await importOriginal<typeof TextSearch>();
+  return {
+    ...actual,
+    MATCH_LIMIT: 3,
+    documentRegExp: (options: Parameters<typeof actual.documentRegExp>[0]) => {
+      if (options.query === 'refused') throw new Error('refused');
+      return actual.documentRegExp(options);
+    },
+  };
+});
 
+import type * as TextSearch from '../../../../shared/src/text-search';
 import { fillWith, must, nth } from '../../../../testing/test-dom';
 import { createMessageSearch } from './message-search';
 import type { MessageSearch } from './message-search';
@@ -150,6 +162,17 @@ describe('the message viewer find bar', () => {
     fillWith(body, '<div class="jsonl-entry">bb</div>');
     act(() => search.refresh());
     expect(count()).toBe('1 of 2');
+  });
+
+  test('a pattern the search cannot build finds nothing and takes the old marks away', () => {
+    mount('refused needle');
+    act(() => search.open());
+    type('needle');
+    expect(count()).toBe('1 of 1');
+    type('refused');
+    expect(count()).toBe('No results');
+    expect(highlights.get('message-find')).toBeUndefined();
+    expect(highlights.get('message-find-active')).toBeUndefined();
   });
 
   test('a match inside a collapsed tool section opens the section', () => {

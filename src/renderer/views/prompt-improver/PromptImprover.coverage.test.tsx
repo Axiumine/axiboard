@@ -327,6 +327,19 @@ describe('the window of its own', () => {
     expect(api.getPromptImproverWindowState).not.toHaveBeenCalled();
   });
 
+  test('an address whose query cannot be read gives no token: nothing to improve', async () => {
+    window.history.replaceState(null, '', '/prompt-improver.html?token=t-10');
+    vi.stubGlobal('URLSearchParams', function unreadable() {
+      throw new TypeError('unreadable');
+    });
+    rootAndRender();
+    vi.unstubAllGlobals();
+    await vi.waitFor(() => {
+      expect(document.getElementById('pi-window-root')?.textContent).toContain('Nothing to improve here');
+    });
+    expect(api.getPromptImproverWindowState).not.toHaveBeenCalled();
+  });
+
   test('a state that cannot be read, or has no session, is nothing to improve', async () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-4');
     api.getPromptImproverWindowState.mockRejectedValue(new Error('gone'));

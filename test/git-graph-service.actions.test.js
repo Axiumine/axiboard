@@ -332,6 +332,23 @@ test('an action progress callback is forwarded as a git-graph-action-progress ev
   assert.equal(progressEvents[0].args[0].actionId, 'withProgress');
 });
 
+test('a service given no send drops what it would tell, and the action still ends', async () => {
+  const gitActions = {
+    ACTIONS: {
+      withProgress: {
+        run: async (repoPath, params, { onProgress }) => {
+          onProgress('halfway');
+          return { done: true };
+        },
+      },
+    },
+  };
+  const { events } = setupService({ gitActions });
+  service.init({ db: makeFakeDb(), log: { info() {}, error() {} }, git: realGit, gitActions });
+  assert.deepEqual(await service.runGitGraphAction('/repo/quiet', 'withProgress', {}), { ok: true, done: true });
+  assert.deepEqual(events, [], 'nothing reaches the send of an earlier init');
+});
+
 test('runGitGraphAction reports "unavailable" cleanly when git-actions.js has not landed yet', async () => {
   service.init({ db: makeFakeDb(), log: { info() {}, error() {} }, git: realGit, gitActions: null });
   // Force the real (lazy) require path, which will fail until git-actions.js exists.

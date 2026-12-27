@@ -227,6 +227,19 @@ test('a time with no minutes keeps the hour and starts the minutes at zero', asy
   expect(mock.createSchedule.mock.calls[0]?.[0]).toMatchObject({ atHour: 14, atMinute: 0 });
 });
 
+test('session settings the form does not accept are said, and nothing is saved', async () => {
+  const mock = api();
+  showScheduleDialog({ cwd: '/work/demo' });
+  await ready();
+  fireEvent.change(sel('sd-config-mode'), { target: { value: 'custom' } });
+  fireEvent.input(screen.getByLabelText('Model'), { target: { value: 'opus\u0001' } });
+  fireEvent.click(screen.getByText('Create'));
+  await vi.waitFor(() => expect(el('sd-error').textContent).toBe('Model contains unsafe characters'));
+  expect(el('sd-error').hidden).toBe(false);
+  expect(mock.createSchedule).not.toHaveBeenCalled();
+  expect(document.querySelector('.schedule-dialog')).not.toBeNull();
+});
+
 test('closing a second time, while the first save is still being answered, does nothing more', async () => {
   const saving = deferred();
   const mock = api({ createSchedule: vi.fn(() => saving.promise) });

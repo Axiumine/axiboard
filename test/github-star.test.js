@@ -5,6 +5,8 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const cp = require('node:child_process');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -95,6 +97,19 @@ test('Git without a credential for github.com gives none, and asks nobody', asyn
   assert.equal(fs.existsSync(asked), false);
   assert.equal(await gitToken(gitEnv(t, 'echo username=dev; echo password=')), null);
   assert.equal(await gitToken({ PATH: '' }), null, 'no git');
+});
+
+test('an input of Git that is gone before it was read is left to the callback, which says there is no token', async (t) => {
+  const stdin = Object.assign(new EventEmitter(), { end() {} });
+  let done;
+  t.mock.method(cp, 'execFile', (_file, _args, _options, callback) => {
+    done = callback;
+    return { stdin };
+  });
+  const token = gitToken({});
+  assert.doesNotThrow(() => stdin.emit('error', new Error('write EPIPE')));
+  done(new Error('spawn git ENOENT'), '');
+  assert.equal(await token, null);
 });
 
 test('the channel gives the answer', async () => {

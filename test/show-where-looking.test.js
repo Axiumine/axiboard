@@ -7,6 +7,9 @@ const assert = require('node:assert/strict');
 const { settled, step } = require('../testing/reasoning');
 const { CHECKED, CLAUDE, FOUND, LOCAL, guiding, windowOf } = require('../testing/show-where');
 const { pictureWith } = require('../testing/screen-fakes');
+const srcPaths = require('../testing/paths');
+
+const { NotUnlocked } = require(srcPaths.file('src/main/screen/unlock'));
 
 const MARKED = 'It is marked in the window of "Firefox". The mark goes after 30 seconds.';
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
@@ -327,4 +330,14 @@ test('another one chosen while it is thought about ends the look, another model 
     same.where.settingsChanged();
   };
   assert.equal(await same.look(), `${MARKED} 1 picture of the window went to Claude Code.`);
+});
+
+test('a look that the user does not unlock on the Mac ends by itself: nothing is looked at, asked or drawn', async () => {
+  const world = guiding();
+  world.screen.screen.code = '123';
+  world.screen.eyes.open = () => Promise.reject(new NotUnlocked());
+  world.approve();
+  assert.equal(await world.look(), 'You did not unlock it with Touch ID or the password of the Mac, so nothing was looked at.');
+  assert.deepEqual([world.screen.looked, drawings(world), world.asked, world.where.isLooking], [[], [], [], false]);
+  assert.deepEqual(world.errors, []);
 });

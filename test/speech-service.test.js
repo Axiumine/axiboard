@@ -283,6 +283,21 @@ test('an engine that does not load is checked, and a damaged one is to be downlo
   assert.notEqual(status.state, 'ready');
 });
 
+test('an engine that does not load and cannot be read to be checked is left where it is, and that is said', async (t) => {
+  const warned = [];
+  t.mock.method(console, 'warn', (line) => warned.push(line));
+  t.mock.method(fs, 'createReadStream', () => {
+    throw new Error('EIO: i/o error, read');
+  });
+  const { open, children, models } = setUp(t, { chosen: PARAKEET.id });
+  open();
+  await tick();
+  children[0].answer({ type: 'unusable', message: 'not a model' });
+  while (warned.length === 0) await tick();
+  assert.deepEqual(warned, ['[speech] could not check the engine: EIO: i/o error, read']);
+  assert.ok(fs.existsSync(path.join(models, storedName(PARAKEET.file))));
+});
+
 test('downloads go through, and are cancelled', async (t) => {
   const { speech, changes } = setUp(t, { installed: [] });
   const download = speech.download(PARAKEET.id);

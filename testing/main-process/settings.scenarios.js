@@ -153,6 +153,20 @@ test('the code graph is refreshed when the git graph says a repository changed',
   assert.ok(ctx);
 });
 
+test('a code graph that cannot be dropped with its deleted project is logged', async () => {
+  const ctx = await fresh({
+    'knowledge.projectDeleted': async () => {
+      throw new Error('graph busy');
+    },
+  });
+  // The first listener added while knowledge is put together is the one of app/knowledge-wiring.ts.
+  const at = ctx.calls.indexOf(ctx.first('createKnowledge'));
+  const listener = h.need(ctx.recorded('onProjectDeleted', 'projects').find((call) => ctx.calls.indexOf(call) > at));
+  listener.args[0]({ projectId: 'p', root: '/p' });
+  await ctx.flush();
+  assert.ok(ctx.logCalls.some(([level, text, why]) => level === 'warn' && text === '[knowledge] project deleted' && why === 'graph busy'));
+});
+
 test('switching the language servers off stops them and tells every open window', async () => {
   const ctx = await fresh();
   /** @type {{ onLanguageServers(enabled: unknown): unknown }} */

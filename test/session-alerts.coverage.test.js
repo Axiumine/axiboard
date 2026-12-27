@@ -69,6 +69,20 @@ test('an alert that waits does not keep the process alive, whichever timer it is
   assert.equal(fake.timers.size, 1);
 });
 
+test('a change to review goes when its tab closes, or when every change of its session is closed', () => {
+  const h = harness();
+  h.send('mcp-open-diff', 'a', 'd1', { oldFilePath: '/work/a.ts' });
+  h.send('mcp-open-diff', 'b', 'd2', { oldFilePath: '/work/b.ts' });
+  h.advance(WORDS_DELAY_MS);
+  const standing = () => h.alerts.snapshot().map((alert) => alert.sessionId);
+  h.send('mcp-close-tab', 'a', 'another');
+  assert.deepEqual(standing(), ['a', 'b'], 'the tab of another change');
+  h.send('mcp-close-tab', 'a', 'd1');
+  assert.deepEqual(standing(), ['b']);
+  h.send('mcp-close-all-diffs', 'b');
+  assert.deepEqual(standing(), []);
+});
+
 test('a session that exited, whose finished alert stands, can finish again', () => {
   const h = harness();
   h.send('cli-busy-state', 'a', true);

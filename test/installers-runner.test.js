@@ -240,6 +240,29 @@ test('what cannot start says why, and leaves nothing running', async (t) => {
   assert.equal(lost.runner.cancel(ID), false);
 });
 
+test('an install that cannot be recorded is logged, and the next one in line still runs', async (t) => {
+  const h = harness(t);
+  const setRun = h.store.setRun.bind(h.store);
+  let failed = false;
+  h.store.setRun = (id, run) => {
+    if (run.status === 'running' && !failed) {
+      failed = true;
+      throw new Error('database is full');
+    }
+    setRun(id, run);
+  };
+  assert.deepEqual(await h.runner.start(ID, { sessionId: 's1', cli: 'claude' }), { ok: true });
+  await settled();
+  assert.deepEqual(h.state.warnings, ['[installers] Error: database is full']);
+  assert.equal(h.runs.length, 0, 'no CLI is started for it');
+  await h.runner.start(ID_TWO, { sessionId: 's1', cli: 'claude' });
+  await settled();
+  assert.equal(h.runs.length, 1);
+  h.runs[0].answer(h.claudeSays('RESULT: installed'));
+  await settled();
+  assert.equal(h.runOf(ID_TWO).status, 'installed');
+});
+
 test('when the app quits, what runs is stopped and nothing more is written', async (t) => {
   const h = harness(t);
   await h.runner.start(ID, { sessionId: 's1', cli: 'claude' });

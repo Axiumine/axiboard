@@ -178,6 +178,15 @@ test('the windows are told when the scheduled tasks changed by themselves', asyn
   assert.equal(told(), before + 1);
 });
 
+test('the windows are told that the sessions changed when a side question was asked', async () => {
+  const ctx = await boot();
+  const [options] = ctx.first('createClaudeHome', 'app/claude-accounts-wiring').args;
+  const told = () => ctx.windows.flatMap((w) => w.webContents.sent).filter(([channel, scope]) => channel === 'projects-changed' && scope === 'sessions').length;
+  const before = told();
+  options.sideQuestionsChanged();
+  assert.equal(told(), before + 1);
+});
+
 test('the apps outside Axiboard reach the tunnels and the remote access of main', async () => {
   const ctx = await boot();
   const deps = h.record(ctx.first('createExternalApps', 'app/external-apps-wiring').args[0]);

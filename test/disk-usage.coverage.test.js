@@ -42,3 +42,25 @@ test('idle() resolves at once when nothing is being measured, and when a measure
 test('a measurement is kept for half an hour', () => {
   assert.equal(MAX_AGE_MS, 30 * 60 * 1000);
 });
+
+test('a measurement that fails is logged, leaves no result, and the next question measures again', async () => {
+  const warned = [];
+  const failure = new Error('database is closed');
+  let broken = true;
+  const usage = createDiskUsage({
+    listProjects: () => {
+      if (broken) throw failure;
+      return [];
+    },
+    measure: () => Promise.resolve(0),
+    log: { warn: (...args) => warned.push(args) },
+  });
+  usage.get();
+  await usage.idle();
+  assert.deepEqual(warned, [['[disk-usage] measuring failed', failure]]);
+  broken = false;
+  const again = usage.get();
+  assert.deepEqual([again.measuring, again.projects], [true, null]);
+  await usage.idle();
+  assert.deepEqual([usage.get().measuring, usage.get().projects], [false, []]);
+});

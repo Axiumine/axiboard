@@ -137,7 +137,7 @@ describe('SessionPaneList', () => {
     const track = { id: 't1', name: 'Alpha track' };
     model.groupSessions.mockReturnValue([group({ key: 't1', title: 'Alpha track', plus: true, track, sessions: [session('a')] })]);
     menus.trackMenuItems.mockReturnValue([{ label: 'Rename track' }]);
-    const { container } = render(<SessionPaneList project={project} rev={1} />);
+    const { container } = render(<SessionPaneList project={project} />);
     const heading = first(container, '.pane-sec');
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 7, clientY: 8 });
     act(() => { heading.dispatchEvent(event); });
@@ -152,7 +152,7 @@ describe('SessionPaneList', () => {
   test('marks the archived sessions of a group, and lists the archived section of the drawer', () => {
     model.groupSessions.mockReturnValue([group({ sessions: [session('a'), session('b', { archived: true })] })]);
     env.archivedSessionsOf.mockReturnValue([session('x')]);
-    const { container } = render(<SessionPaneList project={project} rev={1} />);
+    const { container } = render(<SessionPaneList project={project} />);
     const rows = [...container.querySelectorAll<HTMLElement>('[data-sid]')];
     expect(rows.map(row => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived']);
     expect(container.querySelector('.archived-section')).not.toBeNull();
@@ -160,7 +160,7 @@ describe('SessionPaneList', () => {
 
   test('says there are no sessions for a drawer with no group', () => {
     model.groupSessions.mockReturnValue([]);
-    const { container } = render(<SessionPaneList project={project} rev={1} />);
+    const { container } = render(<SessionPaneList project={project} />);
     expect(first(container, '.pane-empty').textContent).toBe('No sessions yet.');
   });
 });

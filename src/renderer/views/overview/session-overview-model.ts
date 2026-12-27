@@ -160,7 +160,7 @@ export function overviewDefaults(): OverviewPrefs {
 
 // ---- Prefs ----
 
-export function overviewClamp(value: unknown, [min, max]: readonly [number, number] | readonly number[], fallback: number): number {
+export function overviewClamp(value: unknown, [min, max]: readonly number[], fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
 }

@@ -195,7 +195,7 @@ describe('what main tells the panels', () => {
     world.api.setDraft.mockReturnValue({ ok: false });
     const held = closing();
     expect(held.defaultPrevented).toBe(true);
-    expect((unchecked<{ returnValue: unknown }>(held as unknown)).returnValue).toBe(false);
+    expect((unchecked<{ returnValue: unknown }>(held)).returnValue).toBe(false);
   });
 
   test('binds once, and works in a window that cannot hear main', async () => {

@@ -268,7 +268,7 @@ test('Ctrl-clicking a commit with another open closes the open one and compares 
   const capture = capturePopups();
   try {
     const el = { dataset: { ggHash: 'older' } }; // ctrl-clicked second
-    view.gitGraphHandleRowClick(project, state, body, el, { ctrlKey: true });
+    view.gitGraphHandleRowClick({ project, state, body }, el, { ctrlKey: true });
     assert.equal(state.detailsData, null, 'the open record closes');
     assert.equal(state.selectedHash, null);
     assert.equal(capture.popups.length, 1);
@@ -292,21 +292,21 @@ test('the right-click menu ticks a commit for compare, then compares another wit
   const repo = { path: '/repo' };
   const capture = capturePopups();
   try {
-    assert.equal(view.gitGraphBuildMenuCtx(project, state, body, repo, null).compareBase, null);
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onSelectForCompare('newer');
+    assert.equal(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).compareBase, null);
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onSelectForCompare('newer');
     assert.ok(state.checkedHashes.has('newer'), 'Select for Compare ticks the commit');
     assert.equal(state.selecting, true, 'and turns the selection on, so the tick shows');
-    assert.equal(view.gitGraphBuildMenuCtx(project, state, body, repo, null).isChecked('newer'), true);
+    assert.equal(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).isChecked('newer'), true);
     assert.equal(state.detailsData, null, 'ticking does not open the details');
-    assert.deepEqual(view.gitGraphBuildMenuCtx(project, state, body, repo, null).compareBase, { hash: 'newer', label: 'newer12' });
+    assert.deepEqual(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).compareBase, { hash: 'newer', label: 'newer12' });
 
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onCompare('older');
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onCompare('older');
     assert.deepEqual(capture.popups[0].hashes, ['older', 'newer']);
     assert.deepEqual(capture.popups[0].subjects, ['A', 'B']);
     assert.equal(state.detailsData, null, 'no record opens in the History');
 
     // Select for Compare again unticks it.
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onSelectForCompare('newer');
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onSelectForCompare('newer');
     assert.equal(state.checkedHashes.has('newer'), false);
   } finally { capture.restore(); }
 });
@@ -321,7 +321,7 @@ test('Compare with an open record from its right-click menu: the record closes, 
   state.detailsData = { mode: 'single', hash: 'a', files: [] };
   const capture = capturePopups();
   try {
-    const ctx = view.gitGraphBuildMenuCtx({ id: 'proj-cmp-open-record' }, state, fakeElement(), { path: '/repo' }, null);
+    const ctx = view.gitGraphBuildMenuCtx({ project: { id: 'proj-cmp-open-record' }, state, body: fakeElement() }, { path: '/repo' }, null);
     assert.deepEqual(ctx.compareBase, { hash: 'a', label: 'aaa' });
     ctx.onCompare('c');
     assert.equal(state.detailsData, null);

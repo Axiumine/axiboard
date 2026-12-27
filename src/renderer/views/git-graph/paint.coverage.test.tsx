@@ -381,7 +381,7 @@ test('the repositories that could not be read are listed with a Retry each, and 
   const view = render(<GgDrawContext.Provider value={ctx}><GitGraphSliceErrors state={state} /></GgDrawContext.Provider>);
   expect(view.container.querySelector('.gg-slice-error-text')?.textContent).toBe('api could not be read: fatal: bad object');
   fireEvent.click(first(view.container, '.gg-slice-retry'));
-  expect(mocks.reload).toHaveBeenCalledWith(project, state, host, '/work/api', {});
+  expect(mocks.reload).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: host }), '/work/api', {});
   const bare = render(<GitGraphSliceErrors state={state} />);
   fireEvent.click(first(bare.container, '.gg-slice-retry'));
   expect(mocks.reload).toHaveBeenCalledTimes(1);

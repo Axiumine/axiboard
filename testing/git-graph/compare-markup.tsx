@@ -10,10 +10,8 @@ import { CompareStatus, CompareTable, CompareTitle } from '../../src/renderer/vi
 import {
   gitGraphCompareTableModel, gitGraphCompareTitleCommits,
 } from '../../src/renderer/views/git-graph/compare/compare';
-import type { CompareFile, CompareSpec } from '../../src/renderer/views/git-graph/compare/compare';
+import type { CompareDisplay, CompareFile, CompareSpec, CompareTableData } from '../../src/renderer/views/git-graph/compare/compare';
 import { staticMarkup } from './static-markup';
-
-type TableArgs = Parameters<typeof gitGraphCompareTableModel>;
 
 /**
  * The Compare button and the one beside it for a window of its own, once two or
@@ -34,7 +32,7 @@ export function gitGraphCompareStatusHtml(file: CompareFile): string {
 }
 
 /** The table: one row per file (under its folders, in the tree), one column per step. */
-export function gitGraphCompareTableHtml(...args: TableArgs): string {
-  const { steps, rows } = gitGraphCompareTableModel(...args);
+export function gitGraphCompareTableHtml(spec: CompareSpec, data: CompareTableData, selectedPath: string | null | undefined, display?: CompareDisplay): string {
+  const { steps, rows } = gitGraphCompareTableModel(spec, data, selectedPath, display);
   return staticMarkup(<CompareTable steps={steps} rows={rows} />);
 }

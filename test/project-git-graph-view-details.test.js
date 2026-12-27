@@ -171,11 +171,11 @@ test('gitGraphBuildMenuCtx exposes the active Code Review (or null) and a workin
   const body = fakeElement();
   const repo = { path: '/repo' };
 
-  const ctxNoReview = view.gitGraphBuildMenuCtx(project, state, body, repo, null);
+  const ctxNoReview = view.gitGraphBuildMenuCtx({ project, state, body }, repo, null);
   assert.equal(ctxNoReview.codeReview, null);
 
   state.codeReview = { key: 'abc', reviewedPaths: new Set(['a.js']) };
-  const ctxWithReview = view.gitGraphBuildMenuCtx(project, state, body, repo, null);
+  const ctxWithReview = view.gitGraphBuildMenuCtx({ project, state, body }, repo, null);
   assert.equal(ctxWithReview.codeReview.key, 'abc');
   assert.ok(ctxWithReview.codeReview.reviewedPaths.has('a.js'));
   assert.equal(typeof ctxWithReview.onMarkFileReviewed, 'function');

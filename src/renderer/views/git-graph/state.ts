@@ -11,121 +11,145 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgApiResult, GgRepo, GgSlice, GgState } from './types';
-import { gitGraphSplitKey } from './render';
+import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState, GgUiPrefs, GgView } from './types';
+import {
+  gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphPlainHash, gitGraphResolveLayoutFn, gitGraphSplitKey,
+} from './render';
+import { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphComputeChildren } from './data-answers';
 import { pageDeps } from './page-deps';
 import { pageApi } from './shared/page-api';
 import { present } from '../../../common/present';
 
-export const GG_INITIAL_LOAD = 300;
-export const GG_LOAD_MORE = 100;
+export { GG_INITIAL_LOAD, GG_LOAD_MORE };
+
+export type { GgUiPrefs, GgView } from './types';
 
 export interface GgSelection {
   primary: string | null;
   paths: string[];
 }
 
-/** Either place the data of a repository lives: the state itself, or its slice. */
-export type GgView = GgState | GgSlice;
-
 export const gitGraphTabState = new Map<string, GgState>();
+
+/** The repositories shown and what was loaded of them. */
+function historyDefaults() {
+  return {
+    repositories: null,
+    // The primary repository: what the toolbar's actions, the settings drawer
+    // and every single-repository code path use.
+    selectedRepo: null,
+    // Every repository shown, as paths; more than one makes it a merged History.
+    selectedRepos: [],
+    // path -> one repository's own data while several are shown (gitGraphNewSlice).
+    slices: new Map(),
+    // Rows each repository holds below the merge's frontier, for Load More's plan.
+    multiHeld: null,
+    multiLists: null,
+    request: 0,
+    detailsRequest: 0,
+    error: '',
+    loading: false,
+    rows: [],           // merged Commit[]+pseudo-commits, render order
+    layout: [],          // parallel lane assignments
+    refs: null,
+    remotes: [],
+    skip: 0,
+    hasMore: false,
+    loadingMore: false,
+    // The primary's staged files, for Commit Staged Changes, whether or not
+    // the Uncommitted Changes row is shown.
+    stagedCount: 0,
+    // The repository moved while the History was not on screen.
+    stale: false,
+  } satisfies Partial<GgState>;
+}
+
+/** How the table is filtered and looks. */
+function tableDefaults() {
+  return {
+    branchSelection: 'all',
+    tagSelection: 'all',
+    refSort: 'asc',
+    showRemoteBranches: true,
+    order: 'date',
+    firstParentOnly: false,
+    columns: { date: true, author: true, commit: true },
+    columnWidths: {},
+    muteMergeCommits: true,
+    muteNonAncestors: false,
+    dateFormat: 'date-time',
+    dateType: 'author',
+    graphStyle: 'rounded',
+    uncommittedChangesStyle: 'openAtUncommitted',
+    combineLocalAndRemote: true,
+  } satisfies Partial<GgState>;
+}
+
+/** What is selected, open or being looked for. */
+function openDefaults() {
+  return {
+    selectedHash: null,
+    compareHash: null,
+    // The commits ticked in the first column, for Compare (git-graph-compare.js).
+    checkedHashes: new Set(),
+    // The first column only shows after Enable Selection (the toolbar's "•••").
+    selecting: false,
+    detailsLocation: 'inline',
+    detailsData: null,
+    detailsLoading: false,
+    detailsJustOpened: false,
+    fileViewType: 'tree',
+    collapsedFolders: new Set(),
+    findOpen: false,
+    findQuery: '',
+    findCaseSensitive: false,
+    findAlsoOpenDetails: false,
+    findMatches: [],
+    findIndex: -1,
+    settingsOpen: false,
+    settingsTab: 'repository',
+    progress: null,
+    keydownHandler: null,
+  } satisfies Partial<GgState>;
+}
+
+/** What a repository's config and the app's preferences set, and the record's own data. */
+function preferenceDefaults() {
+  return {
+    // Repository-scoped fields loaded from RepoConfig (git-graph-settings.js's
+    // gitGraphApplyRepoConfigToState) once a repo's config is read.
+    repoConfig: null,
+    showTags: true,
+    showStashesPref: true,
+    showUncommittedChangesPref: true,
+    includeReflogCommits: false,
+    trustPromptShownFor: new Set(),
+    // App-wide fields loaded from GlobalPrefs (gitGraphApplyGlobalPrefsToState).
+    globalPrefs: null,
+    graphColours: null,
+    initialLoad: GG_INITIAL_LOAD,
+    loadMore: GG_LOAD_MORE,
+    loadMoreAutomatically: true,
+    repositoryDropdownOrder: 'attachmentOrder',
+    markdownRendering: true,
+    referenceLabelAlignment: 'normal',
+    globalFetchAvatars: false,
+    autoCenterDetails: true,
+    // Avatars and Code Review.
+    avatarCache: new Map(),
+    avatarPending: new Set(),
+    codeReview: null,
+    lastViewedFilePath: null,
+    // The file open in the record, under the commit's text (gitGraphOpenFileIn).
+    openFile: null,
+    // Its viewer, taken out of the panel while the panel is drawn again (gitGraphKeepFileView).
+    keptFileView: null,
+  } satisfies Partial<GgState>;
+}
 
 export function gitGraphState(projectId: string): GgState {
   if (!gitGraphTabState.has(projectId)) {
-    gitGraphTabState.set(projectId, {
-      repositories: null,
-      // The primary repository: what the toolbar's actions, the settings drawer
-      // and every single-repository code path use.
-      selectedRepo: null,
-      // Every repository shown, as paths; more than one makes it a merged History.
-      selectedRepos: [],
-      // path -> one repository's own data while several are shown (gitGraphNewSlice).
-      slices: new Map(),
-      // Rows each repository holds below the merge's frontier, for Load More's plan.
-      multiHeld: null,
-      multiLists: null,
-      request: 0,
-      detailsRequest: 0,
-      error: '',
-      loading: false,
-      rows: [],           // merged Commit[]+pseudo-commits, render order
-      layout: [],          // parallel lane assignments
-      refs: null,
-      remotes: [],
-      skip: 0,
-      hasMore: false,
-      loadingMore: false,
-      // The primary's staged files, for Commit Staged Changes, whether or not
-      // the Uncommitted Changes row is shown.
-      stagedCount: 0,
-      // The repository moved while the History was not on screen.
-      stale: false,
-      branchSelection: 'all',
-      tagSelection: 'all',
-      refSort: 'asc',
-      showRemoteBranches: true,
-      order: 'date',
-      firstParentOnly: false,
-      columns: { date: true, author: true, commit: true },
-      columnWidths: {},
-      muteMergeCommits: true,
-      muteNonAncestors: false,
-      dateFormat: 'date-time',
-      dateType: 'author',
-      graphStyle: 'rounded',
-      uncommittedChangesStyle: 'openAtUncommitted',
-      combineLocalAndRemote: true,
-      selectedHash: null,
-      compareHash: null,
-      // The commits ticked in the first column, for Compare (git-graph-compare.js).
-      checkedHashes: new Set(),
-      // The first column only shows after Enable Selection (the toolbar's "•••").
-      selecting: false,
-      detailsLocation: 'inline',
-      detailsData: null,
-      detailsLoading: false,
-      detailsJustOpened: false,
-      fileViewType: 'tree',
-      collapsedFolders: new Set(),
-      findOpen: false,
-      findQuery: '',
-      findCaseSensitive: false,
-      findAlsoOpenDetails: false,
-      findMatches: [],
-      findIndex: -1,
-      settingsOpen: false,
-      settingsTab: 'repository',
-      progress: null,
-      keydownHandler: null,
-      // Repository-scoped fields loaded from RepoConfig (git-graph-settings.js's
-      // gitGraphApplyRepoConfigToState) once a repo's config is read.
-      repoConfig: null,
-      showTags: true,
-      showStashesPref: true,
-      showUncommittedChangesPref: true,
-      includeReflogCommits: false,
-      trustPromptShownFor: new Set(),
-      // App-wide fields loaded from GlobalPrefs (gitGraphApplyGlobalPrefsToState).
-      globalPrefs: null,
-      graphColours: null,
-      initialLoad: GG_INITIAL_LOAD,
-      loadMore: GG_LOAD_MORE,
-      loadMoreAutomatically: true,
-      repositoryDropdownOrder: 'attachmentOrder',
-      markdownRendering: true,
-      referenceLabelAlignment: 'normal',
-      globalFetchAvatars: false,
-      autoCenterDetails: true,
-      // Avatars and Code Review.
-      avatarCache: new Map(),
-      avatarPending: new Set(),
-      codeReview: null,
-      lastViewedFilePath: null,
-      // The file open in the record, under the commit's text (gitGraphOpenFileIn).
-      openFile: null,
-      // Its viewer, taken out of the panel while the panel is drawn again (gitGraphKeepFileView).
-      keptFileView: null,
-    });
+    gitGraphTabState.set(projectId, { ...historyDefaults(), ...tableDefaults(), ...openDefaults(), ...preferenceDefaults() });
   }
   return present(gitGraphTabState.get(projectId), 'Git Graph state');
 }
@@ -147,20 +171,6 @@ const isApiCall = (member: unknown): member is (...args: unknown[]) => Promise<G
 // — resets are acceptable, matching the existing tab-memory idiom. ---
 
 export function gitGraphUiKey(projectId: string): string { return `gitGraph.ui.${projectId}`; }
-
-/** What gitGraphSaveUiPrefs remembers of a project's tab. */
-export interface GgUiPrefs {
-  selectedRepo?: string | null;
-  selectedRepos?: unknown;
-  columns?: Record<string, boolean>;
-  columnWidths?: Record<string, number>;
-  branchSelection?: string | string[];
-  tagSelection?: string | string[];
-  refSort?: string;
-  showRemoteBranches?: boolean;
-  order?: string;
-  findOpen?: boolean;
-}
 
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {
   try {
@@ -313,6 +323,72 @@ export function gitGraphDetailsView(state: GgState): GgView {
 /** Whether ticked or named commits are of different repositories. */
 export function gitGraphMixedRepos(keys: string[] | null | undefined): boolean {
   return new Set((keys || []).map(key => gitGraphSplitKey(key).tag)).size > 1;
+}
+
+// --- What the table and its menus read ---
+
+/** Whether `hash` is the commit whose record is open (a comparison is not one commit's record). */
+export function gitGraphIsOpenRecord(state: GgState, hash: string): boolean {
+  const data = state.detailsData;
+  return !!(data && data.mode === 'single' && data.hash === hash);
+}
+
+/** The ticks, as none while a History has not made them. */
+const ticksOf = (state: { checkedHashes?: ReadonlySet<string> }): Iterable<string> => state.checkedHashes || [];
+
+/** The rows, as none while a History has none. */
+const rowsOf = (state: { rows?: readonly GgRow[] }): readonly GgRow[] => state.rows || [];
+
+/** The ticked commits that are still loaded. */
+export function gitGraphCheckedCount(state: GgState): number {
+  return pageDeps.gitGraphCompareOrder(state.rows, ticksOf(state)).length;
+}
+
+/** The commit a two-commit comparison starts from: the open one, or else the
+ * only one ticked. Null when there is none. */
+export function gitGraphCompareBase(state: GgState): { hash: string; label: string } | null {
+  let hash = state.selectedHash;
+  if (!hash) {
+    const ticked = pageDeps.gitGraphCompareOrder(state.rows, ticksOf(state));
+    const only = ticked.length === 1 ? ticked.at(0) : undefined;
+    if (only === undefined) return null;
+    hash = only;
+  }
+  if (gitGraphPlainHash(hash) === '#uncommitted') return { hash, label: 'Uncommitted Changes' };
+  const row = rowsOf(state).find(r => r.hash === hash);
+  return { hash, label: (row && row.shortHash) || gitGraphPlainHash(hash).slice(0, 8) };
+}
+
+// --- Layout / row assembly ---
+
+/** Whether any repository has a slice of its own (a state that has none may lack the map). */
+const hasSlices = (slices: ReadonlyMap<string, GgSlice> | undefined): boolean => !!slices?.size;
+
+export function gitGraphMergedRows(state: GgState): GgRow[] {
+  return gitGraphBuildLayoutInput(state.rawCommits || [], state.stashes || [], state.uncommitted, state.headHash);
+}
+
+/** The rows of the repositories shown, merged into one list (gitGraphMergeSlices), in the order of the tabs. */
+export function gitGraphMultiRows(state: GgState) {
+  const slices = gitGraphShownRepos(state).map(repo => state.slices.get(repo.path)).filter(slice => slice !== undefined);
+  for (const slice of slices) slice.tag = gitGraphRepoTag(state, slice.path);
+  return { slices, merged: gitGraphMergeSlices(slices, state.order) };
+}
+
+export function gitGraphRecomputeLayout(state: GgState): void {
+  if (gitGraphIsMulti(state) && hasSlices(state.slices)) {
+    // Each repository's lanes side by side: the layout reads only hashes and parents, which are keys here.
+    const { slices, merged } = gitGraphMultiRows(state);
+    state.rows = merged.rows;
+    state.multiHeld = merged.held;
+    state.multiLists = merged.lists;
+    state.hasMore = merged.hasMore;
+    state.childrenByHash = gitGraphComputeChildren(slices.flatMap(slice => gitGraphNamespaceRows(slice.rawCommits, String(slice.tag), slice.path)));
+  } else {
+    state.rows = gitGraphMergedRows(state);
+  }
+  const layoutFn = gitGraphResolveLayoutFn();
+  state.layout = layoutFn(state.rows, state.order, { firstParentOnly: state.firstParentOnly });
 }
 
 // --- Slices: one repository's data in a History of several ---

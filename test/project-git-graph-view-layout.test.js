@@ -167,12 +167,12 @@ test('gitGraphMoveDetailsFocus (mode "sameBranch") steps along the loaded window
   const body = fakeElement();
   global.window = { api: { getGitGraphCommitDetail: () => Promise.resolve({ ok: true, commit: {}, files: [] }) } };
 
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
   assert.equal(state.selectedHash, 'c');
-  view.gitGraphMoveDetailsFocus(project, state, body, -1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, -1, 'sameBranch');
   assert.equal(state.selectedHash, 'b');
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
   assert.equal(state.selectedHash, 'c', 'stepping past the root is a no-op');
 });
 
@@ -244,7 +244,7 @@ test('gitGraphHandleDoubleClick on a commit opens the same in-app Checkout Commi
     state.rows = [{ hash: 'c0ffee', shortHash: 'c0ffee' }];
     const body = fakeElement();
     const el = fakeTargetElement({ ggKind: 'commit', ggHash: 'c0ffee' });
-    const action = view.gitGraphHandleDoubleClick(project, state, body, el, { projectId: 'p1', repoPath: '/repo' });
+    const action = view.gitGraphHandleDoubleClick({ project, state, body }, el, { projectId: 'p1', repoPath: '/repo' });
     assert.equal(action, 'checkoutCommit');
     assert.equal(calls[0].projectId, 'p1');
     assert.equal(calls[0].folderPath, '/repo');
@@ -260,12 +260,12 @@ test('gitGraphHandleDoubleClick checks out a local branch immediately (no confir
     const state = view.gitGraphState('proj-dblclick-branch');
     const body = fakeElement();
     const local = fakeTargetElement({ ggKind: 'branch', ggRefName: 'feature-x' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, local, { projectId: 'p1', repoPath: '/repo' }), 'checkoutBranchImmediate');
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, local, { projectId: 'p1', repoPath: '/repo' }), 'checkoutBranchImmediate');
     assert.deepEqual(calls[0], ['p1', '/repo', 'checkoutBranchImmediate', { name: 'feature-x' }]);
 
     calls.length = 0;
     const remote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'feature-x', ggRemote: 'origin' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, remote, { projectId: 'p1', repoPath: '/repo' }), null);
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, remote, { projectId: 'p1', repoPath: '/repo' }), null);
     assert.equal(calls.length, 0);
   } finally { delete global.gitGraphRunImmediateAction; }
 });
@@ -279,13 +279,13 @@ test('gitGraphHandleDoubleClick on the remote half of a combined pill checks out
     const body = fakeElement();
     const remote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'feature-x', ggRemote: 'origin' });
     const ctx = { projectId: 'p1', repoPath: '/repo', localBranchNames: new Set(['feature-x']) };
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, remote, ctx), 'checkoutBranchImmediate');
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, remote, ctx), 'checkoutBranchImmediate');
     assert.deepEqual(calls[0], ['p1', '/repo', 'checkoutBranchImmediate', { name: 'feature-x' }]);
 
     // A bare remote pill with no matching local branch still does nothing.
     calls.length = 0;
     const bareRemote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'no-local', ggRemote: 'origin' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, bareRemote, ctx), null);
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, bareRemote, ctx), null);
     assert.equal(calls.length, 0);
   } finally { delete global.gitGraphRunImmediateAction; }
 });
@@ -379,7 +379,7 @@ test('gitGraphOpenContextMenu wires ctx.onColumnVisibilityChange/onViewDiff/onVi
   };
   try {
     const header = fakeTargetElement({ ggKind: 'column-header' });
-    view.gitGraphOpenContextMenu(project, state, body, header, { x: 0, y: 0 });
+    view.gitGraphOpenContextMenu({ project, state, body }, header, { x: 0, y: 0 });
     assert.ok(shownItems);
     assert.equal(shownItems[0].checked, true);
     shownItems[0].onClick();

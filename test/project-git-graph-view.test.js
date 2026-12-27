@@ -272,7 +272,7 @@ test('the Branches dropdown of several repositories has a section for each, with
   // None in one section: that repository's saved branches and only it is read again.
   const noneButtons = [...menu.querySelectorAll('[data-section-act="none"]')];
   assert.ok(noneButtons.length > 0);
-  view.gitGraphCommitSelections(project, state, fakeElement(), 'branches', [{ path: GG_API, next: [] }]);
+  view.gitGraphCommitSelections({ project, state, body: fakeElement() }, 'branches', [{ path: GG_API, next: [] }]);
   await flush();
   assert.deepEqual(state.slices.get(GG_API).branchSelection, []);
   assert.deepEqual(state.branchSelection, [], 'the primary\'s own field follows');

@@ -244,8 +244,11 @@ export function gitGraphCompareDisplayRows(matrix: readonly MatrixRow[], fileVie
     : { kind: 'file' as const, depth: item.depth, name: item.name, row: item.change }));
 }
 
+/** What the table is made of: the steps, and each file's cell in every one. */
+export interface CompareTableData { steps: readonly CompareStep[]; matrix: readonly MatrixRow[] }
+
 /** The table: one row per file (under its folders, in the tree), one column per step (the props of CompareTable). */
-export function gitGraphCompareTableModel(spec: CompareSpec, steps: readonly CompareStep[], matrix: readonly MatrixRow[], selectedPath: string | null | undefined, display: CompareDisplay = {}): { steps: TableStep[]; rows: TableRow[] } {
+export function gitGraphCompareTableModel(spec: CompareSpec, { steps, matrix }: CompareTableData, selectedPath: string | null | undefined, display: CompareDisplay = {}): { steps: TableStep[]; rows: TableRow[] } {
   const items = gitGraphCompareDisplayRows(matrix, display.fileView || 'tree', display.collapsed);
   const rows: TableRow[] = items.map((item): TableRow => {
     if (item.kind === 'folder') {
@@ -293,6 +296,7 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
   // The view is a new generation at each call (no keep): it is the whole
   // comparison, and the table and the diffs are roots of their own inside it.
   gitGraphSetCompareSummary(view, null);
+  const drawn: DrawnCompare = { host, spec, steps, view };
   gitGraphDraw(host, createElement(CompareView, {
     inPopup: !!opts.onClose, commits: gitGraphCompareTitleCommits(spec), stepCount: steps.length,
     hasWindowButton: !!opts.onOpenWindow, hasCloseButton: !!opts.onClose,
@@ -302,47 +306,59 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
       if (view.fileView === fileView) return;
       view.fileView = fileView;
       gitGraphNotify(view, 'fileView');
-      if (view.stepFiles) paintTable();
+      if (view.stepFiles) paintCompareTable(drawn);
     },
   }));
 
-  // The table alone, where it was scrolled to: folding a folder, picking a
-  // file or switching Tree/List leaves the diffs below as they are.
-  const paintTable = () => {
-    const tableHost = tableOf(host);
-    const matrix = gitGraphCompareMatrix(view.stepFiles);
-    const scrollTop = tableHost.scrollTop;
-    gitGraphDraw(tableHost, createElement(CompareTable, {
-      ...gitGraphCompareTableModel(spec, steps, matrix, view.selectedPath, view),
-      onFolder: (folder: string) => {
-        if (view.collapsed.has(folder)) view.collapsed.delete(folder); else view.collapsed.add(folder);
-        paintTable();
-      },
-      onRow: (path: string) => {
-        view.selectedPath = path;
-        paintTable();
-        gitGraphRenderCompareDiffs(host, spec, steps, matrix.find(row => row.path === view.selectedPath));
-      },
-    }), { keep: true });
-    tableHost.scrollTop = scrollTop;
-    return { tableHost, matrix };
-  };
+  if (view.stepFiles) { paintCompare(drawn); return view; }
+  loadCompare(drawn, key);
+  return view;
+}
 
-  const paint = () => {
-    if (!host.isConnected) return;
-    const tableHost = tableOf(host);
-    if (view.error) { gitGraphDraw(tableHost, createElement('div', { className: 'gg-error-state' }, view.error), { keep: true }); return; }
-    const matrix = gitGraphCompareMatrix(view.stepFiles);
-    gitGraphSetCompareSummary(view, `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}`);
-    if (!matrix.length) { gitGraphDraw(tableHost, createElement('div', { className: 'gg-empty-row' }, 'No files changed between these commits.'), { keep: true }); return; }
-    if (!view.selectedPath || !matrix.some(row => row.path === view.selectedPath)) view.selectedPath = gitGraphCompareFirstPath(matrix, view);
-    paintTable();
-    const selectedRow = tableHost.querySelector('.gg-cmp-row-selected');
-    if (selectedRow && selectedRow.scrollIntoView) selectedRow.scrollIntoView({ block: 'nearest' });
-    gitGraphRenderCompareDiffs(host, spec, steps, matrix.find(row => row.path === view.selectedPath));
-  };
+/** A comparison on screen: where it is drawn, what it compares and where the user is in it. */
+interface DrawnCompare { host: HTMLElement; spec: CompareSpec; steps: readonly CompareStep[]; view: CompareViewState }
 
-  if (view.stepFiles) { paint(); return view; }
+/** The table alone, where it was scrolled to: folding a folder, picking a
+ * file or switching Tree/List leaves the diffs below as they are. */
+function paintCompareTable(drawn: DrawnCompare): void {
+  const { host, spec, steps, view } = drawn;
+  const tableHost = tableOf(host);
+  const matrix = gitGraphCompareMatrix(view.stepFiles);
+  const scrollTop = tableHost.scrollTop;
+  gitGraphDraw(tableHost, createElement(CompareTable, {
+    ...gitGraphCompareTableModel(spec, { steps, matrix }, view.selectedPath, view),
+    onFolder: (folder: string) => {
+      if (view.collapsed.has(folder)) view.collapsed.delete(folder); else view.collapsed.add(folder);
+      paintCompareTable(drawn);
+    },
+    onRow: (path: string) => {
+      view.selectedPath = path;
+      paintCompareTable(drawn);
+      gitGraphRenderCompareDiffs(host, spec, steps, matrix.find(row => row.path === view.selectedPath));
+    },
+  }), { keep: true });
+  tableHost.scrollTop = scrollTop;
+}
+
+/** The loaded comparison: the summary, the table and the diffs of the picked file (the first, when none is). */
+function paintCompare(drawn: DrawnCompare): void {
+  const { host, spec, steps, view } = drawn;
+  if (!host.isConnected) return;
+  const tableHost = tableOf(host);
+  if (view.error) { gitGraphDraw(tableHost, createElement('div', { className: 'gg-error-state' }, view.error), { keep: true }); return; }
+  const matrix = gitGraphCompareMatrix(view.stepFiles);
+  gitGraphSetCompareSummary(view, `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}`);
+  if (!matrix.length) { gitGraphDraw(tableHost, createElement('div', { className: 'gg-empty-row' }, 'No files changed between these commits.'), { keep: true }); return; }
+  if (!view.selectedPath || !matrix.some(row => row.path === view.selectedPath)) view.selectedPath = gitGraphCompareFirstPath(matrix, view);
+  paintCompareTable(drawn);
+  const selectedRow = tableHost.querySelector('.gg-cmp-row-selected');
+  if (selectedRow && selectedRow.scrollIntoView) selectedRow.scrollIntoView({ block: 'nearest' });
+  gitGraphRenderCompareDiffs(host, spec, steps, matrix.find(row => row.path === view.selectedPath));
+}
+
+/** The files of every step, then the comparison drawn with them (or with git's error). */
+function loadCompare(drawn: DrawnCompare, key: string): void {
+  const { spec, steps, view } = drawn;
   Promise.all(steps.map(step => gitGraphCompareCall('getGitGraphCompareDetail', spec.projectId, spec.repoPath, ...gitGraphCompareStepArgs(step))))
     .then((results) => {
       const failed = results.find(result => !result || !result.ok);
@@ -350,9 +366,8 @@ export function gitGraphRenderCompareView(host: HTMLElement, spec: CompareSpec, 
       else view.stepFiles = results.map(result => result.files || []);
       // A failure is not kept: opening the comparison again tries again.
       if (failed) gitGraphCompareCache.delete(key);
-      paint();
+      paintCompare(drawn);
     });
-  return view;
 }
 
 /** One column per step for the picked file: its diff in that step, or a note that it did not change there. */
@@ -370,7 +385,7 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
     const content = bodies[i];
     if (!cell) return;
     const [fromRev, toRev] = gitGraphCompareStepArgs(step);
-    gitGraphCompareFileDiff(spec, fromRev, toRev, row.path, cell.oldPath).then((result) => {
+    gitGraphCompareFileDiff(spec, { fromRev, toRev, path: row.path, oldPath: cell.oldPath }).then((result) => {
       if (!content.isConnected) return;
       if (!result || !result.ok) {
         gitGraphDraw(content, createElement('div', { className: 'gg-cmp-diff-none' }, (result && result.error) || 'Could not load the diff.'), { keep: true });
@@ -383,8 +398,11 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
   });
 }
 
+/** The two sides of a file to read: the revisions, its path and the one it was renamed from. */
+export interface CompareFileSides { fromRev: string; toRev: string | null; path: string; oldPath: string | null | undefined }
+
 /** Both sides of a file in a step. A file renamed in the step is read under its old path on the old side. */
-export function gitGraphCompareFileDiff(spec: CompareSpec, fromRev: string, toRev: string | null, path: string, oldPath?: string | null): Promise<CompareResult> {
+export function gitGraphCompareFileDiff(spec: CompareSpec, { fromRev, toRev, path, oldPath }: CompareFileSides): Promise<CompareResult> {
   const diff = gitGraphCompareCall('getGitGraphFileDiffBetween', spec.projectId, spec.repoPath, fromRev, toRev, path);
   if (!oldPath || oldPath === path) return diff;
   const before = gitGraphCompareCall('getGitGraphFileAtRevision', spec.projectId, spec.repoPath, fromRev, oldPath);

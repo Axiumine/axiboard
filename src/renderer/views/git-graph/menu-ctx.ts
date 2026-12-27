@@ -5,7 +5,7 @@
 // repository a right-click is about, and double-click. Ported 1:1 from
 // project-git-graph-view.js (the menu builders themselves stay legacy and are
 // found by name when called).
-import type { GgBody, GgDetailsData, GgProject, GgRepo, GgState } from './types';
+import type { GgCtx, GgDetailsData, GgRepo, GgState } from './types';
 import type { GgTargetData } from './helpers';
 import { gitGraphReadTargetData } from './helpers';
 import { gitGraphPlainHash, gitGraphRefName, gitGraphRepoKey, gitGraphSplitKey } from './render';
@@ -79,13 +79,13 @@ export function gitGraphEverySelected(view: GgView, tab: string, names: string[]
 }
 
 /** `path`: the repository the branch is of, when several are shown (its slice holds the selection). */
-export function gitGraphToggleBranchKey(project: GgProject, state: GgState, body: GgBody, key: string, select: boolean, path?: string | null): void {
+export function gitGraphToggleBranchKey({ project, state, body }: GgCtx, key: string, select: boolean, path?: string | null): void {
   const slice = path && gitGraphIsMulti(state) ? state.slices.get(path) : null;
   const view = slice || state;
   const current = view.branchSelection === 'all' ? new Set(gitGraphAllBranchKeys(view)) : new Set(view.branchSelection);
   if (select) current.add(key); else current.delete(key);
   if (slice) {
-    void gitGraphCommitSelections(project, state, body, 'branches', [{ path: String(path), next: [...current] }]);
+    void gitGraphCommitSelections({ project, state, body }, 'branches', [{ path: String(path), next: [...current] }]);
     return;
   }
   state.branchSelection = [...current];
@@ -100,7 +100,7 @@ export function gitGraphToggleBranchKey(project: GgProject, state: GgState, body
  * remembered, and the repositories that changed are read again.
  * tab: 'branches' | 'tags'; changes: [{ path, next }].
  */
-export function gitGraphCommitSelections(project: GgProject, state: GgState, body: GgBody, tab: 'branches' | 'tags', changes: { path: string; next: string | string[] }[]): Promise<void> {
+export function gitGraphCommitSelections({ project, state, body }: GgCtx, tab: 'branches' | 'tags', changes: { path: string; next: string | string[] }[]): Promise<void> {
   const field = tab === 'tags' ? 'tagSelection' : 'branchSelection';
   for (const { path, next } of changes) {
     const slice = state.slices.get(path);
@@ -109,7 +109,7 @@ export function gitGraphCommitSelections(project: GgProject, state: GgState, bod
     if (field === 'branchSelection') void pageDeps.gitGraphPatchRepoConfigFor(project, state, path, { branchDropdownSelection: next });
   }
   gitGraphSaveUiPrefs(project.id, state);
-  if (changes.length === 1) return gitGraphReloadSlice(project, state, body, changes[0].path, {});
+  if (changes.length === 1) return gitGraphReloadSlice({ project, state, body }, changes[0].path, {});
   return gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
@@ -181,42 +181,77 @@ export function gitGraphPopulateTargetField(ctx: GgMenuCtx, state: GgState, targ
   }
 }
 
-/** Assembles the full ctx object git-graph-menus.js's gitGraphBuild*Menu functions read (see that file's own header comment for the contract). */
-export function gitGraphBuildMenuCtx(project: GgProject, state: GgState, body: GgBody, repo: GgRepo, target?: GgTargetData | null): GgMenuCtx {
+/** The repository the menu is about: its data (its slice with several shown) and what makes a plain hash its rows' key. */
+interface GgMenuRepo {
+  repo: GgRepo;
+  view: GgView;
+  multi: boolean;
+  tag: string | null;
+  keyOf: (hash: string | undefined) => string | undefined;
+}
+
+function menuRepoOf(state: GgState, repo: GgRepo): GgMenuRepo {
   // With several repositories shown, everything about the repository (refs,
   // remotes, config, HEAD) is its slice's, and the menus get plain hashes.
   const view = gitGraphViewByPath(state, repo.path);
   const multi = view !== state;
   const tag = multi ? gitGraphRepoTag(state, repo.path) : null;
-  const keyOf = (hash: string | undefined): string | undefined => (tag ? gitGraphRepoKey(tag, hash) : hash);
-  // Compare with the open or ticked commit: only one of this repository.
-  let compareBase = gitGraphCompareBase(state);
-  if (compareBase) {
-    const split = gitGraphSplitKey(compareBase.hash);
-    compareBase = (split.tag || null) === (tag || null) ? { ...compareBase, hash: split.sha } : null;
-  }
-  const uncommitted = view.uncommitted;
-  const ctx: GgMenuCtx = {
+  return { repo, view, multi, tag, keyOf: hash => (tag ? gitGraphRepoKey(tag, hash) : hash) };
+}
+
+function menuRepoEntries({ project, state, body }: GgCtx, { repo, multi }: GgMenuRepo): GgMenuCtx {
+  return {
     projectId: project.id,
     folderPath: repo.path,
     refresh: multi
-      ? () => gitGraphReloadSlice(project, state, body, repo.path, { keepScroll: true })
+      ? () => gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true })
       : () => gitGraphLoadGraph(project, state, body, { reset: true }),
     onActionError: (message: string) => { state.error = message; gitGraphPaint(project, state, body); },
+  };
+}
+
+function menuRefEntries(view: GgView): GgMenuCtx {
+  return {
     head: { hash: view.headHash || null, branch: view.headBranchName || null },
     remotes: view.remotes || [],
     localBranches: ((view.refs && view.refs.heads) || []).map(h => ({ name: h.name, hash: h.hash })),
     selectedBranchKeys: view.branchSelection,
-    onSelectBranch: (key: string | undefined) => gitGraphToggleBranchKey(project, state, body, String(key), true, multi ? repo.path : null),
-    onUnselectBranch: (key: string | undefined) => gitGraphToggleBranchKey(project, state, body, String(key), false, multi ? repo.path : null),
+  };
+}
+
+function menuBranchEntries(ctx: GgCtx, { repo, multi }: GgMenuRepo): GgMenuCtx {
+  const path = multi ? repo.path : null;
+  return {
+    onSelectBranch: (key: string | undefined) => gitGraphToggleBranchKey(ctx, String(key), true, path),
+    onUnselectBranch: (key: string | undefined) => gitGraphToggleBranchKey(ctx, String(key), false, path),
+  };
+}
+
+function menuRepoSettingEntries(view: GgView): GgMenuCtx {
+  return {
     issueLinking: (view.repoConfig && view.repoConfig.issueLinking) || null,
     pullRequestProvider: (view.repoConfig && view.repoConfig.pullRequestProvider) || null,
     defaultBranch: view.headBranchName || 'main',
     defaultRemoteName: gitGraphDefaultRemoteName(view.remotes),
+  };
+}
+
+function menuPrefEntries(state: GgState): GgMenuCtx {
+  return {
     dialogDefaults: (state.globalPrefs && state.globalPrefs.dialogDefaults) || {},
     contextMenuActionsVisibility: (state.globalPrefs && state.globalPrefs.contextMenuActionsVisibility) || {},
+  };
+}
+
+function menuRefNameEntries(view: GgView): GgMenuCtx {
+  return {
     remoteBranchesByLocalName: gitGraphRemoteBranchesByLocalName(view.refs),
     tags: ((view.refs && view.refs.tags) || []).map(gitGraphRefName).filter(Boolean),
+  };
+}
+
+function menuTableEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenuCtx {
+  return {
     onColumnVisibilityChange: (col: string, visible: boolean) => {
       state.columns[col] = visible;
       void pageDeps.gitGraphPatchGlobalPrefs(state, { columnVisibility: { ...state.columns } });
@@ -230,9 +265,29 @@ export function gitGraphBuildMenuCtx(project: GgProject, state: GgState, body: G
     // The Changes have no view of their own any more (they are this row's
     // panel): the menu's item opens them in a window of their own.
     onOpenSourceControlView: () => gitGraphOpenUncommittedWindow(project, state, body, repo.path),
+  };
+}
+
+/** Compare with the open or ticked commit: only one of this repository. */
+function menuCompareBase(state: GgState, tag: string | null): { hash: string; label: string } | null {
+  const compareBase = gitGraphCompareBase(state);
+  if (!compareBase) return compareBase;
+  const split = gitGraphSplitKey(compareBase.hash);
+  return (split.tag || null) === (tag || null) ? { ...compareBase, hash: split.sha } : null;
+}
+
+function menuStateEntries(state: GgState, { view, tag }: GgMenuRepo): GgMenuCtx {
+  const compareBase = menuCompareBase(state, tag);
+  const uncommitted = view.uncommitted;
+  return {
     hasUntrackedFiles: !!(uncommitted && (uncommitted.changes || []).some(f => f.status === 'untracked')),
     codeReview: state.codeReview ? { key: state.codeReview.key, reviewedPaths: state.codeReview.reviewedPaths } : null,
     compareBase,
+  };
+}
+
+function menuCompareEntries({ project, state, body }: GgCtx, { keyOf }: GgMenuRepo): GgMenuCtx {
+  return {
     isChecked: (hash: string | undefined) => state.checkedHashes.has(String(keyOf(hash))),
     // Ticking from the menu turns the selection on, so the tick is in sight.
     onSelectForCompare: (hash: string | undefined) => {
@@ -240,17 +295,40 @@ export function gitGraphBuildMenuCtx(project: GgProject, state: GgState, body: G
       gitGraphToggleChecked(project, state, body, keyOf(hash));
     },
     onCompare: (hash: string | undefined) => gitGraphCompareWithSelected(project, state, body, keyOf(hash)),
-    onMarkFileReviewed: (path: string, reviewed: boolean) => pageDeps.gitGraphSetFileReviewed(project, state, body, path, reviewed),
-    onViewDiff: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, repo, file.path),
-    onViewFileAtRevision: (file: GgMenuFile) => gitGraphViewFileAtRevision(project, state, body, repo, file),
-    onViewDiffWithWorkingFile: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, repo, file.path, { forceWorkingTree: true }),
+  };
+}
+
+function menuFileEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenuCtx {
+  return {
+    onMarkFileReviewed: (path: string, reviewed: boolean) => pageDeps.gitGraphSetFileReviewed(project, state, body, { filePath: path, reviewed }),
+    onViewDiff: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path }),
+    onViewFileAtRevision: (file: GgMenuFile) => gitGraphViewFileAtRevision(project, state, body, { repo, file }),
+    onViewDiffWithWorkingFile: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path, forceWorkingTree: true }),
     // 'openPath' is the reveal-in-file-manager channel and only accepts a
     // directory; opening a file with its OS-default application goes through
     // 'openFileExternally' instead, the same channel every other "open this
     // file externally" call in the app uses.
     onOpenFile: (file: GgMenuFile) => { pageDeps.gitGraphMarkFileReviewedIfActive(project, state, body, file.path); return gitGraphApi('openFileExternally', file.absolutePath || file.path, repo.path); },
   };
-  gitGraphPopulateTargetField(ctx, state, target, view);
+}
+
+/** Assembles the full ctx object git-graph-menus.js's gitGraphBuild*Menu functions read (see that file's own header comment for the contract). */
+export function gitGraphBuildMenuCtx(tab: GgCtx, repo: GgRepo, target?: GgTargetData | null): GgMenuCtx {
+  const { state } = tab;
+  const about = menuRepoOf(state, repo);
+  const ctx: GgMenuCtx = {
+    ...menuRepoEntries(tab, about),
+    ...menuRefEntries(about.view),
+    ...menuBranchEntries(tab, about),
+    ...menuRepoSettingEntries(about.view),
+    ...menuPrefEntries(state),
+    ...menuRefNameEntries(about.view),
+    ...menuTableEntries(tab, repo),
+    ...menuStateEntries(state, about),
+    ...menuCompareEntries(tab, about),
+    ...menuFileEntries(tab, repo),
+  };
+  gitGraphPopulateTargetField(ctx, state, target, about.view);
   return ctx;
 }
 
@@ -262,12 +340,12 @@ export function gitGraphTargetRepo(state: GgState, target: GgTargetData): GgRepo
 }
 
 /** One call site for every right-click: prefers git-graph-menus.js's real dispatcher, falls back to this file's own when it is not loaded (pre-integration/tests). */
-export function gitGraphOpenContextMenu(project: GgProject, state: GgState, body: GgBody, el: Element, position: unknown): void {
+export function gitGraphOpenContextMenu(tab: GgCtx, el: Element, position: unknown): void {
   const target: GgTargetData = { ...pageDeps.gitGraphReadTargetAttrs(el), el };
   if (!target.kind) return;
-  const repo = gitGraphTargetRepo(state, target);
+  const repo = gitGraphTargetRepo(tab.state, target);
   if (!repo) return;
-  const ctx = gitGraphBuildMenuCtx(project, state, body, repo, target);
+  const ctx = gitGraphBuildMenuCtx(tab, repo, target);
   pageDeps.gitGraphShowContextMenu(el, ctx, position);
 }
 
@@ -281,7 +359,7 @@ export type GgDoubleClickCtx = { projectId: string; repoPath: string | undefined
  * fire-and-forget action; a branch is a normal, reversible switch, so it
  * runs immediately the same way the branch menu's Checkout Branch item does.
  */
-export function gitGraphHandleDoubleClick(project: GgProject, state: GgState, body: GgBody, target: Element, ctx: GgDoubleClickCtx): string | null {
+export function gitGraphHandleDoubleClick({ project, state, body }: GgCtx, target: Element, ctx: GgDoubleClickCtx): string | null {
   const data = gitGraphReadTargetData(target);
   if (!data) return null;
   // A row of a History of several repositories acts on its own repository,
@@ -290,7 +368,7 @@ export function gitGraphHandleDoubleClick(project: GgProject, state: GgState, bo
   const rowRepo = multiRow ? gitGraphRowRepo(state, String(data.hash)) : null;
   const repoPath = rowRepo ? rowRepo.path : ctx.repoPath;
   const refresh = rowRepo
-    ? () => gitGraphReloadSlice(project, state, body, rowRepo.path, { keepScroll: true })
+    ? () => gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true })
     : () => gitGraphLoadGraph(project, state, body, { reset: true });
   const onActionError = (message: string): void => { state.error = message; gitGraphPaint(project, state, body); };
   const plainHash = gitGraphPlainHash(data.hash);

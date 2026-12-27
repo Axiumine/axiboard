@@ -34,7 +34,7 @@ const OUT = join(ROOT, 'testing', 'classic');
 const GLOBALS = {
   'session-config': 'SessionConfig',
   'plan-parser': null,
-  'snooze': null,
+  snooze: null,
   'git-graph-layout': null,
   'git-diff-model': 'GitDiffModel',
   'text-search': 'TextSearch',
@@ -43,7 +43,7 @@ const GLOBALS = {
   'file-selection': 'FileSelection',
   'git-change-actions': 'GitChangeActions',
   'star-tints': 'StarTints',
-  'donate': 'Donate',
+  donate: 'Donate',
   'knowledge-model': 'KnowledgeModel',
   'actions-model': 'ActionsModel',
   'repo-colors': 'RepoColors',
@@ -70,7 +70,7 @@ const GLOBALS = {
 /** @type {Record<string, string[]>} */
 const PARTS = {
   'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare'],
-  'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph'],
+  'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
   'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-community', 'app-theme-data-community-more', 'app-theme-licenses'],
   'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
 };
@@ -84,9 +84,7 @@ const ROOT_OF = { 'session-view-model': "typeof globalThis !== 'undefined' ? glo
 const IN_FRONT = { 'session-view-model': 'session-next-step' };
 
 /** @param {string} name */
-const header = (name) =>
-  `// Generated from shared/src/${name}.ts by testing/build-classic.mjs, for the tests.\n` +
-  `// Not committed: change shared/src/${name}.ts.\n\n`;
+const header = (name) => `// Generated from shared/src/${name}.ts by testing/build-classic.mjs, for the tests.\n` + `// Not committed: change shared/src/${name}.ts.\n\n`;
 
 // `export { a, b as c };` → [['a', 'a'], ['c', 'b']] (exported name, local name).
 /**
@@ -98,10 +96,14 @@ function exportsOf(name, source) {
   const lists = [...source.matchAll(/^export\s*\{([^}]*)};?\s*$/gm)];
   if (lists.length !== 1) throw new Error(`${name}.ts: needs exactly one "export { … };" statement`);
   if (/^export\s+(?!type\b|interface\b|\{)/m.test(source)) throw new Error(`${name}.ts: export values through the one "export { … };" statement`);
-  return lists[0][1].split(',').map((s) => s.trim()).filter(Boolean).map((entry) => {
-    const [local, exported = local] = entry.split(/\s+as\s+/);
-    return [exported, local];
-  });
+  return lists[0][1]
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [local, exported = local] = entry.split(/\s+as\s+/);
+      return [exported, local];
+    });
 }
 
 /**
@@ -113,9 +115,7 @@ function exportsOf(name, source) {
 function plainCode(esbuild, name, parts) {
   const source = readFileSync(join(SHARED, `${name}.ts`), 'utf8');
   const code = esbuild.transformSync(source, { loader: 'ts', format: 'esm', sourcefile: `${name}.ts` }).code;
-  return code
-    .replace(/^export\s*\{[^}]*};\n?/m, '')
-    .replace(/^import\s*\{[^}]*\}\s*from "\.\/([a-z-]+)";\n/gm, (line, /** @type {string} */ dep) => (parts.includes(dep) ? '' : line));
+  return code.replace(/^export\s*\{[^}]*};\n?/m, '').replace(/^import\s*\{[^}]*\}\s*from "\.\/([a-z-]+)";\n/gm, (line, /** @type {string} */ dep) => (parts.includes(dep) ? '' : line));
 }
 
 /**
@@ -139,13 +139,7 @@ function classicCode(esbuild, name, source) {
   if (/^(import|export)\b/m.test(code)) throw new Error(`${name}.ts: an import or export the classic copy cannot take`);
   const object = `{ ${api.map(([exported, local]) => (exported === local ? local : `${exported}: ${local}`)).join(', ')} }`;
   const global = GLOBALS[name];
-  return (
-    `(function (root) {\n${code}\n` +
-    `  const api = ${object};\n` +
-    `  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n` +
-    `  else ${global ? `root.${global} = api` : 'Object.assign(root, api)'};\n` +
-    `})(${ROOT_OF[name] || WINDOW});\n`
-  );
+  return `(function (root) {\n${code}\n` + `  const api = ${object};\n` + `  if (typeof module !== 'undefined' && module.exports) module.exports = api;\n` + `  else ${global ? `root.${global} = api` : 'Object.assign(root, api)'};\n` + `})(${ROOT_OF[name] || WINDOW});\n`;
 }
 
 /** Writes the classic copies that are missing or out of date; returns how many it wrote. */

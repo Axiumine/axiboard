@@ -4,12 +4,15 @@ import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 import { buildClassic } from './testing/build-classic.mjs';
 import { TEST_ENV } from './testing/test-locale.mjs';
+import { ownTmp } from './testing/test-tmp.mjs';
 
 // The classic copies of the shared modules some tests run (testing/build-classic.mjs).
 buildClassic();
 
 // The workers start after this, so they inherit the language and the time zone (testing/test-locale.mjs).
 Object.assign(process.env, TEST_ENV);
+// And a temporary folder of this run, removed when it ends (testing/test-tmp.mjs).
+ownTmp();
 
 /** R23g: xterm and its add-ons as stand-ins over a test's window globals (testing/xterm-globals.js says why). */
 const xterm = (file: string): string => fileURLToPath(new URL(`./testing/xterm/${file}`, import.meta.url));

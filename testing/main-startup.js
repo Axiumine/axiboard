@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// The main process's startup as the vm tests run it: main.ts and the parts its startup is split
+// into, read as one text, so that a cut can take the lines of any of them and run them as written,
+// with what they name as globals.
+const path = require('node:path');
+
+const PARTS = [
+  'main.ts', 'src/main/app/session-pty-boot.ts', 'src/main/app/launch-boot.ts', 'src/main/app/session-boot.ts',
+  'src/main/app/watch-boot.ts', 'src/main/app/lifecycle-boot.ts',
+];
+
+/** The text of those files, with the types taken out. @param {typeof import('./paths')} P */
+function startupCode(P) {
+  return PARTS.map((part) => P.code(part)).join('\n');
+}
+
+/**
+ * What the lines of those parts name and they import: the real ones. A test's context spreads this
+ * first, so that its own stand-ins win, and then names itself `state`.
+ * @param {typeof import('./paths')} P
+ */
+function startupImports(P) {
+  const load = (/** @type {string} */ name) => require(P.file(name));
+  /** @type {typeof import('../src/main/app/wire-session-pty')} */
+  const sessionWiring = load('app/wire-session-pty');
+  /** @type {typeof import('../src/main/app/open-terminal')} */
+  const openTerminal = load('app/open-terminal');
+  /** @type {typeof import('../src/main/app/hc-adopt')} */
+  const hcAdopt = load('app/hc-adopt');
+  /** @type {typeof import('../src/main/app/open-terminal-launch')} */
+  const launch = load('app/open-terminal-launch');
+  /** @type {typeof import('../src/main/app/activity-wiring')} */
+  const activity = load('app/activity-wiring');
+  /** @type {typeof import('../src/main/app/maintenance-wiring')} */
+  const maintenance = load('app/maintenance-wiring');
+  /** @type {typeof import('../src/main/app/session-control-wiring')} */
+  const sessionControl = load('app/session-control-wiring');
+  /** @type {typeof import('../src/main/app/session-tools-server')} */
+  const toolsServer = load('app/session-tools-server');
+  /** @type {typeof import('../src/main/app/projects-watcher')} */
+  const projectsWatcher = load('app/projects-watcher');
+  /** @type {typeof import('../src/main/app/pending-launch')} */
+  const pendingLaunch = load('app/pending-launch');
+  /** @type {typeof import('../src/main/session-transitions')} */
+  const sessionTransitions = load('session-transitions');
+  /** @type {typeof import('../src/main/app/start-theme')} */
+  const startTheme = load('app/start-theme');
+  /** @type {typeof import('../shared/src/session-config')} */
+  const sessionConfig = require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts'));
+  return {
+    createWireSessionPty: sessionWiring.createWireSessionPty,
+    createSpawnSessionPty: openTerminal.createSpawnSessionPty,
+    registerOpenTerminal: openTerminal.register,
+    createHcAdopt: hcAdopt.createHcAdopt,
+    createLaunchHelpers: launch.createLaunchHelpers,
+    createGuardRules: launch.createGuardRules,
+    createActivity: activity.createActivity,
+    createMaintenance: maintenance.createMaintenance,
+    SessionControlWiring: sessionControl.SessionControlWiring,
+    CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,
+    createProjectsWatcher: projectsWatcher.createProjectsWatcher,
+    createPendingLaunch: pendingLaunch.createPendingLaunch,
+    sessionTransitions,
+    applyStartTheme: startTheme.applyStartTheme,
+    sessionConfig,
+    keptSessionIds: null,
+    sessionControlReady: Promise.resolve(),
+  };
+}
+
+module.exports = { startupCode, startupImports };

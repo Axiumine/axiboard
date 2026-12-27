@@ -51,7 +51,7 @@ export interface CliRunContext {
   /** The session's commands, skills and MCP servers; none for a plain terminal. */
   entries: unknown[];
   /** Reads the end of the session's transcript, as much of it as holds that many turns, when it has one. */
-  readEntries: ((turns: number) => Promise<unknown[]>) | undefined;
+  readEntries?: (turns: number) => Promise<unknown[]>;
   launch: { shell: string; extraArgs: string[]; envFiles: string[]; accountPrefix: string };
   env: Record<string, string>;
 }

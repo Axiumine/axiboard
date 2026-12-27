@@ -12,10 +12,7 @@ import type { PrTabCtl, TabActions } from './tab-ctl';
 import { prConfirmDialog, prMergeDialog, type PrTarget } from './tab-dialogs';
 import { host } from './tab-host';
 import { prOpenFilterMenu, prOpenPeopleMenu, prOpenPromptMenu, prRemotesMenuItems } from './tab-menus';
-import {
-  prDetails, prPageItems, prRemoteOpts, prRepoData, prRepoState, prSelectedRepo, prShownRepos,
-  type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project,
-} from './tab-model';
+import { prDetails, prPageItems, prRemoteOpts, prRepoData, prRepoState, prSelectedRepo, prShownRepos, type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project } from './tab-model';
 import { prEnsureLoaded, prLoad, prLoadMorePages, prLoadPage, prRefreshShown } from './tab-reading';
 import { prMultiEntries } from './tab-views';
 
@@ -43,11 +40,17 @@ export function prSetRemote(project: Project, state: PrTabState, repoPath: strin
 function toolbarActions(ctl: PrTabCtl): Pick<TabActions, 'refresh' | 'openFilter' | 'openPeople' | 'openPrompt' | 'openRemotes' | 'openNew' | 'closeNotice'> {
   const project = (): Project => ctl.project;
   return {
-    refresh: () => { void prRefreshShown(project(), ctl.state, { notice: true }); },
-    openFilter: button => prOpenFilterMenu(project(), ctl.state, ctl.body, button),
-    openPeople: button => prOpenPeopleMenu(project(), ctl.state, ctl.body, button),
-    openPrompt: button => prOpenPromptMenu(project(), ctl.state, button),
-    openRemotes: button => host().page.showContextMenu(prRemotesMenuItems(prMultiEntries(project(), ctl.state), (path, remote) => prSetRemote(project(), ctl.state, path, remote)), { anchor: button }),
+    refresh: () => {
+      void prRefreshShown(project(), ctl.state, { notice: true });
+    },
+    openFilter: (button) => prOpenFilterMenu(project(), ctl.state, ctl.body, button),
+    openPeople: (button) => prOpenPeopleMenu(project(), ctl.state, ctl.body, button),
+    openPrompt: (button) => prOpenPromptMenu(project(), ctl.state, button),
+    openRemotes: (button) =>
+      host().page.showContextMenu(
+        prRemotesMenuItems(prMultiEntries(project(), ctl.state), (path, remote) => prSetRemote(project(), ctl.state, path, remote)),
+        { anchor: button },
+      ),
     openNew: () => prOpenNewPullRequest(project(), ctl.state, { prShownRepos, prRepoState, prApi, prRemoteOpts, prSetNotice: host().setNotice, prLoad }),
     closeNotice: () => host().setNotice(project(), ctl.state, null),
   };
@@ -58,7 +61,9 @@ function pickerActions(ctl: PrTabCtl): Pick<TabActions, 'pickRemote' | 'pickOnly
   const project = (): Project => ctl.project;
   return {
     pickRemote: (path, remote) => prSetRemote(project(), ctl.state, path, remote),
-    pickOnly: (repo) => { if (gitRepoSelectOnly(ctl.state, ctl.state.repositories || [], repo)) pickerChanged(ctl); },
+    pickOnly: (repo) => {
+      if (gitRepoSelectOnly(ctl.state, ctl.state.repositories || [], repo)) pickerChanged(ctl);
+    },
     toggleRepo: (repo) => {
       if (!gitRepoToggle(ctl.state, ctl.state.repositories || [], repo)) return false;
       pickerChanged(ctl);
@@ -72,7 +77,7 @@ function pickerActions(ctl: PrTabCtl): Pick<TabActions, 'pickRemote' | 'pickOnly
   };
 }
 
-const entryOf = (ctl: PrTabCtl, index: number): PrEntry | undefined => (ctl.list?.kind === 'multi' ? ctl.list.entries.find(entry => entry.index === index) : undefined);
+const entryOf = (ctl: PrTabCtl, index: number): PrEntry | undefined => (ctl.list?.kind === 'multi' ? ctl.list.entries.find((entry) => entry.index === index) : undefined);
 const dataOf = (ctl: PrTabCtl, path: string): PrRepoData => prRepoState(ctl.project.id, ctl.state, path);
 
 /** Retry of a page's footer: the only repository's (null), or the one of a row of the merged list. */
@@ -113,12 +118,15 @@ function retryTexts(ctl: PrTabCtl): void {
 function pageActions(ctl: PrTabCtl): Pick<TabActions, 'pageMore' | 'pageRetry' | 'retry' | 'textsRetry'> {
   return {
     pageMore: () => {
-      if (ctl.list?.kind === 'multi') { prLoadMorePages(ctl.project, ctl.state); return; }
+      if (ctl.list?.kind === 'multi') {
+        prLoadMorePages(ctl.project, ctl.state);
+        return;
+      }
       const repo = prSelectedRepo(ctl.state);
       if (repo) void prLoadPage(ctl.project, ctl.state, repo.path, { more: true });
     },
-    pageRetry: index => retryPage(ctl, index),
-    retry: index => retryList(ctl, index),
+    pageRetry: (index) => retryPage(ctl, index),
+    retry: (index) => retryList(ctl, index),
     textsRetry: () => retryTexts(ctl),
   };
 }
@@ -138,8 +146,34 @@ export function makeActions(ctl: PrTabCtl): TabActions {
     ...pickerActions(ctl),
     ...pageActions(ctl),
     rowLive: (repoPath, pr) => rowLiveFor(ctl, repoPath, pr),
-    dataOf: path => dataOf(ctl, path),
+    dataOf: (path) => dataOf(ctl, path),
     remoteChoice: () => remoteChoice(ctl),
+  };
+}
+
+/** The pencil, the field, Save and Esc of a row's title edit. */
+function titleLive(ctl: PrTabCtl, repoPath: string, pr: Pr): Pick<RowLive, 'editTitle' | 'titleInput' | 'saveTitle' | 'cancelTitle'> {
+  const project = (): Project => ctl.project;
+  const state = ctl.state;
+  const data = (): PrRepoData => prRepoState(ctl.project.id, state, repoPath);
+  const key = `title:${pr.number}`;
+  return {
+    editTitle: () => {
+      data().titleEdit = { number: pr.number, busy: false, error: '' };
+      data().drafts.set(key, pr.title ?? '');
+      prFocusTitle(host().repaintItem(project(), state, repoPath, pr.number));
+    },
+    titleInput: (text) => {
+      data().drafts.set(key, text);
+    },
+    saveTitle: () => {
+      void prSaveTitle(project(), state, repoPath, pr);
+    },
+    cancelTitle: () => {
+      data().titleEdit = null;
+      data().drafts.delete(key);
+      host().repaintItem(project(), state, repoPath, pr.number);
+    },
   };
 }
 
@@ -148,37 +182,37 @@ export function rowLiveFor(ctl: PrTabCtl, repoPath: string, pr: Pr): RowLive {
   const project = (): Project => ctl.project;
   const state = ctl.state;
   const data = (): PrRepoData => prRepoState(ctl.project.id, state, repoPath);
-  const key = `title:${pr.number}`;
   const url = prWebUrl(pr) ?? '';
   const target = (): PrTarget => ({ project: project(), state, repoPath, pr });
   return {
     toggle: () => {
       host().toggle(project(), state, repoPath, pr);
     },
-    merge: () => { prMergeDialog(project(), state, repoPath, pr); },
-    more: anchor => host().page.showContextMenu(host().rowMenuItems(pr, data().open?.repo, {
-      draft: () => prConfirmDialog(target(), 'draft'),
-      ready: () => prConfirmDialog(target(), 'ready'),
-      close: () => prConfirmDialog(target(), 'close'),
-      reopen: () => prConfirmDialog(target(), 'reopen'),
-      base: () => host().changeBase(project(), state, repoPath, pr),
-    }), { anchor }),
-    copyUrl: () => { void bridge()?.writeClipboard?.(url); },
+    merge: () => {
+      prMergeDialog(project(), state, repoPath, pr);
+    },
+    more: (anchor) =>
+      host().page.showContextMenu(
+        host().rowMenuItems(pr, data().open?.repo, {
+          draft: () => prConfirmDialog(target(), 'draft'),
+          ready: () => prConfirmDialog(target(), 'ready'),
+          close: () => prConfirmDialog(target(), 'close'),
+          reopen: () => prConfirmDialog(target(), 'reopen'),
+          base: () => host().changeBase(project(), state, repoPath, pr),
+        }),
+        { anchor },
+      ),
+    copyUrl: () => {
+      void bridge()?.writeClipboard?.(url);
+    },
     openHere: () => host().page.openWebPagePanel({ url, title: prWebTitle(pr) }),
-    openWindow: () => { void bridge()?.openWebWindow?.(url, prWebTitle(pr)); },
-    openBrowser: () => { void bridge()?.openExternal?.(url); },
-    editTitle: () => {
-      data().titleEdit = { number: pr.number, busy: false, error: '' };
-      data().drafts.set(key, pr.title ?? '');
-      prFocusTitle(host().repaintItem(project(), state, repoPath, pr.number));
+    openWindow: () => {
+      void bridge()?.openWebWindow?.(url, prWebTitle(pr));
     },
-    titleInput: (text) => { data().drafts.set(key, text); },
-    saveTitle: () => { void prSaveTitle(project(), state, repoPath, pr); },
-    cancelTitle: () => {
-      data().titleEdit = null;
-      data().drafts.delete(key);
-      host().repaintItem(project(), state, repoPath, pr.number);
+    openBrowser: () => {
+      void bridge()?.openExternal?.(url);
     },
+    ...titleLive(ctl, repoPath, pr),
   };
 }
 
@@ -219,13 +253,22 @@ export async function prSaveTitle(project: Project, state: PrTabState, repoPath:
     host().repaintItem(project, state, repoPath, pr.number);
   };
   const refusal = titleRefusal(text, pr);
-  if (refusal) { fail(refusal); return; }
-  if (text === pr.title) { close(); return; }
+  if (refusal) {
+    fail(refusal);
+    return;
+  }
+  if (text === pr.title) {
+    close();
+    return;
+  }
   data.titleEdit = { number: pr.number, busy: true, error: '' };
   host().repaintItem(project, state, repoPath, pr.number);
   const result = await prApi('editPullRequest', project.id, repoPath, prRemoteOpts(data, { kind: 'title', pullRequestId: pr.id, title: text }));
   if (state.repos.get(repoPath) !== data) return;
-  if (!result.ok) { fail(result.error || 'GitHub did not take the title.'); return; }
+  if (!result.ok) {
+    fail(result.error || 'GitHub did not take the title.');
+    return;
+  }
   retitle(data, pr, text);
   close();
   void prLoad(project, state, repoPath, { quiet: true });

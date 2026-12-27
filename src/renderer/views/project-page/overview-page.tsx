@@ -47,9 +47,7 @@ interface PageProps {
 function ProjectPage({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, windowHeader, bodyKey, draw }: PageProps): ReactElement {
   return (
     <>
-      {windowHeader
-        ? <ProjectWindowHeader model={windowHeader} draw={draw} />
-        : <ProjectHeader project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} draw={draw} />}
+      {windowHeader ? <ProjectWindowHeader model={windowHeader} draw={draw} /> : <ProjectHeader project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} draw={draw} />}
       <div key={bodyKey} className="ws-body" id="ws-body"></div>
     </>
   );
@@ -70,11 +68,9 @@ export function renderOverview(): void {
   if (call.projectTab(project) === 'session' && !ui().working) call.setProjectTab(project, 'overview');
   const tabName = shownTab(project);
   const tabSession = call.projectTabSession(project);
-  const showSessionTab = tabName === 'session' || !!tabSession
-    || !!maybe.projectHasOpenSessions?.(project);
+  const showSessionTab = tabName === 'session' || !!tabSession || !!maybe.projectHasOpenSessions?.(project);
   const running = call.runningTasksFor(project);
-  const sessions = call.projectSessionsAll(project);
-  const state = call.groupState(sessions);
+  const state = call.groupState(call.projectSessionsAll(project));
 
   const win = projectWindow();
   const windowHeader = win ? windowHeaderModel(project, tabName) : null;
@@ -105,8 +101,12 @@ export function renderOverview(): void {
   else own.renderOverviewBody(project, body);
 
   if (win) call.setupWindowPin(viewer.querySelector<HTMLElement>('#tool-window-pin'));
-  call.loadProjectFiles(project).then(() => { if (call.selectedProject()?.id === project.id) own.renderPlanMeta(project); });
-  loadProjectGit(project).then(changed => { if (changed && call.selectedProject()?.id === project.id) own.applyGitStatus(project); });
+  call.loadProjectFiles(project).then(() => {
+    if (call.selectedProject()?.id === project.id) own.renderPlanMeta(project);
+  });
+  loadProjectGit(project).then((changed) => {
+    if (changed && call.selectedProject()?.id === project.id) own.applyGitStatus(project);
+  });
 }
 
 /** The notes after the Plan and Todos tabs: phases done of all, and the open todos. */
@@ -118,7 +118,7 @@ export function renderPlanMeta(project: ShellProject): void {
   const total = plan.phases.length + archive.phases;
   if (planMeta) planMeta.textContent = total ? `${plan.done + archive.phasesDone}/${total}` : '';
   const todosMeta = viewer?.querySelector('#ws-tab-todos-meta');
-  const open = call.parseTodos(call.fileContent(project, 'todos.md')).filter(t => !t.done).length;
+  const open = call.parseTodos(call.fileContent(project, 'todos.md')).filter((t) => !t.done).length;
   if (todosMeta) todosMeta.textContent = open ? String(open) : '';
 }
 

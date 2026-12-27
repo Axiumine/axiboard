@@ -13,14 +13,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 import type { HarnessAnswer } from '../../../common/ipc/p3-answers';
-import { fieldsIn, present } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
-import { harnessLabel, shortProjectPath } from '../../ui/utils';
+import { shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
-import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
 import { CliField, ConfigModeField, NameField, PromptField, ToggleRow, TrackField, WhenField } from './ScheduleFields';
+import { chooseMode, keepConfiguration, messageOf, refreshConfiguration, useConfigRefs, useConfigView } from './schedule-config';
+import type { ConfigAsks, Configs } from './schedule-config';
 import { TemplateHead, useTemplates } from './TemplatePicker';
 import { cliOptionList, defaultRunAt, localInput, readTiming } from './schedule-form';
 import type { CliOption } from './schedule-form';
@@ -39,17 +39,6 @@ export interface ScheduleDialogOptions {
   /** What a new schedule starts from, for the user to change. */
   draft?: Pick<Schedule, 'name' | 'prompt' | 'every'> | null;
 }
-
-type Configs = Record<string, Record<string, unknown>>;
-
-interface ConfigForm {
-  getOverrides(): Record<string, unknown>;
-}
-
-const messageOf = (err: unknown): string => {
-  const { message } = fieldsIn(err);
-  return message == null ? '' : String(message);
-};
 
 interface DialogProps extends ScheduleDialogOptions {
   /** What normalizeByCli made of the schedule's settings (made before the dialog opens, as legacy did). */
@@ -75,131 +64,17 @@ function useFieldRefs() {
 
 type FieldRefs = ReturnType<typeof useFieldRefs>;
 
-// --- The session settings ---
-
-/** What the dialog holds of the session settings besides what it shows. */
-function useConfigRefs(initialConfigs: Configs) {
-  return {
-    configs: useRef<Configs>(initialConfigs).current,
-    form: useRef<ConfigForm | null>(null),
-    runtime: useRef<string | null>(null),
-    defaults: useRef<Record<string, unknown>>({}),
-    version: useRef(0),
-    request: useRef<Promise<void> | null>(null),
-    ready: useRef(false),
-    mode: useRef('defaults'),
-    fields: useRef<HTMLDivElement>(null),
-  };
-}
-
-/** What it shows of them. */
-function useConfigView() {
-  const [defaultsText, setDefaultsText] = useState('Loading folder defaults…');
-  const [defaultsTitle, setDefaultsTitle] = useState<string | undefined>(undefined);
-  const [mode, setMode] = useState('defaults');
-  const [modeDisabled, setModeDisabled] = useState(true);
-  const [fieldsHidden, setFieldsHidden] = useState(true);
-  const [saveDisabled, setSaveDisabled] = useState(true);
-  return { defaultsText, setDefaultsText, defaultsTitle, setDefaultsTitle, mode, setMode, modeDisabled, setModeDisabled, fieldsHidden, setFieldsHidden, saveDisabled, setSaveDisabled };
-}
-
-type ConfigRefs = ReturnType<typeof useConfigRefs>;
-type ConfigView = ReturnType<typeof useConfigView>;
-
-/** What a read of the session settings asks of the dialog. */
-interface ConfigAsks {
-  place(): object;
-  cli(): string | null;
-  closed(): boolean;
-  showError(message: string): void;
-}
-
-function keepConfiguration(refs: ConfigRefs): void {
-  if (refs.form.current && refs.mode.current === 'custom') refs.configs[present(refs.runtime.current, 'runtime')] = refs.form.current.getOverrides();
-}
-
-function renderConfiguration(refs: ConfigRefs, view: ConfigView): void {
-  const fields = present(refs.fields.current, 'settings fields');
-  const custom = refs.mode.current === 'custom';
-  view.setFieldsHidden(!custom);
-  refs.form.current = null;
-  fields.replaceChildren();
-  if (!custom) return;
-  const { configs } = refs;
-  const runtime = present(refs.runtime.current, 'runtime');
-  if (!SessionConfig.own(configs, runtime)) configs[runtime] = {};
-  refs.form.current = mountSessionConfigForm(fields, {
-    runtime, defaults: refs.defaults.current, overrides: present(configs[runtime], 'settings'), inherit: true,
-    onChange: values => { configs[runtime] = values; },
-  });
-}
-
-function setModeBoth(refs: ConfigRefs, view: ConfigView, next: string): void {
-  refs.mode.current = next;
-  view.setMode(next);
-}
-
-/** The user's choice between the folder's defaults and settings of its own. */
-function chooseMode(refs: ConfigRefs, view: ConfigView, value: string): void {
-  setModeBoth(refs, view, value);
-  if (value === 'defaults') delete refs.configs[present(refs.runtime.current, 'runtime')];
-  renderConfiguration(refs, view);
-}
-
-function resetConfiguration(refs: ConfigRefs, view: ConfigView): void {
-  refs.ready.current = false;
-  refs.form.current = null;
-  view.setFieldsHidden(true);
-  view.setModeDisabled(true);
-  view.setSaveDisabled(true);
-  view.setDefaultsText('Loading folder defaults…');
-}
-
-type Folder = { runtime: string; projectPath: string; defaults: Record<string, unknown> };
-
-function showConfiguration(refs: ConfigRefs, view: ConfigView, { runtime, projectPath, defaults }: Folder): void {
-  refs.runtime.current = runtime;
-  refs.defaults.current = defaults;
-  const label = harnessLabel(runtime);
-  view.setDefaultsText(`${label} defaults from ${projectPath}`);
-  view.setDefaultsTitle(projectPath);
-  setModeBoth(refs, view, SessionConfig.own(refs.configs, runtime) ? 'custom' : 'defaults');
-  view.setModeDisabled(false);
-  renderConfiguration(refs, view);
-  refs.ready.current = true;
-  view.setSaveDisabled(false);
-}
-
-async function refreshConfiguration(refs: ConfigRefs, view: ConfigView, asks: ConfigAsks): Promise<void> {
-  keepConfiguration(refs);
-  const version = ++refs.version.current;
-  resetConfiguration(refs, view);
-  const stale = () => version !== refs.version.current || asks.closed();
-  try {
-    const context = await window.api.getScheduleContext({ ...asks.place(), cli: asks.cli() });
-    if (stale()) return;
-    if (context?.error) { view.setDefaultsText('Could not load session settings'); asks.showError(context.error); return; }
-    const defaults = await window.api.getEffectiveSettings(context.target.projectPath);
-    if (stale()) return;
-    showConfiguration(refs, view, { runtime: context.runtime || 'claude', projectPath: context.target.projectPath, defaults });
-  } catch (err) {
-    if (stale()) return;
-    view.setDefaultsText('Could not load session settings');
-    asks.showError(messageOf(err));
-  }
-}
-
 // --- The CLI ---
 
 function useCliList(schedule: Schedule | null, isProject: boolean, cliRef: RefObject<HTMLSelectElement | null>) {
   const [cliOptions, setCliOptions] = useState<CliOption[]>(() => cliOptionList([{ id: 'claude', label: 'Claude' }], isProject, schedule));
   const [cliValue, setCliValue] = useState(schedule?.cli || '');
   const renderCli = (harnesses: HarnessAnswer[]): void => {
-    const selected = cliRef.current ? cliRef.current.value : (schedule?.cli || '');
+    const selected = cliRef.current ? cliRef.current.value : schedule?.cli || '';
     const options = cliOptionList(harnesses, isProject, schedule);
     setCliOptions(options);
     // A selected CLI that is gone leaves the select on its first row.
-    setCliValue(options.some(o => o.id === selected) ? selected : '');
+    setCliValue(options.some((o) => o.id === selected) ? selected : '');
   };
   return { cliOptions, cliValue, setCliValue, renderCli };
 }
@@ -219,9 +94,13 @@ function useWhen(schedule: Schedule | null, draft: ScheduleDialogOptions['draft'
   const [said, setSaid] = useState({ desc: '', next: '' });
   const cron = schedule?.cron || null;
 
-  const currentTiming = (everyNow: string = everyValue.current): ScheduleTiming => readTiming(everyNow, cron, {
-    minute: refs.minute.current?.value, time: refs.time.current?.value, weekday: refs.weekday.current?.value, runAt: refs.runAt.current?.value,
-  });
+  const currentTiming = (everyNow: string = everyValue.current): ScheduleTiming =>
+    readTiming(everyNow, cron, {
+      minute: refs.minute.current?.value,
+      time: refs.time.current?.value,
+      weekday: refs.weekday.current?.value,
+      runAt: refs.runAt.current?.value,
+    });
 
   const update = (everyNow: string = everyValue.current): void => {
     const timing = currentTiming(everyNow);
@@ -268,7 +147,10 @@ function useScheduleParts(props: DialogProps) {
   const checkPlace = () => ({ ...placeNow(), cli: cliNow(), scheduleId: schedule?.id ?? null });
   const asks: ConfigAsks = { place: placeNow, cli: cliNow, closed: () => closed.current, showError: setError };
   // Another track or CLI may mean another folder: a test made before says nothing of it.
-  const reload = (): void => { condition.forget(); config.request.current = refreshConfiguration(config, view, asks); };
+  const reload = (): void => {
+    condition.forget();
+    config.request.current = refreshConfiguration(config, view, asks);
+  };
 
   return { isProject, refs, config, view, condition, closed, stopKeys, error, setError, when, clis, checkPlace, reload };
 }
@@ -301,12 +183,23 @@ async function save(props: DialogProps, parts: Parts, checking: () => boolean, c
   const { config, condition, when } = parts;
   await config.request.current;
   if (parts.closed.current || !config.ready.current || checking()) return;
-  try { keepConfiguration(config); } catch (err) { parts.setError(messageOf(err)); return; }
+  try {
+    keepConfiguration(config);
+  } catch (err) {
+    parts.setError(messageOf(err));
+    return;
+  }
   const timing = when.currentTiming();
   const wanted = condition.forSave(when.everyValue.current);
-  if (wanted.error !== undefined) { parts.setError(wanted.error); return; }
+  if (wanted.error !== undefined) {
+    parts.setError(wanted.error);
+    return;
+  }
   const result = await send(props, parts, patchOf(parts, timing, wanted.patch));
-  if (result?.error) { parts.setError(result.error); return; }
+  if (result?.error) {
+    parts.setError(result.error);
+    return;
+  }
   close();
   await refreshSchedules();
 }
@@ -318,7 +211,10 @@ function useKeyHandler(saveNow: () => Promise<void>, close: () => void) {
   const closeRef = useRef(close);
   closeRef.current = close;
   return useRef((e: KeyboardEvent): void => {
-    if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); }
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeRef.current();
+    }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void saveRef.current();
   });
 }
@@ -326,17 +222,27 @@ function useKeyHandler(saveNow: () => Promise<void>, close: () => void) {
 /** The dialog's first moves, once (a second mount of a strict-mode check starts nothing new). */
 function useOpening({ refs, when, clis, closed, stopKeys, reload }: Parts, keyHandler: RefObject<(e: KeyboardEvent) => void>): void {
   const started = useRef(false);
-  useLayoutEffect(() => { when.update(); }, []);
+  useLayoutEffect(() => {
+    when.update();
+  }, []);
   useEffect(() => {
     if (!started.current) {
       started.current = true;
-      window.api.getHarnesses().then((list: HarnessAnswer[] | null | undefined) => { if (!closed.current) clis.renderCli((list || []).filter(h => h.enabled)); }).catch(() => {});
+      window.api
+        .getHarnesses()
+        .then((list: HarnessAnswer[] | null | undefined) => {
+          if (!closed.current) clis.renderCli((list || []).filter((h) => h.enabled));
+        })
+        .catch(() => {});
       reload();
     }
     const handler = keyHandler.current;
     stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
     const timer = setTimeout(() => refs.name.current?.focus(), 0);
-    return () => { stopKeys.current?.(); clearTimeout(timer); };
+    return () => {
+      stopKeys.current?.();
+      clearTimeout(timer);
+    };
   }, []);
 }
 
@@ -363,16 +269,26 @@ type Dialog = ReturnType<typeof useScheduleDialog>;
 
 /** What the title says the task is for. */
 function whereOf({ schedule = null, cwd = null, project = null }: DialogProps, d: Dialog): string | undefined {
-  return d.isProject
-    ? (project ? project.name : 'this project')
-    : shortProjectPath(schedule ? schedule.cwd : cwd);
+  return d.isProject ? (project ? project.name : 'this project') : shortProjectPath(schedule ? schedule.cwd : cwd);
 }
 
 /** The track the task belongs to, in a project. */
 function trackField({ schedule = null, trackId = null, project = null }: DialogProps, d: Dialog): ReactElement | false {
-  const tracks = (project?.tracks || []).filter(t => t.status !== 'done' || t.id === schedule?.trackId);
+  const tracks = (project?.tracks || []).filter((t) => t.status !== 'done' || t.id === schedule?.trackId);
   const selected = (schedule ? schedule.trackId : trackId) || '';
-  return d.isProject && <TrackField trackRef={d.refs.track} tracks={tracks} selected={selected} onChange={() => { d.reload(); d.templates.again(); }} />;
+  return (
+    d.isProject && (
+      <TrackField
+        trackRef={d.refs.track}
+        tracks={tracks}
+        selected={selected}
+        onChange={() => {
+          d.reload();
+          d.templates.again();
+        }}
+      />
+    )
+  );
 }
 
 /** The title, the name and the track. */
@@ -410,8 +326,16 @@ function sessionFields({ schedule = null, draft = null }: DialogProps, d: Dialog
   return (
     <>
       <PromptField inputRef={d.refs.prompt} help={help} value={(schedule ?? draft)?.prompt || ''} onChange={d.templates.typed} />
-      <CliField selectRef={d.refs.cli} value={d.clis.cliValue} options={d.clis.cliOptions} onChange={e => { d.clis.setCliValue(e.target.value); d.reload(); }} />
-      <ConfigModeField text={view.defaultsText} title={view.defaultsTitle} mode={view.mode} disabled={view.modeDisabled} onChange={e => chooseMode(config, view, e.target.value)} />
+      <CliField
+        selectRef={d.refs.cli}
+        value={d.clis.cliValue}
+        options={d.clis.cliOptions}
+        onChange={(e) => {
+          d.clis.setCliValue(e.target.value);
+          d.reload();
+        }}
+      />
+      <ConfigModeField text={view.defaultsText} title={view.defaultsTitle} mode={view.mode} disabled={view.modeDisabled} onChange={(e) => chooseMode(config, view, e.target.value)} />
       <div ref={config.fields} className="session-config-fields" id="sd-config-fields" hidden={view.fieldsHidden}></div>
       <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={d.refs.enabled} checked={schedule ? !!schedule.enabled : true} />
       <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={d.refs.catchUp} checked={!!schedule?.catchUp} />
@@ -423,13 +347,41 @@ function sessionFields({ schedule = null, draft = null }: DialogProps, d: Dialog
 function footer(schedule: Schedule | null, d: Dialog): ReactElement {
   return (
     <>
-      {schedule && <div className="sd-runs mono">Last run: {scheduleLastRunLabel(schedule)} · Next run: <span id="sd-next">{d.when.said.next}</span></div>}
-      <div className="sd-error" id="sd-error" hidden={d.error === null}>{d.error ?? ''}</div>
+      {schedule && (
+        <div className="sd-runs mono">
+          Last run: {scheduleLastRunLabel(schedule)} · Next run: <span id="sd-next">{d.when.said.next}</span>
+        </div>
+      )}
+      <div className="sd-error" id="sd-error" hidden={d.error === null}>
+        {d.error ?? ''}
+      </div>
       <div className="new-session-actions">
-        {schedule && <button type="button" className="sd-delete-btn" onClick={() => { d.close(); void deleteScheduleFlow(schedule); }}>Delete</button>}
+        {schedule && (
+          <button
+            type="button"
+            className="sd-delete-btn"
+            onClick={() => {
+              d.close();
+              void deleteScheduleFlow(schedule);
+            }}
+          >
+            Delete
+          </button>
+        )}
         <span className="ws-flex"></span>
-        <button type="button" className="new-session-cancel-btn" onClick={d.close}>Cancel</button>
-        <button type="button" className="new-session-start-btn" disabled={d.view.saveDisabled || d.templates.checking} onClick={() => { void d.save(); }}>{schedule ? 'Save' : 'Create'}</button>
+        <button type="button" className="new-session-cancel-btn" onClick={d.close}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="new-session-start-btn"
+          disabled={d.view.saveDisabled || d.templates.checking}
+          onClick={() => {
+            void d.save();
+          }}
+        >
+          {schedule ? 'Save' : 'Create'}
+        </button>
       </div>
     </>
   );

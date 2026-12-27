@@ -15,9 +15,8 @@ const { DESKTOP_TABS, FIELDS } = require(srcPaths.file('public/settings-model'))
 const { WORK_FIELDS } = require(srcPaths.file('shared/src/settings-work'));
 const { VOICE_FIELDS } = require(srcPaths.file('shared/src/settings-voice'));
 
-// The Settings page is React now: its markup (SettingsForm.tsx) and what it does once drawn (behaviour.ts).
-const panel = ['SettingsForm.tsx', 'behaviour.ts']
-  .map(f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8')).join('\n');
+// The Settings page is React now: its markup (SettingsForm.tsx, AgentsSections.tsx) and what it does once drawn (behaviour.ts).
+const panel = ['SettingsForm.tsx', 'AgentsSections.tsx', 'behaviour.ts'].map((f) => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8')).join('\n');
 
 // The control of each setting in the panel.
 const PANEL_IDS = {
@@ -84,7 +83,7 @@ const PANEL_IDS = {
 // editor-settings.js draws these, in the Editor tab, and WhoWorksSection.tsx the
 // ones of settings-work.ts, with the catalog's own words (WhoWorksSection.test.tsx).
 // VoiceSection draws those of settings-voice.ts the same way (VoiceSection.test.tsx).
-const DRAWN_ELSEWHERE = new Set(['editorPrefs', 'languageServers', ...WORK_FIELDS.map(field => field.key), ...VOICE_FIELDS.map(field => field.key)]);
+const DRAWN_ELSEWHERE = new Set(['editorPrefs', 'languageServers', ...WORK_FIELDS.map((field) => field.key), ...VOICE_FIELDS.map((field) => field.key)]);
 
 test('every setting of the catalog has its control in the panel, with its label', () => {
   for (const field of FIELDS) {

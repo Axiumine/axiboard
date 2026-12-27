@@ -32,15 +32,22 @@ function harness({ answer = true, folders = null, running = [] } = {}) {
     ],
     cachedProjects: [],
     activePtyIds: new Set(running),
-    shortProjectPath: projectPath => projectPath.split('/').slice(-2).join('/'),
+    shortProjectPath: (projectPath) => projectPath.split('/').slice(-2).join('/'),
     // The question goes over the window the user is in (ui/overlay-target.ts: window.confirm), and the page's functions
     // are looked up on window: the context is its own window.
-    confirm: message => { log.push(`confirm: ${message}`); return answer; },
-    api: {
-      stopSession: async id => { log.push(`stop ${id}`); },
-      archiveSession: async (id, value) => { log.push(`archive ${id} ${value}`); },
+    confirm: (message) => {
+      log.push(`confirm: ${message}`);
+      return answer;
     },
-    forgetTerminalHistory: id => log.push(`forget ${id}`),
+    api: {
+      stopSession: async (id) => {
+        log.push(`stop ${id}`);
+      },
+      archiveSession: async (id, value) => {
+        log.push(`archive ${id} ${value}`);
+      },
+    },
+    forgetTerminalHistory: (id) => log.push(`forget ${id}`),
     pollActiveSessions: () => log.push('poll'),
     loadProjects: () => log.push('loadProjects'),
   });
@@ -54,18 +61,19 @@ test('archiving a folder asks first, stops the running sessions and archives eac
   const refused = harness({ answer: false, running: ['a'] });
   assert.equal(await refused.context.archiveFolderSessions(FOLDER), false);
   assert.deepEqual(refused.log, ['confirm: Archive all 2 sessions in demo/demo-app?']);
-  assert.deepEqual(refused.sessions.map(s => s.archived), [0, 0, 1]);
+  assert.deepEqual(
+    refused.sessions.map((s) => s.archived),
+    [0, 0, 1],
+  );
 
   // Yes: the running one is stopped before it is archived, the archived one is left alone.
   const { context, log, sessions } = harness({ running: ['a'] });
   assert.equal(await context.archiveFolderSessions(FOLDER), true);
-  assert.deepEqual(log, [
-    'confirm: Archive all 2 sessions in demo/demo-app?',
-    'stop a', 'archive a 1', 'forget a',
-    'archive b 1', 'forget b',
-    'poll', 'loadProjects',
-  ]);
-  assert.deepEqual(sessions.map(s => s.archived), [1, 1, 1]);
+  assert.deepEqual(log, ['confirm: Archive all 2 sessions in demo/demo-app?', 'stop a', 'archive a 1', 'forget a', 'archive b 1', 'forget b', 'poll', 'loadProjects']);
+  assert.deepEqual(
+    sessions.map((s) => s.archived),
+    [1, 1, 1],
+  );
 });
 
 test('a folder with nothing to archive asks nothing', async () => {
@@ -80,12 +88,15 @@ test('the sessions given are the ones archived, and one alone is "1 session"', a
   const { context, log, sessions } = harness();
   assert.equal(await context.archiveFolderSessions(FOLDER, [sessions[1]]), true);
   assert.deepEqual(log, ['confirm: Archive all 1 session in demo/demo-app?', 'archive b 1', 'forget b', 'poll', 'loadProjects']);
-  assert.deepEqual(sessions.map(s => s.archived), [0, 1, 1]);
+  assert.deepEqual(
+    sessions.map((s) => s.archived),
+    [0, 1, 1],
+  );
 });
 
 test("the folder header's buttons are Folder settings and Archive all sessions, through archiveFolderSessions", () => {
-  assert.ok(tree.includes('className="project-settings-btn" title="Folder settings"'), 'the gear is titled Folder settings');
-  assert.ok(!tree.includes("Project settings"), 'no title says Project settings');
+  assert.match(tree, /className="project-settings-btn"\s+title="Folder settings"/, 'the gear is titled Folder settings');
+  assert.ok(!tree.includes('Project settings'), 'no title says Project settings');
   assert.ok(tree.includes('archiveFolderSessions(project.projectPath, project.sessions)'), 'the button calls archiveFolderSessions');
   assert.ok(!tree.includes('confirm('), 'the button asks nothing itself');
 });

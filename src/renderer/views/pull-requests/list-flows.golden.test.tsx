@@ -24,6 +24,7 @@ import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
 import { Fragment, createElement } from 'react';
 import { unchecked } from '../../../../testing/stand-in';
+import { NOW, OPEN_ITEMS, REPO_INFO, answers, listAnswer, pr, type Results } from './list-flows.golden.scenarios';
 
 const require = createRequire(import.meta.url);
 const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
@@ -31,84 +32,13 @@ const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/_
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
-const NOW = Date.UTC(2026, 0, 10, 12, 0);
 const REPO = '/home/user/demo-shop';
 const REPO2 = '/home/user/demo-api';
 const PROJECT = { id: 'p1', name: 'demo-shop', root: REPO, folders: [{ path: REPO }] };
 const PROJECT2 = { id: 'p2', name: 'demo-shop', root: REPO, folders: [{ path: REPO }, { path: REPO2 }] };
 
 // The detail scripts plus repo-colors and repo-selection, which the repository tabs need for several repositories.
-const SCRIPTS = [
-  'session-config.js', 'utils.js', 'repo-colors.js', 'repo-selection.js', 'purify.min.js',
-];
-
-// --- What GitHub (through main) answers ---
-
-const iso = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
-const HEAD_OID = 'a'.repeat(40);
-
-const pr = (number: number, extra: Record<string, unknown> = {}) => ({
-  id: `PR_${number}`, number, title: `Change ${number}`, state: 'OPEN', isDraft: false, author: 'dev-one', head: `feature/f${number}`, base: 'main',
-  createdAt: iso(600 + number), additions: 10 + number, deletions: number, changedFiles: 2, comments: 0, commitCount: 1, checks: null,
-  reviewDecision: null, mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', headOid: HEAD_OID, crossRepository: false,
-  url: `https://github.com/acme/widgets/pull/${number}`, viewerDidAuthor: false, viewerCanUpdate: true, viewerCanClose: true, updatedAt: iso(60 + number),
-  ...extra,
-});
-
-const OPEN_ITEMS = [
-  pr(7, { title: 'Add widgets', checks: 'SUCCESS', reviewDecision: 'APPROVED', comments: 2 }),
-  pr(6, { title: 'Draft: rework the cart', isDraft: true, author: 'dev-two', checks: 'PENDING' }),
-  pr(5, { title: 'Fix the totals', mergeable: 'CONFLICTING', reviewDecision: 'CHANGES_REQUESTED', checks: 'FAILURE', author: 'dev-two' }),
-];
-
-const PAGE_ITEMS = [
-  pr(4, { title: 'Old merged change', state: 'MERGED', mergedAt: iso(2000) }),
-  pr(3, { title: 'Closed idea', state: 'CLOSED', closedAt: iso(3000), author: 'dev-three' }),
-];
-
-const REPO_INFO = {
-  nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets', canWrite: true, mergeMethods: ['merge', 'squash', 'rebase'], defaultMethod: 'squash', deleteBranchOnMerge: true,
-};
-const REMOTES = [{ name: 'origin', slug: 'acme/widgets' }];
-
-type Results = Record<string, unknown>;
-const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
-
-const listAnswer = (items: unknown[], extra: Record<string, unknown> = {}) => ({
-  ok: true, repo: REPO_INFO, items: clone(items), totalCount: items.length, remote: 'origin', remotes: REMOTES, ...extra,
-});
-
-const FILES = {
-  ok: true, truncated: false,
-  files: [
-    { index: 0, path: 'src/widget.js', status: 'modified', insertions: 3, deletions: 1, patch: '@@ -1,2 +1,4 @@\n a\n-b\n+c\n+d\n+e' },
-    { index: 1, path: 'src/new/thing.js', status: 'added', insertions: 2, deletions: 0, patch: '@@ -0,0 +1,2 @@\n+x\n+y' },
-    { index: 2, path: 'README.md', status: 'renamed', oldPath: 'README.txt', insertions: 0, deletions: 0, patch: '' },
-  ],
-};
-
-/** The window.api answers; `override` replaces some. */
-function answers(override: Results = {}): Results {
-  return {
-    getPullRequests: () => Promise.resolve(listAnswer(OPEN_ITEMS)),
-    getPullRequestsPage: (_p: string, _r: string, opts: { after?: string }) => Promise.resolve(opts.after
-      ? { ok: true, items: [clone(pr(2, { title: 'Older closed', state: 'CLOSED', closedAt: iso(4000) }))], totalCount: 3, hasNextPage: false, endCursor: null }
-      : { ok: true, items: clone(PAGE_ITEMS), totalCount: 3, hasNextPage: true, endCursor: 'CUR1' }),
-    getPullRequestTexts: (_p: string, _r: string, opts: { numbers: number[] }) => Promise.resolve({
-      ok: true,
-      items: opts.numbers.map(n => ({
-        number: n, updatedAt: iso(60 + n), body: n === 5 ? 'This fixes the basket rounding.' : 'Nothing special.',
-        comments: n === 7 ? ['The basket looks right now.'] : [], files: n === 6 ? ['db/schema.sql'] : ['src/widget.js'], truncated: false,
-      })),
-    }),
-    getPullRequestFiles: () => Promise.resolve(clone(FILES)),
-    getPullRequestViewed: () => Promise.resolve({ ok: true, viewed: {} }),
-    getPullRequestFileDiff: () => Promise.resolve({ ok: true, diff: '@@ -1 +1 @@\n-old\n+new' }),
-    editPullRequest: (_p: string, _r: string, opts: { kind?: string }) => Promise.resolve({ ok: true, message: `Done: ${opts.kind}.` }),
-    runPullRequestAction: (_p: string, _r: string, opts: { action?: string }) => Promise.resolve({ ok: true, message: `Done: ${opts.action}.` }),
-    ...override,
-  };
-}
+const SCRIPTS = ['session-config.js', 'utils.js', 'repo-colors.js', 'repo-selection.js', 'purify.min.js'];
 
 // --- The legacy view ---
 
@@ -128,18 +58,30 @@ interface View {
 type MenuItem = Record<string, unknown> & { onClick?: () => unknown };
 
 /** The items the last showContextMenu call was given (the row's "…" menu, Prompt, the remotes). */
-interface Menus { last: MenuItem[] | null }
+interface Menus {
+  last: MenuItem[] | null;
+}
 
 async function openView(results: Results, project: typeof PROJECT, localStorage: Record<string, string>, menus: Menus): Promise<View> {
   const legacy = await golden.loadLegacy({
-    page: 'index', scripts: SCRIPTS, results, localStorage, time: NOW,
+    page: 'index',
+    scripts: SCRIPTS,
+    results,
+    localStorage,
+    time: NOW,
     globals: {
       selectedProject: () => project,
       projectTab: () => 'git',
       projectGitView: () => 'pulls',
       // projects-view.js's, the one git-repo-tabs.js labels a repository with.
-      pathBasename: (p: string) => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '',
-      showContextMenu: (items: MenuItem[]) => { menus.last = items; },
+      pathBasename: (p: string) =>
+        String(p || '')
+          .split(/[\\/]/)
+          .filter(Boolean)
+          .pop() || '',
+      showContextMenu: (items: MenuItem[]) => {
+        menus.last = items;
+      },
       openWebPagePanel: () => undefined,
     },
     beforeScripts: (env: { window: object; dom: { getInternalVMContext(): vm.Context } }) => {
@@ -168,7 +110,11 @@ async function openView(results: Results, project: typeof PROJECT, localStorage:
 }
 
 function maybe(view: View, selector: string): string | null {
-  try { return view.html(selector); } catch { return null; }
+  try {
+    return view.html(selector);
+  } catch {
+    return null;
+  }
 }
 
 /** A context menu's items as data: labels, heads, separators and states (the handlers are not data). */
@@ -187,11 +133,7 @@ function menuData(items: MenuItem[] | null): unknown {
 type Snap = (label: string) => void;
 
 /** Runs a scenario in a fresh window; its steps are the golden. */
-function scenario(
-  name: string,
-  opts: { override?: Results; localStorage?: Record<string, string>; project?: typeof PROJECT },
-  drive: (view: View, snap: Snap, menus: Menus) => Promise<void>,
-) {
+function scenario(name: string, opts: { override?: Results; localStorage?: Record<string, string>; project?: typeof PROJECT }, drive: (view: View, snap: Snap, menus: Menus) => Promise<void>) {
   test(`pull requests list golden: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const results = answers(opts.override);
     const menus: Menus = { last: null };
@@ -214,14 +156,14 @@ function scenario(
       await drive(view, snap, menus);
       if (view.errors.length) throw view.errors[0];
     } finally {
-      await (unchecked<{ unmount(): Promise<void> }>(view)).unmount();
+      await unchecked<{ unmount(): Promise<void> }>(view).unmount();
     }
     golden.matchGolden(`list-flow-${name}`, { steps }, { dir: GOLDENS });
   });
 }
 
 const pick = async (view: View, menus: Menus, label: string) => {
-  const item = (menus.last || []).find(i => i.label === label);
+  const item = (menus.last || []).find((i) => i.label === label);
   if (!item || typeof item.onClick !== 'function') throw new Error(`no menu item ${label}`);
   item.onClick();
   await view.tick(0);
@@ -231,30 +173,50 @@ scenario('load', {}, async () => undefined);
 
 scenario('empty', { override: { getPullRequests: () => Promise.resolve(listAnswer([])) } }, async () => undefined);
 
-scenario('gh-missing', {
-  override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'gh-missing', error: 'Install the GitHub CLI <gh> to list pull requests.' }) },
-}, async (view, snap) => {
-  view.fake.setResult('getPullRequests', () => Promise.resolve(listAnswer(OPEN_ITEMS)));
-  await view.click('[data-act="retry"]');
-  await view.tick(0);
-  snap('Try again, gh there now');
-});
+scenario(
+  'gh-missing',
+  {
+    override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'gh-missing', error: 'Install the GitHub CLI <gh> to list pull requests.' }) },
+  },
+  async (view, snap) => {
+    view.fake.setResult('getPullRequests', () => Promise.resolve(listAnswer(OPEN_ITEMS)));
+    await view.click('[data-act="retry"]');
+    await view.tick(0);
+    snap('Try again, gh there now');
+  },
+);
 
-scenario('gh-auth', {
-  override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'gh-auth', error: 'Run gh auth login <first>.' }) },
-}, async () => undefined);
+scenario(
+  'gh-auth',
+  {
+    override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'gh-auth', error: 'Run gh auth login <first>.' }) },
+  },
+  async () => undefined,
+);
 
-scenario('no-remote', {
-  override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'no-github-remote', error: 'ignored' }) },
-}, async () => undefined);
+scenario(
+  'no-remote',
+  {
+    override: { getPullRequests: () => Promise.resolve({ ok: false, code: 'no-github-remote', error: 'ignored' }) },
+  },
+  async () => undefined,
+);
 
-scenario('error', {
-  override: { getPullRequests: () => Promise.resolve({ ok: false, error: 'GitHub said <503>.' }) },
-}, async () => undefined);
+scenario(
+  'error',
+  {
+    override: { getPullRequests: () => Promise.resolve({ ok: false, error: 'GitHub said <503>.' }) },
+  },
+  async () => undefined,
+);
 
-scenario('error-throws', {
-  override: { getPullRequests: () => Promise.reject(new Error('socket hang up')) },
-}, async () => undefined);
+scenario(
+  'error-throws',
+  {
+    override: { getPullRequests: () => Promise.reject(new Error('socket hang up')) },
+  },
+  async () => undefined,
+);
 
 scenario('refresh', {}, async (view, snap) => {
   view.fake.setResult('getPullRequests', () => Promise.resolve(listAnswer([pr(8, { title: 'A newer change' }), ...OPEN_ITEMS])));
@@ -333,24 +295,28 @@ scenario('search', {}, async (view, snap) => {
   snap('Escape empties it');
 });
 
-scenario('search-texts-error', {
-  override: { getPullRequestTexts: () => Promise.resolve({ ok: false, error: 'Rate limited <x>.' }) },
-}, async (view, snap) => {
-  await view.input('#pr-search', 'basket');
-  await view.tick(200);
-  await view.tick(0);
-  snap('texts failed');
-  view.fake.setResult('getPullRequestTexts', answers().getPullRequestTexts);
-  await view.click('[data-act="texts-retry"]');
-  await view.tick(0);
-  snap('retried');
-});
+scenario(
+  'search-texts-error',
+  {
+    override: { getPullRequestTexts: () => Promise.resolve({ ok: false, error: 'Rate limited <x>.' }) },
+  },
+  async (view, snap) => {
+    await view.input('#pr-search', 'basket');
+    await view.tick(200);
+    await view.tick(0);
+    snap('texts failed');
+    view.fake.setResult('getPullRequestTexts', answers().getPullRequestTexts);
+    await view.click('[data-act="texts-retry"]');
+    await view.tick(0);
+    snap('retried');
+  },
+);
 
 scenario('prompt', {}, async (view, snap, menus) => {
   await view.click('#pr-prompt');
   snap('prompt menu');
   await view.click('#pr-prompt');
-  await pick(view, menus, String((menus.last || []).find(i => typeof i.label === 'string')?.label));
+  await pick(view, menus, String((menus.last || []).find((i) => typeof i.label === 'string')?.label));
   snap('first prompt copied');
 });
 
@@ -385,20 +351,24 @@ scenario('row-menu-close', {}, async (view, snap, menus) => {
   snap('list read again');
 });
 
-scenario('row-menu-refused', {
-  override: { runPullRequestAction: () => Promise.resolve({ ok: false, error: 'Refused <by rules>.' }) },
-}, async (view, snap, menus) => {
-  await view.click('.pr-item[data-pr="6"] [data-act="more"]');
-  snap('row menu of a draft');
-  await view.click('.pr-item[data-pr="6"] [data-act="more"]');
-  await pick(view, menus, 'Ready for review…');
-  await view.click('.gg-dialog-primary');
-  await view.tick(0);
-  snap('refused: the dialog says why');
-  await view.click('.gg-dialog-cancel');
-  await view.tick(0);
-  snap('cancelled: the list is read again');
-});
+scenario(
+  'row-menu-refused',
+  {
+    override: { runPullRequestAction: () => Promise.resolve({ ok: false, error: 'Refused <by rules>.' }) },
+  },
+  async (view, snap, menus) => {
+    await view.click('.pr-item[data-pr="6"] [data-act="more"]');
+    snap('row menu of a draft');
+    await view.click('.pr-item[data-pr="6"] [data-act="more"]');
+    await pick(view, menus, 'Ready for review…');
+    await view.click('.gg-dialog-primary');
+    await view.tick(0);
+    snap('refused: the dialog says why');
+    await view.click('.gg-dialog-cancel');
+    await view.tick(0);
+    snap('cancelled: the list is read again');
+  },
+);
 
 scenario('title-edit', {}, async (view, snap) => {
   await view.click('.pr-item[data-pr="7"] [data-act="title-edit"]');
@@ -416,36 +386,46 @@ scenario('title-edit', {}, async (view, snap) => {
   snap('another edit cancelled with Escape');
 });
 
-scenario('multi-repo', {
-  project: PROJECT2,
-  override: {
-    getPullRequests: (_p: string, repo: string) => Promise.resolve(repo === REPO2
-      ? { ...listAnswer([pr(12, { title: 'API change', url: 'https://github.com/acme/api/pull/12' })]), repo: { ...REPO_INFO, nameWithOwner: 'acme/api' }, remotes: [{ name: 'origin', slug: 'acme/api' }] }
-      : listAnswer(OPEN_ITEMS)),
+scenario(
+  'multi-repo',
+  {
+    project: PROJECT2,
+    override: {
+      getPullRequests: (_p: string, repo: string) => Promise.resolve(repo === REPO2 ? { ...listAnswer([pr(12, { title: 'API change', url: 'https://github.com/acme/api/pull/12' })]), repo: { ...REPO_INFO, nameWithOwner: 'acme/api' }, remotes: [{ name: 'origin', slug: 'acme/api' }] } : listAnswer(OPEN_ITEMS)),
+    },
   },
-}, async (view, snap) => {
-  await view.click('.gg-repo-check[data-index="1"]');
-  await view.tick(0);
-  snap('second repository added');
-  await view.click('#pr-refresh');
-  await view.tick(0);
-  snap('both refreshed');
-  await view.click('.gg-repo-name[data-index="1"]');
-  await view.tick(0);
-  snap('the second one alone');
-});
+  async (view, snap) => {
+    await view.click('.gg-repo-check[data-index="1"]');
+    await view.tick(0);
+    snap('second repository added');
+    await view.click('#pr-refresh');
+    await view.tick(0);
+    snap('both refreshed');
+    await view.click('.gg-repo-name[data-index="1"]');
+    await view.tick(0);
+    snap('the second one alone');
+  },
+);
 
-scenario('remote', {
-  override: {
-    getPullRequests: (_p: string, _r: string, opts: { remote?: string }) => Promise.resolve({
-      ...listAnswer(opts.remote === 'upstream' ? [pr(30, { title: 'Upstream change' })] : OPEN_ITEMS),
-      remote: opts.remote || 'origin',
-      remotes: [{ name: 'origin', slug: 'dev-one/widgets' }, { name: 'upstream', slug: 'acme/widgets' }],
-    }),
+scenario(
+  'remote',
+  {
+    override: {
+      getPullRequests: (_p: string, _r: string, opts: { remote?: string }) =>
+        Promise.resolve({
+          ...listAnswer(opts.remote === 'upstream' ? [pr(30, { title: 'Upstream change' })] : OPEN_ITEMS),
+          remote: opts.remote || 'origin',
+          remotes: [
+            { name: 'origin', slug: 'dev-one/widgets' },
+            { name: 'upstream', slug: 'acme/widgets' },
+          ],
+        }),
+    },
   },
-}, async (view, snap) => {
-  await view.change('#pr-remote', 'upstream');
-  snap('upstream chosen: reading');
-  await view.tick(0);
-  snap('upstream listed');
-});
+  async (view, snap) => {
+    await view.change('#pr-remote', 'upstream');
+    snap('upstream chosen: reading');
+    await view.tick(0);
+    snap('upstream listed');
+  },
+);

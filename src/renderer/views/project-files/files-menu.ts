@@ -22,20 +22,60 @@ import { openTimeline } from './files-timeline';
 import { renderFileTree } from './files-tree';
 import type { ExplorerTarget } from './files-tree';
 
+/** Select all the rows in sight, none of them, or the others. */
+function markItems(state: FilesState, list: () => HTMLElement | null): MenuItemSpec[] {
+  const count = state.picked.size;
+  const set = (picked: Set<string>) => {
+    state.picked = picked;
+    const el = list();
+    if (el) refreshPicks(el, state);
+  };
+  return [
+    {
+      label: 'Select All',
+      onClick: () => {
+        set(FileSelection.selectAll(state.visibleRels));
+      },
+    },
+    {
+      label: 'Deselect All',
+      disabled: !count,
+      onClick: () => {
+        set(new Set());
+      },
+    },
+    {
+      label: 'Invert Selection',
+      onClick: () => {
+        set(FileSelection.invertSelection(state.visibleRels, state.picked));
+      },
+    },
+  ];
+}
+
 /** The selection part of the "•••" menu. */
 export function explorerSelectionItems(project: Project, root: string, body: ParentNode, state: FilesState): MenuItemSpec[] {
   const list = () => body.querySelector<HTMLElement>('#ws-files-list');
-  const rerender = async () => { const el = list(); if (el) await renderFileTree(project, el, state); };
+  const rerender = async () => {
+    const el = list();
+    if (el) await renderFileTree(project, el, state);
+  };
   if (!state.selecting) {
-    return [{ label: 'Enable Selection', icon: FICONS.select(14), onClick: async () => { state.selecting = true; await rerender(); } }];
+    return [
+      {
+        label: 'Enable Selection',
+        icon: FICONS.select(14),
+        onClick: async () => {
+          state.selecting = true;
+          await rerender();
+        },
+      },
+    ];
   }
   const count = state.picked.size;
-  const set = (picked: Set<string>) => { state.picked = picked; const el = list(); if (el) refreshPicks(el, state); };
   return [
     { head: `${count} selected` },
-    { label: 'Select All', onClick: () => { set(FileSelection.selectAll(state.visibleRels)); } },
-    { label: 'Deselect All', disabled: !count, onClick: () => { set(new Set()); } },
-    { label: 'Invert Selection', onClick: () => { set(FileSelection.invertSelection(state.visibleRels, state.picked)); } },
+    ...markItems(state, list),
     { sep: true },
     {
       label: count ? `Delete ${count} Selected…` : 'Delete Selected…',
@@ -45,7 +85,15 @@ export function explorerSelectionItems(project: Project, root: string, body: Par
       onClick: () => explorerTrashPicked(project, root, state, list),
     },
     { sep: true },
-    { label: 'Cancel Selection', icon: env.PICONS.x(13), onClick: async () => { state.selecting = false; state.picked = new Set(); await rerender(); } },
+    {
+      label: 'Cancel Selection',
+      icon: env.PICONS.x(13),
+      onClick: async () => {
+        state.selecting = false;
+        state.picked = new Set();
+        await rerender();
+      },
+    },
   ];
 }
 
@@ -57,7 +105,7 @@ export function openWithItems(project: Project, root: string, entry: DirEntry): 
   ];
   if (isMacPlatform()) {
     const recent = recentOpenWithApps();
-    if (recent.length) items.push({ sep: true }, ...recent.map(app => ({ label: app.name, onClick: () => openWithApp(root, rel, app.path) })));
+    if (recent.length) items.push({ sep: true }, ...recent.map((app) => ({ label: app.name, onClick: () => openWithApp(root, rel, app.path) })));
     items.push({ sep: true }, { label: 'Other Application…', onClick: () => openWithApp(root, rel, null) });
   }
   return items;
@@ -69,7 +117,14 @@ function folderItems(project: Project, root: string, rel: string): MenuItemSpec[
     { label: 'New File…', icon: FICONS.newFile(14), onClick: () => explorerNewEntry(project, root, rel, 'file') },
     { label: 'New Folder…', icon: FICONS.newFolder(14), onClick: () => explorerNewEntry(project, root, rel, 'folder') },
     { sep: true },
-    { label: 'Find in Folder…', icon: env.PICONS.search(14), hint: filesKeyHint('⌥⇧F', 'Shift+Alt+F'), onClick: () => { env.openFilesSearch(project, { root, include: rel }); } },
+    {
+      label: 'Find in Folder…',
+      icon: env.PICONS.search(14),
+      hint: filesKeyHint('⌥⇧F', 'Shift+Alt+F'),
+      onClick: () => {
+        env.openFilesSearch(project, { root, include: rel });
+      },
+    },
     { sep: true },
   ];
 }
@@ -93,7 +148,14 @@ function placeItems({ project, root, entry }: ExplorerTarget): MenuItemSpec[] {
   return [
     entry
       ? { label: `Reveal in ${manager}`, icon: env.ICONS.folderOpen(14), hint: filesKeyHint('⌥⌘R', 'Shift+Alt+R'), onClick: () => explorerManage(project, root, entry, 'reveal') }
-      : { label: `Open in ${manager}`, icon: env.ICONS.folderOpen(14), onClick: async () => { const r = await window.api.openPath(root); if (r?.error) alertOnTarget(r.error); } },
+      : {
+          label: `Open in ${manager}`,
+          icon: env.ICONS.folderOpen(14),
+          onClick: async () => {
+            const r = await window.api.openPath(root);
+            if (r?.error) alertOnTarget(r.error);
+          },
+        },
     { label: 'Open in Integrated Terminal', icon: env.PICONS.terminal(14), onClick: () => env.launchTerminalSession({ ...env.launchTargetFor(project), projectPath: projectEntryPath(root, targetFolder(entry)) }) },
     { sep: true },
   ];
@@ -102,7 +164,15 @@ function placeItems({ project, root, entry }: ExplorerTarget): MenuItemSpec[] {
 function compareItems(project: Project, root: string, entry: DirEntry): MenuItemSpec[] {
   const rel = entry.relativePath;
   const source = kept.compareSource;
-  const items: MenuItemSpec[] = [{ label: 'Select for Compare', icon: FICONS.compare(14), onClick: () => { kept.compareSource = { root, rel, name: entry.name }; } }];
+  const items: MenuItemSpec[] = [
+    {
+      label: 'Select for Compare',
+      icon: FICONS.compare(14),
+      onClick: () => {
+        kept.compareSource = { root, rel, name: entry.name };
+      },
+    },
+  ];
   if (source && !(source.root === root && source.rel === rel)) {
     items.push({ label: 'Compare with Selected', hint: source.name, onClick: () => compareProjectFiles(project, source, { root, rel, name: entry.name }) });
   }
@@ -116,12 +186,32 @@ function entryItems(project: Project, root: string, entry: DirEntry): MenuItemSp
   items.push({ label: 'Open Timeline', icon: env.PICONS.clock(14), onClick: () => openTimeline(project, root, entry) });
   // The file's functions, classes and routes in the code graph (views/knowledge/links.tsx).
   if (entry.type !== 'directory' && env.knIsAttached(project, root)) {
-    items.push({ label: 'Symbols in Node Knowledge', icon: env.PICONS.search(14), onClick: () => { env.knOpenFileSymbols(project, root, entry.relativePath); } });
+    items.push({
+      label: 'Symbols in Node Knowledge',
+      icon: env.PICONS.search(14),
+      onClick: () => {
+        env.knOpenFileSymbols(project, root, entry.relativePath);
+      },
+    });
   }
   items.push(
     { sep: true },
-    { label: 'Cut', icon: FICONS.cut(14), hint: filesKeyHint('⌘X', 'Ctrl+X'), onClick: () => { explorerClip(project, root, entry, 'cut'); } },
-    { label: 'Copy', icon: FICONS.copy(14), hint: filesKeyHint('⌘C', 'Ctrl+C'), onClick: () => { explorerClip(project, root, entry, 'copy'); } },
+    {
+      label: 'Cut',
+      icon: FICONS.cut(14),
+      hint: filesKeyHint('⌘X', 'Ctrl+X'),
+      onClick: () => {
+        explorerClip(project, root, entry, 'cut');
+      },
+    },
+    {
+      label: 'Copy',
+      icon: FICONS.copy(14),
+      hint: filesKeyHint('⌘C', 'Ctrl+C'),
+      onClick: () => {
+        explorerClip(project, root, entry, 'copy');
+      },
+    },
   );
   return items;
 }

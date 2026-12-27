@@ -65,13 +65,42 @@ function TabRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
 }
 
 function Reading(): ReactElement {
-  return <div className="git-loading"><span className="git-loading-dot"></span>Reading repositories…</div>;
+  return (
+    <div className="git-loading">
+      <span className="git-loading-dot"></span>Reading repositories…
+    </div>
+  );
 }
 
 function Picker({ ctl, picker }: { ctl: PrTabCtl; picker: PickerSnap }): ReactElement | null {
   if (!picker) return null;
+  return <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={(repo) => ctl.actions.pickOnly(repo)} onToggle={(repo) => ctl.actions.toggleRepo(repo)} />;
+}
+
+/** The search box, the Remote choice and the buttons beside the heading. */
+function TopActions({ ctl, paint, search }: Readonly<{ ctl: PrTabCtl; paint: number; search: string }>): ReactElement {
   return (
-    <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo)} onToggle={repo => ctl.actions.toggleRepo(repo)} />
+    <div className="pr-top-actions">
+      <SearchBox key={`search${paint}`} ctl={ctl} value={search} />
+      <span id="pr-remote-slot">
+        <RemoteRegion ctl={ctl} tab={paint} />
+      </span>
+      <div className="pr-filter-wrap">
+        <FilterButton key={`filter${paint}`} ctl={ctl} />
+      </div>
+      <PeopleButton key={`people${paint}`} ctl={ctl} />
+      <button type="button" className="ws-btn ws-btn--sm pr-filter-btn" id="pr-prompt" aria-haspopup="menu" title="Copy a prompt about the pull requests shown" onClick={(event) => ctl.actions.openPrompt(event.currentTarget)}>
+        <IconSvg svg={PR_ICONS.prompt(12)} />
+        <span>Prompt</span>
+        <IconSvg svg={iconOf('chevronDown', 10)} />
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="pr-refresh" title="Refresh" onClick={() => ctl.actions.refresh()}>
+        <IconSvg svg={iconOf('refresh', 13)} />
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="pr-new" title="Open a pull request from one branch into another" onClick={() => ctl.actions.openNew()}>
+        New pull request
+      </button>
+    </div>
   );
 }
 
@@ -79,13 +108,21 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
   const shell = ctl.shell;
   if (!shell) return null;
   if (shell.kind === 'empty') {
-    return <div className="git-empty-state"><div className="git-empty-title">No folders attached</div><div>Attach a repository to this project to see its pull requests here.</div></div>;
+    return (
+      <div className="git-empty-state">
+        <div className="git-empty-title">No folders attached</div>
+        <div>Attach a repository to this project to see its pull requests here.</div>
+      </div>
+    );
   }
   if (shell.kind === 'norepo') {
     return (
       <div className="git-tab-shell pr-shell">
         <Picker ctl={ctl} picker={shell.picker} />
-        <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{shell.repo.path}</div></div>
+        <div className="git-empty-state">
+          <div className="git-empty-title">Not a Git repository</div>
+          <div>{shell.repo.path}</div>
+        </div>
       </div>
     );
   }
@@ -93,21 +130,18 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
     <div className="git-tab-shell pr-shell">
       <Picker ctl={ctl} picker={shell.picker} />
       <div className="git-tab-top">
-        <div className="pr-heading"><div className="git-tab-title">Pull Requests</div><Summary ctl={ctl} title={shell.summaryTitle} /></div>
-        <div className="pr-top-actions">
-          <SearchBox key={`search${paint}`} ctl={ctl} value={shell.search} />
-          <span id="pr-remote-slot"><RemoteRegion ctl={ctl} tab={paint} /></span>
-          <div className="pr-filter-wrap"><FilterButton key={`filter${paint}`} ctl={ctl} /></div>
-          <PeopleButton key={`people${paint}`} ctl={ctl} />
-          <button type="button" className="ws-btn ws-btn--sm pr-filter-btn" id="pr-prompt" aria-haspopup="menu" title="Copy a prompt about the pull requests shown" onClick={event => ctl.actions.openPrompt(event.currentTarget)}>
-            <IconSvg svg={PR_ICONS.prompt(12)} /><span>Prompt</span><IconSvg svg={iconOf('chevronDown', 10)} />
-          </button>
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="pr-refresh" title="Refresh" onClick={() => ctl.actions.refresh()}><IconSvg svg={iconOf('refresh', 13)} /></button>
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="pr-new" title="Open a pull request from one branch into another" onClick={() => ctl.actions.openNew()}>New pull request</button>
+        <div className="pr-heading">
+          <div className="git-tab-title">Pull Requests</div>
+          <Summary ctl={ctl} title={shell.summaryTitle} />
         </div>
+        <TopActions ctl={ctl} paint={paint} search={shell.search} />
       </div>
-      <div id="pr-notice"><NoticeRegion ctl={ctl} /></div>
-      <div className="pr-list" id="pr-list"><ListRegion ctl={ctl} /></div>
+      <div id="pr-notice">
+        <NoticeRegion ctl={ctl} />
+      </div>
+      <div className="pr-list" id="pr-list">
+        <ListRegion ctl={ctl} />
+      </div>
     </div>
   );
 }
@@ -116,18 +150,21 @@ function Shell({ ctl, paint }: { ctl: PrTabCtl; paint: number }): ReactElement |
 
 function Summary({ ctl, title }: { ctl: PrTabCtl; title: string }): ReactElement {
   useChannel(ctl, 'touch:live');
-  return <div className="git-tab-path" id="pr-summary" title={title}>{ctl.summary}</div>;
+  return (
+    <div className="git-tab-path" id="pr-summary" title={title}>
+      {ctl.summary}
+    </div>
+  );
 }
 
 function FilterButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
   useChannel(ctl, 'touch:live');
   const { filter } = ctl.state;
   return (
-    <button
-      type="button" className={`ws-btn ws-btn--sm pr-filter-btn${prIsDefaultFilter(filter) ? '' : ' is-on'}`} id="pr-filter" aria-haspopup="true" aria-expanded="false" title="Which pull requests to show"
-      onClick={event => ctl.actions.openFilter(event.currentTarget)}
-    >
-      <IconSvg svg={PR_ICONS.filter(12)} /><span id="pr-filter-label">{prFilterLabel(filter)}</span><IconSvg svg={iconOf('chevronDown', 10)} />
+    <button type="button" className={`ws-btn ws-btn--sm pr-filter-btn${prIsDefaultFilter(filter) ? '' : ' is-on'}`} id="pr-filter" aria-haspopup="true" aria-expanded="false" title="Which pull requests to show" onClick={(event) => ctl.actions.openFilter(event.currentTarget)}>
+      <IconSvg svg={PR_ICONS.filter(12)} />
+      <span id="pr-filter-label">{prFilterLabel(filter)}</span>
+      <IconSvg svg={iconOf('chevronDown', 10)} />
     </button>
   );
 }
@@ -136,11 +173,10 @@ function PeopleButton({ ctl }: { ctl: PrTabCtl }): ReactElement {
   useChannel(ctl, 'touch:live');
   const people = ctl.state.people || [];
   return (
-    <button
-      type="button" className={`ws-btn ws-btn--sm pr-filter-btn${people.length ? ' is-on' : ''}`} id="pr-people" aria-haspopup="true" aria-expanded="false" title="Whose pull requests to show, by their author"
-      onClick={event => ctl.actions.openPeople(event.currentTarget)}
-    >
-      <IconSvg svg={PR_ICONS.people(12)} /><span id="pr-people-label">{prPeopleLabel(people)}</span><IconSvg svg={iconOf('chevronDown', 10)} />
+    <button type="button" className={`ws-btn ws-btn--sm pr-filter-btn${people.length ? ' is-on' : ''}`} id="pr-people" aria-haspopup="true" aria-expanded="false" title="Whose pull requests to show, by their author" onClick={(event) => ctl.actions.openPeople(event.currentTarget)}>
+      <IconSvg svg={PR_ICONS.people(12)} />
+      <span id="pr-people-label">{prPeopleLabel(people)}</span>
+      <IconSvg svg={iconOf('chevronDown', 10)} />
     </button>
   );
 }
@@ -166,7 +202,14 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
     <label className="pr-search" title="Words in a title, a description or a comment, or in a changed file's path, never in the code. A word with * or ? is a pattern for the files: *.sql finds the pull requests that change a .sql file.">
       <IconSvg svg={iconOf('search', 12)} />
       <input
-        type="search" id="pr-search" placeholder="Search titles, comments, files" autoComplete="off" spellCheck={false} aria-label="Search pull requests" defaultValue={value} ref={field}
+        type="search"
+        id="pr-search"
+        placeholder="Search titles, comments, files"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Search pull requests"
+        defaultValue={value}
+        ref={field}
         onInput={(event) => {
           const input = event.currentTarget;
           if (timer.current) clearTimeout(timer.current);
@@ -174,8 +217,15 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
         }}
         onKeyDown={(event) => {
           const input = event.currentTarget;
-          if (event.key === 'Enter') { event.preventDefault(); apply(input); }
-          else if (event.key === 'Escape' && input.value) { event.preventDefault(); event.stopPropagation(); input.value = ''; apply(input); }
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            apply(input);
+          } else if (event.key === 'Escape' && input.value) {
+            event.preventDefault();
+            event.stopPropagation();
+            input.value = '';
+            apply(input);
+          }
         }}
       />
     </label>
@@ -186,14 +236,18 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
 function RemoteRegion({ ctl, tab }: { ctl: PrTabCtl; tab: number }): ReactElement {
   const paint = useChannel(ctl, 'paint:remote');
   // The combo's chosen value is its own until the choice is painted again.
-  return <Fragment key={`${tab}.${paint}`}><RemoteChoice ctl={ctl} /></Fragment>;
+  return (
+    <Fragment key={`${tab}.${paint}`}>
+      <RemoteChoice ctl={ctl} />
+    </Fragment>
+  );
 }
 
 function RemoteChoice({ ctl }: { ctl: PrTabCtl }): ReactElement | null {
   const choice = ctl.actions.remoteChoice();
   if (!choice) return null;
-  if (choice.kind === 'multi') return <PrRemotesButton entries={choice.entries} icons={icons()} onClick={button => ctl.actions.openRemotes(button)} />;
-  return <PrRemoteSelect data={choice.data} onPick={remote => ctl.actions.pickRemote(choice.path, remote)} />;
+  if (choice.kind === 'multi') return <PrRemotesButton entries={choice.entries} icons={icons()} onClick={(button) => ctl.actions.openRemotes(button)} />;
+  return <PrRemoteSelect data={choice.data} onPick={(remote) => ctl.actions.pickRemote(choice.path, remote)} />;
 }
 
 function NoticeRegion({ ctl }: { ctl: PrTabCtl }): ReactElement {
@@ -213,13 +267,18 @@ function ListBody({ ctl, snap }: { ctl: PrTabCtl; snap: ListSnap }): ReactElemen
   const [live] = useState<ListLive>(() => ({
     renderRow: (spec, repoPath) => <LiveRow key={itemKey(repoPath, spec.pr.number)} ctl={ctl} spec={spec} repoPath={repoPath} />,
     pageMore: () => ctl.actions.pageMore(),
-    pageRetry: index => ctl.actions.pageRetry(index),
-    retry: index => ctl.actions.retry(index),
+    pageRetry: (index) => ctl.actions.pageRetry(index),
+    retry: (index) => ctl.actions.retry(index),
     textsRetry: () => ctl.actions.textsRetry(),
     renderStatus: (view, parts) => <StatusRegion ctl={ctl} view={view} parts={parts} />,
   }));
   let body: ReactElement;
-  if (snap.kind === 'loading') body = <div className="git-loading"><span className="git-loading-dot"></span>Reading pull requests…</div>;
+  if (snap.kind === 'loading')
+    body = (
+      <div className="git-loading">
+        <span className="git-loading-dot"></span>Reading pull requests…
+      </div>
+    );
   else if (snap.kind === 'error') body = <PrError data={snap.data} />;
   else if (snap.kind === 'single') {
     body = <PrList data={snap.data} filter={ctl.state.filter} now={snap.now} view={snap.view} deps={snap.deps} repoPath={snap.repoPath} />;
@@ -255,6 +314,15 @@ function LiveRow({ ctl, spec, repoPath }: { ctl: PrTabCtl; spec: RowProps; repoP
   /* eslint-enable react-hooks/exhaustive-deps */
   const open = ctl.actions.dataOf(repoPath).expanded.has(frozen.pr.number);
   // What is under an open row is the detail's tree, drawn again each time the row is painted.
-  const detail = open ? <><FactoryPrBanner projectId={ctl.project.id} repoPath={repoPath} pr={pr} /><PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={pr} stamp={stamp} /></> : null;
-  return <PaintStamp stamp={stamp}><PrRow {...frozen} expanded={open} live={live} detail={detail} /></PaintStamp>;
+  const detail = open ? (
+    <>
+      <FactoryPrBanner projectId={ctl.project.id} repoPath={repoPath} pr={pr} />
+      <PrDetail project={ctl.project} state={ctl.state} repoPath={repoPath} pr={pr} stamp={stamp} />
+    </>
+  ) : null;
+  return (
+    <PaintStamp stamp={stamp}>
+      <PrRow {...frozen} expanded={open} live={live} detail={detail} />
+    </PaintStamp>
+  );
 }

@@ -34,7 +34,7 @@ import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { Checks, Commits } from './commits-checks';
-import type { Icons } from './commits-checks-helpers';
+import type { Commit, Icons } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
 import { prdRerun, prdLoadCommitFiles, prdLoadLog, prdToggleViewed } from './detail-flows';
@@ -49,16 +49,11 @@ import { PaintStamp } from './paint-stamp';
 import { prMarkInHtml } from './search';
 import { prApi, prAttr, prFileView, prFilesKey, prReadTextDiff, prRelative, prRemoteOpts, prRepaint, prRepoState, prSearchOf, type Project } from './tab';
 
-export {
-  PR_CHECKS_POLL_MS, PR_DETAIL_TAB_KEY, prBaseChoices, prDetailTab, prFindPr, prTypingIn, prdCommentType, prdDuration, prdLabelStyle,
-  prdShape, prdState, prdStopPoll, setPrDetailTab,
-} from './detail-model';
+export { PR_CHECKS_POLL_MS, PR_DETAIL_TAB_KEY, prBaseChoices, prDetailTab, prFindPr, prTypingIn, prdCommentType, prdDuration, prdLabelStyle, prdShape, prdState, prdStopPoll, setPrDetailTab } from './detail-model';
 export type { ChecksEntryD, CommitsEntryD, ConversationEntry, DetailCtx, DetailState } from './detail-model';
 export { prFlushPending, prdAfterChange, prdAfterPaint, prdContext, prdEnsure, prdLoad, prdRefresh, prdRepaint } from './detail-data';
 export { prdCloseEditor, prdEditorProps, prdFocusEditor, prdLoadMoreTimeline, prdMessageMenuItems, prdSimpleChange, prdToggleReaction } from './detail-actions';
-export {
-  prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed,
-} from './detail-flows';
+export { prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed } from './detail-flows';
 
 const repoData = (project: Project, state: TabState, repoPath: string): DetailCtx['data'] => prRepoState(project.id, state, repoPath);
 
@@ -84,7 +79,11 @@ export function prdAvatarHtml(login: string | null | undefined, url: string | nu
     const sized = `${safe}${safe.includes('?') ? '&' : '?'}s=${size * 2}`;
     return `<img class="pr-avatar" src="${prAttr(sized)}" width="${size}" height="${size}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
   }
-  return `<span class="pr-avatar pr-avatar--none" style="width:${size}px;height:${size}px" aria-hidden="true">${prEscape(String(login || '?').slice(0, 1).toUpperCase())}</span>`;
+  return `<span class="pr-avatar pr-avatar--none" style="width:${size}px;height:${size}px" aria-hidden="true">${prEscape(
+    String(login || '?')
+      .slice(0, 1)
+      .toUpperCase(),
+  )}</span>`;
 }
 
 // --- The tree ---
@@ -101,12 +100,21 @@ export function PrDetail({ project, state, repoPath, pr, stamp = 0 }: PrDetailPr
   const d = prdState(data, pr);
   const store = storeOf(d);
   // A pull request given again (the list was read) replaces the one a refresh chose.
-  if (store.seen !== pr) { store.seen = pr; store.pr = null; }
+  if (store.seen !== pr) {
+    store.seen = pr;
+    store.pr = null;
+  }
   const subscribe = (listener: () => void): (() => void) => {
     store.listeners.add(listener);
-    return () => { store.listeners.delete(listener); };
+    return () => {
+      store.listeners.delete(listener);
+    };
   };
-  const paint = useSyncExternalStore(subscribe, () => d.paint, () => d.paint);
+  const paint = useSyncExternalStore(
+    subscribe,
+    () => d.paint,
+    () => d.paint,
+  );
   return <PrDetailBody stamp={`${stamp}.${paint}`} project={project} state={state} repoPath={repoPath} pr={store.pr ?? pr} />;
 }
 
@@ -125,9 +133,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   // The list's search: its words marked in the description and every comment, in their HTML before it goes in the page.
   const deps = prdDeps();
   const search = prSearchOf(state) as Parameters<typeof prMarkInHtml>[1];
-  const shownDeps = d.tab === 'conversation' && d.conversation?.pr && search?.terms.length
-    ? { ...deps, safeHtml: (html: string | null | undefined, fallback: string | null | undefined) => prMarkInHtml(deps.safeHtml(html, fallback), search) }
-    : deps;
+  const shownDeps = d.tab === 'conversation' && d.conversation?.pr && search?.terms.length ? { ...deps, safeHtml: (html: string | null | undefined, fallback: string | null | undefined) => prMarkInHtml(deps.safeHtml(html, fallback), search) } : deps;
 
   const repaint = (): void => prdRepaint(ctx);
   const live = detailLive(ctx);
@@ -143,7 +149,9 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
       <PrDepsProvider deps={shownDeps}>
         <PrdLiveProvider live={live}>
           <PrdTabs pr={pr} d={d} />
-          <div className="pr-tab-body" role="tabpanel" onClick={d.tab === 'conversation' ? prLinkClick : undefined}>{content}</div>
+          <div className="pr-tab-body" role="tabpanel" onClick={d.tab === 'conversation' ? prLinkClick : undefined}>
+            {content}
+          </div>
         </PrdLiveProvider>
       </PrDepsProvider>
     </PaintStamp>
@@ -169,18 +177,48 @@ function FilesTab({ ctx, repaint }: { ctx: DetailCtx; repaint: () => void }): Re
       search={prSearchOf(state)}
       live={{
         repaint,
-        retry: () => { data.files.delete(key); repaint(); },
+        retry: () => {
+          data.files.delete(key);
+          repaint();
+        },
         onView: () => prRepaint(project, state, repoPath),
-        onViewed: viewed ? (file, on) => { void prdToggleViewed(ctx, file, on, openPaths); } : undefined,
-        loadDiff: file => prReadTextDiff(() => prApi('getPullRequestFileDiff', project.id, repoPath,
-          prRemoteOpts(data, { number: pr.number, path: file.path, oldPath: file.oldPath || null, status: file.status }))),
+        onViewed: viewed
+          ? (file, on) => {
+              void prdToggleViewed(ctx, file, on, openPaths);
+            }
+          : undefined,
+        loadDiff: (file) => prReadTextDiff(() => prApi('getPullRequestFileDiff', project.id, repoPath, prRemoteOpts(data, { number: pr.number, path: file.path, oldPath: file.oldPath || null, status: file.status }))),
+      }}
+    />
+  );
+}
+
+/** The files of an open commit of the Commits tab, read when the commit is opened. */
+function commitFilesView(ctx: DetailCtx, commit: Commit): ReactElement {
+  const { project, state, repoPath, data, d } = ctx;
+  const open = setIn(d.commitOpen, commit.oid);
+  const folders = setIn(d.commitFolders, commit.oid);
+  return (
+    <PrFiles
+      entry={d.commitFiles.get(commit.oid) || { loading: true }}
+      open={open}
+      view={prFileView()}
+      closedFolders={folders}
+      live={{
+        repaint: () => prdRefresh(ctx),
+        retry: () => {
+          d.commitFiles.delete(commit.oid);
+          void prdLoadCommitFiles(ctx, commit.oid);
+        },
+        onView: () => prRepaint(project, state, repoPath),
+        loadDiff: (file) => prReadTextDiff(() => prApi('getPullRequestFileDiff', project.id, repoPath, prRemoteOpts(data, { sha: commit.oid, path: file.path, oldPath: file.oldPath || null, status: file.status }))),
       }}
     />
   );
 }
 
 function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
-  const { project, state, repoPath, data, d } = ctx;
+  const { d } = ctx;
   return (
     <Commits
       entry={d.commits}
@@ -188,33 +226,24 @@ function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
       now={new Date()}
       icons={icons() as Icons}
       live={{
-        retry: () => { void prdLoad(ctx, 'commits'); },
+        retry: () => {
+          void prdLoad(ctx, 'commits');
+        },
         toggle: (commit) => {
           if (d.openCommits.has(commit.oid)) d.openCommits.delete(commit.oid);
-          else { d.openCommits.add(commit.oid); if (!d.commitFiles.has(commit.oid)) void prdLoadCommitFiles(ctx, commit.oid); }
+          else {
+            d.openCommits.add(commit.oid);
+            if (!d.commitFiles.has(commit.oid)) void prdLoadCommitFiles(ctx, commit.oid);
+          }
           prdRefresh(ctx);
         },
-        copySha: (commit) => { window.api?.writeClipboard?.(commit.oid); },
-        web: (commit) => { window.api?.openExternal?.(commit.url); },
-        files: (commit) => {
-          const open = setIn(d.commitOpen, commit.oid);
-          const folders = setIn(d.commitFolders, commit.oid);
-          return (
-            <PrFiles
-              entry={d.commitFiles.get(commit.oid) || { loading: true }}
-              open={open}
-              view={prFileView()}
-              closedFolders={folders}
-              live={{
-                repaint: () => prdRefresh(ctx),
-                retry: () => { d.commitFiles.delete(commit.oid); void prdLoadCommitFiles(ctx, commit.oid); },
-                onView: () => prRepaint(project, state, repoPath),
-                loadDiff: file => prReadTextDiff(() => prApi('getPullRequestFileDiff', project.id, repoPath,
-                  prRemoteOpts(data, { sha: commit.oid, path: file.path, oldPath: file.oldPath || null, status: file.status }))),
-              }}
-            />
-          );
+        copySha: (commit) => {
+          window.api?.writeClipboard?.(commit.oid);
         },
+        web: (commit) => {
+          window.api?.openExternal?.(commit.url);
+        },
+        files: (commit) => commitFilesView(ctx, commit),
       }}
     />
   );
@@ -230,8 +259,12 @@ function ChecksTab({ ctx }: { ctx: DetailCtx }): ReactElement {
       canOpenActions={pageHas.openActionsRun}
       icons={icons() as Icons}
       live={{
-        retry: () => { void prdLoad(ctx, 'checks'); },
-        details: (url) => { window.api?.openExternal?.(url); },
+        retry: () => {
+          void prdLoad(ctx, 'checks');
+        },
+        details: (url) => {
+          window.api?.openExternal?.(url);
+        },
         // A GitHub Actions job opens in the Actions view, on its run's page (project-actions-view.js).
         actions: (runId, jobId) => {
           pageDeps.openActionsRun(project, { repoPath, runId: Number(runId), jobId: Number(jobId) || null });
@@ -239,10 +272,13 @@ function ChecksTab({ ctx }: { ctx: DetailCtx }): ReactElement {
         log: (jobId) => {
           const job = Number(jobId);
           if (d.openLogs.has(job)) d.openLogs.delete(job);
-          else { d.openLogs.add(job); if (!d.logs.has(job) || d.logs.get(job)?.error) void prdLoadLog(ctx, job); }
+          else {
+            d.openLogs.add(job);
+            if (!d.logs.has(job) || d.logs.get(job)?.error) void prdLoadLog(ctx, job);
+          }
           prdRefresh(ctx);
         },
-        rerun: params => prdRerun(ctx, params),
+        rerun: (params) => prdRerun(ctx, params),
         // A log opens at its end, where a failure says why.
         scrollLog: (jobId, pre) => {
           const job = Number(jobId);

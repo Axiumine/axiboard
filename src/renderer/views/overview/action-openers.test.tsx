@@ -3,7 +3,7 @@
 // The actions of the widgets that open something: what each of them opens, of the right project, and what they say when it
 // is not there any more. Where the user is by then is in action-places.test.tsx.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { alerts, api, asked, at, button, gitOf, graphOf, OTHER, openPage, page, press, PROJECT, pullsOf, readAgain, settled, SOURCES } from '../../../../testing/overview-actions-world';
+import { api, asked, at, button, gitOf, graphOf, OTHER, openPage, page, press, PROJECT, pullsOf, readAgain, said, SOURCES } from '../../../../testing/overview-actions-world';
 import { callArg, callsOf } from '../../../../testing/must';
 import { need } from '../../../../testing/need-value';
 import { unchecked } from '../../../../testing/stand-in';
@@ -25,16 +25,6 @@ beforeEach(() => {
   openPage();
   resetVcs();
 });
-
-/** One of the menu's lines, by what it says. */
-interface Line { label: string; disabled?: boolean; onClick?: () => unknown }
-const menu = (): Line[] => unchecked<Line[]>(callArg(page.showContextMenu, 0, 0));
-const pick = async (label: string): Promise<void> => {
-  menu().find(line => line.label === label)?.onClick?.();
-  await settled();
-};
-
-const said = (): unknown[] => alerts.mock.calls.map(([text]) => text);
 
 describe('a tab', () => {
   test('opens, and Files on the folder that is named', async () => {
@@ -243,7 +233,10 @@ describe('something of a repository', () => {
 
   test('its merged worktrees open in their list, once they are read', async () => {
     at.worktrees = [{ mainPath: '/work/main' }];
-    page.reload.mockImplementation(() => { expect(page.merged).not.toHaveBeenCalled(); return Promise.resolve(); });
+    page.reload.mockImplementation(() => {
+      expect(page.merged).not.toHaveBeenCalled();
+      return Promise.resolve();
+    });
     expect(await press({ op: 'open-merged', repoPath: REPO, mainPath: '/work/main' })).toBe(true);
     expect(page.setProjectGitView).toHaveBeenCalledWith('p1', 'worktrees', REPO);
     expect(page.reload).toHaveBeenCalledExactlyOnceWith(PROJECT, { passive: true });
@@ -260,7 +253,10 @@ describe('something of a repository', () => {
 });
 
 describe('a job of the factory', () => {
-  const jobs = [{ id: 'j1', stage: 'needs-info' }, { id: 'j2', stage: 'build' }];
+  const jobs = [
+    { id: 'j1', stage: 'needs-info' },
+    { id: 'j2', stage: 'build' },
+  ];
   test('opens in its panel, or where it asks', async () => {
     openPage({ getFactoryState: { jobs } });
     await press({ op: 'open-job', jobId: 'j2' });
@@ -285,8 +281,19 @@ describe('a job of the factory', () => {
 describe('something to start', () => {
   const item = { id: 'i1', line: 2, text: 'Write the form', done: false };
   const data = {
-    trackerPath: '', planPath: '', todosPath: '', todos: [{ id: 't1', line: 1, text: 'Call the bank', done: false }],
-    plan: { phases: [{ id: 'f1', line: 1, title: 'Checkout', done: false, ticked: 0, items: [item] }, { id: 'f2', line: 5, title: 'Search', done: false, ticked: 0, items: [] }], done: 0, total: 2, next: null },
+    trackerPath: '',
+    planPath: '',
+    todosPath: '',
+    todos: [{ id: 't1', line: 1, text: 'Call the bank', done: false }],
+    plan: {
+      phases: [
+        { id: 'f1', line: 1, title: 'Checkout', done: false, ticked: 0, items: [item] },
+        { id: 'f2', line: 5, title: 'Search', done: false, ticked: 0, items: [] },
+      ],
+      done: 0,
+      total: 2,
+      next: null,
+    },
   };
   test('is a session, a task or a place of its own, beside the button', async () => {
     page.taskPseudoProject.mockReturnValue('the tasks of the shop');
@@ -340,7 +347,9 @@ describe('a session', () => {
   });
 
   test('is one of a list, whose choices change once its cards are there', async () => {
-    page.setOverviewPrefs.mockImplementation(() => { expect(page.showProjectCards).toHaveBeenCalledWith(PROJECT); });
+    page.setOverviewPrefs.mockImplementation(() => {
+      expect(page.showProjectCards).toHaveBeenCalledWith(PROJECT);
+    });
     await press({ op: 'open-sessions', step: 'attention', withClosed: true });
     const patch = callArg(page.setOverviewPrefs, 0, 0);
     expect(patch).toMatchObject({ includeClosed: true, group: { by: 'next', collapsed: expect.arrayContaining(['later', 'mine']) as string[] } });
@@ -383,86 +392,6 @@ describe('a file', () => {
     openPage({ listProjectDirectory: undefined });
     expect(await press({ op: 'write-file', name: 'memory.md' })).toBe(true);
     expect(page.addTab).not.toHaveBeenCalled();
-  });
-});
-
-describe('a commit', () => {
-  const shop = { path: '/work/shop', branch: 'main', changes: [{ staged: true }, { staged: false }] };
-  const press1 = (getProjectGitInfo: unknown, repoPath?: string): Promise<boolean> => {
-    openPage({ getProjectGitInfo });
-    return press({ op: 'commit', ...(repoPath && { repoPath }) });
-  };
-
-  test('of the only repository opens its dialog, or its changes where nothing is staged', async () => {
-    expect(await press1({ repositories: [shop] })).toBe(true);
-    expect(page.openCommitDialog).toHaveBeenCalledExactlyOnceWith({ projectId: 'p1', repoPath: '/work/shop' });
-    expect(await press1({ repositories: [{ ...shop, changes: [{ staged: false }] }] })).toBe(true);
-    expect(page.openCommitDialog).not.toHaveBeenCalled();
-    expect(graphOf('p1')['pendingUncommittedRepo']).toBe('/work/shop');
-  });
-
-  test('asks which of more repositories, and says what each has', async () => {
-    const api2 = { path: '/work/shop-api', branch: '', changes: [{ staged: false }] };
-    await press1({ repositories: [shop, api2, { path: '/work/docs', changes: [] }, { path: '/work/notes', git: false }, { path: 3 }] });
-    expect(menu().map(({ label, disabled }) => [label, disabled ?? false])).toEqual([['shop · main', false], ['shop-api', false], ['docs (nothing to commit)', true]]);
-    expect(callArg(page.showContextMenu, 0, 1)).toEqual({ anchor: button() });
-    await pick('shop · main');
-    expect(page.openCommitDialog).toHaveBeenCalledExactlyOnceWith({ projectId: 'p1', repoPath: '/work/shop' });
-    await pick('shop-api');
-    expect(page.setProjectGitView).toHaveBeenCalledExactlyOnceWith('p1', 'history', '/work/shop-api');
-    // Why what was picked could not be done is told there.
-    page.openCommitDialog.mockImplementation(() => { throw new Error('No name is set in git.'); });
-    await pick('shop · main');
-    expect(said()).toEqual(['No name is set in git.']);
-  });
-
-  test.each([
-    [{ repositories: [shop] }, '/work/shop-api', 'This project has no Git repository.'],
-    [{ repositories: [{ path: '/work/shop' }] }, undefined, 'There is nothing to commit.'],
-    [{ repositories: null }, undefined, 'This project has no Git repository.'],
-    [{ error: 'git is not installed' }, undefined, 'git is not installed'],
-  ])('of %o in %s says why it cannot be', async (answer, repoPath, words) => {
-    expect(await press1(answer, repoPath)).toBe(false);
-    expect(said()).toEqual([words]);
-  });
-});
-
-describe('a new pull request', () => {
-  type Dialog = { repo: string; api: Record<'branches' | 'create', (given: unknown) => unknown>; onCreated: (answer: { message?: string }) => void; onClosed: () => void };
-  const dialog = (): Dialog => unchecked<Dialog>(callArg(page.openNewPullRequest, callsOf(page.openNewPullRequest).length - 1, 0));
-
-  test('of GitHub is written over the Overview, on the remote that was chosen', async () => {
-    openPage({ getProjectForges: { repositories: [{ path: REPO, github: true }] } });
-    page.chosenRemote.mockReturnValue('upstream');
-    await press({ op: 'new-pull-request' });
-    const { repo, api: calls, onCreated, onClosed } = dialog();
-    expect(repo).toBe('shop');
-    calls.branches('ma');
-    calls.create({ title: 'Fix' });
-    expect(callsOf(page.prApi)).toEqual([
-      ['getPullRequestBranches', 'p1', REPO, { remote: 'upstream', query: 'ma' }],
-      ['editPullRequest', 'p1', REPO, { remote: 'upstream', kind: 'create', title: 'Fix' }],
-    ]);
-    onClosed();
-    onCreated({ message: 'Created #12' });
-    onCreated({});
-    expect(callsOf(page.gitCommitToast)).toEqual([['Created #12'], ['Pull request created.']]);
-    expect(readAgain()).toContain('pulls');
-    page.chosenRemote.mockReturnValue(null);
-    await press({ op: 'new-pull-request', repoPath: REPO });
-    dialog().api.branches('ma');
-    expect(page.prApi).toHaveBeenLastCalledWith('getPullRequestBranches', 'p1', REPO, { query: 'ma' });
-  });
-
-  test('asks for the service of a repository on both, and goes to the page of GitLab', async () => {
-    openPage({ getProjectForges: { repositories: [{ path: REPO, github: true, gitlab: true }, { path: '/work/docs' }] } });
-    await press({ op: 'new-pull-request' });
-    expect(menu().map(({ label }) => label)).toEqual(['shop · GitHub', 'shop · GitLab']);
-    await pick('shop · GitLab');
-    expect(newMrs.of('p1', REPO)).toBe(true);
-    openPage({ getProjectForges: { repositories: [{ path: '/work/docs' }] } });
-    expect(await press({ op: 'new-pull-request' })).toBe(false);
-    expect(said()).toEqual(['No repository of this project is on GitHub or on GitLab.']);
   });
 });
 

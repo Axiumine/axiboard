@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session in a window of its own (?sessionWindow=<id>), second half: opening the window's session and its chrome, the
-// starts relayed to the main window, adopting a session moved here, leaving one and what the page installs.
+// starts relayed to the main window, leaving a session and what the page installs. Adopting a session moved here is in
+// session-window.coverage.test.tsx.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const stubs = vi.hoisted(() => {
@@ -51,7 +52,9 @@ import { keepOpen } from '../../../../testing/open-session-fake';
 import { unchecked } from '../../../../testing/stand-in';
 
 type Fn = ReturnType<typeof vi.fn>;
-interface Api { [name: string]: Fn }
+interface Api {
+  [name: string]: Fn;
+}
 function entry(id: string | null, extra: Record<string, unknown> = {}): sw.ReplayEntry & { terminal: { write: Fn } } {
   return {
     ...(id ? { session: { sessionId: id } } : {}),
@@ -91,7 +94,13 @@ test('the window opens its own session under the id it has now, with its own lay
   const state: { scope?: string } = {};
   const drop = vi.fn();
   stubs.tileViewState.mockReturnValue({ tileState: state });
-  stubs.tileStore.mockReturnValue({ all: () => [{ id: 'mine', scope: 'window:s1' }, { id: 'theirs', scope: 'window:other' }], drop });
+  stubs.tileStore.mockReturnValue({
+    all: () => [
+      { id: 'mine', scope: 'window:s1' },
+      { id: 'theirs', scope: 'window:other' },
+    ],
+    drop,
+  });
   localStorage.setItem(sw.SESSION_REKEYS_KEY, JSON.stringify([['s1', 's2']]));
   Reflect.set(window, 'api', { setSessionWindowViewing: vi.fn() });
   const session = { sessionId: 's2' };
@@ -115,7 +124,7 @@ test('a page without the tile view starts without layouts, and a session that is
   expect(stubs.openSession).not.toHaveBeenCalled();
 });
 
-test('the chrome: a pin in the header\'s controls, the title of the session and what the window tells main it shows', () => {
+test("the chrome: a pin in the header's controls, the title of the session and what the window tells main it shows", () => {
   document.body.innerHTML = '<div id="terminal-header-controls"></div><span id="terminal-header-name"> My session </span><span id="terminal-header-id"></span>';
   const viewing = vi.fn();
   Reflect.set(window, 'api', { setSessionWindowViewing: viewing });
@@ -226,7 +235,7 @@ test('launching here is relayed to main and shown here unless asked not to', asy
   expect(relay).toHaveBeenLastCalledWith('launchNewSession', [P, null, { focus: false, relayId: token }], null, token);
   expect(await sw.launchFromSessionWindow(P)).toBe('new');
   expect(relay).toHaveBeenLastCalledWith('launchNewSession', [P, null, { focus: false, relayId: token }], null, token);
-  const tokens = relay.mock.calls.map(call => call[3]);
+  const tokens = relay.mock.calls.map((call) => call[3]);
   expect(new Set(tokens).size).toBe(tokens.length);
   relay.mockResolvedValue(null);
   stubs.showSession.mockClear();
@@ -274,7 +283,7 @@ test('a start the main window could not do ends the one that waits for it at onc
   sw.relayedStartFailed('launch-b', 'claude not found');
   expect(await second).toBeNull();
   expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith('launch-b', 'claude not found');
-  expect(sw.sessionWindowRelays.map(relay => relay.token)).toEqual(['launch-a']);
+  expect(sw.sessionWindowRelays.map((relay) => relay.token)).toEqual(['launch-a']);
   // A notice that names no start ends none: the reason is shown, and every start goes on waiting.
   sw.relayedStartFailed(null, 'no name');
   expect(stubs.startFailedElsewhere).toHaveBeenLastCalledWith(null, 'no name');
@@ -308,95 +317,10 @@ test('a launch or a terminal that fails in the main window answers at once, not 
   expect(stubs.showSession).toHaveBeenCalledWith('new');
 });
 
-function settleSpy(id: string | null) {
-  const settle = vi.fn();
-  sw.sessionWindowRelays.push({ id, timer: 0, settle });
-  return settle;
-}
-
-test('a session moved here is opened, quietly, and settles the start that asked for it', async () => {
-  const session = { sessionId: 'm' };
-  sessionMap().set('m', session);
-  const other = settleSpy('other');
-  const mine = settleSpy('m');
-  stubs.openSession.mockImplementation(() => {
-    expect(sw.replayExpected.has('m')).toBe(true);
-    expect(sw.sessionWindowQuiet.has('m')).toBe(true);
-    keepOpen('m', entry('m'));
-    return Promise.resolve();
-  });
-  await sw.adoptMovedSession('m');
-  expect(stubs.openSession).toHaveBeenCalledWith(session);
-  expect(mine).toHaveBeenCalledWith('m');
-  expect(other).not.toHaveBeenCalled();
-  expect(sw.replayExpected.has('m')).toBe(false);
-  expect(sw.sessionWindowQuiet.has('m')).toBe(false);
-});
-
-test('a moved session finds the start that waits for it by its new id, or the first that waits for any', async () => {
-  localStorage.setItem(sw.SESSION_REKEYS_KEY, JSON.stringify([['old', 'new']]));
-  sessionMap().set('new', { sessionId: 'new' });
-  stubs.openSession.mockImplementation(() => { keepOpen('new', entry('new')); return Promise.resolve(); });
-  const byNew = settleSpy('new');
-  await sw.adoptMovedSession('old');
-  expect(byNew).toHaveBeenCalledWith('new');
-  sw.sessionWindowRelays.length = 0;
-  const any = settleSpy(null);
-  await sw.adoptMovedSession('old');
-  expect(any).toHaveBeenCalledWith('new');
-});
-
-test('a launch is matched by its token, not by order; one no longer waited for takes nobody\'s', async () => {
-  sessionMap().set('m', { sessionId: 'm' });
-  stubs.openSession.mockImplementation(() => { keepOpen('m', entry('m')); return Promise.resolve(); });
-  const [first, second] = ['launch-a', 'launch-b'].map((token) => { const settle = vi.fn(); sw.sessionWindowRelays.push({ id: null, token, timer: 0, settle }); return settle; });
-  for (const token of ['launch-b', 'launch-gone']) await sw.adoptMovedSession('m', token);
-  expect(second).toHaveBeenCalledWith('m');
-  expect(first).not.toHaveBeenCalled();
-});
-
-test('a moved session that cannot be opened settles its start with none, or nothing waits', async () => {
-  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([]) });
-  const settle = settleSpy('m');
-  await sw.adoptMovedSession('m');
-  expect(settle).toHaveBeenCalledWith(null);
-  expect(stubs.openSession).not.toHaveBeenCalled();
-  sw.sessionWindowRelays.length = 0;
-  await sw.adoptMovedSession('m');
-});
-
-test('a moved session that did not end up open settles with none', async () => {
-  sessionMap().set('m', { sessionId: 'm' });
-  stubs.openSession.mockImplementation(() => { keepOpen('m', entry('m', { closed: true })); return Promise.resolve(); });
-  const settle = settleSpy('m');
-  await sw.adoptMovedSession('m');
-  expect(settle).toHaveBeenCalledWith(null);
-});
-
-test('a moved session nobody waits for goes beside the session in focus', async () => {
-  sessionMap().set('m', { sessionId: 'm' });
-  stubs.openSession.mockImplementation(() => { keepOpen('m', entry('m')); return Promise.resolve(); });
-  await sw.adoptMovedSession('m');
-  expect(stubs.placeTileSplit).not.toHaveBeenCalled();
-  app.activeSessionId = 'focus';
-  await sw.adoptMovedSession('m');
-  expect(stubs.placeTileSplit).toHaveBeenCalledWith('focus', 'm');
-  stubs.placeTileSplit.mockClear();
-  stubs.openSession.mockImplementation(() => { openSessions.delete('m'); return Promise.resolve(); });
-  await sw.adoptMovedSession('m');
-  expect(stubs.placeTileSplit).not.toHaveBeenCalled();
-});
-
-test('a moved session that fails to open leaves no mark behind', async () => {
-  sessionMap().set('m', { sessionId: 'm' });
-  stubs.openSession.mockRejectedValue(new Error('boom'));
-  await expect(sw.adoptMovedSession('m')).rejects.toThrow('boom');
-  expect(sw.replayExpected.has('m')).toBe(false);
-  expect(sw.sessionWindowQuiet.has('m')).toBe(false);
-});
-
 test('a session another window took leaves this one; the next one shows if it was in focus', () => {
-  stubs.destroySession.mockImplementation((id: string) => { openSessions.delete(id); });
+  stubs.destroySession.mockImplementation((id: string) => {
+    openSessions.delete(id);
+  });
   sw.leaveSessionWindow('nobody');
   const gone = entry('a');
   keepOpen('a', gone);
@@ -411,7 +335,9 @@ test('a session another window took leaves this one; the next one shows if it wa
 });
 
 test('a session that left without being in focus, or the last one, shows nothing', () => {
-  stubs.destroySession.mockImplementation((id: string) => { openSessions.delete(id); });
+  stubs.destroySession.mockImplementation((id: string) => {
+    openSessions.delete(id);
+  });
   keepOpen('a', entry('a'));
   keepOpen('b', entry('b'));
   app.activeSessionId = 'b';
@@ -441,17 +367,19 @@ test('the page wraps its chains when ready: launch, raw terminal, show (not for 
   expect(navigate()).toBeUndefined();
 });
 
-test('without the preload\'s api only the body class is made', () => {
+test("without the preload's api only the body class is made", () => {
   Reflect.deleteProperty(window, 'api');
   expect(() => sw.installSessionWindow()).not.toThrow();
   expect(document.body.classList.contains('session-window')).toBe(true);
 });
 
-test('installing in a session window: the listeners of the window\'s own api and the replacements when the page is ready', async () => {
+test("installing in a session window: the listeners of the window's own api and the replacements when the page is ready", async () => {
   const handlers: Partial<Record<'onTerminalReplayed' | 'onMoveSessionToWindow' | 'onRelayedStartFailed' | 'onSessionOwnerChanged' | 'onProcessExited', (...args: unknown[]) => void>> = {};
   const api: Api = {};
   for (const name of ['onTerminalReplayed', 'onMoveSessionToWindow', 'onRelayedStartFailed', 'onSessionOwnerChanged', 'onProcessExited'] as const) {
-    api[name] = vi.fn((cb: (...args: unknown[]) => void) => { handlers[name] = cb; });
+    api[name] = vi.fn((cb: (...args: unknown[]) => void) => {
+      handlers[name] = cb;
+    });
   }
   Reflect.set(window, 'api', api);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -468,7 +396,10 @@ test('installing in a session window: the listeners of the window\'s own api and
   openSessions.clear();
 
   sessionMap().set('m', { sessionId: 'm' });
-  stubs.openSession.mockImplementation(() => { keepOpen('m', entry('m')); return Promise.resolve(); });
+  stubs.openSession.mockImplementation(() => {
+    keepOpen('m', entry('m'));
+    return Promise.resolve();
+  });
   handlers.onMoveSessionToWindow?.('m');
   await vi.waitFor(() => expect(stubs.openSession).toHaveBeenCalled());
   stubs.openSession.mockRejectedValue(new Error('no'));

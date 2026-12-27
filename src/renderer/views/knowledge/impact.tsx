@@ -53,10 +53,115 @@ export async function knRunImpact(project: KnProject, folder: string, d: ImpactV
   const prev = d.result && isPage(d.result) ? d.result : null;
   const r = await knCall('knowledgeQuery', project.id, folder, 'detect_changes', knImpactArgs(d, more ? prev?.impactedCursor : null));
   d.loading = false;
-  if (r?.error) { d.error = r.error; return; }
-  if (d.scope === 'tests') { d.result = { tests: KnowledgeModel.testImpactModel(r) }; return; }
+  if (r?.error) {
+    d.error = r.error;
+    return;
+  }
+  if (d.scope === 'tests') {
+    d.result = { tests: KnowledgeModel.testImpactModel(r) };
+    return;
+  }
   const page = KnowledgeModel.impactModel(r);
   d.result = more && prev?.impacted ? { ...page, impacted: prev.impacted.concat(page.impacted) } : page;
+}
+
+/** Which tests the change asks to run (codebase-memory-mcp's tests scope). */
+function TestsCard({ t }: Readonly<{ t: TestImpact }>) {
+  return (
+    <div className="ws-card">
+      <div className="ws-card-h">
+        <span className="ws-card-title">Tests to run</span>
+        <span className="ws-card-meta">experimental in codebase-memory-mcp</span>
+      </div>
+      <div className="ws-card-text">{`${t.decision ? `Decision: ${t.decision}` : 'No decision'} · ${knNumber(t.suites)} suites · ${knNumber(t.tests)} tests`}</div>
+      {t.runAllReasons.length ? <div className="ws-card-text">{`Run everything because: ${t.runAllReasons.join('; ')}`}</div> : null}
+      {t.warnings.map((w, i) => (
+        <div className="ws-card-text muted" key={i}>
+          {w}
+        </div>
+      ))}
+      <div className="ws-card-text muted">CBM picks single tests only for the C and C++ harnesses it supports; elsewhere it says whether a change needs the tests at all.</div>
+    </div>
+  );
+}
+
+/** The files of the change, each opening in the Files tab. */
+function ChangedFiles({ project, folder, files }: Readonly<{ project: KnProject; folder: string; files: Impact['changedFiles'] }>) {
+  return (
+    <div className="ws-card kn-impact-files">
+      <div className="ws-card-h">
+        <span className="ws-card-title">Changed files</span>
+      </div>
+      <div className="kn-results">
+        {files.length ? (
+          files.map((f, i) => (
+            <button
+              type="button"
+              className="kn-result"
+              data-kn-file={i}
+              key={i}
+              onClick={() => {
+                void knOpenInFiles(project, folder, f);
+              }}
+            >
+              <span className="kn-result-name mono">{f}</span>
+            </button>
+          ))
+        ) : (
+          <div className="kn-empty">No changed files.</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The symbols that depend on the changed ones, and the modules they sit in. */
+function Dependents({ project, folder, r, run }: Readonly<{ project: KnProject; folder: string; r: Impact; run: (opts?: { more?: boolean }) => Promise<void> }>) {
+  return (
+    <div className="ws-card kn-impact-reach">
+      <div className="ws-card-h">
+        <span className="ws-card-title">What depends on them</span>
+        <span className="ws-card-meta">by steps from the change</span>
+      </div>
+      {r.modules.length ? (
+        <div className="kn-chips">
+          {r.modules.map((m, i) => (
+            <span className="kn-chip" key={i}>
+              <span>{m.module}</span>
+              <b>{knNumber(m.count)}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <div className="kn-results">
+        {r.impacted.length ? (
+          r.impacted.map((item, i) => (
+            <button type="button" className="kn-result" data-kn-impact={i} title={item.qn} key={i} onClick={() => knOpenSymbolPanel(project, folder, item.qn)}>
+              <span className="kn-hop">{item.hop || ''}</span>
+              <span className="kn-result-name">{item.name}</span>
+              {item.label ? <span className="kn-label">{item.label}</span> : null}
+              {item.viaName ? <span className="kn-result-meta">{`via ${item.viaName}${item.viaEdge && item.viaEdge !== 'CALLS' ? ` (${item.viaEdge})` : ''}`}</span> : null}
+              <span className="kn-result-where">{item.file || ''}</span>
+            </button>
+          ))
+        ) : (
+          <div className="kn-empty">Nothing calls the changed symbols.</div>
+        )}
+      </div>
+      {r.impactedCursor ? (
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm kn-more"
+          data-kn-act="more"
+          onClick={() => {
+            void run({ more: true });
+          }}
+        >
+          More
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 /** What the change found (legacy knImpactResultHtml). */
@@ -65,93 +170,123 @@ export function ImpactResultView({ project, folder, d, run }: { project: KnProje
   if (d.loading && !d.result) return <div className="kn-loading">Reading the change…</div>;
   const r = d.result;
   if (!r) return <div className="kn-empty">See what a change touches before it lands: the symbols it edits, everything that calls them, step by step, and the modules they sit in. Pick what to compare with, then Analyse.</div>;
-  if (!isPage(r)) {
-    const t = r.tests;
-    return (
-      <div className="ws-card"><div className="ws-card-h"><span className="ws-card-title">Tests to run</span><span className="ws-card-meta">experimental in codebase-memory-mcp</span></div>
-        <div className="ws-card-text">{`${t.decision ? `Decision: ${t.decision}` : 'No decision'} · ${knNumber(t.suites)} suites · ${knNumber(t.tests)} tests`}</div>
-        {t.runAllReasons.length ? <div className="ws-card-text">{`Run everything because: ${t.runAllReasons.join('; ')}`}</div> : null}
-        {t.warnings.map((w, i) => <div className="ws-card-text muted" key={i}>{w}</div>)}
-        <div className="ws-card-text muted">CBM picks single tests only for the C and C++ harnesses it supports; elsewhere it says whether a change needs the tests at all.</div></div>
-    );
-  }
+  if (!isPage(r)) return <TestsCard t={r.tests} />;
   return (
     <>
       <div className="kn-results-meta">{`${knNumber(r.changedTotal)} file${r.changedTotal === 1 ? '' : 's'} changed${r.base ? ` against ${r.base}` : ''} · ${knNumber(r.seeds)} symbol${r.seeds === 1 ? '' : 's'} in them · ${knNumber(r.impactedTotal)} reached`}</div>
       <div className="kn-impact-grid">
-        <div className="ws-card kn-impact-files"><div className="ws-card-h"><span className="ws-card-title">Changed files</span></div>
-          <div className="kn-results">
-            {r.changedFiles.length
-              ? r.changedFiles.map((f, i) => <button type="button" className="kn-result" data-kn-file={i} key={i} onClick={() => { void knOpenInFiles(project, folder, f); }}><span className="kn-result-name mono">{f}</span></button>)
-              : <div className="kn-empty">No changed files.</div>}
-          </div>
-        </div>
-        <div className="ws-card kn-impact-reach"><div className="ws-card-h"><span className="ws-card-title">What depends on them</span><span className="ws-card-meta">by steps from the change</span></div>
-          {r.modules.length ? <div className="kn-chips">{r.modules.map((m, i) => <span className="kn-chip" key={i}><span>{m.module}</span><b>{knNumber(m.count)}</b></span>)}</div> : null}
-          <div className="kn-results">
-            {r.impacted.length
-              ? r.impacted.map((item, i) => (
-                <button type="button" className="kn-result" data-kn-impact={i} title={item.qn} key={i} onClick={() => knOpenSymbolPanel(project, folder, item.qn)}>
-                  <span className="kn-hop">{item.hop || ''}</span>
-                  <span className="kn-result-name">{item.name}</span>
-                  {item.label ? <span className="kn-label">{item.label}</span> : null}
-                  {item.viaName ? <span className="kn-result-meta">{`via ${item.viaName}${item.viaEdge && item.viaEdge !== 'CALLS' ? ` (${item.viaEdge})` : ''}`}</span> : null}
-                  <span className="kn-result-where">{item.file || ''}</span></button>
-              ))
-              : <div className="kn-empty">Nothing calls the changed symbols.</div>}
-          </div>
-          {r.impactedCursor ? <button type="button" className="ws-ghost ws-ghost--sm kn-more" data-kn-act="more" onClick={() => { void run({ more: true }); }}>More</button> : null}
-        </div>
+        <ChangedFiles project={project} folder={folder} files={r.changedFiles} />
+        <Dependents project={project} folder={folder} r={r} run={run} />
       </div>
     </>
   );
 }
 
-const AGAINST: [string, string][] = [['uncommitted', 'Uncommitted changes'], ['branch', 'This branch against its base'], ['since', 'Since a commit or tag']];
-const SCOPES: [string, string][] = [['impact', 'Impact'], ['files', 'Files only'], ['tests', 'Tests']];
+const AGAINST: [string, string][] = [
+  ['uncommitted', 'Uncommitted changes'],
+  ['branch', 'This branch against its base'],
+  ['since', 'Since a commit or tag'],
+];
+const SCOPES: [string, string][] = [
+  ['impact', 'Impact'],
+  ['files', 'Files only'],
+  ['tests', 'Tests'],
+];
+
+/** What the form holds, into the data. */
+function readImpactForm(hostRef: KnowledgeViewProps['hostRef'], d: ImpactView): void {
+  d.against = knField<HTMLSelectElement>(hostRef, 'against')?.value ?? d.against;
+  const ref = knField(hostRef, 'ref');
+  if (ref) d.ref = ref.value;
+  d.depth = Number(knField(hostRef, 'depth')?.value) || 2;
+  d.fixpoint = !!knField(hostRef, 'fixpoint')?.checked;
+}
+
+interface ImpactFormProps {
+  /** The data as the page was written from it. */
+  init: Pick<ImpactView, 'against' | 'ref' | 'scope' | 'depth' | 'fixpoint'>;
+  onSubmit: (e: SubmitEvent<HTMLFormElement>) => void;
+  onAgainst: () => void;
+  pickScope: (scope: string) => () => void;
+  onAsk: () => void;
+}
+
+/** What to compare with, what to show and how far, Analyse, and Ask an agent. */
+function ImpactForm({ init, onSubmit, onAgainst, pickScope, onAsk }: Readonly<ImpactFormProps>) {
+  const refPlaceholder = init.against === 'branch' ? "base branch (empty: main, master or origin's)" : 'commit, tag or ref';
+  return (
+    <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
+      <select className="ws-select" data-kn-field="against" aria-label="Compare with" onChange={onAgainst}>
+        {AGAINST.map(([v, l]) => (
+          <KnOpt key={v} value={v} label={l} selected={v === init.against} />
+        ))}
+      </select>
+      {init.against !== 'uncommitted' ? <input type="text" className="ws-input mono kn-search-input" data-kn-field="ref" defaultValue={init.ref} placeholder={refPlaceholder} spellCheck={false} aria-label="Reference" /> : null}
+      <div className="kn-seg" role="tablist" aria-label="Show">
+        {SCOPES.map(([v, l]) => (
+          <button type="button" className={`kn-seg-btn${init.scope === v ? ' active' : ''}`} data-kn-scope={v} key={v} onClick={pickScope(v)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <label className="ws-check">
+        Steps <input type="number" className="ws-input kn-num" min={1} max={8} data-kn-field="depth" defaultValue={init.depth} />
+      </label>
+      <label className="ws-check" title="Follow callers until nothing new is reached">
+        <input type="checkbox" data-kn-field="fixpoint" defaultChecked={init.fixpoint} />
+        To the end
+      </label>
+      <button type="submit" className="ws-btn ws-btn--primary">
+        <KnIcon name="play" size={12} />
+        <span>Analyse</span>
+      </button>
+      <span className="kn-spacer" />
+      <AskAgentButton kind="review" onClick={onAsk} />
+    </form>
+  );
+}
 
 const ImpactPageView = memo(function ImpactPageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knImpact(s, folder);
   // What the form was written from: the markup of one draw does not follow the data after it.
   const [init] = useState(() => ({ against: d.against, ref: d.ref, scope: d.scope, depth: Number(d.depth) || 2, fixpoint: d.fixpoint }));
-  const refPlaceholder = init.against === 'branch' ? 'base branch (empty: main, master or origin\'s)' : 'commit, tag or ref';
 
-  const read = (): void => {
-    d.against = knField<HTMLSelectElement>(hostRef, 'against')?.value ?? d.against;
-    const ref = knField(hostRef, 'ref');
-    if (ref) d.ref = ref.value;
-    d.depth = Number(knField(hostRef, 'depth')?.value) || 2;
-    d.fixpoint = !!knField(hostRef, 'fixpoint')?.checked;
-  };
   const run = async (opts?: { more?: boolean }): Promise<void> => {
-    read();
+    readImpactForm(hostRef, d);
     const pending = knRunImpact(project, folder, d, opts);
     full();
     await pending;
     if (viewConnected(hostRef)) full();
   };
-  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
-  const pickScope = (scope: string) => () => { read(); d.scope = scope; d.result = null; void run(); };
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void run();
+  };
+  const pickScope = (scope: string) => () => {
+    readImpactForm(hostRef, d);
+    d.scope = scope;
+    d.result = null;
+    void run();
+  };
+  const onAgainst = () => {
+    readImpactForm(hostRef, d);
+    full(true);
+  };
+  const onAsk = () => knAskAgent(project, folder, 'review', { change: d.against === 'uncommitted' ? 'the uncommitted changes' : d.ref.trim() || 'this branch', base_branch: d.against === 'branch' ? d.ref.trim() : '' });
 
   useOnceAfterDraw(() => {
-    if (d.autorun) { d.autorun = false; void run(); }
+    if (d.autorun) {
+      d.autorun = false;
+      void run();
+    }
   });
 
   return (
     <div className="kn-page">
-      <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
-        <select className="ws-select" data-kn-field="against" aria-label="Compare with" onChange={() => { read(); full(true); }}>{AGAINST.map(([v, l]) => <KnOpt key={v} value={v} label={l} selected={v === init.against} />)}</select>
-        {init.against !== 'uncommitted' ? <input type="text" className="ws-input mono kn-search-input" data-kn-field="ref" defaultValue={init.ref} placeholder={refPlaceholder} spellCheck={false} aria-label="Reference" /> : null}
-        <div className="kn-seg" role="tablist" aria-label="Show">
-          {SCOPES.map(([v, l]) => <button type="button" className={`kn-seg-btn${init.scope === v ? ' active' : ''}`} data-kn-scope={v} key={v} onClick={pickScope(v)}>{l}</button>)}
-        </div>
-        <label className="ws-check">Steps <input type="number" className="ws-input kn-num" min={1} max={8} data-kn-field="depth" defaultValue={init.depth} /></label>
-        <label className="ws-check" title="Follow callers until nothing new is reached"><input type="checkbox" data-kn-field="fixpoint" defaultChecked={init.fixpoint} />To the end</label>
-        <button type="submit" className="ws-btn ws-btn--primary"><KnIcon name="play" size={12} /><span>Analyse</span></button>
-        <span className="kn-spacer" />
-        <AskAgentButton kind="review" onClick={() => knAskAgent(project, folder, 'review', { change: d.against === 'uncommitted' ? 'the uncommitted changes' : d.ref.trim() || 'this branch', base_branch: d.against === 'branch' ? d.ref.trim() : '' })} />
-      </form>
-      <div data-kn-impact-body=""><ImpactResultView project={project} folder={folder} d={d} run={run} /></div>
+      <ImpactForm init={init} onSubmit={onSubmit} onAgainst={onAgainst} pickScope={pickScope} onAsk={onAsk} />
+      <div data-kn-impact-body="">
+        <ImpactResultView project={project} folder={folder} d={d} run={run} />
+      </div>
     </div>
   );
 });

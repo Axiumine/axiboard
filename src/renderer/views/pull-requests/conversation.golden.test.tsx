@@ -23,13 +23,11 @@ import { safeHtml } from './pr-markdown';
 import type { PurifyLike } from './pr-markdown';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import {
-  PrDepsProvider, PrdComposer, PrdConversation, PrdEvent, PrdEventText, PrdMessage, PrdSidebar, PrdStatusBox, PrdTabs, PrdThread, PrdTimeline,
-} from './conversation';
-import type { PrConversation, PrDeps, PrDetailState, PrEvent, PrHead, PrListItem, PrMessage, PrThread } from './conversation';
+import { PrDepsProvider, PrdComposer, PrdConversation, PrdEvent, PrdEventText, PrdMessage, PrdSidebar, PrdStatusBox, PrdTabs, PrdThread, PrdTimeline } from './conversation';
+import type { PrConversation, PrDeps, PrEvent, PrHead, PrListItem, PrMessage, PrThread } from './conversation';
+import { NOW, PR, commit, freshD, message, thread, type State } from './conversation.golden.scenarios';
 import { unchecked } from '../../../../testing/stand-in';
 import { must } from '../../../../testing/must';
-
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const missing: string = golden.missingDeps();
@@ -55,8 +53,12 @@ type Builders = {
 
 /** A stand-in for DOMPurify: drops scripts, marks nothing else. */
 const fakePurify: PurifyLike = {
-  addHook(): void { /* hooks are not run */ },
-  sanitize(html: string): string { return html.replace(/<script[\s\S]*?<\/script>/gi, ''); },
+  addHook(): void {
+    /* hooks are not run */
+  },
+  sanitize(html: string): string {
+    return html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  },
 };
 
 const icon = (name: string) => (size?: number) => `<svg data-icon="${name}" width="${size ?? 14}"></svg>`;
@@ -79,56 +81,53 @@ function depsFor(ctx: 'purify' | 'plain'): PrDeps {
 
 // --- Fixtures ---
 
-const NOW = new Date('2026-01-10T12:00:00Z');
-
-const PR: PrListItem & { title: string } = { number: 7, title: 'Add widgets', state: 'OPEN', isDraft: false, author: 'dev-one', base: 'main', comments: 3, commitCount: 2, changedFiles: 4, checks: 'FAILURE' };
-
-function message(extra: Partial<PrMessage> = {}): PrMessage {
-  return {
-    kind: 'comment', id: 'IC_1', url: 'https://github.com/acme/widgets/pull/7#issuecomment-1',
-    author: 'dev-two', avatar: 'https://avatars.example.com/u/2?v=4', association: 'MEMBER',
-    body: 'Looks **good**', bodyHtml: '<p>Looks <strong>good</strong></p>', createdAt: '2026-01-09T12:00:00Z', editedAt: null,
-    can: { update: true, delete: true, minimize: false, react: true }, minimized: null,
-    reactions: [{ content: 'THUMBS_UP', count: 2, mine: true }, { content: 'EYES', count: 1, mine: false }],
-    ...extra,
-  };
-}
-
-function thread(extra: Partial<PrThread> = {}): PrThread {
-  return {
-    id: 'PRRT_1', path: 'src/widget.js', line: 12, resolved: false, outdated: false, resolvedBy: null,
-    can: { resolve: true, unresolve: false, reply: true }, reviewId: 'PRR_1',
-    diffHunk: '@@ -1,8 +1,9 @@\n a\n b\n c\n d\n e\n f\n+g',
-    comments: [message({ kind: 'review-comment', id: 'PRRC_1' })],
-    ...extra,
-  };
-}
-
-type State = PrDetailState;
-function freshD(extra: Partial<State> = {}): State {
-  return { tab: 'conversation', conversation: null, commits: null, checks: null, openThreads: new Set(), shownHidden: new Set(), editors: new Set(), ...extra };
-}
-
-const commit = (n: number, author = 'dev-one') => ({ kind: 'commit', oid: String(n).repeat(40), short: String(n).repeat(7), headline: `Step ${n}`, author, createdAt: '2026-01-09T10:00:00Z', checks: unchecked<string | null>(null) });
-
 const HEAD: PrHead = {
-  id: 'PR_7', author: 'dev-one', avatar: 'https://avatars.example.com/u/1', association: 'OWNER', state: 'OPEN',
-  body: 'Adds widgets.', bodyHtml: '<p>Adds widgets.</p><script>alert(1)</script>', createdAt: '2026-01-08T09:00:00Z',
-  comments: 5, commitCount: 3, checks: 'SUCCESS', reviewDecision: 'REVIEW_REQUIRED', mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN',
+  id: 'PR_7',
+  author: 'dev-one',
+  avatar: 'https://avatars.example.com/u/1',
+  association: 'OWNER',
+  state: 'OPEN',
+  body: 'Adds widgets.',
+  bodyHtml: '<p>Adds widgets.</p><script>alert(1)</script>',
+  createdAt: '2026-01-08T09:00:00Z',
+  comments: 5,
+  commitCount: 3,
+  checks: 'SUCCESS',
+  reviewDecision: 'REVIEW_REQUIRED',
+  mergeable: 'MERGEABLE',
+  mergeStateStatus: 'CLEAN',
   can: { update: true, assign: true, label: true, updateBranch: false, close: true, reopen: false },
-  reviewers: [{ kind: 'user', login: 'dev-two', avatar: 'https://avatars.example.com/u/2', state: 'APPROVED' }, { kind: 'team', login: 'core', name: 'Core <team>', state: 'REQUESTED' }, { kind: 'user', login: 'dev-three', avatar: null, state: 'WHATEVER' }],
-  assignees: [{ login: 'dev-one', avatar: 'https://avatars.example.com/u/1' }, { login: 'dev-four', avatar: 'ftp://nope' }],
-  labels: [{ id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Something is wrong' }, { id: 'L_2', name: 'light', color: 'ffffff' }, { id: 'L_3', name: 'odd <name>', color: 'zzz', description: 'say "hi"' }],
+  reviewers: [
+    { kind: 'user', login: 'dev-two', avatar: 'https://avatars.example.com/u/2', state: 'APPROVED' },
+    { kind: 'team', login: 'core', name: 'Core <team>', state: 'REQUESTED' },
+    { kind: 'user', login: 'dev-three', avatar: null, state: 'WHATEVER' },
+  ],
+  assignees: [
+    { login: 'dev-one', avatar: 'https://avatars.example.com/u/1' },
+    { login: 'dev-four', avatar: 'ftp://nope' },
+  ],
+  labels: [
+    { id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Something is wrong' },
+    { id: 'L_2', name: 'light', color: 'ffffff' },
+    { id: 'L_3', name: 'odd <name>', color: 'zzz', description: 'say "hi"' },
+  ],
 };
 
 // --- The cases ---
 
 type Case = { name: string; ctx?: 'purify' | 'plain'; legacy: (b: Builders) => string; react: () => ReactElement };
 const cases: Case[] = [];
-const add = (name: string, legacy: Case['legacy'], react: Case['react'], ctx: Case['ctx'] = 'purify'): void => { cases.push({ name, legacy, react, ctx }); };
+const add = (name: string, legacy: Case['legacy'], react: Case['react'], ctx: Case['ctx'] = 'purify'): void => {
+  cases.push({ name, legacy, react, ctx });
+};
 
 // Tabs
-const tabs = (name: string, pr: PrListItem, d: State): void => add(`tabs/${name}`, b => b.prdTabsHtml(pr, d), () => <PrdTabs pr={pr} d={d} />);
+const tabs = (name: string, pr: PrListItem, d: State): void =>
+  add(
+    `tabs/${name}`,
+    (b) => b.prdTabsHtml(pr, d),
+    () => <PrdTabs pr={pr} d={d} />,
+  );
 tabs('default', PR, freshD());
 tabs('files chosen', PR, freshD({ tab: 'files' }));
 tabs('commits chosen', PR, freshD({ tab: 'commits' }));
@@ -146,7 +145,12 @@ tabs('conversation read only', PR, freshD({ conversation: { pr: { comments: 1, c
 // Messages
 const msg = (name: string, m: PrMessage, o: { prAuthor?: string; editing?: boolean; draft?: string | null; shownHidden?: boolean; compact?: boolean } = {}, ctx: Case['ctx'] = 'purify'): void => {
   const opts = { now: NOW, ...o };
-  add(`message/${name}`, b => b.prdMessageHtml(m, opts), () => <PrdMessage message={m} {...opts} />, ctx);
+  add(
+    `message/${name}`,
+    (b) => b.prdMessageHtml(m, opts),
+    () => <PrdMessage message={m} {...opts} />,
+    ctx,
+  );
 };
 msg('comment', message(), { prAuthor: 'dev-two' });
 msg('comment by someone else', message());
@@ -197,7 +201,12 @@ const thr = (name: string, t: PrThread, o: { d?: State; drafts?: Map<string, str
   const d = o.d ?? freshD();
   const drafts = o.drafts ?? new Map<string, string>();
   const opts = { prAuthor: o.prAuthor ?? '', now: NOW, d, drafts };
-  add(`thread/${name}`, b => b.prdThreadHtml(t, opts), () => <PrdThread thread={t} {...opts} />, ctx);
+  add(
+    `thread/${name}`,
+    (b) => b.prdThreadHtml(t, opts),
+    () => <PrdThread thread={t} {...opts} />,
+    ctx,
+  );
 };
 thr('open', thread());
 thr('open, by the author', thread({ comments: [message({ kind: 'review-comment', id: 'PRRC_1', author: 'dev-one' })] }), { prAuthor: 'dev-one' });
@@ -230,32 +239,75 @@ const EVENTS: PrEvent[] = [
   { type: 'base-changed', from: 'develop', to: 'main' },
   { type: 'renamed', from: 'WIP <b>', to: 'Add <img src=x>' },
   { type: 'renamed' },
-  { type: 'closed' }, { type: 'reopened' },
+  { type: 'closed' },
+  { type: 'reopened' },
   { type: 'merged', commit: 'abc1234', to: 'main' },
   { type: 'merged' },
-  { type: 'ready' }, { type: 'draft' },
-  { type: 'review-requested', subject: 'dev-two' }, { type: 'review-requested' },
-  { type: 'review-request-removed', subject: 'dev-two' }, { type: 'review-request-removed' },
-  { type: 'review-dismissed', subject: 'dev-two', message: 'outdated <b>' }, { type: 'review-dismissed', subject: 'dev-two' }, { type: 'review-dismissed' },
+  { type: 'ready' },
+  { type: 'draft' },
+  { type: 'review-requested', subject: 'dev-two' },
+  { type: 'review-requested' },
+  { type: 'review-request-removed', subject: 'dev-two' },
+  { type: 'review-request-removed' },
+  { type: 'review-dismissed', subject: 'dev-two', message: 'outdated <b>' },
+  { type: 'review-dismissed', subject: 'dev-two' },
+  { type: 'review-dismissed' },
   { type: 'labeled', label: { name: 'bug', color: 'd73a4a', description: 'Something is wrong' } },
   { type: 'labeled', label: { name: 'light', color: 'ffffff' } },
   { type: 'labeled', label: { name: 'x', color: 'oops' } },
-  { type: 'labeled' }, { type: 'unlabeled', label: { name: 'bug', color: '000000' } }, { type: 'unlabeled' },
-  { type: 'assigned', subject: 'dev-one' }, { type: 'assigned', subject: 'dev-two' }, { type: 'assigned' }, { type: 'unassigned', subject: 'dev-two' }, { type: 'unassigned' },
-  { type: 'branch-deleted', to: 'feature' }, { type: 'branch-deleted' }, { type: 'branch-restored' },
+  { type: 'labeled' },
+  { type: 'unlabeled', label: { name: 'bug', color: '000000' } },
+  { type: 'unlabeled' },
+  { type: 'assigned', subject: 'dev-one' },
+  { type: 'assigned', subject: 'dev-two' },
+  { type: 'assigned' },
+  { type: 'unassigned', subject: 'dev-two' },
+  { type: 'unassigned' },
+  { type: 'branch-deleted', to: 'feature' },
+  { type: 'branch-deleted' },
+  { type: 'branch-restored' },
   { type: 'something-new' },
 ];
 EVENTS.forEach((e, i) => {
   const event: PrEvent = { actor: 'dev-one', createdAt: '2026-01-09T11:00:00Z', ...e };
-  add(`event/${i} ${e.type}`, b => b.prdEventHtml(event, NOW), () => <PrdEvent event={event} now={NOW} />);
-  add(`event-text/${i} ${e.type}`, b => `<span class="pr-event-text">${b.prdEventText(event)}</span>`, () => <span className="pr-event-text"><PrdEventText event={event} /></span>);
+  add(
+    `event/${i} ${e.type}`,
+    (b) => b.prdEventHtml(event, NOW),
+    () => <PrdEvent event={event} now={NOW} />,
+  );
+  add(
+    `event-text/${i} ${e.type}`,
+    (b) => `<span class="pr-event-text">${b.prdEventText(event)}</span>`,
+    () => (
+      <span className="pr-event-text">
+        <PrdEventText event={event} />
+      </span>
+    ),
+  );
 });
-add('event/no actor, no date', b => b.prdEventHtml({ type: 'closed' }, NOW), () => <PrdEvent event={{ type: 'closed' }} now={NOW} />);
-add('event/actor needs escaping', b => b.prdEventHtml({ type: 'closed', actor: '<i>x</i>' }, NOW), () => <PrdEvent event={{ type: 'closed', actor: '<i>x</i>' }} now={NOW} />);
-add('event/type needs escaping', b => b.prdEventHtml({ type: 'a"b', actor: 'x' }, NOW), () => <PrdEvent event={{ type: 'a"b', actor: 'x' }} now={NOW} />);
+add(
+  'event/no actor, no date',
+  (b) => b.prdEventHtml({ type: 'closed' }, NOW),
+  () => <PrdEvent event={{ type: 'closed' }} now={NOW} />,
+);
+add(
+  'event/actor needs escaping',
+  (b) => b.prdEventHtml({ type: 'closed', actor: '<i>x</i>' }, NOW),
+  () => <PrdEvent event={{ type: 'closed', actor: '<i>x</i>' }} now={NOW} />,
+);
+add(
+  'event/type needs escaping',
+  (b) => b.prdEventHtml({ type: 'a"b', actor: 'x' }, NOW),
+  () => <PrdEvent event={{ type: 'a"b', actor: 'x' }} now={NOW} />,
+);
 
 // Status box
-const status = (name: string, pr: PrListItem, conv: PrConversation | null): void => add(`status/${name}`, b => b.prdStatusBoxHtml(pr, conv), () => <PrdStatusBox pr={pr} conv={conv} />);
+const status = (name: string, pr: PrListItem, conv: PrConversation | null): void =>
+  add(
+    `status/${name}`,
+    (b) => b.prdStatusBoxHtml(pr, conv),
+    () => <PrdStatusBox pr={pr} conv={conv} />,
+  );
 const BEHIND: PrHead = { checks: 'SUCCESS', reviewDecision: 'APPROVED', mergeable: 'MERGEABLE', mergeStateStatus: 'BEHIND', can: { updateBranch: true } };
 status('behind and allowed', PR, { pr: BEHIND });
 status('behind, not allowed', PR, { pr: { ...BEHIND, can: { updateBranch: false } } });
@@ -275,7 +327,11 @@ status('closed', { ...PR, state: 'CLOSED' }, { pr: BEHIND });
 
 // Composer
 const composer = (name: string, pr: PrListItem, conv: PrConversation | null, drafts: Map<string, string> = new Map()): void =>
-  add(`composer/${name}`, b => b.prdComposerHtml(pr, conv, drafts), () => <PrdComposer pr={pr} conv={conv} drafts={drafts} />);
+  add(
+    `composer/${name}`,
+    (b) => b.prdComposerHtml(pr, conv, drafts),
+    () => <PrdComposer pr={pr} conv={conv} drafts={drafts} />,
+  );
 composer('open, can close', PR, { pr: { can: { close: true, reopen: false } } }, new Map([['composer:7', 'half written <b>']]));
 composer('open, cannot close', PR, { pr: { can: { close: false } } });
 composer('closed, can reopen', { ...PR, state: 'CLOSED' }, { pr: { can: { close: false, reopen: true } } });
@@ -286,23 +342,42 @@ composer('no conversation, closed from the list', { ...PR, state: 'CLOSED', view
 composer('no conversation, plain', PR, null);
 
 // Sidebar
-const side = (name: string, head: PrHead): void => add(`sidebar/${name}`, b => b.prdSidebarHtml(head), () => <PrdSidebar head={head} />);
+const side = (name: string, head: PrHead): void =>
+  add(
+    `sidebar/${name}`,
+    (b) => b.prdSidebarHtml(head),
+    () => <PrdSidebar head={head} />,
+  );
 side('full', HEAD);
 side('empty', {});
 side('nothing editable', { ...HEAD, can: { update: false, assign: false, label: false } });
 side('merged: reviewers not editable', { ...HEAD, state: 'MERGED' });
 side('only labels', { labels: [{ name: 'a', color: '00ff00' }], can: { label: true } });
-side('only people', { reviewers: [{ login: 'x', state: 'DISMISSED' }, { login: 'y', state: 'COMMENTED' }, { login: 'z', state: 'CHANGES_REQUESTED' }, { login: 'w', state: 'PENDING' }], assignees: [{ login: 'q' }] });
+side('only people', {
+  reviewers: [
+    { login: 'x', state: 'DISMISSED' },
+    { login: 'y', state: 'COMMENTED' },
+    { login: 'z', state: 'CHANGES_REQUESTED' },
+    { login: 'w', state: 'PENDING' },
+  ],
+  assignees: [{ login: 'q' }],
+});
 side('reviewer without a state', { reviewers: [{ login: 'x' }] });
 
 // Timeline and conversation
 const detail = (extra: Partial<State> = {}): State => freshD(extra);
 const timeline = (name: string, conv: PrConversation, d: State, drafts: Map<string, string> = new Map(), ctx: Case['ctx'] = 'purify'): void => {
-  add(`timeline/${name}`, b => b.prdTimelineHtml(conv, { pr: { author: 'dev-one' }, now: NOW, d, drafts }), () => <PrdTimeline conv={conv} pr={{ author: 'dev-one' }} now={NOW} d={d} drafts={drafts} />, ctx);
+  add(
+    `timeline/${name}`,
+    (b) => b.prdTimelineHtml(conv, { pr: { author: 'dev-one' }, now: NOW, d, drafts }),
+    () => <PrdTimeline conv={conv} pr={{ author: 'dev-one' }} now={NOW} d={d} drafts={drafts} />,
+    ctx,
+  );
 };
 const FULL: PrConversation = {
   items: [
-    commit(1), commit(2),
+    commit(1),
+    commit(2),
     message({ kind: 'review', id: 'PRR_1', state: 'CHANGES_REQUESTED', body: 'See inline', submittedAt: '2026-01-09T12:30:00Z' }),
     { kind: 'event', type: 'closed', actor: 'dev-one', createdAt: '2026-01-09T11:00:00Z' },
     commit(3, 'dev-two'),
@@ -315,7 +390,18 @@ timeline('mixed, more to read', FULL, detail());
 timeline('mixed, all read', { ...FULL, hasNextPage: false }, detail());
 timeline('empty', {}, detail());
 timeline('commits of two authors', { items: [commit(1), commit(2, 'dev-two'), commit(3)] }, detail());
-timeline('one commit with checks', { items: [{ ...commit(1), checks: 'SUCCESS' }, { ...commit(2), checks: 'FAILURE' }, { ...commit(3), checks: 'PENDING' }, { ...commit(4), headline: 'A <b>title</b>' }] }, detail());
+timeline(
+  'one commit with checks',
+  {
+    items: [
+      { ...commit(1), checks: 'SUCCESS' },
+      { ...commit(2), checks: 'FAILURE' },
+      { ...commit(3), checks: 'PENDING' },
+      { ...commit(4), headline: 'A <b>title</b>' },
+    ],
+  },
+  detail(),
+);
 timeline('review that is only its threads', { items: [message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '', submittedAt: '2026-01-09T12:30:00Z', author: 'a<b' })], threads: [thread()] }, detail());
 timeline('review with threads and a body', { items: [message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: 'text' })], threads: [thread(), thread({ id: 'PRRT_3', reviewId: 'PRR_1', path: 'b.js' })] }, detail());
 timeline('review with threads, approved without body', { items: [message({ kind: 'review', id: 'PRR_1', state: 'APPROVED', body: '' })], threads: [thread()] }, detail());
@@ -324,7 +410,12 @@ timeline('editors and hidden', { items: [message({ id: 'IC_1' }), message({ id: 
 timeline('without DOMPurify', { items: [message()] }, detail(), new Map(), 'plain');
 
 const conv = (name: string, c: PrConversation | null, pr: PrListItem = PR, d: State = detail(), drafts: Map<string, string> = new Map(), ctx: Case['ctx'] = 'purify'): void => {
-  add(`conversation/${name}`, b => b.prdConversationHtml(c, { pr, now: NOW, d, drafts }), () => <PrdConversation conv={c} pr={pr} now={NOW} d={d} drafts={drafts} />, ctx);
+  add(
+    `conversation/${name}`,
+    (b) => b.prdConversationHtml(c, { pr, now: NOW, d, drafts }),
+    () => <PrdConversation conv={c} pr={pr} now={NOW} d={d} drafts={drafts} />,
+    ctx,
+  );
 };
 conv('not read yet', null);
 conv('loading', { loading: true });
@@ -346,7 +437,7 @@ conv('without DOMPurify', { ...FULL, pr: HEAD, hasNextPage: false }, PR, detail(
 
 const goldenFile = path.join(GOLDENS, 'conversation.json');
 
-describe.skipIf(!!missing)('Conversation tab: the React components against the legacy builders\' goldens', () => {
+describe.skipIf(!!missing)("Conversation tab: the React components against the legacy builders' goldens", () => {
   test('every component renders the markup of its legacy builder', () => {
     const file = unchecked<{ cases: Record<string, { html: string[] | string }> }>(JSON.parse(fs.readFileSync(goldenFile, 'utf8')));
     const failures: string[] = [];
@@ -363,7 +454,9 @@ describe.skipIf(!!missing)('Conversation tab: the React components against the l
 
   test('the goldens say something: markup of every kind is in them', () => {
     const file = unchecked<{ cases: Record<string, { html: string[] | string }> }>(JSON.parse(fs.readFileSync(goldenFile, 'utf8')));
-    const all = Object.values(file.cases).map(c => (Array.isArray(c.html) ? c.html.join('\n') : c.html)).join('\n');
+    const all = Object.values(file.cases)
+      .map((c) => (Array.isArray(c.html) ? c.html.join('\n') : c.html))
+      .join('\n');
     for (const needle of ['pr-tabs', 'pr-msg', 'pr-thread', 'pr-event', 'pr-status', 'pr-composer', 'pr-sidebar', 'pr-editor', 'pr-reaction', 'pr-label', '--label-bg', 'git-diff-line']) {
       expect(all, needle).toContain(needle);
     }

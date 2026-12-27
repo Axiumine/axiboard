@@ -49,27 +49,32 @@ interface GapItem {
   reason?: string | null;
 }
 
-function KnGapList({ title, items, total = items.length, hint = '', groups = [], onItem }: {
-  title: string;
-  items: GapItem[];
-  total?: number;
-  hint?: string;
-  groups?: { folder: string; count: number }[];
-  onItem: (item: GapItem) => void;
-}) {
+function KnGapList({ title, items, total = items.length, hint = '', groups = [], onItem }: { title: string; items: GapItem[]; total?: number; hint?: string; groups?: { folder: string; count: number }[]; onItem: (item: GapItem) => void }) {
   if (!total) return null;
   return (
-    <div className="ws-card" data-kn-gap-card={title}><div className="ws-card-h"><span className="ws-card-title">{title}</span><span className="ws-card-meta">{`${knCountText(total, items.length)} file${total === 1 ? '' : 's'}`}</span></div>
+    <div className="ws-card" data-kn-gap-card={title}>
+      <div className="ws-card-h">
+        <span className="ws-card-title">{title}</span>
+        <span className="ws-card-meta">{`${knCountText(total, items.length)} file${total === 1 ? '' : 's'}`}</span>
+      </div>
       {hint ? <div className="ws-card-text muted">{hint}</div> : null}
-      {groups.length > 1
-        ? <div className="kn-chips" title="By folder, of the files listed">{groups.slice(0, 16).map((g, i) => <span className="kn-chip" key={i}><span className="mono">{g.folder === '.' ? '(top)' : `${g.folder}/`}</span><b>{knNumber(g.count)}</b></span>)}</div>
-        : null}
+      {groups.length > 1 ? (
+        <div className="kn-chips" title="By folder, of the files listed">
+          {groups.slice(0, 16).map((g, i) => (
+            <span className="kn-chip" key={i}>
+              <span className="mono">{g.folder === '.' ? '(top)' : `${g.folder}/`}</span>
+              <b>{knNumber(g.count)}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="kn-results kn-gap-list">
         {items.map((g, i) => (
           <button type="button" className="kn-result" data-kn-gap={title} data-kn-i={i} key={i} onClick={() => onItem(g)}>
             <span className="kn-result-name mono">{g.path}</span>
             {g.ranges ? <span className="kn-result-meta">{`lines ${g.ranges}`}</span> : null}
-            {g.reason ? <span className="kn-label kn-label--muted">{g.reason}</span> : null}</button>
+            {g.reason ? <span className="kn-label kn-label--muted">{g.reason}</span> : null}
+          </button>
         ))}
       </div>
     </div>
@@ -82,9 +87,14 @@ function KnDirGroups({ groups }: { groups: DirGroup[] }) {
   return (
     <div className="kn-chips">
       {groups.slice(0, 40).map((g, i) => {
-        const where = g.where.map(w => (w === '.' ? '(top)' : w));
+        const where = g.where.map((w) => (w === '.' ? '(top)' : w));
         const title = `${g.name} is left out in ${g.count} place${g.count === 1 ? '' : 's'}: ${where.slice(0, 30).join(', ')}${where.length > 30 ? ', …' : ''}`;
-        return <span className="kn-chip" title={title} key={i}><span className="mono">{g.name}</span><b>{knNumber(g.count)}</b></span>;
+        return (
+          <span className="kn-chip" title={title} key={i}>
+            <span className="mono">{g.name}</span>
+            <b>{knNumber(g.count)}</b>
+          </span>
+        );
       })}
     </div>
   );
@@ -92,12 +102,24 @@ function KnDirGroups({ groups }: { groups: DirGroup[] }) {
 
 /** The repositories inside the folder, and where their code is. */
 function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<HTMLButtonElement>, i: number) => void }) {
-  if (d.modulesError) return <div className="ws-card"><div className="ws-card-h"><span className="ws-card-title">Repositories inside</span></div><div className="kn-notice-error">{knErrorText(d.modulesError)}</div></div>;
+  if (d.modulesError)
+    return (
+      <div className="ws-card">
+        <div className="ws-card-h">
+          <span className="ws-card-title">Repositories inside</span>
+        </div>
+        <div className="kn-notice-error">{knErrorText(d.modulesError)}</div>
+      </div>
+    );
   if (!d.modules) return d.modulesLoading ? <div className="kn-loading">Looking for repositories inside…</div> : null;
   const { modules, limited } = d.modules;
   if (!modules.length && !limited) return null;
   return (
-    <div className="ws-card" data-kn-modules=""><div className="ws-card-h"><span className="ws-card-title">Repositories inside</span><span className="ws-card-meta">{`${knNumber(modules.length)}${limited ? '+' : ''}`}</span></div>
+    <div className="ws-card" data-kn-modules="">
+      <div className="ws-card-h">
+        <span className="ws-card-title">Repositories inside</span>
+        <span className="ws-card-meta">{`${knNumber(modules.length)}${limited ? '+' : ''}`}</span>
+      </div>
       <div className="ws-card-text muted">Submodules and repositories cloned inside this folder. Their code is in this graph, in a graph of their own (a folder of the project), or in none when this folder's rules leave them out: attach one of those to read it.</div>
       <div className="kn-results kn-gap-list">
         {modules.map((m, i) => {
@@ -105,12 +127,17 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
           const extra = m.state === 'in' && m.gaps ? ` · ${knNumber(m.gaps)} gap${m.gaps === 1 ? '' : 's'} flagged` : m.state === 'own' && m.graph ? ` · ${m.graph}` : '';
           return (
             <div className={`kn-result kn-result--static kn-module kn-module--${m.state}`} key={i}>
-              <span className="kn-result-name mono" title={m.path}>{m.rel}</span>
+              <span className="kn-result-name mono" title={m.path}>
+                {m.rel}
+              </span>
               <span className="kn-label kn-label--muted">{KnowledgeModel.MODULE_KIND_TEXT[m.kind]}</span>
               <span className={`kn-result-meta${m.state === 'out' ? ' kn-error-text' : ''}`}>{state + extra}</span>
-              {m.state === 'out' && !m.attached
-                ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-module-attach={i} title="Attach it to the project: it gets a graph of its own" onClick={(e) => onAttach(e, i)}><KnIcon name="plus" size={11} /><span>Attach</span></button>
-                : null}
+              {m.state === 'out' && !m.attached ? (
+                <button type="button" className="ws-ghost ws-ghost--sm" data-kn-module-attach={i} title="Attach it to the project: it gets a graph of its own" onClick={(e) => onAttach(e, i)}>
+                  <KnIcon name="plus" size={11} />
+                  <span>Attach</span>
+                </button>
+              ) : null}
             </div>
           );
         })}
@@ -124,12 +151,21 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
 function KnInnerGraphs({ inner, onDelete }: { inner: KnInnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: KnInnerGraph) => void }) {
   if (!inner.length) return null;
   return (
-    <div className="ws-card" data-kn-inner=""><div className="ws-card-h"><span className="ws-card-title">Other graphs inside this folder</span><span className="ws-card-meta">{knNumber(inner.length)}</span></div>
+    <div className="ws-card" data-kn-inner="">
+      <div className="ws-card-h">
+        <span className="ws-card-title">Other graphs inside this folder</span>
+        <span className="ws-card-meta">{knNumber(inner.length)}</span>
+      </div>
       <div className="ws-card-text muted">codebase-memory-mcp made these when an agent's session started in a subfolder. Their files are in this folder's graph already, so they only repeat it.</div>
       <div className="kn-results kn-gap-list">
         {inner.map((g, i) => (
-          <div className="kn-result kn-result--static" key={i}><span className="kn-result-name mono">{g.rel}</span><span className="kn-result-meta mono">{g.name}</span>
-            <button type="button" className="ws-link-danger" data-kn-inner-delete={i} onClick={(e) => onDelete(e, g)}>Delete</button></div>
+          <div className="kn-result kn-result--static" key={i}>
+            <span className="kn-result-name mono">{g.rel}</span>
+            <span className="kn-result-meta mono">{g.name}</span>
+            <button type="button" className="ws-link-danger" data-kn-inner-delete={i} onClick={(e) => onDelete(e, g)}>
+              Delete
+            </button>
+          </div>
         ))}
       </div>
     </div>
@@ -141,11 +177,36 @@ function KnCheck({ c }: { c: NonNullable<CoverageView['check']> }) {
   if (c.error) return <div className="kn-notice-error">{knErrorText(c.error)}</div>;
   const model = present(c.model, 'coverage answer');
   return (
-    <div className="kn-table-wrap"><table className="kn-table"><thead><tr><th>file or folder</th><th>status</th><th>freshness</th><th>what to do</th></tr></thead>
-      <tbody>
-        {model.paths.map((p, i) => <tr key={`p${i}`}><td>{p.path}</td><td>{p.status || ''}</td><td>{p.freshness || ''}</td><td>{(p.action || '').replace(/_/g, ' ')}</td></tr>)}
-        {model.scopes.map((sc, i) => <tr key={`s${i}`}><td>{`${String(fieldOf(sc, 'scope') || fieldOf(sc, 'requested_scope') || '')}/`}</td><td>{String(fieldOf(sc, 'status') || '')}</td><td></td><td>{`${knNumber(fieldOf(sc, 'total') || 0)} gap${Number(fieldOf(sc, 'total')) === 1 ? '' : 's'}`}</td></tr>)}
-      </tbody></table></div>
+    <div className="kn-table-wrap">
+      <table className="kn-table">
+        <thead>
+          <tr>
+            <th>file or folder</th>
+            <th>status</th>
+            <th>freshness</th>
+            <th>what to do</th>
+          </tr>
+        </thead>
+        <tbody>
+          {model.paths.map((p, i) => (
+            <tr key={`p${i}`}>
+              <td>{p.path}</td>
+              <td>{p.status || ''}</td>
+              <td>{p.freshness || ''}</td>
+              <td>{(p.action || '').replace(/_/g, ' ')}</td>
+            </tr>
+          ))}
+          {model.scopes.map((sc, i) => (
+            <tr key={`s${i}`}>
+              <td>{`${String(fieldOf(sc, 'scope') || fieldOf(sc, 'requested_scope') || '')}/`}</td>
+              <td>{String(fieldOf(sc, 'status') || '')}</td>
+              <td></td>
+              <td>{`${knNumber(fieldOf(sc, 'total') || 0)} gap${Number(fieldOf(sc, 'total')) === 1 ? '' : 's'}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -168,7 +229,7 @@ function startGapsLoad({ project, folder, d, generation, drawAgain, connected }:
     d.loading = true;
     d.generation = generation;
     // 'full': every row CBM keeps (up to 500 of each list); 'summary' would give five.
-    void knCall('knowledgeQuery', project.id, folder, 'index_status', { verbose: true, diagnostics: 'full' }).then(r => {
+    void knCall('knowledgeQuery', project.id, folder, 'index_status', { verbose: true, diagnostics: 'full' }).then((r) => {
       d.loading = false;
       d.error = r?.error || null;
       d.gaps = r?.error ? null : KnowledgeModel.indexGaps(r);
@@ -182,7 +243,7 @@ function startModulesLoad({ project, folder, d, generation, drawAgain, connected
   if (knApi().knowledgeModules && ((!d.modules && !d.modulesLoading && !d.modulesError) || (d.modulesGeneration !== generation && !d.modulesLoading))) {
     d.modulesLoading = true;
     d.modulesGeneration = generation;
-    void knCall('knowledgeModules', project.id, folder).then(r => {
+    void knCall('knowledgeModules', project.id, folder).then((r) => {
       d.modulesLoading = false;
       d.modulesError = r?.error || null;
       d.modules = r?.error ? null : KnowledgeModel.modulesModel(r);
@@ -203,9 +264,16 @@ interface CoveragePage {
 
 /** The arguments of check_index_coverage for what was typed: files, and folders (ending in /). Null when nothing was. */
 function coverageArgs(typed: string): Record<string, unknown> | null {
-  const items = typed.split(/[,\n]/).map(p => p.trim()).filter(Boolean);
-  const paths = items.filter(p => !/[\\/]$/.test(p)).slice(0, 128);
-  const scopes = items.filter(p => /[\\/]$/.test(p)).map(p => p.replace(/[\\/]+$/, '')).filter(Boolean).slice(0, 32);
+  const items = typed
+    .split(/[,\n]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const paths = items.filter((p) => !/[\\/]$/.test(p)).slice(0, 128);
+  const scopes = items
+    .filter((p) => /[\\/]$/.test(p))
+    .map((p) => p.replace(/[\\/]+$/, ''))
+    .filter(Boolean)
+    .slice(0, 32);
   if (!paths.length && !scopes.length) return null;
   const args: Record<string, unknown> = {};
   if (paths.length) args.paths = paths;
@@ -228,7 +296,10 @@ async function attachModule({ project, d, state: s, hostRef, full }: CoveragePag
   if (!m) return;
   btn.disabled = true;
   const r = await window.api.attachProjectFolder(project.id, { path: m.path, mode: 'in-place' });
-  if (knToastError(fieldsIn(r))) { btn.disabled = false; return; }
+  if (knToastError(fieldsIn(r))) {
+    btn.disabled = false;
+    return;
+  }
   d.modules = null;
   s.stale = true;
   await knLoadStatus(project);
@@ -238,10 +309,64 @@ async function attachModule({ project, d, state: s, hostRef, full }: CoveragePag
 async function deleteInnerGraph({ project, folder, state: s, hostRef, full }: CoveragePage, btn: HTMLButtonElement, inner: KnInnerGraph): Promise<void> {
   btn.disabled = true;
   const r = await knCall('knowledgeDeleteInnerGraph', project.id, folder, inner.name);
-  if (knToastError(r)) { btn.disabled = false; return; }
+  if (knToastError(r)) {
+    btn.disabled = false;
+    return;
+  }
   s.stale = true;
   await knLoadStatus(project);
   if (viewConnected(hostRef)) full();
+}
+
+/** What the graph leaves out on purpose: the folders by name, the reasons, then each folder and file. */
+function LeftOut({ project, folder, g }: Readonly<{ project: KnProject; folder: string; g: IndexGaps }>) {
+  return (
+    <div className="ws-card" data-kn-left-out="">
+      <div className="ws-card-h">
+        <span className="ws-card-title">Left out on purpose</span>
+        <span className="ws-card-meta">{`${knCountText(g.counts.notIndexed, g.listed.notIndexed)} files · ${knCountText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`}</span>
+        <span className="kn-spacer" />
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm"
+          data-kn-act="ignore"
+          onClick={() => {
+            void knEditIgnore(project, folder);
+          }}
+        >
+          <KnIcon name="file" size={11} />
+          <span>Ignore rules</span>
+        </button>
+      </div>
+      <div className="ws-card-text muted">The same rule leaves a folder out wherever it is: the folders are counted by name.</div>
+      <KnDirGroups groups={g.dirsByName} />
+      {g.reasons.length ? (
+        <div className="kn-chips" title="Why, for the files listed">
+          {g.reasons.map((r, i) => (
+            <span className="kn-chip" key={i}>
+              <span>{r.reason}</span>
+              <b>{knNumber(r.count)}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <details className="kn-outline kn-gap-details">
+        <summary>The folders</summary>
+        <div className="ws-card-text muted mono">{g.notIndexedDirs.join(' · ')}</div>
+      </details>
+      <details className="kn-outline kn-gap-details">
+        <summary>The files</summary>
+        <div className="kn-results kn-gap-list">
+          {g.notIndexed.slice(0, 500).map((f, i) => (
+            <div className="kn-result kn-result--static" key={i}>
+              <span className="kn-result-name mono">{f.path}</span>
+              {f.reason ? <span className="kn-label kn-label--muted">{f.reason}</span> : null}
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
 }
 
 /** What the graph is missing of the folder: read in part, not read, skipped and left out on purpose. */
@@ -255,21 +380,24 @@ function CoverageGaps({ project, folder, d }: Readonly<{ project: KnProject; fol
   };
   return (
     <>
-      {g.note ? <details className="kn-outline"><summary>How to read these lists</summary><div className="ws-help">{g.note}</div></details> : null}
+      {g.note ? (
+        <details className="kn-outline">
+          <summary>How to read these lists</summary>
+          <div className="ws-help">{g.note}</div>
+        </details>
+      ) : null}
       {g.truncated ? <div className="ws-card-text muted kn-truncated">codebase-memory-mcp lists at most 500 rows of each list; the counts are whole. Check a file or a folder above for its own gaps.</div> : null}
-      <KnGapList title="Read in part" items={g.partial} total={g.counts.partial} groups={g.partialByFolder} onItem={onGap}
-        hint="These files are in the graph, but codebase-memory-mcp's parser could not read the lines shown: what is on them may be missing from the graph. Read those lines in the file. This is a limit of the parser, not a cut made by Axiboard." />
+      <KnGapList
+        title="Read in part"
+        items={g.partial}
+        total={g.counts.partial}
+        groups={g.partialByFolder}
+        onItem={onGap}
+        hint="These files are in the graph, but codebase-memory-mcp's parser could not read the lines shown: what is on them may be missing from the graph. Read those lines in the file. This is a limit of the parser, not a cut made by Axiboard."
+      />
       <KnGapList title="Could not read" items={g.unusable} total={g.counts.unusable} onItem={onGap} hint="The parser could not use these files: none of their code is in the graph. Read them directly." />
       <KnGapList title="Skipped" items={g.skipped} total={g.counts.skipped} onItem={onGap} />
-      <div className="ws-card" data-kn-left-out=""><div className="ws-card-h"><span className="ws-card-title">Left out on purpose</span><span className="ws-card-meta">{`${knCountText(g.counts.notIndexed, g.listed.notIndexed)} files · ${knCountText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`}</span>
-        <span className="kn-spacer" /><button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="ignore" onClick={() => { void knEditIgnore(project, folder); }}><KnIcon name="file" size={11} /><span>Ignore rules</span></button></div>
-        <div className="ws-card-text muted">The same rule leaves a folder out wherever it is: the folders are counted by name.</div>
-        <KnDirGroups groups={g.dirsByName} />
-        {g.reasons.length ? <div className="kn-chips" title="Why, for the files listed">{g.reasons.map((r, i) => <span className="kn-chip" key={i}><span>{r.reason}</span><b>{knNumber(r.count)}</b></span>)}</div> : null}
-        <details className="kn-outline kn-gap-details"><summary>The folders</summary><div className="ws-card-text muted mono">{g.notIndexedDirs.join(' · ')}</div></details>
-        <details className="kn-outline kn-gap-details"><summary>The files</summary>
-          <div className="kn-results kn-gap-list">{g.notIndexed.slice(0, 500).map((f, i) => <div className="kn-result kn-result--static" key={i}><span className="kn-result-name mono">{f.path}</span>{f.reason ? <span className="kn-label kn-label--muted">{f.reason}</span> : null}</div>)}</div></details>
-      </div>
+      <LeftOut project={project} folder={folder} g={g} />
       {!g.counts.partial && !g.counts.unusable && !g.counts.skipped ? <div className="kn-empty">Every source file was read whole. (A clean index means no recorded gap, not proof that nothing is missing.)</div> : null}
     </>
   );
@@ -296,12 +424,25 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
       <div className="kn-section-title">Check files</div>
       <form className="kn-search-bar" data-kn-form="" onSubmit={onCheck}>
         <input type="text" className="ws-input mono kn-search-input" data-kn-field="paths" defaultValue={init.paths} placeholder="files or folders (ending in /), separated by commas, e.g. src/app.ts, src/routes/" spellCheck={false} aria-label="Paths" />
-        <button type="submit" className="ws-btn"><KnIcon name="check" size={12} /><span>Check</span></button>
+        <button type="submit" className="ws-btn">
+          <KnIcon name="check" size={12} />
+          <span>Check</span>
+        </button>
       </form>
       {d.check ? <KnCheck c={d.check} /> : null}
       <div className="kn-section-title">What the graph is missing</div>
-      <KnInnerGraphs inner={fstatus?.inner || []} onDelete={(e, graph) => { void deleteInnerGraph(page, e.currentTarget, graph); }} />
-      <KnModules d={d} onAttach={(e, i) => { void attachModule(page, e.currentTarget, i); }} />
+      <KnInnerGraphs
+        inner={fstatus?.inner || []}
+        onDelete={(e, graph) => {
+          void deleteInnerGraph(page, e.currentTarget, graph);
+        }}
+      />
+      <KnModules
+        d={d}
+        onAttach={(e, i) => {
+          void attachModule(page, e.currentTarget, i);
+        }}
+      />
       <CoverageGaps project={project} folder={folder} d={d} />
     </div>
   );

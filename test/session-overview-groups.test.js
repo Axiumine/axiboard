@@ -12,13 +12,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // TypeScript since R18b (views/overview/groups.ts + GroupParts.tsx, installed by the islands bundle): the script that stands for
 // the deleted classic script runs in the contexts below.
 const groupsSource = legacyScript('session-overview-groups.js');
-// The overview is TypeScript now (R18a, views/overview/overview.ts): `overviewSource` is its source, and the script that
-// stands for the deleted classic script runs in the contexts below.
-const overviewSource = read('session-overview.js');
+// The overview is TypeScript now (R18a, views/overview/overview.ts): the script that stands for the deleted classic script
+// runs in the contexts below. `renderSource` is the source of its render (what the model is given, the groups and cards).
+const renderSource = fs.readFileSync(srcPaths.file('src/renderer/views/overview/overview-render.ts'), 'utf8');
 const overviewScript = legacyScript('session-overview.js');
 // The panel is TypeScript now (R18a, views/overview/panel.ts): the script that stands for it runs in the context.
 const panelScript = legacyScript('session-overview-panel.js');
@@ -40,17 +40,23 @@ const PROJECT = { id: 'p1', name: 'Demo', root: '/Users/demo/demo' };
 
 function groups({ folders = {}, schedules = [], running = 0 } = {}) {
   const calls = [];
-  const call = name => (...args) => { calls.push([name, ...args]); };
+  const call =
+    (name) =>
+    (...args) => {
+      calls.push([name, ...args]);
+    };
   const context = vm.createContext({
-    WeakMap, PICONS: icons, ICONS: icons,
-    findProject: projectPath => folders[projectPath] || null,
-    overviewFolderFor: projectPath => ({ projectPath, sessions: [], madeUp: true }),
+    WeakMap,
+    PICONS: icons,
+    ICONS: icons,
+    findProject: (projectPath) => folders[projectPath] || null,
+    overviewFolderFor: (projectPath) => ({ projectPath, sessions: [], madeUp: true }),
     runningTaskCount: () => running,
     schedulesForFolder: () => schedules,
     scheduleMenuItems: (list, place) => [{ label: 'schedules', list, place }],
-    findTreeProject: id => (id === PROJECT.id ? PROJECT : null),
-    newSessionItems: project => [{ label: `new in ${project.name}` }],
-    projectMenuItems: project => [{ label: `menu of ${project.name}` }],
+    findTreeProject: (id) => (id === PROJECT.id ? PROJECT : null),
+    newSessionItems: (project) => [{ label: `new in ${project.name}` }],
+    projectMenuItems: (project) => [{ label: `menu of ${project.name}` }],
     showOverviewNewSessionPopover: call('showOverviewNewSessionPopover'),
     showTaskPopover: call('showTaskPopover'),
     showScheduleDialog: call('showScheduleDialog'),
@@ -65,16 +71,14 @@ function groups({ folders = {}, schedules = [], running = 0 } = {}) {
 }
 
 // Array.from: the vm's arrays are of another realm, which deepEqual tells apart.
-const labels = items => Array.from(items, item => (item.sep ? '—' : item.label));
+const labels = (items) => Array.from(items, (item) => (item.sep ? '—' : item.label));
 
 test("a folder's ⋯ has New session…, its tasks, its schedules, Folder settings and Archive all sessions…", () => {
   const anchor = { name: 'the ⋯' };
   const { context, calls } = groups();
   const group = { key: FOLDER, label: 'demo-app', kind: 'folder', path: FOLDER };
   const items = context.overviewGroupMenuItems(group, anchor);
-  assert.deepEqual(labels(items), [
-    'New session…', 'Set up project tasks', 'New scheduled task…', 'Folder settings', '—', 'Archive all sessions…',
-  ]);
+  assert.deepEqual(labels(items), ['New session…', 'Set up project tasks', 'New scheduled task…', 'Folder settings', '—', 'Archive all sessions…']);
   for (const item of items) item.onClick?.();
   const folder = { projectPath: FOLDER, sessions: [], madeUp: true };
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
@@ -92,9 +96,7 @@ test("a folder's tasks and schedules, when it has some, and a worktree's Hide wo
   const { context, calls } = groups({ folders: { [WORKTREE]: listed }, schedules, running: 2 });
   const anchor = {};
   const items = context.overviewGroupMenuItems({ key: WORKTREE, label: 'demo-app · worktree fix-login', kind: 'folder', path: WORKTREE }, anchor);
-  assert.deepEqual(labels(items), [
-    'New session…', 'Run project task', 'Scheduled tasks', 'Folder settings', '—', 'Archive all sessions…', 'Hide worktree',
-  ]);
+  assert.deepEqual(labels(items), ['New session…', 'Run project task', 'Scheduled tasks', 'Folder settings', '—', 'Archive all sessions…', 'Hide worktree']);
   assert.equal(items[1].hint, '2 running');
   assert.equal(items[2].hint, '2');
   assert.deepEqual(JSON.parse(JSON.stringify(items[2].submenu)), [{ label: 'schedules', list: schedules, place: { cwd: WORKTREE } }]);
@@ -146,7 +148,8 @@ test('the other groups have no + and no menu', () => {
 test("a card's menu ends with Leave out of this search only during a search", () => {
   const refreshed = [];
   const context = vm.createContext({
-    Set, PICONS: icons,
+    Set,
+    PICONS: icons,
     document: { addEventListener() {}, getElementById: () => null },
   });
   context.window = context;
@@ -156,9 +159,11 @@ test("a card's menu ends with Leave out of this search only during a search", ()
     sessionMenuItems: () => [{ label: 'Rename…' }],
     refreshSessionOverview: () => refreshed.push('page'),
     // The module imports these (R23) where the script checked typeof: a page without a dock or a session window.
-    overviewDockMenuItems: () => [], overviewSplitMenuItems: () => [], sessionWindowMenuItems: () => [],
+    overviewDockMenuItems: () => [],
+    overviewSplitMenuItems: () => [],
+    sessionWindowMenuItems: () => [],
   });
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
 
   const menu = () => labels(run('overviewCardMenuItems({ sessionId: "a" })'));
   assert.deepEqual(menu(), ['Open in project', 'Maximize', '—', 'Rename…']);
@@ -172,21 +177,26 @@ test("a card's menu ends with Leave out of this search only during a search", ()
   // The Session tab's splits are not the page's; a docked session's pane has
   // Remove from split, and nothing to leave out (it is no result of the search).
   context.sessionMenuItems = () => [{ label: 'Split', splitItem: true }, { sep: true, splitItem: true }, { label: 'Rename…' }];
-  context.overviewDockMenuItems = session => (session.sessionId === 'd' ? [{ label: 'Remove from split' }] : []);
+  context.overviewDockMenuItems = (session) => (session.sessionId === 'd' ? [{ label: 'Remove from split' }] : []);
   assert.deepEqual(labels(run('overviewCardMenuItems({ sessionId: "d" })')), ['Open in project', 'Maximize', 'Remove from split', '—', 'Rename…']);
   assert.deepEqual(menu(), ['Open in project', 'Maximize', '—', 'Rename…', '—', 'Leave out of this search']);
 });
 
 test("a closed card's Leave out takes the earlier sessions it stands for too", () => {
   const context = vm.createContext({
-    Map, Set, Promise, Date, setTimeout: () => 1, clearTimeout() {},
+    Map,
+    Set,
+    Promise,
+    Date,
+    setTimeout: () => 1,
+    clearTimeout() {},
     PICONS: icons,
     sessionMenuItems: () => [{ label: 'Rename…' }],
   });
   context.window = context;
   vm.runInContext(closedSource, context);
   const left = [];
-  context.overviewLeaveOutItems = ids => [{ label: 'Leave out of this search', onClick: () => left.push(...ids) }];
+  context.overviewLeaveOutItems = (ids) => [{ label: 'Leave out of this search', onClick: () => left.push(...ids) }];
   vm.runInContext('ovClosed.cards.set("c", { el: null, card: { id: "c", earlierIds: ["c1", "c2"] } })', context);
   const items = context.overviewClosedMenuItems({ sessionId: 'c' });
   assert.deepEqual(labels(items), ['Resume', '—', 'Rename…', 'Leave out of this search']);
@@ -197,7 +207,7 @@ test("a closed card's Leave out takes the earlier sessions it stands for too", (
 test('the page loads the group headers after the other overview scripts', () => {
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const html = require('../testing/classic/pages').withVendorTags(read('index.html'), 'index');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   // R18b: the group headers have no tag either; the overview page imports them with the closed cards (R23g: no module publishes page globals).
   assert.ok(!scripts.includes('session-overview-groups.js'));
   assert.ok(scripts.includes('islands-index.js'));
@@ -205,32 +215,36 @@ test('the page loads the group headers after the other overview scripts', () => 
   assert.match(overviewPage, /from '\.\/closed';[\s\S]*from '\.\/groups';/);
   // (the panel is no script of the page any more: the islands bundle installs it)
   assert.ok(!scripts.includes('session-overview.js')); // TypeScript now, installed by the islands bundle
-  assert.ok(body(overviewSource, 'function ensureOverviewGroup(')
-    .includes('decorateOverviewGroupHeader(header, group);'));
+  assert.ok(body(renderSource, 'function ensureOverviewGroup(').includes('decorateOverviewGroupHeader(header, group);'));
 });
 
 test('a session launched while the page is open is new until the render that puts it on top', () => {
   // An element, as far as the page looks (a node with a class list and an ancestor lookup).
-  const container = () => ({ classList: { contains: name => name === 'terminal-container' }, closest: () => null });
-  const entry = id => ({ element: container(), session: { sessionId: id } });
+  const container = () => ({ classList: { contains: (name) => name === 'terminal-container' }, closest: () => null });
+  const entry = (id) => ({ element: container(), session: { sessionId: id } });
   const entries = { launched: entry('launched'), resumed: entry('resumed'), restored: entry('restored'), attached: entry('attached') };
   const context = vm.createContext({
-    Set, WeakSet,
+    Set,
+    WeakSet,
     openSessions: new Map(Object.entries(entries)),
     // Launched here: pending, no PTY yet. A terminal from an earlier run: pending, restored.
     // A terminal running in main, attached now: pending, with its PTY. A resumed session: not pending.
-    pendingSessions: new Map([['launched', {}], ['restored', { restored: true }], ['attached', {}]]),
+    pendingSessions: new Map([
+      ['launched', {}],
+      ['restored', { restored: true }],
+      ['attached', {}],
+    ]),
     activePtyIds: new Set(['attached']),
   });
   vm.runInContext(overviewScript, context);
-  const added = Object.values(entries).map(e => e.element);
+  const added = Object.values(entries).map((e) => e.element);
   assert.equal(context.noteNewTerminals([{ addedNodes: added }]), true);
   assert.deepEqual([...context.ovState.newIds], ['launched']);
   for (const e of Object.values(entries)) assert.ok(context.ovState.bornHere.has(e));
 
   // The model is told, and the render forgets them once it has placed them.
-  assert.ok(body(overviewSource, 'function overviewContext(').includes('newIds: ovState.newIds,'));
-  const render = body(overviewSource, 'function renderSessionOverview(');
-  const built = render.indexOf('const model = buildOverview(');
+  assert.ok(body(renderSource, 'function overviewContext(').includes('newIds: ovState.newIds,'));
+  const render = body(renderSource, 'function renderSessionOverview(');
+  const built = render.indexOf('const model = outer.buildOverview(');
   assert.ok(built !== -1 && render.indexOf('ovState.newIds.clear();') > built);
 });

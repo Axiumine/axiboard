@@ -5,7 +5,7 @@
 import { splitIcon } from '../../ui/icons';
 import { elementOf } from '../../ui/event-target';
 import { present } from '../../../common/present';
-import { openSessions, sessionMap } from '../../app/shell/state';
+import { openSessions, projectWindow, sessionMap } from '../../app/shell/state';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
 import type { MenuEntry } from '../../ui/menu-model';
 import type { SplitMenuItem, SplitSourceSession } from '../split/session-split';
@@ -28,7 +28,11 @@ export interface TilePaneActions {
 export type TilePaneElement = HTMLDivElement & { tileResize?: ResizeObserver };
 
 /** What was on screen before an exit (onProcessExited reads it before the shell's ipc.ts deals with the event). */
-export interface TileSeen { onScreen: boolean; focused: boolean; keys?: boolean }
+export interface TileSeen {
+  onScreen: boolean;
+  focused: boolean;
+  keys?: boolean;
+}
 
 /** The layout the Session tab shows (tileState, one for the page). */
 export interface TileState {
@@ -91,3 +95,18 @@ export function tileCurrentId(id: string): string {
 }
 
 export const TILE_KEY_DIRECTIONS: Partial<Record<string, string>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+
+/**
+ * Whether this is a project window (the page's own PROJECT_WINDOW: the query
+ * has projectWindow=<id>), a real window-mode check. project-window.js loads after
+ * the islands bundle, so its constant may not be there yet when this is installed:
+ * the same question is then put to the page's address, as project-window.js does.
+ */
+export function inProjectWindow(): boolean {
+  if (projectWindow()) return true;
+  try {
+    return !!new URLSearchParams(location.search).get('projectWindow');
+  } catch {
+    return false;
+  }
+}

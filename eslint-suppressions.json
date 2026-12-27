@@ -3948,29 +3948,11 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 3
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
     "security/detect-non-literal-regexp": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 5
     }
   },
   "src/renderer/views/actions/run/RunPage.tsx": {

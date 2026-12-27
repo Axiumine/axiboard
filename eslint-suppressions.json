@@ -4924,9 +4924,6 @@
     "security/detect-unsafe-regex": {
       "count": 1
     },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 2
-    },
     "sonarjs/super-linear-regex": {
       "count": 1
     }

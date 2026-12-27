@@ -23,7 +23,7 @@ const bases = new Map<string, Base>(); // id → what the mapping and the palett
 type Anchor = [number, Rgba];
 
 /** The backgrounds' anchors: [lightness in today's palette, the theme's colour], in order. */
-function surfaceAnchors({ light, bg, surface1, surface2, text }: Pick<Base, 'light' | 'bg' | 'surface1' | 'surface2' | 'text'>): Anchor[] {
+function surfaceAnchors({ light, bg, surface1, surface2, text }: Pick<Base, 'light' | 'bg' | 'surface1' | 'surface2' | 'text'>): [Anchor, ...Anchor[]] {
   return [
     [0, light ? bg : mix(bg, BLACK, 0.35)],
     [0.165, light ? bg : mix(bg, BLACK, 0.12)],
@@ -76,11 +76,13 @@ function baseOf(theme: AppTheme): Base {
   const text = readable(t => (t === 0 ? fg : mix(fg, end, t)), backs, hc ? 7 : 4.6);
   const strong = mix(text, end, 0.6);
   // App lightness → theme colour, in order.
-  const anchors: Anchor[] = [...surfaceAnchors({ light, bg, surface1, surface2, text }), ...textAnchors({ hc, bg, text, backs }), [0.865, text], [1, strong]];
+  const anchors: [Anchor, ...Anchor[]] = [...surfaceAnchors({ light, bg, surface1, surface2, text }), ...textAnchors({ hc, bg, text, backs }), [0.865, text], [1, strong]];
   const contrastBorder = hc ? parseColor(theme.colors.contrastBorder || theme.colors.focusBorder) : null;
+  const inLab = ([L, color]: Anchor): [number, Lab] => [L, toLab(color)];
+  const [darkest, ...lighter] = anchors;
   base = {
     light, hc, bg, fg, end, surface1, surface2, backs, text, strong, contrastBorder,
-    anchors: anchors.map(([L, color]): [number, Lab] => [L, toLab(color)]),
+    anchors: [inLab(darkest), ...lighter.map(inLab)],
   };
   bases.set(theme.id, base);
   return base;
@@ -88,10 +90,16 @@ function baseOf(theme: AppTheme): Base {
 
 /** The theme's grey for a grey of the app of lightness L. */
 function neutral(base: Base, L: number): Lab {
-  const { anchors } = base;
-  const i = anchors.findIndex(([at], n) => n > 0 && (at >= L || n === anchors.length - 1));
-  const [[fromL, from], [toL, to]] = anchors.slice(i - 1, i + 1) as [[number, Lab], [number, Lab]];
-  return mixLab(from, to, clamp((L - fromL) / (toL - fromL), 0, 1));
+  // The two anchors around L: the last two when it is lighter than all.
+  const [first, ...rest] = base.anchors;
+  let from = first;
+  let to = first;
+  for (const next of rest) {
+    from = to;
+    to = next;
+    if (to[0] >= L) break;
+  }
+  return mixLab(from[1], to[1], clamp((L - from[0]) / (to[0] - from[0]), 0, 1));
 }
 
 // ── Accent ─────────────────────────────────────────────────────────
@@ -109,8 +117,8 @@ function accentOf(theme: AppTheme | null): string {
       .map(key => theme.colors[key]),
     theme.syntax.function, theme.syntax.keyword,
   ].map(parseColor).filter((c): c is Rgba => c !== null).map(c => over(c, base.bg));
-  // No grey, and nothing that all but vanishes on the background.
-  const found: Rgba = candidates.find(c => toLch(c).C >= NEUTRAL_CHROMA && ratio(c, base.bg) >= 1.5) || (candidates.at(-1) as Rgba);
+  // No grey, and nothing that all but vanishes on the background; else the keyword colour.
+  const found = candidates.find(c => toLch(c).C >= NEUTRAL_CHROMA && ratio(c, base.bg) >= 1.5) || over(themeColor(theme.syntax.keyword), base.bg);
   accent = toHex(legible(found, [base.bg], 3, base.light));
   accents.set(theme.id, accent);
   return accent;

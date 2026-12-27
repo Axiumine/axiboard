@@ -160,7 +160,8 @@ interface Base {
   text: Rgba;
   strong: Rgba;
   contrastBorder: Rgba | null;
-  anchors: [number, Lab][];
+  /** Never none, from the darkest up. */
+  anchors: [[number, Lab], ...[number, Lab][]];
 }
 interface FillInfo { accent?: true; paper?: true; color?: string }
 interface Decl { property: string; value: string; start: number; end: number }

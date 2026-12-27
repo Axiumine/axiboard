@@ -36,12 +36,14 @@ function part(text: string, whole: number): number {
 }
 
 const DEGREES = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
+const isUnit = (name: string): name is keyof typeof DEGREES => Object.hasOwn(DEGREES, name);
 
 function hue(text: string): number {
   const digits = text.replace(/(?:deg|grad|rad|turn)$/i, '');
   if (!isNumber(digits)) return NaN;
-  const unit = (text.slice(digits.length).toLowerCase() || 'deg') as keyof typeof DEGREES;
-  const degrees = Number(digits) * DEGREES[unit];
+  const unit = text.slice(digits.length).toLowerCase();
+  // A hue with no unit is in degrees.
+  const degrees = Number(digits) * (isUnit(unit) ? DEGREES[unit] : 1);
   return ((degrees % 360) + 360) % 360;
 }
 
@@ -76,12 +78,16 @@ function hslColor([first, second, third]: [string, string, string], a: number): 
   return [h, s, l].some(Number.isNaN) ? null : fromHsl(h, clamp(s, 0, 1), clamp(l, 0, 1), clamp(a, 0, 1));
 }
 
+/** Three channels, with an alpha or not. */
+const isColorArgs = (args: string[]): args is [string, string, string, ...string[]] => args.length === 3 || args.length === 4;
+
 /** The colour of an rgb() or hsl() call, by its name and what is between the parentheses. */
 function functionColor(name: string, list: string): Rgba | null {
   // At commas and slashes, then at the spaces of each piece.
   const args = list.trim().split(/[,/]/).flatMap(piece => piece.trim().split(/\s+/));
-  if (args.length < 3 || args.length > 4) return null;
-  const [first, second, third, alpha] = args as [string, string, string, string?];
+  if (!isColorArgs(args)) return null;
+  const [first, second, third] = args;
+  const alpha = args.at(3);
   const a = alpha === undefined ? 1 : part(alpha, 1);
   if (Number.isNaN(a)) return null;
   const channels: [string, string, string] = [first, second, third];

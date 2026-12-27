@@ -159,8 +159,8 @@ scenario('projects-pane-sections', {
     await render(
       container,
       <div>
-        <SessionPaneList project={shop} rev={1} />
-        <SessionPaneList project={web} rev={2} />
+        <SessionPaneList project={shop} />
+        <SessionPaneList project={web} />
       </div>,
     );
   },

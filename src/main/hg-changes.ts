@@ -166,7 +166,7 @@ async function appendLines(file: string, wanted: readonly string[]): Promise<str
  * folder to ask about, as git.ts may have to.
  */
 async function ignorePaths(
-  dir: string, paths: string[], { untrack = false }: { untrack?: boolean; folders?: unknown } = {},
+  dir: string, paths: string[], { untrack = false }: { untrack?: boolean } = {},
 ): ReturnType<typeof gitIgnorePaths> {
   const root = rootOf(dir);
   const relatives = repoPaths(root, paths, 'No files to add to .hgignore');

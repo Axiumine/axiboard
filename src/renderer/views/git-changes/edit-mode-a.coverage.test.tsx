@@ -195,7 +195,7 @@ test('the window\'s events are bound once, and follow the drafts of the file or 
   const stopped = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(stopped);
   expect(stopped.defaultPrevented).toBe(true);
-  expect((unchecked<{ returnValue: unknown }>(stopped as unknown)).returnValue).toBe(false);
+  expect((unchecked<{ returnValue: unknown }>(stopped)).returnValue).toBe(false);
   spy.mockRestore();
 });
 

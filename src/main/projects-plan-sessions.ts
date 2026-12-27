@@ -67,7 +67,7 @@ function phaseOps(phases: ReturnType<typeof readPlanSteps>): PlanOp[] {
  * phases with their items, added after the project's own (readPlanSteps).
  * Its other text stays in the plan file.
  */
-export function adoptPlan(projectId: string, filename: unknown, { dir }: { replace?: boolean; dir?: string } = {}) {
+export function adoptPlan(projectId: string, filename: unknown, { dir }: { dir?: string } = {}) {
   const parts = planInDb(projectId);
   if ('error' in parts) return parts;
   // `dir`: the plans folder of another Claude account, one of the known ones.

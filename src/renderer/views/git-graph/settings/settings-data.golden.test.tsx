@@ -249,14 +249,14 @@ describe('Git Graph settings goldens: data', () => {
       rec.active = over.stillActive !== false;
       rec.dialogAnswers = { gitGraphShowTrustRepoConfigDialog: over.decision };
       rec.apiAnswers = { readProjectFile: over.file === undefined ? { ok: true, content: JSON.stringify({ customDisplayName: 'Team', issueLinking: { regex: 'x' }, other: 1 }) } : over.file };
-      setPage({ noDialogs: over.noDialogs });
+      setPage(over.noDialogs === undefined ? {} : { noDialogs: over.noDialogs });
       const state = makeState({ repoConfig: over.config === undefined ? { trustedExternalConfig: false } : over.config, selectedRepo: over.selected || '/work/shop', trustPromptShownFor: over.shown ? new Set(['/work/shop']) : undefined });
       const body = withDrawer();
       if (over.connected === false) body.remove();
       await call('gitGraphMaybePromptTrust', { id: 'p1' }, state, body, REPOS[0]);
       if (over.twice) await call('gitGraphMaybePromptTrust', { id: 'p1' }, state, body, REPOS[0]);
       await flush();
-      out[label] = { calls: rec.calls, shown: plain(state.trustPromptShownFor), errors: plain(consoleErrors) };
+      out[label] = { calls: rec.calls, shown: plain(state.trustPromptShownFor), errors: plain(rec.consoleErrors) };
     };
     await run('trusted', { decision: true });
     await run('declined', { decision: false });

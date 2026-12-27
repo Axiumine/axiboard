@@ -133,17 +133,14 @@ export { placeOverviewNode, overviewCurrentCard } from './overview-draw';
 export { fillOverviewCardHeader, releaseOverviewCard, overviewCardMenuItems } from './overview-card';
 export { overviewHolderOf, selectOverviewCard, overviewFocus, toggleOverviewMaximize, overviewMaximizedId } from './overview-focus';
 export { layoutSessionOverview } from './overview-layout';
-export { overviewContext, renderSessionOverview, ensureOverviewGroup } from './overview-render';
+export { overviewContext, renderSessionOverview } from './overview-render';
 export { onOverviewKeydown, navigateOverview, cycleOverview } from './overview-keys';
 
 // Declared here, not listed: the classic tests' module shims (testing/module-shims.js) read `export const`.
-export const OV_GAP = State.OV_GAP;
-export const OV_GROUP_GAP = State.OV_GROUP_GAP;
 export const OV_REFRESH_MS = State.OV_REFRESH_MS;
 export const OV_MIN_CARD_HEIGHT = State.OV_MIN_CARD_HEIGHT;
 export const OV_WORKTREE_PATH = State.OV_WORKTREE_PATH;
 export const ovScopes = State.ovScopes;
-export const OV_ICONS = State.OV_ICONS;
 export const ovState = State.ovState;
 
 /** What the page's parts read of the rest of the page, each when used: a test's world replaces what this module imports. */

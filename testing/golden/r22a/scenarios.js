@@ -32,8 +32,7 @@
 const { session, folder, project, manyFolders, iso } = require('./app-page');
 const { SCENARIOS, run, scenario, shown, LIST, HEADER, STATUS, TABS } = require('./scenarios-kit');
 
-/** @import { AppPage, AppPageOptions, AddStep, Scenario, ScenarioBody } from './app-page-types' */
-/** @import { Golden } from '../types' */
+/** @import { AppPage } from './app-page-types' */
 
 const SESSIONS_ONE = () => [folder('/work/alpha', [session('a1', { name: 'Fix the login bug' }, 5)])];
 

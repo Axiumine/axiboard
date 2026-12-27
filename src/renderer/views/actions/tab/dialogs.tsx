@@ -11,7 +11,7 @@ import * as AM from '../../../../../shared/src/actions-model';
 import { pageDeps } from '../page-deps';
 import { actWorkflow } from './controller';
 import type { ActionsTabController } from './controller';
-import type { DispatchForm, Entry, Page, RepoData, Run, Workflow } from './types';
+import type { Entry, Page, RepoData, Run, Workflow } from './types';
 import { optionalApi } from '../../../state/optional-api';
 import { present } from '../../../../common/present';
 import { actConfirm, actEditNow } from './edits';
@@ -202,5 +202,5 @@ export function actWorkflowMenu(controller: ActionsTabController, button: HTMLEl
 }
 
 // Used by the tab: a workflow's entry in the dispatch map.
-export type { Entry, Page, DispatchForm };
+export type { Entry, Page };
 export { actWorkflow };

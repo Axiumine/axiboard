@@ -86,7 +86,6 @@ export type {
   SearchFilesAnswer,
   ReplaceFilesAnswer,
   OpenTerminalAnswer,
-  SessionRowAnswer,
   ProjectRowAnswer,
   StopAnswer,
   CodexModelAnswer,

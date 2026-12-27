@@ -3,8 +3,6 @@
 // @ts-check
 'use strict';
 // The fake xterm and addons of the app's page (app-page.js).
-/** @import { AppPage, AppWindow, PageState, SnapOptions } from './app-page-types' */
-/** @import { Golden, PageWindow, NormalizeOptions } from '../types' */
 
 // ---- xterm and its addons: fakes that keep a log ----
 

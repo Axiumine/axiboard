@@ -10,10 +10,10 @@ export function gitGraphApplyRepoConfigToState(state: SettingsState, answered: R
   if (!answered) return;
   const config = gitGraphWithPatches(state.selectedRepo, answered);
   applyRepoConfig(state, config);
-  state.showRemoteBranches = config.showRemoteBranches !== undefined ? config.showRemoteBranches : state.showRemoteBranches;
-  state.order = config.commitsOrder || state.order;
+  if (config.showRemoteBranches !== undefined) state.showRemoteBranches = config.showRemoteBranches;
+  if (config.commitsOrder) state.order = config.commitsOrder;
   state.firstParentOnly = !!config.onlyFollowFirstParent;
-  state.muteMergeCommits = config.muteMergeCommits !== undefined ? config.muteMergeCommits : state.muteMergeCommits;
+  if (config.muteMergeCommits !== undefined) state.muteMergeCommits = config.muteMergeCommits;
   state.muteNonAncestors = !!config.muteNonAncestors;
   state.columnWidths = config.columnWidths || state.columnWidths;
   // With several repositories shown, the primary's own slice follows it.

@@ -48,7 +48,7 @@ interface PlanFileProjects {
 interface PhoneFileMethods {
   'read-project-file': (client: unknown, projectPath: string, relativePath: string) => unknown;
   'read-project-file-chunk': (client: unknown, projectPath: string, relativePath: string, offset?: number) => unknown;
-  'save-project-file': (client: unknown, projectPath: string, relativePath: string, content: string, expectedVersion?: string) => unknown;
+  'save-project-file': (client: unknown, ...file: [projectPath: string, relativePath: string, content: string, expectedVersion?: string]) => unknown;
   'locate-file': (client: unknown, filePath: string, cwd?: string) => unknown;
 }
 
@@ -86,7 +86,7 @@ function withPlanFiles(files: PhoneFileMethods, { projects, roots }: { projects:
       if (!Number.isInteger(offset) || offset < 0 || offset > bytes.length) return { ok: false, error: 'The file changed on the computer' };
       return { ok: true, size: bytes.length, modified: file.modified, base64: bytes.subarray(offset, offset + CHUNK_BYTES).toString('base64') };
     },
-    'save-project-file': (client, projectPath, relativePath, content, expectedVersion) => {
+    'save-project-file': (client, ...[projectPath, relativePath, content, expectedVersion]) => {
       const ref = planFile(projectPath, relativePath);
       if (!ref) return files['save-project-file'](client, projectPath, relativePath, content, expectedVersion);
       return projects.savePlanFile(ref.projectId, ref.name, content, expectedVersion);

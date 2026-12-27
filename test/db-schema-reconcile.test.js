@@ -229,9 +229,9 @@ test('session search scopes before limiting and supports archived and title-only
       ]);
       db.setArchived('archived', 1);
       const scope = ['active', 'archived'];
-      assert.deepEqual(new Set(db.searchByType('session', 'needle', 50, false, scope).map(r => r.id)), new Set(scope));
-      assert.deepEqual(db.searchByType('session', 'needle', 50, true, scope).map(r => r.id), ['active']);
-      assert.deepEqual(db.searchByType('session', 'needle', 50, false, []), []);
+      assert.deepEqual(new Set(db.searchByType('session', 'needle', { sessionIds: scope }).map(r => r.id)), new Set(scope));
+      assert.deepEqual(db.searchByType('session', 'needle', { titleOnly: true, sessionIds: scope }).map(r => r.id), ['active']);
+      assert.deepEqual(db.searchByType('session', 'needle', { sessionIds: [] }), []);
       assert.equal(db.searchByType('session', 'needle').length, 50);
       assert.deepEqual(new Set(db.searchSessionIds('needle', scope)), new Set(scope));
       assert.deepEqual(db.searchSessionIds('transcript', scope), ['archived']);

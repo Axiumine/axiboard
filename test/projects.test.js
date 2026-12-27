@@ -35,7 +35,7 @@ function phoneApi(roots) {
     'resolve-plan-straggler': (_e, id, action) => projects.resolvePlanStraggler(id, action),
   };
   const lineChange = (channel) => (_client, id, kind, line, value, expected) =>
-    projects.changePlanLine(id, kind, line, expected, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+    projects.changePlanLine(id, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
   const files = withPlanFiles({
     'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, relativePath),
     'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
@@ -218,7 +218,7 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
     assert.deepEqual(projects.migrateAllPlans().waiting, [project.id]);
     let read = projects.readProjectPlan(project.id);
     assert.deepEqual([read.store, read.migrationError], ['files', null]);
-    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /still in its files/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 3 }, true).error, /still in its files/);
     assert.equal(projects.readProjectPlan(project.id).store, 'files', 'read only');
     fs.renameSync(away, project.root);
 
@@ -246,7 +246,7 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
     assert.equal(read.backupDir, backup);
     assert.deepEqual(fs.readdirSync(backup).sort(), ['README.md', 'plan-tracker.md', 'plan.md', 'todos.md']);
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `${name} moved`);
-    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 2, true), { ok: true, text: 'Store' });
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 2 }, true), { ok: true, text: 'Store' });
 
     // Back to the 1.4 files, on request.
     const exported = projects.exportPlanFiles(project.id);
@@ -310,7 +310,7 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
 
       // A tick made through setPlanItem is the page's, not a session's.
       const before = read.links.length;
-      projects.setPlanItem(project.id, 'plan', 2, true);
+      projects.setPlanItem(project.id, { kind: 'plan', lineNo: 2 }, true);
       assert.equal(projects.readProjectPlan(project.id).links.length, before);
     } finally {
       projects.stopPlanWatchers();

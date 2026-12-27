@@ -240,6 +240,6 @@ void plainTest('every way a setting is saved, and every change OpenCode records,
   // The watchers are in app/harness-watchers.ts, which main.js requires.
   const watchers = srcPaths.read('src/main/app/harness-watchers.ts');
   const inWatchers = (from, to) => watchers.slice(watchers.indexOf(from), watchers.indexOf(to, watchers.indexOf(from)));
-  assert.match(inWatchers('function startDatabaseWatcher(', 'function startHarnessWatchers('), /if \(h\.id === 'opencode'\) opencodeTools\.checkMoves\(\);/);
+  assert.match(inWatchers('function refreshDatabase(', 'function startHarnessWatchers('), /if \(h\.id === 'opencode'\) opencodeTools\.checkMoves\(\);/);
   assert.equal(srcPaths.read('src/main/app/session-control-wiring.ts').split("addSink((channel, args) => {\n      if (channel === 'session-detected') this.opencode.rekey(...args);").length, 2);
 });

@@ -282,22 +282,22 @@ test('editPlanItem rewrites a todo and keeps its tick and its place', async () =
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Edited' });
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'x').error, /not a checkbox/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, 'x').error, /not a checkbox/);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Call back').ok, true);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Send invoice').ok, true);
     let read = projects.readProjectPlan(project.id);
     const first = read.todos[0];
-    assert.equal(projects.setPlanItem(project.id, 'todos', first.line, true).ok, true);
+    assert.equal(projects.setPlanItem(project.id, { kind: 'todos', lineNo: first.line }, true).ok, true);
 
-    const edited = projects.editPlanItem(project.id, 'todos', first.line, '  Call the client back ');
+    const edited = projects.editPlanItem(project.id, { kind: 'todos', lineNo: first.line }, '  Call the client back ');
     assert.equal(edited.ok, true);
     assert.equal(edited.text, 'Call the client back');
     assert.equal(edited.previous, 'Call back');
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.todos.map(x => [x.text, x.done]), [['Call the client back', true], ['Send invoice', false]], 'text changes, tick and order stay');
 
-    assert.match(projects.editPlanItem(project.id, 'todos', first.line, '   ').error, /Nothing/);
-    assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: first.line }, '   ').error, /Nothing/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'notes', lineNo: 0 }, 'x').error, /Unknown file/);
   } finally {
     t.cleanup();
   }

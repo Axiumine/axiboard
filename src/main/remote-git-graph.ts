@@ -179,7 +179,8 @@ function archiveForPhone({ downloadsDir, getHandler, remotesOf }: {
 }
 
 function runForPhone(check: (actionId: string, params: Params) => Promise<string | null>, getHandler: GetHandler) {
-  return async (_client: unknown, projectId: string, folderPath: string, actionId: string, params: Params) => {
+  return async (_client: unknown, projectId: string, folderPath: string, ...rest: [actionId: string, params: Params]) => {
+    const [actionId, params] = rest;
     const refusal = await check(actionId, params);
     if (refusal) return { error: refusal };
     const { stashHash, ...forward } = params;
@@ -189,8 +190,10 @@ function runForPhone(check: (actionId: string, params: Params) => Promise<string
 
 /** commit-project-git-staged: the window's run-git-graph-action with commitStaged. */
 function commitForPhone(getHandler: GetHandler) {
-  return (_client: unknown, projectId: string, folderPath: string, message: string, expectedBranch: string) => getHandler('run-git-graph-action')
-    .fn(null, projectId, folderPath, 'commitStaged', { message, expectedBranch });
+  return (_client: unknown, projectId: string, folderPath: string, ...rest: [message: string, expectedBranch: string]) => {
+    const [message, expectedBranch] = rest;
+    return getHandler('run-git-graph-action').fn(null, projectId, folderPath, 'commitStaged', { message, expectedBranch });
+  };
 }
 
 /** pull-project-git-branch: the window's run-git-graph-action with pullCurrentBranch. */
@@ -243,10 +246,10 @@ const wiring = {
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
 };
 allow('run-git-graph-action', [isId, isPath, (v: unknown) => typeof v === 'string' && PHONE_ACTIONS.has(v), isPlainObject], {
-  run: (client: unknown, projectId: string, folderPath: string, actionId: string, params: Params) => runForPhone(checkPhoneAction({
+  run: (client: unknown, projectId: string, folderPath: string, ...rest: [actionId: string, params: Params]) => runForPhone(checkPhoneAction({
     remotesOf: () => remoteNames(projectId, folderPath),
     revParse: stashHashOf(projectId, folderPath),
-  }), getHandler)(client, projectId, folderPath, actionId, params),
+  }), getHandler)(client, projectId, folderPath, ...rest),
 });
 allow('cancel-git-graph-action', [isId, isPath, optional(isString(100))]);
 
@@ -261,7 +264,7 @@ allow('cancel-git-graph-action', [isId, isPath, optional(isString(100))]);
 // either.
 const isBranch = (v: unknown): v is string => isString(255)(v) && !v.startsWith('-');
 allow('commit-project-git-staged', [isId, isPath, isString(100_000), isBranch], {
-  run: (client: unknown, projectId: string, folderPath: string, message: string, expectedBranch: string) => commitForPhone(getHandler)(client, projectId, folderPath, message, expectedBranch),
+  run: (client: unknown, projectId: string, folderPath: string, ...rest: [message: string, expectedBranch: string]) => commitForPhone(getHandler)(client, projectId, folderPath, ...rest),
 });
 allow('pull-project-git-branch', [isId, isPath, isBranch], {
   run: (client: unknown, projectId: string, folderPath: string, expectedBranch: string) => pullForPhone(getHandler)(client, projectId, folderPath, expectedBranch),

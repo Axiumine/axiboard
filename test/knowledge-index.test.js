@@ -174,6 +174,8 @@ test('scheduleRefresh re-indexes only folders of projects with the graph on, onc
   await knowledge.nameFor('p1', '/work/api');
   assert.equal(knowledge.scheduleRefresh('/work/api'), false, 'a name alone is not a graph');
   await knowledge.status('p1');
+  // Turning the graph on started a read of its own: the timer that read waits on is not a refresh's.
+  queue.length = 0;
   assert.equal(knowledge.scheduleRefresh('/work/api'), true);
   assert.equal(knowledge.scheduleRefresh('/work/api'), true);
   const live = queue.filter(Boolean);

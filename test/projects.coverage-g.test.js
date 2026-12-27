@@ -92,9 +92,9 @@ test('a folder row with little in it is a folder in place, and the lines of a di
   const diff = await projects.projectGitDiff(id, repo, 'README.md', 'unstaged');
   const changed = diffModel.changedLineIndices(diffModel.parseUnifiedDiff(diff.diff));
   assert.ok(changed.length > 1);
-  assert.deepEqual(await projects.stageProjectGitLines(id, repo, 'README.md', 'unstaged', diff.diffId, [changed[0]]), { ok: true, whole: false });
+  assert.deepEqual(await projects.stageProjectGitLines(id, repo, { filePath: 'README.md', side: 'unstaged', diffId: diff.diffId, lines: [changed[0]] }), { ok: true, whole: false });
   assert.match(gitIn(repo, 'diff', '--cached'), /\+changed|-two/);
-  assert.deepEqual((await projects.saveProjectGitEditFile(id, repo, 'README.md', 'saved\n')).ok, true, 'a save with no version');
+  assert.deepEqual((await projects.saveProjectGitEditFile(id, repo, { filePath: 'README.md', content: 'saved\n' })).ok, true, 'a save with no version');
   assert.equal(projects.requireAttachedFolder(id, repo).path, repo);
 });
 

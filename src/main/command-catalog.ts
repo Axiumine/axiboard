@@ -129,6 +129,51 @@ function localReader(localScanners: Record<string, LocalScanner | undefined>, no
   };
 }
 
+/** The part of the packed snapshot that is a CLI's; the snapshot is read once. */
+function packedReader(loadSnapshot: () => Snapshot): (cli: string) => CatalogPart | null {
+  let snapshot: Snapshot | null = null;
+  return (cli) => {
+    if (!snapshot) {
+      try { snapshot = loadSnapshot(); } catch { snapshot = { clis: {} }; }
+    }
+    return (snapshot.clis || {})[cli] || null;
+  };
+}
+
+/** Where a catalog's entries come from. */
+interface CatalogSources {
+  refreshed: (cli: string) => CatalogPart | null;
+  packed: (cli: string) => CatalogPart | null;
+  localEntries: (cli: string, ctx: SessionContext) => LocalEntries;
+}
+
+/** Which docs the built-in entries are from: the newer copy's, else the packed one's. */
+function docsOf(part: CatalogPart | null, newer: CatalogPart | null) {
+  return {
+    generatedAt: part ? part.generatedAt : undefined,
+    refreshedAt: newer ? newer.refreshedAt : undefined,
+    origin: newer ? 'refreshed' : 'bundled',
+  };
+}
+
+function buildCatalog(sources: CatalogSources, { cli, target, version }: { cli: string; target: string; version: unknown }, ctx: SessionContext) {
+  if (!catalogClis().includes(cli)) return null;
+  const newer = sources.refreshed(cli);
+  const part = newer || sources.packed(cli);
+  const notes: string[] = [];
+  if (!part) notes.push('The list of built-in commands could not be read.');
+  const local = target === 'agent' ? sources.localEntries(cli, ctx) : { entries: [] };
+  if (local.note) notes.push(local.note);
+  return {
+    cli,
+    target,
+    version,
+    docs: docsOf(part, newer),
+    entries: mergeEntries(part ? part.entries : [], local.entries.map(withoutFile)),
+    notes: notes.length ? notes : undefined,
+  };
+}
+
 /**
  * `loadSnapshot()` gives the packed snapshot (read once), `refreshed(cli)` a
  * newer part for a CLI or null, `versionsFor(ctx)` the CLI versions of a
@@ -142,40 +187,11 @@ export function createCommandCatalog({
   localScanners = {},
   now = Date.now,
 }: CommandCatalogOptions = {}) {
-  let snapshot: Snapshot | null = null;
-  const localEntries = localReader(localScanners, now);
-  const packed = (cli: string): CatalogPart | null => {
-    if (!snapshot) {
-      try { snapshot = loadSnapshot(); } catch { snapshot = { clis: {} }; }
-    }
-    return (snapshot.clis || {})[cli] || null;
-  };
+  const sources: CatalogSources = { refreshed, packed: packedReader(loadSnapshot), localEntries: localReader(localScanners, now) };
 
   /** The CLIs that have a catalog. */
   function clis(): string[] {
     return catalogClis();
-  }
-
-  function build(cli: string, target: string, version: unknown, ctx: SessionContext) {
-    if (!clis().includes(cli)) return null;
-    const newer = refreshed(cli);
-    const part = newer || packed(cli);
-    const notes: string[] = [];
-    if (!part) notes.push('The list of built-in commands could not be read.');
-    const local = target === 'agent' ? localEntries(cli, ctx) : { entries: [] };
-    if (local.note) notes.push(local.note);
-    return {
-      cli,
-      target,
-      version,
-      docs: {
-        generatedAt: part ? part.generatedAt : undefined,
-        refreshedAt: newer ? newer.refreshedAt : undefined,
-        origin: newer ? 'refreshed' : 'bundled',
-      },
-      entries: mergeEntries(part ? part.entries : [], local.entries.map(withoutFile)),
-      notes: notes.length ? notes : undefined,
-    };
   }
 
   /**
@@ -187,17 +203,17 @@ export function createCommandCatalog({
   function forSession(ctx: SessionContext = {}, { cli }: { cli?: string } = {}) {
     if (ctx.isPlainTerminal) {
       const chosen = cli || 'claude';
-      return build(chosen, 'terminal', versionsFor({ cli: chosen }), ctx);
+      return buildCatalog(sources, { cli: chosen, target: 'terminal', version: versionsFor({ cli: chosen }) }, ctx);
     }
     const runtime = ctx.runtime || 'claude';
-    return build(runtime, 'agent', versionsFor({ cli: runtime, transcript: ctx.transcript }), ctx);
+    return buildCatalog(sources, { cli: runtime, target: 'agent', version: versionsFor({ cli: runtime, transcript: ctx.transcript }) }, ctx);
   }
 
   /** The skills and commands of the user's own in a session's catalog, each with its file where it has one. */
   function ownEntries(ctx: SessionContext): CatalogEntry[] {
     if (ctx.isPlainTerminal) return [];
-    return localEntries(ctx.runtime || 'claude', ctx).entries.filter((e) => e.kind === 'skill' || e.kind === 'custom');
+    return sources.localEntries(ctx.runtime || 'claude', ctx).entries.filter((e) => e.kind === 'skill' || e.kind === 'custom');
   }
 
-  return { clis, forSession, ownEntries, packed };
+  return { clis, forSession, ownEntries, packed: sources.packed };
 }

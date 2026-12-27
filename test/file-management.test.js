@@ -22,7 +22,7 @@ function fixture(t) {
     },
     confirmTrash: async () => true,
   };
-  const run = (rel, action, name) => manageProjectEntry(root, rel, action, name, dependencies);
+  const run = (rel, action, name) => manageProjectEntry(root, rel, { action, newName: name }, dependencies);
   return { temp, root, calls, dependencies, run };
 }
 
@@ -208,25 +208,25 @@ test('paste copies or moves between roots, never into itself and never over an e
   fs.mkdirSync(path.join(root, 'src', 'deep'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'a.js'), 'a');
 
-  const copy = await pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'copy');
+  const copy = await pasteProjectEntry({ projectPath: root, relativePath: path.join('src', 'a.js') }, { projectPath: other, folderRelative: 'docs' }, 'copy');
   assert.equal(copy.newRelativePath, path.join('docs', 'a.js'));
   assert.equal(copy.newProjectPath, other);
   assert.equal(fs.readFileSync(path.join(root, 'src', 'a.js'), 'utf8'), 'a');
   // Pasting a copy where the name is taken gives it a copy name.
-  assert.equal((await pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'copy')).newRelativePath, path.join('src', 'a copy.js'));
+  assert.equal((await pasteProjectEntry({ projectPath: root, relativePath: path.join('src', 'a.js') }, { projectPath: root, folderRelative: 'src' }, 'copy')).newRelativePath, path.join('src', 'a copy.js'));
 
-  await assert.rejects(pasteProjectEntry(root, 'src', root, path.join('src', 'deep'), 'move'), /inside itself/);
-  await assert.rejects(pasteProjectEntry(root, 'src', root, 'src', 'copy'), /inside itself/);
-  await assert.rejects(pasteProjectEntry(root, path.join('src', 'a.js'), other, 'docs', 'move'), /already exists/);
-  assert.equal((await pasteProjectEntry(root, path.join('src', 'a.js'), root, 'src', 'move')).cancelled, true);
+  await assert.rejects(pasteProjectEntry({ projectPath: root, relativePath: 'src' }, { projectPath: root, folderRelative: path.join('src', 'deep') }, 'move'), /inside itself/);
+  await assert.rejects(pasteProjectEntry({ projectPath: root, relativePath: 'src' }, { projectPath: root, folderRelative: 'src' }, 'copy'), /inside itself/);
+  await assert.rejects(pasteProjectEntry({ projectPath: root, relativePath: path.join('src', 'a.js') }, { projectPath: other, folderRelative: 'docs' }, 'move'), /already exists/);
+  assert.equal((await pasteProjectEntry({ projectPath: root, relativePath: path.join('src', 'a.js') }, { projectPath: root, folderRelative: 'src' }, 'move')).cancelled, true);
 
-  const move = await pasteProjectEntry(root, 'src', other, '', 'move');
+  const move = await pasteProjectEntry({ projectPath: root, relativePath: 'src' }, { projectPath: other, folderRelative: '' }, 'move');
   assert.equal(move.action, 'move');
   assert.equal(move.newRelativePath, 'src');
   assert.equal(fs.existsSync(path.join(root, 'src')), false);
   assert.equal(fs.readFileSync(path.join(other, 'src', 'a.js'), 'utf8'), 'a');
-  await assert.rejects(pasteProjectEntry(other, 'src', root, '..', 'move'));
-  await assert.rejects(pasteProjectEntry(other, 'src', root, '', 'link'), /Unknown paste mode/);
+  await assert.rejects(pasteProjectEntry({ projectPath: other, relativePath: 'src' }, { projectPath: root, folderRelative: '..' }, 'move'));
+  await assert.rejects(pasteProjectEntry({ projectPath: other, relativePath: 'src' }, { projectPath: root, folderRelative: '' }, 'link'), /Unknown paste mode/);
 });
 
 test('shareFile shares any existing absolute file, resolved, and nothing else', t => {

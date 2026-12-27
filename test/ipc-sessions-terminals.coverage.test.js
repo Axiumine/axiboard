@@ -62,7 +62,7 @@ function sessionsRig(over = {}) {
         return { before: 1, asked: [before, count] };
       },
     },
-    searchByType: (type, query, limit, titleOnly) => ({ search: [type, query, limit, titleOnly] }),
+    searchByType: (type, query, { limit, titleOnly }) => ({ search: [type, query, limit, titleOnly] }),
     sideQuestions: (id) => [{ side: id }],
     sessionAlerts: { noticesChanged: (notices) => log.push(['alerts', notices]), refresh: () => log.push('refresh') },
     sessionLauncher: { launch: (spec, trusted) => ({ launched: spec, trusted }) },

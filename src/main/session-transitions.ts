@@ -9,6 +9,8 @@ import fs from 'fs';
  */
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
+import { isPlanAccept, isSilent, isStale, matchesFork, readNewSessionSignals } from './session-transitions-signals';
+import type { NewSessionSignals } from './session-transitions-signals';
 
 /** What this module reads and changes of an active session. */
 export interface TransitionSession {
@@ -36,23 +38,6 @@ export interface SessionTransitionsContext {
   rekeyMcpServer: (oldId: string, newId: string) => void;
   copySessionAssignment?: ((fromId: string, toId: string) => unknown) | null;
   rekeySessionLaunch?: ((fromId: string, toId: string) => unknown) | null;
-}
-
-/** The first fields of a transcript row that tell a fork or a plan-accept apart. */
-interface TranscriptEntry {
-  type?: string;
-  forkedFrom?: { sessionId: string };
-  planContent?: unknown;
-  slug?: string;
-  sessionId?: string;
-}
-
-interface NewSessionSignals {
-  forkedFrom: string | null;
-  planContent: boolean;
-  slug: string | null;
-  parentSessionId: string | null;
-  hasSnapshots: boolean;
 }
 
 let PROJECTS_DIR: string;
@@ -96,65 +81,6 @@ export function isSessionIdClaimed(id: string): boolean {
 
 // --- Fork / plan-accept detection ---
 
-/** Read first few lines of a new .jsonl to extract signals.
- *  Skips file-history-snapshot lines which can be very large (tens of KB)
- *  and reads up to 512KB to find the first user/assistant entry. */
-function readNewSessionSignals(filePath: string): NewSessionSignals {
-  try {
-    const fd = fs.openSync(filePath, 'r');
-    const buf = Buffer.alloc(524288);
-    const bytesRead = fs.readSync(fd, buf, 0, 524288, 0);
-    fs.closeSync(fd);
-    const head = buf.toString('utf8', 0, bytesRead);
-    const lines = head.split('\n').filter(Boolean);
-    let forkedFrom: string | null = null;
-    let planContent = false;
-    let slug: string | null = null;
-    let parentSessionId: string | null = null;
-    let hasSnapshots = false;
-    for (const line of lines) {
-      const entry: TranscriptEntry = JSON.parse(line);
-      // Skip snapshot lines — they carry no fork/session signals
-      if (entry.type === 'file-history-snapshot') { hasSnapshots = true; continue; }
-      if (entry.forkedFrom) forkedFrom = entry.forkedFrom.sessionId;
-      if (entry.planContent) planContent = true;
-      if (entry.slug && !slug) slug = entry.slug;
-      // --fork-session copies messages with original sessionId
-      if (entry.sessionId && !parentSessionId) parentSessionId = entry.sessionId;
-      // Stop after finding a user or assistant message
-      if (entry.type === 'user' || entry.type === 'assistant') break;
-    }
-    return { forkedFrom, planContent, slug, parentSessionId, hasSnapshots };
-  } catch {
-    return { forkedFrom: null, planContent: false, slug: null, parentSessionId: null, hasSnapshots: false };
-  }
-}
-
-/** Read tail of old session file for ExitPlanMode and slug */
-function readOldSessionTail(filePath: string): { hasExitPlanMode: boolean; slug: string | null } {
-  try {
-    const stat = fs.statSync(filePath);
-    const size = stat.size;
-    const readSize = Math.min(size, 8192);
-    const buf = Buffer.alloc(readSize);
-    const fd = fs.openSync(filePath, 'r');
-    fs.readSync(fd, buf, 0, readSize, size - readSize);
-    fs.closeSync(fd);
-    const tail = buf.toString('utf8');
-    const hasExitPlanMode = tail.includes('ExitPlanMode');
-    // Extract slug from tail (last occurrence)
-    let slug: string | null = null;
-    const slugMatches = tail.match(/"slug"\s*:\s*"([^"]+)"/g);
-    if (slugMatches) {
-      const last = slugMatches[slugMatches.length - 1].match(/"slug"\s*:\s*"([^"]+)"/);
-      if (last) slug = last[1];
-    }
-    return { hasExitPlanMode, slug };
-  } catch {
-    return { hasExitPlanMode: false, slug: null };
-  }
-}
-
 /**
  * Waiting for its id: launched as a fork under a temporary id, and no
  * transcript has been given to it yet. Since a fork is started with the id
@@ -195,6 +121,150 @@ function aForkOfIsWaiting(session: TransitionSession, sessionId: string): boolea
   return false;
 }
 
+/** What is looked at in one pass over a project folder. */
+interface FolderScan {
+  folder: string;
+  folderPath: string;
+  currentFiles: string[];
+}
+
+/** A new transcript and what its first rows say. */
+interface NewTranscript {
+  newId: string;
+  filePath: string;
+  signals: NewSessionSignals;
+}
+
+/** What is made of a new transcript: the session's, one to look at again, or nothing of its own. */
+type Verdict = 'matched' | 'recheck' | 'passed';
+
+/**
+ * The transcripts a session knows of, when it may change id in this folder; null when it may not. A fork that may not
+ * is said why.
+ */
+function knownFiles(sessionId: string, session: TransitionSession, folder: string): Set<string> | null {
+  const live = !session.exited && !session.isPlainTerminal;
+  if (live && session.knownJsonlFiles && session.projectFolder === folder) return session.knownJsonlFiles;
+  if (live && session.forkFrom) {
+    const mismatch = `folderMismatch(${String(session.projectFolder)} vs ${folder})`;
+    log.info(`[fork-detect] skipped session=${sessionId} forkFrom=${session.forkFrom} reason=${session.knownJsonlFiles ? mismatch : 'noKnown'}`);
+  }
+  return null;
+}
+
+/** A transcript with no signal yet: still being written, stale, or a fork's file that is matched at once. */
+function judgeSilent(sessionId: string, session: TransitionSession, { newId, filePath, signals }: NewTranscript): 'judge' | 'recheck' | 'passed' {
+  // Fork file with only snapshots (no user turn yet) — a fork waiting for its id (older build) matches it immediately
+  if (signals.hasSnapshots && session.forkFrom && isWaitingForId(session)) {
+    log.info(`[detect] session=${sessionId} matching snapshot-only fork file=${newId}`);
+    // It goes on to the matching, which finds it by what a fork's file looks like
+    return 'judge';
+  }
+  if (!isStale(filePath)) return 'recheck';
+  log.info(`[detect] session=${sessionId} archiving stale empty file=${newId}`);
+  return 'passed';
+}
+
+function logChecking(sessionId: string, session: TransitionSession, { newId, signals }: NewTranscript): void {
+  const seen = JSON.stringify({forkedFrom: signals.forkedFrom||null, parentSessionId: signals.parentSessionId||null, slug: signals.slug||null});
+  if (session.forkFrom) {
+    log.info(`[detect] session=${sessionId} checking newFile=${newId} signals=${seen} forkFrom=${session.forkFrom}`);
+  } else {
+    log.debug(`[detect] session=${sessionId} checking newFile=${newId} signals=${seen} forkFrom=none`);
+  }
+}
+
+/**
+ * Only a fork that an older build started under a temporary id (and herdr-core kept running) waits for its id. It
+ * finds it through the source it was forked from; a session whose id is known never does. Such a fork whose transcript
+ * names an older ancestor (forked from a branched session) is not found: that case is left as it is.
+ */
+function isOfWaitingFork(session: TransitionSession, { newId, signals }: NewTranscript): boolean {
+  return isWaitingForId(session) && !!session.forkFrom && matchesFork(signals, session.forkFrom, newId);
+}
+
+function logNoMatch(sessionId: string, forkFrom: string, { newId, signals }: NewTranscript): void {
+  log.info(`[detect] session=${sessionId} NO MATCH for newFile=${newId} forkFrom=${forkFrom} parentSessionId=${signals.parentSessionId||'null'} forkedFrom=${signals.forkedFrom||'null'}`);
+}
+
+function judge(sessionId: string, session: TransitionSession, found: NewTranscript, folderPath: string): Verdict {
+  // File exists but has no parseable content yet — skip and retry next cycle
+  // But if the file's mtime is older than 1 hour, treat it as stale and archive it
+  if (isSilent(found.signals)) {
+    const silent = judgeSilent(sessionId, session, found);
+    if (silent !== 'judge') return silent;
+  }
+  logChecking(sessionId, session, found);
+  const { newId, filePath, signals } = found;
+  // A session forking inside its own CLI: the new transcript names it as its source.
+  const ownFork = signals.forkedFrom === sessionId;
+  const forked = ownFork || isOfWaitingFork(session, found);
+  if (session.forkFrom && !forked) logNoMatch(sessionId, session.forkFrom, found);
+  // A fork of this session is still waiting for its transcript and may own
+  // this one. Look again next time (as for an empty file).
+  if (ownFork && aForkOfIsWaiting(session, sessionId)) {
+    log.info(`[detect] session=${sessionId} leaves newFile=${newId} to a fork that is still waiting`);
+    return 'recheck';
+  }
+  if (forked) return 'matched';
+  return isPlanAccept(signals, path.join(folderPath, sessionId + '.jsonl'), filePath) ? 'matched' : 'passed';
+}
+
+/** The filing and the launch data go with the session to its new id. */
+function carryOver(sessionId: string, newId: string, forkFrom: string | null | undefined): void {
+  if (copySessionAssignment) {
+    // The launch id carries the filing when the session was started from
+    // a project; otherwise a fork inherits the filing of its source.
+    try {
+      const copied = copySessionAssignment(sessionId, newId);
+      if (!copied && forkFrom) copySessionAssignment(forkFrom, newId);
+    } catch (err) { log.error?.('[session-transition] assignment copy failed', err); }
+  }
+  if (rekeySessionLaunch) {
+    try { rekeySessionLaunch(sessionId, newId); } catch (err) { log.error?.('[session-transition] launch move failed', err); }
+  }
+}
+
+/** The session goes on under the id of the new transcript. */
+function adopt(sessionId: string, session: TransitionSession, { newId, signals }: NewTranscript, currentFiles: string[]): void {
+  log.info(`[session-transition] ${sessionId} → ${newId} (${signals.forkedFrom || session.forkFrom ? 'fork' : 'plan-accept'})`);
+  session.knownJsonlFiles = new Set(currentFiles);
+  session.realSessionId = newId;
+  session.pendingLaunch = null;
+  claimSessionId(newId);
+  // Update slug from new session
+  if (signals.slug) session.sessionSlug = signals.slug;
+  activeSessions.delete(sessionId);
+  activeSessions.set(newId, session);
+  // In herdr-core the labels say which session this is on the next start.
+  session.pty?.relabel?.({ sid: newId, pendingTag: '', pendingSpawnedAt: '' });
+  // Re-key MCP server to match new session ID
+  rekeyMcpServer(sessionId, newId);
+  carryOver(sessionId, newId, session.forkFrom);
+  emit('session-forked', sessionId, newId);
+}
+
+/** Looks at the new transcripts until one is the session's. Returns those with nothing to tell yet. */
+function followNewFiles(sessionId: string, session: TransitionSession, newFiles: string[], scan: FolderScan): Set<string> {
+  const emptyFiles = new Set<string>(); // files with no signals yet (still being written)
+  for (const newFile of newFiles) {
+    const newId = path.basename(newFile, '.jsonl');
+    // The session's own transcript (a fork's, from the id it was started with)
+    // is never a change of id. Nor is another session's: live, or claimed for
+    // a session earlier in this run. Either way nothing is left to do, so it
+    // counts as known.
+    if (newId === sessionId || belongsToAnotherSession(session, newId)) continue;
+    const filePath = path.join(scan.folderPath, newFile);
+    const found = { newId, filePath, signals: readNewSessionSignals(filePath) };
+    const verdict = judge(sessionId, session, found, scan.folderPath);
+    if (verdict === 'recheck') emptyFiles.add(newFile);
+    if (verdict !== 'matched') continue;
+    adopt(sessionId, session, found, scan.currentFiles);
+    break; // Only one transition per session per flush
+  }
+  return emptyFiles;
+}
+
 /** Detect fork or plan-accept transitions for active PTY sessions in a folder */
 export function detectSessionTransitions(folder: string): void {
   const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
@@ -202,150 +272,22 @@ export function detectSessionTransitions(folder: string): void {
   try {
     currentFiles = fs.readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
   } catch { return; }
+  const scan: FolderScan = { folder, folderPath, currentFiles };
 
   for (const [sessionId, session] of [...activeSessions]) {
     // One whose id the launch matcher adopted keeps its launch key: left alone.
     // One that changed id here is keyed by the new one, and may change again.
     if (session.realSessionId && session.realSessionId !== sessionId) continue;
-    if (session.exited || session.isPlainTerminal || !session.knownJsonlFiles || session.projectFolder !== folder) {
-      if (!session.exited && !session.isPlainTerminal && session.forkFrom) {
-        log.info(`[fork-detect] skipped session=${sessionId} forkFrom=${session.forkFrom} reason=${!session.knownJsonlFiles ? 'noKnown' : 'folderMismatch('+session.projectFolder+' vs '+folder+')'}`);
-      }
-      continue;
-    }
-
-    const known = session.knownJsonlFiles;
+    const known = knownFiles(sessionId, session, folder);
+    if (!known) continue;
     const newFiles = currentFiles.filter(f => !known.has(f));
-
-    if (newFiles.length > 0) log.debug(`[detect] session=${sessionId} forkFrom=${session.forkFrom||'none'} folder=${folder} newFiles=${newFiles.length} knownCount=${session.knownJsonlFiles.size} currentCount=${currentFiles.length}`);
-
     if (newFiles.length === 0) continue;
+    log.debug(`[detect] session=${sessionId} forkFrom=${session.forkFrom||'none'} folder=${folder} newFiles=${newFiles.length} knownCount=${known.size} currentCount=${currentFiles.length}`);
 
-    const emptyFiles = new Set<string>(); // files with no signals yet (still being written)
-
-    for (const newFile of newFiles) {
-      const newFilePath = path.join(folderPath, newFile);
-      const newId = path.basename(newFile, '.jsonl');
-      // The session's own transcript (a fork's, from the id it was started with)
-      // is never a change of id. Nor is another session's: live, or claimed for
-      // a session earlier in this run. Either way nothing is left to do, so it
-      // counts as known.
-      if (newId === sessionId || belongsToAnotherSession(session, newId)) continue;
-      const signals = readNewSessionSignals(newFilePath);
-
-      // File exists but has no parseable content yet — skip and retry next cycle
-      // But if the file's mtime is older than 1 hour, treat it as stale and archive it
-      if (!signals.forkedFrom && !signals.parentSessionId && !signals.slug && !signals.planContent) {
-        // Fork file with only snapshots (no user turn yet) — a fork waiting for its id (older build) matches it immediately
-        if (signals.hasSnapshots && session.forkFrom && isWaitingForId(session)) {
-          log.info(`[detect] session=${sessionId} matching snapshot-only fork file=${newId}`);
-          // Fall through to matching logic — will match via the fork-snapshot path below
-        } else {
-          let stale = false;
-          try {
-            const mtime = fs.statSync(path.join(folderPath, newFile)).mtimeMs;
-            if (Date.now() - mtime > 3600000) stale = true;
-          } catch {}
-          if (stale) {
-            log.info(`[detect] session=${sessionId} archiving stale empty file=${newId}`);
-          } else {
-            emptyFiles.add(newFile);
-          }
-          continue;
-        }
-      }
-
-      if (session.forkFrom) {
-        log.info(`[detect] session=${sessionId} checking newFile=${newId} signals=${JSON.stringify({forkedFrom: signals.forkedFrom||null, parentSessionId: signals.parentSessionId||null, slug: signals.slug||null})} forkFrom=${session.forkFrom}`);
-      } else {
-        log.debug(`[detect] session=${sessionId} checking newFile=${newId} signals=${JSON.stringify({forkedFrom: signals.forkedFrom||null, parentSessionId: signals.parentSessionId||null, slug: signals.slug||null})} forkFrom=none`);
-      }
-
-      let matched = false;
-
-      // A session forking inside its own CLI: the new transcript names it as its source.
-      const ownFork = signals.forkedFrom === sessionId;
-      if (ownFork) matched = true;
-      // Only a fork that an older build started under a temporary id (and
-      // herdr-core kept running) waits for its id. It finds it through the
-      // source it was forked from; a session whose id is known never does.
-      // Such a fork whose transcript names an older ancestor (forked from a
-      // branched session) is not found: that case is left as it is.
-      if (!matched && isWaitingForId(session) && session.forkFrom) {
-        // Fork: forkedFrom.sessionId is the session it was forked from
-        if (signals.forkedFrom === session.forkFrom) matched = true;
-        // --fork-session: new file's parentSessionId matches the forkFrom source,
-        // and the new file's name (newId) differs from both our PTY id and the source
-        else if (signals.parentSessionId === session.forkFrom && newId !== session.forkFrom) matched = true;
-        // A fork's file as the CLI writes it: its own id on every row and snapshots,
-        // and nothing that names a source, a slug or a plan. The file's own id
-        // is not a source.
-        else if (signals.hasSnapshots && !signals.forkedFrom && (!signals.parentSessionId || signals.parentSessionId === newId)
-          && !signals.slug && !signals.planContent) matched = true;
-      }
-
-      if (session.forkFrom && !matched) {
-        log.info(`[detect] session=${sessionId} NO MATCH for newFile=${newId} forkFrom=${session.forkFrom} parentSessionId=${signals.parentSessionId||'null'} forkedFrom=${signals.forkedFrom||'null'}`);
-      }
-
-      // A fork of this session is still waiting for its transcript and may own
-      // this one. Look again next time (as for an empty file).
-      if (ownFork && aForkOfIsWaiting(session, sessionId)) {
-        log.info(`[detect] session=${sessionId} leaves newFile=${newId} to a fork that is still waiting`);
-        emptyFiles.add(newFile);
-        continue;
-      }
-
-      // Plan-accept: shared slug + planContent + old session has ExitPlanMode
-      if (!matched && signals.planContent && signals.slug) {
-        const oldFilePath = path.join(folderPath, sessionId + '.jsonl');
-        const oldTail = readOldSessionTail(oldFilePath);
-        if (oldTail.hasExitPlanMode && oldTail.slug === signals.slug) {
-          // Temporal check: new file created within 30s of old file's last modification
-          try {
-            const oldMtime = fs.statSync(oldFilePath).mtimeMs;
-            const newMtime = fs.statSync(newFilePath).mtimeMs;
-            if (Math.abs(newMtime - oldMtime) < 30000) {
-              matched = true;
-            }
-          } catch {}
-        }
-      }
-
-      if (matched) {
-        log.info(`[session-transition] ${sessionId} → ${newId} (${signals.forkedFrom || session.forkFrom ? 'fork' : 'plan-accept'})`);
-        session.knownJsonlFiles = new Set(currentFiles);
-        session.realSessionId = newId;
-        session.pendingLaunch = null;
-        claimSessionId(newId);
-        // Update slug from new session
-        if (signals.slug) session.sessionSlug = signals.slug;
-        activeSessions.delete(sessionId);
-        activeSessions.set(newId, session);
-        // In herdr-core the labels say which session this is on the next start.
-        session.pty?.relabel?.({ sid: newId, pendingTag: '', pendingSpawnedAt: '' });
-        // Re-key MCP server to match new session ID
-        rekeyMcpServer(sessionId, newId);
-        if (copySessionAssignment) {
-          // The launch id carries the filing when the session was started from
-          // a project; otherwise a fork inherits the filing of its source.
-          try {
-            const copied = copySessionAssignment(sessionId, newId);
-            if (!copied && session.forkFrom) copySessionAssignment(session.forkFrom, newId);
-          } catch (err) { log.error?.('[session-transition] assignment copy failed', err); }
-        }
-        if (rekeySessionLaunch) {
-          try { rekeySessionLaunch(sessionId, newId); } catch (err) { log.error?.('[session-transition] launch move failed', err); }
-        }
-        emit('session-forked', sessionId, newId);
-        break; // Only one transition per session per flush
-      }
-    }
-
+    const emptyFiles = followNewFiles(sessionId, session, newFiles, scan);
     // Update known files, but exclude empty ones so they get rechecked next cycle
     const updated = new Set(currentFiles);
     for (const f of emptyFiles) updated.delete(f);
     session.knownJsonlFiles = updated;
   }
 }
-

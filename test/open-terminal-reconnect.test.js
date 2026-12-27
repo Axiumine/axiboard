@@ -27,15 +27,6 @@ const { getHarness, DEFAULT_HARNESS } = require(srcPaths.file('harnesses'));
 const { encodeProjectPath } = require(srcPaths.file('encode-project-path'));
 const hcEngine = require(srcPaths.file('hc-engine'));
 
-function cutter(file) {
-  const text = fs.readFileSync(srcPaths.file(file.slice(3)), 'utf8');
-  return (from, to) => {
-    const start = text.indexOf(from);
-    const end = text.indexOf(to, start);
-    assert.ok(start >= 0 && end > start, `${file} has nothing from "${from}" to "${to}"`);
-    return text.slice(start, end);
-  };
-}
 const startup = require('../testing/main-startup');
 const startupText = startup.startupCode(srcPaths);
 function cutMain(from, to) {
@@ -44,8 +35,8 @@ function cutMain(from, to) {
   assert.ok(start >= 0 && end > start, `main.ts and its parts have nothing from "${from}" to "${to}"`);
   return startupText.slice(start, end);
 }
-// The handler, in app/open-terminal.ts; main.js's cut registers it.
-const openTerminalCode = cutter('../src/main/app/open-terminal.ts')("ipcMain.handle('open-terminal'", '\n}\n');
+// The start of a CLI, in app/open-terminal-cli.ts; the handler, in app/open-terminal.ts, is registered by main.js's cut.
+const openTerminalCode = fs.readFileSync(srcPaths.file('src/main/app/open-terminal-cli.ts'), 'utf8');
 const code = [
   cutMain("// A session's PTY, in herdr-core or node-pty (app/open-terminal.ts)", '\n  return {'),
   // The launch's helpers, through the close of open-terminal's register call (app/launch-boot.ts).
@@ -235,13 +226,12 @@ test('nothing can run between the check and the start of the process', async (t)
 });
 
 test('in open-terminal the check comes after the last change of the options, right before the process starts', () => {
-  const check = openTerminalCode.indexOf('launchedSessionError(sessionOptions)');
+  const check = openTerminalCode.indexOf('deps.launchedSessionError(sessionOptions)');
   assert.ok(check > 0);
   assert.equal(openTerminalCode.split('launchedSessionError(').length, 2, 'it is asked once');
-  assert.ok(check > openTerminalCode.lastIndexOf('sessionOptions = '), 'the options do not change any more');
-  const start = openTerminalCode.indexOf('spawnSessionPty(', check);
-  assert.equal(start, openTerminalCode.lastIndexOf('spawnSessionPty('), 'the start of a CLI, not of a plain terminal');
-  assert.doesNotMatch(openTerminalCode.slice(check, start), /\bawait\b/);
+  assert.doesNotMatch(openTerminalCode, /sessionOptions = /, 'the options do not change any more');
+  assert.ok(openTerminalCode.indexOf('makeTools(launch, prepared, made);') < openTerminalCode.indexOf('spawnCli(launch, prepared, made) };'), 'the start of a CLI comes after it');
+  assert.doesNotMatch(openTerminalCode, /\bawait\b|\basync\b/);
 });
 
 // --- herdr-core ---

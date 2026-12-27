@@ -71,6 +71,30 @@ function revokeDevice({ remoteAuth, remoteServer, emit, remoteAccessStatus }: Re
   return remoteAuth.listDevices();
 }
 
+// Set up or remove Cloudflare (API token, domain, name) or ngrok (authtoken, optional domain).
+function registerTunnels(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
+  ipcMain.handle('remote-tunnel-setup', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {
+    const { remoteTunnels } = get();
+    try {
+      if (provider === 'cloudflare') return { status: await remoteTunnels.setupCloudflare(params) };
+      if (provider === 'ngrok') return { status: await remoteTunnels.setupNgrok(params) };
+      return { error: 'Unknown tunnel' };
+    } catch (err) {
+      return { error: messageIn(err) };
+    }
+  });
+  ipcMain.handle('remote-tunnel-remove', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {
+    const { remoteTunnels } = get();
+    try {
+      if (provider === 'cloudflare') return { status: await remoteTunnels.removeCloudflare(params) };
+      if (provider === 'ngrok') return { status: remoteTunnels.removeNgrok() };
+      return { error: 'Unknown tunnel' };
+    } catch (err) {
+      return { error: messageIn(err) };
+    }
+  });
+}
+
 export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
   ipcMain.handle('remote-access-status', () => get().remoteAccessStatus());
   ipcMain.handle('remote-access-set-enabled', (_event: unknown, enabled: unknown) => get().setRemoteAccessEnabled(!!enabled));
@@ -99,27 +123,7 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
     // The link too, as the code carries it: a computer (Axiboard Remote) pairs by pasting it.
     return { qrSvg: qr.createSvgTag({ cellSize: 4, margin: 4 }), link, expiresAt, addresses, port: status.port, routes };
   });
-  // Set up or remove Cloudflare (API token, domain, name) or ngrok (authtoken, optional domain).
-  ipcMain.handle('remote-tunnel-setup', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {
-    const { remoteTunnels } = get();
-    try {
-      if (provider === 'cloudflare') return { status: await remoteTunnels.setupCloudflare(params) };
-      if (provider === 'ngrok') return { status: await remoteTunnels.setupNgrok(params) };
-      return { error: 'Unknown tunnel' };
-    } catch (err) {
-      return { error: messageIn(err) };
-    }
-  });
-  ipcMain.handle('remote-tunnel-remove', async (_event: unknown, provider: unknown, params: TunnelParams = {}) => {
-    const { remoteTunnels } = get();
-    try {
-      if (provider === 'cloudflare') return { status: await remoteTunnels.removeCloudflare(params) };
-      if (provider === 'ngrok') return { status: remoteTunnels.removeNgrok() };
-      return { error: 'Unknown tunnel' };
-    } catch (err) {
-      return { error: messageIn(err) };
-    }
-  });
+  registerTunnels(ipcMain, get);
   ipcMain.handle('remote-access-cancel-pairing', () => { get().remoteAuth.cancelPairing(); return true; });
   ipcMain.handle('remote-access-list-devices', () => get().remoteAuth.listDevices());
   ipcMain.handle('remote-access-revoke-device', (_event: unknown, id: unknown) => revokeDevice(get(), id));

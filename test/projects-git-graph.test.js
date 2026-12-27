@@ -33,7 +33,7 @@ test('every Git Graph projects.js wrapper rejects a folderPath not attached to t
       () => projects.projectGitGraphCommitDetail(id, other, 'deadbeef'),
       () => projects.projectGitGraphCompareDetail(id, other, 'deadbeef', 'beefdead'),
       () => projects.projectGitGraphFileAtRevision(id, other, 'HEAD', 'README.md'),
-      () => projects.projectGitGraphFileDiffBetween(id, other, 'HEAD', null, 'README.md'),
+      () => projects.projectGitGraphFileDiffBetween(id, other, { fromRev: 'HEAD', toRevOrNull: null, filePath: 'README.md' }),
       () => projects.projectGitGraphRepoConfig(id, other),
       () => projects.setProjectGitGraphRepoConfig(id, other, { showTags: false }),
       () => projects.trustProjectGitGraphRepoConfig(id, other, true),
@@ -90,7 +90,7 @@ test('projectGitGraphCommitDetail/CompareDetail/FileAtRevision/FileDiffBetween a
     assert.equal(atRevision.ok, true);
     assert.match(atRevision.content, /hello/);
 
-    const diffBetween = await projects.projectGitGraphFileDiffBetween(id, repo, head, null, 'README.md');
+    const diffBetween = await projects.projectGitGraphFileDiffBetween(id, repo, { fromRev: head, toRevOrNull: null, filePath: 'README.md' });
     assert.equal(diffBetween.ok, true);
   } finally {
     rm(repo);
@@ -279,12 +279,12 @@ test('the line-based calls change a line only while it holds the text the caller
     projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'First' }, { op: 'add_todo', text: 'Second' }]);
     // Another window adds a todo at the top: line 0 now holds "Zero".
     projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'Zero', after: null }]);
-    assert.match(projects.setPlanItem(project.id, 'todos', 0, true, 'First').error, /changed meanwhile/);
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'Renamed', 'First').error, /changed meanwhile/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, true).error, /changed meanwhile/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, 'Renamed').error, /changed meanwhile/);
     assert.deepEqual(projects.readProjectPlan(project.id).todos.map(x => [x.text, x.done]), [['Zero', false], ['First', false], ['Second', false]]);
-    assert.deepEqual(projects.setPlanItem(project.id, 'todos', 1, true, 'First'), { ok: true, text: 'First' });
-    assert.deepEqual(projects.editPlanItem(project.id, 'todos', 2, 'Second one', 'Second'), { ok: true, text: 'Second one', previous: 'Second' });
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 1, expected: 'First' }, true), { ok: true, text: 'First' });
+    assert.deepEqual(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 2, expected: 'Second' }, 'Second one'), { ok: true, text: 'Second one', previous: 'Second' });
     // Without the text, as callers made before it.
-    assert.equal(projects.setPlanItem(project.id, 'todos', 0, true).ok, true);
+    assert.equal(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0 }, true).ok, true);
   } finally { t.cleanup(); }
 });

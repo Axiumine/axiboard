@@ -18,73 +18,13 @@
 // structuredContent, or its text parsed as JSON. A tool that reports an error
 // (isError) rejects with a CbmError of code 'cbm-tool-error' and CBM's words.
 
-import childProcess from 'node:child_process';
-import readline from 'node:readline';
-import { EventEmitter } from 'node:events';
-import type { Readable, Writable } from 'node:stream';
-import { createLiveness } from './cbm-liveness';
-import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { argumentsFor, CbmError, PROTOCOL_VERSION, promptText, toolResult } from './cbm-client-protocol';
+import { rawRequest } from './cbm-client-rpc';
+import { createSession, endHung, endSession, failPending, findBinaryOf, statusOf, stopProcess, type CbmClientOptions, type CbmProcess, type FoundBinary, type Session } from './cbm-client-session';
+import { startSession } from './cbm-client-start';
 
 // This file stays CommonJS: what it exports is nothing anyone reads here.
 declare const module: { exports: unknown };
-
-/** What locate() finds: the binary to run, or null when there is none. */
-interface FoundBinary {
-  path: string;
-  version: string;
-  ok: boolean;
-  source?: string;
-}
-
-/** The process spawnImpl gives: a ChildProcess, or the tests' fake. */
-interface CbmProcess {
-  stdin: Writable;
-  stdout: Readable;
-  stderr?: Readable | null;
-  stopping?: boolean;
-  on(event: 'error', listener: (err: Error) => void): unknown;
-  on(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
-  kill(signal?: NodeJS.Signals): unknown;
-}
-
-type SpawnImpl = (command: string, args: string[], options: {
-  cwd: string | undefined;
-  env: NodeJS.ProcessEnv;
-  stdio: ['pipe', 'pipe', 'pipe'];
-}) => CbmProcess;
-
-interface Logger {
-  warn?: (...args: unknown[]) => void;
-}
-
-interface CbmClientOptions {
-  locate: (options?: { fresh: boolean }) => FoundBinary | null;
-  env?: () => NodeJS.ProcessEnv;
-  cwd?: string | (() => string | undefined) | undefined;
-  spawnImpl?: SpawnImpl;
-  log?: Logger;
-  clientInfo?: { name: string; version: string };
-  callTimeoutMs?: number;
-  startTimeoutMs?: number;
-  hungAfterMs?: number;
-  now?: () => number;
-  locateTtlMs?: number;
-}
-
-interface Pending {
-  resolve: (value: unknown) => void;
-  reject: (err: unknown) => void;
-  timer: NodeJS.Timeout;
-}
-
-/** A JSON-RPC message as read from CBM's stdout. */
-interface RpcMessage {
-  id?: number | string | null;
-  method?: string;
-  result?: unknown;
-  error?: { message?: string; [field: string]: unknown };
-  [field: string]: unknown;
-}
 
 interface RequestOptions {
   timeoutMs?: number;
@@ -92,344 +32,83 @@ interface RequestOptions {
   job?: boolean;
 }
 
-const PROTOCOL_VERSION = '2025-06-18';
-const CALL_TIMEOUT_MS = 60_000;
-const START_TIMEOUT_MS = 20_000;
-// A session that owes an answer and has said nothing at all for this long is hung (cbm-liveness.ts).
-const HUNG_AFTER_MS = 5 * 60_000;
-const STOP_GRACE_MS = 2000;
-// Crashes in this window that stop the automatic restarts until reset().
-const CRASH_WINDOW_MS = 60_000;
-const CRASH_LIMIT = 3;
-// locate() runs the binary's --version synchronously: its answer stands this long.
-const LOCATE_TTL_MS = 15_000;
+async function ensure(session: Session): Promise<CbmProcess> {
+  if (session.child && session.serverInfo && session.liveness.hung()) endHung(session, session.child);
+  if (session.child && session.serverInfo) return session.child;
+  if (session.starting) return session.starting;
+  if (session.halted) throw new CbmError(session.lastError || 'codebase-memory-mcp keeps stopping', 'cbm-halted');
+  session.starting = startSession(session).finally(() => { session.starting = null; });
+  return session.starting;
+}
 
-class CbmError extends Error {
-  // declare: no class field, so `data` is an own property only when given.
-  declare code: string;
-  declare data?: unknown;
-  constructor(message: string, code: string, data?: unknown) {
-    super(message);
-    this.code = code;
-    if (data !== undefined) this.data = data;
+async function request(session: Session, method: string, params: unknown, { timeoutMs = session.settings.callTimeoutMs, job = false }: RequestOptions = {}): Promise<unknown> {
+  const proc = await ensure(session);
+  if (job) session.liveness.job();
+  return rawRequest(session, proc, { method, params, timeoutMs });
+}
+
+/**
+ * Look for the binary again; when it changed (an update, a download), the
+ * running session stops and the next call starts the new one.
+ */
+function refresh(session: Session, { fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
+  const found = findBinaryOf(session, { fresh });
+  const { child, binary } = session;
+  if (child && (!found || found.path !== binary?.path || found.version !== binary.version)) {
+    endSession(session, child, new CbmError('codebase-memory-mcp changed; ask again', 'cbm-restarting'));
   }
+  return found;
 }
 
-
-/** A tool result as data: structuredContent, else the text as JSON, else { text }. */
-function toolResult(result: unknown): unknown {
-  const { content, isError, structuredContent } = fieldsOf(result);
-  const text = (isList(content) ? content : []).map(fieldsOf).filter(c => c.type === 'text').map(c => c.text).join('\n');
-  if (isError) throw new CbmError(text.trim() || 'codebase-memory-mcp reported an error', 'cbm-tool-error');
-  if (structuredContent && typeof structuredContent === 'object') return structuredContent;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { text };
-  }
+/** Start again after repeated crashes or a fixed install: the session ends, busy or not, and the next call starts a new one. */
+function reset(session: Session): void {
+  session.halted = false;
+  session.crashes = [];
+  session.lastError = null;
+  session.located = null;
+  refresh(session, { fresh: true });
+  if (session.child) endSession(session, session.child, new CbmError('codebase-memory-mcp was restarted; ask again', 'cbm-restarting'));
 }
 
-/** The arguments a tool takes (`known`, from tools/list; undefined when not read), with format: 'json' where it has one. */
-function argumentsFor(known: Set<string> | undefined, args: Record<string, unknown> | null | undefined): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(args || {})) {
-    if (value === undefined || key === 'format') continue;
-    if (known && !known.has(key)) continue;
-    out[key] = value;
-  }
-  if (!known || known.has('format')) out.format = 'json';
-  return out;
+function stop(session: Session): void {
+  const proc = session.child;
+  session.serverInfo = null;
+  failPending(session, new CbmError('codebase-memory-mcp was stopped', 'cbm-stopped'));
+  stopProcess(session, proc);
 }
-
-/** The arguments each tool declares, from the answer to tools/list. */
-function schemasOf(listed: unknown): Map<string, Set<string>> {
-  const schemas = new Map<string, Set<string>>();
-  const { tools } = fieldsOf(listed);
-  for (const tool of isList(tools) ? tools : []) {
-    const { name, inputSchema } = fieldsOf(tool);
-    const props = fieldsOf(inputSchema).properties;
-    if (typeof name === 'string' && name && props && typeof props === 'object') schemas.set(name, new Set(Object.keys(props)));
-  }
-  return schemas;
-}
-
-/** The words of a prompt's answer: the text of its messages. */
-function promptText(result: unknown): string {
-  const { messages } = fieldsOf(result);
-  const contents = (isList(messages) ? messages : []).map(m => fieldsOf(fieldsOf(m).content));
-  return contents.map(c => (c.type === 'text' ? c.text : '')).filter(Boolean).join('\n\n');
-}
-
-interface BinaryInfo { path: string; version: string; source: string | undefined }
-
-/** What the app shows of the session. */
-function statusOf(state: { child: CbmProcess | null; serverInfo: Record<string, unknown> | null; binary: BinaryInfo | null; lastError: string | null; halted: boolean }) {
-  const { child, serverInfo, binary, lastError, halted } = state;
-  return {
-    running: !!(child && serverInfo),
-    binary: binary ? { ...binary } : null,
-    server: serverInfo ? { ...serverInfo } : null,
-    error: lastError,
-    halted,
-  };
-}
-
-/** Node's spawn, looked up when a process starts. */
-const spawnNode: SpawnImpl = (command, args, options) => childProcess.spawn(command, args, options);
 
 /**
  * `locate()` gives the binary to run ({ path, version, ok } or null), `env()`
  * the environment for it, `cwd` its folder (or a function giving it, asked at
  * each start). `spawnImpl` is replaced in tests.
  */
-function createCbmClient({
-  locate,
-  env = () => process.env,
-  cwd = undefined,
-  spawnImpl = spawnNode,
-  log = console,
-  clientInfo = { name: 'axiboard', version: '0' },
-  callTimeoutMs = CALL_TIMEOUT_MS,
-  startTimeoutMs = START_TIMEOUT_MS,
-  hungAfterMs = HUNG_AFTER_MS,
-  now = () => Date.now(),
-  locateTtlMs = LOCATE_TTL_MS,
-}: CbmClientOptions) {
-  const events = new EventEmitter();
-  let child: CbmProcess | null = null;
-  let starting: Promise<CbmProcess> | null = null;
-  let binary: BinaryInfo | null = null;
-  let serverInfo: Record<string, unknown> | null = null;
-  let nextId = 1;
-  let lastError: string | null = null;
-  let crashes: number[] = [];
-  let halted = false;
-  let located: { at: number; found: FoundBinary | null } | null = null; // { at, found }
-  let schemas = new Map<string, Set<string>>(); // tool → Set of argument names, from tools/list
-  const pending = new Map<number, Pending>();
-  // The app asks after a job about once a second, and each ask can wait a call's time limit.
-  const liveness = createLiveness({ now, hungAfterMs, jobGraceMs: 2 * callTimeoutMs });
-
-  /** The binary, found again at most every locateTtlMs (reset() and a start look again). */
-  function find({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
-    if (!fresh && located && now() - located.at < locateTtlMs) return located.found;
-    const found = locate({ fresh });
-    located = { at: now(), found };
-    return found;
-  }
-
-  function crashed(): void {
-    const at = now();
-    crashes = crashes.filter(t => at - t < CRASH_WINDOW_MS).concat(at);
-    if (crashes.length >= CRASH_LIMIT) halted = true;
-  }
-
-  function failPending(err: unknown): void {
-    for (const { reject, timer } of pending.values()) {
-      clearTimeout(timer);
-      reject(err);
-    }
-    pending.clear();
-  }
-
-  function send(proc: CbmProcess, message: Record<string, unknown>): void {
-    try {
-      proc.stdin.write(JSON.stringify(message) + '\n');
-    } catch (err) {
-      log.warn?.('[cbm] write failed', messageOf(err));
-    }
-  }
-
-  function handleLine(proc: CbmProcess, line: string): void {
-    if (!line.trim()) return;
-    let msg: RpcMessage;
-    try { msg = JSON.parse(line) as RpcMessage; } catch { return; }
-    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
-    liveness.heard();
-    if (msg.id != null && ('result' in msg || 'error' in msg)) {
-      const { id } = msg;
-      liveness.answered(Number(id));
-      const entry = typeof id === 'number' ? pending.get(id) : undefined;
-      if (!entry) return;
-      pending.delete(Number(id));
-      clearTimeout(entry.timer);
-      if (msg.error) entry.reject(new CbmError(msg.error.message || 'codebase-memory-mcp error', 'cbm-rpc-error', msg.error));
-      else entry.resolve(msg.result);
-      return;
-    }
-    if (msg.method && msg.id != null) {
-      // A request from the server: only ping is expected (no roots, no sampling).
-      if (msg.method === 'ping') send(proc, { jsonrpc: '2.0', id: msg.id, result: {} });
-      else send(proc, { jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Method not found' } });
-      return;
-    }
-    if (msg.method) events.emit('notification', msg);
-  }
-
-  function rawRequest(proc: CbmProcess, method: string, params: unknown, timeoutMs: number): Promise<unknown> {
-    return new Promise<unknown>((resolve, reject) => {
-      const id = nextId++;
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        liveness.gaveUp(id);
-        reject(new CbmError(`codebase-memory-mcp did not answer ${method} within ${Math.round(timeoutMs / 1000)} s`, 'cbm-timeout'));
-        if (liveness.hung()) endHung(proc);
-      }, timeoutMs);
-      pending.set(id, { resolve, reject, timer });
-      liveness.sent(id, timeoutMs);
-      send(proc, { jsonrpc: '2.0', id, method, params });
-    });
-  }
-
-  async function start(): Promise<CbmProcess> {
-    const found = find({ fresh: true });
-    if (!found) throw new CbmError('codebase-memory-mcp is not installed', 'cbm-missing');
-    if (!found.ok) throw new CbmError(`codebase-memory-mcp ${found.version} is too old for this app`, 'cbm-old', { version: found.version });
-    let proc: CbmProcess;
-    try {
-      proc = spawnImpl(found.path, [], { cwd: typeof cwd === 'function' ? cwd() : cwd, env: env(), stdio: ['pipe', 'pipe', 'pipe'] });
-    } catch (err) {
-      throw new CbmError(`codebase-memory-mcp could not start: ${messageOf(err)}`, 'cbm-start');
-    }
-    child = proc;
-    liveness.reset();
-    binary = { path: found.path, version: found.version, source: found.source };
-    const stderr: string[] = [];
-    proc.stderr?.on('data', (d: unknown) => { if (stderr.length < 50) stderr.push(String(d)); });
-    proc.stdin.on('error', () => {});
-    readline.createInterface({ input: proc.stdout }).on('line', (line: string) => handleLine(proc, line));
-    type Exit = { error: Error; code?: undefined; signal?: undefined } | { error?: undefined; code: number | null; signal: NodeJS.Signals | null };
-    const exited = new Promise<Exit>((resolve) => {
-      proc.on('error', (err) => resolve({ error: err }));
-      proc.on('exit', (code, signal) => resolve({ code, signal }));
-    });
-    exited.then((how) => {
-      if (child !== proc) return;
-      child = null;
-      serverInfo = null;
-      const why = how.error ? how.error.message : (how.signal || `code ${how.code}`);
-      const tail = stderr.join('').trim().split('\n').slice(-2).join(' ');
-      lastError = `codebase-memory-mcp stopped (${why})${tail ? `: ${tail}` : ''}`;
-      failPending(new CbmError(lastError, 'cbm-exited'));
-      if (!proc.stopping) {
-        crashed();
-        log.warn?.(`[cbm] ${lastError}`);
-      }
-      events.emit('change');
-    });
-    try {
-      const init = await Promise.race<unknown>([
-        rawRequest(proc, 'initialize', { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo }, startTimeoutMs),
-        exited.then(() => { throw new CbmError(lastError || 'codebase-memory-mcp stopped while starting', 'cbm-exited'); }),
-      ]);
-      send(proc, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
-      schemas = new Map();
-      try {
-        schemas = schemasOf(await rawRequest(proc, 'tools/list', {}, startTimeoutMs));
-      } catch (err) {
-        log.warn?.('[cbm] tools/list failed; arguments are sent as given', messageOf(err));
-      }
-      const info = fieldsOf(init).serverInfo;
-      serverInfo = info ? fieldsOf(info) : null;
-      lastError = null;
-      events.emit('change');
-      return proc;
-    } catch (err) {
-      // A session that never answers counts like one that stops: three in a minute and it waits for reset().
-      if (!proc.stopping && codeOf(err) !== 'cbm-exited') crashed();
-      lastError = messageOf(err);
-      stopProcess(proc);
-      throw err;
-    }
-  }
-
-  function stopProcess(proc: CbmProcess | null): void {
-    if (!proc) return;
-    proc.stopping = true;
-    if (child === proc) child = null;
-    try { proc.stdin.end(); } catch {}
-    const timer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch {} }, STOP_GRACE_MS);
-    timer.unref?.();
-    proc.on?.('exit', () => clearTimeout(timer));
-    try { proc.kill('SIGTERM'); } catch {}
-  }
-
-  async function ensure(): Promise<CbmProcess> {
-    if (child && serverInfo && liveness.hung()) endHung(child);
-    if (child && serverInfo) return child;
-    if (starting) return starting;
-    if (halted) throw new CbmError(lastError || 'codebase-memory-mcp keeps stopping', 'cbm-halted');
-    starting = start().finally(() => { starting = null; });
-    return starting;
-  }
-
-  async function request(method: string, params: unknown, { timeoutMs = callTimeoutMs, job = false }: RequestOptions = {}): Promise<unknown> {
-    const proc = await ensure();
-    if (job) liveness.job();
-    return rawRequest(proc, method, params, timeoutMs);
-  }
-
-  /** The session ends and the calls waiting on it are told at once (they would only wait for their time-out); the next call starts a new one. */
-  function endSession(proc: CbmProcess | null, err: CbmError): void {
-    failPending(err);
-    stopProcess(proc);
-    serverInfo = null;
-    events.emit('change');
-  }
-
-  /** A session that has said nothing for minutes while it owed an answer is ended. */
-  function endHung(proc: CbmProcess): void {
-    lastError = 'codebase-memory-mcp stopped answering';
-    log.warn?.(`[cbm] ${lastError}`);
-    endSession(proc, new CbmError(lastError, 'cbm-exited'));
-  }
+function createCbmClient(options: CbmClientOptions) {
+  const session = createSession(options);
+  const { events } = session;
 
   /** Call a tool; resolves to its JSON answer. */
   async function call(tool: string, args: Record<string, unknown> = {}, opts: RequestOptions = {}): Promise<unknown> {
-    await ensure();
-    const result = await request('tools/call', { name: tool, arguments: argumentsFor(schemas.get(tool), args) }, opts);
+    await ensure(session);
+    const result = await request(session, 'tools/call', { name: tool, arguments: argumentsFor(session.schemas.get(tool), args) }, opts);
     return toolResult(result);
   }
 
   /** A prompt's text: CBM's explore_codebase or review_change_impact. */
   async function prompt(name: string, args: Record<string, unknown> = {}, opts: RequestOptions = {}): Promise<string> {
-    return promptText(await request('prompts/get', { name, arguments: args }, opts));
+    return promptText(await request(session, 'prompts/get', { name, arguments: args }, opts));
   }
 
-  /**
-   * Look for the binary again; when it changed (an update, a download), the
-   * running session stops and the next call starts the new one.
-   */
-  function refresh({ fresh = false }: { fresh?: boolean } = {}): FoundBinary | null {
-    const found = find({ fresh });
-    if (child && (!found || found.path !== binary?.path || found.version !== binary?.version)) {
-      endSession(child, new CbmError('codebase-memory-mcp changed; ask again', 'cbm-restarting'));
-    }
-    return found;
-  }
-
-  /** Start again after repeated crashes or a fixed install: the session ends, busy or not, and the next call starts a new one. */
-  function reset(): void {
-    halted = false;
-    crashes = [];
-    lastError = null;
-    located = null;
-    refresh({ fresh: true });
-    if (child) endSession(child, new CbmError('codebase-memory-mcp was restarted; ask again', 'cbm-restarting'));
-  }
-
-  function stop(): void {
-    const proc = child;
-    serverInfo = null;
-    failPending(new CbmError('codebase-memory-mcp was stopped', 'cbm-stopped'));
-    stopProcess(proc);
-  }
-
-  function status() {
-    return statusOf({ child, serverInfo, binary, lastError, halted });
-  }
-
-  return { call, prompt, request, refresh, reset, stop, status, on: events.on.bind(events), off: events.off.bind(events) };
+  return {
+    call,
+    prompt,
+    request: (method: string, params: unknown, opts?: RequestOptions) => request(session, method, params, opts),
+    refresh: (opts?: { fresh?: boolean }) => refresh(session, opts),
+    reset: () => reset(session),
+    stop: () => stop(session),
+    status: () => statusOf(session),
+    on: events.on.bind(events),
+    off: events.off.bind(events),
+  };
 }
 
 const api = { createCbmClient, toolResult, CbmError, PROTOCOL_VERSION };

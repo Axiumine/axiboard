@@ -30,7 +30,7 @@ export interface PhoneMethodsDeps {
   sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
   launcher: () => { runSchedule: (scheduleId: string) => unknown };
   projects: {
-    changePlanLine: (projectId: string, ...line: [kind: string, line: number, expected: unknown, change: { done: boolean } | { text: unknown }]) => unknown;
+    changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
   getHandler: (channel: 'set-file-pinned' | 'remove-opened-file') => { fn: (event: null, ...args: unknown[]) => unknown } | null;
@@ -139,7 +139,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
   // the plan in the database (projects.ts changePlanLine).
   const remotePlanEdit = (channel: string) => (_client: ClientHandle, projectId: string, ...rest: [kind: string, line: number, value: unknown, expected: unknown]) => {
     const [kind, line, value, expected] = rest;
-    return projects.changePlanLine(projectId, kind, line, expected, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+    return projects.changePlanLine(projectId, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
   };
 
   const localMethods = {

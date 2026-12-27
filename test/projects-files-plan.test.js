@@ -285,8 +285,8 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal('revision' in read || 'straggler' in read, false, 'the plan has no text');
     assert.equal(read.planPath, path.join(project.root, 'plan.md'));
 
-    assert.match(projects.setPlanItem(project.id, 'plan', 0, true).error, /not a checkbox/);
-    assert.match(projects.setPlanItem(project.id, 'notes', 0, true).error, /Unknown file/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 0 }, true).error, /not a checkbox/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'notes', lineNo: 0 }, true).error, /Unknown file/);
 
     // The tracker's first item, as "- [ ] text" appended to an empty tracker was: a phase of its own.
     assert.equal(projects.appendPlanItem(project.id, 'plan', 'Phase 1: Start').ok, true);
@@ -305,11 +305,11 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.deepEqual(read.plan.phases.map(p => [p.line, p.items.map(i => i.line)]), [[0, [1, 2]], [4, [5]]]);
     assert.ok(read.plan.phases.every(p => typeof p.id === 'string' && p.items.every(i => typeof i.id === 'string')));
 
-    const ticked = projects.setPlanItem(project.id, 'plan', 1, true);
+    const ticked = projects.setPlanItem(project.id, { kind: 'plan', lineNo: 1 }, true);
     assert.deepEqual(ticked, { ok: true, text: 'one' });
     assert.equal(projects.readProjectPlan(project.id).plan.phases[0].ticked, 1);
-    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /not a checkbox/, 'a blank line');
-    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 4, true), { ok: true, text: 'Phase 2: Finish' }, "a phase's heading");
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 3 }, true).error, /not a checkbox/, 'a blank line');
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 4 }, true), { ok: true, text: 'Phase 2: Finish' }, "a phase's heading");
     assert.equal(projects.readProjectPlan(project.id).plan.phases[1].done, true);
 
     assert.match(projects.appendPlanItem(project.id, 'todos', '   ').error, /Nothing/);
@@ -322,14 +322,14 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.deepEqual(projects.readProjectPlan(project.id).plan.phases.map(p => p.items.map(i => i.text)), [['one', 'two', 'four'], ['three']], 'into the last active phase');
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
 
-    const edited = projects.editPlanItem(project.id, 'todos', 0, '  Call the client back ');
+    const edited = projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, '  Call the client back ');
     assert.deepEqual(edited, { ok: true, text: 'Call the client back', previous: 'Call back' });
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, '   ').error, /Nothing/);
-    assert.match(projects.editPlanItem(project.id, 'todos', 5, 'x').error, /not a checkbox/);
-    assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, '   ').error, /Nothing/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 5 }, 'x').error, /not a checkbox/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'notes', lineNo: 0 }, 'x').error, /Unknown file/);
 
-    assert.equal(projects.recordPlanLink(project.id, 'plan', 'Phase 1: Start', 'sess-1', 'started'), true);
-    assert.equal(projects.recordPlanLink(project.id, 'plan', '', 'sess-1', 'started'), false);
+    assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'Phase 1: Start', sessionId: 'sess-1', linkKind: 'started' }), true);
+    assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: '', sessionId: 'sess-1', linkKind: 'started' }), false);
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.links.map(l => [l.file, l.itemText, l.sessionId, l.kind]), [['plan', 'Phase 1: Start', 'sess-1', 'started']]);
     assert.equal(projects.readProjectPlan('nope').error, 'Project not found');

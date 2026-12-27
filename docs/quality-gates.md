@@ -52,7 +52,7 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 
 ## The order of a release
 
-`nightly-release.yml` starts `release.yml` on the latest tag at 03:00 Europe/Rome; pushing a tag starts nothing. `release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
+`release.yml` is started by hand on a tag; pushing a tag starts nothing. `release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
 
 | Step | Job | Time |
 |---|---|---|

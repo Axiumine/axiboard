@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Axiboard runs on Electron 43.10.1, and Axiboard Remote on Electron 45.8.2.
+- A release is started by hand (`gh workflow run release.yml --ref vX.Y.Z`): the run at 03:00 Europe/Rome that built the latest version tag is gone.
 
 ### Fixed
 

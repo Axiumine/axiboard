@@ -20,7 +20,7 @@ Axiboard, Axiboard Mobile and Axiboard Remote carry one version, and one tag rel
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-Pushing the tag starts nothing: `nightly-release.yml` releases the latest tag at 03:00 Europe/Rome, unless it is already built or being built. To release at once: `gh workflow run release.yml --ref v1.2.3`.
+Pushing the tag starts nothing: a release is started by hand, `gh workflow run release.yml --ref v1.2.3`.
 
 The **Release** workflow (`../.github/workflows/release.yml`) checks that the tag is the version every file carries, and stops there when it is not. When every gate has passed it builds, beside the desktop app, an APK for arm64, signed with the key in the repository's secrets, and Axiboard Remote for macOS and Windows (on a Mac) and for Linux (on Linux).
 

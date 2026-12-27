@@ -73,24 +73,3 @@ export function gitGraphEnsureWatcherBound(): void {
     });
   }
 }
-
-// --- Changes made elsewhere in the app ---
-
-/** The index or HEAD moved in a project's repositories: read them again when the History is next shown. */
-export function gitGraphMarkStale(projectId: string): void {
-  const state = gitGraphTabState.get(projectId);
-  if (state && state.repositories) state.stale = true;
-}
-
-/** After a commit attempt (git-commit-dialog.js): read again now when the History is on screen. */
-export function gitGraphRefreshAfterCommit(projectId: string): void {
-  const state = gitGraphTabState.get(projectId);
-  if (!state || !state.repositories) return;
-  const project = pageDeps.selectedProject() ?? null;
-  const body = typeof document !== 'undefined' ? document.getElementById('git-workspace-view') : null;
-  if (body && project && project.id === projectId && gitGraphStillActive(project)) {
-    void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
-  } else {
-    state.stale = true;
-  }
-}

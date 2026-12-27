@@ -17,7 +17,6 @@ import {
   gitGraphIsMulti,
   gitGraphLoadUiPrefs,
   gitGraphMirrorPrimary,
-  gitGraphPrimaryRepo,
   gitGraphRecomputeLayout,
   gitGraphRepoName,
   gitGraphRepoTag,
@@ -26,6 +25,7 @@ import {
   gitGraphSaveUiPrefs,
   gitGraphState,
   gitGraphSyncSlices,
+  gitGraphTabState,
   gitGraphTakeSelection,
   gitGraphWhileShown,
 } from './state';
@@ -35,7 +35,8 @@ import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
 import { gitGraphEnsureWatcherBound } from './watcher';
-export { gitGraphMarkStale, gitGraphRefreshAfterCommit } from './watcher';
+import { gitGraphFetchSlice, gitGraphReadSliceConfig } from './data-slices';
+export { gitGraphFetchSlice, gitGraphReadSliceConfig };
 import { GG_LOAD_MORE, gitGraphApplySliceResult, gitGraphBeginLoad, gitGraphForgetHistory, gitGraphLoadQuery, gitGraphRepoList, gitGraphSliceQuery, gitGraphTakeGraph, gitGraphTakeUiPrefs, gitGraphPerRepoLimit, gitGraphSameStringSet } from './data-answers';
 import type { GgLoadOpts, GgSliceAnswer } from './data-answers';
 
@@ -198,42 +199,6 @@ export function gitGraphOpenPendingUncommitted(project: GgProject, state: GgStat
 
 // --- Loading several repositories at once ---
 
-/** One repository's commits, asked for; the answer says which request it is, so a stale one is told apart. */
-export function gitGraphFetchSlice(project: GgProject, state: GgState, slice: GgSlice, params: { skip: number; limit: number; refsUnchanged: boolean }): Promise<GgSliceAnswer> {
-  const request = ++slice.request;
-  return gitGraphApi('getProjectGitGraph', project.id, slice.path, gitGraphSliceQuery(state, slice, params)).then(
-    (result) => ({ slice, request, result }),
-    (err: unknown) => ({ slice, request, result: { error: saidOr(err, '') } }),
-  );
-}
-
-/**
- * The repository's own config, read once when it joins the History (a
- * repository's saved branches, what it shows). The primary's is the state's:
- * it is read only when the state has none yet.
- */
-export function gitGraphReadSliceConfig(project: GgProject, state: GgState, body: GgBody, slice: GgSlice): Promise<void> {
-  const primary = slice.path === state.selectedRepo;
-  return gitGraphApi('getGitGraphRepoConfig', project.id, slice.path).then(
-    (r) => {
-      slice.configLoaded = true;
-      if (!(r && r.ok)) return;
-      if (primary) {
-        pageDeps.gitGraphApplyRepoConfigToState(state, r.config);
-        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
-        const repo = gitGraphPrimaryRepo(state);
-        if (repo) void pageDeps.gitGraphMaybePromptTrust(project, state, body, repo);
-      } else {
-        pageDeps.gitGraphApplyRepoConfigToSlice(slice, r.config);
-        pageDeps.gitGraphApplyOnLoadSelection(slice, r.config, null);
-      }
-    },
-    () => {
-      slice.configLoaded = true;
-    },
-  );
-}
-
 /** What every load of a History of several ends with: the merge, the layout, the paint. */
 export function gitGraphFinishMulti(project: GgProject, state: GgState, body: GgBody, opts: { preserveScroll?: boolean } = {}): void {
   const slices = [...state.slices.values()];
@@ -366,6 +331,27 @@ export function gitGraphReloadSlice({ project, state, body }: GgCtx, path: strin
 
 export function gitGraphStillActive(project: GgProject): boolean {
   return pageDeps.selectedProject()?.id === project.id && pageDeps.projectTab(project) === 'git' && pageDeps.projectGitView(project) === 'history';
+}
+
+// --- Changes made elsewhere in the app ---
+
+/** The index or HEAD moved in a project's repositories: read them again when the History is next shown. */
+export function gitGraphMarkStale(projectId: string): void {
+  const state = gitGraphTabState.get(projectId);
+  if (state && state.repositories) state.stale = true;
+}
+
+/** After a commit attempt (git-commit-dialog.js): read again now when the History is on screen. */
+export function gitGraphRefreshAfterCommit(projectId: string): void {
+  const state = gitGraphTabState.get(projectId);
+  if (!state || !state.repositories) return;
+  const project = pageDeps.selectedProject() ?? null;
+  const body = typeof document !== 'undefined' ? document.getElementById('git-workspace-view') : null;
+  if (body && project && project.id === projectId && gitGraphStillActive(project)) {
+    void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  } else {
+    state.stale = true;
+  }
 }
 
 // --- The project folder put under Git ---

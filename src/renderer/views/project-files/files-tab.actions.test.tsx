@@ -294,6 +294,11 @@ describe('Open With', () => {
 });
 
 describe('explorerMenuItems', () => {
+  // The names of the rows follow the platform: not the one the case before installed.
+  beforeEach(() => {
+    installApi({});
+  });
+
   test('a folder: new entries, search, reveal, terminal, chat, timeline, cut and copy, paste, paths, rename, delete and duplicate', () => {
     const rows = menu(DIR);
     expect(labels(rows)).toEqual([

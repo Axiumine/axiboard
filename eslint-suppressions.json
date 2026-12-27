@@ -4036,32 +4036,8 @@
     }
   },
   "src/renderer/views/actions/tab/dialogs.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 13
-    },
-    "@typescript-eslint/no-unnecessary-template-expression": {
       "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 5
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 5
     }
   },
   "src/renderer/views/actions/tab/icons.tsx": {

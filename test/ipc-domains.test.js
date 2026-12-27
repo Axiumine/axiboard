@@ -31,11 +31,13 @@ function sources(dir) {
 function registeredChannels() {
   const out = [];
   for (const file of sources(MAIN)) {
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      const code = line.trim();
-      if (code.startsWith('//') || code.startsWith('*') || code.startsWith('/*')) continue;
-      for (const match of code.matchAll(/ipcMain\.(handle|on)\('([^']+)'/g)) out.push(`${match[1]} ${match[2]}`);
-    }
+    // Without the comment lines, and as one text: Prettier may put the channel on the line after the bracket.
+    const code = fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+      .join('\n');
+    for (const match of code.matchAll(/ipcMain\.(handle|on)\(\s*'([^']+)'/g)) out.push(`${match[1]} ${match[2]}`);
   }
   return out.sort();
 }
@@ -55,7 +57,10 @@ function literalKeys(text) {
     const ch = text[i];
     if ('([{'.includes(ch)) depth++;
     else if (')]}'.includes(ch)) depth--;
-    else if (ch === ',' && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
+    else if (ch === ',' && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
   }
   parts.push(text.slice(start));
   for (const part of parts) {
@@ -67,8 +72,12 @@ function literalKeys(text) {
 
 /** Whether a part of the app registers `ipc/<stem>.ts`: it imports its register(). */
 function registeredByPart(stem) {
-  return sources(path.join(MAIN, 'app')).some(file => fs.readFileSync(file, 'utf8').split('\n')
-    .some(line => line.startsWith('import { register as ') && line.endsWith(` from '../ipc/${stem}';`)));
+  return sources(path.join(MAIN, 'app')).some((file) =>
+    fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .some((line) => line.startsWith('import { register as ') && line.endsWith(` from '../ipc/${stem}';`)),
+  );
 }
 
 /** The text between the bracket at `open` and its match. */
@@ -76,7 +85,10 @@ function balanced(text, open) {
   let depth = 0;
   for (let i = open; i < text.length; i++) {
     if ('([{'.includes(text[i])) depth++;
-    else if (')]}'.includes(text[i])) { depth--; if (depth === 0) return text.slice(open + 1, i); }
+    else if (')]}'.includes(text[i])) {
+      depth--;
+      if (depth === 0) return text.slice(open + 1, i);
+    }
   }
   throw new Error('unbalanced');
 }
@@ -102,14 +114,11 @@ function interfaceKeys(source, name) {
 }
 
 // The tool domains' modules (WP-24b); the others are wired their own way.
-const TOOL_DOMAINS = [
-  'schedules', 'git', 'github', 'project-files', 'worktrees', 'lsp', 'knowledge', 'shell', 'files', 'drafts',
-  'commands', 'prompt-improver', 'tasks', 'process-usage', 'task-manager', 'remote', 'squads',
-];
+const TOOL_DOMAINS = ['schedules', 'git', 'github', 'project-files', 'worktrees', 'lsp', 'knowledge', 'shell', 'files', 'drafts', 'commands', 'prompt-improver', 'tasks', 'process-usage', 'task-manager', 'remote', 'squads'];
 
-test("each ipc/<domain>.ts gets from main.js exactly the names its Deps list", () => {
+test('each ipc/<domain>.ts gets from main.js exactly the names its Deps list', () => {
   const dir = path.join(MAIN, 'ipc');
-  const modules = TOOL_DOMAINS.map(stem => `${stem}.ts`).filter(name => fs.existsSync(path.join(dir, name)));
+  const modules = TOOL_DOMAINS.map((stem) => `${stem}.ts`).filter((name) => fs.existsSync(path.join(dir, name)));
   const main = fs.readFileSync(path.join(MAIN, 'main.ts'), 'utf8');
   for (const name of modules) {
     const stem = name.replace(/\.ts$/, '');
@@ -135,7 +144,7 @@ test("each ipc/<domain>.ts gets from main.js exactly the names its Deps list", (
 // for a let a handler sets.
 const CORE_DOMAINS = ['projects', 'settings', 'sessions', 'terminals', 'windows', 'app'];
 
-test("each core ipc/<domain>.ts gets from main.js exactly the names its Deps list, each through a getter of its own name", () => {
+test('each core ipc/<domain>.ts gets from main.js exactly the names its Deps list, each through a getter of its own name', () => {
   const dir = path.join(MAIN, 'ipc');
   const main = fs.readFileSync(path.join(MAIN, 'main.ts'), 'utf8');
   for (const stem of CORE_DOMAINS) {
@@ -153,10 +162,15 @@ test("each core ipc/<domain>.ts gets from main.js exactly the names its Deps lis
     for (const [, key, value] of getters) assert.equal(value, key, `${stem}: get ${key}() returns ${key}`);
     for (const [, key, target] of object.matchAll(/\bset ([A-Za-z_$][\w$]*)\(value\) \{ (?:state\.)?([A-Za-z_$][\w$]*) = value; }/g)) {
       assert.equal(target, key, `${stem}: set ${key}() sets ${key}`);
-      assert.ok(getters.some(([, name]) => name === key), `${stem}: ${key} has a getter too`);
+      assert.ok(
+        getters.some(([, name]) => name === key),
+        `${stem}: ${key} has a getter too`,
+      );
     }
-    const members = object.replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return (?:state\.)?[A-Za-z_$][\w$]*; },?/g, '')
-      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ (?:state\.)?[A-Za-z_$][\w$]* = value; },?/g, '').trim();
+    const members = object
+      .replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return (?:state\.)?[A-Za-z_$][\w$]*; },?/g, '')
+      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ (?:state\.)?[A-Za-z_$][\w$]* = value; },?/g, '')
+      .trim();
     assert.equal(members, '', `${stem}: only getters and setters`);
     const depsName = (source.match(/ctx: (\w+Deps)\): void/) || [])[1];
     assert.ok(depsName, `${stem}: register(ipcMain, ctx: …Deps)`);

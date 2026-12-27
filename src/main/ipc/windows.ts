@@ -39,7 +39,7 @@ const isBehind = (name: unknown, args: readonly unknown[]): boolean => name === 
 /** A project window opening a session: the main window does it and comes forward. It is told which window asked (the id of its contents), to answer it. */
 function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unknown, args: unknown): boolean {
   const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
-  const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
+  const fromProjectWindow = [...projectWindows.values()].some((win) => !win.isDestroyed() && win.webContents === event.sender);
   if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !isList(args)) return false;
   if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
   if (!isBehind(name, args)) bringForward(ctx.mainWindow);
@@ -91,7 +91,7 @@ function tabWindowFor(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: unknown)
 function askerById(ctx: WindowsDeps, windowId: unknown) {
   const asker = typeof windowId === 'number' ? ctx.webContents.fromId(windowId) : undefined;
   if (!asker || asker.isDestroyed()) return null;
-  const mine = [...ctx.projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === asker) || ctx.sessionWindows.isSessionWindow(asker);
+  const mine = [...ctx.projectWindows.values()].some((win) => !win.isDestroyed() && win.webContents === asker) || ctx.sessionWindows.isSessionWindow(asker);
   return mine ? asker : null;
 }
 
@@ -111,7 +111,10 @@ function tellStartFailed(ctx: WindowsDeps, event: IpcMainInvokeEvent, windowId: 
 }
 
 /** What zoomPage needs of a page. */
-interface Zoomable { getZoomLevel(): number; setZoomLevel(level: number): void }
+interface Zoomable {
+  getZoomLevel(): number;
+  setZoomLevel(level: number): void;
+}
 
 /** A page's zoom, as the View menu's roles change it: half a level in (1) or out (-1), or back to the start (0); anything else, nothing. */
 function zoomPage(page: Zoomable | null | undefined, step: unknown): void {
@@ -120,7 +123,11 @@ function zoomPage(page: Zoomable | null | undefined, step: unknown): void {
 }
 
 export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
-  ipcMain.handle('open-tool-window', (_event: unknown, kind: unknown) => { const { openToolWindow } = ctx; openToolWindow(String(kind)); return true; });
+  ipcMain.handle('open-tool-window', (_event: unknown, kind: unknown) => {
+    const { openToolWindow } = ctx;
+    openToolWindow(String(kind));
+    return true;
+  });
 
   ipcMain.handle('open-project-window', (_event: unknown, projectId: unknown, tab: unknown) => ctx.openProjectWindow(projectId, tab));
 
@@ -143,7 +150,9 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
     if (other) tabRequests.ask(other.webContents, request);
     return other !== null;
   });
-  ipcMain.on('tab-window-ready', (event: IpcMainEvent) => { tabRequests.ready(event.sender); });
+  ipcMain.on('tab-window-ready', (event: IpcMainEvent) => {
+    tabRequests.ready(event.sender);
+  });
 
   ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
 
@@ -153,6 +162,11 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('set-window-on-top', ctx.windowPin.setWindowOnTop);
 
+  registerSessionWindows(ipcMain, ctx);
+}
+
+/** The session windows' handlers, and a page's zoom. */
+function registerSessionWindows(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
   ipcMain.handle('open-session-window', (_event: unknown, sessionId: string) => ctx.sessionWindows.open(sessionId));
 
   ipcMain.handle('focus-session-window', (_event: unknown, sessionId: string) => ctx.sessionWindows.focus(sessionId));
@@ -162,6 +176,8 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('move-session-to-window', (event: IpcMainInvokeEvent | null | undefined, sessionId: string, windowId: number, token: unknown) => ctx.sessionWindows.move(event?.sender, sessionId, windowId, token));
 
-  ipcMain.on('zoom-page', (event: IpcMainEvent | null | undefined, step: unknown) => { zoomPage(event?.sender, step); });
+  ipcMain.on('zoom-page', (event: IpcMainEvent | null | undefined, step: unknown) => {
+    zoomPage(event?.sender, step);
+  });
   ipcMain.on('session-window-viewing', (event: IpcMainEvent | null | undefined, sessionId: unknown) => ctx.sessionWindows.viewing(event?.sender, sessionId));
 }

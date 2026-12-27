@@ -13,6 +13,7 @@ export interface SignalHarness {
   statusId?: (id: string | null | undefined) => unknown;
   parseTitleState(title: string): string | null;
   titleFromTerminal?(title: string): string | null;
+  isOwnTitle?(title: string): boolean;
   classifyNotification(message: string, title?: string): string | null;
   /** What the CLI says of the session outside its terminal (the registry of Claude's sessions), or null. */
   liveStatus?(account: string | undefined, sessionId: string): LiveStatus | null;
@@ -26,6 +27,8 @@ export interface SignalSession extends CliStateSession {
   /** The last progress report says that the CLI runs (OSC 9;4;1, 2 or 3), until one ends it (OSC 9;4;0). */
   _progressBusy?: boolean;
   _cliTitle?: string;
+  /** The CLI has set a title of its own: it is past what it asks before it starts. */
+  _cliStarted?: boolean;
   _titleAttention?: boolean;
   /** A status record has been read: the CLI says what it does there, and nothing else is looked at. */
   _recordsHeard?: boolean;
@@ -192,6 +195,7 @@ function readTitle(heard: Heard, payload: string): void {
   // Claude leaves the marks out once the terminal has said that it reads status
   // records, which can be after its first busy title.
   session._titleBusy = state === 'busy';
+  if (harness.isOwnTitle?.(title)) session._cliStarted = true;
   followTitle(heard, title);
   deps.log.debug(`[OSC 0] session=${id} state=${state || 'none'} wasBusy=${!!session._cliBusy}`);
   if (!state) return;

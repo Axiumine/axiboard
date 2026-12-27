@@ -268,6 +268,21 @@ function recordOf(projects: Projects, key: string): ProjectRecord {
   return projects[key] && typeof projects[key] === 'object' ? projects[key] : DEFAULT_PROJECT;
 }
 
+/** Marks these records trusted, those Claude keeps one for. Resolves with the ones it added. */
+async function accept(found: string[], file: string): Promise<{ ok: true; keys: string[] }> {
+  const keys = new Set(found.filter(keepsRecord));
+  if (!keys.size) return { ok: true, keys: [] };
+  return changeProjects(file, (projects) => {
+    const added: string[] = [];
+    for (const key of keys) {
+      if (accepted({ projects }, key)) continue;
+      projects[key] = { ...recordOf(projects, key), hasTrustDialogAccepted: true };
+      added.push(key);
+    }
+    return added;
+  });
+}
+
 /**
  * Record that Claude Code may work in these folders, as if it had been started
  * in each one and the user had trusted it there. Resolves { ok, keys } with the
@@ -275,22 +290,35 @@ function recordOf(projects: Projects, key: string): ProjectRecord {
  */
 export async function recordTrust(folders: Array<string | null | undefined> | null | undefined, { file = configPath() }: TrustOptions = {}): Promise<TrustResult> {
   try {
-    const keys = new Set<string>();
+    const keys: string[] = [];
     for (const folder of [...new Set((folders || []).filter((f): f is string => Boolean(f)))]) {
-      for (const key of await trustKeysFor(folder)) {
-        if (keepsRecord(key)) keys.add(key);
-      }
+      keys.push(...(await trustKeysFor(folder)));
     }
-    if (!keys.size) return { ok: true, keys: [] };
-    return await changeProjects(file, (projects) => {
-      const added: string[] = [];
-      for (const key of keys) {
-        if (accepted({ projects }, key)) continue;
-        projects[key] = { ...recordOf(projects, key), hasTrustDialogAccepted: true };
-        added.push(key);
-      }
-      return added;
-    });
+    return await accept(keys, file);
+  } catch (err) {
+    return { error: messageOf(err) };
+  }
+}
+
+/** For each folder whose record is its own, or that of a repository which is one of the folders too: that record. */
+async function ownKeys(folders: string[]): Promise<string[]> {
+  const located = await Promise.all(folders.map(locate));
+  const attached = new Set(located.map((where) => where?.real));
+  return located.flatMap((where) => {
+    const root = where && (where.repoRoot || where.real);
+    return root && attached.has(root) ? [configKey(root)] : [];
+  });
+}
+
+/**
+ * Record again that Claude Code may work in these attached folders. It keys its
+ * answer by the repository's root, so a folder that got a repository of its own
+ * (git init) is new to it. A repository above the folders gets no record: it was
+ * never attached. Resolves as recordTrust does.
+ */
+export async function renewTrust(folders: string[], { file = configPath() }: TrustOptions = {}): Promise<TrustResult> {
+  try {
+    return await accept(await ownKeys(folders), file);
   } catch (err) {
     return { error: messageOf(err) };
   }

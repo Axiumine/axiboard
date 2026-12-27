@@ -13,7 +13,7 @@ import type { HcPty } from '../hc-engine';
 import { startCli } from './open-terminal-cli';
 import { startOptions, chooseCli, envFilesOf, notStarted, unsupported } from './open-terminal-options';
 import { startPlain } from './open-terminal-plain';
-import { asksTrust, chooseAccount, launchIdOf, launchShell, noTranscript, transcriptSnapshot, trustAddedDirs } from './open-terminal-plan';
+import { asksTrust, chooseAccount, launchIdOf, launchShell, noTranscript, renewsTrust, transcriptSnapshot, trustAddedDirs } from './open-terminal-plan';
 import { prepareCli } from './open-terminal-prepare';
 import { fileSession, followSession, sessionOf } from './open-terminal-session';
 import type { IpcEvent, Launch, LaunchedSession, LaunchRequest, Made, OpenResult, OpenTerminalDeps, Options, SessionPty, SessionPtyOptions, SpawnSessionPtyDeps } from './open-terminal-types';
@@ -47,6 +47,7 @@ async function planLaunch(get: () => OpenTerminalDeps, request: LaunchRequest, w
   const account = chooseAccount({ ...request, ...options, ...cli, envProjectId });
   if ('refused' in account) return { answer: account.refused };
   if (asksTrust(cli, options.sessionOptions)) await trustAddedDirs(get, request, options.sessionOptions?.addDirs);
+  if (renewsTrust(cli, request, options.sessionOptions)) await request.deps.renewFolderTrust(envProjectId);
   const shell = launchShell(request, options.isPlainTerminal);
   const transcript = cli.isClaudeSession ? transcriptSnapshot(request, options, account) : noTranscript();
   const launchId = launchIdOf(cli, options, request.sessionId);

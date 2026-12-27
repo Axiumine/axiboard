@@ -67,7 +67,7 @@ test('permission fields from the agent are ignored', async () => {
           initialPrompt: 'Task:\nDo the work',
           options: sessionConfig.resolveOptions(cli, SETTINGS, {}),
         },
-        trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` } },
+        trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` }, renewTrust: true },
       },
     ]);
   }

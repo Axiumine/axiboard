@@ -56,7 +56,7 @@ function filedAs(sessionOptions: Options): Pick<LaunchedSession, 'forkFrom' | 'p
 }
 
 export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }: Made): LaunchedSession {
-  const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, runtimeId, sessionOptions, launchAccount } = launch;
+  const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, isClaudeSession, runtimeId, sessionOptions, launchAccount } = launch;
   return {
     pty,
     rendererAttached: true,
@@ -82,6 +82,7 @@ export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }:
     tools: given?.tools || null,
     launchedAs: sessionId, // its first id, for findOpenSession
     launchAccount,
+    ...(isClaudeSession && { _startup: {} }),
   };
 }
 

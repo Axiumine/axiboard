@@ -270,6 +270,7 @@ function createStart({ assert, fs, os, path, vm, inspect, root, home, P, load, d
       confirmFolderTrust: async () => {
         await app.hooks.trust?.();
       },
+      renewFolderTrust: async () => {},
       createWindow() {
         context.mainWindow = {
           isDestroyed: () => false,

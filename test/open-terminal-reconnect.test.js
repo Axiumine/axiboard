@@ -205,6 +205,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     knowledge: { sessionLaunch: () => ({}) },
     BrowserWindow: { fromWebContents: () => null },
     confirmFolderTrust: async () => {},
+    renewFolderTrust: async () => {},
     startMcpServer: async (id) => {
       app.ideServers.push(id);
       return { port: 1 };

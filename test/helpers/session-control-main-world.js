@@ -172,6 +172,8 @@ async function startWholeApp(root, home) {
         throw new ReferenceError('BrowserWindow is not defined');
       },
     },
+    // A session another one starts renews the trust of its project's folders; these have none.
+    renewFolderTrust: async () => {},
     shellEnv: {
       terminalEnvLaunch: () => {
         throw new ReferenceError('shellEnv is not defined');

@@ -364,7 +364,7 @@ test('with "worktree", the session starts in a new worktree of its folder, on th
         initialPrompt: 'Task:\nDo the work',
         options: { ...sessionConfig.resolveOptions('claude', SETTINGS, {}), worktree: false },
       },
-      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
+      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' }, renewTrust: true },
     },
   ]);
   assert.deepEqual(value, {

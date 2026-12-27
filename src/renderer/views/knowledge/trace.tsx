@@ -151,7 +151,8 @@ function readTraceForm(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): vo
 
 /** One of the symbols an ambiguous name stands for is picked. The field takes it too: a run reads the name from there. */
 function takeSymbol(hostRef: KnowledgeViewProps['hostRef'], d: TraceView, item: KnowledgeModel.KnowledgeSymbol): void {
-  present(knField(hostRef, 'name'), 'name of the trace').value = item.qn;
+  const field = knField(hostRef, 'name');
+  present(field, 'name of the trace').value = item.qn;
   d.name = item.qn;
   d.label = item.name;
 }

@@ -201,6 +201,36 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
 export const globals = { sessionMemoryElement, paintSessionMemory };
 
+/** The activity text main sends: a finished one shows for a moment, an empty one clears at once. */
+function followStatusText(): void {
+  window.api.onStatusUpdate((text, type) => {
+    if (activityTimer) clearTimeout(activityTimer);
+    updateStatusBar({ activity: { text, className: type === 'done' ? 'status-done' : '' } });
+    if (!text || type === 'done') {
+      activityTimer = setTimeout(() => {
+        updateStatusBar({ activity: { text: '', className: '' } });
+      }, type === 'done' ? 3000 : 0);
+    }
+  });
+}
+
+/** The Claude accounts: the menus offer them, and with more than one the gauge follows the session in front. */
+function followAccounts(mainWindow: boolean): void {
+  const followAccount = (): void => { if (mainWindow) void refreshQuotaGauge({ sessionOnly: true }); };
+  void loadClaudeAccounts();
+  let several = severalAccounts();
+  claudeAccounts.subscribe(() => {
+    if (several !== severalAccounts()) followAccount();
+    several = severalAccounts();
+  });
+  window.api.onClaudeAccountsChanged?.((sessionId) => {
+    // A session told its account, or the list changed.
+    if (sessionId === null || !severalAccounts()) void loadClaudeAccounts();
+    else if (sessionId === app.activeSessionId) followAccount();
+  });
+  sessionInFront.subscribe(() => { if (severalAccounts()) followAccount(); });
+}
+
 /**
  * Runs the statements of app.js's lines 1719-1985 that are not declarations,
  * in order: the resource status (first run, interval, visibility, clicks), the
@@ -223,15 +253,7 @@ export function startStatusBar(): void {
   every('resources', RESOURCE_STATUS_MS, refreshResourceStatus);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshResourceStatus(); });
 
-  window.api.onStatusUpdate((text, type) => {
-    if (activityTimer) clearTimeout(activityTimer);
-    updateStatusBar({ activity: { text, className: type === 'done' ? 'status-done' : '' } });
-    if (!text || type === 'done') {
-      activityTimer = setTimeout(() => {
-        updateStatusBar({ activity: { text: '', className: '' } });
-      }, type === 'done' ? 3000 : 0);
-    }
-  });
+  followStatusText();
 
   followUpdates();
 
@@ -246,21 +268,7 @@ export function startStatusBar(): void {
   });
   // The gauge's click: StatusBar's onOpenQuota, above.
 
-  // The Claude accounts: the menus offer them, and with more than one the gauge
-  // follows the session in front.
-  const followAccount = (): void => { if (mainWindow) void refreshQuotaGauge({ sessionOnly: true }); };
-  void loadClaudeAccounts();
-  let several = severalAccounts();
-  claudeAccounts.subscribe(() => {
-    if (several !== severalAccounts()) followAccount();
-    several = severalAccounts();
-  });
-  window.api.onClaudeAccountsChanged?.((sessionId) => {
-    // A session told its account, or the list changed.
-    if (sessionId === null || !severalAccounts()) void loadClaudeAccounts();
-    else if (sessionId === app.activeSessionId) followAccount();
-  });
-  sessionInFront.subscribe(() => { if (severalAccounts()) followAccount(); });
+  followAccounts(mainWindow);
 
   // --- Initialize file panel (MCP bridge UI) ---
   initFilePanel();

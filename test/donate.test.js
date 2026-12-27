@@ -128,6 +128,6 @@ test('the global Settings end their Application tab with the donation box', () =
   assert.ok(panel.indexOf('id="sv-donate"') < panel.indexOf('className="settings-btn-row"'), 'the last section, before Close');
 
   const index = fs.readFileSync(path.join(__dirname, '../src/renderer/islands/index.tsx'), 'utf8');
-  assert.match(index, /^step\('installStarIsland', \(\) => \{ installStarIsland\(\); }\);$/m);
+  assert.match(index, /^step\('installStarIsland', \(\) => \{\s*installStarIsland\(\);\s*}\);$/m);
   assert.doesNotMatch(index, /donate/i, 'the Settings are the only place of the donation box');
 });

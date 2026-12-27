@@ -182,8 +182,8 @@ test("open-terminal drops the window's launch first and records the link after t
   const session = read('open-terminal-session');
   // What the window asked for goes with the link; a launch asked with no options leaves those keys out.
   assert.ok(session.includes('linkLaunch(launch, sessionId, session, asked);'));
-  assert.ok(session.includes('deps.recordLaunchLink(sessionId, {\n    startFresh, isPlainTerminal, engine: launchEngineOf(session.pty),'));
-  assert.ok(session.includes('...(sessionOptions !== undefined && { sessionOptions }),\n    ...(asked !== undefined && { asked }),'));
+  assert.match(session, /deps\.recordLaunchLink\(sessionId, \{\s*startFresh,\s*isPlainTerminal,\s*engine: launchEngineOf\(session\.pty\),/);
+  assert.match(session, /\.\.\.\(sessionOptions !== undefined && \{ sessionOptions }\),\s*\.\.\.\(asked !== undefined && \{ asked }\),/);
   for (const name of ['open-terminal', 'open-terminal-session']) assert.equal(read(name).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
   const options = read('open-terminal-options');

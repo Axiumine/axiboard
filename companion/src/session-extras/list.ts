@@ -24,6 +24,6 @@ export function useListExtras(): Pick<SessionFacts, 'isSetAside' | 'pullRequests
       isSetAside: (session) => !!later[session.sessionId],
       pullRequestsOf: (id) => pulls[id] ?? [],
     }),
-    [key],
-  ); // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for both maps
+    [key], // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for both maps
+  );
 }

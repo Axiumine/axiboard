@@ -5,13 +5,10 @@
 // reattach to it. Also while the app starts, and when its id changes meanwhile.
 // The app is the one of test/helpers/session-tools-world.js, with all its real parts.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 const { inApp } = require('./helpers/session-tools-world');
-const exitTest = fs.readFileSync(path.join(__dirname, 'session-exit-reopened.test.js'), 'utf8');
-const createExitChecks = exitTest.slice(exitTest.indexOf('function createChecks('), exitTest.indexOf('const inExitApp = '));
-assert.ok(createExitChecks.includes('detectCodex('), 'the other tests have their parts');
+const { createChecks: createExitChecks } = require('./helpers/session-exit-reopened-world');
+assert.ok(String(createExitChecks).includes('detectCodex('), 'the other tests have their parts');
 
 /** What the tests look at. Like them, it runs under Electron and uses only `world`, `assert`, `exitChecks` and Node. */
 function createChecks(world, exitChecks, WebSocket) {

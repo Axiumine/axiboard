@@ -7,6 +7,9 @@ const { view, capturePopups, compareModule } = require('./helpers/project-git-gr
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { gitGraphRowHtml, gitGraphHeaderHtml, gitGraphControlBarHtml } = require('../testing/git-graph/markup.tsx');
+const { realBody } = require('../testing/git-graph/dom');
+// The markup is drawn with a window, and its icons are parsed with a document.
+realBody();
 
 test('the right-click menu ticks a commit for compare, then compares another with it in the popup, the older first', () => {
   const state = view.gitGraphState('proj-cmp-menu');

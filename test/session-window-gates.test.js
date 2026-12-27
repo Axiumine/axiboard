@@ -60,7 +60,7 @@ test('the session window is gated like a project window', () => {
   // and buttons there, and only leaves the saved active session alone).
   // (R23c: the window's mode is read through state.ts's projectWindow() and sessionWindow().)
   const lines = app.split('\n').filter((line) => line.includes('projectWindow()') && !/^\s*(\/\/|declare |import )/.test(line));
-  const own = ["  if (projectWindow()) { step('project window', showProjectWindow); return; }", '  if (projectWindow()) return;'];
+  const own = ['  if (projectWindow()) {', '  if (projectWindow()) return;'];
   const shared = lines.filter((line) => !own.includes(line));
   assert.equal(lines.length - shared.length, 2, lines.join('\n'));
   assert.equal(shared.length, 5, shared.join('\n'));
@@ -79,7 +79,7 @@ test('the session window is gated like a project window', () => {
   const start = app.indexOf('async function restoreWorkspace(): Promise<void> {');
   const boot = app.slice(start, app.indexOf('\n}\n', start));
   const branch = boot.indexOf("  if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }\n");
-  assert.ok(start !== -1 && branch > boot.indexOf("if (projectWindow()) { step('project window', showProjectWindow); return; }"), boot);
+  assert.ok(start !== -1 && branch > boot.search(/if \(projectWindow\(\)\) \{\s*step\('project window', showProjectWindow\);\s*return;/), boot);
   assert.ok(branch < boot.indexOf('rememberedTab()'), boot);
   assert.ok(branch < boot.indexOf("await stepAsync('task view', restoreActiveTaskView);"), boot);
   assert.ok(branch < boot.indexOf("await stepAsync('raw terminals', restorePersistedTerminalProcesses);"), boot);
@@ -151,9 +151,7 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   // startRawTerminal): the same hook, imported from the session window's module (R23e).
   const launchSource = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');
   const raw = body(launchSource, 'async function startRawTerminal(');
-  const call = raw.indexOf('  const result = await answerOfStart(() => window.api.openTerminal(');
-  const after = raw.indexOf('  }));\n', call) + '  }));\n'.length;
-  assert.ok(call !== -1 && raw.slice(after).startsWith('  endTerminalReplay(entry, result);\n'), raw);
+  assert.match(raw, /\n {2}const result = await answerOfStart\(\(\) =>\s*window\.api\.openTerminal\(sessionId, projectPath, true, \{[^{}]*}\),?\s*\);\n {2}endTerminalReplay\(entry, result\);\n/);
 });
 
 test("a session window's pin is its own, while a tool window's is remembered for the next", () => {

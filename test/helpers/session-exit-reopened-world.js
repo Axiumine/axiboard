@@ -118,4 +118,4 @@ function withEachEngine(name, scenario) {
   for (const engine of ['inside', 'hc']) inExitApp(`${name} (${engine})`, String(scenario).replaceAll('ENGINE', engine));
 }
 
-module.exports = { inExitApp, withEachEngine };
+module.exports = { inExitApp, withEachEngine, createChecks };

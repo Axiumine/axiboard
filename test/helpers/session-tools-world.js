@@ -396,6 +396,7 @@ function inApp(name, scenario, { limit = 45_000 } = {}) {
           '-e',
           `
         const assert = require('node:assert/strict');
+        const { refusedBeforeAnything, childRefusedWhileReconnecting, startsWhenWaitsFail, unusableIdsAndFailedUndo } = require(${JSON.stringify(path.join(__dirname, 'session-tools-cases.js'))});
         ${createStart}
         ${createWorld}
         (async () => {

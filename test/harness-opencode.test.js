@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
-const { opencode, setEnv, addSession, T0, SCHEMA, addMessage, user, assistant, current } = require('./helpers/harness-opencode-world');
+const { opencode, setEnv, addSession, T0, addMessage, user, assistant, current, newDatabase } = require('./helpers/harness-opencode-world');
 
 let dir, dbFile, db;
 beforeEach(() => {
@@ -116,8 +116,7 @@ test('a database replaced on disk is opened again', () => {
   assert.deepEqual(opencode.listFolders(), ['opencode/p1']);
   db.close();
   fs.rmSync(dbFile);
-  db = new DatabaseSync(dbFile);
-  db.exec(SCHEMA);
+  db = newDatabase();
   addSession({ id: 'ses_b', project: 'p2' });
   assert.deepEqual(opencode.listFolders(), ['opencode/p2']);
 });

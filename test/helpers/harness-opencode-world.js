@@ -97,4 +97,11 @@ const assistant = (content, completed = true) => ({
 /** What the test that runs now was given: each test file reads it in a beforeEach of its own, after the one above. */
 const current = () => ({ dir, dbFile, db });
 
-module.exports = { opencode, SCHEMA, T0, setEnv, addSession, addMessage, user, assistant, current };
+/** A new database where the old one was: the helpers write to it from now on. */
+function newDatabase() {
+  db = new DatabaseSync(dbFile);
+  db.exec(SCHEMA);
+  return db;
+}
+
+module.exports = { opencode, SCHEMA, T0, setEnv, addSession, addMessage, user, assistant, current, newDatabase };

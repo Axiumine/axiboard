@@ -181,7 +181,7 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   test('the remote contract gives each method the parameters the desktop checks', () => {
     const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts'].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {
-      const line = new RegExp(`^ {2}'${method}': \\{ params: \\[(.*)]; result: `, 'm').exec(source);
+      const line = new RegExp(`^ {2}'${method}': \\{\\s*params: \\[([\\s\\S]*?)];\\s*result: `, 'm').exec(source);
       assert.ok(line, method);
       assert.equal((line[1].match(/\bp\d+\??: /g) || []).length, params, method);
     }

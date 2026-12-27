@@ -139,9 +139,9 @@ test('the session shown this way is remembered until it runs again', async () =>
 
 test('rows, search results, notifications and the start go through selectSession', () => {
   // The Sessions list's row (sidebar.js until R21) is views/sidebar/sessions/SessionRow.tsx now (React).
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/sidebar/sessions/SessionRow.tsx'), 'utf8'), /onClick: \(\) => \{ env\.selectSession\(session\); },/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/sidebar/sessions/SessionRow.tsx'), 'utf8'), /onClick: \(\) => \{\s*env\.selectSession\(session\);\s*},/);
   // The session row (buildSessionRow) is views/projects/helpers.ts now.
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/helpers.ts'), 'utf8'), /hideSessionHoverPreview\(id\); env\.selectSession\(session\); };/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/helpers.ts'), 'utf8'), /hideSessionHoverPreview\(id\);\s*env\.selectSession\(session\);\s*};/);
   // The search results' rows (bindProjectList) are views/projects/ProjectList.tsx now (React, D1).
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/ProjectList.tsx'), 'utf8'), /onClick: \(\) => E\.selectSession\(found\),/);
   // The start and the notification click are app/shell/init.ts since R22a (they were in app.js); selectSession is the stopped
@@ -172,5 +172,5 @@ test('the page loads what the panel needs before it', () => {
   assert.ok(at('islands-index.js') < at('earlier-messages.js'));
   for (const name of ['jsonl-viewer.js', 'stopped-session.js', 'message-search.js']) assert.ok(!scripts.includes(name), `${name} is in the islands bundle now`);
   const islands = fs.readFileSync(srcPaths.file('src/renderer/islands/index.tsx'), 'utf8');
-  assert.match(islands, /installTranscript\(\); }\);\nstep\('installStoppedSession', \(\) => \{ installStoppedSession\(\); }\);/);
+  assert.match(islands, /installTranscript\(\);\s*}\);\nstep\('installStoppedSession', \(\) => \{\s*installStoppedSession\(\);\s*}\);/);
 });

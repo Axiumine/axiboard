@@ -5,7 +5,7 @@
 const srcPaths = require('../testing/paths');
 const { fakeElement, GG_API, GG_WEB, GG_DOCS, ggNoRefs, ggCommit, ggMulti, ggFill, flush } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
-const { realBody } = require('../testing/git-graph/dom');
+const { realBody, realDocument } = require('../testing/git-graph/dom');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -194,7 +194,7 @@ test('the repositories shown last time come back when the History opens', async 
     },
     getItem: (k) => stored[k] || null,
   };
-  global.document = { addEventListener() {}, removeEventListener() {}, getElementById: () => null };
+  global.document = { addEventListener() {}, removeEventListener() {}, getElementById: () => null, createElement: (tag) => realDocument().createElement(tag) };
   global.selectedProject = () => project;
   global.projectTab = () => 'git';
   global.projectGitView = () => 'history';

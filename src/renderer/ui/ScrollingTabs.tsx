@@ -6,7 +6,7 @@
 //
 //   <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={kept}>{tabs}</ScrollingTabs>
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { chevronLeft, chevronRight, revealActiveTab, scrollByArrow, syncScrollFades, wheelSideways } from './scrolling-tabs';
 
 export interface ScrollingTabsProps {
@@ -22,6 +22,25 @@ export interface ScrollingTabsProps {
   barRef?: (el: HTMLDivElement | null) => void;
   /** A value that changes when the bar is drawn again in place: it then starts from `scrollLeft` and shows the open tab again, as a new bar did. */
   revealKey?: unknown;
+}
+
+function ScrollArrow({ bar, side, step, icon }: Readonly<{
+  bar: RefObject<HTMLDivElement | null>;
+  side: 'left' | 'right';
+  step: number;
+  icon: (s?: number) => string;
+}>): ReactElement {
+  return (
+    <button
+      type="button"
+      className={`tabs-arrow tabs-arrow--${side}`}
+      tabIndex={-1}
+      title={`Scroll the tabs ${side}`}
+      aria-label={`Scroll the tabs ${side}`}
+      dangerouslySetInnerHTML={{ __html: icon(12) }}
+      onClick={() => { if (bar.current) scrollByArrow(bar.current, step); }}
+    />
+  );
 }
 
 export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0, children, barRef, revealKey }: ScrollingTabsProps): ReactElement {
@@ -52,18 +71,6 @@ export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0,
     return () => { tabs.removeEventListener('wheel', onWheel); observer?.disconnect(); };
   }, [activeSelector]);
 
-  const arrow = (side: 'left' | 'right', step: number, icon: (s?: number) => string) => (
-    <button
-      type="button"
-      className={`tabs-arrow tabs-arrow--${side}`}
-      tabIndex={-1}
-      title={`Scroll the tabs ${side}`}
-      aria-label={`Scroll the tabs ${side}`}
-      dangerouslySetInnerHTML={{ __html: icon(12) }}
-      onClick={() => { if (bar.current) scrollByArrow(bar.current, step); }}
-    />
-  );
-
   return (
     <div className="tabs-scroll">
       <div
@@ -74,8 +81,8 @@ export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0,
       >
         {children}
       </div>
-      {arrow('left', -1, chevronLeft)}
-      {arrow('right', 1, chevronRight)}
+      <ScrollArrow bar={bar} side="left" step={-1} icon={chevronLeft} />
+      <ScrollArrow bar={bar} side="right" step={1} icon={chevronRight} />
     </div>
   );
 }

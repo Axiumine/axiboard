@@ -83,59 +83,86 @@ export function placeMenu(menu: HTMLElement, { x, y, anchor }: MenuPosition): vo
   menu.style.top = `${top}px`;
 }
 
+/** A separator or a heading. */
+function menuDivider(className: string, text?: string): HTMLDivElement {
+  const divider = document.createElement('div');
+  divider.className = className;
+  if (text !== undefined) divider.textContent = text;
+  return divider;
+}
+
+/** The small button at the end of a row, beside what the row itself does. */
+function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = menuSideClass(side);
+  button.title = side.title || '';
+  button.setAttribute('aria-label', side.title || '');
+  button.innerHTML = side.icon || '';
+  button.onclick = (e) => { e.stopPropagation(); closeContextMenu(); side.onClick?.(); };
+  return button;
+}
+
+/** A row as drawn: icon, label, hint, arrow of a submenu and side button. */
+function menuRow(item: MenuItem): RowElement {
+  const row: RowElement = document.createElement('div');
+  row.className = menuRowClass(item);
+  row.innerHTML = `<span class="ctx-icon">${item.icon || ''}</span><span class="ctx-label">${escapeHtml(item.label)}</span>` +
+    (item.hint ? `<span class="ctx-hint">${escapeHtml(item.hint)}</span>` : '') +
+    (item.submenu ? `<span class="ctx-arrow">${chevronRight(10)}</span>` : '');
+  const side = item.side;
+  if (side && !item.disabled) row.appendChild(sideButton(side));
+  return row;
+}
+
+/** The submenu of `row`, placed beside it. */
+function placeSubmenu(row: RowElement, items: readonly MenuEntry[], depth: number): HTMLDivElement {
+  const built = buildMenu(items, depth + 1);
+  built.classList.add('ctx-submenu');
+  placeOverlay(built, 'menu');
+  const rect = row.getBoundingClientRect();
+  const view = built.ownerDocument?.defaultView || window;
+  const { left, top } = submenuPlacement({ w: built.offsetWidth, h: built.offsetHeight }, rect, view);
+  built.style.left = `${left}px`;
+  built.style.top = `${top}px`;
+  return built;
+}
+
+/** A row with a submenu: the pointer or a click opens it, and closes the one of another row. */
+function wireSubmenu(menu: HTMLElement, row: RowElement, items: readonly MenuEntry[], depth: number): void {
+  let sub: HTMLDivElement | null = null;
+  const openSub = () => {
+    if (sub) return;
+    menu.querySelectorAll<RowElement>('.ctx-item.open').forEach(o => { if (o !== row) { o.classList.remove('open'); o._closeSub?.(); } });
+    const built = placeSubmenu(row, items, depth);
+    sub = built;
+    row.classList.add('open');
+    present(openCtxMenu, 'open menu')._subs.push(built);
+  };
+  row._closeSub = () => {
+    if (sub) {
+      const gone = sub;
+      gone.remove();
+      forgetSub(gone);
+      sub = null;
+      row.classList.remove('open');
+    }
+  };
+  row.onmouseenter = openSub;
+  row.onclick = (e) => { e.stopPropagation(); openSub(); };
+}
+
 export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElement {
   const menu = document.createElement('div');
   menu.className = 'ctx-menu';
   for (const entry of items) {
     if (!entry) continue;
     const item: MenuItem = entry;
-    if (item.sep) { const sep = document.createElement('div'); sep.className = 'ctx-sep'; menu.appendChild(sep); continue; }
-    if (item.head) { const head = document.createElement('div'); head.className = 'ctx-head'; head.textContent = item.head; menu.appendChild(head); continue; }
-    const row: RowElement = document.createElement('div');
-    row.className = menuRowClass(item);
-    row.innerHTML = `<span class="ctx-icon">${item.icon || ''}</span><span class="ctx-label">${escapeHtml(item.label)}</span>` +
-      (item.hint ? `<span class="ctx-hint">${escapeHtml(item.hint)}</span>` : '') +
-      (item.submenu ? `<span class="ctx-arrow">${chevronRight(10)}</span>` : '');
-    const side = item.side;
-    if (side && !item.disabled) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = menuSideClass(side);
-      button.title = side.title || '';
-      button.setAttribute('aria-label', side.title || '');
-      button.innerHTML = side.icon || '';
-      button.onclick = (e) => { e.stopPropagation(); closeContextMenu(); side.onClick?.(); };
-      row.appendChild(button);
-    }
+    if (item.sep) { menu.appendChild(menuDivider('ctx-sep')); continue; }
+    if (item.head) { menu.appendChild(menuDivider('ctx-head', item.head)); continue; }
+    const row = menuRow(item);
     if (item.submenu) {
-      const submenu = item.submenu;
-      let sub: HTMLDivElement | null = null;
-      const openSub = () => {
-        if (sub) return;
-        menu.querySelectorAll<RowElement>('.ctx-item.open').forEach(o => { if (o !== row) { o.classList.remove('open'); o._closeSub?.(); } });
-        const built = buildMenu(submenu, depth + 1);
-        sub = built;
-        built.classList.add('ctx-submenu');
-        placeOverlay(built, 'menu');
-        const rect = row.getBoundingClientRect();
-        const view = built.ownerDocument?.defaultView || window;
-        const { left, top } = submenuPlacement({ w: built.offsetWidth, h: built.offsetHeight }, rect, view);
-        built.style.left = `${left}px`;
-        built.style.top = `${top}px`;
-        row.classList.add('open');
-        present(openCtxMenu, 'open menu')._subs.push(built);
-      };
-      row._closeSub = () => {
-        if (sub) {
-          const gone = sub;
-          gone.remove();
-          forgetSub(gone);
-          sub = null;
-          row.classList.remove('open');
-        }
-      };
-      row.onmouseenter = openSub;
-      row.onclick = (e) => { e.stopPropagation(); openSub(); };
+      wireSubmenu(menu, row, item.submenu, depth);
     } else if (!item.disabled) {
       row.onmouseenter = () => menu.querySelectorAll<RowElement>('.ctx-item.open').forEach(o => { o.classList.remove('open'); o._closeSub?.(); });
       row.onclick = (e) => { e.stopPropagation(); closeContextMenu(); item.onClick?.(); };

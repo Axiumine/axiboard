@@ -8185,11 +8185,6 @@
       "count": 1
     }
   },
-  "test/fs-watchers.test.js": {
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 2
-    }
-  },
   "test/genui-source.test.js": {
     "security/detect-non-literal-regexp": {
       "count": 1
@@ -8282,14 +8277,6 @@
       "count": 1
     }
   },
-  "test/harness-opencode.test.js": {
-    "max-params": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    }
-  },
   "test/hc-engine-real.test.js": {
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
@@ -8365,11 +8352,6 @@
       "count": 1
     }
   },
-  "test/opencode-graph.test.js": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "test/opencode-launch.test.js": {
     "no-useless-escape": {
       "count": 1
@@ -8383,14 +8365,6 @@
   },
   "test/opencode-real.test.js": {
     "sonarjs/no-os-command-from-path": {
-      "count": 2
-    }
-  },
-  "test/opencode-service.test.js": {
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
       "count": 2
     }
   },
@@ -8483,11 +8457,6 @@
     },
     "sonarjs/hashing": {
       "count": 1
-    }
-  },
-  "test/pull-request-detail-view.test.js": {
-    "no-useless-escape": {
-      "count": 2
     }
   },
   "test/pull-request-detail.test.js": {
@@ -8586,9 +8555,6 @@
   "test/session-exit-reopened.test.js": {
     "sonarjs/cognitive-complexity": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
     }
   },
   "test/session-launch-once.test.js": {
@@ -8662,16 +8628,7 @@
     }
   },
   "test/stopped-session.test.js": {
-    "no-unsanitized/property": {
-      "count": 1
-    },
     "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
       "count": 1
     }
   },
@@ -8704,11 +8661,6 @@
     },
     "sonarjs/super-linear-regex": {
       "count": 1
-    }
-  },
-  "test/tile-layout-model.test.js": {
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 3
     }
   },
   "test/tui-prompt-reader.test.js": {

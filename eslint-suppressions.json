@@ -5031,22 +5031,13 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
-    },
     "@typescript-eslint/require-await": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
-    "sonarjs/no-nested-conditional": {
+    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {

@@ -3003,9 +3003,6 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
       "count": 1
     }
@@ -3104,12 +3101,6 @@
     },
     "complexity": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "src/renderer/editor/cursors.ts": {
@@ -4677,7 +4668,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -8439,11 +8430,6 @@
   "test/project-git-graph-view.test.js": {
     "security/detect-non-literal-regexp": {
       "count": 7
-    }
-  },
-  "test/project-git-view.test.js": {
-    "max-params": {
-      "count": 2
     }
   },
   "test/project-knowledge-settings-follow.test.js": {

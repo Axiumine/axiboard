@@ -152,7 +152,7 @@ test('a diff is shown in the editor when the page has it, with an empty side whe
   Object.assign(window, { createUnifiedMergeViewer: viewer });
   setApi({ diff: { ok: true } });
   const { host } = await drawn(spec());
-  expect(viewer).toHaveBeenCalledWith(expect.any(HTMLElement), '', '', 'src/a.ts', { readOnly: true });
+  expect(viewer).toHaveBeenCalledWith(expect.any(HTMLElement), '', '', { filename: 'src/a.ts', readOnly: true });
   expect(host.querySelector('.gg-cmp-diff-col')).not.toBeNull();
 });
 

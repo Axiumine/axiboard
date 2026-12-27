@@ -37,7 +37,7 @@ export function showDiffView(project: Project, { title, detail = '', oldContent,
   const body = present(el.querySelector<HTMLElement>('.ws-diff-body'), 'diff body');
   let view: ViewLike | null | undefined = null;
   if (oldContent !== newContent) {
-    view = env.createUnifiedMergeViewer(body, oldContent, newContent, filename, { readOnly: true });
+    view = env.createUnifiedMergeViewer(body, oldContent, newContent, { filename, readOnly: true });
   }
   kept.diffView = { projectId: project.id, el, view };
   host.replaceChildren(el);

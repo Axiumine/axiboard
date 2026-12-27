@@ -62,7 +62,7 @@ export const page = {
   projectTreeReveal: (tab: Parameters<typeof projectTreeReveal>[0]): (() => unknown) | null => projectTreeReveal(tab),
   // The diff views are the editor bundle's (a classic script: importing them would put a second CodeMirror in the page).
   createMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createMergeViewer(parent, oldContent, newContent, filePath),
-  createUnifiedMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createUnifiedMergeViewer(parent, oldContent, newContent, filePath),
+  createUnifiedMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createUnifiedMergeViewer(parent, oldContent, newContent, { filename: filePath }),
   /** A diff editor's text with its file's line breaks (CRLF stays CRLF). */
   diffEditorText: (view: DiffView): string => {
     const getText: ReadText | null = editorGlobal('cmGetText');

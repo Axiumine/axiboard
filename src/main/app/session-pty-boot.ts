@@ -149,8 +149,7 @@ export function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, reco
 }
 
 export function bootHcAdopt(host: SessionPtyHost, wireSessionPty: ReturnType<typeof bootPtyWiring>['wireSessionPty']) {
-  const { PROJECTS_DIR, DEFAULT_HARNESS, getHarness, getMeta, getCachedSession, startTerminalActivitySweep, activeSessions, opencodeTools, knowledge, log, adoptMcpServer, accountWatch, emit, state } = host;
-  const claimSessionId = (id: string) => host.claimSessionId(id);
+  const { PROJECTS_DIR, DEFAULT_HARNESS, getHarness, getMeta, getCachedSession, startTerminalActivitySweep, activeSessions, opencodeTools, knowledge, log, adoptMcpServer, accountWatch, emit, state, claimSessionId } = host;
   // The sessions herdr-core kept running (app/hc-adopt.ts): each is rebuilt from
   // its labels and attached again, and Claude's ids are claimed as soon as they
   // are known. main.ts's state is read when they run.

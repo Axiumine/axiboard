@@ -7,10 +7,6 @@ import * as SettingsModel from '../../../../shared/src/settings-model';
 import { Field, HarnessRow, Toggle, selectedValue, useCtx } from './fields';
 import { WhoWorksSection } from './WhoWorksSection';
 
-const hasNone = (value: unknown): boolean => value === undefined || value === null;
-/** A value as a field's text: empty without one. */
-const textOf = (value: unknown): string => String(hasNone(value) ? '' : value);
-
 /** Sessions that start sessions: whether they may, how far, and what they may read of each other. A folder sets only the first. */
 function AgentSessionsSection() {
   const { d, fieldValue, usesGlobal } = useCtx();
@@ -54,7 +50,7 @@ function AgentSessionsSection() {
             <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
           </Field>
           <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
-            <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={textOf(fieldValue('agentSessionsForbid'))}></textarea>
+            <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={String(fieldValue('agentSessionsForbid'))}></textarea>
           </Field>
         </>
       )}
@@ -83,7 +79,7 @@ function CliSections() {
 /** The text a setting's field shows. */
 function useText() {
   const { fieldValue } = useCtx();
-  return (name: string) => textOf(fieldValue(name));
+  return (name: string) => String(fieldValue(name));
 }
 
 function PermissionModeSelect() {

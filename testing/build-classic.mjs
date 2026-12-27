@@ -72,6 +72,7 @@ const PARTS = {
   'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare', 'knowledge-text'],
   'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
   'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-community', 'app-theme-data-community-more', 'app-theme-licenses'],
+  'settings-model': ['text-of', 'settings-search'],
   'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
 };
 // The page's global object, as each module has always looked for it.

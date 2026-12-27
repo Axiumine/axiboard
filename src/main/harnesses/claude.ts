@@ -23,51 +23,7 @@ import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMess
 import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
 import { buildLaunchArgs } from './claude-launch';
 import type { Harness, PendingLaunch, SessionRow } from './types';
-
-/** One block of a message's content array. */
-interface ContentBlock {
-  type?: string;
-  text?: unknown;
-}
-
-/** One line of a Claude transcript, as far as this file reads it. */
-interface TranscriptEntry {
-  type?: string;
-  role?: string;
-  cwd?: string;
-  timestamp?: string;
-  slug?: string;
-  customTitle?: string;
-  aiTitle?: string;
-  prUrl?: string;
-  forkedFrom?: { sessionId?: string } | null;
-  message?: string | { content?: string | (ContentBlock | null)[] } | null;
-}
-
-/** What readLaunchSignals reads out of the head of a transcript. */
-interface LaunchSignals {
-  sessionId: string;
-  originator: null;
-  forkedFrom: string | null;
-  cwd: string | null;
-  startedAt: string | null;
-  isSubagent: boolean;
-}
-
-/** The metadata accumulated while a transcript is scanned. */
-interface ParseState {
-  summary: string;
-  messageCount: number;
-  textParts: string[];
-  windows: { head: string[]; tail: string[] };
-  slug: string | null;
-  customTitle: string | null;
-  aiTitle: string | null;
-  firstTimestamp: string | null;
-  lastTimestamp: string | null;
-  /** What this reading found: those of before are kept (session-pull-requests.ts). */
-  pullRequests: Set<string>;
-}
+import type { ContentBlock, LaunchSignals, ParseState, Reading, TranscriptEntry } from './claude-transcript-types';
 
 const id = 'claude';
 const label = 'Claude';
@@ -107,8 +63,8 @@ function available(): boolean {
 function listFolders(): string[] {
   try {
     return readdirSync(sessionsRoot(), { withFileTypes: true })
-      .filter(d => d.isDirectory() && d.name !== '.git')
-      .map(d => d.name);
+      .filter((d) => d.isDirectory() && d.name !== '.git')
+      .map((d) => d.name);
   } catch {
     return [];
   }
@@ -128,8 +84,8 @@ function folderForProject(projectPath: string): string | null {
 function listTranscripts(dir: string): string[] {
   try {
     return readdirSync(dir)
-      .filter(f => f.endsWith('.jsonl'))
-      .map(f => join(dir, f));
+      .filter((f) => f.endsWith('.jsonl'))
+      .map((f) => join(dir, f));
   } catch {
     return [];
   }
@@ -157,13 +113,18 @@ function extractCwdFromJsonl(filePath: string): string | null {
   const readCwd = (line: string): false | undefined => {
     try {
       const entry = JSON.parse(line) as TranscriptEntry;
-      if (entry.cwd) { cwd = entry.cwd; return false; }
+      if (entry.cwd) {
+        cwd = entry.cwd;
+        return false;
+      }
     } catch {}
   };
   try {
     const { tail } = scanLines(filePath, 0, readCwd);
     if (!cwd && tail) readCwd(tail);
-  } catch { return null; }
+  } catch {
+    return null;
+  }
   return cwd;
 }
 
@@ -171,7 +132,7 @@ function extractCwdFromJsonl(filePath: string): string | null {
 function transcriptUnder(subDir: string, entry: Dirent): string | undefined {
   if (entry.isFile() && entry.name.endsWith('.jsonl')) return join(subDir, entry.name);
   if (!entry.isDirectory() || entry.name !== 'subagents') return undefined;
-  const agentFile = readdirSync(join(subDir, 'subagents')).find(f => f.endsWith('.jsonl'));
+  const agentFile = readdirSync(join(subDir, 'subagents')).find((f) => f.endsWith('.jsonl'));
   return agentFile ? join(subDir, 'subagents', agentFile) : undefined;
 }
 
@@ -239,7 +200,9 @@ function readLaunchSignals(filePath: string): LaunchSignals | null {
     } finally {
       closeSync(fd);
     }
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 
   let forkedFrom: string | null = null;
   let cwd: string | null = null;
@@ -247,7 +210,11 @@ function readLaunchSignals(filePath: string): LaunchSignals | null {
   for (const line of head.split('\n')) {
     if (!line) continue;
     let entry: TranscriptEntry;
-    try { entry = JSON.parse(line) as TranscriptEntry; } catch { continue; } // a truncated tail line
+    try {
+      entry = JSON.parse(line) as TranscriptEntry;
+    } catch {
+      continue;
+    } // a truncated tail line
     if (entry.type === 'file-history-snapshot') continue;
     if (!forkedFrom && entry.forkedFrom?.sessionId) forkedFrom = entry.forkedFrom.sessionId;
     if (!cwd && entry.cwd) cwd = entry.cwd;
@@ -286,7 +253,7 @@ function matchesLaunch(signals: LaunchSignals | null, { forkFrom, spawnedAt }: P
 
 // --- Transcript parsing ---
 
-const HEAD_BYTES = 4096;          // guard window for append-only transcripts
+const HEAD_BYTES = 4096; // guard window for append-only transcripts
 
 function hashHead(fd: number, stat: Stats): string {
   const n = Math.min(HEAD_BYTES, stat.size);
@@ -296,8 +263,13 @@ function hashHead(fd: number, stat: Stats): string {
   // Version the state: v2 cached capped text and included non-conversation records.
   // Rebuild those rows only when their transcript next changes.
   // Include file identity so an atomic replacement with the same prefix resets.
-  return 'v3:' + createHash('sha1') // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a short content fingerprint to tell versions apart, not a security use
-    .update(`${stat.dev}:${stat.ino}:`).update(buf).digest('hex');
+  return (
+    'v3:' +
+    createHash('sha1') // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- a short content fingerprint to tell versions apart, not a security use
+      .update(`${stat.dev}:${stat.ino}:`)
+      .update(buf)
+      .digest('hex')
+  );
 }
 
 /** Accumulator. Every field is either a first-occurrence or a running total,
@@ -313,14 +285,21 @@ function stateFrom(prev: SessionRow): ParseState {
     messageCount: prev.messageCount || 0,
     textParts: prev.textContent ? [prev.textContent] : [],
     windows: parseMessageWindows(prev),
-    slug: prev.slug || null, customTitle: prev.customTitle || null, aiTitle: prev.aiTitle || null,
-    firstTimestamp: prev.firstTimestamp || null, lastTimestamp: prev.lastTimestamp || null,
+    slug: prev.slug || null,
+    customTitle: prev.customTitle || null,
+    aiTitle: prev.aiTitle || null,
+    firstTimestamp: prev.firstTimestamp || null,
+    lastTimestamp: prev.lastTimestamp || null,
   };
 }
 
 function applyLine(line: string, st: ParseState): void {
   let entry: TranscriptEntry;
-  try { entry = JSON.parse(line) as TranscriptEntry; } catch { return; }
+  try {
+    entry = JSON.parse(line) as TranscriptEntry;
+  } catch {
+    return;
+  }
 
   if (entry.timestamp) {
     if (!st.firstTimestamp || entry.timestamp < st.firstTimestamp) st.firstTimestamp = entry.timestamp;
@@ -332,16 +311,21 @@ function applyLine(line: string, st: ParseState): void {
   if (entry.type === 'ai-title' && entry.aiTitle) st.aiTitle = entry.aiTitle;
   if (entry.type === 'pr-link' && entry.prUrl) st.pullRequests.add(entry.prUrl);
 
-  const isConversationMessage = entry.type === 'user' || entry.type === 'assistant' ||
-    (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'));
+  const isConversationMessage = entry.type === 'user' || entry.type === 'assistant' || (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'));
   if (isConversationMessage) st.messageCount++;
 
   const msg = entry.message;
-  const text = typeof msg === 'string' ? msg :
-    (typeof msg?.content === 'string' ? msg.content :
-    (Array.isArray(msg?.content) ? msg.content
-      .filter((block): block is ContentBlock => block?.type === 'text' && typeof block.text === 'string')
-      .map(block => block.text).join('\n') : ''));
+  const text =
+    typeof msg === 'string'
+      ? msg
+      : typeof msg?.content === 'string'
+        ? msg.content
+        : Array.isArray(msg?.content)
+          ? msg.content
+              .filter((block): block is ContentBlock => block?.type === 'text' && typeof block.text === 'string')
+              .map((block) => block.text)
+              .join('\n')
+          : '';
 
   if (!st.summary && (entry.type === 'user' || (entry.type === 'message' && entry.role === 'user'))) {
     // Skip local command messages (! prefix) — use the next real user message.
@@ -360,6 +344,52 @@ function applyLine(line: string, st: ParseState): void {
   }
 }
 
+/** Whether a cached row is of this transcript, with the head it has now. */
+function sameTranscript(prev: SessionRow, { sessionId, filePath, headHash }: Reading): boolean {
+  return prev.runtime === id && prev.sessionId === sessionId && prev.sessionFile === filePath && prev.headHash === headHash;
+}
+
+/** Whether the file has more after what the row was read up to, or nothing changed. */
+function readUpTo(prev: SessionRow, stat: Stats): boolean {
+  const bytes = Number(prev.indexedBytes);
+  // A row cached before the message windows existed is read once from the start.
+  // fileMtime is the ISO string here (SessionRow types it as a number).
+  return typeof prev.headTexts === 'string' && Number.isSafeInteger(prev.indexedBytes) && bytes > 0 && bytes <= stat.size && (bytes < stat.size || prev.fileMtime === stat.mtime.toISOString());
+}
+
+/** The cached row a read goes on from, or null to read the transcript from its start. */
+function resumable(prev: SessionRow | null, reading: Reading): SessionRow | null {
+  return prev && reading.headHash && sameTranscript(prev, reading) && readUpTo(prev, reading.stat) ? prev : null;
+}
+
+/** The session as it is cached, from what was accumulated. */
+function rowOf(st: ParseState, { sessionId, folder, projectPath, filePath, stat, headHash }: Reading, scanned: { indexedBytes: number; bytesRead: number }) {
+  const fileMtime = stat.mtime.toISOString();
+  return {
+    sessionId,
+    folder,
+    projectPath,
+    runtime: id,
+    sessionFile: filePath,
+    summary: st.summary,
+    firstPrompt: st.summary,
+    created: st.firstTimestamp || stat.birthtime.toISOString(),
+    modified: st.lastTimestamp || fileMtime,
+    fileMtime, // an ISO string, see readUpTo
+    messageCount: st.messageCount,
+    textContent: st.textParts.join('\n'),
+    ...messageWindowColumns(st.windows),
+    slug: st.slug,
+    customTitle: st.customTitle,
+    aiTitle: st.aiTitle,
+    pullRequests: [...st.pullRequests],
+    firstTimestamp: st.firstTimestamp,
+    lastTimestamp: st.lastTimestamp,
+    headHash,
+    ...scanned,
+  };
+}
+
 /**
  * Parse metadata in bounded chunks. A cached row lets append-only transcripts
  * resume at the previous newline instead of re-reading their entire history.
@@ -373,19 +403,10 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
   try {
     fd = openSync(filePath, 'r');
     const stat = fstatSync(fd);
-    const fileMtime = stat.mtime.toISOString();
-    const headHash = hashHead(fd, stat);
-    const canResume = !!prev && !!headHash
-      && prev.runtime === id && prev.sessionId === sessionId
-      && prev.sessionFile === filePath && prev.headHash === headHash
-      // A row cached before the message windows existed is read once from the start.
-      && typeof prev.headTexts === 'string'
-      && Number.isSafeInteger(prev.indexedBytes) && Number(prev.indexedBytes) > 0
-      && Number(prev.indexedBytes) <= stat.size
-      // fileMtime is the ISO string here (SessionRow types it as a number).
-      && (Number(prev.indexedBytes) < stat.size || prev.fileMtime === fileMtime);
-    const st = canResume ? stateFrom(prev) : emptyState();
-    const start = canResume ? Number(prev.indexedBytes) : 0;
+    const reading: Reading = { sessionId, filePath, folder, projectPath, stat, headHash: hashHead(fd, stat) };
+    const cached = resumable(prev, reading);
+    const st = cached ? stateFrom(cached) : emptyState();
+    const start = cached ? Number(cached.indexedBytes) : 0;
     // Hash and scan the same descriptor and only the size captured above.
     // Concurrent appends are left for the next pass; read errors return null
     // rather than saving partial metadata under a supposedly up-to-date mtime.
@@ -394,26 +415,17 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
     const after = fstatSync(fd);
     if (after.size < stat.size || (after.size === stat.size && after.mtimeMs !== stat.mtimeMs)) return null;
     if (!st.summary || st.messageCount < 1) return null;
-    return {
-      sessionId, folder, projectPath, runtime: id, sessionFile: filePath,
-      summary: st.summary, firstPrompt: st.summary,
-      created: st.firstTimestamp || stat.birthtime.toISOString(),
-      modified: st.lastTimestamp || fileMtime,
-      fileMtime, // an ISO string, see canResume
-      messageCount: st.messageCount, textContent: st.textParts.join('\n'),
-      ...messageWindowColumns(st.windows),
-      slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle, pullRequests: [...st.pullRequests],
-      firstTimestamp: st.firstTimestamp, lastTimestamp: st.lastTimestamp,
-      headHash,
-      // A complete JSON value without a newline is displayed but cannot be
-      // accumulated safely: re-read it next time instead of double-counting it.
-      indexedBytes: tail ? 0 : consumed,
-      bytesRead: read + Math.min(HEAD_BYTES, stat.size),
-    };
+    // A complete JSON value without a newline is displayed but cannot be
+    // accumulated safely: re-read it next time instead of double-counting it.
+    return rowOf(st, reading, { indexedBytes: tail ? 0 : consumed, bytesRead: read + Math.min(HEAD_BYTES, stat.size) });
   } catch {
     return null;
   } finally {
-    if (fd !== null) { try { closeSync(fd); } catch {} }
+    if (fd !== null) {
+      try {
+        closeSync(fd);
+      } catch {}
+    }
   }
 }
 
@@ -429,13 +441,31 @@ function toViewerEntries(entries: unknown[]): unknown[] {
 }
 
 const harness = {
-  id, label, binary, folderPrefix, groupsByProject,
-  available, sessionsRoot, listFolders, folderPath, folderForProject,
-  listTranscripts, sessionIdFromPath, transcriptPath,
+  id,
+  label,
+  binary,
+  folderPrefix,
+  groupsByProject,
+  available,
+  sessionsRoot,
+  listFolders,
+  folderPath,
+  folderForProject,
+  listTranscripts,
+  sessionIdFromPath,
+  transcriptPath,
   deriveProjectPath,
-  readSessionFile, toViewerEntries,
-  needsIdDetection, readLaunchSignals, matchesLaunch,
-  parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus,
+  readSessionFile,
+  toViewerEntries,
+  needsIdDetection,
+  readLaunchSignals,
+  matchesLaunch,
+  parseTitleState,
+  titleFromTerminal,
+  classifyNotification,
+  parseStatusReport,
+  statusId,
+  liveStatus,
   buildLaunchArgs,
 };
 

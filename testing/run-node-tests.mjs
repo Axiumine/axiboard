@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildClassic } from './build-classic.mjs';
 import { TEST_FLAGS } from './node-test-flags.mjs';
 import { TEST_ENV } from './test-locale.mjs';
+import { ownTmp } from './test-tmp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(root, 'package.json'));
@@ -35,7 +36,7 @@ const blankExports = `--require=${join(root, 'testing', 'blank-export-annotation
 const nodeOptions = [process.env.NODE_OPTIONS, importFlag, blankExports].filter(Boolean).join(' ');
 // tsx compiles with this tsconfig (renderer .tsx included, JSX automatic).
 const tsconfig = join(root, 'testing', 'tsconfig.node-tests.json');
-const env = { ...process.env, ...TEST_ENV, NODE_OPTIONS: nodeOptions, TSX_TSCONFIG_PATH: tsconfig, AXIBOARD_GUARD_FROM_SOURCE: '1' };
+const env = { ...process.env, ...TEST_ENV, NODE_OPTIONS: nodeOptions, TSX_TSCONFIG_PATH: tsconfig, AXIBOARD_GUARD_FROM_SOURCE: '1', TMPDIR: ownTmp() };
 
 // The classic copies of the shared modules some tests run (testing/build-classic.mjs).
 buildClassic();

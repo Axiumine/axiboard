@@ -61,19 +61,17 @@ function sessionOpener(deps: OpenerDeps) {
 /** The warning about a project's agent setup. */
 function watchAgentSetup(deps: AlertWiringDeps, notifications: NotificationCenterLike): void {
   const { store: db, ipcMain, addSink, log, settings, projects } = deps;
-  wireAgentSetup({
-    db, ipcMain, addSink, log, notifications, byId: projects.byId,
-    isOn: () => settings().warnAgentSetup !== false,
-    projectOf: sessionId => projectIn(deps, sessionId)?.id ?? null,
-  });
+  wireAgentSetup({ db, ipcMain, addSink, log, notifications, byId: projects.byId, isOn: () => settings().warnAgentSetup !== false, projectOf: (sessionId) => projectIn(deps, sessionId)?.id ?? null });
 }
 
 /** The notification centre hears every event, and its own window the changes. */
-const centreSink = (notifications: NotificationCenterLike, windows: AlertWiringDeps['windows']) => (channel: string, args: unknown[]): void => {
-  notifications.hear(channel, args);
-  const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
-  if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
-};
+const centreSink =
+  (notifications: NotificationCenterLike, windows: AlertWiringDeps['windows']) =>
+  (channel: string, args: unknown[]): void => {
+    notifications.hear(channel, args);
+    const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
+    if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+  };
 
 /** The questions the sessions wait on, listed in the centre; Answer opens only a session that runs. */
 function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store, emit }: AlertWiringDeps, about: (sessionId: string) => { session: string; project: string | null }, bringSession: (sessionId: string) => void): void {
@@ -91,40 +89,20 @@ function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store, em
 
 /** The sessions at work that have gone quiet: shown, and told of after a while. */
 function watchQuiet({ sessions, settings, store, getHarness, emit, addSink, log }: AlertWiringDeps, { quiet, stirred }: ReturnType<typeof createSessionAlerts>): void {
-  watchSessionQuiet(addSink, {
-    sessions: sessions.all, row: sessions.row, signsOf: createWorkSigns(store.database, getHarness), emit, log, alert: quiet, takeBack: stirred,
-    settings: () => ({ isOn: settings().quietSessions !== false, alertAfter: settings().notifyQuietMinutes }),
-  });
+  watchSessionQuiet(addSink, { sessions: sessions.all, row: sessions.row, signsOf: createWorkSigns(store.database, getHarness), emit, log, alert: quiet, takeBack: stirred, settings: () => ({ isOn: settings().quietSessions !== false, alertAfter: settings().notifyQuietMinutes }) });
 }
 
-function createAlertCentre(deps: AlertWiringDeps) {
-  const { app, emit, addSink, log, settings, windows, sessions } = deps;
-  const bringSession = sessionOpener(deps);
-  const titleOf = (sessionId: string) => titleIn(sessions, sessionId);
-  const isLooking = createLookingCheck({
-    powerMonitor: deps.powerMonitor, focusedWindow: windows.focused, mainWindow: windows.main, frontSessionId: sessions.front, sessionWindow: windows.ofSession,
-  });
-  const desktop = createDesktopNotifications({
-    Notification: deps.Notification, enabled: () => settings().desktopNotifications, log,
-    open: (sessionId) => { sessionAlerts.opened(sessionId); bringSession(sessionId); },
-  });
-  const sessionAlerts = createSessionAlerts({
-    emit, titleOf, isLooking, onPhone: sessions.onPhone, show: desktop.show, close: desktop.close,
-    wanted: kind => (kind === 'finished' ? settings().notifyFinished : settings().notifyAttention),
-    quotes: where => (where === 'computer' ? settings().agentTextComputer : settings().agentTextPhone),
-    lastSaid: createTurnText({ row: sessions.row, transcripts: deps.transcripts }),
-    cliTitleOf: sessionId => sessions.live(sessionId)?._cliTitle,
-    reword: alert => notifications.reword(alert),
-    record: alert => notifications.record(alert),
-    seen: sessionId => notifications.seen(sessionId),
-    unreadSessions: () => notifications.unreadSessions(),
-  });
-  const about = (sessionId: string) => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId)?.name ?? null });
-  const notifications = deps.createCenter({
-    emit, settings, show: desktop.show, close: desktop.close,
+/** The centre that keeps the notifications: it shows them on the desktop, and opens what they are of. */
+function createCentre(deps: AlertWiringDeps, { desktop, sessionAlerts, isLooking, about, bringSession }: CentreParts) {
+  const { emit, settings, windows, sessions } = deps;
+  return deps.createCenter({
+    emit,
+    settings,
+    show: desktop.show,
+    close: desktop.close,
     about,
-    isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
-    alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
+    isSeen: (sessionId) => isLooking(sessionId) || sessions.onPhone(sessionId),
+    alerts: { standing: () => sessionAlerts.snapshot().map((alert) => alert.sessionId), read: sessionAlerts.read },
     openSession: (sessionId) => {
       // For an app outside Axiboard there is only the main window, where its question is.
       if (!isClientId(sessionId) && !sessions.live(sessionId) && !sessions.row(sessionId)) return false;
@@ -132,8 +110,53 @@ function createAlertCentre(deps: AlertWiringDeps) {
       return true;
     },
     openList: windows.openNotifications,
-    openSetup: projectId => { tellMain(deps, 'open-agent-setup', projectId); },
+    openSetup: (projectId) => {
+      tellMain(deps, 'open-agent-setup', projectId);
+    },
   });
+}
+
+/** What the centre takes of the other parts. */
+interface CentreParts {
+  desktop: ReturnType<typeof createDesktopNotifications>;
+  sessionAlerts: ReturnType<typeof createSessionAlerts>;
+  isLooking: (sessionId: string) => boolean;
+  about: (sessionId: string) => { session: string; project: string | null };
+  bringSession: (sessionId: string) => void;
+}
+
+function createAlertCentre(deps: AlertWiringDeps) {
+  const { app, emit, addSink, log, settings, windows, sessions } = deps;
+  const bringSession = sessionOpener(deps);
+  const titleOf = (sessionId: string) => titleIn(sessions, sessionId);
+  const isLooking = createLookingCheck({ powerMonitor: deps.powerMonitor, focusedWindow: windows.focused, mainWindow: windows.main, frontSessionId: sessions.front, sessionWindow: windows.ofSession });
+  const desktop = createDesktopNotifications({
+    Notification: deps.Notification,
+    enabled: () => settings().desktopNotifications,
+    log,
+    open: (sessionId) => {
+      sessionAlerts.opened(sessionId);
+      bringSession(sessionId);
+    },
+  });
+  const sessionAlerts = createSessionAlerts({
+    emit,
+    titleOf,
+    isLooking,
+    onPhone: sessions.onPhone,
+    show: desktop.show,
+    close: desktop.close,
+    wanted: (kind) => (kind === 'finished' ? settings().notifyFinished : settings().notifyAttention),
+    quotes: (where) => (where === 'computer' ? settings().agentTextComputer : settings().agentTextPhone),
+    lastSaid: createTurnText({ row: sessions.row, transcripts: deps.transcripts }),
+    cliTitleOf: (sessionId) => sessions.live(sessionId)?._cliTitle,
+    reword: (alert) => notifications.reword(alert),
+    record: (alert) => notifications.record(alert),
+    seen: (sessionId) => notifications.seen(sessionId),
+    unreadSessions: () => notifications.unreadSessions(),
+  });
+  const about = (sessionId: string) => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId)?.name ?? null });
+  const notifications = createCentre(deps, { desktop, sessionAlerts, isLooking, about, bringSession });
 
   addSink(sessionAlerts.eventSink);
   addSink(centreSink(notifications, windows));
@@ -143,7 +166,9 @@ function createAlertCentre(deps: AlertWiringDeps) {
   wireOpenQuestions(deps, about, bringSession);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
-  setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();
+  setInterval(() => {
+    notifications.sweep();
+  }, SWEEP_MS).unref();
   // isLooking too: open_in_axiboard shows something only to who looks at the session that asks.
   return { sessionAlerts, notifications, isLooking };
 }

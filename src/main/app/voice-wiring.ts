@@ -91,28 +91,46 @@ export interface Voice {
 function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
   const speech = createSpeech({
-    dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
-    otherApps: otherAppsOf(process.platform, os.homedir()), coreMlProgram: coreMlProgram({ platform: process.platform, release: os.release(), resourcesPath: process.resourcesPath, exists: fs.existsSync }),
+    dataDir: db.DATA_DIR,
+    platform: process.platform,
+    arch: process.arch,
+    utilityProcess,
+    fetchImpl: (url, init) => net.fetch(url, init),
+    otherApps: otherAppsOf(process.platform, os.homedir()),
+    coreMlProgram: coreMlProgram({ platform: process.platform, release: os.release(), resourcesPath: process.resourcesPath, exists: fs.existsSync }),
     preparedModels: preparedModelsOf(os.homedir()),
     projectNames: () => db.listProjects().map(({ name }) => sayable(name)),
-    chosenEngine: () => choices().engine || null, language: () => choices().language || null, onChange: () => { listening.enginesChanged(); },
+    chosenEngine: () => choices().engine || null,
+    language: () => choices().language || null,
+    onChange: () => {
+      listening.enginesChanged();
+    },
   });
   const listening = createListening({ ...hearing, ipcMain, speech, log });
   return { speech, listening };
 }
 
 /** The plan stops first: a step that went on would show the model another picture. */
-const letGoAtLast = (plans: PlanProposals, model: LocalModel): LastRequest => lastRequest(() => {
-  plans.stop();
-  return model.forgetPictures();
-});
+const letGoAtLast = (plans: PlanProposals, model: LocalModel): LastRequest =>
+  lastRequest(() => {
+    plans.stop();
+    return model.forgetPictures();
+  });
 
-export function createVoice(deps: VoiceDeps): Voice {
-  const { sessionTools: { control: { shared }, host, changeView, delivery }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
+/** What the voice keeps of the app: the plans, what the user lets it do, what it changed and the sessions it reaches. */
+function stateOf({
+  sessionTools: {
+    control: { shared },
+    host,
+    changeView,
+  },
+  launcher,
+  listening,
+}: VoiceDeps) {
   const sources = { host, core: shared };
   const confirmations = () => host.app.confirmations();
   const { plans, followedBy } = createPlans();
-  const permissions = new Permissions(() => voiceChoices(deps.listening.getSettings()).permissions);
+  const permissions = new Permissions(() => voiceChoices(listening.getSettings()).permissions);
   const mayUndo = (): boolean => permissions.may('undo_change', { by: 'hand', hasOthersText: false });
   const changes = new VoiceChanges({ log: () => host.app.changes(), confirmations, mayUndo, view: changeView });
   const sessions = new VoiceSessions({ host, core: shared, launcher, changes, plans });
@@ -120,40 +138,146 @@ export function createVoice(deps: VoiceDeps): Voice {
     confirmations().clickOnly(VOICE_ID);
     plans.clickOnly();
   };
-  const commands = new AppCommands(deps);
-  const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames });
-  const atOnce = new AtOnce();
-  const { model, control, thinking } = createVoiceModel({
-    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, atOnce, permissions, log, env: deps.listening.env,
-    chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
-    inTheWay: id => inTheWay({ session: deps.listening.sessionOf, inTerminal: deps.listening.inTerminal }, id),
-  });
+  const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: (id) => host.liveState(id)?.exited === false, fileNames: listFileNames });
   const projectInFront = async () => (await placeInFront(sources)).projectId;
-  const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
-  const { getSettings, addSink, screen } = deps.listening;
-  const board = createVoiceBoard(plans, {
-    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, answers: () => thinking.answersForPlan(), heardBy: () => immediate.by, mayCarryOut: (content, heard) => permissions.mayCarryOut(content, heard), getSettings, addSink, log, record: (step, done) => { changes.onScreen(step, done); },
-    listProjects: () => host.projects.listProjects(), send: (channel, ...args) => { host.app.screen.send(channel, ...args); },
+  return { sources, host, shared, confirmations, plans, followedBy, permissions, changes, sessions, clickOnly, finder, atOnce: new AtOnce(), projectInFront };
+}
+
+type VoiceState = ReturnType<typeof stateOf>;
+
+/** The model on this computer, with the tools it is given. */
+function modelOf(deps: VoiceDeps, state: VoiceState, commands: AppCommands, putInSession: Listening['putInSession']) {
+  const {
+    ipcMain,
+    log,
+    listening,
+    sessionTools: { delivery },
+  } = deps;
+  const { sources, finder, sessions, plans, confirmations, clickOnly, atOnce, permissions } = state;
+  return createVoiceModel({
+    ipcMain,
+    sources,
+    finder,
+    sessions,
+    plans,
+    commands,
+    delivery,
+    confirmations,
+    clickOnly,
+    atOnce,
+    permissions,
+    log,
+    env: listening.env,
+    chosenModel: () => voiceChoices(listening.getSettings()).model,
+    putInSession,
+    inTheWay: (id) => inTheWay({ session: listening.sessionOf, inTerminal: listening.inTerminal }, id),
   });
-  followedBy(board);
-  registerVoiceBoard(ipcMain, plans, board, isPageInFront);
-  const byHand = (what: string): string => sayByHand(what, listening.shortcut(), deps.listening.platform === 'darwin');
+}
+
+type VoiceModel = ReturnType<typeof modelOf>;
+
+interface Answering {
+  commands: AppCommands;
+  thinking: VoiceModel['thinking'];
+}
+
+/** The plans, thought about and shown. */
+function voiceBoardOf({ reasoning, listening: { getSettings, addSink }, log }: VoiceDeps, state: VoiceState, { commands, thinking, model }: Answering & Pick<VoiceModel, 'model'>, heardBy: () => Immediate['by']) {
+  const { plans, sessions, shared, confirmations, projectInFront, permissions, changes, host } = state;
+  return createVoiceBoard(plans, {
+    reasoning,
+    sessions,
+    model,
+    commands,
+    live: shared.live,
+    confirmations,
+    projectInFront,
+    answers: () => thinking.answersForPlan(),
+    heardBy,
+    mayCarryOut: (content, heard) => permissions.mayCarryOut(content, heard),
+    getSettings,
+    addSink,
+    log,
+    record: (step, done) => {
+      changes.onScreen(step, done);
+    },
+    listProjects: () => host.projects.listProjects(),
+    send: (channel, ...args) => {
+      host.app.screen.send(channel, ...args);
+    },
+  });
+}
+
+interface Answerers extends Answering {
+  board: VoiceBoardOfApp;
+  isPageInFront: (page: WebContents) => boolean;
+  shortcut: () => ReturnType<Listening['shortcut']>;
+}
+
+/** What answers a phrase, spoken or typed, and the small window it answers in. */
+function answeringOf(deps: VoiceDeps, state: VoiceState, { board, commands, thinking, isPageInFront, shortcut }: Answerers) {
+  const {
+    listening: { screen, addSink, platform },
+    log,
+    ipcMain,
+  } = deps;
+  const { confirmations, plans, changes, finder, sessions, projectInFront, atOnce, permissions, host } = state;
+  const byHand = (what: string): string => sayByHand(what, shortcut(), platform === 'darwin');
   const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), ...board });
-  const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand, atOnce, permissions,
-    changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
-    showWhatWaits: () => { window.show(); },
+  const immediate: Immediate = new Immediate({
+    spoken,
+    commands,
+    sessions,
+    confirmations,
+    log,
+    finder,
+    thinking,
+    projectInFront,
+    byHand,
+    atOnce,
+    permissions,
+    changed: (turns) => {
+      host.app.screen.send('voice-turns-changed', turns);
+    },
+    showWhatWaits: () => {
+      window.show();
+    },
   });
   const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen, addSink, confirmations, immediate: () => immediate, board: board.board });
-  registerVoice(ipcMain, immediate, { isPageInFront, openWindow: () => {
-    window.open();
-    void thinking.warm();
-  } });
-  const { speech, listening } = createHearing(deps);
-  // What is said goes the same way as what is typed.
-  listening.onCommand(({ text, startedAt, by }) => { void immediate.said(text, startedAt, by); });
+  registerVoice(ipcMain, immediate, {
+    isPageInFront,
+    openWindow: () => {
+      window.open();
+      void thinking.warm();
+    },
+  });
+  return { spoken, immediate };
+}
+
+/** What is heard goes where what is typed goes. */
+function hearOut(listening: Listening, immediate: Immediate, thinking: VoiceModel['thinking']): void {
+  listening.onCommand(({ text, startedAt, by }) => {
+    void immediate.said(text, startedAt, by);
+  });
   // While they speak, the model is read: never before they ask for something.
-  listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
-  offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: watcher => listening.onChange(watcher), addSink });
+  listening.onChange(({ state: { mode, isCalled } }) => {
+    if (mode === 'command' || isCalled) void thinking.warm();
+  });
+}
+
+export function createVoice(deps: VoiceDeps): Voice {
+  const { ipcMain, windowOf = electronWindowOf } = deps;
+  const state = stateOf(deps);
+  const { plans, sessions, changes, permissions } = state;
+  const commands = new AppCommands(deps);
+  const { model, control, thinking } = modelOf(deps, state, commands, (id, text) => listening.putInSession(id, text));
+  const board = voiceBoardOf(deps, state, { model, commands, thinking }, () => immediate.by);
+  state.followedBy(board);
+  const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
+  registerVoiceBoard(ipcMain, plans, board, isPageInFront);
+  const { spoken, immediate } = answeringOf(deps, state, { board, commands, thinking, isPageInFront, shortcut: () => listening.shortcut() });
+  const { speech, listening } = createHearing(deps);
+  hearOut(listening, immediate, thinking);
+  offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: (watcher) => listening.onChange(watcher), addSink: deps.listening.addSink });
   return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model) };
 }

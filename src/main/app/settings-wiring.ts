@@ -27,7 +27,7 @@ export interface SettingsPatcherWiring {
 }
 
 /** The one patch of the settings (settings-patch.ts): the panel and a paired phone save through it. */
-export function createPatcher(deps: SettingsPatcherWiring) {
+function createPatcher(deps: SettingsPatcherWiring) {
   const { getSetting, setSetting, dbModule, opencodeTools, guardRulesChanged, launchableHarnessIds, shellProfileIds, onHarnessesChanged, lspManager, webContents, emit, log } = deps;
   return createSettingsPatcher({
     getSetting, withTransaction: fn => dbModule.withImmediateTransaction(fn),

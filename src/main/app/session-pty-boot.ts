@@ -24,7 +24,7 @@ import type { Harness } from '../harnesses/types';
 import type { HcEngine } from '../hc-engine';
 import type { MainSession, SpawnPtyArgs } from '../main-types';
 
-export function bootPtyWiring(host: SessionPtyHost) {
+function bootPtyWiring(host: SessionPtyHost) {
   const { sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession, notifyRendererProjectsChanged, markBusy, markIdle } = host;
   const { progressBusyState, MAX_BUFFER_SIZE, terminalFanout, endSessionTools, closeMcpServer, detachMcpServer, activeSessions, knowledge, state } = host;
   // --- IPC: open-terminal ---
@@ -46,7 +46,7 @@ export function bootPtyWiring(host: SessionPtyHost) {
   return { wireSessionPty };
 }
 
-export function bootIdeBridge(host: SessionPtyHost) {
+function bootIdeBridge(host: SessionPtyHost) {
   const { getSetting, dbModule, log, activeSessions, initIdeBridge } = host;
   // ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──
   // A process of its own, which holds the sessions' IDE servers, so Claude stays
@@ -89,7 +89,7 @@ export function bootIdeBridge(host: SessionPtyHost) {
   return { startIdeBridge, isKeptRunning };
 }
 
-export function bootSessionSpawner({ pty, sessionBegan, state }: SessionPtyHost) {
+function bootSessionSpawner({ pty, sessionBegan, state }: SessionPtyHost) {
   // A session's PTY, in herdr-core or node-pty (app/open-terminal.ts). main.ts's
   // state is read when a session starts.
   const sessionPtySpawner = createSpawnSessionPty(() => ({ hcEngine: state.hcEngine, pty, began: sessionBegan }));
@@ -100,7 +100,7 @@ export function bootSessionSpawner({ pty, sessionBegan, state }: SessionPtyHost)
   return { spawnSessionPty };
 }
 
-export function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, recordedIds }: ReturnType<typeof bootHcAdopt>) {
+function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, recordedIds }: ReturnType<typeof bootHcAdopt>) {
   const { getSetting, log, cleanPtyEnv, sessionBegan, state, locateHc, createHcEngine, hcSessionName } = host;
 
   /**
@@ -148,7 +148,7 @@ export function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, reco
   return { startTerminalEngine };
 }
 
-export function bootHcAdopt(host: SessionPtyHost, wireSessionPty: ReturnType<typeof bootPtyWiring>['wireSessionPty']) {
+function bootHcAdopt(host: SessionPtyHost, wireSessionPty: ReturnType<typeof bootPtyWiring>['wireSessionPty']) {
   const { PROJECTS_DIR, DEFAULT_HARNESS, getHarness, getMeta, getCachedSession, startTerminalActivitySweep, activeSessions, opencodeTools, knowledge, log, adoptMcpServer, accountWatch, emit, state, claimSessionId } = host;
   // The sessions herdr-core kept running (app/hc-adopt.ts): each is rebuilt from
   // its labels and attached again, and Claude's ids are claimed as soon as they

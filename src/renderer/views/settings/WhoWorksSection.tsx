@@ -17,13 +17,16 @@ import { isOff, problemsOf, useCliChoices, useWorkSettings, type ListedHarness, 
 /** What an empty name shows: an example where there is no list to pick from. */
 const EXAMPLES: Readonly<Record<string, string>> = { local: 'qwen3.5:4b-q4_K_M', opencode: 'provider/model' };
 
-interface NamePartProps { label: string; value: string; example: string; names: readonly string[]; save: (value: string) => void }
+/** The choice that turns the list into a field to write a name in. No name of a model has a space. */
+const OTHER = 'another name';
 
-/** A name that can be picked from a list or written: saved when the field is left, or with Enter. */
-function NamePart({ label, value, example, names, save }: Readonly<NamePartProps>): React.ReactElement {
-  const listId = React.useId();
+interface WrittenNameProps { label: string; value: string; example: string; isAsked: boolean; save: (value: string) => void; done: () => void }
+
+/** A name that is written: saved when the field is left, or with Enter. `isAsked` when it took the place of a list. */
+function WrittenName({ label, value, example, isAsked, save, done }: Readonly<WrittenNameProps>): React.ReactElement {
   const [typed, setTyped] = React.useState<string | null>(null);
   const end = (): void => {
+    done();
     if (typed === null) return;
     setTyped(null);
     if (typed.trim() !== value) save(typed.trim());
@@ -31,9 +34,33 @@ function NamePart({ label, value, example, names, save }: Readonly<NamePartProps
   return (
     <label className="sv-work-part">
       <span>{label}</span>
-      <input type="text" className="settings-input" placeholder={example} spellCheck={false} autoComplete="off" list={listId} value={typed ?? value}
+      <input type="text" className="settings-input" placeholder={example} spellCheck={false} autoComplete="off" value={typed ?? value}
+        autoFocus={isAsked} onFocus={(event) => { event.target.select(); }}
         onChange={(event) => { setTyped(event.target.value); }} onBlur={end} onKeyDown={(event) => { if (event.key === 'Enter') end(); }} />
-      <datalist id={listId}>{names.map(name => <option key={name} value={name} />)}</datalist>
+    </label>
+  );
+}
+
+interface NamePartProps { label: string; value: string; example: string; names: readonly string[]; save: (value: string) => void }
+
+/**
+ * A name picked among all there are, or written. It is not a field with
+ * suggestions: that one shows only the names like the one already in it.
+ */
+function NamePart({ label, value, example, names, save }: Readonly<NamePartProps>): React.ReactElement {
+  const [isAsked, setAsked] = React.useState(false);
+  if (isAsked || !names.length) {
+    return <WrittenName label={label} value={value} example={example} isAsked={isAsked} save={save} done={() => { setAsked(false); }} />;
+  }
+  const listed = ['', ...names];
+  const pick = (next: string): void => { if (next === OTHER) setAsked(true); else save(next); };
+  return (
+    <label className="sv-work-part">
+      <span>{label}</span>
+      <select className="settings-select" value={value} onChange={(event) => { pick(event.target.value); }}>
+        {(listed.includes(value) ? listed : [...listed, value]).map(name => <option key={name} value={name}>{name || 'Default'}</option>)}
+        <option value={OTHER}>Other…</option>
+      </select>
     </label>
   );
 }

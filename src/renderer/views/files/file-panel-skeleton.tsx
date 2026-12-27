@@ -236,7 +236,7 @@ function startPanelResize(e: MouseEvent): void {
 
   const onMouseMove = (move: MouseEvent): void => {
     // The panel is after the handle: it grows as the pointer goes left (ui/Splitter's math).
-    present(view.panel, 'file panel').style.width = `${dragSize(startWidth, startX, move.clientX, MIN_PANEL_WIDTH, 'end')}px`;
+    present(view.panel, 'file panel').style.width = `${dragSize({ size: startWidth, x: startX }, move.clientX, { min: MIN_PANEL_WIDTH })}px`;
   };
 
   // What stops listening to the pointer once it is released.

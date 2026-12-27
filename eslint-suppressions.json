@@ -5056,9 +5056,6 @@
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     }

@@ -10,8 +10,8 @@ interface Row { label?: string; sep?: boolean; disabled?: boolean; onClick?: () 
 const mocks = vi.hoisted(() => ({
   reload: vi.fn(() => Promise.resolve()),
   load: vi.fn(() => Promise.resolve()),
-  startMenu: vi.fn<(...args: [project: unknown, kind: string, text: string, prompt: string, anchor: Element]) => void>(),
-  editInline: vi.fn<(...args: [project: unknown, kind: string, entry: PlanItem, span: Element, afterSave: () => unknown]) => void>(),
+  startMenu: vi.fn<(...args: [project: unknown, item: { kind: string; itemText: string; prompt: string }, anchor: Element]) => void>(),
+  editInline: vi.fn<(...args: [ref: { project: unknown; kind: string; item: PlanItem }, span: Element, afterSave: () => unknown]) => void>(),
   menu: vi.fn<(rows: Row[]) => void>(),
   alert: vi.fn<(message: unknown) => void>(),
 }));
@@ -175,7 +175,7 @@ describe('a phase row', () => {
     const root = drawPhase(NOW);
     const start = pick(root, '.ws-phase-start');
     fireEvent.click(start);
-    expect(mocks.startMenu).toHaveBeenCalledWith(project, 'plan', 'Now', 'phase:Now', start);
+    expect(mocks.startMenu).toHaveBeenCalledWith(project, { kind: 'plan', itemText: 'Now', prompt: 'phase:Now' }, start);
     expect(pick(root, '.ws-phase').className).toBe('ws-phase next expanded');
   });
 });
@@ -261,7 +261,7 @@ describe('the "…" menu of a phase', () => {
     fireEvent.click(pick(root, '.ws-phase-more'));
     await press('Rename');
     expect(mocks.editInline).toHaveBeenCalledTimes(1);
-    const [seenProject, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
+    const [{ project: seenProject, kind, item: entry }, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([seenProject, kind, entry, span]).toEqual([project, 'plan', { id: 'now', line: 1, text: 'Now', done: false }, pick(root, '.ws-phase-title')]);
     await afterSave();
     expect(mocks.reload).toHaveBeenCalledTimes(1);
@@ -345,7 +345,7 @@ describe('the items of a phase', () => {
     const root = drawPhase(NOW);
     const start = pick(root, '.ws-item-start');
     fireEvent.click(start);
-    const [, kind, text, prompt, anchor] = must(mocks.startMenu.mock.calls[0]);
+    const [, { kind, itemText: text, prompt }, anchor] = must(mocks.startMenu.mock.calls[0]);
     expect([kind, text, anchor]).toEqual(['plan', 'go', start]);
     expect(prompt).toContain('Work on this item from phase "Now"');
     expect(root.querySelectorAll('.ws-item-start')).toHaveLength(1);
@@ -358,7 +358,7 @@ describe('the items of a phase', () => {
     expect(labels()).toEqual(['Edit', 'Move up', 'Move down', undefined, 'Delete']);
     expect([menuRow('Move up').disabled, menuRow('Move down').disabled]).toEqual([false, true]);
     await press('Edit');
-    const [, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
+    const [{ kind, item: entry }, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([kind, entry, span]).toEqual(['plan', DONE, pick(root, '.ws-phase-item .ws-todo-text', 1)]);
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
@@ -370,7 +370,7 @@ describe('the items of a phase', () => {
   test('a double-click on the text opens its field, and what it saves reads the plan', async () => {
     const root = drawPhase(NOW);
     fireEvent.doubleClick(pick(root, '.ws-phase-item .ws-todo-text'));
-    const afterSave = must(mocks.editInline.mock.calls[0])[4];
+    const afterSave = must(mocks.editInline.mock.calls[0])[2];
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });
@@ -406,7 +406,7 @@ describe('a todo row', () => {
     expect(pick(root, 'input').getAttribute('title')).toBe('Mark done');
     const start = pick(root, '.ws-item-start');
     fireEvent.click(start);
-    expect(mocks.startMenu).toHaveBeenCalledWith(project, 'todos', 'call', 'todo:call', start);
+    expect(mocks.startMenu).toHaveBeenCalledWith(project, { kind: 'todos', itemText: 'call', prompt: 'todo:call' }, start);
     const done = drawTodo(TODO2);
     expect([pick(done, 'input').getAttribute('title'), done.querySelector('.ws-item-start'), pick(done, '.ws-todo').className]).toEqual(['Mark open', null, 'ws-todo done']);
   });
@@ -427,12 +427,12 @@ describe('a todo row', () => {
     fireEvent.click(pick(root, '.ws-item-more'));
     expect(labels()).toEqual(['Edit', 'Move up', 'Move down', undefined, 'Delete']);
     await press('Edit');
-    const [, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
+    const [{ kind, item: entry }, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([kind, entry, span]).toEqual(['todos', TODO2, pick(root, '.ws-todo-text')]);
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
     fireEvent.doubleClick(pick(root, '.ws-todo-text'));
-    await must(mocks.editInline.mock.calls[1])[4]();
+    await must(mocks.editInline.mock.calls[1])[2]();
     expect(mocks.load).toHaveBeenCalledTimes(2);
     await press('Delete');
     expect(state.undo).toEqual({ id: 't2', text: 'write', tab: 'todos' });

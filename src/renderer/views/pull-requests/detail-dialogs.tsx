@@ -9,6 +9,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { MaybeText } from './commits-checks-helpers';
 
 export type PrOverlayHandle = { close(): void };
 
@@ -62,7 +63,7 @@ export function PrReviewBody({ mine = false, form }: { mine?: boolean; form?: Re
 
 // --- Delete comment ---
 
-export function PrDeleteBody({ author }: { author?: string | null }): ReactElement {
+export function PrDeleteBody({ author }: { author: MaybeText }): ReactElement {
   return <p className="gg-dialog-hint">{'The comment by '}<b>{author}</b>{' is deleted on GitHub. It cannot be brought back.'}</p>;
 }
 
@@ -70,18 +71,9 @@ export function PrDeleteBody({ author }: { author?: string | null }): ReactEleme
 
 export type BranchesResult = { ok?: boolean; error?: string; branches?: string[]; defaultBranch?: string; totalCount?: number };
 
-/**
- * Change base…: the repository's branches, searched as one types (`read`, 250 ms
- * after the last key), the current base and the head left out (`choices`).
- */
-export function PrChangeBaseBody({ pr, choices, read, onChoose }: {
-  pr: { title?: string; number: number; head?: string; base?: string };
-  choices(result: BranchesResult, pr: { head?: string; base?: string }): string[];
-  read(query: string | null): Promise<BranchesResult>;
-  onChoose(name: string | null): void;
-}): ReactElement {
+/** The branches found for what is typed: asked for when the dialog opens, then 250 ms after the last key. */
+function useBranchSearch(read: (query: string | null) => Promise<BranchesResult>): { result: BranchesResult | null; search: (value: string) => void } {
   const [result, setResult] = useState<BranchesResult | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
   const request = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const alive = useRef(true);
@@ -99,31 +91,59 @@ export function PrChangeBaseBody({ pr, choices, read, onChoose }: {
     return () => { alive.current = false; clearTimeout(timer.current); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  let list: ReactElement;
-  if (!result) list = <div className="pr-muted"><span className="git-loading-dot"></span>Reading branches…</div>;
-  else if (!result.ok) list = <div className="pr-muted is-error">{result.error || 'The branches could not be read.'}</div>;
-  else {
-    const names = choices(result, pr);
-    list = !names.length ? <div className="pr-muted">No other branch matches.</div> : (
-      <>
-        {names.map(name => (
-          <button
-            key={name}
-            type="button"
-            className={`pr-base-option${name === chosen ? ' on' : ''}`}
-            role="option"
-            aria-selected={name === chosen}
-            data-branch={name}
-            onClick={() => { setChosen(name); onChoose(name); }}
-          >
-            <span className="mono">{name}</span>
-            {name === result.defaultBranch ? <span className="pr-flag">default</span> : null}
-          </button>
-        ))}
-        {(result.totalCount ?? 0) > names.length + 2 ? <div className="pr-muted">Type to find the others.</div> : null}
-      </>
-    );
-  }
+  const search = (value: string): void => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => ask(value.trim() || null), 250);
+  };
+  return { result, search };
+}
+
+type BaseListProps = Readonly<{
+  result: BranchesResult | null;
+  pr: { head?: string; base?: string };
+  choices: (result: BranchesResult, pr: { head?: string; base?: string }) => string[];
+  onChoose: (name: string | null) => void;
+}>;
+
+/** The branches to choose from, or why there are none. */
+function BaseList({ result, pr, choices, onChoose }: BaseListProps): ReactElement {
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!result) return <div className="pr-muted"><span className="git-loading-dot"></span>Reading branches…</div>;
+  if (!result.ok) return <div className="pr-muted is-error">{result.error || 'The branches could not be read.'}</div>;
+  const names = choices(result, pr);
+  if (!names.length) return <div className="pr-muted">No other branch matches.</div>;
+  return (
+    <>
+      {names.map(name => (
+        <button
+          key={name}
+          type="button"
+          className={`pr-base-option${name === chosen ? ' on' : ''}`}
+          role="option"
+          aria-selected={name === chosen}
+          data-branch={name}
+          onClick={() => { setChosen(name); onChoose(name); }}
+        >
+          <span className="mono">{name}</span>
+          {name === result.defaultBranch ? <span className="pr-flag">default</span> : null}
+        </button>
+      ))}
+      {(result.totalCount ?? 0) > names.length + 2 ? <div className="pr-muted">Type to find the others.</div> : null}
+    </>
+  );
+}
+
+/**
+ * Change base…: the repository's branches, searched as one types (`read`, 250 ms
+ * after the last key), the current base and the head left out (`choices`).
+ */
+export function PrChangeBaseBody({ pr, choices, read, onChoose }: {
+  pr: { title?: string; number: number; head?: string; base?: string };
+  choices(result: BranchesResult, pr: { head?: string; base?: string }): string[];
+  read(query: string | null): Promise<BranchesResult>;
+  onChoose(name: string | null): void;
+}): ReactElement {
+  const { result, search } = useBranchSearch(read);
   return (
     <>
       <div className="pr-dialog-pr"><span className="pr-dialog-title">{pr.title}</span><span className="pr-number">{`#${pr.number}`}</span></div>
@@ -137,14 +157,10 @@ export function PrChangeBaseBody({ pr, choices, read, onChoose }: {
           placeholder="Find a branch"
           autoComplete="off"
           spellCheck={false}
-          onInput={(e) => {
-            const value = e.currentTarget.value;
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => ask(value.trim() || null), 250);
-          }}
+          onInput={(e) => search(e.currentTarget.value)}
         />
       </div>
-      <div className="pr-base-list" id="pr-base-list" role="listbox" aria-label="Branches">{list}</div>
+      <div className="pr-base-list" id="pr-base-list" role="listbox" aria-label="Branches"><BaseList result={result} pr={pr} choices={choices} onChoose={onChoose} /></div>
       <p className="gg-dialog-warning">Some commits from the old base branch may be removed from the timeline, and old review comments may become outdated.</p>
     </>
   );

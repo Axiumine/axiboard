@@ -210,9 +210,49 @@ export interface WtActions {
   repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null>;
 }
 
-export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): WtActions {
-  const env: WtActionsEnv = { ...defaultEnv, ...overrides };
+/** The read failed: say so on the notice line, or in place of the tab when nothing was read yet. */
+function showReadError({ project, state, body, text }: { project: WtActionProject; state: WtTabState; body: HTMLElement | null; text: string }, setNotice: WtActions['setNotice']): void {
+  if (!state.repositories) {
+    if (body) {
+      mountIsland(body, (
+        <div className="git-empty-state">
+          <div className="git-empty-title">Worktrees unavailable</div>
+          <div>{text}</div>
+        </div>
+      ), { sync: true });
+    }
+  } else setNotice(project, { kind: 'error', text });
+}
 
+/** Keep what main answered; a read that said it was reading takes its line back. */
+function keepRead(env: WtActionsEnv, state: WtTabState, result: ProjectWorktreesAnswer, notice: boolean): void {
+  state.repositories = result.repositories || [];
+  state.settings = result.settings || state.settings;
+  if (result.homeDir) env.setHomeDir(result.homeDir);
+  if (notice && state.notice?.kind === 'busy') state.notice = null;
+}
+
+interface Painting {
+  env: WtActionsEnv;
+  project: WtActionProject;
+  state: WtTabState;
+  body: HTMLElement;
+  /** The first read: there is no tab yet to repaint a part of. */
+  first: boolean;
+  notice: boolean;
+}
+
+/** Draw what was read: the whole tab the first time, else the list and the notice line. */
+function paintRead({ env, project, state, body, first, notice }: Painting, setNotice: WtActions['setNotice']): void {
+  if (first || !body.querySelector('#wt-list')) env.paintTab(project, state, body);
+  else {
+    env.paintList(project, state, body);
+    if (notice) setNotice(project, state.notice ?? null);
+  }
+}
+
+/** The notice line, and the read of the worktrees that draws the tab. */
+function noticeActions(env: WtActionsEnv): Pick<WtActions, 'setNotice' | 'reload'> {
   function setNotice(project: WtActionProject, notice: WtNotice | null): void {
     const state = env.tabState(project.id);
     state.notice = notice;
@@ -231,32 +271,19 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
     if (request !== state.request) return;
     const body = env.activeBody(project);
     if (!result.ok) {
-      const text = result.error || 'Could not read the worktrees.';
-      if (!state.repositories) {
-        if (body) {
-          mountIsland(body, (
-            <div className="git-empty-state">
-              <div className="git-empty-title">Worktrees unavailable</div>
-              <div>{text}</div>
-            </div>
-          ), { sync: true });
-        }
-      } else setNotice(project, { kind: 'error', text });
+      showReadError({ project, state, body, text: result.error || 'Could not read the worktrees.' }, setNotice);
       return;
     }
     const first = !state.repositories;
-    state.repositories = result.repositories || [];
-    state.settings = result.settings || state.settings;
-    if (result.homeDir) env.setHomeDir(result.homeDir);
-    if (notice && state.notice?.kind === 'busy') state.notice = null;
-    if (!body) return;
-    if (first || !body.querySelector('#wt-list')) env.paintTab(project, state, body);
-    else {
-      env.paintList(project, state, body);
-      if (notice) setNotice(project, state.notice ?? null);
-    }
+    keepRead(env, state, result, notice);
+    if (body) paintRead({ env, project, state, body, first, notice }, setNotice);
   }
 
+  return { setNotice, reload };
+}
+
+/** Sessions in a worktree, its folder and its path. */
+function launchActions(setNotice: WtActions['setNotice']): Pick<WtActions, 'launchTarget' | 'startSession' | 'openFolder' | 'copyPath'> {
   function launchTarget(project: WtActionProject, wt: Worktree): LaunchTarget {
     const target = pageDeps.launchTargetFor(project);
     return { ...target, projectPath: wt.path, trackId: null };
@@ -286,6 +313,11 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
     setNotice(project, { kind: 'ok', text: `Copied ${folderPath}` });
   }
 
+  return { launchTarget, startSession, openFolder, copyPath };
+}
+
+/** The other views of the Git tab, and a group of the list folded or unfolded. */
+function viewActions(env: WtActionsEnv): Pick<WtActions, 'openInGitTab' | 'openInGitGraph' | 'toggleGroup'> {
   /** Its Uncommitted Changes, open in the History (the Changes of the Git tab are that row's panel). */
   function openInGitTab(project: WtActionProject, folder: WtFolder | null | undefined): void {
     if (!folder) return;
@@ -326,6 +358,10 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
     void wtApi('setWorktreeSettings', project.id, { collapsedGroups: [...collapsed] });
   }
 
+  return { openInGitTab, openInGitGraph, toggleGroup };
+}
+
+function actionRunner({ setNotice, reload }: Pick<WtActions, 'setNotice' | 'reload'>): WtActions['run'] {
   /** Run an action, show what happened, refresh. */
   async function run(
     project: WtActionProject,
@@ -345,6 +381,11 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
     return result;
   }
 
+  return run;
+}
+
+/** What changes a worktree: attach, detach, unlock, repair. */
+function changeActions(env: WtActionsEnv, run: WtActions['run']): Pick<WtActions, 'attach' | 'detach' | 'unlock' | 'repair' | 'repairMoved'> {
   function attach(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null> {
     return run(project, `Attaching ${wtLabel(wt)}…`, () => wtApi('attachWorktreeToProject', project.id, wt.path), `Attached ${wtLabel(wt)} to the project`);
   }
@@ -380,8 +421,12 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
       result => (result.output ? `Reconnected ${folder}` : 'Nothing to repair'));
   }
 
-  return {
-    setNotice, reload, launchTarget, startSession, openFolder, copyPath, openInGitTab, openInGitGraph,
-    toggleGroup, run, attach, detach, unlock, repair, repairMoved,
-  };
+  return { attach, detach, unlock, repair, repairMoved };
+}
+
+export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): WtActions {
+  const env: WtActionsEnv = { ...defaultEnv, ...overrides };
+  const notices = noticeActions(env);
+  const run = actionRunner(notices);
+  return { ...notices, ...launchActions(notices.setNotice), ...viewActions(env), run, ...changeActions(env, run) };
 }

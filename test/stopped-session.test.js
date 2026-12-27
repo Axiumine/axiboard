@@ -403,7 +403,7 @@ test('rows, search results, notifications and the start go through selectSession
   // The buttons that say Resume still resume.
   assert.match(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), /label: 'Resume latest'[^\n]+openSession\(sessions\[0]\)/);
   // The closed card's Resume is views/overview/closed.ts since R18b.
-  for (const name of ['src/renderer/views/overview/closed.ts', 'tile-view.js']) assert.match(fs.readFileSync(srcPaths.file(name.includes('/') ? name : `public/${name}`), 'utf8'), /\.then\(\(\) => openSession(?:Now)?\(session\)\)/); // tile-view.ts calls it through its openSessionNow (R23: the page's openSession is replaced at run time)
+  for (const name of ['src/renderer/views/overview/closed.ts', 'src/renderer/views/tiles/tile-pane-life.ts']) assert.match(fs.readFileSync(srcPaths.file(name), 'utf8'), /\.then\(\(\) => (?:shell\.)?openSession\(session\)\)/); // the split panes call it through `shell` (R23: the page's openSession is replaced at run time)
 });
 
 test('a project window asks the main window to do it, which allows it', () => {

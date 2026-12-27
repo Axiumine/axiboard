@@ -205,6 +205,81 @@ export function improverMain(): ImproverFunctions | null {
   return mainImprover;
 }
 
+function canImprove(made: PromptImproverController, session: Session | null | undefined): boolean {
+  if (!session || session.type === 'terminal') return false;
+  if (!made.settings || !made.settings.enabled) return false;
+  return (improverModel().CLIS as readonly string[]).includes(session.runtime || 'claude');
+}
+
+/** Shows the buttons (the header's and each grid card's) where the improver is for the session. */
+function updateButtons(made: PromptImproverController, button: HTMLButtonElement | null): void {
+  if (button) {
+    const target = g().commandCatalogTarget();
+    button.style.display = target && canImprove(made, target.session) ? '' : 'none';
+  }
+  for (const btn of document.querySelectorAll<HTMLElement>('.grid-card-improve-btn')) {
+    const id = btn.dataset.sessionId || '';
+    const session = g().sessionMap.get(id) || (g().openSessions.get(id) || {}).session;
+    btn.style.display = canImprove(made, session) ? '' : 'none';
+  }
+}
+
+/** Opens the window on the prompt of the session in front. */
+function openImprover(made: PromptImproverController): void {
+  if (made.dialog) return;
+  const target = g().commandCatalogTarget();
+  if (!target || !canImprove(made, target.session)) return;
+  const cli = target.session.runtime || 'claude';
+  const read = readSessionPrompt(target.entry, cli);
+  const { title, folder } = sessionLabel(target.session);
+  made.show(made.newDialog({ sessionId: target.sessionId, cli, title, folder, read, original: read.text }, { entry: target.entry }));
+}
+
+/** Follows the settings, and applies what a window of its own asks; what unsubscribes. */
+function followMain(made: PromptImproverController, update: () => void): unknown[] {
+  const offs: unknown[] = [];
+  offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
+  offs.push(api()?.onPromptImproverApplyRequest?.((request) => {
+    let result: { ok: boolean; error?: string };
+    try { result = applyToSession(request || NO_REQUEST); } catch (err) { result = { ok: false, error: reasonOf(err) }; }
+    api().promptImproverApplied(request ? request.id : undefined, result);
+  }));
+  return offs;
+}
+
+/** Mod+Shift+P; what stops listening to it. */
+function registerImproveKey(made: PromptImproverController, open: () => void): () => void {
+  const onKey = (event: KeyboardEvent & { _promptImproverHandled?: boolean }) => {
+    if (!isShortcut('improve-prompt', event) || event._promptImproverHandled) return;
+    event.preventDefault();
+    event._promptImproverHandled = true;
+    if (made.dialog) made.close();
+    else open();
+  };
+  // Set up with the island at install, before the sidebar bridge: this window only, as before.
+  return registerKeys({ id: 'prompt-improver', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event as KeyboardEvent & { _promptImproverHandled?: boolean }) });
+}
+
+/** The button after Commands in the terminal header, hidden until the settings are read. */
+function improveButton(open: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.id = 'prompt-improver-btn';
+  button.type = 'button';
+  followKeys('improve-prompt', (keys) => { button.title = `Improve prompt${keys}`; });
+  button.setAttribute('aria-label', 'Improve prompt');
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.innerHTML = g().ICONS.sparkle(16);
+  button.style.display = 'none';
+  button.addEventListener('click', () => open());
+  return button;
+}
+
+function placeInHeader(controls: HTMLElement, button: HTMLButtonElement): void {
+  const commands = document.getElementById('command-catalog-btn');
+  const before = (commands && commands.nextSibling) || document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
+  controls.insertBefore(button, before || null);
+}
+
 /**
  * The improver in the main window, set up on the page: its controller, the
  * settings and apply-request subscriptions, Mod+Shift+P, and the functions
@@ -216,65 +291,16 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
   made = new PromptImproverController(mainHost(() => made));
   let button: HTMLButtonElement | null = null;
 
-  const canImprove = (session: Session | null | undefined) => {
-    if (!session || session.type === 'terminal') return false;
-    if (!made.settings || !made.settings.enabled) return false;
-    return (improverModel().CLIS as readonly string[]).includes(session.runtime || 'claude');
-  };
-  const update = () => {
-    if (button) {
-      const target = g().commandCatalogTarget();
-      button.style.display = target && canImprove(target.session) ? '' : 'none';
-    }
-    for (const btn of document.querySelectorAll<HTMLElement>('.grid-card-improve-btn')) {
-      const id = btn.dataset.sessionId || '';
-      const session = g().sessionMap.get(id) || (g().openSessions.get(id) || {}).session;
-      btn.style.display = canImprove(session) ? '' : 'none';
-    }
-  };
-  const open = () => {
-    if (made.dialog) return;
-    const target = g().commandCatalogTarget();
-    if (!target || !canImprove(target.session)) return;
-    const cli = target.session.runtime || 'claude';
-    const read = readSessionPrompt(target.entry, cli);
-    const { title, folder } = sessionLabel(target.session);
-    made.show(made.newDialog({ sessionId: target.sessionId, cli, title, folder, read, original: read.text }, { entry: target.entry }));
-  };
-
-  const offs: unknown[] = [];
-  offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
-  offs.push(api()?.onPromptImproverApplyRequest?.((request) => {
-    let result: { ok: boolean; error?: string };
-    try { result = applyToSession(request || NO_REQUEST); } catch (err) { result = { ok: false, error: reasonOf(err) }; }
-    api().promptImproverApplied(request ? request.id : undefined, result);
-  }));
-  const onKey = (event: KeyboardEvent & { _promptImproverHandled?: boolean }) => {
-    if (!isShortcut('improve-prompt', event) || event._promptImproverHandled) return;
-    event.preventDefault();
-    event._promptImproverHandled = true;
-    if (made.dialog) made.close();
-    else open();
-  };
-  // Set up with the island at install, before the sidebar bridge: this window only, as before.
-  const stopKey = registerKeys({ id: 'prompt-improver', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => onKey(event as KeyboardEvent & { _promptImproverHandled?: boolean }) });
+  const update = () => updateButtons(made, button);
+  const open = () => openImprover(made);
+  const offs = followMain(made, update);
+  const stopKey = registerImproveKey(made, open);
 
   const initPromptImprover = async () => {
     const controls = document.getElementById('terminal-header-controls');
     if (!controls || button) return;
-    button = document.createElement('button');
-    button.id = 'prompt-improver-btn';
-    button.type = 'button';
-    const opener = button;
-    followKeys('improve-prompt', (keys) => { opener.title = `Improve prompt${keys}`; });
-    button.setAttribute('aria-label', 'Improve prompt');
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML = g().ICONS.sparkle(16);
-    button.style.display = 'none';
-    button.addEventListener('click', () => open());
-    const commands = document.getElementById('command-catalog-btn');
-    const before = (commands && commands.nextSibling) || document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
-    controls.insertBefore(button, before || null);
+    button = improveButton(open);
+    placeInHeader(controls, button);
     try {
       const info = await api().getPromptImproverSettings();
       made.settings = (info && info.settings) || null;
@@ -287,7 +313,7 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
     initPromptImprover,
     updatePromptImproverButton: update,
     openPromptImprover: () => open(),
-    sessionCanImprove: canImprove,
+    sessionCanImprove: (session) => canImprove(made, session),
   };
   mainImprover = fns;
   return {

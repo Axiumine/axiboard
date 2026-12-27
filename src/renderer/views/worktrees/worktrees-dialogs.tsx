@@ -188,13 +188,19 @@ export function wtRemoveDialog(project: WtDialogProject, repo: WorktreeRepo, wt:
     if (result.branchDeleted) text += ` and the ${wtBranchWord(project.id)} ${result.branch}`;
     host.setNotice(project, { kind: 'ok', text });
     await host.reload(project);
-    if (result.unmerged) await wtForceDeleteBranchDialog(project, repo, result.branch || '', result.branchError, host);
+    if (result.unmerged) await wtForceDeleteBranchDialog(project, repo, { branch: result.branch || '', why: result.branchError }, host);
     else if (result.branchError) host.setNotice(project, { kind: 'error', text: `${text}, but the ${wtBranchWord(project.id)} stays: ${result.branchError}` });
     return result;
   });
 }
 
-export function wtForceDeleteBranchDialog(project: WtDialogProject, repo: WorktreeRepo, branch: string, why: string | undefined, host: WtDialogHost = defaultDialogHost): Promise<true | null> {
+/** A branch git would not delete, and what it said. */
+export interface WtUnmergedBranch {
+  branch: string;
+  why: string | undefined;
+}
+
+export function wtForceDeleteBranchDialog(project: WtDialogProject, repo: WorktreeRepo, { branch, why }: WtUnmergedBranch, host: WtDialogHost = defaultDialogHost): Promise<true | null> {
   return wtWithDialog(project, () => wtFormDialog<true>({
     title: `Delete ${branch} anyway?`,
     body: (

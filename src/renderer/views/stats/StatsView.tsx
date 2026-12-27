@@ -78,20 +78,86 @@ function AccountTabs({ accounts, shown, onShow }: { accounts: ClaudeAccount[]; s
 /** Loads the Stats; `keepTab` reads the account on show again, else the tab of the session in front opens. */
 export type LoadStats = (options?: { keepTab?: boolean }) => Promise<void>;
 
-/**
- * The body of the Stats view. `onReady` receives `load`, what loadStats() is
- * in the legacy view: it clears the body, shows the spinner, refreshes and draws.
- * With more than one Claude account there is a tab for each, and only the one
- * on show is read: every refresh starts a Claude process.
- */
-export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }): React.ReactElement | null {
+/** What one account's refresh gave: what could be read, and why the rest could not. */
+type Read = { stats: Stats | null | undefined; usage: Usage; statsError: string | undefined; codexUsage: Usage };
+
+const askCodex = (): Promise<Usage> => Promise.resolve(api().getCodexUsage?.()).then(codex => codex ?? {}, () => ({}));
+
+async function readAccount(args: [] | [string]): Promise<Read> {
+  let stats: Stats | null | undefined;
+  let usage: Usage;
+  let statsError: string | undefined;
+  const codexPromise = askCodex();
+
+  try {
+    const result = await api().refreshStats(...args);
+    stats = result?.stats;
+    statsError = result?.statsError;
+    usage = result?.usage || {};
+    cachedUsage = usage;
+  } catch {
+    stats = await api().getStats(...args).catch(() => null);
+    usage = cachedUsage || {};
+    statsError = 'Could not refresh stats.';
+  }
+
+  let codexUsage: Usage = {};
+  try { codexUsage = await codexPromise; } catch { /* as the legacy view */ }
+  if (codexUsage && keys(codexUsage).length) cachedCodexUsage = codexUsage;
+  void cachedCodexUsage;
+  return { stats, usage, statsError, codexUsage };
+}
+
+/** The rate-limit panels of what was read: one for each CLI that answered. */
+function panelsOf(account: string | null, usage: Usage, codexUsage: Usage): Panel[] {
+  const next: Panel[] = [];
+  if (keys(usage).length) {
+    next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => (account ? api().getUsage(account, true) : api().getUsage()), version: 0 });
+  }
+  if (codexUsage && (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited)) {
+    next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(), version: 0 });
+  }
+  return next;
+}
+
+/** What a load draws into. */
+type Screen = Readonly<{
+  turn: React.RefObject<number>; // the last load wins: a tab may change while one runs
+  shownRef: React.RefObject<string | null>;
+  setShown: (account: string | null) => void;
+  setView: (view: View) => void;
+  setPanels: (panels: Panel[]) => void;
+}>;
+
+async function loadInto({ turn, shownRef, setShown, setView, setPanels }: Screen, account: string | null): Promise<void> {
+  const mine = ++turn.current;
+  shownRef.current = account;
+  setShown(account);
+  const args: [] | [string] = account ? [account] : [];
+  setView({ kind: 'loading' });
+  setPanels([]);
+
+  const { stats, usage, statsError, codexUsage } = await readAccount(args);
+  if (mine !== turn.current) return;
+
+  if (!stats && !keys(usage).length && !keys(codexUsage).length) {
+    setView({ kind: 'empty', statsError });
+    return;
+  }
+
+  setPanels(panelsOf(account, usage, codexUsage));
+  setView({ kind: 'done', stats, statsError, dailyMap: stats ? dailyCounts(stats) : {} });
+}
+
+/** The tabs of the accounts, the one on show, and what is drawn for it. */
+function useStatsTabs() {
   const [view, setView] = React.useState<View>({ kind: 'idle' });
   const [panels, setPanels] = React.useState<Panel[]>([]);
   const [accounts, setAccounts] = React.useState<ClaudeAccount[]>([]);
   const [shown, setShown] = React.useState<string | null>(null);
   const shownRef = React.useRef<string | null>(null);
   const drawn = React.useRef(new Map<string, Drawn>());
-  const turn = React.useRef(0); // the last load wins: a tab may change while one runs
+  const turn = React.useRef(0);
 
   // A panel's refresh draws it again in place of the old one, just before the
   // notice: last among the panels.
@@ -99,52 +165,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
     setPanels(list => [...list.filter(p => p.runtime !== panel.runtime), { ...panel, usage, version: panel.version + 1 }]);
   }, []);
 
-  const loadAccount = React.useCallback(async (account: string | null) => {
-    const mine = ++turn.current;
-    shownRef.current = account;
-    setShown(account);
-    const args: [] | [string] = account ? [account] : [];
-    setView({ kind: 'loading' });
-    setPanels([]);
-
-    let stats: Stats | null | undefined;
-    let usage: Usage;
-    let statsError: string | undefined;
-    const codexPromise: Promise<Usage> = Promise.resolve(api().getCodexUsage?.()).then(codex => codex ?? {}, () => ({}));
-
-    try {
-      const result = await api().refreshStats(...args);
-      stats = result?.stats;
-      statsError = result?.statsError;
-      usage = result?.usage || {};
-      cachedUsage = usage;
-    } catch {
-      stats = await api().getStats(...args).catch(() => null);
-      usage = cachedUsage || {};
-      statsError = 'Could not refresh stats.';
-    }
-
-    let codexUsage: Usage = {};
-    try { codexUsage = await codexPromise; } catch { /* as the legacy view */ }
-    if (codexUsage && keys(codexUsage).length) cachedCodexUsage = codexUsage;
-    void cachedCodexUsage;
-    if (mine !== turn.current) return;
-
-    if (!stats && !keys(usage).length && !keys(codexUsage).length) {
-      setView({ kind: 'empty', statsError });
-      return;
-    }
-
-    const next: Panel[] = [];
-    if (keys(usage).length) {
-      next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => (account ? api().getUsage(account, true) : api().getUsage()), version: 0 });
-    }
-    if (codexUsage && (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited)) {
-      next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(), version: 0 });
-    }
-    setPanels(next);
-    setView({ kind: 'done', stats, statsError, dailyMap: stats ? dailyCounts(stats) : {} });
-  }, []);
+  const loadAccount = React.useCallback((account: string | null) => loadInto({ turn, shownRef, setShown, setView, setPanels }, account), []);
 
   const load = React.useCallback<LoadStats>(async ({ keepTab = false } = {}) => {
     const answer = await api().getClaudeAccounts?.().catch(() => null);
@@ -169,6 +190,25 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
     setPanels(before.panels);
   };
 
+  return { view, panels, accounts, shown, load, showAccount, replacePanel };
+}
+
+/** Why the refresh failed, when it did. */
+function refreshError(view: Readonly<Extract<View, { kind: 'empty' | 'done' }>>): React.ReactElement | null {
+  return view.statsError
+    ? <div className="stats-refresh-error" role="status">{`Stats refresh failed. ${view.statsError}${view.kind === 'done' && view.stats ? ' Showing cached data.' : ''}`}</div>
+    : null;
+}
+
+/**
+ * The body of the Stats view. `onReady` receives `load`, what loadStats() is
+ * in the legacy view: it clears the body, shows the spinner, refreshes and draws.
+ * With more than one Claude account there is a tab for each, and only the one
+ * on show is read: every refresh starts a Claude process.
+ */
+export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }): React.ReactElement | null {
+  const { view, panels, accounts, shown, load, showAccount, replacePanel } = useStatsTabs();
+
   // A layout effect: an island mounted with { sync: true } has `load` when the mount returns.
   React.useLayoutEffect(() => { onReady?.(load); }, [onReady, load]);
 
@@ -184,9 +224,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
       <>{tabs}<div className="stats-spinner"><div className="stats-spinner-icon"></div><span>{'Updating stats…'}</span></div></>
     );
   }
-  const error = view.statsError
-    ? <div className="stats-refresh-error" role="status">{`Stats refresh failed. ${view.statsError}${view.kind === 'done' && view.stats ? ' Showing cached data.' : ''}`}</div>
-    : null;
+  const error = refreshError(view);
   if (view.kind === 'empty') {
     return <>{tabs}{error || <div className="plans-empty">No stats data found. Run some sessions first.</div>}</>;
   }

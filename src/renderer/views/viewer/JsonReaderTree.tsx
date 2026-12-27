@@ -51,6 +51,16 @@ function Key({ field }: { field: NodeKey | null }): ReactElement | null {
   );
 }
 
+/** A value with nothing to open. */
+function LeafRow({ field, className, text }: Readonly<{ field: NodeKey | null; className: string; text: string | undefined }>): ReactElement {
+  return (
+    <div className="json-reader-row json-reader-leaf">
+      <Key field={field} />
+      <span className={className}>{text}</span>
+    </div>
+  );
+}
+
 interface NodeProps {
   node: JsonReaderNode;
   field: NodeKey | null;
@@ -75,22 +85,10 @@ function Node({ node, field, path, depth, open, firstRender, siblings }: NodePro
   const [built, setBuilt] = useState(isOpen);
 
   if (node.type !== 'object' && node.type !== 'array') {
-    return (
-      <div className="json-reader-row json-reader-leaf">
-        <Key field={field} />
-        <span className={`json-reader-value json-reader-${node.type}`}>{scalarText(node)}</span>
-      </div>
-    );
+    return <LeafRow field={field} className={`json-reader-value json-reader-${node.type}`} text={scalarText(node)} />;
   }
   const [brace, close] = node.type === 'object' ? ['{', '}'] : ['[', ']'];
-  if (!count) {
-    return (
-      <div className="json-reader-row json-reader-leaf">
-        <Key field={field} />
-        <span className="json-reader-brace">{brace + close}</span>
-      </div>
-    );
-  }
+  if (!count) return <LeafRow field={field} className="json-reader-brace" text={brace + close} />;
   const noun = node.type === 'object' ? (count === 1 ? 'key' : 'keys') : (count === 1 ? 'item' : 'items');
   return (
     <details

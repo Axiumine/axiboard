@@ -5,7 +5,7 @@
 // tree that opens one node at a time, since CBM gives the hops of a trace but not the links
 // between them, or as two lists.
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode, SubmitEvent, MouseEvent } from 'react';
+import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import { present } from '../../../common/present';
 import { KnIcon } from './components';
@@ -43,6 +43,32 @@ function NodeBar({ project, folder, d, byId, api }: { project: KnProject; folder
   );
 }
 
+interface TraceLinksProps {
+  edges: KnowledgeModel.TraceLayout['edges'];
+  byId: Map<string, TraceNode>;
+  offset: { x: number; y: number };
+  size: { width: number; height: number };
+}
+
+/** The links of the tree, drawn under its nodes. */
+function TraceLinks({ edges, byId, offset, size }: Readonly<TraceLinksProps>) {
+  return (
+    <svg className="kn-graph-svg" width={size.width} height={size.height} aria-hidden="true">
+      <defs><marker id="kn-arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="kn-arrowhead" /></marker></defs>
+      {edges.map((edge, i) => {
+        const a = present(byId.get(edge.from), 'node of the trace');
+        const b = present(byId.get(edge.to), 'node of the trace');
+        const x1 = a.x + offset.x + KN_NODE_W;
+        const y1 = a.y + offset.y + KN_NODE_H / 2;
+        const x2 = b.x + offset.x;
+        const y2 = b.y + offset.y + KN_NODE_H / 2;
+        const mx = (x1 + x2) / 2;
+        return <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} className="kn-edge" markerEnd="url(#kn-arrowhead)" key={i} />;
+      })}
+    </svg>
+  );
+}
+
 /** The graph: the layout of the tree as nodes over an SVG of its links (legacy knTraceGraphHtml, knWireGraph). */
 export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnProject; folder: string; d: TraceView; hostRef: KnowledgeViewProps['hostRef']; full: () => void }) {
   const painter = usePainter();
@@ -71,19 +97,7 @@ export function TraceGraph({ project, folder, d, hostRef, full }: { project: KnP
       <div className="ws-help">Click a node with + to open its next step; pick a node to read or trace it.</div>
       <div className="kn-graph-scroll">
         <div className="kn-graph" style={{ width: `${width}px`, height: `${height}px` }}>
-          <svg className="kn-graph-svg" width={width} height={height} aria-hidden="true">
-            <defs><marker id="kn-arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" className="kn-arrowhead" /></marker></defs>
-            {layout.edges.map((edge, i) => {
-              const a = present(byId.get(edge.from), 'node of the trace');
-              const b = present(byId.get(edge.to), 'node of the trace');
-              const x1 = a.x + ox + KN_NODE_W;
-              const y1 = a.y + pad + KN_NODE_H / 2;
-              const x2 = b.x + ox;
-              const y2 = b.y + pad + KN_NODE_H / 2;
-              const mx = (x1 + x2) / 2;
-              return <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} className="kn-edge" markerEnd="url(#kn-arrowhead)" key={i} />;
-            })}
-          </svg>
+          <TraceLinks edges={layout.edges} byId={byId} offset={{ x: ox, y: pad }} size={{ width, height }} />
           {layout.nodes.map(n => (
             <button type="button" key={n.id} className={`kn-node${n.side === 'root' ? ' kn-node--root' : ''}${d.selected === n.id ? ' selected' : ''}`} data-kn-node={n.id}
               style={painter.style({ left: `${n.x + ox}px`, top: `${n.y + pad}px`, width: `${KN_NODE_W}px`, height: `${KN_NODE_H}px`, ...riskStyle(n.risk) })}
@@ -118,24 +132,84 @@ function TraceList({ project, folder, d, list: l }: { project: KnProject; folder
 
 const DIRECTIONS: [string, string][] = [['both', 'Both ways'], ['inbound', 'Who calls it'], ['outbound', 'What it calls']];
 
-const TracePageView = memo(function TracePageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: () => void }) {
+/** What is followed from the function, as the form and the options hold it, into the data. */
+function readTraceOptions(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): void {
+  d.mode = knField<HTMLSelectElement>(hostRef, 'mode')?.value ?? d.mode;
+  d.direction = knField<HTMLSelectElement>(hostRef, 'direction')?.value ?? d.direction;
+  const depth = knField(hostRef, 'depth');
+  if (depth) d.depth = Number(depth.value) || 3;
+  d.tests = !!knField(hostRef, 'tests')?.checked;
+}
+
+/** The function typed (its label is forgotten when it is another one) and what to follow from it. */
+function readTraceForm(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): void {
+  const typed = knField(hostRef, 'name')?.value ?? '';
+  if (typed !== d.name) d.label = null;
+  d.name = typed;
+  readTraceOptions(hostRef, d);
+}
+
+interface TraceContentProps {
+  project: KnProject;
+  folder: string;
+  d: TraceView;
+  hostRef: KnowledgeViewProps['hostRef'];
+  full: () => void;
+  run: () => Promise<void>;
+}
+
+/** What stands under the options: an error, the wait, a choice between functions, or the trace. */
+function TraceContent({ project, folder, d, hostRef, full, run }: Readonly<TraceContentProps>) {
+  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
+  if (d.loading) return <div className="kn-loading">Tracing…</div>;
+  if (d.ambiguity) {
+    return (
+      <>
+        <div className="ws-help">{d.ambiguity.message}</div>
+        <div className="kn-results">
+          {d.ambiguity.suggestions.map((item, i) => <KnSymbolRow item={item} id={`a${i}`} key={i} onClick={() => { d.name = item.qn; d.label = item.name; void run(); }} />)}
+        </div>
+      </>
+    );
+  }
+  if (d.raw) return <><div className="ws-help">No calls in this mode. CBM answered:</div><pre className="kn-source">{JSON.stringify(d.raw, null, 2)}</pre></>;
+  if (d.show === 'graph' && d.tree) return <TraceGraph project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
+  if (d.show === 'list' && d.list) return <TraceList project={project} folder={folder} d={d} list={d.list} />;
+  return <div className="kn-empty">Trace a function: who calls it, what it calls, and how risky a change to each one is. Open one from Search with Trace, or type its name.</div>;
+}
+
+interface TraceOptionsProps {
+  d: TraceView;
+  /** The steps and the tests as the page was written. */
+  init: { depth: number; tests: boolean };
+  onShow: (show: string) => () => void;
+  onImport: () => void;
+}
+
+/** The row under the form: graph or list, how far, with the tests or not, the import of runtime traces, the legend. */
+function TraceOptions({ d, init, onShow, onImport }: Readonly<TraceOptionsProps>) {
   const painter = usePainter();
+  return (
+    <div className="kn-search-options">
+      <div className="kn-seg" role="tablist" aria-label="Show as">
+        <button type="button" className={`kn-seg-btn${d.show === 'graph' ? ' active' : ''}`} data-kn-show="graph" onClick={onShow('graph')}>Graph</button>
+        <button type="button" className={`kn-seg-btn${d.show === 'list' ? ' active' : ''}`} data-kn-show="list" onClick={onShow('list')}>List</button>
+      </div>
+      {d.show === 'list' ? <label className="ws-check">Steps <input type="number" className="ws-input kn-num" min={1} max={10} data-kn-field="depth" defaultValue={init.depth} /></label> : null}
+      <label className="ws-check"><input type="checkbox" data-kn-field="tests" defaultChecked={init.tests} />Include tests</label>
+      <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="import-traces" title="Record call paths seen while the program ran (JSON: [{ path: [caller, …, callee], count }] or [{ caller, callee }]), so the Lens can mark the hops that ran" onClick={onImport}><KnIcon name="plus" size={11} /><span>Import runtime traces…</span></button>
+      <span className="kn-legend">{KnowledgeModel.RISKS.map(r => <span className="kn-risk" style={painter.style(riskStyle(r))} key={r}>{r.toLowerCase()}</span>)}</span>
+    </div>
+  );
+}
+
+const TracePageView = memo(function TracePageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: () => void }) {
   const d = knTraceState(s, folder);
   // What the form was written from: the markup of one draw does not follow the data after it.
   const [init] = useState(() => ({ name: d.name, mode: d.mode, direction: d.direction, depth: Number(d.depth) || 3, tests: d.tests }));
 
-  const read = (): void => {
-    const typed = knField(hostRef, 'name')?.value ?? '';
-    if (typed !== d.name) d.label = null;
-    d.name = typed;
-    d.mode = knField<HTMLSelectElement>(hostRef, 'mode')?.value ?? d.mode;
-    d.direction = knField<HTMLSelectElement>(hostRef, 'direction')?.value ?? d.direction;
-    const depth = knField(hostRef, 'depth');
-    if (depth) d.depth = Number(depth.value) || 3;
-    d.tests = !!knField(hostRef, 'tests')?.checked;
-  };
   const run = async (): Promise<void> => {
-    read();
+    readTraceForm(hostRef, d);
     const pending = knRunTrace(project, folder, d);
     full();
     await pending;
@@ -159,23 +233,6 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
     if (d.autorun) { d.autorun = false; void run(); }
   });
 
-  let content: ReactNode;
-  if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
-  else if (d.loading) content = <div className="kn-loading">Tracing…</div>;
-  else if (d.ambiguity) {
-    content = (
-      <>
-        <div className="ws-help">{d.ambiguity.message}</div>
-        <div className="kn-results">
-          {d.ambiguity.suggestions.map((item, i) => <KnSymbolRow item={item} id={`a${i}`} key={i} onClick={() => { d.name = item.qn; d.label = item.name; void run(); }} />)}
-        </div>
-      </>
-    );
-  } else if (d.raw) content = <><div className="ws-help">No calls in this mode. CBM answered:</div><pre className="kn-source">{JSON.stringify(d.raw, null, 2)}</pre></>;
-  else if (d.show === 'graph' && d.tree) content = <TraceGraph project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
-  else if (d.show === 'list' && d.list) content = <TraceList project={project} folder={folder} d={d} list={d.list} />;
-  else content = <div className="kn-empty">Trace a function: who calls it, what it calls, and how risky a change to each one is. Open one from Search with Trace, or type its name.</div>;
-
   return (
     <div className="kn-page">
       <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
@@ -184,18 +241,9 @@ const TracePageView = memo(function TracePageView({ project, folder, state: s, h
         <select className="ws-select" data-kn-field="direction" aria-label="Direction">{DIRECTIONS.map(([v, l]) => <KnOpt key={v} value={v} label={l} selected={v === init.direction} />)}</select>
         <button type="submit" className="ws-btn ws-btn--primary"><KnIcon name="branch" size={12} /><span>Trace</span></button>
       </form>
-      <div className="kn-search-options">
-        <div className="kn-seg" role="tablist" aria-label="Show as">
-          <button type="button" className={`kn-seg-btn${d.show === 'graph' ? ' active' : ''}`} data-kn-show="graph" onClick={pickShow('graph')}>Graph</button>
-          <button type="button" className={`kn-seg-btn${d.show === 'list' ? ' active' : ''}`} data-kn-show="list" onClick={pickShow('list')}>List</button>
-        </div>
-        {d.show === 'list' ? <label className="ws-check">Steps <input type="number" className="ws-input kn-num" min={1} max={10} data-kn-field="depth" defaultValue={init.depth} /></label> : null}
-        <label className="ws-check"><input type="checkbox" data-kn-field="tests" defaultChecked={init.tests} />Include tests</label>
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="import-traces" title="Record call paths seen while the program ran (JSON: [{ path: [caller, …, callee], count }] or [{ caller, callee }]), so the Lens can mark the hops that ran" onClick={() => { void onImport(); }}><KnIcon name="plus" size={11} /><span>Import runtime traces…</span></button>
-        <span className="kn-legend">{KnowledgeModel.RISKS.map(r => <span className="kn-risk" style={painter.style(riskStyle(r))} key={r}>{r.toLowerCase()}</span>)}</span>
-      </div>
+      <TraceOptions d={d} init={init} onShow={pickShow} onImport={() => { void onImport(); }} />
       {d.notice ? <div className="ws-help kn-trace-notice">{d.notice}</div> : null}
-      <div className="kn-trace-body">{content}</div>
+      <div className="kn-trace-body"><TraceContent project={project} folder={folder} d={d} hostRef={hostRef} full={full} run={run} /></div>
     </div>
   );
 });

@@ -14,42 +14,18 @@ import type { RemoteDevice, RemotePairingAnswer, RemoteStatus } from '../../../c
 import { present } from '../../../common/present';
 import { mountIsland } from '../../app/mount';
 import { OverlayPortal, confirmOnTarget } from '../../ui/overlay-target';
-import { formatDate } from '../../ui/utils';
 import { activeElementInPage, byIdInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import { DialogBody, clock } from './RemoteDialogBody';
 
 export type Status = RemoteStatus;
 type Pairing = Omit<RemotePairingAnswer, 'error'> & { knownIds: Set<string> };
 
 const api = () => window.api;
 
-type Field = { key: string; label: string; secret?: boolean; hint?: string; placeholder?: string };
-const TUNNELS: Record<string, { label: string; setup: Field[]; remove: Field[] }> = {
-  cloudflare: {
-    label: 'Cloudflare',
-    setup: [
-      { key: 'apiToken', label: 'API token', secret: true, hint: 'It needs Cloudflare Tunnel › Edit and DNS › Edit. It is used now and not kept.' },
-      { key: 'domain', label: 'Domain', placeholder: 'example.com' },
-      { key: 'name', label: 'Name', placeholder: 'axiboard', hint: 'The address becomes name.domain.' },
-    ],
-    remove: [
-      { key: 'apiToken', label: 'API token', secret: true, hint: 'To delete the tunnel and its DNS record on Cloudflare too. Leave it empty to only stop using it here.' },
-    ],
-  },
-  ngrok: {
-    label: 'ngrok',
-    setup: [
-      { key: 'authtoken', label: 'Authtoken', secret: true, hint: 'From dashboard.ngrok.com, Your Authtoken. It is kept in the keychain.' },
-      { key: 'domain', label: 'Domain (optional)', placeholder: 'empty: your free ngrok domain' },
-    ],
-    remove: [],
-  },
-};
-
 const devicesText = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 type TunnelForm = { provider: string; action: 'setup' | 'remove'; values: Record<string, string> };
-type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
+export type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
 
 /** The access state, the header button and dot, and the open dialog, as remote-access.js keeps them. */
 export class RemoteAccessController {
@@ -302,106 +278,6 @@ export class RemoteAccessController {
     if (t.running) return { text: 'Connecting…', cls: '' };
     return { text: this.status.enabled ? 'Not running' : 'Runs while access is on', cls: '' };
   }
-}
-
-const REVOKE_ICON = <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>;
-
-function DialogBody({ c, d }: { c: RemoteAccessController; d: DialogSnap }) {
-  const on = c.isOn();
-  const failed = c.failed();
-  const status = c.status;
-  const pairing = d.pairing;
-  return (
-    <>
-      <div className="remote-dialog-head">
-        <h3>Mobile app access</h3>
-        <button type="button" role="switch" aria-checked={status.enabled} aria-label="Mobile app access" className={`remote-dialog-switch ${on ? 'on' : ''} ${failed ? 'error' : ''}`} onClick={() => { d.message = ''; present(c.dialog, 'open dialog').message = ''; void c.setEnabled(!status.enabled); }}><span className="remote-switch-track"><span className="remote-switch-knob"></span></span></button>
-      </div>
-      <div className={`remote-state ${on ? 'on' : ''}`}>{c.describe()}</div>
-      <div className="add-project-hint">While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet below) can see and drive Axiboard. Everything it sends is encrypted end to end.</div>
-      <div className="remote-section-head">
-        <div className="remote-section-title">Paired devices</div>
-        {pairing ? null : <button type="button" className="add-project-browse-btn remote-pair-btn" onClick={() => { void c.startPairing(); }}>Add a device</button>}
-      </div>
-      {pairing ? (
-        <>
-          <div className="remote-qr" dangerouslySetInnerHTML={{ __html: pairing.qrSvg }}></div>
-          <div className="add-project-hint">Scan it with the Axiboard app on your phone or tablet. The code works once and expires in <span className="remote-pair-expiry">{clock(Math.max(0, Math.ceil((pairing.expiresAt - Date.now()) / 1000)))}</span>.</div>
-          {pairing.link ? (
-            <div className="remote-pair-link">
-              <div className="add-project-hint">{pairing.linkCopied
-                ? 'Link copied. Paste it in Axiboard Remote on the other computer, or open it there. Keep this window open until it is paired: closing it cancels the link.'
-                : 'On another computer, pair with a link instead: it lasts ten minutes, and whoever has it can pair until then.'}</div>
-              <button type="button" className="add-project-browse-btn remote-copy-link-btn" onClick={() => { void c.copyLink(); }}>{pairing.linkCopied ? 'Copy again' : 'Copy link'}</button>
-            </div>
-          ) : null}
-          <div className="add-project-hint">{`This computer: ${pairing.addresses.join(', ')}, port ${pairing.port}`}</div>
-          {Object.keys(pairing.routes || {}).length ? <div className="add-project-hint">{`From the Internet: ${Object.values(present(pairing.routes, 'routes')).map(url => url.replace(/^wss:\/\//, '')).join(', ')}`}</div> : null}
-        </>
-      ) : null}
-      {d.message ? <div className="remote-message">{d.message}</div> : null}
-      {d.devices.length ? d.devices.map(device => {
-        const connected = status.clients.some(x => x.id === device.id);
-        const seen = device.lastSeenAt ? `last seen ${formatDate(new Date(device.lastSeenAt))}` : 'never connected';
-        return (
-          <div key={device.id} className="remote-device" data-id={device.id}>
-            <div className="remote-device-text">
-              <div className="remote-device-name">{device.name}{connected ? <span className="remote-device-live">connected</span> : null}</div>
-              <div className="remote-device-meta">{`paired ${formatDate(new Date(device.pairedAt))}, ${connected ? 'now' : seen}`}</div>
-            </div>
-            <button type="button" className="remote-revoke-btn" title={`Remove ${device.name}`} aria-label={`Remove ${device.name}`} onClick={() => { void c.revoke(device.id); }}>{REVOKE_ICON}</button>
-          </div>
-        );
-      }) : <div className="add-project-hint">No devices paired yet.</div>}
-      <div className="remote-section-title">Access from the Internet</div>
-      <div className="add-project-hint">Away from this network, a phone reaches this computer through Cloudflare or ngrok, and can pair through them too. Only paired phones with this computer's access key get in, and what they send stays encrypted end to end.</div>
-      {Object.entries(TUNNELS).map(([provider, tunnel]) => {
-        const t = status.tunnels?.[provider] || {};
-        const state = c.tunnelState(provider);
-        const form = d.tunnelForm?.provider === provider ? d.tunnelForm : null;
-        return (
-          <React.Fragment key={provider}>
-            <div className="remote-tunnel" data-provider={provider}>
-              <div className="remote-device-text">
-                <div className="remote-device-name">{tunnel.label}</div>
-                <div className={`remote-device-meta remote-tunnel-state ${state.cls}`}>{state.text}</div>
-              </div>
-              {form ? null : (
-                <div className="remote-tunnel-buttons">
-                  <button type="button" className="add-project-browse-btn remote-tunnel-open" data-action="setup" onClick={() => c.openTunnel(provider, 'setup')}>{t.configured ? 'Change…' : 'Set up…'}</button>
-                  {t.configured ? <button type="button" className="add-project-browse-btn remote-tunnel-open" data-action="remove" onClick={() => c.openTunnel(provider, 'remove')}>Remove…</button> : null}
-                </div>
-              )}
-            </div>
-            {form ? (
-              <div className="remote-tunnel-form">
-                {tunnel[form.action].map(f => (
-                  <React.Fragment key={f.key}>
-                    <label className="remote-field"><span>{f.label}</span>
-                      <input data-key={f.key} type={f.secret ? 'password' : 'text'} placeholder={f.placeholder || ''} autoComplete="off" spellCheck={false} defaultValue={form.values[f.key] || ''} onKeyDown={(e) => { if (e.key === 'Enter') void c.submitTunnel(); }} /></label>
-                    {f.hint ? <div className="add-project-hint">{f.hint}</div> : null}
-                  </React.Fragment>
-                ))}
-                {d.tunnelMessage ? <div className="remote-message remote-tunnel-error">{d.tunnelMessage}</div> : null}
-                <div className="remote-tunnel-actions">
-                  <button type="button" className="add-project-browse-btn remote-tunnel-cancel" onClick={() => c.cancelTunnel()}>Cancel</button>
-                  <button type="button" className="add-project-browse-btn remote-tunnel-submit" disabled={d.tunnelBusy} onClick={() => { void c.submitTunnel(); }}>{d.tunnelBusy ? 'Working…' : form.action === 'remove' ? 'Remove' : 'Set up'}</button>
-                </div>
-              </div>
-            ) : null}
-          </React.Fragment>
-        );
-      })}
-      <div className="remote-section-title">Port</div>
-      <div className="folder-input-row">
-        <input type="number" className="remote-port-input" min="1024" max="65535" defaultValue={String(status.port || '')} />
-        <button type="button" className="add-project-browse-btn remote-port-btn" onClick={() => { void c.savePort(); }}>Save</button>
-      </div>
-      <div className="add-project-actions">
-        <button type="button" className="add-project-cancel-btn" onClick={() => c.close()}>Close</button>
-      </div>
-    </>
-  );
 }
 
 /** The dialog, while it is open, drawn anew at each paint. */

@@ -15,7 +15,7 @@
 import { mountIsland } from '../../app/mount';
 import type { EditorView } from '@codemirror/view';
 import { ViewerToolbar, emptyViewerToolbarRefs, initialViewerToolbarState } from './ViewerToolbar';
-import type { ViewerToolbarButton, ViewerToolbarButtonState, ViewerToolbarFlags, ViewerToolbarState } from './ViewerToolbar';
+import type { ViewerToolbarButton, ViewerToolbarButtonState, ViewerToolbarFlags, ViewerToolbarProps, ViewerToolbarState } from './ViewerToolbar';
 import { registerKeys } from '../../app/keymap/keymap';
 import { ICONS } from '../../ui/icons';
 import { actionIconSvg } from '../../../../shared/src/action-icons';
@@ -137,6 +137,86 @@ export function setToolbarButton(toolbar: ViewerToolbarApi, key: ViewerToolbarBu
   buttonSetters.get(toolbar)?.(key, change);
 }
 
+/** The SVG of the buttons that take the app's own icons (empty for a button that is off). */
+function toolbarIcons(opts: ViewerToolbarFlags): ViewerToolbarProps['icons'] {
+  return {
+    openExternal: opts.openExternal ? viewerActionIconSvg('fileOutput') : '',
+    reveal: opts.reveal ? viewerActionIconSvg('folderOpen') : '',
+    popOut: opts.popOut ? ICONS.popOut(14) : '',
+  };
+}
+
+/** The file manager's name on this platform. */
+function fileManagerName(opts: ViewerToolbarFlags): string {
+  const platform = opts.reveal ? window.api?.platform : undefined;
+  if (platform === 'darwin') return 'Finder';
+  return platform === 'win32' ? 'Explorer' : 'File Manager';
+}
+
+/** The toolbar's root, its state and the elements it rendered into. */
+function mountToolbar(opts: ViewerToolbarFlags) {
+  const el = document.createElement('div');
+  el.className = 'viewer-toolbar';
+  const refs = emptyViewerToolbarRefs();
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const manager = fileManagerName(opts);
+  const icons = toolbarIcons(opts);
+  let state: ViewerToolbarState = initialViewerToolbarState();
+  const render = (): void => {
+    mountIsland(el, <ViewerToolbar flags={opts} state={state} refs={refs} isMac={isMac} manager={manager} icons={icons} />, { sync: true });
+  };
+  const update = (change: Partial<ViewerToolbarState>): void => {
+    state = { ...state, ...change };
+    render();
+  };
+  render();
+  return { el, refs, update, state: (): ViewerToolbarState => state };
+}
+
+type ToolbarMount = ReturnType<typeof mountToolbar>;
+type ToolbarSetters = Pick<ViewerToolbarApi, 'setTitle' | 'setDirty' | 'setPath' | 'setPreviewMode' | 'setWrapMode' | 'flashSave' | 'flashCopyPath' | 'flashCopyContent'>;
+
+function toolbarSetters({ refs, update, state }: ToolbarMount): ToolbarSetters {
+  const { previewBtn, wrapBtn, saveBtn, copyPathBtn, copyContentBtn } = refs;
+  // A flash lasts `duration` ms; a second one while it lasts ends with the first's timer, as before.
+  const flash = (key: keyof ViewerToolbarState['flash'], duration: number): void => {
+    update({ flash: { ...state().flash, [key]: true } });
+    setTimeout(() => update({ flash: { ...state().flash, [key]: false } }), duration);
+  };
+  return {
+    setTitle(text) { update({ title: String(text) }); },
+    setDirty(dirty) { update({ dirty: !!dirty }); },
+    setPath(text) { update({ path: String(text) }); },
+
+    setPreviewMode(active) {
+      if (!previewBtn) return;
+      // The toggle's own title again, over one the viewer set (as the title was set on the element before).
+      const { title: _title, ...rest } = state().buttons.previewBtn || {};
+      update({ preview: !!active, buttons: { ...state().buttons, previewBtn: rest } });
+    },
+
+    setWrapMode(active) {
+      if (!wrapBtn) return;
+      update({ wrap: !!active });
+    },
+
+    flashSave() {
+      if (!saveBtn) return;
+      flash('save', 1200);
+    },
+
+    flashCopyPath() {
+      if (!copyPathBtn) return;
+      flash('copyPath', 800);
+    },
+
+    flashCopyContent() {
+      if (!copyContentBtn) return;
+      flash('copyContent', 1200);
+    },
+  };
+}
+
 /**
  * Create a viewer toolbar.
  *
@@ -181,46 +261,20 @@ export function setToolbarButton(toolbar: ViewerToolbarApi, key: ViewerToolbarBu
  *   .on(event, handler)  - Attach event handlers
  */
 export function createViewerToolbar(opts: ViewerToolbarFlags = {}): ViewerToolbarApi {
-  const el = document.createElement('div');
-  el.className = 'viewer-toolbar';
-
-  const refs = emptyViewerToolbarRefs();
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-  const platform = opts.reveal ? window.api?.platform : undefined;
-  const manager = platform === 'darwin' ? 'Finder' : platform === 'win32' ? 'Explorer' : 'File Manager';
-  const icons = {
-    openExternal: opts.openExternal ? viewerActionIconSvg('fileOutput') : '',
-    reveal: opts.reveal ? viewerActionIconSvg('folderOpen') : '',
-    popOut: opts.popOut ? ICONS.popOut(14) : '',
-  };
-  let state: ViewerToolbarState = initialViewerToolbarState();
-  const render = (): void => {
-    mountIsland(el, <ViewerToolbar flags={opts} state={state} refs={refs} isMac={isMac} manager={manager} icons={icons} />, { sync: true });
-  };
-  const update = (change: Partial<ViewerToolbarState>): void => {
-    state = { ...state, ...change };
-    render();
-  };
-  // A flash lasts `duration` ms; a second one while it lasts ends with the first's timer, as before.
-  const flash = (key: keyof ViewerToolbarState['flash'], duration: number): void => {
-    update({ flash: { ...state.flash, [key]: true } });
-    setTimeout(() => update({ flash: { ...state.flash, [key]: false } }), duration);
-  };
-  render();
-
+  const mounted = mountToolbar(opts);
+  const { el, refs, update, state } = mounted;
   const titleEl = present(refs.titleEl, 'title of the toolbar');
   const pathEl = present(refs.pathEl, 'path of the toolbar');
   const dirtyEl = present(refs.dirtyEl, 'mark of the toolbar');
-  const { previewBtn, wrapBtn, saveBtn, copyPathBtn, copyContentBtn } = refs;
 
   // API
   const toolbar: ViewerToolbarApi = {
     el,
     titleEl,
     pathEl,
-    previewBtn,
-    wrapBtn,
-    saveBtn,
+    previewBtn: refs.previewBtn,
+    wrapBtn: refs.wrapBtn,
+    saveBtn: refs.saveBtn,
     openExternalBtn: refs.openExternalBtn,
     shareBtn: refs.shareBtn,
     revealBtn: refs.revealBtn,
@@ -228,48 +282,18 @@ export function createViewerToolbar(opts: ViewerToolbarFlags = {}): ViewerToolba
     popOutBtn: refs.popOutBtn,
     fontSmallerBtn: refs.fontSmallerBtn,
     fontLargerBtn: refs.fontLargerBtn,
-    copyPathBtn,
-    copyContentBtn,
+    copyPathBtn: refs.copyPathBtn,
+    copyContentBtn: refs.copyContentBtn,
     diffToggleBtn: refs.diffToggleBtn,
     findBtn: refs.findBtn,
     gotoLineBtn: refs.gotoLineBtn,
     dirtyEl,
-
-    setTitle(text) { update({ title: String(text) }); },
-    setDirty(dirty) { update({ dirty: !!dirty }); },
-    setPath(text) { update({ path: String(text) }); },
-
-    setPreviewMode(active) {
-      if (!previewBtn) return;
-      // The toggle's own title again, over one the viewer set (as the title was set on the element before).
-      const { title: _title, ...rest } = state.buttons.previewBtn || {};
-      update({ preview: !!active, buttons: { ...state.buttons, previewBtn: rest } });
-    },
-
-    setWrapMode(active) {
-      if (!wrapBtn) return;
-      update({ wrap: !!active });
-    },
-
-    flashSave() {
-      if (!saveBtn) return;
-      flash('save', 1200);
-    },
-
-    flashCopyPath() {
-      if (!copyPathBtn) return;
-      flash('copyPath', 800);
-    },
-
-    flashCopyContent() {
-      if (!copyContentBtn) return;
-      flash('copyContent', 1200);
-    },
+    ...toolbarSetters(mounted),
   };
 
   buttonSetters.set(toolbar, (key, change) => {
     if (!refs[key]) return;
-    update({ buttons: { ...state.buttons, [key]: { ...state.buttons[key], ...change } } });
+    update({ buttons: { ...state().buttons, [key]: { ...state().buttons[key], ...change } } });
   });
   return toolbar;
 }

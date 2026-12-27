@@ -164,6 +164,7 @@ function createStart({
       // The windows, and what has nothing to do with a launch
       mainWindow: null, BrowserWindow: { fromWebContents: () => null, getAllWindows: () => [] },
       confirmFolderTrust: async () => { await app.hooks.trust?.(); },
+      renewFolderTrust: async () => {},
       createWindow() {
         context.mainWindow = {
           isDestroyed: () => false, on: (name, fn) => { listeners[`window ${name}`] = fn; },

@@ -142,7 +142,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     ...require(srcPaths.file('session-mcp-config')), CLIS_WITH_TOOLS: new Set(), giveTools: () => null, endTools() {},
     opencodeTools: { plan: () => ({ tools: false, script: null }), started: () => null, discard() {} },
     knowledge: { sessionLaunch: () => ({}) },
-    BrowserWindow: { fromWebContents: () => null }, confirmFolderTrust: async () => {},
+    BrowserWindow: { fromWebContents: () => null }, confirmFolderTrust: async () => {}, renewFolderTrust: async () => {},
     startMcpServer: async (id) => { app.ideServers.push(id); return { port: 1 }; },
     hcEngine: engine, activity: { scheduling: projects },
     pty: { spawn: (file, args, options) => { app.started.push({ command: args.at(-1), cwd: options.cwd }); return {}; } },

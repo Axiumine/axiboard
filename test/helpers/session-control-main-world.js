@@ -105,6 +105,8 @@ async function startWholeApp(root, home) {
     ...Object.fromEntries(['confirmFolderTrust', 'windowsToWslPath', 'bypassLoopbackProxy', 'shellEnvWrapperDir', 'startMcpServer']
       .map(name => [name, () => { throw new ReferenceError(`${name} is not defined`); }])),
     BrowserWindow: { fromWebContents: () => { throw new ReferenceError('BrowserWindow is not defined'); } },
+    // A session another one starts renews the trust of its project's folders; these have none.
+    renewFolderTrust: async () => {},
     shellEnv: { terminalEnvLaunch: () => { throw new ReferenceError('shellEnv is not defined'); } },
     createTerminalActivity: () => ({ feedData: () => null }), startTerminalActivitySweep: quiet,
     terminalFanout: { feed: quiet }, sessionWindows: { takeOwnership: quiet, reattach: quiet, windowFor: () => null },

@@ -26,8 +26,11 @@ function claudeConfigFiles({ claudeAccounts }: FolderTrustDeps): string[] {
   return claudeAccounts.each(id => claudeAccounts.configFile(id)).filter(({ id, path: file }) => id === 'default' || fs.existsSync(file)).map(entry => entry.path);
 }
 
-/** Record the trust in every account's config, with `record` of claude-trust.ts. Never throws. */
-async function recordFolderTrust(deps: FolderTrustDeps, folders: string[], record = claudeTrust.recordTrust): Promise<void> {
+/** recordTrust or renewTrust of claude-trust.ts. */
+type TrustWrite = (folders: string[], options: claudeTrust.TrustOptions) => Promise<claudeTrust.TrustResult>;
+
+/** Record the trust in every account's config. Never throws. */
+async function recordFolderTrust(deps: FolderTrustDeps, folders: string[], record: TrustWrite = claudeTrust.recordTrust): Promise<void> {
   const { log } = deps;
   for (const file of claudeConfigFiles(deps)) {
     const result = await record(folders, { file });

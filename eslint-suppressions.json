@@ -4748,7 +4748,7 @@
       "count": 1
     },
     "security/detect-non-literal-regexp": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 12

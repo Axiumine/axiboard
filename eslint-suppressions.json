@@ -666,7 +666,7 @@
   },
   "shared/src/text-search.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 7
@@ -685,9 +685,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 3
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1

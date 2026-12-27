@@ -11,8 +11,7 @@ import { errorMessage, useFactoryRequest } from '../factory/use-request';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { queueApi } from './use-merge-queue';
 
-const INTRO = 'When several sessions work on a repository at once, each sends its finished commit to the merge queue instead of pushing. '
-  + 'The queue checks the commits together, lands only those that pass, and hands a commit that breaks the check back to the session that sent it.';
+const INTRO = 'When several sessions work on a repository at once, each sends its finished commit to the merge queue instead of pushing. ' + 'The queue checks the commits together, lands only those that pass, and hands a commit that breaks the check back to the session that sent it.';
 
 type Setup = { setup: MergeQueueSetup; error: null } | { setup: null; error: string };
 
@@ -22,16 +21,22 @@ function useSetup(projectId: string): { loaded: Setup | null; again: () => void 
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    const done = (next: Setup): void => { if (live) setLoaded(next); };
-    queueApi()?.getMergeQueueSetup?.(projectId).then(
-      answer => done('error' in answer ? { setup: null, error: answer.error } : { setup: answer, error: null }),
-      (cause: unknown) => done({ setup: null, error: errorMessage(cause) }),
-    );
-    return () => { live = false; };
+    const done = (next: Setup): void => {
+      if (live) setLoaded(next);
+    };
+    queueApi()
+      ?.getMergeQueueSetup?.(projectId)
+      .then(
+        (answer) => done('error' in answer ? { setup: null, error: answer.error } : { setup: answer, error: null }),
+        (cause: unknown) => done({ setup: null, error: errorMessage(cause) }),
+      );
+    return () => {
+      live = false;
+    };
   }, [projectId, round]);
   const again = useCallback(() => {
     setLoaded(null);
-    setRound(before => before + 1);
+    setRound((before) => before + 1);
   }, []);
   return { loaded, again };
 }
@@ -41,7 +46,11 @@ function Missing({ command, again }: Readonly<{ command: string; again: () => vo
     <>
       <p className="fx-intro-text">The queue needs a program that is not installed (git-mq). Install it from Installers: open the Commands palette of a session, choose the Installers tab and run git-mq. Or run this in a terminal:</p>
       <code className="mq-command">{command}</code>
-      <div><button type="button" className="fx-btn" onClick={again}>Check again</button></div>
+      <div>
+        <button type="button" className="fx-btn" onClick={again}>
+          Check again
+        </button>
+      </div>
     </>
   );
 }
@@ -51,7 +60,9 @@ function Check({ repository }: Readonly<{ repository: MergeQueueRepository }>): 
     return (
       <>
         <p className="fx-intro-text">This repository has its own .mq.toml: its checks, hooks and strategy are used as they are, and run on this computer.</p>
-        <pre className="mq-log" tabIndex={0} aria-label="The repository's .mq.toml">{repository.ownConfig}</pre>
+        <pre className="mq-log" tabIndex={0} aria-label="The repository's .mq.toml">
+          {repository.ownConfig}
+        </pre>
       </>
     );
   }
@@ -93,7 +104,7 @@ function Shared({ repository, landing }: Readonly<{ repository: MergeQueueReposi
 }
 
 function Effects({ repository, landing, integration }: Readonly<{ repository: MergeQueueRepository; landing: QueueLanding; integration: string }>): ReactElement {
-  const target = landing === 'integration' ? integration : repository.branch ?? 'the target branch';
+  const target = landing === 'integration' ? integration : (repository.branch ?? 'the target branch');
   const hooks = repository.noHooks ?? `The hooks stop a direct push to ${target}, yours too, and an agent's commit on it in the main folder. A repository with hooks of its own, or with core.hooksPath set, gets none.`;
   const written = writtenText(repository);
   return (
@@ -114,12 +125,21 @@ interface ChoiceProps {
 }
 
 function RepositoryChoice({ repositories, chosen, onChoose }: Readonly<ChoiceProps>): ReactElement {
-  if (repositories.length < 2) return <p className="fx-intro-text">Repository: <span className="mono">{chosen}</span></p>;
+  if (repositories.length < 2)
+    return (
+      <p className="fx-intro-text">
+        Repository: <span className="mono">{chosen}</span>
+      </p>
+    );
   return (
     <label className="fx-intro-text">
       Repository{' '}
-      <select className="ws-select" value={chosen} onChange={event => onChoose(event.target.value)}>
-        {repositories.map(one => <option key={one.root} value={one.root}>{pathBasename(one.root)}</option>)}
+      <select className="ws-select" value={chosen} onChange={(event) => onChoose(event.target.value)}>
+        {repositories.map((one) => (
+          <option key={one.root} value={one.root}>
+            {pathBasename(one.root)}
+          </option>
+        ))}
       </select>
     </label>
   );
@@ -134,6 +154,28 @@ function useLanding(projectId: string, repository: MergeQueueRepository | undefi
 /** It needs the branch it starts from, and a check: the one found, or its own file's. */
 const canTurnOn = ({ branch, check, ownConfig }: MergeQueueRepository): boolean => branch !== null && (check !== '' || ownConfig !== null);
 
+interface LandingModesProps {
+  projectId: string;
+  branch: string | null;
+  integration: string;
+  landing: QueueLanding;
+  onChoose: (landing: QueueLanding) => void;
+}
+
+function LandingModes({ projectId, branch, integration, landing, onChoose }: Readonly<LandingModesProps>): ReactElement {
+  return (
+    <fieldset className="mq-modes">
+      <legend className="fx-intro-text">How commits land</legend>
+      {modes(branch ?? 'the default branch', integration).map(([value, label]) => (
+        <label key={value} className="ws-check">
+          <input type="radio" name={`mq-landing-${projectId}`} checked={landing === value} onChange={() => onChoose(value)} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 interface FormProps {
   project: PProject;
   setup: MergeQueueSetup;
@@ -144,37 +186,41 @@ function Form({ project, setup, onChanged }: Readonly<FormProps>): ReactElement 
   const [root, setRoot] = useTabState(project.id, 'mq-repository', '');
   const [, setWarnings] = useTabState<readonly string[] | null>(project.id, 'mq-warnings', null);
   const { error, busy, run } = useFactoryRequest();
-  const repository = setup.repositories.find(one => one.root === root) ?? setup.repositories.at(0);
+  const repository = setup.repositories.find((one) => one.root === root) ?? setup.repositories.at(0);
   const [landing, setLanding] = useLanding(project.id, repository);
   if (!repository) return <p className="fx-intro-text">No folder of this project is in a git repository with a remote named origin, where the queue lands.</p>;
   const { branch } = repository;
-  const turnOn = (): Promise<boolean> => run(async () => {
-    const answer = await window.api.activateMergeQueue(project.id, { repository: repository.root, landing });
-    if ('error' in answer) return answer;
-    setWarnings(answer.warnings);
-    onChanged();
-    return answer;
-  });
+  const turnOn = (): Promise<boolean> =>
+    run(async () => {
+      const answer = await window.api.activateMergeQueue(project.id, { repository: repository.root, landing });
+      if ('error' in answer) return answer;
+      setWarnings(answer.warnings);
+      onChanged();
+      return answer;
+    });
   return (
     <>
       <RepositoryChoice repositories={setup.repositories} chosen={repository.root} onChoose={setRoot} />
       <Check repository={repository} />
       <Shared repository={repository} landing={landing} />
       {branch === null ? <p className="fx-intro-text fx-error">The default branch of origin is not known. Run "git remote set-head origin --auto" in the main folder first.</p> : null}
-      <fieldset className="mq-modes">
-        <legend className="fx-intro-text">How commits land</legend>
-        {modes(branch ?? 'the default branch', setup.integrationBranch).map(([value, label]) => (
-          <label key={value} className="ws-check">
-            <input type="radio" name={`mq-landing-${project.id}`} checked={landing === value} onChange={() => setLanding(value)} />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <LandingModes projectId={project.id} branch={branch} integration={setup.integrationBranch} landing={landing} onChoose={setLanding} />
       <h4 className="fx-title">Before you turn it on</h4>
       <Effects repository={repository} landing={landing} integration={setup.integrationBranch} />
-      {error ? <div className="fx-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      ) : null}
       <div>
-        <button type="button" className="fx-btn fx-btn-primary" disabled={busy || !canTurnOn(repository)} onClick={() => { void turnOn(); }}>
+        <button
+          type="button"
+          className="fx-btn fx-btn-primary"
+          disabled={busy || !canTurnOn(repository)}
+          onClick={() => {
+            void turnOn();
+          }}
+        >
           {busy ? 'Turning it on...' : 'Turn on the merge queue'}
         </button>
       </div>
@@ -185,7 +231,15 @@ function Form({ project, setup, onChanged }: Readonly<FormProps>): ReactElement 
 function Body({ project, onChanged }: Readonly<{ project: PProject; onChanged: () => void }>): ReactElement {
   const { loaded, again } = useSetup(project.id);
   if (!loaded) return <p className="fx-intro-text">Looking at the project's repositories...</p>;
-  if (loaded.error !== null) return <div className="fx-error" role="alert">{loaded.error} <button type="button" className="fx-link-btn" onClick={again}>Try again</button></div>;
+  if (loaded.error !== null)
+    return (
+      <div className="fx-error" role="alert">
+        {loaded.error}{' '}
+        <button type="button" className="fx-link-btn" onClick={again}>
+          Try again
+        </button>
+      </div>
+    );
   const { setup } = loaded;
   return setup.installed ? <Form project={project} setup={setup} onChanged={onChanged} /> : <Missing command={setup.installCommand} again={again} />;
 }
@@ -195,7 +249,13 @@ export function QueueGate({ project, state, onChanged }: Readonly<{ project: PPr
     <section className="fx-intro" aria-label="Turn on the merge queue">
       <h3 className="fx-title">Merge queue</h3>
       <p className="fx-intro-text">{INTRO}</p>
-      {state.unsupported ? <p className="fx-intro-text" role="note">{state.unsupported}</p> : <Body project={project} onChanged={onChanged} />}
+      {state.unsupported ? (
+        <p className="fx-intro-text" role="note">
+          {state.unsupported}
+        </p>
+      ) : (
+        <Body project={project} onChanged={onChanged} />
+      )}
     </section>
   );
 }

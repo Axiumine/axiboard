@@ -13,11 +13,10 @@ const OUTPUT_DIR = path.join(__dirname, '..', 'build');
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
 /**
- * Draw the whole background. Used for both the 1x and 2x renders — they were
- * previously two copies of the same ~50 lines, which is how they drift.
+ * The light gradient and its grid of dots.
  * @param {import('@napi-rs/canvas').SKRSContext2D} ctx
  */
-function draw(ctx) {
+function drawBackground(ctx) {
   // Light background.
   //
   // Finder owns the icon-label colour — nothing in the .DS_Store or
@@ -42,7 +41,13 @@ function draw(ctx) {
       ctx.fill();
     }
   }
+}
 
+/**
+ * The dashed arrow from the app icon to Applications, and its head.
+ * @param {import('@napi-rs/canvas').SKRSContext2D} ctx
+ */
+function drawArrow(ctx) {
   // Arrow from app icon to Applications
   ctx.strokeStyle = 'rgba(108, 116, 235, 0.55)';
   ctx.lineWidth = 2;
@@ -61,6 +66,16 @@ function draw(ctx) {
   ctx.lineTo(410, HEIGHT / 2 - 12);
   ctx.closePath();
   ctx.fill();
+}
+
+/**
+ * Draw the whole background. Used for both the 1x and 2x renders — they were
+ * previously two copies of the same ~50 lines, which is how they drift.
+ * @param {import('@napi-rs/canvas').SKRSContext2D} ctx
+ */
+function draw(ctx) {
+  drawBackground(ctx);
+  drawArrow(ctx);
 
   // "Drag to install" text
   ctx.fillStyle = 'rgba(60, 64, 90, 0.65)';

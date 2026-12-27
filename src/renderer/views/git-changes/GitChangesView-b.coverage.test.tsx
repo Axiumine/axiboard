@@ -250,7 +250,7 @@ test('a hunk with no changed line has no entry in the menu', () => {
   pane.appendChild(hunk);
   const store = storeFor({ id: 'gcv-b-quiet' }, pane);
   const item: Item = { side: 'unstaged', change: FILE };
-  expect(diffMenuItems(store, repoOf([FILE]), item, { parsed: quiet }, new Set(), pane, hunk)).toEqual([]);
+  expect(diffMenuItems({ store, repo: repoOf([FILE]), item, cached: { parsed: quiet }, picked: new Set() }, pane, hunk)).toEqual([]);
 });
 
 test('the Edit button opens the file in the pane, Save follows what is typed, and Exit leaves it', async () => {

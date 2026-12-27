@@ -214,7 +214,7 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   // ⌘S in the editor.
   host.addEventListener('cm-save', (event) => {
     event.stopPropagation();
-    void gitSaveEdit(store, repo, item, session);
+    void gitSaveEdit(store, repo, item, { session });
   });
   state.editors.set(key, session);
   repaintChanges(store, state, repo, false);
@@ -222,7 +222,10 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   session.view.focus();
 }
 
-export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item, session: GitEditSession, { force = false }: { force?: boolean } = {}): Promise<void> {
+/** The edit to save; `force` writes over what changed on disk. */
+export interface SaveRequest { session: GitEditSession; force?: boolean }
+
+export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item, { session, force = false }: SaveRequest): Promise<void> {
   if (session.busy || (!force && !gitEditDirty(session))) return;
   const text = gitEditText(session.view);
   session.busy = true;
@@ -247,7 +250,7 @@ export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item,
       detail: 'It changed after you started editing it, perhaps by an agent. Saving puts your text in its place, and what changed on disk is lost.',
       confirm: 'Overwrite',
     });
-    if (overwrite) await gitSaveEdit(store, repo, item, session, { force: true });
+    if (overwrite) await gitSaveEdit(store, repo, item, { session, force: true });
     return;
   }
   alertOnTarget(result?.error || 'Could not save the file.');

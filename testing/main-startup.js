@@ -23,22 +23,48 @@ function startupCode(P) {
  */
 function startupImports(P) {
   const load = (/** @type {string} */ name) => require(P.file(name));
+  /** @type {typeof import('../src/main/app/wire-session-pty')} */
+  const sessionWiring = load('app/wire-session-pty');
+  /** @type {typeof import('../src/main/app/open-terminal')} */
+  const openTerminal = load('app/open-terminal');
+  /** @type {typeof import('../src/main/app/hc-adopt')} */
+  const hcAdopt = load('app/hc-adopt');
+  /** @type {typeof import('../src/main/app/open-terminal-launch')} */
+  const launch = load('app/open-terminal-launch');
+  /** @type {typeof import('../src/main/app/activity-wiring')} */
+  const activity = load('app/activity-wiring');
+  /** @type {typeof import('../src/main/app/maintenance-wiring')} */
+  const maintenance = load('app/maintenance-wiring');
+  /** @type {typeof import('../src/main/app/session-control-wiring')} */
+  const sessionControl = load('app/session-control-wiring');
+  /** @type {typeof import('../src/main/app/session-tools-server')} */
+  const toolsServer = load('app/session-tools-server');
+  /** @type {typeof import('../src/main/app/projects-watcher')} */
+  const projectsWatcher = load('app/projects-watcher');
+  /** @type {typeof import('../src/main/app/pending-launch')} */
+  const pendingLaunch = load('app/pending-launch');
+  /** @type {typeof import('../src/main/session-transitions')} */
+  const sessionTransitions = load('session-transitions');
+  /** @type {typeof import('../src/main/app/start-theme')} */
+  const startTheme = load('app/start-theme');
+  /** @type {typeof import('../shared/src/session-config')} */
+  const sessionConfig = require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts'));
   return {
-    createWireSessionPty: load('app/wire-session-pty').createWireSessionPty,
-    createSpawnSessionPty: load('app/open-terminal').createSpawnSessionPty,
-    registerOpenTerminal: load('app/open-terminal').register,
-    createHcAdopt: load('app/hc-adopt').createHcAdopt,
-    createLaunchHelpers: load('app/open-terminal-launch').createLaunchHelpers,
-    createGuardRules: load('app/open-terminal-launch').createGuardRules,
-    createActivity: load('app/activity-wiring').createActivity,
-    createMaintenance: load('app/maintenance-wiring').createMaintenance,
-    SessionControlWiring: load('app/session-control-wiring').SessionControlWiring,
-    CLIS_WITH_TOOLS: load('app/session-tools-server').CLIS_WITH_TOOLS,
-    createProjectsWatcher: load('app/projects-watcher').createProjectsWatcher,
-    createPendingLaunch: load('app/pending-launch').createPendingLaunch,
-    sessionTransitions: load('session-transitions'),
-    applyStartTheme: load('app/start-theme').applyStartTheme,
-    sessionConfig: require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts')),
+    createWireSessionPty: sessionWiring.createWireSessionPty,
+    createSpawnSessionPty: openTerminal.createSpawnSessionPty,
+    registerOpenTerminal: openTerminal.register,
+    createHcAdopt: hcAdopt.createHcAdopt,
+    createLaunchHelpers: launch.createLaunchHelpers,
+    createGuardRules: launch.createGuardRules,
+    createActivity: activity.createActivity,
+    createMaintenance: maintenance.createMaintenance,
+    SessionControlWiring: sessionControl.SessionControlWiring,
+    CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,
+    createProjectsWatcher: projectsWatcher.createProjectsWatcher,
+    createPendingLaunch: pendingLaunch.createPendingLaunch,
+    sessionTransitions,
+    applyStartTheme: startTheme.applyStartTheme,
+    sessionConfig,
     keptSessionIds: null,
     sessionControlReady: Promise.resolve(),
   };

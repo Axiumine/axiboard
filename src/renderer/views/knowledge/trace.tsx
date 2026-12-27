@@ -149,6 +149,13 @@ function readTraceForm(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): vo
   readTraceOptions(hostRef, d);
 }
 
+/** One of the symbols an ambiguous name stands for is picked. The field takes it too: a run reads the name from there. */
+function takeSymbol(hostRef: KnowledgeViewProps['hostRef'], d: TraceView, item: KnowledgeModel.KnowledgeSymbol): void {
+  present(knField(hostRef, 'name'), 'name of the trace').value = item.qn;
+  d.name = item.qn;
+  d.label = item.name;
+}
+
 interface TraceContentProps {
   project: KnProject;
   folder: string;
@@ -167,7 +174,7 @@ function TraceContent({ project, folder, d, hostRef, full, run }: Readonly<Trace
       <>
         <div className="ws-help">{d.ambiguity.message}</div>
         <div className="kn-results">
-          {d.ambiguity.suggestions.map((item, i) => <KnSymbolRow item={item} id={`a${i}`} key={i} onClick={() => { d.name = item.qn; d.label = item.name; void run(); }} />)}
+          {d.ambiguity.suggestions.map((item, i) => <KnSymbolRow item={item} id={`a${i}`} key={i} onClick={() => { takeSymbol(hostRef, d, item); void run(); }} />)}
         </div>
       </>
     );

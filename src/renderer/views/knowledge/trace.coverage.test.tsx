@@ -10,7 +10,7 @@ import * as ExploreState from './explore-state';
 import { knTraceState } from './explore-state';
 import { knState } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle } from './knowledge.scenarios';
-import { pick } from '../../../../testing/dom-query';
+import { pick, pickOf } from '../../../../testing/dom-query';
 import { fieldsOf } from '../../../common/unknown-values';
 
 const h = knowledgeHarness();
@@ -160,6 +160,9 @@ describe('what a trace can answer', () => {
     fireEvent.click(pick(view.container, '[data-kn-result="a1"]'));
     await settle();
     expect(queries()).toHaveLength(2);
+    expect(queries()[1]).toMatchObject({ function_name: 'b.charge' });
+    expect(data()).toMatchObject({ name: 'b.charge', label: 'charge' });
+    expect(pickOf(view.container, '[data-kn-field="name"]', HTMLInputElement).value).toBe('b.charge');
   });
 
   test('a trace with no calls shows what CBM said; one that failed shows the failure; one that runs says so', async () => {

@@ -12,9 +12,7 @@ import { LevelSelect } from './LevelSelect';
 import { busyKeys } from '../../../../shared/src/factory-board-model';
 import { QueueOrder } from './QueueOrder';
 import { QueueRows } from './QueueRows';
-import {
-  DEFAULT_FOLDER, FILTER_PLACEHOLDER, FOLDER_LABEL, LEVEL_FIELD, SOURCES, TAB_LABELS, inOrder, issueFolderHint, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled,
-} from '../../../../shared/src/factory-queue-lists';
+import { DEFAULT_FOLDER, FILTER_PLACEHOLDER, FOLDER_LABEL, LEVEL_FIELD, SOURCES, TAB_LABELS, inOrder, issueFolderHint, moveKey, orderedKeys, queueTitle, runLabel, sourceOf, titleOf, toggled } from '../../../../shared/src/factory-queue-lists';
 import { useWorkLists } from './queue-lists';
 import { useFactoryRequest } from './use-request';
 
@@ -34,11 +32,8 @@ export interface QueuePickerOptions {
 function Tabs({ tab, onTab }: Readonly<{ tab: FactorySource; onTab: (source: FactorySource) => void }>): ReactElement {
   return (
     <div className="fx-tabs" role="tablist">
-      {SOURCES.map(source => (
-        <button
-          key={source} type="button" role="tab" aria-selected={source === tab} title={SOURCE_LABELS[source]}
-          className={source === tab ? 'fx-tab active' : 'fx-tab'} onClick={() => onTab(source)}
-        >
+      {SOURCES.map((source) => (
+        <button key={source} type="button" role="tab" aria-selected={source === tab} title={SOURCE_LABELS[source]} className={source === tab ? 'fx-tab active' : 'fx-tab'} onClick={() => onTab(source)}>
           {TAB_LABELS[source]}
         </button>
       ))}
@@ -52,9 +47,13 @@ function FolderSelect({ folders, value, onChange }: Readonly<{ folders: readonly
   return (
     <label className="fx-level-field fx-folder-field">
       <span>{FOLDER_LABEL}</span>
-      <select className="settings-select" aria-label={FOLDER_LABEL} value={value} onChange={event => onChange(event.target.value)}>
+      <select className="settings-select" aria-label={FOLDER_LABEL} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{DEFAULT_FOLDER}</option>
-        {folders.map(folder => <option key={folder} value={folder}>{folder}</option>)}
+        {folders.map((folder) => (
+          <option key={folder} value={folder}>
+            {folder}
+          </option>
+        ))}
       </select>
     </label>
   );
@@ -66,6 +65,113 @@ function IssueFolderHint({ folder, keys }: Readonly<{ folder: string; keys: read
   return hint === null ? null : <div className="fx-hint">{hint}</div>;
 }
 
+/** The lists of the three sources: the one of the tab shown is read, and at once those the marks are in. */
+function useMarkedLists(projectId: string, tab: FactorySource, marks: string[]): ReturnType<typeof useWorkLists> {
+  const { lists, load } = useWorkLists(projectId);
+  useEffect(() => load(tab), [load, tab]);
+  // The marks start picked: the lists they are in are read at once, so only the ones that still have an item count.
+  useEffect(() => {
+    marks.forEach((key) => {
+      const source = sourceOf(key);
+      if (source) load(source);
+    });
+  }, [marks, load]);
+  return { lists, load };
+}
+
+interface SourceListsProps {
+  tab: FactorySource;
+  onTab: (source: FactorySource) => void;
+  filter: string;
+  onFilter: (filter: string) => void;
+  lists: ReturnType<typeof useWorkLists>['lists'];
+  load: ReturnType<typeof useWorkLists>['load'];
+  radio: boolean;
+  /** The keys picked, in the order they are built. */
+  keys: readonly string[];
+  /** The keys that have a job not over yet. */
+  busy: ReadonlySet<string>;
+  onPick: (key: string) => void;
+  onTrust: (login: string) => void;
+  onOrder: (order: readonly string[]) => void;
+}
+
+/** The tabs of the sources, the items of the one shown and, for a queue, the order of those picked. */
+function SourceLists({ tab, onTab, filter, onFilter, lists, load, radio, keys, busy, onPick, onTrust, onOrder }: Readonly<SourceListsProps>): ReactElement {
+  return (
+    <>
+      <Tabs tab={tab} onTab={onTab} />
+      <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder={FILTER_PLACEHOLDER} value={filter} onChange={(event) => onFilter(event.target.value)} />
+      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={busy} onPick={onPick} onRetry={() => load(tab, true)} onTrust={onTrust} />
+      {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={(key) => titleOf(lists, key)} onMove={(key, delta) => onOrder(moveKey(keys, key, delta))} /> : null}
+    </>
+  );
+}
+
+interface RunOptionsProps {
+  folders: readonly string[];
+  folder: string;
+  onFolder: (folder: string) => void;
+  keys: readonly string[];
+  level: FactoryLevel;
+  highest: FactoryLevel;
+  onLevel: (level: FactoryLevel) => void;
+}
+
+/** Where this run works and how far it goes. */
+function RunOptions({ folders, folder, onFolder, keys, level, highest, onLevel }: Readonly<RunOptionsProps>): ReactElement {
+  return (
+    <>
+      <FolderSelect folders={folders} value={folder} onChange={onFolder} />
+      <IssueFolderHint folder={folder} keys={keys} />
+      <label className="fx-level-field">
+        <span>{LEVEL_FIELD}</span>
+        <LevelSelect value={level} label={LEVEL_FIELD} highest={highest} onChange={onLevel} />
+      </label>
+    </>
+  );
+}
+
+interface RunRequest {
+  projectId: string;
+  keys: string[];
+  level: FactoryLevel;
+  folder: string;
+  load: ReturnType<typeof useWorkLists>['load'];
+  onClose: () => void;
+}
+
+interface RunRequests {
+  error: string | null;
+  /** Something is picked and no request is on its way. */
+  ready: boolean;
+  trust: (login: string) => void;
+  start: () => void;
+}
+
+/** The requests the dialog makes: trusting a bot, and queueing what is picked. */
+function useRunRequests({ projectId, keys, level, folder, load, onClose }: Readonly<RunRequest>): RunRequests {
+  const { error, busy, run } = useFactoryRequest();
+  const ready = keys.length > 0 && !busy;
+  const trust = async (login: string): Promise<void> => {
+    if (await run(() => factoryApi().factoryAction(projectId, { op: 'trust-bot', login }))) load('issue', true);
+  };
+  const start = async (): Promise<void> => {
+    if (!ready) return;
+    if (await run(() => factoryApi().factoryAction(projectId, folder === '' ? { op: 'enqueue', keys, level } : { op: 'enqueue', keys, level, folder }))) onClose();
+  };
+  return {
+    error,
+    ready,
+    trust: (login) => {
+      void trust(login);
+    },
+    start: () => {
+      void start();
+    },
+  };
+}
+
 function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, jobs, onClose }: QueuePickerOptions & { onClose: () => void }): ReactElement {
   const radio = mode === 'one';
   const [tab, setTab] = useState<FactorySource>('plan');
@@ -74,46 +180,25 @@ function QueueDialog({ projectId, mode, marks, level: projectLevel, folders, job
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(marks));
   const [folder, setFolder] = useState('');
   const [order, setOrder] = useState<readonly string[]>([]);
-  const { lists, load } = useWorkLists(projectId);
-  const { error, busy, run } = useFactoryRequest();
-  useEffect(() => load(tab), [load, tab]);
-  // The marks start picked: the lists they are in are read at once, so only the ones that still have an item count.
-  useEffect(() => {
-    marks.forEach((key) => { const source = sourceOf(key); if (source) load(source); });
-  }, [marks, load]);
+  const { lists, load } = useMarkedLists(projectId, tab, marks);
 
   const withJob = busyKeys(jobs);
-  const shown = inOrder(orderedKeys(lists, picked), order).filter(key => !withJob.has(key));
+  const shown = inOrder(orderedKeys(lists, picked), order).filter((key) => !withJob.has(key));
   const keys = radio ? shown.slice(0, 1) : shown;
-  const ready = keys.length > 0 && !busy;
   const pick = (key: string): void => setPicked(toggled(picked, key, radio));
-  const trust = async (login: string): Promise<void> => {
-    if (await run(() => factoryApi().factoryAction(projectId, { op: 'trust-bot', login }))) load('issue', true);
-  };
-  const start = async (): Promise<void> => {
-    if (!ready) return;
-    if (await run(() => factoryApi().factoryAction(projectId, folder === '' ? { op: 'enqueue', keys, level } : { op: 'enqueue', keys, level, folder }))) onClose();
-  };
+  const { error, ready, trust, start } = useRunRequests({ projectId, keys, level, folder, load, onClose });
 
   return (
-    <DialogFrame title={queueTitle(radio)} onClose={onClose} onSubmit={() => { void start(); }}>
-      <Tabs tab={tab} onTab={setTab} />
-      <input className="settings-input fx-filter" type="text" aria-label="Filter" placeholder={FILTER_PLACEHOLDER} value={filter} onChange={event => setFilter(event.target.value)} />
-      <QueueRows source={tab} loaded={lists[tab]} filter={filter} radio={radio} picked={new Set(keys)} busy={withJob} onPick={pick} onRetry={() => load(tab, true)} onTrust={(login) => { void trust(login); }} />
-      {!radio && keys.length > 1 ? <QueueOrder keys={keys} titleOf={key => titleOf(lists, key)} onMove={(key, delta) => setOrder(moveKey(keys, key, delta))} /> : null}
-      <FolderSelect folders={folders} value={folder} onChange={setFolder} />
-      <IssueFolderHint folder={folder} keys={keys} />
-      <label className="fx-level-field">
-        <span>{LEVEL_FIELD}</span>
-        <LevelSelect value={level} label={LEVEL_FIELD} highest={projectLevel} onChange={setLevel} />
-      </label>
+    <DialogFrame title={queueTitle(radio)} onClose={onClose} onSubmit={start}>
+      <SourceLists tab={tab} onTab={setTab} filter={filter} onFilter={setFilter} lists={lists} load={load} radio={radio} keys={keys} busy={withJob} onPick={pick} onTrust={trust} onOrder={setOrder} />
+      <RunOptions folders={folders} folder={folder} onFolder={setFolder} keys={keys} level={level} highest={projectLevel} onLevel={setLevel} />
       <ErrorLine error={error} />
-      <DialogActions label={runLabel(radio, keys.length)} disabled={!ready} onCancel={onClose} onSubmit={() => { void start(); }} />
+      <DialogActions label={runLabel(radio, keys.length)} disabled={!ready} onCancel={onClose} onSubmit={start} />
     </DialogFrame>
   );
 }
 
 /** Open the picker; it closes itself when the engine took the queue. */
 export function showQueuePicker(options: QueuePickerOptions): void {
-  openDialog(close => <QueueDialog {...options} onClose={close} />);
+  openDialog((close) => <QueueDialog {...options} onClose={close} />);
 }

@@ -25,10 +25,18 @@ export interface JobDrawerProps {
 function Facts({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
   return (
     <dl className="fx-facts">
-      {factsOf(job).map(fact => (
+      {factsOf(job).map((fact) => (
         <Fragment key={fact.label}>
           <dt>{fact.label}</dt>
-          <dd className={fact.path ? 'fx-fact-path' : undefined}>{fact.url ? <a href={fact.url} target="_blank" rel="noreferrer">{fact.value}</a> : fact.value}</dd>
+          <dd className={fact.path ? 'fx-fact-path' : undefined}>
+            {fact.url ? (
+              <a href={fact.url} target="_blank" rel="noreferrer">
+                {fact.value}
+              </a>
+            ) : (
+              fact.value
+            )}
+          </dd>
         </Fragment>
       ))}
     </dl>
@@ -50,31 +58,76 @@ function BuilderSession({ job, busy, onOpen }: Readonly<{ job: FactoryJobView; b
   );
 }
 
+interface ActionComposerProps {
+  projectId: string;
+  jobId: string;
+  mode: 'reject' | 'feedback';
+  busy: boolean;
+  send: (text: string) => Promise<void>;
+  onCancel: () => void;
+}
+
+/** The box of the words that go with a reject or a feedback. */
+function ActionComposer({ projectId, jobId, mode, busy, send, onCancel }: Readonly<ActionComposerProps>): ReactElement {
+  return (
+    <Composer
+      key={mode}
+      projectId={projectId}
+      slot={`drawer:${jobId}:${mode}`}
+      label={COMPOSERS[mode].label}
+      submitLabel={COMPOSERS[mode].submit}
+      busy={busy}
+      onSubmit={(text) => {
+        void send(text);
+      }}
+      onCancel={onCancel}
+    />
+  );
+}
+
 function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
   const [mode, setMode] = useTabState<'reject' | 'feedback' | null>(projectId, `drawer:${job.id}:mode`, null);
   const { busy, error, run, runJob } = useFactoryActions(projectId);
   const actions = drawerActions(job);
-  const button = (label: string, act: () => void): ReactElement => <button key={label} type="button" className="fx-btn" disabled={busy} onClick={act}>{label}</button>;
+  const button = (label: string, act: () => void): ReactElement => (
+    <button key={label} type="button" className="fx-btn" disabled={busy} onClick={act}>
+      {label}
+    </button>
+  );
   const send = async (text: string): Promise<void> => {
-    if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) {
+    if (mode !== null && (await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text }))) {
       forgetComposer(projectId, `drawer:${job.id}:${mode}`);
       setMode(null);
     }
   };
   const buttons: Readonly<Record<DrawerAction, ReactElement>> = {
-    stop: button(DRAWER_ACTION_LABELS.stop, () => { void runJob(job.id, { op: 'stop' }); }),
-    retry: button(drawerLabel(job, 'retry'), () => { void runJob(job.id, { op: 'retry' }); }),
+    stop: button(DRAWER_ACTION_LABELS.stop, () => {
+      void runJob(job.id, { op: 'stop' });
+    }),
+    retry: button(drawerLabel(job, 'retry'), () => {
+      void runJob(job.id, { op: 'retry' });
+    }),
     feedback: button(DRAWER_ACTION_LABELS.feedback, () => setMode('feedback')),
     reject: button(DRAWER_ACTION_LABELS.reject, () => setMode('reject')),
   };
   return (
     <section className="fx-drawer-actions" aria-label="Actions">
       <div className="fx-row-actions">
-        {actions.map(action => buttons[action])}
-        <BuilderSession job={job} busy={busy} onOpen={() => { void run({ op: 'open-session', jobId: job.id }); }} />
+        {actions.map((action) => buttons[action])}
+        <BuilderSession
+          job={job}
+          busy={busy}
+          onOpen={() => {
+            void run({ op: 'open-session', jobId: job.id });
+          }}
+        />
       </div>
-      {mode !== null && <Composer key={mode} projectId={projectId} slot={`drawer:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />}
-      {error && <div className="fx-error" role="alert">{error}</div>}
+      {mode !== null && <ActionComposer projectId={projectId} jobId={job.id} mode={mode} busy={busy} send={send} onCancel={() => setMode(null)} />}
+      {error && (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
     </section>
   );
 }
@@ -95,7 +148,9 @@ export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>)
     <aside className="fx-drawer" aria-label={job.item.title}>
       <header className="fx-drawer-top">
         <h3 className="fx-drawer-title">{job.item.title}</h3>
-        <button type="button" className="fx-btn fx-drawer-close" onClick={onClose}>Close</button>
+        <button type="button" className="fx-btn fx-drawer-close" onClick={onClose}>
+          Close
+        </button>
       </header>
       {rejectedNote(job) === null ? null : <div className="fx-drawer-reason fx-hint">{rejectedNote(job)}</div>}
       <Facts job={job} />

@@ -13,7 +13,7 @@ interface SelectProps {
   onPick: (level: FactoryAutonomy) => void;
 }
 
-const VALUES: readonly FactoryAutonomy[] = AUTONOMY_LEVELS.map(level => level.value);
+const VALUES: readonly FactoryAutonomy[] = AUTONOMY_LEVELS.map((level) => level.value);
 
 /** The level the arrow keys reach from `from`; `from` itself at an end. */
 function stepFrom(from: FactoryAutonomy, delta: -1 | 1): FactoryAutonomy {
@@ -31,12 +31,8 @@ interface ListProps {
 function Options({ id, value, active, onActive, onChoose }: Readonly<ListProps>): ReactElement {
   return (
     <ul id={`${id}-list`} role="listbox" aria-label="Autonomy" className="fx-autonomy-list">
-      {AUTONOMY_LEVELS.map(level => (
-        <li
-          key={level.value} id={`${id}-${level.value}`} role="option" aria-selected={level.value === value}
-          className={level.value === active ? 'fx-autonomy-option active' : 'fx-autonomy-option'} title={level.description}
-          onMouseEnter={() => onActive(level.value)} onClick={() => onChoose(level.value)}
-        >
+      {AUTONOMY_LEVELS.map((level) => (
+        <li key={level.value} id={`${id}-${level.value}`} role="option" aria-selected={level.value === value} className={level.value === active ? 'fx-autonomy-option active' : 'fx-autonomy-option'} title={level.description} onMouseEnter={() => onActive(level.value)} onClick={() => onChoose(level.value)}>
           <strong>{autonomyLabel(level.value)}</strong>
           <span>{level.description}</span>
         </li>
@@ -45,37 +41,62 @@ function Options({ id, value, active, onActive, onChoose }: Readonly<ListProps>)
   );
 }
 
+interface ComboState {
+  open: boolean;
+  active: FactoryAutonomy;
+  show: () => void;
+  choose: (level: FactoryAutonomy) => void;
+  setActive: (level: FactoryAutonomy) => void;
+  close: () => void;
+}
+
+/** The keys of the closed and of the open combobox. */
+function onComboKey(event: KeyboardEvent, { open, active, show, choose, setActive, close }: Readonly<ComboState>): void {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (!open) show();
+    else setActive(stepFrom(active, event.key === 'ArrowDown' ? 1 : -1));
+  } else if (event.key === 'Enter' && open) {
+    event.preventDefault();
+    choose(active);
+  } else if (event.key === 'Escape' && open) {
+    // Handled: Escape closes one layer, so the drawer beside the list stays open (it checks defaultPrevented).
+    event.preventDefault();
+    close();
+  } else if (event.key === 'Tab') {
+    close();
+  }
+}
+
 export function AutonomySelect({ value, onPick }: Readonly<SelectProps>): ReactElement {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(value);
 
-  const show = (): void => { setActive(value); setOpen(true); };
-  const choose = (level: FactoryAutonomy): void => { setOpen(false); onPick(level); };
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!open) show();
-      else setActive(stepFrom(active, event.key === 'ArrowDown' ? 1 : -1));
-    } else if (event.key === 'Enter' && open) {
-      event.preventDefault();
-      choose(active);
-    } else if (event.key === 'Escape' && open) {
-      // Handled: Escape closes one layer, so the drawer beside the list stays open (it checks defaultPrevented).
-      event.preventDefault();
-      setOpen(false);
-    } else if (event.key === 'Tab') {
-      setOpen(false);
-    }
+  const show = (): void => {
+    setActive(value);
+    setOpen(true);
   };
-
+  const choose = (level: FactoryAutonomy): void => {
+    setOpen(false);
+    onPick(level);
+  };
   return (
     <>
       <button
-        ref={setAnchor} type="button" className="settings-select fx-autonomy" role="combobox" aria-label="Autonomy" aria-haspopup="listbox"
-        aria-expanded={open} aria-controls={`${id}-list`} aria-activedescendant={open ? `${id}-${active}` : undefined}
-        title={autonomyInfo(value).description} onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKeyDown}
+        ref={setAnchor}
+        type="button"
+        className="settings-select fx-autonomy"
+        role="combobox"
+        aria-label="Autonomy"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        aria-activedescendant={open ? `${id}-${active}` : undefined}
+        title={autonomyInfo(value).description}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={(event) => onComboKey(event, { open, active, show, choose, setActive, close: () => setOpen(false) })}
       >
         {autonomyLabel(value)}
       </button>

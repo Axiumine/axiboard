@@ -45,7 +45,7 @@ function domTarget(root: HTMLElement): FindTarget & { clear(): void } {
       }
     },
     matches: () => matches,
-    selection: () => (active >= 0 && matches[active] ? matches[active] : { from: 0, to: 0 }),
+    selection: () => (active >= 0 ? matches[active] : undefined) ?? { from: 0, to: 0 },
     activeIndex: () => active,
     reveal(match: PreviewMatch) {
       active = matches.indexOf(match);

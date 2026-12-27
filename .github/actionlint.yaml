@@ -3,3 +3,5 @@ self-hosted-runner:
   labels:
     - android-build
     - codeql
+    - runner3
+    - winvm

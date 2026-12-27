@@ -46,10 +46,10 @@ export interface MainWindowDeps<S extends ClosingSession> {
   stoppedSessions: Set<S>;
   toolWindows: ReadonlyMap<string, Closable>;
   projectWindows: ReadonlyMap<string, Closable>;
-  compareWindows: Iterable<Closable>;
-  fileWindows: Iterable<Closable>;
+  compareWindows: ReadonlySet<Closable>;
+  fileWindows: ReadonlySet<Closable>;
   changesWindows: ReadonlyMap<unknown, Closable>;
-  viewerFileWindows: Iterable<Closable>;
+  viewerFileWindows: ReadonlySet<Closable>;
   webWindows: ReadonlyMap<Closable, unknown>;
   commandsWindows: ReadonlyMap<unknown, Closable>;
 }

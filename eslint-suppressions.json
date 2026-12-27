@@ -4006,11 +4006,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/actions/run/run-driver.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/renderer/views/actions/run/run-scenarios.ts": {
     "sonarjs/no-nested-conditional": {
       "count": 1

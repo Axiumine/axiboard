@@ -92,8 +92,8 @@ function syncLayout(el: HTMLElement, prefs: OverviewPrefs): void {
   setValue(inputPart(el, '.ovp-rows'), l.rows);
   part(el, '.ovp-cols-field').hidden = !['grid-fit', 'grid-down'].includes(l.mode);
   part(el, '.ovp-rows-field').hidden = !['grid-fit', 'grid-across'].includes(l.mode);
-  syncSlider(inputPart(el, '.ovp-card-width'), l.cardWidth, !(carousels || ['grid-across', 'columns'].includes(l.mode)));
-  syncSlider(inputPart(el, '.ovp-card-height'), l.cardHeight, !(carousels || ['grid-down', 'rows'].includes(l.mode)));
+  syncSlider(inputPart(el, '.ovp-card-width'), l.cardWidth, carousels || ['grid-across', 'columns'].includes(l.mode));
+  syncSlider(inputPart(el, '.ovp-card-height'), l.cardHeight, carousels || ['grid-down', 'rows'].includes(l.mode));
 }
 
 /** Every control of the panel drawn in `el`, then the results bar. */

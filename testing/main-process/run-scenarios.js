@@ -27,12 +27,20 @@ function childEnv() {
   return env;
 }
 
-// The file this folder's scenarios cover and no other test runs: main.ts.
-const OWN = /\/src\/main\/main\.ts$/;
+// The files this folder's scenarios cover and no other test runs: main.ts and the parts of src/main/app its startup is split into.
+const PARTS = [
+  'activity-sweeps', 'alerts-boot', 'app-ipc-wiring', 'app-menu', 'claude-accounts-wiring', 'cli-tools-wiring', 'data-boot', 'files-boot',
+  'files-wiring', 'folder-trust', 'guarded', 'knowledge-wiring', 'launch-boot', 'lifecycle-boot', 'lsp-wiring', 'main-state', 'main-window',
+  'opened-files-state', 'own-windows', 'owned-session', 'page-tools-wiring', 'phone-files', 'phone-methods', 'process-usage-wiring',
+  'projects-ipc-wiring', 'remote-boot', 'repo-wiring', 'session-boot', 'session-pty-boot', 'settings-wiring', 'voice-boot', 'watch-boot',
+  'window-boot', 'window-keeping',
+];
+const OWN = ['/src/main/main.ts', ...PARTS.map((name) => `/src/main/app/${name}.ts`)];
+const isOwn = (/** @type {string} */ url) => OWN.some((end) => url.endsWith(end));
 
 /**
  * Under a coverage run (c8 sets NODE_V8_COVERAGE) the child writes its V8 coverage to a folder of its own, and only what it
- * measured of main.ts is handed on to the run's. boot.js compiles every source its own way, not as tsx does, so the other
+ * measured of OWN is handed on to the run's. boot.js compiles every source its own way, not as tsx does, so the other
  * modules it loads have other code at the same path than the one the rest of the run measures: merged by path, the two
  * would spoil each other's figures.
  */
@@ -40,8 +48,8 @@ function keepMainCoverage(/** @type {string} */ from, /** @type {string} */ into
   for (const name of fs.readdirSync(from)) {
     /** @type {{ result: { url: string }[]; 'source-map-cache'?: Record<string, unknown> }} */
     const report = JSON.parse(fs.readFileSync(path.join(from, name), 'utf8'));
-    const result = report.result.filter((script) => OWN.test(script.url));
-    const cache = Object.fromEntries(Object.entries(report['source-map-cache'] ?? {}).filter(([url]) => OWN.test(url)));
+    const result = report.result.filter((script) => isOwn(script.url));
+    const cache = Object.fromEntries(Object.entries(report['source-map-cache'] ?? {}).filter(([url]) => isOwn(url)));
     if (result.length > 0) fs.writeFileSync(path.join(into, `main-process-${process.pid}-${name}`), JSON.stringify({ ...report, result, 'source-map-cache': cache }));
   }
 }

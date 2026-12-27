@@ -2456,23 +2456,14 @@
     }
   },
   "src/main/main.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-require-imports": {
-      "count": 185
+      "count": 75
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 17
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 14
+      "count": 11
     },
     "@typescript-eslint/no-unsafe-call": {
       "count": 1
@@ -2481,31 +2472,10 @@
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
-      "count": 43
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 8
+      "count": 41
     },
     "no-empty": {
-      "count": 6
-    },
-    "prefer-const": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 2
     }
   },
   "src/main/mcp-bridge.ts": {
@@ -9477,14 +9447,11 @@
     }
   },
   "test/chat-model.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 7
+      "count": 4
     }
   },
   "test/check-node.test.js": {
@@ -9604,11 +9571,6 @@
       "count": 1
     }
   },
-  "test/db-schema-reconcile.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/editor-chunks.test.js": {
     "no-unsanitized/method": {
       "count": 1
@@ -9619,11 +9581,6 @@
       "count": 1
     },
     "sonarjs/super-linear-regex": {
-      "count": 1
-    }
-  },
-  "test/editor-tabs.test.js": {
-    "max-lines": {
       "count": 1
     }
   },
@@ -9653,14 +9610,11 @@
     }
   },
   "test/git-actions.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/file-permissions": {
       "count": 1
     },
     "sonarjs/no-os-command-from-path": {
-      "count": 2
+      "count": 1
     }
   },
   "test/git-change-actions.test.js": {
@@ -9681,37 +9635,9 @@
       "count": 1
     }
   },
-  "test/git-graph-dialogs.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "security/detect-unsafe-regex": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/regex-complexity": {
-      "count": 1
-    }
-  },
   "test/git-graph-layout.test.js": {
     "no-unused-vars": {
       "count": 3
-    }
-  },
-  "test/git-graph-service.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
     }
   },
   "test/git-graph-settings.test.js": {
@@ -9747,9 +9673,6 @@
     }
   },
   "test/grid-view-golden.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 1
     },
@@ -9769,17 +9692,11 @@
     }
   },
   "test/harness-codex.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "no-undef": {
       "count": 1
     }
   },
   "test/harness-opencode.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -9793,14 +9710,11 @@
     }
   },
   "test/hc-engine.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-identical-functions": {
       "count": 1
     },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 6
+      "count": 4
     }
   },
   "test/ipc-contract.test.js": {
@@ -9828,20 +9742,11 @@
     }
   },
   "test/knowledge-scope.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
-      "count": 1
-    },
-    "sonarjs/no-os-command-from-path": {
       "count": 1
     }
   },
   "test/knowledge.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -9872,9 +9777,6 @@
   "test/open-terminal-reconnect.test.js": {
     "sonarjs/no-nested-assignment": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "test/opencode-graph.test.js": {
@@ -9883,12 +9785,6 @@
     }
   },
   "test/opencode-launch.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
-    },
     "no-useless-escape": {
       "count": 1
     },
@@ -9899,32 +9795,9 @@
       "count": 2
     }
   },
-  "test/opencode-mcp-host.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/opencode-real.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 5
-    },
-    "no-useless-assignment": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
-    },
     "sonarjs/no-os-command-from-path": {
-      "count": 3
+      "count": 2
     }
   },
   "test/opencode-service.test.js": {
@@ -9936,28 +9809,8 @@
     }
   },
   "test/opencode-sessions.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-all-duplicated-branches": {
       "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 3
-    }
-  },
-  "test/opencode-tools.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 2
     }
   },
   "test/page-scripts.test.js": {
@@ -9989,32 +9842,11 @@
     }
   },
   "test/project-git-graph-view.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-undef": {
-      "count": 41
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 7
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-duplicate-test-title": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "test/project-git-view.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
     }
@@ -10033,9 +9865,6 @@
     }
   },
   "test/project-pull-requests-view.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
@@ -10068,20 +9897,11 @@
     }
   },
   "test/projects.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
     },
-    "sonarjs/anchor-precedence": {
-      "count": 1
-    },
     "sonarjs/hashing": {
       "count": 1
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
     }
   },
   "test/pull-request-detail-view.test.js": {
@@ -10104,14 +9924,6 @@
   },
   "test/recolor-golden.test.js": {
     "sonarjs/assertions-in-tests": {
-      "count": 1
-    }
-  },
-  "test/reconcile-cache.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     }
   },
@@ -10175,33 +9987,8 @@
       "count": 1
     }
   },
-  "test/session-control-live.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "test/session-control-main.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    }
-  },
   "test/session-control-mcp.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
-    "sonarjs/anchor-precedence": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-unused-vars": {
       "count": 1
     }
   },
@@ -10212,23 +9999,6 @@
   },
   "test/session-control-tools.test.js": {
     "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "test/session-control.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-unused-vars": {
-      "count": 2
-    },
-    "security/detect-bidi-characters": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
       "count": 1
     }
   },
@@ -10264,18 +10034,8 @@
       "count": 1
     }
   },
-  "test/session-overview-model.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/session-overview-pan.test.js": {
     "sonarjs/no-nested-assignment": {
-      "count": 1
-    }
-  },
-  "test/session-overview-panel.test.js": {
-    "max-lines": {
       "count": 1
     }
   },
@@ -10293,59 +10053,8 @@
     }
   },
   "test/session-tools.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
-    },
-    "sonarjs/assertions-in-test-cases": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
-      "count": 10
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 4
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "test/session-transitions.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    }
-  },
-  "test/session-window.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 1
-    }
-  },
-  "test/session-windows.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-extra-arguments": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 2
+      "count": 7
     }
   },
   "test/shared-golden.test.js": {
@@ -10433,23 +10142,11 @@
     }
   },
   "test/viewer-golden.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
     "no-loss-of-precision": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
     }
   },
   "test/viewer-panel.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }
@@ -10457,14 +10154,6 @@
   "test/vite-license-meta.test.js": {
     "no-unsanitized/method": {
       "count": 1
-    }
-  },
-  "test/worktrees.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
     }
   },
   "testing/build-classic.mjs": {

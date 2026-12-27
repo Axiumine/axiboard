@@ -7,151 +7,24 @@
 // brief that routes the agents. Folders are real (temporary) where files are
 // written; the CBM client is a fake that answers like 0.12.1.
 const srcPaths = require('../testing/paths');
+const {
+  quiet, tmp, fakeDb, fakeProjects, cbmWorld, fakeLocator, setup, settingsWith, git, repo,
+} = require('./helpers/knowledge-scope-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 
 const knowledge = require(srcPaths.file('knowledge'));
 
-const quiet = { warn() {}, info() {}, error() {} };
 const flush = () => new Promise(r => setImmediate(r));
+
 async function until(check, what) {
   for (let i = 0; i < 200; i++) {
     if (await check()) return;
     await flush();
   }
   assert.fail(`timed out waiting for ${what}`);
-}
-
-function tmp() {
-  return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-scope-')));
-}
-
-function fakeDb() {
-  const rows = { projects: [], folders: [], settings: new Map() };
-  return {
-    rows,
-    addProject: (id, { root = null, folders = [] } = {}) => {
-      rows.projects.push({ id, name: id, root });
-      folders.forEach((f, i) => {
-        const spec = typeof f === 'string' ? { path: f } : f;
-        rows.folders.push({ projectId: id, mode: 'in-place', sortOrder: i, ...spec });
-      });
-    },
-    getSetting: (key) => rows.settings.get(key) ?? null,
-    setSetting: (key, value) => { rows.settings.set(key, JSON.parse(JSON.stringify(value))); },
-    deleteSetting: (key) => { rows.settings.delete(key); },
-    listProjects: () => rows.projects.slice(),
-    getProject: (id) => rows.projects.find(p => p.id === id) || null,
-    listProjectFolders: (id) => rows.folders.filter(f => f.projectId === id),
-  };
-}
-
-function fakeProjects(db) {
-  return {
-    requireAttachedFolder(projectId, folderPath) {
-      if (!db.getProject(projectId)) throw new Error('Project not found');
-      const f = db.listProjectFolders(projectId).find(x => x.path === folderPath);
-      if (!f) throw new Error('Repository is not attached to this project');
-      return f;
-    },
-  };
-}
-
-/**
- * A CBM that keeps its graphs: index_repository (async) makes or refreshes one
- * (a name, or the one CBM makes from the path), status says it succeeded.
- */
-function cbmWorld({ graphs = [], coverage = () => ({ scopes: [] }), failLink = () => false } = {}) {
-  const world = { graphs: graphs.map(g => ({ ...g })), calls: [] };
-  const derived = (p) => p.replace(/^\/+/, '').replace(/[^A-Za-z0-9._-]+/g, '-');
-  const handlers = {
-    list_projects: () => ({ projects: world.graphs.map(g => ({ name: g.name, root_path: g.root_path })), has_more: false }),
-    index_repository: (args) => {
-      if (args.status) return { state: 'succeeded' };
-      if (args.mode === 'cross-repo-intelligence') {
-        if (failLink(args)) throw new Error(`cannot link ${args.name}`);
-        return { status: 'ran' };
-      }
-      const name = args.name || derived(args.repo_path);
-      if (!world.graphs.some(g => g.name === name)) world.graphs.push({ name, root_path: args.repo_path });
-      return { state: 'queued' };
-    },
-    delete_project: (args) => { world.graphs = world.graphs.filter(g => g.name !== args.project); return { deleted: true }; },
-    index_status: (args) => ({ project: args.project, status: 'ready', nodes: 10, edges: 5, indexed_at: '2026-11-25T10:00:00Z' }),
-    check_index_coverage: (args) => coverage(args),
-  };
-  const client = {
-    calls: world.calls,
-    async call(tool, args = {}) {
-      world.calls.push({ tool, args });
-      const h = handlers[tool];
-      if (!h) throw Object.assign(new Error(`no handler for ${tool}`), { code: 'cbm-tool-error' });
-      return h(args);
-    },
-    async prompt() { return ''; },
-    refresh: () => ({ path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true, source: 'installed' }),
-    reset() {},
-    status: () => ({ running: true, error: null, halted: false }),
-  };
-  return { world, client, derived };
-}
-
-const fakeLocator = {
-  SERVER_NAME: 'codebase-memory-mcp',
-  registeredServer: () => null,
-  codexRegistered: () => false,
-  opencodeRegistered: () => false,
-  MIN_VERSION: [0, 12, 1],
-  CBM_VERSION: '0.12.1',
-  RELEASE_PAGE: 'https://example.invalid/releases',
-  latestCbm: async () => null,
-  assetFor: () => null,
-  isNewerVersion: () => false,
-  defaultInstallDir: () => '/home/u/.local/bin',
-};
-
-function setup({ db, client, runGit, cbmDir = null, syncBrief } = {}) {
-  const events = [];
-  knowledge.init({
-    db,
-    log: quiet,
-    projects: fakeProjects(db),
-    client,
-    locator: fakeLocator,
-    emit: (channel, payload) => events.push({ channel, ...payload }),
-    timers: { setTimeout: (fn) => { setImmediate(fn); return 1; }, clearTimeout() {} },
-    runConfig: async () => '',
-    fetchImpl: async () => ({ ok: true }),
-    now: () => 1000,
-    runGit: runGit || (async () => null),
-    cbmDir,
-    syncBrief: syncBrief || (async () => {}),
-  });
-  return { events };
-}
-
-function settingsWith(db, projectId, patch) {
-  db.setSetting(`knowledge:${projectId}`, { ...knowledge.settingsFor(projectId), ...patch });
-}
-
-function git(cwd, ...args) {
-  return execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...args], { cwd, stdio: 'pipe' }).toString();
-}
-
-function repo(dir, files = { 'a.js': 'module.exports = 1;\n' }) {
-  fs.mkdirSync(dir, { recursive: true });
-  for (const [rel, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
-    fs.writeFileSync(path.join(dir, rel), text);
-  }
-  git(dir, 'init', '-q');
-  git(dir, 'add', '.');
-  git(dir, 'commit', '-qm', 'init');
-  return dir;
 }
 
 // --- The project folder ---
@@ -433,35 +306,6 @@ test('a link goes on past a folder that fails, and the brief says which folder i
   assert.match(knowledge.briefSection('p1'), /The last link could not read `\/work\/web`/);
 });
 
-// --- Repositories inside a folder ---
-
-test('repositories inside a folder: submodules, clones and checkouts of other repositories, not its own worktrees', async (t) => {
-  const root = tmp();
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const libSource = repo(path.join(root, 'lib-source'), { 'lib.js': 'module.exports = 2;\n' });
-  const other = repo(path.join(root, 'other'), { 'o.js': '1;\n' });
-  const parent = repo(path.join(root, 'parent'), { 'main.js': '1;\n', '.gitignore': 'vendor-tool/\n' });
-  git(parent, 'submodule', 'add', '-q', libSource, 'libs/shared lib');
-  git(parent, 'commit', '-qm', 'submodule');
-  repo(path.join(parent, 'tools', 'cloned'));
-  repo(path.join(parent, 'vendor-tool'));
-  git(parent, 'worktree', 'add', '-q', path.join(parent, '.claude', 'worktrees', 'feature'), '-b', 'feature');
-  git(other, 'worktree', 'add', '-q', path.join(parent, 'checkouts', 'other-wt'), '-b', 'wt');
-  fs.mkdirSync(path.join(parent, 'node_modules', 'pkg'), { recursive: true });
-  fs.mkdirSync(path.join(parent, 'node_modules', 'pkg', '.git'));
-  const db = fakeDb();
-  db.addProject('p1', { folders: [parent] });
-  knowledge.init({ db, log: quiet, projects: fakeProjects(db), client: cbmWorld().client, locator: fakeLocator, emit() {}, now: () => 1000 });
-  const { modules, limited } = await knowledge.findModules(parent);
-  assert.equal(limited, false);
-  assert.deepEqual(modules, [
-    { rel: 'checkouts/other-wt', kind: 'checkout' },
-    { rel: 'libs/shared lib', kind: 'submodule' },
-    { rel: 'tools/cloned', kind: 'clone' },
-    { rel: 'vendor-tool', kind: 'clone' },
-  ]);
-});
-
 test('modules says where each repository inside is: in the graph, out of it, or in a graph of its own', async (t) => {
   const root = tmp();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -494,72 +338,4 @@ test('modules says where each repository inside is: in the graph, out of it, or 
   assert.match(brief, new RegExp(`\\| \`${path.join(parent, 'in-repo').replace(/[/\\]/g, '.')}\` \\(repository inside \`parent\`\\) \\| in \`parent\` \\|`));
   assert.match(brief, /ignored` \(repository inside `parent`\) \| not indexed: read its files directly \|/);
   assert.ok(!/attached` \(repository inside/.test(brief), 'a folder of the table is not listed twice');
-});
-
-// --- Graphs CBM made of subfolders ---
-
-test('a graph CBM made of a subfolder is named in the status, and only such a graph can be deleted from the tab', async () => {
-  const db = fakeDb();
-  db.addProject('p1', { root: '/work/ax/p1', folders: ['/work/api'] });
-  const { client, world } = cbmWorld({ graphs: [
-    { name: 'api', root_path: '/work/api' },
-    { name: 'work-api-backend', root_path: '/work/api/backend' },
-    { name: 'work-ax-p1-tools-x', root_path: '/work/ax/p1/tools/x' },
-    { name: 'elsewhere', root_path: '/work/other' },
-  ] });
-  setup({ db, client });
-  const st = await knowledge.status('p1');
-  const byPath = Object.fromEntries(st.folders.map(f => [f.path, f.inner.map(g => [g.name, g.rel])]));
-  assert.deepEqual(byPath['/work/api'], [['work-api-backend', 'backend']]);
-  assert.deepEqual(byPath['/work/ax/p1'], [['work-ax-p1-tools-x', 'tools/x']]);
-  await assert.rejects(knowledge.deleteInnerGraph('p1', '/work/api', 'elsewhere'), /not one inside this folder/);
-  await assert.rejects(knowledge.deleteInnerGraph('p1', '/work/api', 'api'), /not one inside this folder/);
-  await knowledge.deleteInnerGraph('p1', '/work/api', 'work-api-backend');
-  assert.deepEqual(world.graphs.map(g => g.name).sort(), ['api', 'elsewhere', 'work-ax-p1-tools-x']);
-});
-
-// --- The brief ---
-
-test('the brief is a routing table: the project folder, a file to its innermost folder, and how to read without opening files at random', async () => {
-  const db = fakeDb();
-  db.addProject('p1', { root: '/work/ax/p1', folders: ['/work/api', { path: '/work/ax/p1/repos/api-wt', mode: 'worktree', sourcePath: '/work/api', branch: 'feat' }] });
-  const { client } = cbmWorld();
-  setup({ db, client });
-  settingsWith(db, 'p1', { enabled: true });
-  for (const f of ['/work/ax/p1', '/work/api', '/work/ax/p1/repos/api-wt']) await knowledge.index('p1', f, { wait: true, kind: 'refresh' });
-  const brief = knowledge.briefSection('p1');
-  assert.match(brief, /\| `\/work\/ax\/p1` \(project folder: plans, notes, tools\) \| `work-ax-p1` \|/);
-  assert.match(brief, /\| `\/work\/api` \| `api` \|/);
-  assert.match(brief, /the one of the innermost folder of this table that holds it/);
-  assert.match(brief, /Pass that graph's name as `project` to every CBM tool/);
-  assert.match(brief, /1\. `search_graph`.*\n2\. `trace_path`.*\n3\. `get_code_snippet`.*\n4\. `check_index_coverage`/);
-  assert.match(brief, /A symbol another folder defines is in that folder's graph, not missing from yours/);
-  assert.match(brief, /for a symbol whose folder you do not know, in each code folder's graph of the table/);
-  assert.match(brief, /A call from one folder into another's code .* is not an edge of either graph: find its callers with `search_code`/);
-  assert.match(brief, /Sessions start in the project folder, so CBM's own hints .* point at `work-ax-p1`: that graph holds plans, notes and tools, not the code. Look for code in the other graphs of this table first\./);
-  assert.match(brief, /Grep, glob or read whole files only for what the graphs cannot answer/);
-  assert.match(brief, /A worktree has a graph of its own/);
-});
-
-test('the routing check reads the brief the way the agents do', async (t) => {
-  const { parseTable } = require('../scripts/knowledge-routing-check');
-  const root = tmp();
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const parent = path.join(root, 'parent');
-  for (const d of ['in-repo', 'ignored']) fs.mkdirSync(path.join(parent, d, '.git'), { recursive: true });
-  const db = fakeDb();
-  db.addProject('p1', { root: path.join(root, 'ax'), folders: [parent] });
-  const coverage = (args) => ({ scopes: args.scopes.map(scope => (scope === 'ignored'
-    ? { requested_scope: scope, total: 1, entries: [{ path: 'ignored', kind: 'not_indexed_dir' }] }
-    : { requested_scope: scope, total: 0, entries: [] })) });
-  const { client } = cbmWorld({ coverage });
-  setup({ db, client });
-  settingsWith(db, 'p1', { enabled: true });
-  await knowledge.index('p1', path.join(root, 'ax'), { wait: true });
-  await knowledge.index('p1', parent, { wait: true });
-  await knowledge.modules('p1', parent);
-  const { graphs, modules } = parseTable(knowledge.briefSection('p1'));
-  const names = knowledge.settingsFor('p1').names;
-  assert.deepEqual(graphs.map(g => [g.folder, g.name]), [[path.join(root, 'ax'), names[path.join(root, 'ax')]], [parent, names[parent]]]);
-  assert.deepEqual(modules.map(m => [m.path, m.where, m.graph]), [[path.join(parent, 'ignored'), 'out', null], [path.join(parent, 'in-repo'), 'in', names[parent]]]);
 });

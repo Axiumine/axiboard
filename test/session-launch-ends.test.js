@@ -297,7 +297,7 @@ test('settleLaunches with no herdr-core (off, not installed, failed to start) ke
 });
 
 test('main settles the launches once the sessions herdr-core kept are picked up, with what it keeps', () => {
-  const main = require('node:fs').readFileSync(srcPaths.file('src/main/main.ts'), 'utf8');
+  const main = require('node:fs').readFileSync(srcPaths.file('src/main/app/lifecycle-boot.ts'), 'utf8');
   const start = main.slice(main.indexOf('function startTerminals()'), main.indexOf('function importLegacySchedules()'));
-  assert.ok(start.indexOf('sessionsReady.then(') < start.indexOf('launchHelpers.settleLaunches(keptSessionIds)'), 'after the engine is ready');
+  assert.ok(start.indexOf('sessionsReady.then(') < start.indexOf('launchHelpers.settleLaunches(state.keptSessionIds)'), 'after the engine is ready');
 });

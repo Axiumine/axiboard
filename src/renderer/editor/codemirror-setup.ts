@@ -74,22 +74,18 @@ export const EDITOR_SHARED_MODULES = {
   '@lezer/css': lezerCss,
 };
 
-/**
- * What codemirror-bundle.js did when it loaded, as an object: the editor's
- * factories and helpers, the language servers' switch followed, marked set
- * up. Once per page.
- */
-export function createEditorApi(): EditorApi {
-  // The language servers' switch is the main process's: this window follows it.
+/** The language servers' switch is the main process's: this window follows it. */
+function followLanguageServers(): void {
   if (window.api && window.api.getLanguageServers) {
     const follow = (on: unknown) => { if (readPref('languageServers') !== !!on) setPref('languageServers', !!on, { fromApp: true }); };
     window.api.getLanguageServers().then(follow, () => {});
     if (window.api.onLanguageServersChanged) window.api.onLanguageServersChanged(follow);
   }
-  marked.setOptions({ breaks: true, gfm: true });
+}
 
-  // The editor's preferences (editor/prefs.ts), for Settings › Editor.
-  const cmEditorPrefs = {
+/** The editor's preferences (editor/prefs.ts), for Settings › Editor. */
+function editorPrefsApi() {
+  return {
     names: () => [...PREFS.keys()],
     label: (name: string) => PREFS.get(name)?.label ?? name,
     get: readPref,
@@ -108,6 +104,16 @@ export function createEditorApi(): EditorApi {
       if (migrate && window.api && window.api.patchSetting) window.api.patchSetting('global', { editorPrefs: migrate });
     },
   } satisfies CmEditorPrefs;
+}
+
+/**
+ * What codemirror-bundle.js did when it loaded, as an object: the editor's
+ * factories and helpers, the language servers' switch followed, marked set
+ * up. Once per page.
+ */
+export function createEditorApi(): EditorApi {
+  followLanguageServers();
+  marked.setOptions({ breaks: true, gfm: true });
 
   return {
     createCodeEditor,
@@ -135,6 +141,6 @@ export function createEditorApi(): EditorApi {
     cmSetChangeBase: setEditorChangeBase,
     cmDetectEol: detectEol,
     cmNormalizeEol: normalizeEol,
-    cmEditorPrefs,
+    cmEditorPrefs: editorPrefsApi(),
   };
 }

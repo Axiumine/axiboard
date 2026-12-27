@@ -74,6 +74,57 @@ const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
   dbWriteMaxMs = Math.max(dbWriteMaxMs, performance.now() - started);
 }, 200) : null;
 
+/**
+ * session-cache as committed at HEAD: its file name beside the current one, and its code as CommonJS.
+ * @returns {{ filename: string, code: string }}
+ */
+function committedSessionCache() {
+  const { execFileSync } = require('child_process');
+  // The committed session-cache: session-cache.ts since the TypeScript port
+  // (compiled to CommonJS with esbuild), session-cache.js at older refs.
+  const dir = path.join(__dirname, '..', 'src', 'main');
+  /** @param {string} name */
+  const committed = (name) => {
+    try {
+      return execFileSync('git', ['show', `HEAD:./${name}`], {
+        cwd: dir, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch { return null; }
+  };
+  const tsSource = committed('session-cache.ts');
+  const jsSource = tsSource === null ? committed('session-cache.js') : null;
+  if (tsSource === null && jsSource === null) throw new Error('No session-cache.ts or session-cache.js at HEAD');
+  const filename = path.join(dir, tsSource !== null ? 'session-cache.ts' : 'session-cache.js');
+  const code = tsSource !== null
+    ? require('esbuild').transformSync(tsSource, {
+      loader: 'ts', format: 'cjs', platform: 'node', sourcefile: filename,
+    }).code
+    : String(jsSource);
+  return { filename, code };
+}
+
+/** Index with the committed session cache: populate it, then reconcile it. */
+async function runBaseline() {
+  /** @type {{ new (id: string, parent: NodeJS.Module | null | undefined): CompilableModule, _nodeModulePaths(from: string): string[] }} */
+  const Module = module.require('module');
+  const { filename, code } = committedSessionCache();
+  const legacy = new Module(filename, module);
+  legacy.filename = filename;
+  legacy.paths = Module._nodeModulePaths(path.dirname(filename));
+  legacy._compile(code, filename);
+  const cache = legacy.exports;
+  /** @type {(value?: unknown) => void} */
+  let populated;
+  const /** @type {Promise<unknown>} */ complete = new Promise(resolve => { populated = resolve; });
+  cache.init({ PROJECTS_DIR: projectsDir, db, activeSessions: new Map(),
+    getMainWindow: () => null, log: { info: (/** @type {string} */ text) => {
+      if (text.includes('(done) Indexed')) populated();
+    } } });
+  cache.populateCacheViaWorker();
+  await complete;
+  await cache.reconcileCacheFromFilesystem();
+}
+
 (async () => {
   // Prime the delay monitor before initiating work.
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -83,44 +134,7 @@ const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
   /** @type {ProfileIndexer | undefined} */
   let indexer;
   if (mode === 'baseline') {
-    /** @type {{ new (id: string, parent: NodeJS.Module | null | undefined): CompilableModule, _nodeModulePaths(from: string): string[] }} */
-    const Module = module.require('module');
-    const { execFileSync } = require('child_process');
-    // The committed session-cache: session-cache.ts since the TypeScript port
-    // (compiled to CommonJS with esbuild), session-cache.js at older refs.
-    const dir = path.join(__dirname, '..', 'src', 'main');
-    /** @param {string} name */
-    const committed = (name) => {
-      try {
-        return execFileSync('git', ['show', `HEAD:./${name}`], {
-          cwd: dir, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
-        });
-      } catch { return null; }
-    };
-    const tsSource = committed('session-cache.ts');
-    const jsSource = tsSource === null ? committed('session-cache.js') : null;
-    if (tsSource === null && jsSource === null) throw new Error('No session-cache.ts or session-cache.js at HEAD');
-    const filename = path.join(dir, tsSource !== null ? 'session-cache.ts' : 'session-cache.js');
-    const code = tsSource !== null
-      ? require('esbuild').transformSync(tsSource, {
-        loader: 'ts', format: 'cjs', platform: 'node', sourcefile: filename,
-      }).code
-      : String(jsSource);
-    const legacy = new Module(filename, module);
-    legacy.filename = filename;
-    legacy.paths = Module._nodeModulePaths(path.dirname(filename));
-    legacy._compile(code, filename);
-    const cache = legacy.exports;
-    /** @type {(value?: unknown) => void} */
-    let populated;
-    const /** @type {Promise<unknown>} */ complete = new Promise(resolve => { populated = resolve; });
-    cache.init({ PROJECTS_DIR: projectsDir, db, activeSessions: new Map(),
-      getMainWindow: () => null, log: { info: (/** @type {string} */ text) => {
-        if (text.includes('(done) Indexed')) populated();
-      } } });
-    cache.populateCacheViaWorker();
-    await complete;
-    await cache.reconcileCacheFromFilesystem();
+    await runBaseline();
   } else {
     indexer = new SessionIndexer({ projectsDir, onError: (/** @type {unknown} */ err) => { throw new Error(String(err)); } });
     const result = await (mode === 'warm' ? indexer.reconcile() : indexer.populate());

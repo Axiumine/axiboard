@@ -48,6 +48,85 @@ type ParsedDiff = {
 
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
 
+/** Where the reading of a diff is: the hunk being read, the lines it still announces and the next line numbers. */
+type Reading = { hunk: DiffHunk | null; oldLeft: number; newLeft: number; oldLine: number; newLine: number };
+
+function expectsLines(at: Reading): boolean {
+  return at.oldLeft > 0 || at.newLeft > 0;
+}
+
+/** Reads a line of the body of `hunk`; false when it is none, and the hunk is then read no further. */
+function readHunkLine(at: Reading, hunk: DiffHunk, i: number, line: string): boolean {
+  const c = line[0];
+  // diff.suppressBlankEmpty prints an empty context line as nothing at all.
+  if (c === ' ' || line === '') {
+    hunk.lines.push({ index: i, kind: 'context', text: line.slice(1), oldLine: at.oldLine, newLine: at.newLine });
+    at.oldLine += 1; at.newLine += 1; at.oldLeft -= 1; at.newLeft -= 1;
+    return true;
+  }
+  if (c === '-' && at.oldLeft > 0) {
+    hunk.lines.push({ index: i, kind: 'remove', text: line.slice(1), oldLine: at.oldLine, newLine: null });
+    at.oldLine += 1; at.oldLeft -= 1;
+    return true;
+  }
+  if (c === '+' && at.newLeft > 0) {
+    hunk.lines.push({ index: i, kind: 'add', text: line.slice(1), oldLine: null, newLine: at.newLine });
+    at.newLine += 1; at.newLeft -= 1;
+    return true;
+  }
+  if (c === '\\') {
+    hunk.lines.push({ index: i, kind: 'eof', text: line, oldLine: null, newLine: null });
+    return true;
+  }
+  // A hunk shorter than its header says: stop reading it.
+  at.oldLeft = 0;
+  at.newLeft = 0;
+  return false;
+}
+
+/** Reads a line that belongs to the hunk being read; false when there is none such. */
+function readInHunk(at: Reading, i: number, line: string): boolean {
+  const { hunk } = at;
+  if (!hunk) return false;
+  if (expectsLines(at) && readHunkLine(at, hunk, i, line)) return true;
+  if (line[0] !== '\\') return false;
+  // The note can follow the very last line of a hunk.
+  hunk.lines.push({ index: i, kind: 'eof', text: line, oldLine: null, newLine: null });
+  return true;
+}
+
+/** Opens the hunk of the `@@` line `m` matched. */
+function startHunk(at: Reading, m: RegExpExecArray, i: number, line: string): DiffHunk {
+  const oldCount = m[2] === undefined ? 1 : Number(m[2]);
+  const newCount = m[4] === undefined ? 1 : Number(m[4]);
+  const hunk: DiffHunk = {
+    index: i, header: line,
+    oldStart: Number(m[1]), oldCount, newStart: Number(m[3]), newCount,
+    section: (m[5] || '').trim(), lines: [],
+  };
+  at.hunk = hunk;
+  at.oldLeft = oldCount;
+  at.newLeft = newCount;
+  at.oldLine = hunk.oldStart;
+  at.newLine = hunk.newStart;
+  return hunk;
+}
+
+/** What a header line says of the file's content and existence. */
+function noteContent(parsed: ParsedDiff, line: string): void {
+  if (/^Binary files |^GIT binary patch/.test(line)) parsed.binary = true;
+  if (line.startsWith('new file mode ') || line === '--- /dev/null') parsed.isNew = true;
+  if (line.startsWith('deleted file mode ') || line === '+++ /dev/null') parsed.isDeleted = true;
+}
+
+/** What a header line says of the files the diff covers, their names and modes. */
+function noteFiles(parsed: ParsedDiff, line: string): void {
+  if (line.startsWith('diff --git ') || line.startsWith('diff --cc ') || line.startsWith('diff --combined ')) parsed.files += 1;
+  if (/^(rename|copy) (from|to) /.test(line) || line.startsWith('similarity index ')) parsed.isRename = true;
+  if (line.startsWith('old mode ') || line.startsWith('new mode ')) parsed.hasModeChange = true;
+  if (line.startsWith('diff --cc ') || line.startsWith('diff --combined ')) parsed.combined = true;
+}
+
 /**
  * { lines, header: [index], hunks: [{ index, header, oldStart, oldCount,
  * newStart, newCount, section, lines: [{ index, kind, text, oldLine,
@@ -61,69 +140,18 @@ function parseUnifiedDiff(text: string): ParsedDiff {
     lines, header: [], hunks: [], binary: false, files: 0,
     isNew: false, isDeleted: false, isRename: false, hasModeChange: false,
   };
-  let hunk: DiffHunk | null = null;
-  let oldLeft = 0;
-  let newLeft = 0;
-  let oldLine = 0;
-  let newLine = 0;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (hunk && (oldLeft > 0 || newLeft > 0)) {
-      const c = line[0];
-      // diff.suppressBlankEmpty prints an empty context line as nothing at all.
-      if (c === ' ' || line === '') {
-        hunk.lines.push({ index: i, kind: 'context', text: line.slice(1), oldLine, newLine });
-        oldLine += 1; newLine += 1; oldLeft -= 1; newLeft -= 1;
-        continue;
-      }
-      if (c === '-' && oldLeft > 0) {
-        hunk.lines.push({ index: i, kind: 'remove', text: line.slice(1), oldLine, newLine: null });
-        oldLine += 1; oldLeft -= 1;
-        continue;
-      }
-      if (c === '+' && newLeft > 0) {
-        hunk.lines.push({ index: i, kind: 'add', text: line.slice(1), oldLine: null, newLine });
-        newLine += 1; newLeft -= 1;
-        continue;
-      }
-      if (c === '\\') {
-        hunk.lines.push({ index: i, kind: 'eof', text: line, oldLine: null, newLine: null });
-        continue;
-      }
-      // A hunk shorter than its header says: stop reading it.
-      oldLeft = 0;
-      newLeft = 0;
-    }
-    if (hunk && line[0] === '\\') {
-      // The note can follow the very last line of a hunk.
-      hunk.lines.push({ index: i, kind: 'eof', text: line, oldLine: null, newLine: null });
-      continue;
-    }
+  const at: Reading = { hunk: null, oldLeft: 0, newLeft: 0, oldLine: 0, newLine: 0 };
+  for (const [i, line] of lines.entries()) {
+    if (readInHunk(at, i, line)) continue;
     const m = HUNK_RE.exec(line);
     if (m) {
-      const oldCount = m[2] === undefined ? 1 : Number(m[2]);
-      const newCount = m[4] === undefined ? 1 : Number(m[4]);
-      hunk = {
-        index: i, header: line,
-        oldStart: Number(m[1]), oldCount, newStart: Number(m[3]), newCount,
-        section: (m[5] || '').trim(), lines: [],
-      };
-      parsed.hunks.push(hunk);
-      oldLeft = oldCount;
-      newLeft = newCount;
-      oldLine = hunk.oldStart;
-      newLine = hunk.newStart;
+      parsed.hunks.push(startHunk(at, m, i, line));
       continue;
     }
-    hunk = null;
+    at.hunk = null;
     if (i === lines.length - 1 && line === '') continue;
-    if (line.startsWith('diff --git ') || line.startsWith('diff --cc ') || line.startsWith('diff --combined ')) parsed.files += 1;
-    if (/^Binary files |^GIT binary patch/.test(line)) parsed.binary = true;
-    if (line.startsWith('new file mode ') || line === '--- /dev/null') parsed.isNew = true;
-    if (line.startsWith('deleted file mode ') || line === '+++ /dev/null') parsed.isDeleted = true;
-    if (/^(rename|copy) (from|to) /.test(line) || line.startsWith('similarity index ')) parsed.isRename = true;
-    if (line.startsWith('old mode ') || line.startsWith('new mode ')) parsed.hasModeChange = true;
-    if (line.startsWith('diff --cc ') || line.startsWith('diff --combined ')) parsed.combined = true;
+    noteContent(parsed, line);
+    noteFiles(parsed, line);
     parsed.header.push(i);
   }
   return parsed;
@@ -149,6 +177,99 @@ function canPickLines(parsed: ParsedDiff | null | undefined): boolean {
     && parsed.files <= 1 && parsed.hunks.length > 0;
 }
 
+/** The lines before and between the hunks, but for `index …`, which does not hold for a part of the change. */
+function headerTexts(parsed: ParsedDiff): string[] {
+  const inHeader = new Set(parsed.header);
+  return parsed.lines.filter((line, index) => inHeader.has(index) && !line.startsWith('index '));
+}
+
+type SidePaths = { minusPath: string | null; plusPath: string | null };
+
+/** The `---` and `+++` lines of the header that name a file. */
+function sidePaths(header: string[]): SidePaths {
+  let plusPath: string | null = null;
+  let minusPath: string | null = null;
+  for (const line of header) {
+    if (line.startsWith('--- ') && line !== '--- /dev/null') minusPath = line;
+    if (line.startsWith('+++ ') && line !== '+++ /dev/null') plusPath = line;
+  }
+  return { minusPath, plusPath };
+}
+
+/** A header line of a change that neither creates nor deletes the file; null when it is left out. */
+function asModification(line: string, { minusPath, plusPath }: SidePaths): string | null {
+  if (line.startsWith('new file mode ') || line.startsWith('deleted file mode ')) return null;
+  if (line === '+++ /dev/null' && minusPath) return minusPath.replace(/^--- ("?)a\//, '+++ $1b/');
+  if (line === '--- /dev/null' && plusPath) return plusPath.replace(/^\+\+\+ ("?)b\//, '--- $1a/');
+  return line;
+}
+
+/** The header of the patch: the diff's own, or with `toModification` one that changes the file and neither creates nor deletes it. */
+function headerLines(parsed: ParsedDiff, toModification: boolean): string[] {
+  const header = headerTexts(parsed);
+  if (!toModification) return header;
+  const paths = sidePaths(header);
+  return header.flatMap(line => asModification(line, paths) ?? []);
+}
+
+/**
+ * A new file staged in part is still created with the picked lines; a
+ * deleted file (or, in reverse, an added one) kept in part is changed, not
+ * deleted, so its header says so.
+ */
+function keptAsModification(parsed: ParsedDiff, all: boolean, reverse: boolean): boolean {
+  return !all && ((!reverse && parsed.isDeleted) || (reverse && parsed.isNew));
+}
+
+/** What a line of a hunk is in the patch, picked (`on`) or not; null when it is left out. */
+function keptKind(kind: DiffLineKind, on: boolean, reverse: boolean): DiffLineKind | null {
+  if (kind === 'add' && !on) return reverse ? 'context' : null;
+  if (kind === 'remove' && !on) return reverse ? null : 'context';
+  return kind;
+}
+
+type HunkCounts = { oldCount: number; newCount: number };
+
+/** The lines a hunk has in the patch, and how many each side of them counts. */
+function hunkBody(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): HunkCounts & { body: string[] } {
+  const body: string[] = [];
+  let oldCount = 0;
+  let newCount = 0;
+  let lastKept = false;
+  for (const line of hunk.lines) {
+    if (line.kind === 'eof') {
+      if (lastKept) body.push(line.text);
+      continue;
+    }
+    const kind = keptKind(line.kind, chosen.has(line.index), reverse);
+    if (!kind) { lastKept = false; continue; }
+    lastKept = true;
+    if (kind === 'context') { body.push(' ' + line.text); oldCount += 1; newCount += 1; }
+    else if (kind === 'add') { body.push('+' + line.text); newCount += 1; }
+    else { body.push('-' + line.text); oldCount += 1; }
+  }
+  return { body, oldCount, newCount };
+}
+
+/**
+ * The line each side of a hunk of the patch starts at. One side keeps the
+ * source's numbering: the old side applied forward, the new side (the index)
+ * in reverse. An empty side names the line before it, as git writes it. (git
+ * apply runs with --recount, so the counts are checked again; the starts tell
+ * it where to look.) `delta` is new side minus old side, over the hunks
+ * written so far.
+ */
+function hunkStarts(hunk: DiffHunk, { oldCount, newCount }: HunkCounts, reverse: boolean, delta: number): { oldStart: number; newStart: number } {
+  let oldStart = hunk.oldStart;
+  let newStart = hunk.newStart;
+  if (reverse) {
+    oldStart = oldCount === 0 ? newStart - 1 - delta : newCount === 0 ? newStart + 1 - delta : newStart - delta;
+  } else {
+    newStart = newCount === 0 ? oldStart - 1 + delta : oldCount === 0 ? oldStart + 1 + delta : oldStart + delta;
+  }
+  return { oldStart: Math.max(0, oldStart), newStart: Math.max(0, newStart) };
+}
+
 /**
  * A patch with only the picked lines of `parsed`, or null when none is
  * picked. `reverse` is for a staged diff (HEAD → index) applied in reverse
@@ -165,64 +286,12 @@ function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null |
   const any = changed.some(index => chosen.has(index));
   if (!any) return null;
   const all = changed.every(index => chosen.has(index));
-  // A new file staged in part is still created with the picked lines; a
-  // deleted file (or, in reverse, an added one) kept in part is changed, not
-  // deleted, so its header says so.
-  const toModification = !all && ((!reverse && parsed.isDeleted) || (reverse && parsed.isNew));
-  const out: string[] = [];
-  let plusPath: string | null = null;
-  let minusPath: string | null = null;
-  for (const index of parsed.header) {
-    const line = parsed.lines[index];
-    if (line.startsWith('index ')) continue;
-    if (line.startsWith('--- ') && line !== '--- /dev/null') minusPath = line;
-    if (line.startsWith('+++ ') && line !== '+++ /dev/null') plusPath = line;
-  }
-  for (const index of parsed.header) {
-    const line = parsed.lines[index];
-    if (line.startsWith('index ')) continue;
-    if (toModification) {
-      if (line.startsWith('new file mode ') || line.startsWith('deleted file mode ')) continue;
-      if (line === '+++ /dev/null' && minusPath) { out.push(minusPath.replace(/^--- ("?)a\//, '+++ $1b/')); continue; }
-      if (line === '--- /dev/null' && plusPath) { out.push(plusPath.replace(/^\+\+\+ ("?)b\//, '--- $1a/')); continue; }
-    }
-    out.push(line);
-  }
-  let delta = 0; // new side minus old side, over the hunks written so far
+  const out = headerLines(parsed, keptAsModification(parsed, all, reverse));
+  let delta = 0;
   for (const hunk of parsed.hunks) {
     if (!hunk.lines.some(line => (line.kind === 'add' || line.kind === 'remove') && chosen.has(line.index))) continue;
-    const body: string[] = [];
-    let oldCount = 0;
-    let newCount = 0;
-    let lastKept = false;
-    for (const line of hunk.lines) {
-      if (line.kind === 'eof') {
-        if (lastKept) body.push(line.text);
-        continue;
-      }
-      const on = chosen.has(line.index);
-      let kind: DiffLineKind | null = line.kind;
-      if (kind === 'add' && !on) kind = reverse ? 'context' : null;
-      else if (kind === 'remove' && !on) kind = reverse ? null : 'context';
-      if (!kind) { lastKept = false; continue; }
-      lastKept = true;
-      if (kind === 'context') { body.push(' ' + line.text); oldCount += 1; newCount += 1; }
-      else if (kind === 'add') { body.push('+' + line.text); newCount += 1; }
-      else { body.push('-' + line.text); oldCount += 1; }
-    }
-    // One side keeps the source's numbering: the old side applied forward,
-    // the new side (the index) in reverse. An empty side names the line
-    // before it, as git writes it. (git apply runs with --recount, so the
-    // counts are checked again; the starts tell it where to look.)
-    let oldStart = hunk.oldStart;
-    let newStart = hunk.newStart;
-    if (reverse) {
-      oldStart = oldCount === 0 ? newStart - 1 - delta : newCount === 0 ? newStart + 1 - delta : newStart - delta;
-    } else {
-      newStart = newCount === 0 ? oldStart - 1 + delta : oldCount === 0 ? oldStart + 1 + delta : oldStart + delta;
-    }
-    oldStart = Math.max(0, oldStart);
-    newStart = Math.max(0, newStart);
+    const { body, oldCount, newCount } = hunkBody(hunk, chosen, reverse);
+    const { oldStart, newStart } = hunkStarts(hunk, { oldCount, newCount }, reverse, delta);
     delta += newCount - oldCount;
     out.push(`@@ -${oldStart},${oldCount} +${newStart},${newCount} @@${hunk.section ? ' ' + hunk.section : ''}`);
     out.push(...body);

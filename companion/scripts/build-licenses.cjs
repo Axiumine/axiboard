@@ -147,7 +147,7 @@ function extras() {
         name: 'Colour themes',
         license: 'MIT',
         url: 'https://github.com/Axiumine/axiboard/blob/main/shared/THEME-LICENSES.md',
-        text: require(path.join(desktop, 'shared', 'src', 'app-theme-data.ts')).LICENSE_NOTICES,
+        text: require(path.join(desktop, 'shared', 'src', 'app-theme-licenses.ts')).LICENSE_NOTICES,
       },
       { name: 'Lucide', license: 'ISC AND MIT', url: 'https://lucide.dev', text: read(desktopScripts, 'licenses', 'Lucide.txt') },
       { name: 'Adwaita Mono', license: 'OFL-1.1', url: 'https://fontsource.org/fonts/adwaita-mono', text: read(root, 'licenses', 'OFL-AdwaitaMono.txt') },

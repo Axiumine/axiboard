@@ -3895,32 +3895,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/actions/manage/ManageView.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 3
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 8
-    }
-  },
   "src/renderer/views/actions/manage/controller.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

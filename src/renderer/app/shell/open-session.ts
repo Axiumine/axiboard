@@ -48,11 +48,7 @@ interface LaunchNewSessionOptions {
 }
 
 /** launchNewSession's signature, for its wrappers. */
-export type LaunchNewSessionFn = (
-  project: LaunchProject,
-  sessionOptions?: Rec | null,
-  options?: LaunchNewSessionOptions,
-) => Promise<string | undefined>;
+export type LaunchNewSessionFn = (project: LaunchProject, sessionOptions?: Rec | null, options?: LaunchNewSessionOptions) => Promise<string | undefined>;
 
 /** What a failed start says when main gave no reason. */
 const START_FAILED = 'The session did not start.';
@@ -61,7 +57,7 @@ const START_FAILED = 'The session did not start.';
 function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerminalAnswer, { show, onFailed }: { show: boolean; onFailed: LaunchNewSessionOptions['onFailed'] }): void {
   sayStartFailed(entry, result);
   if (pendingSessions.has(sessionId)) refreshSidebar();
-  if (show && openSessions.get(sessionId) as unknown === entry) showSession(sessionId);
+  if (show && (openSessions.get(sessionId) as unknown) === entry) showSession(sessionId);
   onFailed?.(result.error || START_FAILED);
 }
 
@@ -104,11 +100,7 @@ function fileSessionRow(session: AppSession, project: LaunchProject, options: Re
   }
 }
 
-async function launchNewSessionNow(
-  project: LaunchProject,
-  sessionOptions?: Rec | null,
-  { focus = true, onFailed }: LaunchNewSessionOptions = {},
-): Promise<string | undefined> {
+async function launchNewSessionNow(project: LaunchProject, sessionOptions?: Rec | null, { focus = true, onFailed }: LaunchNewSessionOptions = {}): Promise<string | undefined> {
   // A temporary id. Claude is told to use it (--session-id); codex cannot be,
   // so main watches for its transcript and sends session-detected with the real
   // one, which re-keys everything below.
@@ -159,7 +151,7 @@ const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withR
 /** One that comes on screen takes the place of the Overview, which may have something to save before. */
 function launchOnceLeft(...args: Parameters<LaunchNewSessionFn>): Promise<string | undefined> {
   if (args[2]?.focus === false || !isOverviewUnsaved()) return launchNewSessionNow(...args);
-  return leaveOverview().then(left => (left ? launchNewSessionNow(...args) : undefined));
+  return leaveOverview().then((left) => (left ? launchNewSessionNow(...args) : undefined));
 }
 
 /** Start a new session (through its wrappers: wrapLaunchNewSession). */
@@ -188,7 +180,9 @@ function shellProfiles(): Promise<ShellProfileName[]> {
   const list = Promise.resolve(window.api.getShellProfiles());
   shellProfilesAsked = { at: Date.now(), list };
   // A list that could not be read is asked again by the next header.
-  list.catch(() => { shellProfilesAsked = null; });
+  list.catch(() => {
+    shellProfilesAsked = null;
+  });
   return list;
 }
 
@@ -205,7 +199,7 @@ export async function showTerminalHeader(session: AppSession): Promise<void> {
     if (profileId === 'auto') {
       el('terminalHeaderShell').style.display = 'none';
     } else {
-      const profile = (await shellProfiles()).find(p => p.id === profileId);
+      const profile = (await shellProfiles()).find((p) => p.id === profileId);
       el('terminalHeaderShell').textContent = profile ? profile.name : profileId;
       el('terminalHeaderShell').style.display = '';
     }
@@ -238,7 +232,7 @@ export async function unarchiveSession(session: AppSession): Promise<boolean> {
 
 /** The options a session is resumed with: those it is given, or the defaults of its folder, and the CLI that wrote it. */
 async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null): Promise<Rec> {
-  const options: Rec = { ...(customOptions || await resolveDefaultSessionOptions({ projectPath: inFolder(session).projectPath })) };
+  const options: Rec = { ...(customOptions || (await resolveDefaultSessionOptions({ projectPath: inFolder(session).projectPath }))) };
   // Which CLI to resume with. Main re-reads this from the cached row and only
   // trusts the hint for sessions it has never indexed.
   if (session.runtime) options.runtime = session.runtime;
@@ -247,7 +241,11 @@ async function resumeOptionsOf(session: AppSession, customOptions?: Rec | null):
 
 /** The launch main kept of a session it spawned (get-session-launch): its options, whole. Undefined when it kept none, or could not be asked. */
 async function launchKeptByMain(sessionId: string): Promise<{ options: Rec | null } | undefined> {
-  try { return await window.api.getSessionLaunch(sessionId) || undefined; } catch { return undefined; }
+  try {
+    return (await window.api.getSessionLaunch(sessionId)) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -321,7 +319,7 @@ function bringForward(sessionId: string, how: OpenHow | undefined): void {
  * (stopped-session.js). Returns main's answer when it could not start.
  */
 async function openSessionNow(session: AppSession, customOptions?: Rec | null, how?: OpenHow): Promise<OpenTerminalAnswer | undefined> {
-  if (!await unarchiveSessionBeforeOpen(session)) return;
+  if (!(await unarchiveSessionBeforeOpen(session))) return;
 
   const { sessionId } = session;
 
@@ -333,11 +331,6 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
         forgetPersisted: session.type !== 'terminal',
         preserveHistory: true,
       });
-      if (session.type === 'terminal') {
-        await openRawTerminalSession(inFolder(session));
-        void pollActiveSessions();
-        return;
-      }
     } else {
       showSession(sessionId);
       return;
@@ -362,7 +355,8 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
     return result;
   }
   setSessionMcpActive(sessionId, !!result.mcpActive);
-  if (result.ideLost) ideLostSessions.add(sessionId); else ideLostSessions.delete(sessionId);
+  if (result.ideLost) ideLostSessions.add(sessionId);
+  else ideLostSessions.delete(sessionId);
   updateTerminalHeader();
 
   startedAgain(pending, customOptions);
@@ -396,7 +390,9 @@ export function sessionOpeners(): { launchNewSession: LaunchNewSessionFn; openSe
 
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts); nothing publishes them in the app. */
 export const globals = {
-  openNewSession, showTerminalHeader, unarchiveSession,
+  openNewSession,
+  showTerminalHeader,
+  unarchiveSession,
 };
 
 /** Refits what a resize of the window changed: every terminal of the grid, or the one in front. */

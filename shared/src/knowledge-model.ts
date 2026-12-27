@@ -18,9 +18,42 @@ import type { Raw } from './knowledge-symbols';
 import { VIEWS, LENS_WORKSPACES, TRACE_MODES, INDEX_MODES, TOOL_PROFILES, CYPHER_EXAMPLES } from './knowledge-choices';
 import { traceSides, traceLayout } from './knowledge-trace';
 import { compareModel } from './knowledge-compare';
-import type { SearchResults, CodeResults, Snippet, Outline, TraceTreeNode, TraceTree, Impact, TestImpact, ArchitectureSection, Architecture, Schema, IndexSummary, IndexGaps, GapCounts, DirGroup, ModuleState, ModuleKind, Modules, Coverage, QueryTable, AdrOutline, IndexJob } from './knowledge-types';
+import { adrOutline, utf8Bytes, jobText, jobActive, ago } from './knowledge-text';
+import type { SearchResults, CodeResults, Snippet, Outline, TraceTreeNode, TraceTree, Impact, TestImpact, ArchitectureSection, Architecture, Schema, IndexSummary, IndexGaps, GapCounts, DirGroup, ModuleState, ModuleKind, Modules, Coverage, QueryTable } from './knowledge-types';
 
-export type { Risk, Choice, KnowledgeSymbol, Ambiguity, SearchResults, CodeResults, Snippet, Outline, TraceSides, TraceTreeNode, TraceTree, TraceLayoutNode, TraceLayout, Impact, TestImpact, ArchitectureSection, Architecture, Schema, IndexSummary, IndexGaps, GapCounts, DirGroup, ModuleState, ModuleKind, KnowledgeModule, Modules, Coverage, QueryTable, AdrOutline, Comparison, IndexJob } from './knowledge-types';
+export type {
+  Risk,
+  Choice,
+  KnowledgeSymbol,
+  Ambiguity,
+  SearchResults,
+  CodeResults,
+  Snippet,
+  Outline,
+  TraceSides,
+  TraceTreeNode,
+  TraceTree,
+  TraceLayoutNode,
+  TraceLayout,
+  Impact,
+  TestImpact,
+  ArchitectureSection,
+  Architecture,
+  Schema,
+  IndexSummary,
+  IndexGaps,
+  GapCounts,
+  DirGroup,
+  ModuleState,
+  ModuleKind,
+  KnowledgeModule,
+  Modules,
+  Coverage,
+  QueryTable,
+  AdrOutline,
+  Comparison,
+  IndexJob,
+} from './knowledge-types';
 
 /** search_graph: the text matches and the semantic ones, with paging. */
 function searchResults(result: unknown): SearchResults {
@@ -44,7 +77,7 @@ function codeResults(result: unknown): CodeResults {
   const directories = isList(r.directories) ? [] : Object.entries(asRecord(r.directories)).map(([dir, count]) => ({ path: dir, count: Number(count) || 0 }));
   return {
     items: tableRows(r).map(symbol),
-    raw: tableRows(r.raw_matches).map(m => ({ file: m.file != null ? asText(m.file) : null, line: Number(m.line) || null, content: m.content != null ? asText(m.content) : '' })),
+    raw: tableRows(r.raw_matches).map((m) => ({ file: m.file != null ? asText(m.file) : null, line: Number(m.line) || null, content: m.content != null ? asText(m.content) : '' })),
     directories,
     total: Number(r.total_results) || 0,
     matches: Number(r.total_grep_matches) || 0,
@@ -76,7 +109,9 @@ function outlineModel(result: unknown): Outline {
     total: Number(r.total) || 0,
     hasMore: !!r.has_more,
     nextOffset: r.has_more ? (Number(r.offset) || 0) + (Number(r.returned) || 0) : null,
-    docs: asList(r.possibly_described_in).map(asRecord).map(d => ({ section: asText(d.section || ''), file: asText(d.file_path || ''), line: Number(d.start_line) || 0 })),
+    docs: asList(r.possibly_described_in)
+      .map(asRecord)
+      .map((d) => ({ section: asText(d.section || ''), file: asText(d.file_path || ''), line: Number(d.start_line) || 0 })),
   };
 }
 
@@ -86,15 +121,15 @@ function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[])
   const parts = nodeId.split('/');
   const sideKey = parts[0] === 'c' ? 'callers' : parts[0] === 'e' ? 'callees' : null;
   if (!sideKey) return root;
-  const list = (root[sideKey] || []).map(n => ({ ...n }));
+  const list = (root[sideKey] || []).map((n) => ({ ...n }));
   const copy: TraceTree = { ...root, [sideKey]: list };
-  let target: TraceTreeNode | undefined = list.find(n => n.qn === parts[1]);
+  let target: TraceTreeNode | undefined = list.find((n) => n.qn === parts[1]);
   for (let i = 2; target && i < parts.length; i++) {
-    target.children = (target.children || []).map(n => ({ ...n }));
-    target = target.children.find(n => n.qn === parts[i]);
+    target.children = (target.children || []).map((n) => ({ ...n }));
+    target = target.children.find((n) => n.qn === parts[i]);
   }
   if (!target) return root;
-  target.children = (children || []).map(n => ({ qn: n.qn, name: n.name, label: n.label, risk: n.risk }));
+  target.children = (children || []).map((n) => ({ qn: n.qn, name: n.name, label: n.label, risk: n.risk }));
   return copy;
 }
 
@@ -103,7 +138,7 @@ function expandTrace(root: TraceTree, nodeId: string, children: TraceTreeNode[])
 /** detect_changes (scope impact or files): what changed and what depends on it. */
 function impactModel(result: unknown): Impact {
   const r = asRecord(result);
-  const impacted = (isList(r.impacted) ? r.impacted.map(asRecord) : tableRows(r.impacted)).map(item => ({
+  const impacted = (isList(r.impacted) ? r.impacted.map(asRecord) : tableRows(r.impacted)).map((item) => ({
     ...symbol(item),
     via: item.via_qn != null ? asText(item.via_qn) : null,
     viaName: item.via_qn != null ? shortName(item.via_qn) : null,
@@ -119,7 +154,9 @@ function impactModel(result: unknown): Impact {
     impacted,
     impactedTotal: Number(r.impacted_total) || 0,
     impactedCursor: r.impacted_has_more ? textOrNull(r.impacted_next_cursor) : null,
-    modules: asList(r.impacted_modules).map(asRecord).map(m => ({ module: String(m.module), count: Number(m.count) || 0 })),
+    modules: asList(r.impacted_modules)
+      .map(asRecord)
+      .map((m) => ({ module: String(m.module), count: Number(m.count) || 0 })),
     truncated: !!r.truncated,
   };
 }
@@ -135,7 +172,7 @@ function testImpactModel(result: unknown): TestImpact {
     tests: Number(totals.tests) || 0,
     suites: Number(totals.suites) || 0,
     runAllReasons: asList(t.run_all_reasons).map(String),
-    warnings: asList(t.warnings).map(w => (typeof w === 'string' ? w : JSON.stringify(w))),
+    warnings: asList(t.warnings).map((w) => (typeof w === 'string' ? w : JSON.stringify(w))),
   };
 }
 
@@ -167,7 +204,9 @@ function architectureModel(result: unknown): Architecture {
     nodes: Number(r.total_nodes) || 0,
     edges: Number(r.total_edges) || 0,
     sections,
-    cycles: asList(r.cycles).map(asRecord).map(c => ({ size: Number(c.size) || asList(c.members).length, members: asList(c.members).map(String) })),
+    cycles: asList(r.cycles)
+      .map(asRecord)
+      .map((c) => ({ size: Number(c.size) || asList(c.members).length, members: asList(c.members).map(String) })),
     cyclesTotal: r.cycles_total != null ? Number(r.cycles_total) : null,
   };
 }
@@ -176,7 +215,7 @@ function architectureModel(result: unknown): Architecture {
 function schemaModel(result: unknown): Schema {
   const r = asRecord(result);
   const counted = (v: unknown): Raw[] => (isList(v) ? v.map(asRecord) : tableRows(v));
-  return { labels: counted(r.node_labels).map(x => ({ label: String(x.label), count: Number(x.count) || 0 })), edges: counted(r.edge_types).map(x => ({ type: String(x.type), count: Number(x.count) || 0 })), adr: !!r.adr_present };
+  return { labels: counted(r.node_labels).map((x) => ({ label: String(x.label), count: Number(x.count) || 0 })), edges: counted(r.edge_types).map((x) => ({ type: String(x.type), count: Number(x.count) || 0 })), adr: !!r.adr_present };
 }
 
 function countOf(block: unknown, key = 'count'): number {
@@ -214,7 +253,9 @@ function indexSummary(status: unknown): IndexSummary {
 
 /** The first folder of a path in a graph ('.' for a file at its top). */
 function topFolder(p: unknown): string {
-  const parts = asText(p || '').split('/').filter(Boolean);
+  const parts = asText(p || '')
+    .split('/')
+    .filter(Boolean);
   return parts.length > 1 ? parts[0] : '.';
 }
 
@@ -255,13 +296,15 @@ function dirsByName(dirs: string[]): DirGroup[] {
 function indexGaps(status: unknown): IndexGaps {
   const s = asRecord(status);
   const entry = (f: unknown): Raw => (typeof f === 'string' ? { path: f } : asRecord(f));
-  const files = <T>(block: unknown, fn: (f: Raw) => T): T[] => asList(asRecord(block).files).map(f => fn(entry(f)));
+  const files = <T>(block: unknown, fn: (f: Raw) => T): T[] => asList(asRecord(block).files).map((f) => fn(entry(f)));
   const blocks = [s.parse_partial, s.parse_unusable, s.skipped, s.not_indexed];
-  const partial = files(s.parse_partial, f => ({ path: asText(f.path || ''), ranges: f.error_ranges ? asText(f.error_ranges) : null }));
-  const unusable = files(s.parse_unusable, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason || f.error) }));
-  const skipped = files(s.skipped, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
-  const notIndexed = files(s.not_indexed, f => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
-  const notIndexedDirs = asList(asRecord(s.not_indexed).dirs).map(d => asText(typeof d === 'string' ? d : asRecord(d).path || '')).filter(Boolean);
+  const partial = files(s.parse_partial, (f) => ({ path: asText(f.path || ''), ranges: f.error_ranges ? asText(f.error_ranges) : null }));
+  const unusable = files(s.parse_unusable, (f) => ({ path: asText(f.path || ''), reason: textOrNull(f.reason || f.error) }));
+  const skipped = files(s.skipped, (f) => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
+  const notIndexed = files(s.not_indexed, (f) => ({ path: asText(f.path || ''), reason: textOrNull(f.reason) }));
+  const notIndexedDirs = asList(asRecord(s.not_indexed).dirs)
+    .map((d) => asText(typeof d === 'string' ? d : asRecord(d).path || ''))
+    .filter(Boolean);
   // The lists can be cut short; the counts are whole (never below what was listed).
   const counts = {
     partial: Math.max(countOf(s.parse_partial), partial.length),
@@ -282,12 +325,12 @@ function indexGaps(status: unknown): IndexGaps {
     skipped,
     notIndexed,
     notIndexedDirs,
-    truncated: blocks.some(b => asRecord(b).truncated) || Object.values(complete).some(c => !c),
+    truncated: blocks.some((b) => asRecord(b).truncated) || Object.values(complete).some((c) => !c),
     counts,
     listed,
     complete,
     dirsByName: dirsByName(notIndexedDirs),
-    partialByFolder: byTopFolder(partial.map(f => f.path)),
+    partialByFolder: byTopFolder(partial.map((f) => f.path)),
     reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
     note: textOrNull(s.coverage_note),
   };
@@ -296,22 +339,24 @@ function indexGaps(status: unknown): IndexGaps {
 /** knowledge.modules(): each repository inside a folder and where its code is. */
 function modulesModel(result: unknown): Modules {
   const r = asRecord(result);
-  const modules = asList(r.modules).map(asRecord).map(m => ({
-    path: asText(m.path || ''),
-    rel: asText(m.rel || ''),
-    kind: (['submodule', 'clone', 'checkout'] satisfies ModuleKind[]).find(kind => kind === m.kind) || 'clone',
-    state: (['own', 'in', 'out', 'unknown'] satisfies ModuleState[]).find(state => state === m.state) || 'unknown',
-    gaps: Number(m.gaps) || 0,
-    graph: m.graph ? asText(m.graph) : null,
-    attached: !!m.attached,
-  }));
+  const modules = asList(r.modules)
+    .map(asRecord)
+    .map((m) => ({
+      path: asText(m.path || ''),
+      rel: asText(m.rel || ''),
+      kind: (['submodule', 'clone', 'checkout'] satisfies ModuleKind[]).find((kind) => kind === m.kind) || 'clone',
+      state: (['own', 'in', 'out', 'unknown'] satisfies ModuleState[]).find((state) => state === m.state) || 'unknown',
+      gaps: Number(m.gaps) || 0,
+      graph: m.graph ? asText(m.graph) : null,
+      attached: !!m.attached,
+    }));
   return { modules, limited: !!r.limited };
 }
 
 const MODULE_STATE_TEXT: Readonly<Record<ModuleState, string>> = Object.freeze({
   own: 'a graph of its own',
   in: 'in this graph',
-  out: 'in no graph: this folder\'s rules leave it out',
+  out: "in no graph: this folder's rules leave it out",
   unknown: 'this folder has no graph yet',
 });
 
@@ -324,13 +369,17 @@ function coverageModel(result: unknown): Coverage {
     signal: textOrNull(r.signal),
     indexedAt: textOrNull(r.indexed_at),
     caveat: textOrNull(r.caveat),
-    paths: asList(r.paths).map(asRecord).map(p => ({
-      path: asText(p.path || p.requested_path || ''),
-      status: textOrNull(p.status),
-      freshness: textOrNull(p.freshness),
-      action: textOrNull(p.recommended_action),
-      details: asList(p.coverage).map(asRecord).map(c => ({ path: textOrNull(c.path), kind: textOrNull(c.kind), detail: textOrNull(c.detail) })),
-    })),
+    paths: asList(r.paths)
+      .map(asRecord)
+      .map((p) => ({
+        path: asText(p.path || p.requested_path || ''),
+        status: textOrNull(p.status),
+        freshness: textOrNull(p.freshness),
+        action: textOrNull(p.recommended_action),
+        details: asList(p.coverage)
+          .map(asRecord)
+          .map((c) => ({ path: textOrNull(c.path), kind: textOrNull(c.kind), detail: textOrNull(c.detail) })),
+      })),
     scopes: asList(r.scopes),
     hasMore: !!r.has_more,
   };
@@ -342,7 +391,7 @@ function queryTable(result: unknown): QueryTable {
   const columns = (isList(r.columns) ? r.columns : asList(r.cols)).map(String);
   return {
     columns,
-    rows: asList(r.rows).map(row => (isList(row) ? row : columns.map(c => asRecord(row)[c]))),
+    rows: asList(r.rows).map((row) => (isList(row) ? row : columns.map((c) => asRecord(row)[c]))),
     total: Number(r.total) || 0,
     hasMore: !!r.has_more,
     truncated: !!r.truncated,
@@ -354,65 +403,11 @@ function queryTable(result: unknown): QueryTable {
 function cellText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
-  try { return JSON.stringify(value); } catch { return asText(value); }
-}
-
-// --- ADR ---
-
-/** manage_adr outline: the headings. */
-function adrOutline(result: unknown): AdrOutline {
-  const r = asRecord(result);
-  return {
-    headings: asList(r.headings).map(asRecord).map(h => ({
-      level: Number(h.level) || 1,
-      title: asText(h.heading || '').replace(/^#+\s*/, ''),
-      start: Number(h.start_line) || null,
-      end: Number(h.end_line) || null,
-    })),
-    lines: Number(r.total_lines) || 0,
-    hasMore: !!r.sections_has_more,
-    empty: !r.full_content_available && !asList(r.headings).length,
-  };
-}
-
-/** The UTF-8 size of a text, against the ADR limit (8000 bytes). */
-function utf8Bytes(text: string | null | undefined): number {
-  let bytes = 0;
-  const s = String(text == null ? '' : text);
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 0x80) bytes += 1;
-    else if (c < 0x800) bytes += 2;
-    else if (c >= 0xd800 && c <= 0xdbff) { bytes += 4; i++; }
-    else bytes += 3;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return asText(value);
   }
-  return bytes;
-}
-
-// --- Jobs and names ---
-
-const JOB_TEXT: Record<string, string> = { queued: 'Waiting to index', running: 'Indexing…', cancelling: 'Stopping…', succeeded: 'Indexed', failed: 'Indexing failed', cancelled: 'Indexing stopped' };
-
-function jobText(job: Pick<IndexJob, 'state' | 'kind' | 'error'> | null | undefined): string {
-  if (!job) return '';
-  const base = JOB_TEXT[job.state] || String(job.state || '');
-  if (job.kind === 'refresh' && job.state === 'running') return 'Refreshing…';
-  return job.state === 'failed' && job.error ? `${base}: ${job.error}` : base;
-}
-
-function jobActive(job: Pick<IndexJob, 'state'> | null | undefined): boolean {
-  return !!job && (job.state === 'queued' || job.state === 'running' || job.state === 'cancelling');
-}
-
-/** "2026-11-23T11:25:16Z" → a short relative time ("5 min ago"), for status lines. */
-function ago(iso: string | null | undefined, now?: number): string {
-  const t = Date.parse(String(iso));
-  if (!Number.isFinite(t)) return '';
-  const s = Math.max(0, Math.round(((now == null ? Date.now() : now) - t) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} d ago`;
 }
 
 export {

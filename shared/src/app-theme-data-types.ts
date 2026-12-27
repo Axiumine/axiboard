@@ -29,9 +29,20 @@ interface ThemeData {
   /** The theme's VS Code colours, by their keys ('editor.background' …). */
   colors: Record<string, string> & Record<ThemeColor, string>;
   syntax: {
-    comment: string; keyword: string; control: string; string: string; number: string;
-    constant: string; function: string; variable: string; type: string; operator: string;
-    tag: string; attribute: string; regex: string; invalid: string;
+    comment: string;
+    keyword: string;
+    control: string;
+    string: string;
+    number: string;
+    constant: string;
+    function: string;
+    variable: string;
+    type: string;
+    operator: string;
+    tag: string;
+    attribute: string;
+    regex: string;
+    invalid: string;
   };
   /** The 16 ANSI terminal colours: black … white, then the bright ones. */
   ansi: [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];

@@ -158,13 +158,13 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 18
+      "count": 16
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 25
+      "count": 19
     },
     "complexity": {
       "count": 4
@@ -173,9 +173,6 @@
       "count": 1
     },
     "security/detect-non-literal-regexp": {
-      "count": 1
-    },
-    "security/detect-unsafe-regex": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
@@ -188,7 +185,7 @@
       "count": 3
     },
     "sonarjs/no-nested-template-literals": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/super-linear-regex": {
       "count": 1
@@ -391,7 +388,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
+      "count": 1
     },
     "complexity": {
       "count": 1
@@ -602,12 +599,6 @@
     }
   },
   "shared/src/settings-model.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
     "complexity": {
       "count": 2
     },
@@ -675,7 +666,7 @@
   },
   "shared/src/text-search.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 7
@@ -694,9 +685,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 3
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -3128,9 +3116,6 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
@@ -3142,9 +3127,6 @@
     },
     "security/detect-unsafe-regex": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 3
     },
     "sonarjs/super-linear-regex": {
       "count": 1
@@ -3208,7 +3190,7 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/editor/prefs.ts": {
@@ -3690,7 +3672,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/unbound-method": {
       "count": 1

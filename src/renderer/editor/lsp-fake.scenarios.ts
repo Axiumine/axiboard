@@ -5,7 +5,11 @@
 import { vi } from 'vitest';
 
 /** A request or notification the client sent. */
-export interface Sent { id?: number; method: string; params?: Record<string, unknown> }
+export interface Sent {
+  id?: number;
+  method: string;
+  params?: Record<string, unknown>;
+}
 
 /** What answers a request: a result, or a thrown error the server sends back as one. */
 type Responder = (params: Record<string, unknown>) => unknown;
@@ -32,16 +36,11 @@ export interface FakeServer {
   seen(method: string): Promise<Sent>;
 }
 
-/** Puts a fake server on window.api: `capabilities` are what it says at initialize. */
-export function installFakeServer(capabilities: Record<string, unknown>): FakeServer {
-  const sent: Sent[] = [];
-  let onMessage: ((sessionId: string, message: string) => void) | null = null;
-  let onState: ((sessionId: string, state: unknown) => void) | null = null;
-  const responders: Record<string, Responder> = {};
-  const push = (sessionId: string, message: Record<string, unknown>): void => {
-    onMessage?.(sessionId, JSON.stringify({ jsonrpc: '2.0', ...message }));
-  };
-  const answer = (sessionId: string, request: Sent): void => {
+type Push = (sessionId: string, message: Record<string, unknown>) => void;
+
+/** Answers a request: initialize with the capabilities, the others with their responder's result, or its error. */
+function answerer(push: Push, capabilities: Record<string, unknown>, responders: Record<string, Responder>) {
+  return (sessionId: string, request: Sent): void => {
     const id = request.id;
     if (request.method === 'initialize') {
       push(sessionId, { id, result: { capabilities } });
@@ -54,13 +53,34 @@ export function installFakeServer(capabilities: Record<string, unknown>): FakeSe
       push(sessionId, { id, error: { code: -32000, message: err instanceof Error ? err.message : String(err) } });
     }
   };
+}
+
+/** Puts a fake server on window.api: `capabilities` are what it says at initialize. */
+export function installFakeServer(capabilities: Record<string, unknown>): FakeServer {
+  const sent: Sent[] = [];
+  let onMessage: ((sessionId: string, message: string) => void) | null = null;
+  let onState: ((sessionId: string, state: unknown) => void) | null = null;
+  const responders: Record<string, Responder> = {};
+  const push = (sessionId: string, message: Record<string, unknown>): void => {
+    onMessage?.(sessionId, JSON.stringify({ jsonrpc: '2.0', ...message }));
+  };
+  const answer = answerer(push, capabilities, responders);
   const api: FakeServer['api'] = {
-    onLspMessage: vi.fn((callback: (sessionId: string, message: string) => void) => { onMessage = callback; return vi.fn(); }),
-    onLspState: vi.fn((callback: (sessionId: string, state: unknown) => void) => { onState = callback; return vi.fn(); }),
+    onLspMessage: vi.fn((callback: (sessionId: string, message: string) => void) => {
+      onMessage = callback;
+      return vi.fn();
+    }),
+    onLspState: vi.fn((callback: (sessionId: string, state: unknown) => void) => {
+      onState = callback;
+      return vi.fn();
+    }),
     lspSend: vi.fn((sessionId: string, text: string) => {
       const message = JSON.parse(text) as Sent;
       sent.push(message);
-      if (message.id !== undefined && message.method) queueMicrotask(() => { answer(sessionId, message); });
+      if (message.id !== undefined && message.method)
+        queueMicrotask(() => {
+          answer(sessionId, message);
+        });
     }),
     lspApplyEdits: vi.fn(() => Promise.resolve(null)),
     readFileForPanel: vi.fn(() => Promise.resolve({ ok: false })),
@@ -70,13 +90,16 @@ export function installFakeServer(capabilities: Record<string, unknown>): FakeSe
     api,
     sent,
     responders,
-    state: (sessionId, state) => { onState?.(sessionId, state); },
+    state: (sessionId, state) => {
+      onState?.(sessionId, state);
+    },
     push,
-    methods: () => sent.map(message => message.method),
-    seen: (method) => vi.waitFor(() => {
-      const found = sent.find(message => message.method === method);
-      if (!found) throw new Error(`the server has not seen ${method}`);
-      return found;
-    }),
+    methods: () => sent.map((message) => message.method),
+    seen: (method) =>
+      vi.waitFor(() => {
+        const found = sent.find((message) => message.method === method);
+        if (!found) throw new Error(`the server has not seen ${method}`);
+        return found;
+      }),
   };
 }

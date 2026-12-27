@@ -24,7 +24,12 @@ export interface ScrollingTabsProps {
   revealKey?: unknown;
 }
 
-function ScrollArrow({ bar, side, step, icon }: Readonly<{
+function ScrollArrow({
+  bar,
+  side,
+  step,
+  icon,
+}: Readonly<{
   bar: RefObject<HTMLDivElement | null>;
   side: 'left' | 'right';
   step: number;
@@ -38,9 +43,34 @@ function ScrollArrow({ bar, side, step, icon }: Readonly<{
       title={`Scroll the tabs ${side}`}
       aria-label={`Scroll the tabs ${side}`}
       dangerouslySetInnerHTML={{ __html: icon(12) }}
-      onClick={() => { if (bar.current) scrollByArrow(bar.current, step); }}
+      onClick={() => {
+        if (bar.current) scrollByArrow(bar.current, step);
+      }}
     />
   );
+}
+
+/** The wheel scrolls the bar sideways, and a new size of it or of a tab shows the open tab again. */
+function useWheelAndResize(bar: RefObject<HTMLDivElement | null>, activeSelector: string): void {
+  useEffect(() => {
+    const tabs = bar.current;
+    /* v8 ignore if -- the ref of the bar is set before the effect runs */ if (!tabs) return undefined;
+    const onWheel = (e: WheelEvent) => wheelSideways(tabs, e);
+    tabs.addEventListener('wheel', onWheel, { passive: false });
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        revealActiveTab(tabs, activeSelector);
+        syncScrollFades(tabs);
+      });
+      observer.observe(tabs);
+      for (const item of tabs.children) observer.observe(item);
+    }
+    return () => {
+      tabs.removeEventListener('wheel', onWheel);
+      observer?.disconnect();
+    };
+  }, [bar, activeSelector]);
 }
 
 export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0, children, barRef, revealKey }: ScrollingTabsProps): ReactElement {
@@ -55,29 +85,24 @@ export function ScrollingTabs({ className, role, activeSelector, scrollLeft = 0,
   }, [activeSelector, revealKey]); // scrollLeft is where the bar starts, not a value it follows
 
   // A render gives the bar its className again: the fades follow what it has now.
-  useLayoutEffect(() => { /* v8 ignore else -- the ref of the bar is set before the layout effect runs */ if (bar.current) syncScrollFades(bar.current); });
+  useLayoutEffect(() => {
+    /* v8 ignore else -- the ref of the bar is set before the layout effect runs */ if (bar.current) syncScrollFades(bar.current);
+  });
 
-  useEffect(() => {
-    const tabs = bar.current;
-    /* v8 ignore if -- the ref of the bar is set before the effect runs */ if (!tabs) return undefined;
-    const onWheel = (e: WheelEvent) => wheelSideways(tabs, e);
-    tabs.addEventListener('wheel', onWheel, { passive: false });
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => { revealActiveTab(tabs, activeSelector); syncScrollFades(tabs); });
-      observer.observe(tabs);
-      for (const item of tabs.children) observer.observe(item);
-    }
-    return () => { tabs.removeEventListener('wheel', onWheel); observer?.disconnect(); };
-  }, [activeSelector]);
+  useWheelAndResize(bar, activeSelector);
 
   return (
     <div className="tabs-scroll">
       <div
         className={className}
         role={role}
-        ref={(el) => { bar.current = el; barRef?.(el); }}
-        onScroll={() => { if (bar.current) syncScrollFades(bar.current); }}
+        ref={(el) => {
+          bar.current = el;
+          barRef?.(el);
+        }}
+        onScroll={() => {
+          if (bar.current) syncScrollFades(bar.current);
+        }}
       >
         {children}
       </div>

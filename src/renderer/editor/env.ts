@@ -28,7 +28,28 @@ const isBlank = (ch: string | undefined) => ch === ' ' || ch === '\t';
 // ── Colours ──────────────────────────────────────────────────────────
 
 /** What the .env mode keeps from one token to the next. */
-interface EnvState { quote: string | null; value: boolean; closed: boolean }
+interface EnvState {
+  quote: string | null;
+  value: boolean;
+  closed: boolean;
+}
+
+/** Before the value of a line: a comment, `export`, the name and its `=`. */
+function nameToken(stream: StringStream, state: EnvState): string {
+  if (stream.peek() === '#') {
+    stream.skipToEnd();
+    return 'comment';
+  }
+  if (stream.match(/^export(?=[ \t]+[^=\s])/)) return 'keyword';
+  if (stream.match(/^[A-Za-z_][\w.-]*(?=[ \t]*=)/)) return 'def';
+  if (stream.match(/^[A-Za-z_][\w.-]*[ \t]*$/)) return 'def'; // a name without a value
+  if (stream.eat('=')) {
+    state.value = true;
+    return 'operator';
+  }
+  stream.skipToEnd();
+  return 'invalid';
+}
 
 /** A legacy mode (StreamLanguage) for .env files. */
 const envMode: StreamParser<EnvState> = {
@@ -37,18 +58,13 @@ const envMode: StreamParser<EnvState> = {
   languageData: { commentTokens: { line: '#' } },
   token(stream: StringStream, state: EnvState) {
     if (state.quote) return quotedToken(stream, state);
-    if (stream.sol()) { state.value = false; state.closed = false; }
+    if (stream.sol()) {
+      state.value = false;
+      state.closed = false;
+    }
     if (stream.eatSpace()) return null;
 
-    if (!state.value) {
-      if (stream.peek() === '#') { stream.skipToEnd(); return 'comment'; }
-      if (stream.match(/^export(?=[ \t]+[^=\s])/)) return 'keyword';
-      if (stream.match(/^[A-Za-z_][\w.-]*(?=[ \t]*=)/)) return 'def';
-      if (stream.match(/^[A-Za-z_][\w.-]*[ \t]*$/)) return 'def'; // a name without a value
-      if (stream.eat('=')) { state.value = true; return 'operator'; }
-      stream.skipToEnd();
-      return 'invalid';
-    }
+    if (!state.value) return nameToken(stream, state);
 
     // After the closing quote only a comment may follow.
     if (state.closed) {
@@ -57,7 +73,10 @@ const envMode: StreamParser<EnvState> = {
       return comment ? 'comment' : 'invalid';
     }
     const ch = stream.peek();
-    if (ch === '#' && isBlank(stream.string.charAt(stream.pos - 1))) { stream.skipToEnd(); return 'comment'; }
+    if (ch === '#' && isBlank(stream.string.charAt(stream.pos - 1))) {
+      stream.skipToEnd();
+      return 'comment';
+    }
     if (ch === '"' || ch === "'" || ch === '`') {
       stream.next();
       state.quote = ch;
@@ -122,7 +141,10 @@ function lineCounter(text: string): (offset: number) => number {
 function unclosedInterpolation({ text, add }: Scan, from: number, to: number): void {
   const part = text.slice(from, to);
   for (let at = part.indexOf('${'); at >= 0; at = part.indexOf('${', at + 2)) {
-    if (part.indexOf('}', at + 2) < 0) { add(from + at, to, 'Unclosed ${'); return; }
+    if (part.indexOf('}', at + 2) < 0) {
+      add(from + at, to, 'Unclosed ${');
+      return;
+    }
   }
 }
 
@@ -165,7 +187,10 @@ function checkName(scan: Scan, key: { name: string; from: number; to: number }, 
 /** The quote that closes the one at `open`, or -1. */
 function closingQuote(text: string, open: number, quote: string): number {
   for (let c = open + 1; c < text.length; c++) {
-    if (quote === '"' && text[c] === '\\') { c++; continue; }
+    if (quote === '"' && text[c] === '\\') {
+      c++;
+      continue;
+    }
     if (text[c] === quote) return c;
   }
   return -1;

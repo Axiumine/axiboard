@@ -158,6 +158,41 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
   void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, startAnswerIn(result), shownHere));
 }
 
+/** The saved settings applied at start: theme, accent, fonts, editor, sidebar width, how many sessions show. */
+async function restoreSettings(): Promise<void> {
+  const global = await savedSettings();
+  // The saved app theme, accent colour and fonts win over the copies the page was painted with.
+  w().AccentColor?.sync(global || {});
+  w().AppTheme?.sync(global || {});
+  w().AppFont?.sync(global || {});
+  // The editor's choices (localStorage) meet the saved ones: the first time, they are saved.
+  pageEditor()?.cmEditorPrefs?.sync(global || {});
+  if (global) {
+    if (global.sidebarWidth) {
+      pageElement('sidebar').style.width = global.sidebarWidth + 'px';
+    }
+    if (global.visibleSessionCount) {
+      app.visibleSessionCount = Number(global.visibleSessionCount);
+    }
+    if (global.sessionMaxAgeDays) {
+      app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
+    }
+  }
+}
+
+/** A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched. */
+function followSettingsChange({ settings, changed }: { settings?: Rec | null; changed?: string[] | null }): void {
+  const global = settings || {};
+  const touched = new Set(changed || []);
+  if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = Number(global.visibleSessionCount);
+  if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
+  if (touched.has('accentColor')) w().AccentColor?.sync(global);
+  if (touched.has('appTheme')) w().AppTheme?.sync(global);
+  if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
+  if (touched.has('editorPrefs')) pageEditor()?.cmEditorPrefs?.sync(global);
+  if (['visibleSessionCount', 'sessionMaxAgeDays', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
+}
+
 /**
  * Runs the statements of app.js's lines 1599-1718 that are not declarations,
  * in order: the settings restore, the settings-changed listener, the boot
@@ -166,39 +201,9 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
  */
 export function startInit(): void {
   // --- Init: restore settings ---
-  void (async () => {
-    const global = await savedSettings();
-    // The saved app theme, accent colour and fonts win over the copies the page was painted with.
-    w().AccentColor?.sync(global || {});
-    w().AppTheme?.sync(global || {});
-    w().AppFont?.sync(global || {});
-    // The editor's choices (localStorage) meet the saved ones: the first time, they are saved.
-    pageEditor()?.cmEditorPrefs?.sync(global || {});
-    if (global) {
-      if (global.sidebarWidth) {
-        pageElement('sidebar').style.width = global.sidebarWidth + 'px';
-      }
-      if (global.visibleSessionCount) {
-        app.visibleSessionCount = Number(global.visibleSessionCount);
-      }
-      if (global.sessionMaxAgeDays) {
-        app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
-      }
-    }
-  })();
+  void restoreSettings();
 
-  // A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched.
-  window.api.onGlobalSettingsChanged?.(({ settings, changed }) => {
-    const global = settings || {};
-    const touched = new Set(changed || []);
-    if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = Number(global.visibleSessionCount);
-    if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
-    if (touched.has('accentColor')) w().AccentColor?.sync(global);
-    if (touched.has('appTheme')) w().AppTheme?.sync(global);
-    if (touched.has('uiFont') || touched.has('codeFont')) w().AppFont?.sync(global);
-    if (touched.has('editorPrefs')) pageEditor()?.cmEditorPrefs?.sync(global);
-    if (['visibleSessionCount', 'sessionMaxAgeDays', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
-  });
+  window.api.onGlobalSettingsChanged?.(followSettingsChange);
 
   void restoreWorkspace();
 

@@ -26,7 +26,11 @@ function Marked({ text, needle }: Readonly<{ text: string; needle: string }>): R
   let from = 0;
   for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, from)) {
     if (at > from) parts.push(<span key={`t${at}`}>{text.slice(from, at)}</span>);
-    parts.push(<mark key={`m${at}`} className="act-hit">{text.slice(at, at + needle.length)}</mark>);
+    parts.push(
+      <mark key={`m${at}`} className="act-hit">
+        {text.slice(at, at + needle.length)}
+      </mark>,
+    );
     from = at + needle.length;
   }
   if (from < text.length) parts.push(<span key="rest">{text.slice(from)}</span>);
@@ -34,20 +38,66 @@ function Marked({ text, needle }: Readonly<{ text: string; needle: string }>): R
 }
 
 function Spans({ spans, needle }: Readonly<{ spans: Span[]; needle: string }>): ReactElement {
-  return <>{spans.map((span, i) => <span key={i} style={cssOf(span.style)}><Marked text={span.text} needle={needle} /></span>)}</>;
+  return (
+    <>
+      {spans.map((span, i) => (
+        <span key={i} style={cssOf(span.style)}>
+          <Marked text={span.text} needle={needle} />
+        </span>
+      ))}
+    </>
+  );
 }
 
 /** Whether a section is open: what its mark says, turned over by the user, and open when it holds a word searched for. */
 function isOpen(lines: LogLine[], index: number, toggled: ReadonlySet<number>, holding: ReadonlySet<number>): boolean {
   const header = lines[index]?.header;
-  return holding.has(index) || (!header?.collapsed) !== toggled.has(index);
+  return holding.has(index) || !header?.collapsed !== toggled.has(index);
 }
 
 /** The lines to draw: the ones no closed section hides. */
 export function visibleLines(lines: LogLine[], toggled: ReadonlySet<number>, needle: string): { shown: LogLine[]; holding: ReadonlySet<number> } {
-  const holding = new Set<number>(lines.filter(line => needle !== '' && line.text.toLowerCase().includes(needle)).flatMap(line => line.inside));
-  const shown = lines.filter(line => line.inside.every(index => isOpen(lines, index, toggled, holding)));
+  const holding = new Set<number>(lines.filter((line) => needle !== '' && line.text.toLowerCase().includes(needle)).flatMap((line) => line.inside));
+  const shown = lines.filter((line) => line.inside.every((index) => isOpen(lines, index, toggled, holding)));
   return { shown, holding };
+}
+
+function PlainLine({ line, needle }: Readonly<{ line: LogLine; needle: string }>): ReactElement {
+  return (
+    <div className={`act-log-line${line.inside.length ? ' act-log--in-group' : ''}`}>
+      <span className="act-log-num">{line.n}</span>
+      <span className="act-log-text">
+        <Spans spans={line.spans} needle={needle} />
+      </span>
+    </div>
+  );
+}
+
+/** The line that opens and folds a section. */
+function SectionLine({ line, needle, open, onToggle }: Readonly<{ line: LogLine; needle: string; open: boolean; onToggle: (index: number) => void }>): ReactElement {
+  const index = line.n - 1;
+  return (
+    <div
+      className={`act-log-line act-log--group${open ? ' is-open' : ''}`}
+      data-act="log-section"
+      data-line={index}
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      onClick={() => onToggle(index)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onToggle(index);
+        }
+      }}
+    >
+      <span className="act-log-num">{line.n}</span>
+      <span className="act-log-text">
+        {open ? '▾' : '▸'} <Spans spans={line.spans} needle={needle} />
+      </span>
+    </div>
+  );
 }
 
 export interface LogViewProps {
@@ -79,18 +129,7 @@ export function LogView({ text, follow, search, toggled, onToggle, onScrolledUp,
     <div className="act-log" ref={box} onScroll={onScroll} data-log="">
       {truncated ? <div className="act-log-note">Only the end of the log is shown. Download the log for all of it.</div> : null}
       {start > 0 ? <div className="act-log-note">The first {start.toLocaleString('en-US')} lines are left out. Download the log for all of it.</div> : null}
-      {shown.slice(start).map((line) => {
-        const index = line.n - 1;
-        const num = <span className="act-log-num">{line.n}</span>;
-        if (!line.header) return <div key={line.n} className={`act-log-line${line.inside.length ? ' act-log--in-group' : ''}`}>{num}<span className="act-log-text"><Spans spans={line.spans} needle={needle} /></span></div>;
-        const open = isOpen(lines, index, toggled, holding);
-        return (
-          <div key={line.n} className={`act-log-line act-log--group${open ? ' is-open' : ''}`} data-act="log-section" data-line={index} role="button" tabIndex={0} aria-expanded={open}
-            onClick={() => onToggle(index)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(index); } }}>
-            {num}<span className="act-log-text">{open ? '▾' : '▸'} <Spans spans={line.spans} needle={needle} /></span>
-          </div>
-        );
-      })}
+      {shown.slice(start).map((line) => (line.header ? <SectionLine key={line.n} line={line} needle={needle} open={isOpen(lines, line.n - 1, toggled, holding)} onToggle={onToggle} /> : <PlainLine key={line.n} line={line} needle={needle} />))}
     </div>
   );
 }

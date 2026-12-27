@@ -105,7 +105,17 @@ class LanguageServerLink {
   setStatus(status: LspStatus | null) {
     this.status = status;
     if (this.destroyed) return;
-    Promise.resolve().then(() => { if (!this.destroyed) this.view.dispatch({ effects: setLspStatus.of(status) }); });
+    Promise.resolve().then(() => {
+      if (!this.destroyed) this.view.dispatch({ effects: setLspStatus.of(status) });
+    });
+  }
+
+  /** No server for this file: nothing to hold, and a word of why when there is one to say. */
+  refused(file: string, session: Extract<LspOpenAnswer, { unavailable: string }> | null) {
+    this.attaching = false;
+    if (primaryByFile.get(file) === this) primaryByFile.delete(file);
+    // Nothing to say for a file no server is for, outside a project, or with the servers switched off.
+    this.setStatus(!session || ['no-server', 'outside-project', 'switched-off'].includes(session.unavailable) ? null : { ...session, state: session.unavailable });
   }
 
   async attach() {
@@ -120,24 +130,34 @@ class LanguageServerLink {
     this.attaching = true;
     primaryByFile.set(file, this);
     let session: LspOpenAnswer | null;
-    try { session = await window.api.lspOpen(file); } catch (err) { session = { unavailable: 'error', error: messageIn(err) }; }
-    if (this.destroyed) { this.attaching = false; this.release(); return; }
-    if (!session || isRefused(session)) {
+    try {
+      session = await window.api.lspOpen(file);
+    } catch (err) {
+      session = { unavailable: 'error', error: messageIn(err) };
+    }
+    if (this.destroyed) {
       this.attaching = false;
-      if (primaryByFile.get(file) === this) primaryByFile.delete(file);
-      // Nothing to say for a file no server is for, outside a project, or with the servers switched off.
-      this.setStatus(!session || ['no-server', 'outside-project', 'switched-off'].includes(session.unavailable) ? null : { ...session, state: session.unavailable });
+      this.release();
+      return;
+    }
+    if (!session || isRefused(session)) {
+      this.refused(file, session);
       return;
     }
     this.setStatus({ ...session });
     let addon: { connect: typeof connect };
-    try { addon = await loadAddon<{ connect: typeof connect }>('lsp'); } catch (err) {
+    try {
+      addon = await loadAddon<{ connect: typeof connect }>('lsp');
+    } catch (err) {
       this.attaching = false;
       this.setStatus({ ...session, state: 'error', message: messageIn(err) });
       return;
     }
     this.attaching = false;
-    if (this.destroyed) { this.release(); return; }
+    if (this.destroyed) {
+      this.release();
+      return;
+    }
     this.connection = addon.connect(this.view, session, {
       file,
       readOnly: !!this.context.readOnly,
@@ -191,17 +211,21 @@ function choosePlace(view: EditorView, places: Place[]) {
   const context = view.state.facet(editorContext);
   const coords = view.coordsAtPos(view.state.selection.main.head) || { left: 100, bottom: 100 };
   const short = (f: string) => (context.file && f.startsWith(context.file.slice(0, context.file.lastIndexOf('/') + 1)) ? f.slice(context.file.lastIndexOf('/') + 1) : f.split('/').slice(-2).join('/'));
-  showEditorMenu(places.slice(0, 20).map(p => ({
-    label: `${p.name ? `${p.name}  ` : ''}${short(p.file)}:${p.line + 1}`,
-    hint: p.label || '',
-    run: () => openPlace(view, p),
-  })), { x: coords.left, y: coords.bottom + 2 }, { onClose: () => view.focus() });
+  showEditorMenu(
+    places.slice(0, 20).map((p) => ({
+      label: `${p.name ? `${p.name}  ` : ''}${short(p.file)}:${p.line + 1}`,
+      hint: p.label || '',
+      run: () => openPlace(view, p),
+    })),
+    { x: coords.left, y: coords.bottom + 2 },
+    { onClose: () => view.focus() },
+  );
 }
 
 /** Go to the definitions found; from a definition itself, to its usages. */
 function goToPlaces(view: EditorView, places: Place[], connection: LspConnection | null | undefined): Promise<void> | void {
   const [first] = places;
-  if (first && places.every(place => isAtCursor(view, place))) return goToRelated(view, 'usages', connection);
+  if (first && places.every((place) => isAtCursor(view, place))) return goToRelated(view, 'usages', connection);
   return first && places.length === 1 ? openPlace(view, first) : choosePlace(view, places);
 }
 
@@ -215,7 +239,7 @@ function goToDefinition(view: EditorView): boolean {
     const places: Place[] | null = connection ? await connection.definitionAt(view) : null;
     if (places && places.length) {
       const openLocation = context.hooks?.openLocation?.bind(context.hooks);
-      if (connection?.setOpener && openLocation) connection.setOpener(file => openLocation(file, {}));
+      if (connection?.setOpener && openLocation) connection.setOpener((file) => openLocation(file, {}));
       return goToPlaces(view, places, connection);
     }
     const word = view.state.wordAt(view.state.selection.main.head);
@@ -223,12 +247,14 @@ function goToDefinition(view: EditorView): boolean {
     if (!window.api || !window.api.editorFindDefinition) return undefined;
     const result = await window.api.editorFindDefinition(here, view.state.sliceDoc(word.from, word.to));
     if (!result || result.error) {
-      const why = result && result.error === 'not-indexed'
-        ? 'Not in the code graph: index the project in Node Knowledge'
-        : (result && result.message) || 'No definition found';
+      const why = result && result.error === 'not-indexed' ? 'Not in the code graph: index the project in Node Knowledge' : (result && result.message) || 'No definition found';
       return flash(view, places ? 'No definition found' : why);
     }
-    return goToPlaces(view, result.locations.map(l => ({ file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label })), connection);
+    return goToPlaces(
+      view,
+      result.locations.map((l) => ({ file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label })),
+      connection,
+    );
   })();
   return true;
 }

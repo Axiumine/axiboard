@@ -38,6 +38,7 @@ import { bootWatching } from './app/watch-boot';
 import { createAppUpdates, createMainWindow, createWindowSinks } from './app/window-boot';
 import { createWindowKeeping } from './app/window-keeping';
 import { removeSideAnswersHooks } from './claude-hook-settings';
+import { claimSessionId } from './session-transitions';
 import { sessionBegan } from './low-priority';
 import { createMessageSearch } from './message-search';
 import { isTestPackage } from './test-package';
@@ -455,7 +456,7 @@ const { wireSessionPty, startIdeBridge, isKeptRunning, claimKnownClaudeId, spawn
   state, sendTerminalBusy, isOwnStatusReport, applyStatusReport, emit, getCachedSession, notifyRendererProjectsChanged, markBusy, markIdle,
   progressBusyState, MAX_BUFFER_SIZE, terminalFanout, log, endSessionTools, closeMcpServer, detachMcpServer, activeSessions, knowledge,
   getSetting, dbModule, initIdeBridge, pty, sessionBegan, cleanPtyEnv, locateHc, createHcEngine, hcSessionName, PROJECTS_DIR, DEFAULT_HARNESS,
-  getHarness, getMeta, startTerminalActivitySweep, opencodeTools, adoptMcpServer, accountWatch, claimSessionId: id => watching.claimSessionId(id),
+  getHarness, getMeta, startTerminalActivitySweep, opencodeTools, adoptMcpServer, accountWatch, claimSessionId,
 });
 
 // --- A session's launch (app/launch-boot.ts) ---

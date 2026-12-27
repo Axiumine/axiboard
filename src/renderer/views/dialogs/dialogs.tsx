@@ -143,7 +143,8 @@ interface AddProjectDialogProps {
   onClose: () => void;
 }
 
-function AddProjectDialog({ onAdded, onClose }: AddProjectDialogProps): ReactElement {
+/** The dialog's path field, its error line, what Add does and its keys. */
+function useAddProject({ onAdded, onClose }: AddProjectDialogProps) {
   const pathInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [display, setDisplay] = useState<'block' | 'none' | undefined>(undefined);
@@ -181,6 +182,12 @@ function AddProjectDialog({ onAdded, onClose }: AddProjectDialogProps): ReactEle
     if (e.key === 'Escape') latest.current.onClose();
     if (e.key === 'Enter') void addRef.current();
   });
+
+  return { pathInput, error, display, latest, addProject };
+}
+
+function AddProjectDialog(props: AddProjectDialogProps): ReactElement {
+  const { pathInput, error, display, latest, addProject } = useAddProject(props);
 
   return (
     <div className="add-project-overlay">

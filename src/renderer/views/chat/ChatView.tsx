@@ -6,6 +6,7 @@
 // messages come before the oldest one here: a button at the top loads some.
 // Cmd/Ctrl+F finds in it, folded blocks included (chat-find.ts).
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { groupTools, withSeparators } from '../../../../shared/src/chat/chat-groups';
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
@@ -91,7 +92,51 @@ function useRows(items: ChatItem[]) {
   return { rows, folds };
 }
 
-export function ChatView({ items, error, busy, active, loading = false, sessionId, earlier = 0, loadingEarlier = false, onLoadEarlier }: {
+type ConversationProps = Readonly<{
+  rows: ChatRow[];
+  sessionId: string | null;
+  busy: boolean;
+  active: boolean;
+  loading: boolean;
+  earlier: number;
+  loadingEarlier: boolean;
+  /** Missing when there is no way to load earlier messages. */
+  onLoadEarlier: ((count: number) => void) | undefined;
+  scroller: RefObject<HTMLDivElement | null>;
+  content: RefObject<HTMLDivElement | null>;
+  onScroll: () => void;
+}>;
+
+/** The rows of the conversation, or the spinner while they are on their way. */
+function Conversation({ rows, sessionId, busy, active, loading, earlier, loadingEarlier, onLoadEarlier, scroller, content, onScroll }: ConversationProps) {
+  if (loading && !rows.length) {
+    return (
+      <div className="chat-loading" aria-live="polite">
+        <span className="chat-spinner" aria-hidden />
+        <span>Loading the conversation…</span>
+      </div>
+    );
+  }
+  return (
+    <div className="chat-scroll" ref={scroller} onScroll={onScroll}>
+      <div className="chat-column" ref={content}>
+        {onLoadEarlier && !loading ? <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={onLoadEarlier} /> : null}
+        {!rows.length && !earlier ? <div className="chat-empty">No messages yet.</div> : null}
+        {rows.map((row) => (
+          <Row
+            key={row.id}
+            row={row}
+            sessionId={sessionId}
+            busy={row.kind !== 'time' && row.running ? busy : false}
+            active={row.kind !== 'time' && row.running ? active : false}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type ChatViewProps = Readonly<{
   items: ChatItem[];
   error: string;
   /** The session works. */
@@ -104,7 +149,9 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
   earlier?: number;
   loadingEarlier?: boolean;
   onLoadEarlier?: (count: number) => void;
-}) {
+}>;
+
+export function ChatView({ items, error, busy, active, loading = false, sessionId, earlier = 0, loadingEarlier = false, onLoadEarlier }: ChatViewProps) {
   const { rows, folds } = useRows(items);
 
   const scroller = useRef<HTMLDivElement>(null);
@@ -131,28 +178,9 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
             <PromptNav items={items} scroller={scroller} scroll={scroll} earlier={earlier} loadingEarlier={loadingEarlier}
               onLoadEarlier={onLoadEarlier && loadEarlier} />
           )}
-          {loading && !rows.length ? (
-            <div className="chat-loading" aria-live="polite">
-              <span className="chat-spinner" aria-hidden />
-              <span>Loading the conversation…</span>
-            </div>
-          ) : (
-            <div className="chat-scroll" ref={scroller} onScroll={onScroll}>
-              <div className="chat-column" ref={content}>
-                {onLoadEarlier && !loading ? <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={loadEarlier} /> : null}
-                {!rows.length && !earlier ? <div className="chat-empty">No messages yet.</div> : null}
-                {rows.map((row) => (
-                  <Row
-                    key={row.id}
-                    row={row}
-                    sessionId={sessionId}
-                    busy={row.kind !== 'time' && row.running ? busy : false}
-                    active={row.kind !== 'time' && row.running ? active : false}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          <Conversation rows={rows} sessionId={sessionId} busy={busy} active={active} loading={loading} earlier={earlier}
+            loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier && loadEarlier} scroller={scroller} content={content}
+            onScroll={onScroll} />
           {away ? <button type="button" className="chat-jump" onClick={jump}>↓ Jump to latest</button> : null}
           {viewer ? (
             <ImageViewer images={viewer.images} index={viewer.index} onIndex={(index) => setViewer({ ...viewer, index })} onClose={() => setViewer(null)} />

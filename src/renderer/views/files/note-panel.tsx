@@ -261,6 +261,27 @@ function bindNoteBar(note: FloatingNote): void {
   });
 }
 
+/** The corner resizes the panel with the pointer. */
+function resizeFromCorner(note: FloatingNote, e: ReactPointerEvent<HTMLDivElement>): void {
+  if (e.button !== 0) return;
+  // Growing stops at the window's edge rather than pushing the panel back.
+  trackNotePointer(note, e.nativeEvent, e.currentTarget, (start, dx, dy) => ({
+    ...start,
+    width: Math.min(start.width + dx, window.innerWidth - start.x),
+    height: Math.min(start.height + dy, window.innerHeight - start.y),
+  }));
+}
+
+/** Keeps the panel in the window, and what is typed in it from being lost with the window. */
+function followWindow(note: FloatingNote): void {
+  // A smaller window keeps the panel inside it, without forgetting where it was put.
+  listenOnBothWindows('window', 'resize', () => {
+    if (!note.el.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
+  });
+  // Typing in the last second before the window goes: write it out.
+  window.addEventListener('beforeunload', () => { if (note.open) void note.panel.flush(); });
+}
+
 function ensureNotePanel(projectId: string | number): FloatingNote {
   const made = notePanels.get(String(projectId));
   if (made) return made;
@@ -279,18 +300,7 @@ function ensureNotePanel(projectId: string | number): FloatingNote {
         hidden={ui.hidden}
         ref={(node) => { if (node) el = node; }}
       >
-        <NoteFloatParts
-          onHost={(slot) => { if (slot) host = slot; }}
-          onGripDown={(e) => {
-            if (e.button !== 0) return;
-            // Growing stops at the window's edge rather than pushing the panel back.
-            trackNotePointer(note, e.nativeEvent, e.currentTarget, (start, dx, dy) => ({
-              ...start,
-              width: Math.min(start.width + dx, window.innerWidth - start.x),
-              height: Math.min(start.height + dy, window.innerHeight - start.y),
-            }));
-          }}
-        />
+        <NoteFloatParts onHost={(slot) => { if (slot) host = slot; }} onGripDown={(e) => resizeFromCorner(note, e)} />
       </div>
     ), pageBody()), { sync: true });
   };
@@ -315,12 +325,7 @@ function ensureNotePanel(projectId: string | number): FloatingNote {
   };
   notePanels.set(String(projectId), note);
   bindNoteBar(note);
-  // A smaller window keeps the panel inside it, without forgetting where it was put.
-  listenOnBothWindows('window', 'resize', () => {
-    if (!panelEl.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
-  });
-  // Typing in the last second before the window goes: write it out.
-  window.addEventListener('beforeunload', () => { if (note.open) void note.panel.flush(); });
+  followWindow(note);
   return note;
 }
 

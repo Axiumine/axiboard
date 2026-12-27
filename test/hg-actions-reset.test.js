@@ -115,7 +115,8 @@ test('dropCommit inside the current line rebases what is on top, and strips', { 
   assert.equal(w.active(dir), 'main');
 });
 
-test('dropCommit refuses when other work hangs on the commit', { skip }, async () => {
+// Three tests, each with its own time limit: every hg call starts Python, and together they passed it on a busy computer.
+test('dropCommit refuses a root commit and one other branches are built on', { skip }, async () => {
   const forked = line();
   await w.fails(forked.dir, 'dropCommit', { commit: forked.a }, /^A root commit cannot be dropped this way$/);
   const d = w.commit(forked.dir, 'd');
@@ -125,7 +126,9 @@ test('dropCommit refuses when other work hangs on the commit', { skip }, async (
   await w.ok(forked.dir, 'dropCommit', { commit: forked.c });
   assert.equal(w.node(forked.dir), forked.b);
   assert.equal(w.node(forked.dir, d), d);
+});
 
+test('dropCommit refuses a commit with a second child, and one off the current branch', { skip }, async () => {
   const two = line();
   w.hg(two.dir, 'update', '--quiet', two.b);
   w.commit(two.dir, 'other');
@@ -136,7 +139,9 @@ test('dropCommit refuses when other work hangs on the commit', { skip }, async (
   w.hg(away.dir, 'update', '--quiet', away.a);
   w.commit(away.dir, 'elsewhere');
   await w.fails(away.dir, 'dropCommit', { commit: away.b }, /^This commit is not on the current branch$/);
+});
 
+test('dropCommit refuses a commit a bookmark or a tag holds', { skip }, async () => {
   for (const [hold, rev] of [
     [['bookmark', '--inactive', 'keep'], 'b'],
     [['tag', '--local', 'keep'], 'c'],

@@ -16,11 +16,15 @@ import { unchecked } from '../../../../testing/stand-in';
 let world: PanelWorld;
 
 beforeEach(() => {
+  // A save's button flashes and ends on a timer: left for later, it draws after the test's page is gone (window is not
+  // defined). The cases that step the clock themselves install their own.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
   localStorage.clear();
   world = installPanelWorld();
 });
 
 afterEach(() => {
+  vi.runOnlyPendingTimers();
   vi.useRealTimers();
   removePanelWorld();
   document.body.replaceChildren();

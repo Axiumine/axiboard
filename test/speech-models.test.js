@@ -21,7 +21,7 @@ const SECOND = sampleBytes(90_000);
 const fileOf = (name, bytes, commit) => ({ name, repository: 'someone/model', commit: commit.repeat(40), bytes: bytes.length, sha256: sha256(bytes) });
 
 /** Two engines and the voice detector, each on a server of its own. */
-async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [] } = {}) {
+async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [], fetchImpl = fetch } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-models-'));
   t.after(() => {
     fs.rmSync(folder, { recursive: true, force: true });
@@ -36,7 +36,7 @@ async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [] } = {})
   const open = () =>
     new SpeechModels({
       dir: folder,
-      fetchImpl: fetch,
+      fetchImpl,
       freeBytes: () => free,
       stallMs: 2000,
       onChange: () => {
@@ -398,4 +398,27 @@ test('the download of the detector for a model of another app is cancelled as an
   models.cancel(CORE_ML);
   await assert.rejects(done, { code: 'cancelled' });
   assert.deepEqual([stateOf(models, CORE_ML), models.statusOf(CORE_ML).error], ['missing', null]);
+});
+
+/** fetch, with the body in pieces of `size` bytes: how a download arrives is then the test's, not the network's. */
+const inPieces = (size) => async (address, init) => {
+  const real = await fetch(address, init);
+  const bytes = new Uint8Array(await real.arrayBuffer());
+  let at = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (at >= bytes.length) return controller.close();
+      controller.enqueue(bytes.subarray(at, at + size));
+      at += size;
+    },
+  });
+  return new Response(body, { status: real.status, headers: real.headers });
+};
+
+test('a step that leaves the percent as it was is not told', async (t) => {
+  // 200,000 bytes in pieces of 100: 2,000 steps, and at most 101 percents to tell.
+  const { models, changes } = await setUp(t, { fetchImpl: inPieces(100) });
+  await models.download('first');
+  assert.equal(stateOf(models, 'first'), 'ready');
+  assert.ok(changes() < 300, String(changes()));
 });

@@ -8,6 +8,7 @@ const srcPaths = require('../testing/paths');
 const { opened, lastServer, test, within, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { lowPort } = require('./helpers/low-port');
 const net = require('node:net');
 const { inspect } = require('node:util');
 
@@ -79,9 +80,12 @@ test('the first start saves its port and deletes nothing', async (t) => {
   assert.deepEqual(app.errors, []);
 });
 
+// The port is one the app had saved, below the ones the system gives away: between the two starts no other program on
+// the computer is handed it.
 test('on the same port again, nothing is saved or deleted, and the tokens still work', async (t) => {
-  const first = await loadApp(t).launch();
-  const port = portOf(first);
+  const port = await lowPort();
+  const first = await loadApp(t, { store: createStore(port) }).launch();
+  assert.equal(portOf(first), port);
   const token = first.tokens.issue('s1');
   const server = lastServer();
   assert.deepEqual([server.listening, server.address().port], [true, port]);

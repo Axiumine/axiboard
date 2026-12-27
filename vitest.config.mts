@@ -41,6 +41,10 @@ export default defineConfig({
     include: ['src/renderer/**/*.test.tsx'],
     environment: 'jsdom',
     setupFiles: ['src/renderer/test-setup.ts'],
+    // The default of 5 s is passed by the heavier jsdom tests on a busy computer, and a case cut off leaves its page to
+    // the ones after it. The node:test suite gives each test two minutes for the same reason (testing/node-test-flags.mjs).
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     // npm run test:coverage (vitest run --coverage); scripts/check-coverage.ts reads the summary.
     coverage: {
       provider: 'v8',

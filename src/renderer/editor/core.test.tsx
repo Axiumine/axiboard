@@ -32,6 +32,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** An add-on is compiled when it is first loaded: on a busy computer that takes longer than vi.waitFor's one second. */
+const ADDON_LOAD = { timeout: 20_000 };
+
 describe('the editors the app makes', () => {
   test('the plan editor is Markdown, wraps its lines and hears the edits', () => {
     const changes: string[] = [];
@@ -202,7 +205,7 @@ describe('the languages that colour late', () => {
   test('colour a Ruby file once its add-on is loaded, and a second Ruby file at once', async () => {
     const first = makeOn('a.rb', 'puts 1');
     expect(first.state.field(languageNameField)).toBe('Ruby');
-    await vi.waitFor(() => expect(loadedAddon('lang-ruby')).not.toBeNull());
+    await vi.waitFor(() => expect(loadedAddon('lang-ruby')).not.toBeNull(), ADDON_LOAD);
     await wait();
     const second = makeOn('b.rb', 'puts 2');
     await wait();
@@ -215,7 +218,7 @@ describe('the languages that colour late', () => {
     plain.dispatch({ effects: setLanguageName.of('Python') });
     const late = makeOn('a.zig');
     late.dispatch({ effects: setLanguageName.of('Plain Text') });
-    await vi.waitFor(() => expect(loadedAddon('lang-zig')).not.toBeNull());
+    await vi.waitFor(() => expect(loadedAddon('lang-zig')).not.toBeNull(), ADDON_LOAD);
     await wait();
     expect(late.state.field(languageNameField)).toBe('Plain Text');
   });
@@ -223,7 +226,7 @@ describe('the languages that colour late', () => {
   test('start colouring when the status bar switches a file to a late language', async () => {
     const view = makeOn('a.txt');
     view.dispatch({ effects: setLanguageName.of('Kotlin') });
-    await vi.waitFor(() => expect(loadedAddon('languages')).not.toBeNull());
+    await vi.waitFor(() => expect(loadedAddon('languages')).not.toBeNull(), ADDON_LOAD);
     await wait();
     expect(view.state.field(languageNameField)).toBe('Kotlin');
   });

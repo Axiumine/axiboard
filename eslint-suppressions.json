@@ -4901,9 +4901,6 @@
     }
   },
   "src/renderer/views/git-graph/menus/menus.golden.test.tsx": {
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/require-await": {
       "count": 2
     }

@@ -108,6 +108,7 @@ updates:
       - /
       - /.github/actions/checks
       - /.github/actions/companion-checks
+      - /.github/actions/mutation
     schedule:
       interval: weekly
       day: monday

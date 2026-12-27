@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Codex harness: matching a launch to its rollout, the state the title says, and the viewer.
 const srcPaths = require('../testing/paths');
-const { rollout, withFixture, ID, NAME, userMessage, readBoth } = require('../testing/harness-codex-rig');
+const { rollout, withFixture, ID, NAME, userMessage, readBoth } = require('./helpers/harness-codex-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');

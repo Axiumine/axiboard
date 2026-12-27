@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git-actions.ts: the actions that change history or the working tree (revert, drop, merge, rebase, reset, stash).
 const srcPaths = require('../testing/paths');
-const { haveGit, run, makeRepo, rmrf, stubExecLayer } = require('../testing/git-actions-rig');
+const { haveGit, run, makeRepo, rmrf, stubExecLayer } = require('./helpers/git-actions-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

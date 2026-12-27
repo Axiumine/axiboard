@@ -18,23 +18,18 @@ import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { UnicodeGraphemesAddon } from '@xterm/addon-unicode-graphemes';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import {
-  createFileLinkProvider,
-  createLinkHandler,
-  createTooltip,
-  formatTarget,
-} from '../../../shared/src/terminal-links';
-import type { FileTarget, LinkEvent } from '../../../shared/src/terminal-links';
+import { createLinkHandler, createTooltip } from '../../../shared/src/terminal-links';
+import type { FileTarget, LinkHandlerOptions } from '../../../shared/src/terminal-links';
 import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './terminal-themes';
 import { isMac } from './platform';
-import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
+import { attachTerminalMenu } from './terminal-clipboard';
 import { commandOf, isShortcut } from '../app/shortcuts/bindings';
 import { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
 import { armFlush, writeWithinBudget } from './write-buffer';
-import { listenOnBothWindows, queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
+import { queryAllInPage, queryInPage } from '../views/sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../app/shell/state';
 import { focusGridCard, gridCards, handleSessionNavKey, isLineJumpKey, isSessionNavKey, showGridView, toggleGridView, wrapInGridCard } from '../views/grid/grid-view';
 import { setActiveSession } from '../app/shell/core';
@@ -42,12 +37,10 @@ import { clearNotifications } from '../app/shell/activity';
 import { hidePlanViewer } from '../views/plans/controller';
 import { showTerminalHeader } from '../app/shell/open-session';
 import { updatePtyTitle } from '../app/shell/running';
-import { shellEscape } from '../ui/utils';
-import { createGenUiLinkProvider, genUiIdOfUri } from './genui-links';
+import { genUiIdOfUri } from './genui-links';
 import { mountTerminalFind } from './terminal-find';
-import type { SearchDecorations } from './terminal-find';
+import type { SearchDecorations, TerminalFind } from './terminal-find';
 import { openGenUiDialog } from '../views/genui/open';
-import { placeMenu, showContextMenu } from '../ui/context-menu';
 import { openFileInPanel } from '../views/files/file-panel';
 import { beginTerminalReplay } from '../views/session-window/session-window';
 import { leaveTaskLogView } from '../views/task-runner/task-runner';
@@ -56,48 +49,21 @@ import { onSessionShown } from '../views/project-page/routing';
 import { noteScreen } from '../app/nav/nav-back';
 import { projectHelpers } from '../views/projects/helpers-island';
 import { present } from '../../common/present';
-import { isList } from '../../common/unknown-values';
-import { isHistoryStore, isSessionRow, type HistoryStore } from './history-guards';
+import { sessions, type TerminalEntry, type TerminalSession } from './terminal-entries';
+import { decodeOsc52Payload } from './terminal-input';
+import { guardNewlineKeys, typingKey } from './terminal-typing-keys';
+import { chooseTerminalFile } from './terminal-file-choices';
+import { registerTerminalLinks } from './terminal-link-providers';
+import { setupDragAndDrop } from './terminal-dnd';
+import {
+  forgetPersistedTerminalSession, forgetTerminalHistory, persistTerminalSession, restoreTerminalHistory,
+  saveTerminalHistory, scheduleTerminalHistorySave,
+} from './terminal-history';
 
-/** A session row, as the app shell keeps it (the fields the terminals read). */
-export interface TerminalSession {
-  sessionId: string;
-  projectPath?: string;
-  projectId?: string | null;
-  trackId?: string | null;
-  formerTrackName?: string | null;
-  type?: string;
-  archived?: number | boolean;
-  modified?: string;
-  created?: string;
-  [key: string]: unknown;
-}
-
-/** A session's terminal: what createTerminalEntry makes and openSessions holds. */
-export interface TerminalEntry {
-  terminal: Terminal;
-  element: HTMLElement;
-  fitAddon: FitAddon;
-  searchAddon: SearchAddon;
-  openSearchBar(): void;
-  closeSearchBar(): void;
-  session: TerminalSession;
-  closed: boolean;
-  cwd?: string;
-  shadow?: boolean;
-  ptyTitle?: string;
-  historySaveTimer?: ReturnType<typeof setTimeout> | null;
-  historyRestored?: boolean;
-  zoomOnScreen?: boolean;
-  zoomQueued?: boolean;
-  zoomChange?: number;
-}
+export type { TerminalEntry, TerminalSession } from './terminal-entries';
 
 /** A keydown as the key handler sees it (`_handled` tells the page's own listeners). */
 type TerminalKeyEvent = KeyboardEvent & { _handled?: boolean };
-
-/** The shell's openSessions (app/shell/state.ts), with its entries typed. */
-const sessions = (): Map<string, TerminalEntry> => openSessions as Map<string, TerminalEntry>;
 
 // --- Terminal key bindings ---
 // Shift+Enter → kitty protocol (CSI 13;2u) so Claude Code treats it as newline, not submit.
@@ -108,42 +74,49 @@ const sessions = (): Map<string, TerminalEntry> => openSessions as Map<string, T
 // (the page global isMac of the old terminal script).
 export { platformIsMac } from './platform';
 
-// True when a keydown is being consumed by an IME (e.g. Korean/Japanese/Chinese)
-// to compose a character. Chromium reports keyCode 229 for such keydowns, and
-// sets isComposing while a composition is active. xterm's own _keyDown defers to
-// its composition helper in this state — but only if our custom handler lets the
-// event through (returns true) instead of intercepting it.
-export function isImeComposing(e: { isComposing?: boolean; keyCode?: number }): boolean {
-  return e.isComposing === true || e.keyCode === 229;
+export { isImeComposing, shouldSendSpaceDirectly, decodeOsc52Payload } from './terminal-input';
+
+/** Cmd/Ctrl+F: open the terminal search bar. */
+function findKey(e: TerminalKeyEvent, onFind: (() => void) | undefined): boolean | null {
+  if (e.key === 'f' && (isMac() ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) {
+    if (e.type === 'keydown' && onFind) onFind();
+    return false;
+  }
+  return null;
 }
 
-// Whether a Space keydown should be written straight to the PTY (the push-to-talk
-// key-repeat path from #22) rather than left to xterm. It must NOT fire during IME
-// composition: preventDefault-ing the Space there drops the in-progress syllable
-// (e.g. Korean "녕 " came out as " 녕" or lost the syllable entirely).
-export function shouldSendSpaceDirectly(e: { key: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; shiftKey?: boolean; isComposing?: boolean; keyCode?: number }): boolean {
-  return e.key === ' '
-    && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey
-    && !isImeComposing(e);
+// Cmd+Left/Right go to the start or end of the line, as in other Mac
+// terminals (Ctrl+A / Ctrl+E). Off the Mac, Ctrl+Left/Right stays xterm's
+// word jump. Only the grid keeps them for moving between cards.
+function lineJumpKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null {
+  if (!isLineJumpKey(e) || app.gridViewActive) return null;
+  e._handled = true;
+  if (!isMac()) return true;
+  if (e.type === 'keydown') window.api.sendInput(getSessionId(), e.key === 'ArrowLeft' ? '\x01' : '\x05');
+  return false;
 }
 
-// Decode an OSC 52 payload into the text the program wants on the clipboard.
-// Payload is "<selection>;<base64>", e.g. "c;aGVsbG8=".
-//
-// Returns null when there is nothing to write — an empty payload, or a read-back
-// query ("<selection>;?"). The read-back case is a deliberate refusal, not a gap:
-// answering it would write the user's clipboard contents back into the terminal,
-// letting any program running in the session exfiltrate whatever they last
-// copied. We consume the sequence and stay silent. Do not "finish" this by
-// implementing the query response.
-//
-// Throws on malformed base64 (atob), which the caller reports as unhandled.
-export function decodeOsc52Payload(payload: string): string | null {
-  const sep = payload.indexOf(';');
-  const b64 = sep === -1 ? payload : payload.slice(sep + 1);
-  if (!b64 || b64 === '?') return null;
-  const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
+/** The app's own keys that move between sessions and views: what the handler answers, null for any other key. */
+function appKey(e: TerminalKeyEvent, getSessionId: () => string): boolean | null {
+  // Cmd/Ctrl+Shift+G, until the user changes it → toggle grid view
+  if (isShortcut('session-overview', e)) {
+    if (e.type === 'keydown') { e._handled = true; toggleGridView(); }
+    return false;
+  }
+
+  const lineJump = lineJumpKey(e, getSessionId);
+  if (lineJump !== null) return lineJump;
+
+  // Session navigation: Previous and Next session, Cmd+Up/Down (and Cmd+Arrow in the grid)
+  if (isSessionNavKey(e)) {
+    if (e.type === 'keydown') { e._handled = true; handleSessionNavKey(e); }
+    return false;
+  }
+
+  // Any other shortcut of the app (Settings › Shortcuts): the page runs it
+  // from the document's keydown; the terminal does not type it.
+  if (commandOf(e)) return false;
+  return null;
 }
 
 export function setupTerminalKeyBindings(
@@ -152,91 +125,11 @@ export function setupTerminalKeyBindings(
   getSessionId: () => string,
   { onFind }: { onFind?: () => void } = {},
 ): void {
-  terminal.attachCustomKeyEventHandler((e: TerminalKeyEvent) => {
-    // Cmd/Ctrl+F → open terminal search bar
-    if (e.key === 'f' && (isMac() ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey) {
-      if (e.type === 'keydown' && onFind) onFind();
-      return false;
-    }
-
-    // Cmd/Ctrl+Shift+G, until the user changes it → toggle grid view
-    if (isShortcut('session-overview', e)) {
-      if (e.type === 'keydown') { e._handled = true; toggleGridView(); }
-      return false;
-    }
-
-    // Cmd+Left/Right go to the start or end of the line, as in other Mac
-    // terminals (Ctrl+A / Ctrl+E). Off the Mac, Ctrl+Left/Right stays xterm's
-    // word jump. Only the grid keeps them for moving between cards.
-    if (isLineJumpKey(e) && !app.gridViewActive) {
-      e._handled = true;
-      if (!isMac()) return true;
-      if (e.type === 'keydown') window.api.sendInput(getSessionId(), e.key === 'ArrowLeft' ? '\x01' : '\x05');
-      return false;
-    }
-
-    // Session navigation: Previous and Next session, Cmd+Up/Down (and Cmd+Arrow in the grid)
-    if (isSessionNavKey(e)) {
-      if (e.type === 'keydown') { e._handled = true; handleSessionNavKey(e); }
-      return false;
-    }
-
-    // Any other shortcut of the app (Settings › Shortcuts): the page runs it
-    // from the document's keydown; the terminal does not type it.
-    if (commandOf(e)) return false;
-
-    // Shift+Enter → newline (kitty protocol CSI 13;2u) so Claude Code treats it as newline, not submit.
-    if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      if (e.type === 'keydown') {
-        window.api.sendInput(getSessionId(), '\x1b[13;2u');
-      }
-      return false;
-    }
-
-    // Ctrl+Enter → newline on Windows/Linux (matches PowerShell convention).
-    // Send the same Shift+Enter kitty sequence that Claude Code recognizes as newline.
-    if (!isMac() && e.key === 'Enter' && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
-      if (e.type === 'keydown') {
-        window.api.sendInput(getSessionId(), '\x1b[13;2u');
-      }
-      return false;
-    }
-
-    // On Windows/Linux, xterm would type Ctrl+V as 0x16 and Ctrl+Shift+C as the interrupt: copy and paste are the app's.
-    const copyPaste = copyPasteKey(e, terminal);
-    if (copyPaste !== null) return copyPaste;
-
-    // Space → send directly on keydown (including key-repeat) to ensure reliable
-    // delivery to the PTY. xterm.js's evaluateKeyboardEvent does not handle plain
-    // Space in keydown (keyCode 32 < 48 threshold) and instead relies on the
-    // deprecated 'keypress' event, which Electron/Chromium may not fire reliably
-    // for key-repeat events. This fixes Claude Code's "Hold Space to record"
-    // push-to-talk voice feature, which depends on rapid key-repeat characters
-    // arriving at stdin to detect a held key.
-    // Skips IME composition (isImeComposing): during Korean/Japanese/Chinese
-    // composition, Space commits the pending syllable, so it must fall through
-    // to xterm's composition helper instead of being sent raw.
-    if (shouldSendSpaceDirectly(e)) {
-      if (e.type === 'keydown') {
-        e.preventDefault();
-        window.api.sendInput(getSessionId(), ' ');
-      }
-      return false;
-    }
-
-    return true;
-  });
+  terminal.attachCustomKeyEventHandler((e: TerminalKeyEvent) => findKey(e, onFind) ?? appKey(e, getSessionId) ?? typingKey(e, terminal, getSessionId));
 
   attachTerminalMenu(terminal, container);
 
-  const textarea = container.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea');
-  if (textarea) {
-    textarea.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.shiftKey || (!isMac() && e.ctrlKey)) && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-      }
-    }, { capture: true });
-  }
+  guardNewlineKeys(container);
 }
 
 // Fitting a terminal to its container: terminal-fit.ts.
@@ -251,188 +144,11 @@ export const SYNC_BUFFER_TIMEOUT = 500; // max ms to hold data waiting for sync 
 export interface TerminalWriteBuffer { chunks: string[]; syncDepth: number; rafId: number; timerId: ReturnType<typeof setTimeout> | number; size?: number }
 export const terminalWriteBuffers = new Map<string, TerminalWriteBuffer>(); // sessionId → { chunks, syncDepth, rafId, timerId }
 
-// A small, plain-text tail of each session's terminal survives a process/app
-// restart. It is deliberately not a terminal serialization: replaying old
-// cursor movement and alternate-screen escapes would let a stale TUI repaint
-// over the newly resumed one. Plain text can be shown safely in grey, then an
-// SGR reset hands color control back to live output.
-export const TERMINAL_HISTORY_KEY = 'terminalHistory.v1';
-const TERMINAL_HISTORY_MAX_SESSIONS = 20;
-const TERMINAL_HISTORY_MAX_LINES = 120;
-const TERMINAL_HISTORY_MAX_CHARS = 48 * 1024;
-const TERMINAL_HISTORY_SAVE_DELAY = 1200;
-export const PERSISTED_TERMINALS_KEY = 'persistedRawTerminals.v1';
-
-/** The buffer fields the history reads (xterm's IBuffer, or a test's stand-in). */
-interface HistoryBuffer {
-  length: number;
-  getLine(y: number): { translateToString(trimRight?: boolean): string; isWrapped?: boolean } | undefined;
-}
-
-/** Extract the visible buffer tail as plain text, joining wrapped rows. */
-export function terminalBufferText(buffer: HistoryBuffer | null | undefined, maxLines = TERMINAL_HISTORY_MAX_LINES, maxChars = TERMINAL_HISTORY_MAX_CHARS): string {
-  if (!buffer || !Number.isFinite(buffer.length) || typeof buffer.getLine !== 'function') return '';
-  const start = Math.max(0, buffer.length - Math.max(1, maxLines));
-  const logical: string[] = [];
-  for (let i = start; i < buffer.length; i++) {
-    const line = buffer.getLine(i);
-    if (!line || typeof line.translateToString !== 'function') continue;
-    const text = line.translateToString(true);
-    if (line.isWrapped && logical.length) logical[logical.length - 1] += text;
-    else logical.push(text);
-  }
-  while (logical[0]?.trim() === '') logical.shift();
-  while (logical.at(-1)?.trim() === '') logical.pop();
-  let text = logical.join('\n');
-  if (text.length > maxChars) {
-    text = text.slice(-maxChars);
-    const firstBreak = text.indexOf('\n');
-    if (firstBreak >= 0) text = text.slice(firstBreak + 1);
-  }
-  return text;
-}
-
-/** Grey restored text followed by an explicit reset, so live output is normal. */
-export function restoredTerminalHistoryAnsi(text: unknown): string {
-  if (!text) return '';
-  const safe = String(text).replace(/\x1b/g, '').replace(/\r?\n/g, '\r\n');
-  return `\x1b[90m${safe}\x1b[0m\r\n\x1b[2;90m── restored terminal history ──\x1b[0m\r\n`;
-}
-
-function readTerminalHistoryStore(): HistoryStore {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) || '{}');
-    return isHistoryStore(value) ? value : {};
-  } catch { return {}; }
-}
-
-function writeTerminalHistoryStore(store: HistoryStore): void {
-  try { localStorage.setItem(TERMINAL_HISTORY_KEY, JSON.stringify(store)); } catch {}
-}
-
-/** Remove retained scrollback and cancel a delayed save for this session. */
-export function forgetTerminalHistory(sessionId: string | null | undefined): void {
-  if (!sessionId) return;
-  const entry = sessions().get(sessionId);
-  if (entry) {
-    clearTimeout(entry.historySaveTimer ?? undefined);
-    entry.historySaveTimer = null;
-  }
-  const store = readTerminalHistoryStore();
-  if (!Object.hasOwn(store, sessionId)) return;
-  delete store[sessionId];
-  writeTerminalHistoryStore(store);
-}
-
-function saveTerminalHistory(entry: TerminalEntry): void {
-  clearTimeout(entry.historySaveTimer ?? undefined);
-  entry.historySaveTimer = null;
-  const sessionId = entry.session?.sessionId;
-  if (entry.session?.archived) {
-    forgetTerminalHistory(sessionId);
-    return;
-  }
-  const text = terminalBufferText(entry.terminal?.buffer?.active as HistoryBuffer | undefined);
-  if (!sessionId || !text) return;
-  const store = readTerminalHistoryStore();
-  store[sessionId] = { text, savedAt: Date.now() };
-  const keep = Object.entries(store)
-    .sort((a, b) => Number(b[1]?.savedAt || 0) - Number(a[1]?.savedAt || 0))
-    .slice(0, TERMINAL_HISTORY_MAX_SESSIONS);
-  writeTerminalHistoryStore(Object.fromEntries(keep));
-}
-
-function scheduleTerminalHistorySave(entry: TerminalEntry): void {
-  if (entry.session?.archived) {
-    forgetTerminalHistory(entry.session.sessionId);
-    return;
-  }
-  clearTimeout(entry.historySaveTimer ?? undefined);
-  entry.historySaveTimer = setTimeout(() => saveTerminalHistory(entry), TERMINAL_HISTORY_SAVE_DELAY);
-}
-
-function restoreTerminalHistory(entry: TerminalEntry): void {
-  // A renderer reload reattaches to a still-live main-process PTY, whose own
-  // buffer is replayed in full. Only add the persisted tail when a new PTY is
-  // about to resume the session, otherwise the same output appears twice.
-  if (app.activePtyIds.has(entry.session.sessionId)) return;
-  const saved = readTerminalHistoryStore()[entry.session.sessionId];
-  if (!saved?.text) return;
-  entry.terminal.write(restoredTerminalHistoryAnsi(saved.text));
-  entry.historyRestored = true;
-}
-
-/** The durable subset needed to reopen a raw shell after the app exits. */
-export function persistedTerminalRecord(session: Partial<TerminalSession> | null | undefined): TerminalSession | null {
-  if (!session || session.type !== 'terminal' || !session.sessionId || !session.projectPath) return null;
-  return {
-    sessionId: String(session.sessionId),
-    summary: 'Terminal',
-    firstPrompt: '',
-    projectPath: String(session.projectPath),
-    projectId: session.projectId ? String(session.projectId) : null,
-    trackId: session.trackId ? String(session.trackId) : null,
-    formerTrackName: session.formerTrackName || null,
-    name: null,
-    starred: 0,
-    archived: 0,
-    messageCount: 0,
-    modified: session.modified || new Date().toISOString(),
-    created: session.created || session.modified || new Date().toISOString(),
-    type: 'terminal',
-  };
-}
-
-export function parsePersistedTerminalSessions(raw: string | null | undefined): TerminalSession[] {
-  let rows: unknown;
-  try { rows = JSON.parse(raw || '[]'); } catch { return []; }
-  if (!isList(rows)) return [];
-  const seen = new Set<string>();
-  const sessions: TerminalSession[] = [];
-  for (const row of rows.filter(isSessionRow)) {
-    const session = persistedTerminalRecord(row);
-    if (!session || seen.has(session.sessionId)) continue;
-    seen.add(session.sessionId);
-    sessions.push(session);
-  }
-  return sessions;
-}
-
-export function persistedTerminalSessions(): TerminalSession[] {
-  try { return parsePersistedTerminalSessions(localStorage.getItem(PERSISTED_TERMINALS_KEY)); }
-  catch { return []; }
-}
-
-function writePersistedTerminalSessions(sessions: TerminalSession[]): void {
-  try { localStorage.setItem(PERSISTED_TERMINALS_KEY, JSON.stringify(sessions)); } catch {}
-}
-
-export function persistTerminalSession(session: Partial<TerminalSession> | null | undefined): void {
-  const record = persistedTerminalRecord(session);
-  if (!record) return;
-  const sessions = persistedTerminalSessions().filter(item => item.sessionId !== record.sessionId);
-  sessions.push(record);
-  writePersistedTerminalSessions(sessions);
-}
-
-export function forgetPersistedTerminalSession(sessionId: string | null | undefined): void {
-  if (!sessionId) return;
-  const sessions = persistedTerminalSessions();
-  const kept = sessions.filter(session => session.sessionId !== sessionId);
-  if (kept.length !== sessions.length) writePersistedTerminalSessions(kept);
-}
-
-/** Move early output saved under a temporary Codex/fork id to its real id. */
-export function rekeyTerminalHistory(oldId: string | null | undefined, newId: string | null | undefined): void {
-  if (!oldId || !newId || oldId === newId) return;
-  const store = readTerminalHistoryStore();
-  const old = store[oldId];
-  if (!old) return;
-  const kept = store[newId];
-  if (!kept || Number(old.savedAt || 0) > Number(kept.savedAt || 0)) store[newId] = old;
-  delete store[oldId];
-  writeTerminalHistoryStore(store);
-}
+export {
+  TERMINAL_HISTORY_KEY, PERSISTED_TERMINALS_KEY, terminalBufferText, restoredTerminalHistoryAnsi, forgetTerminalHistory,
+  persistedTerminalRecord, parsePersistedTerminalSessions, persistedTerminalSessions, persistTerminalSession,
+  forgetPersistedTerminalSession, rekeyTerminalHistory,
+} from './terminal-history';
 
 export function flushTerminalBuffer(sessionId: string): void {
   const buf = terminalWriteBuffers.get(sessionId);
@@ -464,17 +180,11 @@ export function scheduleFlush(sessionId: string, buf: TerminalWriteBuffer): void
 
 // --- Terminal lifecycle helpers ---
 
-// Create an xterm instance, wire up IPC, and register in openSessions.
-// Returns the entry. Does NOT make it visible or fit it — call showSession() for that.
-export function createTerminalEntry(session: TerminalSession): TerminalEntry {
-  const { sessionId } = session;
-  const container = document.createElement('div');
-  container.className = 'terminal-container';
-  el('terminalsEl').appendChild(container);
-
-  const linkTooltip = createTooltip<HTMLElement>(container);
+/** What the links of a terminal do: find the files, open them, show the tooltip. The entry is read at click time. */
+function terminalLinkActions(linkTooltip: ReturnType<typeof createTooltip<HTMLElement>>, getEntry: () => TerminalEntry): Omit<LinkHandlerOptions, 'getSession'> {
   const linkActions = {
     getContext: () => {
+      const entry = getEntry();
       const found = projectHelpers().projectForSession(entry.session);
       const project = found?.project;
       return {
@@ -485,40 +195,33 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
       };
     },
     resolve: (references: string[]) => window.api.resolveTerminalFiles(references, linkActions.getContext()),
-    chooseFile: (event: LinkEvent | undefined, choices: FileTarget[], open: (choice: FileTarget) => unknown) => {
-      const position = { x: event?.clientX || 20, y: event?.clientY || 20 };
-      const menu = showContextMenu([
-        { head: 'Open which file?' },
-        ...choices.map(choice => ({ label: choice.label, hint: formatTarget(choice), onClick: () => open(choice) })),
-      ], position);
-      menu.classList.add('terminal-file-choices');
-      menu.querySelectorAll<HTMLElement>('.ctx-item').forEach((row, index) => {
-        row.tabIndex = 0;
-        row.setAttribute('role', 'button');
-        row.title = formatTarget(present(choices[index], 'choice of the row'));
-        row.onkeydown = e => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); row.click(); }
-        };
-      });
-      placeMenu(menu, position);
-      menu.querySelector<HTMLElement>('.ctx-item')?.focus();
-    },
+    chooseFile: chooseTerminalFile,
     showTooltip: linkTooltip.show,
     hideTooltip: linkTooltip.hide,
     openFile: (sessionId: string, filePath: string, choice: FileTarget) => openFileInPanel(sessionId, filePath, choice),
     openExternal: (uri: string) => window.api.openExternal(uri),
   };
+  return linkActions;
+}
+
+/** The link handling of a terminal in `container`: the tooltip, the actions, the handler of OSC 8 and web links. */
+function terminalLinks(container: HTMLElement, getEntry: () => TerminalEntry) {
+  const linkTooltip = createTooltip<HTMLElement>(container);
+  const linkActions = terminalLinkActions(linkTooltip, getEntry);
   // Read the entry at click time: Codex replaces a provisional session ID
   // after launch, and a fork can re-key an existing terminal too.
-  const linkHandler = createLinkHandler({ getSession: () => entry.session, ...linkActions });
+  const linkHandler = createLinkHandler({ getSession: () => getEntry().session, ...linkActions });
   // An axiboard-ui://<id> link (OSC 8) opens the Generative UI dialog: targetFor drops a scheme it does not know.
   const activateLink = (event: MouseEvent, uri: string) => {
     const genUiId = genUiIdOfUri(uri);
-    if (genUiId) { linkHandler.leave(); openGenUiDialog({ id: genUiId, sessionId: entry.session.sessionId }); return Promise.resolve(); }
+    if (genUiId) { linkHandler.leave(); openGenUiDialog({ id: genUiId, sessionId: getEntry().session.sessionId }); return Promise.resolve(); }
     return linkHandler.activate(event, uri).catch((err: unknown) => console.warn('[terminal] Could not open link:', err));
   };
+  return { linkTooltip, linkActions, linkHandler, activateLink };
+}
 
-  const terminal = new Terminal({
+function newTerminal({ linkHandler, activateLink }: ReturnType<typeof terminalLinks>): Terminal {
+  return new Terminal({
     fontSize: terminalFontSize(),
     rows: terminalInitialRows(),
     fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
@@ -542,11 +245,13 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
       allowNonHttpProtocols: true,
     },
   });
+}
 
-  // OSC 52 — let the program inside the terminal set the system clipboard (this is how
-  // Claude Code copies). xterm doesn't wire this up itself, so we do.
-  // Route through the main process — see writeClipboard — because the renderer clipboard
-  // is unreliable on Wayland.
+// OSC 52 — let the program inside the terminal set the system clipboard (this is how
+// Claude Code copies). xterm doesn't wire this up itself, so we do.
+// Route through the main process — see writeClipboard — because the renderer clipboard
+// is unreliable on Wayland.
+function copyOnOsc52(terminal: Terminal): void {
   terminal.parser.registerOscHandler(52, (payload) => {
     let text: string | null;
     try {
@@ -560,7 +265,10 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
     (window.api.writeClipboard(text) as Promise<unknown>).catch(() => {});
     return true;
   });
+}
 
+/** The add-ons, and the terminal opened in its element. */
+function openTerminal(terminal: Terminal, container: HTMLElement, activateLink: ReturnType<typeof terminalLinks>['activateLink'], linkHandler: ReturnType<typeof terminalLinks>['linkHandler']): { fitAddon: FitAddon; searchAddon: SearchAddon } {
   const fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
   terminal.loadAddon(new WebLinksAddon(activateLink, { hover: linkHandler.hover, leave: linkHandler.leave }));
@@ -570,14 +278,11 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   terminal.unicode.activeVersion = '15';
   terminal.open(container);
   container.style.backgroundColor = String(terminalTheme().background);
+  return { fitAddon, searchAddon };
+}
 
-  // GPU-accelerated rendering via WebGL — drops renderer+compositor CPU ~50-70%.
-  // terminal-gpu.js gives it only to terminals on screen (after terminal.open(),
-  // which needs the attached DOM); the others, and machines without WebGL
-  // support, use xterm's default DOM renderer.
-  pageGpu()?.register(sessionId, terminal, container);
-
-  // --- Terminal search bar (Cmd/Ctrl+F): ui/find's bar over the SearchAddon (terminal-find.tsx) ---
+// --- Terminal search bar (Cmd/Ctrl+F): ui/find's bar over the SearchAddon (terminal-find.tsx) ---
+function mountSearchBar(container: HTMLElement, terminal: Terminal, searchAddon: SearchAddon): TerminalFind {
   // The matches' colours, in the app theme's terms when the terminal follows it.
   // The current match also gets an outline: the selection is drawn over its background.
   const searchDecorations = (): SearchDecorations => {
@@ -586,14 +291,13 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
     const active = color('#EAA549');
     return { matchBackground: match, activeMatchBackground: active, activeMatchBorder: active, matchOverviewRuler: match, activeMatchColorOverviewRuler: active };
   };
-  const find = mountTerminalFind(container, terminal, searchAddon, searchDecorations);
-  const openSearchBar = () => find.controller.open();
-  const closeSearchBar = () => find.controller.close();
+  return mountTerminalFind(container, terminal, searchAddon, searchDecorations);
+}
 
-  const entry: TerminalEntry = { terminal, element: container, fitAddon, searchAddon, openSearchBar, closeSearchBar, session, closed: false };
-  // OSC 7 is emitted by shells with directory reporting enabled. Otherwise
-  // the session's launch folder remains the best known working directory.
-  const cwdRegistration = terminal.parser.registerOscHandler(7, value => {
+// OSC 7 is emitted by shells with directory reporting enabled. Otherwise
+// the session's launch folder remains the best known working directory.
+function trackWorkingDirectory(terminal: Terminal, entry: TerminalEntry): IDisposable {
+  return terminal.parser.registerOscHandler(7, value => {
     try {
       const url = new URL(value);
       if (url.protocol !== 'file:') return false;
@@ -602,39 +306,38 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
     } catch {}
     return true;
   });
+}
+
+// Create an xterm instance, wire up IPC, and register in openSessions.
+// Returns the entry. Does NOT make it visible or fit it — call showSession() for that.
+export function createTerminalEntry(session: TerminalSession): TerminalEntry {
+  const { sessionId } = session;
+  const container = document.createElement('div');
+  container.className = 'terminal-container';
+  el('terminalsEl').appendChild(container);
+
+  const links = terminalLinks(container, () => entry);
+  const { linkHandler } = links;
+  const terminal = newTerminal(links);
+  copyOnOsc52(terminal);
+  const { fitAddon, searchAddon } = openTerminal(terminal, container, links.activateLink, linkHandler);
+
+  // GPU-accelerated rendering via WebGL — drops renderer+compositor CPU ~50-70%.
+  // terminal-gpu.js gives it only to terminals on screen (after terminal.open(),
+  // which needs the attached DOM); the others, and machines without WebGL
+  // support, use xterm's default DOM renderer.
+  pageGpu()?.register(sessionId, terminal, container);
+
+  const find = mountSearchBar(container, terminal, searchAddon);
+  const openSearchBar = () => find.controller.open();
+  const closeSearchBar = () => find.controller.close();
+
+  const entry: TerminalEntry = { terminal, element: container, fitAddon, searchAddon, openSearchBar, closeSearchBar, session, closed: false };
+  const cwdRegistration = trackWorkingDirectory(terminal, entry);
   beginTerminalReplay(entry);
   openSessions.set(sessionId, entry);
   terminal.loadAddon(createTerminalZoomAddon(entry, { mac: isMac(), onWheel: linkHandler.leave }));
-  // OSC 8 and web links retain precedence over detected filesystem paths.
-  const fileLinks = createFileLinkProvider(terminal, {
-    getSession: () => entry.session, ...linkActions,
-  });
-  const fileLinkRegistration: IDisposable = terminal.registerLinkProvider(fileLinks);
-  // The plain-text axiboard-ui://<id> of show_ui's result line; the session is read at click time (Codex re-keys, forks).
-  const genUiLinks = createGenUiLinkProvider(terminal, id => {
-    openGenUiDialog({ id, sessionId: entry.session.sessionId });
-    linkActions.hideTooltip();
-  }, linkActions);
-  const genUiLinkRegistration: IDisposable = terminal.registerLinkProvider(genUiLinks);
-  const linkScroll = terminal.onScroll(linkHandler.leave);
-  const linkResize = terminal.onResize(linkHandler.leave);
-  container.addEventListener('mouseleave', linkHandler.leave);
-  container.addEventListener('wheel', linkHandler.leave, { passive: true });
-  // On both windows: a terminal opened later is mirrored on the sidebar's window, as the bridge did.
-  const stopBlurListen = listenOnBothWindows('window', 'blur', linkHandler.leave);
-  terminal.loadAddon({
-    activate() {},
-    dispose() {
-      fileLinks.dispose(); fileLinkRegistration.dispose(); cwdRegistration.dispose();
-      genUiLinks.dispose(); genUiLinkRegistration.dispose();
-      linkScroll.dispose(); linkResize.dispose();
-      container.removeEventListener('mouseleave', linkHandler.leave);
-      container.removeEventListener('wheel', linkHandler.leave);
-      stopBlurListen();
-      linkHandler.dispose(); linkTooltip.dispose();
-      find.dispose();
-    },
-  });
+  registerTerminalLinks(terminal, container, entry, { ...links, cwdRegistration, find });
   restoreTerminalHistory(entry);
 
   // Wire up IPC (use entry.session.sessionId so fork re-keying works)
@@ -759,34 +462,7 @@ export function currentShowSession(): ShowSessionFn {
   return showSessionChain.current();
 }
 
-export function setupDragAndDrop(container: HTMLElement, getSessionId: () => string): void {
-  let dragCounter = 0;
-  container.addEventListener('dragenter', (e) => {
-    e.preventDefault();
-    dragCounter++;
-    container.classList.add('drag-over');
-  });
-  container.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    present(e.dataTransfer, 'drag data').dropEffect = 'copy';
-  });
-  container.addEventListener('dragleave', () => {
-    dragCounter--;
-    if (dragCounter <= 0) {
-      dragCounter = 0;
-      container.classList.remove('drag-over');
-    }
-  });
-  container.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dragCounter = 0;
-    container.classList.remove('drag-over');
-    const { files } = present(e.dataTransfer, 'drag data');
-    if (!files.length) return;
-    const paths = Array.from(files).map(f => shellEscape(window.api.getPathForFile(f)));
-    window.api.sendInput(getSessionId(), paths.join(' '));
-  });
-}
+export { setupDragAndDrop } from './terminal-dnd';
 
 /**
  * Hands the zoom the fit functions it needs and listens for the page's unload,

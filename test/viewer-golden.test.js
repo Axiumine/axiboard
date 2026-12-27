@@ -21,7 +21,7 @@
 //      UPDATE_GOLDENS=1 ... writes the goldens again.
 'use strict';
 const test = require('node:test');
-const { loadLegacy, skip, check, makeStubs, makeApi, viewerResults, shot, done, text, DEMO } = require('../testing/viewer-golden-rig');
+const { loadLegacy, skip, check, makeStubs, makeApi, viewerResults, shot, done, text, DEMO } = require('./helpers/viewer-golden-rig');
 
 // ── How the code is loaded (the one place to change) ────────────────────────
 /** The file window page: all its tags run (codemirror-bundle.js is denied by the harness). */

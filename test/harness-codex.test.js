@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
-const { rollout, withFixture, ID, NAME, userMessage, readBoth } = require('../testing/harness-codex-rig');
+const { rollout, withFixture, ID, NAME, userMessage, readBoth } = require('./helpers/harness-codex-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

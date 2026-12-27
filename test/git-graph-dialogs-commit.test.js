@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph dialogs: Commit Staged Changes.
 const srcPaths = require('../testing/paths');
-const { collectText, setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD } = require('../testing/git-graph-dialogs-rig');
+const { collectText, setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD } = require('./helpers/git-graph-dialogs-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

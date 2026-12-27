@@ -4,7 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { plain, lib, constant, fn, s, build, cardIds, allIds } = require('../testing/session-overview-model-rig');
+const { plain, lib, constant, fn, s, build, cardIds, allIds } = require('./helpers/session-overview-model-rig');
 const { installSessionLaunches } = require('../testing/project-helpers-vm');
 
 test('closed sessions sharing a slug show the latest with the earlier count', () => {

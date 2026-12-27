@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   APP, STATE_HOME, settle, liveSession, makeTools, launch, opencodeAnswers, openCodeWorld, meanwhile,
-} = require('../testing/opencode-tools-app');
+} = require('./helpers/opencode-tools-app');
 
 // --- The code graph (design 5d; opencode-graph.js) ---
 

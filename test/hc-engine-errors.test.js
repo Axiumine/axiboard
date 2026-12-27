@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // hc-engine.ts: no token or hash of one is in an error or the log, and answers that cannot be read.
 const srcPaths = require('../testing/paths');
-const { quiet, holdReconnects, HASH } = require('../testing/hc-engine-rig');
+const { quiet, holdReconnects, HASH } = require('./helpers/hc-engine-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

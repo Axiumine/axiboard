@@ -10,7 +10,7 @@
 // test runs it first, then the TypeScript module through
 // testing/renderer-classic.js (matchGolden).
 const assert = require('node:assert/strict');
-const { byId, makePage, state, scenario, ORDER, show, done } = require('../testing/grid-view-golden-rig');
+const { byId, makePage, state, scenario, ORDER, show, done } = require('./helpers/grid-view-golden-rig');
 
 scenario('showGridView with no open session', 'show-0', async (mode) => {
   const env = await makePage(mode, { open: [] });

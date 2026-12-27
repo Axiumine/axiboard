@@ -3,7 +3,7 @@
 // File actions, the JSON reader and the viewer toolbar, pinned by goldens (test/viewer-golden.test.js says how).
 'use strict';
 const test = require('node:test');
-const { skip, check, loadIndex, makeStubs, makeApi, viewerResults, compact, shot, done, DEMO } = require('../testing/viewer-golden-rig');
+const { skip, check, loadIndex, makeStubs, makeApi, viewerResults, compact, shot, done, DEMO } = require('./helpers/viewer-golden-rig');
 
 // ── 12. File actions ────────────────────────────────────────────────────────
 

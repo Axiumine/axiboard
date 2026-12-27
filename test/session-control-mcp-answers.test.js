@@ -9,7 +9,7 @@
 const srcPaths = require('../testing/paths');
 const {
   LIMIT, test, NOT_OPEN, TOOLS_OFF, request, toolCall, cancelOf, toolResult, fakeControl, createLog, fakeTokens, serve, rawRequest, rawMessage, exchange, post, PING, PONG, assertRefused,
-} = require('../testing/session-control-mcp-rig');
+} = require('./helpers/session-control-mcp-rig');
 const assert = require('node:assert/strict');
 const { inspect } = require('node:util');
 const { TOOLS, INSTRUCTIONS } = require(srcPaths.file('session-control-tools'));

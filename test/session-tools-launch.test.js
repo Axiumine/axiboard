@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Axiboard's tools at a launch: which sessions get them, and when that is decided.
 const assert = require('node:assert/strict');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 // --- Who gets the tools ---
 

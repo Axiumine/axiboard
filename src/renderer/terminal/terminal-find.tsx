@@ -25,6 +25,14 @@ type SearchAddonLike = Pick<SearchAddon, 'findNext' | 'findPrevious' | 'clearDec
 
 export interface TerminalFindEngine extends FindEngine { dispose(): void }
 
+/** The add-on's options for a query: the bar's three, and the decorations of the theme as it is now. */
+const searchOptions = (q: FindQuery, decorations: () => SearchDecorations): ISearchOptions => ({
+  regex: q.isRegex,
+  caseSensitive: q.matchCase,
+  wholeWord: q.wholeWord,
+  decorations: decorations(),
+});
+
 export function createTerminalFindEngine(
   terminal: Pick<Terminal, 'getSelection' | 'focus'>,
   addon: SearchAddonLike,
@@ -38,12 +46,6 @@ export function createTerminalFindEngine(
     status = { total: resultCount, active: resultIndex, limited: resultCount >= HIGHLIGHT_LIMIT };
     if (query) for (const listener of [...listeners]) listener(status);
   });
-  const options = (q: FindQuery): ISearchOptions => ({
-    regex: q.isRegex,
-    caseSensitive: q.matchCase,
-    wholeWord: q.wholeWord,
-    decorations: decorations(),
-  });
 
   return {
     search(next) {
@@ -55,13 +57,13 @@ export function createTerminalFindEngine(
       // compares them): clearing them makes it search again.
       if (previous && !sameOptions(previous, next)) addon.clearDecorations();
       // Incremental: while typing, the current match stays where it still matches.
-      addon.findNext(next.query, { ...options(next), incremental: true });
+      addon.findNext(next.query, { ...searchOptions(next, decorations), incremental: true });
       return status;
     },
     step(direction) {
       if (!query) return status;
-      if (direction > 0) addon.findNext(query.query, options(query));
-      else addon.findPrevious(query.query, options(query));
+      if (direction > 0) addon.findNext(query.query, searchOptions(query, decorations));
+      else addon.findPrevious(query.query, searchOptions(query, decorations));
       return status;
     },
     seed() {

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Pull Requests tab: the files of a pull request and their diffs.
 const srcPaths = require('../testing/paths');
-const { loadContext, plain, HEAD, pr, REPO, FILES } = require('../testing/project-pull-requests-view-rig');
+const { loadContext, plain, HEAD, pr, REPO, FILES } = require('./helpers/project-pull-requests-view-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

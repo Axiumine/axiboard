@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // projects.ts: tracks, the brief, local.sh and the environment files of folders.
 const srcPaths = require('../testing/paths');
-const { haveGit, tmpDir, rm, gitIn, makeRepo } = require('../testing/projects-rig');
+const { haveGit, tmpDir, rm, gitIn, makeRepo } = require('./helpers/projects-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

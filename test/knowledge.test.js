@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // knowledge.ts: a graph for each worktree of a project, and new projects.
 const srcPaths = require('../testing/paths');
-const { flush, setup, graphOn } = require('../testing/knowledge-index-rig');
+const { flush, setup, graphOn } = require('./helpers/knowledge-index-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

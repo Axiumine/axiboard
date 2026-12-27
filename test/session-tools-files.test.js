@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The file and the token of a session's tools, from the launch to the end of its process.
 const assert = require('node:assert/strict');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 inApp('a session that may still run in herdr-core keeps its file and its token, and has its tools again at the next start', async (world) => {
   const app = await world.start({ engine: 'hc' });

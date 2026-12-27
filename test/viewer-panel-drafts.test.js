@@ -3,7 +3,7 @@
 // The viewer panel: changes on disk, unsaved drafts, links and Markdown.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { setup } = require('../testing/viewer-panel-rig');
+const { setup } = require('./helpers/viewer-panel-rig');
 
 test('a change on disk is put in place when nothing is unsaved, and asked about when something is', async () => {
   const { panel, api, context, toolbar } = setup();

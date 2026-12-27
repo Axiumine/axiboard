@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // projects.ts: the project instructions, the files added to a project and its plan.
 const srcPaths = require('../testing/paths');
-const { haveGit, tmpDir, rm, gitIn, makeRepo } = require('../testing/projects-rig');
+const { haveGit, tmpDir, rm, gitIn, makeRepo } = require('./helpers/projects-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

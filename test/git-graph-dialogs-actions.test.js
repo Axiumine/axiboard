@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph dialogs: what each one runs when accepted, and its errors and retries.
 const srcPaths = require('../testing/paths');
-const { setup, flushAsync, openDialogNode } = require('../testing/git-graph-dialogs-rig');
+const { setup, flushAsync, openDialogNode } = require('./helpers/git-graph-dialogs-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

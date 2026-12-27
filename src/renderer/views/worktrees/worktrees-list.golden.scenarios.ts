@@ -8,9 +8,7 @@ import { golden } from '../../../../testing/golden-api';
 import { setPageSessions } from '../../../../testing/worktrees-page';
 import { unchecked } from '../../../../testing/stand-in';
 import { WT_FILTERS, WT_SORT_ORDERS } from './worktrees-list';
-import type {
-  LiveByPath, LiveSession, Worktree, WorktreeRepo, WorktreeSettings, WorktreesProject, WorktreesState, WtEnv, WtNotice,
-} from './worktrees-list';
+import type { LiveByPath, LiveSession, Worktree, WorktreeRepo, WorktreeSettings, WorktreesProject, WorktreesState, WtEnv, WtNotice } from './worktrees-list';
 
 /** The legacy functions the test calls, with the shapes this view gives them. */
 export interface LegacyApi {
@@ -58,12 +56,46 @@ export interface LegacyApi {
 }
 
 export const EXPORTS = [
-  'wtListHtml', 'wtRowHtml', 'wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtVisibleRepositories', 'wtSessionsByWorktree',
-  'wtBadgesHtml', 'wtTimeHtml', 'wtStatusHtml', 'wtLiveButtonHtml', 'wtSessionTitle', 'wtSessionActivity', 'wtSessionHint',
-  'wtRunningSessionItems', 'wtRowPath', 'wtCanShowChanges', 'wtChangesButtonHtml', 'wtShortPath', 'wtNoticeHtml', 'wtSummaryText',
-  'wtLabel', 'wtPlural', 'wtOpenLabel', 'wtOpenIcon', 'wtShownGroups', 'wtGroupKey', 'wtGroupSelected', 'wtTabRepos', 'wtTabSelection',
-  'wtGroupColors', 'WT_SORT_ORDERS', 'WT_FILTERS', 'WT_START_OPTIONS', 'WT_KIND_LABELS', 'WT_KIND_HELP', 'WT_ACTIVITY_LABELS',
-  'WT_ACTIVITY_ORDER', 'PICONS', 'WT_ICONS',
+  'wtListHtml',
+  'wtRowHtml',
+  'wtSortWorktrees',
+  'wtFilterMatches',
+  'wtMatches',
+  'wtVisibleRepositories',
+  'wtSessionsByWorktree',
+  'wtBadgesHtml',
+  'wtTimeHtml',
+  'wtStatusHtml',
+  'wtLiveButtonHtml',
+  'wtSessionTitle',
+  'wtSessionActivity',
+  'wtSessionHint',
+  'wtRunningSessionItems',
+  'wtRowPath',
+  'wtCanShowChanges',
+  'wtChangesButtonHtml',
+  'wtShortPath',
+  'wtNoticeHtml',
+  'wtSummaryText',
+  'wtLabel',
+  'wtPlural',
+  'wtOpenLabel',
+  'wtOpenIcon',
+  'wtShownGroups',
+  'wtGroupKey',
+  'wtGroupSelected',
+  'wtTabRepos',
+  'wtTabSelection',
+  'wtGroupColors',
+  'WT_SORT_ORDERS',
+  'WT_FILTERS',
+  'WT_START_OPTIONS',
+  'WT_KIND_LABELS',
+  'WT_KIND_HELP',
+  'WT_ACTIVITY_LABELS',
+  'WT_ACTIVITY_ORDER',
+  'PICONS',
+  'WT_ICONS',
 ];
 
 // --- Fixtures: made-up demo data ---
@@ -84,13 +116,29 @@ function wt(fields: Partial<Worktree> & { path: string }): Worktree {
 export const shopWorktrees: Worktree[] = [
   wt({ path: SHOP, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: false, ahead: 0, behind: 0, modified: ago(30), created: ago(90_000) }),
   wt({
-    path: `${SHOP}.worktrees/feat-cart`, attachedPath: `${HOME}/links/shop-feat`, branch: 'feat/cart', dirty: true, ahead: 2, behind: 1,
-    modified: ago(5), created: ago(3000), lastCommit: { time: ago(60), subject: 'Add cart <total> & "tax"' },
+    path: `${SHOP}.worktrees/feat-cart`,
+    attachedPath: `${HOME}/links/shop-feat`,
+    branch: 'feat/cart',
+    dirty: true,
+    ahead: 2,
+    behind: 1,
+    modified: ago(5),
+    created: ago(3000),
+    lastCommit: { time: ago(60), subject: 'Add cart <total> & "tax"' },
   }),
   wt({ path: `${SHOP}/.claude/worktrees/fix-login`, branch: 'fix-login', kind: 'claude', attached: true, dirty: false, ahead: 3, modified: ago(200), created: ago(2000) }),
   wt({
-    path: `${HOME}/.codex/worktrees/ab12/shop`, branch: null, head: 'abcdef1234567890', detached: true, kind: 'codex', locked: true,
-    lockReason: 'in use by <ci> & "bot"', dirty: null, modified: null, created: ago(500), lastCommit: { time: ago(3000), subject: 'Wip' },
+    path: `${HOME}/.codex/worktrees/ab12/shop`,
+    branch: null,
+    head: 'abcdef1234567890',
+    detached: true,
+    kind: 'codex',
+    locked: true,
+    lockReason: 'in use by <ci> & "bot"',
+    dirty: null,
+    modified: null,
+    created: ago(500),
+    lastCommit: { time: ago(3000), subject: 'Wip' },
   }),
   wt({ path: `${SHOP}.worktrees/sa-1`, branch: 'sa/ten-days', kind: 'axiboard', attached: true, dirty: true, ahead: 0, behind: 0, modified: ago(20_000), created: ago(30_000) }),
   wt({ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', exists: false, prunableReason: 'gitdir file points to non-existent location', dirty: null }),
@@ -103,15 +151,19 @@ export const shopWorktrees: Worktree[] = [
 
 export const repoShop: WorktreeRepo = { id: `${SHOP}/.git`, name: 'shop', mainPath: SHOP, attachedFolders: [SHOP], worktrees: shopWorktrees };
 export const repoApi: WorktreeRepo = {
-  id: `${API}/.git`, name: 'api', mainPath: API, attachedFolders: [API],
-  worktrees: [
-    wt({ path: API, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: true, ahead: 1, modified: ago(3), created: ago(10_000) }),
-    wt({ path: `${API}.worktrees/v2`, branch: 'v2', dirty: false, modified: ago(1500), created: ago(1400) }),
-  ],
+  id: `${API}/.git`,
+  name: 'api',
+  mainPath: API,
+  attachedFolders: [API],
+  worktrees: [wt({ path: API, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: true, ahead: 1, modified: ago(3), created: ago(10_000) }), wt({ path: `${API}.worktrees/v2`, branch: 'v2', dirty: false, modified: ago(1500), created: ago(1400) })],
 };
 const repoLibBroken: WorktreeRepo = { id: `${LIB}/.git`, name: 'lib', mainPath: `${LIB}.git`, attachedFolders: [LIB], worktrees: [], error: 'fatal: not a git <repository> & "more"' };
 const repoNested: WorktreeRepo = {
-  id: `${PKG}/.git`, name: 'pkg', mainPath: PKG, nested: true, attachedFolders: [],
+  id: `${PKG}/.git`,
+  name: 'pkg',
+  mainPath: PKG,
+  nested: true,
+  attachedFolders: [],
   worktrees: [wt({ path: PKG, branch: 'trunk', isMain: true, kind: 'main', dirty: false, modified: ago(100), created: ago(200) })],
 };
 
@@ -150,7 +202,7 @@ export function setGlobals({ sessions = true, platform = 'darwin', changesApi = 
 }
 
 export const allRepos = [repoShop, repoApi, repoLibBroken, repoNested];
-export const allWorktrees = allRepos.flatMap(repo => repo.worktrees ?? []);
+export const allWorktrees = allRepos.flatMap((repo) => repo.worktrees ?? []);
 export const ORDERS = WT_SORT_ORDERS.map(([key]) => key);
 export const FILTERS = WT_FILTERS.map(([key]) => key);
 export const QUERIES = ['', 'feat', 'FEAT', ' feat ', 'shop', 'api', 'locked', 'missing', 'project', 'claude', 'abcdef', 'in use', 'zzz-nothing', 'main', '10', '.worktrees'];
@@ -212,14 +264,6 @@ export const NOTICES: [string, WtNotice | null][] = [
   ['busy output', { kind: 'busy', text: 'Working', output: 'log' }],
   ['empty output', { kind: 'error', text: 'Failed', output: '' }],
 ];
-
-/** From the first `start` up to and including the first `end` after it. */
-export function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
 
 export function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

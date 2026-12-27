@@ -434,17 +434,20 @@ describe('startRunning', () => {
   });
 
   it('with the counter turned off, a sidebar row keeps only its time', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+    api.getActiveSessions.mockResolvedValue([]);
     const item = document.createElement('div');
     item.id = 'si-counted';
     const time = child('span', 'session-time');
     item.append(time);
     document.body.append(item);
     sessionMap().set('counted', { sessionId: 'counted', modified: '2026-06-01T11:59:50Z', messageCount: 4 });
-    app.sidebarMessageCount = false;
+    app.hideSidebarMessageCount = true;
     running.startRunning();
     await vi.advanceTimersByTimeAsync(30000);
     expect(time.textContent).not.toBe('');
     expect(time.textContent).not.toContain('msgs');
-    app.sidebarMessageCount = true;
+    app.hideSidebarMessageCount = false;
   });
 });

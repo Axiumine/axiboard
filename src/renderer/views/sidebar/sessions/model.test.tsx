@@ -197,7 +197,7 @@ describe('sessionRow', () => {
   });
 
   test('with the counter turned off in Settings, the time has no "msgs"', () => {
-    fakeEnv.sidebarMessageCount = false;
+    fakeEnv.hideSidebarMessageCount = true;
     expect(sessionRow(sessionData('a', { modified: '2026-06-15T11:00:00.000Z', messageCount: 12 })).timeText).toBe('1h ago');
   });
 

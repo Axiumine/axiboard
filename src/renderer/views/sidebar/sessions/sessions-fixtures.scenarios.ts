@@ -22,7 +22,7 @@ export interface FakeEnv {
   sessionListPrefs: SessionListPrefs;
   visibleSessionCount: number;
   sessionMaxAgeDays: number;
-  sidebarMessageCount: boolean;
+  hideSidebarMessageCount: boolean;
   sortedOrder: OrderEntry[];
   expandedSlugs: Set<string>;
   projectRootLabel: ((projectPath: string) => string | null) | undefined;
@@ -66,7 +66,7 @@ export const fakeEnv: FakeEnv = {
   sessionListPrefs: { status: 'all', pinned: 'all', order: 'recent', groupByFolders: true },
   visibleSessionCount: 10,
   sessionMaxAgeDays: 30,
-  sidebarMessageCount: true,
+  hideSidebarMessageCount: false,
   sortedOrder: [],
   expandedSlugs: new Set(),
   projectRootLabel: undefined,
@@ -106,7 +106,7 @@ export const fakeEnv: FakeEnv = {
     this.sessionListPrefs = { status: 'all', pinned: 'all', order: 'recent', groupByFolders: true };
     this.visibleSessionCount = 10;
     this.sessionMaxAgeDays = 30;
-    this.sidebarMessageCount = true;
+    this.hideSidebarMessageCount = false;
     this.sortedOrder = [];
     this.expandedSlugs = new Set();
     this.projectRootLabel = undefined;

@@ -84,7 +84,7 @@ export interface AppLets {
   cachedPlans: Plan[];
   visibleSessionCount: number;
   sessionMaxAgeDays: number;
-  sidebarMessageCount: boolean;
+  hideSidebarMessageCount: boolean;
   searchMatchIds: Set<string> | null;
   searchMatchProjectPaths: Set<string> | null;
   windowOnScreen: boolean;
@@ -138,7 +138,7 @@ const INITIAL: { [K in keyof AppLets]: () => AppLets[K] } = {
   cachedPlans: () => [],
   visibleSessionCount: () => 10,
   sessionMaxAgeDays: () => 3,
-  sidebarMessageCount: () => true,
+  hideSidebarMessageCount: () => false,
   searchMatchIds: () => null,
   searchMatchProjectPaths: () => null,
   windowOnScreen: () => true,

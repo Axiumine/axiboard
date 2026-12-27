@@ -161,7 +161,7 @@ describe('what a row shows', () => {
   });
 
   test('with the counter turned off, a sidebar row has no message count and a track card keeps it', () => {
-    const s = setup({ sidebarMessageCount: false });
+    const s = setup({ hideSidebarMessageCount: true });
     const counted = session({ messageCount: 7 });
     const drawer = render(<s.views.SessionRow project={project()} session={counted} />).container;
     expect(drawer.textContent).not.toContain('msgs');

@@ -192,7 +192,7 @@ function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, 
   const stateClasses = rowStateClasses(env, id);
   const rowClass = className + (id === env.activeSessionId ? ' here' : '') + (stateClasses ? ' ' + stateClasses : '');
   // The counter's setting is the sidebar's: a track card of the project page keeps it.
-  const counted = env.sidebarMessageCount !== false || className.includes('tcard-session');
+  const counted = !env.hideSidebarMessageCount || className.includes('tcard-session');
   const metaHtml = rowMetaHtml(deps, project, session, { showTrack, counted });
   const title = h.sessionTitle(session);
   const buttons = rowButtons(env, session);

@@ -9,7 +9,7 @@ const world = vi.hoisted(() => {
   const spy = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
   const table = (...names: string[]): Record<string, ReturnType<typeof spy>> => Object.fromEntries(names.map(name => [name, spy(name)]));
   const app = {
-    cachedProjectTree: { marker: 'tree' }, cachedProjectTreeAll: { marker: 'treeAll' }, showArchived: true, sidebarMessageCount: false, searchMatchIds: new Set(['m']),
+    cachedProjectTree: { marker: 'tree' }, cachedProjectTreeAll: { marker: 'treeAll' }, showArchived: true, hideSidebarMessageCount: true, searchMatchIds: new Set(['m']),
     activeSessionId: 's1', activePtyIds: new Set(['pty']),
   };
   const state = {
@@ -69,7 +69,7 @@ const calls = descriptors.filter(([name, descriptor]) => descriptor.get === unde
 
 /** What each property that is read stands for in the page. */
 const expectedReads: Record<string, unknown> = {
-  cachedProjectTree: world.app.cachedProjectTree, cachedProjectTreeAll: world.app.cachedProjectTreeAll, showArchived: true, sidebarMessageCount: false,
+  cachedProjectTree: world.app.cachedProjectTree, cachedProjectTreeAll: world.app.cachedProjectTreeAll, showArchived: true, hideSidebarMessageCount: true,
   searchMatchIds: world.app.searchMatchIds, activeSessionId: 's1', activePtyIds: world.app.activePtyIds,
   attentionSessions: world.state.attentionSessions, responseReadySessions: world.state.responseReadySessions,
   sessionBusyState: world.state.sessionBusyState, sessionSubagentState: world.state.sessionSubagentState, openSessions: world.state.openSessions,

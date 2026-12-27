@@ -231,7 +231,7 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
     dotRunning: env.activePtyIds.has(id),
     leaveOut: env.searchMatchIds !== null,
     timeTitle: id,
-    timeText: timeStr + (env.sidebarMessageCount && session.messageCount ? ' · ' + session.messageCount + ' msgs' : ''),
+    timeText: timeStr + (!env.hideSidebarMessageCount && session.messageCount ? ' · ' + session.messageCount + ' msgs' : ''),
     ...rowChips(session),
     ...rowActions(session),
     ...rowMiddle(session, folderLabel),

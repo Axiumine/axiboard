@@ -52,7 +52,7 @@ export interface HelpersEnv extends LaunchesEnv {
   readonly cachedProjectTree: ProjectTree | null | undefined;
   readonly cachedProjectTreeAll: ProjectTree | null | undefined;
   readonly showArchived: boolean;
-  readonly sidebarMessageCount?: boolean;
+  readonly hideSidebarMessageCount?: boolean;
   readonly searchMatchIds: Set<string> | null;
   readonly activeSessionId: string | null;
   readonly activePtyIds: Set<string>;
@@ -123,7 +123,7 @@ export const pageHelpersEnv: HelpersEnv = {
   get cachedProjectTree() { return app.cachedProjectTree; },
   get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
   get showArchived() { return app.showArchived; },
-  get sidebarMessageCount() { return app.sidebarMessageCount; },
+  get hideSidebarMessageCount() { return app.hideSidebarMessageCount; },
   get searchMatchIds() { return app.searchMatchIds; },
   get activeSessionId() { return app.activeSessionId; },
   get activePtyIds() { return app.activePtyIds; },

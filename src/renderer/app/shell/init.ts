@@ -177,7 +177,7 @@ async function restoreSettings(): Promise<void> {
     if (global.sessionMaxAgeDays) {
       app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
     }
-    app.sidebarMessageCount = global.sidebarMessageCount !== false;
+    app.hideSidebarMessageCount = global.sidebarMessageCount === false;
   }
 }
 
@@ -185,7 +185,7 @@ async function restoreSettings(): Promise<void> {
 function followListSettings(global: Rec, touched: Set<string>): void {
   if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = Number(global.visibleSessionCount);
   if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
-  if (touched.has('sidebarMessageCount')) app.sidebarMessageCount = global.sidebarMessageCount !== false;
+  if (touched.has('sidebarMessageCount')) app.hideSidebarMessageCount = global.sidebarMessageCount === false;
   if (['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
 }
 

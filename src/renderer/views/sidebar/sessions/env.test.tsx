@@ -70,7 +70,7 @@ beforeEach(() => {
   m.settings = null;
   Object.assign(m.app, {
     activePtyIds: new Set(['pty']), activeSessionId: 'active', searchMatchIds: null, sessionListPrefs: { order: 'recent' },
-    visibleSessionCount: 7, sessionMaxAgeDays: 3, cachedProjects: ['shown'], cachedAllProjects: ['all'], sortedOrder: [],
+    visibleSessionCount: 7, sessionMaxAgeDays: 3, sidebarMessageCount: false, cachedProjects: ['shown'], cachedAllProjects: ['all'], sortedOrder: [],
   });
 });
 
@@ -89,6 +89,7 @@ describe('the state of the shell', () => {
     expect(env.sessionListPrefs).toBe(m.app.sessionListPrefs);
     expect(env.visibleSessionCount).toBe(7);
     expect(env.sessionMaxAgeDays).toBe(3);
+    expect(env.sidebarMessageCount).toBe(false);
     expect(env.cachedProjects).toBe(m.app.cachedProjects);
     expect(env.cachedAllProjects).toBe(m.app.cachedAllProjects);
     expect(env.sidebarContent).toBe(m.elValue);

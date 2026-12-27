@@ -58,6 +58,7 @@ export const env = {
   get sessionListPrefs(): SessionListPrefs { return as(app.sessionListPrefs); },
   get visibleSessionCount(): number { return app.visibleSessionCount; },
   get sessionMaxAgeDays(): number { return app.sessionMaxAgeDays; },
+  get sidebarMessageCount(): boolean { return app.sidebarMessageCount; },
   get cachedProjects(): SidebarFolder[] { return as(app.cachedProjects); },
   get cachedAllProjects(): SidebarFolder[] { return as(app.cachedAllProjects); },
   get sidebarContent(): HTMLElement { return el('sidebarContent'); },

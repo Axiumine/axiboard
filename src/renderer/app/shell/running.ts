@@ -216,7 +216,7 @@ export function startRunning(): void {
       if (!item) continue;
       const timeEl = item.querySelector('.session-time');
       if (!timeEl) continue;
-      const msgSuffix = session.messageCount ? ' · ' + session.messageCount + ' msgs' : '';
+      const msgSuffix = app.sidebarMessageCount && session.messageCount ? ' · ' + session.messageCount + ' msgs' : '';
       timeEl.textContent = formatDate(new Date(session.modified)) + msgSuffix;
     }
   });

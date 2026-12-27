@@ -31,7 +31,7 @@ export const FIRST_TAB = 'application';
 export const FALLBACKS: Record<string, unknown> = {
   permissionMode: '', worktree: false, worktreeName: '', chrome: false, addDirs: '',
   codexSandbox: '', codexApproval: '', codexModel: '', preLaunchCmd: '',
-  visibleSessionCount: 10, sessionMaxAgeDays: 3, navBackDepth: 20, appTheme: 'axiboard', uiFont: 'default', codeFont: 'default', mcpEmulation: true, ideBasePort: 49746, shellProfile: 'auto',
+  visibleSessionCount: 10, sessionMaxAgeDays: 3, sidebarMessageCount: true, navBackDepth: 20, appTheme: 'axiboard', uiFont: 'default', codeFont: 'default', mcpEmulation: true, ideBasePort: 49746, shellProfile: 'auto',
   desktopNotifications: true,
   agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsQuotaPercent: 0,
   agentSessionsRead: 'squad', agentSessionsGuard: false, agentSessionsForbid: '',
@@ -288,6 +288,9 @@ function ListFields() {
       </Field>
       <Field slot="sessionMaxAgeDays" label="Session Max Age (days)" description={'Sessions older than this are hidden behind "+N older" even if under the count limit'}>
         <input type="number" className="settings-input settings-input-compact" id="sv-max-age" min="1" max="365" defaultValue={String(fieldValue('sessionMaxAgeDays'))} />
+      </Field>
+      <Field slot="sidebarMessageCount" label="Message Count in Sidebar" description="Show the number of messages of each session in the sidebar.">
+        <Toggle id="sv-sidebar-message-count" on={!!fieldValue('sidebarMessageCount')} />
       </Field>
       <Field slot="navBackDepth" label="Mouse Back Button Steps" description="How many screens the mouse back button goes back through, with the pointer to the right of the sidebar. 0 turns it off">
         <input type="number" className="settings-input settings-input-compact" id="sv-nav-back-depth" min="0" max="200" defaultValue={String(fieldValue('navBackDepth'))} />

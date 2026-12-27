@@ -432,4 +432,19 @@ describe('startRunning', () => {
     expect(plain.textContent).not.toBe('old');
     expect(plain.textContent).not.toContain('msgs');
   });
+
+  it('with the counter turned off, a sidebar row keeps only its time', async () => {
+    const item = document.createElement('div');
+    item.id = 'si-counted';
+    const time = child('span', 'session-time');
+    item.append(time);
+    document.body.append(item);
+    sessionMap().set('counted', { sessionId: 'counted', modified: '2026-06-01T11:59:50Z', messageCount: 4 });
+    app.sidebarMessageCount = false;
+    running.startRunning();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(time.textContent).not.toBe('');
+    expect(time.textContent).not.toContain('msgs');
+    app.sidebarMessageCount = true;
+  });
 });

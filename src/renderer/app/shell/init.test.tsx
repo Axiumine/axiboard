@@ -128,8 +128,8 @@ describe('a setting changed elsewhere', () => {
 
   test('each setting that was touched is followed where it applies, and the sidebar is read again for the ones that change its list', () => {
     startInit();
-    changed({ visibleSessionCount: 20, sessionMaxAgeDays: 14 }, ['visibleSessionCount', 'sessionMaxAgeDays']);
-    expect([app.visibleSessionCount, app.sessionMaxAgeDays]).toEqual([20, 14]);
+    changed({ visibleSessionCount: 20, sessionMaxAgeDays: 14, sidebarMessageCount: false }, ['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount']);
+    expect([app.visibleSessionCount, app.sessionMaxAgeDays, app.sidebarMessageCount]).toEqual([20, 14, false]);
     expect(mocks.fns.refreshSidebar).toHaveBeenCalledTimes(1);
     changed({ accentColor: 'red' }, ['accentColor']);
     changed({ appTheme: 'dark' }, ['appTheme']);

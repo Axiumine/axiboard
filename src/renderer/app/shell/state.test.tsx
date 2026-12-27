@@ -28,6 +28,7 @@ describe('the shell values', () => {
     expect(app.activeTab).toBe('sessions');
     expect(app.visibleSessionCount).toBe(10);
     expect(app.sessionMaxAgeDays).toBe(3);
+    expect(app.sidebarMessageCount).toBe(true);
     expect(app.cachedProjectTree).toEqual({ projects: [] });
     expect(app.activePtyIds).toEqual(new Set());
     expect(app.sessionListPrefs).toBeTypeOf('object');

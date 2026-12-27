@@ -403,6 +403,8 @@ export interface GlobalSettingsValues {
   shellProfile: string;
   visibleSessionCount: number;
   sessionMaxAgeDays: number;
+  /** Absent from a computer without it. */
+  sidebarMessageCount?: boolean;
   navBackDepth: number;
   terminalEngine: 'hc' | 'inside';
   projectsRoot: string;

@@ -88,7 +88,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 
 ## Sessions
 
-The **Sessions** tab opens the [Session Overview](#session-overview), a page with every open session's live terminal, and its sidebar holds the page's controls. The search there finds a session by its title or folder, and by what was discussed, not just when it happened. Any session can be resumed, forked from any point in its history, or read in the message viewer.
+The **Sessions** tab opens the [Session Overview](#session-overview), a page with every open session's live terminal, and its sidebar holds the page's controls. The search there finds a session by its title or folder, and by what was discussed, not just when it happened. Any session can be resumed, forked from any point in its history, or read in the message viewer. A session's row in the sidebar says how many messages it has; **Settings › Application › Message Count in Sidebar** (on) turns that off.
 
 Clicking a session that is stopped or archived does not start it: it shows its last messages, with **Resume** (**Unarchive & resume** for an archived one), **Resume with options…** and **Fork** under them. When there are earlier messages, scroll to the top and a button loads 10 more. Hold it and slide up to choose how many, 10 at a time up to 100, then let go.
 

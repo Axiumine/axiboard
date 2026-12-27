@@ -94,7 +94,7 @@ function viewerStub(host: HTMLElement, kind: string, path: string): void {
 function viewerGlobals(log: unknown[]): Record<string, unknown> {
   const destroyable = (path: string) => ({ destroy: () => log.push(['viewer:destroy', path]) });
   return {
-    createUnifiedMergeViewer: (...[host, before, after, path, options]: [HTMLElement, string, string, string, unknown]) => {
+    createUnifiedMergeViewer: (host: HTMLElement, before: string, after: string, { filename: path, ...options }: { filename: string }) => {
       log.push(['createUnifiedMergeViewer', path, before, after, options]);
       viewerStub(host, 'diff', path);
       return destroyable(path);

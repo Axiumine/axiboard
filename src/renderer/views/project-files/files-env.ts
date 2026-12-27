@@ -68,7 +68,7 @@ export interface FilesEnv {
   gitGraphState(projectId: string): GgState;
   gitGraphSaveUiPrefs(projectId: string, state: GgState): void;
   gitGraphFocusPending(project: FilesProject, state: GgState, body: HTMLElement): void;
-  createUnifiedMergeViewer(host: HTMLElement, before: string, after: string, filename: string, options: object): ViewLike | null | undefined;
+  createUnifiedMergeViewer(host: HTMLElement, before: string, after: string, options: { filename: string } & Record<string, unknown>): ViewLike | null | undefined;
   createReadOnlyViewer(host: HTMLElement, content: string, filename: string): ViewLike | null | undefined;
   applyFilesViewFileAction(change: FileActionChange): unknown;
   applyBrowserFileAction(change: FileActionChange): unknown;

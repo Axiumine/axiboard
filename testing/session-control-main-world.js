@@ -126,6 +126,7 @@ async function startWholeApp(root, home) {
     },
   });
   context.state = context; // what changes while the app runs is read and written as main.ts's state
+  context.make = context; // and the factories main.ts hands to the session tools are these globals
   vm.runInContext([
     cut("const { SETTING_DEFAULTS } = require(", '// --- Harness enablement ---'),
     cut('function disabledHarnessIds()', 'function harnessEnabled('),

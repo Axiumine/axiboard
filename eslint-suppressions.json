@@ -11310,9 +11310,6 @@
   "test/open-terminal-reconnect.test.js": {
     "sonarjs/no-nested-assignment": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "test/opencode-graph.test.js": {

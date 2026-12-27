@@ -42,10 +42,10 @@ export function createPatcher(deps: SettingsPatcherWiring) {
     shellProfileIds,
     onHarnessesChanged,
     // Off: every server stops; every window hears it (its editors let their servers go, or ask again when on).
-    onLanguageServers: async (on) => {
+    onLanguageServers: async (on: unknown) => {
       if (!on) await lspManager.stopAll();
       for (const target of webContents.getAllWebContents()) {
-        if (!target.isDestroyed()) target.send('language-servers-changed', on);
+        if (!target.isDestroyed()) target.send('language-servers-changed', Boolean(on));
       }
     },
     emit,

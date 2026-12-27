@@ -6,15 +6,14 @@
 // preload, shared/ and the scripts are tested by the node:test suite (test/**/*.test.js), which has no Stryker runner,
 // so their mutants are not tried here.
 //
-// Scope: the whole renderer is about 100 000 mutants, which no run finishes in a sensible time, and the vitest suite
-// reaches only some of it (the shell, the sidebar and the editor are covered by the node:test suite and the goldens
-// of other folders), so `mutate` lists the folders the vitest suite covers best (90% of the lines or more, measured
-// with @vitest/coverage-v8): the shared UI, the state, the theme, the Node Knowledge tab and the Worktrees tab
-// (11 000 mutants, score 76.8), then the views at 95% or more (new project, schedules, stopped session, stats, plans,
-// session settings, donate, dialogs, transcript: 5 000 mutants, score 81.8, 9 minutes with 16 workers). That is
-// 16 000 mutants: a cold run takes about an hour and a quarter, a run with nothing changed two minutes (the
-// incremental file keeps the results). Widen it one folder at a time, from the folders with the most coverage, and
-// time the run: the incremental file keeps the results of the others.
+// Scope: the whole renderer is about 100 000 mutants, and the vitest suite reaches only some of it well, so `mutate`
+// lists folders: the shared UI, the state, the theme, the Node Knowledge tab and the Worktrees tab (the first ones),
+// then the views new project, schedules, stopped session, stats, plans, session settings, donate, star, dialogs and
+// transcript, then web, task manager, commands, settings, actions and project files. That is 39 000 mutants. A cold run
+// with 8 test runners takes about 5 hours 20 minutes on a 24-core runner, and an estimated 10 hours on a 10-core one,
+// under the 720 minutes of the release's job; a run with nothing changed takes minutes (the incremental file keeps the
+// results). The git graph (13 000 mutants) is left out: with it a cold run would not end in time on a 10-core runner.
+// Widen it one folder at a time, and time the run (Integration suite, with mutation testing).
 //
 // No TypeScript checker: its planning step grows faster than the number of mutants (2 800 mutants: 1 minute; 8 000:
 // more than 20 minutes; the whole renderer: no end after 10), so a mutant that does not compile is run and killed or
@@ -72,7 +71,7 @@ export default {
   // The log holds the score table; the survivors and the tests that missed them are in the HTML report.
   clearTextReporter: { reportTests: false, reportMutants: false, skipFull: true },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },
-  thresholds: { high: 85, low: 76, break: 76 },
+  thresholds: { high: 90, low: 85, break: 85 },
   // The dry run is the whole suite under coverage in one test runner: over 20 minutes on a 10-core runner.
   dryRunTimeoutMinutes: 60,
 };

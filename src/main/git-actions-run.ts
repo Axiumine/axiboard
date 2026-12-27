@@ -32,10 +32,11 @@ export interface Runners {
   commitFromStdin(message: string, options?: GitCommandOptions): Promise<void>;
 }
 
-const runners = {} as Runners;
+/** Handed over as git-actions.ts loads: read at the time of use. */
+let runners: Runners;
 
 export function useRunners(given: Runners): void {
-  Object.assign(runners, given);
+  runners = given;
 }
 
 export const execGit = (args: string[], options?: GitCommandOptions): Promise<string> => runners.execGit(args, options);

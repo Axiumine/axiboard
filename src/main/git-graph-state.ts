@@ -4,17 +4,17 @@
 
 import type { GraphDb, GraphGit, GraphGitActions, GraphLogger, SendFn } from './git-graph-types';
 
-interface Given {
-  db: GraphDb | null;
-  log: GraphLogger;
-  send: SendFn;
-  git: GraphGit;
+class Given {
+  declare db: GraphDb | null;
+  declare log: GraphLogger;
+  declare send: SendFn;
+  declare git: GraphGit;
   /** git-graph-service.ts's lazy load of git-actions.ts, or the table init() was handed. */
-  loadGitActions: () => GraphGitActions;
+  declare loadGitActions: () => GraphGitActions;
 }
 
 /** Filled by git-graph-service.ts: read at the time of use. */
-export const graph = {} as Given;
+export const graph = new Given();
 
 export function store(): GraphDb {
   if (!graph.db) throw new TypeError('git-graph-service: not initialised with a db');

@@ -4204,9 +4204,6 @@
   "src/renderer/views/chat/PlanCard.tsx": {
     "complexity": {
       "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 1
     }
   },
   "src/renderer/views/chat/StateStrip.tsx": {

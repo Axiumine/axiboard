@@ -11,10 +11,7 @@ import { pathBasename } from '../worktrees/worktrees-list';
 import { AskAgentButton, knAskAgent } from './agents';
 import { KnBars, KnBusy, KnIcon, KnProjectTag, KnTable, KnWorktreeTag } from './components';
 import type { KnowledgeViewProps } from './registry';
-import {
-  knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knViewData, knVisible,
-  renderKnowledgeTab,
-} from './state';
+import { knCall, knFolder, knFolderLabel, knFolders, knFolderStatus, knIndex, knNumber, knOpenInFiles, knShowSymbol, knViewData, knVisible, renderKnowledgeTab } from './state';
 import type { KnFolderRow, KnFolderStatus, KnProject, KnTabState } from './state';
 
 /** The Overview's data of a folder. */
@@ -43,14 +40,47 @@ const KN_ARCH_HINTS: Record<string, string> = {
 export async function knLoadOverview(project: KnProject, folder: string, data: KnOverviewData, generation: string): Promise<void> {
   data.loading = true;
   data.generation = generation;
-  const [arch, schema] = await Promise.all([
-    knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['overview'] }),
-    knCall('knowledgeQuery', project.id, folder, 'get_graph_schema', { limit: 100 }),
-  ]);
+  const [arch, schema] = await Promise.all([knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['overview'] }), knCall('knowledgeQuery', project.id, folder, 'get_graph_schema', { limit: 100 })]);
   data.loading = false;
   data.error = arch?.error || schema?.error || null;
   data.arch = arch?.error ? null : KnowledgeModel.architectureModel(arch);
   data.schema = schema?.error ? null : KnowledgeModel.schemaModel(schema);
+}
+
+interface FolderCardHeadProps {
+  f: KnFolderRow;
+  status: KnFolderStatus;
+  /** Its graph is being read: no button. */
+  busy: boolean;
+  /** It has a graph: Refresh rather than Index. */
+  indexed: boolean;
+  onIndex: (e: MouseEvent<HTMLButtonElement>) => void;
+}
+
+/** The card's first row: the folder's name and tags, the graph's name when it differs, and Index or Refresh. */
+function FolderCardHead({ f, status, busy, indexed, onIndex }: Readonly<FolderCardHeadProps>) {
+  return (
+    <div className="ws-card-h">
+      <KnIcon name="folder" size={13} />
+      <span className="ws-card-title" title={f.path}>
+        {knFolderLabel(f)}
+      </span>
+      <KnWorktreeTag folder={f} />
+      <KnProjectTag folder={f} />
+      {status.name && status.name !== pathBasename(f.path) ? (
+        <span className="ws-card-meta mono" title="The name codebase-memory-mcp knows it by">
+          {status.name}
+        </span>
+      ) : null}
+      <span className="kn-spacer" />
+      {busy ? null : (
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="index-folder" title={indexed ? 'Read the folder again (only what changed)' : 'Build its code graph'} onClick={onIndex}>
+          <KnIcon name={indexed ? 'refresh' : 'play'} size={11} />
+          <span>{indexed ? 'Refresh' : 'Index'}</span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** A folder's card: its graph's size, when it was read, what was left out. */
@@ -60,40 +90,41 @@ export function KnFolderCard({ project, s, f, body }: { project: KnProject; s: K
   const busy = !!job && KnowledgeModel.jobActive(job);
   const sum = status.indexed && status.index ? KnowledgeModel.indexSummary(status.index) : null;
   const gaps = sum ? sum.gaps : null;
-  const gapText = gaps && (gaps.files || gaps.partial || gaps.unusable)
-    ? `${gaps.files ? `${knNumber(gaps.files)} files left out` : ''}${gaps.partial ? `${gaps.files ? ' · ' : ''}${knNumber(gaps.partial)} read in part` : ''}${gaps.unusable ? ` · ${knNumber(gaps.unusable)} unreadable` : ''}`
-    : '';
+  const gapText = gaps && (gaps.files || gaps.partial || gaps.unusable) ? `${gaps.files ? `${knNumber(gaps.files)} files left out` : ''}${gaps.partial ? `${gaps.files ? ' · ' : ''}${knNumber(gaps.partial)} read in part` : ''}${gaps.unusable ? ` · ${knNumber(gaps.unusable)} unreadable` : ''}` : '';
   const cross = sum?.crossRepo;
-  const crossText = cross && cross.status === 'ran'
-    ? `Linked with ${cross.targets.length ? cross.targets.join(', ') : 'nothing'} · ${knNumber(cross.edges)} cross-repo calls`
-    : '';
+  const crossText = cross && cross.status === 'ran' ? `Linked with ${cross.targets.length ? cross.targets.join(', ') : 'nothing'} · ${knNumber(cross.edges)} cross-repo calls` : '';
   let line: ReactNode;
-  if (busy) line = <><KnBusy />{KnowledgeModel.jobText(job)}</>;
+  if (busy)
+    line = (
+      <>
+        <KnBusy />
+        {KnowledgeModel.jobText(job)}
+      </>
+    );
   else if (sum) line = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${sum.indexedAt ? ` · indexed ${KnowledgeModel.ago(sum.indexedAt)}` : ''}`;
   else if (job?.state === 'failed') line = <span className="kn-error-text">{KnowledgeModel.jobText(job)}</span>;
   else line = 'Not indexed';
   const current = f.path === knFolder(project, s);
-  const onIndex = (e: MouseEvent<HTMLButtonElement>) => { e.stopPropagation(); void knIndex(project, f.path, body); };
+  const onIndex = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    void knIndex(project, f.path, body);
+  };
   const onCard = () => {
-    if (f.path !== knFolder(project, s)) { s.folder = f.path; renderKnowledgeTab(project, body); }
+    if (f.path !== knFolder(project, s)) {
+      s.folder = f.path;
+      renderKnowledgeTab(project, body);
+    }
   };
   return (
     <div className={`ws-card kn-folder-card${current ? ' kn-folder-card--current' : ''}`} data-kn-folder={f.path} onClick={onCard}>
-      <div className="ws-card-h">
-        <KnIcon name="folder" size={13} />
-        <span className="ws-card-title" title={f.path}>{knFolderLabel(f)}</span>
-        <KnWorktreeTag folder={f} /><KnProjectTag folder={f} />
-        {status.name && status.name !== pathBasename(f.path) ? <span className="ws-card-meta mono" title="The name codebase-memory-mcp knows it by">{status.name}</span> : null}
-        <span className="kn-spacer" />
-        {busy ? null : (
-          <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="index-folder" title={sum ? 'Read the folder again (only what changed)' : 'Build its code graph'} onClick={onIndex}>
-            <KnIcon name={sum ? 'refresh' : 'play'} size={11} /><span>{sum ? 'Refresh' : 'Index'}</span>
-          </button>
-        )}
-      </div>
+      <FolderCardHead f={f} status={status} busy={busy} indexed={!!sum} onIndex={onIndex} />
       <div className="ws-card-text kn-folder-line">{line}</div>
       {crossText ? <div className="ws-card-text muted">{crossText}</div> : null}
-      {gapText ? <div className="ws-card-text muted" title="See the Coverage view">{gapText}</div> : null}
+      {gapText ? (
+        <div className="ws-card-text muted" title="See the Coverage view">
+          {gapText}
+        </div>
+      ) : null}
       {status.inner?.length ? <div className="ws-card-text muted" title="See the Coverage view">{`${knNumber(status.inner.length)} other graph${status.inner.length === 1 ? '' : 's'} of folders inside it repeat${status.inner.length === 1 ? 's' : ''} part of this one`}</div> : null}
     </div>
   );
@@ -108,20 +139,25 @@ function KnArchitecture({ project, folder, arch }: { project: KnProject; folder:
   };
   return (
     <>
-      {arch.sections.filter(sec => sec.id !== 'node_labels' && sec.id !== 'edge_types').map(sec => {
-        let content: ReactNode;
-        if (sec.id === 'languages') content = <KnBars rows={sec.rows} labelKey="language" valueKey="files" />;
-        else if (sec.id === 'clusters') content = <KnTable columns={['label', 'members', 'top_nodes']} rows={sec.rows} max={20} />;
-        else if (sec.id === 'entry_points') content = <KnTable columns={['qn', 'file']} rows={sec.rows} qnColumn="qn" max={30} onRow={rowClick(sec.rows)} />;
-        else if (sec.id === 'hotspots') content = <KnTable columns={['qn', 'fan_in']} rows={sec.rows} qnColumn="qn" max={30} onRow={rowClick(sec.rows)} />;
-        else content = <KnTable columns={sec.columns} rows={sec.rows} max={30} />;
-        return (
-          <div className="ws-card kn-arch-card" data-kn-section={sec.id} key={sec.id}>
-            <div className="ws-card-h"><span className="ws-card-title">{sec.title}</span><span className="ws-card-meta">{KN_ARCH_HINTS[sec.id]}</span></div>
-            {content}
-          </div>
-        );
-      })}
+      {arch.sections
+        .filter((sec) => sec.id !== 'node_labels' && sec.id !== 'edge_types')
+        .map((sec) => {
+          let content: ReactNode;
+          if (sec.id === 'languages') content = <KnBars rows={sec.rows} labelKey="language" valueKey="files" />;
+          else if (sec.id === 'clusters') content = <KnTable columns={['label', 'members', 'top_nodes']} rows={sec.rows} max={20} />;
+          else if (sec.id === 'entry_points') content = <KnTable columns={['qn', 'file']} rows={sec.rows} qnColumn="qn" max={30} onRow={rowClick(sec.rows)} />;
+          else if (sec.id === 'hotspots') content = <KnTable columns={['qn', 'fan_in']} rows={sec.rows} qnColumn="qn" max={30} onRow={rowClick(sec.rows)} />;
+          else content = <KnTable columns={sec.columns} rows={sec.rows} max={30} />;
+          return (
+            <div className="ws-card kn-arch-card" data-kn-section={sec.id} key={sec.id}>
+              <div className="ws-card-h">
+                <span className="ws-card-title">{sec.title}</span>
+                <span className="ws-card-meta">{KN_ARCH_HINTS[sec.id]}</span>
+              </div>
+              {content}
+            </div>
+          );
+        })}
     </>
   );
 }
@@ -129,9 +165,26 @@ function KnArchitecture({ project, folder, arch }: { project: KnProject; folder:
 function KnSchema({ schema }: { schema: Schema }) {
   return (
     <div className="ws-card kn-arch-card kn-arch-card--wide">
-      <div className="ws-card-h"><span className="ws-card-title">What the graph holds</span><span className="ws-card-meta">Kinds of nodes and links; the Query view asks about them in Cypher</span></div>
-      <div className="kn-chips">{schema.labels.map(x => <span className="kn-chip" key={x.label}><span>{x.label}</span><b>{knNumber(x.count)}</b></span>)}</div>
-      <div className="kn-chips kn-chips--edges">{schema.edges.map(x => <span className="kn-chip" key={x.type}><span>{x.type}</span><b>{knNumber(x.count)}</b></span>)}</div>
+      <div className="ws-card-h">
+        <span className="ws-card-title">What the graph holds</span>
+        <span className="ws-card-meta">Kinds of nodes and links; the Query view asks about them in Cypher</span>
+      </div>
+      <div className="kn-chips">
+        {schema.labels.map((x) => (
+          <span className="kn-chip" key={x.label}>
+            <span>{x.label}</span>
+            <b>{knNumber(x.count)}</b>
+          </span>
+        ))}
+      </div>
+      <div className="kn-chips kn-chips--edges">
+        {schema.edges.map((x) => (
+          <span className="kn-chip" key={x.type}>
+            <span>{x.type}</span>
+            <b>{knNumber(x.count)}</b>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -139,24 +192,55 @@ function KnSchema({ schema }: { schema: Schema }) {
 function KnCycles({ project, folder, cycles }: { project: KnProject; folder: string; cycles: NonNullable<KnOverviewData['cycles']> }) {
   return (
     <div className="ws-card kn-arch-card kn-arch-card--wide">
-      <div className="ws-card-h"><span className="ws-card-title">Call cycles</span><span className="ws-card-meta">{cycles.cyclesTotal == null ? '' : `${knNumber(cycles.cyclesTotal)} found`}</span></div>
-      {cycles.cycles.length
-        ? (
-          <div className="kn-cycles">
-            {cycles.cycles.slice(0, 40).map((c, i) => (
-              <div className="kn-cycle" key={i}>
-                {c.members.map((m, j) => (
-                  <Fragment key={j}>
-                    {j ? <span className="kn-arrow">→</span> : null}
-                    <button type="button" className="kn-sym-link" data-kn-qn={m} title={m} onClick={() => knShowSymbol(project, folder, m)}>{KnowledgeModel.shortName(m)}</button>
-                  </Fragment>
-                ))}
-                <span className="kn-arrow">↺</span>
-              </div>
-            ))}
-          </div>
-        )
-        : <div className="ws-card-text muted">No functions call each other in a circle.</div>}
+      <div className="ws-card-h">
+        <span className="ws-card-title">Call cycles</span>
+        <span className="ws-card-meta">{cycles.cyclesTotal == null ? '' : `${knNumber(cycles.cyclesTotal)} found`}</span>
+      </div>
+      {cycles.cycles.length ? (
+        <div className="kn-cycles">
+          {cycles.cycles.slice(0, 40).map((c, i) => (
+            <div className="kn-cycle" key={i}>
+              {c.members.map((m, j) => (
+                <Fragment key={j}>
+                  {j ? <span className="kn-arrow">→</span> : null}
+                  <button type="button" className="kn-sym-link" data-kn-qn={m} title={m} onClick={() => knShowSymbol(project, folder, m)}>
+                    {KnowledgeModel.shortName(m)}
+                  </button>
+                </Fragment>
+              ))}
+              <span className="kn-arrow">↺</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="ws-card-text muted">No functions call each other in a circle.</div>
+      )}
+    </div>
+  );
+}
+
+/** Ask CBM for the call cycles of the folder, and draw the Overview before and after. */
+async function findCycles(project: KnProject, folder: string, data: KnOverviewData, { hostRef, redraw }: { hostRef: KnowledgeViewProps['hostRef']; redraw: () => void }): Promise<void> {
+  data.cyclesLoading = true;
+  redraw();
+  const r = await knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['cycles'] });
+  data.cyclesLoading = false;
+  data.cycles = r?.error ? { cycles: [], cyclesTotal: null } : KnowledgeModel.architectureModel(r);
+  if (r?.error) data.error = r.error;
+  if (hostRef.current?.isConnected) redraw();
+}
+
+/** The architecture's heading: ask an agent about the code, or look for call cycles. */
+function ArchitectureTitle({ folder, looking, onAsk, onCycles }: Readonly<{ folder: string; looking: boolean; onAsk: () => void; onCycles: () => void }>) {
+  return (
+    <div className="kn-section-title">
+      <span>{`Architecture of ${pathBasename(folder)}`}</span>
+      <span className="kn-title-actions">
+        <AskAgentButton kind="explore" onClick={onAsk} />
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="cycles" disabled={looking} onClick={onCycles}>
+          {looking ? 'Looking…' : 'Find call cycles'}
+        </button>
+      </span>
     </div>
   );
 }
@@ -180,29 +264,30 @@ export function KnowledgeOverview({ project, folder, state: s, body, hostRef, re
   let archNode: ReactNode;
   if (data.error) archNode = <div className="kn-notice-error">{String(data.error)}</div>;
   else if (!data.arch) archNode = <div className="kn-loading">Reading the architecture…</div>;
-  else archNode = <><KnArchitecture project={project} folder={folder} arch={data.arch} />{data.schema ? <KnSchema schema={data.schema} /> : null}</>;
-
-  const findCycles = async () => {
-    data.cyclesLoading = true;
-    redraw();
-    const r = await knCall('knowledgeQuery', project.id, folder, 'get_architecture', { aspects: ['cycles'] });
-    data.cyclesLoading = false;
-    data.cycles = r?.error ? { cycles: [], cyclesTotal: null } : KnowledgeModel.architectureModel(r);
-    if (r?.error) data.error = r.error;
-    if (hostRef.current?.isConnected) redraw();
-  };
+  else
+    archNode = (
+      <>
+        <KnArchitecture project={project} folder={folder} arch={data.arch} />
+        {data.schema ? <KnSchema schema={data.schema} /> : null}
+      </>
+    );
 
   return (
     <div className="kn-page">
       <div className="kn-section-title">{folders.length > 1 ? 'Folders' : 'Folder'}</div>
-      <div className="kn-folder-grid">{folders.map(f => <KnFolderCard project={project} s={s} f={f} body={body} key={f.path} />)}</div>
-      <div className="kn-section-title">
-        <span>{`Architecture of ${pathBasename(folder)}`}</span>
-        <span className="kn-title-actions">
-          <AskAgentButton kind="explore" onClick={() => knAskAgent(project, folder, 'explore', {})} />
-          <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="cycles" disabled={!!data.cyclesLoading} onClick={() => { void findCycles(); }}>{data.cyclesLoading ? 'Looking…' : 'Find call cycles'}</button>
-        </span>
+      <div className="kn-folder-grid">
+        {folders.map((f) => (
+          <KnFolderCard project={project} s={s} f={f} body={body} key={f.path} />
+        ))}
       </div>
+      <ArchitectureTitle
+        folder={folder}
+        looking={!!data.cyclesLoading}
+        onAsk={() => knAskAgent(project, folder, 'explore', {})}
+        onCycles={() => {
+          void findCycles(project, folder, data, { hostRef, redraw });
+        }}
+      />
       {data.cycles ? <KnCycles project={project} folder={folder} cycles={data.cycles} /> : null}
       <div className="kn-arch-grid">{archNode}</div>
     </div>

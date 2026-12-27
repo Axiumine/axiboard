@@ -23,62 +23,112 @@ import { knGate } from './gate';
 import { KnowledgeOverview } from './overview';
 import { knowledgeViewComponent, knowledgeViewRegistered } from './registry';
 import { KnowledgeSettings } from './settings';
-import {
-  KN_VIEW_IDS, knFolder, knFolderLabel, knFolders, knFolderStatus, knGateSignature, knIndex, knLoadStatus, knNumber, knState, knStatusChanged, knTabHooks,
-  knVisible, renderKnowledgeTab,
-} from './state';
-import type { KnProject } from './state';
+import { KN_VIEW_IDS, knFolder, knFolderLabel, knFolders, knFolderStatus, knGateSignature, knIndex, knLoadStatus, knNumber, knState, knStatusChanged, knTabHooks, knVisible, renderKnowledgeTab } from './state';
+import type { KnFolderRow, KnFolderStatus, KnProject, KnTabState } from './state';
 
 /** Overview and Settings are drawn by the tab itself; the other views are the registry's. */
 const knViewOffered = (id: string): boolean => knowledgeViewRegistered(id) || id === 'overview' || id === 'settings';
 
 // --- The bar ---
 
-export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElement }) {
-  const s = knState(project);
-  const view = s.view;
-  const views = KnowledgeModel.VIEWS.filter(v => knViewOffered(v.id));
-  const folders = knFolders(project);
-  const folder = knFolder(project, s);
-  const fstatus = knFolderStatus(s, folder);
+/** What the bar says of the folder shown: the index job under way, or the size of its graph. */
+function subnavMeta(fstatus: KnFolderStatus | null): ReactNode {
   let meta: ReactNode = null;
-  if (fstatus?.job && KnowledgeModel.jobActive(fstatus.job)) meta = <><KnBusy />{KnowledgeModel.jobText(fstatus.job)}</>;
+  if (fstatus?.job && KnowledgeModel.jobActive(fstatus.job))
+    meta = (
+      <>
+        <KnBusy />
+        {KnowledgeModel.jobText(fstatus.job)}
+      </>
+    );
   else if (fstatus?.indexed && fstatus.index) {
     const sum = KnowledgeModel.indexSummary(fstatus.index);
     meta = `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${sum.indexedAt ? ` · ${KnowledgeModel.ago(sum.indexedAt)}` : ''}`;
   }
+  return meta;
+}
+
+interface FolderChoiceProps {
+  s: KnTabState;
+  folders: KnFolderRow[];
+  folder: string | null;
+  onFolder: (e: ChangeEvent<HTMLSelectElement>) => void;
+}
+
+/** The folder picker of the bar: a list when there are several folders, else the name of the only one. */
+function FolderChoice({ s, folders, folder, onFolder }: Readonly<FolderChoiceProps>) {
+  return folders.length > 1 ? (
+    <select className="ws-select kn-folder-select" aria-label="Folder" value={present(folder, 'folder shown')} onChange={onFolder}>
+      {folders.map((f) => {
+        const st = knFolderStatus(s, f.path);
+        const mark = st?.job && KnowledgeModel.jobActive(st.job) ? ' (indexing)' : st?.indexed ? '' : ' (not indexed)';
+        const kind = f.mode === 'worktree' ? ' · worktree' : '';
+        return <KnOption key={f.path} value={f.path} label={`${knFolderLabel(f)}${kind}${mark}`} selected={f.path === folder} />;
+      })}
+    </select>
+  ) : folders.length ? (
+    <span className="kn-folder-one" title={present(folder, 'folder shown')}>
+      <KnIcon name="folder" size={12} />
+      {knFolderLabel(folders.find((f) => f.path === folder))}
+    </span>
+  ) : null;
+}
+
+/** Read the folder shown again (only what changed). */
+function RefreshButton({ project, s, body }: Readonly<{ project: KnProject; s: KnTabState; body: HTMLElement }>) {
+  return (
+    <button
+      type="button"
+      className="ws-ghost ws-ghost--sm"
+      data-kn-act="reindex"
+      title="Read the folder again (only what changed)"
+      onClick={() => {
+        void knIndex(project, knFolder(project, s), body);
+      }}
+    >
+      <KnIcon name="refresh" size={12} />
+      <span>Refresh</span>
+    </button>
+  );
+}
+
+export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElement }) {
+  const s = knState(project);
+  const view = s.view;
+  const views = KnowledgeModel.VIEWS.filter((v) => knViewOffered(v.id));
+  const folders = knFolders(project);
+  const folder = knFolder(project, s);
+  const fstatus = knFolderStatus(s, folder);
+  const meta = subnavMeta(fstatus);
   const pick = (id: string) => () => {
     if (s.view === id) return;
     s.view = id;
     renderKnowledgeTab(project, body);
   };
-  const onFolder = (e: ChangeEvent<HTMLSelectElement>) => { s.folder = e.target.value; renderKnowledgeTab(project, body); };
+  const onFolder = (e: ChangeEvent<HTMLSelectElement>) => {
+    s.folder = e.target.value;
+    renderKnowledgeTab(project, body);
+  };
   return (
     <div className="git-workspace-subnav kn-subnav">
-      <ScrollingTabs className="git-workspace-nav kn-nav" role="tablist" activeSelector=".git-workspace-nav-btn.active" barRef={(el) => { el?.setAttribute('aria-label', 'Node Knowledge view'); }}>
-        {views.map(v => (
-          <button type="button" className={`git-workspace-nav-btn${view === v.id ? ' active' : ''}`} data-kn-view={v.id} role="tab" aria-selected={view === v.id} key={v.id} onClick={pick(v.id)}>{v.label}</button>
+      <ScrollingTabs
+        className="git-workspace-nav kn-nav"
+        role="tablist"
+        activeSelector=".git-workspace-nav-btn.active"
+        barRef={(el) => {
+          el?.setAttribute('aria-label', 'Node Knowledge view');
+        }}
+      >
+        {views.map((v) => (
+          <button type="button" className={`git-workspace-nav-btn${view === v.id ? ' active' : ''}`} data-kn-view={v.id} role="tab" aria-selected={view === v.id} key={v.id} onClick={pick(v.id)}>
+            {v.label}
+          </button>
         ))}
       </ScrollingTabs>
       <div className="kn-subnav-side">
-        {folders.length > 1
-          ? (
-            <select className="ws-select kn-folder-select" aria-label="Folder" value={present(folder, 'folder shown')} onChange={onFolder}>
-              {folders.map(f => {
-                const st = knFolderStatus(s, f.path);
-                const mark = st?.job && KnowledgeModel.jobActive(st.job) ? ' (indexing)' : st?.indexed ? '' : ' (not indexed)';
-                const kind = f.mode === 'worktree' ? ' · worktree' : '';
-                return <KnOption key={f.path} value={f.path} label={`${knFolderLabel(f)}${kind}${mark}`} selected={f.path === folder} />;
-              })}
-            </select>
-          )
-          : folders.length
-            ? <span className="kn-folder-one" title={present(folder, 'folder shown')}><KnIcon name="folder" size={12} />{knFolderLabel(folders.find(f => f.path === folder))}</span>
-            : null}
+        <FolderChoice s={s} folders={folders} folder={folder} onFolder={onFolder} />
         {meta ? <span className="kn-subnav-meta">{meta}</span> : null}
-        {fstatus?.indexed
-          ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reindex" title="Read the folder again (only what changed)" onClick={() => { void knIndex(project, knFolder(project, s), body); }}><KnIcon name="refresh" size={12} /><span>Refresh</span></button>
-          : null}
+        {fstatus?.indexed ? <RefreshButton project={project} s={s} body={body} /> : null}
       </div>
     </div>
   );
@@ -92,8 +142,12 @@ const KnView = memo(function KnView({ project, body }: { project: KnProject; bod
   const folder = knFolder(project, s);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [, setTick] = useState(0);
-  const redraw = useCallback(() => { setTick(t => t + 1); }, []);
-  const redrawTab = useCallback(() => { renderKnowledgeTab(project, body); }, [project, body]);
+  const redraw = useCallback(() => {
+    setTick((t) => t + 1);
+  }, []);
+  const redrawTab = useCallback(() => {
+    renderKnowledgeTab(project, body);
+  }, [project, body]);
   const gate = knGate(project, s, folder, body);
   let content: ReactNode;
   if (gate) content = <div className="kn-page">{gate}</div>;
@@ -104,7 +158,11 @@ const KnView = memo(function KnView({ project, body }: { project: KnProject; bod
     else if (View) content = <View {...props} />;
     else content = <KnowledgeOverview {...props} />;
   }
-  return <div className="git-workspace-view kn-view" id="kn-view" role="tabpanel" ref={hostRef}>{content}</div>;
+  return (
+    <div className="git-workspace-view kn-view" id="kn-view" role="tabpanel" ref={hostRef}>
+      {content}
+    </div>
+  );
 });
 
 // --- The tab ---
@@ -155,9 +213,11 @@ export function drawKnowledgeTab(project: KnProject, body: HTMLElement): void {
   s.gateSig = knGateSignature(project, s);
   draw(project, body, true);
   if (s.stale || !s.status) {
-    knLoadStatus(project).then(changed => {
-      if (changed && knVisible(project, body)) knStatusChanged(project);
-    }).catch(() => {});
+    knLoadStatus(project)
+      .then((changed) => {
+        if (changed && knVisible(project, body)) knStatusChanged(project);
+      })
+      .catch(() => {});
   }
 }
 

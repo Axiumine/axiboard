@@ -7563,9 +7563,6 @@
     }
   },
   "src/renderer/views/worktrees/WorktreesList.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },

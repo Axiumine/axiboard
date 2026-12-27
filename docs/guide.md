@@ -701,7 +701,7 @@ Settings › Agents › **Who does the work** sets a provider, a model and an ef
 | Reasoning | the local model | Who thinks a task through and writes the plan you approve: the local model, Claude Code, Codex or OpenCode. |
 | Sessions started for you | the settings of the folder | The CLI, the model and the effort of a session that another one starts with `start_session` without naming them. |
 
-The models and the efforts are the ones each CLI lists; a model that is not listed can be written, and with OpenCode both are. Another provider clears the model and the effort of the one before.
+The models and the efforts are the ones each CLI lists; a model that is not listed can be written (**Other…** in the list of models), and with OpenCode both are. Another provider clears the model and the effort of the one before.
 
 For `start_session`, what the agent names always wins, then this choice, then the settings of the folder and the CLI of the session that starts it:
 

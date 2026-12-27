@@ -4808,9 +4808,6 @@
     }
   },
   "src/renderer/views/git-graph/file-view.ts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 1
     },
@@ -6637,9 +6634,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -7502,9 +7496,6 @@
   },
   "src/renderer/views/web/WebPage.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
@@ -9345,9 +9336,6 @@
     }
   },
   "testing/pull-requests-detail-html.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/triple-slash-reference": {
       "count": 1
     }

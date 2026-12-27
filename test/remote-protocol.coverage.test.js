@@ -115,7 +115,7 @@ test('the desktop refuses a proof for another challenge or another ephemeral key
 test('the phone refuses a challenge that is not one, is of another version, or is not from the desktop it expects', () => {
   const { hello, challenge } = steps('auth');
   const message = wire(challenge.message);
-  const answer = (m, key = desktop.publicKey, code) => protocol.phoneAnswer(m, hello.state, phone, key, code);
+  const answer = (m, key = desktop.publicKey, code) => protocol.phoneAnswer(m, hello.state, { device: phone, desktopPublicKey: key, pairingCode: code });
   assert.throws(() => answer(null), /Expected challenge/);
   assert.throws(() => answer({ ...message, t: 'hello' }), /Expected challenge/);
   assert.throws(() => answer({ ...message, v: 2 }), /Unsupported protocol version 2/);
@@ -127,7 +127,7 @@ test('the phone refuses a challenge that is not one, is of another version, or i
 test('a phone that is pairing needs the 32-byte code from the QR', () => {
   const { hello, challenge } = steps('pair');
   const message = wire(challenge.message);
-  const answer = (code) => protocol.phoneAnswer(message, hello.state, phone, desktop.publicKey, code);
+  const answer = (code) => protocol.phoneAnswer(message, hello.state, { device: phone, desktopPublicKey: desktop.publicKey, pairingCode: code });
   assert.throws(() => answer(undefined), /Pairing needs the code/);
   assert.throws(() => answer(null), /Pairing needs the code/);
   assert.throws(() => answer(nacl.randomBytes(8)), /Pairing needs the code/);
@@ -141,6 +141,6 @@ test('a phone that is pairing needs the 32-byte code from the QR', () => {
 
 test('an authenticated connection has no pairing code', () => {
   const { hello, challenge } = steps('auth');
-  const proof = protocol.phoneAnswer(wire(challenge.message), hello.state, phone, desktop.publicKey);
+  const proof = protocol.phoneAnswer(wire(challenge.message), hello.state, { device: phone, desktopPublicKey: desktop.publicKey });
   assert.equal(protocol.desktopVerifyProof(wire(proof.message), challenge.state, desktop).pairingCode, null);
 });

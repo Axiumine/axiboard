@@ -65,6 +65,15 @@ const GLOBALS = {
   'earlier-messages': null,
   'session-view-model': 'SessionViewModel',
 };
+// A module split over several files: its classic copy holds them all, in this order, ahead of its own code and
+// inside its one function, so it sets the same globals and no more. A part imports only types and other parts.
+/** @type {Record<string, string[]>} */
+const PARTS = {
+  'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare'],
+  'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph'],
+  'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-community', 'app-theme-data-community-more', 'app-theme-licenses'],
+  'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
+};
 // The page's global object, as each module has always looked for it.
 const WINDOW = "typeof window !== 'undefined' ? window : globalThis";
 /** @type {Record<string, string>} */
@@ -96,6 +105,20 @@ function exportsOf(name, source) {
 }
 
 /**
+ * A file of shared/src as plain JavaScript, without its own export statement and its imports of the files of `parts`.
+ * @param {typeof import('esbuild')} esbuild
+ * @param {string} name
+ * @param {string[]} parts
+ */
+function plainCode(esbuild, name, parts) {
+  const source = readFileSync(join(SHARED, `${name}.ts`), 'utf8');
+  const code = esbuild.transformSync(source, { loader: 'ts', format: 'esm', sourcefile: `${name}.ts` }).code;
+  return code
+    .replace(/^export\s*\{[^}]*};\n?/m, '')
+    .replace(/^import\s*\{[^}]*\}\s*from "\.\/([a-z-]+)";\n/gm, (line, /** @type {string} */ dep) => (parts.includes(dep) ? '' : line));
+}
+
+/**
  * The classic script of a module.
  * @param {typeof import('esbuild')} esbuild
  * @param {string} name
@@ -103,10 +126,9 @@ function exportsOf(name, source) {
  */
 function classicCode(esbuild, name, source) {
   const api = exportsOf(name, source);
-  /** @type {string} */
-  let code = esbuild.transformSync(source, { loader: 'ts', format: 'esm', sourcefile: `${name}.ts` }).code;
+  const parts = PARTS[name] || [];
   // Its own export statement goes: the API object below takes its place.
-  code = code.replace(/^export\s*\{[^}]*};\n?/m, '');
+  let code = [...parts, name].map((file) => plainCode(esbuild, file, parts)).join('');
   // A module it needs: required, or read from the global its classic script sets.
   code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (/** @type {string} */ _, /** @type {string} */ what, /** @type {string} */ dep) => {
     const global = GLOBALS[dep];

@@ -191,7 +191,7 @@ function createStart({
     // What the window's close does (app/main-window.ts), cut from the file and run as written: the module
     // required here would be measured as tsx compiles it, over what the app's own scenarios measure of it.
     const closing = P.code('src/main/app/main-window.ts');
-    vm.runInContext(closing.slice(closing.indexOf('function stopWindowSessions'), closing.indexOf('function holdOnClose')).replace('export function', 'function'), context);
+    vm.runInContext(closing.slice(closing.indexOf('function stopWindowSessions'), closing.indexOf('function holdOnClose')), context);
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
     // What main.js takes from its app/ modules is a const, not a property of the context.

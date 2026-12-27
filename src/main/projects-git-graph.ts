@@ -9,30 +9,28 @@
 import * as graphService from './git-graph-service';
 import { requireGitFolder } from './projects-git-folders';
 
-type GraphCall = (...args: unknown[]) => Promise<unknown>;
-
-/** The calls of git-graph-service.ts, which checks what it is given itself. */
+/** The calls of git-graph-service.ts, which checks what it is given itself: methods, so that it may name its params. */
 interface GitGraphServiceApi {
-  ensureRepoWatch: (...args: unknown[]) => Promise<unknown>;
-  getProjectGitGraph: GraphCall;
-  getGitGraphCommitDetail: GraphCall;
-  getGitGraphCompareDetail: GraphCall;
-  getGitGraphFileAtRevision: GraphCall;
-  getGitGraphFileDiffBetween: GraphCall;
-  getGitGraphRepoConfig: GraphCall;
-  setGitGraphRepoConfig: GraphCall;
-  trustGitGraphRepoConfig: GraphCall;
-  setGitGraphAvatarsSelfHostedGitLabHost: GraphCall;
-  exportGitGraphRepoConfig: GraphCall;
-  getGitGraphUserDetails: GraphCall;
-  getGitGraphRemotes: GraphCall;
-  getGitGraphTagDetails: GraphCall;
-  getGitGraphAvatarUrl: GraphCall;
-  runGitGraphAction: GraphCall;
-  cancelGitGraphAction: (...args: unknown[]) => unknown;
+  ensureRepoWatch(...args: unknown[]): Promise<unknown>;
+  getProjectGitGraph(...args: unknown[]): Promise<unknown>;
+  getGitGraphCommitDetail(...args: unknown[]): Promise<unknown>;
+  getGitGraphCompareDetail(...args: unknown[]): Promise<unknown>;
+  getGitGraphFileAtRevision(...args: unknown[]): Promise<unknown>;
+  getGitGraphFileDiffBetween(...args: unknown[]): Promise<unknown>;
+  getGitGraphRepoConfig(...args: unknown[]): Promise<unknown>;
+  setGitGraphRepoConfig(...args: unknown[]): Promise<unknown>;
+  trustGitGraphRepoConfig(...args: unknown[]): Promise<unknown>;
+  setGitGraphAvatarsSelfHostedGitLabHost(...args: unknown[]): Promise<unknown>;
+  exportGitGraphRepoConfig(...args: unknown[]): Promise<unknown>;
+  getGitGraphUserDetails(...args: unknown[]): Promise<unknown>;
+  getGitGraphRemotes(...args: unknown[]): Promise<unknown>;
+  getGitGraphTagDetails(...args: unknown[]): Promise<unknown>;
+  getGitGraphAvatarUrl(...args: unknown[]): Promise<unknown>;
+  runGitGraphAction(...args: unknown[]): Promise<unknown>;
+  cancelGitGraphAction(...args: unknown[]): unknown;
 }
 
-const gitGraphService = graphService as unknown as GitGraphServiceApi;
+const gitGraphService: GitGraphServiceApi = graphService;
 
 /** Commits+refs+stashes+uncommitted for the Git Graph tab, paged. */
 export async function projectGitGraph(projectId: string, folderPath: string, opts?: unknown) {

@@ -112,7 +112,7 @@ async function gitCommonDir(dir: string): Promise<string> {
  * upstream. With `withPaths`, also `changed`: the changed paths, relative to
  * the worktree's root (an untracked folder as one).
  */
-interface GitStatus { branch: string; dirty: boolean; ahead: number | null; behind: number | null; changed?: string[] }
+type GitStatus = { branch: string; dirty: boolean; ahead: number | null; behind: number | null; changed?: string[] };
 
 async function status(dir: string, { withPaths = false }: { withPaths?: boolean } = {}): Promise<GitStatus> {
   const branch = await run(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
@@ -145,7 +145,7 @@ function gitOperation(gitDir: string): GitOperation | null {
 }
 
 /** Read-only state used by the project Git tab. */
-interface GitSnapshot {
+type GitSnapshot = {
   git: true;
   branch: string;
   detached: boolean;
@@ -157,7 +157,7 @@ interface GitSnapshot {
   changes: PorcelainChange[];
   stats: ShortStat;
   commits: Commit[];
-}
+};
 
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
   if (!await isGitRepo(dir, { strict: true })) return { git: false };
@@ -253,7 +253,7 @@ function diffId(diff: string): string {
  * its old path). `diffId` names the exact text, so lines picked in it can be
  * staged only while the file still has that diff.
  */
-interface SideDiff { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange }
+type SideDiff = { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange };
 
 async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');

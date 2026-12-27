@@ -437,7 +437,6 @@
     "src/renderer/views/pull-requests/tab.tsx::TS2375": 1,
     "src/renderer/views/remote-access/RemoteAccess.tsx::TS2375": 1,
     "src/renderer/views/schedules/schedules-model.ts::TS2379": 4,
-    "src/renderer/views/sidebar/files-drop.tsx::TS2345": 2,
     "src/renderer/views/sidebar/owner-document.tsx::TS2379": 1,
     "src/renderer/views/sidebar/page-lookups.ts::TS2375": 1,
     "src/renderer/views/sidebar/session-list.ts::TS2532": 1,

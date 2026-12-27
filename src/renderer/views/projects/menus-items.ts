@@ -203,6 +203,68 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
   return items.filter((item): item is MenuItem => !!item);
 }
 
+type Move = (projectId: string | null, trackId: string | null) => Promise<void>;
+
+/** Files the session under a project and a track (null for General, or for no project). */
+function sessionMove(session: PSession): Move {
+  return async (projectId, trackId) => {
+    const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId);
+    if (result?.error) { alertOnTarget(result.error); return; }
+    session.projectId = projectId;
+    session.trackId = trackId;
+    if (session.type === 'terminal') E.persistTerminalSession(session);
+    E.loadProjects();
+  };
+}
+
+/** The open tracks of the session's own project, General, and a new one. */
+function moveWithinItems(session: PSession, project: PProject, move: Move): MenuItem[] {
+  const items: MenuItem[] = [{ head: `Move within ${project.name}` }];
+  for (const t of (project.tracks || []).filter(t => t.status !== 'done')) {
+    const current = session.trackId === t.id;
+    items.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? null : () => move(project.id, t.id) });
+  }
+  const inGeneral = !session.trackId;
+  items.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? null : () => move(project.id, null) });
+  items.push({ label: 'New track from here…', onClick: async () => {
+    const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
+    if (!name) return;
+    const created = await window.api.createTrack(project.id, { name, cwd: null });
+    if (created?.error) { alertOnTarget(created.error); return; }
+    await move(project.id, created.track.id);
+  } });
+  return items;
+}
+
+/** The other open projects to move to, each with its tracks when it has some; none when there is no other. */
+function otherProjectItems(project: PProject | null, inMenu: boolean, move: Move): MenuItem[] {
+  const others = (E.cachedProjectTreeAll?.projects || []).filter(p => p.status !== 'done' && p.id !== project?.id);
+  if (!others.length) return [];
+  const projectRows: MenuItem[] = others.map(p => {
+    const tracks = (p.tracks || []).filter(t => t.status !== 'done');
+    return tracks.length
+      ? { label: p.name, submenu: [{ label: 'General', onClick: () => move(p.id, null) }, ...tracks.map(t => ({ label: t.name, onClick: () => move(p.id, t.id) }))] }
+      : { label: p.name, onClick: () => move(p.id, null) };
+  });
+  // Behind one row, so the menu reads as an action. In the Sessions tab's
+  // popover, for a session outside every project, they are the whole menu.
+  if (project || inMenu) return [{ label: 'Move to project', icon: PICONS.folder(14), submenu: projectRows }];
+  return [{ head: 'Move to project' }, ...projectRows];
+}
+
+/** Out of the project, for a session whose own record files it under one. */
+function removeFromProjectItem(session: PSession, project: PProject | null, move: Move): MenuItem {
+  return {
+    label: `Remove from ${project ? project.name : 'project'}…`,
+    icon: PICONS.x(13), hint: 'stays in the Sessions tab',
+    onClick: () => {
+      const name = project ? project.name : 'its project';
+      if (!confirmOnTarget(`Remove ${E.sessionTitle(session)} from ${name}?\n\nThe session stays in the Sessions tab under its folder.`)) return;
+      void move(null, null);
+    },
+  };
+}
+
 /**
  * Where a session can be moved. `inMenu`: the items sit among a session's
  * other actions (its right-click menu), so the projects go behind one "Move
@@ -212,56 +274,16 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
 export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu?: boolean } = {}): MenuItem[] {
   const info = E.projectForSession(session);
   const project = info?.project || null;
-  const move = async (projectId: string | null, trackId: string | null): Promise<void> => {
-    const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId);
-    if (result?.error) { alertOnTarget(result.error); return; }
-    session.projectId = projectId;
-    session.trackId = trackId;
-    if (session.type === 'terminal') E.persistTerminalSession(session);
-    E.loadProjects();
-  };
+  const move = sessionMove(session);
   const moveItems: MenuItem[] = [];
   // A group of items, after a separator unless it opens the menu.
   const addGroup = (...items: MenuItem[]): void => { moveItems.push(...(moveItems.length ? [{ sep: true }] : []), ...items); };
-  if (project) {
-    moveItems.push({ head: `Move within ${project.name}` });
-    for (const t of (project.tracks || []).filter(t => t.status !== 'done')) {
-      const current = session.trackId === t.id;
-      moveItems.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? null : () => move(project.id, t.id) });
-    }
-    const inGeneral = !session.trackId;
-    moveItems.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? null : () => move(project.id, null) });
-    moveItems.push({ label: 'New track from here…', onClick: async () => {
-      const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
-      if (!name) return;
-      const created = await window.api.createTrack(project.id, { name, cwd: null });
-      if (created?.error) { alertOnTarget(created.error); return; }
-      await move(project.id, created.track.id);
-    } });
-  }
-  const others = (E.cachedProjectTreeAll?.projects || []).filter(p => p.status !== 'done' && p.id !== project?.id);
-  if (others.length) {
-    const projectRows: MenuItem[] = others.map(p => {
-      const tracks = (p.tracks || []).filter(t => t.status !== 'done');
-      return tracks.length
-        ? { label: p.name, submenu: [{ label: 'General', onClick: () => move(p.id, null) }, ...tracks.map(t => ({ label: t.name, onClick: () => move(p.id, t.id) }))] }
-        : { label: p.name, onClick: () => move(p.id, null) };
-    });
-    // Behind one row, so the menu reads as an action. In the Sessions tab's
-    // popover, for a session outside every project, they are the whole menu.
-    if (project || inMenu) addGroup({ label: 'Move to project', icon: PICONS.folder(14), submenu: projectRows });
-    else addGroup({ head: 'Move to project' }, ...projectRows);
-  }
-  if (session.projectId) addGroup({
-    label: `Remove from ${project ? project.name : 'project'}…`,
-    icon: PICONS.x(13), hint: 'stays in the Sessions tab',
-    onClick: () => {
-      const name = project ? project.name : 'its project';
-      if (!confirmOnTarget(`Remove ${E.sessionTitle(session)} from ${name}?\n\nThe session stays in the Sessions tab under its folder.`)) return;
-      void move(null, null);
-    },
-  });
-  else if (info?.byCwd) addGroup({ label: 'Filed by its folder', disabled: true });
+  if (project) moveItems.push(...moveWithinItems(session, project, move));
+  const others = otherProjectItems(project, inMenu, move);
+  if (others.length) addGroup(...others);
+  if (session.projectId) {
+    addGroup(removeFromProjectItem(session, project, move));
+  } else if (info?.byCwd) addGroup({ label: 'Filed by its folder', disabled: true });
   return moveItems;
 }
 

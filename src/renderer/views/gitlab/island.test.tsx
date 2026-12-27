@@ -26,7 +26,7 @@ test('each need of the tab goes to the module that has it', async () => {
   await pageDeps.loadRepositories(project, holder);
   expect(calls.prLoadRepositories).toHaveBeenCalledWith(project, holder);
   pageDeps.startMenu(project, 'gitlab-issues', { itemText: 'a/b#1', prompt: 'go' }, anchor);
-  expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, 'gitlab-issues', 'a/b#1', 'go', anchor);
+  expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, { kind: 'gitlab-issues', itemText: 'a/b#1', prompt: 'go' }, anchor);
   pageDeps.openHere('https://x.test/', 'X');
   expect(calls.openWebPagePanel).toHaveBeenCalledWith({ url: 'https://x.test/', title: 'X' });
   const badge = unchecked<ReactElement>(pageDeps.SessionBadge({ links: [], kind: 'gitlab-issues', text: 'a/b#1' }));
@@ -37,7 +37,7 @@ test('the Start menu files a session under the plan file of the item, and the ba
   installGitlabIsland();
   const anchor = document.createElement('button');
   pageDeps.startMenu({ id: 'p1' }, 'gitlab-mrs', { itemText: 'acme/widgets!1', prompt: 'Work' }, anchor);
-  expect(calls.showStartItemMenu).toHaveBeenCalledWith({ id: 'p1' }, 'gitlab-mrs', 'acme/widgets!1', 'Work', anchor);
+  expect(calls.showStartItemMenu).toHaveBeenCalledWith({ id: 'p1' }, { kind: 'gitlab-mrs', itemText: 'acme/widgets!1', prompt: 'Work' }, anchor);
   const links = [{ file: 'gitlab-mrs', itemText: 'acme/widgets!1', sessionId: 's', kind: 'started', at: 'now' }];
   const badge = unchecked<{ type: unknown; props: { data: unknown; kind: string; text: string } }>(pageDeps.SessionBadge({ links, kind: 'gitlab-mrs', text: 'acme/widgets!1' }));
   expect(badge.type).toBe(calls.LinkedBadge);

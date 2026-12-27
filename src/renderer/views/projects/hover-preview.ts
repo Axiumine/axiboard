@@ -49,118 +49,150 @@ function PreviewParts({ html, clipped, more }: PreviewContent): ReactElement {
     h('div', { className: 'session-turn-preview-more', hidden: !more }, '… message continues'));
 }
 
-export function createHoverPreview(env: PreviewEnv): HoverPreview {
-  const cache = new Map<string, CachedTurn>(); // sessionId -> { eventTime, text }
-  let previewEl: HTMLElement | null = null;
-  let previewRow: HTMLElement | null = null;
-  let previewTimer: ReturnType<typeof setTimeout> | null = null;
-  let previewRequest = 0;
-  let content: PreviewContent = { html: '', clipped: false, more: false };
-  /** Shows `next` in the box before returning (it is measured right after). */
-  const paint = (el: HTMLElement, next: Partial<PreviewContent>): void => {
-    content = { ...content, ...next };
-    mountIsland(el, h(PreviewParts, content), { sync: true });
-  };
+/** What the preview keeps between the pointer's moves. */
+interface PreviewBox {
+  readonly env: PreviewEnv;
+  readonly cache: Map<string, CachedTurn>; // sessionId -> { eventTime, text }
+  el: HTMLElement | null;
+  row: HTMLElement | null;
+  timer: ReturnType<typeof setTimeout> | null;
+  request: number;
+  content: PreviewContent;
+}
 
-  const preview: HoverPreview = {
-    sessionIsBusy(sessionId) {
-      return env.sessionBusyState !== undefined && env.sessionBusyState.get(sessionId) === true;
-    },
+/** Shows `next` in the box before returning (it is measured right after). */
+function paint(box: PreviewBox, el: HTMLElement, next: Partial<PreviewContent>): void {
+  box.content = { ...box.content, ...next };
+  mountIsland(el, h(PreviewParts, box.content), { sync: true });
+}
 
-    ensureSessionHoverPreview() {
-      if (previewEl) return previewEl;
+/** The session's last message as the reader gives it, or null when it gives none. */
+async function fetchTurn(sessionId: string, eventTime: number): Promise<CachedTurn | null> {
+  let result: Awaited<ReturnType<typeof window.api.getSessionLastMessage>>;
+  try { result = await window.api.getSessionLastMessage(sessionId); } catch { return null; }
+  if (result?.error) return null;
+  return { eventTime, text: result?.text || '', truncated: !!result?.truncated };
+}
+
+/** Keep the preview visually attached to the row instead of sending the eye across the page to a side-aligned tooltip. */
+function placeBox(el: HTMLElement, row: Element): void {
+  // The window the row is in: the main one, or the sidebar's own.
+  const view = row.ownerDocument?.defaultView || window;
+  const rowRect = row.getBoundingClientRect();
+  const margin = 12;
+  const gap = 5;
+  const maxWidth = Math.min(620, view.innerWidth - margin * 2);
+  const width = Math.min(maxWidth, Math.max(360, rowRect.width + 80));
+  el.style.width = width + 'px';
+
+  const left = Math.max(margin, Math.min(rowRect.left, view.innerWidth - width - margin));
+  el.style.left = Math.round(left) + 'px';
+
+  const height = el.offsetHeight;
+  let top = rowRect.bottom + gap;
+  if (top + height > view.innerHeight - margin) top = rowRect.top - height - gap;
+  top = Math.max(margin, top);
+  el.style.top = Math.round(top) + 'px';
+}
+
+/** Shows `turn` in the box by the row. */
+function reveal(box: PreviewBox, preview: HoverPreview, row: HTMLElement, turn: CachedTurn): void {
+  const el = preview.ensureSessionHoverPreview();
+  if (box.env.sidebarBridge !== undefined) box.env.sidebarBridge?.bringTo(el, row);
+  paint(box, el, { html: typeof box.env.renderJsonlText === 'function' ? box.env.renderJsonlText(turn.text) : escapeHtml(turn.text) });
+  const textEl = present(el.querySelector<HTMLElement>('.session-turn-preview-text'), 'preview text');
+  box.row = row;
+  el.classList.add('visible');
+  el.setAttribute('aria-hidden', 'false');
+  // Two ways the preview can be short of the real message: the reader capped
+  // the text, or it is taller than the box and CSS clipped it. Both used to
+  // end mid-sentence with nothing to show for it. Measuring needs the box
+  // laid out, so it happens after .visible.
+  const clipped = textEl.scrollHeight > textEl.clientHeight + 1;
+  paint(box, el, { clipped, more: clipped || !!turn.truncated });
+  preview.positionSessionHoverPreview(row);
+}
+
+/** The box itself: made once, placed by its row, hidden. */
+function boxMethods(box: PreviewBox, preview: () => HoverPreview) {
+  return {
+    ensureSessionHoverPreview(): HTMLElement {
+      if (box.el) return box.el;
       const el = document.createElement('div');
       el.className = 'session-turn-preview';
       el.setAttribute('role', 'tooltip');
       el.setAttribute('aria-hidden', 'true');
       // The box goes with the row into the sidebar's window (sidebarBridge); what it holds is React.
-      paint(el, {});
+      paint(box, el, {});
       appendToPageBody(el);
-      previewEl = el;
+      box.el = el;
       return el;
     },
 
-    positionSessionHoverPreview(row) {
-      const el = preview.ensureSessionHoverPreview();
-      // The window the row is in: the main one, or the sidebar's own.
-      const view = row.ownerDocument?.defaultView || window;
-      const rowRect = row.getBoundingClientRect();
-      const margin = 12;
-      const gap = 5;
-      const maxWidth = Math.min(620, view.innerWidth - margin * 2);
-      const width = Math.min(maxWidth, Math.max(360, rowRect.width + 80));
-      el.style.width = width + 'px';
-
-      // Keep the preview visually attached to the row instead of sending the eye
-      // across the page to a side-aligned tooltip.
-      const left = Math.max(margin, Math.min(rowRect.left, view.innerWidth - width - margin));
-      el.style.left = Math.round(left) + 'px';
-
-      const height = el.offsetHeight;
-      let top = rowRect.bottom + gap;
-      if (top + height > view.innerHeight - margin) top = rowRect.top - height - gap;
-      top = Math.max(margin, top);
-      el.style.top = Math.round(top) + 'px';
+    positionSessionHoverPreview(row: Element): void {
+      placeBox(preview().ensureSessionHoverPreview(), row);
     },
 
-    hideSessionHoverPreview(sessionId = null) {
-      if (sessionId && previewRow?.dataset.sessionId !== sessionId) return;
-      if (previewTimer) clearTimeout(previewTimer);
-      previewTimer = null;
-      previewRow = null;
-      previewRequest++;
-      if (!previewEl) return;
-      previewEl.classList.remove('visible');
-      previewEl.setAttribute('aria-hidden', 'true');
+    hideSessionHoverPreview(sessionId: string | null = null): void {
+      if (sessionId && box.row?.dataset.sessionId !== sessionId) return;
+      if (box.timer) clearTimeout(box.timer);
+      box.timer = null;
+      box.row = null;
+      box.request++;
+      if (!box.el) return;
+      box.el.classList.remove('visible');
+      box.el.setAttribute('aria-hidden', 'true');
+    },
+  };
+}
+
+/** The pointer on a row: the wait, the read and what shows. */
+function rowMethods(box: PreviewBox, preview: () => HoverPreview) {
+  return {
+    sessionIsBusy(sessionId: string): boolean {
+      return box.env.sessionBusyState !== undefined && box.env.sessionBusyState.get(sessionId) === true;
     },
 
-    async showSessionHoverPreview(row, session) {
+    async showSessionHoverPreview(row: HTMLElement, session: PSession): Promise<void> {
       const id = session.sessionId;
-      if (preview.sessionIsBusy(id) || !row.matches(':hover')) return;
+      if (preview().sessionIsBusy(id) || !row.matches(':hover')) return;
 
-      const eventTime = env.sessionEventTime(session);
-      let cached = cache.get(id);
-      const request = ++previewRequest;
-      if (!cached || cached.eventTime !== eventTime) {
-        let result: Awaited<ReturnType<typeof window.api.getSessionLastMessage>>;
-        try { result = await window.api.getSessionLastMessage(id); } catch { return; }
-        if (request !== previewRequest) return;
-        if (result?.error) return;
-        cached = { eventTime, text: result?.text || '', truncated: !!result?.truncated };
-        cache.set(id, cached);
+      const eventTime = box.env.sessionEventTime(session);
+      let turn = box.cache.get(id);
+      const request = ++box.request;
+      if (!turn || turn.eventTime !== eventTime) {
+        const read = await fetchTurn(id, eventTime);
+        if (request !== box.request || !read) return;
+        turn = read;
+        box.cache.set(id, turn);
       }
 
-      if (!cached.text || preview.sessionIsBusy(id) || !row.matches(':hover')) return;
-      const el = preview.ensureSessionHoverPreview();
-      if (env.sidebarBridge !== undefined) env.sidebarBridge?.bringTo(el, row);
-      paint(el, { html: typeof env.renderJsonlText === 'function' ? env.renderJsonlText(cached.text) : escapeHtml(cached.text) });
-      const textEl = present(el.querySelector<HTMLElement>('.session-turn-preview-text'), 'preview text');
-      previewRow = row;
-      el.classList.add('visible');
-      el.setAttribute('aria-hidden', 'false');
-      // Two ways the preview can be short of the real message: the reader capped
-      // the text, or it is taller than the box and CSS clipped it. Both used to
-      // end mid-sentence with nothing to show for it. Measuring needs the box
-      // laid out, so it happens after .visible.
-      const clipped = textEl.scrollHeight > textEl.clientHeight + 1;
-      paint(el, { clipped, more: clipped || !!cached.truncated });
-      preview.positionSessionHoverPreview(row);
+      if (!turn.text || preview().sessionIsBusy(id) || !row.matches(':hover')) return;
+      reveal(box, preview(), row, turn);
     },
 
-    enterSessionRow(row, session) {
-      preview.hideSessionHoverPreview();
-      if (preview.sessionIsBusy(session.sessionId)) return;
-      previewRow = row;
-      previewTimer = setTimeout(() => {
-        previewTimer = null;
-        void preview.showSessionHoverPreview(row, session);
+    enterSessionRow(row: HTMLElement, session: PSession): void {
+      preview().hideSessionHoverPreview();
+      if (preview().sessionIsBusy(session.sessionId)) return;
+      box.row = row;
+      box.timer = setTimeout(() => {
+        box.timer = null;
+        void preview().showSessionHoverPreview(row, session);
       }, 350);
     },
 
-    attachSessionHoverPreview(row, session) {
-      row.addEventListener('mouseenter', () => preview.enterSessionRow(row, session));
-      row.addEventListener('mouseleave', () => preview.hideSessionHoverPreview(session.sessionId));
+    attachSessionHoverPreview(row: HTMLElement, session: PSession): void {
+      row.addEventListener('mouseenter', () => preview().enterSessionRow(row, session));
+      row.addEventListener('mouseleave', () => preview().hideSessionHoverPreview(session.sessionId));
     },
+  };
+}
+
+export function createHoverPreview(env: PreviewEnv): HoverPreview {
+  const box: PreviewBox = { env, cache: new Map(), el: null, row: null, timer: null, request: 0, content: { html: '', clipped: false, more: false } };
+  const preview: HoverPreview = {
+    ...boxMethods(box, () => preview),
+    ...rowMethods(box, () => preview),
   };
   return preview;
 }

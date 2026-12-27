@@ -57,8 +57,7 @@ export abstract class ViewerState {
   declare _objectUrl: string | null;
   declare _openVersion: number;
   declare _jsonState: JsonReaderState;
-  /** A host's toolbar may have no dot for unsaved changes. */
-  declare toolbar: Omit<ViewerToolbarApi, 'setDirty'> & Partial<Pick<ViewerToolbarApi, 'setDirty'>>;
+  declare toolbar: ViewerToolbarApi;
   declare editorEl: HTMLElement;
   declare previewFindHost: HTMLElement;
   declare _previewFindBar: ReturnType<NonNullable<PageEditor['cmCreatePreviewFind']>> | null;
@@ -194,7 +193,9 @@ export abstract class ViewerState {
   _updateDirty(): void {
     this._updateSyntax();
     const dirty = this.isDirty();
-    this.toolbar.setDirty?.(dirty);
+    // A host's toolbar may have no dot for unsaved changes.
+    const toolbar: Partial<Pick<ViewerToolbarApi, 'setDirty'>> = this.toolbar;
+    toolbar.setDirty?.(dirty);
     if (dirty === this._dirtyShown) return;
     this._dirtyShown = dirty;
     this.opts.onDirtyChange?.(dirty);

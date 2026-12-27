@@ -185,13 +185,13 @@ describe('installTwoWindows', () => {
   test('the main window gets a bridge, published as sidebarBridge', () => {
     const bridge = installTwoWindows(window);
     expect(bridge).not.toBeNull();
-    expect((unchecked<{ sidebarBridge?: unknown }>(window as unknown)).sidebarBridge).toBe(bridge);
+    expect((unchecked<{ sidebarBridge?: unknown }>(window)).sidebarBridge).toBe(bridge);
   });
 
   test('a project\'s window and a session\'s window have no sidebar to detach', () => {
     mode.project = true;
     expect(installTwoWindows(window)).toBeNull();
-    expect((unchecked<{ sidebarBridge?: unknown }>(window as unknown)).sidebarBridge).toBeNull();
+    expect((unchecked<{ sidebarBridge?: unknown }>(window)).sidebarBridge).toBeNull();
     mode.project = false;
     mode.session = true;
     expect(installTwoWindows(window)).toBeNull();
@@ -200,7 +200,7 @@ describe('installTwoWindows', () => {
   test('a window with no document has none either', () => {
     const win = unchecked<Window>({});
     expect(installTwoWindows(win)).toBeNull();
-    expect((unchecked<{ sidebarBridge?: unknown }>(win as unknown)).sidebarBridge).toBeNull();
+    expect((unchecked<{ sidebarBridge?: unknown }>(win)).sidebarBridge).toBeNull();
   });
 
   test('it defaults to this window', () => {

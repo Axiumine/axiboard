@@ -125,11 +125,13 @@ test('the phone tunnels are given the secret box, the network, the port and a pl
   const asked = [];
   Object.assign(globalThis, { fetch: async (/** @type {unknown[]} */ ...args) => { asked.push(args); return { status: 200 }; } });
   try {
-    assert.deepEqual(await h.having(/** @type {{ fetch?(url: string, init: { method: string }): Promise<unknown> }} */ (options), 'fetch').fetch('https://example.test/api', { method: 'GET' }), { status: 200 });
+    const tunnels = h.having(/** @type {{ fetch?(url: string, init: { method: string, body?: string }): Promise<unknown> }} */ (options), 'fetch');
+    assert.deepEqual(await tunnels.fetch('https://example.test/api', { method: 'GET' }), { status: 200 });
+    await tunnels.fetch('https://example.test/api', { method: 'POST', body: '{}' });
   } finally {
     globalThis.fetch = realFetch;
   }
-  assert.deepEqual(asked, [['https://example.test/api', { method: 'GET' }]]);
+  assert.deepEqual(asked, [['https://example.test/api', { method: 'GET' }], ['https://example.test/api', { method: 'POST', body: '{}' }]]);
   ctx.fakes.remote.events.length = 0;
   h.need(options.onChange)();
   assert.equal(h.last(ctx.fakes.remote.events)[0], 'remote-access-status');

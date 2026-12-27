@@ -177,7 +177,7 @@ export function openDetail(options: OpenOptions = {}): Opened {
   presetTabs(d, data, options);
   options.state?.(state, data);
   const { body, item, detail } = pageBody(pr.number);
-  const ctx = prdContext(project, state, REPO, item, pr);
+  const ctx = prdContext(project, state, REPO, { item, pr });
   let result: { rerender(tree: ReactElement): void; unmount(): void } | null = null;
   const draw = (shown: Pr): void => {
     const tree = <PrDetail project={project} state={state} repoPath={REPO} pr={shown} />;

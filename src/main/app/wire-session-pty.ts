@@ -207,6 +207,77 @@ export interface WireSessionPtyDeps {
   sessions(): Map<string, WiredSession>;
 }
 
+/** A session whose PTY is followed. */
+interface Followed {
+  sessionId: string;
+  session: WiredSession;
+  harness: SignalHarness | null;
+}
+
+/**
+ * Does another live session have this id, as its key or as its real one? A
+ * session can be opened again under the id that a /branch of it left, or after
+ * the last window closed, while its first process is still there.
+ */
+function hasOtherOwner(get: WireSessionPtyDeps, id: string, session: WiredSession): boolean {
+  for (const [key, other] of get.sessions()) {
+    if (other !== session && !other.exited && (key === id || other.realSessionId === id)) return true;
+  }
+  return false;
+}
+
+/** Prompt marks for a plain terminal. Cheap on every chunk: the parse returns at once unless the chunk has an OSC 133. */
+function followPrompt(session: WiredSession, id: string, text: string, deps: WireDataDeps): void {
+  if (!session.activity) return;
+  const busy = session.activity.feedData(text);
+  if (busy !== null) deps.sendTerminalBusy(session, id, busy);
+}
+
+/** The bell, and the alternate screen and mouse modes, noted from some output. */
+function noteMarks(session: WiredSession, id: string, text: string, log: Log): void {
+  // Standalone BEL (not part of an OSC sequence)
+  if (text.includes('\x07') && !text.includes('\x1b]')) {
+    log.info(`[BEL] session=${id}`);
+  }
+
+  // Track alternate screen and mouse modes (only if data contains the marker)
+  if (text.includes('\x1b[?')) trackModes(session, text, now => log.info(`[altscreen] session=${id} ${now}`));
+}
+
+/** Buffer output (skip resize-triggered redraws for plain terminals). */
+function keepForReplay(session: WiredSession, data: string, maxSize: number): void {
+  if (session._suppressBuffer) return;
+  session.outputBuffer.push(data);
+  session.outputBufferSize += data.length;
+  while (session.outputBufferSize > maxSize && session.outputBuffer.length > 1) {
+    session.outputBufferSize -= present(session.outputBuffer.shift(), 'buffered chunk').length;
+  }
+}
+
+/** One chunk of a session's output. */
+function readChunk(get: WireSessionPtyDeps, { sessionId, session, harness }: Followed, data: string): void {
+  const deps = get.data();
+  const { log, emit, MAX_BUFFER_SIZE, terminalFanout } = deps;
+  const currentId = session.realSessionId || sessionId;
+  // What an old process writes until its end, and the end itself (below), are
+  // not those of the session that has its id now.
+  if (hasOtherOwner(get, currentId, session)) return;
+
+  // What is said once (a title, the end of a run) may be cut by the end of a chunk: its start is read again with the
+  // rest, only here, never sent twice to the terminal.
+  const text = (session._escapeCarry ?? '') + data;
+  session._escapeCarry = unfinishedEscape(text);
+
+  followPrompt(session, currentId, text, deps);
+  // Its title, its progress, its notices and its status records.
+  readSignals({ id: currentId, session, harness, deps }, text);
+  noteMarks(session, currentId, text, log);
+  keepForReplay(session, data, MAX_BUFFER_SIZE);
+
+  emit('terminal-data', currentId, data);
+  terminalFanout.feed(session, data);
+}
+
 export function createWireSessionPty(get: WireSessionPtyDeps) {
   /**
    * Follow a session's PTY: busy/idle and notifications from its OSC output,
@@ -215,66 +286,14 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
    */
   function wireSessionPty(sessionId: string, session: WiredSession, harness: SignalHarness | null): void {
     const ptyProcess = guardListeners(session.pty, () => get.data().log);
-    ptyProcess.onData((data: string) => {
-      const deps = get.data();
-      const { sendTerminalBusy, log, emit, MAX_BUFFER_SIZE, terminalFanout } = deps;
-      const currentId = session.realSessionId || sessionId;
-      // What an old process writes until its end, and the end itself (below), are
-      // not those of the session that has its id now.
-      if (isAnothersId(currentId, session)) return;
-
-      // What is said once (a title, the end of a run) may be cut by the end of a chunk: its start is read again with the
-      // rest, only here, never sent twice to the terminal.
-      const text = (session._escapeCarry ?? '') + data;
-      session._escapeCarry = unfinishedEscape(text);
-
-      // Prompt marks for a plain terminal. Cheap on every chunk: the parse
-      // returns immediately unless the chunk actually contains an OSC 133.
-      if (session.activity) {
-        const busy = session.activity.feedData(text);
-        if (busy !== null) sendTerminalBusy(session, currentId, busy);
-      }
-
-      // Its title, its progress, its notices and its status records.
-      readSignals({ id: currentId, session, harness, deps }, text);
-
-      // Standalone BEL (not part of an OSC sequence)
-      if (text.includes('\x07') && !text.includes('\x1b]')) {
-        log.info(`[BEL] session=${currentId}`);
-      }
-
-      // Track alternate screen and mouse modes (only if data contains the marker)
-      if (text.includes('\x1b[?')) trackModes(session, text, now => log.info(`[altscreen] session=${currentId} ${now}`));
-
-      // Buffer output (skip resize-triggered redraws for plain terminals)
-      if (!session._suppressBuffer) {
-        session.outputBuffer.push(data);
-        session.outputBufferSize += data.length;
-        while (session.outputBufferSize > MAX_BUFFER_SIZE && session.outputBuffer.length > 1) {
-          session.outputBufferSize -= present(session.outputBuffer.shift(), 'buffered chunk').length;
-        }
-      }
-
-      emit('terminal-data', currentId, data);
-      terminalFanout.feed(session, data);
-    });
+    ptyProcess.onData((data: string) => readChunk(get, { sessionId, session, harness }, data));
 
     ptyProcess.onExit((exit: ExitInfo) => {
-      sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: id => isAnothersId(id, session) });
+      sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: id => hasOtherOwner(get, id, session) });
     });
   }
 
-  /**
-   * Does another live session have this id, as its key or as its real one? A
-   * session can be opened again under the id that a /branch of it left, or after
-   * the last window closed, while its first process is still there.
-   */
-  function isAnothersId(id: string, session: WiredSession): boolean {
-    for (const [key, other] of get.sessions()) {
-      if (other !== session && !other.exited && (key === id || other.realSessionId === id)) return true;
-    }
-    return false;
-  }
+  const isAnothersId = (id: string, session: WiredSession): boolean => hasOtherOwner(get, id, session);
 
   return { wireSessionPty, isAnothersId };
 }

@@ -48,50 +48,54 @@ function normalize(setting: FontSetting, id: unknown): string {
   return Object.hasOwn(KINDS[setting].stacks, name) ? name : DEFAULT;
 }
 
+// What draws or measures text by itself (the editors) listens to 'app-font-changed'.
+function announce(win: ThemeWindow): void {
+  try { win.dispatchEvent(new win.CustomEvent('app-font-changed')); } catch (err) { console.warn('[app-font]', err); }
+}
+
+/** Sets or clears the setting's variable and attribute on <html>. */
+function drawChoice(root: HTMLElement, setting: FontSetting, choice: string): void {
+  const { variable, attribute, stacks } = KINDS[setting];
+  if (choice === DEFAULT) {
+    root.style.removeProperty(variable);
+    root.removeAttribute(attribute);
+  } else {
+    root.style.setProperty(variable, stacks[choice]);
+    root.setAttribute(attribute, choice);
+  }
+}
+
+function stored(win: ThemeWindow, setting: FontSetting): string | null {
+  try { return win.localStorage.getItem(storageKey(setting)); } catch { return null; }
+}
+
+function remember(win: ThemeWindow, setting: FontSetting, choice: string): void {
+  try {
+    if (choice === DEFAULT) win.localStorage.removeItem(storageKey(setting));
+    else win.localStorage.setItem(storageKey(setting), choice);
+  } catch { /* as before */ }
+}
+
 /** Set window.AppFont and paint the stored choices. */
 export function installFont(win: ThemeWindow): AppFontApi {
   const document = win.document;
   const shown: Record<FontSetting, string> = { uiFont: DEFAULT, codeFont: DEFAULT };
 
-  // What draws or measures text by itself (the editors) listens to 'app-font-changed'.
-  function announce(): void {
-    try { win.dispatchEvent(new win.CustomEvent('app-font-changed')); } catch (err) { console.warn('[app-font]', err); }
-  }
-
   function paint(setting: FontSetting, id: unknown): string {
     const choice = normalize(setting, id);
     if (choice === shown[setting]) return choice;
     shown[setting] = choice;
-    const { variable, attribute, stacks } = KINDS[setting];
-    const root = document.documentElement;
-    if (choice === DEFAULT) {
-      root.style.removeProperty(variable);
-      root.removeAttribute(attribute);
-    } else {
-      root.style.setProperty(variable, stacks[choice]);
-      root.setAttribute(attribute, choice);
-    }
-    announce();
+    drawChoice(document.documentElement, setting, choice);
+    announce(win);
     return choice;
   }
 
-  function stored(setting: FontSetting): string | null {
-    try { return win.localStorage.getItem(storageKey(setting)); } catch { return null; }
-  }
-
-  function remember(setting: FontSetting, choice: string): void {
-    try {
-      if (choice === DEFAULT) win.localStorage.removeItem(storageKey(setting));
-      else win.localStorage.setItem(storageKey(setting), choice);
-    } catch { /* as before */ }
-  }
-
-  for (const setting of SETTINGS) paint(setting, stored(setting));
+  for (const setting of SETTINGS) paint(setting, stored(win, setting));
   win.addEventListener('storage', (e) => {
     for (const setting of SETTINGS) if (e.key === storageKey(setting)) paint(setting, e.newValue);
   });
   // A font file arrives after the text that asks for it: its widths are new then.
-  document.fonts?.addEventListener?.('loadingdone', announce);
+  document.fonts?.addEventListener?.('loadingdone', () => announce(win));
 
   const api: AppFontApi = {
     DEFAULT,
@@ -102,12 +106,12 @@ export function installFont(win: ThemeWindow): AppFontApi {
     /** The choice this window shows. */
     current: setting => shown[setting],
     /** Show a font here and in every other window (the caller saves the setting). */
-    apply(setting, id) { const choice = paint(setting, id); remember(setting, choice); return choice; },
+    apply(setting, id) { const choice = paint(setting, id); remember(win, setting, choice); return choice; },
     /** At start and when the settings change elsewhere: the saved ones win over the copies. */
     sync(globalSettings) {
       for (const setting of SETTINGS) {
         const choice = normalize(setting, globalSettings && globalSettings[setting]);
-        if (choice !== normalize(setting, stored(setting))) this.apply(setting, choice);
+        if (choice !== normalize(setting, stored(win, setting))) this.apply(setting, choice);
       }
     },
   };

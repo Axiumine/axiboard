@@ -17,782 +17,43 @@
 //
 // Like projects.js this is a singleton initialised with init(ctx) so tests can
 // hand it a fake db.
+//
+// Here are the settings and what is done to a worktree that exists. Its parts:
+// worktree-repos.ts finds and describes them, worktree-create.ts makes one,
+// worktree-command.ts runs the user's commands, worktree-state.ts holds what
+// init() is handed.
 
-import cp from 'child_process';
-import type { ChildProcessByStdio } from 'child_process';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
-import type { Readable } from 'stream';
-import { buildPtyEnv } from './pty-env';
-import { withEnvFiles, type EnvFilesDb } from './command-env-files';
-import { findNestedRepos, hasGitEntry } from './repo-nested';
-import { codeOf, fieldsOf, isList } from '../common/unknown-values';
-import { normalizeSettings, postCreateOf } from './worktree-options';
-import type { WorktreeSettings } from './worktree-options';
+import { findNestedRepos } from './repo-nested';
+import { fieldsOf, isList } from '../common/unknown-values';
+import { normalizeSettings } from './worktree-options';
 import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
 import type { MergedClaim } from './worktree-merged';
-import { leaveEveryProject, moveInEveryProject, worktreeUses, type FolderDb } from './worktree-folders';
+import { leaveEveryProject, moveInEveryProject, worktreeUses } from './worktree-folders';
+import { hookEnv, hookFailure, runUserCommand } from './worktree-command';
+import { isProjectFolder, repositoryName, requireProjectRepository, requireProjectWorktree } from './worktree-repos';
+import {
+  git, given, isDirectory, messageOf, requireProject, resolveUserPath, samePath, SETTINGS_PREFIX, settingsFor,
+} from './worktree-state';
+import type { RepositoryContext } from './worktree-types';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
 
-// --- Shapes of what this module is handed or reads ---
-
-/** What the project tables hold for a project (db.getProject). */
-interface ProjectRow {
-  root: string;
-}
-
-/** An attached folder of a project (db.listProjectFolders). */
-interface ProjectFolder {
-  path: string;
-  mode?: string | null;
-  sourcePath?: string | null;
-  branch?: string | null;
-}
-
-interface WorktreeDb extends EnvFilesDb, FolderDb {
-  listProjects(): { id: string; root: string; defaultCwd?: string | null }[];
-  getProject(projectId: string): ProjectRow | null | undefined;
-  listProjectFolders(projectId: string): ProjectFolder[];
-  getSetting(key: string): unknown;
-  setSetting(key: string, value: unknown): unknown;
-}
-
-/** The answer of a projects.js action: an error, or what the action returns. */
-interface ActionResult { error?: string; [key: string]: unknown }
-
-interface WorktreeProjects {
-  realOrResolved(p: string): string;
-  isInside(child: string, parent: string): boolean;
-  copyEnvFiles(source: string, target: string, names: string[]): { copied: string[]; skipped: string[] };
-  registerWorktreeFolder(projectId: string, spec: { path: string; sourcePath: string; branch?: string }): Promise<ActionResult>;
-  detachFolder(projectId: string, folderPath: string): Promise<ActionResult>;
-  moveFolderPath(projectId: string, fromPath: string, toPath: string): Promise<unknown>;
-  attachFolder(projectId: string, spec: { path: string; mode: string }): Promise<ActionResult>;
-}
-
-interface WorktreeLog {
-  info?(...args: unknown[]): void;
-  error?(...args: unknown[]): void;
-}
-
-export interface WorktreeInitContext {
-  db: WorktreeDb;
-  log?: WorktreeLog;
-  projects: WorktreeProjects;
-  commandEnv?: () => NodeJS.ProcessEnv;
-  codexHome?: () => string;
-}
-
-/** One entry of `git worktree list` (git.worktreeList). */
-export interface GitWorktree {
-  path: string;
-  head: string;
-  branch: string;
-  detached: boolean;
-  bare: boolean;
-  locked: boolean;
-  lockReason: string;
-  prunable: boolean;
-  prunableReason: string;
-  isMain?: boolean;
-}
-
-interface GitCommit {
-  hash: string;
-  time: number;
-  subject: string;
-}
-
-interface GitStatus {
-  dirty: boolean;
-  ahead: number | null;
-  behind: number | null;
-  changed?: string[];
-}
-
-type GitSnapshot = { git: false } | {
-  git: true;
-  changes: unknown[];
-  branch: string;
-  detached: boolean;
-  head: string;
-  operation: unknown;
-  ahead: number | null;
-  behind: number | null;
-  stats: unknown;
-  commits: unknown[];
-};
-
-interface GitBranches {
-  local: Array<{ name: string; head: string; upstream: string }>;
-  remote: Array<{ name: string; remote: string; head: string }>;
-}
-
-interface WorktreeAddOptions {
-  createBranch?: boolean;
-  startPoint?: string;
-  track?: boolean;
-  detach?: boolean;
-}
-
-// git.js is still CommonJS and may be replaced by its typed version at any time:
-// a typed require reads only the functions this module calls, at call time.
-interface GitApi {
-  run(args: string[], cwd: string): Promise<string>;
-  isGitRepo(dir: string): Promise<boolean>;
-  gitCommonDir(dir: string): Promise<string>;
-  status(dir: string, opts?: { withPaths?: boolean }): Promise<GitStatus>;
-  lastCommit(dir: string): Promise<GitCommit | null>;
-  worktreeList(dir: string): Promise<GitWorktree[]>;
-  listBranches(repo: string): Promise<GitBranches>;
-  defaultBranch(repo: string): Promise<string>;
-  isValidBranchName(repo: string, name: string): Promise<boolean>;
-  branchExists(repo: string, name: string): Promise<boolean>;
-  worktreeAdd(repo: string, targetPath: string, branch: string, options?: WorktreeAddOptions): Promise<void>;
-  worktreeRemove(repo: string, targetPath: string, opts?: { force?: boolean; prune?: boolean }): Promise<void>;
-  worktreeLock(repo: string, targetPath: string, reason?: string): Promise<void>;
-  worktreeUnlock(repo: string, targetPath: string): Promise<void>;
-  worktreeMove(repo: string, fromPath: string, toPath: string): Promise<void>;
-  worktreePrune(repo: string): Promise<unknown[]>;
-  worktreeRepair(repo: string, paths?: string[]): Promise<string>;
-  deleteBranch(repo: string, name: string, opts?: { force?: boolean }): Promise<void>;
-  isDirtyWorktreeError(err: unknown): boolean;
-  isUnmergedBranchError(err: unknown): boolean;
-  snapshot(dir: string, opts?: { commitLimit?: number }): Promise<GitSnapshot>;
-  unpushedCommits(dir: string, opts?: { fallbackBase?: string }): Promise<unknown>;
-  fileDiff(dir: string, filePath: string): Promise<Record<string, unknown>>;
-}
-const git = require('./git') as GitApi;
-
-const SETTINGS_PREFIX = 'worktrees:';
-// Changed files looked at for a worktree's last modification; past these, the rest are left out.
-const MODIFIED_STAT_LIMIT = 500;
-const CREATE_MODES = new Set(['new', 'existing', 'remote', 'detached']);
 const LOCK_REASON_MAX = 200;
-
-/** What the project folder's own repository is called, as in the other Git views. */
-const PROJECT_REPO_NAME = 'project';
-
-// Copying files a fresh checkout lacks (.env, local config).
-const COPY_SKIP_DIRS = new Set(['.git', 'node_modules', '.venv', 'venv', 'vendor', 'dist', 'build']);
-const COPY_MAX_ENTRIES = 50000;
-
-const HOOK_TIMEOUT_MS = 15 * 60 * 1000;
-const HOOK_OUTPUT_MAX = 4000;
-const HOOK_KILL_GRACE_MS = 3000;
-const HOOK_PIPE_WAIT_MS = 500;
-const STATUS_CONCURRENCY = 6;
-
-let db: WorktreeDb;
-let log: WorktreeLog;
-let projects: WorktreeProjects;
-let commandEnv: () => NodeJS.ProcessEnv;
-let codexHome: () => string;
-
-function messageOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
-export function init(ctx: WorktreeInitContext): void {
-  db = ctx.db;
-  log = ctx.log || console;
-  projects = ctx.projects;
-  // The environment user commands run in; main strips Electron's own variables.
-  commandEnv = ctx.commandEnv || (() => buildPtyEnv(process.env));
-  codexHome = ctx.codexHome || (() => process.env.CODEX_HOME || path.join(os.homedir(), '.codex'));
-}
-
-// --- Paths ---
-
-function isDirectory(p: string): boolean {
-  try { return fs.statSync(p).isDirectory(); } catch { return false; }
-}
-
-function samePath(a: string, b: string): boolean {
-  return projects.realOrResolved(a) === projects.realOrResolved(b);
-}
-
-function expandHome(p: string): string {
-  if (p === '~') return os.homedir();
-  if (p.startsWith('~/') || p.startsWith('~' + path.sep)) return path.join(os.homedir(), p.slice(2));
-  return p;
-}
-
-/** A path the user typed: ~ expanded, relative to base, and absolute. */
-export function resolveUserPath(value: unknown, base: string): string {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (!text) return '';
-  return path.resolve(base, expandHome(text));
-}
-
-// --- Settings ---
-
-function requireProject(projectId: string): ProjectRow {
-  const project = db.getProject(projectId);
-  if (!project) throw new Error('Project not found');
-  return project;
-}
 
 export function getSettings(projectId: string) {
   requireProject(projectId);
-  return { ok: true, settings: normalizeSettings(db.getSetting(SETTINGS_PREFIX + projectId)), defaults: normalizeSettings({}) };
+  return { ok: true, settings: normalizeSettings(given.db.getSetting(SETTINGS_PREFIX + projectId)), defaults: normalizeSettings({}) };
 }
 
 export function setSettings(projectId: string, patch?: unknown) {
   requireProject(projectId);
-  const current = normalizeSettings(db.getSetting(SETTINGS_PREFIX + projectId));
+  const current = normalizeSettings(given.db.getSetting(SETTINGS_PREFIX + projectId));
   const next = normalizeSettings({ ...current, ...fieldsOf(patch) });
-  db.setSetting(SETTINGS_PREFIX + projectId, next);
+  given.db.setSetting(SETTINGS_PREFIX + projectId, next);
   return { ok: true, settings: next };
-}
-
-function settingsFor(projectId: string): WorktreeSettings {
-  return normalizeSettings(db.getSetting(SETTINGS_PREFIX + projectId));
-}
-
-// --- Finding the project's repositories ---
-
-/** Whether the project folder is a Git repository of its own (a .git entry there, as projects.js reads it). */
-function projectRootIsRepo(project: ProjectRow): boolean {
-  return typeof project.root === 'string' && path.isAbsolute(project.root) && hasGitEntry(project.root);
-}
-
-/** Whether a worktree is the project folder, while that is a repository of its own. */
-function isProjectFolder(project: ProjectRow, worktreePath: string): boolean {
-  return projectRootIsRepo(project) && samePath(worktreePath, project.root);
-}
-
-/**
- * The folders the project's repositories are looked for in: the attached
- * ones, and the project folder first when it is a repository of its own (and
- * not attached as well). The project folder is not searched for repositories
- * inside it: those are the attached folders under repos/.
- */
-function discoveryFolders(project: ProjectRow, folders: ProjectFolder[]): ProjectFolder[] {
-  if (!projectRootIsRepo(project) || folders.some(f => samePath(f.path, project.root))) return folders;
-  return [{ path: project.root, mode: 'in-place' }, ...folders];
-}
-
-/**
- * The project's repositories, one per shared .git directory: an attached
- * worktree and the clone it came from are the same repository.
- * [{ commonDir, dirs, attachedFolders, nested }]
- */
-interface RepoGroup {
-  commonDir: string;
-  dirs: string[];
-  attachedFolders: string[];
-  nested: boolean;
-}
-
-interface RepoCandidate {
-  dir: string;
-  folder: string;
-  nested: boolean;
-  commonDir?: string | null;
-}
-
-async function discoverRepos(folders: ProjectFolder[]): Promise<RepoGroup[]> {
-  const candidates: RepoCandidate[] = [];
-  for (const folder of folders) {
-    if (!isDirectory(folder.path)) continue;
-    if (await git.isGitRepo(folder.path)) candidates.push({ dir: folder.path, folder: folder.path, nested: false });
-    else for (const dir of findNestedRepos(folder.path)) candidates.push({ dir, folder: folder.path, nested: true });
-  }
-  await Promise.all(candidates.map(async (candidate) => {
-    try { candidate.commonDir = projects.realOrResolved(await git.gitCommonDir(candidate.dir)); } catch { candidate.commonDir = null; }
-  }));
-  const groups = new Map<string, RepoGroup>();
-  for (const candidate of candidates) {
-    if (!candidate.commonDir) continue;
-    let group = groups.get(candidate.commonDir);
-    if (!group) {
-      group = { commonDir: candidate.commonDir, dirs: [], attachedFolders: [], nested: true };
-      groups.set(candidate.commonDir, group);
-    }
-    group.dirs.push(candidate.dir);
-    if (!group.attachedFolders.includes(candidate.folder)) group.attachedFolders.push(candidate.folder);
-    if (!candidate.nested) group.nested = false;
-  }
-  return [...groups.values()];
-}
-
-/** What made a worktree, from where it sits. */
-export function worktreeKind(worktree: GitWorktree, mainPath: string, project: ProjectRow, folder?: ProjectFolder | null): string {
-  if (worktree.isMain) return 'main';
-  const real = projects.realOrResolved(worktree.path);
-  const inside = (dir: string) => projects.isInside(real, projects.realOrResolved(dir));
-  if (folder?.mode === 'worktree' || inside(path.join(project.root, 'repos'))) return 'axiboard';
-  if (/[\\/]\.claude[\\/]worktrees[\\/]/.test(real)) return 'claude';
-  if (inside(path.join(codexHome(), 'worktrees'))) return 'codex';
-  if (inside(mainPath.replace(/\.git$/i, '') + '.worktrees') || /[\\/]\.(worktrees|repos)[\\/]/.test(real)) return 'classic';
-  return 'other';
-}
-
-export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index], index);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
-/** The folder created first in a worktree: its .git entry (a Mercurial share's .hg). */
-export function createdAt(worktreePath: string, meta = '.git'): number | null {
-  try {
-    const stat = fs.lstatSync(path.join(worktreePath, meta));
-    return stat.birthtimeMs || stat.ctimeMs || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * When a worktree was last worked on: the latest of its last commit, a file
- * changed since (from git status), and its creation. A deleted file leaves no
- * time to read and is not counted.
- */
-export function lastModifiedAt(worktreePath: string, changed: string[] | undefined, last: { time: number } | null, created: number | null): number | null {
-  let latest = Math.max(last?.time || 0, created || 0);
-  for (const relative of (changed || []).slice(0, MODIFIED_STAT_LIMIT)) {
-    try {
-      latest = Math.max(latest, fs.lstatSync(path.join(worktreePath, relative)).mtimeMs);
-    } catch {}
-  }
-  return latest || null;
-}
-
-async function describeWorktree(project: ProjectRow, folders: ProjectFolder[], mainPath: string, worktree: GitWorktree) {
-  const exists = isDirectory(worktree.path);
-  const folder = folders.find(f => samePath(f.path, worktree.path)) || null;
-  const info = {
-    ...worktree,
-    exists,
-    kind: worktreeKind(worktree, mainPath, project, folder),
-    attached: !!folder,
-    // The project folder itself (a repository of its own): never attached,
-    // detached, moved or removed from here.
-    projectFolder: isProjectFolder(project, worktree.path),
-    attachedMode: folder?.mode || null,
-    // The path as the project stored it, which can differ from git's real path
-    // (a symlink, /var vs /private/var); the renderer matches folders and
-    // session cwds against both.
-    attachedPath: folder && folder.path !== worktree.path ? folder.path : null,
-    dirty: null as boolean | null,
-    ahead: null as number | null,
-    behind: null as number | null,
-    lastCommit: null as GitCommit | null,
-    created: null as number | null,
-    modified: null as number | null,
-  };
-  if (!exists || worktree.bare) return info;
-  const [status, last] = await Promise.all([git.status(worktree.path, { withPaths: true }).catch(() => null), git.lastCommit(worktree.path)]);
-  if (status) {
-    info.dirty = status.dirty;
-    info.ahead = status.ahead;
-    info.behind = status.behind;
-  }
-  info.lastCommit = last;
-  info.created = createdAt(worktree.path);
-  info.modified = lastModifiedAt(worktree.path, status?.changed, last, info.created);
-  return info;
-}
-
-/** The name a repository goes by: its main checkout's folder, without .git for a bare one. */
-function repositoryName(mainPath: string): string {
-  return path.basename(mainPath).replace(/\.git$/i, '') || mainPath;
-}
-
-async function describeRepository(project: ProjectRow, folders: ProjectFolder[], group: RepoGroup) {
-  let list: GitWorktree[];
-  try {
-    list = await git.worktreeList(group.dirs[0]);
-  } catch (err) {
-    return {
-      id: group.commonDir, commonDir: group.commonDir, name: repositoryName(path.dirname(group.commonDir)),
-      mainPath: group.dirs[0], bare: false, nested: group.nested, attachedFolders: group.attachedFolders,
-      error: messageOf(err), worktrees: [] as Awaited<ReturnType<typeof describeWorktree>>[],
-    };
-  }
-  const mainPath = list[0].path;
-  const worktrees = await mapLimit(list, STATUS_CONCURRENCY, item => describeWorktree(project, folders, mainPath, item));
-  // The project folder's own repository goes by "project", as in the other Git views.
-  const isProject = isProjectFolder(project, mainPath);
-  return {
-    id: group.commonDir,
-    commonDir: group.commonDir,
-    name: isProject ? PROJECT_REPO_NAME : repositoryName(mainPath),
-    ...(isProject ? { project: true } : {}),
-    mainPath,
-    bare: list[0].bare,
-    nested: group.nested,
-    attachedFolders: group.attachedFolders,
-    worktrees,
-  };
-}
-
-/** Every repository of the project with its worktrees and their state. */
-export async function listProjectWorktrees(projectId: string) {
-  const project = requireProject(projectId);
-  const folders = db.listProjectFolders(projectId);
-  const groups = await discoverRepos(discoveryFolders(project, folders));
-  const repositories = await Promise.all(groups.map(group => describeRepository(project, folders, group)));
-  // The project folder's repository first, the others by name.
-  const rank = (repo: object) => ('project' in repo && repo.project ? 0 : 1);
-  repositories.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.mainPath.localeCompare(b.mainPath));
-  return { ok: true, repositories, settings: settingsFor(projectId), homeDir: os.homedir() };
-}
-
-// --- The boundary every action goes through ---
-
-/**
- * The project's repository that path is a worktree of (any of its worktrees
- * names it). Throws when the path belongs to no repository of the project.
- */
-export interface RepositoryContext {
-  project: ProjectRow;
-  folders: ProjectFolder[];
-  group: RepoGroup;
-  list: GitWorktree[];
-  mainPath: string;
-  worktree: GitWorktree;
-}
-
-export async function requireProjectRepository(projectId: string, somePath: unknown): Promise<RepositoryContext> {
-  const project = requireProject(projectId);
-  const target = typeof somePath === 'string' && somePath ? path.resolve(somePath) : '';
-  if (!target) throw new Error('A worktree path is required');
-  const folders = db.listProjectFolders(projectId);
-  for (const group of await discoverRepos(discoveryFolders(project, folders))) {
-    let list: GitWorktree[];
-    try { list = await git.worktreeList(group.dirs[0]); } catch { continue; }
-    const worktree = list.find(item => samePath(item.path, target));
-    if (worktree) return { project, folders, group, list, mainPath: list[0].path, worktree };
-  }
-  throw new Error('That folder is not a worktree of this project\'s repositories');
-}
-
-/** Like requireProjectRepository, also refusing the main worktree unless allowMain. */
-export async function requireProjectWorktree(projectId: string, worktreePath: unknown, { allowMain = false }: { allowMain?: boolean } = {}): Promise<RepositoryContext & { folder: ProjectFolder | null }> {
-  const context = await requireProjectRepository(projectId, worktreePath);
-  if (context.worktree.isMain && !allowMain) throw new Error('The main worktree cannot be changed here');
-  if (!allowMain && isProjectFolder(context.project, context.worktree.path)) throw new Error('The project folder cannot be changed here');
-  const folder = context.folders.find(f => samePath(f.path, context.worktree.path)) || null;
-  return { ...context, folder };
-}
-
-// --- Create ---
-
-/** A branch name as a folder name: slashes and odd characters become "-". */
-export function refFolderName(ref: unknown): string {
-  return String(ref || '')
-    .replace(/[\\/]+/g, '-')
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^[-.]+|-+$/g, '')
-    .slice(0, 80);
-}
-
-export function renderPathTemplate(template: string, vars: Record<string, string | undefined>): string {
-  return template.replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m: string, name: string) => vars[name] ?? '');
-}
-
-/**
- * Where a new worktree goes by default: the template filled in, with a
- * number added (or $INDEX counted up) until the folder is free.
- */
-export function suggestPathFor(template: string, { mainPath, ref, projectRoot }: { mainPath: string; ref: unknown; projectRoot: string }): string {
-  const base = mainPath.replace(/\.git$/i, '') || mainPath;
-  const vars: Record<string, string> = {
-    BASE_PATH: base,
-    BASE_ROOT: path.dirname(base),
-    BASE_NAME: path.basename(base),
-    REF_NAME: refFolderName(ref) || 'worktree',
-    PROJECT_ROOT: projectRoot,
-  };
-  const counted = template.includes('$INDEX');
-  for (let index = 1; index < 1000; index += 1) {
-    let candidate = renderPathTemplate(template, { ...vars, INDEX: String(index) });
-    if (!counted && index > 1) candidate = `${candidate.replace(/[\\/]+$/, '')}-${index}`;
-    candidate = resolveUserPath(candidate, vars.BASE_ROOT);
-    if (!fs.existsSync(candidate)) return candidate;
-  }
-  throw new Error('Could not find a free folder for the worktree');
-}
-
-export async function suggestWorktreePath(projectId: string, repoPath: unknown, ref: unknown) {
-  const context = await requireProjectRepository(projectId, repoPath);
-  const settings = settingsFor(projectId);
-  return { ok: true, path: suggestPathFor(settings.pathTemplate, { mainPath: context.mainPath, ref, projectRoot: context.project.root }) };
-}
-
-/** Branches to pick from in the create dialog, and which worktree holds each. */
-export async function listRepoBranches(projectId: string, repoPath: unknown) {
-  const context = await requireProjectRepository(projectId, repoPath);
-  const branches = await git.listBranches(context.mainPath);
-  const checkedOut: Record<string, string> = {};
-  for (const item of context.list) if (item.branch) checkedOut[item.branch] = item.path;
-  return {
-    ok: true,
-    local: branches.local,
-    remote: branches.remote,
-    checkedOut,
-    defaultBranch: await git.defaultBranch(context.mainPath),
-    mainBranch: context.list[0].branch || '',
-  };
-}
-
-function ensureParentDirs(target: string, name: string): void {
-  let parent = target;
-  for (const part of name.split('/').slice(0, -1)) {
-    parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
-    const stat = fs.lstatSync(parent);
-    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe destination directory');
-  }
-}
-
-function isSymlink(p: string): boolean {
-  try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; }
-}
-
-function matchesAny(relative: string, patterns: string[]): boolean {
-  return patterns.some(pattern => path.posix.matchesGlob(relative, pattern.replace(/\/+$/, '')));
-}
-
-/**
- * Copy what the patterns match from the main worktree into a new one: files
- * git does not check out (.env, local config). A matching directory is copied
- * whole, minus what the ignores match. Nothing that already exists in the new
- * worktree is overwritten, and links are copied as links, never followed.
- */
-export function copyMatchingFiles(source: string, target: string, patterns: string[], ignores: string[] = []): { copied: string[]; skipped: string[] } {
-  const copied: string[] = [];
-  const skipped: string[] = [];
-  if (!patterns.length || !isDirectory(source)) return { copied, skipped };
-  const pending: string[] = [''];
-  let seen = 0;
-  while (pending.length && seen < COPY_MAX_ENTRIES) {
-    const relativeDir = String(pending.pop());
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(source, relativeDir), { withFileTypes: true }); } catch { continue; }
-    for (const entry of entries) {
-      seen += 1;
-      if (entry.name === '.git') continue;
-      const relative = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
-      if (matchesAny(relative, ignores)) continue;
-      const isDir = entry.isDirectory();
-      const isLink = entry.isSymbolicLink();
-      if (matchesAny(relative, patterns) && (isDir || isLink || entry.isFile())) {
-        const from = path.join(source, ...relative.split('/'));
-        const to = path.join(target, ...relative.split('/'));
-        if (fs.existsSync(to) || isSymlink(to)) { skipped.push(relative); continue; }
-        try {
-          ensureParentDirs(target, relative);
-          if (isLink) fs.symlinkSync(fs.readlinkSync(from), to);
-          else if (isDir) {
-            // The ignores apply inside a folder copied whole too.
-            const filter = (src: string) => !matchesAny(path.relative(source, src).split(path.sep).join('/'), ignores);
-            fs.cpSync(from, to, { recursive: true, force: false, errorOnExist: false, verbatimSymlinks: true, filter });
-          } else {
-            fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
-            fs.chmodSync(to, fs.statSync(from).mode & 0o777);
-          }
-          copied.push(relative);
-        } catch (err) {
-          log.error?.(`[worktrees] could not copy ${relative} into ${target}`, err);
-          skipped.push(relative);
-        }
-        continue;
-      }
-      if (isDir && !COPY_SKIP_DIRS.has(entry.name)) pending.push(relative);
-    }
-  }
-  copied.sort();
-  return { copied, skipped };
-}
-
-/**
- * Create a worktree. spec: { repoPath, mode: new|existing|remote|detached,
- * branch, startPoint, remoteBranch, path, attach, copyEnv: [names] }.
- * The post-create command is not run here: the renderer runs it next with
- * runPostCreate, so it can show that step on its own.
- */
-export interface CreateWorktreeSpec {
-  repoPath?: string;
-  mode?: string;
-  branch?: string;
-  startPoint?: string;
-  remoteBranch?: string;
-  path?: string;
-  attach?: boolean;
-  copyEnv?: string[];
-}
-
-export async function createWorktree(projectId: string, spec: CreateWorktreeSpec = {}) {
-  const context = await requireProjectRepository(projectId, spec.repoPath);
-  const { mainPath, project } = context;
-  const mode = spec.mode;
-  if (typeof mode !== 'string' || !CREATE_MODES.has(mode)) return { error: 'Pick what the worktree checks out' };
-  let branch = typeof spec.branch === 'string' ? spec.branch.trim() : '';
-  const startPoint = typeof spec.startPoint === 'string' ? spec.startPoint.trim() : '';
-  let options: WorktreeAddOptions;
-  if (mode === 'new') {
-    if (!await git.isValidBranchName(mainPath, branch)) return { error: `Not a valid branch name: ${branch || '(empty)'}` };
-    if (await git.branchExists(mainPath, branch)) return { error: `A branch named ${branch} already exists: pick it under Existing branch` };
-    options = { createBranch: true, startPoint };
-  } else if (mode === 'existing') {
-    if (!branch || !await git.branchExists(mainPath, branch)) return { error: `No local branch named ${branch || '(empty)'}` };
-    const holder = context.list.find(item => item.branch === branch);
-    if (holder) return { error: `${branch} is already checked out in ${holder.path}` };
-    options = { createBranch: false };
-  } else if (mode === 'remote') {
-    const remoteBranch = typeof spec.remoteBranch === 'string' ? spec.remoteBranch.trim() : '';
-    const remote = (await git.listBranches(mainPath)).remote.find(item => item.name === remoteBranch);
-    if (!remote) return { error: `No remote branch named ${remoteBranch || '(empty)'}` };
-    if (!branch) branch = remoteBranch.slice(remote.remote.length + 1);
-    if (!await git.isValidBranchName(mainPath, branch)) return { error: `Not a valid branch name: ${branch || '(empty)'}` };
-    if (await git.branchExists(mainPath, branch)) return { error: `A local branch named ${branch} already exists: pick it under Existing branch` };
-    options = { createBranch: true, startPoint: remoteBranch, track: true };
-  } else {
-    branch = '';
-    options = { detach: true, startPoint: startPoint || 'HEAD' };
-  }
-
-  const settings = settingsFor(projectId);
-  const base = path.dirname(mainPath);
-  const target = spec.path
-    ? resolveUserPath(spec.path, base)
-    : suggestPathFor(settings.pathTemplate, { mainPath, ref: branch || startPoint || 'detached', projectRoot: project.root });
-  if (fs.existsSync(target) && !(isDirectory(target) && fs.readdirSync(target).length === 0)) {
-    return { error: `${target} already exists` };
-  }
-  try {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    await git.worktreeAdd(mainPath, target, branch, options);
-  } catch (err) {
-    return { error: messageOf(err) };
-  }
-  log.info?.(`[worktrees] created ${target} (${branch || 'detached'}) from ${mainPath}`);
-
-  // A checkout has tracked files only: bring across what the settings name
-  // and the .env files the user ticked.
-  const fromPatterns = copyMatchingFiles(mainPath, target, settings.copyPatterns, settings.copyIgnores);
-  const env = projects.copyEnvFiles(mainPath, target, Array.isArray(spec.copyEnv) ? spec.copyEnv : []);
-  const copied = [...new Set([...fromPatterns.copied, ...env.copied.map(name => name.split(path.sep).join('/'))])].sort();
-
-  const warnings: string[] = [];
-  let attached = false;
-  if (spec.attach) {
-    const result = await projects.registerWorktreeFolder(projectId, { path: target, sourcePath: mainPath, branch });
-    if (result.error) warnings.push(`Not attached to the project: ${result.error}`);
-    else attached = true;
-  }
-  return {
-    ok: true,
-    worktree: { path: target, branch, mainPath },
-    attached,
-    copied,
-    warnings,
-    ...postCreateOf(settings),
-  };
-}
-
-// --- User commands ---
-
-function hookEnv(context: RepositoryContext, worktree: GitWorktree): Record<string, string> {
-  return {
-    AXIBOARD_WORKTREE: worktree.path,
-    AXIBOARD_MAIN_WORKTREE: context.mainPath,
-    AXIBOARD_BRANCH: worktree.branch || '',
-  };
-}
-
-/**
- * Run a command the user set, in a login shell so their PATH (npm, pnpm…) is
- * there even when the app was opened from the Dock. Resolves with
- * { ok, code, timedOut, output } where output is the last few thousand
- * characters of stdout and stderr together.
- */
-export interface UserCommandResult {
-  ok: boolean;
-  code: number | null;
-  timedOut: boolean;
-  output: string;
-}
-
-export function runUserCommand(command: string, cwd: string, extraEnv: Record<string, string> = {}, { timeoutMs = HOOK_TIMEOUT_MS }: { timeoutMs?: number } = {}): Promise<UserCommandResult> {
-  return new Promise((resolve) => {
-    const isWindows = process.platform === 'win32';
-    const file = isWindows ? (process.env.ComSpec || 'cmd.exe') : (process.env.SHELL || '/bin/sh');
-    const args = isWindows ? ['/d', '/s', '/c', command] : ['-lc', withEnvFiles(db, file, command, { folder: cwd, mainPath: extraEnv.AXIBOARD_MAIN_WORKTREE })];
-    let output = '';
-    let timedOut = false;
-    let settled = false;
-    const timers: NodeJS.Timeout[] = [];
-    const finish = (result: { ok: boolean; code: number | null }) => {
-      if (settled) return;
-      settled = true;
-      timers.forEach(clearTimeout);
-      resolve({ ...result, timedOut, output: output.trim() });
-    };
-    let child: ChildProcessByStdio<null, Readable, Readable>;
-    try {
-      child = cp.spawn(file, args, {
-        cwd,
-        env: { ...commandEnv(), ...extraEnv },
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsVerbatimArguments: isWindows,
-        // Its own process group, so a timeout stops what the shell started too.
-        detached: !isWindows,
-      });
-    } catch (err) {
-      resolve({ ok: false, code: null, timedOut: false, output: messageOf(err) });
-      return;
-    }
-    const signal = (name: NodeJS.Signals) => {
-      try { if (isWindows) child.kill(); else process.kill(-Number(child.pid), name); } catch {}
-    };
-    const keep = (chunk: Buffer | string) => { output = (output + chunk.toString()).slice(-HOOK_OUTPUT_MAX); };
-    child.stdout.on('data', keep);
-    child.stderr.on('data', keep);
-    timers.push(setTimeout(() => {
-      timedOut = true;
-      signal('SIGTERM');
-      // A command that ignores SIGTERM is killed, and the caller is answered
-      // either way: a dialog must never wait on it forever.
-      timers.push(setTimeout(() => signal('SIGKILL'), HOOK_KILL_GRACE_MS));
-      timers.push(setTimeout(() => finish({ ok: false, code: null }), HOOK_KILL_GRACE_MS + HOOK_PIPE_WAIT_MS));
-    }, timeoutMs));
-    child.on('error', (err: Error) => { output += `\n${err.message}`; finish({ ok: false, code: null }); });
-    // Something left in the background may hold the pipes open: answer shortly after the exit, not when they close.
-    child.on('exit', (code: number | null) => {
-      timers.push(setTimeout(() => finish({ ok: code === 0 && !timedOut, code }), HOOK_PIPE_WAIT_MS));
-    });
-    child.on('close', (code: number | null) => finish({ ok: code === 0 && !timedOut, code }));
-  });
-}
-
-export function hookFailure(label: string, result: UserCommandResult): string {
-  const why = result.timedOut ? 'timed out' : (result.code === null ? 'could not start' : `exited with code ${result.code}`);
-  return `The ${label} command ${why}`;
-}
-
-/** Run the post-create command in a worktree the tab just made. */
-export async function runPostCreate(projectId: string, worktreePath: unknown) {
-  const context = await requireProjectWorktree(projectId, worktreePath);
-  const command = settingsFor(projectId).postCreateCmd;
-  if (!command) return { ok: true, skipped: true };
-  const result = await runUserCommand(command, context.worktree.path, hookEnv(context, context.worktree));
-  if (!result.ok) return { error: hookFailure('post-create', result), output: result.output };
-  return { ok: true, output: result.output };
 }
 
 // --- Remove ---
@@ -834,7 +95,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     }
   }
   if (worktree.locked) await git.worktreeUnlock(mainPath, worktree.path);
-  const uses = worktreeUses(db, worktree.path);
+  const uses = worktreeUses(given.db, worktree.path);
   try {
     // Only this worktree: a prune would also drop the records of others whose
     // folder is missing for now (moved by hand, on a drive not mounted).
@@ -844,8 +105,8 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     if (worktree.locked) await git.worktreeLock(mainPath, worktree.path, worktree.lockReason).catch(() => {});
     return { error: messageOf(err), dirty: git.isDirtyWorktreeError(err) };
   }
-  log.info?.(`[worktrees] removed ${worktree.path}`);
-  await leaveEveryProject(projects, uses);
+  given.log.info?.(`[worktrees] removed ${worktree.path}`);
+  await leaveEveryProject(given.projects, uses);
 
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
   if (opts.deleteBranch && worktree.branch) {
@@ -930,15 +191,15 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
   if (!target) return { error: 'Choose where to move the worktree' };
   if (samePath(target, worktree.path)) return { ok: true, path: worktree.path };
   if (fs.existsSync(target)) return { error: `${target} already exists` };
-  const uses = worktreeUses(db, worktree.path);
+  const uses = worktreeUses(given.db, worktree.path);
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     await git.worktreeMove(mainPath, worktree.path, target);
   } catch (err) {
     return { error: messageOf(err) };
   }
-  log.info?.(`[worktrees] moved ${worktree.path} to ${target}`);
-  await moveInEveryProject(projects, uses, target);
+  given.log.info?.(`[worktrees] moved ${worktree.path} to ${target}`);
+  await moveInEveryProject(given.projects, uses, target);
   return { ok: true, path: target };
 }
 
@@ -995,7 +256,7 @@ export async function pruneWorktrees(projectId: string, repoPath: unknown, { det
   let detached = 0;
   if (detachStale) {
     for (const folder of preview.staleFolders) {
-      const result = await projects.detachFolder(projectId, folder.path);
+      const result = await given.projects.detachFolder(projectId, folder.path);
       if (!result.error) detached += 1;
     }
   }
@@ -1009,8 +270,8 @@ export async function attachToProject(projectId: string, worktreePath: unknown) 
   const context = await requireProjectWorktree(projectId, worktreePath, { allowMain: true });
   if (context.folder) return { ok: true, alreadyAttached: true };
   if (isProjectFolder(context.project, context.worktree.path)) return { error: 'The project folder is part of the project already' };
-  if (context.worktree.isMain) return projects.attachFolder(projectId, { path: context.worktree.path, mode: 'in-place' });
-  return projects.registerWorktreeFolder(projectId, {
+  if (context.worktree.isMain) return given.projects.attachFolder(projectId, { path: context.worktree.path, mode: 'in-place' });
+  return given.projects.registerWorktreeFolder(projectId, {
     path: context.worktree.path, sourcePath: context.mainPath, branch: context.worktree.branch,
   });
 }
@@ -1019,7 +280,7 @@ export async function attachToProject(projectId: string, worktreePath: unknown) 
 export async function detachFromProject(projectId: string, worktreePath: unknown) {
   const context = await requireProjectWorktree(projectId, worktreePath, { allowMain: true });
   if (!context.folder) return { ok: true };
-  return projects.detachFolder(projectId, context.folder.path);
+  return given.projects.detachFolder(projectId, context.folder.path);
 }
 
 // --- What a worktree holds that is nowhere else (read-only) ---
@@ -1071,4 +332,19 @@ export async function worktreeFileDiff(projectId: string, worktreePath: unknown,
   return { ok: true, ...(await git.fileDiff(worktree.path, String(filePath || ''))) };
 }
 
+export { runPostCreate, hookFailure, runUserCommand } from './worktree-command';
+export { copyMatchingFiles } from './worktree-copy';
+export { createWorktree, listRepoBranches, suggestPathFor, suggestWorktreePath } from './worktree-create';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { refFolderName, renderPathTemplate } from './worktree-create';
+export {
+  createdAt, lastModifiedAt, listProjectWorktrees, mapLimit, requireProjectRepository, worktreeKind
+} from './worktree-repos';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { requireProjectWorktree } from './worktree-repos';
+export { init, resolveUserPath } from './worktree-state';
+export type {
+  CreateWorktreeSpec, GitWorktree, WorktreeInitContext
+} from './worktree-types';
+/** @public The tests read these from here, by a path knip does not follow. */
 export { findNestedRepos };

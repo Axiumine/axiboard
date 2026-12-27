@@ -120,18 +120,47 @@ function Option({ value, label, selected }: { value: string; label: string; sele
   return <option value={value} ref={selected ? (el) => { if (el) el.setAttribute('selected', ''); } : undefined}>{label}</option>;
 }
 
-function WorktreesTab({ project, state, body, start }: TabProps) {
-  wtSyncSelection(state);
-  // The tabs, as wtPaintTabs keeps them; the rows, as wtListHtml keeps them.
-  state.tabsHtml = wtTabsHtml(project, state);
-  const env: WtEnv = { homeDir: wtHomeDir() };
-  state.rows = wtListRows(wtListModel(project, state, env));
-  const shown = wtShownGroups(state);
-  // New, Remove merged and Prune work on the repositories shown.
-  const hasRepos = shown.some(repo => !repo.error);
-  const repos = wtTabRepos(state.repositories);
+/** What the parts of the tab work on. */
+interface Tab {
+  project: WtProject;
+  state: WtTabState;
+  body: HTMLElement;
+  /** The repository tabs and the list again. */
+  repaint: () => void;
+}
 
-  const repaint = () => paintWorktreeList(project, state, body);
+/** A click of the list: the tab, what it was on, and where a menu opens from. */
+interface TabClick extends Tab {
+  repo: WtTarget['repo'];
+  wt: WtTarget['wt'];
+  live: NonNullable<WtTarget['live']>;
+  anchor: HTMLElement;
+}
+
+/** "Show all worktrees": the filter back to all, the combo with it. */
+function showAll({ state, body, repaint }: TabClick): void {
+  state.filter = 'all';
+  const select = body.querySelector<HTMLSelectElement>('#wt-filter');
+  if (select) { select.value = 'all'; select.classList.remove('is-on'); }
+  repaint();
+}
+
+/** What each button of the list does; a button with no entry does nothing here. */
+const CLICKS: Partial<Record<WtAction, (click: TabClick) => void>> = {
+  'attach-folder': ({ project }) => { void pageDeps.attachFolderAsk(project); },
+  'show-all': showAll,
+  toggle: ({ project, repo }) => { if (repo) wtActions().toggleGroup(project, repo); },
+  'repo-new': ({ project, repo }) => { if (repo) void wtCreateDialog(project, repo, defaultCreateHost, wtHomeDir()); },
+  'repo-more': ({ project, repo, anchor }) => { if (repo) showMenu(wtRepoMenuItems(project, repo), { anchor }); },
+  running: ({ wt, live, anchor }) => { if (wt) showMenu(wtRunningMenuItems(wt, live), { anchor }); },
+  session: ({ project, wt, anchor }) => { if (wt) showMenu(wtSessionMenuItems(project, wt), { anchor }); },
+  changes: ({ project, repo, wt }) => { if (repo && wt) void wtChangesDialog(project, repo, wt); },
+  open: ({ project, wt }) => { if (wt) void wtActions().openFolder(project, wt.path); },
+  more: ({ project, repo, wt, live, anchor }) => { if (repo && wt) showMenu(wtRowMenuItems(project, repo, wt, live), { anchor }); },
+};
+
+/** A click on a repository's name, and on its checkbox. */
+function repoHandlers({ state, repaint }: Tab, repos: RepoTabRepo[]) {
   const onOnly = (repo: RepoTabRepo) => {
     wtSyncSelection(state);
     if (gitRepoSelectOnly(state, repos, repo)) repaint();
@@ -142,92 +171,111 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
     repaint();
     return true;
   };
+  return { onOnly, onToggle };
+}
 
+/** The title with what is shown, and the buttons beside it. */
+function TabHead({ tab: { project, state, repaint }, shown }: Readonly<{ tab: Tab; shown: WorktreeRepo[] }>) {
+  // New, Remove merged and Prune work on the repositories shown.
+  const hasRepos = shown.some(repo => !repo.error);
+  const pick = (dialog: (repo: WorktreeRepo) => unknown) => (event: MouseEvent<HTMLButtonElement>) => {
+    wtPickRepository(wtTabState(project.id), event.currentTarget, dialog, wtHomeDir());
+  };
+  return (
+    <div className="git-tab-top">
+      <div><div className="git-tab-title">Worktrees</div><div className="git-tab-path" id="wt-summary">{wtSummaryText(shown)}</div></div>
+      <WtTopActions
+        projectId={project.id} hasRepos={hasRepos} picking={!!state.picked}
+        onNew={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}
+        onMerged={pick(repo => wtActionDialogs().merged(project, repo))} onPrune={pick(repo => wtActionDialogs().prune(project, repo))}
+        onSelect={() => { state.picked = state.picked ? null : new Set(); repaint(); }}
+        onRefresh={() => { void wtActions().reload(project, { notice: true, passive: true }); }}
+        onSettings={() => { void wtActionDialogs().settings(project); }}
+      />
+    </div>
+  );
+}
+
+/** The search, the sort order and the filter. */
+function TabToolbar({ tab: { project, state, repaint }, start }: Readonly<{ tab: Tab; start: PaintStart }>) {
+  return (
+    <div className="wt-toolbar">
+      <label className="wt-search">
+        <SvgIcon html={SEARCH_ICON} />
+        <input
+          type="search" id="wt-search" placeholder={`Filter by ${wtBranchWord(project.id)}, folder or kind`} autoComplete="off" spellCheck="false"
+          defaultValue={start.query}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => { state.query = event.currentTarget.value; repaint(); }}
+        />
+      </label>
+      <select
+        className="ws-select wt-sort" id="wt-sort" title="Sort worktrees" aria-label="Sort worktrees" defaultValue={start.sortOrder}
+        onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+          const sortOrder = event.currentTarget.value;
+          state.settings = { ...(state.settings || {}), sortOrder };
+          repaint();
+          void wtApi('setWorktreeSettings', project.id, { sortOrder });
+        }}
+      >
+        {wtSortsFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.sortOrder} />)}
+      </select>
+      <select
+        className={`ws-select wt-filter${(state.filter || 'all') !== 'all' ? ' is-on' : ''}`} id="wt-filter" title="Show worktrees" aria-label="Show worktrees"
+        defaultValue={start.filter}
+        onChange={(event: ChangeEvent<HTMLSelectElement>) => { state.filter = event.currentTarget.value; repaint(); }}
+      >
+        {wtFiltersFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.filter} />)}
+      </select>
+    </div>
+  );
+}
+
+/** The list, with the ticks while worktrees are being picked. */
+function TabList({ tab: { project, state, body, repaint }, env }: Readonly<{ tab: Tab; env: WtEnv }>) {
   const onAction = (action: WtAction, target: WtTarget, event: MouseEvent<HTMLElement>) => {
     const { repo, wt, live = [] } = target;
     const anchor = event.currentTarget;
-    switch (action) {
-      case 'attach-folder': void pageDeps.attachFolderAsk(project); break;
-      case 'show-all': {
-        state.filter = 'all';
-        const select = body.querySelector<HTMLSelectElement>('#wt-filter');
-        if (select) { select.value = 'all'; select.classList.remove('is-on'); }
-        repaint();
-        break;
-      }
-      case 'toggle': if (repo) wtActions().toggleGroup(project, repo); break;
-      case 'repo-new': if (repo) void wtCreateDialog(project, repo, defaultCreateHost, wtHomeDir()); break;
-      case 'repo-more': if (repo) showMenu(wtRepoMenuItems(project, repo), { anchor }); break;
-      case 'running': if (wt) showMenu(wtRunningMenuItems(wt, live), { anchor }); break;
-      case 'session': if (wt) showMenu(wtSessionMenuItems(project, wt), { anchor }); break;
-      case 'changes': if (repo && wt) void wtChangesDialog(project, repo, wt); break;
-      case 'open': if (wt) void wtActions().openFolder(project, wt.path); break;
-      case 'more': if (repo && wt) showMenu(wtRowMenuItems(project, repo, wt, live), { anchor }); break;
-      default: break;
-    }
+    CLICKS[action]?.({ project, state, body, repaint, repo, wt, live, anchor });
   };
   const onContextMenu = ({ repo, wt, live = [] }: WtTarget, event: MouseEvent<HTMLElement>) => {
     if (repo && wt) showMenu(wtRowMenuItems(project, repo, wt, live), { x: event.clientX, y: event.clientY });
   };
-  const pick = (dialog: (repo: WorktreeRepo) => unknown) => (event: MouseEvent<HTMLButtonElement>) => {
-    wtPickRepository(wtTabState(project.id), event.currentTarget, dialog, wtHomeDir());
-  };
+  return (
+    <div className="wt-list" id="wt-list">
+      <WtPickingContext.Provider value={state.picked ? { picked: state.picked, toggle: (path) => { wtTogglePicked(state, path); repaint(); } } : null}>
+        <WorktreesList project={project} state={state} env={env} onAction={onAction} onContextMenu={onContextMenu} />
+      </WtPickingContext.Provider>
+    </div>
+  );
+}
+
+function WorktreesTab({ project, state, body, start }: TabProps) {
+  wtSyncSelection(state);
+  // The tabs, as wtPaintTabs keeps them; the rows, as wtListHtml keeps them.
+  state.tabsHtml = wtTabsHtml(project, state);
+  const env: WtEnv = { homeDir: wtHomeDir() };
+  state.rows = wtListRows(wtListModel(project, state, env));
+  const shown = wtShownGroups(state);
+  const repos = wtTabRepos(state.repositories);
+
+  const repaint = () => paintWorktreeList(project, state, body);
+  const tab: Tab = { project, state, body, repaint };
+  const { onOnly, onToggle } = repoHandlers(tab, repos);
 
   return (
     <div className="git-tab-shell wt-shell">
       <div id="wt-tabs">
         <WorkspaceRepoTabs projectId={project.id} view="worktrees" repos={repos} selection={wtTabSelection(state)} multi colors={wtGroupColors(project, state)} onOnly={onOnly} onToggle={onToggle} />
       </div>
-      <div className="git-tab-top">
-        <div><div className="git-tab-title">Worktrees</div><div className="git-tab-path" id="wt-summary">{wtSummaryText(shown)}</div></div>
-        <WtTopActions
-          projectId={project.id} hasRepos={hasRepos} picking={!!state.picked}
-          onNew={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}
-          onMerged={pick(repo => wtActionDialogs().merged(project, repo))} onPrune={pick(repo => wtActionDialogs().prune(project, repo))}
-          onSelect={() => { state.picked = state.picked ? null : new Set(); repaint(); }}
-          onRefresh={() => { void wtActions().reload(project, { notice: true, passive: true }); }}
-          onSettings={() => { void wtActionDialogs().settings(project); }}
-        />
-      </div>
-      <div className="wt-toolbar">
-        <label className="wt-search">
-          <SvgIcon html={SEARCH_ICON} />
-          <input
-            type="search" id="wt-search" placeholder={`Filter by ${wtBranchWord(project.id)}, folder or kind`} autoComplete="off" spellCheck="false"
-            defaultValue={start.query}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => { state.query = event.currentTarget.value; repaint(); }}
-          />
-        </label>
-        <select
-          className="ws-select wt-sort" id="wt-sort" title="Sort worktrees" aria-label="Sort worktrees" defaultValue={start.sortOrder}
-          onChange={(event: ChangeEvent<HTMLSelectElement>) => {
-            const sortOrder = event.currentTarget.value;
-            state.settings = { ...(state.settings || {}), sortOrder };
-            repaint();
-            void wtApi('setWorktreeSettings', project.id, { sortOrder });
-          }}
-        >
-          {wtSortsFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.sortOrder} />)}
-        </select>
-        <select
-          className={`ws-select wt-filter${(state.filter || 'all') !== 'all' ? ' is-on' : ''}`} id="wt-filter" title="Show worktrees" aria-label="Show worktrees"
-          defaultValue={start.filter}
-          onChange={(event: ChangeEvent<HTMLSelectElement>) => { state.filter = event.currentTarget.value; repaint(); }}
-        >
-          {wtFiltersFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.filter} />)}
-        </select>
-      </div>
+      <TabHead tab={tab} shown={shown} />
+      <TabToolbar tab={tab} start={start} />
       <WtSelectionBar
         state={state} onRemove={() => { void wtRemoveManyDialog(project, removeHost(project, state)).then(repaint); }}
         onAll={() => { wtPickShown(project, state); repaint(); }}
         onClear={() => { state.picked = new Set(); repaint(); }} onCancel={() => { state.picked = null; repaint(); }}
       />
       <div id="wt-notice" />
-      <div className="wt-list" id="wt-list">
-        <WtPickingContext.Provider value={state.picked ? { picked: state.picked, toggle: (path) => { wtTogglePicked(state, path); repaint(); } } : null}>
-          <WorktreesList project={project} state={state} env={env} onAction={onAction} onContextMenu={onContextMenu} />
-        </WtPickingContext.Provider>
-      </div>
+      <TabList tab={tab} env={env} />
     </div>
   );
 }

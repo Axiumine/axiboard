@@ -12,7 +12,7 @@
 // Nothing outside this file should assume any of that. See harnesses/index.js
 // for the shape every harness implements.
 
-import { closeSync, existsSync, fstatSync, openSync, readSync, readdirSync, type Stats } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readSync, readdirSync, type Dirent, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -21,8 +21,8 @@ import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
 import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
-import { promptArgument } from './prompt-argument';
-import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
+import { buildLaunchArgs } from './claude-launch';
+import type { Harness, PendingLaunch, SessionRow } from './types';
 
 /** One block of a message's content array. */
 interface ContentBlock {
@@ -167,6 +167,26 @@ function extractCwdFromJsonl(filePath: string): string | null {
   return cwd;
 }
 
+/** The transcript an entry of a session's folder holds: itself, or the first of its subagents. */
+function transcriptUnder(subDir: string, entry: Dirent): string | undefined {
+  if (entry.isFile() && entry.name.endsWith('.jsonl')) return join(subDir, entry.name);
+  if (!entry.isDirectory() || entry.name !== 'subagents') return undefined;
+  const agentFile = readdirSync(join(subDir, 'subagents')).find(f => f.endsWith('.jsonl'));
+  return agentFile ? join(subDir, 'subagents', agentFile) : undefined;
+}
+
+/** The cwd of a session subdirectory (a UUID folder with subagent .jsonl files). */
+function cwdUnder(subDir: string): string | null {
+  try {
+    for (const entry of readdirSync(subDir, { withFileTypes: true })) {
+      const jsonlPath = transcriptUnder(subDir, entry);
+      const cwd = jsonlPath ? extractCwdFromJsonl(jsonlPath) : null;
+      if (cwd) return cwd;
+    }
+  } catch {}
+  return null;
+}
+
 /** The project a folder belongs to, read out of any transcript it contains. */
 function deriveProjectPath(folderPath: string): string | null {
   try {
@@ -178,26 +198,11 @@ function deriveProjectPath(folderPath: string): string | null {
         if (cwd) return cwd;
       }
     }
-    // Check session subdirectories (UUID folders with subagent .jsonl files)
+    // Check session subdirectories
     for (const e of entries) {
       if (!e.isDirectory()) continue;
-      const subDir = join(folderPath, e.name);
-      try {
-        const subFiles = readdirSync(subDir, { withFileTypes: true });
-        for (const sf of subFiles) {
-          let jsonlPath: string | undefined;
-          if (sf.isFile() && sf.name.endsWith('.jsonl')) {
-            jsonlPath = join(subDir, sf.name);
-          } else if (sf.isDirectory() && sf.name === 'subagents') {
-            const agentFiles = readdirSync(join(subDir, 'subagents')).filter(f => f.endsWith('.jsonl'));
-            if (agentFiles.length > 0) jsonlPath = join(subDir, 'subagents', agentFiles[0]);
-          }
-          if (jsonlPath) {
-            const cwd = extractCwdFromJsonl(jsonlPath);
-            if (cwd) return cwd;
-          }
-        }
-      } catch {}
+      const cwd = cwdUnder(join(folderPath, e.name));
+      if (cwd) return cwd;
     }
   } catch {}
   return null;
@@ -421,87 +426,6 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
  */
 function toViewerEntries(entries: unknown[]): unknown[] {
   return entries;
-}
-
-// --- Launch ---
-
-// The levels `claude --effort` accepts. Checked rather than passed blind: a
-// stored setting can outlive the claude version that understood it, and an
-// unknown level fails the launch.
-const EFFORT_LEVELS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
-
-/**
- * Argv for the claude binary. Returned as an array so the caller can quote it
- * for the target shell rather than building a command string here.
- */
-function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInput): string[] {
-  const args: string[] = [];
-  // These options accept multiple values. Keep them before the required
-  // session selector so it ends their lists before the positional prompt.
-  // Otherwise project attachments can consume a schedule's entire prompt
-  // as one more --add-dir value, leaving an empty interactive session.
-  // --worktree is with them because its name is optional: without one, it
-  // could take the prompt as its name.
-  if (options?.allowedTools) args.push('--allowedTools', String(options.allowedTools));
-  // An MCP server for this session only (the project's code graph, when the
-  // agent has none of its own: knowledge.js sessionLaunch).
-  if (options?.mcpConfig) args.push('--mcp-config', String(options.mcpConfig));
-  if (options?.addDirs) {
-    const dirs = String(options.addDirs).split(',').map(d => d.trim()).filter(Boolean);
-    for (const dir of dirs) args.push('--add-dir', dir);
-  }
-  // The app's own hooks for a session that another one started (main.js,
-  // launched-settings.js), along with the user's settings.
-  if (settings) args.push('--settings', typeof settings === 'string' ? settings : JSON.stringify(settings));
-  // --worktree only applies when STARTING a session — it creates a fresh
-  // isolated git worktree. Resuming (isNew === false) must reuse the
-  // session's existing directory, so ignore the worktree option on resume
-  // regardless of which call site supplied it (sidebar click, schedule
-  // creator, fork, …). Otherwise a resume tries to spin up a new worktree
-  // and fails to attach.
-  if (isNew && options?.worktree) {
-    args.push('--worktree');
-    if (options.worktreeName) {
-      args.push(String(options.worktreeName));
-    }
-  }
-  if (options?.forkFrom) {
-    // The fork gets the id chosen for it, so its map key is its real id from the start.
-    args.push('--resume', String(options.forkFrom), '--fork-session', '--session-id', String(sessionId));
-  } else if (isNew) {
-    args.push('--session-id', String(sessionId));
-  } else {
-    args.push('--resume', String(sessionId));
-  }
-
-  if (options) {
-    if (options.dangerouslySkipPermissions) {
-      args.push('--dangerously-skip-permissions');
-    } else if (options.permissionMode) {
-      args.push('--permission-mode', String(options.permissionMode));
-    }
-    // Empty leaves the choice to claude's own default.
-    if (options.model) {
-      args.push('--model', String(options.model));
-    }
-    if (typeof options.effort === 'string' && EFFORT_LEVELS.has(options.effort)) {
-      args.push('--effort', options.effort);
-    }
-    if (options.chrome) {
-      args.push('--chrome');
-    }
-  }
-
-  if (options?.appendSystemPrompt) {
-    args.push('--append-system-prompt', String(options.appendSystemPrompt));
-  }
-
-  // A prompt, last: the first of a new session, or the next of a resumed or forked one.
-  if (options?.initialPrompt) {
-    args.push(promptArgument(options.initialPrompt));
-  }
-
-  return args;
 }
 
 const harness = {

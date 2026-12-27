@@ -416,6 +416,22 @@ export async function restoreActiveTaskView(): Promise<void> {
   }
 }
 
+/** A folder's task file changed: read its tasks again, and draw the sidebar anew. */
+async function reloadProjectTasks(projectPath: string): Promise<void> {
+  let result: TaskListing;
+  try { result = await window.api.listProjectTasks(projectPath); } catch { return; }
+  tasksByPath.set(projectPath, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
+  for (const projects of projectLists()) {
+    const project = projects.find(item => item.projectPath === projectPath);
+    if (!project) continue;
+    project.tasks = result.tasks || [];
+    project.taskError = result.error || null;
+    project.hasTaskFile = !!result.hasTaskFile;
+  }
+  closeTaskPopover();
+  refreshSidebar();
+}
+
 /**
  * Subscribes to the main process's task events and listens to the header's Stop and Restart
  * buttons and to the window's resize, as the classic script did when it ran.
@@ -435,20 +451,7 @@ export function installTaskRunner(): void {
 
     window.api.onTaskStateChanged(run => applyTaskRun(run));
 
-    window.api.onProjectTasksChanged(async projectPath => {
-      let result: TaskListing;
-      try { result = await window.api.listProjectTasks(projectPath); } catch { return; }
-      tasksByPath.set(projectPath, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
-      for (const projects of projectLists()) {
-        const project = projects.find(item => item.projectPath === projectPath);
-        if (!project) continue;
-        project.tasks = result.tasks || [];
-        project.taskError = result.error || null;
-        project.hasTaskFile = !!result.hasTaskFile;
-      }
-      closeTaskPopover();
-      refreshSidebar();
-    });
+    window.api.onProjectTasksChanged(async projectPath => reloadProjectTasks(projectPath));
   }
 
   document.getElementById('terminal-stop-btn')?.addEventListener('click', async () => {

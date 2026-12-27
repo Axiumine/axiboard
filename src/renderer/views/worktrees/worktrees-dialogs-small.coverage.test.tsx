@@ -66,7 +66,7 @@ describe('the Delete the branch dialog', () => {
   test('it names the branch and the first line of why; Delete removes it, notices and reloads', async () => {
     const del = vi.fn().mockResolvedValue({ ok: true });
     win.api = { deleteWorktreeBranch: del };
-    const answer = wtForceDeleteBranchDialog(project, repo, 'fix', 'not fully merged\nsecond line', host);
+    const answer = wtForceDeleteBranchDialog(project, repo, { branch: 'fix', why: 'not fully merged\nsecond line' }, host);
     expect(pick('.wt-dialog h3').textContent).toBe('Delete fix anyway?');
     expect(pick('.wt-dialog-body').textContent).toContain('not fully merged');
     expect(pick('.wt-dialog-body').textContent).not.toContain('second line');
@@ -78,7 +78,7 @@ describe('the Delete the branch dialog', () => {
 
   test('without a reason, and when git refuses, the dialog stays open with its error; Cancel answers null', async () => {
     win.api = { deleteWorktreeBranch: vi.fn().mockResolvedValue({ ok: false }) };
-    const answer = wtForceDeleteBranchDialog(project, repo, 'fix', undefined, host);
+    const answer = wtForceDeleteBranchDialog(project, repo, { branch: 'fix', why: undefined }, host);
     expect(document.querySelector('.wt-hint')).toBeNull();
     fireEvent.click(confirm());
     await settle();
@@ -90,7 +90,7 @@ describe('the Delete the branch dialog', () => {
 
   test('git\'s own reason is shown when it gives one', async () => {
     win.api = { deleteWorktreeBranch: vi.fn().mockResolvedValue({ ok: false, error: 'branch is checked out' }) };
-    const answer = wtForceDeleteBranchDialog(project, repo, 'fix', 'why', host);
+    const answer = wtForceDeleteBranchDialog(project, repo, { branch: 'fix', why: 'why' }, host);
     fireEvent.click(confirm());
     await settle();
     expect(pick('.wt-dialog-error').textContent).toBe('branch is checked out');

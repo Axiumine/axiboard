@@ -17,9 +17,14 @@ import type { WtOption } from './WtCreateParts';
 import {
   WT_START_OPTIONS, pathBasename, wtShortPath,
 } from './worktrees-list';
-import type { WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
+import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
+import type {
+  AfterCreateDeps, ApiAnswer, CreateBranchLists, CreateBranchOptions, CreateFormContext, CreateFormHandle,
+  CreateFormUi, CreateFormValues, CreatedWorktree, CreateOutcome, CreateSpec, CreateSubmit, OptionList, WtBranches,
+} from './worktrees-create-types';
 
 export type { WtOption } from './WtCreateParts';
+export type * from './worktrees-create-types';
 
 // --- Pure helpers ---
 
@@ -59,16 +64,6 @@ export function wtPreviewTemplate(
 
 export function wtOptionsHtml(items: readonly WtOption[], selected: string): string {
   return items.map(([value, label, disabled]) => `<option value="${wtAttr(value)}" ${value === selected ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${escapeHtml(label)}</option>`).join('');
-}
-
-/** What main's listWorktreeBranches answers. */
-export interface WtBranches {
-  ok?: boolean; hg?: boolean;
-  error?: string;
-  mainBranch?: string | null;
-  local: { name: string }[];
-  remote: { name: string; remote: string }[];
-  checkedOut: Record<string, string>;
 }
 
 type StartPointBranches = { mainBranch?: string | null; local?: { name: string }[]; remote?: { name: string }[] } | null | undefined;
@@ -153,27 +148,6 @@ export function createDialogHtml(
 
 // --- What the branch lists fill in (legacy fillBranches) ---
 
-export interface CreateBranchOptions {
-  start: string;
-  detach: string;
-  existing: string;
-  remote: string;
-}
-
-/** The options of one select and the one chosen. */
-export interface OptionList {
-  items: readonly WtOption[];
-  selected: string;
-}
-
-/** What #wt-c-start, #wt-c-detach, #wt-c-existing and #wt-c-remote hold once the branches are read. */
-export interface CreateBranchLists {
-  start: OptionList;
-  detach: OptionList;
-  existing: OptionList;
-  remote: OptionList;
-}
-
 export function createBranchLists(result: WtBranches): CreateBranchLists {
   const starts = wtStartPointOptions(result);
   const local: WtOption[] = result.local.map(b => [b.name, result.checkedOut[b.name] ? `${b.name} (in ${pathBasename(result.checkedOut[b.name])})` : b.name, !!result.checkedOut[b.name]]);
@@ -216,23 +190,6 @@ export function createEnvHtml(files: readonly string[], defaults: readonly strin
 
 // --- The form's values: the ref, the folder, the spec ---
 
-/** What the form holds, read from its controls. */
-export interface CreateFormValues {
-  mode: string;
-  branch: string;
-  start: string;
-  existing: string;
-  remote: string;
-  local: string;
-  detach: string;
-  path: string;
-  attach: boolean;
-  /** Indexes (data-env) of the checked local files. */
-  envChecked: readonly number[];
-  post: boolean;
-  after: string;
-}
-
 /** The ref the folder name comes from, for the mode chosen. */
 export function createRefFor(form: Pick<CreateFormValues, 'mode' | 'branch' | 'existing' | 'remote' | 'local' | 'detach'>, branches: { mainBranch?: string | null } | null): string {
   const m = form.mode;
@@ -247,21 +204,6 @@ export function createBrowsePath(parent: string, ref: string, currentPath: strin
   const name = wtRefFolderName(ref) || pathBasename(currentPath) || 'worktree';
   return `${parent.replace(/[\\/]+$/, '')}/${name}`;
 }
-
-export interface CreateSpec {
-  repoPath: string;
-  mode: string;
-  path: string;
-  attach: boolean;
-  branch?: string;
-  startPoint?: string;
-  remoteBranch?: string;
-  copyEnv: string[];
-}
-
-export type CreateSubmit =
-  | { error: string }
-  | { spec: CreateSpec; runPost: boolean; after: string };
 
 /** What createWorktree is given for the form, or the error to show. */
 export function buildCreateSpec(repoPath: string, form: CreateFormValues, envFiles: readonly string[]): CreateSubmit {
@@ -293,29 +235,6 @@ export function buildCreateSpec(repoPath: string, form: CreateFormValues, envFil
 
 // --- After the dialog ---
 
-/** What createWorktree answers when it worked. */
-export interface CreatedWorktree {
-  worktree: { path: string; branch?: string | null };
-  copied?: string[];
-  attached?: boolean;
-  warnings?: string[];
-  postCreateCmd?: string;
-}
-
-export interface CreateOutcome {
-  result: CreatedWorktree;
-  runPost: boolean;
-  after: string;
-}
-
-/** What wtAfterCreate needs from the tab: the preload call, the notice, the reload and the session start. */
-export interface AfterCreateDeps {
-  api(name: string, ...args: unknown[]): Promise<{ ok?: boolean; error?: string; output?: string } | null | undefined>;
-  setNotice(notice: WtNotice): void;
-  reload(): Promise<unknown>;
-  startSession(wt: { path: string }, runtime: string): Promise<unknown>;
-}
-
 /** After the dialog: say what was made, run the post-create command, open what was asked. */
 export async function wtAfterCreate(projectId: string, { result, runPost, after }: CreateOutcome, deps: AfterCreateDeps): Promise<void> {
   const made = result.worktree;
@@ -338,31 +257,9 @@ export async function wtAfterCreate(projectId: string, { result, runPost, after 
 
 // --- The controls (legacy onReady and submit of wtCreateDialog) ---
 
-export type ApiAnswer = { ok?: boolean; error?: string; path?: string; files?: string[]; defaults?: string[] } & Record<string, unknown>;
-
 // Main answers the branches, or the worktree it made, whenever it says ok.
 const saysBranches = (answer: ApiAnswer | null | undefined): answer is ApiAnswer & WtBranches => !!answer?.ok;
 const saysCreated = (answer: ApiAnswer | null | undefined): answer is ApiAnswer & CreatedWorktree => !!answer?.ok;
-
-/** The tab's preload call (legacy wtApi): a missing method or a throw comes back as { error }. */
-export type CreateApi = (name: string, ...args: unknown[]) => Promise<ApiAnswer | null | undefined>;
-
-export interface CreateFormUi {
-  dialog: HTMLElement;
-  setError(text: string): void;
-}
-
-export interface CreateFormContext {
-  projectId: string;
-  repos: readonly WorktreeRepo[];
-  start: WorktreeRepo;
-  api: CreateApi;
-}
-
-export interface CreateFormHandle {
-  /** What the confirm button runs: the error to show, or the outcome. */
-  submit(): Promise<{ error: string } | { result: CreatedWorktree; runPost: boolean; after: string }>;
-}
 
 /** Read the form's controls. */
 export function readCreateForm(dialog: HTMLElement): CreateFormValues {
@@ -384,6 +281,133 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
   };
 }
 
+/** The open form: its dialog, what it was opened with, and what the answers have filled in so far. */
+interface OpenForm {
+  ui: CreateFormUi;
+  dialog: HTMLElement;
+  ctx: CreateFormContext;
+  pathInput: HTMLInputElement;
+  current: WorktreeRepo;
+  branches: WtBranches | null;
+  envFiles: string[];
+  pathEdited: boolean;
+  suggestTimer: ReturnType<typeof setTimeout> | undefined;
+  // Answers can arrive out of order when the repository or the branch name
+  // changes quickly; only the latest of each kind is used.
+  latest: { suggest: number; branches: number; env: number; lists: number };
+}
+
+function pickIn<T extends Element = HTMLInputElement>(form: OpenForm, sel: string): T {
+  return present(form.dialog.querySelector<T>(sel), sel);
+}
+
+const refOf = (form: OpenForm): string => createRefFor(readCreateForm(form.dialog), form.branches);
+
+/** Ask where the worktree would go, a moment after the last change, unless the folder was typed. */
+function suggestPath(form: OpenForm): void {
+  const { ctx, latest } = form;
+  if (form.pathEdited) return;
+  clearTimeout(form.suggestTimer);
+  form.suggestTimer = setTimeout(async () => {
+    const mine = ++latest.suggest;
+    const result = await ctx.api('suggestWorktreePath', ctx.projectId, form.current.mainPath, refOf(form));
+    if (mine !== latest.suggest || !result?.ok || form.pathEdited) return;
+    const { pathInput } = form;
+    Object.assign(pathInput, { value: result.path }); // as answered, whatever it is
+    // The end of the path is the part that changes; keep it in view.
+    pathInput.scrollLeft = pathInput.scrollWidth;
+  }, 150);
+}
+
+function syncRemoteLocal(form: OpenForm): void {
+  pickIn(form, '#wt-c-local').value = createRemoteLocalName(form.branches, pickIn<HTMLSelectElement>(form, '#wt-c-remote').value);
+}
+
+/** The repository's branches into the four selects. */
+async function fillBranches(form: OpenForm): Promise<void> {
+  const { ui, ctx, latest } = form;
+  form.branches = null;
+  const mine = ++latest.branches;
+  const result = await ctx.api('listWorktreeBranches', ctx.projectId, form.current.mainPath);
+  if (mine !== latest.branches) return;
+  if (!saysBranches(result)) { ui.setError(result?.error || 'Could not read the branches.'); return; }
+  form.branches = result;
+  const lists = createBranchLists(result);
+  const generation = ++latest.lists;
+  const fill = (sel: string, list: OptionList) => { mountIsland(pickIn(form, sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
+  fill('#wt-c-start', lists.start);
+  fill('#wt-c-detach', lists.detach);
+  fill('#wt-c-existing', lists.existing);
+  fill('#wt-c-remote', lists.remote);
+  syncRemoteLocal(form);
+  suggestPath(form);
+}
+
+/** The repository's local files into the boxes of "Local files to copy". */
+async function fillEnv(form: OpenForm): Promise<void> {
+  const { ctx, latest } = form;
+  const slot = pickIn(form, '#wt-c-env');
+  if (isMounted(slot)) mountIsland(slot, null, { sync: true });
+  form.envFiles = [];
+  const mine = ++latest.env;
+  const result = await ctx.api('listEnvFiles', form.current.mainPath);
+  if (mine !== latest.env) return;
+  const files = result?.files || [];
+  if (!files.length) return;
+  mountIsland(slot, <WtEnvList files={files} defaults={result?.defaults || []} />, { sync: true });
+  form.envFiles = files;
+}
+
+/** The mode switch and the fields of the ref: each change suggests the folder again. */
+function wireRefFields(form: OpenForm): void {
+  const { dialog } = form;
+  const suggest = () => suggestPath(form);
+  dialog.querySelectorAll<HTMLInputElement>('input[name="wt-c-mode"]').forEach((input) => {
+    input.onchange = () => {
+      const mode = readCreateForm(dialog).mode;
+      dialog.querySelectorAll<HTMLElement>('.wt-c-fields').forEach((fields) => { fields.hidden = fields.dataset.for !== mode; });
+      suggest();
+    };
+  });
+  pickIn(form, '#wt-c-branch').oninput = suggest;
+  pickIn(form, '#wt-c-existing').onchange = suggest;
+  pickIn(form, '#wt-c-remote').onchange = () => { syncRemoteLocal(form); suggest(); };
+  pickIn(form, '#wt-c-local').oninput = suggest;
+  pickIn(form, '#wt-c-detach').onchange = suggest;
+}
+
+/** The folder: typed, or picked with "Choose…". */
+function wireFolderFields(form: OpenForm): void {
+  const { ctx, pathInput } = form;
+  pathInput.oninput = () => { form.pathEdited = !!pathInput.value.trim(); };
+  pickIn(form, '#wt-c-browse').onclick = async () => {
+    const parent = await ctx.api('browseFolder');
+    if (!parent || typeof parent !== 'string') return;
+    pathInput.value = createBrowsePath(parent, refOf(form), pathInput.value);
+    form.pathEdited = true;
+  };
+}
+
+function wireRepoSelect(form: OpenForm): void {
+  const repoSelect = form.dialog.querySelector<HTMLSelectElement>('#wt-c-repo');
+  if (!repoSelect) return;
+  repoSelect.onchange = () => {
+    form.current = form.ctx.repos[Number(repoSelect.value)] || form.current;
+    form.ui.setError('');
+    void fillBranches(form);
+    void fillEnv(form);
+  };
+}
+
+async function submitForm(form: OpenForm): Promise<Awaited<ReturnType<CreateFormHandle['submit']>>> {
+  const { ctx } = form;
+  const built = buildCreateSpec(form.current.mainPath, readCreateForm(form.dialog), form.envFiles);
+  if ('error' in built) return built;
+  const result = await ctx.api('createWorktree', ctx.projectId, built.spec);
+  if (!saysCreated(result)) return { error: result?.error || 'Could not create the worktree.' };
+  return { result, runPost: built.runPost, after: built.after };
+}
+
 /**
  * Wire the controls of the dialog body (what the legacy onReady does): the mode
  * switch, the folder suggestion, the branch lists, the local files, "Choose…",
@@ -391,102 +415,17 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
  */
 export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): CreateFormHandle {
   const { dialog } = ui;
-  const pick = <T extends Element = HTMLInputElement>(sel: string) => present(dialog.querySelector<T>(sel), sel);
-  const branchInput = pick('#wt-c-branch'), pathInput = pick('#wt-c-path');
-  let current = ctx.start;
-  let branches: WtBranches | null = null;
-  let envFiles: string[] = [];
-  let pathEdited = false;
-  let suggestTimer: ReturnType<typeof setTimeout> | undefined;
-  // Answers can arrive out of order when the repository or the branch name
-  // changes quickly; only the latest of each kind is used.
-  const latest = { suggest: 0, branches: 0, env: 0, lists: 0 };
-  const mode = () => readCreateForm(dialog).mode;
-  const refFor = () => createRefFor(readCreateForm(dialog), branches);
-
-  const suggest = () => {
-    if (pathEdited) return;
-    clearTimeout(suggestTimer);
-    suggestTimer = setTimeout(async () => {
-      const mine = ++latest.suggest;
-      const result = await ctx.api('suggestWorktreePath', ctx.projectId, current.mainPath, refFor());
-      if (mine !== latest.suggest || !result?.ok || pathEdited) return;
-      Object.assign(pathInput, { value: result.path }); // as answered, whatever it is
-      // The end of the path is the part that changes; keep it in view.
-      pathInput.scrollLeft = pathInput.scrollWidth;
-    }, 150);
+  const branchInput = present(dialog.querySelector<HTMLInputElement>('#wt-c-branch'), '#wt-c-branch');
+  const form: OpenForm = {
+    ui, dialog, ctx, current: ctx.start, branches: null, envFiles: [], pathEdited: false, suggestTimer: undefined,
+    pathInput: present(dialog.querySelector<HTMLInputElement>('#wt-c-path'), '#wt-c-path'),
+    latest: { suggest: 0, branches: 0, env: 0, lists: 0 },
   };
-  const syncRemoteLocal = () => {
-    pick('#wt-c-local').value = createRemoteLocalName(branches, pick<HTMLSelectElement>('#wt-c-remote').value);
-  };
-  const fillBranches = async () => {
-    branches = null;
-    const mine = ++latest.branches;
-    const result = await ctx.api('listWorktreeBranches', ctx.projectId, current.mainPath);
-    if (mine !== latest.branches) return;
-    if (!saysBranches(result)) { ui.setError(result?.error || 'Could not read the branches.'); return; }
-    branches = result;
-    const lists = createBranchLists(branches);
-    const generation = ++latest.lists;
-    const fill = (sel: string, list: OptionList) => { mountIsland(pick(sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
-    fill('#wt-c-start', lists.start);
-    fill('#wt-c-detach', lists.detach);
-    fill('#wt-c-existing', lists.existing);
-    fill('#wt-c-remote', lists.remote);
-    syncRemoteLocal();
-    suggest();
-  };
-  const fillEnv = async () => {
-    const slot = pick('#wt-c-env');
-    if (isMounted(slot)) mountIsland(slot, null, { sync: true });
-    envFiles = [];
-    const mine = ++latest.env;
-    const result = await ctx.api('listEnvFiles', current.mainPath);
-    if (mine !== latest.env) return;
-    const files = result?.files || [];
-    if (!files.length) return;
-    mountIsland(slot, <WtEnvList files={files} defaults={result?.defaults || []} />, { sync: true });
-    envFiles = files;
-  };
-
-  dialog.querySelectorAll<HTMLInputElement>('input[name="wt-c-mode"]').forEach((input) => {
-    input.onchange = () => {
-      dialog.querySelectorAll<HTMLElement>('.wt-c-fields').forEach((fields) => { fields.hidden = fields.dataset.for !== mode(); });
-      suggest();
-    };
-  });
-  branchInput.oninput = () => suggest();
-  pick('#wt-c-existing').onchange = () => suggest();
-  pick('#wt-c-remote').onchange = () => { syncRemoteLocal(); suggest(); };
-  pick('#wt-c-local').oninput = () => suggest();
-  pick('#wt-c-detach').onchange = () => suggest();
-  pathInput.oninput = () => { pathEdited = !!pathInput.value.trim(); };
-  pick('#wt-c-browse').onclick = async () => {
-    const parent = await ctx.api('browseFolder');
-    if (!parent || typeof parent !== 'string') return;
-    pathInput.value = createBrowsePath(parent, refFor(), pathInput.value);
-    pathEdited = true;
-  };
-  const repoSelect = dialog.querySelector<HTMLSelectElement>('#wt-c-repo');
-  if (repoSelect) {
-    repoSelect.onchange = () => {
-      current = ctx.repos[Number(repoSelect.value)] || current;
-      ui.setError('');
-      void fillBranches();
-      void fillEnv();
-    };
-  }
-  void fillBranches();
-  void fillEnv();
+  wireRefFields(form);
+  wireFolderFields(form);
+  wireRepoSelect(form);
+  void fillBranches(form);
+  void fillEnv(form);
   branchInput.focus();
-
-  return {
-    async submit() {
-      const built = buildCreateSpec(current.mainPath, readCreateForm(dialog), envFiles);
-      if ('error' in built) return built;
-      const result = await ctx.api('createWorktree', ctx.projectId, built.spec);
-      if (!saysCreated(result)) return { error: result?.error || 'Could not create the worktree.' };
-      return { result, runPost: built.runPost, after: built.after };
-    },
-  };
+  return { submit: () => submitForm(form) };
 }

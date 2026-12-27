@@ -128,59 +128,151 @@ const restingFolderCheck = (ctx: ProjectsDeps) => atMostEvery({
   onError: err => ctx.console.error('Error checking the session folders:', err),
 });
 
-export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
-  const folderCheck = restingFolderCheck(ctx);
-  // --- IPC: browse-folder ---
-  const browse = async (event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
-    const { BrowserWindow, LAST_ADDED_FOLDER_KEY, dialog, getSetting, pickerStartFolder } = ctx;
-    // On the window that asked: a project's Settings can be in a window of its own.
-    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || ctx.mainWindow, {
-      properties: ['openDirectory', 'createDirectory', ...(several ? ['multiSelections' as const] : [])],
-      title: several ? 'Select Project Folders' : 'Select Project Folder',
-      // The caller's last folder (the project's), else the last one added anywhere.
-      defaultPath: pickerStartFolder([lastAdded, getSetting(LAST_ADDED_FOLDER_KEY)]),
-    });
-    return result.canceled || !result.filePaths.length ? null : result.filePaths;
-  };
-  ipcMain.handle('browse-folder', async (event: IpcMainInvokeEvent, lastAdded: unknown) => (await browse(event, lastAdded, false))?.[0] ?? null);
-  // --- IPC: browse-folders --- the same picker, with several folders at once (Attach folder, New project).
-  ipcMain.handle('browse-folders', (event: IpcMainInvokeEvent, lastAdded: unknown) => browse(event, lastAdded, true));
-  // --- IPC: add-project ---
-  ipcMain.handle('add-project', async (_event: unknown, projectPath: string) => {
-    const { LAST_ADDED_FOLDER_KEY, PROJECTS_DIR, encodeProjectPath, fs, notifyRendererProjectsChanged, path, refreshFolder, setSetting } = ctx;
-    try {
-      // Validate the path exists and is a directory
-      const stat = fs.statSync(projectPath);
-      if (!stat.isDirectory()) return { error: 'Path is not a directory' };
-
-      unhideProject(ctx, projectPath);
-
-      // Create the corresponding folder in ~/.claude/projects/ so it persists
-      const folder = encodeProjectPath(projectPath);
-      const folderPath = path.join(PROJECTS_DIR, folder);
-      if (!fs.existsSync(folderPath)) {
-        fs.mkdirSync(folderPath, { recursive: true });
-      }
-
-      // Seed a minimal .jsonl so deriveProjectPath can read the cwd
-      if (!fs.readdirSync(folderPath).some(f => f.endsWith('.jsonl'))) {
-        const { randomUUID }: typeof import('crypto') = require('crypto'); const seedId = randomUUID();
-        const seedFile = path.join(folderPath, seedId + '.jsonl');
-        const now = new Date().toISOString();
-        const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
-        fs.writeFileSync(seedFile, line + '\n');
-      }
-
-      // Immediately index the new folder so it's in cache before frontend renders
-      await refreshFolder(folder);
-      notifyRendererProjectsChanged();
-      setSetting(LAST_ADDED_FOLDER_KEY, projectPath);
-
-      return { ok: true, folder, projectPath };
-    } catch (err) {
-      return { error: messageIn(err) };
-    }
+const browseFolders = async (ctx: ProjectsDeps, event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
+  const { BrowserWindow, LAST_ADDED_FOLDER_KEY, dialog, getSetting, pickerStartFolder } = ctx;
+  // On the window that asked: a project's Settings can be in a window of its own.
+  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || ctx.mainWindow, {
+    properties: ['openDirectory', 'createDirectory', ...(several ? ['multiSelections' as const] : [])],
+    title: several ? 'Select Project Folders' : 'Select Project Folder',
+    // The caller's last folder (the project's), else the last one added anywhere.
+    defaultPath: pickerStartFolder([lastAdded, getSetting(LAST_ADDED_FOLDER_KEY)]),
   });
+  return result.canceled || !result.filePaths.length ? null : result.filePaths;
+};
+
+/** Seed a minimal .jsonl so deriveProjectPath can read the cwd. */
+function seedTranscript({ fs, path }: ProjectsDeps, folderPath: string, projectPath: string): void {
+  if (!fs.readdirSync(folderPath).some(f => f.endsWith('.jsonl'))) {
+    const { randomUUID }: typeof import('crypto') = require('crypto');
+    const seedId = randomUUID();
+    const seedFile = path.join(folderPath, seedId + '.jsonl');
+    const now = new Date().toISOString();
+    const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
+    fs.writeFileSync(seedFile, line + '\n');
+  }
+}
+
+async function addProject(ctx: ProjectsDeps, projectPath: string): Promise<object> {
+  const { LAST_ADDED_FOLDER_KEY, PROJECTS_DIR, encodeProjectPath, fs, notifyRendererProjectsChanged, path, refreshFolder, setSetting } = ctx;
+  try {
+    // Validate the path exists and is a directory
+    const stat = fs.statSync(projectPath);
+    if (!stat.isDirectory()) return { error: 'Path is not a directory' };
+
+    unhideProject(ctx, projectPath);
+
+    // Create the corresponding folder in ~/.claude/projects/ so it persists
+    const folder = encodeProjectPath(projectPath);
+    const folderPath = path.join(PROJECTS_DIR, folder);
+    if (!fs.existsSync(folderPath)) {
+      fs.mkdirSync(folderPath, { recursive: true });
+    }
+
+    seedTranscript(ctx, folderPath, projectPath);
+
+    // Immediately index the new folder so it's in cache before frontend renders
+    await refreshFolder(folder);
+    notifyRendererProjectsChanged();
+    setSetting(LAST_ADDED_FOLDER_KEY, projectPath);
+
+    return { ok: true, folder, projectPath };
+  } catch (err) {
+    return { error: messageIn(err) };
+  }
+}
+
+function assignSession(ctx: ProjectsDeps, sessionId: string, projectId: string | null | undefined, trackId: string | null | undefined): unknown {
+  const { activeSessions, projects } = ctx;
+  const cleanProjectId = projectId || null;
+  const cleanTrackId = trackId || null;
+  const result = projects.assignSession(sessionId, cleanProjectId, cleanTrackId);
+  // Raw terminals have no transcript to rehydrate this relationship from.
+  // Keep the live PTY metadata aligned with the durable renderer descriptor so
+  // a renderer reload cannot put a moved terminal back in its old location.
+  if (!result?.error) {
+    const session = activeSessions.get(sessionId);
+    if (session?.isPlainTerminal) {
+      session.projectId = cleanProjectId;
+      session.trackId = cleanProjectId ? cleanTrackId : null;
+    }
+  }
+  return result;
+}
+
+/** Raw terminals have no transcript row, but participate in track deletion. */
+function fileTerminals({ activeSessions, dbModule }: ProjectsDeps, trackId: string, projectId: string): void {
+  for (const [sid, session] of activeSessions) {
+    if (session.trackId === trackId && session.isPlainTerminal) dbModule.setSessionAssignment(sid, projectId, trackId);
+  }
+}
+
+interface DeletedTrack {
+  id: string;
+  name: string;
+  archiveSessions: boolean;
+  /** The sessions that were filed in it. */
+  affected: ReadonlySet<unknown>;
+}
+
+/** The open sessions of a deleted track leave it, and stop when they are archived with it. */
+function leaveTrack({ activeSessions, log }: ProjectsDeps, { id, name, archiveSessions, affected }: DeletedTrack): void {
+  for (const [sid, session] of activeSessions) {
+    if (session.trackId !== id && !affected.has(sid)) continue;
+    session.trackId = null;
+    session.formerTrackName = name;
+    if (archiveSessions && !session.exited) {
+      session.stopRequested = true;
+      try { session.pty.kill(); } catch (error) { log.error('[delete-track] stop failed', error); }
+    }
+  }
+}
+
+function deleteTrack(ctx: ProjectsDeps, id: string, options: { archiveSessions?: unknown }): unknown {
+  const { dbModule, projects } = ctx;
+  const track = dbModule.getTrack(id);
+  if (!track) return { error: 'Track not found' };
+  const archiveSessions = options.archiveSessions === true;
+  fileTerminals(ctx, id, track.projectId);
+  const result = projects.deleteTrack(id, { archiveSessions });
+  if (result.error) return result;
+  leaveTrack(ctx, { id, name: track.name, archiveSessions, affected: new Set(result.sessionIds) });
+  return result;
+}
+
+function listProjects(ctx: ProjectsDeps, folderCheck: { ask(): void }, showArchived: unknown): unknown {
+  const { buildProjectsFromCache, console, hasPendingLaunches, isCachePopulated, isSearchIndexPopulated, populateCacheViaWorker, reconcileCacheFromFilesystem, sessionIndexer, sweepPendingLaunches } = ctx;
+  try {
+    const needsPopulate = !sessionIndexer.initialComplete && (!isCachePopulated() || !isSearchIndexPopulated());
+
+    if (needsPopulate) {
+      populateCacheViaWorker();
+      return [];
+    }
+
+    // Pick up folders changed while the app was closed, or never indexed by an
+    // older build, so sessions/worktrees don't silently go missing.
+    if (sessionIndexer.initialComplete) folderCheck.ask(); else reconcileCacheFromFilesystem();
+    // Backstop for a dropped fs.watch event: a session waiting for its
+    // transcript would otherwise stay stuck under its temporary id. Only runs
+    // while something is actually waiting.
+    if (hasPendingLaunches()) sweepPendingLaunches();
+    return buildProjectsFromCache(showArchived);
+  } catch (err) {
+    console.error('Error listing projects:', err);
+    return [];
+  }
+}
+
+function registerPickers(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
+  // --- IPC: browse-folder ---
+  ipcMain.handle('browse-folder', async (event: IpcMainInvokeEvent, lastAdded: unknown) => (await browseFolders(ctx, event, lastAdded, false))?.[0] ?? null);
+  // --- IPC: browse-folders --- the same picker, with several folders at once (Attach folder, New project).
+  ipcMain.handle('browse-folders', (event: IpcMainInvokeEvent, lastAdded: unknown) => browseFolders(ctx, event, lastAdded, true));
+}
+
+function registerAddRemove(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
+  // --- IPC: add-project ---
+  ipcMain.handle('add-project', (_event: unknown, projectPath: string) => addProject(ctx, projectPath));
   // --- IPC: remove-project ---
   ipcMain.handle('remove-project', (_event: unknown, projectPath: string) => {
     const { deleteCachedFolder, deleteSearchFolder, deleteSetting, encodeProjectPath, notifyRendererProjectsChanged, opencodeTools } = ctx;
@@ -200,6 +292,10 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
       return { error: messageIn(err) };
     }
   });
+}
+
+/** The projects themselves: listed as a tree, made, changed, deleted, their icons and folders. */
+function registerProjects(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
   ipcMain.handle('get-project-tree', ctx.guarded((showArchived: unknown) => {
     const { isCachePopulated, isSearchIndexPopulated, projects, sessionIndexer } = ctx;
     // Mirrors get-projects: while the first index fills the cache there is nothing to file, and the renderer
@@ -239,70 +335,23 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
     return result;
   })));
   ipcMain.handle('detach-project-folder', ctx.guarded((id: string, folderPath: string, opts: Parameters<Projects['detachFolder']>[2]) => ctx.projects.detachFolder(id, folderPath, opts || {})));
-  ipcMain.handle('set-session-assignment', ctx.guarded((sessionId: string, projectId: string | null | undefined, trackId: string | null | undefined) => {
-    const { activeSessions, projects } = ctx;
-    const cleanProjectId = projectId || null;
-    const cleanTrackId = trackId || null;
-    const result = projects.assignSession(sessionId, cleanProjectId, cleanTrackId);
-    // Raw terminals have no transcript to rehydrate this relationship from.
-    // Keep the live PTY metadata aligned with the durable renderer descriptor so
-    // a renderer reload cannot put a moved terminal back in its old location.
-    if (!result?.error) {
-      const session = activeSessions.get(sessionId);
-      if (session?.isPlainTerminal) {
-        session.projectId = cleanProjectId;
-        session.trackId = cleanProjectId ? cleanTrackId : null;
-      }
-    }
-    return result;
-  }));
+}
+
+/** A session's place in a project or track, and the tracks. */
+function registerTracks(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
+  ipcMain.handle('set-session-assignment', ctx.guarded((sessionId: string, projectId: string | null | undefined, trackId: string | null | undefined) =>
+    assignSession(ctx, sessionId, projectId, trackId)));
   ipcMain.handle('create-track', ctx.guarded((projectId: string, spec: Parameters<Projects['createTrack']>[1]) => ctx.projects.createTrack(projectId, spec || {})));
   ipcMain.handle('update-track', ctx.guarded((id: string, patch: Parameters<Projects['updateTrack']>[1]) => ctx.projects.updateTrack(id, patch || {})));
-  ipcMain.handle('delete-track', ctx.guarded((id: string, options: { archiveSessions?: unknown } = {}) => {
-    const { activeSessions, dbModule, log, projects } = ctx;
-    const track = dbModule.getTrack(id);
-    if (!track) return { error: 'Track not found' };
-    const archiveSessions = options.archiveSessions === true;
-    // Raw terminals have no transcript row, but participate in track deletion.
-    for (const [sid, session] of activeSessions) {
-      if (session.trackId === id && session.isPlainTerminal) dbModule.setSessionAssignment(sid, track.projectId, id);
-    }
-    const result = projects.deleteTrack(id, { archiveSessions });
-    if (result.error) return result;
-    const affected = new Set(result.sessionIds);
-    for (const [sid, session] of activeSessions) {
-      if (session.trackId !== id && !affected.has(sid)) continue;
-      session.trackId = null;
-      session.formerTrackName = track.name;
-      if (archiveSessions && !session.exited) {
-        session.stopRequested = true;
-        try { session.pty.kill(); } catch (error) { log.error('[delete-track] stop failed', error); }
-      }
-    }
-    return result;
-  }));
+  ipcMain.handle('delete-track', ctx.guarded((id: string, options: { archiveSessions?: unknown } = {}) => deleteTrack(ctx, id, options)));
+}
+
+export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
+  const folderCheck = restingFolderCheck(ctx);
+  registerPickers(ipcMain, ctx);
+  registerAddRemove(ipcMain, ctx);
+  registerProjects(ipcMain, ctx);
+  registerTracks(ipcMain, ctx);
   ipcMain.handle('get-projects-root', ctx.guarded(() => ctx.projects.projectsRoot()));
-  ipcMain.handle('get-projects', (_event: unknown, showArchived: unknown) => {
-    const { buildProjectsFromCache, console, hasPendingLaunches, isCachePopulated, isSearchIndexPopulated, populateCacheViaWorker, reconcileCacheFromFilesystem, sessionIndexer, sweepPendingLaunches } = ctx;
-    try {
-      const needsPopulate = !sessionIndexer.initialComplete && (!isCachePopulated() || !isSearchIndexPopulated());
-
-      if (needsPopulate) {
-        populateCacheViaWorker();
-        return [];
-      }
-
-      // Pick up folders changed while the app was closed, or never indexed by an
-      // older build, so sessions/worktrees don't silently go missing.
-      if (sessionIndexer.initialComplete) folderCheck.ask(); else reconcileCacheFromFilesystem();
-      // Backstop for a dropped fs.watch event: a session waiting for its
-      // transcript would otherwise stay stuck under its temporary id. Only runs
-      // while something is actually waiting.
-      if (hasPendingLaunches()) sweepPendingLaunches();
-      return buildProjectsFromCache(showArchived);
-    } catch (err) {
-      console.error('Error listing projects:', err);
-      return [];
-    }
-  });
+  ipcMain.handle('get-projects', (_event: unknown, showArchived: unknown) => listProjects(ctx, folderCheck, showArchived));
 }

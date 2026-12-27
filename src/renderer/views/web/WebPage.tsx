@@ -90,10 +90,66 @@ function watchPageFailures(
 
 export type WebPageHandle = { view: HTMLElement | null; readonly url: string; focus(): void };
 
-/** The toolbar and the page, drawn in `container` (which carries the class web-page). */
-export function WebPage({ container, url, title = '', inWindow = false, onClose = null, handle }: {
+type Nav = { back: boolean; forward: boolean };
+type Box<T> = { current: T };
+
+/** What the webview's events write to: the refs the page reads and the state it draws. */
+type PageWiring = {
+  container: HTMLElement;
+  inWindow: boolean;
+  current: Box<string>;
+  address: Box<HTMLInputElement | null>;
+  loading: Box<boolean>;
+  setNav: React.Dispatch<React.SetStateAction<Nav>>;
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
+  setError: React.Dispatch<React.SetStateAction<string | null>>;
+};
+
+/** The session first, before the source: a webview takes them as it attaches. */
+function createWebView(url: string): WebView {
+  const view = present([document.createElement('webview')].find(isWebView), 'webview');
+  view.className = 'web-page-view';
+  view.setAttribute('partition', WEB_PAGE_PARTITION);
+  // window.open and target=_blank reach main, which sends them to the browser.
+  view.setAttribute('allowpopups', '');
+  view.setAttribute('src', url);
+  return view;
+}
+
+/** The address, the Back and Forward buttons, the progress and the error follow the page. */
+function wireWebView(view: WebView, { container, inWindow, current, address, loading, setNav, setLoading, setError }: PageWiring): void {
+  let ready = false;
+  const setAddress = (next: string | undefined) => {
+    if (!next) return;
+    current.current = next;
+    if (address.current) address.current.value = next;
+  };
+  const showNav = () => {
+    if (!ready) return;
+    try { setNav({ back: !!view.canGoBack(), forward: !!view.canGoForward() }); } catch { /* as the legacy view */ }
+  };
+  const loadingTo = (on: boolean) => {
+    loading.current = on;
+    container.classList.toggle('is-loading', on);
+    setLoading(on);
+  };
+  const on = (type: string, fn: (e: WebEvent) => void) => view.addEventListener(type, fn as EventListener);
+  on('dom-ready', () => { ready = true; showNav(); });
+  on('did-navigate', (e) => { setAddress(e.url); setError(null); showNav(); });
+  on('did-navigate-in-page', (e) => { if (e.isMainFrame) { setAddress(e.url); showNav(); } });
+  on('page-title-updated', (e) => { if (inWindow && e.title) document.title = e.title; });
+  on('did-start-loading', () => loadingTo(true));
+  on('did-stop-loading', () => { loadingTo(false); showNav(); });
+  watchPageFailures(on, setAddress, setError);
+  address.current?.addEventListener('focus', () => address.current?.select());
+}
+
+type WebPageProps = {
   container: HTMLElement; url: string; title?: string; inWindow?: boolean; onClose?: (() => void) | null; handle?: (h: WebPageHandle) => void;
-}): React.ReactElement {
+};
+
+/** The webview, made once in the body's slot, and what the toolbar and the error show of it. */
+function useWebPage({ container, url, inWindow, handle }: Readonly<{ container: HTMLElement; url: string; inWindow: boolean; handle: WebPageProps['handle'] }>) {
   const body = React.useRef<HTMLDivElement>(null);
   const address = React.useRef<HTMLInputElement>(null);
   const pin = React.useRef<HTMLButtonElement>(null);
@@ -103,84 +159,91 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
   const [nav, setNav] = React.useState({ back: false, forward: false });
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [copied, setCopied] = React.useState(false);
-  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useLayoutEffect(() => {
     // One webview for the page's life (StrictMode runs this twice in development).
     if (viewRef.current) return;
     container.classList.add('web-page');
-    // The session first, before the source: a webview takes them as it attaches.
-    const view = present([document.createElement('webview')].find(isWebView), 'webview');
-    view.className = 'web-page-view';
-    view.setAttribute('partition', WEB_PAGE_PARTITION);
-    // window.open and target=_blank reach main, which sends them to the browser.
-    view.setAttribute('allowpopups', '');
-    view.setAttribute('src', url);
+    const view = createWebView(url);
     present(body.current, 'page body').prepend(view);
     viewRef.current = view;
-    let ready = false;
-    const setAddress = (next: string | undefined) => {
-      if (!next) return;
-      current.current = next;
-      if (address.current) address.current.value = next;
-    };
-    const showNav = () => {
-      if (!ready) return;
-      try { setNav({ back: !!view.canGoBack(), forward: !!view.canGoForward() }); } catch { /* as the legacy view */ }
-    };
-    const loadingTo = (on: boolean) => {
-      loadingRef.current = on;
-      container.classList.toggle('is-loading', on);
-      setLoading(on);
-    };
-    const on = (type: string, fn: (e: WebEvent) => void) => view.addEventListener(type, fn as EventListener);
-    on('dom-ready', () => { ready = true; showNav(); });
-    on('did-navigate', (e) => { setAddress(e.url); setError(null); showNav(); });
-    on('did-navigate-in-page', (e) => { if (e.isMainFrame) { setAddress(e.url); showNav(); } });
-    on('page-title-updated', (e) => { if (inWindow && e.title) document.title = e.title; });
-    on('did-start-loading', () => loadingTo(true));
-    on('did-stop-loading', () => { loadingTo(false); showNav(); });
-    watchPageFailures(on, setAddress, setError);
-    address.current?.addEventListener('focus', () => address.current?.select());
+    wireWebView(view, { container, inWindow, current, address, loading: loadingRef, setNav, setLoading, setError });
     if (inWindow) setupWindowPin(pin.current);
     handle?.({ view, get url() { return current.current; }, focus: () => view.focus() });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const view = () => present(viewRef.current, 'webview');
   const hideError = () => setError(null);
-  const btn = (act: string, label: string, icon: React.ReactNode, onClick: () => void, disabled = false) => (
-    <button type="button" className={`web-page-btn${act === 'copy' && copied ? ' is-done' : ''}`} data-act={act} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>
+  return { body, address, pin, current, loadingRef, view, hideError, nav, loading, error };
+}
+
+type PageControls = ReturnType<typeof useWebPage>;
+
+type BarButtonProps = Readonly<{ act: string; label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; done?: boolean }>;
+
+function BarButton({ act, label, icon, onClick, disabled = false, done = false }: BarButtonProps) {
+  return (
+    <button type="button" className={`web-page-btn${done ? ' is-done' : ''}`} data-act={act} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>
   );
-  const reloadLabel = loading ? 'Stop' : 'Reload';
+}
+
+/** Back, Forward and Reload (Stop while the page loads). */
+function NavButtons({ page }: Readonly<{ page: PageControls }>) {
+  const { view, nav, loading, loadingRef, hideError } = page;
+  return (
+    <span className="web-page-group" role="group" aria-label="Navigation">
+      <BarButton act="back" label="Back" icon={WEB_ICONS.back()} disabled={!nav.back} onClick={() => { try { if (view().canGoBack()) view().goBack(); } catch { /* as the legacy view */ } }} />
+      <BarButton act="forward" label="Forward" icon={WEB_ICONS.forward()} disabled={!nav.forward} onClick={() => { try { if (view().canGoForward()) view().goForward(); } catch { /* as the legacy view */ } }} />
+      <BarButton act="reload" label={loading ? 'Stop' : 'Reload'} icon={loading ? WEB_ICONS.stop() : WEB_ICONS.reload()} onClick={() => {
+        try {
+          if (loadingRef.current) view().stop();
+          else { hideError(); view().reload(); }
+        } catch { /* as the legacy view */ }
+      }} />
+    </span>
+  );
+}
+
+/** Copies the address; the button shows a check for a moment. */
+function CopyButton({ current }: Readonly<{ current: Box<string> }>) {
+  const [copied, setCopied] = React.useState(false);
+  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  return (
+    <BarButton act="copy" label="Copy the address" icon={copied ? WEB_ICONS.check() : WEB_ICONS.link()} done={copied} onClick={() => {
+      api()?.writeClipboard?.(current.current);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      setCopied(true);
+      copyTimer.current = setTimeout(() => setCopied(false), 1200);
+    }} />
+  );
+}
+
+/** Copy the address, a window of its own, the browser and Close. */
+function PageButtons({ page, title, inWindow, onClose }: Readonly<{ page: PageControls; title: string; inWindow: boolean; onClose: (() => void) | null }>) {
+  const { current } = page;
+  return (
+    <span className="web-page-group" role="group" aria-label="Page">
+      <CopyButton current={current} />
+      {inWindow ? null : <BarButton act="window" label="Open in a window of its own" icon={WEB_ICONS.popOut()} onClick={() => { api()?.openWebWindow?.(current.current, title); if (onClose) onClose(); }} />}
+      <BarButton act="browser" label="Open in the browser" icon={WEB_ICONS.globe()} onClick={() => api()?.openExternal?.(current.current)} />
+      {inWindow ? null : <BarButton act="close" label="Close (Esc)" icon={WEB_ICONS.close()} onClick={() => { if (onClose) onClose(); }} />}
+    </span>
+  );
+}
+
+/** The toolbar and the page, drawn in `container` (which carries the class web-page). */
+export function WebPage({ container, url, title = '', inWindow = false, onClose = null, handle }: Readonly<WebPageProps>): React.ReactElement {
+  const page = useWebPage({ container, url, inWindow, handle });
+  const { body, address, pin, current, view, hideError, error } = page;
   return (
     <>
       <div className="web-page-bar">
         {inWindow
           ? <button id="tool-window-pin" className="tool-window-btn web-page-pin" type="button" aria-pressed="false" ref={pin}></button>
           : <span className="web-page-title" title={title}>{title}</span>}
-        <span className="web-page-group" role="group" aria-label="Navigation">
-          {btn('back', 'Back', WEB_ICONS.back(), () => { try { if (view().canGoBack()) view().goBack(); } catch { /* as the legacy view */ } }, !nav.back)}
-          {btn('forward', 'Forward', WEB_ICONS.forward(), () => { try { if (view().canGoForward()) view().goForward(); } catch { /* as the legacy view */ } }, !nav.forward)}
-          {btn('reload', reloadLabel, loading ? WEB_ICONS.stop() : WEB_ICONS.reload(), () => {
-            try {
-              if (loadingRef.current) view().stop();
-              else { hideError(); view().reload(); }
-            } catch { /* as the legacy view */ }
-          })}
-        </span>
+        <NavButtons page={page} />
         <input className="web-page-address" data-role="address" type="text" readOnly spellCheck={false} aria-label="Address" defaultValue={url} ref={address} />
-        <span className="web-page-group" role="group" aria-label="Page">
-          {btn('copy', 'Copy the address', copied ? WEB_ICONS.check() : WEB_ICONS.link(), () => {
-            api()?.writeClipboard?.(current.current);
-            if (copyTimer.current) clearTimeout(copyTimer.current);
-            setCopied(true);
-            copyTimer.current = setTimeout(() => setCopied(false), 1200);
-          })}
-          {inWindow ? null : btn('window', 'Open in a window of its own', WEB_ICONS.popOut(), () => { api()?.openWebWindow?.(current.current, title); if (onClose) onClose(); })}
-          {btn('browser', 'Open in the browser', WEB_ICONS.globe(), () => api()?.openExternal?.(current.current))}
-          {inWindow ? null : btn('close', 'Close (Esc)', WEB_ICONS.close(), () => { if (onClose) onClose(); })}
-        </span>
+        <PageButtons page={page} title={title} inWindow={inWindow} onClose={onClose} />
         <span className="web-page-progress" aria-hidden="true"></span>
       </div>
       <div className="web-page-body" ref={body}>

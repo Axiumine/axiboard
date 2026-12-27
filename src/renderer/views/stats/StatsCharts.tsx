@@ -25,21 +25,19 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const DAY_NAMES = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 const COL_WIDTH = 16; // 13px cell + 3px gap
 
-/** 52 weeks of days ending today, coloured by quartile. */
-export function Heatmap({ counts }: { counts: Record<string, number> }): React.ReactElement {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const dayOfWeek = today.getDay();
-  const endDate = new Date(today);
-  const startDate = new Date(today);
-  startDate.setDate(startDate.getDate() - (52 * 7 + dayOfWeek));
-
+/** The Sundays between the two days, each one the start of a week's column. */
+function sundays(startDate: Date, endDate: Date): Date[] {
   const weekStarts: Date[] = [];
   const d = new Date(startDate);
   while (d <= endDate) {
     if (d.getDay() === 0) weekStarts.push(new Date(d));
     d.setDate(d.getDate() + 1);
   }
+  return weekStarts;
+}
+
+/** A month's name over the first week that starts in it. */
+function monthLabelsOf(weekStarts: Date[]): React.ReactElement[] {
   const monthLabels: React.ReactElement[] = [];
   let lastMonth = -1;
   for (const [w, start] of weekStarts.entries()) {
@@ -49,28 +47,57 @@ export function Heatmap({ counts }: { counts: Record<string, number> }): React.R
       lastMonth = m;
     }
   }
+  return monthLabels;
+}
 
+type Quartiles = { q1: number; q2: number; q3: number };
+
+function quartilesOf(counts: Record<string, number>): Quartiles {
   const nonZero = Object.values(counts).filter(c => c > 0).sort((a, b) => a - b);
   const q1 = nonZero[Math.floor(nonZero.length * 0.25)] || 1;
   const q2 = nonZero[Math.floor(nonZero.length * 0.5)] || 2;
   const q3 = nonZero[Math.floor(nonZero.length * 0.75)] || 3;
+  return { q1, q2, q3 };
+}
 
+function heatLevel(count: number, { q1, q2, q3 }: Quartiles): number {
+  let level = 0;
+  if (count > 0) {
+    if (count <= q1) level = 1;
+    else if (count <= q2) level = 2;
+    else if (count <= q3) level = 3;
+    else level = 4;
+  }
+  return level;
+}
+
+/** One cell a day between the two days. */
+function heatCells(counts: Record<string, number>, startDate: Date, endDate: Date): React.ReactElement[] {
+  const quartiles = quartilesOf(counts);
   const cells: React.ReactElement[] = [];
   const cursor = new Date(startDate);
   while (cursor <= endDate) {
     const dateStr = cursor.toISOString().slice(0, 10);
     const count = counts[dateStr] || 0;
-    let level = 0;
-    if (count > 0) {
-      if (count <= q1) level = 1;
-      else if (count <= q2) level = 2;
-      else if (count <= q3) level = 3;
-      else level = 4;
-    }
+    const level = heatLevel(count, quartiles);
     const displayDate = cursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     cells.push(<div key={dateStr} className={`heatmap-cell heatmap-level-${level}`} title={count > 0 ? `${displayDate}: ${count} messages` : `${displayDate}: No activity`}></div>);
     cursor.setDate(cursor.getDate() + 1);
   }
+  return cells;
+}
+
+/** 52 weeks of days ending today, coloured by quartile. */
+export function Heatmap({ counts }: { counts: Record<string, number> }): React.ReactElement {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dayOfWeek = today.getDay();
+  const endDate = new Date(today);
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - (52 * 7 + dayOfWeek));
+
+  const monthLabels = monthLabelsOf(sundays(startDate, endDate));
+  const cells = heatCells(counts, startDate, endDate);
 
   return (
     <div className="heatmap-container">
@@ -96,8 +123,8 @@ function shortCount(value: number): string {
   return value.toString();
 }
 
-/** Tokens and messages of the last 30 days, one column a day. */
-export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
+/** The last 30 days, oldest first, with what each one holds and the largest values. */
+function dailySeries(stats: Stats) {
   const rawTokens = stats.dailyModelTokens || [];
   const rawActivity = stats.dailyActivity || [];
   const tokenMap: Record<string, number> = {};
@@ -126,6 +153,12 @@ export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
   const toolValues = days.map(d => activityMap[d]?.toolCallCount || 0);
   const maxTokens = Math.max(...tokenValues, 1);
   const maxMsgs = Math.max(...msgValues, 1);
+  return { days, tokenValues, msgValues, toolValues, maxTokens, maxMsgs };
+}
+
+/** Tokens and messages of the last 30 days, one column a day. */
+export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
+  const { days, tokenValues, msgValues, toolValues, maxTokens, maxMsgs } = dailySeries(stats);
 
   return (
     <div className="daily-chart-container">

@@ -313,7 +313,6 @@
     "src/renderer/views/plans/plans-list.ts::types::PlanFilterChoices": 1,
     "src/renderer/views/plans/plans-list.ts::types::PlanFilterKind": 1,
     "src/renderer/views/plans/plans-list.ts::types::PlanStorage": 1,
-    "src/renderer/views/project-files/files-tab.drive.ts::types::PageLog": 1,
     "src/renderer/views/project-files/search.tsx::exports::searchActionButton": 1,
     "src/renderer/views/project-files/search.tsx::exports::searchMatchHtml": 1,
     "src/renderer/views/project-files/search.tsx::exports::searchToggleHtml": 1,

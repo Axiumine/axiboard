@@ -96,14 +96,14 @@ describe('the diff editors', () => {
     const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`);
     const original = lines.join('\n');
     const modified = [...lines.slice(0, 15), 'changed', ...lines.slice(16)].join('\n');
-    const editable = track(createUnifiedMergeViewer(host(), original, modified, 'f.txt'));
+    const editable = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt' }));
     expect(editable.dom.querySelector('.cm-deletedChunk button, .cm-chunkButtons')).not.toBeNull();
     const heard: string[] = [];
-    const readOnly = track(createUnifiedMergeViewer(host(), original, modified, 'f.txt', { readOnly: true, onDocChange: update => heard.push(update.state.doc.toString()) }));
+    const readOnly = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt', readOnly: true, onDocChange: update => heard.push(update.state.doc.toString()) }));
     expect(readOnly.state.readOnly).toBe(true);
     expect(readOnly.dom.querySelector('.cm-chunkButtons')).toBeNull();
     expect(readOnly.dom.textContent).toContain('unchanged lines');
-    const expanded = track(createUnifiedMergeViewer(host(), original, modified, 'f.txt', { collapse: false, mergeControls: false }));
+    const expanded = track(createUnifiedMergeViewer(host(), original, modified, { filename: 'f.txt', collapse: false, mergeControls: false }));
     expect(expanded.dom.textContent).not.toContain('unchanged lines');
     const noOriginal = track(createCodeEditor(host(), { doc: 'x', merge: { original: null } }));
     expect(noOriginal.state.doc.toString()).toBe('x');

@@ -55,63 +55,73 @@ function Tools({ d, controller }: { d: Dialog; controller: PromptImproverControl
   );
 }
 
-/** The dialog's content, drawn anew at each render() (the legacy view's innerHTML). */
-function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImproverController; blocker: string | null }) {
+/** What a phase of the dialog draws from. */
+type Phase = Readonly<{ d: Dialog; controller: PromptImproverController; live: Dialog; blocker: string | null }>;
+
+/** Before the rewrite: the prompt read from the terminal, and the button that improves it. */
+function promptPhase({ d, controller, live }: Phase) {
   const M = improverModel();
-  const live = present(controller.dialog, 'dialog');
   const label = M.cliLabel(d.engine);
   const target = M.cliLabel(d.cli);
+  const body = (
+    <>
+      <Target d={d} />
+      <div className="gg-field pi-grow">
+        <label className="gg-field-label" htmlFor="pi-source">{`Prompt for ${target}`}</label>
+        <textarea id="pi-source" className="gg-field-input pi-text" rows={7} spellCheck={true} disabled={d.running} defaultValue={d.original} onInput={(e) => { live.original = e.currentTarget.value; }}></textarea>
+        <span className="pi-note">{sourceNote(d)}</span>
+      </div>
+      <div className="pi-row">
+        <span className="pi-how">{`${label} rewrites it with your subscription, out of sight. Context:`}</span>
+        <select className="gg-field-input pi-mode" aria-label="Context" disabled={d.running} defaultValue={d.mode} onChange={(e) => { live.mode = e.currentTarget.value; }}>
+          <option value="recent">Prompt and the last turns</option>
+          <option value="none">Prompt only</option>
+        </select>
+      </div>
+    </>
+  );
+  const actions = (
+    <>
+      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>{d.running ? 'Stop' : d.windowMode ? 'Close' : 'Cancel'}</button>
+      <button type="button" className="add-project-add-btn gg-dialog-primary pi-improve" disabled={d.running} onClick={() => { void controller.run(live); }}>
+        {d.running ? <><span className="gg-dialog-spinner" aria-hidden="true"></span>Improving…</> : 'Improve'}
+      </button>
+    </>
+  );
+  return { body, actions };
+}
+
+/** After it: the improved prompt, and what to do with it. */
+function resultPhase({ d, controller, live, blocker }: Phase, improved: string, copyRef: React.RefObject<HTMLButtonElement | null>) {
+  const label = improverModel().cliLabel(d.engine);
+  const body = (
+    <>
+      <Target d={d} />
+      <div className="gg-field pi-grow">
+        <label className="gg-field-label" htmlFor="pi-result">Improved prompt <span className="pi-meta">{`${label} · ${(d.ms / 1000).toFixed(1)} s`}</span></label>
+        <textarea id="pi-result" className="gg-field-input pi-text" rows={12} spellCheck={true} defaultValue={improved} onInput={(e) => { live.improved = e.currentTarget.value; }}></textarea>
+      </div>
+      <details className="pi-original"><summary>Original prompt</summary><pre>{d.original}</pre></details>
+      {blocker ? <span className="pi-note">{blocker}</span> : <span className="pi-note">Nothing is sent: check it in the terminal, then press Enter there.</span>}
+    </>
+  );
+  const actions = (
+    <>
+      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>Close</button>
+      <button type="button" className="add-project-cancel-btn pi-again" onClick={() => controller.again(live)}>Try again</button>
+      <button type="button" className="add-project-cancel-btn pi-copy" ref={copyRef} onClick={() => { void controller.apply(live, 'copy', copyRef.current); }}>Copy</button>
+      <button type="button" className={`${blocker ? 'add-project-add-btn gg-dialog-primary' : 'add-project-cancel-btn'} pi-insert`} onClick={() => { void controller.apply(live, 'insert'); }}>Insert</button>
+      <button type="button" className="add-project-add-btn gg-dialog-primary pi-replace" disabled={!!blocker} onClick={() => { void controller.apply(live, 'replace'); }}>Replace in terminal</button>
+    </>
+  );
+  return { body, actions };
+}
+
+/** The dialog's content, drawn anew at each render() (the legacy view's innerHTML). */
+function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImproverController; blocker: string | null }) {
+  const phase: Phase = { d, controller, live: present(controller.dialog, 'dialog'), blocker };
   const copyRef = React.useRef<HTMLButtonElement>(null);
-  let body: React.ReactNode;
-  let actions: React.ReactNode;
-  if (d.improved === null) {
-    body = (
-      <>
-        <Target d={d} />
-        <div className="gg-field pi-grow">
-          <label className="gg-field-label" htmlFor="pi-source">{`Prompt for ${target}`}</label>
-          <textarea id="pi-source" className="gg-field-input pi-text" rows={7} spellCheck={true} disabled={d.running} defaultValue={d.original} onInput={(e) => { live.original = e.currentTarget.value; }}></textarea>
-          <span className="pi-note">{sourceNote(d)}</span>
-        </div>
-        <div className="pi-row">
-          <span className="pi-how">{`${label} rewrites it with your subscription, out of sight. Context:`}</span>
-          <select className="gg-field-input pi-mode" aria-label="Context" disabled={d.running} defaultValue={d.mode} onChange={(e) => { live.mode = e.currentTarget.value; }}>
-            <option value="recent">Prompt and the last turns</option>
-            <option value="none">Prompt only</option>
-          </select>
-        </div>
-      </>
-    );
-    actions = (
-      <>
-        <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>{d.running ? 'Stop' : d.windowMode ? 'Close' : 'Cancel'}</button>
-        <button type="button" className="add-project-add-btn gg-dialog-primary pi-improve" disabled={d.running} onClick={() => { void controller.run(live); }}>
-          {d.running ? <><span className="gg-dialog-spinner" aria-hidden="true"></span>Improving…</> : 'Improve'}
-        </button>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <Target d={d} />
-        <div className="gg-field pi-grow">
-          <label className="gg-field-label" htmlFor="pi-result">Improved prompt <span className="pi-meta">{`${label} · ${(d.ms / 1000).toFixed(1)} s`}</span></label>
-          <textarea id="pi-result" className="gg-field-input pi-text" rows={12} spellCheck={true} defaultValue={d.improved} onInput={(e) => { live.improved = e.currentTarget.value; }}></textarea>
-        </div>
-        <details className="pi-original"><summary>Original prompt</summary><pre>{d.original}</pre></details>
-        {blocker ? <span className="pi-note">{blocker}</span> : <span className="pi-note">Nothing is sent: check it in the terminal, then press Enter there.</span>}
-      </>
-    );
-    actions = (
-      <>
-        <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>Close</button>
-        <button type="button" className="add-project-cancel-btn pi-again" onClick={() => controller.again(live)}>Try again</button>
-        <button type="button" className="add-project-cancel-btn pi-copy" ref={copyRef} onClick={() => { void controller.apply(live, 'copy', copyRef.current); }}>Copy</button>
-        <button type="button" className={`${blocker ? 'add-project-add-btn gg-dialog-primary' : 'add-project-cancel-btn'} pi-insert`} onClick={() => { void controller.apply(live, 'insert'); }}>Insert</button>
-        <button type="button" className="add-project-add-btn gg-dialog-primary pi-replace" disabled={!!blocker} onClick={() => { void controller.apply(live, 'replace'); }}>Replace in terminal</button>
-      </>
-    );
-  }
+  const { body, actions } = d.improved === null ? promptPhase(phase) : resultPhase(phase, d.improved, copyRef);
   return (
     <>
       <div className="pi-head"><h3>Improve prompt</h3><Tools d={d} controller={controller} /></div>
@@ -120,6 +130,17 @@ function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImpr
       <div className="add-project-actions pi-actions">{actions}</div>
     </>
   );
+}
+
+/** The prompt is focused unless a run is going, the caret after what was read. */
+function focusPrompt(el: HTMLElement, running: boolean): void {
+  const result = el.querySelector<HTMLTextAreaElement>('#pi-result');
+  const source = el.querySelector<HTMLTextAreaElement>('#pi-source');
+  const focus = result || source;
+  if (focus && !running) {
+    focus.focus();
+    if (focus === source) focus.setSelectionRange(focus.value.length, focus.value.length);
+  }
 }
 
 /** Sets the dialog element's own attributes as the legacy view did, then focuses the prompt. */
@@ -131,13 +152,7 @@ function useDialogElement(el: HTMLElement | null, d: Dialog | null, seq: number)
     el.setAttribute('aria-modal', d.windowMode ? 'false' : 'true');
     el.setAttribute('aria-label', 'Improve prompt');
     el.setAttribute('aria-busy', d.running ? 'true' : 'false');
-    const result = el.querySelector<HTMLTextAreaElement>('#pi-result');
-    const source = el.querySelector<HTMLTextAreaElement>('#pi-source');
-    const focus = result || source;
-    if (focus && !d.running) {
-      focus.focus();
-      if (focus === source) focus.setSelectionRange(focus.value.length, focus.value.length);
-    }
+    focusPrompt(el, d.running);
   }, [el, d, seq]);
 }
 

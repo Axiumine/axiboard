@@ -40,7 +40,9 @@ const listOf = (name: string, label: string): HTMLSelectElement => within(role(n
 const nameOf = (name: string, label: string): HTMLInputElement => within(role(name)).getByLabelText<HTMLInputElement>(label);
 const parts = (name: string): string[] => [...role(name).querySelectorAll('label > span')].map(span => span.textContent);
 const choices = (select: HTMLSelectElement): string[] => [...select.options].map(option => option.value);
-const suggested = (input: HTMLInputElement): string[] => [...input.list?.options ?? []].map(option => option.value);
+const OTHER = 'another name';
+/** The names a list offers, without the default and the way to write one; none for a field. */
+const suggested = (field: HTMLElement): string[] => (field instanceof HTMLSelectElement ? choices(field).filter(value => value !== '' && value !== OTHER) : []);
 const notices = (): string[] => [...document.querySelectorAll('.settings-notice')].map(notice => notice.textContent);
 const note = (): string => [...document.querySelectorAll('.settings-field-note')].map(one => one.textContent).join('');
 const pick = async (select: HTMLElement, value: string): Promise<void> => { fireEvent.change(select, { target: { value } }); await settle(); };
@@ -123,18 +125,38 @@ test('with OpenCode both are written, and an effort only for a model', async () 
 
 test('a name is saved when it is left or with Enter, trimmed, and only when it changed', async () => {
   await show({ workSessionsProvider: 'claude', workSessionsModel: 'opus' });
+  await pick(nameOf(SESSIONS, 'Model'), OTHER);
+  fireEvent.blur(nameOf(SESSIONS, 'Model'));
+  await pick(nameOf(SESSIONS, 'Model'), OTHER);
+  await write(nameOf(SESSIONS, 'Model'), ' opus ');
+  expect(api.patchSetting).not.toHaveBeenCalled();
   const model = nameOf(SESSIONS, 'Model');
-  fireEvent.blur(model);
-  await write(model, ' opus ');
-  expect(api.patchSetting).not.toHaveBeenCalled();
   expect(model.value).toBe('opus');
-  model.focus();
-  fireEvent.change(model, { target: { value: ' sonnet ' } });
-  fireEvent.keyDown(model, { key: 'a' });
+  await pick(model, OTHER);
+  const written = nameOf(SESSIONS, 'Model');
+  expect([written.type, written.value, document.activeElement === written]).toEqual(['text', 'opus', true]);
+  fireEvent.change(written, { target: { value: ' sonnet ' } });
+  fireEvent.keyDown(written, { key: 'a' });
   expect(api.patchSetting).not.toHaveBeenCalled();
-  fireEvent.keyDown(model, { key: 'Enter' });
+  fireEvent.keyDown(written, { key: 'Enter' });
   await settle();
   expect(api.patchSetting.mock.calls).toEqual([['global', { workSessionsModel: 'sonnet' }]]);
+});
+
+test('with a name picked, the list still has every one, the default and a way to write another', async () => {
+  await show({ workSessionsProvider: 'claude' });
+  await pick(nameOf(SESSIONS, 'Model'), 'opus');
+  const model = listOf(SESSIONS, 'Model');
+  expect([model.value, choices(model)]).toEqual(['opus', ['', 'fable', 'opus', 'sonnet', OTHER]]);
+  expect([...model.options].map(option => option.textContent)).toEqual(['Default', 'fable', 'opus', 'sonnet', 'Other…']);
+});
+
+test('a written name that is not listed stays in the list, picked', async () => {
+  await show({ workSessionsProvider: 'claude' });
+  await pick(nameOf(SESSIONS, 'Model'), OTHER);
+  await write(nameOf(SESSIONS, 'Model'), 'claude-next');
+  const model = listOf(SESSIONS, 'Model');
+  expect([model.value, choices(model)]).toEqual(['claude-next', ['', 'fable', 'opus', 'sonnet', 'claude-next', OTHER]]);
 });
 
 test('a name that cannot be is not sent: the field says why and shows the saved one again', async () => {

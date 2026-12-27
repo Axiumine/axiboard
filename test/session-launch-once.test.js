@@ -3,24 +3,15 @@
 // However many launches of one session there are at the same time, it has one
 // process: the first launch to finish its waits starts it, and the others
 // reattach to it. Also while the app starts, and when its id changes meanwhile.
-// The app is the one of session-tools.test.js, with all its real parts.
-const srcPaths = require('../testing/paths');
-const { spawnEnv } = require('../testing/spawn-env');
-const { test: plainTest } = require('node:test');
+// The app is the one of test/helpers/session-tools-world.js, with all its real parts.
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
-const toolsTest = fs.readFileSync(path.join(__dirname, 'session-tools.test.js'), 'utf8');
-const setup = toolsTest.slice(toolsTest.indexOf('const DESKTOP = '), toolsTest.indexOf('// --- Who gets the tools ---'));
+const { inApp } = require('./helpers/session-tools-world');
 const exitTest = fs.readFileSync(path.join(__dirname, 'session-exit-reopened.test.js'), 'utf8');
 const createExitChecks = exitTest.slice(exitTest.indexOf('function createChecks('), exitTest.indexOf('const inExitApp = '));
-assert.ok(setup.includes('function createWorld(') && createExitChecks.includes('detectCodex('), 'the other tests have their parts');
-const { inApp } = new Function('plainTest', 'assert', 'spawnSync', 'fs', 'os', 'path', 'require', '__dirname', 'srcPaths', 'spawnEnv', `${setup}; return { inApp };`)(
-  plainTest, assert, spawnSync, fs, os, path, require, __dirname, srcPaths, spawnEnv,
-);
+assert.ok(createExitChecks.includes('detectCodex('), 'the other tests have their parts');
 
 /** What the tests look at. Like them, it runs under Electron and uses only `world`, `assert`, `exitChecks` and Node. */
 function createChecks(world, exitChecks, WebSocket) {

@@ -225,10 +225,10 @@ test('gitGraphSetFileReviewed adds/removes a path from the active review and per
     },
   });
   const state = { repositories: [{ path: '/repo' }], selectedRepo: '/repo', repoConfig: { codeReview: {} }, codeReview: { key: 'abc', reviewedPaths: new Set(), startedAt: 1 } };
-  await settings.gitGraphSetFileReviewed({ id: 'p1' }, state, fakeElement(), 'a.js', true);
+  await settings.gitGraphSetFileReviewed({ id: 'p1' }, state, fakeElement(), { filePath: 'a.js', reviewed: true });
   assert.ok(state.codeReview.reviewedPaths.has('a.js'));
   assert.deepEqual(persisted[0].abc.reviewedPaths, ['a.js']);
-  await settings.gitGraphSetFileReviewed({ id: 'p1' }, state, fakeElement(), 'a.js', false);
+  await settings.gitGraphSetFileReviewed({ id: 'p1' }, state, fakeElement(), { filePath: 'a.js', reviewed: false });
   assert.equal(state.codeReview.reviewedPaths.has('a.js'), false);
 });
 

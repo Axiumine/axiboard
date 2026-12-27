@@ -22,14 +22,10 @@ import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type {
   Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession,
 } from '../../../../shared/src/session-view-model';
-import { placeOrder } from '../../ui/place-order';
 import {
   loadSessionListPrefs, orderRenderItems,
 } from '../sidebar/session-list';
-import { addTo, truncateCards } from './card-lists';
-import type { Cut } from './card-lists';
-import { groupWithLater, laterGroupLast } from './later-group';
-import { present } from '../../../common/present';
+import { cutGroup, listedCards, oneCardPerSlug, orderedGroups, viewHere } from './build-overview-steps';
 import { fieldsIn, isList, keysOf } from '../../../common/unknown-values';
 
 export interface OverviewStorage {
@@ -164,7 +160,7 @@ export function overviewDefaults(): OverviewPrefs {
 
 // ---- Prefs ----
 
-export function overviewClamp(value: unknown, [min, max]: readonly [number, number] | readonly number[], fallback: number): number {
+export function overviewClamp(value: unknown, [min, max]: readonly [number, number], fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
 }
@@ -278,7 +274,7 @@ export function orderCards<C extends OverviewCard>(
   const placed = items.filter(item => item.card.live || known.has(item.card.id));
   const broughtIn = cards.filter(card => !card.live && !known.has(card.id));
   return [
-    ...orderRenderItems(placed, { order: 'recent', resort, previousIds }).map(item => item.card),
+    ...orderRenderItems(placed, { order: 'recent', previousIds }).map(item => item.card),
     ...SessionViewModel.sortCards(broughtIn, sort),
   ];
 }
@@ -312,94 +308,13 @@ export function buildOverview<S extends ViewSession & { slug?: string | null }>(
   prefs: OverviewPrefs,
   ctx: OverviewContext<S>,
 ): OverviewResult<S> {
-  const searching = !!ctx.searchIds;
-  const has = (set: Set<string> | null | undefined, id: string): boolean => !!set && set.has(id);
-  // The choices as they apply here: a project's page has no project to filter or group by.
-  const inProject = !!ctx.inProject;
-  const folderKeys = inProject ? new Set(sessions.map(session => ctx.folderOf(session).key)) : null;
-  const view = SessionViewModel.scopeView(prefs, { inProject, folderKeys });
-
-  // Which sessions are listed (open ones always, closed ones when asked for or
-  // searched), then the filters.
-  const filtered = sessions.filter(session => {
-    const id = session.sessionId;
-    if (has(ctx.excludeIds, id) || has(ctx.leftOut, id)) return false;
-    if (ctx.searchIds && !ctx.searchIds.has(id)) return false;
-    return SessionViewModel.isListed(session, view, { isOpen: !!ctx.isOpen(id), searching })
-      && SessionViewModel.passesFilters(session, view.filters, ctx);
-  });
-
-  const cards: OverviewCard<S>[] = filtered.map(session => ({
-    ...SessionViewModel.sessionCard(session, ctx),
-    live: !!ctx.isOpen(session.sessionId),
-    earlier: 0,
-    earlierIds: [],
-  }));
+  const view = viewHere(sessions, prefs, ctx);
+  const cards = listedCards(sessions, view, ctx);
   const total = cards.length;
   const running = cards.filter(card => card.running).length;
-
-  // Closed sessions sharing a slug: the latest stays, the others count as "earlier".
-  const latestBySlug = new Map<string, OverviewCard<S>>();
-  for (const card of cards) {
-    const slug = card.session.slug;
-    if (card.live || !slug) continue;
-    const latest = latestBySlug.get(slug);
-    if (!latest || card.sortTime > latest.sortTime) latestBySlug.set(slug, card);
-  }
-  const shown: OverviewCard<S>[] = [];
-  const earlierOf = new Map<OverviewCard<S>, OverviewCard<S>[]>();
-  for (const card of cards) {
-    const slug = card.session.slug;
-    if (card.live || !slug) { shown.push(card); continue; }
-    const latest = present(latestBySlug.get(slug), 'latest card of its slug');
-    if (card === latest) { shown.push(card); continue; }
-    latest.earlier++;
-    addTo(earlierOf, latest, card);
-  }
-  for (const [latest, earlier] of earlierOf) {
-    latest.earlierIds = earlier.sort((a, b) => b.sortTime - a.sortTime).map(card => card.id);
-  }
-
-  // Groups, in the order of their first card (by the sort) unless the kind has a fixed order.
-  let groups: OverviewGroup<S>[] = groupWithLater(SessionViewModel.sortCards(shown, view.sort), view.group.by, ctx)
-    .map(group => ({ ...group, older: [] }));
-  // Groups ordered by their first card keep the places of the last render
-  // until a re-sort, as cards do: known ones in their old order, new ones on
-  // top, the one with the newest first card first.
-  if (!SessionViewModel.fixedGroups(view.group.by) && !ctx.resort && ctx.previousGroups) {
-    const position = new Map(ctx.previousGroups.map((key, i) => [key, i]));
-    const newest = (group: OverviewGroup<S>): number => group.cards[0].sortTime;
-    groups.sort((a, b) => placeOrder(position.get(a.key), position.get(b.key)) ?? newest(b) - newest(a));
-    // "No project", and "Not started by a session" of Launched by, stay last.
-    groups = laterGroupLast(groups);
-  }
-
-  // Per group: the order of its cards, then the closed ones cut down to the limits.
-  const showAllByFilter = searching || own.overviewFiltersActive(view);
-  // A session just started has no place yet, whatever an earlier render gave it.
-  const placesOf = (key: string): string[] | undefined => {
-    const ids = ctx.previousOrder?.get(key);
-    return ids && ctx.newIds?.size ? ids.filter(id => !ctx.newIds?.has(id)) : ids;
-  };
-  for (const group of groups) {
-    const ordered = own.orderCards(group.cards, { sort: view.sort, resort: ctx.resort, previousIds: placesOf(group.key) });
-    const closed = ordered.filter(card => !card.live);
-    const hasOpen = closed.length < ordered.length;
-    const showAll = showAllByFilter || has(ctx.expanded, group.key);
-    // truncateRenderItems shows a list's older rows when it shows none, and
-    // counts running rows against visibleCount. Open cards are neither held
-    // back nor spend closed places, so with some a running stand-in goes first.
-    const standIn = { running: true, pinned: true, sortTime: ctx.now };
-    const result = truncateCards<Cut>(hasOpen ? [standIn, ...closed] : closed, {
-      showAll,
-      visibleCount: ctx.visibleCount + (hasOpen ? 1 : 0),
-      maxAgeDays: ctx.maxAgeDays,
-      now: ctx.now,
-    });
-    const visible = new Set<Cut>(result.visible);
-    group.cards = ordered.filter(card => card.live || visible.has(card));
-    group.older = closed.filter(card => result.older.includes(card));
-  }
+  const groups = orderedGroups(oneCardPerSlug(cards), view, ctx);
+  const showAll = !!ctx.searchIds || own.overviewFiltersActive(view);
+  for (const group of groups) cutGroup(group, ctx, { showAll, sort: view.sort, order: own.orderCards });
   return { groups, total, running };
 }
 

@@ -10,7 +10,8 @@
 // The tooltip is React, a portal into the body of the window its tab is in
 // (the main one, or the detached sidebar's); the tabs are the strip's static
 // buttons, heard where they are.
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { mountIsland } from '../../app/mount';
 import { ICONS } from '../../ui/icons';
@@ -34,105 +35,137 @@ interface TipState {
   top: number | null;
 }
 
+/** The tooltip outside React: the tab it points at, its node, and the waits before it shows and goes. */
+interface Tips {
+  current: HTMLElement | null;
+  node: HTMLDivElement | null;
+  off: (() => void) | null;
+  showTimer: ReturnType<typeof setTimeout> | undefined;
+  hideTimer: ReturnType<typeof setTimeout> | undefined;
+  readonly setState: Dispatch<SetStateAction<TipState>>;
+}
+
+function placeTip(tips: Tips, tab: HTMLElement): void {
+  // The window the tab is in: the main one, or the sidebar's own.
+  const view = tab.ownerDocument?.defaultView || window;
+  const rect = tab.getBoundingClientRect();
+  const width = tips.node?.offsetWidth ?? 0;
+  const left = Math.max(6, Math.min(rect.left + rect.width / 2 - width / 2, view.innerWidth - width - 6));
+  flushSync(() => tips.setState((now) => ({ ...now, left: Math.round(left), top: Math.round(rect.bottom + 6) })));
+}
+
+function hideTip(tips: Tips): void {
+  clearTimeout(tips.showTimer);
+  clearTimeout(tips.hideTimer);
+  tips.current?.removeAttribute('aria-describedby');
+  tips.current = null;
+  flushSync(() => tips.setState((now) => ({ ...now, hidden: true })));
+}
+
+function hideTipSoon(tips: Tips): void {
+  clearTimeout(tips.hideTimer);
+  tips.hideTimer = setTimeout(() => hideTip(tips), HIDE_AFTER_MS);
+}
+
+function showTip(tips: Tips, tab: HTMLElement): void {
+  clearTimeout(tips.showTimer);
+  clearTimeout(tips.hideTimer);
+  tips.current = tab;
+  tab.setAttribute('aria-describedby', TIP_ID);
+  const body = tab.ownerDocument?.body || document.body;
+  flushSync(() => tips.setState((now) => ({ ...now, hidden: false, named: true, label: tab.dataset.tip || '', kind: tab.dataset.window || null, body })));
+  placeTip(tips, tab);
+}
+
+/**
+ * The tooltip's own native listeners, as the legacy element had (mouseenter,
+ * mouseleave, focusout): on each node React makes for it (a new one when it
+ * goes to the other window's body).
+ */
+function setTipNode(tips: Tips, el: HTMLDivElement | null): void {
+  tips.off?.();
+  tips.off = null;
+  tips.node = el;
+  if (!el) return;
+  const enter = () => clearTimeout(tips.hideTimer);
+  const leave = () => hideTipSoon(tips);
+  const focusOut = (event: FocusEvent) => {
+    const next = nodeOf(event.relatedTarget);
+    if (!el.contains(next) && next !== tips.current) hideTipSoon(tips);
+  };
+  el.addEventListener('mouseenter', enter);
+  el.addEventListener('mouseleave', leave);
+  el.addEventListener('focusout', focusOut);
+  tips.off = () => {
+    el.removeEventListener('mouseenter', enter);
+    el.removeEventListener('mouseleave', leave);
+    el.removeEventListener('focusout', focusOut);
+  };
+}
+
+type On = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (event: HTMLElementEventMap[K]) => void) => void;
+
+function listenToTab(tips: Tips, tab: HTMLElement, on: On): void {
+  on(tab, 'mouseenter', () => {
+    clearTimeout(tips.hideTimer);
+    if (tips.current === tab) return;
+    // Already reading tooltips along the strip: the next one shows at once.
+    if (tips.current) { showTip(tips, tab); return; }
+    clearTimeout(tips.showTimer);
+    tips.showTimer = setTimeout(() => showTip(tips, tab), SHOW_AFTER_MS);
+  });
+  on(tab, 'mouseleave', () => {
+    clearTimeout(tips.showTimer);
+    if (tips.current) hideTipSoon(tips);
+  });
+  // The click opens the tab; its tooltip would only cover what opens.
+  on(tab, 'click', () => hideTip(tips));
+  // Keyboard focus shows the name too (and reaches the window button with Tab).
+  on(tab, 'focus', () => { if (tab.matches(':focus-visible')) showTip(tips, tab); });
+  on(tab, 'blur', (event) => {
+    if (!tips.node?.contains(nodeOf(event.relatedTarget))) hideTipSoon(tips);
+  });
+}
+
+/** The strip's tabs, heard where they are; returns the removal. */
+function listenToStrip(tips: Tips, strip: HTMLElement): () => void {
+  const removers: (() => void)[] = [];
+  const on: On = (el, type, fn) => {
+    el.addEventListener(type, fn);
+    removers.push(() => el.removeEventListener(type, fn));
+  };
+  for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('.sidebar-tab[data-tip]'))) listenToTab(tips, tab, on);
+  return () => { for (const remove of removers) remove(); };
+}
+
+/** The button that opens the tab's page in a window of its own. */
+function WindowButton({ label, kind, hide }: Readonly<{ label: string; kind: string; hide: () => void }>) {
+  return (
+    <button
+      type="button"
+      className="sidebar-tip-window"
+      title="Open in a window of its own"
+      aria-label={`Open ${label} in a window of its own`}
+      onClick={(event) => {
+        event.stopPropagation();
+        hide();
+        void window.api.openToolWindow(kind);
+      }}
+    >
+      {svgElements(ICONS.popOut(13))}
+    </button>
+  );
+}
+
 export function SidebarTips({ strip }: { strip: HTMLElement }) {
   const [state, setState] = useState<TipState>({ hidden: true, named: false, label: '', kind: null, body: document.body, left: null, top: null });
-  const tip = useRef<HTMLDivElement | null>(null);
-  const tipOff = useRef<(() => void) | null>(null);
-  const current = useRef<HTMLElement | null>(null);
-  const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [tips] = useState<Tips>(() => ({ current: null, node: null, off: null, showTimer: undefined, hideTimer: undefined, setState }));
+  const hide = () => hideTip(tips);
+  const tipRef = useCallback((el: HTMLDivElement | null) => setTipNode(tips, el), [tips]);
 
-  const place = (tab: HTMLElement) => {
-    // The window the tab is in: the main one, or the sidebar's own.
-    const view = tab.ownerDocument?.defaultView || window;
-    const rect = tab.getBoundingClientRect();
-    const width = tip.current?.offsetWidth ?? 0;
-    const left = Math.max(6, Math.min(rect.left + rect.width / 2 - width / 2, view.innerWidth - width - 6));
-    flushSync(() => setState((now) => ({ ...now, left: Math.round(left), top: Math.round(rect.bottom + 6) })));
-  };
+  useLayoutEffect(() => listenToStrip(tips, strip), [tips, strip]);
 
-  const hide = () => {
-    clearTimeout(showTimer.current);
-    clearTimeout(hideTimer.current);
-    current.current?.removeAttribute('aria-describedby');
-    current.current = null;
-    flushSync(() => setState((now) => ({ ...now, hidden: true })));
-  };
-
-  const hideSoon = () => {
-    clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(hide, HIDE_AFTER_MS);
-  };
-
-  const show = (tab: HTMLElement) => {
-    clearTimeout(showTimer.current);
-    clearTimeout(hideTimer.current);
-    current.current = tab;
-    tab.setAttribute('aria-describedby', TIP_ID);
-    const body = tab.ownerDocument?.body || document.body;
-    flushSync(() => setState((now) => ({ ...now, hidden: false, named: true, label: tab.dataset.tip || '', kind: tab.dataset.window || null, body })));
-    place(tab);
-  };
-
-  // Latest handlers for the strip's listeners, added once.
-  const handlers = useRef({ show, hide, hideSoon });
-  handlers.current = { show, hide, hideSoon };
-
-  // The tooltip's own native listeners, as the legacy element had (mouseenter,
-  // mouseleave, focusout): on each node React makes for it (a new one when it
-  // goes to the other window's body).
-  const tipRef = useCallback((el: HTMLDivElement | null) => {
-    tipOff.current?.();
-    tipOff.current = null;
-    tip.current = el;
-    if (!el) return;
-    const enter = () => clearTimeout(hideTimer.current);
-    const leave = () => handlers.current.hideSoon();
-    const focusOut = (event: FocusEvent) => {
-      const next = nodeOf(event.relatedTarget);
-      if (!el.contains(next) && next !== current.current) handlers.current.hideSoon();
-    };
-    el.addEventListener('mouseenter', enter);
-    el.addEventListener('mouseleave', leave);
-    el.addEventListener('focusout', focusOut);
-    tipOff.current = () => {
-      el.removeEventListener('mouseenter', enter);
-      el.removeEventListener('mouseleave', leave);
-      el.removeEventListener('focusout', focusOut);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const removers: (() => void)[] = [];
-    const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (event: HTMLElementEventMap[K]) => void) => {
-      el.addEventListener(type, fn);
-      removers.push(() => el.removeEventListener(type, fn));
-    };
-    for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('.sidebar-tab[data-tip]'))) {
-      on(tab, 'mouseenter', () => {
-        clearTimeout(hideTimer.current);
-        if (current.current === tab) return;
-        // Already reading tooltips along the strip: the next one shows at once.
-        if (current.current) { handlers.current.show(tab); return; }
-        clearTimeout(showTimer.current);
-        showTimer.current = setTimeout(() => handlers.current.show(tab), SHOW_AFTER_MS);
-      });
-      on(tab, 'mouseleave', () => {
-        clearTimeout(showTimer.current);
-        if (current.current) handlers.current.hideSoon();
-      });
-      // The click opens the tab; its tooltip would only cover what opens.
-      on(tab, 'click', () => handlers.current.hide());
-      // Keyboard focus shows the name too (and reaches the window button with Tab).
-      on(tab, 'focus', () => { if (tab.matches(':focus-visible')) handlers.current.show(tab); });
-      on(tab, 'blur', (event) => {
-        if (!tip.current?.contains(nodeOf(event.relatedTarget))) handlers.current.hideSoon();
-      });
-    }
-    return () => { for (const remove of removers) remove(); };
-  }, [strip]);
-
-  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => { if (event.key === 'Escape' && current.current) hide(); });
+  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => { if (event.key === 'Escape' && tips.current) hide(); });
   useGlobalEvent('window', 'blur', hide);
   useGlobalEvent('window', 'resize', hide);
 
@@ -148,21 +181,7 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
       ref={tipRef}
     >
       {state.named && <span className="sidebar-tip-label">{state.label}</span>}
-      {state.named && kind && (
-        <button
-          type="button"
-          className="sidebar-tip-window"
-          title="Open in a window of its own"
-          aria-label={`Open ${state.label} in a window of its own`}
-          onClick={(event) => {
-            event.stopPropagation();
-            hide();
-            void window.api.openToolWindow(kind);
-          }}
-        >
-          {svgElements(ICONS.popOut(13))}
-        </button>
-      )}
+      {state.named && kind && <WindowButton label={state.label} kind={kind} hide={hide} />}
     </div>,
     state.body,
   );

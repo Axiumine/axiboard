@@ -14,605 +14,20 @@
 // goes on stdin.
 
 import * as pr from './pull-requests';
+import {
+  BRANCHES_QUERY, CHECKS_QUERY, COMMITS_QUERY, CONVERSATION_QUERY, LABELS_QUERY, TIMELINE_TYPES, USERS_QUERY, VIEWED_QUERY,
+} from './pull-request-detail-queries';
+import { pullRequestHead, reactions, reviewers, thread, timelineItem } from './pull-request-detail-shapes';
+import type {
+  Check, CheckNode, CommitNode, Connection, Failure, GhResult, GraphqlData, Target, ThreadNode,
+} from './pull-request-detail-types';
 
-const TIMELINE_PAGE = 100;
 const MAX_COMMIT_PAGES = 3; // GitHub lists at most 250 commits of a pull request
 const MAX_CHECK_PAGES = 5;
 const MAX_VIEWED_PAGES = 30; // 3000 files, as many as GitHub lists
 const MAX_LOG_BYTES = 2 * 1024 * 1024;
 const MAX_MARKDOWN = 65536; // GitHub's own limit for a body
 const MAX_QUERY = 200;
-
-const TIMELINE_TYPES = [
-  'ISSUE_COMMENT', 'PULL_REQUEST_REVIEW', 'PULL_REQUEST_COMMIT',
-  'HEAD_REF_FORCE_PUSHED_EVENT', 'BASE_REF_CHANGED_EVENT', 'RENAMED_TITLE_EVENT',
-  'CLOSED_EVENT', 'REOPENED_EVENT', 'MERGED_EVENT', 'READY_FOR_REVIEW_EVENT', 'CONVERT_TO_DRAFT_EVENT',
-  'REVIEW_REQUESTED_EVENT', 'REVIEW_REQUEST_REMOVED_EVENT', 'REVIEW_DISMISSED_EVENT',
-  'LABELED_EVENT', 'UNLABELED_EVENT', 'ASSIGNED_EVENT', 'UNASSIGNED_EVENT',
-  'HEAD_REF_DELETED_EVENT', 'HEAD_REF_RESTORED_EVENT',
-];
-
-// --- Queries ---
-
-const REACTIONS = 'reactionGroups { content viewerHasReacted reactors { totalCount } }';
-const MESSAGE = `id url body bodyHTML createdAt lastEditedAt authorAssociation
-          author { login avatarUrl }
-          viewerCanUpdate viewerCanDelete viewerCanReact viewerDidAuthor
-          ${REACTIONS}`;
-const REVIEWER = '__typename ... on User { login avatarUrl } ... on Team { name slug } ... on Bot { login } ... on Mannequin { login }';
-const ASSIGNEE = '... on User { login } ... on Bot { login } ... on Mannequin { login } ... on Organization { login }';
-
-const CONVERSATION_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $after: String, $full: Boolean!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      id
-      ...Head @include(if: $full)
-      timelineItems(first: ${TIMELINE_PAGE}, after: $after, itemTypes: [${TIMELINE_TYPES.join(', ')}]) {
-        filteredCount
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          __typename
-          ... on IssueComment { ${MESSAGE} viewerCanMinimize isMinimized minimizedReason }
-          ... on PullRequestReview { ${MESSAGE} state submittedAt }
-          ... on PullRequestCommit { url commit { oid abbreviatedOid messageHeadline committedDate author { name user { login } } statusCheckRollup { state } } }
-          ... on HeadRefForcePushedEvent { createdAt actor { login } beforeCommit { abbreviatedOid } afterCommit { abbreviatedOid } }
-          ... on BaseRefChangedEvent { createdAt actor { login } previousRefName currentRefName }
-          ... on RenamedTitleEvent { createdAt actor { login } previousTitle currentTitle }
-          ... on ClosedEvent { createdAt actor { login } }
-          ... on ReopenedEvent { createdAt actor { login } }
-          ... on MergedEvent { createdAt actor { login } mergeRefName mergeCommit: commit { abbreviatedOid } }
-          ... on ReadyForReviewEvent { createdAt actor { login } }
-          ... on ConvertToDraftEvent { createdAt actor { login } }
-          ... on ReviewRequestedEvent { createdAt actor { login } requestedReviewer { ${REVIEWER} } }
-          ... on ReviewRequestRemovedEvent { createdAt actor { login } requestedReviewer { ${REVIEWER} } }
-          ... on ReviewDismissedEvent { createdAt actor { login } dismissalMessage review { author { login } } }
-          ... on LabeledEvent { createdAt actor { login } label { name color } }
-          ... on UnlabeledEvent { createdAt actor { login } label { name color } }
-          ... on AssignedEvent { createdAt actor { login } assignee { ${ASSIGNEE} } }
-          ... on UnassignedEvent { createdAt actor { login } assignee { ${ASSIGNEE} } }
-          ... on HeadRefDeletedEvent { createdAt actor { login } headRefName }
-          ... on HeadRefRestoredEvent { createdAt actor { login } }
-        }
-      }
-      reviewThreads(first: 100) @include(if: $full) {
-        nodes {
-          id isResolved isOutdated path line originalLine
-          resolvedBy { login }
-          viewerCanResolve viewerCanUnresolve viewerCanReply
-          comments(first: 100) {
-            nodes {
-              ${MESSAGE} viewerCanMinimize isMinimized minimizedReason
-              diffHunk outdated replyTo { id } pullRequestReview { id }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-fragment Head on PullRequest {
-  number title url state isDraft body bodyHTML createdAt lastEditedAt authorAssociation
-  author { login avatarUrl }
-  viewerCanUpdate viewerCanReact viewerCanClose viewerCanReopen viewerCanUpdateBranch viewerCanLabel viewerCanAssign viewerDidAuthor
-  mergeStateStatus mergeable reviewDecision headRefName headRefOid baseRefName isCrossRepository
-  totalCommentsCount allCommits: commits { totalCount }
-  ${REACTIONS}
-  reviewRequests(first: 50) { nodes { requestedReviewer { ${REVIEWER} } } }
-  latestReviews(first: 50) { nodes { state submittedAt author { login avatarUrl } } }
-  assignees(first: 50) { nodes { id login avatarUrl } }
-  labels(first: 50) { nodes { id name color description } }
-  pendingReviews: reviews(states: [PENDING], first: 1) { nodes { id } }
-  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
-}`;
-
-const COMMITS_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      commits(first: 100, after: $after) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          commit {
-            oid abbreviatedOid messageHeadline messageBody committedDate url
-            author { name user { login avatarUrl } }
-            statusCheckRollup { state }
-          }
-        }
-      }
-    }
-  }
-}`;
-
-const CHECKS_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      headRefOid
-      commits(last: 1) {
-        nodes {
-          commit {
-            oid
-            statusCheckRollup {
-              state
-              contexts(first: 100, after: $after) {
-                totalCount
-                pageInfo { hasNextPage endCursor }
-                nodes {
-                  __typename
-                  ... on CheckRun {
-                    databaseId name status conclusion startedAt completedAt detailsUrl title
-                    isRequired(pullRequestNumber: $number)
-                    checkSuite { app { name } workflowRun { databaseId event url workflow { name } } }
-                  }
-                  ... on StatusContext {
-                    context state description targetUrl createdAt
-                    isRequired(pullRequestNumber: $number)
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-
-const VIEWED_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      files(first: 100, after: $after) {
-        pageInfo { hasNextPage endCursor }
-        nodes { path viewerViewedState }
-      }
-    }
-  }
-}`;
-
-const BRANCHES_QUERY = `query($owner: String!, $repo: String!, $query: String) {
-  repository(owner: $owner, name: $repo) {
-    defaultBranchRef { name }
-    refs(refPrefix: "refs/heads/", first: 100, query: $query, orderBy: { field: ALPHABETICAL, direction: ASC }) {
-      totalCount
-      nodes { name }
-    }
-  }
-}`;
-
-const LABELS_QUERY = `query($owner: String!, $repo: String!, $query: String) {
-  repository(owner: $owner, name: $repo) {
-    labels(first: 100, query: $query, orderBy: { field: NAME, direction: ASC }) {
-      totalCount
-      nodes { id name color description }
-    }
-  }
-}`;
-
-const USERS_QUERY = `query($owner: String!, $repo: String!, $query: String) {
-  repository(owner: $owner, name: $repo) {
-    assignableUsers(first: 100, query: $query) {
-      totalCount
-      nodes { id login name avatarUrl }
-    }
-  }
-}`;
-
-// --- Types ---
-
-/** A failure in the view's words: what pull-requests gives for an error. */
-interface Failure { error: string; code: string }
-
-interface Target { host: string; owner: string; repo: string }
-
-interface Actor { login?: string | null; avatarUrl?: string | null }
-
-interface ReactionGroup {
-  content: string;
-  viewerHasReacted?: boolean | null;
-  reactors?: { totalCount: number } | null;
-}
-
-interface Connection<T> {
-  totalCount?: number | null;
-  filteredCount?: number | null;
-  pageInfo?: { hasNextPage?: boolean | null; endCursor?: string | null } | null;
-  nodes?: (T | null)[] | null;
-}
-
-interface MessageNode {
-  id?: string;
-  url?: string | null;
-  body?: string | null;
-  bodyHTML?: string | null;
-  createdAt?: string | null;
-  lastEditedAt?: string | null;
-  authorAssociation?: string | null;
-  author?: Actor | null;
-  viewerCanUpdate?: boolean | null;
-  viewerCanDelete?: boolean | null;
-  viewerCanReact?: boolean | null;
-  viewerCanMinimize?: boolean | null;
-  viewerDidAuthor?: boolean | null;
-  isMinimized?: boolean | null;
-  minimizedReason?: string | null;
-  reactionGroups?: (ReactionGroup | null)[] | null;
-}
-
-interface ReviewerNode {
-  __typename?: string;
-  login?: string | null;
-  avatarUrl?: string | null;
-  name?: string | null;
-  slug?: string | null;
-}
-
-interface CommitNode {
-  oid?: string;
-  abbreviatedOid?: string | null;
-  messageHeadline?: string | null;
-  messageBody?: string | null;
-  committedDate?: string | null;
-  url?: string | null;
-  author?: { name?: string | null; user?: { login?: string | null; avatarUrl?: string | null } | null } | null;
-  statusCheckRollup?: { state?: string | null; contexts?: Connection<CheckNode> | null } | null;
-}
-
-interface TimelineNode extends MessageNode {
-  __typename?: string;
-  state?: string | null;
-  submittedAt?: string | null;
-  commit?: CommitNode | null;
-  actor?: Actor | null;
-  beforeCommit?: { abbreviatedOid?: string | null } | null;
-  afterCommit?: { abbreviatedOid?: string | null } | null;
-  previousRefName?: string | null;
-  currentRefName?: string | null;
-  previousTitle?: string | null;
-  currentTitle?: string | null;
-  mergeCommit?: { abbreviatedOid?: string | null } | null;
-  mergeRefName?: string | null;
-  requestedReviewer?: ReviewerNode | null;
-  dismissalMessage?: string | null;
-  review?: { author?: Actor | null } | null;
-  label?: { name?: string | null; color?: string | null } | null;
-  assignee?: Actor | null;
-  headRefName?: string | null;
-}
-
-interface ThreadCommentNode extends MessageNode {
-  diffHunk?: string | null;
-  replyTo?: { id?: string | null } | null;
-  pullRequestReview?: { id?: string | null } | null;
-}
-
-interface ThreadNode {
-  id?: string;
-  path?: string | null;
-  line?: number | null;
-  originalLine?: number | null;
-  isResolved?: boolean | null;
-  isOutdated?: boolean | null;
-  resolvedBy?: Actor | null;
-  viewerCanResolve?: boolean | null;
-  viewerCanUnresolve?: boolean | null;
-  viewerCanReply?: boolean | null;
-  comments?: Connection<ThreadCommentNode> | null;
-}
-
-interface Review {
-  state?: string | null;
-  author?: Actor | null;
-}
-
-interface Reviewer {
-  kind: string;
-  login: string;
-  name: string;
-  avatar?: string | null;
-  state?: string;
-}
-
-interface HeadNode extends MessageNode {
-  number?: number;
-  title?: string | null;
-  state?: string;
-  isDraft?: boolean | null;
-  viewerCanClose?: boolean | null;
-  viewerCanReopen?: boolean | null;
-  viewerCanUpdateBranch?: boolean | null;
-  viewerCanLabel?: boolean | null;
-  viewerCanAssign?: boolean | null;
-  mergeStateStatus?: string | null;
-  mergeable?: string | null;
-  reviewDecision?: string | null;
-  headRefName?: string | null;
-  headRefOid?: string | null;
-  baseRefName?: string | null;
-  isCrossRepository?: boolean | null;
-  totalCommentsCount?: number | null;
-  allCommits?: { totalCount?: number | null } | null;
-  reviewRequests?: Connection<{ requestedReviewer?: ReviewerNode | null }> | null;
-  latestReviews?: Connection<Review> | null;
-  assignees?: Connection<{ id?: string; login?: string; avatarUrl?: string | null }> | null;
-  labels?: Connection<{ id?: string; name?: string; color?: string | null; description?: string | null }> | null;
-  pendingReviews?: Connection<{ id?: string }> | null;
-  commits?: Connection<{ commit?: CommitNode | null }> | null;
-}
-
-interface CheckNode {
-  __typename?: string;
-  databaseId?: number | null;
-  name?: string | null;
-  status?: string | null;
-  conclusion?: string | null;
-  startedAt?: string | null;
-  completedAt?: string | null;
-  detailsUrl?: string | null;
-  title?: string | null;
-  isRequired?: boolean | null;
-  checkSuite?: {
-    app?: { name?: string | null } | null;
-    workflowRun?: { databaseId?: number | null; event?: string | null; url?: string | null; workflow?: { name?: string | null } | null } | null;
-  } | null;
-  context?: string | null;
-  state?: string | null;
-  description?: string | null;
-  targetUrl?: string | null;
-  createdAt?: string | null;
-}
-
-interface Check {
-  kind: string;
-  id: number | null;
-  name: string;
-  title: string;
-  group: string;
-  app: string;
-  runId: number | null;
-  event: string;
-  status: string;
-  conclusion: string | null;
-  bucket: string;
-  startedAt: string | null;
-  completedAt: string | null;
-  url: string;
-  required: boolean;
-  actions: boolean;
-}
-
-interface PullRequestData {
-  id?: string;
-  headRefOid?: string | null;
-  timelineItems?: Connection<TimelineNode> | null;
-  reviewThreads?: Connection<ThreadNode> | null;
-  commits?: Connection<{ commit?: CommitNode | null }> | null;
-  files?: Connection<{ path?: string; viewerViewedState?: string }> | null;
-}
-
-interface RepositoryData {
-  pullRequest?: (PullRequestData & HeadNode) | null;
-  defaultBranchRef?: { name?: string | null } | null;
-  refs?: Connection<{ name?: string }> | null;
-  labels?: Connection<{ id?: string; name?: string; color?: string | null; description?: string | null }> | null;
-  assignableUsers?: Connection<{ id?: string; login?: string; name?: string | null; avatarUrl?: string | null }> | null;
-}
-
-interface GraphqlData { repository: RepositoryData }
-
-interface GhResult { code: number | null; stdout: string; stderr?: string }
-
-// --- Shapes ---
-
-function login(actor: Actor | null | undefined): string {
-  return (actor && actor.login) || 'ghost';
-}
-
-/** GitHub's reaction groups that have someone in them, as { content, count, mine }. */
-function reactions(groups: (ReactionGroup | null)[] | null | undefined) {
-  return (groups || [])
-    .filter((g): g is ReactionGroup & { reactors: { totalCount: number } } => !!(g && g.reactors && g.reactors.totalCount > 0))
-    .map(g => ({ content: g.content, count: g.reactors.totalCount, mine: !!g.viewerHasReacted }));
-}
-
-/** A comment, a review or a review comment: who, when, the text both as Markdown and as GitHub's HTML, and what may be done to it. */
-function message(node: MessageNode, kind: string) {
-  return {
-    kind,
-    id: node.id,
-    url: node.url || '',
-    author: login(node.author),
-    avatar: (node.author && node.author.avatarUrl) || null,
-    association: node.authorAssociation || 'NONE',
-    body: node.body || '',
-    bodyHtml: node.bodyHTML || '',
-    createdAt: node.createdAt || null,
-    editedAt: node.lastEditedAt || null,
-    mine: !!node.viewerDidAuthor,
-    can: {
-      update: !!node.viewerCanUpdate,
-      delete: !!node.viewerCanDelete,
-      minimize: !!node.viewerCanMinimize,
-      react: !!node.viewerCanReact,
-    },
-    minimized: node.isMinimized ? String(node.minimizedReason || 'hidden').toLowerCase() : null,
-    reactions: reactions(node.reactionGroups),
-  };
-}
-
-const reviewerOf = (node: ReviewerNode | null | undefined): Reviewer | null => (node ? someReviewer(node) : null);
-
-function someReviewer(node: ReviewerNode): Reviewer {
-  if (node.__typename === 'Team') return { kind: 'team', login: node.slug || '', name: node.name || node.slug || '' };
-  return { kind: node.__typename === 'Bot' ? 'bot' : 'user', login: node.login || 'ghost', name: node.login || 'ghost', avatar: node.avatarUrl || null };
-}
-
-const EVENT_TYPES: Record<string, string> = {
-  HeadRefForcePushedEvent: 'force-pushed',
-  BaseRefChangedEvent: 'base-changed',
-  RenamedTitleEvent: 'renamed',
-  ClosedEvent: 'closed',
-  ReopenedEvent: 'reopened',
-  MergedEvent: 'merged',
-  ReadyForReviewEvent: 'ready',
-  ConvertToDraftEvent: 'draft',
-  ReviewRequestedEvent: 'review-requested',
-  ReviewRequestRemovedEvent: 'review-request-removed',
-  ReviewDismissedEvent: 'review-dismissed',
-  LabeledEvent: 'labeled',
-  UnlabeledEvent: 'unlabeled',
-  AssignedEvent: 'assigned',
-  UnassignedEvent: 'unassigned',
-  HeadRefDeletedEvent: 'branch-deleted',
-  HeadRefRestoredEvent: 'branch-restored',
-};
-
-/** An event of the timeline; the fields beyond the first three depend on its type. */
-interface TimelineEvent {
-  kind: 'event';
-  type: string;
-  actor: string;
-  createdAt: string | null;
-  from?: string;
-  to?: string;
-  commit?: string;
-  subject?: string;
-  message?: string;
-  label?: { name: string; color: string };
-}
-
-/** One item of the timeline in the view's shape, or null for a kind the view does not show. */
-function timelineItem(node: TimelineNode | null | undefined) {
-  if (!node || !node.__typename) return null;
-  if (node.__typename === 'IssueComment') return message(node, 'comment');
-  if (node.__typename === 'PullRequestReview') {
-    return { ...message(node, 'review'), state: node.state || 'COMMENTED', submittedAt: node.submittedAt || node.createdAt || null };
-  }
-  if (node.__typename === 'PullRequestCommit') {
-    const c: CommitNode = node.commit || {};
-    return {
-      kind: 'commit',
-      oid: c.oid || '',
-      short: c.abbreviatedOid || String(c.oid || '').slice(0, 7),
-      headline: c.messageHeadline || '',
-      author: (c.author && ((c.author.user && c.author.user.login) || c.author.name)) || 'unknown',
-      createdAt: c.committedDate || null,
-      checks: (c.statusCheckRollup && c.statusCheckRollup.state) || null,
-      url: node.url || '',
-    };
-  }
-  const type = EVENT_TYPES[node.__typename];
-  if (!type) return null;
-  const event: TimelineEvent = { kind: 'event', type, actor: login(node.actor), createdAt: node.createdAt || null };
-  if (type === 'force-pushed') {
-    event.from = (node.beforeCommit && node.beforeCommit.abbreviatedOid) || '';
-    event.to = (node.afterCommit && node.afterCommit.abbreviatedOid) || '';
-  } else if (type === 'base-changed') {
-    event.from = node.previousRefName || '';
-    event.to = node.currentRefName || '';
-  } else if (type === 'renamed') {
-    event.from = node.previousTitle || '';
-    event.to = node.currentTitle || '';
-  } else if (type === 'merged') {
-    event.commit = (node.mergeCommit && node.mergeCommit.abbreviatedOid) || '';
-    event.to = node.mergeRefName || '';
-  } else if (type === 'review-requested' || type === 'review-request-removed') {
-    const reviewer = reviewerOf(node.requestedReviewer);
-    event.subject = reviewer ? reviewer.name : 'someone';
-  } else if (type === 'review-dismissed') {
-    event.subject = login(node.review && node.review.author);
-    event.message = node.dismissalMessage || '';
-  } else if (type === 'labeled' || type === 'unlabeled') {
-    event.label = { name: (node.label && node.label.name) || '', color: (node.label && node.label.color) || '' };
-  } else if (type === 'assigned' || type === 'unassigned') {
-    event.subject = login(node.assignee);
-  } else if (type === 'branch-deleted') {
-    event.to = node.headRefName || '';
-  }
-  return event;
-}
-
-function thread(node: ThreadNode) {
-  const comments = ((node.comments && node.comments.nodes) || []).filter((c): c is ThreadCommentNode => !!c);
-  const first: ThreadCommentNode = comments[0] || {};
-  return {
-    id: node.id,
-    path: node.path || '',
-    line: node.line != null ? node.line : (node.originalLine != null ? node.originalLine : null),
-    resolved: !!node.isResolved,
-    outdated: !!node.isOutdated,
-    resolvedBy: node.resolvedBy ? login(node.resolvedBy) : null,
-    can: { resolve: !!node.viewerCanResolve, unresolve: !!node.viewerCanUnresolve, reply: !!node.viewerCanReply },
-    reviewId: (first.pullRequestReview && first.pullRequestReview.id) || null,
-    diffHunk: first.diffHunk || '',
-    comments: comments.map(c => ({ ...message(c, 'review-comment'), replyTo: (c.replyTo && c.replyTo.id) || null })),
-  };
-}
-
-/**
- * The people on the sidebar's Reviewers: those who reviewed, with their latest
- * review's state, and those asked to, as REQUESTED (asking again after a
- * review counts as asked).
- */
-function reviewers(head: HeadNode): Reviewer[] {
-  const byKey = new Map<string, Reviewer>();
-  for (const review of (head.latestReviews && head.latestReviews.nodes) || []) {
-    if (!review || !review.author) continue;
-    const who = someReviewer({ __typename: 'User', ...review.author });
-    byKey.set(`user:${who.login}`, { ...who, state: review.state || 'COMMENTED' });
-  }
-  for (const request of (head.reviewRequests && head.reviewRequests.nodes) || []) {
-    const who = reviewerOf(request && request.requestedReviewer);
-    if (!who) continue;
-    const key = `${who.kind === 'team' ? 'team' : 'user'}:${who.login}`;
-    byKey.set(key, { ...(byKey.get(key) || who), ...who, state: 'REQUESTED' });
-  }
-  return [...byKey.values()];
-}
-
-function pullRequestHead(node: HeadNode) {
-  const commit = node.commits && node.commits.nodes && node.commits.nodes[0] && node.commits.nodes[0].commit;
-  const pending = node.pendingReviews && node.pendingReviews.nodes && node.pendingReviews.nodes[0];
-  return {
-    id: node.id,
-    number: node.number,
-    title: node.title || '',
-    url: node.url || '',
-    state: node.state,
-    isDraft: !!node.isDraft,
-    body: node.body || '',
-    bodyHtml: node.bodyHTML || '',
-    author: login(node.author),
-    avatar: (node.author && node.author.avatarUrl) || null,
-    association: node.authorAssociation || 'NONE',
-    createdAt: node.createdAt || null,
-    editedAt: node.lastEditedAt || null,
-    mine: !!node.viewerDidAuthor,
-    can: {
-      update: !!node.viewerCanUpdate,
-      react: !!node.viewerCanReact,
-      close: !!node.viewerCanClose,
-      reopen: !!node.viewerCanReopen,
-      updateBranch: !!node.viewerCanUpdateBranch,
-      label: !!node.viewerCanLabel,
-      assign: !!node.viewerCanAssign,
-    },
-    mergeStateStatus: node.mergeStateStatus || 'UNKNOWN', // BEHIND | BLOCKED | CLEAN | DIRTY | DRAFT | HAS_HOOKS | UNSTABLE | UNKNOWN
-    mergeable: node.mergeable || 'UNKNOWN',
-    comments: node.totalCommentsCount || 0,
-    commitCount: (node.allCommits && node.allCommits.totalCount) || 0,
-    reviewDecision: node.reviewDecision || null,
-    head: node.headRefName || '',
-    headOid: node.headRefOid || '',
-    base: node.baseRefName || '',
-    crossRepository: !!node.isCrossRepository,
-    checks: (commit && commit.statusCheckRollup && commit.statusCheckRollup.state) || null,
-    reactions: reactions(node.reactionGroups),
-    reviewers: reviewers(node),
-    assignees: ((node.assignees && node.assignees.nodes) || []).filter(a => !!a).map(a => ({ id: a.id, login: a.login, avatar: a.avatarUrl || null })),
-    labels: ((node.labels && node.labels.nodes) || []).filter(l => !!l).map(l => ({ id: l.id, name: l.name, color: l.color || '', description: l.description || '' })),
-    pendingReviewId: (pending && pending.id) || null,
-  };
-}
 
 // --- Reading ---
 
@@ -622,11 +37,10 @@ async function read(
   remote: string | null | undefined,
   query: string,
   variables: Record<string, unknown> = {},
-  timeoutMs: number = pr.READ_TIMEOUT_MS,
 ): Promise<{ failure: Failure; target?: Target; data?: undefined } | { failure?: undefined; target: Target; data: GraphqlData }> {
   const { target, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return { failure };
-  const answer = await pr.graphql<GraphqlData>(target, query, { owner: target.owner, repo: target.repo, ...variables }, timeoutMs);
+  const answer = await pr.graphql<GraphqlData>(target, query, { owner: target.owner, repo: target.repo, ...variables }, pr.READ_TIMEOUT_MS);
   if (!answer.ok) return { failure: answer, target };
   return { target, data: answer.data };
 }
@@ -767,56 +181,61 @@ export function checkBucket(kind: string, status: string, conclusion: string | n
   return 'fail';
 }
 
+/** A check run of the Checks API, as GitHub Actions makes them. */
+function runCheck(node: CheckNode): Check {
+  const suite = node.checkSuite || {};
+  const run = suite.workflowRun || null;
+  const status = node.status || 'QUEUED';
+  const conclusion = node.conclusion || null;
+  return {
+    kind: 'run',
+    // A GitHub Actions check run's id is its job's id.
+    id: node.databaseId || null,
+    name: node.name || '',
+    title: node.title || '',
+    group: (run && run.workflow && run.workflow.name) || (suite.app && suite.app.name) || '',
+    app: (suite.app && suite.app.name) || '',
+    runId: (run && run.databaseId) || null,
+    event: (run && run.event) || '',
+    status,
+    conclusion,
+    bucket: checkBucket('run', status, conclusion),
+    startedAt: node.startedAt || null,
+    completedAt: node.completedAt || null,
+    url: node.detailsUrl || '',
+    required: !!node.isRequired,
+    // The log and the re-runs are GitHub Actions' only.
+    actions: !!(run && run.databaseId),
+  };
+}
+
+/** A commit status, as other services report theirs. */
+function statusCheck(node: CheckNode): Check {
+  const state = node.state || 'PENDING';
+  return {
+    kind: 'status',
+    id: null,
+    name: node.context || '',
+    title: node.description || '',
+    group: '',
+    app: '',
+    runId: null,
+    event: '',
+    status: state,
+    conclusion: null,
+    bucket: checkBucket('status', state, null),
+    startedAt: node.createdAt || null,
+    completedAt: null,
+    url: node.targetUrl || '',
+    required: !!node.isRequired,
+    actions: false,
+  };
+}
+
 export function checkOf(node: CheckNode | null | undefined): Check | null {
   if (!node) return null;
-  if (node.__typename === 'CheckRun') {
-    const suite = node.checkSuite || {};
-    const run = suite.workflowRun || null;
-    const status = node.status || 'QUEUED';
-    const conclusion = node.conclusion || null;
-    return {
-      kind: 'run',
-      // A GitHub Actions check run's id is its job's id.
-      id: node.databaseId || null,
-      name: node.name || '',
-      title: node.title || '',
-      group: (run && run.workflow && run.workflow.name) || (suite.app && suite.app.name) || '',
-      app: (suite.app && suite.app.name) || '',
-      runId: (run && run.databaseId) || null,
-      event: (run && run.event) || '',
-      status,
-      conclusion,
-      bucket: checkBucket('run', status, conclusion),
-      startedAt: node.startedAt || null,
-      completedAt: node.completedAt || null,
-      url: node.detailsUrl || '',
-      required: !!node.isRequired,
-      // The log and the re-runs are GitHub Actions' only.
-      actions: !!(run && run.databaseId),
-    };
-  }
-  if (node.__typename === 'StatusContext') {
-    const state = node.state || 'PENDING';
-    return {
-      kind: 'status',
-      id: null,
-      name: node.context || '',
-      title: node.description || '',
-      group: '',
-      app: '',
-      runId: null,
-      event: '',
-      status: state,
-      conclusion: null,
-      bucket: checkBucket('status', state, null),
-      startedAt: node.createdAt || null,
-      completedAt: null,
-      url: node.targetUrl || '',
-      required: !!node.isRequired,
-      actions: false,
-    };
-  }
-  return null;
+  if (node.__typename === 'CheckRun') return runCheck(node);
+  return node.__typename === 'StatusContext' ? statusCheck(node) : null;
 }
 
 /**
@@ -1013,4 +432,6 @@ export async function renderMarkdown(dir: string, { remote = null, text }: { rem
 
 // for actions.js: readLog, validJobId. Exported for tests: timelineItem, thread, pullRequestHead,
 // reviewers, checkOf, checkBucket, latestChecks, cleanLog, reactions and the constants below.
-export { timelineItem, thread, pullRequestHead, reviewers, reactions, CONVERSATION_QUERY, COMMITS_QUERY, CHECKS_QUERY, TIMELINE_TYPES, MAX_LOG_BYTES, MAX_MARKDOWN };
+export { timelineItem, thread, pullRequestHead, CONVERSATION_QUERY, COMMITS_QUERY, CHECKS_QUERY, MAX_LOG_BYTES, MAX_MARKDOWN };
+/** @public The tests read these from here, by a path knip does not follow. */
+export { reviewers, reactions, TIMELINE_TYPES };

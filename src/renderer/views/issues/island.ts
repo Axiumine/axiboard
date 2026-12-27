@@ -17,7 +17,7 @@ import type { IssuesProject, IssuesRepository } from './page-deps';
 interface PageCalls {
   repoPaths(project: IssuesProject): string[];
   loadRepositories(project: IssuesProject, holder: { repositories: IssuesRepository[] | null }): Promise<void>;
-  startItemMenu(project: IssuesProject, kind: string, itemText: string, prompt: string, anchor: Element): void;
+  startItemMenu(project: IssuesProject, item: { kind: string; itemText: string; prompt: string }, anchor: Element): void;
 }
 
 export function installIssuesIsland(): void {
@@ -27,7 +27,7 @@ export function installIssuesIsland(): void {
     loadRepositories: (project, holder) => calls.loadRepositories(project, holder),
     savedRemote: (projectId, path) => prSavedRemote(projectId, path),
     saveRemote: (projectId, path, remote) => prSaveRemote(projectId, path, remote),
-    startMenu: (project, item, anchor) => calls.startItemMenu(project, 'issues', item.itemText, item.prompt, anchor),
+    startMenu: (project, item, anchor) => calls.startItemMenu(project, { kind: 'issues', itemText: item.itemText, prompt: item.prompt }, anchor),
     openHere: (url, title) => { openWebPagePanel({ url, title }); },
     // The badge reads the links only: the plan's paths are not asked for.
     Badge: ({ links, itemText }) => createElement(LinkedBadge, { data: { links, trackerPath: '', planPath: '', todosPath: '' }, kind: 'issues', text: itemText }),

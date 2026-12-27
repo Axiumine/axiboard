@@ -65,7 +65,7 @@ beforeEach(() => {
   pageDeps.gitChangesConfirm = confirm;
   pageDeps.gitGraphRefreshAfterCommit = vi.fn();
   Object.assign(window, {
-    createUnifiedMergeViewer: (...[host, base, content, path, options]: [HTMLElement, string, string | undefined, string, Viewer['options']]) => {
+    createUnifiedMergeViewer: (...[host, base, content, { filename: path, ...options }]: [HTMLElement, string, string | undefined, Viewer['options'] & { filename: string }]) => {
       const viewer: Viewer = { host, base, content: content ?? '', path, options, text: (content ?? '').replace(/\r\n/g, '\n'), focused: 0 };
       viewers.push(viewer);
       return {
@@ -211,7 +211,7 @@ test('saving writes the text, keeps the new version, and reads the lists again',
   const watcher = vi.fn();
   const { gitWatchEdit } = await import('./edit-mode');
   gitWatchEdit(edit, watcher);
-  await gitSaveEdit(store, repo, item(), edit);
+  await gitSaveEdit(store, repo, item(), { session: edit });
   expect(edit).toMatchObject({ version: 'v2', saved: 'edited', busy: false });
   expect(watcher).toHaveBeenCalledTimes(2);
   expect(calls.at(-1)?.[0]).toBe('info');
@@ -219,12 +219,12 @@ test('saving writes the text, keeps the new version, and reads the lists again',
 
 test('nothing to save, or a save already running, does nothing; forcing saves unchanged text with no version', async () => {
   const { store, edit, calls } = await started();
-  await gitSaveEdit(store, repo, item(), edit);
+  await gitSaveEdit(store, repo, item(), { session: edit });
   edit.busy = true;
-  await gitSaveEdit(store, repo, item(), edit, { force: true });
+  await gitSaveEdit(store, repo, item(), { session: edit, force: true });
   expect(calls.some(call => call[0] === 'save')).toBe(false);
   edit.busy = false;
-  await gitSaveEdit(store, repo, item(), edit, { force: true });
+  await gitSaveEdit(store, repo, item(), { session: edit, force: true });
   expect(calls.find(call => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'file text', null]);
 });
 
@@ -232,7 +232,7 @@ test('a file that changed on disk is overwritten when the user agrees, and left 
   const { store, edit, viewer, calls } = await started({ save: { ok: false, code: 'CHANGED' } });
   viewer.text = 'edited';
   confirm.mockResolvedValueOnce(false);
-  await gitSaveEdit(store, repo, item(), edit);
+  await gitSaveEdit(store, repo, item(), { session: edit });
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“a.ts” changed on disk');
   expect(calls.filter(call => call[0] === 'save')).toHaveLength(1);
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
@@ -240,7 +240,7 @@ test('a file that changed on disk is overwritten when the user agrees, and left 
     calls.push(['save', ...args]);
     return Promise.resolve(args[4] === null ? { ok: true, version: 'forced' } : { ok: false, code: 'CHANGED' });
   };
-  await gitSaveEdit(store, repo, item(), edit);
+  await gitSaveEdit(store, repo, item(), { session: edit });
   expect(calls.filter(call => call[0] === 'save').map(call => call[5])).toEqual(['v1', 'v1', null]);
   expect(edit.version).toBe('forced');
 });
@@ -253,7 +253,7 @@ test('a file with no name in its path is named by the path when asking', async (
   viewerAt(0).text = 'edited';
   (unchecked<{ api: Api }>(window)).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
   confirm.mockResolvedValueOnce(false);
-  await gitSaveEdit(store, repo, item(''), edit);
+  await gitSaveEdit(store, repo, item(''), { session: edit });
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“” changed on disk');
 });
 
@@ -264,7 +264,7 @@ test('a save that fails says why, with its own words, ours, or the one that was 
   ] as const) {
     const { store, edit, viewer } = await started({ save: answer });
     viewer.text = 'edited';
-    await gitSaveEdit(store, repo, item(), edit);
+    await gitSaveEdit(store, repo, item(), { session: edit });
     expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(message);
     expect(edit.busy).toBe(false);
   }

@@ -98,75 +98,136 @@ function StopButton({ shown, noArchive, onStop }: Readonly<{ shown: boolean; noA
   );
 }
 
-export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: SessionLaunches, hover: HoverPreview) {
-  /** The row's parts, in the order buildSessionRow worked them out. */
-  function sessionRowModel(project: SessionRowProject, session: PSession, { showTrack = true, className = 'pane-session' }: SessionRowOptions): SessionRowModel {
-    const id = session.sessionId;
-    // The same state classes the Sessions tab uses, so the two rows read alike.
-    const stateClasses = [
-      env.isSessionRunning(id) ? 'running' : '',
-      env.attentionSessions !== undefined && env.attentionSessions.has(id) ? 'needs-attention' : '',
-      env.responseReadySessions !== undefined && env.responseReadySessions.has(id) ? 'response-ready' : '',
-      env.sessionBusyState !== undefined && env.sessionBusyState.get(id) === true ? 'cli-busy' : '',
-      env.sessionSubagentState !== undefined && env.sessionSubagentState.get(id) === true ? 'subagent-busy' : '',
-    ].filter(Boolean).join(' ');
-    let rowClass = className + (id === env.activeSessionId ? ' here' : '') + (stateClasses ? ' ' + stateClasses : '');
-    const state = h.sessionState(session);
-    const track = session.trackId ? (project.tracks || []).find((t) => t.id === session.trackId) : null;
-    const parts: string[] = [];
-    parts.push(`<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`);
-    if (!track && session.formerTrackName) {
-      parts.push(`<span class="pane-tag" title="Previously in a deleted track">Formerly: ${escapeHtml(String(session.formerTrackName))}</span>`);
-    } else if (showTrack) parts.push(h.trackTagHtml(project, track));
-    // Started by a scheduled task: which one, and when it fired.
-    if (session.scheduleId && typeof env.scheduleChipHtml === 'function') parts.push(env.scheduleChipHtml(session));
-    // Who launched it, or how many it launched (session-launches).
-    parts.push(launches.launchChipHtml(session, launches.currentLaunchIndex()));
-    // The CLI mark, same as the status bar: the logo says which CLI, no word needed.
-    parts.push(`<span class="pane-cli-icon${session.runtime && session.runtime !== 'claude' && session.type !== 'terminal' ? ' is-' + session.runtime : ''}${session.type === 'terminal' ? ' is-terminal' : ''}" title="${escapeHtml(h.cliLabel(session))}">${h.cliIcon(session, 12)}</span>`);
-    // The last message's time, the same as the Sessions tab. A session with no
-    // transcript yet shows when it started.
-    parts.push(`<span>${escapeHtml(formatDate(new Date(session.modified || env.sessionEventTime(session))))}</span>`);
-    if (session.messageCount) parts.push(`<span class="pane-sep">·</span><span>${session.messageCount} msgs</span>`);
-    const title = h.sessionTitle(session);
-    // A floating button, shown on hover: archive or unarchive, or dismiss a session that never started (nothing to archive).
-    const dismissible = typeof env.isDismissibleSession === 'function' && env.isDismissibleSession(id);
-    const archive = dismissible || session.type !== 'terminal';
-    // Fork, just right of archive, as on the Sessions tab.
-    const fork = !dismissible && session.type !== 'terminal' && cliCanFork(session.runtime);
-    if (fork) rowClass += ' has-fork';
-    // The star, at the right of the title's line, as on the Sessions tab.
-    const pinned = !!session.starred;
-    const pinTitle = pinned ? 'Unpin session' : 'Pin session';
-    const pinColor = pinned ? env.sessionStarColor(session) : '';
-    const starSvg = env.starIconSvg(pinned, 13);
-    // Under the star and the archive button: what the live session uses (status-bar.ts paints it, here
-    // on a stand-in to learn what it shows; it paints the row's own one later on).
-    const holder = document.createElement('div');
-    const probe = env.sessionMemoryElement(id);
-    holder.appendChild(probe);
-    env.paintSessionMemory(probe);
-    if (holder.classList.contains('has-ram')) rowClass += ' has-ram';
-    return {
-      id, className: rowClass, title, metaHtml: parts.join(''),
-      dismissible, archive, archiveTitle: dismissible ? 'Dismiss' : (session.archived ? 'Unarchive' : 'Archive'),
-      stop: canStop(env, session), fork, pinned, pinTitle, pinColor, starSvg,
-      ram: { props: propsOf(probe), text: probe.textContent || '' },
-    };
-  }
+/** What the rows are built from. */
+interface RowDeps {
+  readonly env: HelpersEnv;
+  readonly h: RowHelpers;
+  readonly launches: SessionLaunches;
+  readonly hover: HoverPreview;
+}
 
-  /** The buttons' handlers (a row with the hover preview hides it first). */
-  function sessionRowHandlers(session: PSession, model: SessionRowModel, hoverPreview: boolean): SessionRowHandlers {
-    const id = session.sessionId;
-    return {
-      onArchive(e) { e.stopPropagation(); if (model.dismissible) env.dismissSession(id); else void h.toggleArchiveSession(session); },
-      onFork(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.forkSessionInPlace(session); },
-      onPin(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.toggleSessionStar(session); },
-    };
-  }
+/** The same state classes the Sessions tab uses, so the two rows read alike. */
+function rowStateClasses(env: HelpersEnv, id: string): string {
+  return [
+    env.isSessionRunning(id) ? 'running' : '',
+    env.attentionSessions !== undefined && env.attentionSessions.has(id) ? 'needs-attention' : '',
+    env.responseReadySessions !== undefined && env.responseReadySessions.has(id) ? 'response-ready' : '',
+    env.sessionBusyState !== undefined && env.sessionBusyState.get(id) === true ? 'cli-busy' : '',
+    env.sessionSubagentState !== undefined && env.sessionSubagentState.get(id) === true ? 'subagent-busy' : '',
+  ].filter(Boolean).join(' ');
+}
 
+const dotHtml = (state: string): string => `<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`;
+
+/** The track's label, or the one of a track since deleted. */
+function trackPart({ h }: RowDeps, project: SessionRowProject, session: PSession, showTrack: boolean): string[] {
+  const track = session.trackId ? (project.tracks || []).find((t) => t.id === session.trackId) : null;
+  if (!track && session.formerTrackName) {
+    return [`<span class="pane-tag" title="Previously in a deleted track">Formerly: ${escapeHtml(String(session.formerTrackName))}</span>`];
+  }
+  return showTrack ? [h.trackTagHtml(project, track)] : [];
+}
+
+/** The CLI mark, same as the status bar: the logo says which CLI, no word needed. */
+function cliMark({ h }: RowDeps, session: PSession): string {
+  return `<span class="pane-cli-icon${session.runtime && session.runtime !== 'claude' && session.type !== 'terminal' ? ' is-' + session.runtime : ''}${session.type === 'terminal' ? ' is-terminal' : ''}" title="${escapeHtml(h.cliLabel(session))}">${h.cliIcon(session, 12)}</span>`;
+}
+
+/** The meta line: dot, track label, who started it, CLI, age, size. */
+function rowMetaHtml(deps: RowDeps, project: SessionRowProject, session: PSession, { showTrack, counted }: { showTrack: boolean; counted: boolean }): string {
+  const { env, h, launches } = deps;
+  const state = h.sessionState(session);
+  const parts: string[] = [dotHtml(state), ...trackPart(deps, project, session, showTrack)];
+  // Started by a scheduled task: which one, and when it fired.
+  if (session.scheduleId && typeof env.scheduleChipHtml === 'function') parts.push(env.scheduleChipHtml(session));
+  // Who launched it, or how many it launched (session-launches).
+  parts.push(launches.launchChipHtml(session, launches.currentLaunchIndex()));
+  parts.push(cliMark(deps, session));
+  // The last message's time, the same as the Sessions tab. A session with no
+  // transcript yet shows when it started.
+  parts.push(`<span>${escapeHtml(formatDate(new Date(session.modified || env.sessionEventTime(session))))}</span>`);
+  if (counted && session.messageCount) parts.push(`<span class="pane-sep">·</span><span>${session.messageCount} msgs</span>`);
+  return parts.join('');
+}
+
+/** The floating buttons, shown on hover: archive or unarchive (or dismiss a session that never started), and fork just right of it, as on the Sessions tab. */
+function rowButtons(env: HelpersEnv, session: PSession): Pick<SessionRowModel, 'dismissible' | 'archive' | 'archiveTitle' | 'fork'> {
+  const dismissible = typeof env.isDismissibleSession === 'function' && env.isDismissibleSession(session.sessionId);
+  return {
+    dismissible,
+    // A session that never started has nothing to archive.
+    archive: dismissible || session.type !== 'terminal',
+    archiveTitle: dismissible ? 'Dismiss' : (session.archived ? 'Unarchive' : 'Archive'),
+    fork: !dismissible && session.type !== 'terminal' && cliCanFork(session.runtime),
+  };
+}
+
+/** The star, at the right of the title's line, as on the Sessions tab. */
+function rowStar(env: HelpersEnv, session: PSession): Pick<SessionRowModel, 'pinned' | 'pinTitle' | 'pinColor' | 'starSvg'> {
+  const pinned = !!session.starred;
+  return {
+    pinned,
+    pinTitle: pinned ? 'Unpin session' : 'Pin session',
+    pinColor: pinned ? env.sessionStarColor(session) : '',
+    starSvg: env.starIconSvg(pinned, 13),
+  };
+}
+
+/**
+ * Under the star and the archive button: what the live session uses (status-bar.ts paints it, here
+ * on a stand-in to learn what it shows; it paints the row's own one later on).
+ */
+function rowRam(env: HelpersEnv, id: string): { ram: SessionRowModel['ram']; hasRam: boolean } {
+  const holder = document.createElement('div');
+  const probe = env.sessionMemoryElement(id);
+  holder.appendChild(probe);
+  env.paintSessionMemory(probe);
+  return { ram: { props: propsOf(probe), text: probe.textContent || '' }, hasRam: holder.classList.contains('has-ram') };
+}
+
+/** The row's parts, in the order buildSessionRow worked them out. */
+function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, { showTrack = true, className = 'pane-session' }: SessionRowOptions): SessionRowModel {
+  const { env, h } = deps;
+  const id = session.sessionId;
+  const stateClasses = rowStateClasses(env, id);
+  const rowClass = className + (id === env.activeSessionId ? ' here' : '') + (stateClasses ? ' ' + stateClasses : '');
+  // The counter's setting is the sidebar's: a track card of the project page keeps it.
+  const counted = !env.hideSidebarMessageCount || className.includes('tcard-session');
+  const metaHtml = rowMetaHtml(deps, project, session, { showTrack, counted });
+  const title = h.sessionTitle(session);
+  const buttons = rowButtons(env, session);
+  const star = rowStar(env, session);
+  const { ram, hasRam } = rowRam(env, id);
+  return {
+    id, className: rowClass + (buttons.fork ? ' has-fork' : '') + (hasRam ? ' has-ram' : ''), title, metaHtml,
+    ...buttons, stop: canStop(env, session), ...star, ram,
+  };
+}
+
+/** The buttons' handlers (a row with the hover preview hides it first). */
+function rowHandlers({ env, h, hover }: RowDeps, session: PSession, model: SessionRowModel, hoverPreview: boolean): SessionRowHandlers {
+  const id = session.sessionId;
+  return {
+    onArchive(e) { e.stopPropagation(); if (model.dismissible) env.dismissSession(id); else void h.toggleArchiveSession(session); },
+    onFork(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.forkSessionInPlace(session); },
+    onPin(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.toggleSessionStar(session); },
+  };
+}
+
+/** What updateProjectStatusDots does to an element row: the dot and a terminal's Stop follow the state, the star a pin set elsewhere. */
+function patchedRowModel({ env, h }: RowDeps, model: SessionRowModel): SessionRowModel {
+  const session = env.sessionMap.get(model.id);
+  if (!session) return model;
+  let next = model.stop === canStop(env, session) ? model : { ...model, stop: !model.stop };
+  if (model.pinned !== !!session.starred) next = { ...next, ...rowStar(env, session) };
+  const dot = dotHtml(h.sessionState(session));
+  const metaHtml = model.metaHtml.replace(/^<span class="session-status-dot pane-dot[^"]*"><\/span>/, dot);
+  return metaHtml === next.metaHtml ? next : { ...next, metaHtml };
+}
+
+function makeRowParts({ env, hover }: RowDeps) {
   /** Everything inside the row element: title, meta line, archive (or a terminal's stop), fork, star, memory, then `children`. */
-  function SessionRowParts({ model, handlers, noArchive, children }: { model: SessionRowModel; handlers: SessionRowHandlers; noArchive?: boolean; children?: ReactNode }): ReactElement {
+  return function SessionRowParts({ model, handlers, noArchive, children }: { model: SessionRowModel; handlers: SessionRowHandlers; noArchive?: boolean; children?: ReactNode }): ReactElement {
     const painter = usePainter();
     const pin = useRef<HTMLButtonElement>(null);
     // A star painted since by paintPaneStar (a row of buildSessionRow, whose model stays as built) keeps its colour.
@@ -193,42 +254,15 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
       </>
     );
   }
+}
 
-  /**
-   * A session's row, worked out again each time it renders (and when the sessions' states change).
-   * With `statusPatch`, a row as buildSessionRow's element was: its parts as worked out when its parent
-   * drew it, and a change of the sessions' states only patches its dot and its star, as
-   * updateProjectStatusDots patches an element row (the project page's track cards).
-   */
-  function SessionRow(props: SessionRowProps): ReactElement {
-    const { project, session, showTrack, className, statusPatch, ...rest } = props;
-    useSessionStatusVersion();
-    const drawn = useRef<{ props: SessionRowProps; model: SessionRowModel } | null>(null);
-    if (!statusPatch) return <SessionRowView session={session} model={sessionRowModel(project, session, { showTrack, className })} {...rest} />;
-    // The same props object: the row renders for a status change, not because its parent drew it.
-    if (!drawn.current || drawn.current.props !== props) drawn.current = { props, model: sessionRowModel(project, session, { showTrack, className }) };
-    else drawn.current = { props, model: patchedRowModel(drawn.current.model) };
-    return <SessionRowView session={session} model={drawn.current.model} {...rest} />;
-  }
+type RowParts = ReturnType<typeof makeRowParts>;
 
-  /** What updateProjectStatusDots does to an element row: the dot and a terminal's Stop follow the state, the star a pin set elsewhere. */
-  function patchedRowModel(model: SessionRowModel): SessionRowModel {
-    const session = env.sessionMap.get(model.id);
-    if (!session) return model;
-    let next = model.stop === canStop(env, session) ? model : { ...model, stop: !model.stop };
-    if (model.pinned !== !!session.starred) {
-      const pinned = !!session.starred;
-      next = { ...next, pinned, pinTitle: pinned ? 'Unpin session' : 'Pin session', pinColor: pinned ? env.sessionStarColor(session) : '', starSvg: env.starIconSvg(pinned, 13) };
-    }
-    const state = h.sessionState(session);
-    const dot = `<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`;
-    const metaHtml = model.metaHtml.replace(/^<span class="session-status-dot pane-dot[^"]*"><\/span>/, dot);
-    return metaHtml === next.metaHtml ? next : { ...next, metaHtml };
-  }
-
+function makeRowView(deps: RowDeps, SessionRowParts: RowParts) {
+  const { env, hover } = deps;
   /** A session's row as `model` says. */
-  function SessionRowView({ session, model, hoverPreview = false, extraClass, rowProps, noArchive, children }: Omit<SessionRowProps, 'project' | 'showTrack' | 'className'> & { model: SessionRowModel }): ReactElement {
-    const handlers = sessionRowHandlers(session, model, hoverPreview);
+  return function SessionRowView({ session, model, hoverPreview = false, extraClass, rowProps, noArchive, children }: Omit<SessionRowProps, 'project' | 'showTrack' | 'className'> & { model: SessionRowModel }): ReactElement {
+    const handlers = rowHandlers(deps, session, model, hoverPreview);
     const id = session.sessionId;
     return (
       <div
@@ -248,7 +282,30 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
       </div>
     );
   }
+}
 
+type RowView = ReturnType<typeof makeRowView>;
+
+function makeSessionRow(deps: RowDeps, SessionRowView: RowView) {
+  /**
+   * A session's row, worked out again each time it renders (and when the sessions' states change).
+   * With `statusPatch`, a row as buildSessionRow's element was: its parts as worked out when its parent
+   * drew it, and a change of the sessions' states only patches its dot and its star, as
+   * updateProjectStatusDots patches an element row (the project page's track cards).
+   */
+  return function SessionRow(props: SessionRowProps): ReactElement {
+    const { project, session, showTrack, className, statusPatch, ...rest } = props;
+    useSessionStatusVersion();
+    const drawn = useRef<{ props: SessionRowProps; model: SessionRowModel } | null>(null);
+    if (!statusPatch) return <SessionRowView session={session} model={rowModel(deps, project, session, { showTrack, className })} {...rest} />;
+    // The same props object: the row renders for a status change, not because its parent drew it.
+    if (!drawn.current || drawn.current.props !== props) drawn.current = { props, model: rowModel(deps, project, session, { showTrack, className }) };
+    else drawn.current = { props, model: patchedRowModel(deps, drawn.current.model) };
+    return <SessionRowView session={session} model={drawn.current.model} {...rest} />;
+  }
+}
+
+function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, SessionRow: ReturnType<typeof makeSessionRow>) {
   /** The closed-by-default "Archived · N" section: a hairline, a toggle line, and the dimmed rows when open. */
   function ArchivedSection(props: ArchivedSectionProps): ReactElement {
     return <div className="archived-sec"><ArchivedSectionParts {...props} /></div>;
@@ -273,6 +330,18 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
       </>
     );
   }
+
+  return { ArchivedSection, ArchivedSectionParts };
+}
+
+export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: SessionLaunches, hover: HoverPreview) {
+  const deps: RowDeps = { env, h, launches, hover };
+  const SessionRowParts = makeRowParts(deps);
+  const SessionRowView = makeRowView(deps, SessionRowParts);
+  const SessionRow = makeSessionRow(deps, SessionRowView);
+  const { ArchivedSection, ArchivedSectionParts } = makeArchivedSections(deps, SessionRowView, SessionRow);
+  const sessionRowModel = (project: SessionRowProject, session: PSession, options: SessionRowOptions): SessionRowModel => rowModel(deps, project, session, options);
+  const sessionRowHandlers = (session: PSession, model: SessionRowModel, hoverPreview: boolean): SessionRowHandlers => rowHandlers(deps, session, model, hoverPreview);
 
   const views: SessionRowViews & {
     SessionRowParts: typeof SessionRowParts;

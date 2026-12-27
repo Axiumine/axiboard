@@ -49,18 +49,22 @@ function windowOf(id: string): { projectWindow: string; tab: string } {
 /** The i-th entry of what a page sent as a list, or '' for none. */
 const textAt = (list: unknown, i: number): unknown => (isList(list) && list[i]) || '';
 
-export function createGitWindows(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: () => GitWindowsDeps, addSink: AddSink | null = null) {
-  // --- The Git History's Compare in a window of its own ---
-  // From the toolbar of the History or the Compare popup (git-graph-compare.js):
-  // index.html again, as a project window that shows only the comparison of
-  // 2 to 4 commits, oldest first. Not opened again at the next start, and
-  // without the events of a project's page: the commits it compares fix what
-  // it shows. They close with the main window.
-  const compareWindows = new Set<BrowserWindow>();
-  const GIT_COMPARE_WINDOW_SPEC = { title: 'Compare', width: 1280, height: 820, minWidth: 640, minHeight: 420, onTop: false };
-  const GIT_COMPARE_HASH = /^(#uncommitted|[0-9a-f]{4,64})$/i;
+type Get = () => GitWindowsDeps;
 
-  function openGitCompareWindow(projectId: unknown, repoPath: unknown, hashes: unknown, labels: unknown, subjects: unknown): boolean {
+// --- The Git History's Compare in a window of its own ---
+// From the toolbar of the History or the Compare popup (git-graph-compare.js):
+// index.html again, as a project window that shows only the comparison of
+// 2 to 4 commits, oldest first. Not opened again at the next start, and
+// without the events of a project's page: the commits it compares fix what
+// it shows. They close with the main window.
+const GIT_COMPARE_WINDOW_SPEC = { title: 'Compare', width: 1280, height: 820, minWidth: 640, minHeight: 420, onTop: false };
+const GIT_COMPARE_HASH = /^(#uncommitted|[0-9a-f]{4,64})$/i;
+
+function compareWindowsOf(get: Get) {
+  const compareWindows = new Set<BrowserWindow>();
+
+  function openGitCompareWindow(projectId: unknown, repoPath: unknown, ...shown: unknown[]): boolean {
+    const [hashes, labels, subjects] = shown;
     const { createPageWindow, appPaths } = get();
     if (typeof projectId !== 'string' || !projectId || projectId.length > 200) return false;
     if (typeof repoPath !== 'string' || !repoPath || repoPath.length > 4096) return false;
@@ -77,39 +81,42 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     return true;
   }
 
-  ipcMain.handle('open-git-compare-window', (_event: unknown, projectId: unknown, repoPath: unknown, hashes: unknown, labels: unknown, subjects: unknown) => openGitCompareWindow(projectId, repoPath, hashes, labels, subjects));
+  return { compareWindows, openGitCompareWindow };
+}
 
-  // --- A file of the Git History in a window of its own ---
-  // From the file open in a record of the History (project-git-graph-view.js
-  // gitGraphOpenFileWindow): index.html again, as a project window that shows
-  // only that file's diff (or the file at a revision), which can stay above the
-  // others with its pin. A new window at each click, a little lower and to the
-  // right of the one before. Not opened again at the next start; they close
-  // with the main window.
+// --- A file of the Git History in a window of its own ---
+// From the file open in a record of the History (project-git-graph-view.js
+// gitGraphOpenFileWindow): index.html again, as a project window that shows
+// only that file's diff (or the file at a revision), which can stay above the
+// others with its pin. A new window at each click, a little lower and to the
+// right of the one before. Not opened again at the next start; they close
+// with the main window.
+const GIT_FILE_WINDOW_SPEC = { title: 'Diff', width: 1100, height: 780, minWidth: 520, minHeight: 360, onTop: false };
+const GIT_FILE_FROM_REV = /^([0-9a-f]{4,64}\^?|HEAD)$/i;
+const GIT_FILE_TO_REV = /^[0-9a-f]{4,64}$/i;
+const GIT_FILE_KINDS = new Set(['diff', 'working', 'revision']);
+
+/** The file a window shows, checked and trimmed; null when it is not one. */
+function gitFileWindowSpec(file: GitFile | null | undefined) {
+  if (!file || typeof file !== 'object') return null;
+  const kind = typeof file.kind === 'string' && GIT_FILE_KINDS.has(file.kind) ? file.kind : null;
+  if (!kind) return null;
+  if (typeof file.path !== 'string' || !file.path || file.path.length > 4096) return null;
+  if (file.oldPath != null && (typeof file.oldPath !== 'string' || file.oldPath.length > 4096)) return null;
+  const fromRev = file.fromRev == null ? null : file.fromRev;
+  const toRev = file.toRev == null ? null : file.toRev;
+  if (fromRev !== null && (typeof fromRev !== 'string' || !GIT_FILE_FROM_REV.test(fromRev))) return null;
+  if (toRev !== null && (typeof toRev !== 'string' || !GIT_FILE_TO_REV.test(toRev))) return null;
+  if (kind === 'revision' ? !toRev : !fromRev) return null;
+  const status = typeof file.status === 'string' && /^[a-z]{1,20}$/.test(file.status) ? file.status : null;
+  return {
+    kind, path: file.path, oldPath: file.oldPath || null, status, fromRev, toRev,
+    label: String(file.label || '').slice(0, 60), subject: String(file.subject || '').slice(0, 200),
+  };
+}
+
+function fileWindowsOf(get: Get) {
   const fileWindows = new Set<BrowserWindow>();
-  const GIT_FILE_WINDOW_SPEC = { title: 'Diff', width: 1100, height: 780, minWidth: 520, minHeight: 360, onTop: false };
-  const GIT_FILE_FROM_REV = /^([0-9a-f]{4,64}\^?|HEAD)$/i;
-  const GIT_FILE_TO_REV = /^[0-9a-f]{4,64}$/i;
-  const GIT_FILE_KINDS = new Set(['diff', 'working', 'revision']);
-
-  /** The file a window shows, checked and trimmed; null when it is not one. */
-  function gitFileWindowSpec(file: GitFile | null | undefined) {
-    if (!file || typeof file !== 'object') return null;
-    const kind = typeof file.kind === 'string' && GIT_FILE_KINDS.has(file.kind) ? file.kind : null;
-    if (!kind) return null;
-    if (typeof file.path !== 'string' || !file.path || file.path.length > 4096) return null;
-    if (file.oldPath != null && (typeof file.oldPath !== 'string' || file.oldPath.length > 4096)) return null;
-    const fromRev = file.fromRev == null ? null : file.fromRev;
-    const toRev = file.toRev == null ? null : file.toRev;
-    if (fromRev !== null && (typeof fromRev !== 'string' || !GIT_FILE_FROM_REV.test(fromRev))) return null;
-    if (toRev !== null && (typeof toRev !== 'string' || !GIT_FILE_TO_REV.test(toRev))) return null;
-    if (kind === 'revision' ? !toRev : !fromRev) return null;
-    const status = typeof file.status === 'string' && /^[a-z]{1,20}$/.test(file.status) ? file.status : null;
-    return {
-      kind, path: file.path, oldPath: file.oldPath || null, status, fromRev, toRev,
-      label: String(file.label || '').slice(0, 60), subject: String(file.subject || '').slice(0, 200),
-    };
-  }
 
   function openGitFileWindow(projectId: unknown, repoPath: unknown, file: GitFile | null | undefined): boolean {
     const { createPageWindow, appPaths } = get();
@@ -126,17 +133,20 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     return true;
   }
 
-  ipcMain.handle('open-git-file-window', (_event: unknown, projectId: unknown, repoPath: unknown, file: GitFile | null | undefined) => openGitFileWindow(projectId, repoPath, file));
+  return { fileWindows, openGitFileWindow, gitFileWindowSpec };
+}
 
-  // --- The Uncommitted Changes of a repository in a window of their own ---
-  // From the head of the History's Uncommitted Changes: index.html again, as a
-  // project window that shows only the Changes of that repository (staging,
-  // the diff by hunk and by line, Commit), read again at each change git
-  // reports there. One window per project and repository: asked again, it
-  // comes forward. Not opened again at the next start; they close with the
-  // main window.
+// --- The Uncommitted Changes of a repository in a window of their own ---
+// From the head of the History's Uncommitted Changes: index.html again, as a
+// project window that shows only the Changes of that repository (staging,
+// the diff by hunk and by line, Commit), read again at each change git
+// reports there. One window per project and repository: asked again, it
+// comes forward. Not opened again at the next start; they close with the
+// main window.
+const GIT_CHANGES_WINDOW_SPEC = { title: 'Changes', width: 1200, height: 820, minWidth: 560, minHeight: 380, onTop: false };
+
+function changesWindowsOf(get: Get, addSink: AddSink | null) {
   const changesWindows = new Map<string, BrowserWindow>(); // `${projectId}\n${repoPath}` → its window
-  const GIT_CHANGES_WINDOW_SPEC = { title: 'Changes', width: 1200, height: 820, minWidth: 560, minHeight: 380, onTop: false };
 
   if (addSink) {
     addSink((channel: string, args: unknown[]) => {
@@ -170,7 +180,15 @@ export function createGitWindows(ipcMain: { handle(channel: string, listener: (.
     return true;
   }
 
-  ipcMain.handle('open-git-changes-window', (_event: unknown, projectId: unknown, repoPath: unknown) => openGitChangesWindow(projectId, repoPath));
+  return { changesWindows, openGitChangesWindow };
+}
 
-  return { compareWindows, fileWindows, changesWindows, openGitCompareWindow, openGitFileWindow, openGitChangesWindow, gitFileWindowSpec };
+export function createGitWindows(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, get: Get, addSink: AddSink | null = null) {
+  const compare = compareWindowsOf(get);
+  const files = fileWindowsOf(get);
+  const changes = changesWindowsOf(get, addSink);
+  ipcMain.handle('open-git-compare-window', (_event: unknown, projectId: unknown, repoPath: unknown, ...shown: unknown[]) => compare.openGitCompareWindow(projectId, repoPath, ...shown));
+  ipcMain.handle('open-git-file-window', (_event: unknown, projectId: unknown, repoPath: unknown, file: GitFile | null | undefined) => files.openGitFileWindow(projectId, repoPath, file));
+  ipcMain.handle('open-git-changes-window', (_event: unknown, projectId: unknown, repoPath: unknown) => changes.openGitChangesWindow(projectId, repoPath));
+  return { ...compare, ...files, ...changes };
 }

@@ -58,7 +58,7 @@ jobs:
     if: >-
       !cancelled() && inputs.mutation && needs.integration.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.mutation-shared.result)
-    # Our private runners.
+    # The release's runner: runner3, with the most cores (24), as mutation testing is CPU alone and takes hours.
     runs-on: [self-hosted, Linux, X64, runner3]
     # Longer than the release's 720: a run that measures must end, to say how long it takes.
     timeout-minutes: 1440
@@ -78,7 +78,7 @@ jobs:
     name: mutation (shared)
     needs: integration
     if: inputs.mutation_shared
-    # Our private runners.
+    # The release's runner: runner3, with the most cores (24), as mutation testing is CPU alone and takes hours.
     runs-on: [self-hosted, Linux, X64, runner3]
     # Longer than the release's: a run that measures must end, to say how long it takes.
     timeout-minutes: 1440

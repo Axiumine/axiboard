@@ -189,6 +189,7 @@
       "!out/**/*.map",
       "agent-guard.js",
       "btw-hook.js",
+      "templates/**/*",
       "node_modules/**/*",
       "!node_modules/prettier/{bin,internal}/**",
       "!node_modules/prettier/{index,doc}.*",
@@ -213,6 +214,7 @@
     "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
       "files": [
+        "package.json",
         "!node_modules/@transcribe-cpp/!(darwin-${arch}-*){,/**}",
         "!node_modules/@koromix/!(koffi-darwin-${arch}){,/**}"
       ],
@@ -271,6 +273,7 @@
     },
     "win": {
       "files": [
+        "package.json",
         "!node_modules/@transcribe-cpp/!(win32-${arch}-*){,/**}",
         "!node_modules/@koromix/!(koffi-win32-${arch}){,/**}"
       ],
@@ -287,6 +290,7 @@
     },
     "linux": {
       "files": [
+        "package.json",
         "!node_modules/@transcribe-cpp/!(linux-${arch}-*){,/**}",
         "!node_modules/@koromix/!(koffi-linux-${arch}){,/**}"
       ],

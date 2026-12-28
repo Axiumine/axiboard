@@ -3,7 +3,6 @@
 // Loaded (--require) by the Stryker test runner (node-test-process.mts) in every process of a test file, the ones the
 // tests start too. What the mutated code counts, it counts in globalThis.__stryker__ (Stryker's instrumenter); it goes
 // to the folder of this run when the process ends.
-// @ts-check
 'use strict';
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');

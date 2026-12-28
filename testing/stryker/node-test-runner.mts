@@ -127,7 +127,7 @@ export class NodeTestRunner implements TestRunner {
 
   /** The files named after the mutated module first, then the quickest: a mutant is most often killed by them. */
   private inOrder(files: readonly string[], mutated: string): string[] {
-    const name = basename(mutated).replace(/\.tsx?$/, '');
+    const name = basename(mutated).replace(/\.[cm]?[jt]sx?$/, '');
     const took = this.durations();
     const rank = (file: string): number => (basename(file).includes(name) ? 0 : 1);
     return [...files].sort((a, b) => rank(a) - rank(b) || (took[a] ?? 0) - (took[b] ?? 0));

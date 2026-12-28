@@ -5,6 +5,7 @@
 // a system's `files` in a list apart from the ones at the top, and adds `**/*` to
 // a list with only `!` patterns: the whole checkout was packed, with coverage/.
 
+const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,6 +14,7 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 
 const pkg = require('../package.json');
+const appPaths = require(srcPaths.file('src/main/app-paths.ts'));
 
 const REPOSITORY = path.join(__dirname, '..');
 
@@ -28,7 +30,7 @@ const NEEDED = ['agent-guard.js', 'btw-hook.js', 'out/main/index.js', 'out/rende
 const LEFT_OUT = [
   '.claude/settings.json',
   'AGENTS.md',
-  'build/icon.png',
+  'build/icon-source.svg',
   'companion/package.json',
   'coverage/lcov.info',
   'dist/Axiboard.deb',
@@ -43,6 +45,9 @@ const LEFT_OUT = [
   'tsconfig.json',
 ];
 
+/** The icons the windows ask for, of the app and of a test package: in the Linux app only, as the others show the program's. */
+const ICONS = ['/opt/Axiboard/axiboard', '/opt/Axiboard-Test/axiboard-test'].map((program) => path.relative(REPOSITORY, appPaths.windowIcon(program)).split(path.sep).join('/'));
+
 function filesUnder(root, folder) {
   return fs
     .readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })
@@ -54,7 +59,7 @@ function filesUnder(root, folder) {
 function checkout(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'package-files-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const file of [...NEEDED, ...LEFT_OUT]) {
+  for (const file of [...NEEDED, ...LEFT_OUT, ...ICONS]) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), '{}');
   }
@@ -79,6 +84,7 @@ for (const system of ['mac', 'win', 'linux']) {
     const root = checkout(t);
     const templates = filesUnder(root, 'templates');
     assert.ok(templates.includes('templates/feature/template.json'));
-    assert.deepEqual(await packed(root, system), [...NEEDED, ...templates].sort());
+    const icons = system === 'linux' ? ICONS : [];
+    assert.deepEqual(await packed(root, system), [...NEEDED, ...templates, ...icons].sort());
   });
 }

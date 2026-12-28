@@ -55,7 +55,7 @@ function createSidebar(deps: OwnWindowsDeps, pages: Pages) {
       shell.openExternal(url).catch(() => {});
     },
     title: () => `${app.name && app.name !== 'axiboard' ? app.name : 'Axiboard'} · Sidebar`,
-    icon: appPaths.asset('build', 'icon.png'),
+    icon: appPaths.windowIcon(),
     throttle: deps.pageThrottle,
   });
   sidebarWindow.register(deps.ipcMain);

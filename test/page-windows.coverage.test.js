@@ -69,7 +69,7 @@ function setup(initial = {}) {
     setSetting: (key, value) => {
       saved[key] = value;
     },
-    appPaths: { page: (name) => `/out/${name}`, preload: () => '/out/preload.js', asset: (...parts) => `/assets/${parts.join('/')}` },
+    appPaths: { page: (name) => `/out/${name}`, preload: () => '/out/preload.js', windowIcon: () => '/assets/build/icon.png' },
     rememberOpenWindows: () => {
       calls.remembered += 1;
     },

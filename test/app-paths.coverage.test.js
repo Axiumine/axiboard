@@ -62,3 +62,10 @@ test('applyDataDir points userData at AXIBOARD_DATA_DIR, and does nothing withou
     else process.env.AXIBOARD_DATA_DIR = saved;
   }
 });
+
+test("a window's icon is the app's, and a test package's is the yellow one", () => {
+  assert.equal(appPaths.windowIcon('/opt/Axiboard/axiboard'), path.join(ROOT, 'build', 'icon.png'));
+  assert.equal(appPaths.windowIcon('/opt/Axiboard-Test/axiboard-test'), path.join(ROOT, 'build', 'icon-test.png'));
+  assert.equal(appPaths.windowIcon(), path.join(ROOT, 'build', 'icon.png'), 'this process is no test package');
+  for (const file of ['icon.png', 'icon-test.png']) assert.ok(fs.existsSync(path.join(ROOT, 'build', file)), file);
+});

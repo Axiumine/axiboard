@@ -11,6 +11,7 @@
 // No electron import here: workers and tests load this module too.
 import fs from 'node:fs';
 import path from 'node:path';
+import { isTestPackage } from './test-package';
 
 const CODE_EXTENSIONS = ['.ts', '.js'];
 
@@ -74,8 +75,14 @@ export const guardScript = own.guardScript;
  */
 export const ideBridgeScript = own.ideBridgeScript;
 
-/** Any other file of the app, by its path under the repository root (build/icon.png, templates). */
+/** Any other file of the app, by its path under the repository root (templates). */
 export const asset = own.asset;
+
+/**
+ * The icon of the app's windows, which Linux takes from the window. The Linux app alone carries it (package.json,
+ * build.linux.files): macOS and Windows show the program's own. A test package's has the yellow background.
+ */
+export const windowIcon = (program: string = process.execPath): string => own.asset('build', isTestPackage(program) ? 'icon-test.png' : 'icon.png');
 
 interface DataDirApp {
   isPackaged: boolean;

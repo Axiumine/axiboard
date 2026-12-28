@@ -99,7 +99,7 @@ interface Merge {
 
 /** The merged file in the tree of the merge, or why it is not shown. */
 async function fileOf(dir: string, { merged, commits, branch }: Merge, path: string): Promise<ConflictFile> {
-  const words = (merged.messages.get(path) ?? []).map((message) => message.replaceAll(commits.base, branch).replaceAll(commits.head, 'this branch'));
+  const words = merged.messages.filter((message) => message.paths.includes(path)).map((message) => message.words.replaceAll(commits.base, branch).replaceAll(commits.head, 'this branch'));
   const file: ConflictFile = { path, messages: words, blocks: [] };
   const blob = `${merged.tree}:${path}`;
   let text: string;
@@ -113,7 +113,7 @@ async function fileOf(dir: string, { merged, commits, branch }: Merge, path: str
   if (text.includes('\0')) return { ...file, note: 'binary' };
   const { blocks, cut } = conflictBlocks(text, commits.base, commits.head);
   if (!blocks.length && !cut) return { ...file, note: 'no-text' };
-  return { ...file, blocks, ...(cut && { cut }) };
+  return { ...file, blocks, cut };
 }
 
 async function read(dir: string, request: Request): Promise<ConflictsAnswer> {

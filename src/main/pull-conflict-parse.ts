@@ -7,15 +7,15 @@
 import type { ConflictBlock } from '../common/pull-conflicts';
 
 /** The lines kept around a conflict. */
-export const CONTEXT_LINES = 3;
+const CONTEXT_LINES = 3;
 /** The most lines the blocks of one file carry. */
 export const MAX_FILE_LINES = 600;
 
 export interface MergedTree {
   tree: string;
   paths: string[];
-  /** git's words about each conflicting path. */
-  messages: Map<string, string[]>;
+  /** What git says of the conflicts, each with the paths it is about. */
+  messages: { paths: string[]; words: string }[];
 }
 
 /**
@@ -25,18 +25,16 @@ export interface MergedTree {
 export function parseMergeTree(output: string): MergedTree {
   const fields = output.split('\0');
   const end = fields.indexOf('', 1);
-  const messages = new Map<string, string[]>();
+  const messages: MergedTree['messages'] = [];
   let at = end + 1;
   while (end > 0 && Number(fields[at]) > 0) {
     const count = Number(fields[at]);
     const kind = fields[at + count + 1] ?? '';
     const words = (fields[at + count + 2] ?? '').trim();
-    if (kind.startsWith('CONFLICT')) {
-      for (const path of fields.slice(at + 1, at + count + 1)) messages.set(path, [...(messages.get(path) ?? []), words]);
-    }
+    if (kind.startsWith('CONFLICT')) messages.push({ paths: fields.slice(at + 1, at + count + 1), words });
     at += count + 3;
   }
-  return { tree: fields[0] ?? '', paths: end > 0 ? fields.slice(1, end) : [], messages };
+  return { tree: fields.slice(0, 1).join(''), paths: end > 0 ? fields.slice(1, end) : [], messages };
 }
 
 type Side = 'ours' | 'base' | 'theirs';
@@ -45,8 +43,7 @@ type Side = 'ours' | 'base' | 'theirs';
 function markersFrom(lines: string[], start: number, theirs: string): { base: number; middle: number; end: number } | null {
   let base = -1;
   let middle = -1;
-  for (let at = start + 1; at < lines.length; at++) {
-    const line = lines[at] ?? '';
+  for (const [at, line] of [...lines.entries()].slice(start + 1)) {
     if (middle < 0 && line.startsWith('|||||||')) base = at;
     else if (middle < 0 && line === '=======') middle = at;
     else if (middle >= 0 && line.startsWith(`>>>>>>> ${theirs}`)) return { base, middle, end: at };

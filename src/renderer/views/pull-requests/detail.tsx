@@ -36,6 +36,7 @@ import { pageHas } from './page-has';
 import { Checks, Commits } from './commits-checks';
 import { PullConflicts } from './conflicts';
 import type { Commit, Icons } from './commits-checks-helpers';
+import { str } from './conversation-base';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
 import { prdRerun, prdLoadCommitFiles, prdLoadLog, prdToggleViewed } from './detail-flows';
@@ -164,7 +165,7 @@ function ConversationTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
   const { project, repoPath, pr, data, d } = ctx;
   const ask = { forge: 'github' as const, remote: data.remote, number: pr.number };
   const overlap = <PullOverlap projectId={project.id} folder={repoPath} ask={ask} />;
-  const conflicts = <PullConflicts projectId={project.id} folder={repoPath} head={d.conversation?.pr?.headOid} ask={{ ...ask, base: pr.base ?? '' }} />;
+  const conflicts = <PullConflicts projectId={project.id} folder={repoPath} head={d.conversation?.pr?.headOid} ask={{ ...ask, base: str(pr.base) }} />;
   return <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={conflicts} />;
 }
 

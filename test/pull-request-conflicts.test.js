@@ -69,7 +69,7 @@ test('the conflicting files come with the lines of both branches, and the reposi
   const repo = await diverged(SIMPLE);
   const head = await git.run(['rev-parse', 'HEAD'], repo);
   const found = await conflicts(repo, ASK);
-  assert.deepEqual(found.files, [{ path: 'f', messages: ['CONFLICT (content): Merge conflict in f'], blocks: [{ line: 2, before: ['a'], ours: ['M'], base: null, theirs: ['S'], after: ['c'] }] }]);
+  assert.deepEqual(found.files, [{ path: 'f', messages: ['CONFLICT (content): Merge conflict in f'], blocks: [{ line: 2, before: ['a'], ours: ['M'], base: null, theirs: ['S'], after: ['c'] }], cut: false }]);
   assert.equal(found.more, 0);
   assert.equal(await git.run(['for-each-ref', 'refs/axiboard'], repo), '');
   assert.equal(await git.run(['status', '--porcelain'], repo), '');
@@ -160,9 +160,13 @@ test('what git fetches from is the remote of the repository, else that repositor
 
 test("merge-tree's answer is read: the tree, the paths, and what git says of each conflict", () => {
   const output = ['tree', 'f', '', '1', 'f', 'Auto-merging', 'Auto-merging f\n', '1', 'f', 'CONFLICT (contents)', 'one\n', '1', 'f', 'CONFLICT (modify/delete)', 'two\n', ''].join('\0');
-  assert.deepEqual(parse.parseMergeTree(output), { tree: 'tree', paths: ['f'], messages: new Map([['f', ['one', 'two']]]) });
-  assert.deepEqual(parse.parseMergeTree(''), { tree: '', paths: [], messages: new Map() });
-  assert.deepEqual(parse.parseMergeTree(['t', 'f', '', '1'].join('\0')).messages, new Map());
+  const messages = [
+    { paths: ['f'], words: 'one' },
+    { paths: ['f'], words: 'two' },
+  ];
+  assert.deepEqual(parse.parseMergeTree(output), { tree: 'tree', paths: ['f'], messages });
+  assert.deepEqual(parse.parseMergeTree(''), { tree: '', paths: [], messages: [] });
+  assert.deepEqual(parse.parseMergeTree(['t', 'f', '', '1'].join('\0')).messages, []);
 });
 
 const block = (ours, theirs) => ['<<<<<<< AAA', ...ours, '=======', ...theirs, '>>>>>>> BBB'];
@@ -180,6 +184,18 @@ test('conflicts close to each other do not show the same lines twice', () => {
       ],
       [['8'], []],
       [[], ['9']],
+    ],
+  );
+});
+
+test('the common lines of two close conflicts are counted when the context between them is cut', () => {
+  const withBase = ['<<<<<<< AAA', 'o', '||||||| 123', 'w', '=======', 't', '>>>>>>> BBB'];
+  const { blocks } = parse.conflictBlocks([...withBase, '1', ...withBase].join('\n'), 'AAA', 'BBB');
+  assert.deepEqual(
+    blocks.map(({ before, after }) => [before, after]),
+    [
+      [[], ['1']],
+      [[], []],
     ],
   );
 });

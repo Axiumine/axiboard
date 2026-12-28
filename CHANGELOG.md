@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app's package holds only what the app reads when it runs: every release since 1.31.0 also carried the source tree with its tests (about 170 MB of the installed app), and a package built where the tests had run carried their coverage report too (a 511 MB deb).
 - On Linux the windows of the installed app had no icon of their own, so a desktop that takes it from the window showed a generic one.
 
+### Security
+
+- The merge queue's program (git-mq) is built with ratatui 0.30, and no longer carries the lru 0.12 of ratatui 0.29 (GHSA-rhfx-m35p-ff5j, low).
+
 ## [1.35.0] - 2026-12-27
 
 ### Added

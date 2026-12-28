@@ -340,8 +340,8 @@ jobs:
       - name: Registry signatures and provenance of the installed packages
         run: npm audit signatures
 
-  # Mutation testing of shared/ (stryker.shared.config.mjs), with the node:test suite. It is far shorter than the
-  # renderer's, so it goes first. Its incremental file is kept as the renderer's is.
+  # Mutation testing of shared/ (stryker.shared.config.mjs), with the node:test suite: hours on a cold run, but fewer than
+  # the renderer's, so it goes first. Its incremental file is kept as the renderer's is.
   mutation-shared:
     name: mutation (shared)
     needs: check

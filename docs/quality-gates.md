@@ -42,7 +42,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (85) |
-| release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | the run completes; no `thresholds.break` until a full run has measured the score |
+| release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | `thresholds.break` (65) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
@@ -65,7 +65,7 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
 | 8 | `check` | 10 min |
-| 9 | `mutation-shared` | not measured yet |
+| 9 | `mutation-shared` | about 5 h 30 min cold (estimated) |
 | 10 | `mutation` | 5 to 10 h |
 | 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 12 | the draft release | |
@@ -167,7 +167,8 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 `npm run test:mutation:shared` (`stryker.shared.config.mjs`) changes `shared/src` one mutant at a time and runs the node:test files that load it. Stryker has no runner for `node:test`; `testing/stryker/node-test-runner.mts` is one. A test is a file, run unchanged in a process of its own with the environment of `testing/run-node-tests.mjs`; the dry run records which mutants each file reaches, and a mutant runs those files, the ones named after its module first, until one fails.
 
 - **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came, the golden test of the shared modules among them). A module that only other tests reach shows as not covered.
-- **Score and time.** Not measured yet: `thresholds.break` is unset until a full run on `main` (Integration suite, `mutation_shared`) has given the score.
+- **Score.** 30,090 mutants. The first run was stopped at 57% of its mutation phase: 24,446 mutants judged, 2,666 survived and about 4,700 reached by no test, a score of 69.9% so far (about 73% expected at the end). `break` is 65, a floor under it: raise it when a full run gives the score, never lower it.
+- **Time.** With 8 test runners, the dry run takes 7 to 10 minutes and the mutants about 5 hours 20 minutes, estimated from the run that was stopped; the release's job may take 12. A run with nothing changed takes minutes (the incremental file), so a run on `main` before a tag spares the release most of it.
 - **In a release.** The `mutation-shared` job, before `mutation`, with its own incremental file and cache.
 
 ## Semgrep

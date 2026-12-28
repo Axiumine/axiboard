@@ -65,12 +65,12 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
 | 8 | `check` | 10 min |
-| 9 | `mutation-shared` | about 5 h 30 min cold (estimated) |
-| 10 | `mutation` | 5 to 10 h |
+| 9 | `mutation-shared` | cold: about 2 to 3 h (estimated); with the results of an earlier run: under 30 min |
+| 10 | `mutation` | cold: about 3 h (estimated); with the results of an earlier run: under 1 h |
 | 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 12 | the draft release | |
 
-Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. The two mutation jobs run on `runner3`, the runner with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 
@@ -157,8 +157,9 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 - **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees`, then the views `new-project`, `schedules`, `stopped-session`, `stats`, `plans`, `session-config-form`, `donate`, `star`, `dialogs`, `transcript`, `web`, `task-manager`, `commands`, `settings`, `actions` and `project-files`: about 39,000 mutants. `views/git-graph` (13,000 more) is left out, as a cold run with it would not end in time. Widen it one folder at a time and time the run.
 - **Score.** 76.76% when the gate came, 86.77% at v1.28.1, about 88% with the 39,000 mutants; `break` is 85. Raise it when the score of a full run rises, never lower it.
-- **Time.** A cold run with 8 test runners takes about 5 hours 20 minutes on a 24-core runner, the dry run being 12 minutes of it, and an estimated 10 hours on a 10-core one; the release's job may take 12. The dry run alone takes over 20 minutes on a 10-core runner (`dryRunTimeoutMinutes` is 60). `reports/stryker-incremental.json` keeps the results in the Actions cache, so a run reruns only the mutants of code that changed; a run from a tag restores only the cache of its own tag and of `main`, so a release runs cold unless a run on `main` kept one there.
-- **Before a tag.** Integration suite with its `mutation` input runs the same mutation testing with 8 test runners (`.github/actions/mutation`, which the release uses too).
+- **Time.** A cold run with 8 test runners took about 5 hours 20 minutes on `runner3` (24 cores), the dry run being 12 minutes of it; with 16 (`concurrency` in `stryker.config.mjs`) about 3 hours are expected. The release's job may take 12.
+- **Only what changed.** Each run keeps `reports/stryker-incremental.json` as an artifact of the run (`stryker-incremental`, 30 days), and the next run, of a release or of Integration suite, on whatever tag or branch, takes the newest one (`testing/stryker/find-state.mts`; only of runs started by hand): it tests again the mutants of the code that changed and those whose tests changed. A run that is stopped keeps what it has tested. To test all again, delete the artifacts.
+- **Before a tag.** Integration suite with its `mutation` input runs the same mutation testing, on the same runner (`.github/actions/mutation`, which the release uses too).
 - **No TypeScript checker.** Its planning step grows faster than the number of mutants. Mutants that do not compile run like any other.
 - The main process, the workers, the preload and the scripts are not mutation tested: about 162,000 mutants in `src/main` alone, about a day for a full run.
 
@@ -168,8 +169,8 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 - **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came, the golden test of the shared modules among them). A module that only other tests reach shows as not covered.
 - **Score.** 30,090 mutants. The first run was stopped at 57% of its mutation phase: 24,446 mutants judged, 2,666 survived and about 4,700 reached by no test, a score of 69.9% so far (about 73% expected at the end). `break` is 65, a floor under it: raise it when a full run gives the score, never lower it.
-- **Time.** With 8 test runners, the dry run takes 7 to 10 minutes and the mutants about 5 hours 20 minutes, estimated from the run that was stopped; the release's job may take 12. A run with nothing changed takes minutes (the incremental file), so a run on `main` before a tag spares the release most of it.
-- **In a release.** The `mutation-shared` job, before `mutation`, with its own incremental file and cache.
+- **Time.** The dry run takes 7 to 10 minutes. With 8 test runners the mutants took about 5 hours 20 minutes (estimated from the run that was stopped); with 20 (`concurrency` in `stryker.shared.config.mjs`) 2 to 3 hours are expected. The release's job may take 12.
+- **In a release.** The `mutation-shared` job, before `mutation`, with incremental results of its own (`stryker-incremental-shared`), as the renderer's.
 
 ## Semgrep
 

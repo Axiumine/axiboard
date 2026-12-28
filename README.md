@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/7d19e2b6-4d05-4579-9714-dd11db761af1
 
 Run and manage your coding-agent sessions (Claude Code, Codex, OpenCode) across every project.
 
+Website: **[axiumine.github.io/axiboard](https://axiumine.github.io/axiboard/)**, with every feature explained, in English and Italian.
+
 Downloads: **[the latest release](https://github.com/Axiumine/axiboard/releases/latest)** (macOS on Apple silicon, Windows, Linux, and Android for the phone app).
 
 Axiboard is a desktop app (macOS, Windows, Linux). Its companion is in this repository too: [Axiboard Mobile](companion/README.md) for Android and iOS, and Axiboard Remote, the same app for another computer. It is open source, and not in the app stores yet.

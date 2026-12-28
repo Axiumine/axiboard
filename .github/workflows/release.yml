@@ -146,8 +146,8 @@ jobs:
     name: qodana
     needs: signing
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
-    # is in the job.
-    runs-on: [self-hosted, Linux, X64]
+    # is in the job. On runner3: a scan takes 20 minutes on a fast runner, and about an hour on the slowest.
+    runs-on: [self-hosted, Linux, X64, runner3]
     # A scan takes about 17 minutes on a free runner, and several times that on one the machine's other work slows;
     # the measured tests come before it.
     # A scan of this tree takes about three hours (the co-located tests are many).
@@ -325,7 +325,8 @@ jobs:
     name: checks and tests
     needs: companion
     # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
-    runs-on: [self-hosted, Linux, X64]
+    # On runner3, where they take 10 minutes; on the slowest runner they take over 45.
+    runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -345,9 +346,13 @@ jobs:
   mutation-shared:
     name: mutation (shared)
     needs: check
-    # Our private runners.
-    runs-on: [self-hosted, Linux, X64]
+    # Our private runners: runner3, the one with the most cores (24), as this is CPU alone.
+    runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 720
+    permissions:
+      contents: read
+      # The results of the last run, which are an artifact of that run.
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -356,16 +361,18 @@ jobs:
         with:
           scope: shared
 
-  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds; .github/actions/mutation). The
-  # incremental file is kept in the Actions cache, but a tag reads only its own and main's: a release from a tag runs
-  # cold, unless Integration suite ran mutation testing on main and the cache is still there.
+  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds; .github/actions/mutation). Each run
+  # keeps its incremental results as an artifact, and the next one, of a later tag too, tests only what changed.
   mutation:
     name: mutation
     needs: mutation-shared
-    # Our private runners: hours of CPU on a cold run.
-    runs-on: [self-hosted, Linux, X64]
-    # A cold run must end in this time on a 10-core runner: docs/quality-gates.md says how long it takes.
+    # Our private runners: hours of CPU on a cold run, so runner3, the one with the most cores (24).
+    runs-on: [self-hosted, Linux, X64, runner3]
+    # A cold run must end in this time: docs/quality-gates.md says how long it takes.
     timeout-minutes: 720
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

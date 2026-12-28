@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { afterPack, gitMqTarget, pinnedRev, buildGitMq, GIT_MQ_REV, LOCK } = require('../scripts/after-pack-git-mq');
+const { afterPack, gitMqTarget, pinnedRev, buildGitMq, GIT_MQ_REV, LOCK, PATCH } = require('../scripts/after-pack-git-mq');
 const { GIT_MQ_REV: APP_REV } = require('../src/main/merge-queue/git-mq-program');
 const installers = require('../src/common/installers/default-installers.json').installers;
 
@@ -55,6 +55,13 @@ test('the commit built is the one the app is written for, in its code and in the
   assert.throws(() => pinnedRev('const nothing = 1;'), /GIT_MQ_REV is not in/);
 });
 
+test('the patch takes git-mq off the lru with the flaw of IterMut, fixed in 0.16.3 (GHSA-rhfx-m35p-ff5j)', () => {
+  assert.match(fs.readFileSync(PATCH, 'utf8'), /^\+ratatui = \{ version = "0\.30"/m);
+  const versions = [...fs.readFileSync(LOCK, 'utf8').matchAll(/name = "lru"\r?\nversion = "(\d+)\.(\d+)\.(\d+)"/g)].map((found) => found.slice(1).map(Number));
+  assert.ok(versions.length);
+  for (const [major, minor, patch] of versions) assert.ok(major > 0 || minor > 16 || (minor === 16 && patch >= 3), `lru ${major}.${minor}.${patch}`);
+});
+
 test('a static musl program for Linux, the arch of each Mac, none for Windows', () => {
   assert.equal(gitMqTarget('darwin', 'arm64'), 'aarch64-apple-darwin');
   assert.equal(gitMqTarget('darwin', 'x64'), 'x86_64-apple-darwin');
@@ -76,17 +83,18 @@ test('it compiles the pinned commit with the lock file of the repository, four j
   assert.equal(fs.readFileSync(files.license, 'utf8'), 'git-mq licence\n');
   assert.deepEqual(
     calls.map((c) => c.file),
-    ['git', 'git', 'git', 'cargo'],
+    ['git', 'git', 'git', 'git', 'cargo'],
   );
   assert.ok(calls[1].args.includes(GIT_MQ_REV));
-  const cargo = calls[3];
+  assert.deepEqual(calls[3].args.slice(-2), ['apply', PATCH]);
+  const cargo = calls[4];
   assert.deepEqual(cargo.args.slice(0, 3), ['install', '--locked', '--force']);
   assert.equal(cargo.args.at(-1), 'aarch64-apple-darwin');
   assert.equal(cargo.env.CARGO_BUILD_JOBS, '4');
   assert.equal(fs.existsSync(path.dirname(cargo.env.CARGO_TARGET_DIR)), false, 'the folder of the build goes');
 
   assert.deepEqual(buildGitMq('aarch64-apple-darwin', options), files);
-  assert.equal(calls.length, 4, 'the second time it comes from the cache');
+  assert.equal(calls.length, 5, 'the second time it comes from the cache');
 
   // A licence that went missing, or another lock file, compiles again.
   fs.rmSync(files.license);

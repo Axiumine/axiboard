@@ -30,7 +30,7 @@ const draw = (ask: ConflictsAsk) => render(<PullConflicts projectId="p1" folder=
 
 async function press(container: HTMLElement, name = 'conflicts') {
   act(() => {
-    fireEvent.click(present(container.querySelector<HTMLElement>(`[data-act="${name}"]`)));
+    fireEvent.click(present(container.querySelector<HTMLElement>(`[data-act="${name}"]`), name));
   });
   await flush();
 }

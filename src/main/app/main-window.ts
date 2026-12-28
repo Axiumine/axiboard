@@ -212,7 +212,7 @@ export function openMainWindow<S extends ClosingSession>(deps: MainWindowDeps<S>
     title: windowTitle,
     // The app theme's background before the page paints (window-theme.ts).
     ...windowTheme.options(),
-    icon: appPaths.asset('build', 'icon.png'),
+    icon: appPaths.windowIcon(),
     webPreferences: {
       preload: appPaths.preload(),
       nodeIntegration: false,

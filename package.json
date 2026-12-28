@@ -291,6 +291,8 @@
     "linux": {
       "files": [
         "package.json",
+        "build/icon.png",
+        "build/icon-test.png",
         "!node_modules/@transcribe-cpp/!(linux-${arch}-*){,/**}",
         "!node_modules/@koromix/!(koffi-linux-${arch}){,/**}"
       ],

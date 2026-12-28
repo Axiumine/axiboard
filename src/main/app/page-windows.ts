@@ -45,7 +45,7 @@ interface Bounds {
 export interface PageWindowsDeps {
   getSetting(key: string): unknown;
   setSetting(key: string, value: unknown): void;
-  appPaths: { page(name: string): string; preload(): string; asset(...parts: string[]): string };
+  appPaths: { page(name: string): string; preload(): string; windowIcon(): string };
   rememberOpenWindows(): void;
   BrowserWindow: typeof BrowserWindow;
   windowTheme: { options(background?: string): object; track(win: BrowserWindow, background?: string): void };
@@ -145,7 +145,7 @@ function openPage(get: GetDeps, kind: string, spec: PageWindowSpec, { offset = 0
     ...windowTheme.options('#111118'),
     ...(spec.isPanel && panelOptions()),
     show: false,
-    icon: appPaths.asset('build', 'icon.png'),
+    icon: appPaths.windowIcon(),
     webPreferences: {
       preload: appPaths.preload(),
       nodeIntegration: false,

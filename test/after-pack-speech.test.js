@@ -236,7 +236,10 @@ test("a build for another system keeps that system's library: electron-builder's
     ['win', 'win32'],
     ['linux', 'linux'],
   ]) {
-    assert.deepEqual(pkg.build[system].files, ['package.json', `!node_modules/@transcribe-cpp/!(${platform}-\${arch}-*){,/**}`, `!node_modules/@koromix/!(koffi-${platform}-\${arch}){,/**}`]);
+    assert.deepEqual(
+      pkg.build[system].files.filter((pattern) => pattern.startsWith('!')),
+      [`!node_modules/@transcribe-cpp/!(${platform}-\${arch}-*){,/**}`, `!node_modules/@koromix/!(koffi-${platform}-\${arch}){,/**}`],
+    );
   }
 });
 

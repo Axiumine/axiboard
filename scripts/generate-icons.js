@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
 // Draws the app's icons from build/icon-source.svg, a full square:
-//   build/icon.png   1024 px with round corners (the window's and the dock's in development, and the source of the others)
+//   build/icon.png   1024 px with round corners (the window's on Linux and in development, and the source of the others)
 //   build/icon.icns  macOS: the rounded square inside the margin macOS icons keep (824 of 1024 px)
 //   build/icon.ico   Windows
 //   build/icons/     Linux, the hicolor sizes

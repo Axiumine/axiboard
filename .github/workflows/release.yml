@@ -494,7 +494,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/git-mq
-          key: git-mq-${{ runner.os }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'src/main/merge-queue/git-mq-program.ts') }}
+          key: git-mq-${{ runner.os }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'scripts/git-mq/ratatui.patch', 'src/main/merge-queue/git-mq-program.ts') }}
 
       # postinstall rebuilds the native modules (better-sqlite3, node-pty)
       # for Electron; electron-builder rebuilds them again for each arch.

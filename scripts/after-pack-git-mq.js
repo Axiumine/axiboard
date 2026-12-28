@@ -9,7 +9,10 @@
 //
 // git-mq publishes no built programs, so it is compiled here with cargo, from
 // the commit the app is written for (GIT_MQ_REV) and the packages pinned in
-// scripts/git-mq/Cargo.lock (git-mq keeps no lock file of its own). Linux gets
+// scripts/git-mq/Cargo.lock (git-mq keeps no lock file of its own).
+// scripts/git-mq/ratatui.patch is put on the source first: it moves git-mq to
+// ratatui 0.30, off the lru 0.12 of ratatui 0.29 (GHSA-rhfx-m35p-ff5j). Drop it
+// with a GIT_MQ_REV that is on ratatui 0.30 or later itself. Linux gets
 // a static musl program, which runs whatever the glibc of the distribution. The
 // result is kept in a cache so builds do not compile it again.
 //
@@ -41,6 +44,7 @@ const { ARCH_NAMES, placeProgram, cacheRootOf, messageOf } = require('./after-pa
 
 const REPOSITORY = 'https://github.com/stefanpenner/git-mq';
 const LOCK = path.join(__dirname, 'git-mq', 'Cargo.lock');
+const PATCH = path.join(__dirname, 'git-mq', 'ratatui.patch');
 // The commit is written in one place, the app's own: it is read from there.
 const REV_FILE = path.join(__dirname, '..', 'src', 'main', 'merge-queue', 'git-mq-program.ts');
 
@@ -70,8 +74,8 @@ function gitMqTarget(platform, arch) {
 }
 
 /**
- * The source of git-mq at the pinned commit, in `dir`: git checks what it
- * fetches against the commit's hash.
+ * The source of git-mq at the pinned commit, patched, in `dir`: git checks what
+ * it fetches against the commit's hash.
  * @param {string} dir
  * @param {{ run: Run, env: NodeJS.ProcessEnv }} options
  */
@@ -81,6 +85,7 @@ function checkoutSource(dir, { run, env }) {
   git(['init', '-q', dir]);
   git(['-C', dir, 'fetch', '-q', '--depth', '1', REPOSITORY, GIT_MQ_REV]);
   git(['-C', dir, 'checkout', '-q', 'FETCH_HEAD']);
+  git(['-C', dir, 'apply', PATCH]);
 }
 
 /**
@@ -108,13 +113,14 @@ function compile(target, root, { run, env, lock }) {
 
 /**
  * git-mq for `target` from the cache, or compiled: { bin, license }. The cache
- * is by commit, lock file and target.
+ * is by commit, lock file, patch and target.
  * @param {string} target
  * @param {{ run?: Run, env?: NodeJS.ProcessEnv, lock?: string }} [options]
  * @returns {GitMqFiles}
  */
 function buildGitMq(target, { run = execFileSync, env = process.env, lock = LOCK } = {}) {
-  const packages = crypto.createHash('sha256').update(fs.readFileSync(lock, 'utf8').replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
+  const pinned = [lock, PATCH].map((file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).join('');
+  const packages = crypto.createHash('sha256').update(pinned).digest('hex').slice(0, 12);
   // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own cache, a pinned commit and a fixed target table: no user input
   const root = path.join(cacheRootOf('git-mq', env.GIT_MQ_CACHE), `${GIT_MQ_REV}-${packages}`, target);
   const files = { bin: path.join(root, 'bin', 'git-mq'), license: path.join(root, 'LICENSE') };
@@ -165,4 +171,4 @@ async function afterPack(context, { build = buildGitMq, env = process.env, log =
 
 module.exports = afterPack;
 module.exports.default = afterPack;
-Object.assign(module.exports, { afterPack, gitMqTarget, pinnedRev, checkoutSource, buildGitMq, GIT_MQ_REV, LOCK });
+Object.assign(module.exports, { afterPack, gitMqTarget, pinnedRev, checkoutSource, buildGitMq, GIT_MQ_REV, LOCK, PATCH });

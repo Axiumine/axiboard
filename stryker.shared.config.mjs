@@ -10,6 +10,7 @@
 // Not mutated: the data of the built-in themes and their licences, thousands of colour strings that no test compares.
 // @ts-check
 import { readdirSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 
 /** A `require`, `import` or testing/paths.js `file` of a module of shared/src, or an `import … from` one. */
 const LOADS_SHARED = /(?:\brequire|\bimport|\.file)\([^)\n]*shared\/src\/|\bfrom ['"][^'"\n]*shared\/src\//;
@@ -27,6 +28,8 @@ export default {
   checkers: [],
   mutate: ['shared/src/**/*.ts', '!shared/src/app-theme-data*.ts', '!shared/src/app-theme-licenses.ts'],
   coverageAnalysis: 'perTest',
+  // One test runner a core, but one. Capped: each file is a process of its own, and some start more.
+  concurrency: Math.max(1, Math.min(20, availableParallelism() - 1)),
   incremental: true,
   incrementalFile: 'reports/stryker-incremental-shared.json',
   tempDirName: '.stryker-tmp',

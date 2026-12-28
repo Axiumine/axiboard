@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mutation:
-        description: Also run mutation testing, for hours, as the release does on a 10-core runner
+        description: Also run mutation testing, as the release does (hours when nothing earlier can be used)
         type: boolean
         default: false
       mutation_shared:
@@ -49,8 +49,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/companion-checks
 
-  # The release's mutation testing, when asked for: a score and a time before a tag, and on main the results a release
-  # from a tag starts from. With 8 test runners, as a 10-core runner has at most, whichever runner takes it.
+  # The release's mutation testing, when asked for: a score and a time before a tag, and the results the next release
+  # starts from. On the release's runner, with its number of test runners.
   mutation:
     name: mutation
     needs: [integration, mutation-shared]
@@ -58,10 +58,13 @@ jobs:
     if: >-
       !cancelled() && inputs.mutation && needs.integration.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.mutation-shared.result)
-    # Our private runners.
-    runs-on: [self-hosted, Linux, X64]
+    # The release's runner: runner3, with the most cores (24), as mutation testing is CPU alone and takes hours.
+    runs-on: [self-hosted, Linux, X64, runner3]
     # Longer than the release's 720: a run that measures must end, to say how long it takes.
     timeout-minutes: 1440
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,17 +72,19 @@ jobs:
       - uses: ./.github/actions/mutation
         with:
           nice: '10'
-          args: --concurrency 8
 
-  # The release's mutation testing of shared/, when asked for, with the same number of test runners.
+  # The release's mutation testing of shared/, when asked for.
   mutation-shared:
     name: mutation (shared)
     needs: integration
     if: inputs.mutation_shared
-    # Our private runners.
-    runs-on: [self-hosted, Linux, X64]
+    # The release's runner: runner3, with the most cores (24), as mutation testing is CPU alone and takes hours.
+    runs-on: [self-hosted, Linux, X64, runner3]
     # Longer than the release's: a run that measures must end, to say how long it takes.
     timeout-minutes: 1440
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,4 +93,3 @@ jobs:
         with:
           scope: shared
           nice: '10'
-          args: --concurrency 8

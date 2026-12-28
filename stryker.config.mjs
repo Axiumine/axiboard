@@ -20,6 +20,7 @@
 // not like any other (28% of them are compile errors, which the checker would have dropped from the score). To try
 // it, add `checkers: ['typescript']` with `tsconfigFile: 'tsconfig.renderer.json'` and a smaller `mutate`.
 // @ts-check
+import { availableParallelism } from 'node:os';
 
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
@@ -58,6 +59,8 @@ export default {
     '!src/renderer/test-setup.ts',
   ],
   coverageAnalysis: 'perTest',
+  // One test runner a core, but one. Capped: each holds a jsdom and its modules, over 1 GB.
+  concurrency: Math.max(1, Math.min(16, availableParallelism() - 1)),
   // A static mutant (in a top-level initialiser) needs the whole suite for each run: 6% of the mutants, 88% of the time.
   ignoreStatic: true,
   incremental: true,

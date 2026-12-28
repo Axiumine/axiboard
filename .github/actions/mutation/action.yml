@@ -1,5 +1,5 @@
 name: Mutation testing
-description: Stryker on the renderer (stryker.config.mjs) or on shared/ (stryker.shared.config.mjs), with the results of the last run kept in the Actions cache (docs/quality-gates.md).
+description: Stryker on the renderer (stryker.config.mjs) or on shared/ (stryker.shared.config.mjs), with the results of the last run kept as an artifact of the run (docs/quality-gates.md). The job needs the permission to read actions.
 inputs:
   scope:
     description: 'What is mutated: renderer or shared.'
@@ -21,7 +21,7 @@ runs:
         cache-dependency-path: package-lock.json
     - shell: bash
       run: npm ci
-    # Each scope has a configuration, an incremental file and a cache of its own.
+    # Each scope has a configuration and an incremental file of its own.
     - id: scope
       shell: bash
       env:
@@ -35,29 +35,45 @@ runs:
         {
           echo "config=$config"
           echo "incremental=reports/stryker-incremental$suffix.json"
-          echo "name=stryker$suffix"
+          echo "state=stryker-incremental$suffix"
           echo "report=mutation-report$suffix"
         } >> "$GITHUB_OUTPUT"
+    # Only the mutants that changed since are tested again. A run without them tests all, so no failure here stops it.
+    - name: Which run has the results of the last mutation run
+      id: state
+      shell: bash
+      continue-on-error: true
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        STATE_NAME: ${{ steps.scope.outputs.state }}
+      run: node testing/stryker/find-state.mts
     - name: The results of the last run
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.state.outputs.run-id != ''
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        path: ${{ steps.scope.outputs.incremental }}
-        key: ${{ steps.scope.outputs.name }}-${{ github.sha }}
-        restore-keys: ${{ steps.scope.outputs.name }}-
+        name: ${{ steps.scope.outputs.state }}
+        path: reports
+        run-id: ${{ steps.state.outputs.run-id }}
+        github-token: ${{ github.token }}
     - name: Mutation testing
       shell: bash
       env:
         CONFIG: ${{ steps.scope.outputs.config }}
         NICE: ${{ inputs.nice }}
         ARGS: ${{ inputs.args }}
-      # ARGS is split on purpose: each option is a word of its own.
-      run: nice -n "$NICE" npm run test:mutation -- "$CONFIG" $ARGS
+      # ARGS is split on purpose: each option is a word of its own. `exec`, so the signal of a job that is stopped reaches
+      # Stryker, which then keeps what it has tested.
+      run: exec nice -n "$NICE" node_modules/.bin/stryker run "$CONFIG" $ARGS
     - name: Keep the results for the next run
       if: always()
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
+        name: ${{ steps.scope.outputs.state }}
         path: ${{ steps.scope.outputs.incremental }}
-        key: ${{ steps.scope.outputs.name }}-${{ github.sha }}
+        if-no-files-found: ignore
+        retention-days: 30
+        overwrite: true
     - name: Keep the report
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,3 +82,4 @@ runs:
         path: reports/mutation/mutation.html
         if-no-files-found: ignore
         retention-days: 30
+        overwrite: true

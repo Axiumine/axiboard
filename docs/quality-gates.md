@@ -42,6 +42,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (85) |
+| release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | the run completes; no `thresholds.break` until a full run has measured the score |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
@@ -64,11 +65,12 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
 | 8 | `check` | 10 min |
-| 9 | `mutation` | 5 to 10 h |
-| 10 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
-| 11 | the draft release | |
+| 9 | `mutation-shared` | not measured yet |
+| 10 | `mutation` | 5 to 10 h |
+| 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
+| 12 | the draft release | |
 
-Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 
@@ -123,7 +125,8 @@ A failure on a file the change did not touch is a test that reaches some code on
 | memlab as a dependency | Every memlab package pulls the whole of puppeteer, which downloads a Chrome at each `npm ci`. The leak gate counts DOM nodes, listeners and heap through the DevTools protocol instead (`e2e/leaks.spec.ts`), and saves the heap snapshots memlab reads when it fails: `npx memlab find-leaks` runs it when needed. `vitest --logHeapUsage`, `--heap-prof` and `--cpu-prof` are for investigating, not gates. |
 | `c8 report --merge-async` | It reads the raw coverage one file at a time, but merges the ranges of each step into the sum so far and finds 52 branches more than the merge of all at once (59,459 against 59,407 on the same raw files): the coverage gate counts branches. Pruning the raw files (above) brings the plain merge to 1.9 GB. |
 | Vitest `coverage.thresholds: { 100: true }` | It holds each file to what the vitest suite alone covers, and a file is covered by the better of the node:test and vitest suites: `scripts/check-coverage.ts` checks the two together. |
-| A Stryker run of the node:test suite | Stryker has no node:test runner: its command runner would run the whole suite for every mutant. Mutation testing covers the vitest part. |
+| Stryker's command runner for the node:test suite | It would run the whole suite for every mutant. `shared/` has a test runner of its own (`testing/stryker/`). |
+| The node:test files under vitest, through a stand-in for `node:test` | The stand-in would have to copy `t.mock`, subtests, hooks and each file's own process, and the files that replace Node's `require` would still differ. A Stryker test runner runs every file as the suite does, with no file rewritten. |
 
 Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlineSnapshot` and the golden harness (`testing/golden/`) are there.
 
@@ -157,7 +160,15 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 - **Time.** A cold run with 8 test runners takes about 5 hours 20 minutes on a 24-core runner, the dry run being 12 minutes of it, and an estimated 10 hours on a 10-core one; the release's job may take 12. The dry run alone takes over 20 minutes on a 10-core runner (`dryRunTimeoutMinutes` is 60). `reports/stryker-incremental.json` keeps the results in the Actions cache, so a run reruns only the mutants of code that changed; a run from a tag restores only the cache of its own tag and of `main`, so a release runs cold unless a run on `main` kept one there.
 - **Before a tag.** Integration suite with its `mutation` input runs the same mutation testing with 8 test runners (`.github/actions/mutation`, which the release uses too).
 - **No TypeScript checker.** Its planning step grows faster than the number of mutants. Mutants that do not compile run like any other.
-- The node:test suite has no Stryker runner: the main process, the workers, the preload, `shared/` and the scripts are not mutation tested.
+- The main process, the workers, the preload and the scripts are not mutation tested: about 162,000 mutants in `src/main` alone, about a day for a full run.
+
+### `shared/`, with the node:test suite
+
+`npm run test:mutation:shared` (`stryker.shared.config.mjs`) changes `shared/src` one mutant at a time and runs the node:test files that load it. Stryker has no runner for `node:test`; `testing/stryker/node-test-runner.mts` is one. A test is a file, run unchanged in a process of its own with the environment of `testing/run-node-tests.mjs`; the dry run records which mutants each file reaches, and a mutant runs those files, the ones named after its module first, until one fails.
+
+- **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came). A module that only other tests reach shows as not covered.
+- **Score and time.** Not measured yet: `thresholds.break` is unset until a full run on `main` (Integration suite, `mutation_shared`) has given the score.
+- **In a release.** The `mutation-shared` job, before `mutation`, with its own incremental file and cache.
 
 ## Semgrep
 

@@ -635,6 +635,12 @@ mark.pr-hit { padding: 0 1px; border-radius: 2px; background: var(--axc-plain-fa
 .pr-overlap summary { cursor: pointer; }
 .pr-overlap-item { padding-top: 4px; }
 .pr-overlap-item ul { margin: 4px 0 0; padding-left: 18px; color: var(--axc-plain-9a9ab0); font-size: 11.5px; overflow-wrap: anywhere; }
+.pr-conflict-file summary { cursor: pointer; padding: 4px 0; overflow-wrap: anywhere; }
+.pr-conflicts .git-diff { padding: 4px 0; }
+.git-diff-line.pr-conflict-label { color: var(--axc-plain-8992dc); }
+.git-diff-line.code.pr-conflict-ours { background: var(--axc-plain-6470d712); }
+.git-diff-line.code.pr-conflict-base { color: var(--axc-plain-9a9ab0); }
+.git-diff-line.code.pr-conflict-theirs { background: var(--axc-plain-3a9b4c24); }
 
 .pr-editor {
   display: flex;

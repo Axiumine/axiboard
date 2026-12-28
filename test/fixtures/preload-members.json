@@ -215,6 +215,7 @@
   "getProjectsRoot": "function",
   "getPromptImproverSettings": "function",
   "getPromptImproverWindowState": "function",
+  "getPullConflicts": "function",
   "getPullRequestBranches": "function",
   "getPullRequestCandidates": "function",
   "getPullRequestChecks": "function",

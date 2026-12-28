@@ -14,6 +14,7 @@ import { pendingJobs } from '../actions-pending';
 // over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
 import '../remote-issues';
 import { githubStar } from '../github-star';
+import { conflicts } from '../pull-request-conflicts';
 import { overlapping } from '../pull-request-overlap';
 import { register as registerGitlab } from './gitlab';
 import { folderChecker } from './gitlab-common';
@@ -265,12 +266,19 @@ function registerActionsManagement(ipcMain: IpcMainLike, guarded: Wrappers['guar
   );
 }
 
-/** The other open pull requests (or merge requests) that change the same files (pull-request-overlap.ts). */
+/**
+ * The other open pull requests (or merge requests) that change the same files (pull-request-overlap.ts), and the
+ * conflicts of one with its target branch (pull-request-conflicts.ts).
+ */
 function registerOverlap(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
   const folderOf = folderChecker(get);
   ipcMain.handle(
     'get-overlapping-pulls',
     guarded((id: unknown, folderPath: unknown, opts: unknown) => overlapping(folderOf(id, folderPath), opts, get())),
+  );
+  ipcMain.handle(
+    'get-pull-conflicts',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => conflicts(folderOf(id, folderPath), opts)),
   );
 }
 

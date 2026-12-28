@@ -316,7 +316,12 @@ export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: P
   return <>{parts}</>;
 }
 
-export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap }: PrdConversationProps & { conv: PrConversation | null | undefined; overlap?: ReactNode }): ReactElement {
+/** `conflicts`, on an open pull request GitHub cannot merge because of them. */
+function conflictsOf(head: PrHead, pr: PrListItem, conflicts: ReactNode): ReactNode {
+  return pr.state === 'OPEN' && (head.mergeable ?? pr.mergeable) === 'CONFLICTING' ? conflicts : null;
+}
+
+export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap, conflicts }: PrdConversationProps & { conv: PrConversation | null | undefined; overlap?: ReactNode; /** Drawn under the status box of an open pull request that has conflicts. */ conflicts?: ReactNode }): ReactElement {
   const live = usePrdLive();
   if (!conv || (conv.loading && !conv.pr))
     return (
@@ -352,6 +357,7 @@ export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap
         ) : null}
         {prWithState.state === 'OPEN' ? overlap : null}
         <PrdStatusBox pr={prWithState} conv={conv} />
+        {conflictsOf(head, prWithState, conflicts)}
         <PrdComposer pr={prWithState} conv={conv} drafts={drafts} />
       </div>
       <PrdSidebar head={head} />

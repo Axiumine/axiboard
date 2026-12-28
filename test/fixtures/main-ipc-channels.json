@@ -208,6 +208,7 @@
   "handle get-projects-root",
   "handle get-prompt-improver-settings",
   "handle get-prompt-improver-window-state",
+  "handle get-pull-conflicts",
   "handle get-pull-request-branches",
   "handle get-pull-request-candidates",
   "handle get-pull-request-checks",

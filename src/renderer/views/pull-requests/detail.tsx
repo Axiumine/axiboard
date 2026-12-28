@@ -34,6 +34,7 @@ import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { pageHas } from './page-has';
 import { Checks, Commits } from './commits-checks';
+import { PullConflicts } from './conflicts';
 import type { Commit, Icons } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
@@ -142,7 +143,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   if (d.tab === 'files') content = <FilesTab ctx={ctx} repaint={repaint} />;
   else if (d.tab === 'commits') content = <CommitsTab ctx={ctx} />;
   else if (d.tab === 'checks') content = <ChecksTab ctx={ctx} />;
-  else content = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={<PullOverlap projectId={project.id} folder={repoPath} ask={{ forge: 'github', remote: data.remote, number: pr.number }} />} />;
+  else content = <ConversationTab ctx={ctx} />;
 
   return (
     <PaintStamp stamp={stamp}>
@@ -156,6 +157,15 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
       </PrDepsProvider>
     </PaintStamp>
   );
+}
+
+/** The Conversation tab, with what is read apart from it: the overlapping pull requests, and the conflicts. */
+function ConversationTab({ ctx }: Readonly<{ ctx: DetailCtx }>): ReactElement {
+  const { project, repoPath, pr, data, d } = ctx;
+  const ask = { forge: 'github' as const, remote: data.remote, number: pr.number };
+  const overlap = <PullOverlap projectId={project.id} folder={repoPath} ask={ask} />;
+  const conflicts = <PullConflicts projectId={project.id} folder={repoPath} head={d.conversation?.pr?.headOid} ask={{ ...ask, base: pr.base ?? '' }} />;
+  return <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={overlap} conflicts={conflicts} />;
 }
 
 /** The Files changed tab: the pull request's files, read once per head commit, with their Viewed boxes. */

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A pull request or merge request with conflicts has **Show conflicts**: the conflicting files, with the lines of the target branch and of its own branch. Needs Git 2.38 or newer.
+
 ### Fixed
 
 - The app's package holds only what the app reads when it runs: every release since 1.31.0 also carried the source tree with its tests (about 170 MB of the installed app), and a package built where the tests had run carried their coverage report too (a 511 MB deb).

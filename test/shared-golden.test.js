@@ -61,10 +61,13 @@ const MODULES = [
 ];
 const desktopCopy = (name) => (name === 'remote-protocol' ? paths.file('shared/src/remote-protocol.ts') : paths.file(`public/${name}.js`));
 
-// Under Stryker (testing/stryker/) the mutated code gives an anonymous function no name: functions are then compared
-// without it.
+// Under Stryker (testing/stryker/) the code is rewritten: an anonymous function gets no name, and V8 quotes other source
+// in the message of an error. Functions are then compared without their name, and errors by theirs alone.
 const UNDER_STRYKER = Boolean(process.env.AXIBOARD_STRYKER_DIR);
-const nameless = (key, value) => (value?.$ === 'fn' ? { $: 'fn', length: value.length } : value);
+const asRewritten = (key, value) => {
+  if (key === 'throws' || key === 'rejects') return value.split(':')[0];
+  return value?.$ === 'fn' ? { $: 'fn', length: value.length } : value;
+};
 
 // A context with a fixed clock and a seeded Math.random, so outputs that
 // depend on them are the same on every run.
@@ -195,7 +198,7 @@ async function describeModule(api) {
 async function describeAll(load) {
   const out = {};
   for (const name of MODULES) out[name] = await describeModule(load(name));
-  return JSON.parse(JSON.stringify(out), UNDER_STRYKER ? nameless : undefined);
+  return JSON.parse(JSON.stringify(out), UNDER_STRYKER ? asRewritten : undefined);
 }
 
 // The modules run as classic scripts, in page order, in one page: the
@@ -251,7 +254,7 @@ async function currentDesktop() {
 }
 
 function readGolden() {
-  return JSON.parse(fs.readFileSync(GOLDEN, 'utf8'), UNDER_STRYKER ? nameless : undefined);
+  return JSON.parse(fs.readFileSync(GOLDEN, 'utf8'), UNDER_STRYKER ? asRewritten : undefined);
 }
 
 if (process.env.SHARED_GOLDEN_UPDATE) {

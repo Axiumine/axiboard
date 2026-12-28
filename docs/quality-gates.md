@@ -70,7 +70,7 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 12 | the draft release | |
 
-Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. The heavy gates (`qodana`, `check`, the two mutation jobs) run on `runner3`, the runner with the most cores; while it is off, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. The two mutation jobs run on `runner3`, the runner with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 

@@ -146,8 +146,8 @@ jobs:
     name: qodana
     needs: signing
     # Our private runners: the linter runs in Docker, and Infisical is on our network. Never GitHub-hosted: the token
-    # is in the job. On runner3: a scan takes 20 minutes on a fast runner, and about an hour on the slowest.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    # is in the job.
+    runs-on: [self-hosted, Linux, X64]
     # A scan takes about 17 minutes on a free runner, and several times that on one the machine's other work slows;
     # the measured tests come before it.
     # A scan of this tree takes about three hours (the co-located tests are many).
@@ -325,8 +325,7 @@ jobs:
     name: checks and tests
     needs: companion
     # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
-    # On runner3, where they take 10 minutes; on the slowest runner they take over 45.
-    runs-on: [self-hosted, Linux, X64, runner3]
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

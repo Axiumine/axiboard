@@ -9,13 +9,17 @@ on:
         description: Also run mutation testing, for hours, as the release does on a 10-core runner
         type: boolean
         default: false
+      mutation_shared:
+        description: Also run mutation testing of shared/, as the release does
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
   # A run without mutation testing does not cancel the hours of one with it.
-  group: integration-${{ github.ref }}-${{ inputs.mutation }}
+  group: integration-${{ github.ref }}-${{ inputs.mutation }}-${{ inputs.mutation_shared }}
   cancel-in-progress: true
 
 jobs:
@@ -56,5 +60,23 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/mutation
         with:
+          nice: '10'
+          args: --concurrency 8
+
+  # The release's mutation testing of shared/, when asked for, with the same number of test runners.
+  mutation-shared:
+    name: mutation (shared)
+    if: inputs.mutation_shared
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64]
+    # Longer than the release's: a run that measures must end, to say how long it takes.
+    timeout-minutes: 1440
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mutation
+        with:
+          scope: shared
           nice: '10'
           args: --concurrency 8

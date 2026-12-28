@@ -45,5 +45,7 @@ function guard() {
   });
 }
 
-// Only the process of a test file: not the runner, a worker or a fork, whose output a test may read.
-if (isMainThread && process.env.NODE_TEST_CONTEXT && /\.(test|fixture|scenarios)\.js$/.test(process.argv[1] ?? '')) guard();
+// Only the process of a test file: not the runner, a worker or a fork, whose output a test may read. A file is one that
+// `node --test` started (NODE_TEST_CONTEXT), or the Stryker test runner (testing/stryker/), which runs it by itself.
+const started = process.env.NODE_TEST_CONTEXT ?? process.env.AXIBOARD_STRYKER_DIR;
+if (isMainThread && started && /\.(test|fixture|scenarios)\.js$/.test(process.argv[1] ?? '')) guard();

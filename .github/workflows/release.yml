@@ -37,11 +37,12 @@ name: Release
 #
 # The jobs run one after the other, and one that fails stops all that follow:
 #
-#   tag > signing > qodana > dependency-review > semgrep > codeql > companion > check > mutation > the builds > draft release
+#   tag > signing > qodana > dependency-review > semgrep > codeql > companion > check > mutation (shared) > mutation
+#     > the builds > draft release
 #
 # The signing job only checks that the Apple secrets of the Mac builds are there, in seconds: a tag without them stops
 # before the hours of gates. Qodana is the strictest gate, so it goes first after it; mutation testing takes about
-# two hours, so it is the last. Each job needs the one before it: put a new gate
+# hours, so it is the last. Each job needs the one before it: put a new gate
 # in the chain, never beside it. Only the builds run side by side, when every
 # gate has passed. The draft release stays a draft until it is published on
 # GitHub. Local builds are untouched: they are made by hand, when wanted
@@ -339,12 +340,28 @@ jobs:
       - name: Registry signatures and provenance of the installed packages
         run: npm audit signatures
 
+  # Mutation testing of shared/ (stryker.shared.config.mjs), with the node:test suite. It is far shorter than the
+  # renderer's, so it goes first. Its incremental file is kept as the renderer's is.
+  mutation-shared:
+    name: mutation (shared)
+    needs: check
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mutation
+        with:
+          scope: shared
+
   # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds; .github/actions/mutation). The
   # incremental file is kept in the Actions cache, but a tag reads only its own and main's: a release from a tag runs
   # cold, unless Integration suite ran mutation testing on main and the cache is still there.
   mutation:
     name: mutation
-    needs: check
+    needs: mutation-shared
     # Our private runners: hours of CPU on a cold run.
     runs-on: [self-hosted, Linux, X64]
     # A cold run must end in this time on a 10-core runner: docs/quality-gates.md says how long it takes.
@@ -905,7 +922,7 @@ jobs:
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation, desktop, companion-android, companion-remote]
+    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation-shared, mutation, desktop, companion-android, companion-remote]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it

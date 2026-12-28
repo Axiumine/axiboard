@@ -2,7 +2,7 @@
 
 Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the pre-commit hook takes seconds, the pre-push hook runs the static checks and then both test suites with coverage, side by side (minutes), a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
-So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
+So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. The suite's jobs run one after the other, as a release's gates do: `companion/`, the checks, then the mutation testing that was asked for, and a job that fails stops the rest. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
 The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
 

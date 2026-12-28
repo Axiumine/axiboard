@@ -1,5 +1,7 @@
 # The integration suite: the checks, the audit and the build a release packs, by hand from the Actions tab, to know
 # how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
+# As there, the jobs run one after the other and the first that fails stops the rest: companion, the checks, then the
+# mutation testing of shared/ and of the renderer.
 name: Integration suite
 
 on:
@@ -25,9 +27,11 @@ concurrency:
 jobs:
   integration:
     name: integration
+    needs: companion
     # Our private runners.
     runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 45
+    # The slowest of them, with 8 cores, takes over 45 minutes.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/checks
@@ -49,7 +53,11 @@ jobs:
   # from a tag starts from. With 8 test runners, as a 10-core runner has at most, whichever runner takes it.
   mutation:
     name: mutation
-    if: inputs.mutation
+    needs: [integration, mutation-shared]
+    # mutation-shared is skipped when not asked for: a status function keeps this job from being skipped with it.
+    if: >-
+      !cancelled() && inputs.mutation && needs.integration.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.mutation-shared.result)
     # Our private runners.
     runs-on: [self-hosted, Linux, X64]
     # Longer than the release's 720: a run that measures must end, to say how long it takes.
@@ -66,6 +74,7 @@ jobs:
   # The release's mutation testing of shared/, when asked for, with the same number of test runners.
   mutation-shared:
     name: mutation (shared)
+    needs: integration
     if: inputs.mutation_shared
     # Our private runners.
     runs-on: [self-hosted, Linux, X64]

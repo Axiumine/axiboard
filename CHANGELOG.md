@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-28
+
 ### Added
 
 - A pull request or merge request with conflicts has **Show conflicts**: the conflicting files, with the lines of the target branch and of its own branch. Needs Git 2.38 or newer.

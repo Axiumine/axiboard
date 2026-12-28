@@ -3,6 +3,7 @@
 // The overview of a merge request's page: its description, what stands between it and its merge, the timeline, the box to
 // comment in (with closing or reopening at the same time), and the sidebar.
 import type { ReactElement } from 'react';
+import { PullConflicts } from '../../pull-requests/conflicts';
 import { PullOverlap } from '../../pull-requests/overlap';
 import { PrEditor } from '../../pull-requests/pr-editor';
 import type { EditorButton } from '../../pull-requests/pr-editor';
@@ -50,6 +51,12 @@ function Composer({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   );
 }
 
+/** The conflicts of an open merge request that has some. */
+function ConflictsOf({ ctx: { ctl, iid, head } }: Readonly<{ ctx: MrCtx }>): ReactElement | null {
+  if (head.state !== 'opened' || !head.hasConflicts) return null;
+  return <PullConflicts projectId={ctl.project.id} folder={ctl.path} head={head.sha} ask={{ forge: 'gitlab', remote: ctl.remote, number: iid, base: head.targetBranch }} />;
+}
+
 export function Overview({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const { detail } = ctx;
   return (
@@ -58,6 +65,7 @@ export function Overview({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
         <NoteCard ctx={ctx} card={cardOfDescription(ctx.head, detail.me)} />
         {ctx.head.state === 'opened' ? <PullOverlap projectId={ctx.ctl.project.id} folder={ctx.ctl.path} ask={{ forge: 'gitlab', remote: ctx.ctl.remote, number: ctx.iid }} /> : null}
         <MergeBox ctx={ctx} />
+        <ConflictsOf ctx={ctx} />
         <Timeline ctx={ctx} />
         {detail.timelineError ? <div className="pr-muted is-error">{`The discussions could not be read: ${detail.timelineError}`}</div> : null}
         {detail.truncated ? (

@@ -215,6 +215,7 @@
   "getProjectsRoot": "invoke get-projects-root",
   "getPromptImproverSettings": "invoke get-prompt-improver-settings",
   "getPromptImproverWindowState": "invoke get-prompt-improver-window-state",
+  "getPullConflicts": "invoke get-pull-conflicts",
   "getPullRequestBranches": "invoke get-pull-request-branches",
   "getPullRequestCandidates": "invoke get-pull-request-candidates",
   "getPullRequestChecks": "invoke get-pull-request-checks",

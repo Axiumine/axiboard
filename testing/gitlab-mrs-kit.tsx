@@ -138,7 +138,7 @@ export const job = (id: number, extra: Partial<JobView> = {}): JobView => ({ id,
 const untouched = { ...pageDeps };
 
 type Fn = Mock<(...args: unknown[]) => Promise<unknown>>;
-type Name = 'getGitlabMergeRequests' | 'getGitlabMergeRequest' | 'getGitlabMergeRequestCandidates' | 'editGitlabMergeRequest' | 'getProjectPlan' | 'getOverlappingPulls' | 'writeClipboard' | 'openWebWindow' | 'openExternal';
+type Name = 'getGitlabMergeRequests' | 'getGitlabMergeRequest' | 'getGitlabMergeRequestCandidates' | 'editGitlabMergeRequest' | 'getProjectPlan' | 'getOverlappingPulls' | 'getPullConflicts' | 'writeClipboard' | 'openWebWindow' | 'openExternal';
 
 export interface World {
   api: Record<Name, Fn>;
@@ -158,6 +158,7 @@ export function setUpWorld(): World {
     editGitlabMergeRequest: answering({ ok: true }),
     getProjectPlan: answering({ links: [] }),
     getOverlappingPulls: answering({ ok: true, items: [], incomplete: false }),
+    getPullConflicts: answering({ ok: true, files: [], more: 0 }),
     writeClipboard: answering(undefined),
     openWebWindow: answering(undefined),
     openExternal: answering(undefined),

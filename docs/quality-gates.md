@@ -166,7 +166,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 `npm run test:mutation:shared` (`stryker.shared.config.mjs`) changes `shared/src` one mutant at a time and runs the node:test files that load it. Stryker has no runner for `node:test`; `testing/stryker/node-test-runner.mts` is one. A test is a file, run unchanged in a process of its own with the environment of `testing/run-node-tests.mjs`; the dry run records which mutants each file reaches, and a mutant runs those files, the ones named after its module first, until one fails.
 
-- **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came). A module that only other tests reach shows as not covered.
+- **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came, the golden test of the shared modules among them). A module that only other tests reach shows as not covered.
 - **Score and time.** Not measured yet: `thresholds.break` is unset until a full run on `main` (Integration suite, `mutation_shared`) has given the score.
 - **In a release.** The `mutation-shared` job, before `mutation`, with its own incremental file and cache.
 

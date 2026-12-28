@@ -61,6 +61,11 @@ const MODULES = [
 ];
 const desktopCopy = (name) => (name === 'remote-protocol' ? paths.file('shared/src/remote-protocol.ts') : paths.file(`public/${name}.js`));
 
+// Under Stryker (testing/stryker/) the mutated code gives an anonymous function no name: functions are then compared
+// without it.
+const UNDER_STRYKER = Boolean(process.env.AXIBOARD_STRYKER_DIR);
+const nameless = (key, value) => (value?.$ === 'fn' ? { $: 'fn', length: value.length } : value);
+
 // A context with a fixed clock and a seeded Math.random, so outputs that
 // depend on them are the same on every run.
 const FIXED_NOW = Date.UTC(2026, 0, 15, 10, 30, 0);
@@ -190,7 +195,7 @@ async function describeModule(api) {
 async function describeAll(load) {
   const out = {};
   for (const name of MODULES) out[name] = await describeModule(load(name));
-  return JSON.parse(JSON.stringify(out));
+  return JSON.parse(JSON.stringify(out), UNDER_STRYKER ? nameless : undefined);
 }
 
 // The modules run as classic scripts, in page order, in one page: the
@@ -246,7 +251,7 @@ async function currentDesktop() {
 }
 
 function readGolden() {
-  return JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
+  return JSON.parse(fs.readFileSync(GOLDEN, 'utf8'), UNDER_STRYKER ? nameless : undefined);
 }
 
 if (process.env.SHARED_GOLDEN_UPDATE) {

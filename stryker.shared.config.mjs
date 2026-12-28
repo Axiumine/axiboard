@@ -25,7 +25,7 @@ export default {
   testRunner: 'node-test',
   nodeTest: { testFiles },
   checkers: [],
-  mutate: ['shared/src/**/*.ts', '!shared/src/**/*.d.ts', '!shared/src/app-theme-data*.ts', '!shared/src/app-theme-licenses.ts'],
+  mutate: ['shared/src/**/*.ts', '!shared/src/app-theme-data*.ts', '!shared/src/app-theme-licenses.ts'],
   coverageAnalysis: 'perTest',
   incremental: true,
   incrementalFile: 'reports/stryker-incremental-shared.json',

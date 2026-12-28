@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const CODE = `
 const space = globalThis.__stryker__ || (globalThis.__stryker__ = {});
-if (space.activeMutant === undefined) space.activeMutant = process.env.__STRYKER_ACTIVE_MUTANT__;
+if (space.activeMutant === undefined && globalThis.process) space.activeMutant = process.env.__STRYKER_ACTIVE_MUTANT__;
 function active(id) {
   const cov = space.mutantCoverage || (space.mutantCoverage = { static: {}, perTest: {} });
   cov.static[id] = (cov.static[id] || 0) + 1;
@@ -45,7 +45,20 @@ test('child', () => {
 });
 `;
 
+// Runs the module in a vm context, which has no process of its own to read the mutant from.
+const VM_TEST = `
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+test('in a vm context', () => {
+  const context = vm.createContext({ exports: {} });
+  assert.equal(vm.runInContext(fs.readFileSync('code.js', 'utf8') + 'exports.double(4)', context), 8);
+});
+`;
+
 const FILES = ['test/child.test.js', 'test/code.test.js'];
+const VM = 'test/vm.test.js';
 
 function project(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ax-stryker-')));
@@ -56,6 +69,7 @@ function project(t) {
   fs.writeFileSync(path.join(root, 'code.js'), CODE);
   fs.writeFileSync(path.join(root, 'test', 'code.test.js'), CODE_TEST);
   fs.writeFileSync(path.join(root, 'test', 'child.test.js'), CHILD_TEST);
+  fs.writeFileSync(path.join(root, VM), VM_TEST);
   return root;
 }
 
@@ -64,7 +78,7 @@ async function runnerIn(root, t) {
   const { NodeTestRunner } = await import('../testing/stryker/node-test-runner.mts');
   const before = process.cwd();
   process.chdir(root);
-  const runner = new NodeTestRunner({ nodeTest: { testFiles: FILES } });
+  const runner = new NodeTestRunner({ nodeTest: { testFiles: [...FILES, VM] } });
   process.chdir(before);
   t.after(() => runner.dispose());
   await runner.init();
@@ -82,11 +96,17 @@ test('the Stryker runner of the node:test suite', async (t) => {
     assert.equal(dry.status, DryRunStatus.Complete);
     assert.deepEqual(
       dry.tests.map((r) => [r.id, r.status]),
-      FILES.map((file) => [file, TestStatus.Success]),
+      [...FILES, VM].map((file) => [file, TestStatus.Success]),
     );
     const reached = dry.mutantCoverage.perTest;
     assert.deepEqual(Object.keys(reached['test/child.test.js']).sort(), ['1', '2']);
     assert.deepEqual(Object.keys(reached['test/code.test.js']).sort(), ['1', '3', '4']);
+    assert.deepEqual(Object.keys(reached[VM]), ['1']);
+  });
+
+  await t.test('a mutant is on in a vm context too', async () => {
+    const result = await run('1', { testFilter: [VM] });
+    assert.equal(result.status, MutantRunStatus.Killed);
   });
 
   await t.test('a mutant is killed by the first file that fails, the one named after the module', async () => {

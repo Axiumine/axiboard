@@ -45,6 +45,12 @@ export default defineConfig({
     // the ones after it. The node:test suite gives each test two minutes for the same reason (testing/node-test-flags.mjs).
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    // What fails a run from outside of a test reaches Stryker as a plain object, which it prints with String(): that
+    // throws, and the message is lost with it (the mutation job's dry run). It is given its words, and stays an error.
+    onUnhandledError(error) {
+      const text = `${error.name}: ${error.message}\n${error.stack ?? ''}\n${String(Reflect.get(error, 'VITEST_TEST_PATH') ?? '')}`;
+      Object.defineProperty(error, 'toString', { configurable: true, value: () => text });
+    },
     // npm run test:coverage (vitest run --coverage); scripts/check-coverage.ts reads the summary.
     coverage: {
       provider: 'v8',

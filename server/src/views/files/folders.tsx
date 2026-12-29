@@ -9,7 +9,6 @@ import { State, Tabs } from '../../ui/kit';
 import { folderOf, projectOf } from '../../ui/target';
 import { createKept } from './kept';
 import { readProject } from './project';
-import { projectOf } from '../../ui/target';
 
 interface FoldersProps {
   readonly target: ViewTarget;

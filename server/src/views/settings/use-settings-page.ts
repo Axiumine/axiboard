@@ -49,7 +49,10 @@ export function useSettingsPage(): SettingsPage {
   const [selected, setSelected] = useState<string | null>(null);
   const { sources, settings, reload } = useSources(tab);
   const found = query === null ? null : findSettings(sources, query);
-  const rows = found ? found.groups.flatMap((group) => group.rows) : rowsOfTab(tab, sources);
+  // No row until the settings are first read: the cursor stays on the row it lands on, and the links are read at once.
+  const reading = settings.loading && settings.data === undefined;
+  const shown = reading ? [] : rowsOfTab(tab, sources);
+  const rows = found ? found.groups.flatMap((group) => group.rows) : shown;
   const goTo = (row: SettingRow): void => {
     setTab(row.tab);
     setSelected(row.id);

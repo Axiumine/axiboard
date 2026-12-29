@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The terminal interface: the engine, the dialogs, the places and the keys, and the workspace they are drawn in.
+import { useSelectionHandler, useRenderer } from '@opentui/react';
+import { useState, type ReactNode } from 'react';
+import type { AppHosts, AppProps } from './app-types';
+import type { ViewDefinition } from './contract';
+import { DialogLayer } from './dialog-layer';
+import { createDialogHost } from './dialog-store';
+import { createKeyStore } from './key-store';
+import { createNavigationHost } from './navigation';
+import { ShellProvider } from './shell-provider';
+import { useStore } from './store';
+import { offeredViews, viewsFirst } from './tabs-model';
+import { themeOf, type Theme } from './theme';
+import { Workspace } from './workspace';
+
+export const createAppHosts = (views: readonly ViewDefinition[]): AppHosts => ({
+  dialogs: createDialogHost(),
+  navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }),
+  keys: createKeyStore(),
+});
+
+/** Copies what the user selects with the mouse, as a terminal does by itself when no program has the mouse. */
+function useCopyOnSelect(): void {
+  const renderer = useRenderer();
+  useSelectionHandler((selection) => {
+    const text = selection.getSelectedText();
+    if (text) renderer.copyToClipboardOSC52(text);
+  });
+}
+
+export type { AppHosts, AppProps } from './app-types';
+
+export function App(props: AppProps): ReactNode {
+  const { link } = props;
+  const [views] = useState(() => offeredViews(props.views, link.has));
+  const [hosts] = useState(() => props.hosts ?? createAppHosts(views));
+  const [theme, setTheme] = useState<Theme>(() => themeOf(undefined));
+  const [palette, setPalette] = useState(false);
+  const asked = useStore(hosts.dialogs.asked).length > 0;
+  useCopyOnSelect();
+  return (
+    <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} keysFree={!asked && !palette} theme={theme}>
+      <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
+      <DialogLayer host={hosts.dialogs} />
+    </ShellProvider>
+  );
+}

@@ -28,7 +28,7 @@ function nth(lines: readonly TaskLine[], at: number): TaskLine {
 }
 
 function actions(done: string[]): TaskActions {
-  return { stop: () => done.push('stop'), force: () => done.push('force'), kill: () => done.push('kill'), openSession: () => done.push('open'), refresh: () => done.push('refresh') };
+  return { stop: () => done.push('stop'), force: () => done.push('force'), kill: () => done.push('kill'), openSession: () => done.push('open'), openLog: () => done.push('log'), refresh: () => done.push('refresh') };
 }
 
 test('each line of the tasks has its keys', () => {
@@ -39,8 +39,18 @@ test('each line of the tasks has its keys', () => {
     for (const key of keys) key.run();
     return keys.map((key) => `${key.key} ${String(key.label)}`).join(', ');
   });
-  assert.deepEqual(offered, ['r refresh', 'x stop, o open session, r refresh', 'r refresh', 'x kill, r refresh', 'x force kill, r refresh', 'x force kill, o open session, r refresh', 'x stop, r refresh', 'x stop, o open session, r refresh', 'r refresh']);
-  assert.ok(['stop', 'force', 'kill', 'open', 'refresh'].every((one) => done.includes(one)));
+  assert.deepEqual(offered, ['r refresh', 'x stop, o open session, r refresh', 'r refresh', 'x kill, r refresh', 'x force kill, r refresh', 'x force kill, o open session, r refresh', 'x stop, o open log, r refresh', 'x stop, o open session, r refresh', 'r refresh']);
+  assert.ok(['stop', 'force', 'kill', 'open', 'log', 'refresh'].every((one) => done.includes(one)));
+});
+
+test('the processes of a task lead to its log too', () => {
+  const task = owner({ kind: 'task', id: 't', label: 'dev', processes: [proc({ pid: 100, depth: 0 }), proc()] });
+  const [, root, child] = taskLines(usage({ owners: [task] }), { sessions: new Map(), marks: NO_MARKS, open: new Set([`task:${String(task.projectPath)}|dev`]) });
+  const offered = [root, child].map((line) => taskKeys(line, actions([])).map((key) => key.key));
+  assert.deepEqual(offered, [
+    ['o', 'r'],
+    ['x', 'o', 'r'],
+  ]);
 });
 
 test('a session being stopped offers no second stop', () => {

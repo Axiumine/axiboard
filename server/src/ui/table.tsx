@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A table with a header: the rows scroll and filter as those of a list.
 import type { ReactNode } from 'react';
-import { Nothing, Rows } from './rows';
+import { Rows } from './rows';
 import { useTheme, type Theme } from './theme';
 import { colorOf, type Tone } from './tone';
 import { useCursor, type CursorOptions } from './use-cursor';
@@ -61,10 +61,9 @@ export function Table<T>(props: TableProps<T>): ReactNode {
           <Cell key={column.title} width={column.width} align={column.align} text={column.title} color={theme.muted} />
         ))}
       </box>
-      <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick}>
+      <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick} empty={empty}>
         {(item, selected) => columns.map((column) => <Cell key={column.title} width={column.width} align={column.align} text={column.text(item)} color={cellColor(theme, column.tone?.(item), selected)} />)}
       </Rows>
-      <Nothing cursor={cursor} empty={empty} />
     </>
   );
 }

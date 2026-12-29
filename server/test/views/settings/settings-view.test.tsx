@@ -124,3 +124,14 @@ test('settings that cannot be read say why, and About stays', async (t) => {
   await screen.press('left', 'left');
   await shows(screen, 'version 1.0.0');
 });
+
+test('the cursor starts on the first setting, also when the settings answer late', async (t) => {
+  let release = (): void => undefined;
+  const late = new Promise<void>((resolve) => {
+    release = () => resolve();
+  });
+  const screen = await open(t, engine({ 'get-global-settings': () => late.then(() => infoWith({})) }));
+  await shows(screen, 'Loading…');
+  await screen.run(release);
+  assert.match(await screen.frame(), /› Theme/);
+});

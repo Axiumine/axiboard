@@ -4,7 +4,7 @@
 // several, the merged ones), move, lock, prune, repair, attach, settings.
 import { summaryText } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
 import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
@@ -84,11 +84,22 @@ function Listing(props: Body): ReactNode {
   );
 }
 
+/** Another view may ask for Remove merged: of the folder's repository, else the first. */
+function useAskedPanel(target: ViewProps['target'], listing: WorktreeListing | undefined, state: ListStore): void {
+  const asked = !!target.focusOn?.['merged'] && !!listing;
+  useEffect(() => {
+    const repo = listing?.repositories.find((one) => one.mainPath === target.folder) ?? listing?.repositories[0];
+    if (asked && repo) state.set({ panel: { kind: 'merged', repo: repo.mainPath } });
+    // Once, when the worktrees are first read.
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps -- the listing read again opens nothing again
+}
+
 export function WorktreesView({ target, focused }: ViewProps): ReactNode {
   const projectId = target.projectId ?? '';
   const versions = useVcs(projectId);
   const worktrees = useWorktrees(versions);
   const state = useListState();
+  useAskedPanel(target, worktrees.listing.data, state);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <StatusLine status={state.status} />

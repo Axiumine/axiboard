@@ -203,3 +203,14 @@ test('reads who runs where again when sessions change', async () => {
   assert.equal(opened.link.callsOf('get-projects').length, before + 1);
   await opened.destroy();
 });
+
+test('another view asks for the merged ones', async () => {
+  const opened = await view({}, { target: { projectId: 'asked', folder: '/work/app', focusOn: { merged: '1' } } });
+  assert.match(await opened.see(), /Remove merged worktrees in app/);
+  await keys(opened, 'escape', 'r');
+  assert.doesNotMatch(await opened.see(), /Remove merged worktrees/);
+  await opened.destroy();
+  const elsewhere = await view({ 'get-project-worktrees': listing([]) }, { target: { projectId: 'asked-none', focusOn: { merged: '1' } } });
+  assert.doesNotMatch(await elsewhere.see(), /Remove merged worktrees/);
+  await elsewhere.destroy();
+});

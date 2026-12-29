@@ -193,3 +193,15 @@ test('a project of Mercurial alone is read as Mercurial', async () => {
   assert.match(await opened.see(), /Not a Mercurial repository/);
   await opened.destroy();
 });
+
+test('another view asks for a file, or for the commit of what is staged', async () => {
+  const file = await open('git.changes', answers(), { target: { projectId: 'asked-file', focusOn: { file: 'new.txt' } } });
+  assert.deepEqual(sent(file, 'get-project-git-diff'), ['new.txt', 'unstaged']);
+  await file.destroy();
+  const form = await open('git.changes', answers(), { target: { projectId: 'asked-form', focusOn: { commit: '1' } } });
+  assert.match(await form.see(), /1 staged file on main/);
+  await form.destroy();
+  const none = await open('git.changes', answers({}, repository({ changes: [] })), { target: { projectId: 'asked-none', focusOn: { commit: '1', file: 'x' } } });
+  assert.doesNotMatch(await none.see(), /staged file on/);
+  await none.destroy();
+});

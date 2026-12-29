@@ -8,6 +8,7 @@ import { useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { State } from '../../ui/state';
+import { useFocusOn } from './changes-focus';
 import { useChangesKeys } from './changes-keys';
 import type { MenuAsks } from './changes-menu';
 import type { Ops } from './changes-ops';
@@ -63,6 +64,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
   const changes = useChanges(projectId, target.folder, versions);
   const { state, info, repos, rows, row, runner, asks, dialogs } = changes;
   useChangesKeys({ focused, row, state, asks, dialogs, versions, refresh: info.reload, cancel: runner.cancel });
+  useFocusOn(target.focusOn, rows, state);
   const open = (one: ChangeRow): void => {
     if (one.kind === 'folder') state.fold(one.key);
     else if (one.kind === 'file') state.set({ side: 'right' });
@@ -75,7 +77,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
           <Split
             side={state.side}
             onSide={(side) => state.set({ side })}
-            left={<List items={rows} keyOf={(one) => one.key} row={listRowOf} focused={focused && state.side === 'left'} onSelect={(one) => state.set({ selected: one.key, panel: { kind: 'diff' } })} onOpen={open} />}
+            left={<List items={rows} keyOf={(one) => one.key} row={listRowOf} focused={focused && state.side === 'left'} selected={state.selected} onSelect={(one) => state.set({ selected: one.key, ...(state.panel.kind === 'commit' ? {} : { panel: { kind: 'diff' as const } }) })} onOpen={open} />}
             right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={focused && state.side === 'right'} changed={info.reload} />}
           />
         )}

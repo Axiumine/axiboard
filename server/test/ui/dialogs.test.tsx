@@ -59,6 +59,7 @@ test('a text: one line goes with enter, many with ctrl+s, a secret stays dots, e
   const many = () => dialogs.prompt({ title: 'Message', multiline: true });
   assert.equal(await answered(screen, many, ['a', 'return', 'b', 'ctrl+s'], /ctrl\+s sends/), 'a\nb');
   const secret = () => dialogs.prompt({ title: 'Token', secret: true });
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- two letters the test types, not a secret
   assert.equal(await answered(screen, secret, ['x', 'y', 'return'], /Token/), 'xy');
   await screen.destroy();
 });

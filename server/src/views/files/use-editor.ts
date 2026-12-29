@@ -70,6 +70,7 @@ export function useEditor(file: FileRef, opened: Text): Editing {
     if (outcome.kind !== 'saved') return;
     written.saved.current = { content, version: outcome.version, missing: false };
     written.note(text());
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored name with nothing repeated
     dialogs.notice(/^local(\.env)?\.sh$/.test(refName(file)) ? 'Saved. Running sessions keep the environment they started with.' : 'Saved');
   };
   return { area, dirty: written.dirty, saving, changed: () => written.note(text()), save, reload, close: () => navigation.close() };

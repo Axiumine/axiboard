@@ -28,6 +28,7 @@ export interface CompareViewProps {
   readonly onClose: () => void;
 }
 
+// nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash, which is no secret
 const nameOf = (commits: CompareViewProps['commits'], hash: string): string => commits.find((commit) => commit.hash === hash)?.label ?? hash.slice(0, 8);
 
 function columnsOf(steps: readonly CompareStep[], commits: CompareViewProps['commits'], step: number): Column<MatrixRow<FileChange>>[] {

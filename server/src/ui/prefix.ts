@@ -56,6 +56,7 @@ export function runAfterPrefix(key: string, prefixKey: string, actions: ShellAct
     b: actions.back,
     q: actions.quit,
   };
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one digit, with nothing repeated
   if (/^[1-9]$/.test(key)) actions.tabAt(Number(key) - 1);
   else run[key]?.();
 }

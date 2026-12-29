@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.39.1] - 2026-12-29
+
+### Fixed
+
+- 1.39.0 was not published: its release stopped at the code inspection. This release brings it.
+
 ## [1.39.0] - 2026-12-29
 
 ### Added

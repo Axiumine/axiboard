@@ -131,6 +131,7 @@ const PLACEHOLDER = '••••';
 test('a local.sh shows its names and comments, and no value', () => {
   const shown = maskEnv(['#!/bin/bash', '# keys', 'A=1', 'export B="two', 'still the value"', 'C=', '#D=old', "E='a\\'", 'F=x\\"', 'G+=more', 'run --token abc', 'echo "open', 'closed"', ''].join('\n'));
   assert.equal(shown, ['#!/bin/bash', '# keys', `A=${PLACEHOLDER}`, `export B=${PLACEHOLDER}`, PLACEHOLDER, 'C=', `#D=${PLACEHOLDER}`, `E=${PLACEHOLDER}`, `F=${PLACEHOLDER}`, `G+=${PLACEHOLDER}`, PLACEHOLDER, PLACEHOLDER, PLACEHOLDER, ''].join('\n'));
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up line that must come out hidden
   assert.equal(maskEnv('A="x\\"\nsecret"\nB=2'), `A=${PLACEHOLDER}\n${PLACEHOLDER}\nB=${PLACEHOLDER}`);
 });
 

@@ -82,16 +82,43 @@ export function keyName(key: { name: string; ctrl: boolean; shift: boolean; meta
   return [key.ctrl && 'ctrl', key.meta && 'alt', key.shift && 'shift', key.name].filter(Boolean).join('+');
 }
 
+/** How many text fields have the keyboard: while one has it, a letter is text and runs no key of a view. */
+export interface Typing {
+  count: number;
+}
+
+export const TypingContext = createContext<Typing>({ count: 0 });
+
+/** A component with a text field says when it has the keyboard. */
+export function useTyping(active: boolean): void {
+  const typing = useContext(TypingContext);
+  useEffect(() => {
+    if (!active) return undefined;
+    typing.count += 1;
+    return () => {
+      typing.count -= 1;
+    };
+  }, [active, typing]);
+}
+
+const EDITING = new Set(['space', 'backspace', 'delete', 'left', 'right', 'home', 'end']);
+
+/** Whether a text field takes this key: a character, or a key that moves in the text or takes of it. */
+export function isTextKey(key: { name: string; ctrl: boolean; meta: boolean }): boolean {
+  return !key.ctrl && !key.meta && (key.name.length === 1 || EDITING.has(key.name));
+}
+
 /** The keys of a view: they work, and show in the status line, only while it is focused and no dialog is open. */
 export function useKeys(focused: boolean, bindings: readonly KeyBinding[]): void {
   const { keysFree, showKeys } = useShell();
+  const typing = useContext(TypingContext);
   const live = focused && keysFree;
   const shown = bindings.map(({ key, label }) => `${key}=${label ?? ''}`).join('\n');
   const latest = useRef(bindings);
   latest.current = bindings;
   useEffect(() => (live ? showKeys(latest.current) : undefined), [live, shown, showKeys]);
   useKeyboard((key) => {
-    if (!live) return;
+    if (!live || (typing.count > 0 && isTextKey(key))) return;
     const pressed = keyName(key);
     const binding = latest.current.find((one) => one.key === pressed);
     if (!binding) return;

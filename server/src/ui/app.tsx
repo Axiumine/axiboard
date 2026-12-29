@@ -3,6 +3,7 @@
 // The terminal interface: the engine, the dialogs, the places and the keys, and the workspace they are drawn in.
 import { useSelectionHandler, useRenderer } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
+import type { UpdateNotice } from '../engine/updates';
 import type { AppHosts, AppProps } from './app-types';
 import type { ViewDefinition } from './contract';
 import { DialogLayer } from './dialog-layer';
@@ -10,7 +11,7 @@ import { createDialogHost } from './dialog-store';
 import { createKeyStore } from './key-store';
 import { createNavigationHost } from './navigation';
 import { ShellProvider } from './shell-provider';
-import { useStore } from './store';
+import { createStore, useStore } from './store';
 import { offeredViews, viewsFirst } from './tabs-model';
 import { themeOf, type Theme } from './theme';
 import { Workspace } from './workspace';
@@ -19,6 +20,7 @@ export const createAppHosts = (views: readonly ViewDefinition[]): AppHosts => ({
   dialogs: createDialogHost(),
   navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }),
   keys: createKeyStore(),
+  update: createStore<UpdateNotice | null>(null),
 });
 
 /** Each part of the screen that takes keys listens for them: many listeners are no leak here. */

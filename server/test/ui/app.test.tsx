@@ -195,6 +195,19 @@ test('it follows the engine: what sessions do, new ids, the theme, and a view an
   await shell.destroy();
 });
 
+test('a newer version shows in the status line, and a click gives its command; no is no copy', async () => {
+  const shell = await open();
+  const copied: string[] = [];
+  shell.setup.renderer.copyToClipboardOSC52 = (text) => copied.push(text) > 0;
+  assert.doesNotMatch(await shell.frame(), /is out/);
+  await shell.run(() => shell.hosts.update.set(() => ({ version: '9.9.9', command: 'sh install-server.sh', page: 'https://example.invalid/9' })));
+  await shell.click('↑ 9.9.9 is out');
+  assert.match(await shell.frame(), /Axiboard Server 9\.9\.9 is out[\s\S]*sh install-server\.sh/);
+  await shell.press('n');
+  assert.deepEqual(copied, []);
+  await shell.destroy();
+});
+
 test('copies what is selected with the mouse', async () => {
   const shell = await open();
   const copied: string[] = [];

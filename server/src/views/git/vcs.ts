@@ -28,7 +28,9 @@ function has(answer: ProjectVcs | undefined): { git: boolean; hg: boolean } {
 
 export function useVcs(projectId: string): Versions {
   const { link } = useShell();
-  const answer = useLoaded(`vcs:${projectId}`, async (it) => (it.has('get-project-vcs') ? await it.request('get-project-vcs', projectId) : { ok: false }), ['projects-changed']);
+  // With no project there is nothing to ask of, now or once this says it is ready.
+  const named = projectId !== '';
+  const answer = useLoaded(`vcs:${projectId}`, async (it) => (named && it.has('get-project-vcs') ? await it.request('get-project-vcs', projectId) : { ok: false }), ['projects-changed']);
   const [, redraw] = useState(0);
   const { git, hg } = has(answer.data);
   const vcs: Vcs = hg && (chosen.get(projectId) === 'hg' || !git) ? 'hg' : 'git';
@@ -37,7 +39,7 @@ export function useVcs(projectId: string): Versions {
     id: vcs === 'hg' ? hgProjectId(projectId) : projectId,
     vcs,
     both,
-    ready: !link.has('get-project-vcs') || answer.data !== undefined || answer.error !== null,
+    ready: named && (!link.has('get-project-vcs') || answer.data !== undefined || answer.error !== null),
     toggle: () => {
       if (!both) return;
       chosen.set(projectId, vcs === 'hg' ? 'git' : 'hg');

@@ -37,9 +37,16 @@ export function repository(extra: Partial<Repository> = {}): Repository {
 
 export const DIFF = 'diff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n';
 
+/** A hash the engine takes: the name's letters in hex, so that each name keeps one of its own. */
+export const hashOf = (name: string): string => Buffer.from(name).toString('hex').padEnd(40, '0').slice(0, 40);
+
+/** What a file or a diff was read at: the engine takes forty hex digits. */
+export const VERSION = '1'.repeat(40);
+export const DIFF_ID = 'd'.repeat(40);
+
 export function commit(name: string, parents: string[], extra: Partial<GraphCommit> = {}): GraphCommit {
-  const hash = name.padEnd(40, '0');
-  return { hash, shortHash: hash.slice(0, 7), parents: parents.map((parent) => parent.padEnd(40, '0')), authorName: 'Ann', authorEmail: 'ann@example.com', authorDate: '2026-12-01T10:00:00Z', commitDate: '2026-12-01T10:00:00Z', subject: `commit ${name}`, ...extra };
+  const hash = hashOf(name);
+  return { hash, shortHash: hash.slice(0, 7), parents: parents.map(hashOf), authorName: 'Ann', authorEmail: 'ann@example.com', authorDate: '2026-12-01T10:00:00Z', commitDate: '2026-12-01T10:00:00Z', subject: `commit ${name}`, ...extra };
 }
 
 export function graphData(extra: Partial<GraphData> = {}): GraphData {
@@ -47,9 +54,9 @@ export function graphData(extra: Partial<GraphData> = {}): GraphData {
     ok: true,
     hasMore: false,
     commits: [commit('merge', ['main', 'feat'], { isHead: true, refs: { heads: ['main'], remotes: [{ remote: 'origin', name: 'main' }], tags: ['v1'] } }), commit('feat', ['root'], { refs: { heads: ['feat'], remotes: [], tags: [] } }), commit('main', ['root']), commit('root', [])],
-    stashes: [{ hash: 'stash'.padEnd(40, '0'), index: 0, message: 'wip', date: '2026-12-01T11:00:00Z', baseCommitHash: 'main'.padEnd(40, '0') }],
+    stashes: [{ hash: hashOf('stash'), index: 0, message: 'wip', date: '2026-12-01T11:00:00Z', baseCommitHash: hashOf('main') }],
     uncommitted: { changeCount: 3 },
-    refs: { heads: [{ name: 'main', hash: 'merge'.padEnd(40, '0'), isHead: true, upstream: 'origin/main' }] },
+    refs: { heads: [{ name: 'main', hash: hashOf('merge'), isHead: true, upstream: 'origin/main' }] },
     ...extra,
   };
 }

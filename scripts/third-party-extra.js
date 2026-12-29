@@ -58,6 +58,8 @@ module.exports = {
     'lazy-val@1.0.5': mit('Copyright (c) Vladimir Krivosheev'),
     // From https://github.com/kazuhikoarase/qrcode-generator/blob/master/LICENSE
     'qrcode-generator@2.0.4': mit('Copyright (c) 2009 Kazuhiko Arase'),
+    // Axiboard Server: a peer of @opentui/react. From https://github.com/facebook/react/blob/main/LICENSE
+    'react-devtools-core@7.0.1': mit('Copyright (c) Meta Platforms, Inc. and affiliates.'),
     // The Generative UI's packages (OpenUI's react-ui); their repositories' licence files, which the packages leave out.
     // From https://github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE
     'react-remove-scroll-bar@2.3.8': mit('Copyright (c) 2025 Anton Korzunov <thekashey@gmail.com>'),

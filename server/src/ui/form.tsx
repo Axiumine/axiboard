@@ -59,40 +59,52 @@ function choiceKeys(field: Field, form: FormState): KeyBinding[] {
   ];
 }
 
+/** A text of one line: enter goes to the next field, and sends the form from the last. */
+function lineKeys(form: FormState, last: boolean, send: (() => void) | null): KeyBinding[] {
+  return [{ key: 'return', run: () => (last && send ? send() : form.go(form.at + 1)) }];
+}
+
+/** The keys of the field that has the keyboard. */
+function fieldKeys(field: Field, form: FormState, { last, send }: { last: boolean; send: (() => void) | null }): KeyBinding[] {
+  if (field.kind === 'text' && field.multiline) return [];
+  const around: KeyBinding[] = [
+    { key: 'up', run: () => form.go(form.at - 1) },
+    { key: 'down', run: () => form.go(form.at + 1) },
+  ];
+  return [...around, ...(field.kind === 'text' ? lineKeys(form, last, send) : choiceKeys(field, form))];
+}
+
 function formKeys(props: FormProps, form: FormState): KeyBinding[] {
   const { onSubmit, onCancel, submitLabel = 'save' } = props;
   const field = props.fields[form.at];
-  const multiline = field?.kind === 'text' && field.multiline;
   const send = onSubmit ? (): void => onSubmit(form.values) : null;
   const keys: KeyBinding[] = [
     { key: 'tab', label: 'next field', run: () => form.go(form.at + 1) },
     { key: 'shift+tab', run: () => form.go(form.at - 1) },
   ];
-  if (!multiline) keys.push({ key: 'up', run: () => form.go(form.at - 1) }, { key: 'down', run: () => form.go(form.at + 1) });
-  if (field) keys.push(...choiceKeys(field, form));
-  if (field?.kind === 'text' && !multiline) {
-    keys.push({ key: 'return', run: () => (form.at === props.fields.length - 1 && send ? send() : form.go(form.at + 1)) });
-  }
+  if (field) keys.push(...fieldKeys(field, form, { last: form.at === props.fields.length - 1, send }));
   if (send) keys.push({ key: 'ctrl+s', label: submitLabel.toLowerCase(), run: send });
   if (onCancel) keys.push({ key: 'escape', label: 'cancel', run: onCancel });
   return keys;
 }
 
-function Value({ field, form, live }: { field: Field; form: FormState; live: boolean }): ReactNode {
+const SWITCH: Readonly<Record<string, string>> = { true: '[x] On', false: '[ ] Off' };
+
+function Value({ field, form, live }: Readonly<{ field: Field; form: FormState; live: boolean }>): ReactNode {
   const theme = useTheme();
   const value = form.values[field.id];
   if (field.kind === 'text') {
     return <TextField value={String(value)} onChange={(next) => form.set(field.id, next)} focused={live} secret={field.secret} multiline={field.multiline} placeholder={field.placeholder} />;
   }
-  const chosen = field.kind === 'choice' ? (field.choices.find((choice) => choice.id === value)?.title ?? String(value)) : '';
+  const shown = field.kind === 'choice' ? `‹ ${field.choices.find((choice) => choice.id === value)?.title ?? String(value)} ›` : SWITCH[String(value === true)];
   return (
     <text fg={live ? theme.selectedText : theme.text} bg={live ? theme.selected : 'transparent'}>
-      {field.kind === 'switch' ? (value === true ? '[x] On' : '[ ] Off') : `‹ ${chosen} ›`}
+      {shown}
     </text>
   );
 }
 
-function Line({ field, form, focused, at }: { field: Field; form: FormState; focused: boolean; at: number }): ReactNode {
+function Line({ field, form, focused, at }: Readonly<{ field: Field; form: FormState; focused: boolean; at: number }>): ReactNode {
   const theme = useTheme();
   const here = at === form.at;
   return (

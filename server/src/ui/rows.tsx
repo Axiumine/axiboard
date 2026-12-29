@@ -4,6 +4,7 @@
 import type { BoxRenderable, MouseEvent } from '@opentui/core';
 import { useRef, type ReactNode } from 'react';
 import { useShell } from './hooks';
+import { Message } from './state';
 import { useTheme } from './theme';
 import type { Cursor } from './use-cursor';
 
@@ -16,7 +17,7 @@ export interface RowsProps<T> {
   readonly children: (item: T, selected: boolean) => ReactNode;
 }
 
-function FilterLine<T>({ cursor, focused }: { cursor: Cursor<T>; focused: boolean }): ReactNode {
+function FilterLine<T>({ cursor, focused }: Readonly<{ cursor: Cursor<T>; focused: boolean }>): ReactNode {
   const theme = useTheme();
   const { keysFree } = useShell();
   return (
@@ -27,11 +28,12 @@ function FilterLine<T>({ cursor, focused }: { cursor: Cursor<T>; focused: boolea
   );
 }
 
-function Row<T>({ item, at, rows }: { item: T; at: number; rows: RowsProps<T> }): ReactNode {
+function Row<T>({ item, at, rows }: Readonly<{ item: T; at: number; rows: RowsProps<T> }>): ReactNode {
   const theme = useTheme();
   const { cursor, focused, openOnClick, children } = rows;
   const selected = at === cursor.index;
-  const background = selected ? (focused ? theme.selected : theme.surface) : 'transparent';
+  const marked = focused ? theme.selected : theme.surface;
+  const background = selected ? marked : 'transparent';
   return (
     <box height={1} flexShrink={0} flexDirection="row" backgroundColor={background} onMouseDown={() => cursor.click(at, openOnClick)}>
       <text flexShrink={0} fg={theme.accent}>
@@ -42,7 +44,16 @@ function Row<T>({ item, at, rows }: { item: T; at: number; rows: RowsProps<T> })
   );
 }
 
-const wheel = (event: MouseEvent): number => (event.scroll?.direction === 'up' ? -3 : event.scroll?.direction === 'down' ? 3 : 0);
+const WHEEL: Readonly<Record<string, number>> = { up: -3, down: 3 };
+
+const wheel = (event: MouseEvent): number => WHEEL[event.scroll?.direction ?? ''] ?? 0;
+
+/** The line of a list or a table with nothing to show. */
+export function Nothing<T>({ cursor, empty }: Readonly<{ cursor: Cursor<T>; empty: string | undefined }>): ReactNode {
+  if (cursor.shown.length > 0) return null;
+  if (cursor.filter) return <Message text="Nothing matches" />;
+  return empty ? <Message text={empty} /> : null;
+}
 
 export function Rows<T>(rows: RowsProps<T>): ReactNode {
   const { cursor, focused, keyOf } = rows;

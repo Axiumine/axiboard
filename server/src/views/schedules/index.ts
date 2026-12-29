@@ -7,6 +7,6 @@ import { SchedulesView } from './list-view';
 export const VIEWS: readonly ViewDefinition[] = [
   { id: 'schedules.project', title: 'Schedules', scope: 'project', component: SchedulesView, needs: 'list-schedules' },
   { id: 'schedules.all', title: 'Scheduled tasks', scope: 'app', component: SchedulesView, needs: 'list-schedules' },
-  { id: 'schedules.edit-project', title: 'Schedule', scope: 'project', component: EditScheduleView, needs: 'create-schedule' },
-  { id: 'schedules.edit', title: 'Schedule', scope: 'app', component: EditScheduleView, needs: 'create-schedule' },
+  { hidden: true, id: 'schedules.edit-project', title: 'Schedule', scope: 'project', component: EditScheduleView, needs: 'create-schedule' },
+  { hidden: true, id: 'schedules.edit', title: 'Schedule', scope: 'app', component: EditScheduleView, needs: 'create-schedule' },
 ];

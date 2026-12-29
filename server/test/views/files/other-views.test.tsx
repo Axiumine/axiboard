@@ -9,7 +9,7 @@ import { listedRow } from '../../../src/views/files/listed-view';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { notice, viewOf } from '../screen';
-import { PROJECT, TREE } from '../support';
+import { PROJECT, TREE } from '../fixtures';
 
 const env = viewOf(VIEWS, 'files.env');
 const listed = viewOf(VIEWS, 'files.listed');

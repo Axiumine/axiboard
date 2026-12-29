@@ -14,7 +14,7 @@ import { chooseAction, doAction, pickPlace, readSchedules, scheduleItems, schedu
 import { configsOf, readSession, sessionFields } from '../../../src/views/schedules/session-settings';
 import { isRecord } from '../../../src/ui/record';
 import { createFakeLink } from '../../support/fake-link';
-import { fakeDialogs, PROJECT, TREE } from '../support';
+import { fakeDialogs, PROJECT, TREE } from '../fixtures';
 import { SCHEDULE } from './fixtures';
 
 const other = (more: Partial<Schedule>): Schedule => ({ ...SCHEDULE, ...more });

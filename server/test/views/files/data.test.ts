@@ -12,7 +12,7 @@ import { timelineDiff, timelineNote, timelineRows } from '../../../src/views/fil
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries } from '../../../src/views/files/tree-commands';
 import { listTree, treeRow } from '../../../src/views/files/tree-data';
 import { createFakeLink } from '../../support/fake-link';
-import { fakeDialogs, file, folder, TREE } from '../support';
+import { fakeDialogs, file, folder, TREE } from '../fixtures';
 
 test('the root and the open folders are listed; a folder that is gone shows empty', async () => {
   const link = createFakeLink({

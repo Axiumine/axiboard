@@ -6,5 +6,5 @@ import { TasksView } from './tasks-view';
 
 export const VIEWS: readonly ViewDefinition[] = [
   { id: 'tasks.list', title: 'Tasks', scope: 'project', component: TasksView, needs: 'list-project-tasks' },
-  { id: 'tasks.log', title: 'Task output', scope: 'project', component: TaskLogView, needs: 'get-task-run' },
+  { hidden: true, id: 'tasks.log', title: 'Task output', scope: 'project', component: TaskLogView, needs: 'get-task-run' },
 ];

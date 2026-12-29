@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import { downloadItems, saveDownload, savePrepared } from '../../../src/views/files/download';
 import { askDestination, folderOf, saveAsked, saveCopies } from '../../../src/views/files/save-copy';
 import { createFakeLink } from '../../support/fake-link';
-import { fakeDialogs, file, folder } from '../support';
+import { fakeDialogs, file, folder } from '../fixtures';
 
 const made: string[] = [];
 const temporary = async (): Promise<string> => {

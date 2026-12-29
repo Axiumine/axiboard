@@ -8,7 +8,7 @@ import { readTasks, sendLine, taskCommand, taskItems, taskRow } from '../../../s
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, notice, viewOf } from '../screen';
-import { fakeDialogs, PROJECT } from '../support';
+import { fakeDialogs, PROJECT } from '../fixtures';
 
 const list = viewOf(VIEWS, 'tasks.list');
 const log = viewOf(VIEWS, 'tasks.log');

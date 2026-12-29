@@ -7,7 +7,7 @@ import { VIEWS } from '../../../src/views/files/index';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, titleOfDialog, viewOf } from '../screen';
-import { file, folder, PROJECT } from '../support';
+import { file, folder, PROJECT } from '../fixtures';
 
 const project = { ...PROJECT, folders: [{ path: '/work/lib', mode: 'in-place' }] };
 const listings: Record<string, unknown[]> = {

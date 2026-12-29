@@ -8,7 +8,7 @@ import { isRecord } from '../../../src/ui/record';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, notice, titleOfDialog, viewOf } from '../screen';
-import { PROJECT, TREE } from '../support';
+import { PROJECT, TREE } from '../fixtures';
 import { SCHEDULE } from './fixtures';
 
 const paused = { ...SCHEDULE, id: 's2', name: 'Nightly', enabled: false };

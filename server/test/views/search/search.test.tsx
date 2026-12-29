@@ -11,7 +11,7 @@ import { isRecord } from '../../../src/ui/record';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
-import { fakeDialogs, PROJECT, TREE } from '../support';
+import { fakeDialogs, PROJECT, TREE } from '../fixtures';
 
 const text = viewOf(VIEWS, 'search.text');
 const names = viewOf(VIEWS, 'search.files');

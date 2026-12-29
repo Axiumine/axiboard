@@ -3,7 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
-import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, isReadOnly, noteAfterSave, parseFieldInput, readOnlyText, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '../model';
+import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, isReadOnly, noteAfterSave, parseFieldInput, readOnlyText, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '@axiboard/shared/settings-fields';
 import type { GlobalSettingsInfo } from '../types';
 
 const info: GlobalSettingsInfo = {

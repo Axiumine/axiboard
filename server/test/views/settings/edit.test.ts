@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cliChoices } from '@axiboard/shared/cli-choices';
+import { KEPT_ON, type CommitResult } from '@axiboard/shared/settings-fields';
+import { OTHER_NAME, editRow } from '../../../src/views/settings/edit';
+import { catalogRows, type SettingRow } from '../../../src/views/settings/rows';
+import type { CatalogTab } from '../../../src/views/settings/sections';
+import { fakeDialogs, infoWith } from './fixtures';
+
+const clis = cliChoices(
+  [{ id: 'codex', enabled: true }],
+  [
+    { slug: 'gpt-a', efforts: ['low', 'high'], visible: true },
+    { slug: 'gpt-b', efforts: ['low'], visible: true },
+  ],
+);
+
+/** Edits the row `id` with the dialogs answering `replies`; `saved` is what was sent. */
+async function edit(tab: CatalogTab, id: string, replies: (string | null)[], values: Record<string, unknown> = {}, result: CommitResult = { saved: true, error: null }) {
+  const info = infoWith(values);
+  const row = catalogRows(tab, info).find((one) => one.id === id) ?? assert.fail(id);
+  const { dialogs, shown, notices } = fakeDialogs(...replies);
+  const saved: unknown[][] = [];
+  const note = await editRow(row, {
+    dialogs,
+    info,
+    clis,
+    save: async (field, raw) => {
+      saved.push([field.key, raw]);
+      return result;
+    },
+  });
+  return { note, saved, shown, notices };
+}
+
+test('a switch turns, and the note says it was saved', async () => {
+  const { note, saved } = await edit('agents', 'chrome', []);
+  assert.deepEqual([note, saved], [{ saved: true }, [['chrome', true]]]);
+});
+
+test('a CLI is switched off or on, and the last one on stays', async () => {
+  assert.deepEqual((await edit('agents', 'harness:codex', [])).saved, [['disabledHarnesses', ['codex']]]);
+  assert.deepEqual((await edit('agents', 'harness:codex', [], { disabledHarnesses: ['codex'] })).saved, [['disabledHarnesses', []]]);
+  const kept = await edit('agents', 'harness:claude', [], { disabledHarnesses: ['codex'] });
+  assert.deepEqual([kept.note, kept.saved, kept.notices], [null, [], [KEPT_ON]]);
+});
+
+test('a choice and a colour are picked, a colour from elsewhere among them', async () => {
+  const choice = await edit('agents', 'permissionMode', ['plan']);
+  assert.deepEqual([choice.saved, choice.shown[0]?.initial], [[['permissionMode', 'plan']], '']);
+  const preset = await edit('application', 'accentColor', ['#5b9dff']);
+  assert.equal(preset.shown[0]?.choices?.length, 9);
+  const custom = await edit('application', 'accentColor', [null], { accentColor: '#010203' });
+  assert.deepEqual([custom.note, custom.saved, custom.shown[0]?.choices?.at(-1)?.title], [null, [], 'Custom #010203']);
+});
+
+test('a text is asked, the guard rules on several lines', async () => {
+  const name = await edit('agents', 'worktreeName', ['feature']);
+  assert.deepEqual([name.saved, name.shown[0]?.multiline], [[['worktreeName', 'feature']], false]);
+  assert.equal((await edit('agents', 'agentSessionsForbid', [null])).shown[0]?.multiline, true);
+});
+
+test('a model is picked from the list or written, and an effort it does not take goes', async () => {
+  const values = { workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' };
+  const picked = await edit('agents', 'workSessionsModel', ['gpt-b'], values);
+  assert.deepEqual(picked.saved, [
+    ['workSessionsModel', 'gpt-b'],
+    ['workSessionsEffort', ''],
+  ]);
+  const written = await edit('agents', 'workSessionsModel', [OTHER_NAME, 'gpt-c'], values);
+  assert.deepEqual(written.saved, [['workSessionsModel', 'gpt-c']]);
+});
+
+test('what was not saved says why, and nothing else follows', async () => {
+  const values = { workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' };
+  const { note, saved } = await edit('agents', 'workSessionsModel', ['gpt-b'], values, { saved: false, error: 'No.' });
+  assert.deepEqual([note, saved.length], [{ error: 'No.' }, 1]);
+});
+
+test('a row that is only shown, or a CLI row without its CLI, does nothing', async () => {
+  assert.equal((await edit('application', 'templates', [])).note, null);
+  const info = infoWith();
+  const harness = catalogRows('agents', info).find(({ id }) => id === 'harness:codex') as SettingRow;
+  const { harness: _, ...bare } = harness;
+  assert.equal(await editRow(bare, { dialogs: fakeDialogs().dialogs, info, clis, save: () => assert.fail() }), null);
+});

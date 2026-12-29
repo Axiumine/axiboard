@@ -3,8 +3,8 @@
 import type { PromptImproverInfo } from '@/prompt-improver/model';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields, type KnowledgeBinary, type KnowledgeConfig } from './knowledge';
-import { TEMPLATES_AFTER, computerHas, fieldsFor, terminalEngineNow, type CatalogTabKey } from './model';
-import { COMPUTER, IMPROVER, IMPROVER_INTRO, TEMPLATES, VOICE_TRY, addressesText, desktopVersionText, harnessHelp, mobileVersionText, pairedText, templateOwner } from './rows';
+import { TEMPLATES, TEMPLATES_AFTER, computerHas, fieldsFor, harnessHelp, terminalEngineNow, type CatalogTabKey } from '@axiboard/shared/settings-fields';
+import { COMPUTER, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 

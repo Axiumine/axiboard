@@ -28,27 +28,31 @@ interface Shown {
   readonly screen: Rendered;
   readonly link: FakeLink;
   readonly sent: () => unknown[];
+  /** The jobs the page asked to show in its place. */
+  readonly opened: number[];
 }
 
 interface Given {
   readonly log?: unknown;
   readonly options?: FakeLinkOptions;
   readonly answer?: unknown;
+  readonly edit?: unknown;
 }
 
-async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW_LOG, truncated: true }, options, answer }: Given = {}): Promise<Shown> {
+async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW_LOG, truncated: true }, options, answer, edit = { ok: true } }: Given = {}): Promise<Shown> {
   const link = createFakeLink(
     {
       'get-gitlab-job': answer ?? { ok: true, job: shown, commit: shown === FULL ? COMMIT : null, pipeline: null },
       'get-gitlab-job-log': log,
-      'edit-gitlab-pipelines': { ok: true },
+      'edit-gitlab-pipelines': edit,
       'prepare-gitlab-download': { ok: false, error: 'nothing to download' },
     },
     options,
   );
-  const screen = await renderInShell(<JobPage repo={REF} jobId={shown.id} focused />, createHosts(link, 'gitlab.pipelines', {}), { width: 140, height: 40 });
+  const opened: number[] = [];
+  const screen = await renderInShell(<JobPage repo={REF} jobId={shown.id} focused onJob={(id) => opened.push(id)} />, createHosts(link, 'gitlab.pipelines', {}), { width: 140, height: 40 });
   t.after(() => screen.destroy());
-  return { screen, link, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
+  return { screen, link, opened, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
 }
 
 /** Opens the actions and takes the one at `at`. */
@@ -110,7 +114,7 @@ test('artifacts are deleted and a job erased only after a yes, and its link is c
 });
 
 test('a running job can be cancelled, and says it has no output yet', async (t) => {
-  const { screen, sent } = await show(t, job({ status: 'running' }), { log: { ok: true } });
+  const { screen, sent } = await show(t, job({ status: 'running' }), { log: { ok: true, text: '', truncated: false } });
   const frame = await screen.frame();
   assert.match(frame, /Running · main/);
   assert.match(frame, /No output yet/);
@@ -147,11 +151,36 @@ test('an answer with no job shows nothing, and r reads again', async (t) => {
   assert.doesNotMatch(await screen.frame(), /Run the job/);
   await screen.press('r');
   assert.equal(link.callsOf('get-gitlab-job').length, 2);
-  assert.equal(link.callsOf('get-gitlab-job-log').length, 0);
+  // "r" reads the log again too.
+  assert.equal(link.callsOf('get-gitlab-job-log').length, 2);
 });
 
 test('the parameters name the job', async (t) => {
   const { screen, link } = await show(t, job());
   await screen.settle();
   assert.equal(field(link.callsOf('get-gitlab-job')[0]?.[2], 'jobId'), 31);
+});
+
+test('a job run again is another job, and that one is shown', async (t) => {
+  const { screen, opened } = await show(t, FULL, { edit: { ok: true, kind: 'retry-job', message: 'Job run again.', jobId: 77 } });
+  await action(screen, 0);
+  await screen.press('y');
+  assert.deepEqual(opened, [77]);
+});
+
+test('the log is read once more when its job ends', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let status = 'running';
+  const answer = () => ({ ok: true, job: job({ status }), commit: null, pipeline: null });
+  const { screen, link } = await show(t, job({ status: 'running' }), { answer });
+  status = 'failed';
+  const before = link.callsOf('get-gitlab-job-log').length;
+  await screen.run(() => t.mock.timers.tick(5000));
+  assert.match(await screen.frame(), /Failed/);
+  assert.equal(link.callsOf('get-gitlab-job-log').length, before + 2);
+});
+
+test('a read that fails is said, with no ok in the answer as the engine gives it', async (t) => {
+  const { screen } = await show(t, job(), { log: { error: 'Too many requests', code: 'rate-limit' } });
+  assert.match(await screen.frame(), /Too many requests/);
 });

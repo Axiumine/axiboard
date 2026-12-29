@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAttachment, fitted, NOT_RUNNING, RELEASED, type AttachState, pieces } from '../../src/views/terminal/attachment';
+import { createSeen } from '../../src/views/terminal/seen';
 import { VIEWS } from '../../src/views/terminal/index';
 import { createFakeLink, type Answers, type FakeLink } from '../support/fake-link';
 import { renderView, type Rendered } from '../support/render-view';
@@ -156,6 +157,30 @@ test('the view says what was not sent', async () => {
   const screen = await show(link);
   await screen.type('a');
   assert.match(await screen.frame(), /Not sent: Wrong parameter 2/);
+  await screen.destroy();
+});
+
+test('without a key or the focus for some minutes, the session is not seen any more', async () => {
+  const link = createFakeLink({ 'set-viewing': true });
+  const seen = createSeen(link, 's', 5);
+  seen.touch();
+  seen.touch();
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.deepEqual(link.callsOf('set-viewing'), [['s'], [null]]);
+  seen.away();
+  assert.equal(link.callsOf('set-viewing').length, 2);
+});
+
+test('a terminal that lost the focus is not seen, until a key or the focus', async () => {
+  const link = greeting();
+  const screen = await show(link);
+  await screen.run(() => screen.setup.renderer.emit('blur'));
+  assert.deepEqual(link.callsOf('set-viewing'), [['s'], [null]]);
+  await screen.type('a');
+  assert.deepEqual(link.callsOf('set-viewing').at(-1), ['s']);
+  await screen.run(() => screen.setup.renderer.emit('blur'));
+  await screen.run(() => screen.setup.renderer.emit('focus'));
+  assert.deepEqual(link.callsOf('set-viewing').slice(2), [['s'], [null], ['s']]);
   await screen.destroy();
 });
 

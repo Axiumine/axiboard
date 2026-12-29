@@ -3,8 +3,7 @@
 // What only the terminal interface keeps of its own, in the data folder: its prefix key.
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_PREFIX } from './prefix';
-import { isPrefix } from './use-shell-actions';
+import { asPrefix, DEFAULT_PREFIX } from './prefix';
 
 export const preferencesFile = (dataDir: string): string => path.join(dataDir, 'server', 'interface.json');
 
@@ -13,7 +12,7 @@ const prefixOf = (stored: unknown): unknown => (typeof stored === 'object' && st
 export function readPrefix(file: string): string {
   try {
     const prefix = prefixOf(JSON.parse(fs.readFileSync(file, 'utf8')));
-    return typeof prefix === 'string' && isPrefix(prefix) ? prefix : DEFAULT_PREFIX;
+    return (typeof prefix === 'string' ? asPrefix(prefix) : null) ?? DEFAULT_PREFIX;
   } catch {
     return DEFAULT_PREFIX;
   }

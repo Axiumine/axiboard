@@ -38,6 +38,18 @@ const commitRow = (commit: MrCommit): ListRow => ({ title: `${commit.shortId} ${
 const fileRow = (file: MrFile): ListRow => ({ mark: FILE_MARKS[file.status], tone: file.status === 'added' ? 'ok' : 'warning', title: file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path, detail: `+${file.insertions} -${file.deletions}` });
 const pipelineRow = (pipeline: MrPipeline): ListRow => ({ title: `#${pipeline.id} ${pipeline.ref}`, detail: joined(statusWords(pipeline.status), pipeline.source, when(pipeline.createdAt)) });
 
+const Cut = ({ cut }: Readonly<{ cut: boolean }>): ReactNode => (cut ? <Message text="Only the first ones are shown. The rest is on GitLab." tone="warning" /> : null);
+
+/** What could not be read of the discussion, or was left out of it. */
+function Unread({ timeline }: Readonly<{ timeline: { error: string | null; truncated: boolean } }>): ReactNode {
+  return (
+    <>
+      {timeline.error ? <Message text={`The discussion could not be read: ${timeline.error}`} tone="danger" /> : null}
+      {timeline.truncated ? <Message text="Only the first part of the discussion is shown. The rest is on GitLab." tone="warning" /> : null}
+    </>
+  );
+}
+
 function Part({ repo, iid, tab, focused, places }: Readonly<{ repo: RepoRef; iid: number; tab: Exclude<Tab, 'overview'>; focused: boolean; places: MrPlaces }>): ReactNode {
   const read = usePart(repo, iid, tab);
   return (
@@ -46,8 +58,22 @@ function Part({ repo, iid, tab, focused, places }: Readonly<{ repo: RepoRef; iid
         const commits = mrPart(answer, 'commits');
         const changes = mrPart(answer, 'changes');
         const pipelines = mrPart(answer, 'pipelines');
-        if (commits) return <List items={commits.commits} keyOf={(one) => one.sha} row={commitRow} focused={focused} filterable empty="No commits." />;
-        if (changes) return <List items={changes.files} keyOf={(one) => one.path} row={fileRow} focused={focused} onOpen={places.file} filterable empty="No files changed." />;
+        if (commits) {
+          return (
+            <>
+              <Cut cut={commits.truncated} />
+              <List items={commits.commits} keyOf={(one) => one.sha} row={commitRow} focused={focused} filterable empty="No commits." />
+            </>
+          );
+        }
+        if (changes) {
+          return (
+            <>
+              <Cut cut={changes.truncated} />
+              <List items={changes.files} keyOf={(one) => one.path} row={fileRow} focused={focused} onOpen={places.file} filterable empty="No files changed." />
+            </>
+          );
+        }
         return <List items={pipelines?.pipelines ?? []} keyOf={(one) => String(one.id)} row={pipelineRow} focused={focused} onOpen={(one) => places.pipeline(one.id)} empty="No pipelines." />;
       }}
     </State>
@@ -97,6 +123,7 @@ export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef;
           <>
             <Header context={full} />
             <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused} />
+            {tab === 'overview' ? <Unread timeline={data.timeline} /> : null}
             {tab === 'overview' ? <Conversation entries={mrEntries(data.head, data.timeline.items)} focused={focused} facts={factsOf(full, openThreads(data.timeline.items))} onOpen={(entry) => void entryMenu(full, entry)} /> : <Part key={tab} repo={repo} iid={iid} tab={tab} focused={focused} places={places} />}
           </>
         ) : null

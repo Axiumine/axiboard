@@ -26,11 +26,12 @@ async function pickAccount({ dialogs }: Asked, title: string, accounts: readonly
 }
 
 export async function forgetAccount(asked: Asked, accounts: readonly ClaudeAccount[]): Promise<void> {
-  const account = await pickAccount(
-    asked,
-    'Forget which account?',
-    accounts.filter(({ id }) => id !== 'default'),
-  );
+  const added = accounts.filter(({ id }) => id !== 'default');
+  if (added.length === 0) {
+    asked.dialogs.notice('There is no added account to forget.');
+    return;
+  }
+  const account = await pickAccount(asked, 'Forget which account?', added);
   if (!account) return;
   const text = 'Axiboard stops using this folder and its conversations leave the lists. Its files stay on the computer.';
   if (!(await asked.dialogs.confirm({ title: `Forget ${account.label}?`, text, yes: 'Forget', danger: true }))) return;

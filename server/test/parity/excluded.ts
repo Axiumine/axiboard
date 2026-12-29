@@ -9,6 +9,7 @@ const PICTURE = 'a terminal draws no picture: it shows the name, type, size and 
 const PAGE = 'a terminal shows no web page';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
+const LISTED = 'get-project-worktrees answers the settings with the list';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'start-dictation': DICTATION,
@@ -32,4 +33,5 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'upload-project-file-chunk': HERE,
   'resolve-schedule-launch': CLOCK,
+  'get-worktree-settings': LISTED,
 };

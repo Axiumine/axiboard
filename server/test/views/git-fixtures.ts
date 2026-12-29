@@ -130,17 +130,10 @@ export async function open(viewId: string, answers: Answers, options: RenderOpti
   return { ...screen, link, see, destroy };
 }
 
-/** A shifted letter goes as the key with shift: the harness sends its capital, which a kitty keyboard names 'shift+P'. */
-async function press(view: Opened, name: string): Promise<void> {
-  const letter = /^shift\+([a-z])$/.exec(name)?.[1];
-  if (letter === undefined) await view.press(name);
-  else await view.run(() => view.setup.mockInput.pressKey(letter, { shift: true }));
-}
-
 /** Presses keys one after the other, then shows the screen. */
 export async function keys(view: Opened, ...names: string[]): Promise<string> {
   for (const name of names) {
-    await press(view, name);
+    await view.press(name);
     await view.see();
   }
   return view.see();

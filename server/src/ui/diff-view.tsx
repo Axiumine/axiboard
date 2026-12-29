@@ -3,7 +3,7 @@
 // A unified diff, one file after another, with OpenTUI's diff.
 import { pathToFiletype } from '@opentui/core';
 import type { ReactNode } from 'react';
-import { splitDiff, type FileDiffPart } from './diff-split';
+import { isCut, splitDiff, type FileDiffPart } from './diff-split';
 import { Scroll } from './scroll';
 import { Message } from './state';
 import { useSyntaxStyle } from './syntax';
@@ -50,6 +50,7 @@ export function DiffView({ diff, path, view = 'unified', focused }: DiffViewProp
       {parts.map((part, at) => (
         <FileDiff key={`${at}:${part.path}`} part={part} path={part.path || (path ?? '')} view={view} />
       ))}
+      {isCut(diff) ? <Message text="The diff is too long to show: its end is cut." tone="warning" /> : null}
     </Scroll>
   );
 }

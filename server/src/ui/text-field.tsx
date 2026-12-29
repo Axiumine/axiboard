@@ -3,7 +3,7 @@
 // A field to write in: one line, many, or a secret that shows as dots.
 import { decodePasteBytes, type TextareaRenderable } from '@opentui/core';
 import { useKeyboard, usePaste } from '@opentui/react';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useShell, useTyping } from './hooks';
 import { useTheme } from './theme';
 
@@ -16,6 +16,9 @@ export interface TextFieldProps {
   readonly placeholder?: string | undefined;
 }
 
+/** OpenTUI's input takes 1000 characters unless told: a field takes what is pasted into it. */
+export const MOST_CHARACTERS = 1_000_000;
+
 /** OpenTUI's input shows what is written: a secret keeps its own text and draws a dot for each character. */
 function SecretField({ value, onChange, focused }: TextFieldProps): ReactNode {
   const theme = useTheme();
@@ -27,16 +30,16 @@ function SecretField({ value, onChange, focused }: TextFieldProps): ReactNode {
   };
   useKeyboard((key) => {
     if (!focused) return;
-    if (key.name === 'backspace') write([...latest.current].slice(0, -1).join(''));
+    if (key.name === 'backspace') write(Array.from(latest.current).slice(0, -1).join(''));
     else if (key.ctrl && key.name === 'u') write('');
-    else if (!key.ctrl && !key.meta && [...key.sequence].length === 1 && key.sequence >= ' ' && key.sequence !== '\x7f') write(latest.current + key.sequence);
+    else if (!key.ctrl && !key.meta && Array.from(key.sequence).length === 1 && key.sequence >= ' ' && key.sequence !== '\x7f') write(latest.current + key.sequence);
   });
   usePaste((event) => {
     if (focused) write(latest.current + decodePasteBytes(event.bytes).replace(/[\r\n]/g, ''));
   });
   return (
     <box height={1} flexGrow={1} backgroundColor={theme.surface}>
-      <text fg={theme.text}>{`${'•'.repeat([...value].length)}${focused ? '▏' : ''}`}</text>
+      <text fg={theme.text}>{`${'•'.repeat(Array.from(value).length)}${focused ? '▏' : ''}`}</text>
     </box>
   );
 }
@@ -45,6 +48,10 @@ function ManyLines({ value, onChange, focused, placeholder }: TextFieldProps): R
   const theme = useTheme();
   const area = useRef<TextareaRenderable>(null);
   const first = useRef(value);
+  // A view that changes the text, as one that puts in it what it read, is shown.
+  useEffect(() => {
+    if (area.current && area.current.plainText !== value) area.current.setText(value);
+  }, [value]);
   return (
     <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => onChange(area.current?.plainText ?? '')} />
   );
@@ -57,5 +64,5 @@ export function TextField(props: TextFieldProps): ReactNode {
   useTyping(live);
   if (props.secret) return <SecretField {...props} focused={live} />;
   if (props.multiline) return <ManyLines {...props} focused={live} />;
-  return <input flexGrow={1} focused={live} value={props.value} placeholder={props.placeholder ?? ''} onInput={props.onChange} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
+  return <input flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={props.onChange} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
 }

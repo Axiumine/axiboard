@@ -38,6 +38,8 @@ export const RENDERER: CliRendererConfig = {
   consoleMode: 'disabled',
   openConsoleOnError: false,
   screenMode: 'alternate-screen',
+  // The shell says what has the keyboard: a click on a box must not take it from a field.
+  autoFocus: false,
   // A key's echo waits for the next frame.
   targetFps: 60,
   maxFps: 90,

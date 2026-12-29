@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppHosts, AppProps } from './app-types';
 import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
+import { useEscapeBack } from './escape-back';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
 import { commandsOf, type Command } from './palette-model';
@@ -96,6 +97,10 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const [recent, setRecent] = useState<readonly string[]>([]);
   const shell = useShellActions({ places, prefixKey, savePrefix: props.savePrefix, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload });
   const waiting = usePrefix(prefixKey, !asked && !palette, shell.actions);
+  useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
+    if (hosts.navigation.places.get().under.length) places.back();
+    else shell.setArea('sidebar');
+  });
   useThemeSetting(props.onTheme);
   useSessionRename(hosts.navigation);
   useFollowPlace(places, shell);

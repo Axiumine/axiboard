@@ -7,6 +7,8 @@ import { useState } from 'react';
 import type { ViewDefinition, ViewProps } from '../../src/ui/contract';
 import { App, createAppHosts, type AppHosts } from '../../src/ui/app';
 import { TextField } from '../../src/ui/text-field';
+import { useKeys } from '../../src/ui/hooks';
+import { VIEWS as TERMINAL } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
 import type { FakeLink } from '../support/fake-link';
 import { draw, type Screen } from '../support/harness';
@@ -146,6 +148,37 @@ test('a session that gets its real id keeps what is being written in its view', 
   assert.match(await shell.frame(), /session forked[\s\S]*half a note/);
   await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 'forked', projectId: 'harbor', folder: '/work/harbor-app' }));
   assert.match(await shell.frame(), /half a note/);
+  await shell.destroy();
+});
+
+test('escape that nothing takes goes back, then to the side bar; a terminal and a view with its own keep it', async () => {
+  function Takes({ focused }: ViewProps) {
+    const [times, setTimes] = useState(0);
+    useKeys(focused, [{ key: 'escape', run: () => setTimes((was) => was + 1) }]);
+    return <text>{`took ${times}`}</text>;
+  }
+  const own: ViewDefinition = { id: 'alerts.notifications', title: 'Own', scope: 'app', component: Takes };
+  const shell = await open({ views: [...VIEWS, own] });
+  await shell.press('tab');
+  await shell.run(() => shell.hosts.navigation.navigation.open('overview.all', {}));
+  await shell.press('escape');
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  await shell.press('escape');
+  assert.match(await shell.frame(), /\[alerts\.questions\] all *$/m);
+  // In the side bar escape is the list's: nothing to go back to.
+  await shell.press('escape', 'tab');
+  await shell.run(() => shell.hosts.navigation.navigation.open('alerts.notifications', {}));
+  await shell.press('escape');
+  assert.match(await shell.frame(), /took 1/);
+  await shell.destroy();
+});
+
+test("escape in a session's terminal is the program's", async () => {
+  const shell = await open({ views: [...TERMINAL, ...VIEWS.filter((one) => one.scope === 'app')] });
+  await shell.click('Add the tide table');
+  await shell.press('escape');
+  assert.deepEqual(shell.link.callsOf('terminal-input').at(-1)?.[0], 's1');
+  assert.equal(shell.hosts.navigation.places.get().top.viewId, 'terminal.live');
   await shell.destroy();
 });
 

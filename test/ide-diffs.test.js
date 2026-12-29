@@ -48,3 +48,12 @@ test('a session that got another id keeps its diffs', () => {
   assert.equal(applyDiffEvent(diffs, 'session-detected', ['s1', 3]), diffs);
   assert.equal(applyDiffEvent(diffs, 'session-detected', ['s1', 's2']).d1.sessionId, 's2');
 });
+
+test('a diff that is not there closes nothing, and another session keeps its own', () => {
+  let diffs = applyDiffEvent({}, 'mcp-open-diff', ['s1', 'd1', data('one.ts')]);
+  diffs = applyDiffEvent(diffs, 'mcp-open-diff', ['s2', 'd2', data('two.ts')]);
+  assert.equal(applyDiffEvent(diffs, 'mcp-close-tab', ['s1', 'd9']), diffs);
+  const forked = applyDiffEvent(diffs, 'session-forked', ['s1', 's3']);
+  assert.equal(forked.d1.sessionId, 's3');
+  assert.equal(forked.d2, diffs.d2);
+});

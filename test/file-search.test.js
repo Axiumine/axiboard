@@ -12,6 +12,7 @@ const files = [
 ];
 
 test('the options of a search, or none while there is nothing to search for', () => {
+  assert.deepEqual(search.queryOptions(form({ include: '*.ts', matchCase: true })), { query: 'ab', isRegex: false, matchCase: true, wholeWord: false, preserveCase: false });
   assert.equal(search.searchOpts(form({ query: '' })), null);
   assert.deepEqual(search.searchOpts(form()), { query: 'ab', isRegex: false, matchCase: false, wholeWord: false, preserveCase: false, maxResults: search.MAX_RESULTS });
   const narrowed = search.searchOpts(form({ include: ' *.ts ', exclude: ' dist ' }));

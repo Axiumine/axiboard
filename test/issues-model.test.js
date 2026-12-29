@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { countsText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, marksOf, mayComment } = require('../shared/src/issues-model.ts');
+const { countsText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, ISSUE_STATES, marksOf, mayComment, NOTICE_MS } = require('../shared/src/issues-model.ts');
 
 const { describe, it } = test;
 
@@ -174,4 +174,23 @@ describe('the timeline', () => {
     assert.equal(line('referenced', { subject: 'acme/app#9' }), 'ann mentioned this in acme/app#9');
     assert.equal(line('added-to-board'), 'ann added to board');
   });
+});
+
+test('an event without its details still reads as a line', () => {
+  assert.deepEqual(
+    ['labeled', 'unlabeled', 'assigned', 'unassigned', 'renamed', 'milestoned', 'demilestoned', 'referenced'].map((type) => line(type)),
+    ['ann added the  label', 'ann removed the  label', 'ann assigned ', 'ann unassigned ', 'ann changed the title from  to ', 'ann added this to the  milestone', 'ann removed this from the  milestone', 'ann mentioned this in '],
+  );
+});
+
+test('the states of the list, and how long a notice stays', () => {
+  assert.deepEqual(
+    ISSUE_STATES.map((state) => [state.key, state.label]),
+    [
+      ['opened', 'Open'],
+      ['closed', 'Closed'],
+      ['all', 'All'],
+    ],
+  );
+  assert.equal(NOTICE_MS, 6000);
 });

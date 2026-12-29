@@ -40,9 +40,9 @@ export default {
   reporters: ['clear-text', 'progress', 'html'],
   clearTextReporter: { reportTests: false, reportMutants: false, skipFull: true },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },
-  // A floor under the score of the first run, taken from its log before it ended (docs/quality-gates.md). Raise it when
-  // a full run gives the score, never lower it.
-  thresholds: { high: 90, low: 85, break: 65 },
+  // Just under the score of the first full run, 74.24 (docs/quality-gates.md). Raise it when the score of a full run
+  // rises, never lower it.
+  thresholds: { high: 90, low: 85, break: 74 },
   dryRunTimeoutMinutes: 30,
   // A file is a process of its own, and on a loaded runner its start alone takes seconds.
   timeoutMS: 20_000,

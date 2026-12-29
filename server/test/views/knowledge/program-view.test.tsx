@@ -47,8 +47,7 @@ test('the default program again, and a computer with none to choose', async () =
   await select(screen, 'Use the default');
   await screen.press('return');
   assert.deepEqual(screen.link.callsOf('use-knowledge-program'), [['']]);
-  await select(screen, 'Actions');
-  await screen.press('down', 'return');
+  await screen.press('up', 'return');
   assert.match(await screen.frame(), /has no codebase-memory-mcp/);
   await screen.destroy();
 });

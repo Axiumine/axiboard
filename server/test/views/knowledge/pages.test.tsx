@@ -15,8 +15,6 @@ test('a symbol: its code beside who calls it', async () => {
   await screen.press('tab');
   assert.ok(screen.hints().some((hint) => hint.label === 'calls'));
   await screen.press('tab', 'return');
-  await screen.click('two');
-  await screen.press('tab');
   await select(screen, 'a.run');
   await screen.press('return');
   assert.deepEqual(screen.place().target, { projectId: 'p1', folder: '/work/demo', focusOn: { name: 'a.run' } });

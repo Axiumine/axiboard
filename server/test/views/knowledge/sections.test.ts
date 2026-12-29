@@ -6,6 +6,7 @@ import { architectureModel, codeResults, compareModel, impactModel, queryTable, 
 import type { Comparison, Impact, Snippet } from '@axiboard/shared/knowledge-model';
 import { counted, symbolRow, textRows } from '../../../src/views/knowledge/rows';
 import * as Code from '../../../src/views/knowledge/sections-code';
+import { itemsOf, longDetail, wrap } from '../../../src/views/knowledge/section-list';
 import * as Graph from '../../../src/views/knowledge/sections-graph';
 
 const symbol = { qn: 'a.load', name: 'load', label: 'Function', file: 'src/a.ts', start: 3, end: 9 };
@@ -111,4 +112,22 @@ test('the architecture, only the parts it has', () => {
   assert.equal(sections[1]?.rows[0]?.detail, '7 callers');
   assert.equal(sections[2]?.rows[1]?.detail, undefined);
   assert.equal(sections[3]?.rows[0]?.detail, '0');
+});
+
+test('sections as one list: titles, sentences, rows, and what an empty one says', () => {
+  const long = { id: 'b', title: 'Long', detail: 'x'.repeat(80) };
+  const items = itemsOf([
+    { id: 's', title: 'Some', meta: '2', note: 'A sentence.', rows: [{ id: 'a', title: 'Short', detail: 'one' }, long], empty: 'none' },
+    { id: 'e', title: 'Empty', rows: [], empty: 'Nothing' },
+    { id: 'n', title: 'Bare', rows: [] },
+  ]);
+  assert.deepEqual(
+    items.map((item) => item.title),
+    ['Some (2)', 'A sentence.', 'Short', 'Long', 'Empty', 'Nothing', 'Bare'],
+  );
+  assert.deepEqual([items[2]?.detail, items[3]?.detail], ['one', undefined]);
+  assert.equal(longDetail(long), 'x'.repeat(80));
+  assert.equal(longDetail({ id: 'c', title: 'No detail' }), '');
+  assert.deepEqual(wrap('aa bb cc', 5), ['aa bb', 'cc']);
+  assert.deepEqual(wrap('a-very-long-word', 5), ['a-very-long-word']);
 });

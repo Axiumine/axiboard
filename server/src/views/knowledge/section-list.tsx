@@ -3,6 +3,7 @@
 // Sections of rows as one list: a title above each, its sentence under the title, and what it says when it has no row.
 import { useState, type ReactNode } from 'react';
 import { List, type ListRow } from '../../ui/list';
+import { Message } from '../../ui/state';
 import type { Row, Section } from './rows';
 
 export interface Item extends ListRow {
@@ -25,12 +26,18 @@ export function wrap(text: string, width = 90): string[] {
   return [...lines, line];
 }
 
+/** What a row can hold beside its title: a longer detail would leave the title no room. */
+const ROOM = 80;
+
+/** A detail too long for its row, which shows under the list while the cursor is on it; empty for any other. */
+export const longDetail = (row: Row): string => (row.detail && row.title.length + row.detail.length > ROOM ? row.detail : '');
+
 const said = (section: Section, text: string, id: string): Item[] => wrap(text).map((title, i) => ({ key: `${section.id}:${id}:${i}`, sectionId: section.id, row: null, title, indent: 2, tone: 'muted' }));
 
 function itemsOfOne(section: Section): Item[] {
   const title = section.meta ? `${section.title} (${section.meta})` : section.title;
   const head: Item = { key: section.id, sectionId: section.id, row: null, title, tone: 'accent' };
-  const rows = section.rows.map((row): Item => ({ key: `${section.id}/${row.id}`, sectionId: section.id, row, title: row.title, detail: row.detail, indent: 2 }));
+  const rows = section.rows.map((row): Item => ({ key: `${section.id}/${row.id}`, sectionId: section.id, row, title: row.title, detail: longDetail(row) ? undefined : row.detail, indent: 2 }));
   const note = section.note ? said(section, section.note, 'note') : [];
   const empty = !rows.length && section.empty ? said(section, section.empty, 'empty') : [];
   return [head, ...note, ...rows, ...empty];
@@ -63,5 +70,11 @@ export function SectionList({ cursor, focused, onOpen }: SectionListProps): Reac
   const open = (item: Item): void => {
     if (item.row) onOpen?.(item.row, item.sectionId);
   };
-  return <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} onSelect={cursor.select} onOpen={open} />;
+  const more = cursor.row ? longDetail(cursor.row) : '';
+  return (
+    <>
+      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} onSelect={cursor.select} onOpen={open} />
+      {more ? wrap(more).map((line, i) => <Message key={i} text={line} />) : null}
+    </>
+  );
 }

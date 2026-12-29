@@ -48,7 +48,7 @@ export function QueryTab({ projectId, folder, status, focused }: TabProps): Reac
     });
   const pick = (): void =>
     run(async () => {
-      const picked = await dialogs.pick({ title: 'Queries', choices: examples.map((q, i) => ({ id: String(i), title: q.name || q.query, detail: q.query })) });
+      const picked = await dialogs.pick({ title: 'Queries', choices: examples.map((q, i) => ({ id: String(i), title: q.name || q.query })) });
       const found = examples[Number(picked ?? -1)];
       if (found) setText(found.query);
     });

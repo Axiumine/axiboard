@@ -6,7 +6,35 @@ import { router, Stack, useNavigation } from 'expo-router';
 import { Fragment, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { barShare, formatBytes, formatCpu, formatDisk, formatPercent, formatShare, formatUptime, measureNote, memoryLevel, ownerKey, ownerRef, ownerSubtitle, ownerTitle, refreshInterval, sessionsById, type Owner, type OwnedProcess, type ProcessUsage } from '@/processes/model';
+import {
+  MAX_PROCESS_ROWS,
+  barShare,
+  forceStopQuestion,
+  formatBytes,
+  formatCpu,
+  formatDisk,
+  formatPercent,
+  formatShare,
+  formatUptime,
+  hiddenProcessesText,
+  killKey,
+  killQuestion,
+  memoryHint,
+  memoryLevel,
+  memorySummary,
+  ownerKey,
+  ownerRef,
+  ownerSubtitle,
+  ownerTitle,
+  processCountText,
+  refreshInterval,
+  sessionsById,
+  stopQuestion,
+  usageNotes,
+  type Owner,
+  type OwnedProcess,
+  type ProcessUsage,
+} from '@/processes/model';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { DisksCard } from '@/components/processes/DisksCard';
 import { GraphsCard } from '@/components/processes/GraphsCard';
@@ -20,12 +48,10 @@ import { useCodeGraphs } from '@/processes/useCodeGraphs';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { queryClient } from '@/remote/query';
 import type { Folder, Session } from '@/sessions/model';
-import { memorySlices, memoryTotals, type ProjectDiskUsage } from '@axiboard/shared/usage-chart';
+import { memorySlices, type ProjectDiskUsage } from '@axiboard/shared/usage-chart';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
-// A shell busy starting up can briefly hold hundreds of processes; keep the list readable.
-const MAX_PROCESS_ROWS = 40;
 const LEVEL_COLORS = { low: colors.accent, mid: colors.attention, high: colors.danger } as const;
 // Project sizes change slowly and the computer keeps them for half an hour: ask now and then.
 const PROJECT_DISK_MS = 10000;
@@ -132,12 +158,11 @@ function TaskManager() {
 
   const stop = (owner: Owner) => {
     const key = ownerKey(owner);
-    const what = owner.kind === 'task' ? 'task' : 'session';
-    const count = `${owner.processCount} process${owner.processCount === 1 ? '' : 'es'}`;
-    Alert.alert(`Stop this ${what}?`, `“${ownerTitle(owner, sessions)}” uses ${formatBytes(owner.rssBytes)} across ${count}. All of them are ended, including any started in the background.`, [
+    const question = stopQuestion(owner, ownerTitle(owner, sessions));
+    Alert.alert(question.title, question.text, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Stop',
+        text: question.yes,
         style: 'destructive',
         onPress: async () => {
           update(setStopAsked, key, true);
@@ -159,10 +184,11 @@ function TaskManager() {
   };
 
   const forceStop = (owner: Owner) => {
-    Alert.alert('Force kill?', `Every process of “${ownerTitle(owner, sessions)}” gets SIGKILL right away: anything unsaved in them is lost.`, [
+    const question = forceStopQuestion(ownerTitle(owner, sessions));
+    Alert.alert(question.title, question.text, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Force kill',
+        text: question.yes,
         style: 'destructive',
         onPress: async () => {
           try {
@@ -179,13 +205,13 @@ function TaskManager() {
   };
 
   const kill = (owner: Owner, proc: OwnedProcess) => {
-    const killKey = `${ownerKey(owner)}#${proc.pid}`;
-    const force = killAsked.has(killKey);
-    const name = proc.label || proc.name;
-    Alert.alert(force ? 'Still running' : 'End this process?', force ? `“${name}” (PID ${proc.pid}) is still running. Send SIGKILL?` : `“${name}” (PID ${proc.pid}) uses ${formatBytes(proc.rssBytes)}. The ${owner.kind === 'task' ? 'task' : 'session'} keeps running; only this process ends.`, [
+    const key = killKey(owner, proc.pid);
+    const force = killAsked.has(key);
+    const question = killQuestion(owner, proc, force);
+    Alert.alert(question.title, question.text, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: force ? 'Force kill' : 'Kill',
+        text: question.yes,
         style: 'destructive',
         onPress: async () => {
           try {
@@ -194,7 +220,7 @@ function TaskManager() {
               if (result?.error) Alert.alert('Could not end it', result.error);
               return;
             }
-            update(setKillAsked, killKey, true);
+            update(setKillAsked, key, true);
           } catch (err: any) {
             Alert.alert('Could not end it', err.message);
             return;
@@ -220,8 +246,7 @@ function TaskManager() {
     return <Empty title="Update Axiboard on the computer" text="The Task Manager needs a newer Axiboard on the computer. Update it there, then come back." />;
   }
 
-  const notes = [measureNote(data?.memoryMeasure)];
-  if (data?.platform === 'win32') notes.push('CPU is not measured on Windows, and a WSL session only shows its Windows-side process.');
+  const notes = usageNotes(data);
 
   // The card that fills the page may not be there: another computer, or one too old to say what the graphs take (it has one table, the sessions').
   const shown = (full === 'graphs' && !graphs.supported) || (full === 'disk' && !data?.disks?.length) ? null : full;
@@ -362,7 +387,7 @@ function OwnerRow({
           <View style={[styles.fill, { width: `${(share * 100).toFixed(2)}%` as `${number}%`, backgroundColor: LEVEL_COLORS[level] }]} />
         </View>
         <Text style={styles.meta}>
-          {owner.processCount} process{owner.processCount === 1 ? '' : 'es'} · CPU {formatCpu(owner.cpu)} · up {formatUptime(owner.startedAt, now)}
+          {processCountText(owner.processCount)} · CPU {formatCpu(owner.cpu)} · up {formatUptime(owner.startedAt, now)}
         </Text>
       </Pressable>
       <View style={styles.actions}>
@@ -373,7 +398,7 @@ function OwnerRow({
         <View style={styles.procs}>
           {shown.length ? (
             shown.map((proc) => {
-              const forcing = killAsked.has(`${ownerKey(owner)}#${proc.pid}`);
+              const forcing = killAsked.has(killKey(owner, proc.pid));
               return (
                 <View key={proc.pid} style={[styles.proc, { paddingLeft: Math.min(proc.depth, 6) * 12 }]}>
                   <View style={styles.flex}>
@@ -397,11 +422,7 @@ function OwnerRow({
           ) : (
             <Text style={styles.procMeta}>No process found for this PID.</Text>
           )}
-          {hidden.length ? (
-            <Text style={styles.procMeta}>
-              …and {hidden.length} more process{hidden.length === 1 ? '' : 'es'}, {formatBytes(hidden.reduce((sum, proc) => sum + proc.rssBytes, 0))} in all.
-            </Text>
-          ) : null}
+          {hidden.length ? <Text style={styles.procMeta}>{hiddenProcessesText(hidden)}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -415,12 +436,10 @@ function OwnerRow({
  * A desktop too old to say what is in use gets two numbers and no "other apps".
  */
 function MemoryCard({ data, sessions, full, onFill }: { data: ProcessUsage; sessions: ReadonlyMap<string, Session>; full: boolean; onFill: (card: Card) => void }) {
-  const totals = memoryTotals(data);
+  const totals = memorySummary(data);
   // Colours go by session, so a session keeps its colour while among the largest.
   const ring = useMemo(() => memorySlices(data, { labelFor: (owner) => ownerTitle(owner, sessions) }), [data, sessions]);
   const { used, installed, ours } = totals;
-  const running = [`${totals.sessions} session${totals.sessions === 1 ? '' : 's'}`];
-  if (totals.tasks) running.push(`${totals.tasks} task${totals.tasks === 1 ? '' : 's'}`);
   const center = used === null ? { big: formatPercent(ours, installed) || '—', small: 'app and sessions' } : { big: formatPercent(used, installed) || '—', small: 'in use' };
   return (
     <View style={styles.cardMain}>
@@ -449,9 +468,7 @@ function MemoryCard({ data, sessions, full, onFill }: { data: ProcessUsage; sess
         stacked={full}
         label={used !== null ? `Axiboard and its sessions use ${formatBytes(ours)}; ${formatBytes(used)} of ${formatBytes(installed)} is in use on the computer` : `Axiboard and its sessions use ${formatBytes(ours)} of ${formatBytes(installed)}`}
       />
-      <Text style={styles.cardHint}>
-        {[`app ${formatBytes(totals.appBytes)}`, `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`, `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`, totals.free !== null ? `${formatBytes(totals.free)} free` : null, `app CPU ${formatCpu(data.app.cpu)}`].filter(Boolean).join(' · ')}
-      </Text>
+      <Text style={styles.cardHint}>{memoryHint(data)}</Text>
     </View>
   );
 }

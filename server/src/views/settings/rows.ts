@@ -4,6 +4,7 @@
 import type { GlobalSettingsInfo, HarnessOption } from '@axiboard/shared/remote/dto-review';
 import { KEPT_ON, TEMPLATES, TEMPLATES_AFTER, choiceKey, choicesFor, harnessHelp, lastHarnessOn, savedValue, terminalEngineNow, type SettingsField } from '@axiboard/shared/settings-fields';
 import { ACCENT_PRESETS } from '@axiboard/shared/settings-model';
+import { textOf } from '@axiboard/shared/text-of';
 import type { UpdateAction } from '@axiboard/shared/update-text';
 import { sectionsOf, type CatalogTab, type SettingsTabKey } from './sections';
 
@@ -24,19 +25,22 @@ export interface SettingRow {
   readonly harness?: string;
   /** A switch that stays as it is: the last CLI on. */
   readonly locked?: boolean;
+  /** What an 'action' row presses. */
   readonly action?: UpdateAction;
+  /** The view an 'open' row leads to. */
+  readonly opens?: string;
 }
 
 export const onOff = (on: unknown): string => (on ? 'On' : 'Off');
 
 function accentText(color: unknown): string {
   const preset = ACCENT_PRESETS.find((one) => one.color === color);
-  return preset ? preset.label : `Custom ${String(color)}`;
+  return preset ? preset.label : `Custom ${textOf(color)}`;
 }
 
 /** A text as one line: several lines say how many they are. */
 function textValue(value: unknown): string {
-  const text = String(value ?? '');
+  const text = textOf(value ?? '');
   if (!text) return 'Not set';
   const lines = text.split('\n').length;
   return lines > 1 ? `${lines} lines` : text;

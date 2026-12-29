@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tabs of Settings in the terminal and the settings each one has: the phone app's, without its own Computer tab
 // and without what a server does not have (voice, the screen, dictation). Node Knowledge, Prompt Improver and the
-// language servers have views of their own areas.
+// language servers have views in their own areas.
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { computerHas, fieldsFor, type CatalogTabKey, type SettingsField } from '@axiboard/shared/settings-fields';
 import { DESKTOP_TABS, isFieldShown } from '@axiboard/shared/settings-model';
@@ -12,7 +12,9 @@ export type SettingsTabKey = CatalogTab | 'about';
 
 const CATALOG_TABS: readonly string[] = ['application', 'notifications', 'features', 'agents', 'editor'];
 
-export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.filter(({ key }) => CATALOG_TABS.includes(key)).map(({ key, label }) => ({ key: key as CatalogTab, label })), { key: 'about', label: 'About' }];
+const isCatalogTab = (key: string): key is CatalogTab => CATALOG_TABS.includes(key);
+
+export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.flatMap(({ key, label }) => (isCatalogTab(key) ? [{ key, label }] : [])), { key: 'about', label: 'About' }];
 
 /** What only who sits at a desktop sets (the screen), who thinks for the voice, and another area's switch. */
 export function isLeftOut({ key, where }: SettingsField): boolean {

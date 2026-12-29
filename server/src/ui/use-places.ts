@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Where the interface is, its tabs, and how it goes elsewhere.
+import { useRef } from 'react';
+import type { ViewDefinition, ViewTarget } from './contract';
+import { renameSession, type NavigationHost, type Place } from './navigation';
+import { useStore } from './store';
+import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
+import { useEngineEvent } from './hooks';
+
+export interface Places {
+  readonly place: Place;
+  readonly view: ViewDefinition | undefined;
+  readonly tabs: readonly ViewDefinition[];
+  /** Opens a target on the view asked, else the last one used for its kind, else its first tab. */
+  readonly open: (viewId: string | undefined, target: ViewTarget) => void;
+  readonly tab: (by: number) => void;
+  readonly tabAt: (at: number) => void;
+  readonly back: () => void;
+}
+
+/** The view to open a target on when none is asked. */
+export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, last: string | undefined): string {
+  const tabs = tabsFor(views, '', target);
+  const remembered = tabs.find((view) => view.id === last && fits(view.scope, target));
+  const own = tabs.find((view) => view.scope === scopeOf(target));
+  return (remembered ?? own ?? tabs[0])?.id ?? '';
+}
+
+export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]): Places {
+  const stack = useStore(host.places);
+  const place = stack[stack.length - 1] as Place;
+  const view = views.find((one) => one.id === place.viewId);
+  const tabs = tabsFor(views, place.viewId, place.target);
+  const last = useRef(new Map<string, string>());
+  if (view) last.current.set(scopeOf(place.target), view.id);
+  const goTab = (id: string | undefined): void => {
+    if (id) host.navigation.open(id, plainTarget(place.target));
+  };
+  return {
+    place,
+    view,
+    tabs,
+    open: (viewId, target) => host.navigation.open(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
+    tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
+    tabAt: (at) => goTab(tabs[at]?.id),
+    back: () => host.navigation.close(),
+  };
+}
+
+/** A new session has a passing id until its program says its own, and a fork gives it another. */
+export function useSessionRename(host: NavigationHost): void {
+  useEngineEvent(({ event, args }) => {
+    const [from, to] = args;
+    if ((event === 'session-detected' || event === 'session-forked') && typeof from === 'string' && typeof to === 'string') host.places.set((was) => renameSession(was, from, to));
+  });
+}

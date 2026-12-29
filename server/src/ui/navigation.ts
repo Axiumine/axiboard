@@ -23,6 +23,12 @@ export function openPlace(places: readonly Place[], place: Place): readonly Plac
 /** Back to the place before; the first one stays. */
 export const closePlace = (places: readonly Place[]): readonly Place[] => (places.length > 1 ? places.slice(0, -1) : places);
 
+/** A session that got its real id, or a new one by a fork, keeps its places. */
+export function renameSession(places: readonly Place[], from: string, to: string): readonly Place[] {
+  if (!places.some((place) => place.target.sessionId === from)) return places;
+  return places.map((place) => (place.target.sessionId === from ? { ...place, target: { ...place.target, sessionId: to } } : place));
+}
+
 export interface NavigationHost {
   readonly navigation: Navigation;
   readonly places: Store<readonly Place[]>;

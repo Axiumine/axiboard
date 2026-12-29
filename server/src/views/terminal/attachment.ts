@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The attachment of one session's terminal, without what draws it: it fits the program to the size of the screen, attaches,
+// writes what comes and sends what is typed, and takes the size back when another device lets it go.
+import type { TerminalEvents } from '@axiboard/shared/remote/events';
+import type { Link, LinkEvent } from '../../link/link';
+import { messageOf } from '../../ui/hooks';
+import type { TerminalHandle } from '../../ui/terminal-box';
+
+export type Phase = 'waiting' | 'live' | 'ended' | 'failed';
+
+export interface AttachState {
+  readonly phase: Phase;
+  readonly error: string | null;
+  /** The program is sized for another device: the next key takes it back. */
+  readonly foreign: boolean;
+}
+
+export interface Size {
+  readonly cols: number;
+  readonly rows: number;
+}
+
+export interface Attachment {
+  readonly resize: (cols: number, rows: number) => void;
+  /** What the embedded terminal gives; `typed` for what the user did, not for the terminal's own answers. */
+  readonly input: (data: string, typed: boolean) => void;
+  /** Takes the size back, as when the user returns to this window. */
+  readonly reclaim: () => void;
+  readonly detach: () => void;
+}
+
+/** The size the computer gives a program back when a phone lets its own go (app/terminal-io.ts). */
+export const RELEASED: Size = { cols: 120, rows: 30 };
+
+const clamp = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, Math.floor(value)));
+
+/** As fit-terminal takes it (remote-api.ts). */
+export const fitted = (cols: number, rows: number): Size => ({ cols: clamp(cols, 20, 500), rows: clamp(rows, 5, 300) });
+
+const same = (a: Size, b: Size): boolean => a.cols === b.cols && a.rows === b.rows;
+
+/** A report of the mouse, or of the window losing the focus: nothing the user typed. */
+const passive = (data: string): boolean => data === '\x1b[O' || data.startsWith('\x1b[<') || data.startsWith('\x1b[M');
+
+export interface AttachmentParts {
+  readonly link: Link;
+  readonly sessionId: string;
+  readonly screen: TerminalHandle;
+  readonly onState: (state: AttachState) => void;
+}
+
+interface Attached extends AttachmentParts {
+  size: Size | null;
+  state: AttachState;
+}
+
+function change(at: Attached, next: Partial<AttachState>): void {
+  const state = { ...at.state, ...next };
+  if (state.phase === at.state.phase && state.error === at.state.error && state.foreign === at.state.foreign) return;
+  at.state = state;
+  at.onState(state);
+}
+
+/** What the engine answers for a session with no program (app/phone-methods.ts). */
+export const NOT_RUNNING = 'This session is not running';
+
+const failed = (at: Attached) => (error: unknown) => {
+  const message = messageOf(error);
+  change(at, message === NOT_RUNNING ? { phase: 'ended' } : { phase: 'failed', error: message });
+};
+
+function fit(at: Attached): void {
+  if (!at.size) return;
+  change(at, { foreign: false });
+  at.link.request('fit-terminal', at.sessionId, at.size.cols, at.size.rows).catch(failed(at));
+}
+
+function attach(at: Attached): void {
+  at.link.request('attach-terminal', at.sessionId).then(() => change(at, { phase: at.state.phase === 'waiting' ? 'live' : at.state.phase }), failed(at));
+}
+
+function sized(at: Attached, cols: number, rows: number): void {
+  if (!at.size || same(at.size, { cols, rows })) change(at, { foreign: false });
+  else if (same(RELEASED, { cols, rows })) fit(at);
+  else change(at, { foreign: true });
+}
+
+function heard(at: Attached, { event, args }: LinkEvent): void {
+  if (args[0] !== at.sessionId) return;
+  if (event === 'terminal-data') at.screen.write((args as TerminalEvents['terminal-data'])[1]);
+  else if (event === 'terminal-reset') at.screen.replay((args as TerminalEvents['terminal-reset'])[1]);
+  else if (event === 'terminal-overflow') attach(at);
+  else if (event === 'terminal-size') sized(at, ...(args.slice(1) as [number, number]));
+  else if (event === 'process-exited') change(at, { phase: 'ended' });
+}
+
+/** The first size comes only when the screen is laid out: the program is attached then. */
+export function createAttachment(parts: AttachmentParts): Attachment {
+  const at: Attached = { ...parts, size: null, state: { phase: 'waiting', error: null, foreign: false } };
+  const off = at.link.onEvent((event) => heard(at, event));
+  return {
+    resize: (cols, rows) => {
+      const first = at.size === null;
+      const next = fitted(cols, rows);
+      if (at.size && same(at.size, next)) return;
+      at.size = next;
+      fit(at);
+      if (first) attach(at);
+    },
+    input: (data, typed) => {
+      if (at.state.phase === 'ended' || at.state.phase === 'failed') return;
+      if (typed && at.state.foreign && !passive(data)) fit(at);
+      at.link.request('terminal-input', at.sessionId, data).catch(failed(at));
+    },
+    reclaim: () => {
+      if (at.state.foreign) fit(at);
+    },
+    detach: () => {
+      off();
+      at.link.request('detach-terminal', at.sessionId).catch(() => undefined);
+    },
+  };
+}

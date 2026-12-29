@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { describe, expect, it } from '@jest/globals';
+const { describe, it } = require('node:test');
+const { expect } = require('@playwright/test');
+const { discardPlan, discardQuestion, ignorePattern } = require('../shared/src/git-change-actions.ts');
+const { changeMenu, sectionChangesIn } = require('../shared/src/git-change-menu.ts');
+const { stagingSections } = require('../shared/src/git-staging.ts');
 
-import { discardPlan, discardQuestion, ignorePattern } from '@axiboard/shared/git-change-actions';
-
-import { changeMenu, sectionChangesIn } from '../change-menu';
-import type { Change } from '../model';
-import { stagingSections } from '../staging';
-
-const change = (path: string, code: string): Change => ({
+const statusOf = (code) => {
+  if (code === '??') return 'untracked';
+  return code === 'UU' ? 'conflicted' : 'modified';
+};
+const change = (path, code) => ({
   path,
   code,
   indexStatus: code[0],
   worktreeStatus: code[1],
-  status: code === '??' ? 'untracked' : code === 'UU' ? 'conflicted' : 'modified',
+  status: statusOf(code),
   staged: code[0] !== ' ' && code[0] !== '?',
 });
 
 const all = [change('src/a.js', ' M'), change('src/new.txt', '??'), change('b.js', 'M '), change('c.txt', 'UU')];
 const sections = Object.fromEntries(stagingSections(all).map((section) => [section.key, section]));
 const can = { stage: true, discard: true, ignore: true };
-const labels = (entries: { label: string }[]) => entries.map((entry) => entry.label);
+const labels = (entries) => entries.map((entry) => entry.label);
 
 describe('changeMenu', () => {
   it('offers Discard in Changes and the .gitignore entry that fits', () => {
@@ -31,7 +33,7 @@ describe('changeMenu', () => {
 
   it('names a row that stands for a whole folder', () => {
     const folder = [change('build/', '??')];
-    const section = stagingSections(folder).find((item) => item.key === 'changes')!;
+    const section = stagingSections(folder).find((item) => item.key === 'changes');
     expect(labels(changeMenu(section, { path: 'build/', dir: false }, folder, can))).toEqual(['Stage Changes', 'Discard Changes…', 'Add Folder to .gitignore']);
     // With the short list the computer refuses to discard it, so it is not offered; a file still is.
     expect(labels(changeMenu(section, { path: 'build/', dir: false }, folder, { ...can, folded: true }))).toEqual(['Stage Changes', 'Add Folder to .gitignore']);
@@ -40,7 +42,7 @@ describe('changeMenu', () => {
 
   it('offers Discard on a folder row that holds a change to discard even with the short list, and not where it holds only new folders', () => {
     const mixed = [change('a/x.txt', ' M'), change('a/newdir/', '??'), change('b/new/', '??')];
-    const section = stagingSections(mixed).find((item) => item.key === 'changes')!;
+    const section = stagingSections(mixed).find((item) => item.key === 'changes');
     const folded = { ...can, folded: true };
     expect(labels(changeMenu(section, { path: 'a', dir: true }, mixed, folded))).toContain('Discard Changes…');
     expect(labels(changeMenu(section, { path: 'b', dir: true }, mixed, folded))).not.toContain('Discard Changes…');

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { expect, test } from '@jest/globals';
-
-import { canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, unpushedBase, unpushedSummary, type Unpushed, type WorktreeChanges } from '../changes';
+const { test } = require('node:test');
+const { expect } = require('@playwright/test');
+const { canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, unpushedBase, unpushedSummary } = require('../shared/src/worktree-changes.ts');
 
 // The same cases as the desktop's test (test/project-worktrees-view.test.js).
-const none: Unpushed = { kind: 'none', base: '', total: 0, commits: [], truncated: false };
-const upstream = (total: number): Unpushed => ({ kind: 'upstream', base: 'origin/feat', total, commits: [], truncated: false });
-const base: Pick<WorktreeChanges, 'branch' | 'detached' | 'operation' | 'behind' | 'changesTotal' | 'unpushed'> = {
+const none = { kind: 'none', base: '', total: 0, commits: [], truncated: false };
+const upstream = (total) => ({ kind: 'upstream', base: 'origin/feat', total, commits: [], truncated: false });
+const base = {
   branch: 'feat',
   detached: false,
   operation: null,

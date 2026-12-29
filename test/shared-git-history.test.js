@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { expect, test } from '@jest/globals';
+const { test } = require('node:test');
+const { expect } = require('@playwright/test');
+const { buildLayoutInput, lineDiff } = { ...require('../shared/src/git-history.ts'), ...require('../shared/src/git-line-diff.ts') };
 
-import { buildLayoutInput, lineDiff } from '../history';
-
-const commit = (hash: string, parents: string[], date: string) => ({ hash, shortHash: hash, parents, authorName: 'Alex', authorEmail: '', authorDate: date, commitDate: date, subject: hash });
+const commit = (hash, parents, date) => ({ hash, shortHash: hash, parents, authorName: 'Alex', authorEmail: '', authorDate: date, commitDate: date, subject: hash });
 
 test('uncommitted changes sit on top, stashes where their date falls but never below their base', () => {
   const commits = [commit('c3', ['c2'], '2026-11-01T12:00:00Z'), commit('c2', ['c1'], '2026-11-01T10:00:00Z'), commit('c1', [], '2026-11-01T08:00:00Z')];
@@ -35,7 +35,7 @@ test('a new or deleted file is all additions or all deletions; same text, no lin
 });
 
 test('files too different to compare here say so instead of hanging', () => {
-  const big = (seed: string) => Array.from({ length: 6000 }, (_, i) => `${seed}${i}`).join('\n');
+  const big = (seed) => Array.from({ length: 6000 }, (_, i) => `${seed}${i}`).join('\n');
   expect(lineDiff(big('x'), big('y'))).toEqual([{ kind: 'meta', text: 'Too many changes to show here.' }]);
 });
 
@@ -50,7 +50,7 @@ test('the diff rebuilds both versions, for any two texts', () => {
     const before = text();
     const after = text();
     const lines = lineDiff(before, after, 1e9);
-    const side = (keep: string) =>
+    const side = (keep) =>
       lines
         .filter((l) => l.kind !== 'hunk' && l.text[0] !== keep)
         .map((l) => l.text.slice(1))

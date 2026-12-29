@@ -10,6 +10,7 @@ import { List, Message, State, Tabs } from '../../ui/kit';
 import { useNow } from '../attempt';
 import { notificationPlace, notificationRow, notificationText } from './notifications-model';
 import { useBox, useBoxKeys } from './use-notifications';
+import { useDownload } from './use-download';
 
 function Legend({ box }: Readonly<{ box: NotificationBox }>): ReactNode {
   const { one, all } = actionsFor(box);
@@ -24,7 +25,8 @@ export function NotificationsView({ focused }: ViewProps): ReactNode {
   const state = useBox(box);
   const now = useNow();
   const item = state.items.find(({ id }) => id === selected) ?? state.items[0];
-  useKeys(focused, useBoxKeys(box, state, item));
+  const download = useDownload(item);
+  useKeys(focused, [...useBoxKeys(box, state, item), ...download]);
   const open = (): void => {
     const place = item && notificationPlace(item);
     if (place) navigation.open(place.view, place.target);

@@ -6,7 +6,7 @@ import { ChatView } from './chat-view';
 import { HandoffView } from './handoff-view';
 import { SessionsView } from './list-view';
 import { NewSessionView } from './new-view';
-import { NoteView } from './note-view';
+import { BriefView, NoteView } from './note-view';
 import { ProjectsView } from './projects-view';
 import { SquadView } from './squad-view';
 
@@ -20,4 +20,5 @@ export const VIEWS: readonly ViewDefinition[] = [
   { id: 'sessions.new', title: 'New session', scope: 'app', component: NewSessionView, needs: 'launch-session' },
   { id: 'sessions.squad', title: 'New squad', scope: 'project', component: SquadView, needs: 'start-squad' },
   { id: 'sessions.note', title: 'Note', scope: 'project', component: NoteView, needs: 'read-project-file' },
+  { id: 'sessions.brief', title: 'Brief', scope: 'project', component: BriefView, needs: 'save-project-brief' },
 ];

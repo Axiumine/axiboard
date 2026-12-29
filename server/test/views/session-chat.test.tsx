@@ -10,7 +10,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { answerQuestions, approvePlan, askAnswer, changePlan, messageKeys, pause, writeMessage } from '../../src/views/sessions/chat-answers';
 import { blocksOf, findBlocks, openPrompt, toolDetails } from '../../src/views/sessions/chat-model';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 import { fakeDialogs } from './support/fakes';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
@@ -162,7 +162,8 @@ test('the chat follows the transcript and reads earlier messages', async () => {
   await screen.type('back');
   await screen.press('return');
   assert.match(await screen.frame(), /with "back"/);
-  await screen.press('escape', 't');
+  await screen.press('escape', 'u', 'escape');
+  await screen.press('t');
   assert.equal(screen.place().viewId, 'terminal.live');
   await screen.press('i');
   await screen.type('go on');

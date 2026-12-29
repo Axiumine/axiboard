@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Projects list: grouped as the desktop's sidebar, each with its state, its picture as text and its numbers.
+import { moveId } from '@axiboard/shared/pinned-order';
 import { groupProjects, projectRowStats, projectSessions, rollupState } from '@axiboard/shared/project-groups';
 import type { LiveState, Project, ProjectPlan } from '@axiboard/shared/remote/dto';
 import type { Notices } from '@axiboard/shared/session-rows';
@@ -32,6 +33,21 @@ export function projectRows(projects: readonly Project[], { live, notices, now }
     if (!members.length) return [];
     return [{ kind: 'group', key: `g:${key}`, label: `${label} (${members.length})` }, ...members.map((project): ProjectRowItem => ({ kind: 'project', key: project.id, project }))];
   });
+}
+
+/** The rows of the Starred section: it comes first, up to the next heading. Only it has an order of its own. */
+function starredSection(rows: readonly ProjectRowItem[]): readonly ProjectRowItem[] {
+  if (rows[0]?.key !== 'g:starred') return [];
+  const next = rows.findIndex((row, at) => at > 0 && row.kind === 'group');
+  return rows.slice(1, next < 0 ? rows.length : next);
+}
+
+/** The starred projects of the list, in order, with the one of `id` a step up or down; null at an end. */
+export function movedStarred(rows: readonly ProjectRowItem[], id: string, step: 1 | -1): string[] | null {
+  const ids = starredSection(rows).flatMap((row) => (row.kind === 'project' ? [row.project.id] : []));
+  const to = ids.indexOf(id) + step;
+  if (!ids.includes(id) || to < 0 || to >= ids.length) return null;
+  return [...moveId(ids, id, to)];
 }
 
 /** A project's picture as text: that it has one, else its initials. */

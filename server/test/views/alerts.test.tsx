@@ -10,7 +10,7 @@ import { needKey, needPlace, needRow, needs } from '../../src/views/alerts/model
 import { keyOfAction, notificationPlace, notificationRow, notificationText } from '../../src/views/alerts/notifications-model';
 import { unifiedDiff } from '../../src/views/alerts/changes-view';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -10,6 +10,7 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { MarkdownText, Message, Scroll, useTheme, colorOf } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { attempt, useNow } from '../attempt';
+import { attachFile } from './attach';
 import { answerQuestions, approvePlan, changePlan, writeMessage } from './chat-answers';
 import { blocksOf, findBlocks, openPrompt, type Block } from './chat-model';
 import { resume, type Deps } from './session-actions';
@@ -55,6 +56,7 @@ function useWriteKeys({ sessionId, running }: Session, rows: readonly ChatRow[])
     { key: 't', label: 'terminal', run: () => navigation.open('terminal.live', { sessionId }) },
     { key: 'i', label: 'write', run: () => void writeMessage(link, dialogs, sessionId) },
   ];
+  if (link.has('save-session-attachment')) keys.push({ key: 'u', label: 'attach', run: () => void attachFile(link, dialogs, sessionId) });
   const open = openPrompt(rows);
   if (open?.kind === 'question') keys.push({ key: 'q', label: 'answer', run: () => void answerQuestions(link, dialogs, sessionId, open.questions) });
   if (open?.kind === 'plan') {

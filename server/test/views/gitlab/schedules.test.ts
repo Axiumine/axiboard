@@ -26,15 +26,15 @@ test('a new schedule starts from nothing, with a daily time', async () => {
 });
 
 test('a schedule is changed from what it holds, and can be turned off', async () => {
-  const h = set(['a', 'b', 'c', 'd', 'no']);
+  const h = set(['a', 'b', '0 4 * * *', 'UTC', 'no']);
   await editSchedule(h, SCHEDULE);
   assert.equal(h.asked[0]?.title, 'Edit schedule');
   assert.deepEqual(
     h.asked.map((one) => one.initial),
     ['Nightly', 'main', '0 2 * * *', 'Europe/Rome', 'no'],
   );
-  assert.deepEqual(sent(h), [{ kind: 'schedule-edit', scheduleId: 9, description: 'a', ref: 'b', cron: 'c', timezone: 'd', active: false }]);
-  const active = set(['a', 'b', 'c', 'd', 'yes']);
+  assert.deepEqual(sent(h), [{ kind: 'schedule-edit', scheduleId: 9, description: 'a', ref: 'b', cron: '0 4 * * *', timezone: 'UTC', active: false }]);
+  const active = set(['a', 'b', '0 4 * * *', 'UTC', 'yes']);
   await editSchedule(active, { ...SCHEDULE, active: true });
   assert.equal(active.asked[4]?.initial, 'yes');
 });
@@ -43,6 +43,18 @@ test('leaving a question of a schedule sends nothing', async () => {
   for (const said of [[null], ['a', 'b', null], ['a', 'b', 'c', 'd', null]] as const) {
     const h = set(said);
     await editSchedule(h, SCHEDULE);
+    assert.deepEqual(sent(h), []);
+  }
+});
+
+test('a schedule with no description or no branch is said, not sent', async () => {
+  for (const said of [
+    ['', 'main', '0 1 * * *', 'UTC'],
+    ['Night', ' ', '0 1 * * *', 'UTC'],
+  ]) {
+    const h = set(said);
+    await editSchedule(h, null);
+    assert.deepEqual(h.notices, [{ text: 'A schedule needs a description and a branch or tag.', kind: 'error' }]);
     assert.deepEqual(sent(h), []);
   }
 });

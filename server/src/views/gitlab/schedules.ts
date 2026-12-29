@@ -30,6 +30,10 @@ export async function editSchedule(context: GitlabContext, schedule: PipelineSch
   const title = schedule ? 'Edit schedule' : 'New schedule';
   const fields = await ask(context, title, fieldsOf(schedule));
   if (!fields) return;
+  if (!fields.description || !fields.ref) {
+    context.dialogs.notice('A schedule needs a description and a branch or tag.', 'error');
+    return;
+  }
   const choices = [
     { id: 'yes', title: 'Active' },
     { id: 'no', title: 'Inactive' },

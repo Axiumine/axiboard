@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommitFiles, PullCommits } from '../../../src/views/github/pull-commits';
 import { harness, REF } from '../../support/forges';
-import { aCommit, aFile, mount } from './pull-fixtures';
+import { aCommit, aFile, mount, COMMIT_OID, HEAD_OID } from './pull-fixtures';
 
 test('commits show by day with their checks, and enter opens one', async (t) => {
   const commits = [aCommit({ checks: 'SUCCESS' }), aCommit({ oid: 'f00', short: 'f00', headline: 'More', date: null })];
@@ -16,7 +16,7 @@ test('commits show by day with their checks, and enter opens one', async (t) => 
   assert.match(frame, /ann · 2 Jan 2026 · checks success/);
   assert.match(frame, /Unknown date/);
   await screen.press('return');
-  assert.deepEqual(opened, ['0123abcdef']);
+  assert.deepEqual(opened, [COMMIT_OID]);
 });
 
 test('no commit', async (t) => {
@@ -26,9 +26,9 @@ test('no commit', async (t) => {
 
 test('the files of a commit, or none', async (t) => {
   const h = harness({ 'get-pull-request-commit-files': { ok: true, files: [aFile()] } });
-  const screen = await mount(t, <CommitFiles repo={REF} sha="abc" focused onOpen={() => undefined} />, h);
+  const screen = await mount(t, <CommitFiles repo={REF} sha={HEAD_OID} focused onOpen={() => undefined} />, h);
   assert.match(await screen.frame(), /a\.ts/);
-  assert.deepEqual(h.link.callsOf('get-pull-request-commit-files')[0]?.[2], { sha: 'abc' });
+  assert.deepEqual(h.link.callsOf('get-pull-request-commit-files')[0]?.[2], { sha: HEAD_OID });
 
   const none = await mount(t, <CommitFiles repo={REF} sha="def" focused onOpen={() => undefined} />, harness({ 'get-pull-request-commit-files': { ok: true } }));
   assert.match(await none.frame(), /No files changed\./);

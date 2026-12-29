@@ -9,6 +9,10 @@ import type { PullContext } from '../../../src/views/github/pull-actions';
 import type { Harnessed } from '../../support/forges';
 import { createHosts, renderInShell, type Hosts, type Rendered } from '../../support/render-view';
 
+/** Whole commit ids: the engine takes no short one. */
+export const HEAD_OID = 'abc0000000000000000000000000000000000000';
+export const COMMIT_OID = '0123abcdef000000000000000000000000000000';
+
 export const aPull = (over: Partial<PullRequest> = {}): PullRequest => ({
   id: 'PR_1',
   number: 1,
@@ -21,7 +25,7 @@ export const aPull = (over: Partial<PullRequest> = {}): PullRequest => ({
   mergedAt: null,
   author: 'ann',
   head: 'feature',
-  headOid: 'abc',
+  headOid: HEAD_OID,
   base: 'main',
   crossRepository: false,
   additions: 1,
@@ -65,7 +69,7 @@ export const aHead = (over: Partial<PullRequestHead> = {}): PullRequestHead => (
   mergeable: 'MERGEABLE',
   reviewDecision: null,
   head: 'feature',
-  headOid: 'abc',
+  headOid: HEAD_OID,
   base: 'main',
   crossRepository: false,
   checks: null,
@@ -120,7 +124,7 @@ export const aFile = (over: Partial<PullRequestFile> = {}): PullRequestFile => (
 });
 
 export const aCommit = (over: Partial<PullRequestCommit> = {}): PullRequestCommit => ({
-  oid: '0123abcdef',
+  oid: COMMIT_OID,
   short: '0123abc',
   headline: 'Fix it',
   body: '',

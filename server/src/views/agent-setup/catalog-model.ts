@@ -3,7 +3,7 @@
 // The command catalog as the terminal shows it: the entries shown, their rows, what one says and what can be done with it.
 import { badgesOf, canRun, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogSessionState, type CatalogTab, type CommandCatalog, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { catalogVersion, countsUse, isRowBadge, notUsed, shownTab, type CatalogUsage } from '@axiboard/shared/command-catalog-use';
-import type { Choice } from '../../ui/contract';
+import type { ListRow } from '../../ui/list';
 
 export interface CatalogLook {
   readonly query: string;
@@ -55,20 +55,18 @@ export function catalogShown(catalog: CommandCatalog | null, { query, chosenTab,
   return { tabs, tab, counted, entries: counted && unused ? notUsed(found, usage) : found };
 }
 
-const useOf = (entry: CommandDoc, { usage, now }: CatalogNow): string => {
+const usedText = (entry: CommandDoc, { usage, now }: CatalogNow): string => {
   const own = usage?.[entry.id];
   return own ? usageText(own.used, now) : '';
 };
 
-export function commandRows(entries: readonly CommandDoc[], context: CatalogNow): Choice[] {
-  const version = catalogVersion(context.catalog);
-  return entries.map((entry) => {
-    const badges = badgesOf(entry, version)
-      .filter(isRowBadge)
-      .map(({ label }) => label);
-    const detail = [...badges, useOf(entry, context), entry.description].filter(Boolean).join(' · ');
-    return { id: entry.id, title: [entry.command, entry.inputArgs].filter(Boolean).join(' '), detail };
-  });
+/** How an entry reads in the list: the command and its arguments, then its badges, its use and what it does. */
+export function commandRow(entry: CommandDoc, context: CatalogNow): ListRow {
+  const badges = badgesOf(entry, catalogVersion(context.catalog))
+    .filter(isRowBadge)
+    .map(({ label }) => label);
+  const detail = [...badges, usedText(entry, context), entry.description].filter(Boolean).join(' · ');
+  return { title: [entry.command, entry.inputArgs].filter(Boolean).join(' '), detail };
 }
 
 /** `name: a, b`, nothing with no values. */
@@ -89,7 +87,7 @@ export function commandDetail(entry: CommandDoc, context: CatalogNow): string[] 
     listed('Values', entry.acceptedValues),
     listed('Example', entry.example ? [entry.example] : []),
     entry.group,
-    useOf(entry, context),
+    usedText(entry, context),
     stateNotice(entry, context.state),
   ].filter((line): line is string => !!line);
 }

@@ -17,6 +17,7 @@ test('the categories in order, and the entries every word of the search is in', 
   assert.deepEqual(M.filterInstallers([entry, other], ' ', ''), [entry, other]);
   assert.deepEqual(M.filterInstallers([entry, other], 'ALPHA ann', ''), [entry]);
   assert.deepEqual(M.filterInstallers([entry, other], 'alpha', 'Agents'), []);
+  assert.equal(M.installerText(entry), 'Alpha ann Tools Does things.');
   assert.equal(M.noInstallers(2), 'Nothing matches.');
   assert.equal(M.noInstallers(0), 'No installers. Restore the defaults below.');
 });
@@ -50,4 +51,10 @@ test('what is asked before anything runs or is lost', () => {
   assert.equal(M.RESTORE_QUESTION.danger, true);
   assert.equal(M.INSTALL_SCOPES.length, 3);
   assert.deepEqual(M.INSTALL_TIMEOUTS, [5, 15, 30, 60]);
+});
+
+test('what an export and an import say', () => {
+  assert.equal(M.exportedText(2), '2 exported.');
+  assert.equal(M.importedText({ added: 2, duplicates: 1, invalid: 0 }), '2 added, 1 already in the list.');
+  assert.equal(M.importedText({ added: 0, duplicates: 0, invalid: 3 }), '0 added, 3 not valid.');
 });

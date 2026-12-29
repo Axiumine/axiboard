@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { ViewTarget } from '../../../src/ui/contract';
+import { VIEWS } from '../../../src/views/installers/index';
+import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
+import { renderView, type Rendered } from '../../support/render-view';
+import { DATA, SESSION_ANSWERS } from './fixtures';
+
+const [LIST] = VIEWS;
+const OK = { ok: true };
+const ANSWERS: Answers = { ...SESSION_ANSWERS, 'get-installers': DATA, 'get-installer-prompt': { prompt: 'go' }, 'terminal-input': null, 'run-installer': OK, 'cancel-installer': OK, 'delete-installer': OK, 'set-installer-settings': OK };
+
+async function open(t: TestContext, link: FakeLink, target: ViewTarget = { sessionId: 'live' }): Promise<Rendered> {
+  assert.ok(LIST);
+  const view = await renderView(LIST, target, link, { width: 120 });
+  t.after(view.destroy);
+  return view;
+}
+
+const linkWith = (over: Answers = {}): FakeLink => createFakeLink({ ...ANSWERS, ...over }, { computer: { 'save-installer': OK } });
+
+test('the list, the entry under the cursor and the session', async (t) => {
+  const view = await open(t, linkWith());
+  const frame = await view.frame();
+  for (const text of ['Session: live · Codex', 'All', 'Agents', 'Alpha', 'Beta', 'Does things.', 'only in the desktop app']) assert.ok(frame.includes(text), text);
+  await view.press('down');
+  assert.ok((await view.frame()).includes('Does others.'));
+  await view.press('right');
+  assert.ok(!(await view.frame()).includes('Alpha'));
+});
+
+test('Insert, Run and Run in background', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link);
+  await view.press('i');
+  assert.equal(view.place().viewId, 'terminal.live');
+  await view.press('r');
+  assert.ok((await view.frame()).includes('Run the install of Alpha?'));
+  await view.press('y');
+  await view.run(() => delay(150));
+  assert.equal(link.callsOf('terminal-input').length, 3);
+  await view.press('b');
+  assert.ok((await view.frame()).includes('Install Alpha in the background?'));
+  await view.press('y');
+  assert.deepEqual(link.callsOf('run-installer'), [['a', { sessionId: 'live', cli: 'codex' }]]);
+});
+
+test('a running install is cancelled, an entry deleted and its link copied', async (t) => {
+  const running = { status: 'running', cli: 'claude', folder: 'demo', summary: '', startedAt: 1, endedAt: null };
+  const link = linkWith({ 'get-installers': { ...DATA, runs: { a: running } } });
+  const view = await open(t, link);
+  await view.press('b');
+  assert.deepEqual(link.callsOf('cancel-installer'), [['a']]);
+  await view.press('d', 'y');
+  assert.deepEqual(link.callsOf('delete-installer'), [['a']]);
+  await view.press('c');
+  assert.match(await view.frame(), /Copied|cannot copy/);
+});
+
+test('the session is picked when the view has none', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link, {});
+  assert.ok((await view.frame()).includes('No session chosen (o)'));
+  await view.press('i', 'escape');
+  assert.deepEqual(link.callsOf('get-installer-prompt'), []);
+  await view.press('o');
+  await view.type('live');
+  await view.press('return');
+  assert.ok((await view.frame()).includes('Session: live · Codex'));
+  await view.press('i');
+  assert.equal(link.callsOf('terminal-input').length, 1);
+});
+
+test('Enter offers every way, and settings are a list', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link);
+  await view.press('return');
+  assert.ok((await view.frame()).includes('Run in background'));
+  await view.press('return');
+  assert.equal(link.callsOf('terminal-input').length, 1);
+  await view.press('s', 'return', 'return');
+  assert.deepEqual(link.callsOf('set-installer-settings'), [[{ confirm: true }]]);
+});
+
+test('the right side takes the keyboard with Tab', async (t) => {
+  const view = await open(t, linkWith());
+  await view.press('tab', 'down', 'tab', 'down');
+  assert.ok((await view.frame()).includes('Does others.'));
+});
+
+test('an entry is added and one changed, in a form', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link);
+  await view.press('a');
+  assert.ok((await view.frame()).includes('Add an installer'));
+  await view.type('https://example.org/c');
+  await view.press('tab');
+  await view.type('New.');
+  await view.press('tab');
+  await view.type('Tools');
+  await view.press('ctrl+s');
+  assert.deepEqual(link.callsOf('save-installer'), [[null, { url: 'https://example.org/c', description: 'New.', category: 'Tools' }]]);
+  assert.ok((await view.frame()).includes('Alpha'));
+  await view.press('e');
+  assert.ok((await view.frame()).includes('Edit Alpha'));
+  await view.press('escape');
+  assert.ok((await view.frame()).includes('Beta'));
+  await view.press('e', 'ctrl+s');
+  assert.deepEqual(link.callsOf('save-installer')[1], ['a', { url: 'https://example.org/a', description: 'Does things.', category: 'Tools' }]);
+});
+
+test('an empty list says what to do, and offers no entry', async (t) => {
+  const view = await open(t, linkWith({ 'get-installers': { ...DATA, installers: [] } }));
+  const frame = await view.frame();
+  // The line wraps in the list's side.
+  assert.ok(frame.includes('No installers.'));
+  assert.ok(frame.includes('No installer selected'));
+  assert.ok(!view.hints().some(({ label }) => label === 'insert'));
+});
+
+test('the filter looks in the description too', async (t) => {
+  const view = await open(t, linkWith());
+  await view.press('/');
+  await view.type('others');
+  const frame = await view.frame();
+  assert.ok(frame.includes('Beta') && !frame.includes('Alpha'));
+});

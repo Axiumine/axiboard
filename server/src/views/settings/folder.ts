@@ -7,6 +7,7 @@ import { choiceKey, choicesFor, folderField, folderFields, type SaveNote, type S
 import type { Dialogs } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { valueText } from './rows';
+import { textOf } from '@axiboard/shared/text-of';
 import { noted } from './store';
 
 export const folderKey = (path: string): string => `project:${path}`;
@@ -53,7 +54,7 @@ export function folderRows({ own, info }: FolderData): FolderRow[] {
 /** Saves one field; `null` follows the global setting again. */
 async function saveFolder({ link, path }: FolderContext, key: string, value: unknown): Promise<void> {
   const answer = await link.request('set-folder-settings', folderKey(path), { [key]: value });
-  if (answer.ok === false) throw new Error(answer.error || 'Not saved');
+  if (!answer.ok) throw new Error(answer.error || 'Not saved');
 }
 
 /** The new value of a field that has its own, or null when nothing is to be saved. */
@@ -67,7 +68,7 @@ async function ask(field: SettingsField, value: unknown, { dialogs, data }: Fold
     const picked = await dialogs.pick({ title: field.label, choices, initial: choiceKey(value) });
     return picked === choiceKey(value) ? null : picked;
   }
-  const initial = String(value ?? '');
+  const initial = textOf(value ?? '');
   const typed = await dialogs.prompt({ title: field.label, label: field.help, initial });
   const text = typed?.trim();
   return text === undefined || text === initial ? null : text;

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Settings view on the test renderer: its tabs, a change that is saved, the search, Updates and About.
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { VIEWS } from '../../../src/views/settings/index';
+import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
+import { renderView, type Rendered } from '../../support/render-view';
+import { infoWith } from './fixtures';
+
+const view = VIEWS.find(({ id }) => id === 'settings.settings') ?? assert.fail('settings.settings');
+
+/** An engine that keeps what is saved. */
+function engine(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
+  let values: Record<string, unknown> = {};
+  return createFakeLink(
+    {
+      'get-global-settings': () => infoWith(values),
+      'set-global-settings': (patch: Record<string, unknown>) => {
+        values = { ...values, ...patch };
+        return { ok: true, settings: patch };
+      },
+      'get-codex-models': [],
+      'updater-state': { mode: 'auto', phase: 'idle' },
+      'updater-check': null,
+      'get-app-version': '1.0.0',
+      ...answers,
+    },
+    options,
+  );
+}
+
+async function open(t: TestContext, link: FakeLink): Promise<Rendered> {
+  const screen = await renderView(view, {}, link, { width: 120, height: 45 });
+  t.after(screen.destroy);
+  return screen;
+}
+
+const shows = async (screen: Rendered, ...texts: string[]): Promise<void> => {
+  const frame = await screen.frame();
+  for (const text of texts) assert.ok(frame.includes(text), `${text}\n${frame}`);
+};
+
+test('Application shows its settings, Updates and the views beside them, under the tabs', async (t) => {
+  const screen = await open(t, engine());
+  await shows(screen, 'Application', 'Notifications', 'Features', 'Agents', 'Editor', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
+  assert.ok(screen.hints().some(({ label }) => label === 'search'));
+});
+
+test('the arrows change the tab', async (t) => {
+  const screen = await open(t, engine());
+  await screen.press('right');
+  await shows(screen, 'When a Session Finishes');
+  await screen.press('left', 'left');
+  await shows(screen, 'version 1.0.0', 'Source code', 'Licenses');
+});
+
+test('a switch is saved as it is turned', async (t) => {
+  const link = engine();
+  const screen = await open(t, link);
+  await screen.click('Message Count in Sidebar');
+  await screen.press('return');
+  assert.deepEqual(link.callsOf('set-global-settings'), [[{ sidebarMessageCount: false }]]);
+  await shows(screen, '✓ Saved', 'Show the number of messages');
+});
+
+test('a refused change says why under the setting', async (t) => {
+  const screen = await open(t, engine({ 'set-global-settings': { ok: false, error: 'Refused here.' } }));
+  await screen.click('Message Count in Sidebar');
+  await screen.press('return');
+  await shows(screen, 'Refused here.');
+});
+
+test('the search looks through every tab and leads to the setting', async (t) => {
+  const link = engine();
+  const screen = await open(t, link);
+  await screen.press('/');
+  await screen.type('when a session finishes');
+  await shows(screen, 'Search settings:', '1 setting found', 'Notifications');
+  await screen.press('return');
+  await shows(screen, 'Editor', 'When a Session Finishes');
+  await screen.press('return');
+  assert.deepEqual(link.callsOf('set-global-settings'), [[{ notifyFinished: false }]]);
+});
+
+test('escape leaves the search', async (t) => {
+  const screen = await open(t, engine());
+  await screen.press('/');
+  await screen.type('zzzz');
+  await shows(screen, 'No setting matches');
+  await screen.press('escape');
+  await shows(screen, 'Theme', 'About');
+});
+
+test('About leads to the licences, and copies what it shows', async (t) => {
+  const screen = await open(t, engine());
+  await screen.press('left');
+  await screen.click('Source code');
+  await screen.press('return');
+  assert.match(await screen.frame(), /Copied|cannot copy/);
+  await screen.click('Licenses');
+  await screen.press('return');
+  assert.equal(screen.place().viewId, 'settings.licences');
+});
+
+test('an update is asked for, and only a refusal is noted', async (t) => {
+  const link = engine();
+  const screen = await open(t, link);
+  await screen.click('Check for Updates');
+  await screen.press('return');
+  assert.equal(link.callsOf('updater-check').length, 1);
+  assert.ok(!(await screen.frame()).includes('✓ Saved'));
+  link.answer('updater-check', () => Promise.reject(new Error('No feed.')));
+  await screen.press('return');
+  await shows(screen, 'No feed.');
+});
+
+test('settings that cannot be read say why, and About stays', async (t) => {
+  const link = engine({ 'get-global-settings': () => Promise.reject(new Error('No database.')) }, { missing: ['updater-state'] });
+  const screen = await open(t, link);
+  await shows(screen, 'Error: No database.', 'Installation');
+  await screen.press('right');
+  await shows(screen, 'Nothing here');
+  await screen.press('left', 'left');
+  await shows(screen, 'version 1.0.0');
+});

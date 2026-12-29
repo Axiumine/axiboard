@@ -3,6 +3,10 @@
 // dependency-cruiser: the import rules of AGENTS.md ("The code"), checked on the import graph (npm run deps).
 // Violations that were in the code when this gate came are listed in .dependency-cruiser-known-violations.json
 // and tolerated; a new one fails. Regenerate that list only when one is fixed: npm run deps:baseline.
+// Two modules no interface of the server loads, and so kept in the graph.
+const ELECTRON = '^electron$|(^|/)node_modules/electron/';
+const CHILD_PROCESS = '^(node:)?child_process$';
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -35,6 +39,13 @@ module.exports = {
       to: { path: '^src/renderer/', dependencyTypesNot: ['type-only'] },
     },
     {
+      name: 'server-interface-not-to-engine',
+      severity: 'error',
+      comment: 'A view of Axiboard Server reaches the engine through its Link alone: never src/main, Electron or a child process.',
+      from: { path: '^server/src/(ui|views)/' },
+      to: { path: `^src/(main|workers|preload)/|${ELECTRON}|${CHILD_PROCESS}` },
+    },
+    {
       name: 'common-is-neutral',
       severity: 'error',
       comment: 'src/common is loaded by main and the renderer: it imports neither.',
@@ -45,7 +56,8 @@ module.exports = {
       name: 'not-to-unresolvable',
       severity: 'error',
       comment: 'An import that resolves to nothing.',
-      from: {},
+      // server/ has packages of its own, which the root's checks do not install: its typecheck resolves its imports.
+      from: { pathNot: '^server/' },
       to: { couldNotResolve: true },
     },
     {
@@ -57,7 +69,7 @@ module.exports = {
     },
   ],
   options: {
-    includeOnly: '^(src|shared/src)/',
+    includeOnly: `^(src|shared/src|server/src)/|${ELECTRON}|${CHILD_PROCESS}`,
     exclude: { path: '(^src/renderer/legacy/|\\.generated\\.)' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.renderer.json' },

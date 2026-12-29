@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The check of the installation: the parts, one check each, and what each row says while the answers come.
 import { copyText, notChecked, partStateText, summaryOfParts, type InstallationPart, type InstallationRow } from '@axiboard/shared/installation';
-import type { Choice } from '../../ui/contract';
 import type { Link } from '../../link/link';
+import { act } from '../../ui/act';
+import { messageOf } from '../../ui/hooks';
+import type { ListRow } from '../../ui/list';
 
 export interface PartNow {
   readonly part: InstallationPart;
@@ -20,14 +22,14 @@ export interface InstallationNow {
 export type PartAnswer = { readonly id: string; readonly row: InstallationRow } | { readonly id: string; readonly problem: string };
 
 export async function readParts(link: Link): Promise<InstallationPart[]> {
-  const answer = await link.request('get-installation-parts');
-  if (Array.isArray(answer)) return answer;
-  throw new Error(answer.error);
+  const answer = await act(link, 'get-installation-parts');
+  if (!Array.isArray(answer)) throw new Error('This computer cannot check itself.');
+  return answer;
 }
 
 async function checkPart(link: Link, id: string): Promise<InstallationRow> {
-  const answer = await link.request('check-installation-part', id);
-  if ('error' in answer) throw new Error(answer.error);
+  const answer = await act(link, 'check-installation-part', id);
+  if (!('state' in answer)) throw new Error('This part cannot be checked.');
   return answer;
 }
 
@@ -43,23 +45,19 @@ export function withAnswer(now: InstallationNow, answer: PartAnswer): Installati
 }
 
 /** Asks for every part at once (the computer checks a few at a time) and tells each answer as it comes. */
-export async function checkAll(link: Link, parts: readonly InstallationPart[], tell: (answer: PartAnswer) => void): Promise<void> {
-  await Promise.all(
-    parts.map(async ({ id }) => {
-      try {
-        tell({ id, row: await checkPart(link, id) });
-      } catch (error) {
-        tell({ id, problem: error instanceof Error ? error.message : String(error) });
-      }
-    }),
-  );
+export function checkAll(link: Link, parts: readonly InstallationPart[], tell: (answer: PartAnswer) => void): void {
+  for (const { id } of parts) {
+    checkPart(link, id).then(
+      (row) => tell({ id, row }),
+      (error: unknown) => tell({ id, problem: messageOf(error) }),
+    );
+  }
 }
 
 export const installationHead = ({ parts, problem }: InstallationNow): string => (problem === null ? summaryOfParts(parts) : notChecked(problem));
 
-export function installationRows({ parts }: InstallationNow): Choice[] {
-  return parts.map(({ part, row, isWaiting }) => {
-    const copy = row ? copyText(row) : '';
-    return { id: part.id, title: part.label, detail: [partStateText(row, isWaiting), copy].filter(Boolean).join(' · ') };
-  });
+/** How a part reads in the list: its state in words and which copy it is. */
+export function installationRow({ part, row, isWaiting }: PartNow): ListRow {
+  const copy = row ? copyText(row) : '';
+  return { title: part.label, detail: [partStateText(row, isWaiting), copy].filter(Boolean).join(' · ') };
 }

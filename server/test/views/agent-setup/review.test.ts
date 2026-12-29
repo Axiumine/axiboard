@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { acceptReview, readReview, reviewLines, type SetupReview } from '../../../src/views/agent-setup/review';
-import { fakeLink } from '../installers/fake-link';
+import { createFakeLink } from '../../support/fake-link';
 
 const review: SetupReview = {
   ok: true,
@@ -24,20 +24,31 @@ const review: SetupReview = {
 };
 
 test('the changes, or why there are none', async () => {
-  const { link, calls } = fakeLink({ 'get-agent-setup-changes': review });
+  const link = createFakeLink({ 'get-agent-setup-changes': review });
   assert.equal(await readReview(link, 'p1'), review);
-  assert.deepEqual(calls, [['get-agent-setup-changes', 'p1']]);
-  await assert.rejects(readReview(fakeLink({ 'get-agent-setup-changes': { ok: false, error: 'No such project.' } }).link, 'p1'), { message: 'No such project.' });
+  assert.deepEqual(link.callsOf('get-agent-setup-changes'), [['p1']]);
+  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': { ok: false, error: 'No such project.' } }), 'p1'), { message: 'No such project.' });
+  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': { ok: false } }), 'p1'), { message: 'That did not work' });
+});
+
+test('an answer that is not the changes is no review', async () => {
+  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': {} }), 'p1'), { message: 'The setup could not be read.' });
 });
 
 test('the yes, a setup that changed again and a refusal', async () => {
-  const answer = (done: unknown) => acceptReview(fakeLink({ 'accept-agent-setup': done }).link, 'p1', 'h1');
+  const answer = (done: unknown) => acceptReview(createFakeLink({ 'accept-agent-setup': done }), 'p1', 'h1');
   assert.equal(await answer({ ok: true }), 'reviewed');
   assert.equal(await answer({ ok: false, error: 'CHANGED' }), 'changed');
-  await assert.rejects(answer({ ok: false }), { message: 'Not marked as reviewed' });
+  await assert.rejects(answer({ ok: false }), { message: 'That did not work' });
 });
 
 test('the lines of a review', () => {
+  assert.deepEqual(
+    reviewLines(review)
+      .map(({ id }) => id)
+      .slice(0, 3),
+    ['0', '1', '2'],
+  );
   assert.deepEqual(
     reviewLines(review).map(({ tone, text }) => [tone, text]),
     [

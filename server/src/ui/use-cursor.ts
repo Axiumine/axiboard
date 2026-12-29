@@ -53,7 +53,22 @@ function useScroll(index: number, height: number, count: number): number {
   return top.current;
 }
 
-function bindingsOf<T>(cursor: Cursor<T>, { open, filter }: { open: (() => void) | null; filter: ((on: boolean) => void) | null }): KeyBinding[] {
+/** Says each item the cursor comes to, once: not again when the list is read anew. */
+function useSelection<T>(item: T | undefined, itemKey: string | null, onSelect: ((item: T) => void) | undefined): (moved: T, key: string) => void {
+  const select = useRef(onSelect);
+  select.current = onSelect;
+  const already = useRef<string | null>(null);
+  useEffect(() => {
+    if (item !== undefined && already.current !== itemKey) select.current?.(item);
+    already.current = null;
+  }, [itemKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the item is read through its key
+  return (moved, key) => {
+    already.current = key;
+    select.current?.(moved);
+  };
+}
+
+function bindingsOf(cursor: Cursor<unknown>, { open, filter }: { open: (() => void) | null; filter: ((on: boolean) => void) | null }): KeyBinding[] {
   const page = Math.max(1, cursor.height - 1);
   const keys: KeyBinding[] = [
     { key: 'up', label: 'move', run: () => cursor.move(-1) },
@@ -85,16 +100,14 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const top = useScroll(index, height, shown.length);
   const item = shown[index];
   const itemKey = item === undefined ? null : keyOf(item);
-  const select = useRef(onSelect);
-  select.current = onSelect;
-  useEffect(() => {
-    if (item !== undefined) select.current?.(item);
-    // Said once for each item the cursor comes to, not again when the list is read anew.
-  }, [itemKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the item is read through its key
+  const said = useSelection(item, itemKey, onSelect);
   useTyping(filtering && focused && keysFree);
   const to = (next: number): void => {
     const found = shown[within(next, shown.length)];
-    if (found !== undefined) setOwn(keyOf(found));
+    if (found === undefined) return;
+    setOwn(keyOf(found));
+    // A view that keeps the selection itself hears the move, and answers with `selected`.
+    if (options.selected !== undefined && keyOf(found) !== itemKey) said(found, keyOf(found));
   };
   const toFilter = (on: boolean): void => {
     setFiltering(on);

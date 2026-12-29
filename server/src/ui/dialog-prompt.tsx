@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A text to write: Enter sends one line, ctrl+s sends many.
+import { useState, type ReactNode } from 'react';
+import { DialogBox } from './dialog-box';
+import type { Asked } from './dialog-store';
+import { useKeys } from './hooks';
+import { TextField } from './text-field';
+import { useTheme } from './theme';
+
+export function PromptDialog({ asked }: { asked: Extract<Asked, { kind: 'prompt' }> }): ReactNode {
+  const theme = useTheme();
+  const [value, setValue] = useState(asked.initial);
+  const send = (): void => asked.answer(value);
+  useKeys(true, [
+    { key: asked.multiline ? 'ctrl+s' : 'return', label: 'send', run: send },
+    { key: 'escape', label: 'cancel', run: () => asked.answer(null) },
+  ]);
+  return (
+    <DialogBox title={asked.title}>
+      {asked.label ? <text fg={theme.muted}>{asked.label}</text> : null}
+      <box flexDirection="row" flexShrink={0}>
+        <TextField value={value} onChange={setValue} focused secret={asked.secret} multiline={asked.multiline} />
+      </box>
+      <text fg={theme.muted}>{asked.multiline ? 'ctrl+s sends · esc cancels' : 'enter sends · esc cancels'}</text>
+    </DialogBox>
+  );
+}

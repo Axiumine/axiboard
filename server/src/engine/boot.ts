@@ -28,8 +28,8 @@ function describe({ app, desktop }: BootDeps, proc: NodeJS.Process, own: string)
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
   app.describe({ version, root });
   app.setPath('userData', own);
-  // The programs a build carries are in <root>/bin. main.ts opens the files its command line names: it has none.
-  Object.assign(proc, { resourcesPath: root, argv: proc.argv.slice(0, 1) });
+  // The programs a build carries are in <root>/bin.
+  Object.assign(proc, { resourcesPath: root });
 }
 
 /** SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. */
@@ -57,6 +57,9 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
   const leave = app.leave;
   app.leave = () => undefined;
   desktop.installCrashGuard({ process: proc, app, dialog, log, logFile: () => logFile });
+  // main.ts opens the files its command line names as it starts: it has none, the arguments are the interface's.
+  const argv = proc.argv;
+  proc.argv = argv.slice(0, 1);
   try {
     desktop.loadMain();
     // main.ts asked for this first: its start has run when this goes on.
@@ -64,6 +67,8 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
   } catch (err) {
     log.error('[startup]', err);
     throw new Error(`The engine could not start: ${err instanceof Error ? err.message : String(err)}\nThe log has the details: ${logFile}`, { cause: err });
+  } finally {
+    proc.argv = argv;
   }
   if (desktop.startFailed()) throw new Error(box);
   app.leave = leave;

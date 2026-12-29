@@ -31,6 +31,9 @@ function defaultPath(name: string, userData: string): string {
   return path.join(userData, name);
 }
 
+/** Between the two halves of a quit. */
+const QUIT_PAUSE_MS = 250;
+
 export class ServerApp extends EventEmitter {
   name = 'axiboard';
   isPackaged = true;
@@ -97,10 +100,14 @@ export class ServerApp extends EventEmitter {
     if (before.defaultPrevented) return;
     this.quitting = true;
     this.closeWindows();
-    const will = quitEvent();
-    this.emit('will-quit', will);
-    // A step that holds the quit calls exit() when it is done (app/last-request.ts).
-    if (!will.defaultPrevented) this.exit(0);
+    // Electron takes a while to close its windows: what the steps above started (servers that close, programs that are told
+    // to stop) has that long before the database is closed.
+    setTimeout(() => {
+      const will = quitEvent();
+      this.emit('will-quit', will);
+      // A step that holds the quit calls exit() when it is done (app/last-request.ts).
+      if (!will.defaultPrevented) this.exit(0);
+    }, QUIT_PAUSE_MS);
   }
 
   exit(code = 0): void {

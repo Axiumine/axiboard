@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The explorer: the project folder and each attached folder, one tree at a time.
+import { useState, type ReactNode } from 'react';
+import type { ViewProps, ViewTarget } from '../../ui/contract';
+import { useKeys, useShell } from '../../ui/hooks';
+import { List, State } from '../../ui/kit';
+import { Folders } from './folders';
+import type { Clip } from './tree-commands';
+import { treeRow } from './tree-data';
+import { openRow, treeKeys, type TreeContext } from './tree-keys';
+import { useTree } from './use-tree';
+
+interface ExplorerProps {
+  readonly root: string;
+  readonly target: ViewTarget;
+  readonly focused: boolean;
+  readonly clip: Clip | null;
+  readonly take: (clip: Clip) => void;
+}
+
+function Explorer({ root, target, focused, clip, take }: ExplorerProps): ReactNode {
+  const { link, dialogs, navigation } = useShell();
+  const tree = useTree(root, focused, target.focusOn?.path);
+  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: target.projectId ?? '', clip, take, go: (viewId, at) => navigation.open(viewId, at) };
+  useKeys(focused, treeKeys(context));
+  return (
+    <State of={tree.listing}>
+      {() => <List items={tree.rows} keyOf={(row) => row.entry.relativePath} row={(row) => treeRow(row, tree)} selected={tree.selected} onSelect={(row) => tree.select(row.entry.relativePath)} onOpen={(row) => openRow(context, row.entry)} focused={focused} empty="This folder is empty." filterable />}
+    </State>
+  );
+}
+
+export function FilesView({ target, focused }: ViewProps): ReactNode {
+  // What was copied or cut stays when the user goes to another folder to paste it.
+  const [clip, take] = useState<Clip | null>(null);
+  return (
+    <Folders target={target} focused={focused}>
+      {(root) => <Explorer root={root} target={target} focused={focused} clip={clip} take={take} />}
+    </Folders>
+  );
+}

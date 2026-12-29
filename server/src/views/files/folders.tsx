@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The folders of a project as tabs: a view of files works in one of them at a time, `[` and `]` change it.
+import { useState, type ReactNode } from 'react';
+import { filesRoots } from '@axiboard/shared/files-tree';
+import type { ViewTarget } from '../../ui/contract';
+import { useKeys, useLoaded } from '../../ui/hooks';
+import { State, Tabs } from '../../ui/kit';
+import { readProject } from './project';
+
+interface FoldersProps {
+  readonly target: ViewTarget;
+  readonly focused: boolean;
+  /** What the view draws of one folder. It is drawn anew for another one. */
+  readonly children: (root: string) => ReactNode;
+}
+
+function Switcher({ roots, target, focused, children }: FoldersProps & { readonly roots: ReturnType<typeof filesRoots> }): ReactNode {
+  const [root, setRoot] = useState(target.folder ?? String(roots[0]?.path));
+  const step = (by: number): void => {
+    const at = roots.findIndex((one) => one.path === root);
+    setRoot(String(roots[(at + by + roots.length) % roots.length]?.path));
+  };
+  useKeys(focused && roots.length > 1, [
+    { key: '[', label: 'folder', run: () => step(-1) },
+    { key: ']', label: 'folder', run: () => step(1) },
+  ]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {roots.length > 1 ? <Tabs tabs={roots.map((one) => ({ id: one.path, title: one.label }))} active={root} onChange={setRoot} /> : null}
+      <box key={root} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        {children(root)}
+      </box>
+    </box>
+  );
+}
+
+export function Folders(props: FoldersProps): ReactNode {
+  const projectId = props.target.projectId ?? '';
+  const project = useLoaded(projectId, (link) => readProject(link, projectId), ['projects-changed']);
+  return <State of={project}>{(data) => <Switcher roots={filesRoots(data)} {...props} />}</State>;
+}

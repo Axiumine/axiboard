@@ -301,6 +301,7 @@ const isSearchQuery = {
   isRegex: optional(isBool),
   matchCase: optional(isBool),
   wholeWord: optional(isBool),
+  preserveCase: optional(isBool),
   include: optional(isString(2000)),
   exclude: optional(isString(2000)),
 };

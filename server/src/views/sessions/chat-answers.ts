@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is answered and written from the chat: typed in the session's terminal, as the phone app types it.
+import { groupTools } from '@axiboard/shared/chat/chat-groups';
 import { answerKeys, APPROVE_PLAN_KEYS, changePlanKeys, NO_ANSWER, pickOption, typeKeys, writeAnswer } from '@axiboard/shared/chat/answer-keys';
 import type { Answer, Question } from '@axiboard/shared/chat/questions';
+import { Transcript } from '@axiboard/shared/chat/transcript';
 import type { Dialogs } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
+import { openPrompt } from './chat-model';
+import { FIRST_ENTRIES } from './use-transcript';
 
 const OWN = 'own';
 const DONE = 'done';
@@ -41,21 +45,36 @@ export async function typeIn(link: Link, dialogs: Dialogs, sessionId: string, ke
   await attempt(dialogs, () => typeKeys(keys, (data) => link.request('terminal-input', sessionId, data), pause));
 }
 
-export async function answerQuestions(link: Link, dialogs: Dialogs, sessionId: string, questions: Question[]): Promise<void> {
+/** Whether the CLI's prompt still shows this tool call: another device may have answered it while a dialog was open. */
+async function stillOpen(link: Link, sessionId: string, id: string): Promise<boolean> {
+  const result = link.has('read-session-tail') ? await link.request('read-session-tail', sessionId, FIRST_ENTRIES) : await link.request('read-session-entries', sessionId, 0);
+  const entries: unknown[] = result.entries ?? [];
+  return openPrompt(groupTools(new Transcript({ thinking: true }).add(entries)))?.id === id;
+}
+
+/** Types an answer given in a dialog, unless what it answers is gone. */
+async function answerIn(link: Link, dialogs: Dialogs, { sessionId, id }: { sessionId: string; id: string }, keys: string[]): Promise<void> {
+  await attempt(dialogs, async () => {
+    if (!(await stillOpen(link, sessionId, id))) throw new Error('That no longer waits for an answer: nothing was typed.');
+    await typeKeys(keys, (data) => link.request('terminal-input', sessionId, data), pause);
+  });
+}
+
+export async function answerQuestions(link: Link, dialogs: Dialogs, sessionId: string, { id, questions }: { id: string; questions: Question[] }): Promise<void> {
   const answers: Answer[] = [];
   for (const question of questions) {
     const answer = await askAnswer(dialogs, question);
     if (!answer) return;
     answers.push(answer);
   }
-  await typeIn(link, dialogs, sessionId, answerKeys(questions, answers));
+  await answerIn(link, dialogs, { sessionId, id }, answerKeys(questions, answers));
 }
 
 export const approvePlan = (link: Link, dialogs: Dialogs, sessionId: string): Promise<void> => typeIn(link, dialogs, sessionId, APPROVE_PLAN_KEYS);
 
-export async function changePlan(link: Link, dialogs: Dialogs, sessionId: string): Promise<void> {
+export async function changePlan(link: Link, dialogs: Dialogs, sessionId: string, id: string): Promise<void> {
   const text = (await dialogs.prompt({ title: 'Ask for changes to the plan', multiline: true }))?.trim();
-  if (text) await typeIn(link, dialogs, sessionId, changePlanKeys(text));
+  if (text) await answerIn(link, dialogs, { sessionId, id }, changePlanKeys(text));
 }
 
 /** A message, pasted in the CLI's prompt and sent. Control characters but tabs and new lines would end the paste. */

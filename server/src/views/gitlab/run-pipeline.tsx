@@ -7,7 +7,7 @@ import type { RunFormAnswer, RunVariable } from '@axiboard/shared/remote/dto-git
 import { useKeys, useLoaded, useMayLeave, useUnsaved, messageOf } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { withRemote } from '../forges/repo';
-import { editPipelines, gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
+import { editPipelinesFor, gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
 
 type Read = Extract<RunFormAnswer, { ok: true }>;
 
@@ -39,13 +39,15 @@ async function ask({ dialogs }: GitlabContext): Promise<Variable | null> {
   return type === null ? null : { key: key.trim(), value, variableType: type === 'file' ? 'file' : 'env_var' };
 }
 
-async function start(context: GitlabContext, form: Read, values: FormValues, added: readonly Variable[]): Promise<boolean> {
+type OnStarted = (pipelineId: number | undefined) => void;
+
+async function start(context: GitlabContext, form: Read, values: FormValues, added: readonly Variable[]) {
   const declared = form.variables.map((variable) => ({ key: variable.key, value: String(values[variable.key]), variableType: 'env_var' as const }));
   const variables = [...declared.filter((one) => !added.some((mine) => mine.key === one.key)), ...added];
-  return editPipelines(context, { kind: 'run', ref: form.ref, variables });
+  return editPipelinesFor(context, { kind: 'run', ref: form.ref, variables });
 }
 
-function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabContext; form: Read; focused: boolean; onDone: () => void }>): ReactNode {
+function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabContext; form: Read; focused: boolean; onDone: OnStarted }>): ReactNode {
   const [added, setAdded] = useState<readonly Variable[]>([]);
   const [edited, setEdited] = useState(false);
   const saved = useUnsaved(edited || added.length ? 'the variables of the pipeline' : null);
@@ -54,11 +56,12 @@ function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabCo
     if (variable) setAdded((was) => [...was.filter((one) => one.key !== variable.key), variable]);
   };
   const submit = async (values: FormValues): Promise<void> => {
-    if (!(await start(context, form, values, added))) return;
+    const made = await start(context, form, values, added);
+    if (!made) return;
     setEdited(false);
     setAdded([]);
     saved();
-    onDone();
+    onDone(made.pipelineId);
   };
   useKeys(focused, [{ key: 'ctrl+a', label: 'add variable', run: () => void add() }]);
   return (
@@ -71,7 +74,7 @@ function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabCo
   );
 }
 
-export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef; focused: boolean; onDone: () => void }>): ReactNode {
+export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef; focused: boolean; onDone: OnStarted }>): ReactNode {
   const [at, setAt] = useState<string>();
   const context = useGitlabContext(repo, () => undefined);
   const mayLeave = useMayLeave();
@@ -79,11 +82,15 @@ export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef;
   const data = form.data && 'variables' in form.data ? form.data : null;
   const pickRef = async (): Promise<void> => {
     if (!data) return;
-    const choices = [...data.branches.map((name) => ({ id: name, title: name })), ...data.tags.map((name) => ({ id: name, title: name, detail: 'tag' }))];
+    // The engine lists the first branches and tags only: the others are found by their name.
+    const query = (await context.dialogs.prompt({ title: 'Branch or tag', label: 'Search by name (empty for the first ones)' }))?.trim();
+    if (query === undefined) return;
+    const found = gitlabAnswer(await context.link.request('get-gitlab-run-form', repo.projectId, repo.folder, withRemote(repo, { ref: data.ref, ...(query ? { query } : {}) })));
+    const choices = [...found.branches.map((name) => ({ id: name, title: name })), ...found.tags.map((name) => ({ id: name, title: name, detail: 'tag' }))];
     const chosen = await context.dialogs.pick({ title: 'Branch or tag', choices, initial: data.ref });
     if (chosen !== null) mayLeave(() => setAt(chosen));
   };
-  useKeys(focused, [{ key: 'ctrl+b', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(messageOf(error), 'error')) }]);
+  useKeys(focused, [{ key: 'ctrl+f', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(messageOf(error), 'error')) }]);
   return (
     <>
       <Message text="Run pipeline" tone="text" />
@@ -91,7 +98,7 @@ export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef;
         {() =>
           data ? (
             <>
-              <Message text={`Run for: ${data.ref} (ctrl+b changes it)`} />
+              <Message text={`Run for: ${data.ref} (ctrl+f changes it)`} />
               <Fields key={data.ref} context={context} form={data} focused={focused} onDone={onDone} />
             </>
           ) : null

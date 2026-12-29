@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // GitLab's pipelines of a project's repository: the list, a pipeline and its jobs, "Run pipeline", the Manage pages and
 // the CI file.
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { bucketOf, isActive, pipelineTitle, pollDelay, statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { PipelineRow, PipelinesAnswer } from '@axiboard/shared/remote/dto-gitlab';
@@ -44,11 +44,18 @@ function ListPage({ repo, focused, pages }: Readonly<{ repo: RepoRef; focused: b
   const { dialogs } = useShell();
   const count = useRef(1);
   const list = useLoaded(`pipelines ${repo.folder} ${repo.remote ?? ''}`, (link) => read(link, repo, count.current), ['chosen-remote-changed']);
-  useEvery(focused ? pollDelay(!!list.data?.items.some((one) => isActive(one.status))) : false, list.reload);
+  useEvery(focused ? pollDelay(!!list.data?.items.some((one) => isActive(one.status))) : false, list.reload, list.loading);
   const more = (): void => {
     count.current += 1;
     list.reload();
   };
+  // Coming back to the list, what was started meanwhile is in it.
+  const was = useRef(focused);
+  const { reload } = list;
+  useEffect(() => {
+    if (focused && !was.current) reload();
+    was.current = focused;
+  }, [focused, reload]);
   const manage = (section: Section) => () => pages.open({ name: 'manage', section });
   const management = (): Promise<void> =>
     menu(dialogs, 'Manage', [
@@ -69,8 +76,9 @@ function ListPage({ repo, focused, pages }: Readonly<{ repo: RepoRef; focused: b
 
 function Shown({ page, repo, focused, pages }: Readonly<{ page: Page; repo: RepoRef; focused: boolean; pages: Pages<Page> }>): ReactNode {
   if (page.name === 'pipeline') return <PipelinePage repo={repo} id={page.id} focused={focused} onJob={(jobId) => pages.open({ name: 'job', jobId })} />;
-  if (page.name === 'job') return <JobPage repo={repo} jobId={page.jobId} focused={focused} />;
-  if (page.name === 'run') return <RunPipeline repo={repo} focused={focused} onDone={pages.back} />;
+  if (page.name === 'job') return <JobPage repo={repo} jobId={page.jobId} focused={focused} onJob={(jobId) => pages.swap({ name: 'job', jobId })} />;
+  // The pipeline that was started takes the form's place; with no number for it, back to the list.
+  if (page.name === 'run') return <RunPipeline repo={repo} focused={focused} onDone={(id) => (id ? pages.swap({ name: 'pipeline', id }) : pages.back())} />;
   if (page.name === 'manage') return <Manage repo={repo} section={page.section} focused={focused} />;
   if (page.name === 'ci') return <CiFile repo={repo} focused={focused} />;
   return <ListPage repo={repo} focused={focused} pages={pages} />;

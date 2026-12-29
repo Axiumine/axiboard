@@ -84,6 +84,7 @@ export async function changeBase(context: PullContext, pr: PullRequest): Promise
     dialogs.notice('Your GitHub account cannot change this pull request.', 'error');
     return;
   }
+  if (!change.ready()) return;
   const query = await dialogs.prompt({ title: `Change base of #${pr.number}`, label: 'Find a branch' });
   if (query === null) return;
   const names = await branchesOf(context, query.trim(), pr);

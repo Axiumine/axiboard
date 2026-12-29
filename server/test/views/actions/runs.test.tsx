@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { isRecord } from '../../../src/ui/record';
 import { RunsPage, type RunsPlaces } from '../../../src/views/github/actions-runs';
 import { createFakeLink, type Answers } from '../../support/fake-link';
-import { REF } from '../../support/forges';
+import { REF, repoOf } from '../../support/forges';
 import { asked, choose, confirm, copies, hides, isAsking, mount, notices, pickId, shows, titles, write } from './drive';
 import { run, runsAnswer, workflow, workflowsAnswer } from './fixtures';
 
@@ -36,7 +36,7 @@ async function page(t: TestContext, given: Answers = answers(), { focused = true
     manage: (name) => went.push(['manage', name]),
   };
   const link = createFakeLink(given);
-  const repo = { ref: { ...REF, remote }, folders: [REF.folder], offerRemotes: () => undefined };
+  const repo = repoOf({ ref: { ...REF, remote } });
   const screen = await mount(t, <RunsPage repo={repo} focused={focused} places={places} />, link);
   const lastQuery = () => link.callsOf('get-actions-runs').at(-1)?.[2];
   return { screen, link, went, lastQuery };

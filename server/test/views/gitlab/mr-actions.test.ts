@@ -22,15 +22,15 @@ function set(said: readonly Said[], head: MergeRequestHead = mrHead(), approvals
 const edits = (h: Harnessed): unknown[] => h.link.callsOf('edit-gitlab-merge-request').map((params) => params[2]);
 const offered = (h: Harnessed): readonly string[] => h.asked[0]?.titles ?? [];
 
-test('Merge asks first and sends what the head says; it may wait for the pipeline', async () => {
-  const head = mrHead({ mergeability: { code: 'ci_still_running', text: '', tone: 'wait' }, squash: true });
-  const now = set(['>Merge', true], head);
+test('Merge asks first and sends what the head says; while the pipeline runs only the wait for it is offered', async () => {
+  const now = set(['>Merge', true], mrHead({ squash: true }));
   await mrMenu(now.context);
-  assert.ok(offered(now.h).includes('Merge when the pipeline succeeds'));
+  assert.ok(!offered(now.h).includes('Merge when the pipeline succeeds'));
   assert.match(now.h.asked[1]?.text ?? '', /!7 Add the thing\nfeature → main/);
   assert.deepEqual(edits(now.h), [{ kind: 'merge', iid: 7, sha: 'abc123', squash: true }]);
-  const later = set(['>Merge when the pipeline succeeds', true], head);
+  const later = set(['>Merge when the pipeline succeeds', true], mrHead({ mergeability: { code: 'ci_still_running', text: '', tone: 'wait' } }));
   await mrMenu(later.context);
+  assert.ok(!offered(later.h).includes('Merge'));
   assert.equal(field(edits(later.h)[0], 'whenPipelineSucceeds'), true);
 });
 
@@ -166,4 +166,18 @@ test('a note offers what a note can; a description, and a thread with no discuss
   const loose = set([null]);
   await entryMenu(loose.context, { key: 'x', row: { title: 'Loose' }, body: '', thread: thread({ notes: [] }) });
   assert.deepEqual(offered(loose.h), ['Comment']);
+});
+
+test('while a change is on its way no text is asked, as it would be dropped', async () => {
+  const asked = async (said: string, act: (context: MrContext) => Promise<unknown>): Promise<number> => {
+    const { h, context } = set(said ? [said] : []);
+    await act({ ...context, change: { ...context.change, ready: () => false } });
+    return h.asked.length;
+  };
+  assert.equal(await asked('', commentMr), 0);
+  // The menu is asked, and nothing after it.
+  assert.equal(await asked('>Edit title', mrMenu), 1);
+  assert.equal(await asked('>Edit description', mrMenu), 1);
+  assert.equal(await asked('>Reply', (context) => entryMenu(context, entryOfThread({}))), 1);
+  assert.equal(await asked(">Edit Ann's comment", (context) => entryMenu(context, entryOfThread({}))), 1);
 });

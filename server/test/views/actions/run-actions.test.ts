@@ -56,8 +56,12 @@ test('a failed run offers its file, both re-runs, its address and its deletion',
   const view = await open(failed, 'View workflow file');
   assert.deepEqual(view.offered, ['View workflow file', 'Re-run all jobs', 'Re-run failed jobs', 'Copy the address', 'Delete workflow run']);
   assert.deepEqual(view.files, [['.github/workflows/ci.yml', 'abcdef1234567890']]);
-  assert.deepEqual((await open(failed, 'Re-run all jobs')).params, [{ kind: 'rerun', runId: 11 }]);
-  assert.deepEqual((await open(failed, 'Re-run failed jobs')).params, [{ kind: 'rerun', runId: 11, failedOnly: true }]);
+  const all = await open(failed, 'Re-run all jobs', {}, [true]);
+  assert.deepEqual(all.params, [{ kind: 'rerun', runId: 11 }]);
+  assert.equal(all.asked[0]?.text, "CI #7: every job runs again, with the run's commit and ref.");
+  assert.deepEqual((await open(failed, 'Re-run all jobs', {}, [false])).params, []);
+  assert.deepEqual((await open(failed, 'Re-run failed jobs', {}, [true])).params, [{ kind: 'rerun', runId: 11, failedOnly: true }]);
+  assert.deepEqual((await open(failed, 'Re-run failed jobs', {}, [false])).params, []);
   assert.deepEqual((await open(failed, 'Copy the address')).copied, [`${SITE}/actions/runs/11`]);
   assert.deepEqual((await open(failed, 'Delete workflow run', {}, [true])).params, [{ kind: 'delete-run', runId: 11 }]);
   assert.deepEqual((await open(failed, 'Delete workflow run', {}, [false])).params, []);
@@ -76,7 +80,7 @@ test('a running run is cancelled after a yes, and a fork run is approved', async
 test('the page of a run offers more: force cancel, debug logging and the logs', async () => {
   const going = run({ status: 'in_progress', conclusion: null });
   assert.deepEqual((await open(going, 'Force cancel workflow', { onPage: true }, [true])).params, [{ kind: 'force-cancel', runId: 11 }]);
-  assert.deepEqual((await open(run(), 'Re-run all jobs with debug logging', { onPage: true })).params, [{ kind: 'rerun', runId: 11, debug: true }]);
+  assert.deepEqual((await open(run(), 'Re-run all jobs with debug logging', { onPage: true }, [true])).params, [{ kind: 'rerun', runId: 11, debug: true }]);
   assert.deepEqual((await open(run(), 'Delete all logs', { onPage: true }, [true])).params, [{ kind: 'delete-logs', runId: 11 }]);
 });
 

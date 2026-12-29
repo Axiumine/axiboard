@@ -9,6 +9,7 @@
 // Finder, the clipboard, the updater) are deliberately absent.
 
 import { fieldsOf, isList } from '../common/unknown-values';
+import { originOfClient } from './local-client';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
 import { phoneWords } from './remote-typing';
@@ -24,8 +25,8 @@ interface MethodSpec {
   params: Check[];
   local: boolean;
   run: LocalMethod | null;
-  /** What the computer gives the handler after the phone's own parameters. */
-  added: unknown[];
+  /** What the computer gives the handler after the phone's own parameters: fixed, or by who calls. */
+  added: unknown[] | ((client: unknown) => unknown[]);
 }
 
 const isString =
@@ -51,7 +52,7 @@ const METHODS = new Map<string, MethodSpec>();
  * `added` is what a handler gets after the phone's parameters, which the phone
  * can neither see nor send.
  */
-export function allow(method: string, params: Check[] = [], { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: unknown[] } = {}): void {
+export function allow(method: string, params: Check[] = [], { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: MethodSpec['added'] } = {}): void {
   METHODS.set(method, { channel, params, local, run, added });
 }
 
@@ -103,7 +104,7 @@ allow('rename-session', [isId, optional(isString(200))]);
 allow('archive-session', [isId, isInt(0, 1)]);
 allow('stop-session', [isId]);
 allow('set-session-assignment', [isId, optional(isId), optional(isId)]);
-allow('launch-session', [isLaunchSpec]);
+allow('launch-session', [isLaunchSpec], { added: (client) => [originOfClient(client)] });
 
 // Unread and needs-you marks: the window keeps them (session-notices.js).
 allow('get-session-notices', [], { local: true });
@@ -428,7 +429,10 @@ const EVENTS = new Set([
 ]);
 
 /** The phone's parameters, then what the computer adds, in its place also when the phone left some out. */
-const withAdded = ({ params, added }: MethodSpec, args: unknown[]): unknown[] => (added.length ? [...params.map((_check, i) => args[i]), ...added] : args);
+function withAdded({ params, added }: MethodSpec, args: unknown[], client: unknown): unknown[] {
+  const more = typeof added === 'function' ? added(client) : added;
+  return more.length ? [...params.map((_check, i) => args[i]), ...more] : args;
+}
 
 /** What the window's IPC registry holds for a channel (ipc-registry.js). */
 interface RemoteHandler {
@@ -447,6 +451,13 @@ function wrongParameter(method: string, { params }: MethodSpec, args: unknown[])
     }
   });
   return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
+}
+
+/** Why these parameters are refused before any handler runs, or null. @public Axiboard Server's fake link asks it. */
+export function refusal(method: string, args: unknown[]): string | null {
+  const spec = METHODS.get(method);
+  if (!spec) return `Not available remotely: ${method}`;
+  return args.length > spec.params.length ? `Wrong parameters for ${method}` : wrongParameter(method, spec, args);
 }
 
 /** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
@@ -469,11 +480,11 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
     const handler = implementation(spec);
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
-    if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
-    const refused = wrongParameter(method, spec, args) ?? heldBack(method, args);
+    if (!isList(args)) return { error: `Wrong parameters for ${method}` };
+    const refused = refusal(method, args) ?? heldBack(method, args);
     if (refused !== null) return { error: refused };
     try {
-      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));
+      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args, client));
       return { result: forPhone(method, result) };
     } catch (err) {
       return { error: String(fieldsOf(err).message || err) };

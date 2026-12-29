@@ -71,3 +71,25 @@ test('a number asked for opens its page over the list', async (t) => {
   await screen.press('escape');
   assert.match(await screen.frame(), /Show: Open, Draft/);
 });
+
+test('the list is read again when it comes back on top', async (t) => {
+  const engine = link();
+  const screen = await renderView(VIEW, { projectId: 'p1' }, engine, SIZE);
+  t.after(screen.destroy);
+  await screen.press('return');
+  const before = engine.callsOf('get-pull-requests').length;
+  await screen.press('escape');
+  await screen.frame();
+  assert.ok(engine.callsOf('get-pull-requests').length > before);
+});
+
+test('an open page keeps the remote its list was read from', async (t) => {
+  const engine = link();
+  engine.answer('get-pull-requests', { ok: true, repo: aRepo(), items: [aPull()], remote: 'origin' });
+  const screen = await renderView(VIEW, { projectId: 'p1' }, engine, SIZE);
+  t.after(screen.destroy);
+  await screen.frame();
+  await screen.press('return');
+  await screen.frame();
+  assert.deepEqual(engine.callsOf('get-pull-request-conversation')[0]?.[2], { remote: 'origin', number: 1 });
+});

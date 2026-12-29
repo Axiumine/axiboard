@@ -7,6 +7,8 @@
 
 import { DEFAULT_INSTRUCTIONS, composeContinuationPrompt } from '../common/handoff-prompt';
 import type { HandoffPlan } from '../common/ipc/handoff-answers';
+import type { SessionOrigin } from '../../shared/src/session-origin';
+import { originOfClient } from './local-client';
 import { allow, isLaunchRuntime } from './remote-api';
 import { fields, isPlainObject, isString, type Check } from './remote-checks';
 import type { LaunchResult, LaunchSpec, TrustedLaunch } from './remote-launch';
@@ -27,7 +29,7 @@ const isId = isString(200);
 const isCli: Check = (value) => value !== 'terminal' && isLaunchRuntime(value);
 const isContinuation = fields({ runtime: isCli, options: isPlainObject, instructions: isString(4000) }, ['runtime', 'options', 'instructions']);
 
-async function start(deps: ContinuationDeps, sessionId: string, { runtime, options, instructions }: Continuation): Promise<LaunchResult> {
+async function start(deps: ContinuationDeps, sessionId: string, { runtime, options, instructions }: Continuation, origin: SessionOrigin): Promise<LaunchResult> {
   const plan = await deps.plan(sessionId);
   if ('error' in plan) return plan;
   const written = await deps.write(sessionId);
@@ -44,7 +46,7 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
       ...(plan.trackId ? { trackId: plan.trackId } : {}),
       initialPrompt: composeContinuationPrompt(plan.head, instructions),
     },
-    { continueFrom: sessionId, origin: 'phone' },
+    { continueFrom: sessionId, origin },
   );
 }
 
@@ -55,5 +57,5 @@ export function offerContinuation(deps: ContinuationDeps): void {
       return 'error' in plan ? plan : { ...plan, instructions: DEFAULT_INSTRUCTIONS };
     },
   });
-  allow('continue-session', [isId, isContinuation], { run: (_client: unknown, sessionId: string, spec: Continuation) => start(deps, sessionId, spec) });
+  allow('continue-session', [isId, isContinuation], { run: (client: unknown, sessionId: string, spec: Continuation) => start(deps, sessionId, spec, originOfClient(client)) });
 }

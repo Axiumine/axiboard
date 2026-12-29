@@ -96,3 +96,9 @@ test('without the keyboard no key works', async (t) => {
   assert.equal(isAsking(screen), false);
   assert.deepEqual(runs, []);
 });
+
+test('jobs of older runs that were not looked at are said to be missing', async (t) => {
+  const link = createFakeLink({ 'get-actions-pending': { ok: true, owner: 'acme', repo: 'widgets', jobs: [], runs: 40, truncated: true, runnersComplete: true, rate: null } });
+  const screen = await mount(t, <Pending repo={REF} focused onRun={() => undefined} />, link);
+  await shows(screen, 'Only the newest 40 unfinished runs are looked at.');
+});

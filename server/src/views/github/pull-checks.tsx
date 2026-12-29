@@ -64,7 +64,7 @@ export function PullChecks(props: ChecksProps): ReactNode {
   const { context, number } = props;
   const { ref } = context;
   const checks = useLoaded(`checks ${number}`, async (link) => answered(await link.request('get-pull-request-checks', ref.projectId, ref.folder, withRemote(ref, { number })), 'The checks could not be read.'));
-  useEvery(checks.data?.checks?.some((check) => check.bucket === 'pending') ? CHECKS_POLL_MS : false, checks.reload);
+  useEvery(props.focused && checks.data?.checks?.some((check) => check.bucket === 'pending') ? CHECKS_POLL_MS : false, checks.reload, checks.loading);
   useKeys(props.focused, [{ key: 'r', label: 'read again', run: checks.reload }]);
   return <State of={checks}>{(answer) => <Listed {...props} answer={answer} />}</State>;
 }

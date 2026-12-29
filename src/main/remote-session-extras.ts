@@ -13,7 +13,7 @@ import { allow, allowEvent } from './remote-api';
 import { fields, isInt, isString, isText, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
-// The reason may be left empty, as the phone's own dialog sends it.
+/** The reason is optional, and a form that has none sends it empty. */
 const isSetAside = fields({ until: isString(40), note: optional(isText(1000)) }, ['until']);
 /** Until when, or null to bring it back now; the handler refuses a date that is past. */
 const isLater: Check = (value) => value === null || isSetAside(value);

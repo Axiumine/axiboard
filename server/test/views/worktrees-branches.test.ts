@@ -174,7 +174,8 @@ test('settings the form does not know are saved as none, and a refusal with no w
 
 test('branches that are all checked out, and a computer that names no remote ones', async () => {
   const opened = await view({ 'list-worktree-branches': { local: BRANCHES.local.slice(0, 1), checkedOut: { main: '/work/app' }, defaultBranch: 'main', mainBranch: 'main' } });
-  assert.match(await keys(opened, 'n', 'right'), /main \(in app\)/);
+  // The only branch is checked out: the picker has nothing to start on.
+  assert.match(await keys(opened, 'n', 'right'), /‹ {2}›/);
   assert.match(await keys(opened, 'right'), /Local branch/);
   await keys(opened, 'escape');
   assert.equal(opened.link.callsOf('worktree-create').length, 0);

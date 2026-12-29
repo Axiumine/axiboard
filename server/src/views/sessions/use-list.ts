@@ -6,6 +6,7 @@ import { launchIndex } from '@axiboard/shared/session-launches';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { diffsFrom } from '@axiboard/shared/ide-diffs';
 import { useMemo, useState } from 'react';
+import { isList } from '../../../../src/common/unknown-values';
 import type { Dialogs } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import type { Link } from '../../link/link';
@@ -63,7 +64,7 @@ async function searched(link: Link, dialogs: Dialogs, query: string, ids: readon
   const where = await dialogs.pick({ title: 'Search in', choices: WHERE });
   if (where !== 'all' && where !== 'first' && where !== 'last') return null;
   const found = await link.request('search-sessions', query, { which: where, n: MESSAGES });
-  return Array.isArray(found) ? found.filter((id): id is string => typeof id === 'string') : [];
+  return isList(found) ? found.filter((id): id is string => typeof id === 'string') : [];
 }
 
 /** The search of the messages: what was asked, and the sessions that have it. */

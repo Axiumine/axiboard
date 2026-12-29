@@ -25,7 +25,9 @@ export interface StateProps<T> {
   readonly children: (data: T) => ReactNode;
 }
 
-const noItems = (data: unknown): boolean => Array.isArray(data) && data.length === 0;
+// Array.isArray alone makes an `any[]` of what it is given.
+const isList = (data: unknown): data is readonly unknown[] => Array.isArray(data);
+const noItems = (data: unknown): boolean => isList(data) && data.length === 0;
 
 export function State<T>({ of, empty, isEmpty = noItems, children }: StateProps<T>): ReactNode {
   const failed = of.error ? <Message text={`Error: ${of.error}`} tone="danger" /> : null;

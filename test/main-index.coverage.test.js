@@ -5,6 +5,7 @@
 const srcPaths = require('../testing/paths');
 const { test, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -77,4 +78,18 @@ test('the entry module gets the app, the dialog, the log and the process, and lo
   assert.equal(handed[0].process, process);
   assert.equal(handed[0].log, require('electron-log'));
   assert.equal(seen.length, 1, 'main was loaded');
+});
+
+test('the entry module takes the data folder as the desktop app', (t) => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-'));
+  process.env.AXIBOARD_DATA_DIR = data;
+  t.after(() => fs.rmSync(data, { recursive: true, force: true }));
+  const before = process.listeners('exit');
+  const { handed } = loadEntry(path.join('/opt', 'Axiboard', 'axiboard'));
+  assert.equal(handed[0].holdData(), null);
+  const [file] = fs.readdirSync(path.join(data, 'running'));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'running', file), 'utf8')).app, 'desktop');
+  const [release] = process.listeners('exit').filter((listener) => !before.includes(listener));
+  process.removeListener('exit', release);
+  release();
 });

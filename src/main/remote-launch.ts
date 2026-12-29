@@ -189,7 +189,7 @@ function openedAs(activeSessions: SessionLauncherDeps['activeSessions'], session
 
 export function createSessionLauncher(deps: SessionLauncherDeps): {
   launch(spec: LaunchSpec, trusted?: TrustedLaunch): Promise<LaunchResult>;
-  runSchedule(scheduleId: string): Promise<LaunchResult>;
+  runSchedule(scheduleId: string, trusted?: TrustedLaunch): Promise<LaunchResult>;
   defaultOptions(projectPath: string): SessionOptions;
 } {
   const { activeSessions, sessionConfig, onLaunched = () => {}, resolveScheduleLaunch = () => null } = deps;
@@ -222,13 +222,13 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
   }
 
   /** Start a schedule's session now, with the schedule's own options, as the window's Run now does. */
-  async function runSchedule(scheduleId: string): Promise<LaunchResult> {
+  async function runSchedule(scheduleId: string, trusted?: TrustedLaunch): Promise<LaunchResult> {
     const resolved = resolveScheduleLaunch(scheduleId);
     if (!resolved || resolved.error) return { error: resolved?.error || 'Schedule not found' };
     const { schedule, target } = resolved;
     const runtime = resolved.runtime || 'claude';
     const options = sessionConfig.resolveOptions(runtime, deps.effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
-    return launch({ mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId, runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options });
+    return launch({ mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId, runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options }, trusted);
   }
 
   return { launch, runSchedule, defaultOptions };

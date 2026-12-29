@@ -31,16 +31,23 @@ export interface FakeLink extends Link {
   readonly listeners: () => number;
 }
 
+const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';
+
 export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
   const known = new Map<string, unknown>(Object.entries({ ...answers, ...options.computer }));
   const listeners = new Set<(event: LinkEvent) => void>();
   const calls: Call[] = [];
-  const call = async (method: string, params: readonly unknown[]): Promise<never> => {
+  async function answerOf(method: string, params: readonly unknown[]): Promise<unknown> {
     calls.push({ method, params });
     if (!known.has(method)) throw new Error(`No answer for ${method}`);
     const answer = known.get(method);
-    return (typeof answer === 'function' ? await (answer as (...given: unknown[]) => unknown)(...params) : answer) as never;
-  };
+    return isAnswer(answer) ? await answer(...params) : answer;
+  }
+  // An answer is what the test says it is: the overload gives it the type the caller expects.
+  function call(method: string, params: readonly unknown[]): Promise<never>;
+  function call(method: string, params: readonly unknown[]): Promise<unknown> {
+    return answerOf(method, params);
+  }
   return {
     calls,
     request: (method, ...params) => call(method, params),

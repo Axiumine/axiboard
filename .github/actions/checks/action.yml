@@ -16,7 +16,7 @@ runs:
       shell: bash
       run: node scripts/check-node.mjs
 
-    - name: One version in the seven files that carry it, companion/'s too
+    - name: One version in the nine files that carry it, server/'s and companion/'s too
       shell: bash
       run: node scripts/version.mjs --check
 

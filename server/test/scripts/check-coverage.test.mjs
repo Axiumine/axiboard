@@ -3,7 +3,7 @@
 // scripts/check-coverage.mjs: every file at 100%, a file of types alone left out.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -53,6 +53,14 @@ test('every file at 100% passes; one below is named with what it leaves', (t) =>
     status: 1,
     said: ['BELOW a.ts: uncovered lines 2, branches 1', 'coverage FAILED: 1 file(s) of server/ below 100%. coverage/ has the report.'],
   });
+});
+
+test('the lcov report loses the files of types alone', (t) => {
+  const root = project(t, { 'a.ts': 'export const a = 1;\n', 'types.ts': 'export type B = string;\n' });
+  const record = (file) => `TN:\nSF:${file}\nDA:1,1\nend_of_record\n`;
+  writeFileSync(join(root, 'coverage', 'lcov.info'), record('a.ts') + record('types.ts'));
+  run(root, { [join(root, 'a.ts')]: entry(count(1, 1)) });
+  assert.equal(readFileSync(join(root, 'coverage', 'lcov.info'), 'utf8'), record('a.ts'));
 });
 
 test('no summary, or one with no file, is not a pass', (t) => {

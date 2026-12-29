@@ -27,6 +27,9 @@ const REPO_COLORS: readonly string[] = [
   '#f0a3a3', // salmon
 ];
 
+/** The color of a slot of the palette. */
+const colorOf = (slot: number): string => REPO_COLORS.slice(slot, slot + 1).join('');
+
 /** The same slot for the same path, every time (FNV-1a). */
 function preferredSlot(path: unknown): number {
   let hash = 0x811c9dc5;
@@ -52,7 +55,7 @@ function repoColorMap(paths: readonly string[]): Record<string, string> {
       while (taken.has(slot)) slot = (slot + 1) % REPO_COLORS.length;
     }
     taken.add(slot);
-    map[path] = REPO_COLORS[slot];
+    map[path] = colorOf(slot);
   }
   return map;
 }
@@ -60,7 +63,7 @@ function repoColorMap(paths: readonly string[]): Record<string, string> {
 /** One path's color among the project's paths (its own hash when it is not one of them). */
 function repoColor(paths: readonly string[], path: string): string {
   const map = repoColorMap(paths);
-  return map[path] || REPO_COLORS[preferredSlot(path)];
+  return map[path] || colorOf(preferredSlot(path));
 }
 
 export { REPO_COLORS, repoColorMap, repoColor };

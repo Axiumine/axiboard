@@ -34,7 +34,7 @@ const DEFAULT_THEME_NAME = 'Axiboard (default)';
 // The colours of the app's palette the mapping is anchored to.
 const APP_ACCENT_LCH = { C: 0.173, h: 278 };
 // Literal shades of the default accent: these hues, saturated enough to be no grey.
-const ACCENT_HUES = [274, 283];
+const ACCENT_HUES: readonly [number, number] = [274, 283];
 const ACCENT_MIN_CHROMA = 0.06;
 // Chromatic colours darker than this are tinted surfaces, lighter ones are text, icons and fills.
 const SURFACE_LIGHTNESS = 0.5;
@@ -186,7 +186,10 @@ function fillOf(value: string): FillInfo | null {
   const text = value.replace(IMPORTANT, '').trim();
   if (/^var\(\s*--accent\s*(?:,[^()]*)?\)$/.test(text)) return { accent: true };
   const mixed = /^color-mix\([^,]+,\s*var\(\s*--accent\s*\)\s+([\d.]+)%\s*,\s*([^()]*)\)$/.exec(text);
-  if (mixed) return Number(mixed[1]) >= 60 && !/transparent/.test(mixed[2]) ? { accent: true } : null;
+  if (mixed) {
+    const [, share, rest = ''] = mixed;
+    return Number(share) >= 60 && !/transparent/.test(rest) ? { accent: true } : null;
+  }
   const c = parseColor(text);
   if (!c || c.a < 0.85) return null;
   if (c.r === 255 && c.g === 255 && c.b === 255 && c.a === 1) return { paper: true };
@@ -206,8 +209,10 @@ interface Scan {
 function declare({ css, stack }: Scan, start: number, end: number): void {
   const m = DECLARATION.exec(css.slice(start, end));
   if (!m) return;
-  const valueStart = start + m[1].length + m[2].length + m[3].length;
-  stack[stack.length - 1].declarations.push({ property: m[2].toLowerCase(), value: m[4], start: valueStart, end });
+  const [, lead = '', property = '', colon = '', value = ''] = m;
+  const valueStart = start + lead.length + property.length + colon.length;
+  // The open rule is the last one of the stack.
+  for (const open of stack.slice(-1)) open.declarations.push({ property: property.toLowerCase(), value, start: valueStart, end });
 }
 
 /** Gives the slots of a rule that closed. */
@@ -232,7 +237,10 @@ function finish({ css, uses, fills }: Scan, { selector, declarations }: Block): 
     if (property === 'color-scheme') {
       // The browser's own controls and scroll bars.
       const dark = /^(\s*)(dark)\b/i.exec(value);
-      if (dark) uses.push({ start: start + dark[1].length, end: start + dark[0].length, slot: { kind: 'scheme', text: dark[2] } });
+      if (dark) {
+        const [found, space = '', word = ''] = dark;
+        uses.push({ start: start + space.length, end: start + found.length, slot: { kind: 'scheme', text: word } });
+      }
     } else if (property === '--accent') {
       const important = IMPORTANT.exec(value);
       const from = start + value.length - value.trimStart().length;
@@ -263,7 +271,8 @@ function scanColors(css: string): Use[] {
   const plain = (color: string): Slot => ({ kind: 'plain', text: color });
   const fills = new Map<string, FillInfo | null>(); // selector → the fill of its rule, for its :hover and the like
   const block = (selector: string): Block => ({ selector, declarations: [] });
-  const stack: Block[] = [block('')];
+  const root = block('');
+  const stack: Block[] = [root];
   const scan: Scan = { css, uses, fills, stack };
   const close = (closed: Block): void => finish(scan, closed);
 
@@ -292,7 +301,7 @@ function scanColors(css: string): Use[] {
     }
   }
   // A value on its own ("0 0 4px rgba(0,0,0,.4)") has no property.
-  if (stack.length === 1 && !stack[0].declarations.length && start === 0 && !DECLARATION.test(css)) {
+  if (stack.length === 1 && !root.declarations.length && start === 0 && !DECLARATION.test(css)) {
     scanValue(css, 0, plain, uses);
     return uses;
   }
@@ -440,7 +449,8 @@ function lezerTags(names: readonly string[], tags: Readonly<Record<string, unkno
     const found = tags[call?.[1] ?? name];
     if (!call) return found;
     if (typeof found !== 'function') throw new TypeError(`Not a modifier of tags: ${name}`);
-    return found.call(tags, tag(call[2]));
+    // The one argument of the modifier: the second group of the match.
+    return found.call(tags, tag(call.slice(2).join('')));
   });
 }
 

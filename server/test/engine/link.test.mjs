@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Link: the remote API called in this process, its events, and the computer's own methods.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createLink } from '../../src/engine/link.ts';
+
+function setup({ results = {}, handlers = {} } = {}) {
+  const seen = { calls: [], closed: [], errors: [], sinks: new Set(), chosen: [] };
+  const parts = {
+    api: {
+      call: async (method, params, client) => {
+        seen.calls.push([method, params]);
+        seen.client = client;
+        return results[method] ?? { result: null };
+      },
+      capabilities: () => ['get-projects'],
+      forwardsEvent: (channel) => channel !== 'hidden',
+    },
+    addSink: (sink) => {
+      seen.sinks.add(sink);
+      return () => seen.sinks.delete(sink);
+    },
+    getHandler: (channel) => (handlers[channel] ? { fn: handlers[channel] } : null),
+    forPhones: (_channel, args) => args.filter((arg) => arg !== 'private'),
+    onClientClosed: (client) => seen.closed.push(client),
+    desktopName: 'box',
+    log: { error: (...data) => seen.errors.push(data) },
+    choosing: (file, run) => {
+      seen.chosen.push(file);
+      return run();
+    },
+  };
+  const { link, close } = createLink(parts);
+  const events = [];
+  const stop = link.onEvent((event) => events.push(event));
+  const emit = (channel, ...args) => {
+    for (const sink of seen.sinks) sink(channel, args);
+  };
+  return { link, close, seen, events, emit, stop };
+}
+
+test('a call goes as over the wire, and an error of the engine rejects', async () => {
+  const kept = { name: 'kept', at: new Date(0), none: undefined };
+  const { link, seen } = setup({ results: { 'get-projects': { result: [kept] }, 'stop-session': { error: 'No such session' }, 'toggle-star': { result: undefined } } });
+  const [copy] = await link.request('get-projects', true);
+  assert.deepEqual(copy, { name: 'kept', at: '1970-01-01T00:00:00.000Z' });
+  assert.notEqual(copy, kept);
+  assert.deepEqual(seen.calls[0], ['get-projects', [true]]);
+  assert.equal(await link.request('toggle-star', 'a'), undefined);
+  await assert.rejects(link.request('stop-session', 'a'), /^Error: No such session$/);
+  assert.equal(link.has('get-projects'), true);
+  assert.equal(link.has('launch-session'), false);
+  assert.deepEqual([seen.client.device.id, seen.client.device.name, seen.client.bufferedAmount()], ['computer', 'box', 0]);
+});
+
+test('the events a phone gets, and the terminals that are attached', async () => {
+  const { link, events, emit, seen, stop } = setup();
+  emit('cli-busy-state', 'a', true, 'private');
+  emit('hidden', 'x');
+  await link.request('attach-terminal', 'a');
+  seen.client.send({ event: 'terminal-data', args: ['a', 'out', 3] });
+  seen.client.send({ event: '', args: [] });
+  assert.deepEqual(events, [
+    { event: 'cli-busy-state', args: ['a', true] },
+    { event: 'terminal-data', args: ['a', 'out', 3] },
+  ]);
+  stop();
+  emit('cli-busy-state', 'a', false);
+  assert.equal(events.length, 2);
+});
+
+test('a listener that throws does not stop the others', () => {
+  const { link, events, emit, seen } = setup();
+  link.onEvent(() => {
+    throw new Error('broken view');
+  });
+  const after = [];
+  link.onEvent((event) => after.push(event.event));
+  emit('harnesses-changed');
+  assert.equal(events.length, 1);
+  assert.deepEqual(after, ['harnesses-changed']);
+  assert.match(seen.errors[0][0], /harnesses-changed/);
+});
+
+test("'projects-changed' comes at most once a second, with the wider reason", (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 10_000 });
+  const { events, emit, close } = setup();
+  emit('projects-changed', 'sessions');
+  emit('projects-changed', 'sessions');
+  emit('projects-changed', 'project');
+  emit('projects-changed', 'sessions');
+  assert.deepEqual(
+    events.map((e) => e.args),
+    [['sessions']],
+  );
+  t.mock.timers.tick(1000);
+  assert.deepEqual(
+    events.map((e) => e.args),
+    [['sessions'], ['project']],
+  );
+  emit('projects-changed', 'sessions');
+  close();
+  t.mock.timers.tick(5000);
+  assert.equal(events.length, 2);
+});
+
+test('closing lets go of the client and of the engine', () => {
+  const { close, seen } = setup();
+  close();
+  assert.equal(seen.sinks.size, 0);
+  assert.equal(seen.closed[0].device.id, 'computer');
+});
+
+test("the computer's own methods are a closed list, called with no window", async () => {
+  const asked = [];
+  const note =
+    (name) =>
+    (event, ...params) => {
+      asked.push([name, event, params]);
+      return { name };
+    };
+  const { link, seen } = setup({ handlers: { 'remote-access-set-port': note('port'), 'export-installers': note('export'), 'stop-session': note('stop') } });
+  assert.deepEqual(await link.computer('remote-access-set-port', 4000), { name: 'port' });
+  assert.deepEqual(await link.computer('export-installers', '/out.json'), { name: 'export' });
+  assert.deepEqual(asked, [
+    ['port', {}, [4000]],
+    ['export', {}, []],
+  ]);
+  assert.deepEqual(seen.chosen, ['/out.json']);
+  await assert.rejects(link.computer('export-installers', ''), /needs a file/);
+  await assert.rejects(link.computer('import-installers'), /Not available on this computer/);
+  await assert.rejects(link.computer('stop-session', 'a'), /Not available on this computer/);
+});

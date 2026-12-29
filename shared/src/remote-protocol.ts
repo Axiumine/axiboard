@@ -84,15 +84,18 @@ const DIRECTION_TO_DESKTOP = 2;
 // --- base64 (no Buffer on the phone) ---
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const B64_INDEX = Object.fromEntries([...B64].map((c, i) => [c, i]));
+const B64_INDEX = new Map<string, number>([...B64].map((c, i) => [c, i]));
+
+/** The byte at `at`; past the end, 0. */
+const byteAt = (bytes: Uint8Array, at: number): number => bytes.at(at) ?? 0;
 
 function toBase64(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
-    out += i + 1 < bytes.length ? B64[(n >> 6) & 63] : '=';
-    out += i + 2 < bytes.length ? B64[n & 63] : '=';
+    const n = (byteAt(bytes, i) << 16) | (byteAt(bytes, i + 1) << 8) | byteAt(bytes, i + 2);
+    out += B64.charAt((n >> 18) & 63) + B64.charAt((n >> 12) & 63);
+    out += i + 1 < bytes.length ? B64.charAt((n >> 6) & 63) : '=';
+    out += i + 2 < bytes.length ? B64.charAt(n & 63) : '=';
   }
   return out;
 }
@@ -104,8 +107,10 @@ function fromBase64(text: string): Uint8Array {
   const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
   const bytes = new Uint8Array((text.length / 4) * 3 - padding);
   let j = 0;
+  // The padding is no digit: it counts as 0.
+  const sextet = (at: number): number => B64_INDEX.get(text.charAt(at)) ?? 0;
   for (let i = 0; i < text.length; i += 4) {
-    const n = (B64_INDEX[text[i]] << 18) | (B64_INDEX[text[i + 1]] << 12) | ((B64_INDEX[text[i + 2]] ?? 0) << 6) | (B64_INDEX[text[i + 3]] ?? 0);
+    const n = (sextet(i) << 18) | (sextet(i + 1) << 12) | (sextet(i + 2) << 6) | sextet(i + 3);
     if (j < bytes.length) bytes[j++] = (n >> 16) & 255;
     if (j < bytes.length) bytes[j++] = (n >> 8) & 255;
     if (j < bytes.length) bytes[j++] = n & 255;
@@ -166,7 +171,7 @@ function encodeUtf8(text: string): Uint8Array {
 function decodeUtf8(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length;) {
-    const b = bytes[i];
+    const b = byteAt(bytes, i);
     let code: number, extra: number;
     if (b < 0x80) {
       code = b;
@@ -190,7 +195,7 @@ function decodeUtf8(bytes: Uint8Array): string {
       out += '\ufffd';
       break;
     }
-    for (let k = 1; k <= extra; k++) code = (code << 6) | (bytes[i + k] & 63);
+    for (let k = 1; k <= extra; k++) code = (code << 6) | (byteAt(bytes, i + k) & 63);
     i += extra + 1;
     out += String.fromCodePoint(code);
   }
@@ -210,7 +215,7 @@ function concat(...parts: Uint8Array[]): Uint8Array {
 function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  for (let i = 0; i < a.length; i++) diff |= byteAt(a, i) ^ byteAt(b, i);
   return diff === 0;
 }
 
@@ -248,8 +253,8 @@ function frameNonce(direction: number, counter: number): Uint8Array {
 function nonceCounter(nonce: Uint8Array): number {
   let high = 0,
     low = 0;
-  for (let i = 16; i < 20; i++) high = high * 256 + nonce[i];
-  for (let i = 20; i < 24; i++) low = low * 256 + nonce[i];
+  for (let i = 16; i < 20; i++) high = high * 256 + byteAt(nonce, i);
+  for (let i = 20; i < 24; i++) low = low * 256 + byteAt(nonce, i);
   return high * 0x100000000 + low;
 }
 

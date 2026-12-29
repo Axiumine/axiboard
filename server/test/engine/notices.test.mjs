@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The unread and needs-you marks of a server, which has no page to keep them.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { keepNotices } from '../../src/engine/notices.ts';
+
+function setup(t, kept) {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-notices-'));
+  t.after(() => fs.rmSync(made, { recursive: true, force: true }));
+  const file = path.join(made, 'notices.json');
+  if (kept !== undefined) fs.writeFileSync(file, kept);
+  const published = [];
+  const warnings = [];
+  let sink;
+  keepNotices({ addSink: (add) => (sink = add), publish: (notices) => published.push(notices), file, log: { warn: (...data) => warnings.push(data) } });
+  const emit = (channel, ...args) => sink(channel, args);
+  return { emit, published, warnings, file, last: () => published.at(-1) };
+}
+
+test('what was kept is told at the start', (t) => {
+  assert.deepEqual(setup(t, '{"ready":["a",1],"attention":["b"]}').last(), { ready: ['a'], attention: ['b'] });
+  assert.deepEqual(setup(t, 'not json').last(), { ready: [], attention: [] });
+  assert.deepEqual(setup(t, '7').last(), { ready: [], attention: [] });
+  assert.deepEqual(setup(t).last(), { ready: [], attention: [] });
+});
+
+test('a turn that ends unseen leaves an answer to read, and a new turn takes it away', (t) => {
+  const { emit, last, published, file } = setup(t);
+  emit('cli-busy-state', 'a', false);
+  emit('cli-busy-state', 'a', true);
+  emit('cli-busy-state', 'a', true);
+  assert.equal(published.length, 1);
+  emit('cli-busy-state', 'a', false);
+  assert.deepEqual(last(), { ready: ['a'], attention: [] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), last());
+  emit('cli-busy-state', 'a', true);
+  assert.deepEqual(last(), { ready: [], attention: [] });
+});
+
+test('what a CLI says: it waits, it has finished, it was answered', (t) => {
+  const { emit, last } = setup(t);
+  emit('terminal-notification', 'a', 'needs you', 'attention');
+  assert.deepEqual(last().attention, ['a']);
+  emit('terminal-notification', 'a', '', 'answered');
+  assert.deepEqual(last().attention, []);
+  emit('terminal-notification', 'b', 'done', 'idle');
+  assert.deepEqual(last().ready, ['b']);
+  emit('terminal-notification', 'b', 'title', 'other');
+  assert.deepEqual(last(), { ready: ['b'], attention: [] });
+});
+
+test('a session on a screen is seen: opening it clears its marks, and it gets no new ones', (t) => {
+  const { emit, last } = setup(t, '{"ready":["a","b"],"attention":["a"]}');
+  emit('remote-viewing', ['a']);
+  assert.deepEqual(last(), { ready: ['b'], attention: [] });
+  emit('terminal-notification', 'a', '', 'attention');
+  emit('terminal-notification', 'a', '', 'idle');
+  emit('cli-busy-state', 'a', true);
+  emit('cli-busy-state', 'a', false);
+  assert.deepEqual(last(), { ready: ['b'], attention: [] });
+  // Marked by hand while open, it stays marked: it was on screen already.
+  emit('remote-mark-read', 'a', false);
+  emit('remote-viewing', ['a']);
+  assert.deepEqual(last().ready, ['b', 'a']);
+  emit('remote-mark-read', 'b', true);
+  assert.deepEqual(last().ready, ['a']);
+});
+
+test('a session that changes id keeps its marks; other events change nothing', (t) => {
+  const { emit, last, published } = setup(t, '{"ready":["old"],"attention":["old"]}');
+  emit('session-detected', 'old', 'new');
+  assert.deepEqual(last(), { ready: ['new'], attention: ['new'] });
+  emit('session-forked', 'new', 'new');
+  const count = published.length;
+  emit('projects-changed', 'x');
+  emit('cli-busy-state', 7, true);
+  assert.equal(published.length, count);
+});
+
+test('as many are kept as the desktop app keeps, and a file that cannot be written is said', (t) => {
+  const { emit, last, warnings, file } = setup(t);
+  for (let i = 0; i < 205; i++) emit('remote-mark-read', `s${i}`, false);
+  assert.equal(last().ready.length, 200);
+  assert.equal(last().ready[0], 's5');
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  emit('remote-mark-read', 'one-more', false);
+  assert.equal(warnings.length, 1);
+  assert.equal(last().ready.at(-1), 'one-more');
+});

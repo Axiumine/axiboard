@@ -9,5 +9,5 @@
     "exactOptionalPropertyTypes": true,
     "paths": { "@axiboard/shared/*": ["../shared/src/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "../shared/src/**/*.ts"]
 }

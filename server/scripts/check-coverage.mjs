@@ -3,18 +3,20 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Test coverage per file: every file of src/ and scripts/ at 100% of its lines, branches and functions, with no list of
 // what is let off. Reads the summary `c8` writes (coverage/coverage-summary.json, .c8rc.json). A file of types alone has
-// no code to run, and is left out.
+// no code to run, and is left out, of the lcov report too (coverage/lcov.info, which Qodana reads).
 //
 //   node scripts/check-coverage.mjs   (npm run test:coverage)
 //
 // Exit status: 0 every file at 100%, 1 one below, 2 nothing was measured.
 import { transformSync } from 'esbuild';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const METRICS = /** @type {const} */ (['lines', 'branches', 'functions']);
 const SUMMARY = join('coverage', 'coverage-summary.json');
+const LCOV = join('coverage', 'lcov.info');
+const END = 'end_of_record\n';
 
 /** @typedef {Record<'lines' | 'branches' | 'functions', { total: number, covered: number }>} Entry */
 
@@ -36,6 +38,18 @@ export function below(summary) {
     .filter(({ file, missed }) => missed.length > 0 && !typesOnly(file));
 }
 
+/** Takes out of the lcov report the files of types alone: c8 lists every line of one no test loaded as not run. */
+function leaveTypesOut(/** @type {string} */ root) {
+  const path = join(root, LCOV);
+  if (!existsSync(path)) return;
+  const records = readFileSync(path, 'utf8').split(END);
+  const code = records.filter((record) => {
+    const file = /^SF:(.+)$/m.exec(record)?.[1];
+    return file === undefined || !typesOnly(resolve(root, file));
+  });
+  writeFileSync(path, code.join(END));
+}
+
 /**
  * Answers the exit status.
  * @param {string} root
@@ -50,6 +64,7 @@ export function main(root, given = {}) {
     err(`coverage: nothing was measured (${SUMMARY})`);
     return 2;
   }
+  leaveTypesOut(root);
   const short = below(summary);
   for (const { file, missed } of short) err(`BELOW ${relative(root, file)}: uncovered ${missed.join(', ')}`);
   if (short.length > 0) {

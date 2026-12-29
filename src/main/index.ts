@@ -8,6 +8,7 @@
 import { app, dialog } from 'electron';
 import log from 'electron-log';
 import { runEntry } from './app/entry';
+import { holdDataFolder } from './data-lock';
 
 // A test package keeps its own data folder (test-package.ts): set before anything reads AXIBOARD_DATA_DIR.
 {
@@ -22,4 +23,5 @@ runEntry({
   loadMain: () => {
     require('./main');
   },
+  holdData: () => holdDataFolder('desktop'),
 });

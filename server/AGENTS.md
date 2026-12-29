@@ -39,4 +39,6 @@ AXIBOARD_DATA_DIR=<a folder of its own> npm start   # never the real ~/.axiboard
 
 The checks run in the hooks and in CI, never by hand: `scripts/check-server.ts` runs `typecheck`, `type-coverage` (100%), `lint` (`eslint.config.mjs`, no suppression list) and `test:coverage` (node:test on the Node of `node-version.json`, every file of `src/` and `scripts/` at 100% lines, branches and functions) before a push that changes `server/`, `shared/` or the code of the engine (`src/main/`, `src/workers/`, `src/common/`). A test is `test/**/*.test.{ts,tsx,mjs}`; a view is tested with `testRender` of `@opentui/react/test-utils` (`test/ui/hooks.test.tsx` shows how).
 
+A temporary `HOME` does not keep a trial apart: the herdr-core session is named after `AXIBOARD_DATA_DIR` alone, so without it the program joins the sessions of the desktop app of the computer.
+
 To see it from a script, run it inside tmux on a socket of its own: `tmux -L <name> new-session -d -x 140 -y 40 '<command>'`, then `send-keys` and `capture-pane -p`.

@@ -1505,6 +1505,8 @@ docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.
 
 Closing the program, or losing the SSH connection, stops the schedules, the notifications and the access from your phone. The sessions go on in herdr-core, and the next start finds them. To keep all of it on, run it inside `tmux` (`tmux new -s axiboard axiboard-server`; leave with `ctrl+b d`, come back with `tmux attach -t axiboard`) or in Docker. There is no systemd unit: a program drawn in a terminal has none there.
 
+If the network goes without the SSH connection closing, `sshd` keeps the program running until it notices, and the next start says which process holds the data folder. `kill <process id>` stops it in order, and its sessions are picked up. To have `sshd` notice by itself, set `ClientAliveInterval` in its configuration.
+
 ### Keys
 
 A terminal of a session gets every key but `ctrl+]`, which opens the command palette and takes the keyboard back.

@@ -6,7 +6,7 @@ import { useRef, type ReactNode } from 'react';
 import { useKeys } from './hooks';
 
 export interface ScrollProps {
-  /** With the keyboard, the arrows, the page keys, j, k, g and G scroll. */
+  /** With the keyboard, the arrows, the page keys, j, k, g and G scroll; left and right for the long lines. */
   readonly focused: boolean;
   /** Keeps to the end while the user has not scrolled away from it. */
   readonly follow?: boolean | undefined;
@@ -16,7 +16,10 @@ export interface ScrollProps {
 export function Scroll({ focused, follow = false, children }: ScrollProps): ReactNode {
   const box = useRef<ScrollBoxRenderable>(null);
   const by = (amount: number, unit?: 'viewport'): void => box.current?.scrollBy(amount, unit);
+  const across = (amount: number): void => box.current?.scrollBy({ x: amount, y: 0 });
   useKeys(focused, [
+    { key: 'left', label: 'sideways', run: () => across(-8) },
+    { key: 'right', label: 'sideways', run: () => across(8) },
     { key: 'up', label: 'scroll', run: () => by(-1) },
     { key: 'down', label: 'scroll', run: () => by(1) },
     { key: 'k', run: () => by(-1) },
@@ -30,7 +33,7 @@ export function Scroll({ focused, follow = false, children }: ScrollProps): Reac
   ]);
   const sticky = follow ? { stickyScroll: true, stickyStart: 'bottom' as const } : {};
   return (
-    <scrollbox ref={box} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} {...sticky}>
+    <scrollbox ref={box} scrollX flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} {...sticky}>
       {children}
     </scrollbox>
   );

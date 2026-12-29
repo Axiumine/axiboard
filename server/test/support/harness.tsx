@@ -84,7 +84,7 @@ function actions(setup: TestRendererSetup): Screen {
 
 export async function draw(node: ReactNode, { width = 100, height = 30 }: ScreenOptions = {}): Promise<Screen> {
   // As the program starts it: ctrl+c is a key, not the end.
-  const setup = await testRender(node, { width, height, kittyKeyboard: true, exitOnCtrlC: false });
+  const setup = await testRender(node, { width, height, kittyKeyboard: true, exitOnCtrlC: false, autoFocus: false });
   const screen = actions(setup);
   await screen.settle();
   return screen;

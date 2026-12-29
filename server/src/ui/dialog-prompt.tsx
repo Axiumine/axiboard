@@ -8,7 +8,7 @@ import { useKeys } from './hooks';
 import { TextField } from './text-field';
 import { useTheme } from './theme';
 
-export function PromptDialog({ asked }: { asked: Extract<Asked, { kind: 'prompt' }> }): ReactNode {
+export function PromptDialog({ asked }: Readonly<{ asked: Extract<Asked, { kind: 'prompt' }> }>): ReactNode {
   const theme = useTheme();
   const [value, setValue] = useState(asked.initial);
   const send = (): void => asked.answer(value);

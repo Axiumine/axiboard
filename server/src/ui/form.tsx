@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A form of text fields, choices and switches. Tab goes from one to the next, ctrl+s sends it.
-import { useState, type ReactNode } from 'react';
+import type { ScrollBoxRenderable } from '@opentui/core';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { KeyBinding } from './contract';
 import { nextChoice, valuesOf, type Field, type FormValues } from './form-model';
 import { useKeys } from './hooks';
@@ -104,11 +105,18 @@ function Value({ field, form, live }: Readonly<{ field: Field; form: FormState; 
   );
 }
 
-function Line({ field, form, focused, at }: Readonly<{ field: Field; form: FormState; focused: boolean; at: number }>): ReactNode {
+/** Scrolls the form to the field that has the keyboard. */
+function useFollowField(id: string) {
+  const box = useRef<ScrollBoxRenderable>(null);
+  useEffect(() => box.current?.scrollChildIntoView(id, { align: 'nearest' }), [id]);
+  return box;
+}
+
+function Line({ field, form, focused, at, id }: Readonly<{ field: Field; form: FormState; focused: boolean; at: number; id: string }>): ReactNode {
   const theme = useTheme();
   const here = at === form.at;
   return (
-    <box flexDirection="column" flexShrink={0} onMouseDown={() => form.go(at)}>
+    <box id={id} flexDirection="column" flexShrink={0} onMouseDown={() => form.go(at)}>
       <text fg={here && focused ? theme.accent : theme.muted}>{`${here && focused ? '› ' : '  '}${field.label}`}</text>
       <box flexDirection="row" paddingLeft={2}>
         <Value field={field} form={form} live={focused && here} />
@@ -127,10 +135,12 @@ export function Form(props: FormProps): ReactNode {
   const form = useForm(props);
   const { fields, focused, onSubmit, submitLabel = 'Save' } = props;
   useKeys(focused, formKeys(props, form));
+  const prefix = useId();
+  const box = useFollowField(`${prefix}${form.at}`);
   return (
-    <scrollbox flexGrow={1} flexShrink={1} minHeight={1}>
+    <scrollbox ref={box} flexGrow={1} flexShrink={1} minHeight={1}>
       {fields.map((field, at) => (
-        <Line key={field.id} field={field} form={form} focused={focused} at={at} />
+        <Line key={field.id} id={`${prefix}${at}`} field={field} form={form} focused={focused} at={at} />
       ))}
       {onSubmit ? (
         <box flexShrink={0} flexDirection="row" paddingLeft={2} paddingTop={1}>

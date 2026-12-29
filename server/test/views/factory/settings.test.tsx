@@ -207,3 +207,9 @@ test('a state with no folder offers none to check, and saves with none', async (
   await view.answer(null);
   await view.destroy();
 });
+
+test('what Codex is here is said under its name', async () => {
+  const view = await open();
+  assert.match(await view.frame(), /Codex: /);
+  await view.destroy();
+});

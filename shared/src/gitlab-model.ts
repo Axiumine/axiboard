@@ -123,7 +123,9 @@ function mrBadges(row: MergeRequestRow): Badge[] {
 /** What a list says of how many there are: "12 open", or "30+ open" when GitLab gave no total. */
 function mrCountText(counts: { opened: number | null; merged: number | null; closed: number | null; all: number | null } | undefined, state: MrState): string {
   const total = counts ? counts[state] : null;
-  const word = MR_STATES.find((item) => item.key === state)?.label.toLowerCase() ?? '';
+  const word = MR_STATES.filter((item) => item.key === state)
+    .map((item) => item.label.toLowerCase())
+    .join('');
   return total === null ? '' : `${total} ${word}`.trim();
 }
 

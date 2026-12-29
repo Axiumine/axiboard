@@ -8,6 +8,7 @@ import type { ServerApp } from '../electron/app';
 import type { Engine } from '../link/link';
 import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
 import { createLink } from './link';
+import { keepNotices } from './notices';
 import { logToFile } from './quiet';
 import { startDueSchedules } from './schedules';
 
@@ -108,5 +109,6 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const { addSink, getHandler, forPhones } = desktop;
   const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing });
   startDueSchedules({ addSink, launcher: client.launcher, log });
+  keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
   return { link, version: app.getVersion(), dataDir, stop: stopper(app, close) };
 }

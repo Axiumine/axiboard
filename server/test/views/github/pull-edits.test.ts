@@ -167,3 +167,9 @@ test('while a change is on its way nothing is asked for', async () => {
   await newPull(busy);
   assert.deepEqual([h.asked, h.link.calls], [[], []]);
 });
+
+test('who reviews already is listed and ticked, though GitHub offers them no more', async () => {
+  const h = harness({ ...OK, 'get-pull-request-candidates': PEOPLE }, [null]);
+  await editSide(messageContextOf(h, aHead({ reviewers: [{ kind: 'user', login: 'copilot', name: '', state: 'COMMENTED' }] })), 'reviewers');
+  assert.deepEqual(h.asked[0]?.titles, ['Done', '[x] copilot', '[ ] ann', '[ ] bob']);
+});

@@ -109,3 +109,19 @@ test('files that are not there, or cannot be read, are said', async () => {
   assert.equal(refused.noticed(), 'gone');
   await refused.destroy();
 });
+
+test('words the engine refuses are asked again, still there', async () => {
+  let refuse = true;
+  const view = await open('asks', { 'factory-action': () => (refuse ? { error: 'The job moved on' } : { ok: true }) });
+  await view.press('a');
+  await view.answer('the first file');
+  assert.match(view.asked(), /The job moved on/);
+  const [again] = view.hosts.dialogs.asked.get();
+  assert.ok(again?.kind === 'prompt');
+  assert.equal(again.initial, 'the first file');
+  refuse = false;
+  await view.answer('the first file, please');
+  assert.equal(actions(view).length, 2);
+  assert.equal(view.asked(), '');
+  await view.destroy();
+});

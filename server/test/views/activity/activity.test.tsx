@@ -263,3 +263,21 @@ test('an action says all of itself, also with a time that is none and nothing ai
   assert.ok(lines.some((line) => line.includes('never')));
   assert.ok(!lines.includes('Aimed at'));
 });
+
+test('an Activity that was turned off is turned on from the same key', async () => {
+  const off = { ...SETTINGS, index: false };
+  const view = await open({ 'get-activity': overview({ settings: off }), 'get-activity-settings': off, 'save-activity-setting': SETTINGS });
+  await view.press('w');
+  await view.answer('index');
+  assert.deepEqual(view.link.callsOf('save-activity-setting'), [['p1', 'index', true]]);
+  await view.destroy();
+});
+
+test('escape on an action leaves it, and not the timeline', async () => {
+  const view = await open(ANSWERS, { projectId: 'p1', focusOn: { session: 's1' } });
+  await view.press('return', 'escape');
+  assert.ok((await view.frame()).includes('git diff'));
+  await view.press('escape');
+  assert.ok(!(await view.frame()).includes('git diff'));
+  await view.destroy();
+});

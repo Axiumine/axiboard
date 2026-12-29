@@ -53,7 +53,7 @@ export function SettingsScreen(props: SettingsProps): ReactNode {
   const changed = (values: FormValues, id: string): void => {
     for (const [field, value] of Object.entries(values)) if (field === id) change(id, value);
   };
-  useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, onModel })) }]);
+  useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, providers: form.draft.providers, onModel })) }]);
   return (
     <box flexDirection="column" flexGrow={1}>
       <ProviderLines state={state} />

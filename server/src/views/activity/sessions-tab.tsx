@@ -33,9 +33,10 @@ function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: T
   const { dialogs, navigation } = useShell();
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [agent, setAgent] = useState('');
+  const [reading, setReading] = useState(false);
   const from = useActions(projectId, timelineSearch(sessionId, errorsOnly, undefined, agent));
   useKeys(focused, [
-    { key: 'escape', label: 'sessions', run: onBack },
+    ...(reading ? [] : [{ key: 'escape', label: 'sessions', run: onBack }]),
     { key: 'e', label: errorsOnly ? 'all actions' : 'errors only', run: () => setErrorsOnly(!errorsOnly) },
     { key: 'c', label: 'conversation', run: () => navigation.open(VIEW_IDS.session, { projectId, sessionId }) },
     ...agentKey(dialogs, { agents: from.agents, value: agent, set: setAgent }),
@@ -45,7 +46,7 @@ function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: T
   return (
     <box flexDirection="column" flexGrow={1}>
       <Message text={headline(row)} tone="accent" />
-      <ActionList from={from} focused={focused} empty={agent ? 'No action matches.' : nothing} />
+      <ActionList from={from} focused={focused} empty={agent ? 'No action matches.' : nothing} onReading={setReading} />
       <Message text={NOTE} />
     </box>
   );

@@ -45,7 +45,7 @@ function openTab({ tab, view, repoPath }: ActionMap['open-tab'], context: OpenCo
     context.shell.dialogs.notice('This is not a view of the terminal interface.', 'error');
     return;
   }
-  go(context, id, inFolder(repoPath));
+  go(context, tab === 'settings' && repoPath ? VIEW_IDS.folderSettings : id, inFolder(repoPath));
 }
 
 const openPage = ({ page }: ActionMap['open-page'], { shell, projectId }: OpenContext): void => {
@@ -76,7 +76,7 @@ export const OPENERS: Openers = {
   'open-deployments': ({ repoPath }, context) => go(context, VIEW_IDS.actions, { folder: repoPath, focusOn: { page: 'deployments' } }),
   'open-job': ({ jobId }, context) => go(context, VIEW_IDS.factory, { focusOn: { jobId } }),
   'open-signal': ({ kind, subject }, context) => go(context, VIEW_IDS.activity, { focusOn: { kind, subject } }),
-  'open-symbol': ({ folder, name }, context) => go(context, VIEW_IDS.knowledge, { folder, focusOn: { name } }),
+  'open-symbol': ({ folder, name }, context) => go(context, VIEW_IDS.symbol, { folder, focusOn: { name } }),
   'open-schedule': ({ id }, context) => go(context, VIEW_IDS.editSchedule, { focusOn: { id } }),
   'open-agent-setup': (_, context) => go(context, VIEW_IDS.agentSetup),
   'open-page': openPage,
@@ -85,6 +85,6 @@ export const OPENERS: Openers = {
   'new-session': (_, context) => go(context, VIEW_IDS.newSession),
   'pick-task': (_, context) => go(context, VIEW_IDS.tasks),
   'write-file': ({ name }, context) => go(context, VIEW_IDS.file, { focusOn: { path: name, create: '1' } }),
-  'turn-on': ({ what }, context) => go(context, { queue: VIEW_IDS.mergeQueue, factory: VIEW_IDS.factory, activity: VIEW_IDS.settings }[what]),
+  'turn-on': ({ what }, context) => go(context, { queue: VIEW_IDS.mergeQueue, factory: VIEW_IDS.factory, activity: VIEW_IDS.activity }[what]),
   'sign-in': ({ service }, context) => go(context, service === 'gitlab' ? VIEW_IDS.mergeRequests : VIEW_IDS.pulls),
 };

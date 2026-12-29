@@ -29,17 +29,30 @@ test('the queue runs what is marked, in the order picked, at the level and folde
   await view.press('d');
   await view.answer('/p');
   await view.press('return');
+  assert.match(view.asked(), /• A marked todo\n• Another todo/);
+  await view.answer(false);
+  assert.deepEqual(actions(view), []);
+  await view.press('return');
+  await view.answer(true);
   assert.deepEqual(actions(view), [{ op: 'enqueue', keys: ['todo:t1', 'todo:t2'], level: 'spec', folder: '/p' }]);
   await view.destroy();
 });
 
-test('one item only, and nothing picked is told', async () => {
-  const view = await open('one', state({ marks: [] }));
+test('one item only: the one picked, else the one under the cursor, never a mark that was not looked at', async () => {
+  const view = await open('one');
   await view.press('return');
   assert.match(view.noticed(), /Nothing is picked/);
-  await view.press('right', 'space', 'down', 'space', 'return');
+  await view.press('right', 'down', 'return');
+  assert.match(view.asked(), /• Another todo/);
+  await view.answer(true);
   assert.deepEqual(actions(view), [{ op: 'enqueue', keys: ['todo:t2'], level: 'pr' }]);
   await view.destroy();
+  const picked = await open('one');
+  await picked.press('right', 'space', 'down', 'space', 'up', 'return');
+  assert.match(picked.asked(), /• Another todo/);
+  await picked.answer(true);
+  assert.deepEqual(actions(picked), [{ op: 'enqueue', keys: ['todo:t2'], level: 'pr' }]);
+  await picked.destroy();
 });
 
 test('an item with a job cannot be picked, a bot can be trusted, a list that fails says why', async () => {
@@ -49,6 +62,11 @@ test('an item with a job cannot be picked, a bot can be trusted, a list that fai
   await view.press('space', 'right', 'right');
   assert.ok((await view.frame()).includes('A bot issue'));
   await view.press('t');
+  assert.match(view.asked(), /Trust robot\[bot\]\?/);
+  await view.answer(false);
+  assert.deepEqual(actions(view), []);
+  await view.press('t');
+  await view.answer(true);
   assert.deepEqual(actions(view), [{ op: 'trust-bot', login: 'robot[bot]' }]);
   await view.destroy();
   const failed = await open('queue', state(), { 'get-factory-work-items': { error: 'No GitHub' } });

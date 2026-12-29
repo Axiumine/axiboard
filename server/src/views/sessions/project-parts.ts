@@ -30,11 +30,13 @@ async function deleteTrack(deps: Deps, project: Project, track: Track): Promise<
   const picked = await deps.dialogs.pick({
     title: `Delete track ${track.name}?`,
     choices: [
+      // First, so that a second Enter deletes nothing.
+      { id: 'cancel', title: 'Cancel' },
       { id: 'keep', title: 'Delete track', detail: `Sessions stay in ${project.name} and keep their former track name.` },
       { id: 'archive', title: 'Delete and archive sessions', detail: 'Archiving stops the running ones and closes their terminals.' },
     ],
   });
-  if (picked !== null) await change(deps, 'delete-track', track.id, { archiveSessions: picked === 'archive' });
+  if (picked === 'keep' || picked === 'archive') await change(deps, 'delete-track', track.id, { archiveSessions: picked === 'archive' });
 }
 
 async function chooseTrackCwd(deps: Deps, project: Project, track: Track): Promise<void> {

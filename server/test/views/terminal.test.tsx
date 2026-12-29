@@ -3,7 +3,7 @@
 // The live terminal of a session: what it asks the engine, what it shows, and how it takes its size back.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createAttachment, fitted, NOT_RUNNING, RELEASED, type AttachState } from '../../src/views/terminal/attachment';
+import { createAttachment, fitted, NOT_RUNNING, RELEASED, type AttachState, pieces } from '../../src/views/terminal/attachment';
 import { VIEWS } from '../../src/views/terminal/index';
 import { createFakeLink, type Answers, type FakeLink } from '../support/fake-link';
 import { renderView, type Rendered } from '../support/render-view';
@@ -116,10 +116,47 @@ test('a session with no program has ended; another failure is said', async () =>
   await later();
   broken.attachment.input('x', true);
   await later();
-  assert.deepEqual([broken.last()?.phase, broken.last()?.error], ['failed', 'pipe closed']);
+  // A write that is refused is said, and the next one is still sent: the session runs.
+  assert.deepEqual([broken.last()?.phase, broken.last()?.error], ['live', 'pipe closed']);
   broken.attachment.input('y', true);
-  assert.equal(broken.link.callsOf('terminal-input').length, 1);
+  assert.equal(broken.link.callsOf('terminal-input').length, 2);
   broken.attachment.detach();
+});
+
+test('a long paste goes in the pieces the computer takes, none cutting a character', async () => {
+  assert.deepEqual(pieces(''), []);
+  const long = `${'a'.repeat(65_535)}\u{1F600}b`;
+  assert.deepEqual(
+    pieces(long).map((piece) => piece.length),
+    [65_535, 3],
+  );
+  assert.equal(pieces(long).join(''), long);
+  const { link, attachment, last } = attached({
+    'terminal-input': () => {
+      throw new Error(NOT_RUNNING);
+    },
+  });
+  attachment.resize(80, 24);
+  await later();
+  attachment.input('x'.repeat(65_537), true);
+  await later();
+  assert.deepEqual(
+    link.callsOf('terminal-input').map((call) => String(call[1]).length),
+    [65_536, 1],
+  );
+  assert.equal(last()?.phase, 'ended');
+});
+
+test('the view says what was not sent', async () => {
+  const link = greeting({
+    'terminal-input': () => {
+      throw new Error('Wrong parameter 2');
+    },
+  });
+  const screen = await show(link);
+  await screen.type('a');
+  assert.match(await screen.frame(), /Not sent: Wrong parameter 2/);
+  await screen.destroy();
 });
 
 const view = VIEWS[0] ?? assert.fail('no terminal view');

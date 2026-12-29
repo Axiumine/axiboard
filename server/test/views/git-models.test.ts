@@ -151,7 +151,7 @@ test('the fields of the repository settings and what they save', () => {
   assert.equal(repoFields(config).find((field) => field.id === 'fetchAvatars')?.value, 'off');
   assert.equal(repoFields({ fetchAvatars: true }).find((field) => field.id === 'fetchAvatars')?.value, 'on');
   assert.equal(repoFields({}).find((field) => field.id === 'fetchAvatars')?.value, 'inherit');
-  assert.deepEqual(repoPatch(config, { showTags: false, commitsOrder: 'topo', fetchAvatars: 'on', branches: ' y , ,z ', customDisplayName: '  ' }), { showTags: false, commitsOrder: 'topo', fetchAvatars: true, onLoadShowSpecificBranches: ['y', 'z'] });
+  assert.deepEqual(repoPatch(config, { showTags: false, commitsOrder: 'topo', fetchAvatars: 'on', branches: ' y , ,z ', customDisplayName: '  ' }), { showTags: false, commitsOrder: 'topo', fetchAvatars: true, onLoadShowSpecificBranches: ['y', 'z'], customDisplayName: null });
   assert.deepEqual(repoPatch({ customDisplayName: 'n' }, { customDisplayName: ' ', fetchAvatars: 'inherit' }), { customDisplayName: null });
   assert.deepEqual(repoPatch(config, { issueRegex: '', issueUrl: '' }), { issueLinking: null });
   assert.deepEqual(repoPatch(config, { issueGlobally: true }), { issueLinking: { regex: 'a', url: 'b', useGlobally: true } });

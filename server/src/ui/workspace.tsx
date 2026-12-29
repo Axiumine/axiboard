@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppHosts, AppProps } from './app-types';
 import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
+import { completeTarget } from './complete-target';
 import { useEscapeBack } from './escape-back';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
@@ -75,7 +76,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
           <Sidebar
             data={data}
             focused={shell.area === 'sidebar'}
-            current={places.place.target}
+            current={places.target}
             width="100%"
             onOpen={(row) => {
               places.open(row.viewId, row.target);
@@ -84,7 +85,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
           />
         </box>
       ) : null}
-      {mounted ? <MainArea hidden={!main} tabs={places.tabs} place={places.place} view={places.view} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={(id) => places.open(id, places.place.target)} onFocus={() => shell.setArea('main')} /> : null}
+      {mounted ? <MainArea hidden={!main} tabs={places.tabs} place={places.place} target={places.target} view={places.view} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={places.go} onFocus={() => shell.setArea('main')} /> : null}
     </box>
   );
 }
@@ -93,7 +94,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const { hosts, views, prefixKey, palette, setPalette, asked } = props;
   const theme = useTheme();
   const data = useLiveSessions();
-  const places = usePlaces(hosts.navigation, views);
+  const places = usePlaces(hosts.navigation, views, (target) => completeTarget(target, data));
   const [recent, setRecent] = useState<readonly string[]>([]);
   const shell = useShellActions({ places, prefixKey, savePrefix: props.savePrefix, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload });
   const waiting = usePrefix(prefixKey, !asked && !palette, shell.actions);
@@ -116,7 +117,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
     <box width="100%" height="100%" flexDirection="column" backgroundColor={theme.background}>
       <Panes data={data} places={places} shell={shell} />
       <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? PREFIX_HINTS : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
-      {palette ? <Palette commands={commandsOf({ views, target: places.place.target, data, open: places.open, actions })} recent={recent} onDone={done} /> : null}
+      {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions })} recent={recent} onDone={done} /> : null}
     </box>
   );
 }

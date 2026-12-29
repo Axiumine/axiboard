@@ -19,3 +19,4 @@ export { TerminalBox, type TerminalBoxProps, type TerminalHandle } from './termi
 export { TextField, type TextFieldProps } from './text-field';
 export { useTheme, type Theme } from './theme';
 export { colorOf, type Tone } from './tone';
+export { unsavedOf, type Unsaved } from './unsaved';

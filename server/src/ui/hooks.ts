@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { Link, LinkEvent } from '../link/link';
 import type { Dialogs, KeyBinding, Navigation } from './contract';
+import { createUnsaved, leaving, type Unsaved } from './unsaved';
 
 export interface Shell {
   readonly link: Link;
@@ -109,6 +110,36 @@ const EDITING = new Set(['space', 'backspace', 'delete', 'left', 'right', 'home'
 /** Whether a text field takes this key: a character, or a key that moves in the text or takes of it. */
 export function isTextKey(key: { name: string; ctrl: boolean; meta: boolean }): boolean {
   return !key.ctrl && !key.meta && (key.name.length === 1 || EDITING.has(key.name));
+}
+
+export const UnsavedContext = createContext<Unsaved>(createUnsaved());
+
+/**
+ * Says what a view holds that is not saved ('the note', 'your edits of main.ts'), or null. While it says something,
+ * opening another view, going back and quitting ask first. Answers how to say at once that it is saved, for a view that
+ * saves and leaves in one go.
+ */
+export function useUnsaved(what: string | null): () => void {
+  const { holders } = useContext(UnsavedContext);
+  const latest = useRef(what);
+  latest.current = what;
+  useEffect(() => {
+    const read = (): string | null => latest.current;
+    holders.add(read);
+    return () => {
+      holders.delete(read);
+    };
+  }, [holders]);
+  return useCallback(() => {
+    latest.current = null;
+  }, []);
+}
+
+/** For what a view replaces within itself, as another file in its editor: asks first when something is not saved. */
+export function useMayLeave(): (go: () => void) => void {
+  const { dialogs } = useShell();
+  const unsaved = useContext(UnsavedContext);
+  return useCallback((go) => leaving(unsaved, dialogs, go), [unsaved, dialogs]);
 }
 
 /** The keys of a view: they work, and show in the status line, only while it is focused and no dialog is open. */

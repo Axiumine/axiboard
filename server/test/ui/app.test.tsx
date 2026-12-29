@@ -17,7 +17,7 @@ function body(name: string) {
 
 const view = (id: string, title: string, scope: ViewDefinition['scope'], needs?: string): ViewDefinition => ({ id, title, scope, component: body(id), ...(needs ? { needs } : {}) });
 
-const VIEWS: ViewDefinition[] = [view('terminal.live', 'Terminal', 'session'), view('chat.read', 'Chat', 'session'), view('git.changes', 'Changes', 'project'), view('alerts.list', 'Alerts', 'app'), view('overview.all', 'Overview', 'app'), view('voice.board', 'Voice', 'app', 'get-voice-board')];
+const VIEWS: ViewDefinition[] = [view('terminal.live', 'Terminal', 'session'), view('chat.read', 'Chat', 'session'), view('git.changes', 'Changes', 'project'), view('alerts.questions', 'Alerts', 'app'), view('overview.all', 'Overview', 'app'), view('voice.board', 'Voice', 'app', 'get-voice-board')];
 
 interface Shell extends Screen {
   readonly link: FakeLink;
@@ -40,7 +40,7 @@ test('it opens on the first view of the whole app, with the side bar in front', 
   assert.match(frame, /≡ Axiboard/);
   assert.match(frame, /▸ harbor-app +1 waiting[\s\S]*● Add the tide table[\s\S]*! Fix the map zoom[\s\S]*▸ field-notes/);
   assert.match(frame, /Alerts +Overview/);
-  assert.match(frame, /\[alerts\.list\] all *$/m);
+  assert.match(frame, /\[alerts\.questions\] all *$/m);
   assert.match(frame, /side bar .*tab view .*q quit .*ctrl\+\] menu/);
   await shell.destroy();
 });
@@ -48,14 +48,14 @@ test('it opens on the first view of the whole app, with the side bar in front', 
 test('enter and a click open a project or a session, and tab gives the view the keyboard', async () => {
   const shell = await open();
   await shell.press('tab');
-  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
   await shell.click('Add the tide table');
   assert.match(await shell.frame(), /Terminal +Chat +Changes[\s\S]*\[terminal\.live\] s1 focused/);
   await shell.click('harbor-app');
   assert.match(await shell.frame(), /\[git\.changes\] harbor focused/);
   await shell.click('[git.changes]');
   await shell.click('≡ Axiboard');
-  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
   await shell.click('Overview');
   assert.match(await shell.frame(), /\[overview\.all\] all focused/);
   await shell.click('Fix the map zoom');
@@ -160,7 +160,7 @@ test('the palette zooms, reads again, changes the prefix and quits', async () =>
 
 test('on a narrow terminal the side bar takes the screen while it has the keyboard', async () => {
   const shell = await open({ width: 80 });
-  assert.doesNotMatch(await shell.frame(), /\[alerts\.list\]/);
+  assert.doesNotMatch(await shell.frame(), /\[alerts\.questions\]/);
   await shell.click('Add the tide table');
   const frame = await shell.frame();
   assert.match(frame, /\[terminal\.live\] s1 focused/);
@@ -181,7 +181,7 @@ test('it follows the engine: what sessions do, new ids, the theme, and a view an
   await shell.run(() => shell.link.emit('confirmations-changed', 'nothing'));
   assert.match(await shell.frame(), /Questions to answer +1/);
   await shell.click('Questions to answer');
-  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
   await shell.click('Add the tide table');
   await shell.run(() => shell.link.emit('session-detected', 's1', 'real'));
   await shell.run(() => shell.link.emit('session-forked', 7, 'x'));

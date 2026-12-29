@@ -10,6 +10,7 @@ import { createNavigationHost, type NavigationHost, type Place } from '../../src
 import { ShellProvider } from '../../src/ui/shell-provider';
 import { useStore } from '../../src/ui/store';
 import { themeOf, type Theme } from '../../src/ui/theme';
+import { createUnsaved, leaving, type Unsaved } from '../../src/ui/unsaved';
 import type { FakeLink } from './fake-link';
 import { draw, type Screen, type ScreenOptions } from './harness';
 
@@ -24,6 +25,8 @@ export interface Hosts {
   readonly navigation: NavigationHost;
   readonly keys: KeyStore;
   readonly theme: Theme;
+  /** What the view holds that is not saved (unsavedOf). */
+  readonly unsaved: Unsaved;
 }
 
 export interface Rendered extends Screen {
@@ -36,10 +39,10 @@ export interface Rendered extends Screen {
 
 /** The shell around anything, with the dialogs drawn over it. */
 export function Around({ hosts, children }: Readonly<{ hosts: Hosts; children: ReactNode }>): ReactNode {
-  const { link, dialogs, navigation, keys, theme } = hosts;
+  const { link, dialogs, navigation, keys, theme, unsaved } = hosts;
   const asked = useStore(dialogs.asked);
   return (
-    <ShellProvider link={link} dialogs={dialogs.dialogs} navigation={navigation.navigation} keys={keys} keysFree={asked.length === 0} theme={theme}>
+    <ShellProvider link={link} dialogs={dialogs.dialogs} navigation={navigation.navigation} keys={keys} unsaved={unsaved} keysFree={asked.length === 0} theme={theme}>
       <box width="100%" height="100%" flexDirection="column">
         {children}
       </box>
@@ -49,7 +52,10 @@ export function Around({ hosts, children }: Readonly<{ hosts: Hosts; children: R
 }
 
 export function createHosts(link: FakeLink, viewId: string, target: ViewTarget, theme: Theme = themeOf('axiboard')): Hosts {
-  return { link, dialogs: createDialogHost(), navigation: createNavigationHost({ viewId, target }), keys: createKeyStore(), theme };
+  const dialogs = createDialogHost();
+  const unsaved = createUnsaved();
+  const navigation = createNavigationHost({ viewId, target }, (go) => leaving(unsaved, dialogs.dialogs, go));
+  return { link, dialogs, navigation, keys: createKeyStore(), theme, unsaved };
 }
 
 /** Draws any node inside the shell, for a shared component. */

@@ -73,7 +73,7 @@ test('says when the projects were measured', () => {
 test('the folders of one project, each openable', () => {
   const [project] = projects.projects ?? [];
   assert.ok(project);
-  const view = { open: new Set<string>(), dirs: new Map(), mount: null };
+  const view = { open: new Set<string>(), dirs: new Map<string, never>(), mount: null };
   assert.deepEqual(
     projectLines(project, { platform: 'linux', view, lists: true }).map((line) => [line.name, line.value, line.depth, line.toggle]),
     [['a', '20.0 GB', 0, 'dir:/work/a']],

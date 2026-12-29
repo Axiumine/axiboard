@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.3] - 2026-12-29
+
+### Security
+
+- Axiboard Mobile is built with node-forge 1.6.0, which closes the advisories on 1.4.4 (certificate checks, high). 1.37.2 was not published: this release brings it, with 1.36.0, 1.37.0 and 1.37.1.
+
 ## [1.37.2] - 2026-12-29
 
 ### Changed

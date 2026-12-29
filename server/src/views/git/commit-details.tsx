@@ -15,7 +15,7 @@ const BODY_LINES = 8;
 
 const when = (date: string): string => new Date(date).toLocaleString('en-GB');
 
-function CommitFields({ commit }: { commit: CommitInfo }): ReactNode {
+function CommitFields({ commit }: Readonly<{ commit: CommitInfo }>): ReactNode {
   const theme = useTheme();
   const parents = commit.parents.length ? commit.parents.map((parent) => parent.slice(0, 10)).join(', ') : 'none (root commit)';
   const committed = commit.commitDate && commit.commitDate !== commit.authorDate ? ` (committed ${when(commit.commitDate)})` : '';

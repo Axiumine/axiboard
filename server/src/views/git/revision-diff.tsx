@@ -23,7 +23,7 @@ export function unified(path: string, before: string, after: string): string {
   return lines.length ? `--- a/${path}\n+++ b/${path}\n${lines.map((line) => line.text).join('\n')}\n` : '';
 }
 
-export function RevisionDiff({ asked, view, focused }: { asked: Revisions; view: 'unified' | 'split'; focused: boolean }): ReactNode {
+export function RevisionDiff({ asked, view, focused }: Readonly<{ asked: Revisions; view: 'unified' | 'split'; focused: boolean }>): ReactNode {
   const { id, folder, from, to, path } = asked;
   const loaded = useLoaded(`git-revisions:${id}\n${folder}\n${from}\n${to}\n${path}`, async (link) => {
     const answer = await link.request('get-git-graph-file-diff-between', id, folder, from, to, path);

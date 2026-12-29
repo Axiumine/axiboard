@@ -149,7 +149,7 @@ test('turns the diff side by side, goes to it and back', async () => {
   const opened = await view();
   await keys(opened, 'down', 'down', 'v');
   assert.match(await keys(opened, 'return'), /src\/b\.ts/);
-  await keys(opened, 'v', 'v', 'escape', 'tab', 'tab', 'v');
+  await keys(opened, 'v', 'v', 'escape', 'right', 'left', 'v');
   assert.match(await opened.see(), /TWO/);
   await opened.destroy();
 });

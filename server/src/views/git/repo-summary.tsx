@@ -10,7 +10,7 @@ import { branchText } from './changes-rows';
 
 const LATEST = 10;
 
-export function RepoSummary({ repo }: { repo: Repository }): ReactNode {
+export function RepoSummary({ repo }: Readonly<{ repo: Repository }>): ReactNode {
   const theme = useTheme();
   const commits = (repo.commits ?? []).slice(0, LATEST);
   return (

@@ -22,7 +22,7 @@ export interface ChangesPanelProps {
   readonly onDone: () => void;
 }
 
-function Unpushed({ info }: { info: WorktreeChanges }): ReactNode {
+function Unpushed({ info }: Readonly<{ info: WorktreeChanges }>): ReactNode {
   const theme = useTheme();
   const summary = unpushedSummary(info);
   const commits = info.unpushed.commits.slice(0, 8);
@@ -31,24 +31,29 @@ function Unpushed({ info }: { info: WorktreeChanges }): ReactNode {
       <text fg={theme.info}>{`Unpushed commits · ${summary.meta}`}</text>
       {commits.length ? null : <Message text={summary.empty} />}
       {commits.map((commit) => (
-        <text key={commit.hash} fg={theme.text} wrapMode="none" truncate>{`${commit.shortHash} ${commit.subject} · ${commitStat(commit)}`}</text>
+        <text key={commit.hash} fg={theme.text} wrapMode="none" truncate>
+          {[`${commit.shortHash} ${commit.subject}`, commitStat(commit)].filter(Boolean).join(' · ')}
+        </text>
       ))}
     </box>
   );
 }
 
-function FileDiff({ ops, wt, path, focused }: { ops: Ops; wt: Worktree; path: string; focused: boolean }): ReactNode {
+function FileDiff({ ops, wt, path, focused }: Readonly<{ ops: Ops; wt: Worktree; path: string; focused: boolean }>): ReactNode {
   const loaded = useLoaded(`worktree-diff:${wt.path}\n${path}`, async (link) => refused(await link.request('worktree-file-diff', ops.id, wt.path, path)));
   return <State of={loaded}>{(data) => <DiffView diff={data.diff} path={path} focused={focused} />}</State>;
 }
 
-function Body({ info, props }: { info: WorktreeChanges; props: ChangesPanelProps }): ReactNode {
+function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesPanelProps }>): ReactNode {
   const { ops, wt, focused } = props;
   const [side, setSide] = useState<'left' | 'right'>('left');
   const [path, setPath] = useState<string | null>(null);
   const verdict = changesVerdict(info);
   const chosen = info.changes.find((change) => change.path === path) ?? info.changes[0];
-  useKeys(focused, [{ key: 'tab', label: 'files/diff', run: () => setSide(side === 'left' ? 'right' : 'left') }]);
+  useKeys(focused, [
+    { key: 'left', label: 'files', run: () => setSide('left') },
+    { key: 'right', label: 'diff', run: () => setSide('right') },
+  ]);
   const row = (change: Change) => ({ title: change.path, detail: changeState(change) });
   const left = (
     <box flexDirection="column" flexGrow={1} minHeight={1}>

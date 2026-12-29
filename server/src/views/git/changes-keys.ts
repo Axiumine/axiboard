@@ -80,7 +80,7 @@ function listKeys(keys: ChangesKeys): KeyBinding[] {
     { key: 'l', label: 'lines', run: () => run(keys, 'lines') },
     { key: 'e', label: 'edit', run: () => run(keys, 'edit') },
     { key: '.', label: 'more', run: () => void openMenu(keys) },
-    { key: 'tab', run: () => state.set({ side: 'right' }) },
+    { key: 'right', label: 'diff', run: () => state.set({ side: 'right' }) },
     ...repoKeys(keys),
   ];
 }
@@ -90,7 +90,7 @@ export function useChangesKeys(keys: ChangesKeys): void {
   useKeys(focused && state.side === 'left', listKeys(keys));
   // Beside a diff the list's keys rest: it only goes back, and turns its layout.
   useKeys(focused && state.side === 'right' && state.panel.kind === 'diff', [
-    { key: 'tab', label: 'list', run: state.back },
+    { key: 'left', label: 'list', run: state.back },
     { key: 'escape', label: 'back', run: state.back },
     { key: 'v', label: 'split', run: () => state.set({ split: !state.split }) },
   ]);

@@ -51,7 +51,9 @@ function useRowMenu({ versions, history, ticks, runner, current }: GraphKeys): (
           act: (action) => void runner.act(row.folder, action),
           compare: (chosen) => ticks.compare(rows, chosen),
           tick: () => ticks.tick(row.hash),
-          copy: (text) => void copy(text),
+          copy: (text) => {
+            copy(text);
+          },
         }),
       );
   };

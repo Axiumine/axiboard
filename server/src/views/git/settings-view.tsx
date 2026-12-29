@@ -18,7 +18,7 @@ const TABS = [
   { id: 'global', title: 'Global Preferences' },
 ];
 
-function Tab({ tab, id, folder, focused }: { tab: string; id: string; folder: string; focused: boolean }): ReactNode {
+function Tab({ tab, id, folder, focused }: Readonly<{ tab: string; id: string; folder: string; focused: boolean }>): ReactNode {
   const props = { id, folder, focused };
   if (tab === 'global') return <GlobalTab focused={focused} />;
   if (tab === 'remotes') return <RemotesTab {...props} />;

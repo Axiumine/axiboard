@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { Message } from '../../ui/state';
 import type { Running } from './runner';
 
-export function RunningLine({ running }: { running: Running | null }): ReactNode {
+export function RunningLine({ running }: Readonly<{ running: Running | null }>): ReactNode {
   if (!running) return null;
-  return <Message text={`${running.progress || `${running.label}…`} (x cancels)`} tone="warning" />;
+  const doing = running.progress || `${running.label}…`;
+  return <Message text={`${doing} (x cancels)`} tone="warning" />;
 }

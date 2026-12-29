@@ -24,7 +24,7 @@ export interface PanelProps {
   readonly focused: boolean;
 }
 
-function RepoPanel({ kind, repo, ...props }: PanelProps & { kind: 'create' | 'merged'; repo: string }): ReactNode {
+function RepoPanel({ kind, repo, ...props }: Readonly<PanelProps & { kind: 'create' | 'merged'; repo: string }>): ReactNode {
   const { ops, state, listing, running, projectId, vcs, focused } = props;
   const found = listing.repositories.find((one) => one.mainPath === repo);
   if (!found) return null;
@@ -32,7 +32,7 @@ function RepoPanel({ kind, repo, ...props }: PanelProps & { kind: 'create' | 'me
   return <MergedPanel ops={ops} repo={found} running={running} focused={focused} onDone={state.close} />;
 }
 
-function WorktreePanel({ kind, path, ...props }: PanelProps & { kind: 'remove' | 'changes'; path: string }): ReactNode {
+function WorktreePanel({ kind, path, ...props }: Readonly<PanelProps & { kind: 'remove' | 'changes'; path: string }>): ReactNode {
   const { ops, state, listing, running, focused } = props;
   const found = findWorktree(listing.repositories, path);
   if (!found) return null;

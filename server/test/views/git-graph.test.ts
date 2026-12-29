@@ -29,6 +29,9 @@ const answers = (extra: Answers = {}, repos = [repository()]): Answers => ({
   ...extra,
 });
 
+/** Whether the cursor's line holds the text. */
+const cursorOn = (screen: string, text: string): boolean => screen.split('\n').some((line) => line.includes('›') && line.includes(text));
+
 const view = (extra: Answers = {}, repos = [repository()], options = {}): Promise<Opened> => open('git.graph', answers(extra, repos), options);
 
 test('draws the graph with the branches, tags and uncommitted changes', async () => {
@@ -63,9 +66,9 @@ test('opens a commit with its files and their diffs, and comes back where it was
   assert.match(details, /src\/old\.ts → src\/b\.ts/);
   assert.match(details, /\+2 −1/);
   await keys(opened, 'return');
-  assert.match(await keys(opened, 'v', 'tab', 'tab'), /src\/a\.ts/);
+  assert.match(await keys(opened, 'v', 'right', 'left'), /src\/a\.ts/);
   await keys(opened, 'escape');
-  assert.match(await keys(opened, 'escape'), /› +.*commit merge/);
+  assert.equal(cursorOn(await keys(opened, 'escape'), 'commit merge'), true);
   await opened.destroy();
 });
 
@@ -141,7 +144,7 @@ test('loads more at the end of the list and on asking', async () => {
   const opened = await view({ 'get-project-git-graph': graphData({ hasMore: true }) });
   await keys(opened, 'end');
   const limits = opened.link.callsOf('get-project-git-graph').map((call) => (call[2] as { limit: number }).limit);
-  assert.ok(limits.at(-1) !== undefined && limits.at(-1)! > 300);
+  assert.ok((limits.at(-1) ?? 0) > 300);
   const calls = limits.length;
   await keys(opened, 'shift+m');
   assert.equal(opened.link.callsOf('get-project-git-graph').length, calls + 1);
@@ -161,7 +164,7 @@ test('reads again when a repository changes, and on asking', async () => {
 
 test('brings the cursor to the commit it was opened for', async () => {
   const opened = await view({}, [repository()], { target: { projectId: 'focus', focusOn: { commit: 'root'.padEnd(40, '0') } } });
-  assert.match(await opened.see(), /› +.*commit root/);
+  assert.equal(cursorOn(await opened.see(), 'commit root'), true);
   await opened.destroy();
 });
 

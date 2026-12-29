@@ -45,7 +45,7 @@ function useSave({ id, folder, change, onDone }: EditPanelProps) {
   };
 }
 
-function Editor({ file, props }: { file: EditFile; props: EditPanelProps }): ReactNode {
+function Editor({ file, props }: Readonly<{ file: EditFile; props: EditPanelProps }>): ReactNode {
   const { focused, onDone } = props;
   const theme = useTheme();
   const { dialogs, keysFree } = useShell();

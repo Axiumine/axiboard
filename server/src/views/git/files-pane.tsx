@@ -42,7 +42,8 @@ export function FilesPane({ files, focused, head, onClose, ...range }: FilesPane
   const file = files.find((one) => one.path === path) ?? files[0];
   useKeys(focused, [
     { key: 'escape', label: 'back', run: () => (side === 'right' ? setSide('left') : onClose()) },
-    { key: 'tab', label: 'files/diff', run: () => setSide(side === 'left' ? 'right' : 'left') },
+    { key: 'left', label: 'files', run: () => setSide('left') },
+    { key: 'right', label: 'diff', run: () => setSide('right') },
     { key: 'v', label: 'split', run: () => setSplit(!split) },
   ]);
   const left = (

@@ -19,27 +19,32 @@ import { useRunner } from './runner';
 import { useShown, type Shown } from './shown';
 import { useVcs, type Versions } from './vcs';
 
+/** "On main", or where a detached checkout is. */
+function headText(info: History['infos'][string] | undefined): string {
+  if (info?.currentBranch) return `On ${info.currentBranch}`;
+  return info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : '';
+}
+
 /** "On main · lib: detached at 1234567". */
 export function headsText(history: History, shown: Shown): string {
   const several = shown.folders.length > 1;
   return shown.folders
     .map((folder) => {
-      const info = history.infos[folder];
-      const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : '';
+      const text = headText(history.infos[folder]);
       return text && several ? `${shown.label(folder)}: ${text}` : text;
     })
     .filter(Boolean)
     .join(' · ');
 }
 
-function Opened({ versions, ticks, focused }: { versions: Versions; ticks: Ticks; focused: boolean }): ReactNode {
+function Opened({ versions, ticks, focused }: Readonly<{ versions: Versions; ticks: Ticks; focused: boolean }>): ReactNode {
   const opened = ticks.opened;
   if (opened?.kind === 'commit') return <CommitDetails id={versions.id} folder={opened.folder} hash={opened.hash} focused={focused} onClose={ticks.close} />;
   if (opened?.kind === 'compare') return <CompareView id={versions.id} folder={opened.folder} commits={opened.commits} focused={focused} onClose={ticks.close} />;
   return null;
 }
 
-function Problems({ history, shown }: { history: History; shown: Shown }): ReactNode {
+function Problems({ history, shown }: Readonly<{ history: History; shown: Shown }>): ReactNode {
   return history.errors.map((problem) => <Message key={problem.folder} text={`${shown.label(problem.folder)}: ${problem.error}`} tone="danger" />);
 }
 

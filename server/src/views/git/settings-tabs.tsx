@@ -77,7 +77,7 @@ export function UserTab({ id, folder, focused }: TabProps): ReactNode {
   );
 }
 
-export function GlobalTab({ focused }: { focused: boolean }): ReactNode {
+export function GlobalTab({ focused }: Readonly<{ focused: boolean }>): ReactNode {
   const { link, dialogs } = useShell();
   const loaded = useLoaded('git-preferences', async (it) => refused((await it.request('get-git-graph-global-preferences')) as { error?: string; preferences?: Preferences }).preferences ?? {});
   const save = async (prefs: Preferences, values: FormValues): Promise<void> => {

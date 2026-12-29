@@ -173,7 +173,7 @@ test('shows what a worktree holds, with the diffs', async () => {
   assert.match(panel, /2 uncommitted files/);
   assert.match(panel, /wip/);
   assert.match(panel, /added line/);
-  await keys(opened, 'down', 'return', 'tab', 'escape');
+  await keys(opened, 'down', 'return', 'right', 'left', 'escape');
   assert.doesNotMatch(await opened.see(), /What feat holds/);
   await opened.destroy();
 });

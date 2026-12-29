@@ -20,7 +20,7 @@ import { listRowOf, worktreeRows, type Row } from './rows';
 
 const TONES = { busy: 'warning', ok: 'ok', error: 'danger' } as const;
 
-function StatusLine({ status }: { status: Status | null }): ReactNode {
+function StatusLine({ status }: Readonly<{ status: Status | null }>): ReactNode {
   if (!status) return null;
   const output = (status.output ?? '').trimEnd().split('\n').slice(-6).join('\n');
   return (
@@ -46,7 +46,23 @@ function useBody({ listing, worktrees, versions, state, projectId, focused }: Bo
   const ops: Ops = { link, dialogs, id: versions.id, homeDir: listing.homeDir, say: (status) => state.set({ status }), reload: worktrees.listing.reload };
   const rows = useMemo(() => worktreeRows(listing, { query: '', filter: state.filter, running: worktrees.running }), [listing, state.filter, worktrees.running]);
   const row = rows.find((one) => one.key === state.selected) ?? rows[0];
-  const keys: ListKeys = { focused, acting: { ops, projectId, state, listing, navigation, copy: (text) => void copy(text) }, row, running: worktrees.running, refresh: worktrees.listing.reload, versions };
+  const keys: ListKeys = {
+    focused,
+    acting: {
+      ops,
+      projectId,
+      state,
+      listing,
+      navigation,
+      copy: (text) => {
+        copy(text);
+      },
+    },
+    row,
+    running: worktrees.running,
+    refresh: worktrees.listing.reload,
+    versions,
+  };
   return { ops, rows, keys };
 }
 
@@ -61,7 +77,7 @@ function Listing(props: Body): ReactNode {
     <>
       {listed ? null : <Panels ops={ops} state={state} listing={listing} running={worktrees.running} projectId={projectId} vcs={versions.vcs} focused={focused} />}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={listed}>
-        <Message text={`${summaryText(listing.repositories)}${state.filter === 'all' ? '' : ` · filtered: ${state.filter}`}`} />
+        <Message text={[summaryText(listing.repositories), state.filter === 'all' ? '' : `filtered: ${state.filter}`].filter(Boolean).join(' · ')} />
         <List items={rows} keyOf={(row) => row.key} row={textOf} focused={focused && listed} filterable onSelect={(row) => state.set({ selected: row.key })} onOpen={(row) => open(keys, row)} empty="No worktrees" />
       </box>
     </>

@@ -6,10 +6,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { ErrorText, Field, Hint, Label, SelectRow, SwitchRow, formStyles } from '@/components/form';
 import { Section } from '@/components/project/Section';
 import { saveFolderSetting, useFolderSettings } from '@/settings/folder';
-import { choiceKey, choicesFor, fieldsFor, savedValue, type SettingsField } from '@/settings/model';
 import { useGlobalSettings } from '@/settings/queries';
 import type { GlobalSettingsInfo } from '@/settings/types';
 import { colors, spacing } from '@/theme';
+import { choiceKey, choicesFor, folderField, folderFields, type SettingsField } from '@axiboard/shared/settings-fields';
 
 /**
  * A folder's own settings, as the desktop's Folder Settings: the Agents
@@ -24,9 +24,7 @@ export function FolderSettings({ path }: { path: string }) {
     return <View style={formStyles.center}>{failed ? <Text style={formStyles.empty}>{(failed as Error).message}</Text> : <ActivityIndicator color={colors.accent} />}</View>;
   }
   const info = global.data;
-  const sections = fieldsFor('agents')
-    .map(({ section, fields }) => ({ section, fields: fields.filter((f) => f.folder) }))
-    .filter((s) => s.fields.length > 0);
+  const sections = folderFields();
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Hint mono>{path}</Hint>
@@ -46,9 +44,7 @@ function FolderField({ path, field, own, info }: { path: string; field: Settings
   const [busy, setBusy] = useState(false);
   // A text that was refused is drawn again from the stored value.
   const [resets, setResets] = useState(0);
-  const inherits = own === undefined || own === null;
-  const inherited = savedValue(field, info) ?? field.default;
-  const value = inherits ? inherited : own;
+  const { inherits, value, override } = folderField(field, own, info);
 
   const save = (next: unknown) => {
     setBusy(true);
@@ -60,8 +56,7 @@ function FolderField({ path, field, own, info }: { path: string; field: Settings
       })
       .finally(() => setBusy(false));
   };
-  // A choice of no value ("Default (none)") is what "Use global default" stores.
-  const useGlobal = (on: boolean) => save(on ? null : (inherited ?? choicesFor(field, info).find((c) => c.value !== null)?.value ?? field.default));
+  const useGlobal = (on: boolean) => save(on ? null : override);
 
   return (
     <View style={styles.field}>

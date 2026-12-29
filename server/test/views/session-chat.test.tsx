@@ -25,7 +25,7 @@ const question = { header: 'Color', text: 'Red or blue?', multiSelect: false, op
 const asked = { questions: [{ header: 'Color', question: 'Red or blue?', options }] };
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>;
-const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): Tool => ({ kind: 'tool', id, name, summary: `${name} ${id}`, input, ...done });
+const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): Tool => ({ kind: 'tool', id, name, summary: id, input, ...done });
 
 const items: ChatItem[] = [
   { kind: 'user', id: 'u1', text: 'Hello', images: [{ uri: 'u', mediaType: 'image/png' }] },
@@ -242,4 +242,22 @@ test('an engine that sends no tail reads it all, and a failed earlier read is sa
   assert.match(await screen.frame(), /gone/);
   await screen.press('p', 'escape');
   await screen.destroy();
+});
+
+test('the corners of a tool, a question and a plan', () => {
+  const text = (rows: ChatItem[], expanded = false) =>
+    blocksOf(groupTools(rows), expanded)
+      .map((block) => block.text)
+      .join('\n');
+  const next: ChatItem = { kind: 'user', id: 'u', text: 'next' };
+  assert.match(text([tool('t1', 'Read', {})], true), /… Read t1/);
+  assert.match(text([tool('t2', 'Read', {}, { result: 'no', error: true })], true), /✕ Read t2/);
+  assert.match(text([tool('t3', 'Read', {}), tool('t4', 'Read', {})]), /▸ .*…/);
+  const bare = { questions: [{ question: 'Red or blue?', options }] };
+  const written = text([tool('q5', 'AskUserQuestion', bare, { result: 'User has answered your questions: "Red or blue?"="green". You can now continue.' }), next]);
+  assert.match(written, /^Red or blue\?\n/);
+  assert.match(written, /● green/);
+  assert.doesNotMatch(written, /not answered/);
+  assert.match(text([tool('p2', 'ExitPlanMode', { plan: '# P' })]), /Waits for your approval/);
+  assert.doesNotMatch(text([tool('p3', 'ExitPlanMode', { plan: '# P' }, { result: 'ok' }), next]), /Waits for your approval/);
 });

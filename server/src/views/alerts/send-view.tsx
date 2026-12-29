@@ -26,8 +26,8 @@ export const pathsIn = (text: string): string[] =>
 
 function fieldsOf(targets: readonly SendTarget[], values: FormValues): Field[] {
   return [
-    { kind: 'text', id: 'text', label: 'Text', value: String(values['text'] ?? ''), multiline: true, placeholder: 'Write something…' },
-    { kind: 'text', id: 'files', label: 'Files (the path of one on each line)', value: String(values['files'] ?? ''), multiline: true },
+    { kind: 'text', id: 'text', label: 'Text', value: String(values['text']), multiline: true, placeholder: 'Write something…' },
+    { kind: 'text', id: 'files', label: 'Files (the path of one on each line)', value: String(values['files']), multiline: true },
     { kind: 'switch', id: 'all', label: 'All devices', value: values['all'] === true },
     ...targets.map((target): Field => ({ kind: 'switch', id: `${TARGET}${target.id}`, label: target.name, value: values[`${TARGET}${target.id}`] === true, help: targetNote(target) })),
   ];

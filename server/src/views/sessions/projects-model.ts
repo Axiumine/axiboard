@@ -44,7 +44,8 @@ function starredSection(rows: readonly ProjectRowItem[]): readonly ProjectRowIte
 
 /** The starred projects of the list, in order, with the one of `id` a step up or down; null at an end. */
 export function movedStarred(rows: readonly ProjectRowItem[], id: string, step: 1 | -1): string[] | null {
-  const ids = starredSection(rows).flatMap((row) => (row.kind === 'project' ? [row.project.id] : []));
+  // A project's row has its id for a key.
+  const ids = starredSection(rows).map((row) => row.key);
   const to = ids.indexOf(id) + step;
   if (!ids.includes(id) || to < 0 || to >= ids.length) return null;
   return [...moveId(ids, id, to)];

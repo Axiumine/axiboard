@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What waits for the user: the list, the questions, the changes to review and the notifications.
+import { fieldsOf } from '../../../src/common/unknown-values';
 import { at, shifted, viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -150,7 +151,9 @@ const notifications = () =>
   createFakeLink({
     'get-notifications': (box: unknown, after: unknown) => {
       if (box !== 'unread') return { items: [note(5, { box: box === 'read' ? 'read' : 'archived', sessionId: '' })], counts, more: false };
-      return after ? { items: [note(3)], counts, more: false } : { items: [note(1), note(2, { diffId: 'd' })], counts, more: true };
+      if (!after) return { items: [note(1), note(2, { diffId: 'd' })], counts, more: true };
+      const next = Number(fieldsOf(after)['id']) + 1;
+      return { items: [note(next)], counts, more: next < 4 };
     },
     'move-notifications': { counts },
     'delete-notifications': { counts },
@@ -167,6 +170,9 @@ test('the boxes: move one, move all, read older and delete with a question', asy
   await shifted(screen, 'a');
   assert.equal(link.callsOf('move-all-notifications')[0]?.[1], 'archived');
   await screen.press('o');
+  assert.match(await screen.frame(), /Note 3/);
+  await screen.press('o');
+  assert.match(await screen.frame(), /Note 4/);
   assert.match(await screen.frame(), /Note 3/);
   await screen.press('return');
   assert.equal(screen.place().viewId, 'terminal.live');

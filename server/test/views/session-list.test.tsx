@@ -51,7 +51,11 @@ test('the list has a row for each session, with the set aside ones under Later',
   const grouped = sessionList(sessions, { ...all, group: { by: 'project' } }, { ...facts, later: {} }, { inProject: false, searchIds: null, now: NOW });
   assert.ok(grouped.rows.some((row) => row.kind === 'group' && row.label.startsWith('Web (')));
   const inside = sessionList(sessions, { ...all, group: { by: 'project' } }, { ...facts, later: {} }, { inProject: true, searchIds: null, now: NOW });
-  assert.ok(!inside.rows.some((row) => row.kind === 'group'));
+  // In a project there is no grouping by project: the pinned ones come first.
+  assert.deepEqual(
+    inside.rows.filter((row) => row.kind === 'group').map((row) => row.key),
+    ['g:pinned', 'g:other'],
+  );
   const next = sessionList(sessions, { ...all, group: { by: 'next' } }, facts, { inProject: false, searchIds: null, now: NOW });
   assert.ok(next.rows.length > 0);
   const launcher = sessionList(sessions, { ...all, group: { by: 'launcher' } }, facts, { inProject: false, searchIds: null, now: NOW });

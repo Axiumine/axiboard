@@ -1,23 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { APP_NAME, DEVICE, ON_COMPUTER } from '@/shell/words';
+import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 
 // The words of the rows of Settings that are the phone's own (the computer's
 // fields have theirs in the shared catalog). The tabs show them and the
 // settings search (search.ts) looks through them, so a result says what its
 // row says.
 
-/** Under a CLI's switch, as the desktop says it. */
-export const harnessHelp = (id: string): string => `Scan for ${id} sessions, show them, and offer it when starting one`;
-
 /** Voice's last row: a dictation whose text goes nowhere. */
 export const VOICE_TRY = { id: 'voice-try', title: 'Try it', description: 'Say something with the microphone here: the computer writes it below. Nothing of it is kept.' };
-
-export const TEMPLATES = {
-  label: 'Project Templates',
-  help: 'One folder per template, each with a template.json and the files a new project starts with. Add a folder to add a template.',
-  none: 'No templates folder on the computer.',
-} as const;
 
 /** The Computer tab's rows and buttons. */
 export const COMPUTER = {
@@ -28,7 +20,7 @@ export const COMPUTER = {
   desktopVersion: 'Paired Axiboard',
   mobileVersion: `This ${APP_NAME}`,
   source: 'Source code',
-  sourceAddress: 'github.com/Axiumine/axiboard',
+  sourceAddress: SOURCE_ADDRESS,
   licenses: 'Licenses',
   licensesHelp: 'The licence of the app and of the software in it',
   device: `This ${DEVICE} on the computer`,

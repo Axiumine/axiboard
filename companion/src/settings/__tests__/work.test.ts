@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { cliChoices } from '@axiboard/shared/cli-choices';
 import { FIELDS } from '@axiboard/shared/settings-model';
-import type { SettingsField } from '../model';
+import type { SettingsField } from '@axiboard/shared/settings-fields';
 import type { GlobalSettingsInfo } from '../types';
-import { effortLeftBehind, workNames } from '../work';
-
-jest.mock('@/store/connection', () => ({ useConnection: () => null, useCapability: () => false }));
+import { effortLeftBehind, workNames } from '@axiboard/shared/settings-work-names';
 
 const field = (key: string) => FIELDS.find((one) => one.key === key) as SettingsField;
 const saved = (values: Record<string, string>) => ({ values: { workReasoningProvider: 'local', ...values } }) as unknown as GlobalSettingsInfo;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { PHONE_TABS, isFieldShown } from '@axiboard/shared/settings-model';
-import { computerHas, fieldsFor, type CatalogTabKey } from './model';
+import { computerHas, fieldsFor, type CatalogTabKey } from '@axiboard/shared/settings-fields';
 import type { GlobalSettingsInfo } from './types';
 
 export type PhoneSettingsTab = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'voice' | 'editor' | 'knowledge' | 'improver';

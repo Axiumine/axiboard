@@ -5,6 +5,7 @@
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { Dialogs } from '../../src/ui/contract';
 import type { Change, Changed } from '../../src/views/forges/hooks';
+import type { Repo } from '../../src/views/forges/repo';
 import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from './fake-link';
 
 export interface Asked {
@@ -95,3 +96,12 @@ export const forgesAnswer = (repositories: readonly { path: string; github?: boo
   ok: true,
   repositories: repositories.map(({ path, github = false, gitlab = false, otherHosts = [] }) => ({ path, github, gitlab, otherHosts })),
 });
+
+/** What a forge view hands its lists: the repository as it is, pinned to itself, with no remote to offer. */
+export const repoOf = (given: Partial<Repo> = {}): Repo => {
+  const ref = given.ref ?? REF;
+  return { pinned: ref, folders: [ref.folder], offerRemotes: () => undefined, ...given, ref };
+};
+
+/** A change that is never on its way and is always done, for what sends none of its own. */
+export const idleChange: Change = { busy: false, ready: () => true, send: () => Promise.resolve(true) };

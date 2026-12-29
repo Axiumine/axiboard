@@ -10,6 +10,7 @@ import { createFakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
 import { choose } from '../gitlab/fixtures';
 import { failureOf, itemOf, stateOf } from './fixtures';
+import { idleChange } from '../../support/forges';
 
 const ITEMS: QueueItem[] = [
   itemOf({ id: 'r1', title: 'Add login', state: 'rejected', sender: 'Builder', sessionId: 's1', since: Date.now() - 300_000, failure: failureOf({ failedTest: 'login works', files: ['a.ts', 'b.ts'], hasLog: true, retry: true }), fix: { sessionId: null, offered: true } }),
@@ -29,7 +30,7 @@ async function show(t: TestContext, state: MergeQueueStateDto = stateOf({ items:
   const acts: unknown[] = [];
   const logs: string[] = [];
   const queue: Queue = {
-    change: { busy: false, send: () => Promise.resolve(true) },
+    change: idleChange,
     act: (action) => {
       acts.push(action);
       return Promise.resolve(true);

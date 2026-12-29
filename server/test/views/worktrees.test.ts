@@ -115,7 +115,10 @@ test('moves a worktree to another folder, not a locked one', async () => {
 test('repairs one, all, or a folder moved by hand', async () => {
   const opened = await view({ 'worktree-repair': { ok: true } });
   await at(opened, 2);
-  await keys(opened, '.', 'up', 'up', 'return');
+  await keys(opened, '.');
+  await opened.type('Repair');
+  await keys(opened, 'return');
+  assert.deepEqual(sent(opened, 'worktree-repair'), ['/work/app', [FEAT_PATH]]);
   await at(opened, 0);
   await keys(opened, '.', 'down', 'down', 'down', 'return');
   assert.match(await opened.see(), /Nothing to repair/);

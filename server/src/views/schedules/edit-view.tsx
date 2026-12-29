@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { TEMPLATES } from '@axiboard/shared/schedule-templates';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
 import { draftFields } from './draft';
 import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-data';
@@ -32,12 +32,15 @@ function useTemplates(focused: boolean, draft: Draft): KeyBinding[] {
 /** Save, then back to where the user came from. */
 function useSave({ existing, project, cwd }: EditorData, draft: Draft, session: SessionContext | undefined) {
   const { link, dialogs, navigation } = useShell();
+  const saved = useUnsaved(draft.dirty ? 'the scheduled task you are writing' : null);
   return async (values: FormValues): Promise<void> => {
     const all = { ...draft.values, ...values };
     const place: Place = project ? { projectId: project.id } : { cwd };
     const configs = configsOf(session, existing?.sessionConfig ?? {}, all);
-    const saved = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest: link.has('test-schedule-check'), configs, place });
-    if (saved) navigation.close();
+    const done = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest: link.has('test-schedule-check'), configs, place });
+    if (!done) return;
+    saved();
+    navigation.close();
   };
 }
 

@@ -10,7 +10,7 @@ import { Message, Table } from '../../ui/kit';
 import { toggled, type Mark, type Marks } from './marks';
 import { listStatus, memoryCard, type MemoryCard } from './memory';
 import { taskLines } from './owner-lines';
-import { readSessions } from './reads';
+import { readProjects, readSessions } from './reads';
 import { TASK_COLUMNS, detailText } from './task-columns';
 import { taskKeys } from './task-keys';
 import { useTaskActions } from './use-task-actions';
@@ -41,11 +41,12 @@ function MemoryHead({ card }: { readonly card: MemoryCard }): ReactNode {
 export function TasksTab({ data, marks, mark, focused, failed, reload }: TasksTabProps): ReactNode {
   const loaded = useLoaded('processes:sessions', readSessions, ['projects-changed']);
   const sessions = loaded.data ?? NO_SESSIONS;
+  const projects = useLoaded('processes:projects', readProjects, ['projects-changed']).data ?? [];
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [selected, setSelected] = useState<string>();
   const lines = taskLines(data, { sessions, marks, open });
   const current = lines.find((line) => line.key === selected);
-  useKeys(focused, taskKeys(current, useTaskActions({ sessions, mark, reload })));
+  useKeys(focused, taskKeys(current, useTaskActions({ sessions, projects, mark, reload })));
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <MemoryHead card={memoryCard(data, sessions)} />

@@ -42,8 +42,9 @@ async function deviceGenUi(/** @type {string} */ server, /** @type {string} */ d
     console.warn('build: without the packages of the root (npm ci there), phones get no page for show_ui');
     return;
   }
+  // tsx, which the tests run on, wraps a dynamic import in a branch that only a CommonJS module would take.
   // eslint-disable-next-line no-unsanitized/method -- the repository's own script, at a path made here and by nobody else
-  const { buildDeviceGenUi } = await import(pathToFileURL(path.join(root, 'scripts', 'build-renderer.mjs')).href);
+  const { buildDeviceGenUi } = await import(pathToFileURL(path.join(root, 'scripts', 'build-renderer.mjs')).href); /* c8 ignore next */
   const outDir = path.join(dist, 'out', 'renderer');
   fs.mkdirSync(outDir, { recursive: true });
   await buildDeviceGenUi({ from: server, outDir, metaFile: path.join(dist, 'licenses', 'meta', 'genui-device.json') });

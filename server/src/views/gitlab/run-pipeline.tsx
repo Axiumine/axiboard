@@ -55,6 +55,8 @@ function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabCo
   };
   const submit = async (values: FormValues): Promise<void> => {
     if (!(await start(context, form, values, added))) return;
+    setEdited(false);
+    setAdded([]);
     saved();
     onDone();
   };

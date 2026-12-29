@@ -17,6 +17,9 @@ const choices = (list: readonly RefChoice[]) => list.map((one) => ({ id: one.key
 
 const firstOpen = (list: readonly RefChoice[]): string => list.find((one) => !one.disabled)?.key ?? '';
 
+/** With every branch checked out somewhere there is none to send, and the field says where they are. */
+const offeredBranches = (list: RefChoice[]): RefChoice[] => (firstOpen(list) ? list : [{ key: '', label: list.map((one) => one.label).join(', '), disabled: true }]);
+
 const text = (values: FormValues, id: string, otherwise = ''): string => String(values[id] ?? otherwise);
 
 /** The fields of what the mode checks out. Mercurial has no remote branches. */
@@ -25,7 +28,7 @@ function modeFields(mode: CreateMode, { branches }: Offered, values: FormValues)
   if (mode === 'new') return [{ kind: 'text', id: 'branch', label: 'Branch name', value: '', placeholder: 'feature/my-change' }, start('startPoint', 'Start from', false)];
   if (mode === 'detached') return [start('detachAt', 'At', true)];
   if (mode === 'existing') {
-    const list = existingChoices(branches);
+    const list = offeredBranches(existingChoices(branches));
     return [{ kind: 'choice', id: 'existing', label: 'Branch', value: firstOpen(list), choices: choices(list) }];
   }
   const remotes = (branches?.remote ?? []).map((one) => ({ key: one.name, label: one.name }));

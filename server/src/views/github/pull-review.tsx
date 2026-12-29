@@ -19,6 +19,7 @@ export function PullReview({ context, focused, onDone }: Readonly<{ context: Mes
     // The form chooses among these only.
     for (const { id } of reviewEvents(head.mine).filter((one) => one.id === chosen)) {
       if (!(await submitReview(context, id, body))) continue;
+      setEdited(false);
       saved();
       onDone();
     }

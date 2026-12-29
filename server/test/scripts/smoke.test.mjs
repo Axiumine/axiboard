@@ -25,7 +25,7 @@ function temp(t) {
 }
 
 test('the text of a screen is read without its sequences', () => {
-  assert.equal(plain('\u001b]0;title\u0007a\u001b[2Jb\u001b(Bc').replaceAll(' ', ''), 'abc');
+  assert.equal(plain('\u001b]0;title\u0007a\u001b[2Jb\u001b[38;2;1;2;3mc'), 'abc');
   assert.equal(drawn(SCREEN), true);
   assert.equal(drawn('Axiboard before the screen' + ENTER), false);
   assert.equal(drawn('Axiboard'), false);
@@ -57,6 +57,7 @@ test('processes are found by an argument of their command line', (t) => {
   // One that ended between the listing and the reading.
   mkdirSync(join(proc, '3'));
   assert.deepEqual(processesOf('/a/index.mjs', proc), ['1']);
+  assert.deepEqual(processesOf('/b', proc), ['2']);
   assert.deepEqual(processesOf('/no/such/entry'), []);
 });
 
@@ -86,7 +87,8 @@ function terminal({ first = SCREEN, last = END, early = false } = {}) {
       });
       return child;
     },
-    find: () => ['42'],
+    // The program itself, and the herdr-core of the test's home, which outlives it.
+    find: (what) => (what.endsWith('index.mjs') ? ['42'] : ['77']),
     kill: (pid, signal) => {
       signals.push([pid, signal]);
       if (signal === 'SIGTERM') {
@@ -103,7 +105,10 @@ function terminal({ first = SCREEN, last = END, early = false } = {}) {
 test('it starts, draws, is stopped and gives the terminal back', async (t) => {
   const { options, signals } = terminal();
   await smoke(temp(t), options);
-  assert.deepEqual(signals, [[42, 'SIGTERM']]);
+  assert.deepEqual(signals, [
+    [42, 'SIGTERM'],
+    [77, 'SIGKILL'],
+  ]);
 });
 
 test('no first screen, an end by itself and a bad end all fail, with the screen', async (t) => {
@@ -114,7 +119,10 @@ test('no first screen, an end by itself and a bad end all fail, with the screen'
     [terminal({ last: 'exit=1' }), /did not exit with status 0; it did not leave the alternate screen/],
   ]) {
     await assert.rejects(smoke(root, run.options), said);
-    assert.deepEqual(run.signals.at(-1), [42, 'SIGKILL']);
+    assert.deepEqual(run.signals.slice(-2), [
+      [42, 'SIGKILL'],
+      [77, 'SIGKILL'],
+    ]);
     assert.deepEqual(run.child.killed, ['SIGKILL']);
   }
 });

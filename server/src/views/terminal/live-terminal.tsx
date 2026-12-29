@@ -8,6 +8,7 @@ import type { ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
 import { TerminalBox, type TerminalHandle } from '../../ui/terminal-box';
+import { useTheme } from '../../ui/theme';
 import { createAttachment, type AttachState, type Attachment } from './attachment';
 
 const WAITING: AttachState = { phase: 'waiting', error: null, foreign: false };
@@ -61,7 +62,9 @@ function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
 const sessionOf = (answer: unknown): string | undefined => (typeof answer === 'object' && answer !== null && 'sessionId' in answer && typeof answer.sessionId === 'string' ? answer.sessionId : undefined);
 
 export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
-  const sessionId = target.sessionId ?? '';
+  // A view of a session has its id.
+  const sessionId = String(target.sessionId);
+  const theme = useTheme();
   const { link, dialogs, navigation } = useShell();
   const { state, screen, attachment, again, resize } = useAttachment(sessionId);
   const over = state.phase === 'ended' || state.phase === 'failed';
@@ -73,8 +76,11 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Notice state={state} />
       <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => attachment.current?.input(data, source === 'input')} onResize={resize} />
+      {/* Over the terminal: a line of its own would change its size, and take the size back from another device. */}
+      <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
+        <Notice state={state} />
+      </box>
     </box>
   );
 }

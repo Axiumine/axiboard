@@ -121,6 +121,8 @@ export function createAttachment(parts: AttachmentParts): Attachment {
     },
     detach: () => {
       off();
+      // The program takes the computer's size again, then it is heard no more.
+      at.link.request('unfit-terminal', at.sessionId).catch(() => undefined);
       at.link.request('detach-terminal', at.sessionId).catch(() => undefined);
     },
   };

@@ -114,6 +114,11 @@ test('a notice goes by itself, an error stays until a key or a click', (context)
   context.mock.timers.tick(NOTICE_MS);
   assert.equal(host.notice.get(), null);
   host.dismiss();
+  // One taken away by a click leaves nothing for its timer to do.
+  host.dialogs.notice('clicked');
+  host.notice.set(() => null);
+  context.mock.timers.tick(NOTICE_MS);
+  assert.equal(host.notice.get(), null);
   host.dialogs.notice('one');
   host.dialogs.notice('Broke', 'error');
   context.mock.timers.tick(NOTICE_MS);

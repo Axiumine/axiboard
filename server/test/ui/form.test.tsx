@@ -83,7 +83,7 @@ test('a field of many lines keeps enter for a new line', async () => {
   const screen = await draw(
     <Form
       fields={[
-        { id: 'text', label: 'Text', kind: 'text', value: '', multiline: true },
+        { id: 'text', label: 'Text', kind: 'text', value: '', multiline: true, placeholder: 'Write here' },
         { id: 'next', label: 'Next', kind: 'switch', value: true },
       ]}
       focused

@@ -66,5 +66,7 @@ export function TerminalBox({ focused, onInput, onResize, handle }: TerminalBoxP
     if (source === 'response' && replaying.current) return;
     onInput(decoder.current.decode(bytes), source);
   };
-  return <embedded-terminal ref={terminal} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} width="100%" maxScrollback={SCROLLBACK_BYTES} focused={focused && keysFree} onData={data} onTerminalResize={onResize} />;
+  // The reconciler gives the focus to whatever has this property; OpenTUI's types leave it out for an added element.
+  const focus = { focused: focused && keysFree };
+  return <embedded-terminal ref={terminal} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} width="100%" maxScrollback={SCROLLBACK_BYTES} {...focus} onData={data} onTerminalResize={onResize} />;
 }

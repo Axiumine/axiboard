@@ -30,6 +30,5 @@ export const PENDING: readonly string[] = [
   'set-pinned-order',
   'set-starred-order',
   'trust-git-graph-repo-config',
-  'unfit-terminal',
   'upload-sent-file-chunk',
 ];

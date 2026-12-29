@@ -14,7 +14,7 @@ import { viewFor } from '../../src/ui/use-places';
 import { createFakeLink } from '../support/fake-link';
 
 const session = (sessionId: string, more: Partial<Session> = {}): Session => ({ sessionId, projectPath: '/work/p', name: sessionId, ...more });
-const project = (id: string, more: Partial<Project> = {}): Project => ({ id, name: id, root: `/work/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], ...more });
+const project = (id: string, more: Partial<Project> = {}): Project => ({ id, name: id, root: `/work/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], ...more });
 const data = (projects: Project[], sessions: Session[], more: Partial<LiveSessions> = {}): LiveSessions => {
   const folders: Folder[] = [{ folder: 'one', projectPath: '/work/p', sessions }];
   return { projects, folders, live: {}, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: () => undefined, ...more };

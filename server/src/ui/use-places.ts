@@ -10,10 +10,14 @@ import { useEngineEvent } from './hooks';
 
 export interface Places {
   readonly place: Place;
+  /** What the view on screen gets: the place's target, completed with what the shell knows (complete-target.ts). */
+  readonly target: ViewTarget;
   readonly view: ViewDefinition | undefined;
   readonly tabs: readonly ViewDefinition[];
   /** Opens a target on the view asked, else the last one used for its kind, else its first tab. */
   readonly open: (viewId: string | undefined, target: ViewTarget) => void;
+  /** Another view of the same target, as a tab. */
+  readonly go: (viewId: string) => void;
   readonly tab: (by: number) => void;
   readonly tabAt: (at: number) => void;
   readonly back: () => void;
@@ -27,17 +31,20 @@ export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, la
   return (remembered ?? own ?? tabs[0])?.id ?? '';
 }
 
-export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]): Places {
+export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[], complete: (target: ViewTarget) => ViewTarget): Places {
   const { top: place } = useStore(host.places);
+  const target = complete(place.target);
   const view = views.find((one) => one.id === place.viewId);
-  const tabs = tabsFor(views, place.viewId, place.target);
+  const tabs = tabsFor(views, place.viewId, target);
   const last = useRef(new Map<string, string>());
-  if (view) last.current.set(scopeOf(place.target), view.id);
+  if (view) last.current.set(scopeOf(target), view.id);
   const goTab = (id: string | undefined): void => {
-    if (id) host.navigation.open(id, plainTarget(place.target));
+    if (id) host.navigation.open(id, plainTarget(target));
   };
   return {
     place,
+    target,
+    go: goTab,
     view,
     tabs,
     open: (viewId, target) => host.navigation.open(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),

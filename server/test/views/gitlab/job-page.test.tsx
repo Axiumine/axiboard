@@ -37,9 +37,10 @@ interface Given {
   readonly options?: FakeLinkOptions;
   readonly answer?: unknown;
   readonly edit?: unknown;
+  readonly focused?: boolean;
 }
 
-async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW_LOG, truncated: true }, options, answer, edit = { ok: true } }: Given = {}): Promise<Shown> {
+async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW_LOG, truncated: true }, options, answer, edit = { ok: true }, focused = true }: Given = {}): Promise<Shown> {
   const link = createFakeLink(
     {
       'get-gitlab-job': answer ?? { ok: true, job: shown, commit: shown === FULL ? COMMIT : null, pipeline: null },
@@ -50,7 +51,7 @@ async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW
     options,
   );
   const opened: number[] = [];
-  const screen = await renderInShell(<JobPage repo={REF} jobId={shown.id} focused onJob={(id) => opened.push(id)} />, createHosts(link, 'gitlab.pipelines', {}), { width: 140, height: 40 });
+  const screen = await renderInShell(<JobPage repo={REF} jobId={shown.id} focused={focused} onJob={(id) => opened.push(id)} />, createHosts(link, 'gitlab.pipelines', {}), { width: 140, height: 40 });
   t.after(() => screen.destroy());
   return { screen, link, opened, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
 }
@@ -183,4 +184,13 @@ test('the log is read once more when its job ends', async (t) => {
 test('a read that fails is said, with no ok in the answer as the engine gives it', async (t) => {
   const { screen } = await show(t, job(), { log: { error: 'Too many requests', code: 'rate-limit' } });
   assert.match(await screen.frame(), /Too many requests/);
+});
+
+test('a running job that does not have the keyboard is not read again by itself', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const { screen, link } = await show(t, job({ status: 'running' }), { focused: false });
+  await screen.frame();
+  t.mock.timers.tick(60_000);
+  await screen.frame();
+  assert.equal(link.callsOf('get-gitlab-job').length, 1);
 });

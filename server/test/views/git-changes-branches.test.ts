@@ -51,6 +51,14 @@ test('the branch line of a new repository, and of one in the middle of a merge',
   assert.equal(branchText(repository({ operation: 'merge' })), 'main ↑1 ↓2 · merge in progress');
 });
 
+test('a rebase under way says where it ends, and its row only what it is', async () => {
+  const rebasing = repository({ detached: true, head: '1234567890', operation: 'rebase', changes: [] });
+  const row = changeRows([rebasing], flat)[0];
+  assert.deepEqual(row && listRowOf(row).detail, 'rebase in progress');
+  const opened = await view({}, rebasing);
+  assert.match(await opened.see(), /continue or abort it in a terminal/);
+});
+
 test('the commit panel names its repository among several', async () => {
   const opened = await view({}, repository({ path: '/work/named', label: 'project' }));
   assert.match(await keys(opened, 'c'), /1 staged file on main of project/);

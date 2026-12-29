@@ -90,11 +90,14 @@ function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {
   return { title: row.name, detail, mark: letter, tone: LETTER_TONES[letter] ?? 'muted', indent: 2 + row.depth * 2 };
 }
 
+/** Detached in the middle of a rebase, the row has room for what is under way only; the summary says both. */
+const rowDetail = (repo: Repository): string => (repo.detached && repo.operation ? `${repo.operation} in progress` : branchText(repo));
+
 /** How a row reads in the list. */
 export function listRowOf(row: ChangeRow): ListRow {
   switch (row.kind) {
     case 'repo':
-      return { title: repoName(row.repo), detail: row.repo.git && !row.repo.error ? branchText(row.repo) : undefined, mark: '▪', tone: 'accent' };
+      return { title: repoName(row.repo), detail: row.repo.git && !row.repo.error ? rowDetail(row.repo) : undefined, mark: '▪', tone: 'accent' };
     case 'note':
       return { title: row.text, tone: row.tone, indent: 2 };
     case 'section':

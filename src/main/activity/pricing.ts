@@ -9,7 +9,7 @@
 //   https://developers.openai.com/api/docs/pricing (Standard)
 import type { TokenCounts } from './events';
 
-export const PRICES_READ = '2026-12-23';
+export const PRICES_READ = '2026-12-29';
 
 interface Rates {
   input: number;

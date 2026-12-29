@@ -7,7 +7,6 @@ import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { act, DiffView, List, Message, State, useCopy } from '../../ui/kit';
 import { timelineDiff, timelineNote, timelineRows, type TimelineRow } from './timeline-data';
-import { folderOf } from '../../ui/target';
 
 interface Of {
   readonly root: string;
@@ -48,15 +47,19 @@ function Commits({ data, file, isFolder, focused }: Readonly<{ data: Timeline; f
   );
 }
 
-export function TimelineView({ target, focused }: ViewProps): ReactNode {
-  const root = folderOf(target);
-  const path = target.focusOn?.path ?? '';
+function History({ root, path, isFolder, focused }: Readonly<Of & { isFolder: boolean; focused: boolean }>): ReactNode {
   const data = useLoaded(`${root}\n${path}`, (link) => act(link, 'get-file-timeline', root, path));
-  if (!path) return <Message text="Choose a file in Files, then press t." />;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Timeline · ${path}`} />
-      <State of={data}>{(timeline) => <Commits data={timeline} file={{ root, path }} isFolder={target.focusOn?.dir === '1'} focused={focused} />}</State>
+      <State of={data}>{(timeline) => <Commits data={timeline} file={{ root, path }} isFolder={isFolder} focused={focused} />}</State>
     </box>
   );
+}
+
+export function TimelineView({ target, focused }: ViewProps): ReactNode {
+  const root = target.folder;
+  const path = target.focusOn?.path;
+  if (!root || !path) return <Message text="Choose a file in Files, then press t." />;
+  return <History root={root} path={path} isFolder={target.focusOn.dir === '1'} focused={focused} />;
 }

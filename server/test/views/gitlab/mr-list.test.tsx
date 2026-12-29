@@ -5,10 +5,9 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { MergeRequestRow } from '@axiboard/shared/remote/dto-gitlab';
 import type { GitHubRemote } from '@axiboard/shared/remote/dto-review';
-import type { Repo } from '../../../src/views/forges/repo';
 import { MrList } from '../../../src/views/gitlab/mr-list';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
-import { REF } from '../../support/forges';
+import { repoOf } from '../../support/forges';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
 import { field, mrRow, person } from './fixtures';
 
@@ -41,7 +40,7 @@ async function show(t: TestContext, answer: unknown): Promise<Shown> {
   const link = createFakeLink({ 'get-gitlab-merge-requests': answer });
   const opened: number[] = [];
   const offered: (readonly GitHubRemote[] | undefined)[] = [];
-  const repo: Repo = { ref: REF, folders: [REF.folder], offerRemotes: (remotes) => offered.push(remotes) };
+  const repo = repoOf({ offerRemotes: (remotes) => offered.push(remotes) });
   const screen = await renderInShell(<MrList repo={repo} focused onOpen={(iid) => opened.push(iid)} />, createHosts(link, 'gitlab.mrs', {}), { width: 160, height: 30 });
   t.after(() => screen.destroy());
   return { screen, link, opened, offered };

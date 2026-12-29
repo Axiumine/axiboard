@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { PullList } from '../../../src/views/github/pulls-list';
-import { harness, REF, type Harnessed } from '../../support/forges';
+import { harness, repoOf, type Harnessed } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
 import { aPull, aRepo, mount } from './pull-fixtures';
 
@@ -17,7 +17,7 @@ interface Shown {
 }
 
 async function show(t: TestContext, h: Harnessed): Promise<Shown> {
-  const repo = { ref: REF, folders: [REF.folder], offerRemotes: () => undefined };
+  const repo = repoOf();
   const opened: number[] = [];
   const news: number[] = [];
   const screen = await mount(t, <PullList repo={repo} focused onOpen={(pr) => opened.push(pr.number)} onNew={() => news.push(1)} />, h);

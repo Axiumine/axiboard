@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { VIEWS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
 import { createFakeLink } from '../support/fake-link';
+import { V1 } from './fixtures';
 import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
@@ -85,7 +86,7 @@ test('the note of a project is made on first use and saved with its version', as
   let made = false;
   const link = createFakeLink({
     ...store,
-    'read-project-file': () => (made ? { ok: true, content: 'hello', version: 'v1' } : { ok: false, error: 'missing' }),
+    'read-project-file': () => (made ? { ok: true, content: 'hello', version: V1 } : { ok: false, error: 'missing' }),
     'create-project-file': () => {
       made = true;
       return { ok: true };
@@ -95,7 +96,7 @@ test('the note of a project is made on first use and saved with its version', as
   const screen = await renderView(view('sessions.note'), { projectId: 'p1' }, link, { width: 100, height: 30 });
   assert.match(await screen.frame(), /hello/);
   await screen.press('ctrl+s');
-  assert.deepEqual(link.callsOf('save-project-file'), [['/r/web', 'note.md', 'hello', 'v1']]);
+  assert.deepEqual(link.callsOf('save-project-file'), [['/r/web', 'note.md', 'hello', V1]]);
   assert.match(await screen.frame(), /Saved/);
   await screen.press('escape');
   await screen.destroy();
@@ -104,7 +105,7 @@ test('the note of a project is made on first use and saved with its version', as
   await second.press('ctrl+s');
   assert.equal(blank.callsOf('save-project-file')[0]?.length, 3);
   await second.destroy();
-  const gone = await renderView(view('sessions.note'), {}, createFakeLink(store));
+  const gone = await renderView(view('sessions.note'), { projectId: 'gone' }, createFakeLink(store));
   assert.match(await gone.frame(), /Loading/);
   await gone.destroy();
 });
@@ -145,13 +146,13 @@ test('a continuation that cannot be planned says why, and OpenCode says who read
   assert.match(await screen.frame(), /no transcript/);
   await screen.destroy();
   const open = createFakeLink({ 'plan-continuation': { ...continuation, cli: 'opencode', running: false }, 'get-harnesses': [{ id: 'opencode', label: 'OpenCode', enabled: true }], 'get-effective-settings': {}, 'continue-session': {} });
-  const second = await renderView(view('sessions.handoff'), {}, open, { width: 120, height: 60 });
+  const second = await renderView(view('sessions.handoff'), { sessionId: 's1' }, open, { width: 120, height: 60 });
   assert.match(await second.frame(), /OpenCode model/);
   await second.press('ctrl+s');
   assert.match(await second.frame(), /Could not start/);
   await second.destroy();
   const none = createFakeLink({ 'plan-continuation': { ...continuation, cli: 'gemini' }, 'get-harnesses': [], 'get-effective-settings': {} });
-  const third = await renderView(view('sessions.handoff'), {}, none, { width: 100, height: 40 });
+  const third = await renderView(view('sessions.handoff'), { sessionId: 's1' }, none, { width: 100, height: 40 });
   assert.match(await third.frame(), /sent to gemini|Continue session/);
   await third.destroy();
 });
@@ -174,7 +175,7 @@ test('the changes of a session are shown and undone after a yes', async () => {
   await screen.press('down', 'u');
   assert.match(await screen.frame(), /\+ b/);
   await screen.destroy();
-  const empty = await renderView(view('sessions.changes'), {}, createFakeLink({ 'get-session-changes': [] }));
+  const empty = await renderView(view('sessions.changes'), { sessionId: 's1' }, createFakeLink({ 'get-session-changes': [] }));
   assert.match(await empty.frame(), /Nothing to show/);
   await empty.destroy();
 });

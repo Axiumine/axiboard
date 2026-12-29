@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A pairing code: its QR drawn in text, the link beside it, and where it reaches this computer.
-import type { ReactNode } from 'react';
-import { Scroll, useTheme } from '../../ui/kit';
+import type { BoxRenderable } from '@opentui/core';
+import { useRef, useState, type ReactNode } from 'react';
+import { Message, Scroll, useTheme } from '../../ui/kit';
 import { useNow } from '../attempt';
 import { qrLines, QR_INK, QR_PAPER } from './qr';
 import { countdown, type Pairing } from './remote-model';
@@ -26,20 +27,46 @@ function Words({ pairing }: Readonly<{ pairing: Pairing }>): ReactNode {
   );
 }
 
+/** The lines above the code, which wrap in a narrow window. */
+const ABOVE = 2;
+
+/** The size of the box the code is drawn in, once it is laid out. */
+function useRoom() {
+  const ref = useRef<BoxRenderable>(null);
+  const [room, setRoom] = useState({ width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY });
+  const measure = (): void => {
+    if (ref.current) setRoom({ width: ref.current.width, height: ref.current.height });
+  };
+  return { ref, room, measure };
+}
+
+/** A code that is not all on the screen cannot be scanned, and what says so under it is not on the screen either. */
+function TooSmall({ lines, room }: Readonly<{ lines: readonly string[]; room: { width: number; height: number } }>): ReactNode {
+  const rows = lines.length + ABOVE;
+  const columns = lines.join('\n').indexOf('\n') + 1;
+  if (rows <= room.height && columns <= room.width) return null;
+  return <Message text={`The code does not fit here (${columns} columns, ${rows} rows): make the window larger or the font smaller, or copy the link (c).`} tone="warning" />;
+}
+
 export function PairingCode({ pairing, focused }: Readonly<{ pairing: Pairing; focused: boolean }>): ReactNode {
+  const { ref, room, measure } = useRoom();
+  const lines = qrLines(pairing.link);
   return (
-    <Scroll focused={focused}>
-      <box flexDirection="column" flexShrink={0} paddingLeft={1}>
-        <Heading pairing={pairing} />
-        <box flexDirection="column" flexShrink={0}>
-          {qrLines(pairing.link).map((line, at) => (
-            <text key={at} fg={QR_INK} bg={QR_PAPER} wrapMode="none">
-              {line}
-            </text>
-          ))}
+    <box ref={ref} onSizeChange={measure} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <TooSmall lines={lines} room={room} />
+      <Scroll focused={focused}>
+        <box flexDirection="column" flexShrink={0} paddingLeft={1}>
+          <Heading pairing={pairing} />
+          <box flexDirection="column" flexShrink={0}>
+            {lines.map((line, at) => (
+              <text key={at} fg={QR_INK} bg={QR_PAPER} wrapMode="none">
+                {line}
+              </text>
+            ))}
+          </box>
+          <Words pairing={pairing} />
         </box>
-        <Words pairing={pairing} />
-      </box>
-    </Scroll>
+      </Scroll>
+    </box>
   );
 }

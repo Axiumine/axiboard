@@ -26,7 +26,8 @@ export function TimelineScreen({ state, focused, onJob, onBack }: TimelineProps)
   const shown = timeline.rows.find((row) => row.id === selected) ?? timeline.rows[0];
   return (
     <box ref={ref} flexDirection="column" flexGrow={1} onSizeChange={measure}>
-      <Message text={`${' '.repeat(name + 2)}${timeline.axis}`} />
+      {/* With no job there is no span of time to mark. */}
+      {shown ? <Message text={`${' '.repeat(name + 2)}${timeline.axis}`} /> : null}
       <List items={timeline.rows} keyOf={(row) => row.id} row={(row) => ({ title: `${row.title.slice(0, name).padEnd(name)} ${row.track}` })} focused={focused} onSelect={(row) => setSelected(row.id)} onOpen={(row) => onJob(row.id)} empty="No jobs in the last day." />
       {shown ? <Message text={`${shown.stage}. ${shown.words}`} tone="text" /> : null}
       <Message text="█ done  ▓ running  ░ still to come" />

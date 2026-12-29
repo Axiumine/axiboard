@@ -100,3 +100,9 @@ test('a folder of a Windows computer is named as it writes it, and a backslash o
   assert.equal(baseName('/'), '/');
   assert.deepEqual(pathParts('/home/demo/'), ['home', 'demo']);
 });
+
+test('a new decision record starts from a template that fits in one', () => {
+  assert.match(View.ADR_TEMPLATE, /^# Architecture decisions\n[\s\S]*## Decision[\s\S]*## Status\nAccepted\n$/);
+  assert.equal(View.ADR_MAX_BYTES, 8000);
+  assert.ok(Buffer.byteLength(View.ADR_TEMPLATE) < View.ADR_MAX_BYTES);
+});

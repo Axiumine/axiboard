@@ -104,3 +104,11 @@ describe('the OpenRouter key', () => {
     assert.deepStrictEqual(keyAction(null), { op: 'provider-key', provider: 'openrouter', key: null });
   });
 });
+
+describe('the quota of OpenCode', () => {
+  it('is said beside its version once the computer reads one', () => {
+    const quota = { opencode: { sessionPercent: null, weekPercent: 40, resetsAt: null, pausedBy: null } };
+    const view = providersView(settings({ opencodeOffered: true }), status(), quota);
+    assert.deepStrictEqual(view.opencode, { line: 'OpenCode 1.2.3', quota: 'Quota 5h ? · week 40%' });
+  });
+});

@@ -166,3 +166,10 @@ describe('openAppNote', () => {
     assert.strictEqual(openAppNote('merge', undefined), null);
   });
 });
+
+describe('the pauses of the providers', () => {
+  it('leave out one this app does not know, and one that holds nothing', () => {
+    const providerPause = { other: { reason: 'x' }, codex: undefined, opencode: { reason: 'login' } };
+    assert.deepStrictEqual(runView(state({ providerPause })).providerPauses, [{ key: 'opencode', text: 'OpenCode paused: login' }]);
+  });
+});

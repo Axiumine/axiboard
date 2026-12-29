@@ -295,3 +295,29 @@ describe('the settings', () => {
     assert.match(INDEX_OFF_CONFIRM.message, /deleted/);
   });
 });
+
+describe('what the screens are made of', () => {
+  it('offers the three periods, opening on the last 30 days, and the three views', () => {
+    const { ACTIVITY_VIEWS, DEFAULT_PERIOD, PERIODS } = require(paths.file('shared/src/activity-rows'));
+    assert.deepStrictEqual(
+      PERIODS.map(({ key, label }) => [key, label]),
+      [
+        ['7', '7 days'],
+        ['30', '30 days'],
+        ['all', 'All'],
+      ],
+    );
+    assert.strictEqual(DEFAULT_PERIOD, '30');
+    assert.deepStrictEqual(
+      ACTIVITY_VIEWS.map(({ key }) => key),
+      ['overview', 'sessions', 'search'],
+    );
+  });
+  it('has a mark and a word for each way an action ends, a page of fifty, and a note that a cost is not the bill', () => {
+    const { COST_NOTE, PAGE_SIZE, STATE_GLYPHS, STATE_WORDS } = require(paths.file('shared/src/activity-rows'));
+    assert.deepStrictEqual(STATE_GLYPHS, { ok: '✓', error: '✗', stopped: '⊘', open: '…' });
+    assert.deepStrictEqual(STATE_WORDS, { ok: 'done', error: 'failed', stopped: 'stopped', open: 'no result yet' });
+    assert.strictEqual(PAGE_SIZE, 50);
+    assert.match(COST_NOTE, /not what your plan costs/);
+  });
+});

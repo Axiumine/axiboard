@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.5] - 2026-12-29
+
+### Fixed
+
+- 1.37.4 was not published: its release stopped at mutation testing. This release brings it, with 1.36.0 to 1.37.3.
+
 ## [1.37.4] - 2026-12-29
 
 ### Fixed

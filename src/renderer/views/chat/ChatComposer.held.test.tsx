@@ -49,6 +49,8 @@ test('with a menu on screen Enter keeps the message and says why; with the promp
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(api.sendInput).toHaveBeenCalledWith('s1', 'hello');
   expect(screen.queryByRole('alert')).toBeNull();
+  // Not left pending: it would fire with the page gone.
+  await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
 });
 
 test('the notice goes when the message changes', async () => {

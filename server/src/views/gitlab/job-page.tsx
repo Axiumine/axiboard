@@ -97,8 +97,8 @@ export function JobPage({ repo, jobId, focused, onJob }: Readonly<{ repo: RepoRe
   const context = useGitlabContext(repo, read.reload);
   const data = read.data && 'job' in read.data ? read.data : null;
   const going = !!data && isActive(data.job.status);
-  useEvery(pollDelay(going), read.reload);
-  useEvery(pollDelay(going), log.reload);
+  useEvery(focused ? pollDelay(going) : false, read.reload, read.loading);
+  useEvery(focused ? pollDelay(going) : false, log.reload, log.loading);
   useAtTheEnd(going, log.reload);
   const again = (): void => {
     read.reload();

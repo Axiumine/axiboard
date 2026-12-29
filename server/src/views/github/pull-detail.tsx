@@ -53,12 +53,12 @@ interface PageProps {
   readonly links: PullLinks;
 }
 
-function Tab({ tab, talk, context, focused, links }: Readonly<PageProps & { tab: DetailTab }>): ReactNode {
+function Tab({ tab, talk, context, focused, links, onReading }: Readonly<PageProps & { tab: DetailTab; onReading: (reading: boolean) => void }>): ReactNode {
   const { number } = context.head;
   if (tab === 'commits') return <PullCommits repo={context.ref} number={number} focused={focused} onOpen={links.commit} />;
   if (tab === 'checks') return <PullChecks context={context} number={number} focused={focused} onLog={links.log} />;
   if (tab === 'files') return <PullFiles context={context} focused={focused} onOpen={links.file} />;
-  return <PullConversation talk={talk} context={context} focused={focused} />;
+  return <PullConversation talk={talk} context={context} focused={focused} onReading={onReading} />;
 }
 
 const pageMenu = (context: MessageContext): Promise<void> =>
@@ -72,14 +72,16 @@ const pageMenu = (context: MessageContext): Promise<void> =>
 function Page(props: PageProps): ReactNode {
   const { talk, context, focused, links } = props;
   const [tab, setTab] = useState<DetailTab>('conversation');
+  // While a message is read, left and right scroll it and leave the tabs alone.
+  const [reading, setReading] = useState(false);
   const { head } = context;
   useKeys(focused, [{ key: '.', label: 'actions', run: () => void pageMenu(context) }, { key: 'v', label: 'review', run: () => links.review(context) }, ...(statusRows(head).canUpdateBranch ? [{ key: 'u', label: 'update branch', run: () => void updateBranch(context) }] : [])]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`#${head.number} ${head.title}`} tone="text" />
       <Message text={joined(prStatus(head), head.author, `${head.head} → ${head.base}`)} />
-      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused} />
-      <Tab {...props} talk={talk} tab={tab} />
+      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused && !reading} />
+      <Tab {...props} talk={talk} tab={tab} onReading={setReading} />
     </box>
   );
 }

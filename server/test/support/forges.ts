@@ -76,6 +76,7 @@ export function harness(answers: Answers = {}, said: readonly Said[] = [], optio
   const copied: string[] = [];
   const change: Change = {
     busy: false,
+    ready: () => true,
     send: async (run, done, failed) => {
       const answer = await run();
       sent.push({ done, failed, answer });

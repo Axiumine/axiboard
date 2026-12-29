@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The pull requests of a repository: the filter, the list newest first, more of the closed and merged ones.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { badges, DEFAULT_FILTER, emptyText, filterLabel, mergeLists, pageStates, PR_FILTERS, prStatus, summaryText, whenText, type PrFilterKey } from '@axiboard/shared/pulls-list-model';
 import type { OpenListing, PullRequest } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useShell } from '../../ui/hooks';
@@ -27,6 +27,8 @@ const rowOf = (pr: PullRequest): ListRow => ({
 });
 
 export interface PullListProps {
+  /** Counts up each time the list is to be read again from outside it. */
+  readonly changed?: number;
   readonly repo: Repo;
   readonly focused: boolean;
   readonly onOpen: (pr: PullRequest) => void;
@@ -96,6 +98,11 @@ function Listed({ listing, reload, ...props }: ListedProps): ReactNode {
 
 export function PullList(props: PullListProps): ReactNode {
   const open = useOpenPulls(props.repo.ref);
+  const { reload } = open;
+  const { changed = 0 } = props;
+  useEffect(() => {
+    if (changed) reload();
+  }, [changed, reload]);
   useRemotes(props.repo, open.data);
   useKeys(props.focused && !open.data, [{ key: 'r', label: 'read again', run: open.reload }]);
   return <State of={open}>{(listing) => <Listed {...props} listing={listing} reload={open.reload} />}</State>;

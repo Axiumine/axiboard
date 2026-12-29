@@ -12,6 +12,7 @@ import type { PullContext } from './pull-actions';
 import { editPull } from './pulls-data';
 
 export async function editTitle({ dialogs, change, link, ref, head }: MessageContext): Promise<void> {
+  if (!change.ready()) return;
   const title = await dialogs.prompt({ title: 'Edit title', initial: head.title });
   if (title === null || title.trim() === head.title) return;
   const problem = titleProblem(title);
@@ -64,6 +65,7 @@ async function candidates(context: MessageContext, side: Side, query = ''): Prom
 
 export async function editSide(context: MessageContext, side: Side): Promise<void> {
   const { dialogs, change, link, ref, head } = context;
+  if (!change.ready()) return;
   const items = await candidates(context, side);
   if (!items) return;
   const choices = items.map((item) => ({ id: keyOf(side, item), title: nameOf(item) }));
@@ -143,6 +145,7 @@ async function draftOf(context: PullContext): Promise<{ head: string; base: stri
 
 export async function newPull(context: PullContext): Promise<void> {
   const { change, link, ref, dialogs } = context;
+  if (!change.ready()) return;
   try {
     const draft = await draftOf(context);
     if (draft) await change.send(() => editPull(link, ref, { kind: 'create', ...draft }), 'Pull request created.', 'GitHub did not create the pull request.');

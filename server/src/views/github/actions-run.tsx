@@ -140,7 +140,7 @@ export function RunPage({ repo, runId, focused, places }: RunProps): ReactNode {
   const workflows = useLoaded(`workflows-of ${repo.folder}`, async (link) => answered(await link.request('get-actions-workflows', repo.projectId, repo.folder, withRemote(repo, {})), 'The workflows could not be read.'));
   const context = useActionsContext(repo, run.reload);
   const data = run.data;
-  useEvery(pollDelay(data, !!data && runStillGoing(data.run, data.jobs)), run.reload);
+  useEvery(focused ? pollDelay(data, !!data && runStillGoing(data.run, data.jobs)) : false, run.reload, run.loading);
   useKeys(focused, [{ key: 'r', label: 'read again', run: run.reload }]);
   return <State of={run}>{(answer) => <Shown context={context} answer={answer} canWrite={!!workflows.data?.repo.canWrite} focused={focused} places={places} onAttempt={setAttempt} />}</State>;
 }

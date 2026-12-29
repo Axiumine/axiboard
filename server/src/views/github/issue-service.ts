@@ -5,7 +5,7 @@ import { countsText, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, git
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { GithubIssueDetailAnswer, GithubIssueHead } from '@axiboard/shared/remote/dto-issues';
 import type { Link } from '../../link/link';
-import type { IssueRead, IssueService, IssueSide } from '../forges/issue-service';
+import type { ChoiceKind, IssueRead, IssueService, IssueSide, Option } from '../forges/issue-service';
 import { withRemote } from '../forges/repo';
 import { answered } from '../forges/text';
 
@@ -90,6 +90,16 @@ async function read(link: Link, ref: RepoRef, number: number, count: number): Pr
   };
 }
 
+/** What a side of the sidebar can be given. People are known by their login; past the first page a name is asked. */
+async function options(link: Link, ref: RepoRef, kind: ChoiceKind, name?: () => Promise<string | null>): Promise<Option[]> {
+  const read = async (query: { query?: string }) => answered(await link.request('get-issue-candidates', ref.projectId, ref.folder, withRemote(ref, { kind, ...query })), 'The list could not be read.');
+  const rows = (answer: Awaited<ReturnType<typeof read>>): Option[] => (answer.items ?? []).map((item) => ({ id: item.id, title: item.login || item.name || item.title || item.id }));
+  const first = await read({});
+  const all = first.totalCount === undefined || first.totalCount <= rows(first).length;
+  const wanted = all ? '' : (await name?.())?.trim();
+  return rows(wanted ? await read({ query: wanted }) : first);
+}
+
 export const githubIssues: IssueService = {
   name: 'GitHub',
   read,
@@ -99,10 +109,7 @@ export const githubIssues: IssueService = {
     return { items: (answer.items ?? []).map(githubLine), next: answer.hasNextPage ? (answer.endCursor ?? null) : null, counts: countsText(openCount, closedCount), remotes, remote };
   },
   edit: (link, ref, params) => link.request('edit-issue', ref.projectId, ref.folder, withRemote(ref, params)),
-  options: async (link, ref, kind) => {
-    const answer = answered(await link.request('get-issue-candidates', ref.projectId, ref.folder, withRemote(ref, { kind })), 'The list could not be read.');
-    return (answer.items ?? []).map((item) => ({ id: item.id, title: item.name ?? item.login ?? item.title ?? item.id }));
-  },
+  options,
   templates: async (link, ref) => {
     const answer = answered(await link.request('get-issue-templates', ref.projectId, ref.folder, withRemote(ref, {})), 'The templates could not be read.');
     const repositoryId = answer.repoId;

@@ -172,3 +172,11 @@ test('an answer with no text is why the log of a job does not show', async (t) =
     assert.equal(link.callsOf('get-actions-job-log').length, 1);
   }
 });
+
+test('a log that was cut says that its end is shown', async (t) => {
+  const step = await stepLog(t, { ok: true, text: 'the end', truncated: true });
+  await shows(step.screen, 'Only the end of the log is shown.', 'the end');
+  const link = createFakeLink({ 'get-actions-job-log': { ok: true, text: 'the last lines', truncated: true } });
+  const whole = await mount(t, <JobLog repo={REF} job={job()} focused />, link);
+  await shows(whole, 'Only the end of the log is shown.', 'the last lines');
+});

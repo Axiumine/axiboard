@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { useChange, useEvery, usePages, type Change, type Changed, type Pages } from '../../../src/views/forges/hooks';
 import { createFakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
+import { List } from '../../../src/ui/list';
 
 async function show(t: TestContext, node: ReactNode): Promise<Rendered> {
   const screen = await renderInShell(node, createHosts(createFakeLink(), 'test', {}), { width: 60, height: 6 });
@@ -114,4 +115,61 @@ test('useEvery calls while there is a time, and no more once there is none', asy
   await screen.run(() => seen.every?.(false));
   t.mock.timers.tick(500);
   assert.equal(ran, 2);
+});
+
+test('a filtered list keeps its page on the Escape that clears the filter', async (t) => {
+  function Probe() {
+    const pages = usePages<string>(() => ['list', 'detail'], true);
+    return (
+      <box flexDirection="column">
+        <text>{`at ${pages.stack.join(' > ')}`}</text>
+        <List items={['one', 'two']} keyOf={(item) => item} row={(item) => ({ title: item })} focused filterable />
+      </box>
+    );
+  }
+  const screen = await show(t, <Probe />);
+  await screen.press('/');
+  await screen.type('tw');
+  await screen.press('escape');
+  assert.match(await screen.frame(), /at list > detail/);
+  await screen.press('escape');
+  assert.doesNotMatch(await screen.frame(), />/);
+});
+
+test('before a text is asked for, a change on its way is said', async (t) => {
+  const seen: { change?: Change } = {};
+  const screen = await show(t, <ChangeProbe seen={seen} />);
+  assert.equal(seen.change?.ready(), true);
+  const waiting: { release?: (answer: Changed) => void } = {};
+  await screen.run(() => {
+    void seen.change?.send(
+      () =>
+        new Promise<Changed>((resolve) => {
+          waiting.release = resolve;
+        }),
+      'Done.',
+      'It failed.',
+    );
+  });
+  await screen.run(() => assert.equal(seen.change?.ready(), false));
+  assert.deepEqual(screen.hosts.dialogs.notice.get(), { text: 'The last change is still on its way.', kind: 'error' });
+  await screen.run(() => waiting.release?.({ ok: true }));
+});
+
+test('useEvery skips the turns that come while the last read is on its way', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let ran = 0;
+  const seen: { busy?: (busy: boolean) => void } = {};
+  function Probe() {
+    const [busy, setBusy] = useState(true);
+    seen.busy = setBusy;
+    useEvery(100, () => (ran += 1), busy);
+    return <text>every</text>;
+  }
+  const screen = await show(t, <Probe />);
+  t.mock.timers.tick(250);
+  assert.equal(ran, 0);
+  await screen.run(() => seen.busy?.(false));
+  t.mock.timers.tick(100);
+  assert.equal(ran, 1);
 });

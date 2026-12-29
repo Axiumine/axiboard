@@ -134,7 +134,7 @@ test('a project that is gone is said', async () => {
   const screen = await renderView(tree, { projectId: 'other', folder: '/x' }, fake());
   assert.match(await screen.frame(), /This project is gone\./);
   await screen.destroy();
-  const none = await renderView(tree, {}, createFakeLink({ 'get-project-tree': { projects: [{ ...PROJECT, id: '' }] }, 'list-project-directory': { ok: true } }));
-  assert.match(await none.frame(), /This folder is empty\./);
-  await none.destroy();
+  const empty = await renderView(tree, { projectId: 'p1' }, createFakeLink({ 'get-project-tree': { projects: [PROJECT] }, 'list-project-directory': { ok: true } }));
+  assert.match(await empty.frame(), /This folder is empty\./);
+  await empty.destroy();
 });

@@ -31,16 +31,21 @@ function toneOf({ run, error }: Run): Tone {
   return run?.running ? 'ok' : 'muted';
 }
 
-export function TaskLogView({ target, focused }: ViewProps): ReactNode {
-  const task = { folder: target.folder ?? '', label: target.focusOn?.label ?? '' };
-  const read = useTaskRun(task.folder, task.label);
-  useLogKeys(focused, task, read);
-  if (!task.label) return <Message text="Choose a task in Tasks." />;
+function Log({ folder, label, focused }: Readonly<{ folder: string; label: string; focused: boolean }>): ReactNode {
+  const read = useTaskRun(folder, label);
+  useLogKeys(focused, { folder, label }, read);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={`${task.label} · ${shortProjectPath(task.folder)}`} tone="accent" />
+      <Message text={`${label} · ${shortProjectPath(folder)}`} tone="accent" />
       <Message text={stateOf(read)} tone={toneOf(read)} />
       {read.run ? <LogText text={read.output} focused={focused} empty="No output yet." /> : null}
     </box>
   );
+}
+
+export function TaskLogView({ target, focused }: ViewProps): ReactNode {
+  const { folder } = target;
+  const label = target.focusOn?.label;
+  if (!folder || !label) return <Message text="Choose a task in Tasks." />;
+  return <Log key={`${folder}\n${label}`} folder={folder} label={label} focused={focused} />;
 }

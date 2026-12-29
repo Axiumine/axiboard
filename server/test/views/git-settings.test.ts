@@ -143,6 +143,12 @@ test('what was typed and not saved is not lost with a tab or a scope unless said
   await opened.destroy();
 });
 
+test('a Mercurial project has none of these settings', async () => {
+  const opened = await view({ 'get-project-vcs': { ok: true, git: false, hg: true } });
+  assert.match(await opened.see(), /this project uses Mercurial/);
+  assert.equal(opened.link.callsOf('get-git-graph-repo-config').length, 0);
+});
+
 test('a folder with no repository says so', async () => {
   const opened = await view({ 'get-project-git-info': { repositories: [repository({ git: false })] } });
   assert.match(await opened.see(), /No Git repository here/);

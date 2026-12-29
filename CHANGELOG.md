@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Search and replace from Axiboard Mobile works again: the computer refused the Preserve Case option the phone sends.
+- Later… from Axiboard Mobile works without a reason: the computer refused a session set aside with an empty one.
 
 ## [1.38.0] - 2026-12-29
 

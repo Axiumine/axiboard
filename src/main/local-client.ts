@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A client of the remote API in this same process: the terminal interface of Axiboard Server (server/src/engine), which asks
 // for it before main.ts is loaded. The desktop app has none.
+import { DESKTOP } from '../../shared/src/send-model';
+import type { SessionOrigin } from '../../shared/src/session-origin';
 import type { createRemoteApi } from './remote-api';
 import type { LaunchResult, TrustedLaunch } from './remote-launch';
 import type { ClientHandle } from './remote-server-client';
@@ -12,6 +14,15 @@ export interface LocalClientParts {
   launcher: { runSchedule(scheduleId: string, trusted?: TrustedLaunch): Promise<LaunchResult> };
   onClientClosed: (client: ClientHandle) => void;
   desktopName: string;
+}
+
+/**
+ * Where a session that a client of the remote API starts was started: the terminal interface in this process, which calls
+ * as the computer (its device id is the computer's own), or a paired phone.
+ */
+export function originOfClient(client: unknown): SessionOrigin {
+  const device = typeof client === 'object' && client !== null && 'device' in client ? client.device : null;
+  return typeof device === 'object' && device !== null && 'id' in device && device.id === DESKTOP ? 'terminal' : 'phone';
 }
 
 let receiver: ((parts: LocalClientParts) => void) | null = null;

@@ -14,6 +14,7 @@ import { Dashboard } from './dashboard';
 import { useQueue, useQueueChanges, type Queue } from './queue-data';
 import { Entries, EntryLog } from './queue-entries';
 import { QueueGate } from './queue-gate';
+import { projectOf } from '../../ui/target';
 
 type Page = { readonly name: 'queue' } | { readonly name: 'log'; readonly item: QueueItem };
 
@@ -102,7 +103,7 @@ function QueuePage({ projectId, focused, onLog, onDashboard }: Readonly<{ projec
 }
 
 export function QueueView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const [watching, setWatching] = useState(false);
   const pages = usePages<Page>(() => [{ name: 'queue' }], focused && !watching);
   if (watching) return <Dashboard projectId={projectId} focused={focused} onClose={() => setWatching(false)} />;

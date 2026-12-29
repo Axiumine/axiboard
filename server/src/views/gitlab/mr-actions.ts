@@ -18,23 +18,27 @@ async function act(context: MrContext, action: MrAction): Promise<void> {
   const { head, dialogs } = context;
   const copy = MR_ACTION_COPY[action];
   const text = `!${head.iid} ${head.title}\n${head.sourceBranch} → ${head.targetBranch}\n\n${copy.text}`;
-  if (await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: !!copy.destructive })) await editMr(context, mrEditParams(action, head));
+  if (await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: true })) await editMr(context, mrEditParams(action, head));
 }
 
-/** Merge, and Merge when the pipeline succeeds while it runs; why not, when it cannot be merged. */
+/** Merge, or while its pipeline runs only the wait for it, as on the phone; why not, when it cannot be merged. */
 function mergeEntries(context: MrContext): MenuEntry[] {
   if (context.head.state !== 'opened') return [];
   const { allowed, reason, auto } = mergeAdvice(context.head);
   const run = (action: MrAction) => () => (allowed ? act(context, action) : context.dialogs.notice(String(reason), 'error'));
-  return [{ title: 'Merge', ...(reason ? { detail: reason } : {}), run: run('merge') }, ...(auto ? [{ title: 'Merge when the pipeline succeeds', run: run('merge-auto') }] : [])];
+  if (auto) return [{ title: 'Merge when the pipeline succeeds', run: run('merge-auto') }];
+  return [{ title: 'Merge', ...(reason ? { detail: reason } : {}), run: run('merge') }];
 }
 
 export async function commentMr(context: MrContext): Promise<void> {
+  // Asked before any text: what is written while a change runs would be dropped.
+  if (!context.change.ready()) return;
   const body = await written(context.dialogs, `Comment on !${context.head.iid}`);
   if (body !== null) await editMr(context, { kind: 'comment', iid: context.head.iid, body });
 }
 
 async function retitle(context: MrContext): Promise<void> {
+  if (!context.change.ready()) return;
   const { dialogs, head } = context;
   const title = await dialogs.prompt({ title: 'Edit title', initial: head.title });
   if (title === null || title.trim() === head.title) return;
@@ -47,6 +51,7 @@ async function retitle(context: MrContext): Promise<void> {
 }
 
 async function describe(context: MrContext): Promise<void> {
+  if (!context.change.ready()) return;
   const description = await context.dialogs.prompt({ title: 'Edit description', initial: context.head.description, multiline: true });
   if (description !== null) await editMr(context, { kind: 'description', iid: context.head.iid, description });
 }
@@ -69,11 +74,13 @@ export function mrMenu(context: MrContext): Promise<void> {
 }
 
 async function reply(context: MrContext, discussionId: string): Promise<void> {
+  if (!context.change.ready()) return;
   const body = await written(context.dialogs, 'Reply');
   if (body !== null) await editMr(context, { kind: 'reply', iid: context.head.iid, discussionId, body });
 }
 
 async function editNote(context: MrContext, note: MrNote): Promise<void> {
+  if (!context.change.ready()) return;
   const body = await context.dialogs.prompt({ title: 'Edit comment', initial: note.body, multiline: true });
   if (body !== null) await editMr(context, { kind: 'note-edit', iid: context.head.iid, noteId: note.id, body });
 }

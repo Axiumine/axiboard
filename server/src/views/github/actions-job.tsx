@@ -43,21 +43,24 @@ function stepWait(step: Step): string | null {
 export function StepLog({ repo, job, step, focused }: Readonly<{ repo: RepoRef; job: Job; step: Step; focused: boolean }>): ReactNode {
   const log = useLoaded(`step ${job.id} ${step.number}`, async (link) => {
     const answer = await link.request('get-actions-step-log', repo.projectId, repo.folder, withRemote(repo, { jobId: job.id, step: step.number }));
-    if (answer.ok || !answer.pending) return answered(answer, 'The log could not be read.').text;
-    return '';
+    if (answer.ok || !answer.pending) return answered(answer, 'The log could not be read.');
+    return { text: '', truncated: false };
   });
   useKeys(focused, [{ key: 'r', label: 'try again', run: log.reload }]);
   return (
     <>
       <Message text={`${job.name} · ${step.name}`} tone="text" />
-      <State of={log}>{(text) => <LogText text={plainLog(text)} focused={focused} empty={missingStepLog(isActive(job.status))} />}</State>
+      {log.data?.truncated ? <Message text={CUT} tone="warning" /> : null}
+      <State of={log}>{({ text }) => <LogText text={plainLog(text)} focused={focused} empty={missingStepLog(isActive(job.status))} />}</State>
     </>
   );
 }
 
-/** The text of a whole job's log: the method's answer is not typed. */
-function textOf(answer: unknown): string {
-  if (answer && typeof answer === 'object' && 'text' in answer) return String(answer.text);
+const CUT = 'Only the end of the log is shown.';
+
+/** The text of a whole job's log and whether it was cut: the method's answer is not typed. */
+function textOf(answer: unknown): { text: string; truncated: boolean } {
+  if (answer && typeof answer === 'object' && 'text' in answer) return { text: String(answer.text), truncated: 'truncated' in answer && answer.truncated === true };
   const why = answer && typeof answer === 'object' && 'error' in answer ? String(answer.error) : '';
   throw new Error(why || 'The log could not be read.');
 }
@@ -67,7 +70,8 @@ export function JobLog({ repo, job, focused }: Readonly<{ repo: RepoRef; job: Jo
   return (
     <>
       <Message text={`${job.name} · log`} tone="text" />
-      <State of={log}>{(text) => <LogText text={plainLog(text)} focused={focused} />}</State>
+      {log.data?.truncated ? <Message text={CUT} tone="warning" /> : null}
+      <State of={log}>{({ text }) => <LogText text={plainLog(text)} focused={focused} />}</State>
     </>
   );
 }
@@ -124,7 +128,7 @@ export function JobPage({ repo, jobId, focused, places }: Readonly<{ repo: RepoR
   const job = useLoaded(`job ${jobId}`, async (link) => answered(await link.request('get-actions-job', repo.projectId, repo.folder, withRemote(repo, { jobId })), 'The job could not be read.'));
   const context = useActionsContext(repo, job.reload);
   const data = job.data;
-  useEvery(pollDelay(data, !!data && isActive(data.job.status)), job.reload);
+  useEvery(focused ? pollDelay(data, !!data && isActive(data.job.status)) : false, job.reload, job.loading);
   useKeys(focused, [{ key: 'r', label: 'read again', run: job.reload }]);
   return <State of={job}>{(answer) => <Shown context={context} answer={answer} focused={focused} places={places} />}</State>;
 }

@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PullRequestReviewEvent } from '@axiboard/shared/remote/dto-review';
-import { editSide, editTitle, reviewEvents, submitReview } from '../../../src/views/github/pull-edits';
-import { harness } from '../../support/forges';
+import { editSide, editTitle, reviewEvents, submitReview, newPull } from '../../../src/views/github/pull-edits';
+import { harness, whileSending } from '../../support/forges';
 import { aHead, editsOf, messageContextOf } from './pull-fixtures';
 
 const DONE = '\u0000done';
@@ -157,4 +157,13 @@ test('an event with no words of its own keeps its name', async () => {
   Reflect.set(odd, 'key', 'DISMISS');
   await submitReview(messageContextOf(h), odd.key, 'x');
   assert.equal(h.asked[0]?.title, 'DISMISS: #5?');
+});
+
+test('while a change is on its way nothing is asked for', async () => {
+  const h = harness();
+  const busy = whileSending(messageContextOf(h));
+  await editTitle(busy);
+  await editSide(busy, 'reviewers');
+  await newPull(busy);
+  assert.deepEqual([h.asked, h.link.calls], [[], []]);
 });

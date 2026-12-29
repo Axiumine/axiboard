@@ -66,7 +66,7 @@ function factsOf(head: PullRequestHead): string[] {
   return lines.filter(Boolean);
 }
 
-export function PullConversation({ talk, context, focused }: Readonly<{ talk: Talk & Pick<LoadedTalk, 'more'>; context: MessageContext; focused: boolean }>): ReactNode {
+export function PullConversation({ talk, context, focused, onReading }: Readonly<{ talk: Talk & Pick<LoadedTalk, 'more'>; context: MessageContext; focused: boolean; onReading?: (reading: boolean) => void }>): ReactNode {
   const open = (entry: PullEntry): void => {
     if (entry.thread) void threadMenu(context, entry.thread);
     else if (entry.message) void messageMenu(context, entry.message);
@@ -74,7 +74,7 @@ export function PullConversation({ talk, context, focused }: Readonly<{ talk: Ta
   useKeys(focused, [{ key: 'c', label: 'comment', run: () => void comment(context) }, ...(talk.hasNextPage ? [{ key: 'm', label: 'load more', run: talk.more }] : [])]);
   return (
     <>
-      <Conversation entries={pullEntries(talk.head, talk.items, talk.threads, talk.hasNextPage)} focused={focused} facts={factsOf(talk.head)} onOpen={open} />
+      <Conversation entries={pullEntries(talk.head, talk.items, talk.threads, talk.hasNextPage)} focused={focused} facts={factsOf(talk.head)} onOpen={open} onReading={onReading} />
       {talk.hasNextPage ? <Message text="There is more: m loads it" /> : null}
     </>
   );

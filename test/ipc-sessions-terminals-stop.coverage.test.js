@@ -90,6 +90,7 @@ test('launch-session hands the spec to the launcher, an empty one when there is 
   const { rec } = sessionsRig();
   assert.deepEqual(rec.invoke('launch-session', { cli: 'claude' }), { launched: { cli: 'claude' }, trusted: { origin: 'phone' } });
   assert.deepEqual(rec.invoke('launch-session', null), { launched: {}, trusted: { origin: 'phone' } });
+  assert.deepEqual(rec.invoke('launch-session', {}, 'terminal'), { launched: {}, trusted: { origin: 'terminal' } });
 });
 
 // --- terminals ---

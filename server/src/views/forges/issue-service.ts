@@ -68,6 +68,7 @@ export interface IssueService {
   /** The issue and `pages` pages of its timeline. */
   readonly read: (link: Link, ref: RepoRef, number: number, pages: number) => Promise<IssueRead>;
   readonly edit: (link: Link, ref: RepoRef, params: Record<string, unknown>) => Promise<Changed>;
-  readonly options: (link: Link, ref: RepoRef, kind: ChoiceKind) => Promise<Option[]>;
+  /** `name` asks what to look for, when the forge has more than it gives at once. */
+  readonly options: (link: Link, ref: RepoRef, kind: ChoiceKind, name?: () => Promise<string | null>) => Promise<Option[]>;
   readonly templates: (link: Link, ref: RepoRef) => Promise<IssueTemplates>;
 }

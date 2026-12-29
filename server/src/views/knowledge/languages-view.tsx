@@ -11,6 +11,7 @@ import { detectLanguages, LOOKING, readLanguageServers, serverSections, setServe
 import type { LanguageServers } from './lsp';
 import { SectionList, useSectionCursor } from './section-list';
 import { useRun } from './use-actions';
+import { projectOf } from '../../ui/target';
 
 interface Keys {
   readonly projectId: string;
@@ -37,7 +38,7 @@ function useLanguageKeys({ projectId, focused, read, server, others, toggleOther
 
 export function LanguagesView({ target, focused }: ViewProps): ReactNode {
   const { link } = useShell();
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const read = useLoaded(`knowledge-languages:${projectId}`, (engine) => readLanguageServers(engine, projectId));
   const [others, setOthers] = useState(false);
   const cursor = useSectionCursor(read.data ? serverSections(read.data, others) : []);

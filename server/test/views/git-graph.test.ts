@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Answers } from '../support/fake-link';
-import { commit, graphData, keys, open, repository, type Opened } from './git-fixtures';
+import { commit, graphData, keys, open, repository, type Opened, hashOf } from './git-fixtures';
 
 const DETAIL = {
   ok: true,
@@ -143,7 +143,7 @@ test('commits of two repositories are not compared', async () => {
   const detached = graphData({ refs: null, uncommitted: null, stashes: [], commits: [commit('head', [], { isHead: true })] });
   const opened = await view({ 'get-project-git-graph': detached }, repos);
   await keys(opened, 'o', 'down', 'return');
-  assert.match(await opened.see(), /Detached at head000/);
+  assert.ok((await opened.see()).includes(`Detached at ${hashOf('head').slice(0, 7)}`));
   await keys(opened, 'space', 'down', 'space');
   assert.match(await keys(opened, 'c'), /one repository/);
   await opened.destroy();
@@ -172,7 +172,7 @@ test('reads again when a repository changes, and on asking', async () => {
 });
 
 test('brings the cursor to the commit it was opened for', async () => {
-  const opened = await view({}, [repository()], { target: { projectId: 'focus', focusOn: { commit: 'root'.padEnd(40, '0') } } });
+  const opened = await view({}, [repository()], { target: { projectId: 'focus', focusOn: { commit: hashOf('root') } } });
   assert.equal(cursorOn(await opened.see(), 'commit root'), true);
   await opened.destroy();
 });

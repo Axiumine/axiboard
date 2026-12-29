@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Answers } from '../support/fake-link';
-import { change, DIFF, keys, open, repository, type Opened } from './git-fixtures';
+import { change, DIFF, keys, open, repository, type Opened, DIFF_ID } from './git-fixtures';
 
 const answers = (extra: Answers = {}, repo = repository()): Answers => ({
   'get-project-vcs': { ok: true, git: true, hg: false },
   'get-project-git-info': { repositories: [repo] },
-  'get-project-git-diff': { ok: true, diff: DIFF, diffId: 'd1' },
+  'get-project-git-diff': { ok: true, diff: DIFF, diffId: DIFF_ID },
   'stage-project-git-files': { ok: true },
   'discard-project-git-files': { ok: true },
   'ignore-project-git-paths': { ok: true },

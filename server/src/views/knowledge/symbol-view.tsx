@@ -15,6 +15,7 @@ import { SectionList, useSectionCursor } from './section-list';
 import { choiceSections, neighbourSections, snippetLines, snippetPlace } from './sections-code';
 import type { Snippet } from '@axiboard/shared/knowledge-model';
 import { openNamed } from './rows';
+import { folderOf, projectOf } from '../../ui/target';
 
 interface Read {
   readonly folder: string;
@@ -22,7 +23,7 @@ interface Read {
 }
 
 async function readTarget(link: Link, target: ViewTarget, name: string): Promise<Read> {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const folder = target.folder ?? shownFolder(await readStatus(link, projectId), undefined)?.path;
   if (!folder) throw new Error('This project has no folder to index yet.');
   return { folder, symbol: await readSymbol(link, { projectId, folder }, name) };
@@ -55,7 +56,7 @@ function Code({ snippet, focused, open }: PageProps & { snippet: Snippet }): Rea
 export function SymbolView({ target, focused }: ViewProps): ReactNode {
   const { navigation } = useShell();
   const name = target.focusOn?.name ?? '';
-  const key = `knowledge-symbol:${target.projectId ?? ''}:${target.folder ?? ''}:${name}`;
+  const key = `knowledge-symbol:${projectOf(target)}:${folderOf(target)}:${name}`;
   const read = useLoaded(key, (link) => readTarget(link, target, name), ['knowledge-changed']);
   if (!name) return <Message text="Pick a symbol in Node Knowledge." />;
   return (

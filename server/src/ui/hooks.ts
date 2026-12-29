@@ -142,6 +142,23 @@ export function useMayLeave(): (go: () => void) => void {
   return useCallback((go) => leaving(unsaved, dialogs, go), [unsaved, dialogs]);
 }
 
+/** How many filters hold Escape now: while one does, Escape clears it and no page goes back. */
+const filtersHeld = { count: 0 };
+
+/** A list with a filter says when Escape is its own. */
+export function useHoldsEscape(active: boolean): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    filtersHeld.count += 1;
+    return () => {
+      filtersHeld.count -= 1;
+    };
+  }, [active]);
+}
+
+/** Read when Escape is pressed: whether a filter takes it. */
+export const escapeIsHeld = (): boolean => filtersHeld.count > 0;
+
 /** The keys of a view: they work, and show in the status line, only while it is focused and no dialog is open. */
 export function useKeys(focused: boolean, bindings: readonly KeyBinding[]): void {
   const { keysFree, showKeys } = useShell();

@@ -18,10 +18,11 @@ const answers = (): Answers => ({
 
 const view = (): Promise<Opened> => open('git.settings', answers());
 
-test('settings opened with no project read the repository all the same', async () => {
+test('settings opened with no project ask nothing of the repositories', async () => {
   const opened = await open('git.settings', answers(), { target: {} });
-  assert.match(await opened.see(), /Custom display name/);
-  assert.equal(opened.link.callsOf('get-git-graph-repo-config')[0]?.[0], '');
+  assert.match(await opened.see(), /No Git repository here/);
+  assert.equal(opened.link.callsOf('get-project-git-info').length, 0);
+  assert.equal(opened.link.callsOf('get-git-graph-repo-config').length, 0);
   await opened.destroy();
 });
 

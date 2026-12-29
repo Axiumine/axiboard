@@ -68,7 +68,7 @@ export const runMethod = (run: TaskRun | null | undefined): TaskMethod => (run ?
 
 export async function taskCommand(host: { link: Link; dialogs: Dialogs }, method: TaskMethod, at: { folder: string; label?: string }): Promise<void> {
   try {
-    const answer: unknown = await (method === 'stop-all-tasks' ? host.link.request(method, at.folder) : host.link.request(method, at.folder, at.label ?? ''));
+    const answer: unknown = await (method === 'stop-all-tasks' ? host.link.request(method, at.folder) : host.link.request(method, at.folder, String(at.label)));
     // A task that runs has started, whatever else the answer says.
     if (isRecord(answer) && typeof answer.error === 'string' && answer.error && !answer.running) host.dialogs.notice(answer.error, 'error');
   } catch (error) {

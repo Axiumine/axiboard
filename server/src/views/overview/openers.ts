@@ -60,7 +60,12 @@ export const OPENERS: Openers = {
   'open-changes': ({ repoPath, file }, context) => go(context, VIEW_IDS.changes, { ...inFolder(repoPath), ...(file ? { focusOn: { path: file.path } } : {}) }),
   'open-merged': ({ mainPath }, context) => go(context, VIEW_IDS.worktrees, { folder: mainPath, focusOn: { merged: '1' } }),
   'open-session': ({ id }, context) => go(context, VIEW_IDS.session, { sessionId: id }),
-  'open-sessions': ({ step, withClosed }, context) => go(context, VIEW_IDS.sessions, { focusOn: { ...(step ? { next: step } : {}), ...(withClosed ? { closed: '1' } : {}) } }),
+  'open-sessions': ({ step, withClosed }, context) => {
+    const focusOn: Record<string, string> = {};
+    if (step) focusOn['next'] = step;
+    if (withClosed) focusOn['closed'] = '1';
+    go(context, VIEW_IDS.sessions, { focusOn });
+  },
   'open-file': ({ path }, context) => go(context, VIEW_IDS.file, { focusOn: { path } }),
   // A terminal has no browser of its own: the address is shown to be copied or clicked.
   'open-url': ({ url }, { shell }) => shell.dialogs.notice(url),

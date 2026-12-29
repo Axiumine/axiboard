@@ -40,7 +40,10 @@ export async function forgetAccount(asked: Asked, accounts: readonly ClaudeAccou
 /** The sign-in happens in a session: a new one with this account. */
 export async function signIn(asked: Asked, accounts: readonly ClaudeAccount[]): Promise<void> {
   const open = accounts.filter(({ signedIn }) => !signedIn);
-  if (open.length === 0) return asked.dialogs.notice('Every account is signed in.');
+  if (open.length === 0) {
+    asked.dialogs.notice('Every account is signed in.');
+    return;
+  }
   const account = await pickAccount(asked, 'Sign in which account?', open);
   if (account) asked.navigation.open(VIEW_IDS.newSession, { focusOn: { runtime: 'claude', account: account.id } });
 }

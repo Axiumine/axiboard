@@ -44,7 +44,11 @@ function reviewKeys(shell: Shell, props: OverviewTabProps, run: (work: () => Pro
   if (!overview.settings.review) return [];
   const keys: KeyBinding[] = [{ key: 'v', label: 'review sessions', run: run(() => reviewSessions(shell, projectId)) }];
   if (allSignals(overview).length) {
-    keys.push({ key: 's', label: 'signals', run: run(() => pickSignal(shell, overview).then((signal) => (signal ? onSignal(signal) : undefined))) });
+    const show = async (): Promise<void> => {
+      const signal = await pickSignal(shell, overview);
+      if (signal) onSignal(signal);
+    };
+    keys.push({ key: 's', label: 'signals', run: run(show) });
   }
   if (overview.reviews.length) keys.push({ key: 'o', label: 'open review', run: run(() => openReview(shell, props)) });
   return keys;

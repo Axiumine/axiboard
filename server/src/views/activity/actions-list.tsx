@@ -23,14 +23,23 @@ interface ListedProps {
   readonly onSession?: ((sessionId: string) => void) | undefined;
 }
 
+const TONES = { ok: 'ok', error: 'danger', stopped: 'muted', open: 'muted' } as const;
+
 function rowOf(action: ActivityAction, session: string | undefined): ListRow {
   const row = actionRow(action);
   const when = [session === undefined ? '' : row.day, row.hour, row.duration, row.agent, session].filter(Boolean).join(' · ');
-  const tone = row.state === 'error' ? 'danger' : row.state === 'ok' ? 'ok' : 'muted';
-  return { title: `${row.tool}  ${row.target}`, detail: when, mark: row.glyph, tone };
+  return { title: `${row.tool}  ${row.target}`, detail: when, mark: row.glyph, tone: TONES[row.state] };
 }
 
-function Detail({ action, title, focused, onBack, onSession }: { action: ActivityAction; title: string | undefined; focused: boolean; onBack: () => void; onSession: ListedProps['onSession'] }): ReactNode {
+interface DetailProps {
+  readonly action: ActivityAction;
+  readonly title: string | undefined;
+  readonly focused: boolean;
+  readonly onBack: () => void;
+  readonly onSession: ListedProps['onSession'];
+}
+
+function Detail({ action, title, focused, onBack, onSession }: DetailProps): ReactNode {
   useKeys(focused, [{ key: 'escape', label: 'back', run: onBack }, ...(onSession ? [{ key: 'o', label: 'timeline', run: () => onSession(action.sessionId) }] : [])]);
   return (
     <Scroll focused={focused}>
@@ -39,16 +48,31 @@ function Detail({ action, title, focused, onBack, onSession }: { action: Activit
   );
 }
 
-export function ActionList({ from, focused, empty, withSession = false, onSession }: ListedProps): ReactNode {
-  const [selected, setSelected] = useState<ActivityAction | null>(null);
-  const [open, setOpen] = useState<ActivityAction | null>(null);
-  useKeys(focused && !open, [...(from.more ? [{ key: 'n', label: 'more', run: from.loadMore }] : []), ...(onSession && selected ? [{ key: 'o', label: 'timeline', run: () => onSession(selected.sessionId) }] : [])]);
-  if (open) return <Detail action={open} title={from.titles[open.sessionId]} focused={focused} onBack={() => setOpen(null)} onSession={onSession} />;
+/** What is said above and under the list: what failed, that it is being read, that there is more. */
+function Above({ from }: { readonly from: Actions }): ReactNode {
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={1}>
+    <>
       {from.error ? <Message text={`Error: ${from.error}`} tone="danger" /> : null}
       {from.loading && !from.data ? <Message text="Loading…" /> : null}
-      <List items={from.actions} keyOf={(action) => String(action.id)} row={(action) => rowOf(action, withSession ? (from.titles[action.sessionId] ?? 'Session') : undefined)} focused={focused} onSelect={setSelected} onOpen={setOpen} empty={from.data ? empty : undefined} />
+    </>
+  );
+}
+
+function useListKeys({ from, focused, onSession }: ListedProps, selected: ActivityAction | null, isOpen: boolean): void {
+  useKeys(focused && !isOpen, [...(from.more ? [{ key: 'n', label: 'more', run: from.loadMore }] : []), ...(onSession && selected ? [{ key: 'o', label: 'timeline', run: () => onSession(selected.sessionId) }] : [])]);
+}
+
+export function ActionList(props: ListedProps): ReactNode {
+  const { from, focused, empty, withSession = false, onSession } = props;
+  const [selected, setSelected] = useState<ActivityAction | null>(null);
+  const [open, setOpen] = useState<ActivityAction | null>(null);
+  useListKeys(props, selected, open !== null);
+  if (open) return <Detail action={open} title={from.titles[open.sessionId]} focused={focused} onBack={() => setOpen(null)} onSession={onSession} />;
+  const session = (action: ActivityAction): string | undefined => (withSession ? (from.titles[action.sessionId] ?? 'Session') : undefined);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={1}>
+      <Above from={from} />
+      <List items={from.actions} keyOf={(action) => String(action.id)} row={(action) => rowOf(action, session(action))} focused={focused} onSelect={setSelected} onOpen={setOpen} empty={from.data ? empty : undefined} />
       {from.more ? <Message text="There are more: press n." /> : null}
     </box>
   );

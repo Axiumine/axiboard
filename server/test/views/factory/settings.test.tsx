@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { currentForm } from '@axiboard/shared/factory-settings-form';
+import type { ProviderStatus } from '@axiboard/shared/factory-types';
 import type { FullState } from '@axiboard/shared/factory-run-view';
 import { settingsFields, withValue } from '../../../src/views/factory/settings-fields';
 import { VIEWS } from '../../../src/views/factory/index';
@@ -100,7 +101,7 @@ test('ctrl+o gives and takes back the consents', async () => {
 });
 
 test('ctrl+o sets the providers, the key and the folder check', async () => {
-  const providers = { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1' }, openrouterKey: true };
+  const providers: ProviderStatus = { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1' }, openrouterKey: true };
   const preflight = { ok: true, local: true, maxLevel: 'pr', repo: null, items: [{ key: 'git', ok: true, text: 'A git repository' }] };
   const view = await open(state({ providers, providerQuota: {} }), { 'factory-preflight': preflight });
   await view.press('ctrl+o');

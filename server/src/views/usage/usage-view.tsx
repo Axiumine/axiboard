@@ -45,8 +45,11 @@ function useUsageKeys(focused: boolean, usage: Usage): boolean {
   const another = (): void => {
     if (accounts.data && account) setChosen(nextAccount(accounts.data, account));
   };
+  const again = (): void => {
+    if (!busy) void refresh();
+  };
   useKeys(focused, [
-    { key: 'r', label: 'refresh', run: () => void (busy || refresh()) },
+    { key: 'r', label: 'refresh', run: again },
     ...(account ? [{ key: 'a', label: 'account', run: another }] : []),
     { key: 'n', label: 'add account', run: change(() => addAccount(shell)) },
     { key: 's', label: 'sign in', run: change(() => signIn(shell, known)) },

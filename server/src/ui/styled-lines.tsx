@@ -11,7 +11,7 @@ export interface Line {
   readonly strong?: boolean | undefined;
 }
 
-export function StyledLines({ lines }: { lines: readonly Line[] }): ReactNode {
+export function StyledLines({ lines }: { readonly lines: readonly Line[] }): ReactNode {
   const theme = useTheme();
   return lines.map((line, at) => (
     // The lines of a page have no identity of their own: their place is what they are.

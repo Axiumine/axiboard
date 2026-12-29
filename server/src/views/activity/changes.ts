@@ -25,7 +25,10 @@ export async function updateMemory(asked: Asked, projectId: string): Promise<voi
 export async function restoreMemoryCopy({ link, dialogs }: Asked, projectId: string): Promise<void> {
   const state = accepted(await link.request('get-activity-memory', projectId));
   const { copy } = state;
-  if (!copy) return dialogs.notice(SAME_AS_COPIES);
+  if (!copy) {
+    dialogs.notice(SAME_AS_COPIES);
+    return;
+  }
   const text = restoreMemoryText(state.lines, copy.lines, new Date(copy.at).toLocaleString('en-US'));
   if (!(await dialogs.confirm({ title: 'Restore memory.md', text, yes: 'Restore', danger: true }))) return;
   const { saved } = accepted(await link.request('restore-memory', projectId, copy.name, state.hash), 'memory.md was not restored.');

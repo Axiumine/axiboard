@@ -23,6 +23,12 @@ interface TimelineProps {
   readonly onBack: () => void;
 }
 
+/** The session in one line: its title, what it did and what it cost. */
+function headline(row: ReturnType<typeof sessionRow> | null): string {
+  if (!row) return 'This session is not in the period.';
+  return [`${row.title} — ${row.detail}`, row.cost].filter(Boolean).join(' · ');
+}
+
 function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: TimelineProps): ReactNode {
   const { dialogs, navigation } = useShell();
   const [errorsOnly, setErrorsOnly] = useState(false);
@@ -38,7 +44,7 @@ function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: T
   const nothing = errorsOnly ? 'No action of this session failed.' : 'No action was read for this session.';
   return (
     <box flexDirection="column" flexGrow={1}>
-      <Message text={row ? `${row.title} — ${row.detail}${row.cost ? ` · ${row.cost}` : ''}` : 'This session is not in the period.'} tone="accent" />
+      <Message text={headline(row)} tone="accent" />
       <ActionList from={from} focused={focused} empty={agent ? 'No action matches.' : nothing} />
       <Message text={NOTE} />
     </box>

@@ -52,6 +52,14 @@ function totalsText(stats: Record<string, unknown>): string {
   return [sessions, messages, since].filter(Boolean).join(' · ');
 }
 
+/** What the chart shows: how many days, the busiest one, and up to when. */
+function captionText(most: number, upTo: string | null): string {
+  const days = `Messages per day, ${DAYS} days`;
+  const until = upTo ? `up to ${dayText(upTo)}` : '';
+  const busiest = `${most} at most`;
+  return '  ' + [days, busiest, until].filter(Boolean).join(', ');
+}
+
 /** Claude's activity: its totals and the messages of the last days, up to the day they were last worked out. */
 export function activityLines(read: Read, today: string): Line[] {
   if (read.error) return [{ text: `Claude activity: ${read.error}`, tone: 'danger' }];
@@ -70,7 +78,7 @@ export function activityLines(read: Read, today: string): Line[] {
     { text: `  ${totalsText(stats)}`, tone: 'muted' },
     ...chart.map((row) => ({ text: `  ${row}` })),
     { text: `  ${dayText(first)}${' '.repeat(Math.max(1, DAYS * 3 - 1 - 12))}${dayText(last)}`, tone: 'muted' },
-    { text: `  Messages per day, ${DAYS} days, ${most} at most${upTo ? `, up to ${dayText(upTo)}` : ''}`, tone: 'muted' },
+    { text: captionText(most, upTo), tone: 'muted' },
   ];
 }
 

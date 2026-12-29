@@ -8,7 +8,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { filterItems, scrollTo, within } from '../../src/ui/cursor';
 import { splitDiff } from '../../src/ui/diff-split';
 import { nextChoice, valuesOf } from '../../src/ui/form-model';
-import { createKeyStore, hintsOf, keyLabel } from '../../src/ui/key-store';
+import { createKeyStore, fitHints, hintsOf, keyLabel } from '../../src/ui/key-store';
 import { closePlace, createNavigationHost, openPlace, PLACES, renameSession, type Places } from '../../src/ui/navigation';
 import { plainText } from '../../src/ui/plain-text';
 import { createStore } from '../../src/ui/store';
@@ -135,6 +135,23 @@ test('the hints of the status line join the keys of one label', () => {
   takeBack();
   assert.equal(keys.shown.get().length, 1);
   assert.equal(keyLabel('escape'), 'esc');
+});
+
+test('the status line shows only the hints that fit whole', () => {
+  const hints = [
+    { keys: '↑↓', label: 'move' },
+    { keys: 'enter', label: 'open' },
+    { keys: 'p', label: 'port' },
+  ];
+  assert.equal(fitHints(hints, 100).length, 3);
+  assert.deepEqual(
+    fitHints(hints, 24).map((hint) => hint.keys),
+    ['↑↓', 'enter', '…'],
+  );
+  assert.deepEqual(
+    fitHints(hints, 5).map((hint) => hint.keys),
+    ['…'],
+  );
 });
 
 test('the tabs that show are the active one and those around it', () => {

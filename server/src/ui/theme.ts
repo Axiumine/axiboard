@@ -15,6 +15,9 @@ export interface TerminalColors {
   readonly palette: readonly string[];
 }
 
+/** The parts of code a theme colours. */
+export type SyntaxName = 'keyword' | 'string' | 'comment' | 'number' | 'function' | 'type' | 'constant' | 'variable';
+
 /** Every colour as #rrggbb: a terminal has no transparency to blend them with. */
 export interface Theme {
   readonly id: string;
@@ -37,7 +40,7 @@ export interface Theme {
   readonly addedBg: string;
   readonly removedBg: string;
   readonly terminal: TerminalColors;
-  readonly syntax: Readonly<Record<string, string>>;
+  readonly syntax: Readonly<Record<SyntaxName, string>>;
 }
 
 /** The status colours of the default look, as the phone app has them. */
@@ -47,7 +50,7 @@ const ANSI_NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan'
 
 const DARK_ANSI = ['#1e1e2e', '#e06c75', '#4caf8f', '#e0a050', '#8088ff', '#c792ea', '#4fc3f7', '#d0d0e0', '#666677', '#ff8a93', '#6fd6b0', '#ffc070', '#a0a8ff', '#dfb0ff', '#80d8ff', '#f0f0ff'];
 
-const DEFAULT_SYNTAX: Readonly<Record<string, string>> = {
+const DEFAULT_SYNTAX: Theme['syntax'] = {
   keyword: '#c792ea',
   string: '#4caf8f',
   comment: '#6a6a80',
@@ -86,7 +89,7 @@ const solid = (color: string, background: string): string => toHex(over(themeCol
 /** A tint of `color` on `background`, for the lines of a diff. */
 const tint = (color: string, background: string): string => solid(`${color}33`, background);
 
-function syntaxOf(theme: AppTheme): Record<string, string> {
+function syntaxOf(theme: AppTheme): Theme['syntax'] {
   const { keyword, string, comment, number, type, constant, variable } = theme.syntax;
   return { keyword, string, comment, number, type, constant, variable, function: theme.syntax.function };
 }

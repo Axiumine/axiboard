@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The widgets no common shape can draw, as rows: quick actions, tracks, the latest commits and the added files.
-import { dropText } from '@axiboard/shared/overview/added-files';
 import type { SourceAnswer } from '@axiboard/shared/overview/sources';
 import type { Action, IconName, Row } from '@axiboard/shared/overview/types';
 import { agoText } from '@axiboard/shared/overview/when';
@@ -63,7 +62,7 @@ function graphRows({ sources, now }: OwnAsked): Row[] {
 function addedRows({ sources, now }: OwnAsked): Row[] {
   const added = valueOf(sources.added);
   if (!added) return [];
-  if (!added.files.length) return [row('none', 'file', dropText(added.total))];
+  if (!added.files.length) return [row('none', 'file', 'No files yet: press a to add one')];
   return added.files.map((file) => row(file.path, 'file', file.path.slice(file.path.lastIndexOf('/') + 1), { meta: agoText(file.at, now), open: { op: 'open-file', path: file.path } }));
 }
 

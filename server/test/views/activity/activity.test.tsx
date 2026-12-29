@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../../src/views/activity/index';
-import { overview, page, SETTINGS } from '../../support/activity-data';
+import { detailLines } from '../../../src/views/activity/model';
+import { action, overview, page, SETTINGS } from '../../support/activity-data';
 import { show } from '../../support/work';
 
 const TARGET = { projectId: 'p1' };
@@ -173,7 +174,7 @@ test('an action opens with all that is kept of it', async () => {
   const view = await open(ANSWERS, { projectId: 'p1', focusOn: { session: 's1' } });
   await view.press('down', 'return');
   const frame = await view.frame();
-  for (const words of ['Tool', 'Bash', '✗ error', 'Took', 'Output', '5 k chars', 'Session', 'Fix the importer', 'Its task', 'Read the diff', 'Its model', 'git diff']) assert.ok(frame.includes(words), words);
+  for (const words of ['Tool', 'Bash', '✗ failed', 'Took', 'Output', '5 k chars', 'Session', 'Fix the importer', 'Its task', 'Read the diff', 'Its model', 'git diff']) assert.ok(frame.includes(words), words);
   await view.press('escape', 'down', 'return');
   assert.ok((await view.frame()).includes('no result yet'));
   await view.destroy();
@@ -254,4 +255,11 @@ test('the sessions of a project without costs, and the note of a long list', asy
   assert.ok(frame.includes('The latest hundred sessions of the period.'));
   assert.ok(!frame.includes('$1.50'));
   await view.destroy();
+});
+
+test('an action says all of itself, also with a time that is none and nothing aimed at', () => {
+  const lines = detailLines(action({ state: 'open', durationMs: null, target: '', at: 'never' }), undefined).map((line) => line.text);
+  assert.ok(lines.some((line) => line.startsWith('Ended') && line.includes('no result yet')));
+  assert.ok(lines.some((line) => line.includes('never')));
+  assert.ok(!lines.includes('Aimed at'));
 });

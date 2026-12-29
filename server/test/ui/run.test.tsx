@@ -115,6 +115,8 @@ async function started(context: TestContext) {
     createRenderer: async (config) => {
       made.proc.stderr.write('a warning of Node. ');
       screen.setup = await createTestRenderer({ ...config, width: 110, height: 24, kittyKeyboard: true });
+      // As createCliRenderer does: a test renderer has no terminal set up, and takes no title without one.
+      await screen.setup.renderer.setupTerminal();
       return screen.setup.renderer;
     },
   });

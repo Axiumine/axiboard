@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One view with its shell and no engine: a fake link, real dialogs and navigation.
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import type { ViewDefinition, ViewTarget } from '../../src/ui/contract';
 import { DialogLayer } from '../../src/ui/dialog-layer';
 import { createDialogHost, type DialogHost } from '../../src/ui/dialog-store';
@@ -67,5 +67,5 @@ export async function renderView(definition: ViewDefinition, target: ViewTarget,
   const { focused = true, theme, ...size } = options;
   const View = definition.component;
   const hosts = createHosts(link, definition.id, target, theme);
-  return renderInShell(<View target={target} focused={focused} />, hosts, size);
+  return renderInShell(createElement(View, { target, focused }), hosts, size);
 }

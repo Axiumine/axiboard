@@ -5,6 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
@@ -71,3 +72,20 @@ test('a file that is meant to stay open ends with what its tests gave, and says 
   assert.equal(passing.result.error, undefined, 'the run was not killed for hanging');
   assert.equal(passing.result.status, 0, passing.out);
 });
+
+// server/'s test files are ES modules and TypeScript: the guard takes them too.
+for (const name of ['left-open.test.mjs', 'left-open.test.ts']) {
+  test(`the guard ends a file that stays open whatever it is written in: ${name}`, async (t) => {
+    const { HANG_GUARD } = await import('../testing/node-test-flags.mjs');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-hang-'));
+    t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, "import { createServer } from 'node:net';\nimport { test } from 'node:test';\ntest('leaves a server open', () => {\n  createServer().listen(0);\n});\n");
+    const env = { ...process.env, AXIBOARD_TEST_GRACE_MS: '500' };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(process.execPath, ['--test', `--require=${HANG_GUARD}`, file], { cwd: root, env, encoding: 'utf8', timeout: 20000 });
+    assert.equal(result.error, undefined, 'the run was not killed for hanging');
+    assert.equal(result.status, 1);
+    assert.ok(`${result.stdout}\n${result.stderr}`.includes(`${name}: its tests are done but it does not end.`), result.stdout);
+  });
+}

@@ -23,7 +23,9 @@ export interface NoticesDeps {
 /** As many as the desktop app keeps. */
 const MOST = 200;
 
-const textIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
+const textIds = (value: unknown): string[] => (isList(value) ? value.filter((id) => typeof id === 'string') : []);
 
 interface Kept {
   ready?: unknown;

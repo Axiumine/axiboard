@@ -13,7 +13,7 @@ const later = (): Promise<void> =>
     setImmediate(resolve);
   });
 
-const answers: Answers = { 'fit-terminal': { cols: 80, rows: 24 }, 'attach-terminal': { seq: 0 }, 'terminal-input': true, 'detach-terminal': true, 'set-viewing': true };
+const answers: Answers = { 'fit-terminal': { cols: 80, rows: 24 }, 'attach-terminal': { seq: 0 }, 'terminal-input': true, 'detach-terminal': true, 'unfit-terminal': null, 'set-viewing': true };
 
 function attached(extra: Answers = {}) {
   const link = createFakeLink({ ...answers, ...extra });
@@ -40,7 +40,7 @@ test('it fits, then attaches at the first size, and fits again only when the siz
   );
   assert.equal(last()?.phase, 'live');
   attachment.detach();
-  assert.deepEqual(link.callsOf('detach-terminal'), [['s']]);
+  assert.deepEqual([link.callsOf('unfit-terminal'), link.callsOf('detach-terminal')], [[['s']], [['s']]]);
   assert.equal(link.listeners(), 0);
 });
 

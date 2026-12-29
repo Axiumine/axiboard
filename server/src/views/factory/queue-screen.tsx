@@ -126,13 +126,16 @@ export function QueueScreen(props: QueueProps): ReactNode {
   const [tab, setTab] = useState<FactorySource>('plan');
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, set] = useState<Chosen>({ level: state.level, folder: '' });
+  const change = (id: string): void => {
+    for (const one of TABS) if (one.id === id) setTab(one.id);
+  };
   const body = queueBody(tab, work.lists[tab], { filter: '', picked: picks.picked, jobs: state.jobs });
   const rows = body.kind === 'rows' ? body.rows : [];
   useKeys(focused, queueKeys(shell, props, { work, picks, choice: { chosen, set }, row: rows.find((one) => one.key === selected) }));
   return (
     <box flexDirection="column" flexGrow={1}>
       <Message text={`${one ? RUN_TEXT.one : RUN_TEXT.queue} · ${LEVEL_LABELS[chosen.level]} · ${chosen.folder || DEFAULT_FOLDER}`} tone="accent" />
-      <Tabs tabs={TABS} active={tab} onChange={(id) => setTab(TABS.find((one) => one.id === id)?.id ?? tab)} focused={focused} />
+      <Tabs tabs={TABS} active={tab} onChange={change} focused={focused} />
       {body.kind === 'note' ? <Message text={body.text} tone={body.error ? 'danger' : 'muted'} /> : null}
       <List items={rows} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.order.indexOf(row.key) + 1)} focused={focused} onSelect={(row) => setSelected(row.key)} />
     </box>

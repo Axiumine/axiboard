@@ -71,6 +71,17 @@ test('a text the view puts in a field is not taken for one the user wrote', asyn
   assert.deepEqual(written, []);
 });
 
+test('an error a key raises stays past that key, and goes with the next one', async () => {
+  const screen = await draw(<box />);
+  const { dialogs } = screen.hosts.dialogs;
+  await screen.run(() => screen.setup.renderer.keyInput.on('keypress', (key) => key.name === 'e' && dialogs.notice('Broke', 'error')));
+  await screen.press('e');
+  assert.ok((await screen.frame()).includes('Error: Broke'));
+  await screen.press('x');
+  assert.ok(!(await screen.frame()).includes('Broke'));
+  await screen.destroy();
+});
+
 test('typing in a list to pick goes to the best match', async () => {
   const screen = await draw(<box />, 20);
   const { dialogs } = screen.hosts.dialogs;
@@ -104,7 +115,7 @@ test('a diff the engine cut is mended and says so', async () => {
   assert.equal(isCut(cut), true);
   assert.equal(splitDiff(cut)[0]?.diff, `${head}@@ -1,2 +1,2 @@\n one\n-two\n+2\n`);
   assert.equal(splitDiff(`${head}@@ -1,9 +1,9 @@\n on${CUT_MARK}\n`)[0]?.diff, head);
-  assert.equal(splitDiff(`${head}@@ -1${CUT_MARK}\n`)[0]?.diff, '--- a/a\n');
+  assert.equal(splitDiff(`${head}@@ -1${CUT_MARK}\n`)[0]?.diff, head);
   const screen = await draw(<DiffView diff={cut} focused />);
   const frame = await screen.frame();
   assert.ok(frame.includes('+ 2') && frame.includes('its end is cut'), frame);

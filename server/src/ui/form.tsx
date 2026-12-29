@@ -45,13 +45,12 @@ function useForm(props: FormProps): FormState {
   };
 }
 
-function choiceKeys(field: Field, form: FormState): KeyBinding[] {
+function choiceKeys(field: Exclude<Field, { kind: 'text' }>, form: FormState): KeyBinding[] {
   const value = form.values[field.id];
   if (field.kind === 'switch') {
     const flip = (): void => form.set(field.id, value !== true);
     return ['space', 'left', 'right', 'return'].map((key) => ({ key, label: 'switch', run: flip }));
   }
-  if (field.kind !== 'choice') return [];
   const step = (by: 1 | -1) => (): void => form.set(field.id, nextChoice(field.choices, String(value), by));
   return [
     { key: 'left', label: 'change', run: step(-1) },

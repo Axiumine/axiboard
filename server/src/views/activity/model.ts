@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Activity view says of a period, of a session and of one action, in the words of the desktop and the phone.
-import { actionRow, offText, progressText, progressShare, totalsOf, usageRow, weekRow, weekShares, whenOf, reviewRow, COST_NOTE, type ActivityPeriod } from '@axiboard/shared/activity-rows';
+import { STATE_WORDS, actionRow, progressText, progressShare, totalsOf, usageRow, weekRow, weekShares, whenOf, reviewRow, COST_NOTE, type ActivityPeriod } from '@axiboard/shared/activity-rows';
 import { allSignals, formatSize, percent, signalText, times, toolLabel } from '@axiboard/shared/activity-text';
 import type { ActivityAction, ActivityOverview, ActivitySignal } from '@axiboard/shared/activity-types';
 import { barText } from '../../ui/bar';
@@ -84,8 +84,6 @@ function commandLines(overview: ActivityOverview): Line[] {
 
 /** The page of a period, from the totals to the commands that come back. */
 export function overviewLines(overview: ActivityOverview, width: number): Line[] {
-  const off = offText(overview.settings);
-  if (off) return [note(off)];
   return [...progressLines(overview, width), ...head('Totals'), totalLine(overview), ...signalLines(overview), ...costLines(overview, width), ...toolLines(overview), ...commandLines(overview)];
 }
 
@@ -95,7 +93,7 @@ export function detailLines(action: ActivityAction, session: string | undefined)
   const agent = action.subagent;
   const facts: [string, string | undefined | null][] = [
     ['Tool', row.tool],
-    ['Ended', `${row.glyph} ${row.state === 'open' ? 'no result yet' : row.state}`],
+    ['Ended', `${row.glyph} ${STATE_WORDS[row.state]}`],
     ['When', whenOf(action.at) ? `${whenOf(action.at)} (${row.hour})` : action.at],
     ['Took', row.duration],
     ['Output', action.outputChars === undefined ? '' : formatSize(action.outputChars)],

@@ -80,7 +80,8 @@ async function factory({ do: what, jobId }: ActionMap['factory'], { shell, proje
 }
 
 async function review(_: ActionMap['review-activity'], { shell, projectId }: ActionContext): Promise<boolean> {
-  if (!(await shell.dialogs.confirm(REVIEW_CONFIRM))) return false;
+  const { title, message: text, confirm: yes } = REVIEW_CONFIRM;
+  if (!(await shell.dialogs.confirm({ title, text, yes }))) return false;
   const { sessionId } = accepted(await shell.link.request('review-activity', projectId), 'The review did not start.');
   shell.navigation.open(VIEW_IDS.session, { projectId, sessionId });
   return true;

@@ -15,7 +15,7 @@ const SCRIPT = fileURLToPath(new URL('../../scripts/smoke.mjs', import.meta.url)
 const ENTER = '\u001b[?1049h';
 const LEAVE = '\u001b[?1049l';
 const STTY = '500:5:bf:8a3b:3:1c:7f:15:4:0:1:0:11:13:1a:0:12:f';
-const SCREEN = `${STTY}\r\n${ENTER}\u001b[1;1H\u001b[38;2;1;2;3mAxiboard\u001b[0m Server`;
+const SCREEN = `${STTY}\r\n${ENTER}\u001b[1;1H\u001b[38;2;1;2;3m≡ Axiboard\u001b[0m`;
 const END = `${LEAVE}exit=0\r\n${STTY}\r\n`;
 
 function temp(t) {
@@ -29,6 +29,15 @@ test('the text of a screen is read without its sequences', () => {
   assert.equal(drawn(SCREEN), true);
   assert.equal(drawn('Axiboard before the screen' + ENTER), false);
   assert.equal(drawn('Axiboard'), false);
+  // The path of a crash has the product's name in it: that is not the shell.
+  assert.equal(drawn(`${ENTER}Error at /opt/Axiboard-Server/app/dist/out/tui/index.mjs`), false);
+});
+
+test('a view that failed and a stack trace are faults, though the shell is up', () => {
+  assert.deepEqual(faults(`${SCREEN}This view failed: boom${END}`), ['a view of the first screen failed']);
+  assert.deepEqual(faults(`${SCREEN}${LEAVE}TypeError: x\r\n    at start (file:///opt/Axiboard-Server/app/dist/out/tui/index.mjs:12:7)\r\nexit=0\r\n${STTY}\r\n`), ['it printed a stack trace']);
+  // A time on the screen is no frame.
+  assert.deepEqual(faults(`${SCREEN}${LEAVE}exit=0\r\nlast run at 2026-12-29 14:00:00 by me\r\n${STTY}\r\n`), []);
 });
 
 test('a good run has no fault; each thing missing is said', () => {
@@ -125,6 +134,13 @@ test('no first screen, an end by itself and a bad end all fail, with the screen'
     ]);
     assert.deepEqual(run.child.killed, ['SIGKILL']);
   }
+});
+
+test('a computer without ps fails before anything starts', async (t) => {
+  const { options, signals } = terminal();
+  await assert.rejects(smoke(temp(t), { ...options, env: { PATH: '/no/such/folder' } }), /ps is missing/);
+  await assert.rejects(smoke(temp(t), { ...options, env: {} }), /ps is missing/);
+  assert.deepEqual(signals, []);
 });
 
 test('with the real terminal, a launcher that draws nothing fails', async (t) => {

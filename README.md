@@ -81,7 +81,7 @@ Axiboard in a terminal, for a Linux server with no graphical interface (x64 and 
 curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh
 ```
 
-Or take the deb of a [release](https://github.com/Axiumine/axiboard/releases/latest), or run the Docker image: `docker run -dit --name axiboard -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server`, then `docker attach axiboard` (leave with `ctrl+p ctrl+q`). It runs while it is open: closing it, or losing the SSH connection, stops schedules, notifications and phone access, while the sessions go on in herdr-core. To keep it on, use `tmux` or Docker. More in [docs/guide.md](docs/guide.md#axiboard-server).
+Or take the deb of a [release](https://github.com/Axiumine/axiboard/releases/latest), or run the Docker image: `docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server`, then `docker exec -it axiboard axiboard` (leave with `ctrl+\` then `d`). For the access from a phone, the Docker image also needs `--network host` or a tunnel. It runs while it is open: closing it, or losing the SSH connection, stops schedules, notifications and phone access, while the sessions go on in herdr-core. To keep it on, use `tmux` or Docker. More in [docs/guide.md](docs/guide.md#axiboard-server).
 
 ## Contributing
 

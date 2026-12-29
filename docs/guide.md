@@ -1469,11 +1469,37 @@ sudo apt install ./axiboard-server_X.Y.Z_amd64.deb
 With Docker:
 
 ```bash
-docker run -dit --name axiboard -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server
-docker attach axiboard    # leave it with ctrl+p ctrl+q: it goes on running
+docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server
+docker exec -it axiboard axiboard     # open it
 ```
 
-No agent is in the image. Install the ones you use in the home folder, which is the volume and keeps them: `docker exec -it axiboard bash`, then the agent's own installer. When the container stops, its sessions end with it.
+The program runs in a `tmux` session inside the container, from the moment the container starts. Leave it with `ctrl+\` then `d` (`ctrl+\` twice sends the key to the program) and it goes on running; `docker exec -it axiboard axiboard` opens it again. Quitting it keeps the container, herdr-core and the sessions, and the same command starts it again. Docker holds `ctrl+p` until the next key, as its own way to detach: if you use `ctrl+p`, add `--detach-keys ctrl-@` to `docker exec`. `docker stop` quits the program in order; when the container stops, its sessions end with it.
+
+No agent is in the image. Install the ones you use in the home folder, which is the volume and keeps them: `docker exec -it axiboard bash`, then the agent's own installer.
+
+#### The access from a phone, in Docker
+
+The container has a network of its own: the port of the phone access is not reachable from outside, and the pairing code would hold the container's address. Run it on the host's network instead, which puts what it listens on (port 47200 by default) on the host's own addresses ([what that exposes](../SECURITY.md#axiboard-server)):
+
+```bash
+docker run -d --name axiboard --stop-timeout 30 --network host -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server
+```
+
+Or keep the container's network and set up a tunnel (Cloudflare or ngrok) in the program. Its agent goes in the volume, where the program finds it; for Cloudflare, on x64 (`arm64` in the name on Arm):
+
+```bash
+docker exec axiboard bash -c 'mkdir -p ~/.local/bin && curl -fsSL -o ~/.local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x ~/.local/bin/cloudflared'
+```
+
+#### Updating the container
+
+A container keeps the image it was made from: pull the new one, remove the container and run it again with the same volume, which holds your data, your projects and the agents. The sessions that are running end.
+
+```bash
+docker pull ghcr.io/axiumine/axiboard-server:latest
+docker stop axiboard && docker rm axiboard
+docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server   # with --network host, if you had it
+```
 
 ### It runs only while it is open
 
@@ -1485,7 +1511,7 @@ A terminal of a session gets every key but `ctrl+]`, which opens the command pal
 
 ### Where it keeps things
 
-As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another folder) and its projects in `~/Axiboard`. The desktop app and the server never open the same data folder at the same time: the second one says so and stops. The log is `~/.axiboard/server/logs/main.log`. The secrets you save are sealed with the key in `~/.axiboard/server/secret.key` ([SECURITY.md](../SECURITY.md#axiboard-server)); one that the desktop app saved does not open here, so save it again.
+As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another folder) and its projects in `~/Axiboard`. The desktop app and the server never open the same data folder at the same time: the second one says so and stops. The log is `~/.axiboard/server/logs/main.log`. The tunnel tokens and the OpenRouter key are sealed with the key in `~/.axiboard/server/secret.key`; the keys of the phone access are not, so keep any copy of the database private ([SECURITY.md](../SECURITY.md#axiboard-server)). A secret that the desktop app saved does not open here: save it again.
 
 ### What it does not have
 

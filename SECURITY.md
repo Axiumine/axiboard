@@ -15,8 +15,9 @@ keep you posted on the fix, and credit you in the advisory if you want.
 
 ## Axiboard Server
 
-- **Saved secrets.** A server has no keychain. The secrets are sealed with AES-256-GCM, with a key in `~/.axiboard/server/secret.key` that only your user can read (mode 0600). This protects a copy of the database that leaves the computer without the key, such as a backup of the database alone. It protects nothing from whoever can read your files as your user or as root: keep the key out of places others can read, and out of the backups that hold the database.
+- **Saved secrets.** A server has no keychain. The tokens of the tunnels (Cloudflare, ngrok) and the OpenRouter key are sealed with AES-256-GCM, with a key in `~/.axiboard/server/secret.key` that only your user can read (mode 0600). The keys of the access from the phone are **not** sealed, and neither is the rest of the database: keep any copy of the database, such as a backup, private. Sealing protects nothing from whoever can read your files as your user or as root: keep the key out of places others can read, and out of the backups that hold the database.
 - **Access from the phone.** It is off until you turn it on. While it is on, it listens on every network address of the server (port 47200 by default); connections are encrypted and only a paired device gets in. On a server with a public address, keep the port behind a firewall and reach it through a VPN or a tunnel. Revoke a device you no longer use.
+- **Docker.** The phone access of the image needs `--network host` or a tunnel. With `--network host` the container shares the host's network: every port the program or a session listens on is on the host's addresses, not only 47200, and they reach the services that listen on the host's loopback. Without it, and with no port published, nothing outside reaches the container.
 - **The packages** carry their own Node, herdr-core, gh, glab and git-mq: a new version of Axiboard Server is how they are updated.
 
 ## What we do for the code

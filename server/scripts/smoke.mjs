@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Smoke test of a packed Axiboard Server: with no display, in a pseudo terminal (util-linux `script`), it starts, draws
-// its first screen, is stopped with SIGTERM and gives the terminal back as it took it.
+// its first screen, is stopped with SIGTERM and gives the terminal back as it took it. It needs `ps`, as the program's
+// Processes view does.
 //
 //   <root>/node/bin/node scripts/smoke.mjs <root>
 import { spawn } from 'node:child_process';
@@ -19,8 +20,14 @@ const LEAVE_ALTERNATE = '\u001b[?1049l';
 /** The text on a screen, without the sequences that place and colour it. */
 export const plain = (output) => stripVTControlCharacters(output);
 
-/** The first screen is up: on the alternate screen, with the product's name on it. */
-export const drawn = (output) => output.includes(ENTER_ALTERNATE) && /Axiboard/.test(plain(output.slice(output.indexOf(ENTER_ALTERNATE))));
+/**
+ * The shell's first screen is up: on the alternate screen, with the first row of its side bar. The product's name alone
+ * is not enough: the path in the stack trace of a crash holds it too.
+ */
+export const drawn = (output) => output.includes(ENTER_ALTERNATE) && /≡\s*Axiboard/.test(plain(output.slice(output.indexOf(ENTER_ALTERNATE))));
+
+/** A line of a stack trace, as Node prints an error that ends it. */
+const isFrame = (line) => line.startsWith('at ') && /:\d+:\d+\)?$/.test(line);
 
 /** What `stty -g` printed: before the start and after the exit. A line of at least eleven hexadecimal fields. */
 const settings = (output) =>
@@ -29,6 +36,14 @@ const settings = (output) =>
     .map((line) => line.trim())
     .filter((line) => /^[0-9a-f:]+$/.test(line) && line.split(':').length > 10);
 
+/** A view that failed, or an error printed: the first screen is up, but the program is not well. */
+function crashes(text) {
+  const found = [];
+  if (/This\s*view\s*failed/.test(text)) found.push('a view of the first screen failed');
+  if (text.split('\n').some((line) => isFrame(line.trim()))) found.push('it printed a stack trace');
+  return found;
+}
+
 /** What is wrong with the whole run, or an empty list. */
 export function faults(output) {
   const found = [];
@@ -36,7 +51,7 @@ export function faults(output) {
   if (output.lastIndexOf(LEAVE_ALTERNATE) < output.lastIndexOf(ENTER_ALTERNATE)) found.push('it did not leave the alternate screen');
   const [before, after] = settings(output);
   if (before === undefined || before !== after) found.push('the terminal was not given back as it was');
-  return found;
+  return [...found, ...crashes(plain(output))];
 }
 
 /** The processes whose command line has `entry`, or names something in it. */
@@ -53,6 +68,9 @@ export function processesOf(entry, proc = '/proc') {
     }
   });
 }
+
+/** Whether a program of that name is on the PATH. */
+const onPath = (name, env) => (env.PATH ?? '').split(path.delimiter).some((folder) => fs.existsSync(path.join(folder, name)));
 
 /** Waits until `done()` or fails with `what`. */
 export async function until(done, what, { limit = 60_000, step = 200, pause = sleep, now = Date.now } = {}) {
@@ -94,7 +112,8 @@ async function startAndStop({ seen }, signal, { settleMs, limits }) {
 }
 
 /** Runs the test on the packed folder `root`; rejects with what went wrong and what was on the screen. */
-export async function smoke(root, { spawnIt = spawn, find = processesOf, kill = process.kill.bind(process), settleMs = 3000, limits = {} } = {}) {
+export async function smoke(root, { spawnIt = spawn, find = processesOf, kill = process.kill.bind(process), settleMs = 3000, limits = {}, env = process.env } = {}) {
+  if (!onPath('ps', env)) throw new Error('smoke: ps is missing: the Processes view needs it (install procps)');
   // The launcher follows links, so the process is found by the real path. A folder that is not there stops here.
   const real = fs.realpathSync(root);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-smoke-'));

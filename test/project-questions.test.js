@@ -5,7 +5,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { branchHelp, busyNote, cliChoices, detachQuestion, folderDetail, isRemoveProjectWord, listLines, markDoneQuestion, projectBranchName, projectCwdChoices, REMOVE_PROJECT_WORD, removeProjectQuestion, runningWorkLines, trackCwdChoices, trackDoneQuestion } = require(srcPaths.file('shared/src/project-questions'));
+const { branchHelp, busyNote, cliChoices, cwdChoices, detachQuestion, folderDetail, isRemoveProjectWord, listLines, markDoneQuestion, projectBranchName, projectCwdChoices, REMOVE_PROJECT_WORD, removeProjectQuestion, runningWorkLines, trackCwdChoices, trackDoneQuestion } = require(
+  srcPaths.file('shared/src/project-questions'),
+);
 
 const track = (id, extra = {}) => ({ id, name: id, status: 'active', cwd: null, cli: null, sessions: [], ...extra });
 
@@ -207,4 +209,15 @@ test('the counts read right for none, one and several', () => {
   const running = markDoneQuestion(project(), { running: { sessions: [working('a', false)], tasks: [] }, schedules: [], worktrees: [] });
   assert.equal(running.deleteLabel, null);
   assert.ok(running.message.includes('Stops now:\n• a'));
+});
+
+test('the folders a session can start in are listed once, with one that is attached no more', () => {
+  const folders = [{ path: '/code/app' }, { path: '/code/lib' }];
+  assert.deepEqual(cwdChoices({ folders }, '/gone/site', 'Default', [{ key: '/code/lib', label: 'The library' }]), [
+    { key: '', label: 'Default' },
+    { key: '/code/lib', label: 'The library' },
+    { key: '/code/app', label: 'app' },
+    { key: '/gone/site', label: '/gone/site' },
+  ]);
+  assert.deepEqual(cwdChoices({ folders: [] }, null, 'Default'), [{ key: '', label: 'Default' }]);
 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
-const { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, MORE, morePlan, PAGE, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey } = require('../shared/src/git-multi-history.ts');
+const { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, MORE, morePlan, PAGE, plainRow, rankOf, repoKey, sliceHasMore, sliceInfo, sliceRows, sliceTag, splitKey } = require('../shared/src/git-multi-history.ts');
 
 const commit = (hash, parents, date, extra = {}) => ({
   hash,
@@ -197,5 +197,16 @@ describe('a row with little to rank it by', () => {
     expect(PAGE).toBe(300);
     expect(MORE).toBe(100);
     expect(initialLimit(1)).toBe(PAGE);
+  });
+});
+
+describe('a folder with more to read', () => {
+  it('has it only when its answer says so, with no error, under the most that is read', () => {
+    const slice = (data, limit = PAGE) => ({ folder: '/w', limit, data });
+    expect(sliceHasMore(slice({ commits: [], hasMore: true }))).toBe(true);
+    expect(sliceHasMore(slice({ commits: [], hasMore: false }))).toBe(false);
+    expect(sliceHasMore(slice({ commits: [], hasMore: true }, MAX_COMMITS))).toBe(false);
+    expect(sliceHasMore(slice({ commits: [], hasMore: true, error: 'not a repository' }))).toBe(false);
+    expect(sliceHasMore(slice(null))).toBe(false);
   });
 });

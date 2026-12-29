@@ -241,8 +241,12 @@ test('folders are walked, attached and detached', async () => {
   const dialogs = fakeDialogs();
   assert.equal(await pickFolder(failing, dialogs), null);
   assert.equal(dialogs.notices.length, 1);
-  const complaint = createFakeLink({ 'list-folders': { ...listing, parent: null, error: 'denied' }, 'create-folder': { error: 'exists' } });
-  assert.equal(await pickFolder(complaint, fakeDialogs('make', 'x', 'here')), '/code');
+  const unmade = fakeDialogs('make', 'x', 'here');
+  assert.equal(await pickFolder(createFakeLink({ 'list-folders': { ...listing, parent: null }, 'create-folder': { error: 'exists' } }), unmade), '/code');
+  assert.deepEqual(unmade.notices, ['exists']);
+  const denied = fakeDialogs('here');
+  assert.equal(await pickFolder(createFakeLink({ 'list-folders': { error: 'denied' } }), denied), null);
+  assert.deepEqual(denied.notices, ['denied']);
   const attach = fakeDeps({ 'list-folders': listing, 'attach-project-folder': ok }, ['here', 'in-place', 'here', 'worktree', 'feat', 'here', 'worktree', '', null, 'here', null, 'here', 'worktree', null]);
   for (let at = 0; at < 6; at += 1) await attachFolder(attach, project);
   assert.deepEqual(

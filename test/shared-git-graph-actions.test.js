@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { test } = require('node:test');
 const { expect } = require('@playwright/test');
-const { forceRetry, pushAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
+const { defaultRemote, forceRetry, pushAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
 
 const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit', subject: 'Fix login', ...extra });
 
@@ -66,4 +66,10 @@ test('with no branch checked out there is nothing to merge into, and a tag with 
   expect(labels).toContain('Check out feature');
   expect(labels.some((label) => label.startsWith('Merge ') || label.startsWith('Rebase '))).toBe(false);
   expect(labels.filter((label) => label.includes('tag v1'))).toEqual(['Delete tag v1']);
+});
+
+test('the default remote is origin, else the first there is', () => {
+  expect(defaultRemote(['mirror', 'origin'])).toBe('origin');
+  expect(defaultRemote(['mirror', 'other'])).toBe('mirror');
+  expect(defaultRemote([])).toBeNull();
 });

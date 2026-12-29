@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { test } = require('node:test');
 const { expect } = require('@playwright/test');
-const { canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, unpushedBase, unpushedSummary } = require('../shared/src/worktree-changes.ts');
+const { canShowChanges, changesMeta, changeState, changesVerdict, commitStat, hasPendingWork, statsText, unpushedBase, unpushedSummary } = require('../shared/src/worktree-changes.ts');
 
 // The same cases as the desktop's test (test/project-worktrees-view.test.js).
 const none = { kind: 'none', base: '', total: 0, commits: [], truncated: false };
@@ -86,4 +86,10 @@ test('one of a thing is "it": a file, and a commit of a detached checkout with n
 test('a desktop from before sends no unpushed commits, and may say how far behind it is', () => {
   const old = changesVerdict({ branch: 'feat', detached: false, operation: null, behind: 2, changesTotal: 0 });
   expect(old).toEqual({ safe: true, lines: ['Nothing uncommitted. There is no remote to check the commits against.', '2 commits behind its upstream.'] });
+});
+
+test('the counts of lines show both sides, or nothing when no line changed', () => {
+  expect(statsText({ insertions: 3 })).toBe('+3 −0');
+  expect(statsText({ deletions: 2 })).toBe('+0 −2');
+  expect([statsText({ insertions: 0, deletions: 0 }), statsText(null), statsText(undefined)]).toEqual(['', '', '']);
 });

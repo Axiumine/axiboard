@@ -148,7 +148,7 @@ test('main says how many components there are, or why there are none', () => {
 
 test('the command line writes the notices of the folder it is given', (t) => {
   const { server } = repository(t);
-  const run = spawnSync(process.execPath, [SCRIPT, server], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, server], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /^third-party notices: \d+ components/);
 });

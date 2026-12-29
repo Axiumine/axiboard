@@ -4,7 +4,8 @@
 // A test file whose tests are all done ends. One that keeps a server, a timer or a child process open waits for ever:
 // `--test-timeout` limits a test, not a file, so the run hung until the limit of the job of CI, and its log did not say on
 // which file. Loaded (--require) in the process of every test file: node:test runs a root `after` hook once the tests it
-// knows are all done, and only then does the clock start. No test is cut off to get there.
+// knows are all done, and only then does the clock start. No test is cut off to get there. server/'s suite loads it
+// too (server/package.json, "test").
 //
 //   AXIBOARD_TEST_GRACE_MS             how long a file may take to end after its last test (30 s)
 //   AXIBOARD_TEST_LEFT_OPEN=expected   the file leaves things open on purpose: it ends with what its tests gave, silently
@@ -48,4 +49,4 @@ function guard() {
 // Only the process of a test file: not the runner, a worker or a fork, whose output a test may read. A file is one that
 // `node --test` started (NODE_TEST_CONTEXT), or the Stryker test runner (testing/stryker/), which runs it by itself.
 const started = process.env.NODE_TEST_CONTEXT ?? process.env.AXIBOARD_STRYKER_DIR;
-if (isMainThread && started && /\.(test|fixture|scenarios)\.js$/.test(process.argv[1] ?? '')) guard();
+if (isMainThread && started && /\.(test|fixture|scenarios)\.([cm]?js|tsx?)$/.test(process.argv[1] ?? '')) guard();

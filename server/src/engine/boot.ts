@@ -49,12 +49,17 @@ function nameLocale(env: NodeJS.ProcessEnv): void {
   if (!['LC_ALL', 'LC_CTYPE', 'LANG'].some((name) => env[name])) env['LC_CTYPE'] = 'C.UTF-8';
 }
 
-/** SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. */
-function followSignals(app: ServerApp, proc: NodeJS.Process): void {
+/**
+ * SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. The log says what stopped the
+ * program and that it stopped, as after a connection that was cut.
+ */
+function followSignals(app: ServerApp, proc: NodeJS.Process, log: EngineLog): void {
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
     proc.on(signal, () => {
+      log.info(`[server] ${signal}: stopping`);
       app.quit();
     });
+  app.on('quit', () => log.info('[server] stopped'));
   // Left alone, Node answers it by opening its inspector to every program of the user.
   proc.on('SIGUSR1', () => undefined);
 }
@@ -119,11 +124,12 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   logToFile(log, logFile, proc);
   describe(deps, proc, own);
   nameLocale(proc.env);
-  followSignals(app, proc);
+  followSignals(app, proc, log);
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, getHandler, forPhones } = desktop;
   const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing });
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
+  log.info(`[server] Axiboard Server ${app.getVersion()} is up, data folder ${dataDir}`);
   return { link, version: app.getVersion(), dataDir, stop: stopper(app, close) };
 }

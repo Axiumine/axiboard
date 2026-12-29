@@ -8,7 +8,7 @@ export interface EngineLog {
   error: (...data: unknown[]) => void;
   debug: (...data: unknown[]) => void;
   transports: {
-    file: { resolvePathFn: () => string };
+    file: { resolvePathFn: () => string; setAppName: (name: string) => void };
     console: { writeFn: () => void };
   };
 }

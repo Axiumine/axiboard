@@ -4,6 +4,9 @@
 import type { EngineLog } from './desktop.cjs';
 
 export function logToFile(log: EngineLog, file: string, proc: Pick<NodeJS.Process, 'on' | 'removeAllListeners'> = process): void {
+  // electron-log names the app by a package.json near the program or the folder it was started in, and writes nothing at
+  // all when there is none: a server is started anywhere.
+  log.transports.file.setAppName('axiboard-server');
   log.transports.file.resolvePathFn = () => file;
   // main.ts sets the console's level after this: what writes is taken away instead.
   log.transports.console.writeFn = () => undefined;

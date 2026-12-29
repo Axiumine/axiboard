@@ -107,3 +107,14 @@ test('with several repositories one is chosen, and a way of landing that is not 
   await screen.press('ctrl+s');
   assert.deepEqual(sent(), [{ repository: '/work/beta', landing: 'direct' }]);
 });
+
+test('choosing another repository keeps what its queue already does', async (t) => {
+  const repositories = [repositoryOf({ root: '/work/alpha' }), repositoryOf({ root: '/work/beta', shared: { projects: ['Other'], landing: 'approve' } })];
+  const { screen, sent } = await show(t, setupOf({ repositories }));
+  await screen.press('right', 'ctrl+s');
+  await screen.press('down', 'right', 'up', 'left', 'ctrl+s');
+  assert.deepEqual(sent(), [
+    { repository: '/work/beta', landing: 'approve' },
+    { repository: '/work/alpha', landing: 'direct' },
+  ]);
+});

@@ -68,16 +68,22 @@ function SetupForm({ projectId, setup, focused, onTurnedOn }: SetupProps): React
       'The queue was not turned on.',
     );
   };
-  const choose = (values: FormValues): void => {
-    const chosen = values['repository'];
-    setRoot(typeof chosen === 'string' ? chosen : repository.root);
-    setPicked(landingChoices(repository, setup.integrationBranch).find((one) => one.landing === values['landing'])?.landing ?? null);
+  // The form gives every field each time: only the one the user changed is a choice of theirs. Another repository has
+  // its own way of landing, shared with the projects that have its queue on, so what was picked for the last one goes.
+  const choose = (values: FormValues, id: string): void => {
+    if (id === 'repository') {
+      setRoot(String(values['repository']));
+      setPicked(null);
+      return;
+    }
+    const chosen = landingChoices(repository, setup.integrationBranch).find((one) => one.landing === values['landing']);
+    if (chosen) setPicked(chosen.landing);
   };
   return (
     <>
       {setup.repositories.length < 2 ? <Message text={`Repository: ${repository.root}`} /> : null}
       <box flexDirection="column" flexShrink={0} height={setup.repositories.length > 1 ? 8 : 5}>
-        <Form fields={fieldsOf(setup, repository, landing)} focused={focused} onChange={choose} submitLabel="Turn on the merge queue" onSubmit={() => void turnOn()} />
+        <Form key={repository.root} fields={fieldsOf(setup, repository, landing)} focused={focused} onChange={choose} submitLabel="Turn on the merge queue" onSubmit={() => void turnOn()} />
       </box>
       <Scroll focused={false}>
         <Facts repository={repository} landing={landing} setup={setup} />

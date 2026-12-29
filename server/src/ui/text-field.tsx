@@ -44,7 +44,23 @@ function SecretField({ value, onChange, focused }: TextFieldProps): ReactNode {
   );
 }
 
-function ManyLines({ value, onChange, focused, placeholder }: TextFieldProps): ReactNode {
+/**
+ * OpenTUI's input and textarea also tell of a text the code puts in them: only what differs from the value given is
+ * a change the user made.
+ */
+function useWritten({ value, onChange }: TextFieldProps): (next: string) => void {
+  const given = useRef(value);
+  given.current = value;
+  return (next) => {
+    if (next === given.current) return;
+    given.current = next;
+    onChange(next);
+  };
+}
+
+function ManyLines(props: TextFieldProps): ReactNode {
+  const { value, focused, placeholder } = props;
+  const written = useWritten(props);
   const theme = useTheme();
   const area = useRef<TextareaRenderable>(null);
   const first = useRef(value);
@@ -53,7 +69,7 @@ function ManyLines({ value, onChange, focused, placeholder }: TextFieldProps): R
     if (area.current && area.current.plainText !== value) area.current.setText(value);
   }, [value]);
   return (
-    <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => onChange(area.current?.plainText ?? '')} />
+    <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => written(area.current?.plainText ?? '')} />
   );
 }
 
@@ -62,7 +78,8 @@ export function TextField(props: TextFieldProps): ReactNode {
   const { keysFree } = useShell();
   const live = props.focused && keysFree;
   useTyping(live);
+  const written = useWritten(props);
   if (props.secret) return <SecretField {...props} focused={live} />;
   if (props.multiline) return <ManyLines {...props} focused={live} />;
-  return <input flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={props.onChange} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
+  return <input flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={written} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
 }

@@ -54,6 +54,23 @@ test('a text of many lines shows what the view puts in it', async () => {
   await screen.destroy();
 });
 
+test('a text the view puts in a field is not taken for one the user wrote', async () => {
+  const state: { set?: (value: string) => void } = {};
+  const written: string[] = [];
+  function Probe({ multiline }: Readonly<{ multiline: boolean }>): ReactNode {
+    const [value, setValue] = useState('');
+    state.set = setValue;
+    return <TextField value={value} onChange={(next) => written.push(next)} focused multiline={multiline} />;
+  }
+  for (const multiline of [false, true]) {
+    const screen = await draw(<Probe multiline={multiline} />);
+    await screen.run(() => state.set?.('suggested'));
+    assert.ok((await screen.frame()).includes('suggested'));
+    await screen.destroy();
+  }
+  assert.deepEqual(written, []);
+});
+
 test('typing in a list to pick goes to the best match', async () => {
   const screen = await draw(<box />, 20);
   const { dialogs } = screen.hosts.dialogs;

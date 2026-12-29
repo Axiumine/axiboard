@@ -118,3 +118,10 @@ test('a queue that is off is turned on, and its warnings stay over it', async (t
   assert.match(frame, /Nothing in the queue\./);
   assert.equal(link.callsOf('activate-merge-queue').length, 1);
 });
+
+test('a commit with nothing to do says so', async (t) => {
+  const { screen } = await show(t, stateOf({ items: [itemOf({ id: 'l1', title: 'Add login', state: 'landed' })] }));
+  await screen.press('return');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.equal(screen.hosts.dialogs.notice.get()?.text, 'Nothing can be done with it now.');
+});

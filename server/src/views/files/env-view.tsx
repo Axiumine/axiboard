@@ -7,7 +7,7 @@ import { ENV_RULES, loadOrderText } from '@axiboard/shared/env-files-model';
 import type { Link } from '../../link/link';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { act, CodeText, List, Message, Split, State, type ListRow } from '../../ui/kit';
+import { act, CodeText, List, Message, Scroll, Split, State, type ListRow } from '../../ui/kit';
 import { maskEnv } from './env-mask';
 import { readProject } from './project';
 import { projectOf } from '../../ui/target';
@@ -77,17 +77,30 @@ function Files({ env, projectId, focused, reload }: Readonly<{ env: Env; project
   return <Split left={list} right={preview} side="left" ratio={0.45} />;
 }
 
-export function EnvView({ target, focused }: ViewProps): ReactNode {
-  const projectId = projectOf(target);
-  const env = useLoaded(projectId, (link) => readEnv(link, projectId), ['projects-changed']);
+/** The desktop's rules of what a session loads, shown when asked: they would fill a small screen. */
+function Rules(): ReactNode {
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <State of={env}>{(data) => <Files env={data} projectId={projectId} focused={focused} reload={env.reload} />}</State>
+    <Scroll focused>
       <box flexDirection="column" flexShrink={0}>
         <Message text="How the files load" tone="accent" />
         {ENV_RULES.map((rule) => (
           <Message key={rule} text={`• ${rule}`} />
         ))}
+      </box>
+    </Scroll>
+  );
+}
+
+export function EnvView({ target, focused }: ViewProps): ReactNode {
+  const projectId = projectOf(target);
+  const env = useLoaded(projectId, (link) => readEnv(link, projectId), ['projects-changed']);
+  const [rules, setRules] = useState(false);
+  useKeys(focused, [{ key: 'h', label: rules ? 'files' : 'how they load', run: () => setRules((was) => !was) }]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {rules ? <Rules /> : null}
+      <box visible={!rules} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        <State of={env}>{(data) => <Files env={data} projectId={projectId} focused={focused && !rules} reload={env.reload} />}</State>
       </box>
     </box>
   );

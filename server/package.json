@@ -1,6 +1,6 @@
 {
   "name": "axiboard-server",
-  "version": "1.38.0",
+  "version": "1.39.0",
   "private": true,
   "type": "module",
   "description": "Axiboard Server: Axiboard in a terminal, for a computer with no graphical interface",
@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/third-party-notices.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
+    "lint": "eslint . --max-warnings 0",
     "test": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx --test --test-timeout=60000 --require=../testing/hang-guard.cjs 'test/**/*.test.{ts,tsx,mjs}'",
     "test:coverage": "c8 npm run --silent test; tests=$?; node scripts/check-coverage.mjs && exit $tests",
     "type-coverage": "type-coverage -p tsconfig.json --strict --at-least 100 --detail",

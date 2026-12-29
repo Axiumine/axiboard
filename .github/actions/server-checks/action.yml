@@ -14,13 +14,17 @@ runs:
         node-version: 24
         check-latest: true
         cache: npm
-        cache-dependency-path: server/package-lock.json
+        cache-dependency-path: |
+          package-lock.json
+          server/package-lock.json
     - name: The Node of server/node-version.json
       shell: bash
       run: |
         folder=$(node server/scripts/fetch-node.mjs)
+        echo "DESKTOP_NODE=$(dirname "$(command -v node)")" >> "$GITHUB_ENV"
         echo "$folder/bin" >> "$GITHUB_PATH"
-    # Its packages alone, never the ones of the root: what it takes from the desktop app's by mistake is missing here.
+    # Its packages alone, until its types and its lint are checked: what it takes from the desktop app's by mistake is
+    # missing here.
     - shell: bash
       working-directory: server
       run: npm ci
@@ -34,6 +38,11 @@ runs:
       shell: bash
       working-directory: server
       run: npm run type-coverage
+    # The tests hold each call to the engine's own rules, loaded from src/main with the packages it imports. Without the
+    # install scripts: they make the Electron app's native modules, which no test here loads.
+    - name: The packages of the desktop app, for the tests alone
+      shell: bash
+      run: PATH="$DESKTOP_NODE:$PATH" npm ci --ignore-scripts
     - name: The tests, every file of server/ at 100% lines, branches and functions
       shell: bash
       working-directory: server

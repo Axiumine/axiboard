@@ -19,7 +19,7 @@ function keysOf(phone: Phone, device: RemoteDevice | undefined, { navigate, copy
   const { pairing } = phone;
   if (pairing) {
     return [
-      { key: 'escape', label: 'cancel code', run: () => void phone.cancel() },
+      { key: 'escape', label: 'cancel code', run: () => phone.cancel() },
       { key: 'c', label: 'copy link', run: () => copy(pairing.link) },
     ];
   }

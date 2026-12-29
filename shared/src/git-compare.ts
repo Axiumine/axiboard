@@ -5,6 +5,7 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import { UNCOMMITTED_HASH } from './git-history';
+import { textOf } from './text-of';
 
 /** Never more than this many commits: 3 steps. */
 const COMPARE_MAX = 4;
@@ -94,7 +95,7 @@ function parseSubjects(raw: unknown): string[] {
 function compareBase(open: string | null, ticked: Iterable<string>): string | null {
   if (open) return open;
   const all = [...ticked];
-  return all.length === 1 ? (all.at(0) ?? null) : null;
+  return all.length === 1 ? textOf(all[0]) : null;
 }
 
 export type { CompareStep, MatrixRow };

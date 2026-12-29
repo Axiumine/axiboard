@@ -18,9 +18,8 @@ export async function attempt(dialogs: Dialogs, title: string, run: () => Promis
 /** The error an answer of the engine carries, as an exception. */
 export function refused<T>(answer: T, otherwise = 'That did not work'): T {
   if (answer && typeof answer === 'object') {
-    const { ok, error } = answer as { ok?: unknown; error?: unknown };
-    if (typeof error === 'string' && error) throw new Error(error);
-    if (ok === false) throw new Error(otherwise);
+    if ('error' in answer && typeof answer.error === 'string' && answer.error) throw new Error(answer.error);
+    if ('ok' in answer && answer.ok === false) throw new Error(otherwise);
   }
   return answer;
 }

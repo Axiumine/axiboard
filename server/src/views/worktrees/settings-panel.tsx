@@ -38,7 +38,7 @@ const patchOf = (values: FormValues) => ({
   copyIgnores: patternsList(String(values['copyIgnores'])),
   postCreateCmd: String(values['postCreateCmd']).trim(),
   preRemoveCmd: String(values['preRemoveCmd']).trim(),
-  startAfterCreate: String(values['startAfterCreate']) as WorktreeSettings['startAfterCreate'],
+  startAfterCreate: START_OPTIONS.find((item) => item.key === values['startAfterCreate'])?.key ?? 'none',
 });
 
 async function save({ ops, settings, onDone }: SettingsPanelProps, values: FormValues): Promise<void> {
@@ -48,7 +48,10 @@ async function save({ ops, settings, onDone }: SettingsPanelProps, values: FormV
   if (result.ok && values['forAgents'] !== undefined && forAgents !== (settings.postCreateForAgents === true)) {
     result = await ask(() => ops.link.request('set-worktree-agent-hook', ops.id, { postCreateForAgents: forAgents }));
   }
-  if (!result.ok) return ops.say({ kind: 'error', text: result.error || 'Could not save the worktree settings.' });
+  if (!result.ok) {
+    ops.say({ kind: 'error', text: result.error || 'Could not save the worktree settings.' });
+    return;
+  }
   ops.say({ kind: 'ok', text: 'Worktree settings saved' });
   ops.reload();
   onDone();

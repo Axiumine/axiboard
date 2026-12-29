@@ -22,7 +22,7 @@ interface Read {
 function useRemotes({ id, folder }: TabProps): Loaded<Read> {
   return useLoaded(`git-remotes:${id}\n${folder}`, async (link) => {
     const remotes = (await link.request('get-git-graph-remotes', id, folder)).remotes ?? [];
-    const answer = (await link.request('get-git-graph-repo-config', id, folder)) as { config?: RepoConfig };
+    const answer = await link.request('get-git-graph-repo-config', id, folder);
     return { remotes, config: answer.config ?? {} };
   });
 }
@@ -40,7 +40,8 @@ function useRemoteActions({ id, folder }: TabProps, loaded: Loaded<Read>) {
     const name = await ask('Name', remote?.name ?? '');
     const url = name && (await ask('URL', remote?.url ?? ''));
     if (!name || !url) return;
-    await act(remote ? `Edit ${remote.name}` : 'Add remote', remote ? 'editRemote' : 'addRemote', remote ? { oldName: remote.name, newName: name, url } : { name, url });
+    if (remote) await act(`Edit ${remote.name}`, 'editRemote', { oldName: remote.name, newName: name, url });
+    else await act('Add remote', 'addRemote', { name, url });
   };
   const remove = async ({ name }: Remote): Promise<void> => {
     const sure = await dialogs.confirm({ title: 'Delete remote', text: `Delete the remote ${name}? Its remote branches leave the repository.`, yes: 'Delete', danger: true });

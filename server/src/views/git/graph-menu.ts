@@ -38,23 +38,16 @@ async function archive({ link, dialogs, id, row }: RowMenu, target: ArchiveTarge
   });
   if (!format) return;
   await attempt(dialogs, 'Create archive', async () => {
-    const answer = refused((await link.request('create-git-graph-archive', id, row.folder, { ...target, format: format as 'zip' | 'tar' })) as { error?: string; absPath?: string });
+    const answer = refused(await link.request('create-git-graph-archive', id, row.folder, { ...target, format: format === 'tar' ? 'tar' : 'zip' }));
     dialogs.notice(`Archive created: ${answer.absPath ?? 'in the Downloads folder of this computer'}`);
   });
 }
 
-interface TagDetails {
-  tagger: string | null;
-  email: string | null;
-  date: string | null;
-  message: string;
-  commitHash: string;
-}
-
 async function tagDetails({ link, dialogs, id, row }: RowMenu, name: string): Promise<void> {
   await attempt(dialogs, 'Tag details', async () => {
-    const { tag } = refused((await link.request('get-git-graph-tag-details', id, row.folder, name)) as { error?: string; tag: TagDetails });
-    const who = tag.tagger ? `\nTagger: ${tag.tagger}${tag.email ? ` <${tag.email}>` : ''}` : '';
+    const { tag } = refused(await link.request('get-git-graph-tag-details', id, row.folder, name));
+    const email = tag.email ? ` <${tag.email}>` : '';
+    const who = tag.tagger ? `\nTagger: ${tag.tagger}${email}` : '';
     const date = tag.date ? `\nDate: ${new Date(tag.date).toLocaleString('en-GB')}` : '';
     const message = tag.message.trim() ? `\n\n${tag.message.trim()}` : '';
     await dialogs.confirm({ title: `Tag ${name}`, text: `Commit: ${tag.commitHash.slice(0, 10)}${who}${date}${message}`, yes: 'Close' });

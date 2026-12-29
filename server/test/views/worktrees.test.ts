@@ -57,10 +57,10 @@ test('copies a path, opens the running session and starts a new one', async () =
   await keys(opened, 'y', '.', 'return');
   assert.deepEqual(opened.place(), { viewId: 'terminal.live', target: { projectId: opened.place().target.projectId, sessionId: 's1' } });
   await keys(opened, 'o', 'return');
-  assert.equal((opened.link.callsOf('launch-session')[0]?.[0] as { runtime: string }).runtime, 'claude');
+  assert.match(JSON.stringify(opened.link.callsOf('launch-session')[0]?.[0]), /"runtime":"claude"/);
   assert.equal(opened.place().target.sessionId, 's2');
   await keys(opened, 'o', 'down', 'return');
-  assert.equal((opened.link.callsOf('launch-session')[1]?.[0] as { runtime: string }).runtime, 'terminal');
+  assert.match(JSON.stringify(opened.link.callsOf('launch-session')[1]?.[0]), /"runtime":"terminal"/);
   await keys(opened, 'o', 'escape');
   assert.equal(opened.link.callsOf('launch-session').length, 2);
   await opened.destroy();
@@ -196,7 +196,7 @@ test('a project of Mercurial and Git goes from one to the other', async () => {
 });
 
 test('reads who runs where again when sessions change', async () => {
-  const opened = await view({}, { missing: ['get-project-vcs'] });
+  const opened = await view({ 'get-session-states': null }, { missing: ['get-project-vcs'] });
   const before = opened.link.callsOf('get-projects').length;
   await opened.run(() => opened.link.emit('process-exited'));
   await opened.see();

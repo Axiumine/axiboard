@@ -143,7 +143,7 @@ test('commits of two repositories are not compared', async () => {
 test('loads more at the end of the list and on asking', async () => {
   const opened = await view({ 'get-project-git-graph': graphData({ hasMore: true }) });
   await keys(opened, 'end');
-  const limits = opened.link.callsOf('get-project-git-graph').map((call) => (call[2] as { limit: number }).limit);
+  const limits = opened.link.callsOf('get-project-git-graph').map((call) => Number(/"limit":(\d+)/.exec(JSON.stringify(call[2]))?.[1]));
   assert.ok((limits.at(-1) ?? 0) > 300);
   const calls = limits.length;
   await keys(opened, 'shift+m');

@@ -7,6 +7,7 @@ import type { Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import { plural, shortPath, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { removeReady } from '@axiboard/shared/worktree-remove';
+import { textOf } from '@axiboard/shared/text-of';
 import { useState, type ReactNode } from 'react';
 import { Form } from '../../ui/form';
 import type { Field, FormValues } from '../../ui/form-model';
@@ -63,14 +64,19 @@ function useRemoval(props: RemovePanelProps) {
       return;
     }
     setBusy(true);
-    const result = await ask<RemoveResult & { output?: string }>(() => ops.link.request('worktree-remove', ops.id, wt.path, ticks));
+    const result = await ask(() => ops.link.request('worktree-remove', ops.id, wt.path, ticks));
     setBusy(false);
-    if (result.dirty) return setProblem('It has uncommitted changes. Turn on “Discard its uncommitted changes” to remove it anyway.');
-    if (!result.ok) return setProblem([result.error || 'Could not remove the worktree.', result.output].filter(Boolean).join('\n'));
-    ops.say({ kind: 'ok', text: `Removed ${worktreeLabel(wt)}${result.branchDeleted ? ` and the branch ${result.branch}` : ''}` });
+    const removed = result.value;
+    if (!result.ok || !removed) {
+      const why = [result.error || 'Could not remove the worktree.', result.output].filter(Boolean).join('\n');
+      setProblem(removed?.dirty ? 'It has uncommitted changes. Turn on “Discard its uncommitted changes” to remove it anyway.' : why);
+      return;
+    }
+    const branch = removed.branchDeleted ? ` and the branch ${textOf(removed.branch)}` : '';
+    ops.say({ kind: 'ok', text: `Removed ${worktreeLabel(wt)}${branch}` });
     onDone();
     ops.reload();
-    await branchLeft(props, result);
+    await branchLeft(props, removed);
   };
   return { problem, busy, submit };
 }

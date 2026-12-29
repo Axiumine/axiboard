@@ -15,7 +15,7 @@ import { FilesPane, statText } from './files-pane';
 import { refused } from './failure';
 
 async function stepFiles(link: Link, at: { id: string; folder: string }, step: CompareStep): Promise<FileChange[]> {
-  const answer = refused((await link.request('get-git-graph-compare-detail', at.id, at.folder, step.from, compareTarget(step.to))) as { error?: string; files?: FileChange[] });
+  const answer = refused(await link.request('get-git-graph-compare-detail', at.id, at.folder, step.from, compareTarget(step.to)));
   return answer.files ?? [];
 }
 
@@ -56,14 +56,13 @@ export function CompareView({ id, folder, commits, focused, onClose }: CompareVi
     { key: 'right', label: 'step', run: () => turn(1) },
     { key: 'escape', label: 'back', run: onClose },
   ]);
-  const chosen = steps[step] as CompareStep;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <text fg={theme.accent} flexShrink={0}>{`Compare ${commits.map((commit) => commit.label).join(' → ')}`}</text>
       <State of={loaded}>
         {(files) =>
           open ? (
-            <FilesPane id={id} folder={folder} from={chosen.from} to={compareTarget(chosen.to)} files={files[step] ?? []} focused={focused} onClose={() => setOpen(false)} />
+            steps.filter((_, at) => at === step).map((one) => <FilesPane key={one.from} id={id} folder={folder} from={one.from} to={compareTarget(one.to)} files={files.slice(step, step + 1).flat()} focused={focused} onClose={() => setOpen(false)} />)
           ) : (
             <Table items={compareMatrix(files)} columns={columnsOf(steps, commits, step)} keyOf={(row) => row.path} focused={focused} onOpen={() => setOpen(true)} empty="No files differ" />
           )

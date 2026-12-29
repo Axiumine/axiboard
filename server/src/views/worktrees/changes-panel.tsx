@@ -70,7 +70,7 @@ function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesP
 
 export function ChangesPanel(props: ChangesPanelProps): ReactNode {
   const { ops, wt, focused, onDone } = props;
-  const loaded = useLoaded(`worktree-changes:${wt.path}`, async (link) => refused((await link.request('worktree-changes', ops.id, wt.path)) as WorktreeChanges & { error?: string }));
+  const loaded = useLoaded(`worktree-changes:${wt.path}`, async (link) => refused(await link.request('worktree-changes', ops.id, wt.path)));
   useKeys(focused, [{ key: 'escape', label: 'back', run: onDone }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

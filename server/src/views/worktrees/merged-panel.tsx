@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Removing the worktrees of a repository whose branch is merged into a base branch (the default one first), and their
 // branches if asked. One that is locked, dirty or missing cannot go; one just made or in use is offered, not ticked.
-import type { Branches, MergedList, RemoveResult, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
+import type { WorktreeRepository } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { plural } from '@axiboard/shared/worktree-list';
 import { baseChoices, mergedChoices, type MergedChoice } from '@axiboard/shared/worktree-remove';
@@ -27,13 +27,14 @@ export async function removeMerged(ops: Ops, chosen: readonly MergedChoice[], de
   let removed = 0;
   for (const item of chosen) {
     ops.say({ kind: 'busy', text: `Removing ${item.branch}…` });
-    const done = await ask<RemoveResult>(() => ops.link.request('worktree-remove', ops.id, item.path, { deleteBranch }));
+    const done = await ask(() => ops.link.request('worktree-remove', ops.id, item.path, { deleteBranch }));
     if (!done.ok) {
       failures.push(`${item.branch}: ${done.error || 'failed'}`);
       continue;
     }
     removed += 1;
-    if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${done.branchError.split('\n')[0]}`);
+    const stays = done.value?.branchError?.split('\n')[0];
+    if (stays) failures.push(`${item.branch}: removed, but the branch stays: ${stays}`);
   }
   const text = `Removed ${plural(removed, 'merged worktree')}`;
   ops.say(failures.length ? { kind: 'error', text: `${text}; ${plural(failures.length, 'problem')}`, output: failures.join('\n') } : { kind: 'ok', text });
@@ -45,9 +46,9 @@ function usePicks({ ops, repo, running }: MergedPanelProps) {
   const [base, setBase] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [deleteBranches, setDeleteBranches] = useState(true);
-  const branches = useLoaded(`merged-branches:${repo.mainPath}`, async (link) => refused((await link.request('list-worktree-branches', ops.id, repo.mainPath)) as Branches & { error?: string }));
+  const branches = useLoaded(`merged-branches:${repo.mainPath}`, async (link) => refused(await link.request('list-worktree-branches', ops.id, repo.mainPath)));
   const against = base ?? branches.data?.defaultBranch ?? '';
-  const merged = useLoaded(`merged:${repo.mainPath}\n${against}`, async (link) => (against ? refused((await link.request('worktree-merged', ops.id, repo.mainPath, against)) as MergedList & { error?: string }) : null));
+  const merged = useLoaded(`merged:${repo.mainPath}\n${against}`, async (link) => (against ? refused(await link.request('worktree-merged', ops.id, repo.mainPath, against)) : null));
   const choices = merged.data ? mergedChoices(merged.data, { repo, homeDir: ops.homeDir, running }) : [];
   const ticked = (choice: MergedChoice): boolean => choice.eligible && (picked[choice.path] ?? choice.ticked);
   const pickBase = async (): Promise<void> => {
@@ -65,7 +66,10 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
   const [at, setAt] = useState<string | null>(null);
   const chosen = picks.choices.filter(picks.ticked);
   const remove = (): void => {
-    if (!chosen.length) return ops.dialogs.notice('Tick at least one worktree.', 'error');
+    if (!chosen.length) {
+      ops.dialogs.notice('Tick at least one worktree.', 'error');
+      return;
+    }
     onDone();
     void removeMerged(ops, chosen, picks.deleteBranches);
   };
@@ -80,7 +84,11 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
     { key: 'return', label: 'remove', run: remove },
     { key: 'escape', label: 'back', run: onDone },
   ]);
-  const row = (choice: MergedChoice) => ({ title: choice.branch, detail: choice.notes, mark: picks.ticked(choice) ? '[x]' : choice.eligible ? '[ ]' : ' - ' });
+  const markOf = (choice: MergedChoice): string => {
+    if (picks.ticked(choice)) return '[x]';
+    return choice.eligible ? '[ ]' : ' - ';
+  };
+  const row = (choice: MergedChoice) => ({ title: choice.branch, detail: choice.notes, mark: markOf(choice) });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Remove merged worktrees in ${repo.name}`} tone="accent" />

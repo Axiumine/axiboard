@@ -36,7 +36,7 @@ function modeFields(mode: CreateMode, { branches }: Offered, values: FormValues)
   ];
 }
 
-const modeOf = (values: FormValues): CreateMode => text(values, 'mode', 'new') as CreateMode;
+const modeOf = (values: FormValues): CreateMode => CREATE_MODES.find((mode) => mode.key === values['mode'])?.key ?? 'new';
 
 export function createFields(offered: Offered, values: FormValues, folder: string): Field[] {
   const { env, settings, vcs } = offered;

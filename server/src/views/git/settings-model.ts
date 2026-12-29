@@ -2,15 +2,21 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph settings as fields of a form, and what the values changed ask the computer to save.
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
+import { isList, isRecord } from '@axiboard/shared/is-record';
+import { textOf } from '@axiboard/shared/text-of';
 import { COMMIT_ORDERS, DISPLAY_SWITCHES, FETCH_SWITCHES, GLOBAL_CHOICES, GLOBAL_COUNTS, GLOBAL_SWITCHES, OPEN_SWITCHES, type Options, type Switch } from '@axiboard/shared/git-graph-settings-fields';
 import type { Field, FormValues } from '../../ui/form-model';
 
 export type Preferences = Readonly<Record<string, unknown>>;
 
-const object = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {});
+const object = (value: unknown): Readonly<Record<string, unknown>> => (isRecord(value) ? value : {});
 const words = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '');
 
-const switches = (list: readonly Switch[], saved: Readonly<Record<string, unknown>>): Field[] => list.map(([id, label, byDefault]) => ({ kind: 'switch', id, label, value: typeof saved[id] === 'boolean' ? saved[id] === true : byDefault }));
+const switches = (list: readonly Switch[], saved: Readonly<Record<string, unknown>>): Field[] =>
+  list.map(([id, label, byDefault]) => {
+    const value = saved[id];
+    return { kind: 'switch', id, label, value: typeof value === 'boolean' ? value : byDefault };
+  });
 
 const choice = (id: string, label: string, { options, value }: { options: Options; value: unknown }): Field => ({ kind: 'choice', id, label, value: words(value) || (options[0]?.[0] ?? ''), choices: options.map(([key, title]) => ({ id: key, title })) });
 
@@ -22,7 +28,10 @@ const AVATARS: Options = [
   ['off', 'Off'],
 ];
 
-const avatarsOf = (value: unknown): string => (value === true ? 'on' : value === false ? 'off' : 'inherit');
+function avatarsOf(value: unknown): string {
+  if (value === true) return 'on';
+  return value === false ? 'off' : 'inherit';
+}
 
 export function repoFields(config: RepoConfig): Field[] {
   const linking = config.issueLinking ?? {};
@@ -42,7 +51,14 @@ export function repoFields(config: RepoConfig): Field[] {
 
 const changed = (fields: readonly Field[], values: FormValues): Field[] => fields.filter((field) => values[field.id] !== undefined && values[field.id] !== field.value);
 
-const ISSUE_KEYS: Readonly<Record<string, string>> = { issueRegex: 'regex', issueUrl: 'url', issueGlobally: 'useGlobally' };
+type Linking = NonNullable<RepoConfig['issueLinking']>;
+
+/** What each field of issue linking sets. */
+const ISSUE_VALUES: Readonly<Record<string, (value: unknown) => Linking>> = {
+  issueRegex: (value) => ({ regex: textOf(value) }),
+  issueUrl: (value) => ({ url: textOf(value) }),
+  issueGlobally: (value) => ({ useGlobally: value === true }),
+};
 
 const names = (value: unknown, by: string): string[] =>
   words(value)
@@ -58,19 +74,19 @@ const REPO_VALUES: Readonly<Record<string, (value: unknown) => RepoConfig>> = {
 };
 
 /** Issue linking is kept only once it says what to find or where it leads. */
-function linkingOf(config: RepoConfig, issues: Record<string, unknown>): RepoConfig {
+function linkingOf(config: RepoConfig, issues: Linking): RepoConfig {
   if (!Object.keys(issues).length) return {};
-  const next = { ...config.issueLinking, ...issues } as NonNullable<RepoConfig['issueLinking']>;
+  const next = { ...config.issueLinking, ...issues };
   return { issueLinking: next.regex || next.url ? next : null };
 }
 
 export function repoPatch(config: RepoConfig, values: FormValues): RepoConfig {
   const patch: RepoConfig = {};
-  const issues: Record<string, unknown> = {};
+  const issues: Linking = {};
   for (const field of changed(repoFields(config), values)) {
     const value = values[field.id];
-    const issue = ISSUE_KEYS[field.id];
-    if (issue) issues[issue] = value;
+    const issue = ISSUE_VALUES[field.id];
+    if (issue) Object.assign(issues, issue(value));
     else Object.assign(patch, REPO_VALUES[field.id]?.(value) ?? { [field.id]: value });
   }
   return { ...patch, ...linkingOf(config, issues) };
@@ -85,7 +101,8 @@ const LOCATIONS: Options = [
 export function globalFields(prefs: Preferences): Field[] {
   const columns = object(prefs['columnVisibility']);
   const details = object(prefs['commitDetailsView']);
-  const colours = Array.isArray(prefs['graphColours']) ? (prefs['graphColours'] as string[]).join('\n') : '';
+  const saved = prefs['graphColours'];
+  const colours = isList(saved) ? saved.map(textOf).join('\n') : '';
   return [
     ...GLOBAL_CHOICES.map(([id, label, options]) => choice(id, label, { options, value: prefs[id] })),
     { kind: 'text', id: 'graphColours', label: 'Lane colours (one hex colour per line)', value: colours, multiline: true },

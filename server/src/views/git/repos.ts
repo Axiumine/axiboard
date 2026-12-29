@@ -15,7 +15,7 @@ export function useFolderChanges(folders: readonly string[], run: () => void): v
   const latest = useRef(run);
   latest.current = run;
   useEngineEvent(({ event, args }) => {
-    if (event !== 'git-graph-repo-changed' || !folders.includes(args[0] as string) || timer.current) return;
+    if (event !== 'git-graph-repo-changed' || !folders.some((folder) => folder === args[0]) || timer.current) return;
     timer.current = setTimeout(() => {
       timer.current = null;
       latest.current();

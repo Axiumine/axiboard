@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Removing several ticked worktrees at once, one at a time with the protections of a single removal.
-import type { RemoveResult, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
+import type { WorktreeRepository } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { plural, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { pickedNotes, pickedRows, removeMany, type Ticks } from '@axiboard/shared/worktree-remove';
@@ -29,7 +29,10 @@ export async function removeTicked(ops: Ops, from: { repositories: readonly Work
   if (!ticks) return false;
   const outcome = await removeMany(rows, {
     ticks,
-    remove: (path, how) => ask<RemoveResult>(() => ops.link.request('worktree-remove', ops.id, path, how)),
+    remove: async (path, how) => {
+      const done = await ask(() => ops.link.request('worktree-remove', ops.id, path, how));
+      return done.value ?? { ok: false, error: done.error };
+    },
     onItem: ({ wt }) => ops.say({ kind: 'busy', text: `Removing ${worktreeLabel(wt)}…` }),
   });
   ops.say({ kind: outcome.kind, text: outcome.text, output: outcome.output });

@@ -40,7 +40,7 @@ export function pathsOf(row: ChangeRow): { paths: string[] | null; stage: boolea
 export async function stageFiles(ops: Ops, folder: string, { paths, stage }: { paths: string[] | null; stage: boolean }): Promise<void> {
   await attempt(ops.dialogs, stage ? 'Could not stage' : 'Could not unstage', async () => {
     for (const batch of pathBatches(paths)) {
-      const outcome = stageOutcome(await ops.link.request('stage-project-git-files', ops.id, folder, batch as unknown as string, stage));
+      const outcome = stageOutcome(await ops.link.request('stage-project-git-files', ops.id, folder, batch, stage));
       if (!outcome.ok) throw new Error(outcome.error);
     }
   });
@@ -56,7 +56,7 @@ export async function discard(ops: Ops, repo: ChangeRow['repo'], target: ChangeT
   await attempt(ops.dialogs, 'Could not discard', async () => {
     const told: string[] = [];
     for (const batch of pathBatches(plan.paths)) {
-      const result = await ops.link.request('discard-project-git-files', ops.id, repo.path, batch as unknown as string);
+      const result = await ops.link.request('discard-project-git-files', ops.id, repo.path, batch);
       told.push(...discardFailures(result).map((item) => `${item.path}: ${item.error}`));
     }
     if (plan.left) told.push(leftNote(plan.left));

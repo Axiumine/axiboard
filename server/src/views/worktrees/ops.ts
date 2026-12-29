@@ -2,17 +2,20 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Worktrees view does: attach and detach, lock and unlock, move, repair and prune. What loses something asks
 // first, and each says what happened in the words of the phone app.
-import type { PrunePreview, PruneResult, Worktree, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
+import { isRecord } from '@axiboard/shared/is-record';
+import type { PrunePreview, Worktree, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
+import { textOf } from '@axiboard/shared/text-of';
 import { plural, shortPath, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { prunedText } from '@axiboard/shared/worktree-remove';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 
+/** What every worktree channel says beside its own answer. */
 export interface Answer {
-  ok?: boolean;
-  error?: string;
-  output?: string;
+  readonly ok: boolean;
+  readonly error: string;
+  readonly output: string;
 }
 
 /** The line over the list: what is being done, and what happened. */
@@ -31,27 +34,38 @@ export interface Ops {
   readonly reload: () => void;
 }
 
-/** A call whose refusal, or lost connection, comes back as { error }, with what a command printed. */
-export async function ask<T extends Answer>(call: () => Promise<unknown>): Promise<T> {
+const textIn = (value: Readonly<Record<string, unknown>>, key: string): string => {
+  const text = value[key];
+  return typeof text === 'string' ? text : '';
+};
+
+export function answerOf(value: unknown): Answer {
+  if (!isRecord(value)) return { ok: false, error: 'No answer from the computer.', output: '' };
+  return { ok: value['ok'] === true, error: textIn(value, 'error'), output: textIn(value, 'output') };
+}
+
+/** A call's answer, with a refusal or a lost connection as `error`, and what a command printed. */
+export async function ask<T>(call: () => Promise<T>): Promise<Answer & { readonly value: T | undefined }> {
   try {
-    return ((await call()) ?? { error: 'No answer from the computer.' }) as T;
+    const value = await call();
+    return { ...answerOf(value), value };
   } catch (error) {
-    return { error: messageOf(error) } as T;
+    return { ok: false, error: messageOf(error), output: '', value: undefined };
   }
 }
 
-/** Runs one call, says what happened and reads the worktrees again. Answers the result, or null when it failed. */
-export async function run<T extends Answer>(ops: Ops, busy: string, done: { call: () => Promise<unknown>; ok: string | ((result: T) => string) }): Promise<T | null> {
+/** Runs one call, says what happened and reads the worktrees again. Answers what it gave, or undefined when it failed. */
+export async function run<T>(ops: Ops, busy: string, done: { call: () => Promise<T>; ok: string | ((value: T) => string) }): Promise<T | undefined> {
   ops.say({ kind: 'busy', text: busy });
-  const result = await ask<T>(done.call);
-  if (!result.ok) {
-    ops.say({ kind: 'error', text: result.error || 'That did not work.', output: result.output ?? '' });
+  const result = await ask(done.call);
+  if (!result.ok || result.value === undefined) {
+    ops.say({ kind: 'error', text: result.error || 'That did not work.', output: result.output });
     ops.reload();
-    return null;
+    return undefined;
   }
-  ops.say({ kind: 'ok', text: typeof done.ok === 'function' ? done.ok(result) : done.ok, output: result.output ?? '' });
+  ops.say({ kind: 'ok', text: typeof done.ok === 'function' ? done.ok(result.value) : done.ok, output: result.output });
   ops.reload();
-  return result;
+  return result.value;
 }
 
 export const attach = (ops: Ops, wt: Worktree): Promise<unknown> => run(ops, `Attaching ${worktreeLabel(wt)}…`, { call: () => ops.link.request('worktree-attach', ops.id, wt.path), ok: `Attached ${worktreeLabel(wt)} to the project` });
@@ -84,11 +98,11 @@ export async function move(ops: Ops, wt: Worktree): Promise<void> {
     ops.dialogs.notice('Choose a different folder.', 'error');
     return;
   }
-  await run<Answer & { path?: string }>(ops, `Moving ${worktreeLabel(wt)}…`, { call: () => ops.link.request('worktree-move', ops.id, wt.path, target), ok: (result) => `Moved ${worktreeLabel(wt)} to ${shortPath(result.path || target, ops.homeDir)}` });
+  await run(ops, `Moving ${worktreeLabel(wt)}…`, { call: () => ops.link.request('worktree-move', ops.id, wt.path, target), ok: (result) => `Moved ${worktreeLabel(wt)} to ${shortPath(result.path || target, ops.homeDir)}` });
 }
 
 export const repair = (ops: Ops, repo: WorktreeRepository, paths: string[]): Promise<unknown> =>
-  run<Answer>(ops, `Repairing ${paths.length ? worktreeLabel({ path: paths[0] as string }) : repo.name}…`, { call: () => ops.link.request('worktree-repair', ops.id, repo.mainPath, paths), ok: (result) => (result.output ? 'Repaired' : 'Nothing to repair') });
+  run(ops, `Repairing ${paths.length ? worktreeLabel({ path: textOf(paths[0]) }) : repo.name}…`, { call: () => ops.link.request('worktree-repair', ops.id, repo.mainPath, paths), ok: (result) => (answerOf(result).output ? 'Repaired' : 'Nothing to repair') });
 
 /** Git finds again a worktree that was moved by hand. */
 export async function repairMoved(ops: Ops, repo: WorktreeRepository): Promise<void> {
@@ -101,13 +115,22 @@ export async function repairMoved(ops: Ops, repo: WorktreeRepository): Promise<v
   await repair(ops, repo, [folder]);
 }
 
-const pruneLines = (preview: PrunePreview, homeDir: string): string => {
-  const records = preview.worktrees.map((item) => `• ${shortPath(item.path, homeDir)}${item.branch ? ` · ${item.branch}` : ''}${item.reason ? ` · ${item.reason}` : ''}`);
-  const stale = preview.staleFolders;
-  const message = records.length ? `Git still has a record of ${records.length === 1 ? 'this worktree' : 'these worktrees'}, but the folder is gone. Pruning drops the record; branches stay.\n\n${records.join('\n')}` : 'Git has nothing to prune.';
-  const folders = stale.length ? `\n${plural(stale.length, 'project folder')} no longer ${stale.length === 1 ? 'exists' : 'exist'}: ${stale.map((folder) => shortPath(folder.path, homeDir)).join(', ')}` : '';
-  return `${message}${folders}`;
-};
+/** The records git still has of folders that are gone. */
+function recordLines(preview: PrunePreview, homeDir: string): string {
+  const records = preview.worktrees.map((item) => [`• ${shortPath(item.path, homeDir)}`, item.branch, item.reason].filter(Boolean).join(' · '));
+  if (!records.length) return 'Git has nothing to prune.';
+  const which = records.length === 1 ? 'this worktree' : 'these worktrees';
+  return `Git still has a record of ${which}, but the folder is gone. Pruning drops the record; branches stay.\n\n${records.join('\n')}`;
+}
+
+/** The project's worktree folders that are gone from disk. */
+function folderLines({ staleFolders }: PrunePreview, homeDir: string): string {
+  if (!staleFolders.length) return '';
+  const exist = staleFolders.length === 1 ? 'exists' : 'exist';
+  return `\n${plural(staleFolders.length, 'project folder')} no longer ${exist}: ${staleFolders.map((folder) => shortPath(folder.path, homeDir)).join(', ')}`;
+}
+
+const pruneLines = (preview: PrunePreview, homeDir: string): string => `${recordLines(preview, homeDir)}${folderLines(preview, homeDir)}`;
 
 /** What to prune with: null when the user leaves it. */
 async function howToPrune(ops: Ops, repo: WorktreeRepository, preview: PrunePreview): Promise<boolean | null> {
@@ -121,9 +144,10 @@ async function howToPrune(ops: Ops, repo: WorktreeRepository, preview: PrunePrev
 
 export async function prune(ops: Ops, repo: WorktreeRepository): Promise<void> {
   ops.say({ kind: 'busy', text: `Checking what to prune in ${repo.name}…` });
-  const preview = await ask<PrunePreview & Answer>(() => ops.link.request('worktree-prune-preview', ops.id, repo.mainPath));
-  if (!preview.ok) {
-    ops.say({ kind: 'error', text: preview.error || 'Could not check what to prune.' });
+  const asked = await ask(() => ops.link.request('worktree-prune-preview', ops.id, repo.mainPath));
+  const preview = asked.value;
+  if (!asked.ok || !preview) {
+    ops.say({ kind: 'error', text: asked.error || 'Could not check what to prune.' });
     return;
   }
   if (!preview.worktrees.length && !preview.staleFolders.length) {
@@ -132,5 +156,5 @@ export async function prune(ops: Ops, repo: WorktreeRepository): Promise<void> {
   }
   const detachStale = await howToPrune(ops, repo, preview);
   if (detachStale === null) return;
-  await run<PruneResult>(ops, `Pruning ${repo.name}…`, { call: () => ops.link.request('worktree-prune', ops.id, repo.mainPath, { detachStale }), ok: prunedText });
+  await run(ops, `Pruning ${repo.name}…`, { call: () => ops.link.request('worktree-prune', ops.id, repo.mainPath, { detachStale }), ok: prunedText });
 }

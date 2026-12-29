@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { computeGitGraphLayout } from '@axiboard/shared/git-graph-layout';
+import type { RepoRow } from '@axiboard/shared/git-multi-history';
+import type { Dialogs } from '../../src/ui/contract';
 import { branchText, changeRows, listRowOf } from '../../src/views/git/changes-rows';
 import { pathsOf } from '../../src/views/git/changes-ops';
 import { attempt, refused } from '../../src/views/git/failure';
@@ -12,7 +14,9 @@ import { comparison } from '../../src/views/git/graph-ticks';
 import { unified } from '../../src/views/git/revision-diff';
 import { globalFields, globalPatch, repoFields, repoPatch } from '../../src/views/git/settings-model';
 import { prepared } from '../../src/views/git/runner';
-import { change, repository } from './git-fixtures';
+import { change, commit, repository } from './git-fixtures';
+
+const dialogs = (over: Partial<Dialogs>): Dialogs => ({ confirm: () => Promise.resolve(false), prompt: () => Promise.resolve(null), pick: () => Promise.resolve(null), notice: () => undefined, ...over });
 
 const lines = (commits: { hash: string; parents: string[] }[], markers = new Map<string, Marker>()): string[] =>
   graphCells(computeGitGraphLayout(commits, 'date'), markers).map((cells) =>
@@ -42,7 +46,7 @@ test('lines cross, several meet in one commit, and one with a parent not loaded 
     { hash: 'r', parents: [] },
   ]);
   assert.equal(drawn.length, 6);
-  assert.match(drawn.join('\n'), /┼|┬|├|┤|┴/);
+  assert.match(drawn.join('\n'), /[┼┬├┤┴]/);
   assert.match(drawn[5] ?? '', /●/);
 });
 
@@ -62,9 +66,8 @@ test('the uncommitted changes and their line are grey, a stash has its own mark'
       ['s', 'stash'],
     ]),
   );
-  assert.equal(cells[0]?.[0]?.char, '○');
-  assert.equal(cells[0]?.[0]?.color, GREY);
-  assert.equal(cells[1]?.find((cell) => cell.char === '◆') !== undefined, true);
+  assert.deepEqual(cells.flat().at(0), { char: '○', color: GREY });
+  assert.ok(cells.flat().some((cell) => cell.char === '◆'));
   assert.deepEqual(
     runs([
       { char: 'a', color: 1 },
@@ -92,20 +95,22 @@ test('the rows of a list and of a tree, with a fold', () => {
     flat.map((row) => row.kind),
     ['repo', 'note', 'section', 'file', 'section', 'file', 'file'],
   );
-  assert.equal(listRowOf(flat[0]!).title, 'project');
-  assert.equal(listRowOf(flat.at(-1)!).detail, 'folder');
+  assert.equal(flat.map(listRowOf)[0]?.title, 'project');
+  assert.equal(flat.map(listRowOf).at(-1)?.detail, 'folder');
   const tree = changeRows([repo], { tree: true, collapsed: new Set(['/work/app\nchanges\na/']), vcs: 'hg' });
-  const folder = tree.find((row) => row.kind === 'folder')!;
-  assert.equal(listRowOf(folder).mark, '▸');
-  assert.equal(pathsOf(flat[1]!), null);
-  assert.deepEqual(pathsOf(flat[0]!), { paths: null, stage: true });
+  assert.equal(tree.filter((row) => row.kind === 'folder').map(listRowOf)[0]?.mark, '▸');
+  assert.deepEqual(flat.map(pathsOf).slice(0, 2), [{ paths: null, stage: true }, null]);
 });
 
 test('the failure helpers say why', async () => {
   const notices: string[] = [];
-  const dialogs = { notice: (text: string) => notices.push(text) };
-  assert.equal(await attempt(dialogs as never, 'Title', () => Promise.resolve()), true);
-  assert.equal(await attempt(dialogs as never, 'Title', () => Promise.reject(new Error('why'))), false);
+  const fake = dialogs({
+    notice: (text) => {
+      notices.push(text);
+    },
+  });
+  assert.equal(await attempt(fake, 'Title', () => Promise.resolve()), true);
+  assert.equal(await attempt(fake, 'Title', () => Promise.reject(new Error('why'))), false);
   assert.deepEqual(notices, ['Title: why']);
   assert.equal(refused(1), 1);
   assert.equal(refused(null), null);
@@ -114,7 +119,7 @@ test('the failure helpers say why', async () => {
 });
 
 test('an action asks its name and its yes, and is left without them', async () => {
-  const asked = (name: string | null, yes: boolean) => ({ prompt: () => Promise.resolve(name), confirm: () => Promise.resolve(yes) }) as never;
+  const asked = (name: string | null, yes: boolean): Dialogs => dialogs({ prompt: () => Promise.resolve(name), confirm: () => Promise.resolve(yes) });
   const action = { label: 'Make', actionId: 'createBranch', params: {}, prompt: { title: 'Name', key: 'name' }, confirm: 'Sure?' };
   assert.equal(await prepared(asked(null, true), action), null);
   assert.equal(await prepared(asked('  ', true), action), null);
@@ -124,13 +129,14 @@ test('an action asks its name and its yes, and is left without them', async () =
 });
 
 test('the rows compared, or why not', () => {
-  const row = (hash: string, folder = '/f') => ({ hash, sha: hash, folder, kind: 'commit' as const, shortHash: hash, parents: [] }) as never;
+  const row = (hash: string, folder = '/f'): RepoRow => ({ ...commit(hash, []), hash, sha: hash, shortHash: hash, folder, kind: 'commit' });
   const history = [row('b'), row('a')];
-  assert.match(String(comparison(history, [row('a')])), /Select two/);
-  assert.match(String(comparison(history, [row('a'), row('b'), row('c'), row('d'), row('e')])), /up to 4/);
-  assert.match(String(comparison(history, [row('a'), row('b', '/g')])), /one repository/);
-  const made = comparison(history, [row('b'), row('a')]);
-  assert.deepEqual(typeof made === 'object' && made?.kind === 'compare' ? made.commits.map((commit) => commit.hash) : [], ['a', 'b']);
+  const why = (rows: RepoRow[]): string => comparison(history, rows).why;
+  assert.match(why([row('a')]), /Select two/);
+  assert.match(why([row('a'), row('b'), row('c'), row('d'), row('e')]), /up to 4/);
+  assert.match(why([row('a'), row('b', '/g')]), /one repository/);
+  const { opened } = comparison(history, [row('b'), row('a')]);
+  assert.deepEqual(opened?.kind === 'compare' ? opened.commits.map((compared) => compared.hash) : [], ['a', 'b']);
 });
 
 test('the two versions of a file as a diff', () => {

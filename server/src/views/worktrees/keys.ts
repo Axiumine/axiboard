@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the Worktrees list.
 import type { Session } from '@axiboard/shared/remote/dto';
-import { FILTERS, SORT_ORDERS, type WorktreeFilter } from '@axiboard/shared/worktree-list';
+import { FILTERS, SORT_ORDERS } from '@axiboard/shared/worktree-list';
 import { pickable } from '@axiboard/shared/worktree-remove';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys } from '../../ui/hooks';
@@ -30,26 +30,32 @@ export async function openMenu({ acting, row, running }: ListKeys): Promise<void
   const entries = entriesOf(acting, row, running);
   if (!row || !entries.length) return;
   const chosen = await acting.ops.dialogs.pick({ title: 'Actions', choices: entries });
-  if (chosen) await perform(acting, row, chosen as RowActions);
+  const entry = entries.find((one) => one.id === chosen);
+  if (entry) await perform(acting, row, entry.id);
 }
 
 export async function pickFilter({ acting }: ListKeys): Promise<void> {
   const chosen = await acting.ops.dialogs.pick({ title: 'Show worktrees', choices: FILTERS.map((item) => ({ id: item.key, title: item.label })), initial: acting.state.filter });
-  if (chosen) acting.state.set({ filter: chosen as WorktreeFilter });
+  const filter = FILTERS.find((item) => item.key === chosen);
+  if (filter) acting.state.set({ filter: filter.key });
 }
 
 export async function pickOrder({ acting }: ListKeys): Promise<void> {
   const { ops, listing } = acting;
-  const sortOrder = await ops.dialogs.pick({ title: 'Sort worktrees', choices: SORT_ORDERS.map((item) => ({ id: item.key, title: item.label })), initial: listing.settings.sortOrder });
-  if (!sortOrder) return;
-  await run(ops, 'Saving…', { call: () => ops.link.request('set-worktree-settings', ops.id, { sortOrder: sortOrder as never }), ok: 'Sorted' });
+  const chosen = await ops.dialogs.pick({ title: 'Sort worktrees', choices: SORT_ORDERS.map((item) => ({ id: item.key, title: item.label })), initial: listing.settings.sortOrder });
+  const order = SORT_ORDERS.find((item) => item.key === chosen);
+  if (!order) return;
+  await run(ops, 'Saving…', { call: () => ops.link.request('set-worktree-settings', ops.id, { sortOrder: order.key }), ok: 'Sorted' });
 }
 
 /** Removes the ticked ones; with none ticked, the one of the row. */
 async function remove(keys: ListKeys): Promise<void> {
   const { acting, running } = keys;
   const { state, listing, ops } = acting;
-  if (!state.ticked.size) return on(keys, 'remove');
+  if (!state.ticked.size) {
+    on(keys, 'remove');
+    return;
+  }
   if (await removeTicked(ops, { repositories: listing.repositories, picked: [...state.ticked], running })) state.set({ ticked: new Set() });
 }
 

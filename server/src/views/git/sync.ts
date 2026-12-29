@@ -4,7 +4,6 @@
 import { PULL_ACTION_ID } from '@axiboard/shared/git-answers';
 import { expectedBranch, pullError } from '@axiboard/shared/git-commit';
 import { pushAction } from '@axiboard/shared/git-graph-actions';
-import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import { sliceInfo } from '@axiboard/shared/git-multi-history';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import type { Vcs } from '@axiboard/shared/vcs-id';
@@ -56,7 +55,7 @@ export async function push(sync: Sync, repo: Repository): Promise<void> {
 }
 
 export async function fetchAll({ link, id, runner }: Sync, repo: Repository): Promise<void> {
-  const answer = (await link.request('get-git-graph-repo-config', id, repo.path).catch(() => null)) as { config?: RepoConfig } | null;
+  const answer = await link.request('get-git-graph-repo-config', id, repo.path).catch(() => null);
   const params = { prune: answer?.config?.['fetchAndPrune'] === true, pruneTags: answer?.config?.['fetchAndPruneTags'] === true };
   await runner.act(repo.path, { label: 'Fetch', actionId: 'fetchAllRemotes', params });
 }

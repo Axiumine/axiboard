@@ -19,6 +19,8 @@ export interface MenuAsks {
   readonly fetch: () => void;
 }
 
+const ACTIONS: readonly ChangeMenuAction[] = ['stage', 'unstage', 'discard', 'ignore', 'untrack'];
+
 type FileOrFolder = Extract<ChangeRow, { kind: 'file' | 'folder' }>;
 
 const isItem = (row: ChangeRow): row is FileOrFolder => row.kind === 'file' || row.kind === 'folder';
@@ -61,5 +63,5 @@ export function runChoice(row: ChangeRow, id: string, asks: MenuAsks): void {
   const own: Record<string, () => void> = { lines: asks.lines, edit: asks.edit, pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path) };
   const run = own[id];
   if (run) run();
-  else runChange(row, id as ChangeMenuAction, asks.ops);
+  else for (const action of ACTIONS.filter((one) => one === id)) runChange(row, action, asks.ops);
 }

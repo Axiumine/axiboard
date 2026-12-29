@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Every worktree of a project's repositories, and the sessions that run in each.
 import type { WorktreeListing, WorktreeRepository } from '@axiboard/shared/remote/dto-git';
-import type { Folder, Session } from '@axiboard/shared/remote/dto';
+import { isList } from '@axiboard/shared/is-record';
+import type { Session } from '@axiboard/shared/remote/dto';
 import { liveFromStates } from '@axiboard/shared/session-rows';
 import { sessionsByWorktree } from '@axiboard/shared/worktree-sessions';
 import { useMemo } from 'react';
 import { useLoaded, type Loaded } from '../../ui/hooks';
+import { refused } from '../git/failure';
 import type { Versions } from '../git/vcs';
 
 export interface Worktrees {
@@ -22,7 +24,7 @@ function useRunning(repositories: readonly WorktreeRepository[]): ReadonlyMap<st
     'worktree-sessions',
     async (link) => {
       const [folders, states] = await Promise.all([link.request('get-projects', false), link.request('get-session-states')]);
-      return { sessions: (folders as Folder[]).flatMap((folder) => folder.sessions), live: liveFromStates(states as unknown[]) };
+      return { sessions: folders.flatMap((folder) => folder.sessions), live: liveFromStates(isList(states) ? states : []) };
     },
     SESSION_EVENTS,
   );
@@ -35,9 +37,7 @@ export function useWorktrees(versions: Versions): Worktrees {
     `worktrees:${id}:${ready}`,
     async (link) => {
       if (!ready) return new Promise<WorktreeListing>(() => {});
-      const answer = (await link.request('get-project-worktrees', id)) as WorktreeListing & { error?: string };
-      if (answer.error) throw new Error(answer.error);
-      return answer;
+      return refused(await link.request('get-project-worktrees', id));
     },
     ['projects-changed'],
   );

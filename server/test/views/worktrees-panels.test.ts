@@ -198,7 +198,7 @@ test('saves the settings, the agents hook too', async () => {
   await opened.type('/x');
   await keys(opened, 'ctrl+s');
   assert.match(await opened.see(), /Worktree settings saved/);
-  assert.equal((sent(opened, 'set-worktree-settings')[0] as { pathTemplate: string }).pathTemplate, '$BASE_PATH.worktrees/$REF_NAME/x');
+  assert.match(JSON.stringify(sent(opened, 'set-worktree-settings')[0]), /"pathTemplate":"\$BASE_PATH\.worktrees\/\$REF_NAME\/x"/);
   await keys(opened, 'e', 'tab', 'tab', 'tab', 'tab', 'space', 'ctrl+s');
   assert.equal(opened.link.callsOf('set-worktree-agent-hook').length, 1);
   await keys(opened, 'e', 'escape');
@@ -207,4 +207,14 @@ test('saves the settings, the agents hook too', async () => {
   await keys(failed, 'e', 'ctrl+s');
   assert.match(await failed.see(), /no/);
   await failed.destroy();
+});
+
+test('a removal of several whose connection is lost keeps each, saying why', async () => {
+  const opened = await view({ 'worktree-remove': () => Promise.reject(new Error('lost')) });
+  await at(opened, 1);
+  await keys(opened, 'space');
+  await at(opened, 2);
+  await keys(opened, 'space', 'd', 'down', 'down', 'return');
+  assert.match(await opened.see(), /kept, lost/);
+  await opened.destroy();
 });

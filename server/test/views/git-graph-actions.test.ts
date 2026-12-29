@@ -40,7 +40,7 @@ test('makes a branch after asking its name, and leaves it without one', async ()
   assert.match(await choose(opened, 'New branch here'), /Branch name/);
   await opened.type('topic');
   await keys(opened, 'return');
-  assert.deepEqual((opened.link.callsOf('run-git-graph-action')[0]?.[3] as { name: string }).name, 'topic');
+  assert.match(JSON.stringify(opened.link.callsOf('run-git-graph-action')[0]?.[3]), /"name":"topic"/);
   await choose(opened, 'New branch here');
   await keys(opened, 'escape');
   assert.equal(actions(opened).length, 1);
@@ -61,7 +61,9 @@ test('asks before what cannot be undone', async () => {
 
 test('a branch not merged offers to force its deletion, and a refusal is said', async () => {
   let asked = 0;
-  const opened = await view({ 'run-git-graph-action': () => (++asked === 1 ? { error: 'not fully merged' } : asked === 2 ? { ok: true } : { error: 'not fully merged' }) });
+  const refusal = { error: 'not fully merged' };
+  const inTurn = [refusal, { ok: true }, refusal, refusal];
+  const opened = await view({ 'run-git-graph-action': () => inTurn[asked++] });
   await keys(opened, 'down', 'down', 'down', 'down');
   await choose(opened, 'Delete feat');
   assert.match(await keys(opened, 'y'), /Force delete anyway/);

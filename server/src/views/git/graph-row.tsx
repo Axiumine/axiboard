@@ -3,6 +3,7 @@
 // One line of the History: the graph, the branches and tags on the commit, its subject, its author and how long ago.
 import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { relativeTime } from '@axiboard/shared/session-rows';
+import { textOf } from '@axiboard/shared/text-of';
 import type { ReactNode } from 'react';
 import { useTheme, type Theme } from '../../ui/theme';
 import { GREY, runs, type Cell } from './graph-chars';
@@ -13,7 +14,7 @@ export const MOST_COLUMNS = 24;
 export function laneColor(theme: Theme, palette: readonly string[], index: number): string {
   if (index === GREY) return theme.muted;
   const colors = palette.length ? palette : [theme.accent, theme.ok, theme.warning, theme.danger, theme.info];
-  return colors[index % colors.length] as string;
+  return textOf(colors[index % colors.length]);
 }
 
 /** "[main] [origin/main] <v1>". */

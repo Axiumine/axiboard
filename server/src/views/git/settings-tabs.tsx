@@ -18,7 +18,7 @@ export interface TabProps {
 
 export function RepositoryTab({ id, folder, focused }: TabProps): ReactNode {
   const { link, dialogs } = useShell();
-  const loaded = useLoaded(`git-config:${id}\n${folder}`, async (it) => refused((await it.request('get-git-graph-repo-config', id, folder)) as { error?: string; config?: RepoConfig }).config ?? {});
+  const loaded = useLoaded(`git-config:${id}\n${folder}`, async (it) => refused(await it.request('get-git-graph-repo-config', id, folder)).config ?? {});
   const save = async (config: RepoConfig, values: FormValues): Promise<void> => {
     const patch = repoPatch(config, values);
     if (!Object.keys(patch).length) return;
@@ -28,24 +28,17 @@ export function RepositoryTab({ id, folder, focused }: TabProps): ReactNode {
   };
   const exportConfig = (): void =>
     void attempt(dialogs, 'Export', async () => {
-      const answer = refused((await link.request('export-git-graph-repo-config', id, folder)) as { error?: string; path?: string });
+      const answer = refused(await link.request('export-git-graph-repo-config', id, folder));
       dialogs.notice(`Exported: ${answer.path ?? 'the configuration is in the repository'}`);
     });
   useKeys(focused, link.has('export-git-graph-repo-config') ? [{ key: 'ctrl+e', label: 'export', run: exportConfig }] : []);
   return <State of={loaded}>{(config) => <Form fields={repoFields(config)} focused={focused} onSubmit={(values) => void save(config, values)} />}</State>;
 }
 
-interface Identity {
-  name?: string | null;
-  email?: string | null;
-}
-
-type Details = { local?: Identity; global?: Identity };
-
 export function UserTab({ id, folder, focused }: TabProps): ReactNode {
   const { link, dialogs } = useShell();
   const [all, setAll] = useState(false);
-  const loaded = useLoaded(`git-user:${id}\n${folder}`, async (it) => refused((await it.request('get-git-graph-user-details', id, folder)) as { error?: string; details?: Details }).details ?? {});
+  const loaded = useLoaded(`git-user:${id}\n${folder}`, async (it) => refused(await it.request('get-git-graph-user-details', id, folder)).details ?? {});
   const save = async (values: FormValues): Promise<void> => {
     // An emptied field removes the setting.
     const params = { global: all, name: String(values['name']).trim() || null, email: String(values['email']).trim() || null };
@@ -79,7 +72,7 @@ export function UserTab({ id, folder, focused }: TabProps): ReactNode {
 
 export function GlobalTab({ focused }: Readonly<{ focused: boolean }>): ReactNode {
   const { link, dialogs } = useShell();
-  const loaded = useLoaded('git-preferences', async (it) => refused((await it.request('get-git-graph-global-preferences')) as { error?: string; preferences?: Preferences }).preferences ?? {});
+  const loaded = useLoaded('git-preferences', async (it) => refused(await it.request('get-git-graph-global-preferences')).preferences ?? {});
   const save = async (prefs: Preferences, values: FormValues): Promise<void> => {
     const saved = await attempt(dialogs, 'Global preferences', async () => {
       const patch = globalPatch(prefs, values);

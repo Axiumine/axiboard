@@ -28,27 +28,28 @@ export interface History {
 
 async function configOf(link: Link, id: string, folder: string): Promise<RepoConfig> {
   if (!link.has('get-git-graph-repo-config')) return {};
-  const answer = (await link.request('get-git-graph-repo-config', id, folder).catch(() => null)) as { config?: RepoConfig } | null;
+  const answer = await link.request('get-git-graph-repo-config', id, folder).catch(() => null);
   return answer?.config ?? {};
 }
 
 async function sliceOf(link: Link, id: string, asked: { folder: string; limit: number; config: RepoConfig }): Promise<Slice> {
   const { folder, limit, config } = asked;
-  const options = { limit, branches: 'all' as unknown as unknown[], ...graphOptions(config) };
+  const options = { limit, branches: 'all' as const, ...graphOptions(config) };
   const data = await link.request('get-project-git-graph', id, folder, options).catch((error: unknown): GraphData => ({ error: messageOf(error), hasMore: false, commits: [], stashes: [], uncommitted: null, refs: null }));
   return { folder, data, limit };
 }
 
 async function paletteOf(link: Link): Promise<string[]> {
   if (!link.has('get-git-graph-global-preferences')) return [];
-  const answer = (await link.request('get-git-graph-global-preferences').catch(() => null)) as { preferences?: { graphColours?: string[] } } | null;
+  const answer = await link.request('get-git-graph-global-preferences').catch(() => null);
   return answer?.preferences?.graphColours ?? [];
 }
 
 async function readHistory(link: Link, id: string, folders: readonly string[], limits: Readonly<Record<string, number>>): Promise<Read> {
-  const configs = await Promise.all(folders.map((folder) => configOf(link, id, folder)));
-  const slices = await Promise.all(folders.map((folder, at) => sliceOf(link, id, { folder, limit: limits[folder] ?? initialLimit(folders.length), config: configs[at] as RepoConfig })));
-  return { slices, configs: Object.fromEntries(folders.map((folder, at) => [folder, configs[at] as RepoConfig])), palette: await paletteOf(link) };
+  const first = initialLimit(folders.length);
+  const configured = await Promise.all(folders.map(async (folder) => ({ folder, limit: limits[folder] ?? first, config: await configOf(link, id, folder) })));
+  const slices = await Promise.all(configured.map((asked) => sliceOf(link, id, asked)));
+  return { slices, configs: Object.fromEntries(configured.map(({ folder, config }) => [folder, config])), palette: await paletteOf(link) };
 }
 
 const NOTHING: Read = { slices: [], configs: {}, palette: [] };

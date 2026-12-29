@@ -53,18 +53,19 @@ test('a detached checkout has nothing to push', async () => {
 });
 
 test('shows what runs, lets it be cancelled, and runs one thing at a time', async () => {
-  let finish: (value: unknown) => void = () => undefined;
+  let finish: ((value: unknown) => void) | undefined;
   const opened = await view({ 'pull-project-git-branch': () => new Promise((resolve) => (finish = resolve)) });
   assert.match(await keys(opened, 'p'), /Pull…/);
   await opened.run(() => {
     opened.link.emit('git-graph-action-progress', { folderPath: '/work/app', actionId: 'pullCurrentBranch', text: 'Receiving 50%' });
     opened.link.emit('git-graph-action-progress', { folderPath: '/elsewhere', actionId: 'pullCurrentBranch', text: 'other' });
+    opened.link.emit('git-graph-action-progress');
   });
   assert.match(await opened.see(), /Receiving 50%/);
   assert.match(await keys(opened, 'p'), /Wait for Pull/);
   await keys(opened, 'x');
   assert.deepEqual(opened.link.callsOf('cancel-git-graph-action')[0]?.slice(1), ['/work/app', 'pullCurrentBranch']);
-  await opened.run(() => finish({ ok: true }));
+  await opened.run(() => finish?.({ ok: true }));
   assert.doesNotMatch(await opened.see(), /Receiving/);
   await keys(opened, 'x');
   assert.equal(opened.link.callsOf('cancel-git-graph-action').length, 1);

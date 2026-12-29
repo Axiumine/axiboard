@@ -3,6 +3,8 @@
 // Running what takes a while on a repository (a push, a merge, a pull): one at a time, with the progress the computer
 // tells, and a way to cancel. A Git Graph action asks first for what it needs: a name, or a yes.
 import { forceRetry, type GraphAction } from '@axiboard/shared/git-graph-actions';
+import { isRecord } from '@axiboard/shared/is-record';
+import { textOf } from '@axiboard/shared/text-of';
 import { useRef, useState } from 'react';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
@@ -47,7 +49,7 @@ export async function prepared(dialogs: Dialogs, action: GraphAction): Promise<G
 /** One run of an action: a refusal is an error, but a branch that is not merged offers to force. */
 async function runAction(link: Link, dialogs: Dialogs, { id, folder, action }: { id: string; folder: string; action: GraphAction }): Promise<void> {
   const answer = await link.request('run-git-graph-action', id, folder, action.actionId, action.params);
-  if (!answer?.error) return;
+  if (!answer.error) return;
   const retry = forceRetry(action, answer.error);
   const forced = retry && (await prepared(dialogs, retry));
   if (!forced) throw new Error(answer.error);
@@ -57,8 +59,9 @@ async function runAction(link: Link, dialogs: Dialogs, { id, folder, action }: {
 function useProgress(set: (update: (was: Running | null) => Running | null) => void): void {
   useEngineEvent(({ event, args }) => {
     if (event !== 'git-graph-action-progress') return;
-    const told = args[0] as { folderPath?: string; actionId?: string; text?: string } | undefined;
-    set((was) => (was && was.folder === told?.folderPath && was.actionId === told?.actionId ? { ...was, progress: told?.text ?? '' } : was));
+    const [told] = args;
+    if (!isRecord(told)) return;
+    set((was) => (was && was.folder === told['folderPath'] && was.actionId === told['actionId'] ? { ...was, progress: textOf(told['text']) } : was));
   });
 }
 

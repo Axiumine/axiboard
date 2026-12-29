@@ -21,7 +21,7 @@ const RIGHT = 8;
 const VERTICAL = UP | DOWN;
 
 /** The box character of each set of directions. */
-const CHARS = [' ', '╵', '╷', '│', '╴', '╯', '╮', '┤', '╶', '╰', '╭', '├', '─', '┴', '┬', '┼'];
+const CHARS = ' ╵╷│╴╯╮┤╶╰╭├─┴┬┼';
 
 export type Marker = 'commit' | 'stash' | 'uncommitted';
 
@@ -32,13 +32,13 @@ interface Point {
   color: number;
 }
 
-type Grid = Point[][];
+type Grid = { row: LayoutRow; points: Point[] }[];
 
 /** A lane takes two columns: its line, and the room before the next one. */
 const column = (lane: number): number => lane * 2;
 
 function add(grid: Grid, at: { row: number; column: number }, bits: number, color: number): void {
-  const point = grid[at.row]?.[at.column];
+  const point = grid[at.row]?.points[at.column];
   if (!point) return;
   // A line going down keeps its colour where another crosses it.
   if (!(point.bits & VERTICAL) || bits & VERTICAL) point.color = color;
@@ -92,13 +92,13 @@ const widthOf = (rows: readonly LayoutRow[]): number => column(rows.reduce((most
 /** Each row's cells, all as wide as the widest. `markers` says which rows are not plain commits. */
 export function graphCells(rows: readonly LayoutRow[], markers: ReadonlyMap<string, Marker> = new Map()): Cell[][] {
   const width = widthOf(rows);
-  const grid: Grid = rows.map(() => Array.from({ length: width }, () => ({ bits: 0, color: 0 })));
+  const grid: Grid = rows.map((row) => ({ row, points: Array.from({ length: width }, () => ({ bits: 0, color: 0 })) }));
   for (const edge of edgesOf(rows, markers)) draw(grid, edge);
-  return rows.map((row, at) => {
+  return grid.map(({ row, points }) => {
     const marker = markers.get(row.hash) ?? 'commit';
-    return (grid[at] as Point[]).map((point, x): Cell => {
+    return points.map((point, x): Cell => {
       if (x === column(row.lane)) return { char: MARKS[marker], color: marker === 'uncommitted' ? GREY : row.colorIndex };
-      return { char: CHARS[point.bits] as string, color: point.color };
+      return { char: CHARS.charAt(point.bits), color: point.color };
     });
   });
 }

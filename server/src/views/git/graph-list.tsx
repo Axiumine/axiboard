@@ -13,7 +13,7 @@ import { GraphRowText } from './graph-row';
 /** Each row's piece of the graph, by the row's key. */
 export function cellsOf(rows: readonly RepoRow[]): Map<string, Cell[]> {
   const layout = computeGitGraphLayout([...rows], 'date');
-  const markers = new Map(rows.filter((row) => row.kind !== 'commit').map((row) => [row.hash, row.kind as Marker]));
+  const markers = new Map<string, Marker>(rows.filter((row) => row.kind !== 'commit').map((row) => [row.hash, row.kind]));
   return new Map(graphCells(layout, markers).map((cells, at) => [layout[at]?.hash ?? '', cells]));
 }
 

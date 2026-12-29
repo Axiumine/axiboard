@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A new worktree in a repository: a new, existing or remote branch, or a detached checkout, in a folder from the
 // template, with the local files to copy, then the post-create command and a session if asked.
-import type { Branches, WorktreeEnvFiles, WorktreeRepository, WorktreeSettings } from '@axiboard/shared/remote/dto-git';
+import type { WorktreeRepository, WorktreeSettings } from '@axiboard/shared/remote/dto-git';
 import { createdText, type CreateResult } from '@axiboard/shared/worktree-create';
 import type { Vcs } from '@axiboard/shared/vcs-id';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -12,7 +12,7 @@ import { messageOf, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { refused } from '../git/failure';
 import { createFields, refOf, specOf, type Offered } from './create-model';
-import { ask, type Answer, type Ops } from './ops';
+import { ask, type Ops } from './ops';
 import { startInWorktree } from './session';
 
 /** How long after a change the folder is asked from the template. */
@@ -51,8 +51,8 @@ function useFolder({ ops, repo }: CreatePanelProps, ref: string, edited: boolean
 async function runPost(ops: Ops, text: string, path: string): Promise<void> {
   ops.say({ kind: 'busy', text: `${text}. Running the post-create command…` });
   const ran = await ask(() => ops.link.request('worktree-run-post-create', ops.id, path));
-  if (ran.ok) ops.say({ kind: 'ok', text: `${text}. The post-create command finished.`, output: ran.output ?? '' });
-  else ops.say({ kind: 'error', text: `${text}, but ${ran.error || 'the post-create command failed'}. The worktree is there.`, output: ran.output ?? '' });
+  if (ran.ok) ops.say({ kind: 'ok', text: `${text}. The post-create command finished.`, output: ran.output });
+  else ops.say({ kind: 'error', text: `${text}, but ${ran.error || 'the post-create command failed'}. The worktree is there.`, output: ran.output });
   ops.reload();
 }
 
@@ -82,12 +82,13 @@ function useCreate(props: CreatePanelProps, offered: Offered) {
     if (!built.spec) return;
     onDone();
     ops.say({ kind: 'busy', text: 'Creating the worktree…' });
-    const result = await ask<Omit<CreateResult, 'ok'> & Answer>(() => ops.link.request('worktree-create', ops.id, built.spec));
-    if (!result.ok) {
+    const result = await ask(() => ops.link.request('worktree-create', ops.id, built.spec));
+    const made = result.value;
+    if (!result.ok || !made) {
       ops.say({ kind: 'error', text: result.error || 'Could not create the worktree.' });
       return;
     }
-    await afterCreate(props, { ...result, ok: true }, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after'] ?? offered.settings.startAfterCreate) });
+    await afterCreate(props, made, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after'] ?? offered.settings.startAfterCreate) });
   };
   const change = (next: FormValues, id: string): void => {
     setValues(next);
@@ -111,7 +112,7 @@ export function CreatePanel(props: CreatePanelProps): ReactNode {
   const { link } = useShell();
   const loaded = useLoaded(`worktree-new:${ops.id}\n${repo.mainPath}`, async () => {
     const [branches, env] = await Promise.all([link.request('list-worktree-branches', ops.id, repo.mainPath), link.request('list-env-files', ops.id, repo.mainPath)]);
-    return { branches: refused(branches as Branches & { error?: string }), env: refused(env as WorktreeEnvFiles & { error?: string }) };
+    return { branches: refused(branches), env: refused(env) };
   });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

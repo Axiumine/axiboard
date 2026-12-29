@@ -1,7 +1,8 @@
 # The integration suite: the checks, the audit and the build a release packs, by hand from the Actions tab, to know
 # how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
-# As there, the jobs run one after the other and the first that fails stops the rest: companion, the checks, then the
-# mutation testing of shared/ and of the renderer.
+# As there, the jobs run one after the other and the first that fails stops the rest: companion, server, the checks,
+# then the mutation testing of shared/ and of the renderer. Beside them, Axiboard Server is packed and started for x64 and
+# arm64 as a release does, so that a fault of its packages is found before the tag; nothing of it is kept.
 name: Integration suite
 
 on:
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   integration:
     name: integration
-    needs: companion
+    needs: server
     # Our private runners.
     runs-on: [self-hosted, Linux, X64, runner3]
     # The slowest of them, with 8 cores, takes over 45 minutes.
@@ -48,6 +49,47 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/companion-checks
+
+  server:
+    name: server
+    needs: companion
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/server-checks
+
+  # The release's pack of Axiboard Server and its starts with no display (.github/actions/server-pack), beside the rest.
+  server-pack:
+    name: pack Server (${{ matrix.arch }})
+    strategy:
+      # Both processors say what they find.
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: ubuntu-24.04
+            multiarch: x86_64-linux-gnu
+            rust: x86_64-unknown-linux-musl
+          - arch: arm64
+            os: ubuntu-24.04-arm
+            multiarch: aarch64-linux-gnu
+            rust: aarch64-unknown-linux-musl
+    # GitHub-hosted on purpose, as in the release: what is compiled needs the glibc it was compiled against, and 24.04
+    # keeps it at 2.34 (ubuntu-latest does not); our runners have another one, and no arm64.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/server-pack
+        with:
+          arch: ${{ matrix.arch }}
+          multiarch: ${{ matrix.multiarch }}
+          rust-target: ${{ matrix.rust }}
 
   # The release's mutation testing, when asked for: a score and a time before a tag, and the results the next release
   # starts from. On the release's runner, with its number of test runners.

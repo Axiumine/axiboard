@@ -78,7 +78,8 @@ export type TraceSides = {
 };
 
 /** A node of the trace tree; children are the next step on the same side, once opened. */
-export type TraceTreeNode = { qn: string; name?: string; label?: string | null; risk?: string | null; children?: TraceTreeNode[] };
+// eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: a child is copied with every key, undefined where its source has none
+export type TraceTreeNode = { qn: string; name?: string | undefined; label?: string | null | undefined; risk?: string | null | undefined; children?: TraceTreeNode[] };
 export type TraceTree = TraceTreeNode & { callers?: TraceTreeNode[]; callees?: TraceTreeNode[] };
 
 export type TraceLayoutNode = {

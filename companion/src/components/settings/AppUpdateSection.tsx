@@ -9,30 +9,14 @@ import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Hint, formStyles } from '@/components/form';
 import { Section } from '@/components/project/Section';
 import { queryClient } from '@/remote/query';
-import { COMPUTER } from '@/settings/rows';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import type { Result } from '@axiboard/shared/remote/contract';
-
-type State = Result<'updater-state'>;
+import { MANUAL_HINT, RESTART, UPDATE_LABELS, updateActions, updateLine, updatePages, type UpdateAction } from '@axiboard/shared/update-text';
 
 const READ_EVERY_MS = 2000;
 /** A download answers only when it ends. */
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 
-// The desktop's words (Settings › Application, the Version row).
-const WORDS: Record<State['phase'], (state: State) => string> = {
-  idle: () => '',
-  checking: () => 'checking…',
-  current: () => 'up to date',
-  available: ({ version }) => `v${version} available`,
-  downloading: ({ version, percent }) => `downloading v${version}, ${Math.round(percent ?? 0)}%`,
-  ready: ({ version }) => `v${version} ready, restart to update`,
-  installing: ({ version }) => `installing v${version}…`,
-  failed: ({ problem }) => `update failed. ${problem}`,
-};
-
-const releasePage = (version?: string) => `https://${COMPUTER.sourceAddress}/releases${version ? `/tag/v${version}` : '/latest'}`;
 const open = (url: string) => {
   Linking.openURL(url).catch(() => {});
 };
@@ -55,32 +39,32 @@ export function AppUpdateSection() {
       });
   };
   const restart = () =>
-    Alert.alert('Restart to update?', 'Axiboard on the computer closes and opens again: the connection drops and comes back. Sessions that run inside Axiboard stop with it; those herdr-core keeps go on. With unsaved text there, the computer asks first.', [
+    Alert.alert(RESTART.title, RESTART.text, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Restart', style: 'destructive', onPress: () => send(() => request('updater-install', [true])) },
+      { text: RESTART.yes, style: 'destructive', onPress: () => send(() => request('updater-install', [true])) },
     ]);
+  const press: Record<UpdateAction, () => void> = {
+    check: () => send(() => request('updater-check')),
+    download: () => send(() => request('updater-download', [], { timeoutMs: DOWNLOAD_TIMEOUT_MS })),
+    install: restart,
+  };
 
-  const words = data.mode === 'off' ? 'this copy does not update itself' : WORDS[data.phase](data);
-  const notes = data.phase === 'available' || data.phase === 'ready' ? releasePage(data.version) : null;
   return (
     <Section title="Updates">
-      <Text style={styles.version} accessibilityLiveRegion="polite">{`v${current ?? '?'}${words ? ` — ${words}` : ''}`}</Text>
-      {data.mode === 'manual' ? <Hint>This copy cannot install it: get it from the download page on the computer.</Hint> : null}
+      <Text style={styles.version} accessibilityLiveRegion="polite">
+        {updateLine(current, data)}
+      </Text>
+      {data.mode === 'manual' ? <Hint>{MANUAL_HINT}</Hint> : null}
       <View style={styles.actions}>
-        {data.mode === 'auto' && ['idle', 'current', 'failed'].includes(data.phase) ? <FactoryButton label="Check for Updates" onPress={() => send(() => request('updater-check'))} /> : null}
-        {data.mode === 'auto' && data.phase === 'available' ? <FactoryButton label="Download" onPress={() => send(() => request('updater-download', [], { timeoutMs: DOWNLOAD_TIMEOUT_MS }))} /> : null}
-        {data.phase === 'ready' ? <FactoryButton label="Restart to Update" onPress={restart} /> : null}
+        {updateActions(data).map((action) => (
+          <FactoryButton key={action} label={UPDATE_LABELS[action]} onPress={press[action]} />
+        ))}
       </View>
-      {notes ? (
-        <Text style={formStyles.link} onPress={() => open(notes)} accessibilityRole="link">
-          Release notes
+      {updatePages(data).map(({ label, url }) => (
+        <Text key={label} style={formStyles.link} onPress={() => open(url)} accessibilityRole="link">
+          {label}
         </Text>
-      ) : null}
-      {data.phase === 'failed' || data.mode !== 'auto' ? (
-        <Text style={formStyles.link} onPress={() => open(releasePage())} accessibilityRole="link">
-          Download page
-        </Text>
-      ) : null}
+      ))}
       <ErrorText>{error}</ErrorText>
     </Section>
   );

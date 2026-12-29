@@ -1,0 +1,121 @@
+name: Server image
+
+# ghcr.io/axiumine/axiboard-server, for amd64 and arm64, made from the tar.gz of a release (server/docker/Dockerfile),
+# only when that release is published: a draft never puts an image out. Each processor is built and tried on a runner
+# of its own, then one tag names both. `latest` moves only to the repository's latest release: never back to an older
+# one published later, nor to a pre-release.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-image-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/axiumine/axiboard-server
+
+jobs:
+  image:
+    name: image (${{ matrix.arch }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            package: x64
+            os: ubuntu-24.04
+          - arch: arm64
+            package: arm64
+            os: ubuntu-24.04-arm
+    # GitHub-hosted on purpose: each processor builds its own image, and our runners have no arm64.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      attestations: read
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      # The very file of the release, with its checksum and the provenance release.yml attested.
+      - name: The archive of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          name="Axiboard-Server-${TAG#v}-linux-$PACKAGE.tar.gz"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir context --pattern "$name" --pattern "$name.sha256"
+          (cd context && sha256sum -c "$name.sha256")
+          gh attestation verify "context/$name" --repo "$GITHUB_REPOSITORY"
+
+      - name: Build
+        run: docker build --file server/docker/Dockerfile --build-context docker=server/docker --build-arg "TARGETARCH=$ARCH" --tag "$IMAGE:${TAG#v}-$ARCH" context
+
+      - name: It starts and stops with no display
+        run: |
+          docker run --rm -v "$PWD/server/scripts:/scripts:ro" --entrypoint /opt/Axiboard-Server/node/bin/node \
+            "$IMAGE:${TAG#v}-$ARCH" /scripts/smoke.mjs /opt/Axiboard-Server
+
+      # As it is meant to be run: the container starts the program in tmux, and `docker stop` quits it in order.
+      - name: The container runs the program, and stops it in order
+        run: |
+          docker run -d --name axiboard --stop-timeout 30 "$IMAGE:${TAG#v}-$ARCH"
+          program='Axiboard-Server/app/dist/out/tui/index.mjs'
+          for _ in $(seq 60); do
+            if docker exec axiboard pgrep -f "$program" > /dev/null; then break; fi
+            sleep 1
+          done
+          sleep 5
+          docker exec axiboard pgrep -f "$program"
+          docker stop axiboard
+          status=$(docker inspect -f '{{.State.ExitCode}}' axiboard)
+          if [ "$status" != 0 ]; then
+            docker logs axiboard
+            echo "::error::docker stop ended the container with $status, not 0."
+            exit 1
+          fi
+
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${TAG#v}-$ARCH"
+
+  manifest:
+    name: one tag for both
+    needs: image
+    # GitHub-hosted on purpose, as the builds: it only asks the registry to name the two images.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One at a time over every release: two must not move `latest` against each other.
+    concurrency:
+      group: server-image-latest
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Name the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=${TAG#v}
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tags=(--tag "$IMAGE:$version")
+          # The latest release as GitHub says now: a pre-release is never it, nor an older one published later.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$latest" = "$TAG" ]; then tags+=(--tag "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"

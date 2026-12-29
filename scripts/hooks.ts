@@ -7,15 +7,15 @@
  * runs the tests. Every check runs again when a version is tagged, and its release waits for them.
  *
  *   pre-commit  what the staged files can break, in seconds: secrets, Prettier, ESLint on the staged files
- *               (companion/ has its own), licence headers, code caps, shellcheck and actionlint (when installed).
+ *               (companion/ and server/ have their own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
- *               Prettier, Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
- *               the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
+ *               Prettier, Knip, dependency-cruiser, code caps, secrets, companion/'s own when it or shared/ changed, and
+ *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
  *               CI runs the same checks again, plus type coverage.
  *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
- *               ESLint on the whole tree (companion/'s too), the tests and their coverage gate. pre-commit linted
+ *               ESLint on the whole tree (companion/'s and server/'s too), the tests and their coverage gate. pre-commit linted
  *               what changed, and the release runs them all.
- *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ checked whatever changed.
+ *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ and server/ checked whatever changed.
  *
  *   node scripts/hooks.ts pre-commit|pre-push|check
  *
@@ -32,7 +32,12 @@ const NODE = process.execPath;
 const TS = ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'];
 const LINTED = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const COMPANION = 'companion/';
-const HEADED = [/^(?:src|shared\/src|scripts|test|testing|companion)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/, /^companion\/.*\.(?:kt|swift)$/, /^(?:agent-guard|btw-hook)\.js$/];
+const SERVER = 'server/';
+/** The exit status of a task that checked nothing and says why (scripts/check-server.ts): no failure, and not `ok`. */
+const SKIPPED = 77;
+/** The apps of their own, each linted by its own ESLint. */
+const APPS = [COMPANION, SERVER];
+const HEADED = [/^(?:src|shared\/src|scripts|test|testing|companion|server)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/, /^companion\/.*\.(?:kt|swift)$/, /^(?:agent-guard|btw-hook)\.js$/];
 /** What may come before the header: a #! line, and the environment Jest reads from a file's first comment alone. */
 const FIRST = /^#!|^\/\*\* @jest-environment /;
 const UNHEADED = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./];
@@ -133,16 +138,18 @@ function missingHeaders(files: readonly string[], root: string = ROOT): string[]
 /** Prettier on the staged files, as .prettierrc.json says: it skips those it does not know and those of .prettierignore. */
 const formatTask = (files: readonly string[], root: string): Task => ({ name: 'prettier', command: bin(root, 'prettier'), args: ['--check', '--ignore-unknown', ...files] });
 
-/** ESLint on the staged files: the desktop's with the one of the root, companion/'s with its own, when it is installed. */
+/** ESLint on the staged files: the desktop's with the one of the root, an app's with its own, when it is installed. */
 function lintTasks(files: readonly string[], root: string): Task[] {
   const linted = files.filter((file) => LINTED.test(file));
-  const desktop = linted.filter((file) => !file.startsWith(COMPANION));
-  const companion = linted.filter((file) => file.startsWith(COMPANION)).map((file) => file.slice(COMPANION.length));
+  const desktop = linted.filter((file) => APPS.every((app) => !file.startsWith(app)));
   const args = ['--max-warnings', '0', '--no-warn-ignored', ...ESLINT_CACHE];
   const tasks: Task[] = [];
   if (desktop.length > 0) tasks.push({ name: 'eslint', command: bin(root, 'eslint'), args: [...args, ...desktop] });
-  const own = bin(join(root, COMPANION), 'eslint');
-  if (companion.length > 0 && existsSync(own)) tasks.push({ name: 'eslint (companion/)', command: own, args: [...args, ...companion], cwd: COMPANION });
+  for (const app of APPS) {
+    const theirs = linted.filter((file) => file.startsWith(app)).map((file) => file.slice(app.length));
+    const own = bin(join(root, app), 'eslint');
+    if (theirs.length > 0 && existsSync(own)) tasks.push({ name: `eslint (${app})`, command: own, args: [...args, ...theirs], cwd: app });
+  }
   return tasks;
 }
 
@@ -159,8 +166,8 @@ function preCommitTasks(files: readonly string[], root: string = ROOT, has: Cont
   return tasks;
 }
 
-/** The static checks of the whole tree, with the ones of companion/ as `companion` says. */
-function staticTasks(companion: Task, caps: Task, root: string): Task[] {
+/** The static checks of the whole tree, with the ones of companion/ and server/ as `apps` says. */
+function staticTasks(apps: readonly Task[], caps: Task, root: string): Task[] {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0').filter(Boolean);
   return [
@@ -172,7 +179,7 @@ function staticTasks(companion: Task, caps: Task, root: string): Task[] {
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     caps,
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
-    companion,
+    ...apps,
   ];
 }
 
@@ -184,16 +191,24 @@ function gated(statics: Task[]): Task[][] {
   return [statics, MEASURED, [script('check-coverage.ts')]];
 }
 
+/** The checks of the apps of their own, on a push: each reads git's refs to know whether it is reached. */
+function appTasks(refs: string, companion: readonly string[], server: readonly string[]): Task[] {
+  return [
+    { ...script('check-companion.ts', ...companion), input: refs },
+    { ...script('check-server.ts', ...server), input: refs },
+  ];
+}
+
 function prePushTasks(refs: string, root: string = ROOT, { slow = true }: { readonly slow?: boolean } = {}): Task[][] {
   const caps = capsTask(pushedFiles(root));
-  if (slow) return gated(staticTasks({ ...script('check-companion.ts'), input: refs }, caps, root));
-  const statics = staticTasks({ ...script('check-companion.ts', '--no-lint'), input: refs }, caps, root);
+  if (slow) return gated(staticTasks(appTasks(refs, [], []), caps, root));
+  const statics = staticTasks(appTasks(refs, ['--no-lint'], ['--no-slow']), caps, root);
   return [statics.filter(({ name }) => name !== 'eslint')];
 }
 
-/** What `npm run check` runs: nothing is being pushed, so companion/ is checked whatever changed, its tests too. */
+/** What `npm run check` runs: nothing is being pushed, so companion/ and server/ are checked whatever changed, their tests too. */
 function checkTasks(root: string = ROOT): Task[][] {
-  return gated(staticTasks(script('check-companion.ts', '--all'), capsTask(), root));
+  return gated(staticTasks([script('check-companion.ts', '--all'), script('check-server.ts', '--all')], capsTask(), root));
 }
 
 /**
@@ -230,6 +245,12 @@ function run(task: Task, root: string, env: NodeJS.ProcessEnv): Promise<Done> {
   });
 }
 
+/** How a task ended, in the hook's list. */
+function mark(status: number | null): string {
+  if (status === SKIPPED) return 'skip';
+  return status === 0 ? 'ok  ' : 'FAIL';
+}
+
 /** Runs each group's tasks side by side, the groups one after the other; stops after a group that fails. */
 async function runGroups(hook: string, groups: readonly (readonly Task[])[], write: (text: string) => void, root: string = ROOT): Promise<number> {
   const started = performance.now();
@@ -237,10 +258,10 @@ async function runGroups(hook: string, groups: readonly (readonly Task[])[], wri
   for (const group of groups) {
     const results = await Promise.all(group.map((task) => run(task, root, env)));
     for (const { task, status, output, seconds } of results) {
-      write(`${status === 0 ? 'ok  ' : 'FAIL'} ${task.name} (${seconds.toFixed(1)}s)\n`);
+      write(`${mark(status)} ${task.name} (${seconds.toFixed(1)}s)\n`);
       if (status !== 0) write(output.endsWith('\n') ? output : `${output}\n`);
     }
-    if (results.some(({ status }) => status !== 0)) {
+    if (results.some(({ status }) => mark(status) === 'FAIL')) {
       write(`${hook}: failed. Fix the above, or see docs/quality-gates.md.\n`);
       return 1;
     }

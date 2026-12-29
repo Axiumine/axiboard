@@ -1,23 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The map of a folder's code graph, drawn from answers of query_graph: its most called functions and the calls between them.
+// The map of a folder's code graph, drawn from answers of query_graph: its most called functions
+// (knowledge-hubs.ts) and the calls between them.
 
-/** How many functions the map draws. */
-export const MAP_SIZE = 50;
-export const HUBS_QUERY = 'MATCH (a)-[:CALLS]->(b) RETURN b.qualified_name AS qn, b.name AS name, b.file_path AS file, COUNT(a) AS calls ORDER BY calls DESC LIMIT 200';
-const TEST_FILE = /(^|\/)(tests?|testing|__tests__|__mocks__|fixtures)\/|\.(test|spec)\./;
+import type { Hub } from '@axiboard/shared/knowledge-hubs';
 
-export type Hub = { qn: string; name: string; file: string; calls: number };
 export type MapNode = Hub & { x: number; y: number };
 export type MapEdge = { from: number; to: number };
-
-/** The rows of HUBS_QUERY, without what tests call. */
-export function hubs(rows: unknown[][]): Hub[] {
-  return rows
-    .map(([qn, name, file, calls]) => ({ qn: String(qn ?? ''), name: String(name ?? ''), file: String(file ?? ''), calls: Number(calls) || 0 }))
-    .filter((hub) => hub.qn && !TEST_FILE.test(hub.file))
-    .slice(0, MAP_SIZE);
-}
 
 export function edgesQuery(nodes: Hub[]): string {
   const list = JSON.stringify(nodes.map((node) => node.qn));

@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
-import { KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS } from '@axiboard/shared/settings-model';
 import type { KnowledgeBinary, KnowledgeConfig, KnowledgeKeyKind } from '@axiboard/shared/remote/dto-review';
 import { useCapability, useConnection } from '@/store/connection';
 
@@ -66,71 +65,4 @@ export async function saveKnowledgeConfig(key: string, value: string): Promise<R
   if (answered) queryClient.setQueryData<KnowledgeConfig>(CONFIG_KEY, { values: answered, keys: r.keys! });
   await queryClient.invalidateQueries({ queryKey: CONFIG_KEY });
   return answered;
-}
-
-/** A switch for a boolean, chips for a list of values, a text field for the rest (limits, counts). */
-export function knowledgeControl(kind: KnowledgeKeyKind | undefined): 'switch' | 'chips' | 'field' {
-  if (kind === 'bool') return 'switch';
-  if (Array.isArray(kind)) return 'chips';
-  return 'field';
-}
-
-/** The catalog's fields the computer lists, in the catalog's order (the Lens is not in the catalog). */
-export function knowledgeFields(keys: Record<string, KnowledgeKeyKind>) {
-  return KNOWLEDGE_CONFIG_FIELDS.filter((f) => f.key in keys);
-}
-
-/**
- * The status as the desktop words it, in its order: version and where it
- * comes from, `problem` when it is too old, `newer` when a newer one is out,
- * and the path below. Without a program, the sentence about downloading it.
- */
-export function binaryText(bin: KnowledgeBinary): { summary: string; problem: string | null; newer: string | null; path: string | null } {
-  const found = bin.found;
-  if (!found) {
-    return { summary: `Not found. The Node Knowledge tab can download ${bin.pinned || ''} into ${bin.installDir || ''}.`, problem: null, newer: null, path: null };
-  }
-  const source = KNOWLEDGE_SOURCE_LABELS[found.source] || '';
-  return {
-    summary: `${found.version}, ${source}`,
-    problem: found.ok ? null : `too old: ${bin.minimum} or later`,
-    newer: bin.updateAvailable ? `${bin.latest} is out` : null,
-    path: found.path,
-  };
-}
-
-/** The end of a field's edit: `values` are CBM's settings as the computer read them after the save. */
-export type KnowledgeCommit = { saved: boolean; error: string | null; values?: Record<string, string> | null };
-
-/**
- * What ending the edit of a count or limit field does: nothing when it is
- * unchanged (a limit that is not listed is off), the computer's refusal text
- * (knowledge.js, cleanConfigValue) for an empty value, which is never sent, and
- * otherwise the save. `error` is why it was not saved; the field then shows
- * the saved value again.
- */
-export async function commitKnowledgeField(key: string, kind: KnowledgeKeyKind | undefined, raw: string, saved: string | undefined, save: (key: string, value: string) => Promise<Record<string, string> | null | void>): Promise<KnowledgeCommit> {
-  const limit = kind === 'limit';
-  const value = raw.trim();
-  const before = (saved ?? '').trim();
-  if (value === before || (limit && (value || 'off') === (before || 'off'))) return { saved: false, error: null };
-  if (!value) return { saved: false, error: `${key} takes a whole number${limit ? ' or off' : ''}` };
-  try {
-    const values = await save(key, value);
-    return { saved: true, error: null, values: values || undefined };
-  } catch (err) {
-    return { saved: false, error: (err instanceof Error && err.message) || 'Not saved' };
-  }
-}
-
-/**
- * What a count or limit field shows once its edit is done: nothing new (null)
- * while it is being typed in again; else the value the computer read back
- * after the save, which may not be the one typed (a count past CBM's int is
- * capped, 007 is 7, a limit turned off is not listed); else `inForce`.
- */
-export function knowledgeTextAfterSave(key: string, result: KnowledgeCommit, inForce: string, editing: boolean): string | null {
-  if (editing) return null;
-  if (result.saved && result.values) return result.values[key] ?? '';
-  return inForce;
 }

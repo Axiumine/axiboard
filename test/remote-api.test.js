@@ -266,3 +266,23 @@ test('field checks only know their own fields, and a check that throws is a refu
   assert.match((await api.call('update-project', ['p1', throwing])).error, /Wrong parameter 2/);
   assert.equal(calls.length, 0);
 });
+
+test('a launch is given where it was started from, which no caller can say itself', async () => {
+  const { api, calls } = setup({ 'launch-session': () => ({ sessionId: 'id' }) });
+  const spec = { mode: 'new', projectPath: '/p' };
+  await api.call('launch-session', [spec], { device: { id: 'p1' } });
+  await api.call('launch-session', [spec], { device: { id: 'desktop' } });
+  assert.deepEqual(calls, [
+    ['launch-session', null, spec, 'phone'],
+    ['launch-session', null, spec, 'terminal'],
+  ]);
+  assert.match((await api.call('launch-session', [spec, 'terminal'])).error, /Wrong parameters/);
+});
+
+test('the rules of a call can be asked without one', () => {
+  const { refusal } = require(require('../testing/paths').file('remote-api'));
+  assert.equal(refusal('archive-session', ['s1', 1]), null);
+  assert.match(refusal('archive-session', ['s1', 'yes']), /Wrong parameter 2 for archive-session/);
+  assert.match(refusal('archive-session', ['s1', 1, 2]), /Wrong parameters for archive-session/);
+  assert.match(refusal('set-setting', []), /Not available remotely: set-setting/);
+});

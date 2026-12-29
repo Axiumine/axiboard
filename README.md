@@ -38,6 +38,7 @@ Everything the app does, and how to work on it: [docs/guide.md](docs/guide.md).
 src/        the Electron app: main, workers, preload, common, renderer (React), built into out/
 shared/     modules both apps use (@axiboard/shared)
 companion/  Axiboard Mobile (Expo) and Axiboard Remote (companion/desktop)
+server/     Axiboard Server: Axiboard in a terminal, for Linux servers
 test/       node:test suite; testing/ has its helpers and the golden harness
 scripts/    build, packaging and maintenance scripts
 templates/  the built-in project templates
@@ -71,6 +72,16 @@ Every file of a release carries a signed build provenance (SLSA, Sigstore). Chec
 ## Axiboard Mobile
 
 Axiboard Mobile, the companion app for Android and iOS, follows and drives your sessions from your phone; Axiboard Remote is the same app for a Windows, macOS or Linux computer. Both are in [companion/](companion/README.md), and the desktop app works without them. They are not in the app stores yet: the [latest release](https://github.com/Axiumine/axiboard/releases/latest) has an APK for Android (`Axiboard-Mobile-…apk`) and the installers of Axiboard Remote, and on an iPhone you [build it yourself](companion/README.md#install-it-on-a-phone).
+
+## Axiboard Server
+
+Axiboard in a terminal, for a Linux server with no graphical interface (x64 and arm64, glibc 2.34 or newer). In your home folder, without root:
+
+```bash
+curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh
+```
+
+Or take the deb of a [release](https://github.com/Axiumine/axiboard/releases/latest), or run the Docker image: `docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server`, then `docker exec -it axiboard axiboard` (leave with `ctrl+\` then `d`). For the access from a phone, the Docker image also needs `--network host` or a tunnel. It runs while it is open: closing it, or losing the SSH connection, stops schedules, notifications and phone access, while the sessions go on in herdr-core. To keep it on, use `tmux` or Docker. More in [docs/guide.md](docs/guide.md#axiboard-server).
 
 ## Contributing
 

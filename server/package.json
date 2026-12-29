@@ -1,0 +1,63 @@
+{
+  "name": "axiboard-server",
+  "version": "1.38.0",
+  "private": true,
+  "type": "module",
+  "description": "Axiboard Server: Axiboard in a terminal, for a computer with no graphical interface",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=26.4.0 <27"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/third-party-notices.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
+    "test": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx --test --test-timeout=60000 --require=../testing/hang-guard.cjs 'test/**/*.test.{ts,tsx,mjs}'",
+    "test:coverage": "c8 npm run --silent test; tests=$?; node scripts/check-coverage.mjs && exit $tests",
+    "type-coverage": "type-coverage -p tsconfig.json --strict --at-least 100 --detail",
+    "demo": "node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx test/support/demo.ts",
+    "start": "node --experimental-ffi --disable-warning=ExperimentalWarning dist/out/tui/index.mjs"
+  },
+  "dependencies": {
+    "@axiboard/shared": "file:../shared",
+    "@opentui/core": "0.9.19",
+    "@opentui/react": "0.9.19",
+    "@openuidev/lang-core": "1.4.2",
+    "better-sqlite3": "12.11.1",
+    "dotenv": "18.0.10",
+    "electron-log": "5.4.4",
+    "js-yaml": "5.6.1",
+    "jsonc-parser": "3.3.1",
+    "koffi": "3.5.1",
+    "node-pty": "1.1.0",
+    "prettier": "3.10.3",
+    "qrcode-generator": "2.0.4",
+    "react": "19.3.1",
+    "smol-toml": "1.9.1",
+    "tweetnacl": "1.0.3",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "c8": "^12.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-no-unsanitized": "^4.1.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-security": "^4.2.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.15.1",
+    "tsx": "^4.23.16",
+    "type-coverage": "^2.32.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.79.0"
+  },
+  "allowScripts": {
+    "better-sqlite3": true,
+    "node-pty": true,
+    "esbuild": true
+  }
+}

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Where the interface is, its tabs, and how it goes elsewhere.
+import { useRef } from 'react';
+import type { ViewDefinition, ViewTarget } from './contract';
+import { renameSession, type NavigationHost, type Place } from './navigation';
+import { useStore } from './store';
+import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
+import { useEngineEvent } from './hooks';
+
+export interface Places {
+  readonly place: Place;
+  /** What the view on screen gets: the place's target, completed with what the shell knows (complete-target.ts). */
+  readonly target: ViewTarget;
+  readonly view: ViewDefinition | undefined;
+  readonly tabs: readonly ViewDefinition[];
+  /** Opens a target on the view asked, else the last one used for its kind, else its first tab. */
+  readonly open: (viewId: string | undefined, target: ViewTarget) => void;
+  /** Another view of the same target, as a tab. */
+  readonly go: (viewId: string) => void;
+  readonly tab: (by: number) => void;
+  readonly tabAt: (at: number) => void;
+  readonly back: () => void;
+}
+
+const sameTarget = (a: ViewTarget, b: ViewTarget): boolean => a.projectId === b.projectId && a.folder === b.folder && a.sessionId === b.sessionId && a.focusOn === b.focusOn;
+
+/** The same object while it says the same: a view may watch its target, and must not see a new one at every draw. */
+function useKept(target: ViewTarget): ViewTarget {
+  const kept = useRef(target);
+  if (!sameTarget(kept.current, target)) kept.current = target;
+  return kept.current;
+}
+
+/** The view to open a target on when none is asked. */
+export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, last: string | undefined): string {
+  const tabs = tabsFor(views, '', target);
+  const remembered = tabs.find((view) => view.id === last && fits(view.scope, target));
+  const own = tabs.find((view) => view.scope === scopeOf(target));
+  return (remembered ?? own ?? tabs[0])?.id ?? '';
+}
+
+export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[], complete: (target: ViewTarget) => ViewTarget): Places {
+  const { top: place } = useStore(host.places);
+  const target = useKept(complete(place.target));
+  const view = views.find((one) => one.id === place.viewId);
+  const tabs = tabsFor(views, place.viewId, target);
+  const last = useRef(new Map<string, string>());
+  if (view) last.current.set(scopeOf(target), view.id);
+  const goTab = (id: string | undefined): void => {
+    if (id) host.jump(id, plainTarget(target));
+  };
+  return {
+    place,
+    target,
+    go: goTab,
+    view,
+    tabs,
+    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
+    tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
+    tabAt: (at) => goTab(tabs[at]?.id),
+    back: () => host.navigation.close(),
+  };
+}
+
+/** A new session has a passing id until its program says its own, and a fork gives it another. */
+export function useSessionRename(host: NavigationHost): void {
+  useEngineEvent(({ event, args }) => {
+    const [from, to] = args;
+    if ((event === 'session-detected' || event === 'session-forked') && typeof from === 'string' && typeof to === 'string') host.places.set((was) => renameSession(was, from, to));
+  });
+}

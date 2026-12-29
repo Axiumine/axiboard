@@ -28,7 +28,7 @@ const isTint = (tint: unknown): tint is number => typeof tint === 'number' && Nu
 /** A tint for a new pin: one the fewest pinned sessions have, drawn at random among those. */
 function pickStarTint(usedTints: readonly (number | null | undefined)[], random: () => number = Math.random): number {
   const counts: number[] = STAR_TINTS.map(() => 0);
-  for (const tint of usedTints || []) if (isTint(tint)) counts[tint]++;
+  for (const tint of usedTints || []) if (isTint(tint)) counts.splice(tint, 1, Number(counts.at(tint)) + 1);
   const least = Math.min(...counts);
   const candidates = counts.flatMap((count, tint) => (count === least ? [tint] : []));
   const draw = Math.floor(Number(random()) * candidates.length);
@@ -48,7 +48,8 @@ function tintFromId(id: unknown): number {
 
 /** The star's color: the session's tint, or one from its id when it has none. */
 function starTintColor(tint: number | null | undefined, sessionId: string): string {
-  return STAR_TINTS[isTint(tint) ? tint : tintFromId(sessionId)];
+  const at = isTint(tint) ? tint : tintFromId(sessionId);
+  return STAR_TINTS.slice(at, at + 1).join('');
 }
 
 export { STAR_TINTS, pickStarTint, starTintColor };

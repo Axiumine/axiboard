@@ -39,7 +39,7 @@ const path = require('path');
 /**
  * What third-party-extra.js holds: the licence chosen where a package offers
  * several, the text of packages that ship none, and the work copied by hand.
- * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, version?: string, license: string, url?: string, note?: string, purl?: string, text: string }[] }} Extra
+ * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, version?: string, license: string, url?: string, note?: string, purl?: string, text: string }[], exceptions?: Record<string, string[]> }} Extra
  */
 
 /**
@@ -93,9 +93,10 @@ const bare = (expression) =>
  * @param {string} name
  * @param {string | undefined} expression
  * @param {Record<string, string>} [choices]
+ * @param {string[]} [allowed] licences accepted for this package alone (server/'s OpenTUI, under the LGPL)
  * @returns {string}
  */
-function decideLicense(name, expression, choices = {}) {
+function decideLicense(name, expression, choices = {}, allowed = []) {
   const license = bare(expression);
   if (!license) throw new Error(`${name}: it names no licence`);
   const offered = license.split(' OR ').map(bare);
@@ -108,7 +109,7 @@ function decideLicense(name, expression, choices = {}) {
   const refused = used
     .split(' AND ')
     .map(bare)
-    .filter((id) => !ACCEPTED.has(id));
+    .filter((id) => !ACCEPTED.has(id) && !allowed.includes(id));
   if (refused.length) throw new Error(`${name}: ${refused.join(', ')} is not an accepted licence`);
   return used;
 }
@@ -190,7 +191,7 @@ function describePackages({ appDir, places, extra }) {
   /** @param {Component} component */
   const add = (component) => {
     try {
-      component.used = decideLicense(component.name, component.license, extra.choices);
+      component.used = decideLicense(component.name, component.license, extra.choices, extra.exceptions?.[component.name]);
     } catch (err) {
       problems.push(String(messageOf(err)));
     }
@@ -225,24 +226,19 @@ function describePackages({ appDir, places, extra }) {
   return components.sort((a, b) => (key(a) < key(b) ? -1 : 1));
 }
 
+// What the desktop app carries beside the packages: the programs, with licences in files of their own.
+const PROGRAMS = ['The programs it carries have theirs in files of their own: Electron and', 'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core and', 'git-mq, whose Rust crates and libraries are listed below.'];
+
 /**
  * The text of THIRD-PARTY-NOTICES.txt.
  * @param {Component[]} components
- * @param {{ productName: string }} product
+ * @param {{ productName: string, about?: string[] }} product `about`: what it says of the programs, the desktop's by default
  * @returns {string}
  */
-function renderNotices(components, { productName }) {
+function renderNotices(components, { productName, about = PROGRAMS }) {
   const rule = '='.repeat(78);
   /** @type {string[]} */
-  const parts = [
-    `Third-party notices of ${productName}`,
-    '',
-    `${productName} includes the software below, each part under its own licence.`,
-    'The programs it carries have theirs in files of their own: Electron and',
-    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core and',
-    'git-mq, whose Rust crates and libraries are listed below.',
-    '',
-  ];
+  const parts = [`Third-party notices of ${productName}`, '', `${productName} includes the software below, each part under its own licence.`, ...about, ''];
   for (const c of components) {
     const offered = bare(c.license);
     parts.push(rule, `${c.name}${c.version ? ` ${c.version}` : ''}`);
@@ -289,11 +285,11 @@ function renderSbom(components, { productName, version, programs }) {
 }
 
 /**
- * The programs the app carries, on the system it is built on.
- * @param {string} [platform]
+ * The programs that both the desktop app and server/ carry, on the system they are built on.
+ * @param {string} platform
  * @returns {Program[]}
  */
-function shippedPrograms(platform = process.platform) {
+function carriedPrograms(platform) {
   // The after-pack files add their exports with Object.assign, which TypeScript does not follow: say what they are.
   /** @type {{ HC_VERSION: string }} */
   const { HC_VERSION } = require(path.join(__dirname, 'after-pack-herdr'));
@@ -303,9 +299,7 @@ function shippedPrograms(platform = process.platform) {
   const { GLAB_VERSION } = require(path.join(__dirname, 'after-pack-glab'));
   /** @type {{ GIT_MQ_REV: string }} */
   const { GIT_MQ_REV } = require(path.join(__dirname, 'after-pack-git-mq'));
-  const electron = require('electron/package.json').version;
   return [
-    { name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` },
     { name: 'GitHub CLI', version: GH_VERSION, license: 'MIT', purl: `pkg:github/cli/cli@v${GH_VERSION}` },
     { name: 'GitLab CLI', version: GLAB_VERSION, license: 'MIT', purl: `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}` },
     ...(platform === 'win32'
@@ -315,6 +309,16 @@ function shippedPrograms(platform = process.platform) {
           { name: 'git-mq', version: GIT_MQ_REV, license: 'MIT', purl: `pkg:github/stefanpenner/git-mq@${GIT_MQ_REV}` },
         ]),
   ];
+}
+
+/**
+ * The programs the desktop app carries: Electron, and those of carriedPrograms.
+ * @param {string} [platform]
+ * @returns {Program[]}
+ */
+function shippedPrograms(platform = process.platform) {
+  const electron = require('electron/package.json').version;
+  return [{ name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` }, ...carriedPrograms(platform)];
 }
 
 /**
@@ -339,15 +343,16 @@ function scriptsUnder(dir, base) {
  * ('out/renderer/codemirror-bundle.js'), as esbuild writes them.
  * @param {string} appDir
  * @param {string} outDir
+ * @param {string} [built] the folder of the build, from `appDir`
  * @returns {Metafile[]}
  */
-function readMetafiles(appDir, outDir) {
+function readMetafiles(appDir, outDir, built = 'out') {
   const metaDir = path.join(outDir, 'meta');
   const files = fs.existsSync(metaDir) ? fs.readdirSync(metaDir).filter((f) => f.endsWith('.json')) : [];
   /** @type {Metafile[]} */
   const metafiles = files.map((f) => JSON.parse(fs.readFileSync(path.join(metaDir, f), 'utf8')));
   const described = new Set(metafiles.flatMap((m) => Object.keys(m.outputs)).map((f) => f.split(path.sep).join('/').replace(/^\.\//, '')));
-  const missing = scriptsUnder(path.join(appDir, 'out'), appDir).filter((f) => !described.has(f));
+  const missing = scriptsUnder(path.join(appDir, built), appDir).filter((f) => !described.has(f));
   if (missing.length) throw new Error(`${missing.join(', ')}: no metafile says what is inside (npm run bundle writes them in build/licenses/meta)`);
   return metafiles;
 }
@@ -396,8 +401,10 @@ module.exports = {
   bundledPackages,
   collectComponents,
   describePackages,
+  readMetafiles,
   renderNotices,
   renderSbom,
+  carriedPrograms,
   shippedPrograms,
   buildNotices,
   main,

@@ -77,4 +77,14 @@ function deletedText(old: OldData): string {
 /** The room a project takes. */
 const projectSpaceText = (bytes: number): string => `About ${formatBytes(bytes)} of the database: the activity, the factory's jobs and the plan. The texts of its sessions are not counted.`;
 
-export { COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText, projectSpaceText, spaceText };
+/** A part's line beside its switch; `count` is null while it is counted. */
+const oldPartLine = (label: string, count: string | null): string => `${label}: ${count === null ? 'counting…' : count || 'nothing that old'}`;
+
+/** What is asked before the old data is deleted. `counts` are the parts' own words (oldPartText). */
+function oldDataQuestion(day: string, counts: readonly string[]): { title: string; text: string; yes: string } {
+  return { title: `Delete what is from before ${day}?`, text: `${counts.join(', ')}.\n\n${OLD_DATA_WARNING}`, yes: 'Delete' };
+}
+
+const notCompactedText = (reason: string): string => `It was not compacted. ${reason}`;
+
+export { COMPACT_HELP, OLD_DATA_AGES, OLD_DATA_HELP, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, notCompactedText, oldDataQuestion, oldPartLine, oldPartText, projectSpaceText, spaceText };

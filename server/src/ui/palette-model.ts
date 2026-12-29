@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the command palette offers: the views of where the interface is, the projects, the sessions and the actions.
+import { matchCommands, recentFirst } from '@axiboard/shared/palette-match';
+import { sessionTitle } from '@axiboard/shared/session-rows';
+import type { Choice, ViewDefinition, ViewTarget } from './contract';
+import type { LiveSessions } from './live-sessions';
+import { listedProjects, sessionsOf } from './sidebar-model';
+import { fits, plainTarget } from './tabs-model';
+
+export interface Command {
+  readonly id: string;
+  readonly label: string;
+  readonly group: string;
+  readonly run: () => void;
+}
+
+export interface CommandSources {
+  readonly views: readonly ViewDefinition[];
+  readonly target: ViewTarget;
+  readonly data: Pick<LiveSessions, 'projects' | 'folders'>;
+  readonly open: (viewId: string | undefined, target: ViewTarget) => void;
+  /** The shell's own: quit, zoom and the like. */
+  readonly actions: readonly Command[];
+}
+
+const GROUPS = { app: 'Axiboard', project: 'Project', session: 'Session' } as const;
+
+function viewCommands({ views, target, open }: CommandSources): Command[] {
+  return views.filter((view) => !view.hidden && fits(view.scope, target)).map((view) => ({ id: `view:${view.id}`, label: view.title, group: GROUPS[view.scope], run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) }));
+}
+
+function placeCommands({ data, open }: CommandSources): Command[] {
+  const projects = listedProjects(data.projects);
+  const names = new Map(data.projects.map((project) => [project.id, project.name]));
+  return [
+    ...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', run: () => open(undefined, { projectId: project.id, folder: project.root }) })),
+    ...sessionsOf(data).map((session) => ({
+      id: `session:${session.sessionId}`,
+      label: sessionTitle(session),
+      group: `Go to session · ${names.get(session.projectId ?? '') ?? 'no project'}`,
+      run: () => open(undefined, { sessionId: session.sessionId, folder: session.projectPath, ...(session.projectId ? { projectId: session.projectId } : {}) }),
+    })),
+  ];
+}
+
+export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...sources.actions, ...placeCommands(sources)];
+
+/** As matchCommands orders them, but a label that is just what was typed comes before the ones that only start so. */
+export function bestFirst<T extends { label: string; group: string }>(commands: T[], query: string): T[] {
+  const typed = query.trim().toLowerCase();
+  const exact = (command: T): number => Number(command.label.toLowerCase() === typed);
+  return matchCommands(commands, query).sort((a, b) => exact(b) - exact(a));
+}
+
+/** The commands a typed text names; with nothing typed, the ones used last first. */
+export function choicesFor(commands: readonly Command[], recent: readonly string[], query: string): Choice[] {
+  const ordered = query.trim() ? bestFirst([...commands], query) : recentFirst(recent, [...commands]);
+  return ordered.map((command) => ({ id: command.id, title: command.label, detail: command.group }));
+}

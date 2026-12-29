@@ -67,6 +67,7 @@ import type {
   WorktreeMoveResult,
   WorktreeSettingsResult,
 } from './dto-git';
+import type * as Git from './dto-git';
 import type { ForgesAnswer } from './dto-issues';
 import type {
   ActionAnswer,
@@ -153,7 +154,7 @@ type CoreMethods = {
   'delete-track': { params: [p1: string, p2?: { archiveSessions?: boolean } | null | undefined]; result: unknown };
   'detach-project-folder': { params: [p1: string, p2: string, p3?: { removeWorktree?: boolean; force?: boolean } | null | undefined]; result: DetachResult };
   'detach-terminal': { params: [p1: string]; result: unknown };
-  'discard-project-git-files': { params: [p1: string, p2: string, p3: string]; result: DiscardResult | null };
+  'discard-project-git-files': { params: [p1: string, p2: string, p3: string[] | null]; result: DiscardResult | null };
   'duplicate-project-entry': { params: [p1: string, p2: string]; result: unknown };
   'edit-plan-item': { params: [p1: string, p2: 'plan' | 'todos', p3: number, p4: string, p5: string]; result: unknown };
   'exclude-project-env-file': { params: [p1: string, p2: string]; result: unknown };
@@ -171,7 +172,7 @@ type CoreMethods = {
   'get-command-catalog-clis': { params: []; result: string[] };
   'get-effective-settings': { params: [p1?: string | null | undefined]; result: unknown };
   'get-file-timeline': { params: [p1: string, p2: string]; result: Timeline };
-  'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
+  'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string | null, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
@@ -276,7 +277,7 @@ type CoreMethods = {
   'set-session-assignment': { params: [p1: string, p2?: string | null | undefined, p3?: string | null | undefined]; result: unknown };
   'set-starred-order': { params: [p1: string[]]; result: unknown };
   'set-viewing': { params: [p1?: string | null | undefined]; result: unknown };
-  'stage-project-git-files': { params: [p1: string, p2: string, p3: string, p4: boolean]; result: unknown };
+  'stage-project-git-files': { params: [p1: string, p2: string, p3: string[] | null, p4: boolean]; result: unknown };
   'stage-project-git-lines': { params: [p1: string, p2: string, p3: string, p4: 'unstaged' | 'staged', p5: string, p6: number[]]; result: unknown };
   'stop-session': { params: [p1: string]; result: unknown };
   'terminal-input': { params: [p1: string, p2: string]; result: unknown };
@@ -314,18 +315,18 @@ type CoreMethods = {
   'cancel-git-graph-action': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
   'clear-git-graph-avatar-cache': { params: []; result: unknown };
   'commit-project-git-staged': { params: [p1: string, p2: string, p3: string, p4: string]; result: CommitStagedResult };
-  'create-git-graph-archive': { params: [p1: string, p2: string, p3: { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string | null | undefined; format: 'zip' | 'tar'; suggestedName?: string | null | undefined }]; result: unknown };
-  'export-git-graph-repo-config': { params: [p1: string, p2: string]; result: unknown };
+  'create-git-graph-archive': { params: [p1: string, p2: string, p3: { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string | null | undefined; format: 'zip' | 'tar'; suggestedName?: string | null | undefined }]; result: Git.ArchiveAnswer };
+  'export-git-graph-repo-config': { params: [p1: string, p2: string]; result: Git.ExportConfigAnswer };
   'get-git-graph-avatar-url': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'get-git-graph-commit-detail': { params: [p1: string, p2: string, p3: string]; result: CommitDetail };
-  'get-git-graph-compare-detail': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: unknown };
-  'get-git-graph-file-at-revision': { params: [p1: string, p2: string, p3: string, p4: string]; result: unknown };
+  'get-git-graph-compare-detail': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: Git.CompareDetail };
+  'get-git-graph-file-at-revision': { params: [p1: string, p2: string, p3: string, p4: string]; result: Git.FileAtRevision };
   'get-git-graph-file-diff-between': { params: [p1: string, p2: string, p3: string, p4: string | null | undefined, p5: string]; result: FileDiffBetween };
-  'get-git-graph-global-preferences': { params: []; result: unknown };
+  'get-git-graph-global-preferences': { params: []; result: Git.GraphPreferencesAnswer };
   'get-git-graph-remotes': { params: [p1: string, p2: string]; result: GitRemotes };
-  'get-git-graph-repo-config': { params: [p1: string, p2: string]; result: unknown };
-  'get-git-graph-tag-details': { params: [p1: string, p2: string, p3: string]; result: unknown };
-  'get-git-graph-user-details': { params: [p1: string, p2: string]; result: unknown };
+  'get-git-graph-repo-config': { params: [p1: string, p2: string]; result: Git.RepoConfigAnswer };
+  'get-git-graph-tag-details': { params: [p1: string, p2: string, p3: string]; result: Git.TagDetailsAnswer };
+  'get-git-graph-user-details': { params: [p1: string, p2: string]; result: Git.UserDetailsAnswer };
   'init-project-folder-git': { params: [p1: string]; result: { ok?: boolean; error?: string; path?: string } };
   'get-project-git-commit-message': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string; empty?: boolean; message?: string } };
   'pull-project-git-branch': { params: [p1: string, p2: string, p3: string]; result: PullBranchResult };
@@ -333,7 +334,7 @@ type CoreMethods = {
     params: [
       p1: string,
       p2: string,
-      p3?: { limit?: number; skip?: number; order?: unknown; branches?: unknown[]; tags?: unknown[]; showRemote?: boolean; showTags?: boolean; includeReflogCommits?: boolean; firstParentOnly?: boolean; refsUnchanged?: boolean; showStashes?: boolean; showUncommittedChanges?: boolean } | null | undefined,
+      p3?: { limit?: number; skip?: number; order?: unknown; branches?: 'all' | unknown[]; tags?: unknown[]; showRemote?: boolean; showTags?: boolean; includeReflogCommits?: boolean; firstParentOnly?: boolean; refsUnchanged?: boolean; showStashes?: boolean; showUncommittedChanges?: boolean } | null | undefined,
     ];
     result: GraphData;
   };
@@ -364,14 +365,17 @@ type CoreMethods = {
     result: CachesAnswer;
   };
   'get-actions-deployments': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; environment?: string | null | undefined; after?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: DeploymentsAnswer };
-  'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: string; ref?: string | null | undefined }]; result: DispatchAnswer };
+  'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: number | string; ref?: string | null | undefined }]; result: DispatchAnswer };
   'get-actions-job': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: JobAnswer };
   'get-actions-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: unknown };
   'get-actions-pending': { params: [p1: string, p2: string, p3?: { remote?: string | null } | null]; result: PendingJobsAnswer };
   'get-actions-refs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: RefsAnswer };
   'get-actions-run': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; runId: number; attempt?: number | null | undefined }]; result: RunAnswer };
   'get-actions-runners': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: RunnersAnswer };
-  'get-actions-runs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: RunsAnswer };
+  'get-actions-runs': {
+    params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: number | string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined];
+    result: RunsAnswer;
+  };
   'get-actions-step-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number; step: number }]; result: ActionsLogAnswer };
   'get-actions-workflow-file': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; path: string; ref: string }]; result: FileAnswer };
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };
@@ -457,7 +461,7 @@ type CoreMethods = {
       p1: string,
       p2: { repoPath: string; mode: 'new' | 'existing' | 'remote' | 'detached'; branch?: string | null | undefined; startPoint?: string | null | undefined; remoteBranch?: string | null | undefined; path?: string | null | undefined; attach?: boolean | null | undefined; copyEnv?: string[] | null | undefined },
     ];
-    result: unknown;
+    result: Git.CreatedWorktree;
   };
   'worktree-delete-branch': { params: [p1: string, p2: string, p3: string, p4?: { force?: boolean } | null | undefined]; result: unknown };
   'worktree-detach': { params: [p1: string, p2: string]; result: unknown };

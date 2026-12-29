@@ -32,10 +32,10 @@ function parseMarkdownLink(href: string | null | undefined): MarkdownLink {
   if (url.startsWith('#')) return { kind: 'anchor', anchor: decode(url.slice(1)) };
   if (url.startsWith('//')) return { kind: 'external', url };
   if (/^file:/i.test(url)) {
-    const local = /^file:\/\/(?:localhost)?(\/.*)$/i.exec(url);
+    const [, local] = /^file:\/\/(?:localhost)?(\/.*)$/i.exec(url) || [];
     if (!local) return { kind: 'none' };
     // "file:///C:/x" is "C:/x".
-    url = local[1].replace(/^\/(?=[a-z]:[/\\])/i, '');
+    url = local.replace(/^\/(?=[a-z]:[/\\])/i, '');
   } else if (/^[a-z][a-z0-9+.-]+:/i.test(url) && !PATH_AND_LINE.test(url)) {
     return { kind: 'external', url };
   }

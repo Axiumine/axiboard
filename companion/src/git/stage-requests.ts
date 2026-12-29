@@ -8,8 +8,10 @@ import { request, useCapability } from '@/store/connection';
 
 import { commitOutcome, pullError, type CommitOutcome } from './commit';
 import { stageOutcome, type Side, type StageOutcome } from './staging';
-import type { DiscardFailure, IgnoreResult } from '@axiboard/shared/remote/dto-git';
-export type { DiscardFailure };
+import { COMMIT_TIMEOUT_MS, discardFailures, editFile, editSave, ignoredFolders, MAX_PATHS, pathBatches, PULL_ACTION_ID, PULL_TIMEOUT_MS, type EditFile, type EditSave, type IgnoredFolder } from '@axiboard/shared/git-answers';
+import type { DiscardFailure, DiscardResult, IgnoreResult, ReadEditFileResult, SaveEditFileResult } from '@axiboard/shared/remote/dto-git';
+export type { DiscardFailure, EditFile, EditSave, IgnoredFolder };
+export { COMMIT_TIMEOUT_MS, MAX_PATHS, PULL_ACTION_ID, PULL_TIMEOUT_MS };
 
 /** Whether the computer can stage files and lines; an older one keeps the read-only list and diff. */
 export function useCanStage(): boolean {
@@ -18,17 +20,12 @@ export function useCanStage(): boolean {
   return files && lines;
 }
 
-/** The most paths one stage-project-git-files takes. */
-export const MAX_PATHS = 5000;
-
 /**
  * Stage (or unstage) files: `paths` null is every change of the folder.
  * Throws with the computer's message when it says no.
  */
 export async function stageFiles(projectId: string, folder: string, paths: string[] | null, stage: boolean): Promise<void> {
-  const batches: (string[] | null)[] = paths === null ? [null] : [];
-  if (paths) for (let i = 0; i < paths.length; i += MAX_PATHS) batches.push(paths.slice(i, i + MAX_PATHS));
-  for (const batch of batches) {
+  for (const batch of pathBatches(paths)) {
     const outcome = stageOutcome(await request('stage-project-git-files', [projectId, folder, batch, stage]));
     if (!outcome.ok) throw new Error(outcome.error);
   }
@@ -75,19 +72,12 @@ export function useCanIgnore(): boolean {
  * there; throws with the computer's message when it says no.
  */
 export async function discardFiles(projectId: string, folder: string, paths: string[] | null): Promise<DiscardFailure[]> {
-  const batches: (string[] | null)[] = paths === null ? [null] : [];
-  if (paths) for (let i = 0; i < paths.length; i += MAX_PATHS) batches.push(paths.slice(i, i + MAX_PATHS));
   const failed: DiscardFailure[] = [];
-  for (const batch of batches) {
-    const result = await request<{ ok?: boolean; error?: string; failed?: DiscardFailure[] } | null>('discard-project-git-files', [projectId, folder, batch]);
-    if (!result || result.error || result.ok === false) throw new Error(result?.error || 'Git could not discard these changes');
-    failed.push(...(result.failed ?? []));
+  for (const batch of pathBatches(paths)) {
+    failed.push(...discardFailures(await request<DiscardResult | null>('discard-project-git-files', [projectId, folder, batch])));
   }
   return failed;
 }
-
-/** A folder the computer would ignore whole though it was shown as one row, and how many files it holds. */
-export type IgnoredFolder = NonNullable<IgnoreResult['folders']>[number];
 
 /**
  * Add files or folders to the repository's .gitignore; with `untrack`, take them out of Git too. When that would take a
@@ -95,10 +85,7 @@ export type IgnoredFolder = NonNullable<IgnoreResult['folders']>[number];
  * again with their paths as `folders`. Throws with the computer's message when it says no.
  */
 export async function ignorePaths(projectId: string, folder: string, paths: string[], untrack: boolean, folders?: string[]): Promise<IgnoredFolder[]> {
-  const result = await request<IgnoreResult | null>('ignore-project-git-paths', [projectId, folder, paths, untrack, ...(folders ? [folders] : [])]);
-  if (result?.code === 'FOLDER' && result.folders?.length) return result.folders;
-  if (!result || result.error || result.ok === false) throw new Error(result?.error || 'Git could not add this to .gitignore');
-  return [];
+  return ignoredFolders(await request<IgnoreResult | null>('ignore-project-git-paths', [projectId, folder, paths, untrack, ...(folders ? [folders] : [])]));
 }
 
 /** Whether the computer can open a changed file for editing from its diff, and save it. */
@@ -108,35 +95,16 @@ export function useCanEdit(): boolean {
   return read && save;
 }
 
-/** A changed file to edit: its text on the computer, the version to save against, and the staged copy it is compared with. */
-export type EditFile = { content: string; base: string; version: string };
-
 export async function readEditFile(projectId: string, folder: string, path: string): Promise<EditFile> {
-  const result = await request<{ ok?: boolean; error?: string; content?: string; base?: string; version?: string } | null>('read-project-git-edit-file', [projectId, folder, path]);
-  if (!result || result.error || !result.ok || typeof result.content !== 'string' || typeof result.version !== 'string') {
-    throw new Error(result?.error || 'The computer could not open this file');
-  }
-  return { content: result.content, base: typeof result.base === 'string' ? result.base : result.content, version: result.version };
+  return editFile(await request<ReadEditFileResult | null>('read-project-git-edit-file', [projectId, folder, path]));
 }
-
-/** How a save went: the new version, or `changed` when the file changed on the computer since it was read. */
-export type EditSave = { ok: true; version: string } | { ok: false; changed: boolean; error: string };
 
 /** Save an edited file to the computer's working tree; `version` null overwrites whatever is there. */
 export async function saveEditFile(projectId: string, folder: string, path: string, text: string, version: string | null): Promise<EditSave> {
-  const result = await request<{ ok?: boolean; code?: string; error?: string; version?: string } | null>('save-project-git-edit-file', [projectId, folder, path, text, ...(version ? [version] : [])]);
-  if (result?.ok && typeof result.version === 'string') return { ok: true, version: result.version };
-  return { ok: false, changed: result?.code === 'CHANGED', error: result?.error || 'The computer could not save this file' };
+  return editSave(await request<SaveEditFileResult | null>('save-project-git-edit-file', [projectId, folder, path, text, ...(version ? [version] : [])]));
 }
 
 // --- Commit and pull ---
-
-/** A commit runs the repository's hooks, which can take long. */
-export const COMMIT_TIMEOUT_MS = 10 * 60_000;
-/** A pull goes over the network: the computer gives up at 120 s, so the phone waits a little longer. */
-export const PULL_TIMEOUT_MS = 130_000;
-/** The id of the pull in the computer's git graph actions: its progress events and its cancel are named by it. */
-export const PULL_ACTION_ID = 'pullCurrentBranch';
 
 /** Whether the computer can commit what is staged; an older one has no Commit button. */
 export function useCanCommit(): boolean {

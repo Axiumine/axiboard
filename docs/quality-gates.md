@@ -2,11 +2,11 @@
 
 Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the pre-commit hook takes seconds, the pre-push hook runs the static checks and then both test suites with coverage, side by side (minutes), a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
-So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. The suite's jobs run one after the other, as a release's gates do: `companion/`, the checks, then the mutation testing that was asked for, and a job that fails stops the rest. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
+So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. The suite's jobs run one after the other, as a release's gates do: `companion/`, `server/`, the checks, then the mutation testing that was asked for, and a job that fails stops the rest; beside them, Axiboard Server is packed and started for x64 and arm64, as the release does. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
 The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
 
-ESLint on the whole tree and the tests with coverage can load a computer for minutes, more so with several pushes at once. With `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment the pre-push hook leaves them out (the lint of `companion/` and the coverage gate too), says so, and runs its other checks. The staged files were linted at each commit, and the release runs everything whatever the variable says: a test that breaks is then found at the tag, or by `npm run check`. It is the only way to skip a check of a hook: `--no-verify` stays forbidden.
+ESLint on the whole tree and the tests with coverage can load a computer for minutes, more so with several pushes at once. With `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment the pre-push hook leaves them out (the lint of `companion/`, the lint and tests of `server/` and the coverage gate too), says so, and runs its other checks. The staged files were linted at each commit, and the release runs everything whatever the variable says: a test that breaks is then found at the tag, or by `npm run check`. It is the only way to skip a check of a hook: `--no-verify` stays forbidden.
 
 ## The pipeline
 
@@ -31,10 +31,15 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-commit | lint of the staged files of `companion/` | its own ESLint (`companion/eslint.config.js`), when its packages are installed | zero findings |
 | pre-push | typecheck and lint of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts` | zero errors, zero findings |
-| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage:node` and `npm run test:coverage:vitest`, side by side (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/` | all pass |
+| pre-commit | lint of the staged files of `server/` | its own ESLint (`server/eslint.config.mjs`), when its packages are installed | zero findings, no suppression list |
+| pre-push | typecheck, type coverage, lint, tests and coverage of `server/`, when it, `shared/`, the code of the engine (`src/main/`, `src/workers/`, `src/common/`) or what else its build takes from the root changed (`AXIBOARD_SKIP_SLOW_CHECKS=1`: typecheck and type coverage). Without its packages, or not on Linux, the hook writes `skip`, and fails when the push changes `server/` itself | `scripts/check-server.ts`, on the Node of `server/node-version.json` (`server/scripts/fetch-node.mjs`) | zero errors, zero findings; every file at 100% lines, branches, functions and types |
+| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s and `server/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage:node` and `npm run test:coverage:vitest`, side by side (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/`, node:test in `server/` | all pass |
 | release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
 | the same | `companion/`: typecheck, lint, tests, known vulnerabilities, registry signatures | `.github/actions/companion-checks` | all pass; high and above; every signature valid |
-| the same | one version in the seven files that carry it | `scripts/version.mjs --check` | all the same |
+| the same | `server/`: typecheck, type coverage, lint, tests with the coverage gate, known vulnerabilities, registry signatures | `.github/actions/server-checks` | as in the hooks; high and above; every signature valid |
+| release tag; by hand (`integration`) | Axiboard Server is packed for x64 and arm64 and each package starts and stops with no display, on glibc 2.34 | `.github/actions/server-pack` (`server/scripts/pack.mjs`, `smoke.mjs`) | the packages are made; each draws its first screen, stops on SIGTERM and gives the terminal back |
+| release tag | every method a phone has is in the terminal interface or has its reason not to be, and none is pending | `server/test/parity/`, with `AXIBOARD_RELEASE=1` | `pending.ts` is empty |
+| the same | one version in the nine files that carry it | `scripts/version.mjs --check` | all the same |
 | the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | every file at 100% lines, branches and functions |
 | the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the previous one) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
@@ -51,6 +56,8 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 
 `companion/` (Axiboard Mobile and Axiboard Remote) joined the repository after these gates. The caps, the strict options, Knip, dependency-cruiser, the coverage, Semgrep and Qodana do not hold it yet; secrets, licence headers, CodeQL and the dependency review do, as for the rest.
 
+`server/` (Axiboard Server) has its own typecheck (with both strict options, over all of `shared/` too), ESLint, type coverage and coverage gate, and the repository's gates hold it as well: the caps, Prettier, secrets, licence headers, Knip, dependency-cruiser (no file of `server/src/ui` or `server/src/views` reaches `src/main`, Electron or a child process), Semgrep, CodeQL, the dependency review and Qodana, which counts its coverage. Mutation testing does not hold it. Its build writes the third-party notices and the SBOM (`server/scripts/third-party-notices.mjs`) and stops on a licence that is not accepted; OpenTUI's native packages alone may carry the LGPL (the FFmpeg inside them), with its text and where the source is.
+
 ## The order of a release
 
 `release.yml` is started by hand on a tag; pushing a tag starts nothing. `release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
@@ -64,11 +71,12 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 5 | `semgrep` | seconds |
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
-| 8 | `check` | 10 min |
-| 9 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
-| 10 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
-| 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
-| 12 | the draft release | |
+| 8 | `server-checks` | a few minutes |
+| 9 | `check` | 10 min |
+| 10 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
+| 11 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
+| 12 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
+| 13 | the draft release | |
 
 Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest (the shorter run, of `shared/`, first). Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation-shared`. Every job of the chain on our Linux runners runs on `runner3`, the machine with the most cores; while it is off or busy, a release waits. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
@@ -95,7 +103,7 @@ When `.strict-types-baseline.json` is empty, its two options move into `tsconfig
 
 ## Coverage and type coverage
 
-Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in the pre-push hook, in CI and at the release. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
+Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in the pre-push hook, in CI and at the release. `server/` measures its own (`npm run test:coverage` in it: c8 over node:test, `server/.c8rc.json`, then `server/scripts/check-coverage.mjs`, which leaves out a file of types alone). Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
 
 The hooks run the two suites side by side; `npm run test:coverage`, which the release runs, one after the other, as the runner's memory is smaller. The node suite is measured in three steps (`npm run test:coverage:node`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
 

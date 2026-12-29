@@ -117,7 +117,7 @@ test('runGroups does not fail a task that exits without reading its input', asyn
 });
 
 const BIN = ['eslint', 'prettier', 'secretlint'];
-const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts', 'check-coverage.ts'];
+const TASK_SCRIPTS = ['check-code-caps.ts', 'check-strict-types.ts', 'check-knip.ts', 'check-coverage.ts', 'check-server.ts'];
 
 /**
  * A repository the hooks run in: stub tools in node_modules/.bin, stub gate scripts, and stubs of npm, shellcheck
@@ -235,6 +235,7 @@ test("pre-push runs the static checks and no test, with git's refs on the standa
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
       'ok   check-companion.ts (Ns)',
+      'ok   check-server.ts (Ns)',
       'ok   tests with coverage (node) (Ns)',
       'ok   tests with coverage (vitest) (Ns)',
       'ok   check-coverage.ts (Ns)',
@@ -263,6 +264,7 @@ test('pre-push with AXIBOARD_SKIP_SLOW_CHECKS=1 says it leaves ESLint and the te
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
       'ok   check-companion.ts (Ns)',
+      'ok   check-server.ts (Ns)',
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
@@ -287,7 +289,7 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { root, stubs } = repository(t);
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
-  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   check-server.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
   assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent format:check', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--all');
 });
@@ -309,7 +311,7 @@ test('check does not run the tests when a static check fails', async (t) => {
   const { status, text } = await hook('check', { root, refs: () => '' });
   assert.equal(status, 1);
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
-  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   check-server.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
   assert.equal(
     callsOf(stubs, 'npm').some((call) => call.includes('test:coverage')),
@@ -368,4 +370,13 @@ test('the command line, in a repository of its own: the hooks and check pass and
   const failed = cli('hooks.ts', ['check'], options);
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /FAIL tests with coverage \(node\) \(\d+\.\ds\)\nfailed: run --silent test:coverage:node\nok {3}tests with coverage \(vitest\) \(\d+\.\ds\)\ncheck: failed\./);
+});
+
+test('a task that checked nothing is written as skip, with why, and is no failure', async (t) => {
+  const { root } = repository(t);
+  put(root, 'scripts/check-server.ts', "process.stdout.write('not checked here\\n'); process.exitCode = 77;\n");
+  const { status, text } = await hook('pre-push', { root, refs: () => '' });
+  assert.equal(status, 0, text);
+  assert.ok(text.includes('skip check-server.ts (Ns)\nnot checked here\n'), text);
+  assert.ok(text.endsWith('pre-push: all checks passed in Ns\n'), text);
 });

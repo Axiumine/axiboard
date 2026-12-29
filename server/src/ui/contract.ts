@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a view of the terminal interface is, and what the shell gives it. Every area of the interface (views/<area>/index.ts)
+// exports its views as `VIEWS`; the shell draws the tabs, the palette, the dialogs and the status line around them.
+import type { ComponentType } from 'react';
+
+/** Where a view belongs: to a session, to a project, or to the whole of Axiboard. */
+export type ViewScope = 'session' | 'project' | 'app';
+
+/** What the view is about. A 'session' view always has `sessionId`, a 'project' view always has `projectId`. */
+export interface ViewTarget {
+  readonly projectId?: string;
+  /** The folder the view works in: the project's, one attached to it, or the session's. */
+  readonly folder?: string;
+  readonly sessionId?: string;
+  /** What another view asks this one to show first: a file, a commit, a pull request. */
+  readonly focusOn?: Readonly<Record<string, string>>;
+}
+
+export interface ViewProps {
+  readonly target: ViewTarget;
+  /** The keyboard is this view's: a view without it draws no cursor and takes no key. */
+  readonly focused: boolean;
+}
+
+export interface ViewDefinition {
+  /** '<area>.<name>', such as 'git.changes'. */
+  readonly id: string;
+  /** Sentence case, as in the phone app. */
+  readonly title: string;
+  readonly scope: ViewScope;
+  readonly component: ComponentType<ViewProps>;
+  /** The remote method without which the view is not offered. */
+  readonly needs?: string;
+  /** A view only another view opens, as an editor: it has no tab and no palette row of its own until it is open. */
+  readonly hidden?: boolean;
+}
+
+/** A key a view takes while it has the keyboard. The status line shows it. */
+export interface KeyBinding {
+  /** As OpenTUI names it, with its modifiers before it: 'j', 'return', 'escape', 'ctrl+s', 'shift+tab'. */
+  readonly key: string;
+  /** One or two words for the status line; without it the key works and is not shown. */
+  readonly label?: string;
+  readonly run: () => void;
+}
+
+/** A choice of a pick dialog, or a row of a list. */
+export interface Choice {
+  readonly id: string;
+  readonly title: string;
+  readonly detail?: string;
+  readonly disabled?: boolean;
+}
+
+export interface Dialogs {
+  /** Asks before what cannot be undone: `danger` puts the focus on No. */
+  confirm(asked: { title: string; text: string; yes?: string; danger?: boolean }): Promise<boolean>;
+  /** One line, or many with `multiline`. null when the user leaves it. */
+  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
+  /** One of a list, with a filter. null when the user leaves it. */
+  pick(asked: {
+    title: string;
+    choices: readonly Choice[];
+    initial?: string;
+    /** A choice made of what is written in the filter, such as a path, shown first; null when the text makes none. */
+    typed?: (text: string) => Choice | null;
+  }): Promise<string | null>;
+  /** A line that goes away by itself; an error stays until a key. */
+  notice(text: string, kind?: 'info' | 'error'): void;
+}
+
+export interface Navigation {
+  /** Opens a view, or goes to it when it is already open on the same target. */
+  open(viewId: string, target: ViewTarget): void;
+  close(): void;
+}

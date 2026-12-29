@@ -7,6 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { runScript } = require('../testing/script-runner');
 
@@ -110,4 +111,15 @@ test('Vite that arrives as transpiled CommonJS (a default export that is the mod
   const result = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD, vite: asDefault }, preload: preload(metafile()) });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.split('\n')[0], 'VITE vite.config.mts warn');
+});
+
+test('the page of a paired device can be built elsewhere, as Axiboard Server builds it, its files named from there', async (t) => {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-genui-'));
+  t.after(() => fs.rmSync(made, { recursive: true, force: true }));
+  const { buildDeviceGenUi } = await import('../scripts/build-renderer.mjs');
+  const metaFile = path.join(made, 'genui-device.json');
+  await buildDeviceGenUi({ from: path.join(ROOT, 'server'), outDir: made, metaFile });
+  assert.ok(fs.readFileSync(path.join(made, 'genui-device.html'), 'utf8').includes("default-src 'none'"));
+  const inputs = Object.keys(JSON.parse(fs.readFileSync(metaFile, 'utf8')).inputs);
+  assert.ok(inputs.includes('../src/renderer/genui/device-page.tsx'), inputs.slice(0, 3).join(', '));
 });

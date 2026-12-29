@@ -87,7 +87,7 @@ export function sidebarRows(data: LiveSessions): SidebarRow[] {
   const others = sessions.filter((session) => !session.projectId || !known.has(session.projectId));
   const rows: SidebarRow[] = [{ key: 'app', title: 'Axiboard', mark: '≡', tone: 'accent', indent: 0, target: {} }];
   if (data.confirmations.length) {
-    rows.push({ key: 'confirmations', title: 'Questions to answer', detail: String(data.confirmations.length), mark: '!', tone: 'warning', indent: 0, target: {}, viewId: 'alerts.list' });
+    rows.push({ key: 'confirmations', title: 'Questions to answer', detail: String(data.confirmations.length), mark: '!', tone: 'warning', indent: 0, target: {}, viewId: 'alerts.questions' });
   }
   for (const project of projects) {
     rows.push(

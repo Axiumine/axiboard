@@ -8,6 +8,7 @@ import type { DialogHost } from './dialog-store';
 import type { KeyStore } from './key-store';
 import type { NavigationHost } from './navigation';
 import type { Store } from './store';
+import type { Unsaved } from './unsaved';
 
 export interface AppHosts {
   readonly dialogs: DialogHost;
@@ -15,6 +16,8 @@ export interface AppHosts {
   readonly keys: KeyStore;
   /** The newer version that is out, once the engine's watch finds one. */
   readonly update: Store<UpdateNotice | null>;
+  /** What the views hold that is not saved. */
+  readonly unsaved: Unsaved;
 }
 
 export interface AppProps {

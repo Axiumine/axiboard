@@ -322,7 +322,7 @@ test('the menu of a project offers what it can, and its items go where they say'
   for (const item of projectMenuOf(deps, project, facts).filter((one) => ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'tasks', 'folder-settings'].includes(one.id))) item.run();
   assert.deepEqual(
     deps.navigation.opened.map((one) => one.viewId),
-    ['sessions.project', 'plan.plan', 'plan.todos', 'sessions.new', 'sessions.squad', 'sessions.note', 'tasks.tasks', 'settings.folder'],
+    ['sessions.project', 'plan.plan', 'plan.todos', 'sessions.new', 'sessions.squad', 'sessions.note', 'tasks.list', 'settings.folder'],
   );
   const rest = fakeDeps({ 'update-project': ok, 'list-project-tasks': null, 'get-claude-accounts': { accounts: [] }, 'list-folders': { path: '/x', parent: null, folders: [] }, 'get-project-git-status': null, 'init-project-folder-git': ok, 'get-harnesses': [] });
   for (const item of projectMenuOf(rest, { ...project, icon: '1' }, facts)) await item.run();

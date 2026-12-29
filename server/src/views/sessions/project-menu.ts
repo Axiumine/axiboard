@@ -25,7 +25,7 @@ function openItems(deps: Deps, project: Project): MenuItem[] {
     { id: 'new-session', title: 'New session…', run: () => deps.navigation.open('sessions.new', at) },
     ...(deps.link.has('start-squad') ? [{ id: 'squad', title: 'New squad…', run: () => deps.navigation.open('sessions.squad', at) }] : []),
     { id: 'note', title: 'Note', run: () => deps.navigation.open('sessions.note', at) },
-    ...(deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: () => deps.navigation.open('tasks.tasks', { ...at, folder: project.root }) }] : []),
+    ...(deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: () => deps.navigation.open('tasks.list', { ...at, folder: project.root }) }] : []),
   ];
 }
 

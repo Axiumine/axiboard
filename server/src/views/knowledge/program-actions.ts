@@ -45,7 +45,7 @@ export const PROGRAM_JOBS: Readonly<Record<ProgramAction, (page: Page) => Promis
 async function asked(dialogs: Dialogs, row: ConfigRow): Promise<string | null> {
   if (row.control === 'switch') return String(row.value !== 'true');
   if (row.control === 'chips') return dialogs.pick({ title: row.id, choices: row.options.map((option) => ({ id: option, title: option })), initial: row.value });
-  return dialogs.prompt({ title: row.id, label: row.detail ?? '', initial: row.value });
+  return dialogs.prompt({ title: row.id, label: [row.detail].join(''), initial: row.value });
 }
 
 export async function editSetting({ link, dialogs }: Page, config: KnowledgeConfig, row: ConfigRow): Promise<void> {

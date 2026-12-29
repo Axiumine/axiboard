@@ -111,6 +111,6 @@ export function coverageSections(gaps: IndexGaps, modules: Modules | null, folde
   const whole = !gaps.counts.partial && !gaps.counts.unusable && !gaps.counts.skipped;
   const left = leftOutSection(gaps);
   const notes = [gaps.truncated ? 'codebase-memory-mcp lists at most 500 rows of each list; the counts are whole.' : '', whole ? WHOLE : ''].filter(Boolean);
-  const summary: Section | null = notes.length ? { id: 'summary', title: 'Coverage', note: notes.join(' '), rows: [] } : null;
-  return [summary, innerSection(folder), moduleSection(modules), ...gapSections(gaps), left].filter((s): s is Section => !!s);
+  const summary = [notes.join(' ')].filter(Boolean).map((note): Section => ({ id: 'summary', title: 'Coverage', note, rows: [] }));
+  return [...summary, innerSection(folder), moduleSection(modules), ...gapSections(gaps), left].filter((s): s is Section => !!s);
 }

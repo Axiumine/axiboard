@@ -8,7 +8,7 @@ import { Message } from '../../ui/state';
 import { traceSymbol } from './data';
 import type { Traced } from './data';
 import { FieldLine, useField } from './field';
-import type { Row, Section } from './rows';
+import { openNamed, type Row, type Section } from './rows';
 import { SectionList, useSectionCursor } from './section-list';
 import { choiceSections, traceSections } from './sections-code';
 import type { TabProps } from './tab-props';
@@ -20,7 +20,7 @@ function sectionsOf(traced: Traced | undefined): Section[] {
   return traced.kind === 'choices' ? choiceSections(traced.choices) : traceSections(traced.sides);
 }
 
-const MODES = TRACE_MODES.map((m) => ({ id: m.id, title: m.label, detail: m.hint ?? '' }));
+const MODES = TRACE_MODES.map((m) => ({ id: m.id, title: m.label, detail: [m.hint].join('') }));
 
 export function TraceTab({ projectId, folder, focused }: TabProps): ReactNode {
   const { link, dialogs } = useShell();
@@ -49,9 +49,10 @@ export function TraceTab({ projectId, folder, focused }: TabProps): ReactNode {
   ]);
   const openSymbol = useOpenSymbol(projectId, folder.path);
   const open = (row: Row, sectionId: string): void => {
-    if (!row.qn) return;
-    if (sectionId === 'choices') from(row.qn);
-    else openSymbol(row.qn);
+    openNamed((name) => {
+      if (sectionId === 'choices') from(name);
+      else openSymbol(name);
+    })(row);
   };
   const label = MODES.filter((m) => m.id === mode)
     .map((m) => m.title)

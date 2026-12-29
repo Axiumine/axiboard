@@ -34,6 +34,9 @@ const FIRST = CYPHER_EXAMPLES.slice(0, 1)
   .map((example) => example.query)
   .join('');
 
+const OTHER_GRAPH = { code: 'missed', missed: 'code' } as const;
+const ASK_OTHER = { code: 'ask the gaps', missed: 'ask the code' } as const;
+
 export function QueryTab({ projectId, folder, status, focused }: TabProps): ReactNode {
   const { link, dialogs } = useShell();
   const [text, setText] = useState(FIRST);
@@ -58,7 +61,7 @@ export function QueryTab({ projectId, folder, status, focused }: TabProps): Reac
   useKeys(focused, [
     { key: 'e', label: 'edit', run: edit },
     { key: 'x', label: 'examples', run: pick },
-    { key: 'm', label: graph === 'code' ? 'ask the gaps' : 'ask the code', run: () => setGraph((was) => (was === 'code' ? 'missed' : 'code')) },
+    { key: 'm', label: ASK_OTHER[graph], run: () => setGraph((was) => OTHER_GRAPH[was]) },
     { key: 'r', label: 'run', run: start },
   ]);
   return (

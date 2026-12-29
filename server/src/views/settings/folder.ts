@@ -7,7 +7,6 @@ import { choiceKey, choicesFor, folderField, folderFields, type SaveNote, type S
 import type { Dialogs } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { valueText } from './rows';
-import { textOf } from '@axiboard/shared/text-of';
 import { noted } from './store';
 
 export const folderKey = (path: string): string => `project:${path}`;
@@ -68,7 +67,7 @@ async function ask(field: SettingsField, value: unknown, { dialogs, data }: Fold
     const picked = await dialogs.pick({ title: field.label, choices, initial: choiceKey(value) });
     return picked === choiceKey(value) ? null : picked;
   }
-  const initial = textOf(value ?? '');
+  const initial = [value].join('');
   const typed = await dialogs.prompt({ title: field.label, label: field.help, initial });
   const text = typed?.trim();
   return text === undefined || text === initial ? null : text;

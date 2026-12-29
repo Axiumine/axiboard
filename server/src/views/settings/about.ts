@@ -42,7 +42,7 @@ export function licenceDocuments(link: Link): LicenceDocuments {
 
 export const LICENCES_INTRO = 'The licence of Axiboard and of the software in it.';
 
-export function aboutRows(version: string | null): SettingRow[] {
+export function aboutRows(version: string | null | undefined): SettingRow[] {
   const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'opens'>): SettingRow => ({ id, tab: 'about', section: 'About', title, ...rest });
   return [
     row('version', 'Axiboard', { kind: 'info', value: version ? `version ${version}` : 'unknown', help: '' }),

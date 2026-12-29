@@ -18,7 +18,7 @@ export interface SettingsSources {
 }
 
 export function rowsOfTab(tab: SettingsTabKey, { info, update, version }: SettingsSources): SettingRow[] {
-  if (tab === 'about') return aboutRows(version ?? null);
+  if (tab === 'about') return aboutRows(version);
   const settings = info ? catalogRows(tab, info) : [];
   return tab === 'application' ? [...settings, ...(update ? updateRows(update) : []), ...linkRows()] : settings;
 }

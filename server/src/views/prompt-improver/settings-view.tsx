@@ -53,14 +53,15 @@ function Rows({ info, focused, reload }: Readonly<{ info: PromptImproverInfo; fo
   ];
   const cursor = useSectionCursor(sections);
   const open = (row: Row): void => {
-    const found = rows.find((one) => one.id === row.id);
-    if (!found) return;
-    run(async () => {
-      const changes = await changesOf(dialogs, found);
-      if (!changes) return;
-      await saveImprover(link, changes);
-      reload();
-    });
+    // A row of the help below is none of the settings: nothing opens.
+    for (const found of rows.filter((one) => one.id === row.id)) {
+      run(async () => {
+        const changes = await changesOf(dialogs, found);
+        if (!changes) return;
+        await saveImprover(link, changes);
+        reload();
+      });
+    }
   };
   return <SectionList cursor={cursor} focused={focused} onOpen={open} />;
 }

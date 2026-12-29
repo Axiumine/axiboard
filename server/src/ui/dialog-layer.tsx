@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Draws the dialog that waits, with the keyboard to itself, and the notice above the status line.
-import { useKeyboard } from '@opentui/react';
-import { useMemo, type ReactNode } from 'react';
+import { useRenderer } from '@opentui/react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { matchCommands } from '@axiboard/shared/palette-match';
 import type { Choice } from './contract';
 import { ConfirmDialog } from './dialog-confirm';
@@ -35,7 +35,15 @@ export function Above({ children }: Readonly<{ children: ReactNode }>): ReactNod
 function NoticeLine({ host }: Readonly<{ host: DialogHost }>): ReactNode {
   const theme = useTheme();
   const notice = useStore(host.notice);
-  useKeyboard(() => host.dismiss());
+  const renderer = useRenderer();
+  // Before every handler of the key: a notice one of them raises for this very key stays.
+  useEffect(() => {
+    const dismiss = (): void => host.dismiss();
+    renderer.keyInput.prependListener('keypress', dismiss);
+    return () => {
+      renderer.keyInput.off('keypress', dismiss);
+    };
+  }, [renderer, host]);
   if (!notice) return null;
   const error = notice.kind === 'error';
   return (

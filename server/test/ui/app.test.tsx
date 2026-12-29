@@ -40,7 +40,7 @@ test('it opens on the first view of the whole app, with the side bar in front', 
   assert.match(frame, /≡ Axiboard/);
   assert.match(frame, /▸ harbor-app +1 waiting[\s\S]*● Add the tide table[\s\S]*! Fix the map zoom[\s\S]*▸ field-notes/);
   assert.match(frame, /Alerts +Overview/);
-  assert.match(frame, /\[alerts\.list\] all$/m);
+  assert.match(frame, /\[alerts\.list\] all *$/m);
   assert.match(frame, /side bar .*tab view .*q quit .*ctrl\+\] menu/);
   await shell.destroy();
 });

@@ -46,7 +46,7 @@ function Row<T>({ item, at, rows }: Readonly<{ item: T; at: number; rows: RowsPr
 
 const WHEEL: Readonly<Record<string, number>> = { up: -3, down: 3 };
 
-const wheel = (event: MouseEvent): number => WHEEL[event.scroll?.direction ?? ''] ?? 0;
+const wheel = (event: MouseEvent): number => WHEEL[String(event.scroll?.direction)] ?? 0;
 
 /** The line of a list or a table with nothing to show. */
 export function Nothing({ cursor, empty }: Readonly<{ cursor: Cursor<unknown>; empty: string | undefined }>): ReactNode {

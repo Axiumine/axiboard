@@ -260,7 +260,6 @@ export const PENDING: readonly string[] = [
   'trash-project-entries',
   'trust-git-graph-repo-config',
   'undo-session-change',
-  'unfit-terminal',
   'unlink-pull-request',
   'update-project',
   'update-schedule',

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The main area: the tabs of where the interface is, and the view on screen.
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
 import type { ViewDefinition } from './contract';
 import type { Place } from './navigation';
 import { Message } from './state';
@@ -28,7 +28,7 @@ export function MainArea({ tabs, place, view, focused, zoomed, onTab, onFocus }:
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={onFocus}>
         {View ? (
           <ViewBoundary key={keyOf(place)} focused={focused}>
-            <View target={place.target} focused={focused} />
+            {createElement(View, { target: place.target, focused })}
           </ViewBoundary>
         ) : (
           <Message text="Choose a project or a session on the left." />

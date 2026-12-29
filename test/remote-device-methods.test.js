@@ -270,9 +270,11 @@ test("the questions that wait: the agent's words are left out where the user kee
 test('a session is set aside until a date, or brought back', async () => {
   await ask('set-session-later', ['s1', { until: '2026-12-24T09:00:00Z', note: 'After the call' }]);
   await ask('set-session-later', ['s1', null]);
+  // With no reason: the field of the dialog is left empty.
+  await ask('set-session-later', ['s1', { until: '2026-12-24T09:00:00Z', note: '' }]);
   assert.deepEqual(
     passed.map(([channel]) => channel),
-    ['set-session-later', 'set-session-later'],
+    ['set-session-later', 'set-session-later', 'set-session-later'],
   );
   await refused('set-session-later', ['s1', { note: 'no date' }]);
 });

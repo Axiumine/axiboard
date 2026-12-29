@@ -10,10 +10,11 @@ import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
-import { fields, isInt, isString, optional, type Check } from './remote-checks';
+import { fields, isInt, isString, isText, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
-const isSetAside = fields({ until: isString(40), note: optional(isString(1000)) }, ['until']);
+// The reason may be left empty, as the phone's own dialog sends it.
+const isSetAside = fields({ until: isString(40), note: optional(isText(1000)) }, ['until']);
 /** Until when, or null to bring it back now; the handler refuses a date that is past. */
 const isLater: Check = (value) => value === null || isSetAside(value);
 

@@ -6,7 +6,7 @@
 /** What is not on `target` is a function that does nothing. */
 export function lenient<T extends object>(target: T): T {
   return new Proxy(target, {
-    get(object, key, receiver): unknown {
+    get(object, key, receiver: unknown): unknown {
       // `then` stays missing: a promise would take the object for one of its own.
       if (key in object || typeof key === 'symbol' || key === 'then') {
         const value: unknown = Reflect.get(object, key, receiver);

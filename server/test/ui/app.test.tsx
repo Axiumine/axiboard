@@ -182,6 +182,24 @@ test("escape in a session's terminal is the program's", async () => {
   await shell.destroy();
 });
 
+test('a view gets the same target object until what it says changes', async () => {
+  const seen = new Set<object>();
+  function Watches({ target }: ViewProps) {
+    seen.add(target);
+    return <text>{`folder ${target.folder ?? 'none'}`}</text>;
+  }
+  const watched: ViewDefinition = { id: 'terminal.live', title: 'Watched', scope: 'session', component: Watches };
+  const shell = await open({ views: [watched] });
+  await shell.click('Add the tide table');
+  await shell.run(() => shell.link.emit('cli-busy-state', 's1', true));
+  await shell.run(() => shell.link.emit('cli-busy-state', 's1', false));
+  assert.match(await shell.frame(), /folder \/work\/harbor-app/);
+  assert.equal(seen.size, 1);
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's2' }));
+  assert.equal(seen.size, 2);
+  await shell.destroy();
+});
+
 test('the palette goes to views, projects and sessions, and keeps the last used on top', async () => {
   const shell = await open();
   await shell.press('ctrl+]', 'space');

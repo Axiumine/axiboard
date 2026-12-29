@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
 const { changedLineIndices, parseUnifiedDiff } = require('../shared/src/git-diff-model.ts');
-const { diffRows, hunkPick, isStaged, isUnstaged, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } = require('../shared/src/git-staging.ts');
+const { diffRows, hunkPick, isConflicted, isStaged, isUnstaged, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stageVerb, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } = require('../shared/src/git-staging.ts');
 const { lineMenu: menu } = require('../shared/src/git-staging.ts');
 const lineMenu = (parsed, ...[picked, index, hunk, side]) => menu(parsed, { picked, index, hunk, side });
 
@@ -225,5 +225,24 @@ describe('the answer of a stage request', () => {
   it('does not take nothing for success', () => {
     expect(stageOutcome(undefined).ok).toBe(false);
     expect(stageOutcome(null).ok).toBe(false);
+  });
+});
+
+describe('what a row is and what is done with it', () => {
+  it('says a conflict apart from a change, and which way each side goes', () => {
+    expect(isConflicted(change('f.ts', 'UU'))).toBe(true);
+    expect(isConflicted(change('a.ts', ' M'))).toBe(false);
+    expect(stageVerb('staged')).toBe('Unstage');
+    expect(stageVerb('unstaged')).toBe('Stage');
+  });
+
+  it('marks a side with nothing on it as unknown', () => {
+    expect(sideLetter(change('b.ts', 'M '), 'unstaged')).toBe('?');
+  });
+
+  it('stages only the whole of a conflict, or of a diff with nothing to pick', () => {
+    const combined = 'diff --cc f.txt\nindex 1111111,2222222..0000000\n--- a/f.txt\n+++ b/f.txt\n@@@ -1,1 -1,1 +1,1 @@@\n++both\n';
+    expect(wholeFileOnlyReason(parseUnifiedDiff(combined), false)).toBe('A file in conflict can only be staged whole.');
+    expect(wholeFileOnlyReason(parseUnifiedDiff(''), false)).toBe('Only the whole file can be staged.');
   });
 });

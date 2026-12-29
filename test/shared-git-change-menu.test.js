@@ -87,3 +87,19 @@ describe('the shared rules, as the phone reads them', () => {
     expect(discardPlan(mixed, null)?.paths).toEqual(['a/x.txt', 'a/newdir/', 'b/new/']);
   });
 });
+
+describe('what a row is not offered', () => {
+  it('has no staging entry for a row that holds no change, or when nothing can stage', () => {
+    expect(labels(changeMenu(sections.changes, { path: 'gone.txt', dir: false }, all, can))).toEqual([]);
+    expect(labels(changeMenu(sections.changes, { path: 'src/new.txt', dir: false }, all, { ...can, stage: false }))).toEqual(['Discard Changes…', 'Add to .gitignore']);
+  });
+
+  it('speaks of Mercurial and its own ignore file, which is not offered to itself', () => {
+    const hg = { ...can, hg: true };
+    const changes = [change('.hgignore', '??'), change('note.txt', '??'), change('kept.txt', ' M')];
+    const [section] = stagingSections(changes);
+    expect(labels(changeMenu(section, { path: '.hgignore', dir: false }, changes, hg))).toEqual(['Stage Changes', 'Discard Changes…']);
+    expect(labels(changeMenu(section, { path: 'note.txt', dir: false }, changes, hg))).toContain('Add to .hgignore');
+    expect(labels(changeMenu(section, { path: 'kept.txt', dir: false }, changes, hg))).toContain('Add to .hgignore and Remove from Mercurial…');
+  });
+});

@@ -69,3 +69,23 @@ test('a whole new or deleted file needs no comparing, however long', () => {
   expect(lineDiff('', long)).toHaveLength(5001);
   expect(lineDiff(long, '')[0].text).toBe('@@ -1,5000 +0,0 @@');
 });
+
+test('a stash with no base waits for one, and what a commit or a row lacks reads as empty', () => {
+  const written = { ...commit('c2', ['c1'], ''), authorDate: '2026-11-01T10:00:00Z' };
+  const dateless = commit('c1', [], '');
+  const stashes = [
+    { hash: 'kept', index: 0, message: '', date: '2026-11-01T09:00:00Z', baseCommitHash: 'c2', ref: 'stash@{0}' },
+    { hash: 'loose', index: 1, message: 'no base', date: '2026-11-01T11:00:00Z' },
+  ];
+  const rows = buildLayoutInput([written, dateless], stashes, { changeCount: 0 }, null);
+  expect(rows.map((row) => row.hash)).toEqual(['#uncommitted', 'kept', 'c2', 'c1']);
+  expect(rows[0]).toMatchObject({ parents: [], subject: 'Uncommitted Changes (0)', changeCount: 0 });
+  expect(rows[1]).toMatchObject({ subject: '', stashRef: 'stash@{0}', parents: ['c2'] });
+});
+
+test('a stash dated before every commit sits just above the one it was taken from', () => {
+  const commits = [commit('c2', ['c1'], '2026-11-01T10:00:00Z'), commit('c1', [], '2026-11-01T08:00:00Z')];
+  const rows = buildLayoutInput(commits, [{ hash: 'old', index: 0, message: 'WIP', date: '2020-01-01T00:00:00Z', baseCommitHash: 'c1' }], null, 'c2');
+  expect(rows.map((row) => row.hash)).toEqual(['c2', 'old', 'c1']);
+  expect(rows[1].stashRef).toBeUndefined();
+});

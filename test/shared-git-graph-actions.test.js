@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { test } = require('node:test');
 const { expect } = require('@playwright/test');
-const { forceRetry, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
+const { forceRetry, pushAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
 
 const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit', subject: 'Fix login', ...extra });
 
@@ -52,4 +52,18 @@ test('deleting a branch that is not merged asks before forcing it', () => {
   const del = rowActions(row({ refs: { heads: ['old'], remotes: [], tags: [] } }), { currentBranch: 'main', remotes: [] }).find((a) => a.actionId === 'deleteBranch');
   expect(forceRetry(del, "error: the branch 'old' is not fully merged")).toMatchObject({ params: { name: 'old', forceDelete: true }, confirm: 'Branch "old" is not fully merged. Force delete anyway?' });
   expect(forceRetry(del, 'some other error')).toBeNull();
+});
+
+test('Mercurial pushes to the path named default, and nothing is offered with no remote', () => {
+  expect(pushAction('main', null, ['origin', 'default'], true)).toEqual({ label: 'Push main to default', actionId: 'pushBranch', params: { branch: 'main', remotes: ['default'], setUpstream: false, force: 'none' } });
+  expect(pushAction('main', null, ['mirror'], true)).toMatchObject({ label: 'Push main to mirror' });
+  expect(pushAction('main', undefined, [])).toBeNull();
+});
+
+test('with no branch checked out there is nothing to merge into, and a tag with no remote only goes', () => {
+  const actions = rowActions(row({ refs: { heads: ['feature'], remotes: [], tags: ['v1'] } }), { currentBranch: null, remotes: [] });
+  const labels = actions.map((action) => action.label);
+  expect(labels).toContain('Check out feature');
+  expect(labels.some((label) => label.startsWith('Merge ') || label.startsWith('Rebase '))).toBe(false);
+  expect(labels.filter((label) => label.includes('tag v1'))).toEqual(['Delete tag v1']);
 });

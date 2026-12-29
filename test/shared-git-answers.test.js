@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { MAX_PATHS, pathBatches, discardFailures, ignoredFolders, editFile, editSave } = require('../shared/src/git-answers.ts');
+const { COMMIT_TIMEOUT_MS, MAX_PATHS, PULL_ACTION_ID, PULL_TIMEOUT_MS, pathBatches, discardFailures, ignoredFolders, editFile, editSave } = require('../shared/src/git-answers.ts');
 
 test('a long list of paths goes in batches, every change in one call', () => {
   assert.deepEqual(pathBatches(null), [null]);
@@ -45,4 +45,10 @@ test('a save gives the new version, or says the file changed, or why not', () =>
   assert.deepEqual(editSave({ code: 'CHANGED', error: 'changed' }), { ok: false, changed: true, error: 'changed' });
   assert.deepEqual(editSave({ ok: true }), { ok: false, changed: false, error: 'The computer could not save this file' });
   assert.deepEqual(editSave(null), { ok: false, changed: false, error: 'The computer could not save this file' });
+});
+
+test('a commit and a pull are waited for long enough, and a pull has a name to cancel it by', () => {
+  assert.equal(COMMIT_TIMEOUT_MS, 10 * 60_000);
+  assert.equal(PULL_TIMEOUT_MS, 130_000);
+  assert.equal(PULL_ACTION_ID, 'pullCurrentBranch');
 });

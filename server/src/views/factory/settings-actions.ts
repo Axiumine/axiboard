@@ -22,6 +22,8 @@ export type Asked = Pick<Shell, 'link' | 'dialogs'>;
 export interface SettingsAsked {
   readonly projectId: string;
   readonly state: FullState;
+  /** Who runs each stage as the form holds it, saved or not. */
+  readonly providers: Partial<Record<ProviderStage, string>>;
   /** Writes an OpenRouter model into the draft of a stage. */
   readonly onModel: (stage: ProviderStage, id: string) => void;
 }
@@ -46,7 +48,7 @@ async function toggleProvider({ link, dialogs }: Asked, { projectId, state }: Se
   const button = consentButton(provider, state.settings, state.providers);
   const title = `${words.title} — ${await projectName({ link, dialogs }, projectId)}`;
   const text = button.given ? revokeQuestion(provider) : words.points.map((point) => `• ${point}`).join('\n');
-  if (await dialogs.confirm({ title, text, yes: button.given ? words.revoke : AGREE_LABEL, danger: button.given })) await send(link, projectId, providerConsentAction(provider, !button.given));
+  if (await dialogs.confirm({ title, text, yes: button.given ? words.revoke : AGREE_LABEL, danger: true })) await send(link, projectId, providerConsentAction(provider, !button.given));
 }
 
 function providerItems(asked: Asked, on: SettingsAsked): Menu[] {
@@ -81,8 +83,8 @@ async function checkFolder({ link, dialogs }: Asked, { projectId, state }: Setti
   await dialogs.confirm({ title: folder, text, yes: 'Close' });
 }
 
-async function pickModel({ link, dialogs }: Asked, { state, onModel }: SettingsAsked): Promise<void> {
-  const stages = PROVIDER_STAGES.filter((one) => state.settings.providers?.[one] === 'opencode');
+async function pickModel({ link, dialogs }: Asked, { providers, onModel }: SettingsAsked): Promise<void> {
+  const stages = PROVIDER_STAGES.filter((one) => providers[one] === 'opencode');
   const answer = await dialogs.pick({ title: 'The model of which stage?', choices: stages.map((id) => ({ id, title: id })) });
   const stage = stages.find((one) => one === answer);
   if (stage === undefined) return;

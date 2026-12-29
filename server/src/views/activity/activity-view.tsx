@@ -4,11 +4,12 @@
 import { ACTIVITY_VIEWS, offText, parseActivityView, parsePeriod, sinceOf, type ActivityPeriod, type ActivityView as Part, type PickedSignal } from '@axiboard/shared/activity-rows';
 import type { ActivityOverview, SignalKind } from '@axiboard/shared/activity-types';
 import { useState, type ReactNode } from 'react';
-import { accepted } from '../../ui/attempt';
+import { accepted, attempt } from '../../ui/attempt';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
 import { Tabs } from '../../ui/tabs';
+import { changeSetting } from './changes';
 import { PERIOD_TEXT } from './model';
 import { OverviewTab } from './overview-tab';
 import { SearchTab } from './search-tab';
@@ -90,7 +91,13 @@ function Activity({ target, focused }: ViewProps): ReactNode {
   const where = useWhere(target);
   const { period } = where;
   const overview = usePeriod(projectId, period);
-  useKeys(focused, [{ key: 'p', label: 'period', run: () => where.setPeriod(NEXT_PERIOD[period]) }]);
+  const shell = useShell();
+  // Bound here, and not on a tab: an Activity that was turned off has no tab, and is turned on from the same key.
+  const settings = (): void => void attempt(shell.dialogs, () => changeSetting(shell, projectId)).then(overview.reload);
+  useKeys(focused, [
+    { key: 'p', label: 'period', run: () => where.setPeriod(NEXT_PERIOD[period]) },
+    { key: 'w', label: 'settings', run: settings },
+  ]);
   const { data } = overview;
   const off = data ? offText(data.settings) : null;
   return (

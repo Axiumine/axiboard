@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Run the queue" and "Run one item": the work of the plan, the todos and the issues, in the order picked.
 import type { Lists } from '@axiboard/shared/factory-queue-lists';
-import { DEFAULT_FOLDER, FOLDER_LABEL, LEVEL_FIELD, TRUST_BUTTON, moveKey } from '@axiboard/shared/factory-queue-lists';
+import { DEFAULT_FOLDER, FOLDER_LABEL, LEVEL_FIELD, TRUST_BUTTON, moveKey, runLabel, trustQuestion } from '@axiboard/shared/factory-queue-lists';
 import { LEVEL_LABELS } from '@axiboard/shared/factory-labels';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
 import { enqueueRequest, folderChoices, keysToRun, levelChoices, loadedOf, queueBody, startPicked, trustRequest, type QueueRow } from '@axiboard/shared/factory-queue-rows';
@@ -46,9 +46,9 @@ function useWork(projectId: string) {
   return { loaded, lists };
 }
 
-/** What is picked, in the order it will run: what is marked first. */
+/** What is picked, in the order it will run: what is marked first. One item alone starts with nothing picked. */
 function usePicks(state: FullState, one: boolean) {
-  const [order, setOrder] = useState<readonly string[]>(() => [...startPicked(state)]);
+  const [order, setOrder] = useState<readonly string[]>(() => (one ? [] : [...startPicked(state)]));
   const added = (was: readonly string[], key: string): string[] => (one ? [key] : [...was, key]);
   const toggle = (key: string): void => setOrder((was) => (was.includes(key) ? was.filter((other) => other !== key) : added(was, key)));
   const shift = (key: string, by: -1 | 1): void => setOrder((was) => moveKey(was, key, by));
@@ -91,14 +91,34 @@ async function chooseFolder({ dialogs }: Shell, { state }: QueueProps, { chosen,
   if (folder !== null) set({ ...chosen, folder });
 }
 
-async function start(shell: Shell, { projectId, state, one, onBack }: QueueProps, { lists, order, picked, chosen }: { lists: Lists<FactoryWorkItemDto>; order: readonly string[]; picked: ReadonlySet<string>; chosen: Chosen }): Promise<void> {
-  const keys = keysToRun(lists, { picked, order, jobs: state.jobs, one });
+interface Run {
+  readonly lists: Lists<FactoryWorkItemDto>;
+  readonly order: readonly string[];
+  readonly chosen: Chosen;
+  /** The item under the cursor: the one "Run one item" takes when none is picked. */
+  readonly row: QueueRow | undefined;
+}
+
+const titlesOf = (lists: Lists<FactoryWorkItemDto>): Map<string, string> => new Map(Object.values(lists).flatMap((list) => (list.status === 'ready' ? list.items.map((item): [string, string] => [item.key, item.title]) : [])));
+
+/** Runs what is picked, after it was read and agreed to: it starts work, which costs. */
+async function start({ link, dialogs }: Shell, { projectId, state, one, onBack }: QueueProps, { lists, order, chosen, row }: Run): Promise<void> {
+  const under = one && !order.length && row && !row.jobStage ? [row.key] : order;
+  const keys = keysToRun(lists, { picked: new Set(under), order: under, jobs: state.jobs, one });
   if (!keys.length) {
-    shell.dialogs.notice('Nothing is picked: press space on an item.', 'error');
+    dialogs.notice('Nothing is picked: press space on an item.', 'error');
     return;
   }
-  await send(shell.link, projectId, enqueueRequest(keys, chosen.level, chosen.folder));
+  const titles = titlesOf(lists);
+  const text = keys.map((key) => `• ${titles.get(key) ?? key}`).join('\n');
+  if (!(await dialogs.confirm({ title: one ? RUN_TEXT.one : RUN_TEXT.queue, text, yes: runLabel(one, keys.length), danger: true }))) return;
+  await send(link, projectId, enqueueRequest(keys, chosen.level, chosen.folder));
   onBack();
+}
+
+/** A bot whose label starts work by itself from now on: asked first. */
+async function trust({ link, dialogs }: Shell, projectId: string, bot: string): Promise<void> {
+  if (await dialogs.confirm({ title: TRUST_BUTTON, text: trustQuestion(bot), yes: TRUST_BUTTON, danger: true })) await send(link, projectId, trustRequest(bot));
 }
 
 function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeof useWork>; picks: ReturnType<typeof usePicks>; choice: Choosing; row: QueueRow | undefined }): KeyBinding[] {
@@ -106,7 +126,7 @@ function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeo
   const run = (job: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, job);
   const keys: KeyBinding[] = [
     { key: 'escape', label: 'jobs', run: props.onBack },
-    { key: 'return', label: 'run', run: run(() => start(shell, props, { lists: work.lists, order: picks.order, picked: picks.picked, chosen: choice.chosen })) },
+    { key: 'return', label: 'run', run: run(() => start(shell, props, { lists: work.lists, order: picks.order, chosen: choice.chosen, row })) },
     { key: 'l', label: 'level', run: run(() => chooseLevel(shell, props, choice)) },
     { key: 'd', label: 'folder', run: run(() => chooseFolder(shell, props, choice)) },
   ];
@@ -114,7 +134,7 @@ function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeo
   if (!row.jobStage) keys.push({ key: 'space', label: 'pick', run: () => picks.toggle(row.key) });
   if (row.checked && !props.one) keys.push({ key: 'shift+up', label: 'earlier', run: () => picks.shift(row.key, -1) }, { key: 'shift+down', label: 'later', run: () => picks.shift(row.key, 1) });
   const bot = row.trust;
-  if (bot) keys.push({ key: 't', label: TRUST_BUTTON.toLowerCase(), run: run(() => send(shell.link, props.projectId, trustRequest(bot))) });
+  if (bot) keys.push({ key: 't', label: TRUST_BUTTON.toLowerCase(), run: run(() => trust(shell, props.projectId, bot)) });
   return keys;
 }
 

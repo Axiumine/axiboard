@@ -5,16 +5,10 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
 import { request, useCapability, useConnection } from '@/store/connection';
+import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 
-export type RepoConfig = {
-  customDisplayName?: string | null;
-  issueLinking?: { regex?: string; url?: string; useGlobally?: boolean } | null;
-  commitsOrder?: string;
-  onLoadShowSpecificBranches?: string[];
-  fetchAvatars?: boolean | null;
-  perRemoteVisibility?: Record<string, boolean>;
-  [flag: string]: unknown;
-};
+export { graphOptions, type RepoConfig } from '@axiboard/shared/git-graph-options';
+
 export type Preferences = Record<string, unknown>;
 export type Remote = { name: string; url?: string };
 
@@ -52,20 +46,6 @@ export function useRepoConfigs(projectId: string, folders: readonly string[]): (
     queries: folders.map((folder) => ({ ...readConfig(projectId, folder), enabled: online && supported })),
     combine: (results) => results.map((result) => result.data?.config),
   });
-}
-
-/** What get-project-git-graph is asked for, as the repository's settings say. */
-export function graphOptions(config: RepoConfig | undefined) {
-  const on = (key: string) => config?.[key] !== false;
-  return {
-    order: config?.commitsOrder || 'date',
-    showRemote: on('showRemoteBranches'),
-    showTags: on('showTags'),
-    showStashes: on('showStashes'),
-    showUncommittedChanges: on('showUncommittedChanges'),
-    includeReflogCommits: !!config?.includeCommitsMentionedByReflogs,
-    firstParentOnly: !!config?.onlyFollowFirstParent,
-  };
 }
 
 export function useRepoSettings(projectId: string, folder: string) {

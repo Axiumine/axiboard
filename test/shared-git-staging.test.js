@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { describe, expect, it } from '@jest/globals';
+const { describe, it } = require('node:test');
+const { expect } = require('@playwright/test');
+const { changedLineIndices, parseUnifiedDiff } = require('../shared/src/git-diff-model.ts');
+const { diffRows, hunkPick, isStaged, isUnstaged, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } = require('../shared/src/git-staging.ts');
+const { lineMenu: menu } = require('../shared/src/git-staging.ts');
+const lineMenu = (parsed, ...[picked, index, hunk, side]) => menu(parsed, { picked, index, hunk, side });
 
-import { changedLineIndices, parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
-
-import type { Change } from '../model';
-import { diffRows, hunkPick, isStaged, isUnstaged, lineMenu, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } from '../staging';
-
-const status = (code: string): Change['status'] => {
+const status = (code) => {
   if (['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'].includes(code)) return 'conflicted';
   if (code === '??') return 'untracked';
   if (/[RC]/.test(code)) return 'renamed';
@@ -15,7 +15,7 @@ const status = (code: string): Change['status'] => {
   if (code.includes('A')) return 'added';
   return 'modified';
 };
-const change = (path: string, code: string, oldPath: string | null = null): Change => ({
+const change = (path, code, oldPath = null) => ({
   path,
   oldPath,
   code,

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { describe, expect, it } from '@jest/globals';
+const { describe, it } = require('node:test');
+const { expect } = require('@playwright/test');
+const { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, morePlan, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey } = require('../shared/src/git-multi-history.ts');
 
-import type { GraphCommit } from '../history';
-import { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, morePlan, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey, type GraphData, type Slice } from '../multi-history';
-
-const commit = (hash: string, parents: string[], date: string, extra: Partial<GraphCommit> = {}): GraphCommit => ({
+const commit = (hash, parents, date, extra = {}) => ({
   hash,
   shortHash: hash.slice(0, 7),
   parents,
@@ -17,11 +16,11 @@ const commit = (hash: string, parents: string[], date: string, extra: Partial<Gr
   ...extra,
 });
 
-function data(commits: GraphCommit[], extra: Partial<GraphData> = {}): GraphData {
+function data(commits, extra = {}) {
   return { ok: true, hasMore: false, commits, stashes: [], uncommitted: null, refs: null, ...extra };
 }
 
-const slice = (folder: string, answer: GraphData | undefined, limit = 100): Slice => ({ folder, data: answer, limit });
+const slice = (folder, answer, limit = 100) => ({ folder, data: answer, limit });
 
 describe('keys', () => {
   it("put a hash under its folder's tag and take it back", () => {
@@ -107,7 +106,7 @@ describe('the merged history', () => {
   });
 
   it("puts every Uncommitted Changes row on top, in the folders' order", () => {
-    const dirty = (folder: string, count: number, hash: string) => slice(folder, data([commit(hash, [], '2026-03-09T10:00:00Z', { isHead: true })], { uncommitted: { changeCount: count } }));
+    const dirty = (folder, count, hash) => slice(folder, data([commit(hash, [], '2026-03-09T10:00:00Z', { isHead: true })], { uncommitted: { changeCount: count } }));
     const { rows } = mergeSlices([dirty('/work/app', 2, 'a1'), dirty('/work/lib', 5, 'b1')]);
     expect(rows.map((row) => row.hash)).toEqual(['r0:#uncommitted', 'r1:#uncommitted', 'r0:a1', 'r1:b1']);
     expect(rows.slice(0, 2).map((row) => row.kind)).toEqual(['uncommitted', 'uncommitted']);

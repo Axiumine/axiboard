@@ -27,7 +27,7 @@ function envRow(row: EnvRow, fileName: string): ListRow {
   return { title: row.label, detail: warns ? 'Not ignored by Git: it could be committed.' : loadOrderText(row.kind), mark: warns ? '!' : '●', tone: warns ? 'warning' : 'ok' };
 }
 
-function Preview({ row, fileName, shown }: { row: EnvRow; fileName: string; shown: boolean }): ReactNode {
+function Preview({ row, fileName, shown }: Readonly<{ row: EnvRow; fileName: string; shown: boolean }>): ReactNode {
   const file = useLoaded(row.path, (link) => act(link, 'read-project-file', row.path, fileName));
   return <State of={file}>{(data) => <CodeText content={shown ? (data.content ?? '') : maskEnv(data.content ?? '')} path={fileName} focused={false} />}</State>;
 }
@@ -52,13 +52,14 @@ function useEnvKeys(focused: boolean, projectId: string, { row, fileName, reload
   useKeys(focused, keys);
 }
 
-function Files({ env, projectId, focused, reload }: { env: Env; projectId: string; focused: boolean; reload: () => void }): ReactNode {
+function Files({ env, projectId, focused, reload }: Readonly<{ env: Env; projectId: string; focused: boolean; reload: () => void }>): ReactNode {
   const { navigation } = useShell();
   const [selected, setSelected] = useState<string | null>(null);
   // The path whose values show: moving to another file hides them again.
   const [shown, setShown] = useState<string | null>(null);
   const row = env.rows.find((one) => one.path === selected) ?? env.rows[0];
-  useEnvKeys(focused, projectId, { row, fileName: env.fileName, reload, toggle: () => setShown((was) => (was === row?.path ? null : (row?.path ?? null))) });
+  const path = row?.path ?? null;
+  useEnvKeys(focused, projectId, { row, fileName: env.fileName, reload, toggle: () => setShown((was) => (was === path ? null : path)) });
   const open = (one: EnvRow): void => {
     if (one.exists) navigation.open('files.editor', { projectId, folder: one.path, focusOn: { path: env.fileName } });
   };

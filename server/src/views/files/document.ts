@@ -4,6 +4,7 @@
 import { byteSize, parentRelative } from '@axiboard/shared/files-tree';
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
 import type { Link } from '../../link/link';
+import { isRecord } from '../../ui/record';
 
 /** A file of a project's folder, or one of the computer outside them (the Files tab's lists). */
 export type FileRef = { readonly root: string; readonly path: string } | { readonly filePath: string };
@@ -40,16 +41,21 @@ function reasonFor(file: ProjectFile, size: number | null): string {
 /** The version of a file with nothing in it (the sha1 of no bytes). */
 export const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
 
+/** A file that was read: its text, or what it is when a terminal cannot draw it. */
+async function opened(link: Link, ref: FileRef, file: ProjectFile): Promise<OpenedDocument> {
+  const type = TYPES[file.previewType ?? ''];
+  if (!type) return { kind: 'text', content: file.content ?? '', version: file.version ?? '' };
+  const size = file.base64 === undefined ? await sizeOf(link, ref) : Buffer.byteLength(file.base64, 'base64');
+  return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size };
+}
+
 export async function openDocument(link: Link, ref: FileRef, { create = false }: { create?: boolean } = {}): Promise<OpenedDocument> {
   const file = await read(link, ref);
-  if (create && !file.ok && file.code === 'ENOENT') return { kind: 'text', content: '', version: EMPTY_VERSION, missing: true };
-  const type = TYPES[file.previewType ?? ''];
-  if (file.ok && type) {
-    const size = file.base64 === undefined ? await sizeOf(link, ref) : Buffer.byteLength(file.base64, 'base64');
-    return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size };
+  if (file.ok) return opened(link, ref, file);
+  if (file.code === 'ENOENT') {
+    if (create) return { kind: 'text', content: '', version: EMPTY_VERSION, missing: true };
+    throw new Error('The file is not there any more.');
   }
-  if (file.ok) return { kind: 'text', content: file.content ?? '', version: file.version ?? '' };
-  if (file.code === 'ENOENT') throw new Error('The file is not there any more.');
   const size = await sizeOf(link, ref);
   return { kind: 'refused', reason: reasonFor(file, size), type: 'File', size };
 }
@@ -63,13 +69,12 @@ export async function createDocument(link: Link, ref: FileRef): Promise<void> {
 
 /** Nothing is written when the file changed since `version`: the answer then has the version it has now. */
 export async function saveDocument(link: Link, ref: FileRef, content: string, version: string): Promise<Saved> {
-  const answer = (await ('filePath' in ref ? link.request('save-listed-file', ref.filePath, content, version) : link.request('save-project-file', ref.root, ref.path, content, version))) as {
-    ok?: boolean;
-    error?: string;
-    code?: string;
-    version?: string;
-  };
-  if (answer.code === 'CHANGED' && answer.version) return { changed: answer.version };
-  if (!answer.ok || !answer.version) throw new Error(answer.error ?? 'The file was not saved.');
-  return { version: answer.version };
+  const request = 'filePath' in ref ? link.request('save-listed-file', ref.filePath, content, version) : link.request('save-project-file', ref.root, ref.path, content, version);
+  const given: unknown = await request;
+  const answer = isRecord(given) ? given : {};
+  const { code, error, ok } = answer;
+  const saved = typeof answer.version === 'string' ? answer.version : '';
+  if (code === 'CHANGED' && saved) return { changed: saved };
+  if (ok !== true || !saved) throw new Error(typeof error === 'string' ? error : 'The file was not saved.');
+  return { version: saved };
 }

@@ -16,9 +16,9 @@ export function fileOf(target: ViewTarget): FileRef | null {
   return target.folder && path ? { root: target.folder, path } : null;
 }
 
-function Refused({ file, refused, focused }: { file: FileRef; refused: Extract<OpenedDocument, { kind: 'refused' }>; focused: boolean }): ReactNode {
+function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: Extract<OpenedDocument, { kind: 'refused' }>; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
-  useKeys(focused, [{ key: 'escape', label: 'back', run: navigation.close }]);
+  useKeys(focused, [{ key: 'escape', label: 'back', run: () => navigation.close() }]);
   return (
     <box flexDirection="column">
       <Message text={refused.reason} tone="warning" />
@@ -30,7 +30,7 @@ function Refused({ file, refused, focused }: { file: FileRef; refused: Extract<O
   );
 }
 
-function Opened({ file, target, focused }: { file: FileRef; target: ViewTarget; focused: boolean }): ReactNode {
+function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: ViewTarget; focused: boolean }>): ReactNode {
   const create = target.focusOn?.create === '1';
   const opened = useLoaded(refKey(file), async (link) => {
     // Edits not saved open even when the file cannot be read any more.

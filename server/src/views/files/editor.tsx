@@ -13,7 +13,7 @@ import { useHighlight } from './use-highlight';
 
 type Text = Extract<OpenedDocument, { kind: 'text' }>;
 
-function TextArea({ editing, path, live, line }: { editing: Editing; path: string; live: boolean; line: number }): ReactNode {
+function TextArea({ editing, path, live, line }: Readonly<{ editing: Editing; path: string; live: boolean; line: number }>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
   const highlight = useHighlight(editing.area, path);
@@ -40,7 +40,12 @@ function TextArea({ editing, path, live, line }: { editing: Editing; path: strin
   );
 }
 
-export function Editor({ file, opened, focused, line }: { file: FileRef; opened: Text; focused: boolean; line: number }): ReactNode {
+function stateText({ saving, dirty }: Editing): string {
+  if (saving) return 'Saving…';
+  return dirty ? '● Not saved' : '';
+}
+
+export function Editor({ file, opened, focused, line }: Readonly<{ file: FileRef; opened: Text; focused: boolean; line: number }>): ReactNode {
   const { keysFree } = useShell();
   const editing = useEditor(file, opened);
   const find = useFind(editing.area);
@@ -48,10 +53,9 @@ export function Editor({ file, opened, focused, line }: { file: FileRef; opened:
   const live = focused && keysFree && !finding;
   useTyping(live);
   useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, { key: 'ctrl+f', label: 'find', run: () => setFinding(true) }, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding ? [] : [{ key: 'escape', label: 'close', run: () => void editing.close() }])]);
-  const state = editing.saving ? 'Saving…' : editing.dirty ? '● Not saved' : '';
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={[refPath(file), state].filter(Boolean).join('  ')} tone={editing.dirty ? 'warning' : 'muted'} />
+      <Message text={[refPath(file), stateText(editing)].filter(Boolean).join('  ')} tone={editing.dirty ? 'warning' : 'muted'} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
       <TextArea editing={editing} path={refPath(file)} live={live} line={line} />
     </box>

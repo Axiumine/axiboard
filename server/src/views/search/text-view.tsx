@@ -82,11 +82,11 @@ function usePanel(root: string, target: ViewTarget): PanelState {
     showReplace: () => show(replacing, setReplacing, 'replace'),
     showGlobs: () => show(globs, setGlobs, 'include'),
     replace: (scope) => void replaceInFiles({ link, dialogs }, { root, form: search.form, files: search.files, scope }).then((changed) => changed && search.again()),
-    close: navigation.close,
+    close: () => navigation.close(),
   };
 }
 
-function Panel({ root, target, focused }: { root: string; target: ViewTarget; focused: boolean }): ReactNode {
+function Panel({ root, target, focused }: Readonly<{ root: string; target: ViewTarget; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
   const panel = usePanel(root, target);
   const { search, at, replacing } = panel;

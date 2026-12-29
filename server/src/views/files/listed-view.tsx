@@ -8,10 +8,15 @@ import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, type ListRow } from '../../ui/kit';
 import { filterLabel, listedRows, nextFilter, readListed, unopenable, type ListedData, type ListedRow } from './listed-data';
 
+function goneText({ unreachable, exists }: Extract<ListedRow, { file: unknown }>['file']): string {
+  if (unreachable) return 'Cannot be reached now';
+  return exists === false ? 'Gone' : '';
+}
+
 export function listedRow(item: ListedRow): ListRow {
   if (!('file' in item)) return { title: item.title, tone: 'accent' };
   const { file } = item;
-  const gone = file.unreachable ? 'Cannot be reached now' : file.exists === false ? 'Gone' : '';
+  const gone = goneText(file);
   return {
     title: file.filename || file.filePath,
     detail: [gone, file.projectName, file.displayPath].filter(Boolean).join(' · '),
@@ -21,7 +26,7 @@ export function listedRow(item: ListedRow): ListRow {
   };
 }
 
-function Lists({ data, focused, reload }: { data: ListedData; focused: boolean; reload: () => void }): ReactNode {
+function Lists({ data, focused, reload }: Readonly<{ data: ListedData; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const [filter, setFilter] = useState<FilesFilter>('all');
   const [selected, setSelected] = useState<string | null>(null);

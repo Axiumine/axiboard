@@ -43,11 +43,10 @@ const NONE: ReadonlySet<string> = new Set();
 export function useSearch(root: string, first: string): Search {
   const [form, setForm] = useState<SearchForm>({ ...EMPTY_SEARCH, query: first });
   const [selected, select] = useState<string | null>(null);
-  const settled = useDebounced(JSON.stringify(searchOpts(form)), PAUSE_MS);
-  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => {
-    const options = JSON.parse(settled) as ReturnType<typeof searchOpts>;
-    return options ? act(link, 'search-project-files', root, options) : null;
-  });
+  const later = useDebounced(form, PAUSE_MS);
+  const options = searchOpts(later);
+  const settled = JSON.stringify(options);
+  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => (options ? act(link, 'search-project-files', root, options) : null));
   const [dismissed, dismissedTo] = useOfResults<Dismissed>(settled, NO_DISMISSED);
   const [folded, foldedTo] = useOfResults<ReadonlySet<string>>(settled, NONE);
   const files = visibleFiles(found.data?.files ?? [], dismissed);

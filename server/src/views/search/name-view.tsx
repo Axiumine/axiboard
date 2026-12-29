@@ -19,11 +19,11 @@ export async function readNames(link: Link, projectId: string): Promise<QuickOpe
   return folders.flatMap(({ folder, files }) => files.map((rel) => ({ folder, rel })));
 }
 
-function Finder({ files, projectId, focused }: { files: QuickOpenFile[]; projectId: string; focused: boolean }): ReactNode {
+function Finder({ files, projectId, focused }: Readonly<{ files: QuickOpenFile[]; projectId: string; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
   const theme = useTheme();
   const [query, setQuery] = useState('');
-  useKeys(focused, [{ key: 'escape', label: 'close', run: navigation.close }]);
+  useKeys(focused, [{ key: 'escape', label: 'close', run: () => navigation.close() }]);
   const found = matchFiles(files, query);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

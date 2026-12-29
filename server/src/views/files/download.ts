@@ -5,9 +5,11 @@
 import { mkdir, open, rm, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { topLevelPicks } from '@axiboard/shared/file-selection';
-import type { FileEntry } from '@axiboard/shared/remote/dto-files';
+import type { PreparedDownload } from '@axiboard/shared/remote/dto-downloads';
+import type { FileChunk, FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
+import { isRecord } from '../../ui/record';
 
 /** At most this many files at once, what is in the folders ticked included. */
 export const MAX_DOWNLOAD_FILES = 1000;
@@ -32,8 +34,8 @@ function add(items: DownloadItem[], item: DownloadItem, max: number): void {
 
 async function addFolder({ link, root, max }: Picked, folder: FileEntry, items: DownloadItem[]): Promise<void> {
   const queue = [{ rel: folder.relativePath, folders: [folder.name] }];
-  for (let at = 0; at < queue.length; at += 1) {
-    const { rel, folders } = queue[at] as { rel: string; folders: string[] };
+  // The walk adds to the queue it goes through.
+  for (const { rel, folders } of queue) {
     const listing = await act(link, 'list-project-directory', root, rel);
     for (const child of listing.entries ?? []) {
       if (child.type === 'file') add(items, { relativePath: child.relativePath, name: child.name, folders }, max);
@@ -64,19 +66,22 @@ async function newFile(folder: string, name: string): Promise<{ file: FileHandle
     try {
       return { file: await open(target, 'wx'), path: target };
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (!isRecord(error) || error.code !== 'EEXIST') throw error;
     }
   }
 }
 
-async function copyInto(file: FileHandle, link: Link, from: { root: string; relativePath: string }): Promise<void> {
+type ReadPiece = (offset: number) => Promise<FileChunk>;
+
+async function copyInto(file: FileHandle, read: ReadPiece): Promise<void> {
   let offset = 0;
-  let first: { size: number; modified: number } | null = null;
+  let first: string | null = null;
   for (;;) {
-    const piece = await act(link, 'read-project-file-chunk', from.root, from.relativePath, offset);
-    const { size = 0, modified = 0 } = piece;
-    first ??= { size, modified };
-    if (size !== first.size || modified !== first.modified) throw new Error('The file changed while it was copied.');
+    const piece = await read(offset);
+    const size = piece.size ?? 0;
+    const state = `${size} ${piece.modified ?? 0}`;
+    first ??= state;
+    if (state !== first) throw new Error('The file changed while it was copied.');
     const bytes = Buffer.from(piece.base64 ?? '', 'base64');
     await file.write(bytes);
     offset += bytes.length;
@@ -85,13 +90,12 @@ async function copyInto(file: FileHandle, link: Link, from: { root: string; rela
   }
 }
 
-/** Copies one file under `destination`; answers where. A copy that fails leaves nothing behind. */
-export async function saveDownload(link: Link, root: string, ask: { item: DownloadItem; destination: string }): Promise<string> {
-  const folder = path.join(ask.destination, ...ask.item.folders);
+/** Writes what `read` gives to a new file in `folder`; answers where. A copy that fails leaves nothing behind. */
+async function saveTo(folder: string, name: string, read: ReadPiece): Promise<string> {
   await mkdir(folder, { recursive: true });
-  const { file, path: target } = await newFile(folder, ask.item.name);
+  const { file, path: target } = await newFile(folder, name);
   try {
-    await copyInto(file, link, { root, relativePath: ask.item.relativePath });
+    await copyInto(file, read);
   } catch (error) {
     await rm(target, { force: true });
     throw error;
@@ -99,4 +103,20 @@ export async function saveDownload(link: Link, root: string, ask: { item: Downlo
     await file.close();
   }
   return target;
+}
+
+/** Copies one file of a project under `destination`. */
+export function saveDownload(link: Link, root: string, ask: { item: DownloadItem; destination: string }): Promise<string> {
+  const { item, destination } = ask;
+  return saveTo(path.join(destination, ...item.folders), item.name, (offset) => act(link, 'read-project-file-chunk', root, item.relativePath, offset));
+}
+
+/** Saves a file the engine wrote to be downloaded (prepare-actions-log and the like), then lets it go. */
+export async function savePrepared(link: Link, prepared: PreparedDownload, destination: string): Promise<string> {
+  if (!prepared.ok) throw new Error(prepared.error);
+  try {
+    return await saveTo(destination, path.basename(prepared.name), (offset) => act(link, 'read-download-chunk', prepared.download, offset));
+  } finally {
+    await link.request('discard-download', prepared.download).catch(() => {});
+  }
 }

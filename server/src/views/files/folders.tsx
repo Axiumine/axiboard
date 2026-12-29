@@ -15,7 +15,7 @@ interface FoldersProps {
   readonly children: (root: string) => ReactNode;
 }
 
-function Switcher({ roots, target, focused, children }: FoldersProps & { roots: ReturnType<typeof filesRoots> }): ReactNode {
+function Switcher({ roots, target, focused, children }: FoldersProps & { readonly roots: ReturnType<typeof filesRoots> }): ReactNode {
   const [root, setRoot] = useState(target.folder ?? roots[0]?.path ?? '');
   const step = (by: number): void => {
     const at = roots.findIndex((one) => one.path === root);

@@ -27,7 +27,7 @@ function barKeys(find: Find, bar: { replacing: boolean; field: 'find' | 'replace
   return keys;
 }
 
-export function FindBar({ find, focused, close }: { find: Find; focused: boolean; close: () => void }): ReactNode {
+export function FindBar({ find, focused, close }: Readonly<{ find: Find; focused: boolean; close: () => void }>): ReactNode {
   const theme = useTheme();
   const [replacing, setReplacing] = useState(false);
   const [field, setField] = useState<'find' | 'replace'>('find');

@@ -13,7 +13,7 @@ interface Of {
   readonly path: string;
 }
 
-function Change({ file, row, focused, back }: { file: Of; row: TimelineRow; focused: boolean; back: () => void }): ReactNode {
+function Change({ file, row, focused, back }: Readonly<{ file: Of; row: TimelineRow; focused: boolean; back: () => void }>): ReactNode {
   const diff = useLoaded(row.key, (link) => timelineDiff(link, file, row));
   useKeys(focused, [{ key: 'escape', label: 'back', run: back }]);
   return (
@@ -24,7 +24,7 @@ function Change({ file, row, focused, back }: { file: Of; row: TimelineRow; focu
   );
 }
 
-function Commits({ data, file, isFolder, focused }: { data: Timeline; file: Of; isFolder: boolean; focused: boolean }): ReactNode {
+function Commits({ data, file, isFolder, focused }: Readonly<{ data: Timeline; file: Of; isFolder: boolean; focused: boolean }>): ReactNode {
   const [open, setOpen] = useState<TimelineRow | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const copy = useCopy();

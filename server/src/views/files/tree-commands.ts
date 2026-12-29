@@ -7,6 +7,7 @@ import { pasteTarget } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
+import { isRecord } from '../../ui/record';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 
@@ -67,6 +68,12 @@ export function pasteClip({ link, dialogs, root }: Explorer, clip: Clip, at: Fil
   });
 }
 
+/** What trash-project-entries says it could not move. */
+function failedOf(answer: unknown): { rel: string; error: string }[] {
+  const failed: unknown[] = isRecord(answer) && Array.isArray(answer.failed) ? answer.failed : [];
+  return failed.filter(isRecord).map((one) => ({ rel: String(one.rel), error: String(one.error) }));
+}
+
 /** Asks first, in the words of the desktop, then moves them to the Trash in one call. */
 export function trashEntries({ link, dialogs, root }: Explorer, entries: readonly FileEntry[]): Promise<boolean> {
   const byRel = new Map(entries.map((entry) => [entry.relativePath, entry]));
@@ -76,8 +83,8 @@ export function trashEntries({ link, dialogs, root }: Explorer, entries: readonl
     const question = trashQuestion(rels.map((rel) => ({ rel, isDir: byRel.get(rel)?.type === 'directory' })));
     const yes = await dialogs.confirm({ title: question.title, text: question.detail, yes: question.confirm, danger: true });
     if (!yes) return false;
-    const done = (await act(link, 'trash-project-entries', root, rels)) as { failed?: { rel: string; error: string }[] };
-    if (done.failed?.length) dialogs.notice(failuresText(done.failed), 'error');
+    const failed = failedOf(await act(link, 'trash-project-entries', root, rels));
+    if (failed.length) dialogs.notice(failuresText(failed), 'error');
     return true;
   });
 }

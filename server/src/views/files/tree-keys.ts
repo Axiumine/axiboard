@@ -3,6 +3,7 @@
 // The keys of the explorer.
 import { invertSelection, togglePicked } from '@axiboard/shared/file-selection';
 import { parentRelative } from '@axiboard/shared/files-tree';
+import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { KeyBinding, ViewTarget } from '../../ui/contract';
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries, type Clip, type Explorer } from './tree-commands';
 import { saveCopies } from './tree-download';
@@ -18,9 +19,9 @@ export interface TreeContext {
 }
 
 /** Enter on a row: a folder opens or closes, a file goes to the editor. */
-export function openRow({ tree, explorer, projectId, go }: TreeContext, rel: string, isFolder: boolean): void {
-  if (isFolder) tree.open(rel, !tree.expanded.has(rel));
-  else go('files.editor', { projectId, folder: explorer.root, focusOn: { path: rel } });
+export function openRow({ tree, explorer, projectId, go }: TreeContext, { relativePath, type }: FileEntry): void {
+  if (type === 'directory') tree.open(relativePath, !tree.expanded.has(relativePath));
+  else go('files.editor', { projectId, folder: explorer.root, focusOn: { path: relativePath } });
 }
 
 const after = (tree: Tree, command: Promise<boolean>): void => void command.then((changed) => changed && tree.changed());
@@ -70,7 +71,7 @@ function changeKeys(context: TreeContext): KeyBinding[] {
     { key: 'x', label: 'cut', run: () => taking('move') },
     { key: 'v', label: clip ? 'paste' : undefined, run: () => clip && after(tree, pasteClip(explorer, clip, current)) },
     { key: 'delete', label: 'trash', run: () => after(tree, trashEntries(explorer, chosen)) },
-    { key: 'w', label: 'save a copy', run: () => after(tree, saveCopies(explorer, chosen)) },
+    { key: 'w', label: 'save a copy', run: () => void saveCopies(explorer, chosen) },
   ];
 }
 

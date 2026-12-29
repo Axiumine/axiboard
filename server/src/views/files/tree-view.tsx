@@ -22,23 +22,11 @@ interface ExplorerProps {
 function Explorer({ root, target, focused, clip, take }: ExplorerProps): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const tree = useTree(root, focused, target.focusOn?.path);
-  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: target.projectId ?? '', clip, take, go: navigation.open };
+  const context: TreeContext = { tree, explorer: { link, dialogs, root }, projectId: target.projectId ?? '', clip, take, go: (viewId, at) => navigation.open(viewId, at) };
   useKeys(focused, treeKeys(context));
   return (
     <State of={tree.listing}>
-      {() => (
-        <List
-          items={tree.rows}
-          keyOf={(row) => row.entry.relativePath}
-          row={(row) => treeRow(row, tree)}
-          selected={tree.selected}
-          onSelect={(row) => tree.select(row.entry.relativePath)}
-          onOpen={(row) => openRow(context, row.entry.relativePath, row.entry.type === 'directory')}
-          focused={focused}
-          empty="This folder is empty."
-          filterable
-        />
-      )}
+      {() => <List items={tree.rows} keyOf={(row) => row.entry.relativePath} row={(row) => treeRow(row, tree)} selected={tree.selected} onSelect={(row) => tree.select(row.entry.relativePath)} onOpen={(row) => openRow(context, row.entry)} focused={focused} empty="This folder is empty." filterable />}
     </State>
   );
 }

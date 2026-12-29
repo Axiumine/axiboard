@@ -37,7 +37,7 @@ export function ChangesRight({ id, vcs, repos, row, state, focused, changed }: R
   }
   // The editor stays on the file it was opened for, wherever the cursor goes.
   const file = fileUnder(panel.kind === 'edit' ? panel.row : row);
-  if (!file) return row ? <RepoSummary repo={row.repo} /> : null;
+  if (!file) return row && <RepoSummary repo={row.repo} />;
   const asked = { id, folder: file.folder, path: file.change.path };
   if (panel.kind === 'edit') return <EditPanel key={`${id}\n${asked.folder}\n${asked.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} onDone={done} />;
   if (panel.kind === 'lines' && file.side) return <LinesPane file={{ ...asked, side: file.side }} focused={focused} onDone={done} />;

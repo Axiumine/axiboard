@@ -28,7 +28,7 @@ function progressLines(overview: ActivityOverview, width: number): Line[] {
 
 const totalLine = (overview: ActivityOverview): Line => ({
   text: `  ${totalsOf(overview)
-    .map(({ label, value }) => `${value} ${label.toLowerCase()}`)
+    .map(({ label, value }) => `${label}: ${value}`)
     .join(' · ')}`,
 });
 
@@ -61,18 +61,24 @@ function costLines(overview: ActivityOverview, width: number): Line[] {
   return [...head('Tokens and cost'), ...(overview.usage.length ? models : [note('No tokens were read in this period.')]), ...weeks, note(COST_NOTE)];
 }
 
+function toolLine({ tool, count, errors, outputChars }: ActivityOverview['tools'][number]): Line {
+  const facts = [errors ? `${times(errors, 'error')} (${percent(errors, count)})` : '', outputChars === undefined ? '' : `${formatSize(outputChars)} of output`].filter(Boolean).join(' · ');
+  const named = [toolLabel(tool), facts && `(${facts})`].filter(Boolean).join('  ');
+  const failing = errors > 0 && errors * 2 >= count;
+  return { text: `  ${count.toLocaleString('en-US').padStart(7)}  ${named}`, tone: failing ? 'danger' : undefined };
+}
+
 function toolLines(overview: ActivityOverview): Line[] {
-  const rows = shorter(overview.tools, ({ tool, count, errors, outputChars }): Line[] => {
-    const facts = [errors ? `${times(errors, 'error')} (${percent(errors, count)})` : '', outputChars === undefined ? '' : `${formatSize(outputChars)} of output`].filter(Boolean);
-    const failing = errors > 0 && errors * 2 >= count;
-    return [{ text: `  ${count.toLocaleString('en-US').padStart(7)}  ${toolLabel(tool)}${facts.length ? `  (${facts.join(' · ')})` : ''}`, tone: failing ? 'danger' : undefined }];
-  });
+  const rows = shorter(overview.tools, (tool) => [toolLine(tool)]);
   return [...head('Tools used most'), ...(overview.tools.length ? rows : [note('No tool was used in this period.')])];
 }
 
 function commandLines(overview: ActivityOverview): Line[] {
   if (!overview.commands.length) return [];
-  const rows = shorter(overview.commands, ({ target, count, errors, sessions }) => [{ text: `  ${target}` }, note(`  ${times(count, 'time')} in ${times(sessions, 'session')}${errors ? `, ${errors} failed` : ''}`)]);
+  const rows = shorter(overview.commands, ({ target, count, errors, sessions }) => {
+    const seen = [`${times(count, 'time')} in ${times(sessions, 'session')}`, errors ? `${errors} failed` : ''].filter(Boolean).join(', ');
+    return [{ text: `  ${target}` }, note(`  ${seen}`)];
+  });
   return [...head('Commands that come back'), ...rows];
 }
 

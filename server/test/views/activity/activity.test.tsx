@@ -15,7 +15,23 @@ const open = (answers: Parameters<typeof show>[2] = ANSWERS, target: Parameters<
 test('the overview says what the agents did, what it cost and what comes back', async () => {
   const view = await open();
   const frame = await view.frame();
-  for (const words of ['Overview', 'Period: last 30 days', '2 sessions · 40 actions', 'Signals', 'npm test', 'Reviews of the harness', '○ Write a script', '✓ Done one', 'Tokens and cost', 'claude-x', 'Week of 30 Nov', 'Tools used most', '3 errors (75%)', 'Commands that come back', '3 times in 2 sessions, 1 failed']) {
+  for (const words of [
+    'Overview',
+    'Period: last 30 days',
+    'Sessions: 2 · Actions: 40',
+    'Signals',
+    'npm test',
+    'Reviews of the harness',
+    '○ Write a script',
+    '✓ Done one',
+    'Tokens and cost',
+    'claude-x',
+    'Week of 30 Nov',
+    'Tools used most',
+    '3 errors (75%)',
+    'Commands that come back',
+    '3 times in 2 sessions, 1 failed',
+  ]) {
     assert.ok(frame.includes(words), words);
   }
   await view.destroy();

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Server: Axiboard in a terminal, for a Linux server with no graphical interface (x64 and arm64, glibc 2.34 or newer), as a tar.gz that `install-server.sh` installs in the home folder without root, as a deb, and as the Docker image `ghcr.io/axiumine/axiboard-server`. It runs while it is open: closing it, or losing the SSH connection, stops schedules, notifications and phone access, while the sessions go on in herdr-core; to keep it on, use tmux or Docker. It says when a new version is out, and never updates itself.
+
+### Fixed
+
+- Search and replace from Axiboard Mobile works again: the computer refused the Preserve Case option the phone sends.
+
 ## [1.38.0] - 2026-12-29
 
 ### Removed

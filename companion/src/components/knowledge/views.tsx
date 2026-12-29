@@ -11,7 +11,7 @@ import { AskAgent, IgnoreRules } from '@/components/knowledge/ask';
 import { baseName } from '@/files/computer-path';
 import { act } from '@/projects/queries';
 import { knowledgeAction, knowledgeQuery, useKnowledgeModules, useKnowledgeQuery, type KnowledgeStatus } from '@/knowledge/queries';
-import { impactArgs, type ImpactAgainst } from '@/knowledge/model';
+import { ADR_MAX_BYTES, ADR_TEMPLATE, countText, IMPACT_AGAINST, impactArgs, type ImpactAgainst } from '@axiboard/shared/knowledge-view';
 import {
   ambiguity,
   cellText,
@@ -276,12 +276,6 @@ export function TraceView({ projectId, folder, initial }: ViewProps & { initial?
 
 // --- Impact ---
 
-const AGAINST: { key: ImpactAgainst; label: string }[] = [
-  { key: 'uncommitted', label: 'Uncommitted' },
-  { key: 'branch', label: 'Branch vs base' },
-  { key: 'since', label: 'Since a ref' },
-];
-
 export function ImpactView({ projectId, folder }: ViewProps) {
   const [against, setAgainst] = useState<ImpactAgainst>('uncommitted');
   const [ref, setRef] = useState('');
@@ -311,7 +305,7 @@ export function ImpactView({ projectId, folder }: ViewProps) {
 
   return (
     <ScrollView contentContainerStyle={kstyles.page} keyboardShouldPersistTaps="handled">
-      <KSeg label="Compare with" value={against} onChange={setAgainst} options={AGAINST} />
+      <KSeg label="Compare with" value={against} onChange={setAgainst} options={IMPACT_AGAINST} />
       {against !== 'uncommitted' ? (
         <TextInput style={[kstyles.input, kstyles.mono]} value={ref} onChangeText={setRef} placeholder={against === 'branch' ? 'base branch (empty: main or master)' : 'commit, tag or ref'} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Reference" />
       ) : null}
@@ -444,8 +438,6 @@ export function QueryView({ projectId, folder, status }: ViewProps) {
 
 // --- ADR ---
 
-const ADR_TEMPLATE = '# Architecture decisions\n\n## Context\n\n## Decision\n\n## Consequences\n\n## Status\nAccepted\n';
-
 export function AdrView({ projectId, folder }: ViewProps) {
   const online = useConnection((s) => s.status.state === 'online');
   // Under knowledge-data: read again on knowledge-changed (an ADR saved elsewhere).
@@ -476,10 +468,10 @@ export function AdrView({ projectId, folder }: ViewProps) {
     return (
       <ScrollView contentContainerStyle={kstyles.page} keyboardShouldPersistTaps="handled">
         <TextInput style={[kstyles.input, kstyles.mono, styles.adr]} value={draft} onChangeText={setDraft} multiline autoCorrect={false} accessibilityLabel="Decision record" />
-        <Text style={[kstyles.help, bytes > 8000 && styles.over]}>{bytes.toLocaleString('en-US')} / 8,000 bytes</Text>
+        <Text style={[kstyles.help, bytes > ADR_MAX_BYTES && styles.over]}>{bytes.toLocaleString('en-US')} / 8,000 bytes</Text>
         <View style={kstyles.bar}>
           <KButton label="Cancel" onPress={() => setDraft(null)} />
-          <KButton label="Save" primary onPress={save} busy={busy} disabled={bytes > 8000} />
+          <KButton label="Save" primary onPress={save} busy={busy} disabled={bytes > ADR_MAX_BYTES} />
         </View>
       </ScrollView>
     );
@@ -511,11 +503,6 @@ export function AdrView({ projectId, folder }: ViewProps) {
 }
 
 // --- Coverage ---
-
-/** "410", or "500 of 1,345 listed" when codebase-memory-mcp sent fewer rows than there are. */
-function countText(total: number, listed: number): string {
-  return listed < total ? `${listed.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} listed` : total.toLocaleString('en-US');
-}
 
 export function CoverageView({ projectId, folder, status }: ViewProps) {
   // 'full': every row CBM keeps (up to 500 of each list); 'summary' would give five.

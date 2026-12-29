@@ -16,6 +16,8 @@ import { useTheme, type Theme } from './theme';
 import { usePlaces, useSessionRename, type Places } from './use-places';
 import { useShellActions, type ShellState } from './use-shell-actions';
 import { useThemeSetting } from './use-theme-setting';
+import { useStore } from './store';
+import { useUpdate } from './update';
 import { usedNow } from '@axiboard/shared/palette-match';
 
 /** Under this many columns the side bar folds: it takes the whole width while it has the keyboard. */
@@ -89,6 +91,8 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   useThemeSetting(props.onTheme);
   useSessionRename(hosts.navigation);
   useFollowPlace(places, shell);
+  const update = useUpdate(useStore(hosts.update));
+  const actions: readonly Command[] = update ? [{ id: 'shell:update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }, ...shell.commands] : shell.commands;
   const done = (command: Command | null): void => {
     setPalette(false);
     if (!command) return;
@@ -98,8 +102,8 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={theme.background}>
       <Panes data={data} places={places} shell={shell} />
-      <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? PREFIX_HINTS : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} />
-      {palette ? <Palette commands={commandsOf({ views, target: places.place.target, data, open: places.open, actions: shell.commands })} recent={recent} onDone={done} /> : null}
+      <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? PREFIX_HINTS : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
+      {palette ? <Palette commands={commandsOf({ views, target: places.place.target, data, open: places.open, actions })} recent={recent} onDone={done} /> : null}
     </box>
   );
 }

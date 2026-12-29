@@ -172,7 +172,7 @@ type CoreMethods = {
   'get-command-catalog-clis': { params: []; result: string[] };
   'get-effective-settings': { params: [p1?: string | null | undefined]; result: unknown };
   'get-file-timeline': { params: [p1: string, p2: string]; result: Timeline };
-  'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
+  'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string | null, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };

@@ -26,6 +26,11 @@ export function Picker({ title, choicesFor, initial, answer }: PickerProps): Rea
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(initial ?? null);
   const choices = choicesFor(query);
+  // What is typed names what is meant: the cursor goes to the best match.
+  const write = (next: string): void => {
+    setQuery(next);
+    setSelected(choicesFor(next).find((choice) => !choice.disabled)?.id ?? null);
+  };
   const open = (choice: Choice): void => {
     if (!choice.disabled) answer(choice.id);
   };
@@ -33,7 +38,7 @@ export function Picker({ title, choicesFor, initial, answer }: PickerProps): Rea
   return (
     <DialogBox title={title} height={Math.max(8, Math.min(20, choicesFor('').length + 3))}>
       <box flexDirection="row" flexShrink={0}>
-        <TextField value={query} onChange={setQuery} focused placeholder="Type to filter" />
+        <TextField value={query} onChange={write} focused placeholder="Type to filter" />
       </box>
       <List items={choices} keyOf={(choice) => choice.id} row={rowOf} focused selected={selected} onSelect={(choice) => setSelected(choice.id)} onOpen={open} openOnClick empty="Nothing matches" />
     </DialogBox>

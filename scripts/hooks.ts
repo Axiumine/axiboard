@@ -10,7 +10,7 @@
  *               (companion/ and server/ have their own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
  *               Prettier, Knip, dependency-cruiser, code caps, secrets, companion/'s own when it or shared/ changed, and
- *               server/'s own, its tests and coverage too, when it, shared/ or src/main changed), then the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
+ *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
  *               CI runs the same checks again, plus type coverage.
  *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
  *               ESLint on the whole tree (companion/'s and server/'s too), the tests and their coverage gate. pre-commit linted
@@ -33,6 +33,8 @@ const TS = ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'];
 const LINTED = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const COMPANION = 'companion/';
 const SERVER = 'server/';
+/** The exit status of a task that checked nothing and says why (scripts/check-server.ts): no failure, and not `ok`. */
+const SKIPPED = 77;
 /** The apps of their own, each linted by its own ESLint. */
 const APPS = [COMPANION, SERVER];
 const HEADED = [/^(?:src|shared\/src|scripts|test|testing|companion|server)\/.*\.(?:ts|tsx|js|mjs|mts|cjs)$/, /^companion\/.*\.(?:kt|swift)$/, /^(?:agent-guard|btw-hook)\.js$/];
@@ -243,6 +245,12 @@ function run(task: Task, root: string, env: NodeJS.ProcessEnv): Promise<Done> {
   });
 }
 
+/** How a task ended, in the hook's list. */
+function mark(status: number | null): string {
+  if (status === SKIPPED) return 'skip';
+  return status === 0 ? 'ok  ' : 'FAIL';
+}
+
 /** Runs each group's tasks side by side, the groups one after the other; stops after a group that fails. */
 async function runGroups(hook: string, groups: readonly (readonly Task[])[], write: (text: string) => void, root: string = ROOT): Promise<number> {
   const started = performance.now();
@@ -250,10 +258,10 @@ async function runGroups(hook: string, groups: readonly (readonly Task[])[], wri
   for (const group of groups) {
     const results = await Promise.all(group.map((task) => run(task, root, env)));
     for (const { task, status, output, seconds } of results) {
-      write(`${status === 0 ? 'ok  ' : 'FAIL'} ${task.name} (${seconds.toFixed(1)}s)\n`);
+      write(`${mark(status)} ${task.name} (${seconds.toFixed(1)}s)\n`);
       if (status !== 0) write(output.endsWith('\n') ? output : `${output}\n`);
     }
-    if (results.some(({ status }) => status !== 0)) {
+    if (results.some(({ status }) => mark(status) === 'FAIL')) {
       write(`${hook}: failed. Fix the above, or see docs/quality-gates.md.\n`);
       return 1;
     }

@@ -5,6 +5,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /**
  * The source of a process or thread, as a path from server/.
@@ -18,15 +19,34 @@ function entry(root, dir, name) {
   return path.join('..', found);
 }
 
-/** The processes and threads of their own. */
-function helpers(/** @type {string} */ root) {
-  const workers = fs.readdirSync(path.join(root, 'src', 'workers')).filter((file) => /\.(ts|js)$/.test(file));
-  const names = workers.map((file) => file.replace(/\.(ts|js)$/, ''));
-  return {
-    'main/agent-guard': entry(root, 'main', 'agent-guard'),
-    'main/ide-bridge': entry(root, 'main', 'ide-bridge'),
-    ...Object.fromEntries(names.map((name) => [`workers/${name}`, entry(root, 'workers', name)])),
-  };
+/** The processes of their own: what they write to stdout is read by whoever started them. */
+function processes(/** @type {string} */ root) {
+  return { 'main/agent-guard': entry(root, 'main', 'agent-guard'), 'main/ide-bridge': entry(root, 'main', 'ide-bridge') };
+}
+
+/** The workers. A thread's console is the process's screen: theirs writes to the log. */
+function workers(/** @type {string} */ root) {
+  const files = fs.readdirSync(path.join(root, 'src', 'workers')).filter((file) => /\.(ts|js)$/.test(file));
+  const names = files.map((file) => file.replace(/\.(ts|js)$/, ''));
+  return Object.fromEntries(names.map((name) => [`workers/${name}`, entry(root, 'workers', name)]));
+}
+
+/**
+ * The page a paired device draws an agent's interface in (show_ui), built as the desktop app builds it. It takes the
+ * packages of the root, which a build for a release has.
+ */
+async function deviceGenUi(/** @type {string} */ server, /** @type {string} */ dist) {
+  const root = path.join(server, '..');
+  if (!fs.existsSync(path.join(root, 'src', 'renderer', 'genui', 'device-page.tsx'))) return;
+  if (!fs.existsSync(path.join(root, 'node_modules', '@openuidev', 'react-ui'))) {
+    console.warn('build: without the packages of the root (npm ci there), phones get no page for show_ui');
+    return;
+  }
+  // eslint-disable-next-line no-unsanitized/method -- the repository's own script, at a path made here and by nobody else
+  const { buildDeviceGenUi } = await import(pathToFileURL(path.join(root, 'scripts', 'build-renderer.mjs')).href);
+  const outDir = path.join(dist, 'out', 'renderer');
+  fs.mkdirSync(outDir, { recursive: true });
+  await buildDeviceGenUi({ from: server, outDir, metaFile: path.join(dist, 'licenses', 'meta', 'genui-device.json') });
 }
 
 /** What is not code, and the two hooks sessions call by their path. */
@@ -70,12 +90,20 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
     alias: {
       electron: path.join(server, 'src', 'electron', 'index.ts'),
       'electron-updater': path.join(server, 'src', 'electron', 'updater.ts'),
+      '@axiboard/shared': path.join(root, 'shared', 'src'),
     },
     // Only a Mac seals differently in a release build (src/main/secret-box.ts).
     define: { __AXIBOARD_RELEASE_BUILD__: 'false' },
   };
-  const [engine, processes] = await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
+  const inject = (/** @type {string} */ name) => [path.join(server, 'src', 'engine', name)];
+  const [engine, own, threads] = await Promise.all([
+    esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: inject('console.ts') }),
+    esbuild.build({ ...common, entryPoints: processes(root) }),
+    esbuild.build({ ...common, entryPoints: workers(root), inject: inject('worker-console.ts') }),
+  ]);
   describe(dist, 'engine', engine);
-  describe(dist, 'processes', processes);
+  describe(dist, 'processes', own);
+  describe(dist, 'workers', threads);
+  await deviceGenUi(server, dist);
   copyFiles(server, dist);
 }

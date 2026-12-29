@@ -13,6 +13,7 @@ What the desktop app does and how to work on it. Start from the [README](../READ
 - [Project Tasks and Server Logs](#project-tasks-and-server-logs)
 - [Voice](#voice)
 - [Keyboard shortcuts](#keyboard-shortcuts)
+- [Axiboard Server](#axiboard-server)
 - [Development](#development)
 
 ## Supported CLIs
@@ -1444,6 +1445,67 @@ In a file you can save, bars beside the line numbers mark what changed: green fo
 The editor's right-click menu also sorts lines, deletes duplicate lines, and changes case. Its status bar shows the cursor's line and column, the indentation (found in the file; change it or convert it there), the line breaks (a CRLF file stays CRLF), the encoding and the language (change it there), and switches whitespace, the minimap and sticky scroll on and off (the right-click menu and Settings › Editor do too, with Vim mode and the language servers). Besides the languages built in, it colours PHP, C#, Ruby, SCSS, Sass, Less, Vue, Svelte, Liquid, Jinja, Elixir, Terraform, Zig, Kotlin, Scala, Dart, Objective-C, Lua, Swift, Haskell, OCaml, F#, PowerShell, Erlang, Julia, R, Groovy and Perl, loading each the first time a file of it is shown. With Vim mode on, the status bar shows the mode and `:w` saves; the app's find, save, go to line and go to symbol keys stay the app's.
 
 The editor uses the language servers installed on the computer (TypeScript, Python, Go, Rust, C/C++, Java, Kotlin, C#, Ruby, PHP, Swift and others; nothing is downloaded) for the files of a project: each project's Settings tab lists them, turned on for the languages found when a folder joins the project, with how to install the missing ones. A server starts with the first file of its language and stops 5 minutes after the last one closes. One switch, Language servers in Settings › Editor (or the server's item in the status bar), turns them all off: none starts, in any project, and the running ones stop. They give hover, errors, suggestions, Go to Definition and Rename, and format the languages Prettier does not; Format Document uses the project's own Prettier when it has one, else the app's. Usages, implementations and types come from the server too. Without one, or where it has no answer, definitions, usages and implementations come from the project's code graph (Node Knowledge), which holds the files as they were last indexed: it knows the functions, classes and types that use a symbol, and the lines are read from the files. What a symbol implements or extends (the right-click menu) comes from the graph only, the type declaration from a server only. Beside each function, class and type, a hint says how many symbols use and implement it, from the graph; a click lists them, and Usages in the right-click menu or in Settings › Editor turns the hints off. JSON and YAML syntax errors show without a server, and so do those of dotenv files (`.env`, `.env.local`, `<name>.env`), which are also coloured: a bad line, a quote that never closes or a `${` that never closes is underlined, and a name set twice is a warning. The tab of a dotenv file shows a green check when its syntax is valid and a yellow triangle with a black exclamation mark when it is not. The project's Files tab (each project with its own tabs), the sidebar's Files tab and a session's side panel keep every file you open in a tab of its own; a tab says the file's name, adding folders (and the project) only when two open files have the same name. A right click on a tab (Shift+F10 from the keyboard) opens its menu: Close, Close Others, Close to the Right, Close Saved and Close All (which asks first and says how many tabs have unsaved changes), Copy Path and Copy Relative Path (from the root of the project folder or attached folder the file is in), Reveal in Finder (Reveal in File Explorer on Windows, Open Containing Folder on Linux), Reveal in Explorer View (the file selected in the tree, its folders open), Pin and Open in New Window (the tab stays, and unsaved text shows in both). Pinned tabs sit at the start of the bar with a pin; Close Others, Close to the Right and Close Saved leave them open. Unsaved text is never lost: the app keeps a copy of it in its data folder as you type, so it is still there after you switch tab or page, close a window, quit or restart; the sidebar's Files tab lists the files with unsaved changes first. In that tab a project's group can be pinned above the others (drag its header to reorder the pinned ones), and Ctrl/Cmd+click or Shift+click selects several files to open together. It also lists every file open in the app (the projects' Files tabs, the sessions' panels, its own tabs) until you close it: "All files" keeps them together under Opened, each after its project's name, pinned ones first in the order you drag them into, and "Opened files" groups them by project. The star on a file keeps it at the top of its project's group. If a copy cannot be written, the app says so and asks before closing. A file with unsaved changes has a dot on its tab (or after its name), and closing it asks whether to save them. When an agent changes the file on disk, the editor takes the change in place, keeping the cursor; with unsaved changes it asks instead: Reload, Keep Mine or Compare. A save of a file that changed on disk since you opened it asks first too, and does not overwrite it before you say so. A project's Settings tab in Axiboard Mobile and Axiboard Remote lists the servers too, turns one on for the project, and copies its install command.
+
+## Axiboard Server
+
+Axiboard in a terminal, for a Linux server with no graphical interface: the desktop app's engine and an interface drawn in the terminal, in one program, `axiboard-server`, on a Node of its own. It runs on x64 and arm64 with glibc 2.34 or newer (Debian 12, Ubuntu 22.04, Fedora 35, RHEL 9 and later). It does not run on a system with musl, such as Alpine: use the Docker image there. It needs `git`, and the system's `libatomic1` (`libatomic` on Fedora and RHEL).
+
+### Install
+
+In your home folder, without root (in `~/.local/share/axiboard-server`, with a link in `~/.local/bin`):
+
+```bash
+curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh
+```
+
+The script checks the SHA-256 of what it downloads and keeps the version it replaces. `sh install-server.sh --version X.Y.Z` installs that release, `--back` returns to the version before, `--from <file>.tar.gz` installs an archive you downloaded (with its `.sha256` beside it), and `--uninstall` removes the program. It never touches your data.
+
+With the deb of a release, in `/opt/Axiboard-Server`, beside the desktop app if it is there:
+
+```bash
+sudo apt install ./axiboard-server_X.Y.Z_amd64.deb
+```
+
+With Docker:
+
+```bash
+docker run -dit --name axiboard -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server
+docker attach axiboard    # leave it with ctrl+p ctrl+q: it goes on running
+```
+
+No agent is in the image. Install the ones you use in the home folder, which is the volume and keeps them: `docker exec -it axiboard bash`, then the agent's own installer. When the container stops, its sessions end with it.
+
+### It runs only while it is open
+
+Closing the program, or losing the SSH connection, stops the schedules, the notifications and the access from your phone. The sessions go on in herdr-core, and the next start finds them. To keep all of it on, run it inside `tmux` (`tmux new -s axiboard axiboard-server`; leave with `ctrl+b d`, come back with `tmux attach -t axiboard`) or in Docker. There is no systemd unit: a program drawn in a terminal has none there.
+
+### Keys
+
+A terminal of a session gets every key but `ctrl+]`, which opens the command palette and takes the keyboard back.
+
+### Where it keeps things
+
+As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another folder) and its projects in `~/Axiboard`. The desktop app and the server never open the same data folder at the same time: the second one says so and stops. The log is `~/.axiboard/server/logs/main.log`. The secrets you save are sealed with the key in `~/.axiboard/server/secret.key` ([SECURITY.md](../SECURITY.md#axiboard-server)); one that the desktop app saved does not open here, so save it again.
+
+### What it does not have
+
+Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
+
+### New versions
+
+It says when a newer release is out, with the command that installs it for the way this copy was installed. It never updates itself. `AXIBOARD_UPDATES=off` switches the check off.
+
+### Building it
+
+```bash
+npm ci                      # the root's packages first, with Node 24
+cd server
+npm ci                      # with Node 26 (26.4 or newer)
+npm run build               # dist/
+node scripts/pack.mjs       # out/: the folder, the tar.gz and the deb, for this computer's processor
+```
+
+`pack.mjs` downloads the Node of `server/node-version.json`, or takes the one in `--node <folder>`, and puts herdr-core, gh, glab and git-mq in the folder with the desktop's own steps and pins (git-mq needs Rust, as for the app). A release builds both processors, and starts each package with no display before it keeps it (`scripts/smoke.mjs`). The Docker image is made from the release's tar.gz only when the release is published (`.github/workflows/server-image.yml`).
 
 ## Development
 

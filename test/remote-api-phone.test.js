@@ -45,7 +45,7 @@ test('a phone can search and replace in a folder, with only the known fields', a
     },
   });
   const phone = { name: 'phone' };
-  const query = { query: 'greet', isRegex: false, matchCase: true, wholeWord: false };
+  const query = { query: 'greet', isRegex: false, matchCase: true, wholeWord: false, preserveCase: true };
   assert.deepEqual((await api.call('search-project-files', ['/p/app', { ...query, include: 'src', maxResults: 2000 }], phone)).result, { ok: true, files: [] });
   const match = { line: 3, column: 4, length: 5, text: 'greet' };
   assert.equal((await api.call('replace-in-project-files', ['/p/app', { ...query, replace: 'hello', files: [{ path: 'src/a.js', matches: [match] }, { path: 'b.js' }] }], phone)).result.replaced, 1);

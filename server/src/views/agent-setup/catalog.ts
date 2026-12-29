@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the command catalog asks of the engine (commands, skills, MCP servers of a session's CLI), and what a pick types.
+import { runCommand, type CatalogUsage } from '@axiboard/shared/command-catalog-use';
+import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
+import type { Link } from '../../link/link';
+import { sleep, type Wait } from '../installers/data';
+
+export interface CatalogAsk {
+  readonly sessionId: string;
+  readonly isTerminal: boolean;
+  /** The CLI picked for a plain terminal. */
+  readonly cli?: string | null;
+  /** The CLI of an agent's session, for one the engine has no row of yet. */
+  readonly runtime?: string | null;
+}
+
+export function readCatalogClis(link: Link): Promise<string[]> {
+  return link.has('get-command-catalog-clis') ? link.request('get-command-catalog-clis') : Promise.resolve([]);
+}
+
+export function readCatalog(link: Link, { sessionId, isTerminal, cli, runtime }: CatalogAsk): Promise<CommandCatalog | null> {
+  const hint = { runtime: isTerminal ? 'terminal' : runtime || 'claude' };
+  return link.request('get-command-catalog', sessionId, isTerminal && cli ? { cli, ...hint } : hint);
+}
+
+/** The use of the user's own skills and commands; null when the engine keeps none. */
+export function readUsage(link: Link, sessionId: string, cli: string): Promise<CatalogUsage | null> {
+  return link.has('get-skill-usage') ? link.request('get-skill-usage', sessionId, cli) : Promise.resolve(null);
+}
+
+/** Puts a command in the session's input, without Enter. */
+export async function insertCommand(link: Link, sessionId: string, text: string): Promise<void> {
+  await link.request('terminal-input', sessionId, text);
+}
+
+export function runEntry(link: Link, sessionId: string, text: string, wait: Wait = sleep): Promise<void> {
+  return runCommand((data) => link.request('terminal-input', sessionId, data), text, wait);
+}

@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// shared/src/quota-bars.ts, which the phone and the terminal draw from.
+const paths = require('../testing/paths');
+const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
+const { quotaGroup, quotaTitle } = require(paths.file('shared/src/quota-bars'));
+
+describe('the quotas of the status bar', () => {
+  it('has a bar for each limit, named as the desktop names it, with its level', () => {
+    const group = quotaGroup('Claude', {
+      limits: [
+        { kind: 'session', label: 'Current session', percent: 12, reset: 'at 14:00' },
+        { kind: 'weekly_all', label: 'Week (all models)', percent: 60 },
+        { kind: 'weekly_model', label: 'Week (Opus)', model: 'Opus', percent: 80 },
+        { kind: 'weekly_model', percent: 1 },
+      ],
+    });
+    assert.deepStrictEqual(
+      group?.rows.map(({ short, percent, level }) => [short, percent, level]),
+      [
+        ['5h', 12, 'low'],
+        ['Week', 60, 'mid'],
+        ['Opus', 80, 'high'],
+        ['Week', 1, 'low'],
+      ],
+    );
+    assert.strictEqual(group?.rows[0]?.line, 'Claude — Current session: 12% — resets at 14:00');
+    assert.strictEqual(group?.rows[3]?.line, 'Claude — Week: 1%');
+  });
+  it('takes the names Codex gives its windows, and the session alone of an older answer', () => {
+    assert.strictEqual(quotaGroup('Codex', { limits: [{ short: '5h', label: '5 hours', percent: 3 }] })?.rows[0]?.short, '5h');
+    assert.deepStrictEqual(quotaGroup('Claude', { session: 7, sessionReset: 'soon' })?.rows, [{ short: '5h', percent: 7, level: 'low', line: 'Claude — Current session: 7% — resets soon' }]);
+  });
+  it('is nothing when the computer has no figures', () => {
+    for (const usage of [undefined, null, {}, 'no', { _error: true, message: 'signed out' }, { limits: [] }, { limits: [{ label: 'x' }] }]) assert.strictEqual(quotaGroup('Claude', usage), null);
+  });
+  it('says every limit in the tooltip, and whose Claude account it is', () => {
+    const claude = quotaGroup('Claude', { session: 7 }, 'Work');
+    const codex = quotaGroup('Codex', { limits: [{ short: 'Week', label: 'Week', percent: 3 }] });
+    assert.strictEqual(quotaTitle([claude, codex]), 'Claude (Work) — Current session: 7%\nCodex — Week: 3%');
+  });
+});

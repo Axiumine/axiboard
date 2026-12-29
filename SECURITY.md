@@ -13,6 +13,12 @@ Please do not open a public issue. Report it privately with GitHub's
 Say what you found, the version, and how to reproduce it. We will answer as soon as we can,
 keep you posted on the fix, and credit you in the advisory if you want.
 
+## Axiboard Server
+
+- **Saved secrets.** A server has no keychain. The secrets are sealed with AES-256-GCM, with a key in `~/.axiboard/server/secret.key` that only your user can read (mode 0600). This protects a copy of the database that leaves the computer without the key, such as a backup of the database alone. It protects nothing from whoever can read your files as your user or as root: keep the key out of places others can read, and out of the backups that hold the database.
+- **Access from the phone.** It is off until you turn it on. While it is on, it listens on every network address of the server (port 47200 by default); connections are encrypted and only a paired device gets in. On a server with a public address, keep the port behind a firewall and reach it through a VPN or a tunnel. Revoke a device you no longer use.
+- **The packages** carry their own Node, herdr-core, gh, glab and git-mq: a new version of Axiboard Server is how they are updated.
+
 ## What we do for the code
 
 - Every change goes through a pull request with its checks: the tests, CodeQL and a dependency review.

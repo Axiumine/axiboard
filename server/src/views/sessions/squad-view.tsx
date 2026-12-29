@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// "New squad…" of a project, as the desktop's dialog: a ready-made squad of sessions for a goal.
+import type { Project } from '@axiboard/shared/remote/dto';
+import type { SquadPresets } from '@axiboard/shared/remote/dto-squad';
+import { useState, type ReactNode } from 'react';
+import type { ViewProps } from '../../ui/contract';
+import { useLoaded, useShell } from '../../ui/hooks';
+import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
+import { useLiveSessions } from '../../ui/live-sessions';
+import { attempt } from '../attempt';
+
+const FIRST_PRESET = 'pair';
+
+interface Sources extends SquadPresets {
+  readonly labels: ReadonlyMap<string, string>;
+}
+
+function useSources() {
+  return useLoaded('squads', async (link): Promise<Sources> => {
+    const [squads, harnesses] = await Promise.all([link.request('get-squad-presets'), link.request('get-harnesses')]);
+    return { ...squads, labels: new Map(harnesses.map((one) => [one.id, one.label])) };
+  });
+}
+
+function fieldsOf(sources: Sources, project: Project | undefined, values: FormValues): Field[] {
+  const preset = String(values['preset'] ?? FIRST_PRESET);
+  const members = sources.presets[preset] ?? [];
+  const choices = sources.clis.map((id) => ({ id, title: sources.labels.get(id) ?? id }));
+  const tracks = (project?.tracks ?? []).filter((track) => track.status !== 'done');
+  return [
+    { kind: 'choice', id: 'preset', label: 'Preset', value: preset, help: 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.', choices: Object.entries(sources.presets).map(([id, list]) => ({ id, title: `${id}: ${list.map((one) => one.name).join(', ')}` })) },
+    { kind: 'text', id: 'goal', label: 'Goal', value: String(values['goal'] ?? ''), multiline: true, placeholder: 'What should the squad do?', help: 'What the squad must do. Every session gets it in its first prompt.' },
+    { kind: 'choice', id: 'track', label: 'Track', value: String(values['track'] ?? ''), help: 'Its sessions land here and start where the track’s sessions start', choices: [{ id: '', title: 'General' }, ...tracks.map((track) => ({ id: track.id, title: track.name }))] },
+    ...members.map((member): Field => ({ kind: 'choice', id: `cli:${member.name}`, label: `CLI of ${member.name}`, value: String(values[`cli:${member.name}`] ?? member.cli), choices })),
+  ];
+}
+
+/** Starts the squad; what did not start is said, and what started keeps running. */
+function useStart(projectId: string) {
+  const { link, dialogs, navigation } = useShell();
+  return async (sources: Sources, filled: FormValues): Promise<void> => {
+    const presetId = String(filled['preset']);
+    const goal = String(filled['goal'] ?? '').trim();
+    if (!goal) {
+      dialogs.notice('Write the goal of the squad.', 'error');
+      return;
+    }
+    const clis = Object.fromEntries((sources.presets[presetId] ?? []).map((member) => [member.name, String(filled[`cli:${member.name}`] ?? member.cli)]));
+    await attempt(dialogs, async () => {
+      const result = await link.request('start-squad', { projectId, trackId: String(filled['track'] ?? '') || null, presetId, goal, clis });
+      if (!result.sessions?.length && result.error) throw new Error(result.error);
+      navigation.close();
+      if (result.error) dialogs.notice(`Not all of the squad started: ${result.error}`, 'error');
+    });
+  };
+}
+
+export function SquadView({ target, focused }: ViewProps): ReactNode {
+  const projectId = target.projectId ?? '';
+  const loaded = useSources();
+  const project = useLiveSessions().projects.find((one) => one.id === projectId);
+  const start = useStart(projectId);
+  const { navigation } = useShell();
+  const [values, setValues] = useState<FormValues>({});
+  return (
+    <State of={loaded}>
+      {(sources) => (
+        <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+          <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
+          <Form fields={fieldsOf(sources, project, values)} focused={focused} onChange={setValues} onSubmit={(filled) => void start(sources, filled)} onCancel={() => navigation.close()} submitLabel="Start squad" />
+        </box>
+      )}
+    </State>
+  );
+}

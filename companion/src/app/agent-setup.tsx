@@ -10,7 +10,7 @@ import { readKnownSources } from '@/overview/queries';
 import { act } from '@/projects/queries';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { leavesOut } from '@axiboard/shared/agent-setup-text';
+import { CHANGED_AGAIN, LEFT_OUT_NOTE, NOTHING_CHANGED, SECRET_NOTE, leavesOut, reviewQuestion, setupFileNotes, setupLineText } from '@axiboard/shared/agent-setup-text';
 import type { DeviceAgentSetupChanges, DeviceAgentSetupFile } from '@axiboard/shared/remote/dto-agent-setup';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -26,11 +26,14 @@ function File({ file }: Readonly<{ file: DeviceAgentSetupFile }>) {
       <Text style={styles.path}>
         {file.path} <Text style={styles.status}>{file.status}</Text>
       </Text>
-      {file.readOnComputer ? <Text style={styles.note}>Its text is not sent here: read it on the computer.</Text> : null}
-      {file.reordered ? <Text style={styles.note}>Lines were reordered</Text> : null}
+      {setupFileNotes(file).map((note) => (
+        <Text key={note} style={styles.note}>
+          {note}
+        </Text>
+      ))}
       {file.lines.map((line, i) => (
         <Text key={i} style={[styles.line, SIGNS[line.sign]]}>
-          {`${line.sign} ${line.line ?? ''}  ${line.sign === '~' ? `${line.text} (value changed)` : line.text}`}
+          {setupLineText(line)}
         </Text>
       ))}
     </View>
@@ -41,9 +44,9 @@ function Changes({ answer }: Readonly<{ answer: Extract<DeviceAgentSetupChanges,
   return (
     <>
       {answer.project ? <Text style={styles.project}>{answer.project}</Text> : null}
-      <Text style={styles.note}>Secret values are hidden. Open the file on the computer to read it.</Text>
-      {leavesOut(answer.files) ? <Text style={styles.warn}>Some of this is hidden or left out, and it can hold code. Read the files before you mark them as reviewed.</Text> : null}
-      {answer.files.length ? answer.files.map((file) => <File key={file.path} file={file} />) : <Text style={styles.note}>Nothing has changed since you last reviewed it.</Text>}
+      <Text style={styles.note}>{SECRET_NOTE}</Text>
+      {leavesOut(answer.files) ? <Text style={styles.warn}>{LEFT_OUT_NOTE}</Text> : null}
+      {answer.files.length ? answer.files.map((file) => <File key={file.path} file={file} />) : <Text style={styles.note}>{NOTHING_CHANGED}</Text>}
     </>
   );
 }
@@ -73,7 +76,7 @@ export default function AgentSetupScreen() {
     } catch (err: any) {
       if (err.message === 'CHANGED') {
         await refetch();
-        Alert.alert('It changed again', 'Check the new list.');
+        Alert.alert(CHANGED_AGAIN.title, CHANGED_AGAIN.text);
       } else Alert.alert('Not marked as reviewed', err.message);
     } finally {
       setMarking(false);
@@ -82,10 +85,10 @@ export default function AgentSetupScreen() {
 
   const confirm = () => {
     if (!review) return;
-    const unseen = review.files.filter((file) => file.readOnComputer).map((file) => file.path);
-    Alert.alert('Mark as reviewed?', unseen.length ? `You have not read ${unseen.join(', ')} here: it is read on the computer.` : 'Later warnings tell only what changes after this.', [
+    const { title, text, yes } = reviewQuestion(review.files);
+    Alert.alert(title, text, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Mark as reviewed', onPress: () => void accept(review.hash) },
+      { text: yes, onPress: () => void accept(review.hash) },
     ]);
   };
 

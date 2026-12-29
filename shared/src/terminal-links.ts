@@ -30,7 +30,8 @@ type LinkEvent = { clientX: number; clientY: number };
 type LinkCallbacks = {
   getSession(): { sessionId: string };
   openFile(sessionId: string, filePath: string, choice: FileTarget): unknown;
-  chooseFile?: (event: LinkEvent, choices: FileTarget[], open: (choice: FileTarget) => unknown) => unknown;
+  // eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: the provider and the handler pass on the one they were given, or none
+  chooseFile?: ((event: LinkEvent, choices: FileTarget[], open: (choice: FileTarget) => unknown) => unknown) | undefined;
 };
 type LinkOptions = LinkCallbacks & {
   /** Anything that tells one resolution context from another (the folder it is resolved in). */
@@ -83,11 +84,12 @@ function findFileReferences(text: string): FileReference[] {
       value = value.slice(leading);
       start += leading;
       value = value.replace(/[.,;:!?*]+$/, '');
-      for (const [open, close] of [
+      const brackets: [open: string, close: string][] = [
         ['(', ')'],
         ['[', ']'],
         ['{', '}'],
-      ]) {
+      ];
+      for (const [open, close] of brackets) {
         while (value.endsWith(close) && value.split(close).length > value.split(open).length) value = value.slice(0, -1);
       }
     }
@@ -97,7 +99,7 @@ function findFileReferences(text: string): FileReference[] {
   // label as a second path. Codex usually renders just the target's path.
   const markdown = /\[[^\]\r\n]*]\((<[^>\r\n]+>|[^)\r\n]+)\)/g;
   for (const match of text.matchAll(markdown)) {
-    const target = match[1];
+    const target = match.slice(1, 2).join('');
     const start = match.index + match[0].indexOf('](') + 2;
     occupied.push([match.index, match.index + match[0].length]);
     add(target.startsWith('<') ? target.slice(1, -1) : target, start + (target.startsWith('<') ? 1 : 0), true);
@@ -167,15 +169,26 @@ function lineTargets(cache: LineCache, key: string, references: string[], resolv
   return cached.promise;
 }
 
+/** A file reference of a logical line, with the cells it spans. */
+type LineReference = { reference: string; range: CellRange };
+
+/** The references of a line that reach row `y`. */
+function referencesAt({ text, positions }: LogicalLine, y: number): LineReference[] {
+  // Every character of the text has its cells: a slice of one reads them without saying there may be none.
+  return findFileReferences(text)
+    .flatMap(({ reference, start, end }) => positions.slice(start, start + 1).flatMap((first) => positions.slice(end - 1, end).map((last) => ({ reference, range: { start: first.start, end: last.end } }))))
+    .filter(({ range }) => range.start.y <= y && range.end.y >= y);
+}
+
 /** A link for each reference of a line that the computer has a file for. */
-function lineLinks(context: LogicalLine, matches: FileReference[], targets: Awaited<ResolvedTargets>, { open, showTooltip, hideTooltip }: LinkActions): ProvidedLink[] {
+function lineLinks(matches: LineReference[], targets: Awaited<ResolvedTargets>, { open, showTooltip, hideTooltip }: LinkActions): ProvidedLink[] {
   return matches.flatMap((match, index) => {
     const target = targets?.[index];
     if (!target?.filePath && !target?.choices?.length) return [];
     return [
       {
         text: match.reference,
-        range: { start: context.positions[match.start].start, end: context.positions[match.end - 1].end },
+        range: match.range,
         activate: (event: LinkEvent) => {
           hideTooltip();
           return open(target, event);
@@ -208,7 +221,7 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
         callback([]);
         return;
       }
-      const matches = findFileReferences(context.text).filter((match) => context.positions[match.start]?.start.y <= y && context.positions[match.end - 1]?.end.y >= y);
+      const matches = referencesAt(context, y);
       const resolutionContext = JSON.stringify(getContext());
       const references = matches.map((match) => match.reference);
       const key = JSON.stringify([resolutionContext, references]);
@@ -222,7 +235,7 @@ function createFileLinkProvider(terminal: XtermTerminal, { getSession, getContex
         callback([]);
         return;
       }
-      callback(lineLinks(context, matches, targets, actions));
+      callback(lineLinks(matches, targets, actions));
     },
   };
 }

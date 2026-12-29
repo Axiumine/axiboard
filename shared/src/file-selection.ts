@@ -79,7 +79,8 @@ function trashQuestion(entries: { rel: string; isDir: boolean }[] | null | undef
   const folders = list.filter((entry) => entry.isDir).length;
   const files = list.length - folders;
   const name = (entry: { rel: string }) => norm(entry.rel).split('/').pop();
-  const title = list.length === 1 ? `Move “${name(list[0])}” to the ${destination}?` : `Move ${list.length} items to the ${destination}?`;
+  const only = list.at(0);
+  const title = only && list.length === 1 ? `Move “${name(only)}” to the ${destination}?` : `Move ${list.length} items to the ${destination}?`;
   const what = list.length <= max ? list.map((entry) => (entry.isDir ? `${norm(entry.rel)}/` : norm(entry.rel))).join('\n') : `${countsText(folders, files)}.`;
   const note = `${folders ? 'Folders go with everything in them. ' : ''}They can be restored from the ${destination}. Open previews of them will close; unsaved edits will be discarded.`;
   return { title, detail: `${what}\n\n${note}`, confirm: `Move to ${destination}` };

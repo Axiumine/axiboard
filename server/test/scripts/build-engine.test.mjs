@@ -43,6 +43,8 @@ test('the built engine starts, runs a session and stops, with nothing on the scr
   fs.mkdirSync(home);
   await buildEngine(SERVER, dist);
   assert.ok(fs.existsSync(path.join(dist, 'templates')));
+  const inputs = ['engine', 'processes'].flatMap((name) => Object.keys(JSON.parse(fs.readFileSync(path.join(dist, 'licenses', 'meta', `${name}.json`), 'utf8')).inputs));
+  assert.ok(inputs.includes('../src/main/main.ts') && inputs.includes('../src/main/agent-guard.ts'));
   const probe = path.join(made, 'probe.cjs');
   fs.writeFileSync(probe, PROBE);
   const env = { PATH: '/usr/bin:/bin', HOME: home, SHELL: '/bin/sh', AXIBOARD_DATA_DIR: path.join(made, 'data'), AXIBOARD_HC: '/nonexistent', NODE_PATH: path.join(SERVER, 'node_modules') };

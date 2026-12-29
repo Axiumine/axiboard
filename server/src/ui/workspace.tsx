@@ -113,7 +113,8 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const shell = useShellActions({ places, prefixKey, savePrefix: props.savePrefix, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload });
   const waiting = usePrefix(prefixKey, !asked && !palette, shell.actions);
   useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
-    if (hosts.navigation.places.get().under.length) places.back();
+    // Only what a view opened is undone: escape never takes the user off a place they went to themselves.
+    if (hosts.navigation.places.get().top.fromView) places.back();
     else shell.setArea('sidebar');
   });
   useThemeSetting(props.onTheme);

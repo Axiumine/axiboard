@@ -173,6 +173,17 @@ test('escape that nothing takes goes back, then to the side bar; a terminal and 
   await shell.destroy();
 });
 
+test("escape after jumps of one's own stays where it is, and goes to the side bar", async () => {
+  const shell = await open();
+  await shell.click('field-notes');
+  await command(shell, 'harbor-app');
+  await command(shell, 'Changes');
+  await shell.press('escape');
+  assert.match(await shell.frame(), /\[git\.changes\] harbor *$/m);
+  assert.match(await shell.frame(), /side bar/);
+  await shell.destroy();
+});
+
 test("escape in a session's terminal is the program's", async () => {
   const shell = await open({ views: [...TERMINAL, ...VIEWS.filter((one) => one.scope === 'app')] });
   await shell.click('Add the tide table');

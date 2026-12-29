@@ -110,6 +110,7 @@ test('asking an agent from the overview starts a session on the CLI picked', asy
   await screen.type('How?');
   await screen.press('ctrl+s', 'return');
   assert.match(await screen.frame(), /Session started/);
+  assert.deepEqual(screen.place(), { viewId: 'terminal.live', target: { sessionId: 's1', projectId: 'p1' } });
   assert.deepEqual(screen.link.callsOf('launch-session'), [[{ mode: 'new', projectPath: '/work/demo/app', projectId: 'p1', trackId: null, runtime: 'codex', initialPrompt: 'Explore' }]]);
   await screen.destroy();
 });

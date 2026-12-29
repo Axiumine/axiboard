@@ -41,14 +41,15 @@ export type AskDefaults = { change: string; baseBranch: string };
 
 /** "Ask an agent…": without `review` it asks a question about the code, with it for a review of a change. */
 export function useAskAgent(projectId: string, folder: string): (review?: AskDefaults) => void {
-  const { link, dialogs } = useShell();
+  const { link, dialogs, navigation } = useShell();
   const run = useRun();
   return (review) =>
     run(async () => {
       const asked = await (review ? reviewAsked(dialogs, review) : exploreAsked(dialogs));
       const launch = asked && (await launchOn(link, dialogs, projectId));
       if (!asked || !launch) return;
-      await askAgent(link, folder, asked, launch);
+      const sessionId = await askAgent(link, folder, asked, launch);
       dialogs.notice('Session started');
+      navigation.open('terminal.live', { sessionId, projectId });
     });
 }

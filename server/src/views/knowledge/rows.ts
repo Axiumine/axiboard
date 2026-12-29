@@ -56,3 +56,10 @@ export function counted(n: number, word: string): string {
   const plural = n === 1 ? word : `${word}s`;
   return `${n.toLocaleString('en-US')} ${plural}`;
 }
+
+/** Does `open` with the symbol a row names; a row that names none does nothing. */
+export const openNamed =
+  (open: (name: string) => void) =>
+  ({ qn }: Row): void => {
+    [qn].filter((name): name is string => !!name).forEach((name) => open(name));
+  };

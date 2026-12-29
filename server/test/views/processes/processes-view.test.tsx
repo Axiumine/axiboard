@@ -191,3 +191,10 @@ test('a project not measured yet, or not at all', async () => {
   assert.ok(!(await never.frame()).includes('Projects measured'));
   await never.destroy();
 });
+
+test('a disk with room says no warning', async () => {
+  const roomy = [{ name: 'root', mount: '/', totalBytes: 100 * GB, freeBytes: 80 * GB, primary: true }];
+  const screen = await shown({ 'get-process-usage': usage({ disks: roomy }) }, { focusOn: { tab: 'disk' } });
+  await has(screen, '20% used');
+  await screen.destroy();
+});

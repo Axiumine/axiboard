@@ -39,9 +39,14 @@ test('the queue runs what is marked, in the order picked, at the level and folde
 });
 
 test('one item only: the one picked, else the one under the cursor, never a mark that was not looked at', async () => {
+  const none = await open('one', state(), { 'get-factory-work-items': [] });
+  await none.press('return');
+  assert.match(none.noticed(), /Nothing is picked/);
+  await none.destroy();
   const view = await open('one');
   await view.press('return');
-  assert.match(view.noticed(), /Nothing is picked/);
+  assert.match(view.asked(), /• A plan item/);
+  await view.answer(false);
   await view.press('right', 'down', 'return');
   assert.match(view.asked(), /• Another todo/);
   await view.answer(true);

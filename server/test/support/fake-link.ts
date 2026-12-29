@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A Link with no engine: the answers are given, the calls are kept, events are sent by the test.
+import type { RemoteMethod } from '@axiboard/shared/remote/contract';
+import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import type { ComputerMethod } from '../../src/link/computer-methods';
+import type { Link, LinkEvent } from '../../src/link/link';
+
+/** By method: the answer, or a function of the parameters that gives it (it may throw, or give a promise). */
+export type Answers = Partial<Record<RemoteMethod, unknown>>;
+
+export interface Call {
+  readonly method: string;
+  readonly params: readonly unknown[];
+}
+
+export interface FakeLinkOptions {
+  readonly computer?: Partial<Record<ComputerMethod, unknown>>;
+  /** Methods this engine says it has not. */
+  readonly missing?: readonly RemoteMethod[];
+}
+
+export interface FakeLink extends Link {
+  readonly calls: Call[];
+  /** The parameters of every call of a method, oldest first. */
+  readonly callsOf: (method: RemoteMethod | ComputerMethod) => (readonly unknown[])[];
+  readonly emit: (event: DesktopEvent, ...args: unknown[]) => void;
+  /** Changes or adds an answer, for what comes after. */
+  readonly answer: (method: RemoteMethod | ComputerMethod, value: unknown) => void;
+  /** How many listen to events now. */
+  readonly listeners: () => number;
+}
+
+export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
+  const known = new Map<string, unknown>(Object.entries({ ...answers, ...options.computer }));
+  const listeners = new Set<(event: LinkEvent) => void>();
+  const calls: Call[] = [];
+  const call = async (method: string, params: readonly unknown[]): Promise<never> => {
+    calls.push({ method, params });
+    if (!known.has(method)) throw new Error(`No answer for ${method}`);
+    const answer = known.get(method);
+    return (typeof answer === 'function' ? await (answer as (...given: unknown[]) => unknown)(...params) : answer) as never;
+  };
+  return {
+    calls,
+    request: (method, ...params) => call(method, params),
+    computer: (method, ...params) => call(method, params),
+    onEvent: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    has: (method) => !options.missing?.includes(method),
+    callsOf: (method) => calls.filter((one) => one.method === method).map((one) => one.params),
+    emit: (event, ...args) => {
+      for (const listener of [...listeners]) listener({ event, args });
+    },
+    answer: (method, value) => known.set(method, value),
+    listeners: () => listeners.size,
+  };
+}

@@ -20,11 +20,11 @@ const DONE = ['get-knowledge-config', 'set-knowledge-config', 'knowledge-downloa
 const engine = (answers: Parameters<typeof createFakeLink>[0] = {}) => createFakeLink({ ...Object.fromEntries(DONE.map((method) => [method, {}])), ...answers });
 
 test('the program and its settings are read, saved, downloaded and started again', async () => {
-  const link = engine({ 'get-knowledge-binary': { binary }, 'set-knowledge-config': { values: { a: '1' } } });
+  const link = engine({ 'get-knowledge-binary': { binary }, 'set-knowledge-config': { values: { auto_index: '1' } } });
   assert.deepEqual(await Program.readBinary(link), binary);
   await Program.readConfig(link);
-  assert.deepEqual(await Program.saveConfig(link, 'a', '1'), { a: '1' });
-  assert.equal(await Program.saveConfig(engine(), 'a', '1'), null);
+  assert.deepEqual(await Program.saveConfig(link, 'auto_index', '1'), { auto_index: '1' });
+  assert.equal(await Program.saveConfig(engine(), 'auto_index', '1'), null);
   await Program.download(link);
   await Program.restart(link);
   await Program.chooseProgram(link, '');

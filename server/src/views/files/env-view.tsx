@@ -10,6 +10,7 @@ import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, CodeText, List, Message, Split, State, type ListRow } from '../../ui/kit';
 import { maskEnv } from './env-mask';
 import { readProject } from './project';
+import { projectOf } from '../../ui/target';
 
 interface Env {
   readonly fileName: string;
@@ -77,7 +78,7 @@ function Files({ env, projectId, focused, reload }: Readonly<{ env: Env; project
 }
 
 export function EnvView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const env = useLoaded(projectId, (link) => readEnv(link, projectId), ['projects-changed']);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

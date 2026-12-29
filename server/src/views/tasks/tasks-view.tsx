@@ -6,6 +6,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
 import { readTasks, runMethod, taskCommand, taskItems, taskRow, type FolderTasks, type TaskItem, type TaskMethod } from './tasks-data';
+import { projectOf } from '../../ui/target';
 
 interface Actions {
   readonly open: (item: TaskItem) => void;
@@ -47,7 +48,7 @@ function Tasks({ folders, projectId, focused, reload }: Readonly<{ folders: Fold
 }
 
 export function TasksView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const tasks = useLoaded(projectId, (link) => readTasks(link, projectId), ['task-state-changed', 'projects-changed']);
   const { reload } = tasks;
   // tasks.json may have changed while the user was elsewhere.

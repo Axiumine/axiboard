@@ -11,6 +11,7 @@ import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, TextField, useTheme } from '../../ui/kit';
 import { isRecord } from '../../ui/record';
 import { readProject } from '../files/project';
+import { projectOf } from '../../ui/target';
 
 export interface Names {
   readonly all: QuickOpenFile[];
@@ -75,7 +76,7 @@ function Finder({ names, projectId, focused }: Readonly<{ names: Names; projectI
 }
 
 export function NameSearchView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const files = useLoaded(projectId, (link) => readNames(link, projectId));
   return <State of={files}>{(data) => <Finder names={data} projectId={projectId} focused={focused} />}</State>;
 }

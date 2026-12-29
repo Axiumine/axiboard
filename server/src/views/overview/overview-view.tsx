@@ -20,6 +20,7 @@ import type { Entry } from './entries';
 import { panelOf, type Panel } from './panel-model';
 import { PanelBox } from './panel-box';
 import { useSources } from './use-sources';
+import { projectOf } from '../../ui/target';
 
 const MINUTE = 60_000;
 
@@ -159,7 +160,7 @@ function Board({ projectId, layout, focused, onEdit }: BoardProps): ReactNode {
 }
 
 export function OverviewView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const [editing, setEditing] = useState(false);
   useSeen(projectId);
   const layout = useLoaded(`overview-layout:${projectId}`, async (link) => accepted(await link.request('get-overview-layout', projectId)), ['overview-layout-changed']);

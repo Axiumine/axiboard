@@ -15,6 +15,7 @@ import { answerQuestions, approvePlan, changePlan, writeMessage } from './chat-a
 import { blocksOf, findBlocks, openPrompt, type Block } from './chat-model';
 import { resume, type Deps } from './session-actions';
 import { useTranscript } from './use-transcript';
+import { sessionOf } from '../../ui/target';
 
 /** How the view shows the conversation: details of the tools, and what is looked for in it. */
 function useReadingChoices() {
@@ -94,7 +95,7 @@ function status(reading: Reading, shown: number, query: string): string | null {
 }
 
 export function ChatView({ target, focused }: ViewProps): ReactNode {
-  const sessionId = target.sessionId ?? '';
+  const sessionId = sessionOf(target);
   const reading = useTranscript(sessionId);
   const store = useLiveSessions();
   const session = store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === sessionId);

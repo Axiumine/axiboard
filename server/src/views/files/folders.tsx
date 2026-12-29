@@ -7,6 +7,7 @@ import type { ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { State, Tabs } from '../../ui/kit';
 import { readProject } from './project';
+import { projectOf } from '../../ui/target';
 
 interface FoldersProps {
   readonly target: ViewTarget;
@@ -36,7 +37,7 @@ function Switcher({ roots, target, focused, children }: FoldersProps & { readonl
 }
 
 export function Folders(props: FoldersProps): ReactNode {
-  const projectId = props.target.projectId ?? '';
+  const projectId = projectOf(props.target);
   const project = useLoaded(projectId, (link) => readProject(link, projectId), ['projects-changed']);
   return <State of={project}>{(data) => <Switcher roots={filesRoots(data)} {...props} />}</State>;
 }

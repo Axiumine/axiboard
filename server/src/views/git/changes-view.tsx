@@ -21,6 +21,7 @@ import { RunningLine } from './running-line';
 import { useRunner, type Runner } from './runner';
 import { fetchAll, pull, push, type Sync } from './sync';
 import { useVcs, type Versions } from './vcs';
+import { projectOf } from '../../ui/target';
 
 interface Asked {
   readonly ops: Ops;
@@ -62,7 +63,7 @@ function useChanges(projectId: string, only: string | undefined, versions: Versi
 }
 
 export function ChangesView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const mayLeave = useMayLeave();
   const read = useVcs(projectId);
   // The other system reads its own repositories: an editor open on this one would go with them.

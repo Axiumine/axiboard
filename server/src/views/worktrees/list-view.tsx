@@ -17,6 +17,7 @@ import { useListState, type ListStore } from './list-state';
 import type { Ops, Status } from './ops';
 import { Panels } from './panels';
 import { listRowOf, worktreeRows, type Row } from './rows';
+import { projectOf } from '../../ui/target';
 
 const TONES = { busy: 'warning', ok: 'ok', error: 'danger' } as const;
 
@@ -96,7 +97,7 @@ function useAskedPanel(target: ViewProps['target'], listing: WorktreeListing | u
 }
 
 export function WorktreesView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const versions = useVcs(projectId);
   const worktrees = useWorktrees(versions);
   const state = useListState();

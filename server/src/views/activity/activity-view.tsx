@@ -14,6 +14,7 @@ import { PERIOD_TEXT } from './model';
 import { OverviewTab } from './overview-tab';
 import { SearchTab } from './search-tab';
 import { SessionsTab } from './sessions-tab';
+import { projectOf } from '../../ui/target';
 
 const KINDS: readonly SignalKind[] = ['repeated-command', 'failing-tool', 'retried', 'throwaway-script', 'reread-file', 'large-output'];
 const NEXT_PERIOD: Readonly<Record<ActivityPeriod, ActivityPeriod>> = { '7': '30', '30': 'all', all: '7' };
@@ -87,7 +88,7 @@ function Status({ error, waiting, off }: { readonly error: string | null; readon
 }
 
 function Activity({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const where = useWhere(target);
   const { period } = where;
   const overview = usePeriod(projectId, period);

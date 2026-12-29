@@ -10,6 +10,7 @@
 import { buildLayoutInput, type HistoryRow } from './git-history';
 import type { GraphData } from './remote/dto-git';
 import { mergeRepoLists, repoPagePlan } from './repo-selection';
+import { textOf } from './text-of';
 
 /** The commits one folder is asked for first, and each time Load more asks for more of it. */
 const PAGE = 300;
@@ -40,7 +41,7 @@ function repoKey(tag: string | null, sha: string): string {
 /** A key back into its tag and git's hash. A plain hash (or '#uncommitted') has no tag. */
 function splitKey(key: string): { tag: string | null; sha: string } {
   const match = TAG.exec(key);
-  return match ? { tag: match.at(1) as string, sha: key.slice(match[0].length) } : { tag: null, sha: key };
+  return match ? { tag: textOf(match[1]), sha: key.slice(match[0].length) } : { tag: null, sha: key };
 }
 
 /** The tag of the folder at `index` of `count`: none for a single folder. */
@@ -82,10 +83,7 @@ type Merged = { rows: RepoRow[]; hasMore: boolean; held: Record<string, number> 
  * rows of each folder wait below, `hasMore` whether anything is left to load or show.
  */
 function mergeSlices(slices: readonly Slice[]): Merged {
-  if (slices.length === 1) {
-    const only = slices.at(0) as Slice;
-    return { rows: sliceRows(only, null), hasMore: sliceHasMore(only), held: { [only.folder]: 0 } };
-  }
+  if (slices.length === 1) return { rows: slices.flatMap((slice) => sliceRows(slice, null)), hasMore: slices.some(sliceHasMore), held: Object.fromEntries(slices.map((slice) => [slice.folder, 0])) };
   const lists = slices.map((slice, index) => ({ key: slice.folder, items: sliceRows(slice, sliceTag(index, slices.length)), hasMore: sliceHasMore(slice) }));
   const { merged, held, hasMore } = mergeRepoLists(lists, (row) => rankOf(row));
   return { rows: merged.map((entry) => entry.item), hasMore, held };

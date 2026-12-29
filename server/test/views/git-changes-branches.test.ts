@@ -47,8 +47,7 @@ test('a repository that names no changes has no section, and a letter nobody kno
 
 test('the branch line of a new repository, and of one in the middle of a merge', () => {
   const unborn = repository({ branch: '', commits: [], ahead: null, behind: null });
-  delete unborn.stats;
-  assert.equal(branchText(unborn), 'no commits yet');
+  assert.equal(branchText(unborn), 'no commits');
   assert.equal(branchText(repository({ operation: 'merge' })), 'main ↑1 ↓2 · merge in progress');
 });
 

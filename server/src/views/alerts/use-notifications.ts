@@ -55,18 +55,20 @@ function useMoves(box: NotificationBox, state: Box) {
     await attempt(dialogs, ask);
     state.reload();
   };
+  const moveAll = async (action: NotificationAction, upTo: number): Promise<void> => {
+    if (action.to === 'deleted') {
+      const count = Number(state.newest.data?.counts[box]);
+      if (!(await dialogs.confirm({ title: 'Are you sure?', text: deleteAllQuestion(box, count), yes: action.label, danger: true }))) return;
+      return done(() => link.request('delete-all-notifications', box, upTo));
+    }
+    const to = action.to;
+    await done(() => link.request('move-all-notifications', box, to, upTo));
+  };
   return {
     one: (action: NotificationAction, item: UserNotification) => done(() => (action.to === 'deleted' ? link.request('delete-notifications', [item.id]) : link.request('move-notifications', [item.id], action.to))),
     all: async (action: NotificationAction): Promise<void> => {
-      const upTo = state.items[0]?.lastAt;
-      if (upTo === undefined) return;
-      const count = state.newest.data?.counts[box] ?? state.items.length;
-      if (action.to === 'deleted') {
-        if (!(await dialogs.confirm({ title: 'Are you sure?', text: deleteAllQuestion(box, count), yes: action.label, danger: true }))) return;
-        return done(() => link.request('delete-all-notifications', box, upTo));
-      }
-      const to = action.to;
-      await done(() => link.request('move-all-notifications', box, to, upTo));
+      // Up to the newest one on the screen: what arrives meanwhile stays.
+      for (const { lastAt } of state.items.slice(0, 1)) await moveAll(action, lastAt);
     },
   };
 }

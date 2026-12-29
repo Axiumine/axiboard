@@ -72,9 +72,11 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
       if (change) void apply(change);
     },
     start: (row) => {
-      if (!plan.data) return;
-      const { prompt, file, itemText } = startOf(plan.data, row);
-      navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText } });
+      const { data } = plan;
+      if (data) {
+        const { prompt, file, itemText } = startOf(data, row);
+        navigation.open('sessions.new', { projectId, focusOn: { prompt, planFile: file, planText: itemText } });
+      }
     },
   };
 }

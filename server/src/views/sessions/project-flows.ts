@@ -39,7 +39,10 @@ export async function stopAll(deps: Deps, project: Project, live: Live): Promise
   const running = await runningWork(deps, project, live);
   const busy = running.sessions.filter((session) => session.busy).length;
   const parts = [...counted(running.sessions.length, 'session'), ...counted(running.tasks.length, 'task'), ...(busy ? [`${busy} working`] : [])];
-  if (!parts.length) return deps.dialogs.notice(`Nothing is running in ${project.name}.`);
+  if (!parts.length) {
+    deps.dialogs.notice(`Nothing is running in ${project.name}.`);
+    return;
+  }
   if (!(await deps.dialogs.confirm({ title: `Stop all in ${project.name}?`, text: parts.join(', '), yes: 'Stop all', danger: true }))) return;
   await stopWork(deps, running);
   deps.reload();
@@ -77,7 +80,10 @@ async function askDone(deps: Deps, question: NonNullable<ReturnType<typeof markD
 
 /** Reopening is one step. Marking done asks only when there is something to ask about. */
 export async function toggleDone(deps: Deps, project: Project, live: Live): Promise<void> {
-  if (project.status === 'done') return void (await change(deps, 'update-project', project.id, { status: 'active' }));
+  if (project.status === 'done') {
+    await change(deps, 'update-project', project.id, { status: 'active' });
+    return;
+  }
   const [running, worktrees] = await Promise.all([runningWork(deps, project, live), worktreesOf(deps, project)]);
   const question = markDoneQuestion(project, { running, schedules: project.schedules.filter((schedule) => schedule.enabled), worktrees });
   const answer = question ? await askDone(deps, question) : 'keep';

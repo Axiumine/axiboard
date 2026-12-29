@@ -74,7 +74,7 @@ function readKeys(choices: Choices, earlier: (() => Promise<void>) | null): KeyB
   return keys;
 }
 
-function Body({ block }: { block: Block }): ReactNode {
+function Body({ block }: Readonly<{ block: Block }>): ReactNode {
   const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0} paddingLeft={1} paddingBottom={1}>
@@ -95,7 +95,7 @@ export function ChatView({ target, focused }: ViewProps): ReactNode {
   const reading = useTranscript(sessionId);
   const store = useLiveSessions();
   const session = store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === sessionId);
-  const running = !!store.live[sessionId] && !store.live[sessionId]?.exited;
+  const running = !!store.live[sessionId] && !store.live[sessionId].exited;
   const choices = useReadingChoices();
   const now = useNow();
   const rows = withSeparators(groupTools([...reading.items]), now);

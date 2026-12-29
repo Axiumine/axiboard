@@ -11,9 +11,9 @@ import { useNow } from '../attempt';
 import { notificationPlace, notificationRow, notificationText } from './notifications-model';
 import { useBox, useBoxKeys } from './use-notifications';
 
-function Legend({ box }: { box: NotificationBox }): ReactNode {
+function Legend({ box }: Readonly<{ box: NotificationBox }>): ReactNode {
   const { one, all } = actionsFor(box);
-  const words = [...one.map((action) => `${action.label}`), ...all.map((action) => `${action.label} (shift)`)];
+  const words = [...one.map((action) => action.label), ...all.map((action) => `${action.label} (shift)`)];
   return <Message text={words.join(' · ')} />;
 }
 

@@ -67,7 +67,10 @@ function placeChoices(session: Session, projects: readonly Project[]): Choice[] 
 
 export async function move(deps: Deps, session: Session, projects: readonly Project[]): Promise<void> {
   const choices = placeChoices(session, projects);
-  if (!choices.length) return deps.dialogs.notice('No projects on this computer yet');
+  if (!choices.length) {
+    deps.dialogs.notice('No projects on this computer yet');
+    return;
+  }
   const picked = await deps.dialogs.pick({ title: 'Move to', choices });
   if (picked === null) return;
   const [projectId, trackId] = picked.split('|');

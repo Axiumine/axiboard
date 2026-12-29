@@ -31,6 +31,12 @@ type Reader = ReturnType<typeof newReader>;
 /** A session that has not written its transcript yet has none to read. */
 const problemOf = (error: string): string => (error === 'Session not found in cache' ? '' : error);
 
+/** What an answer says of the messages before the ones read; nothing when it says nothing. */
+function earlierOf({ earlier, before, reset }: SessionRead): Partial<Pick<Reading, 'earlier' | 'before'>> {
+  if (typeof earlier === 'number') return { earlier, before };
+  return reset ? { earlier: 0, before: undefined } : {};
+}
+
 /** What one answer of the computer changes of what is shown. */
 function taken(reader: Reader, result: SessionRead, first: boolean, was: Reading): Reading {
   if (result.error) return { ...was, loading: false, error: problemOf(result.error) };
@@ -38,7 +44,7 @@ function taken(reader: Reader, result: SessionRead, first: boolean, was: Reading
   reader.cursor = result.cursor ?? reader.cursor;
   const entries = result.entries ?? [];
   const items = entries.length || result.reset || first ? reader.transcript.add(entries) : was.items;
-  const left = typeof result.earlier === 'number' ? { earlier: result.earlier, before: result.before } : result.reset ? { earlier: 0, before: undefined } : {};
+  const left = earlierOf(result);
   return { ...was, ...left, items, loading: false, error: '' };
 }
 
@@ -59,10 +65,12 @@ async function read(link: Link, reader: Reader, show: (change: (was: Reading) =>
     return;
   }
   reader.busy = true;
+  // Set while the read is under way, by a change that came meanwhile.
+  const changed = (): boolean => reader.again && reader.live;
   do {
     reader.again = false;
     await readOnce(link, reader, show);
-  } while (reader.again && reader.live);
+  } while (changed());
   reader.busy = false;
 }
 

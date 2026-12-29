@@ -11,7 +11,7 @@ import { attempt } from '../attempt';
 
 const changeRow = (change: SessionChangeDto): ListRow => ({ title: change.what, detail: `${new Date(change.at).toLocaleString()}${change.undoneAt === null ? '' : ' · Undone'}`, mark: change.undoneAt === null ? '•' : '↶', tone: change.undoneAt === null ? 'text' : 'muted' });
 
-function Values({ change }: { change: SessionChangeDto }): ReactNode {
+function Values({ change }: Readonly<{ change: SessionChangeDto }>): ReactNode {
   const theme = useTheme();
   return (
     <Scroll focused={false}>

@@ -21,7 +21,7 @@ async function readNote(link: Link, projectId: string, root: string): Promise<Pr
   return act(link, 'read-project-file', root, NOTE_FILE);
 }
 
-function NoteForm({ root, file, focused, reload }: { root: string; file: ProjectFile; focused: boolean; reload: () => void }): ReactNode {
+function NoteForm({ root, file, focused, reload }: Readonly<{ root: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const save = async (values: FormValues): Promise<void> => {
     await attempt(dialogs, async () => {

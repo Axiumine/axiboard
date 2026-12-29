@@ -40,7 +40,7 @@ function useAnswer(reload: () => void) {
 
 type Pane = 'list' | 'diff';
 
-function Change({ diff, focused }: { diff: PendingDiff; focused: boolean }): ReactNode {
+function Change({ diff, focused }: Readonly<{ diff: PendingDiff; focused: boolean }>): ReactNode {
   const unified = unifiedDiff(diff);
   if (unified) return <DiffView diff={unified} path={diff.oldFilePath} focused={focused} />;
   return <Message text={diff.oldContent === diff.newContent ? 'No differences.' : 'Too many changes to show here.'} />;

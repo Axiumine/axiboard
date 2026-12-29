@@ -64,7 +64,7 @@ function cliField(sources: Sources, runtime: string): Field {
   return { kind: 'choice', id: 'runtime', label: 'With', value: runtime, choices };
 }
 
-function NewForm({ target, focused, sources }: ViewProps & { sources: Sources }): ReactNode {
+function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
   const { values, keep } = useValues(askedFor(target));

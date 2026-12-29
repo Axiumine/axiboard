@@ -77,7 +77,10 @@ export async function attachFolder(deps: Deps, project: Project): Promise<void> 
     ],
   });
   if (mode === null) return;
-  if (mode === 'in-place') return void (await change(deps, 'attach-project-folder', project.id, { path }));
+  if (mode === 'in-place') {
+    await change(deps, 'attach-project-folder', project.id, { path });
+    return;
+  }
   const branch = await deps.dialogs.prompt({ title: 'Branch (optional)' });
   if (branch !== null) await change(deps, 'attach-project-folder', project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}) });
 }

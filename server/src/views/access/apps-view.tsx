@@ -4,6 +4,7 @@
 import type { ExternalAppsState, ExternalClient, NewClient } from '../../../../src/common/external-apps';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
+import { useCopy } from '../../ui/clipboard';
 import { useKeys } from '../../ui/hooks';
 import { List, Message, Scroll, State, useTheme, type ListRow } from '../../ui/kit';
 import { useNow } from '../attempt';
@@ -12,9 +13,15 @@ import { useApps } from './use-apps';
 
 type Apps = ReturnType<typeof useApps>;
 
-function keysOf(apps: Apps, client: ExternalClient | undefined): KeyBinding[] {
+function keysOf(apps: Apps, client: ExternalClient | undefined, copy: (text: string) => void): KeyBinding[] {
   const state = apps.apps.data;
-  if (apps.made) return [{ key: 'escape', label: 'done', run: apps.forget }];
+  const { made } = apps;
+  if (made) {
+    return [
+      { key: 'escape', label: 'done', run: apps.forget },
+      { key: 'c', label: 'copy header', run: () => copy(`Bearer ${made.token}`) },
+    ];
+  }
   if (!state) return [];
   const keys: KeyBinding[] = [
     { key: 't', label: state.isOn ? 'turn off' : 'turn on', run: () => void apps.toggle(state) },
@@ -27,7 +34,7 @@ function keysOf(apps: Apps, client: ExternalClient | undefined): KeyBinding[] {
   return keys;
 }
 
-function Token({ made, state, focused }: { made: NewClient; state: ExternalAppsState; focused: boolean }): ReactNode {
+function Token({ made, state, focused }: Readonly<{ made: NewClient; state: ExternalAppsState; focused: boolean }>): ReactNode {
   const theme = useTheme();
   return (
     <Scroll focused={focused}>
@@ -42,7 +49,7 @@ function Token({ made, state, focused }: { made: NewClient; state: ExternalAppsS
   );
 }
 
-function Addresses({ state }: { state: ExternalAppsState }): ReactNode {
+function Addresses({ state }: Readonly<{ state: ExternalAppsState }>): ReactNode {
   const missing = missingAddress(state);
   return (
     <box flexDirection="column" flexShrink={0}>
@@ -54,7 +61,7 @@ function Addresses({ state }: { state: ExternalAppsState }): ReactNode {
   );
 }
 
-function Clients({ state, focused, onSelect }: { state: ExternalAppsState; focused: boolean; onSelect: (client: ExternalClient) => void }): ReactNode {
+function Clients({ state, focused, onSelect }: Readonly<{ state: ExternalAppsState; focused: boolean; onSelect: (client: ExternalClient) => void }>): ReactNode {
   const now = useNow();
   const row = (client: ExternalClient): ListRow => ({ title: client.name, detail: describeClient(client, now) });
   return <List items={state.clients} keyOf={(client) => client.id} row={row} focused={focused} onSelect={onSelect} empty="No app yet." />;
@@ -65,7 +72,8 @@ export function AppsView({ focused }: ViewProps): ReactNode {
   const [selected, setSelected] = useState<string | null>(null);
   const clients = apps.apps.data?.clients ?? [];
   const client = clients.find(({ id }) => id === selected) ?? clients[0];
-  useKeys(focused, keysOf(apps, client));
+  const copy = useCopy();
+  useKeys(focused, keysOf(apps, client, copy));
   return (
     <State of={apps.apps}>
       {(state) =>

@@ -24,7 +24,7 @@ async function ask(dialogs: Dialogs, title: string, fields: readonly TunnelField
 function useTunnels(reload: () => void) {
   const { link, dialogs } = useShell();
   const send = async (run: () => unknown): Promise<void> => {
-    await attempt(dialogs, async () => run());
+    await attempt(dialogs, () => Promise.resolve(run()));
     reload();
   };
   return {
@@ -40,9 +40,11 @@ function useTunnels(reload: () => void) {
   };
 }
 
+const MARKS = { ok: '●', danger: '✕', muted: '○' } as const;
+
 const rowOf = (status: RemoteStatus, tunnel: Tunnel): ListRow => {
   const { text, tone } = tunnelState(status, tunnel.id);
-  return { title: tunnel.label, detail: text, mark: tone === 'ok' ? '●' : tone === 'danger' ? '✕' : '○', tone };
+  return { title: tunnel.label, detail: text, mark: MARKS[tone], tone };
 };
 
 export function TunnelsView({ focused }: ViewProps): ReactNode {

@@ -53,7 +53,7 @@ function useStart(sessionId: string) {
   };
 }
 
-function HandoffForm({ sessionId, sources, focused }: { sessionId: string; sources: Sources; focused: boolean }): ReactNode {
+function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: string; sources: Sources; focused: boolean }>): ReactNode {
   const { plan, clis, defaults } = sources;
   const { navigation } = useShell();
   const start = useStart(sessionId);

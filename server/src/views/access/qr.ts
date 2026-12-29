@@ -15,7 +15,8 @@ const cell = (upper: boolean, lower: boolean): string => {
 
 /** The lines of the QR code of `text`, with `margin` light modules around it. */
 export function qrLines(text: string, margin = 2): string[] {
-  const code = qrcode(0, 'M');
+  // The lowest correction: a screen is clean, and every row counts in a terminal.
+  const code = qrcode(0, 'L');
   code.addData(text);
   code.make();
   const size = code.getModuleCount();

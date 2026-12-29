@@ -23,7 +23,7 @@ function useSettled(layout: string): boolean {
 
 const questionRow = (question: Confirmation): ListRow => ({ title: question.title, detail: `${question.from} asks`, mark: '?', tone: 'warning' });
 
-function Question({ question, held }: { question: Confirmation; held: boolean }): ReactNode {
+function Question({ question, held }: Readonly<{ question: Confirmation; held: boolean }>): ReactNode {
   const theme = useTheme();
   return (
     <Scroll focused={false}>

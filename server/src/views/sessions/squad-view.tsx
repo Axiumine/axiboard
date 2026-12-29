@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "New squad…" of a project, as the desktop's dialog: a ready-made squad of sessions for a goal.
-import type { Harness } from '@axiboard/shared/remote/dto-files';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { SquadPresets } from '@axiboard/shared/remote/dto-squad';
 import { useState, type ReactNode } from 'react';
@@ -20,7 +19,7 @@ interface Sources extends SquadPresets {
 function useSources() {
   return useLoaded('squads', async (link): Promise<Sources> => {
     const [squads, harnesses] = await Promise.all([link.request('get-squad-presets'), link.request('get-harnesses')]);
-    return { ...squads, labels: new Map((harnesses as Harness[]).map((one) => [one.id, one.label])) };
+    return { ...squads, labels: new Map(harnesses.map((one) => [one.id, one.label])) };
   });
 }
 
@@ -43,7 +42,10 @@ function useStart(projectId: string) {
   return async (sources: Sources, filled: FormValues): Promise<void> => {
     const presetId = String(filled['preset']);
     const goal = String(filled['goal'] ?? '').trim();
-    if (!goal) return dialogs.notice('Write the goal of the squad.', 'error');
+    if (!goal) {
+      dialogs.notice('Write the goal of the squad.', 'error');
+      return;
+    }
     const clis = Object.fromEntries((sources.presets[presetId] ?? []).map((member) => [member.name, String(filled[`cli:${member.name}`] ?? member.cli)]));
     await attempt(dialogs, async () => {
       const result = await link.request('start-squad', { projectId, trackId: String(filled['track'] ?? '') || null, presetId, goal, clis });

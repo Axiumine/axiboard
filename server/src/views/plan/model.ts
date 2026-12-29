@@ -48,12 +48,17 @@ function todoRows(data: ProjectPlan, { showDone }: PlanChoices): PlanRow[] {
 
 export const planRows = (data: ProjectPlan, part: PlanPart, choices: PlanChoices): PlanRow[] => (part === 'plan' ? phaseRows(data, choices) : todoRows(data, choices));
 
+function arrowOf(phase: Phase, open: boolean): string {
+  if (phase.single) return ' ';
+  return open ? '▾' : '▸';
+}
+
 export function listRow(row: PlanRow): ListRow {
   const done = doneOf(row);
   const mark = done ? '[x]' : '[ ]';
   if (row.kind !== 'phase') return { title: row.item.text, mark, indent: row.kind === 'item' ? 4 : 0, tone: done ? 'muted' : 'text' };
   const { phase, open } = row;
-  const arrow = phase.single ? ' ' : open ? '▾' : '▸';
+  const arrow = arrowOf(phase, open);
   const counted = phase.single ? [] : [`${phase.ticked}/${phase.items.length}`];
   return { title: `${arrow} ${phase.title}`, mark, detail: [...counted, ...(phase.archivedAt ? ['archived'] : [])].join(' · '), tone: done ? 'muted' : 'accent' };
 }

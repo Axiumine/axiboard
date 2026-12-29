@@ -4,6 +4,7 @@
 import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-answers';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
+import { useCopy } from '../../ui/clipboard';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, State, type ListRow } from '../../ui/kit';
 import { useNow } from '../attempt';
@@ -13,9 +14,15 @@ import { usePhoneAccess } from './use-phone-access';
 
 type Phone = ReturnType<typeof usePhoneAccess>;
 
-function keysOf(phone: Phone, device: RemoteDevice | undefined, navigate: (view: string) => void): KeyBinding[] {
+function keysOf(phone: Phone, device: RemoteDevice | undefined, { navigate, copy }: { navigate: (view: string) => void; copy: (text: string) => void }): KeyBinding[] {
   const status = phone.status.data;
-  if (phone.pairing) return [{ key: 'escape', label: 'cancel code', run: () => void phone.cancel() }];
+  const { pairing } = phone;
+  if (pairing) {
+    return [
+      { key: 'escape', label: 'cancel code', run: () => void phone.cancel() },
+      { key: 'c', label: 'copy link', run: () => copy(pairing.link) },
+    ];
+  }
   const keys: KeyBinding[] = [
     { key: 'i', label: 'internet', run: () => navigate('access.tunnels') },
     { key: 'o', label: 'outside apps', run: () => navigate('access.apps') },
@@ -28,7 +35,13 @@ function keysOf(phone: Phone, device: RemoteDevice | undefined, navigate: (view:
   return keys;
 }
 
-function Devices({ phone, status, focused, onSelect }: { phone: Phone; status: RemoteStatus; focused: boolean; onSelect: (device: RemoteDevice) => void }): ReactNode {
+/** Green while it runs, red when it should and cannot. */
+function toneOf({ enabled, running, error }: RemoteStatus): 'ok' | 'danger' | 'muted' {
+  if (enabled && running) return 'ok';
+  return error ? 'danger' : 'muted';
+}
+
+function Devices({ phone, status, focused, onSelect }: Readonly<{ phone: Phone; status: RemoteStatus; focused: boolean; onSelect: (device: RemoteDevice) => void }>): ReactNode {
   const now = useNow();
   const connected = connectedIds(status);
   const row = (device: RemoteDevice): ListRow => ({ title: device.name, detail: deviceDetail(device, connected.has(device.id), now), mark: connected.has(device.id) ? '●' : '○', tone: connected.has(device.id) ? 'ok' : 'muted' });
@@ -40,17 +53,21 @@ export function PhoneView({ focused }: ViewProps): ReactNode {
   const phone = usePhoneAccess();
   const [selected, setSelected] = useState<string | null>(null);
   const device = phone.devices.data?.find(({ id }) => id === selected) ?? phone.devices.data?.[0];
-  useKeys(
-    focused,
-    keysOf(phone, device, (view) => navigation.open(view, {})),
-  );
+  const copy = useCopy();
+  useKeys(focused, keysOf(phone, device, { navigate: (view) => navigation.open(view, {}), copy }));
   return (
     <State of={phone.status}>
       {(status) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-          <Message text={describeAccess(status)} tone={status.enabled && status.running ? 'ok' : status.error ? 'danger' : 'muted'} />
-          <Message text="While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet) can see and drive Axiboard. Everything it sends is encrypted end to end." />
-          {phone.pairing ? <PairingCode pairing={phone.pairing} focused={focused} /> : <Devices phone={phone} status={status} focused={focused} onSelect={(one) => setSelected(one.id)} />}
+          <Message text={describeAccess(status)} tone={toneOf(status)} />
+          {phone.pairing ? (
+            <PairingCode pairing={phone.pairing} focused={focused} />
+          ) : (
+            <>
+              <Message text="While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet) can see and drive Axiboard. Everything it sends is encrypted end to end." />
+              <Devices phone={phone} status={status} focused={focused} onSelect={(one) => setSelected(one.id)} />
+            </>
+          )}
         </box>
       )}
     </State>

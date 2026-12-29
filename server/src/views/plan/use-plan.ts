@@ -57,9 +57,10 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
     toggle: (row) => byId(row, (id) => apply({ op: 'set_done', id, done: !doneOf(row) })),
     edit: (row) => byId(row, (id) => ask('Edit', textOf(row), (text) => ({ op: 'set_text', id, text }))),
     add: (row) => {
-      if (part === 'todos') return void ask('New todo', '', (text) => ({ op: 'add_todo', text }));
       const phase = row && row.kind !== 'todo' ? row.phase.id : undefined;
-      return phase ? void ask('New item', '', (text) => ({ op: 'add_item', phase, text })) : addPhase();
+      if (part === 'todos') void ask('New todo', '', (text) => ({ op: 'add_todo', text }));
+      else if (phase) void ask('New item', '', (text) => ({ op: 'add_item', phase, text }));
+      else addPhase();
     },
     remove: (row) =>
       byId(row, async (id) => {
@@ -80,7 +81,7 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
   };
 }
 
-export function usePlan(projectId: string, part: PlanPart): { plan: Loaded<ProjectPlan>; actions: PlanActions } {
+export function usePlan(projectId: string, part: PlanPart): { plan: Loaded<ProjectPlan & { error?: string }>; actions: PlanActions } {
   const plan = useLoaded(`plan:${projectId}`, (link) => link.request('get-project-plan', projectId), ['project-plan-changed']);
   return { plan, actions: usePlanActions(projectId, part, plan) };
 }

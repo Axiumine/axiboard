@@ -28,51 +28,80 @@ export function toolDetails(tool: ToolItem): string[] {
   return lines.map((line) => `    ${line}`);
 }
 
+/** Still running, failed, or done. */
+function stateOf({ result, error }: ToolItem): string {
+  if (result === undefined) return '…';
+  return error ? '✕' : '✓';
+}
+
 function toolLine(tool: ToolItem): string {
   const count = tool.lines && tool.lines > 1 ? ` (${tool.lines} lines)` : '';
-  const state = tool.result === undefined ? '…' : tool.error ? '✕' : '✓';
-  return `${state} ${tool.name} ${tool.summary}${count}`;
+  return `${stateOf(tool)} ${tool.name} ${tool.summary}${count}`;
 }
 
 const toolBlock = (tool: ToolItem, expanded: boolean): Block => ({ key: tool.id, tone: tool.error ? 'danger' : 'muted', text: [toolLine(tool), ...(expanded ? toolDetails(tool) : [])].join('\n') });
 
+/** One option, ticked when it was chosen. */
+function optionLine({ label, description }: Question['options'][number], index: number, chosen: boolean): string {
+  const about = description ? ` — ${description}` : '';
+  return `  ${chosen ? '●' : '○'} ${index + 1}. ${label}${about}`;
+}
+
 /** A question with its options numbered, and what was answered to it. */
 function questionText(question: Question, at: number, reply: Reply | null): string {
   const answer = reply?.answers[at];
-  const options = question.options.map((option, index) => `  ${answer?.chosen.includes(index) ? '●' : '○'} ${index + 1}. ${option.label}${option.description ? ` — ${option.description}` : ''}`);
-  return [`${question.header ? `[${question.header}] ` : ''}${question.text}`, ...options, ...(answer?.written ? [`  ● ${answer.written}`] : [])].join('\n');
+  const header = question.header ? `[${question.header}] ` : '';
+  const options = question.options.map((option, index) => optionLine(option, index, !!answer?.chosen.includes(index)));
+  const written = answer?.written ? [`  ● ${answer.written}`] : [];
+  return [`${header}${question.text}`, ...options, ...written].join('\n');
+}
+
+function stateOfQuestion(open: boolean, reply: Reply | null): string {
+  if (open) return 'waits for your answer: press q';
+  return reply?.state === 'cancelled' ? 'not answered' : '';
 }
 
 function questionBlock(item: ToolItem, questions: readonly Question[], open: boolean): Block {
   const reply = replyOf(item, [...questions]);
-  const state = open ? 'waits for your answer: press q' : reply?.state === 'cancelled' ? 'not answered' : '';
-  return { key: item.id, tone: open ? 'warning' : 'text', text: [...questions.map((question, at) => questionText(question, at, reply)), ...(state ? [state] : [])].join('\n') };
+  const state = stateOfQuestion(open, reply);
+  const lines = [...questions.map((question, at) => questionText(question, at, reply)), ...(state ? [state] : [])];
+  return { key: item.id, tone: open ? 'warning' : 'text', text: lines.join('\n') };
+}
+
+function planBlock(key: string, plan: { title: string; text: string }, open: boolean): Block {
+  const ask = open ? '\n\nWaits for your approval: y approve, c ask for changes' : '';
+  return { key, tone: open ? 'warning' : 'text', text: `${plan.title}\n\n${plan.text}${ask}`, markdown: true };
 }
 
 function cardBlock(item: ToolItem, open: boolean, expanded: boolean): Block {
   const plan = planOf(item);
-  if (plan) return { key: item.id, tone: open ? 'warning' : 'text', text: `${plan.title}\n\n${plan.text}${open ? '\n\nWaits for your approval: y approve, c ask for changes' : ''}`, markdown: true };
+  if (plan) return planBlock(item.id, plan, open);
   const questions = questionsOf(item);
   return questions ? questionBlock(item, questions, open) : toolBlock(item, expanded);
 }
 
+function userText(text: string, images: number): string {
+  if (!images) return `› ${text}`;
+  const word = images === 1 ? 'image' : 'images';
+  return `› ${text}\n  [${images} ${word}]`;
+}
+
+type Quiet = Extract<ChatItem, { kind: 'command' | 'compact' | 'notice' | 'thinking' }>;
+
+/** What is said beside the conversation, with more of it when unfolded. */
+function quietBlock(item: Quiet, expanded: boolean): Block {
+  const block = (lines: readonly (string | undefined)[], tone: Tone = 'muted'): Block => ({ key: item.id, tone, text: lines.filter(Boolean).join('\n') });
+  if (item.kind === 'command') return block([`/ ${item.text}`, expanded ? item.output : '']);
+  if (item.kind === 'notice') return block([item.text, expanded ? item.detail : ''], 'info');
+  if (item.kind === 'compact') return block(expanded ? ['Compacted:', item.text] : ['The conversation was compacted here']);
+  return block([expanded ? `∴ ${item.text}` : '∴ thinking']);
+}
+
 function itemBlock(item: ChatItem, open: boolean, expanded: boolean): Block {
-  switch (item.kind) {
-    case 'user':
-      return { key: item.id, tone: 'accent', text: `› ${item.text}${item.images?.length ? `\n  [${item.images.length} image${item.images.length === 1 ? '' : 's'}]` : ''}` };
-    case 'assistant':
-      return { key: item.id, tone: 'text', text: item.text, markdown: true };
-    case 'command':
-      return { key: item.id, tone: 'muted', text: [`/ ${item.text}`, ...(expanded && item.output ? [item.output] : [])].join('\n') };
-    case 'compact':
-      return { key: item.id, tone: 'muted', text: expanded ? `Compacted:\n${item.text}` : 'The conversation was compacted here' };
-    case 'notice':
-      return { key: item.id, tone: 'info', text: [item.text, ...(expanded && item.detail ? [item.detail] : [])].join('\n') };
-    case 'thinking':
-      return { key: item.id, tone: 'muted', text: expanded ? `∴ ${item.text}` : '∴ thinking' };
-    default:
-      return cardBlock(item, open, expanded);
-  }
+  if (item.kind === 'user') return { key: item.id, tone: 'accent', text: userText(item.text, item.images?.length ?? 0) };
+  if (item.kind === 'assistant') return { key: item.id, tone: 'text', text: item.text, markdown: true };
+  if (item.kind === 'tool') return cardBlock(item, open, expanded);
+  return quietBlock(item, expanded);
 }
 
 function rowBlocks(row: ChatRow, expanded: boolean): Block[] {

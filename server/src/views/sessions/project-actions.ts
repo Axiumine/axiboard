@@ -59,7 +59,10 @@ export async function removeProject(deps: Deps, project: Project): Promise<void>
   const { title, message } = removeProjectQuestion(project);
   const typed = await deps.dialogs.prompt({ title, label: message });
   if (typed === null) return;
-  if (!isRemoveProjectWord(typed)) return deps.dialogs.notice(`Type ${REMOVE_PROJECT_WORD} to confirm`, 'error');
+  if (!isRemoveProjectWord(typed)) {
+    deps.dialogs.notice(`Type ${REMOVE_PROJECT_WORD} to confirm`, 'error');
+    return;
+  }
   await change(deps, 'delete-project', project.id);
 }
 

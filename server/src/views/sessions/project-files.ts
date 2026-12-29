@@ -18,7 +18,10 @@ export const MOST_PICTURE_BYTES = 5 * 1024 * 1024;
 export async function chooseIcon(deps: Deps, project: Project): Promise<void> {
   const path = (await deps.dialogs.prompt({ title: 'Icon from a file', label: 'The path of a PNG, JPG or SVG image on this computer' }))?.trim();
   if (!path) return;
-  if (!PICTURE.test(path)) return deps.dialogs.notice('Choose a PNG, JPG or SVG image.', 'error');
+  if (!PICTURE.test(path)) {
+    deps.dialogs.notice('Choose a PNG, JPG or SVG image.', 'error');
+    return;
+  }
   await attempt(deps.dialogs, async () => {
     const { size } = await stat(path);
     if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is too large' : 'The file is empty');

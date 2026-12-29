@@ -63,6 +63,7 @@ test('a pairing code shows as text until it is used or left', async () => {
   assert.match(frame, /[▀▄█]/);
   assert.match(frame, /expires in/);
   assert.match(frame, /From the Internet: n\.example/);
+  await screen.press('c');
   await screen.press('escape');
   assert.equal(link.callsOf('remote-access-cancel-pairing').length, 1);
   await screen.press('a');
@@ -148,6 +149,7 @@ test('outside apps: switched, added with its token shown once, renewed and remov
   await screen.press('return');
   assert.equal(link.callsOf('external-apps-add').length, 1);
   assert.match(await screen.frame(), /axb_new/);
+  await screen.press('c');
   await screen.press('escape');
   await screen.press('e');
   await screen.press('return', 'return', 'n', 'return');

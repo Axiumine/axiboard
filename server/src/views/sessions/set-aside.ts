@@ -43,7 +43,10 @@ async function askWhen(dialogs: Dialogs, session: Session, before: SetAsideDto |
 export async function setAside(deps: Deps, session: Session, { running, before, now = new Date() }: { running: boolean; before?: SetAsideDto | undefined; now?: Date }): Promise<void> {
   const when = await askWhen(deps.dialogs, session, before, now);
   if (when === null) return;
-  if (when === BACK) return void (await change(deps, 'set-session-later', session.sessionId, null));
+  if (when === BACK) {
+    await change(deps, 'set-session-later', session.sessionId, null);
+    return;
+  }
   const note = await deps.dialogs.prompt({ title: 'Why (optional)', initial: before?.note ?? '' });
   if (note === null) return;
   const stops = running && (await deps.dialogs.confirm({ title: 'Stop the session too?', text: sessionTitle(session), yes: 'Stop' }));

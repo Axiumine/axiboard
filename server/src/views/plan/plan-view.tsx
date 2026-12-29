@@ -54,7 +54,7 @@ function useCursorRow(data: ProjectPlan | undefined, part: PlanPart): { cursor: 
   return { cursor: { row, choices, toggle, toggleDone: () => setShowDone(!showDone) }, rows, select: (one) => setSelected(rowKey(one)) };
 }
 
-function PlanList({ target, focused, part }: ViewProps & { part: PlanPart }): ReactNode {
+function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPart }>): ReactNode {
   const { plan, actions } = usePlan(target.projectId ?? '', part);
   const { cursor, rows, select } = useCursorRow(plan.data, part);
   useKeys(focused, viewKeys(part, cursor, actions));

@@ -201,3 +201,21 @@ test('an empty box says so', async () => {
   await screen.press('o');
   await screen.destroy();
 });
+
+test('a session that waits is listed, also when no alert was raised for it', async () => {
+  const waiting = { sessionId: 's9', projectPath: '/w', name: 'Asks to edit' };
+  const link = createFakeLink({
+    'get-confirmations': [],
+    'get-session-alerts': [],
+    'get-open-questions': [],
+    'get-project-tree': { projects: [] },
+    'get-projects': [{ folder: 'f', projectPath: '/w', sessions: [waiting] }],
+    'get-session-states': [{ sessionId: 's9', attention: true }],
+    'get-session-notices': {},
+  });
+  const screen = await renderView(view('alerts.needs'), {}, link, { width: 100 });
+  assert.match(await screen.frame(), /! Asks to edit\s+waits for you in its terminal/);
+  await screen.press('return');
+  assert.deepEqual([screen.place().viewId, screen.place().target.sessionId], ['terminal.live', 's9']);
+  await screen.destroy();
+});

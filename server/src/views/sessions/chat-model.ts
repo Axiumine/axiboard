@@ -6,6 +6,7 @@ import { planOf } from '@axiboard/shared/chat/file-refs';
 import { questionsOf, replyOf, type Question, type Reply } from '@axiboard/shared/chat/questions';
 import { commandOf, diffLines } from '@axiboard/shared/chat/tool-details';
 import type { ChatItem } from '@axiboard/shared/chat/transcript';
+import { present } from '../../../../src/common/present';
 import type { Tone } from '../../ui/kit';
 
 export interface Block {
@@ -123,7 +124,6 @@ export function openPrompt(rows: readonly ChatRow[]): { kind: 'plan'; id: string
   const row = rows.find((one) => one.kind === 'item' && one.next);
   if (row?.kind !== 'item') return null;
   const { id } = row.item;
-  if (planOf(row.item)) return { kind: 'plan', id };
-  const questions = questionsOf(row.item);
-  return questions ? { kind: 'question', id, questions } : null;
+  // Only a plan or a question is marked as the one the prompt shows.
+  return planOf(row.item) ? { kind: 'plan', id } : { kind: 'question', id, questions: present(questionsOf(row.item), 'question') };
 }

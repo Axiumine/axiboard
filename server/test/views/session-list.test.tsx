@@ -54,7 +54,7 @@ test('the list has a row for each session, with the set aside ones under Later',
   // In a project there is no grouping by project: the pinned ones come first.
   assert.deepEqual(
     inside.rows.filter((row) => row.kind === 'group').map((row) => row.key),
-    ['g:pinned', 'g:other'],
+    ['g:pinned', 'g:__all__'],
   );
   const next = sessionList(sessions, { ...all, group: { by: 'next' } }, facts, { inProject: false, searchIds: null, now: NOW });
   assert.ok(next.rows.length > 0);

@@ -33,7 +33,7 @@ async function writing(link: ReturnType<typeof note>) {
 test('a note that is not saved asks before it is left, and a refused save keeps it', async () => {
   const link = note({ ok: false, error: 'disk full' });
   const screen = await writing(link);
-  assert.equal(unsavedOf(screen.hosts.unsaved), 'the note');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the note']);
   await screen.press('ctrl+s');
   assert.match(await screen.frame(), /disk full/);
   assert.match(await screen.frame(), /new/);
@@ -48,11 +48,11 @@ test('a note changed elsewhere is kept on screen, taken from the computer, or wr
   // The first choice keeps the text.
   await screen.press('ctrl+s', 'return');
   assert.equal(kept.callsOf('read-project-file').length, 1);
-  assert.equal(unsavedOf(screen.hosts.unsaved), 'the note');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the note']);
   kept.answer('read-project-file', { ok: true, content: 'Theirs', version: 'v2' });
   await screen.press('ctrl+s', 'down', 'return');
   assert.match(await screen.frame(), /Theirs/);
-  assert.equal(unsavedOf(screen.hosts.unsaved), null);
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   await screen.destroy();
   const mine = note((_root: unknown, _file: unknown, _text: unknown, version: unknown) => (version === 'v2' ? { ok: true } : changed));
   const over = await writing(mine);
@@ -68,7 +68,7 @@ test('a note changed elsewhere is kept on screen, taken from the computer, or wr
 test('a second ctrl+s while the computer is still starting starts nothing more', async () => {
   const slow = Promise.withResolvers<unknown>();
   const harnesses = [{ id: 'claude', label: 'Claude', enabled: true }];
-  const link = createFakeLink({ ...store, 'get-harnesses': harnesses, 'get-effective-settings': {}, 'launch-session': () => slow.promise });
+  const link = createFakeLink({ ...store, 'get-harnesses': harnesses, 'get-claude-accounts': { accounts: [] }, 'get-effective-settings': {}, 'launch-session': () => slow.promise });
   const screen = await renderView(view('sessions.new'), { folder: '/r/web' }, link, { width: 100, height: 60 });
   await screen.press('ctrl+s', 'ctrl+s');
   assert.equal(link.callsOf('launch-session').length, 1);

@@ -80,10 +80,15 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => input(data, source === 'input')} onResize={resize} />
-      {/* Over the terminal: a line of its own would change its size, and take the size back from another device. */}
-      <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
+      {over ? (
+        // A line of its own: what the program wrote last may be why it ended.
         <Notice state={state} />
-      </box>
+      ) : (
+        // Over the terminal: a line of its own would change its size, and take the size back from another device.
+        <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
+          <Notice state={state} />
+        </box>
+      )}
     </box>
   );
 }

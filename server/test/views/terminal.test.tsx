@@ -239,7 +239,18 @@ test('an ended session is resumed with r, on the same id or on the new one', asy
   });
   const screen = await show(link);
   await screen.run(() => link.emit('process-exited', 's', 0));
-  assert.match(await screen.frame(), /not running\. Press r/);
+  const ended = await screen.frame();
+  assert.match(ended, /not running\. Press r/);
+  // What the program wrote stays in sight: it may say why it ended.
+  const rows = ended.split('\n');
+  assert.notEqual(
+    rows.findIndex((row) => row.includes('ready>')),
+    -1,
+  );
+  assert.equal(
+    rows.some((row) => row.includes('ready>') && row.includes('not running')),
+    false,
+  );
   assert.deepEqual(screen.hints(), [{ keys: 'r', label: 'resume' }]);
   await screen.press('r');
   assert.equal(link.callsOf('attach-terminal').length, 2);

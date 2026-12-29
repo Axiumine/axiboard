@@ -48,9 +48,11 @@ function useForm(props: FormProps): FormState {
 function choiceKeys(field: Exclude<Field, { kind: 'text' }>, form: FormState): KeyBinding[] {
   const value = form.values[field.id];
   if (field.kind === 'switch') {
+    // nosemgrep: ajinabraham.njsscan.headers.header_injection.generic_header_injection -- a value of a form in the terminal, not a header of an answer
     const flip = (): void => form.set(field.id, value !== true);
     return ['space', 'left', 'right', 'return'].map((key) => ({ key, label: 'switch', run: flip }));
   }
+  // nosemgrep: ajinabraham.njsscan.headers.header_injection.generic_header_injection -- a value of a form in the terminal, not a header of an answer
   const step = (by: 1 | -1) => (): void => form.set(field.id, nextChoice(field.choices, String(value), by));
   return [
     { key: 'left', label: 'change', run: step(-1) },

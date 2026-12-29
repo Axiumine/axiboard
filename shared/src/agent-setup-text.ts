@@ -9,6 +9,7 @@ const LEFT_OUT = /••••|…|\(hidden\)|\(runs a command\)|unfinished stat
 
 const leavesOut = (files: readonly { lines: readonly { text: string }[] }[]): boolean => files.some((file) => file.lines.some((line) => LEFT_OUT.test(line.text)));
 
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- what the user is told, not a secret
 const SECRET_NOTE = 'Secret values are hidden. Open the file on the computer to read it.';
 const LEFT_OUT_NOTE = 'Some of this is hidden or left out, and it can hold code. Read the files before you mark them as reviewed.';
 const NOTHING_CHANGED = 'Nothing has changed since you last reviewed it.';

@@ -39,6 +39,7 @@ function folderLabel(path: string, projects: readonly PlaceProject[]): string {
 
 /** A session's folder for grouping and filtering: a worktree is one of its own, "folder · worktree name". */
 function folderOf(session: Pick<Session, 'projectPath'>, projects: readonly PlaceProject[]): Folded {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one short repetition up to fixed words, then one folder's name: its time grows with the length alone
   const path = session.projectPath || '';
   const [, repository, name] = WORKTREE_PATH.exec(path) ?? [];
   if (repository && name) return { key: path, label: `${folderLabel(repository, projects)} · worktree ${name}` };

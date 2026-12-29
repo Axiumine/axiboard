@@ -50,7 +50,26 @@ type ScheduleForm = {
   timingChanged: boolean;
 };
 
-type ScheduleFields = { fields: Record<string, unknown>; error?: undefined } | { error: string; fields?: undefined };
+type ScheduleTiming = {
+  every: ScheduleForm['every'];
+  atHour?: number;
+  atMinute?: number;
+  weekday?: number;
+  runAt?: string;
+};
+
+/** What create-schedule or update-schedule takes of the form. */
+type ScheduleInput = Partial<ScheduleTiming> & {
+  name: string;
+  prompt: string;
+  trackId: string | null;
+  cli: string | null;
+  enabled: boolean;
+  catchUp?: boolean;
+};
+
+type ScheduleFields = { fields: ScheduleInput; error?: undefined } | { error: string; fields?: undefined };
+type Timing = { fields: ScheduleTiming; error?: undefined } | { error: string; fields?: undefined };
 
 /** "9:30" → [9, 30]; null when it is not a time. */
 function parseTime(text: string): [number, number] | null {
@@ -83,19 +102,19 @@ function dateText(iso: string | null | undefined): string {
   return iso ? localMinute(iso) : defaultDate();
 }
 
-function onceFields(form: ScheduleForm): ScheduleFields {
+function onceFields(form: ScheduleForm): Timing {
   const at = parseDate(form.date || '');
   return at ? { fields: { every: form.every, runAt: at } } : { error: 'Write the date as 2026-12-24 09:30' };
 }
 
-function hourlyFields(form: ScheduleForm): ScheduleFields {
+function hourlyFields(form: ScheduleForm): Timing {
   const minute = Number(form.minute);
   if (!/^\d{1,2}$/.test(form.minute.trim()) || minute > 59) return { error: 'The minute goes from 0 to 59' };
   return { fields: { every: form.every, atMinute: minute } };
 }
 
 /** Daily, weekdays and weekly: they start at a time of day. */
-function clockFields(form: ScheduleForm): ScheduleFields {
+function clockFields(form: ScheduleForm): Timing {
   const at = parseTime(form.time);
   if (!at) return { error: 'Write the time as 9:30' };
   const [atHour, atMinute] = at;
@@ -103,7 +122,7 @@ function clockFields(form: ScheduleForm): ScheduleFields {
 }
 
 /** The fields of the timing the form holds, or what is wrong with it. */
-function timingFields(form: ScheduleForm): ScheduleFields {
+function timingFields(form: ScheduleForm): Timing {
   if (form.every === 'once') return onceFields(form);
   if (form.every === 'hour') return hourlyFields(form);
   if (form.every === '15m' || form.every === '30m') return { fields: { every: form.every } };
@@ -113,12 +132,12 @@ function timingFields(form: ScheduleForm): ScheduleFields {
 /** What create-schedule or update-schedule gets from the form, or what is wrong with it. */
 function scheduleFields(existing: Schedule | undefined, form: ScheduleForm): ScheduleFields {
   if (!form.name.trim() || !form.prompt.trim()) return { error: 'A schedule needs a name and a prompt' };
-  const fields: Record<string, unknown> = { name: form.name.trim(), prompt: form.prompt.trim(), trackId: form.trackId, cli: form.cli, enabled: form.enabled };
+  const fields: ScheduleInput = { name: form.name.trim(), prompt: form.prompt.trim(), trackId: form.trackId, cli: form.cli, enabled: form.enabled };
   if (form.catchUp !== undefined) fields.catchUp = form.catchUp;
   if (existing && !form.timingChanged) return { fields };
   const timing = timingFields(form);
   return timing.fields ? { fields: { ...fields, ...timing.fields } } : timing;
 }
 
-export type { ScheduleForm, ScheduleFields };
+export type { ScheduleForm, ScheduleFields, ScheduleInput };
 export { scheduleSummary, defaultDate, dateText, scheduleFields };

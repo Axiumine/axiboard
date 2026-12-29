@@ -220,11 +220,11 @@ test('links: web, file, a choice of files, hover', async () => {
   const row = menu.querySelectorAll('.ctx-item')[1];
   row.dispatchEvent(new p.window.KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true }));
   await step('chosen by key');
-  handler.hover({ clientX: 1, clientY: 2 }, 'b.js');
+  void handler.hover({ clientX: 1, clientY: 2 }, 'b.js');
   await step('hover');
   handler.leave();
   await step('leave');
-  handler.hover({ clientX: 1, clientY: 2 }, 'missing.txt');
+  void handler.hover({ clientX: 1, clientY: 2 }, 'missing.txt');
   await step('hover unavailable');
   entry.element.dispatchEvent(new p.window.Event('mouseleave'));
   await step('mouseleave');

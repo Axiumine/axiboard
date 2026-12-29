@@ -205,6 +205,8 @@ async function connectFolder(preparation: Preparation, realpath: (path: string) 
   const at = tools ? await toolsFolder(preparation) : realFolder(directory, realpath);
   if (!at.ok) return at;
   const { folder } = at;
+  // Not awaited here: the graph is asked for while the tools get ready, and the caller waits for it.
+  // noinspection ES6MissingAwait
   const graphDone = graph ? link.graph(folder) : null;
   if (tools && !(await clock.inTime(link.ready(folder)))) return failed('the tools were not ready in time');
   return { ok: true, folder, graphDone };

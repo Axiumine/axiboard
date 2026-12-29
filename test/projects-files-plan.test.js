@@ -11,6 +11,9 @@ const { setup } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
 
+// What a list of recent files never holds.
+const LEFT_OUT = [/^(linked-notes|repos|node_modules|\.)/, /too-deep/, /CLAUDE\.md$/];
+
 test('project instructions stay in the project root and leave worktree instructions and ignore rules untouched', { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
@@ -298,7 +301,7 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
     assert.equal(recent.files[1].name, 'five.md');
     assert.ok(Date.parse(recent.files[0].added) >= Date.parse(recent.files[1].added));
     assert.equal((await projects.listRecentProjectFiles(project.id, 2)).files.length, 2);
-    assert.ok(!(await projects.listRecentProjectFiles(project.id, 50)).files.some((f) => /(?:^(linked-notes|repos|node_modules|\.))|too-deep|(?:CLAUDE\.md$)/.test(f.relativePath)));
+    assert.ok(!(await projects.listRecentProjectFiles(project.id, 50)).files.some((f) => LEFT_OUT.some((out) => out.test(f.relativePath))));
   } finally {
     t.cleanup();
   }

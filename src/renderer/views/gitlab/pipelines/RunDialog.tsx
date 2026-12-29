@@ -107,14 +107,13 @@ function useRefSearch({ read, setRef }: Pick<RunRead, 'read' | 'setRef'>): (text
     };
   }, [read]);
 
-  const typeRef = (text: string): void => {
+  return (text: string): void => {
     setRef(text);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       void read(text);
     }, SEARCH_AFTER_MS);
   };
-  return typeRef;
 }
 
 interface RefFieldProps {

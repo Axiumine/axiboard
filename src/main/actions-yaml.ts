@@ -18,10 +18,11 @@ function needsOf(value: unknown): string[] {
   return isList(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
+const isScalar = (value: unknown): value is string | number | boolean | bigint => ['string', 'number', 'boolean', 'bigint'].includes(typeof value);
+
+/** A value of YAML as text; '' for none, a list or a map. */
 function scalar(value: unknown): string {
-  if (value === undefined || value === null || typeof value === 'object') return '';
-  const plain: unknown = value;
-  return String(plain);
+  return isScalar(value) ? String(value) : '';
 }
 
 function readYaml(text: unknown): { doc: unknown; error?: undefined } | { error: string } {

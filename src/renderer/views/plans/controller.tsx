@@ -356,16 +356,21 @@ export async function openPlan(plan: Plan): Promise<void> {
   hideProjectChrome();
   page.el('placeholder').style.display = 'none';
   page.el('terminal-area').style.display = 'none';
-  page.el('stats-viewer').style.display = 'none';
-  page.el('memory-viewer').style.display = 'none';
-  page.el('settings-viewer').style.display = 'none';
-  page.el('process-viewer').style.display = 'none';
-  // The message history sits over this viewer when it stays shown (and takes its Cmd+F).
-  page.el('jsonl-viewer').style.display = 'none';
+  hideOtherViewers();
   page.el('plan-viewer').style.display = 'flex';
 
   planPanel.open(plan.title, currentPlanFilePath, currentPlanContent);
   noteScreen(); // the mouse's back button (nav-back.ts)
+}
+
+/** Every full-page viewer but the plan's. */
+function hideOtherViewers(): void {
+  page.el('stats-viewer').style.display = 'none';
+  page.el('memory-viewer').style.display = 'none';
+  page.el('settings-viewer').style.display = 'none';
+  page.el('process-viewer').style.display = 'none';
+  // The message history sits over the plan's viewer when it stays shown (and takes its Cmd+F).
+  page.el('jsonl-viewer').style.display = 'none';
 }
 
 /** Hide the full-page viewers and bring the terminal area back, leaving any project chrome alone. */
@@ -373,11 +378,7 @@ export function hideViewerPanels(): void {
   closeSessionOverview('page');
   page.jsonlSearch()?.close(false);
   page.el('plan-viewer').style.display = 'none';
-  page.el('stats-viewer').style.display = 'none';
-  page.el('memory-viewer').style.display = 'none';
-  page.el('settings-viewer').style.display = 'none';
-  page.el('process-viewer').style.display = 'none';
-  page.el('jsonl-viewer').style.display = 'none';
+  hideOtherViewers();
   page.el('terminal-area').style.display = '';
 }
 

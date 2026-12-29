@@ -165,17 +165,7 @@ export function prTypingIn(el: Element | null | undefined): boolean {
   return active.tagName === 'TEXTAREA' || (isInput(active) && /^(text|search|)$/i.test(active.type || ''));
 }
 
-/** "3m 12s", "45s", "1h 2m": how long a check ran. */
-export function prdDuration(start: string | null | undefined, end: string | null | undefined): string {
-  const a = Date.parse(start || '');
-  const b = Date.parse(end || '');
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return '';
-  const s = Math.round((b - a) / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${s % 60}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
-}
+export { duration as prdDuration } from './commits-checks-helpers';
 
 /** A label's colours on the dark page: its own hue, lightened when it is dark. */
 export function prdLabelStyle(color: string | null | undefined): string {

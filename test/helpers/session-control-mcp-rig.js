@@ -237,7 +237,10 @@ function assertRefused(answer, status, what) {
   assert.equal(answer.headers['www-authenticate'], undefined, what);
   assert.equal(answer.headers['content-type'], undefined, what);
   assert.equal(answer.headers.allow, status === 405 ? 'POST' : undefined, what);
-  for (const name of Object.keys(answer.headers)) assert.doesNotMatch(name, /(?:^access-control)|oauth|auth/, what);
+  for (const name of Object.keys(answer.headers)) {
+    assert.doesNotMatch(name, /^access-control/, what);
+    assert.doesNotMatch(name, /auth/, what);
+  }
 }
 
 /** A body in chunks of one size, the last one shorter. Without its end, the client has not finished. */

@@ -111,5 +111,5 @@ export function commandQuestion(entry: CommandDoc, action: CommandAction['id'], 
     return title ? { title, text: '', yes: 'Run', danger: true } : null;
   }
   if (action !== 'insert' || state !== 'attention') return null;
-  return { title: 'Insert anyway?', text: String(stateNotice(entry, state)), yes: 'Insert' };
+  return { title: 'Insert anyway?', text: String(stateNotice(entry, state)), yes: 'Insert', danger: true };
 }

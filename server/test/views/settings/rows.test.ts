@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { KEPT_ON, fieldsFor } from '@axiboard/shared/settings-fields';
 import { catalogRows, kindOf, valueText } from '../../../src/views/settings/rows';
 import { SETTINGS_TABS, isLeftOut, sectionsOf } from '../../../src/views/settings/sections';
+import { linkRows } from '../../../src/views/settings/links';
 import { infoWith } from './fixtures';
 
 const fields = (['application', 'agents', 'features', 'editor'] as const).flatMap((tab) => fieldsFor(tab).flatMap((section) => section.fields));
@@ -58,4 +59,8 @@ test('Project Templates come after Projects Folder, only to be seen', () => {
   assert.equal(ids[ids.indexOf('projectsRoot') + 1], 'templates');
   assert.equal(row('application', 'templates').value, 'No templates folder on the computer.');
   assert.equal(row('application', 'templates', infoWith({}, { templatesDir: '/data/templates' })).value, '/data/templates');
+});
+
+test('Installation opens the check of the installation, not the list of installers', () => {
+  assert.equal(linkRows().find((row) => row.title === 'Installation')?.opens, 'installers.check');
 });

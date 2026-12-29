@@ -88,7 +88,7 @@ test('stages the line under the cursor when none is picked, and says when the fi
   await toFile(opened);
   await keys(opened, 'l', 'return');
   assert.equal(opened.link.callsOf('stage-project-git-lines').length, 0);
-  await keys(opened, 'down', 'down', 'down', 'down', 'down', 'down', 'down');
+  await keys(opened, 'down', 'down', 'down', 'down', 'down');
   assert.match(await keys(opened, 'return'), /The file changed/);
   await opened.destroy();
 });

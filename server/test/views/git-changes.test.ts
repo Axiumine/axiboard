@@ -205,3 +205,17 @@ test('another view asks for a file, or for the commit of what is staged', async 
   assert.doesNotMatch(await none.see(), /staged file on/);
   await none.destroy();
 });
+
+test('offers git init while the project folder is no repository of its own', async () => {
+  let asked = 0;
+  const info = { repositories: [repository()], projectFolder: { path: '/work/project', git: false } };
+  const opened = await view({ 'get-project-git-info': info, 'init-project-folder-git': () => (++asked === 1 ? { ok: true } : { error: 'no git here' }) });
+  assert.match(await opened.see(), /not a Git repository: shift\+i/);
+  await keys(opened, 'shift+i');
+  assert.equal(opened.link.callsOf('init-project-folder-git').length, 1);
+  assert.match(await keys(opened, 'shift+i'), /no git here/);
+  await opened.destroy();
+  const cannot = await view({ 'get-project-git-info': info }, repository(), { missing: ['init-project-folder-git'] });
+  assert.doesNotMatch(await cannot.see(), /shift\+i/);
+  await cannot.destroy();
+});

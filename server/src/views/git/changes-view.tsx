@@ -13,6 +13,7 @@ import { useChangesKeys } from './changes-keys';
 import type { MenuAsks } from './changes-menu';
 import type { Ops } from './changes-ops';
 import { ChangesRight } from './changes-right';
+import { InitGit } from './init-git';
 import { changeRows, listRowOf, type ChangeRow } from './changes-rows';
 import { useChangesState, type ChangesStore } from './changes-state';
 import { useRepositories } from './repos';
@@ -72,6 +73,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <RunningLine running={runner.running} />
+      <InitGit projectId={projectId} info={info} focused={focused} />
       <State of={info} empty="No folder of this project is attached yet." isEmpty={() => !repos.length}>
         {() => (
           <Split

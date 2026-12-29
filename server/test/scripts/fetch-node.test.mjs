@@ -109,6 +109,12 @@ test('main prints the folder, or why there is none', async (t) => {
   assert.ok(existsSync(folder));
 });
 
+test('main tells a failure that is no Error too', async (t) => {
+  const lines = [];
+  const status = await main(['x64'], { env: { AXIBOARD_NODE_CACHE: temp(t) }, get: () => Promise.reject('offline'), err: (line) => lines.push(line) });
+  assert.deepEqual([status, lines], [1, ['fetch-node: offline']]);
+});
+
 test('the command line', (t) => {
   const { cache, folder } = filled(t);
   const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT], { encoding: 'utf8', env: { ...process.env, AXIBOARD_NODE_CACHE: cache } });

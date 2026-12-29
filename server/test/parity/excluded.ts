@@ -10,6 +10,11 @@ const PAGE = 'a terminal shows no web page';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
 const LISTED = 'get-project-worktrees answers the settings with the list';
+const BY_ID = 'the terminal changes a plan by id (apply-plan-ops): this is for a computer from before it';
+const LIVE = 'the live sessions come from get-session-states';
+const PREVIEWS = 'the list shows get-session-previews: the phone does not call this either';
+const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
+const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'start-dictation': DICTATION,
@@ -34,4 +39,10 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'upload-project-file-chunk': HERE,
   'resolve-schedule-launch': CLOCK,
   'get-worktree-settings': LISTED,
+  'append-plan-item': BY_ID,
+  'edit-plan-item': BY_ID,
+  'get-active-terminals': LIVE,
+  'get-session-last-message': PREVIEWS,
+  'get-projects-root': WALKED,
+  'get-sidebar-counts': ICON,
 };

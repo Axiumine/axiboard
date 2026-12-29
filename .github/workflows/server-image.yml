@@ -2,7 +2,8 @@ name: Server image
 
 # ghcr.io/axiumine/axiboard-server, for amd64 and arm64, made from the tar.gz of a release (server/docker/Dockerfile),
 # only when that release is published: a draft never puts an image out. Each processor is built and tried on a runner
-# of its own, then one tag names both. `latest` moves only for a release that is not a pre-release.
+# of its own, then one tag names both. `latest` moves only to the repository's latest release: never back to an older
+# one published later, nor to a pre-release.
 
 on:
   release:
@@ -59,12 +60,31 @@ jobs:
           gh attestation verify "context/$name" --repo "$GITHUB_REPOSITORY"
 
       - name: Build
-        run: docker build --file server/docker/Dockerfile --build-arg "TARGETARCH=$ARCH" --tag "$IMAGE:${TAG#v}-$ARCH" context
+        run: docker build --file server/docker/Dockerfile --build-context docker=server/docker --build-arg "TARGETARCH=$ARCH" --tag "$IMAGE:${TAG#v}-$ARCH" context
 
       - name: It starts and stops with no display
         run: |
           docker run --rm -v "$PWD/server/scripts:/scripts:ro" --entrypoint /opt/Axiboard-Server/node/bin/node \
             "$IMAGE:${TAG#v}-$ARCH" /scripts/smoke.mjs /opt/Axiboard-Server
+
+      # As it is meant to be run: the container starts the program in tmux, and `docker stop` quits it in order.
+      - name: The container runs the program, and stops it in order
+        run: |
+          docker run -d --name axiboard --stop-timeout 30 "$IMAGE:${TAG#v}-$ARCH"
+          program='Axiboard-Server/app/dist/out/tui/index.mjs'
+          for _ in $(seq 60); do
+            if docker exec axiboard pgrep -f "$program" > /dev/null; then break; fi
+            sleep 1
+          done
+          sleep 5
+          docker exec axiboard pgrep -f "$program"
+          docker stop axiboard
+          status=$(docker inspect -f '{{.State.ExitCode}}' axiboard)
+          if [ "$status" != 0 ]; then
+            docker logs axiboard
+            echo "::error::docker stop ended the container with $status, not 0."
+            exit 1
+          fi
 
       - name: Push
         env:
@@ -79,17 +99,23 @@ jobs:
     # GitHub-hosted on purpose, as the builds: it only asks the registry to name the two images.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # One at a time over every release: two must not move `latest` against each other.
+    concurrency:
+      group: server-image-latest
+      cancel-in-progress: false
     permissions:
+      contents: read
       packages: write
     steps:
       - name: Name the images
         env:
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           version=${TAG#v}
-          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           tags=(--tag "$IMAGE:$version")
-          if [ "$PRERELEASE" != true ]; then tags+=(--tag "$IMAGE:latest"); fi
+          # The latest release as GitHub says now: a pre-release is never it, nor an older one published later.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$latest" = "$TAG" ]; then tags+=(--tag "$IMAGE:latest"); fi
           docker buildx imagetools create "${tags[@]}" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"

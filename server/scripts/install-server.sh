@@ -5,6 +5,7 @@
 #
 #   ~/.local/share/axiboard-server/<version>   the program (and the version installed before it)
 #   ~/.local/share/axiboard-server/current     the one that runs
+#   an older <version>                         a link to current: the sessions still open call their paths in it
 #   ~/.local/bin/axiboard-server               a link to it
 #
 #   sh install-server.sh                       the latest release
@@ -125,13 +126,16 @@ switch_to() {
   ln -sfn "$base/current/bin/axiboard-server" "$link"
 }
 
-# Removes every installed version but the current and the previous one.
+# Removes every installed version but the current and the previous one, and leaves a link to the current one in its
+# place. The sessions started under a removed version outlive it in herdr-core, and their hooks still run its Node and
+# its agent-guard.js by those paths: a path that is gone would let a command the guard refuses run.
 prune() {
   kept=$(version_of current)
   before=$(version_of previous)
   for dir in "$base"/[0-9]*; do
-    if [ -f "$dir/bin/axiboard-server" ] && [ "${dir##*/}" != "$kept" ] && [ "${dir##*/}" != "$before" ]; then
-      rm -rf -- "${dir:?}"
+    if [ "${dir##*/}" != "$kept" ] && [ "${dir##*/}" != "$before" ] && [ ! -L "$dir" ] && [ -f "$dir/bin/axiboard-server" ]; then
+      mv "$dir" "$staging/pruned-${dir##*/}"
+      ln -s current "$dir"
     fi
   done
 }
@@ -156,7 +160,7 @@ install_archive() {
     cat "$staging/node.log" >&2
     fail "its Node does not start. With libatomic.so.1 missing: apt install libatomic1 (Debian, Ubuntu) or dnf install libatomic (Fedora, RHEL)"
   fi
-  if [ -e "$base/$version" ]; then mv "$base/$version" "$staging/replaced"; fi
+  if [ -e "$base/$version" ] || [ -L "$base/$version" ]; then mv "$base/$version" "$staging/replaced"; fi
   mv "$new" "$base/$version"
   switch_to "$version"
   prune
@@ -176,17 +180,23 @@ uninstall() {
       "$base"/*) rm -f -- "$link" ;;
     esac
   fi
+  # The links first: they point to current, and a link is removed, never what it points to.
+  for dir in "$base"/[0-9]*; do
+    if [ -L "$dir" ]; then rm -f -- "$dir"; fi
+  done
   for dir in "$base"/[0-9]*; do
     if [ -f "$dir/bin/axiboard-server" ]; then rm -rf -- "${dir:?}"; fi
   done
   rm -f -- "$base/current" "$base/previous"
   rmdir -- "$base" 2>/dev/null || true
   say "Axiboard Server is removed. Your data (~/.axiboard) and your projects are where they were."
+  say "Sessions still open call its files: close them, or install it again."
 }
 
 # What to say about what the system does not have.
 hints() {
   command -v git >/dev/null 2>&1 || say "git is missing: Axiboard needs it (apt install git, dnf install git)."
+  command -v ps >/dev/null 2>&1 || say "ps is missing: the Processes view needs it (apt install procps, dnf install procps-ng)."
   case :$PATH: in
     *:"${link%/*}":*) say "Start it with: axiboard-server" ;;
     *) say "${link%/*} is not in your PATH. Start it with: $link" ;;

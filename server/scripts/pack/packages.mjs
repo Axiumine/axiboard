@@ -37,7 +37,7 @@ export function debControl({ version, arch, kib }) {
     `Architecture: ${DEB_ARCH[arch]}`,
     `Maintainer: ${MAINTAINER}`,
     `Installed-Size: ${kib}`,
-    'Depends: libc6 (>= 2.34), libstdc++6, libatomic1, git',
+    'Depends: libc6 (>= 2.34), libstdc++6, libatomic1, git, procps',
     'Recommends: openssh-client',
     'Section: devel',
     'Priority: optional',
@@ -76,7 +76,11 @@ The licence and the notices of what the package carries are in
 /opt/Axiboard-Server/resources/licenses.
 `;
 
-/** The tree of the deb: /opt/Axiboard-Server, the link in /usr/bin and the copyright file. */
+/**
+ * The tree of the deb: /opt/Axiboard-Server, the link in /usr/bin and the copyright file. Its paths name no version: a
+ * new package puts its Node and agent-guard.js where the sessions still open look for them (install-server.sh keeps
+ * links for that).
+ */
 function debTree(root, tree) {
   const app = path.join(tree, 'opt', 'Axiboard-Server');
   fs.cpSync(root, app, { recursive: true, verbatimSymlinks: true });

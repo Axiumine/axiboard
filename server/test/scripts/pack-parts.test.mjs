@@ -88,7 +88,7 @@ test('the deb needs no graphical library, and a test version sorts before the re
   const control = debControl({ version: '1.4.2-test.1', arch: 'x64', kib: 10 });
   assert.match(control, /^Version: 1\.4\.2~test\.1$/m);
   assert.match(control, /^Architecture: amd64$/m);
-  assert.match(control, /^Depends: libc6 \(>= 2\.34\), libstdc\+\+6, libatomic1, git$/m);
+  assert.match(control, /^Depends: libc6 \(>= 2\.34\), libstdc\+\+6, libatomic1, git, procps$/m);
   assert.doesNotMatch(control, /libgtk|libnss|libx11/i);
 });
 

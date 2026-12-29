@@ -23,6 +23,10 @@ const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 const ANSWER_MS = 10_000;
 const LATEST = `https://api.github.com/repos/${REPOSITORY.owner}/${REPOSITORY.name}/releases/latest`;
 const RELEASE = /^(\d+)\.(\d+)\.(\d+)$/;
+const REGISTRY = 'https://ghcr.io';
+const IMAGE = 'axiumine/axiboard-server';
+/** One name for both processors. */
+const INDEX_TYPES = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json';
 
 /** How this copy was installed, or null when it runs from its source. */
 export function installKind(env: NodeJS.ProcessEnv): InstallKind | null {
@@ -32,7 +36,8 @@ export function installKind(env: NodeJS.ProcessEnv): InstallKind | null {
 
 /** The command that installs `version` over a copy installed that way. */
 export function updateCommand(kind: InstallKind, version: string, arch: string): string {
-  if (kind === 'docker') return `docker pull ghcr.io/axiumine/axiboard-server:${version}`;
+  // The container is then made again from it (docs/guide.md, Updating the container).
+  if (kind === 'docker') return `docker pull ghcr.io/${IMAGE}:latest`;
   if (kind === 'archive') return `curl -fsSL ${REPOSITORY_URL}/releases/latest/download/install-server.sh | sh`;
   const file = `axiboard-server_${version}_${arch === 'arm64' ? 'arm64' : 'amd64'}.deb`;
   return `curl -fsSLO ${REPOSITORY_URL}/releases/download/v${version}/${file} && sudo apt install ./${file}`;
@@ -60,6 +65,25 @@ export async function latestVersion(get: Get): Promise<string | null> {
   }
 }
 
+const tokenOf = (body: unknown): unknown => (typeof body === 'object' && body !== null && 'token' in body ? body.token : null);
+
+/**
+ * Whether the image of `version` is in the registry: it is made only once the release is published, and takes a while.
+ * The token is the one the registry gives anybody for a public image.
+ */
+export async function imageExists(version: string, get: Get): Promise<boolean> {
+  try {
+    const signal = AbortSignal.timeout(ANSWER_MS);
+    const asked = await get(`${REGISTRY}/token?scope=repository:${IMAGE}:pull`, { headers: { 'User-Agent': 'axiboard-server' }, signal });
+    const token = asked.ok ? tokenOf(await asked.json()) : null;
+    if (typeof token !== 'string') return false;
+    const manifest = await get(`${REGISTRY}/v2/${IMAGE}/manifests/${version}`, { headers: { Accept: INDEX_TYPES, Authorization: `Bearer ${token}`, 'User-Agent': 'axiboard-server' }, signal });
+    return manifest.ok;
+  } catch {
+    return false;
+  }
+}
+
 export interface WatchOptions {
   /** The version that runs (Engine.version). */
   readonly current: string;
@@ -78,6 +102,8 @@ export function watchUpdates({ current, env, arch, tell, get = fetch }: WatchOpt
   const check = async (): Promise<void> => {
     const version = await latestVersion(get);
     if (version === null || version === told || !isNewer(version, current)) return;
+    // A container is told once there is an image to pull: asked again at the next check.
+    if (kind === 'docker' && !(await imageExists(version, get))) return;
     told = version;
     tell({ version, command: updateCommand(kind, version, arch), page: releasePage(version) });
   };

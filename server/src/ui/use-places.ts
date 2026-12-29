@@ -44,7 +44,7 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
     open: (viewId, target) => host.navigation.open(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
     tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
     tabAt: (at) => goTab(tabs[at]?.id),
-    back: host.navigation.close,
+    back: () => host.navigation.close(),
   };
 }
 

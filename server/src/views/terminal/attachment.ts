@@ -62,7 +62,13 @@ function change(at: Attached, next: Partial<AttachState>): void {
   at.onState(state);
 }
 
-const failed = (at: Attached) => (error: unknown) => change(at, { phase: 'failed', error: messageOf(error) });
+/** What the engine answers for a session with no program (app/phone-methods.ts). */
+export const NOT_RUNNING = 'This session is not running';
+
+const failed = (at: Attached) => (error: unknown) => {
+  const message = messageOf(error);
+  change(at, message === NOT_RUNNING ? { phase: 'ended' } : { phase: 'failed', error: message });
+};
 
 function fit(at: Attached): void {
   if (!at.size) return;

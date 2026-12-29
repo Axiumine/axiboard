@@ -34,7 +34,7 @@ export type { AppHosts, AppProps } from './app-types';
 
 export function App(props: AppProps): ReactNode {
   const { link } = props;
-  const [views] = useState(() => offeredViews(props.views, link.has));
+  const [views] = useState(() => offeredViews(props.views, (method) => link.has(method)));
   const [hosts] = useState(() => props.hosts ?? createAppHosts(views));
   const [theme, setTheme] = useState<Theme>(() => themeOf(undefined));
   const [palette, setPalette] = useState(false);

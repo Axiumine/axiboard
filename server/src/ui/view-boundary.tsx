@@ -5,7 +5,7 @@ import { Component, type ReactNode } from 'react';
 import { messageOf, useKeys } from './hooks';
 import { Message } from './state';
 
-function Failed({ error, focused, retry }: { error: string; focused: boolean; retry: () => void }): ReactNode {
+function Failed({ error, focused, retry }: Readonly<{ error: string; focused: boolean; retry: () => void }>): ReactNode {
   useKeys(focused, [{ key: 'r', label: 'try again', run: retry }]);
   return (
     <box flexDirection="column" flexGrow={1}>

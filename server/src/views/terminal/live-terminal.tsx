@@ -18,6 +18,8 @@ interface Live {
   readonly attachment: RefObject<Attachment | null>;
   /** Attaches anew, as after the session was resumed. */
   readonly again: () => void;
+  /** The size the layout gives the terminal, kept for the next attachment: the layout does not give it again. */
+  readonly resize: (cols: number, rows: number) => void;
 }
 
 /** Attaches the session's terminal for as long as the view shows it. */
@@ -33,23 +35,23 @@ function useAttachment(sessionId: string): Live {
     const made = createAttachment({ link, sessionId, screen: onScreen, onState: setState });
     attachment.current = made;
     setState(WAITING);
-    // After a change of session the layout does not give the size again.
     if (size.current) made.resize(size.current.cols, size.current.rows);
-    return () => {
-      size.current = null;
-      made.detach();
-    };
+    return () => made.detach();
   }, [link, sessionId, round]);
   useEffect(() => {
     link.request('set-viewing', sessionId).catch(() => undefined);
     return () => void link.request('set-viewing', null).catch(() => undefined);
   }, [link, sessionId]);
   useFocus(() => attachment.current?.reclaim());
-  return { state, screen, attachment, again: () => setRound((was) => was + 1) };
+  const resize = (cols: number, rows: number): void => {
+    size.current = { cols, rows };
+    attachment.current?.resize(cols, rows);
+  };
+  return { state, screen, attachment, again: () => setRound((was) => was + 1), resize };
 }
 
-function Notice({ state }: { state: AttachState }): ReactNode {
-  if (state.phase === 'ended') return <Message text="The session ended. Press r to resume it." tone="warning" />;
+function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
+  if (state.phase === 'ended') return <Message text="This session is not running. Press r to resume it." tone="warning" />;
   if (state.phase === 'failed') return <Message text={`Error: ${state.error} · press r to resume the session`} tone="danger" />;
   if (state.foreign) return <Message text="Sized for another device: type to take it back." tone="info" />;
   return state.phase === 'waiting' ? <Message text="Attaching…" /> : null;
@@ -58,7 +60,7 @@ function Notice({ state }: { state: AttachState }): ReactNode {
 export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   const sessionId = target.sessionId ?? '';
   const { link, dialogs, navigation } = useShell();
-  const { state, screen, attachment, again } = useAttachment(sessionId);
+  const { state, screen, attachment, again, resize } = useAttachment(sessionId);
   const over = state.phase === 'ended' || state.phase === 'failed';
   const resume = async (): Promise<void> => {
     const answer = (await act(link, 'launch-session', { mode: 'resume', sessionId })) as { sessionId?: string } | null;
@@ -69,7 +71,7 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Notice state={state} />
-      <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => attachment.current?.input(data, source === 'input')} onResize={(cols, rows) => attachment.current?.resize(cols, rows)} />
+      <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => attachment.current?.input(data, source === 'input')} onResize={resize} />
     </box>
   );
 }

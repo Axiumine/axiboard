@@ -38,16 +38,26 @@ export const RENDERER: CliRendererConfig = {
   consoleMode: 'disabled',
   openConsoleOnError: false,
   screenMode: 'alternate-screen',
+  // A key's echo waits for the next frame.
+  targetFps: 60,
+  maxFps: 90,
 };
 
-/** Answers the exit code when there is nothing to start. */
+/** Answers the exit code when there is nothing to start, after saying why. */
 function answered({ proc, version }: RunDeps): number | null {
   const asked = parseArgs(proc.argv.slice(2));
-  if (asked.kind === 'help') return (proc.stdout.write(USAGE), 0);
-  if (asked.kind === 'version') return (proc.stdout.write(`${version}\n`), 0);
-  if (asked.kind === 'wrong') return (proc.stderr.write(`Unknown argument: ${asked.argument}\n\n${USAGE}`), 2);
+  if (asked.kind === 'wrong') {
+    proc.stderr.write(`Unknown argument: ${asked.argument}\n\n${USAGE}`);
+    return 2;
+  }
+  if (asked.kind !== 'run') {
+    proc.stdout.write(asked.kind === 'help' ? USAGE : `${version}\n`);
+    return 0;
+  }
   const problem = terminalProblem({ term: proc.env['TERM'], input: proc.stdin.isTTY, output: proc.stdout.isTTY });
-  return problem === null ? null : (proc.stderr.write(`${problem}\n`), 1);
+  if (problem === null) return null;
+  proc.stderr.write(`${problem}\n`);
+  return 1;
 }
 
 async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promise<AppHosts> {
@@ -62,7 +72,7 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
     await renderer.closed;
     giveBack();
   };
-  const views = offeredViews(deps.views, engine.link.has);
+  const views = offeredViews(deps.views, (method) => engine.link.has(method));
   const hosts = createAppHosts(views);
   const preferences = preferencesFile(engine.dataDir);
   let prefix = readPrefix(preferences);
@@ -90,7 +100,10 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
 export async function run(deps: RunDeps): Promise<void> {
   const { proc } = deps;
   const code = answered(deps);
-  if (code !== null) return proc.exit(code);
+  if (code !== null) {
+    proc.exit(code);
+    return;
+  }
   const lifecycle = createLifecycle(proc);
   lifecycle.listen();
   proc.stdout.write('Axiboard Server is starting…\n');

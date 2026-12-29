@@ -4,14 +4,14 @@
 import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
-import { optionFields, optionsOf } from './options-form';
+import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
 import { start, type Deps } from './session-actions';
 
 interface Sources {
@@ -37,17 +37,16 @@ function useDefaults(projectPath: string) {
 
 const textOf = (values: FormValues, id: string): string => String(values[id] ?? '');
 
-/** What the form holds now: what was given, then what the user changed. */
-function useValues(first: FormValues = {}) {
-  const [values, setValues] = useState<FormValues>(first);
-  return { values, keep: (next: FormValues): void => setValues(next) };
-}
-
-/** The CLI and the account the view was opened with. */
+/** The CLI the view was opened with. */
 function askedFor({ focusOn }: ViewTarget): FormValues {
   const runtime = focusOn?.['runtime'];
+  return runtime ? { runtime } : {};
+}
+
+/** The folder's defaults, with the Claude account the view was opened for. */
+function useGiven(projectPath: string, { focusOn }: ViewTarget): Record<string, unknown> {
   const account = focusOn?.['account'];
-  return { ...(runtime ? { runtime } : {}), ...(account ? { claudeConfigDir: account } : {}) };
+  return { ...useDefaults(projectPath), ...(account ? { claudeConfigDir: account } : {}) };
 }
 
 function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place; places: Place[] } {
@@ -69,16 +68,18 @@ function cliField(sources: Sources, runtime: string): Field {
 function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
-  const { values, keep } = useValues(askedFor(target));
+  const { values, keep } = useEdits(askedFor(target));
   const { fields: where, place } = placeFields(sources, target, values);
   const runtime = textOf(values, 'runtime') || (sources.clis[0]?.id ?? 'terminal');
-  const defaults = useDefaults(place.projectPath);
+  const given = useGiven(place.projectPath, target);
   const shape = { accounts: sources.accounts };
+  // The options are of this CLI in this folder: another has its own.
+  const scope = `${runtime}:${textOf(values, 'place')}`;
   const prompt = typeof values['prompt'] === 'string' ? values['prompt'] : (target.focusOn?.['prompt'] ?? '');
   const fields: Field[] = [...where, cliField(sources, runtime)];
   if (runtime !== 'terminal') {
     fields.push({ kind: 'text', id: 'prompt', label: 'First message (optional)', value: prompt, multiline: true, placeholder: 'What should it work on?' });
-    fields.push(...optionFields(runtime, { ...defaults, ...values }, shape));
+    fields.push(...scoped(scope, optionFields(runtime, { ...given, ...unscoped(scope, values) }, shape)));
   }
   const submit = async (filled: FormValues): Promise<void> => {
     if (!place.projectPath) {
@@ -88,7 +89,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
     const file = target.focusOn?.['planFile'];
     const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
     const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
-    await start(deps, newSpec({ place, runtime, options: optionsOf(runtime, filled, defaults, shape), prompt, planItem }), 'Could not start the session');
+    await start(deps, newSpec({ place, runtime, options: optionsOf(runtime, unscoped(scope, filled), given, shape), prompt, planItem }), 'Could not start the session');
   };
   return <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void submit(filled)} onCancel={() => navigation.close()} submitLabel="Start" />;
 }
@@ -96,7 +97,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
 /** "Resume with options": the options only, for the session's own CLI and folder. */
 function ResumeForm({ focused, session, accounts }: Readonly<{ focused: boolean; session: Session; accounts: readonly ClaudeAccount[] }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const { values, keep } = useValues();
+  const { values, keep } = useEdits();
   const runtime = session.runtime || 'claude';
   const defaults = useDefaults(session.projectPath);
   const shape = { resume: true, accounts };

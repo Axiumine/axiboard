@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The methods that only the computer has: here the terminal interface is the computer. They go straight to the engine's own
+// IPC handlers. This list is closed on purpose, and the phone's (src/main/remote-api.ts) never grows because of it.
+
+/** The channels, with what they take and give. The types of the answers are narrowed by the view that uses them. */
+export interface ComputerMethods {
+  'remote-access-status': () => unknown;
+  'remote-access-set-enabled': (enabled: boolean) => unknown;
+  'remote-access-set-port': (port: number) => unknown;
+  'remote-access-start-pairing': (asLink: boolean) => unknown;
+  'remote-access-cancel-pairing': () => unknown;
+  'remote-access-list-devices': () => unknown;
+  'remote-access-revoke-device': (id: string) => unknown;
+  'remote-tunnel-setup': (provider: string, params: Record<string, unknown>) => unknown;
+  'remote-tunnel-remove': (provider: string, params: Record<string, unknown>) => unknown;
+  'external-apps-state': () => unknown;
+  'external-apps-set-on': (isOn: boolean) => unknown;
+  'external-apps-add': (asked: Record<string, unknown>) => unknown;
+  'external-apps-update': (id: string, asked: Record<string, unknown>) => unknown;
+  'external-apps-renew': (id: string) => unknown;
+  'external-apps-remove': (id: string) => unknown;
+}
+
+export type ComputerMethod = keyof ComputerMethods;
+export type ComputerParams<M extends ComputerMethod> = Parameters<ComputerMethods[M]>;
+export type ComputerResult<M extends ComputerMethod> = ReturnType<ComputerMethods[M]>;

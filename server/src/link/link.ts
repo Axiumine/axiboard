@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the terminal interface knows of the engine: it runs in the same process, and this is the only door between them.
+import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
+import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-methods';
+
+/** An event of the engine, as a phone gets it: its name and its arguments. */
+export interface LinkEvent {
+  readonly event: DesktopEvent;
+  readonly args: readonly unknown[];
+}
+
+export interface Link {
+  /** Calls a method of the remote API (src/main/remote-api.ts). Rejects with the message the engine gave. */
+  request<M extends RemoteMethod>(method: M, ...params: Params<M>): Promise<Result<M>>;
+  /** Calls one of the few methods that only the computer has (computer-methods.ts): a phone never gets them. */
+  computer<M extends ComputerMethod>(method: M, ...params: ComputerParams<M>): Promise<ComputerResult<M>>;
+  /** Hears every event, the output of the attached terminals too. Answers how to stop. */
+  onEvent(listener: (event: LinkEvent) => void): () => void;
+  /** Whether this engine has the method. */
+  has(method: RemoteMethod): boolean;
+}
+
+/** The engine, as server/src/engine/start.ts gives it to the interface. */
+export interface Engine {
+  readonly link: Link;
+  readonly version: string;
+  readonly dataDir: string;
+  /** Stops in order, as the desktop app does when it quits: herdr-core keeps the sessions. Resolves when the database is closed. */
+  stop(): Promise<void>;
+}

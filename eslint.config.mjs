@@ -55,6 +55,8 @@ export default defineConfig(
       'templates/**',
       // An app of its own, with its own ESLint (companion/eslint.config.js).
       'companion/**',
+      // An app of its own too, on Node 26 (server/eslint.config.mjs).
+      'server/**',
       'src/renderer/legacy/**',
       '**/*.generated.*',
     ],

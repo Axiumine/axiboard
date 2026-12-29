@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The hooks every view uses: the engine, the dialogs and the navigation come from the shell through one context.
+import { useKeyboard } from '@opentui/react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import type { Link, LinkEvent } from '../link/link';
+import type { Dialogs, KeyBinding, Navigation } from './contract';
+
+export interface Shell {
+  readonly link: Link;
+  readonly dialogs: Dialogs;
+  readonly navigation: Navigation;
+  /** False while a dialog or the palette has the keyboard. */
+  readonly keysFree: boolean;
+  /** Tells the status line which keys work now. Answers how to take them back. */
+  readonly showKeys: (bindings: readonly KeyBinding[]) => () => void;
+}
+
+export const ShellContext = createContext<Shell | null>(null);
+
+export function useShell(): Shell {
+  const shell = useContext(ShellContext);
+  if (!shell) throw new Error('This view is outside the shell');
+  return shell;
+}
+
+export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Hears events of the engine for as long as the view is there. */
+export function useEngineEvent(listener: (event: LinkEvent) => void): void {
+  const { link } = useShell();
+  const latest = useRef(listener);
+  latest.current = listener;
+  useEffect(() => link.onEvent((event) => latest.current(event)), [link]);
+}
+
+export interface Loaded<T> {
+  /** The last answer: it stays while it is read again, and after an error. */
+  readonly data: T | undefined;
+  readonly error: string | null;
+  readonly loading: boolean;
+  readonly reload: () => void;
+}
+
+/**
+ * Reads something of the engine, and reads it again when `key` changes or when one of the events comes.
+ * `read` is the latest one given; an answer that comes after a newer question is dropped.
+ */
+export function useLoaded<T>(key: string, read: (link: Link) => Promise<T>, events: readonly DesktopEvent[] = []): Loaded<T> {
+  const { link } = useShell();
+  const [state, setState] = useState<Omit<Loaded<T>, 'reload'> & { key: string }>({ key, data: undefined, error: null, loading: true });
+  const latest = useRef(read);
+  latest.current = read;
+  const asked = useRef(0);
+  const reload = useCallback(() => {
+    const mine = ++asked.current;
+    const settle = (next: { data?: T; error: string | null }): void => {
+      if (mine !== asked.current) return;
+      setState((was) => ({ key, data: 'data' in next ? next.data : was.key === key ? was.data : undefined, error: next.error, loading: false }));
+    };
+    setState((was) => ({ ...was, loading: true }));
+    latest.current(link).then(
+      (data) => settle({ data, error: null }),
+      (error: unknown) => settle({ error: messageOf(error) }),
+    );
+  }, [link, key]);
+  useEffect(() => {
+    reload();
+    return () => {
+      asked.current += 1;
+    };
+  }, [reload]);
+  useEngineEvent(({ event }) => {
+    if (events.includes(event)) reload();
+  });
+  return { data: state.key === key ? state.data : undefined, error: state.error, loading: state.loading, reload };
+}
+
+/** The name of a pressed key as KeyBinding writes it. */
+export function keyName(key: { name: string; ctrl: boolean; shift: boolean; meta: boolean }): string {
+  return [key.ctrl && 'ctrl', key.meta && 'alt', key.shift && 'shift', key.name].filter(Boolean).join('+');
+}
+
+/** The keys of a view: they work, and show in the status line, only while it is focused and no dialog is open. */
+export function useKeys(focused: boolean, bindings: readonly KeyBinding[]): void {
+  const { keysFree, showKeys } = useShell();
+  const live = focused && keysFree;
+  const shown = bindings.map(({ key, label }) => `${key}=${label ?? ''}`).join('\n');
+  const latest = useRef(bindings);
+  latest.current = bindings;
+  useEffect(() => (live ? showKeys(latest.current) : undefined), [live, shown, showKeys]);
+  useKeyboard((key) => {
+    if (!live) return;
+    const pressed = keyName(key);
+    const binding = latest.current.find((one) => one.key === pressed);
+    if (!binding) return;
+    key.preventDefault();
+    binding.run();
+  });
+}

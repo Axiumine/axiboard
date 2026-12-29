@@ -12,7 +12,7 @@ import { List, LogText, Message, State, type ListRow } from '../../ui/kit';
 import { menu } from '../forges/dialogs';
 import { useEvery } from '../forges/hooks';
 import { withRemote } from '../forges/repo';
-import { save } from '../forges/save';
+import { saveAsked } from '../files/save-copy';
 import { answered, joined, type Succeeded } from '../forges/text';
 import { editActions, stateOf, useActionsContext, type ActionsContext } from './actions-data';
 
@@ -90,7 +90,7 @@ async function rerunJob(context: ActionsContext, job: Job): Promise<void> {
 
 function jobMenu(context: ActionsContext, job: Job, places: JobPlaces): Promise<void> {
   const { link, dialogs, ref } = context;
-  const download = () => save(link, dialogs, () => link.request('prepare-actions-log', ref.projectId, ref.folder, withRemote(ref, { jobId: job.id })));
+  const download = () => saveAsked(context, () => link.request('prepare-actions-log', ref.projectId, ref.folder, withRemote(ref, { jobId: job.id })));
   return menu(dialogs, job.name, [
     !isActive(job.status) && { title: 'Show the whole log', run: () => places.log(job) },
     !isActive(job.status) && { title: 'Re-run job…', run: () => rerunJob(context, job) },

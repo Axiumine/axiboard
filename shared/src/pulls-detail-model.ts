@@ -102,7 +102,7 @@ function commitsCount(pr: { commitCount?: number }, head: PullRequestHead | unde
 /** The tabs' counts: the conversation's own once read, else the list's; the checks once read. */
 function detailCounts(pr: Pick<PullRequest, 'changedFiles'> & { comments?: number; commitCount?: number }, head: PullRequestHead | undefined, commits: CommitsAnswer | undefined, checks: ChecksAnswer | undefined): Record<DetailTab, number | null> {
   const run = checks?.ok ? (checks.checks?.length ?? 0) : null;
-  return { conversation: head ? head.comments : (pr.comments ?? null), commits: commitsCount(pr, head, commits), checks: run, files: pr.changedFiles };
+  return { conversation: head?.comments ?? pr.comments ?? null, commits: commitsCount(pr, head, commits), checks: run, files: pr.changedFiles };
 }
 
 function isMessage(item: TimelineItem): item is Message {
@@ -124,7 +124,8 @@ function timelineBlocks(items: readonly TimelineItem[], threads: readonly Review
   const shown = new Set<string>();
   let commits: TimelineCommit[] = [];
   const flush = () => {
-    if (commits.length) blocks.push({ kind: 'commits', key: `c:${commits[0].oid}`, commits });
+    const first = commits.at(0);
+    if (first) blocks.push({ kind: 'commits', key: `c:${first.oid}`, commits });
     commits = [];
   };
   items.forEach((item, index) => {
@@ -275,8 +276,12 @@ function commitDays(commits: readonly Commit[]): { day: string; commits: Commit[
   for (const commit of commits) {
     const date = new Date(commit.date || '');
     const day = Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    if (!days.length || days[days.length - 1].day !== day) days.push({ day, commits: [] });
-    days[days.length - 1].commits.push(commit);
+    let last = days.at(-1);
+    if (last?.day !== day) {
+      last = { day, commits: [] };
+      days.push(last);
+    }
+    last.commits.push(commit);
   }
   return days;
 }
@@ -340,8 +345,8 @@ function logLines(text: string, lines = 400): { lines: { text: string; tone: 'gr
     lines: shown.map((line) => {
       const group = /^##\[group\](.*)$/.exec(line);
       if (group) return { text: `▸ ${group[1]}`, tone: 'group' };
-      const mark = /^##\[(error|warning|notice|command|debug)\](.*)$/.exec(line);
-      if (mark) return { text: mark[2], tone: toneOf(mark[1]) };
+      const mark = /^##\[(error|warning|notice|command|debug)\]/.exec(line);
+      if (mark) return { text: line.slice(mark[0].length), tone: toneOf(mark[1]) };
       return { text: line, tone: 'plain' };
     }),
   };

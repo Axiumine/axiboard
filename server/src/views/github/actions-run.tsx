@@ -10,7 +10,7 @@ import { List, Message, State, Tabs, type ListRow } from '../../ui/kit';
 import { menu } from '../forges/dialogs';
 import { useEvery } from '../forges/hooks';
 import { withRemote } from '../forges/repo';
-import { save } from '../forges/save';
+import { saveAsked } from '../files/save-copy';
 import { answered, joined, when, type Succeeded } from '../forges/text';
 import { askedEdit, stateOf, useActionsContext, type ActionsContext } from './actions-data';
 import { runActions, type RunPlaces } from './run-actions';
@@ -58,7 +58,7 @@ function Annotations({ answer, focused }: Readonly<{ answer: ReadRun; focused: b
 
 function artifactMenu(context: ActionsContext, artifact: Artifact, canWrite: boolean): Promise<void> {
   const { link, dialogs, ref } = context;
-  const download = () => save(link, dialogs, () => link.request('prepare-actions-artifact', ref.projectId, ref.folder, withRemote(ref, { artifactId: artifact.id, name: `${artifact.name}.zip` })));
+  const download = () => saveAsked(context, () => link.request('prepare-actions-artifact', ref.projectId, ref.folder, withRemote(ref, { artifactId: artifact.id, name: `${artifact.name}.zip` })));
   const remove = { title: `Delete ${artifact.name}?`, text: 'The artifact is deleted on GitHub. This cannot be undone.', yes: 'Delete' };
   return menu(dialogs, artifact.name, [link.has('prepare-actions-artifact') && { title: `Download ${artifact.name}`, run: download }, canWrite && { title: `Delete ${artifact.name}`, run: () => askedEdit(context, remove, { kind: 'delete-artifact', artifactId: artifact.id }) }]);
 }
@@ -96,9 +96,9 @@ async function pickAttempt({ context, answer, onAttempt }: RunPageProps): Promis
 
 function runMenuOfPage(props: RunPageProps): Promise<void> {
   const { context, answer, canWrite, places } = props;
-  const { link, dialogs, ref } = context;
+  const { link, ref } = context;
   const { run } = answer;
-  const logs = () => save(link, dialogs, () => link.request('prepare-actions-log', ref.projectId, ref.folder, withRemote(ref, { runId: run.id, attempt: answer.attempt })));
+  const logs = () => saveAsked(context, () => link.request('prepare-actions-log', ref.projectId, ref.folder, withRemote(ref, { runId: run.id, attempt: answer.attempt })));
   const more = [...(answer.attempts > 1 ? [{ title: 'Attempts…', run: () => pickAttempt(props) }] : []), ...(link.has('prepare-actions-log') ? [{ title: 'Download log archive', run: logs }] : [])];
   return runActions(context, run, { canWrite, places, onPage: true, more });
 }

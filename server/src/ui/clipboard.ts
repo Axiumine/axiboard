@@ -5,13 +5,22 @@ import { useRenderer } from '@opentui/react';
 import { useCallback } from 'react';
 import { useShell } from './hooks';
 
+/** OpenTUI throws, and does not answer false, when its terminal is not in a state to be asked. */
+function asked(copy: () => boolean): boolean {
+  try {
+    return copy();
+  } catch {
+    return false;
+  }
+}
+
 /** Answers a function that copies a text and says whether the terminal could be asked to. */
 export function useCopy(): (text: string) => boolean {
   const renderer = useRenderer();
   const { dialogs } = useShell();
   return useCallback(
     (text) => {
-      const copied = renderer.copyToClipboardOSC52(text);
+      const copied = asked(() => renderer.copyToClipboardOSC52(text));
       dialogs.notice(copied ? 'Copied' : 'This terminal cannot copy', copied ? 'info' : 'error');
       return copied;
     },

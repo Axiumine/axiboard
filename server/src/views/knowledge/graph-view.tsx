@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The code graph of a project (the phone's Node Knowledge tab): a row of views over the graph of one of its folders.
-import { useState, type ComponentType, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { VIEWS } from '@axiboard/shared/knowledge-model';
 import { folderLabel } from '@axiboard/shared/knowledge-view';
 import type { KnowledgeStatus } from '@axiboard/shared/remote/dto-review';
@@ -25,7 +25,7 @@ import { SettingsTab } from './tab-settings';
 import { TraceTab } from './tab-trace';
 import { useRun } from './use-actions';
 
-const BODIES: Readonly<Record<string, ComponentType<TabProps>>> = {
+const BODIES: Readonly<Record<string, (props: TabProps) => ReactNode>> = {
   overview: OverviewTab,
   search: SearchTab,
   trace: TraceTab,

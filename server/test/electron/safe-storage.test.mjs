@@ -45,6 +45,10 @@ test('a key that is not one, or cannot be made, is said', async (t) => {
   await assert.rejects(safeStorage.encryptStringAsync('x'), /is not a key/);
   fs.rmSync(key);
   fs.chmodSync(path.dirname(key), 0o500);
-  t.after(() => fs.chmodSync(path.dirname(key), 0o700));
-  if (process.getuid() !== 0) await assert.rejects(safeStorage.encryptStringAsync('x'), /EACCES/);
+  try {
+    if (process.getuid() !== 0) await assert.rejects(safeStorage.encryptStringAsync('x'), /EACCES/);
+  } finally {
+    // Before the folder is taken away (t.after runs in the order it was asked).
+    fs.chmodSync(path.dirname(key), 0o700);
+  }
 });

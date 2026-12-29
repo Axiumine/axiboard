@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The settings of a project's factory, saved as the desktop saves them: only what was changed.
+import { providersView } from '@axiboard/shared/factory-providers-view';
+import type { FullState } from '@axiboard/shared/factory-run-view';
+import { currentForm, saveNotes, savePatch, savedForm, saveResultOf } from '@axiboard/shared/factory-settings-form';
+import type { Form as Held } from '@axiboard/shared/factory-settings-draft';
+import { useState, type ReactNode } from 'react';
+import { accepted, attempt } from '../../ui/attempt';
+import { useKeys, useShell } from '../../ui/hooks';
+import { Form } from '../../ui/form';
+import { Message } from '../../ui/state';
+import { settingsMenu } from './settings-actions';
+import { settingsFields, withValue } from './settings-fields';
+
+export interface SettingsProps {
+  readonly projectId: string;
+  readonly state: FullState;
+  readonly focused: boolean;
+  readonly onBack: () => void;
+}
+
+/** What Codex and OpenCode are here, and the quota the computer reads of them. */
+function ProviderLines({ state }: { state: FullState }): ReactNode {
+  const view = providersView(state.settings, state.providers, state.providerQuota);
+  const lines = [view.codex, ...(view.opencode ? [view.opencode] : [])].map((one) => [one.line, one.quota].filter(Boolean).join(' · '));
+  return lines.map((line) => <Message key={line} text={line} />);
+}
+
+function useSettingsForm({ projectId, state }: SettingsProps) {
+  const { link, dialogs } = useShell();
+  const [held, setHeld] = useState<Held | null>(null);
+  const views = state.folders ?? [];
+  const folders = views.map((view) => view.path);
+  const form = currentForm(held, state.settings, folders, views);
+  const save = async (): Promise<void> => {
+    const patch = savePatch(form, state.settings);
+    await attempt(dialogs, async () => {
+      const answer = accepted(await link.request('save-factory-settings', projectId, patch));
+      setHeld(savedForm(answer.settings, folders, views));
+      dialogs.notice(saveNotes(saveResultOf(patch, form.draft, answer.settings, state.settings)).join('. '));
+    });
+  };
+  const change = (id: string, value: string | boolean): void => setHeld(withValue(form, state, { id, value }));
+  return { form, save, change };
+}
+
+export function SettingsScreen(props: SettingsProps): ReactNode {
+  const { projectId, state, focused, onBack } = props;
+  const shell = useShell();
+  const { form, save, change } = useSettingsForm(props);
+  const onModel = (stage: string, id: string): void => change(`opencode:${stage}`, id);
+  useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, onModel })) }]);
+  return (
+    <box flexDirection="column" flexGrow={1}>
+      <ProviderLines state={state} />
+      <Form fields={settingsFields(form, state)} focused={focused} onChange={(values, id) => change(id, values[id] ?? '')} onSubmit={() => void save()} onCancel={onBack} />
+    </box>
+  );
+}

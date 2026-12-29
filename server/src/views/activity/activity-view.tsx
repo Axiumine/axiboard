@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the agents did in a project: the overview of a period, the sessions with their timelines, and the search.
 import { ACTIVITY_VIEWS, PERIODS, offText, parseActivityView, parsePeriod, sinceOf, type ActivityPeriod, type ActivityView as Part, type PickedSignal } from '@axiboard/shared/activity-rows';
-import type { ActivityOverview, ActivitySignal } from '@axiboard/shared/activity-types';
+import type { ActivityOverview, SignalKind } from '@axiboard/shared/activity-types';
 import { useState, type ReactNode } from 'react';
 import { accepted } from '../../ui/attempt';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
@@ -14,13 +14,24 @@ import { OverviewTab } from './overview-tab';
 import { SearchTab } from './search-tab';
 import { SessionsTab } from './sessions-tab';
 
+const KINDS: readonly SignalKind[] = ['repeated-command', 'failing-tool', 'retried', 'throwaway-script', 'reread-file', 'large-output'];
 const TABS = ACTIVITY_VIEWS.map(({ key, label }) => ({ id: key, title: label }));
+
+function signalAsked(asked: Readonly<Record<string, string>>): PickedSignal | null {
+  const kind = KINDS.find((one) => one === asked['kind']);
+  return kind && asked['subject'] ? { kind, subject: asked['subject'] } : null;
+}
+
+function partAsked(asked: Readonly<Record<string, string>>, hasSignal: boolean): Part {
+  if (hasSignal) return 'search';
+  return asked['session'] ? 'sessions' : parseActivityView(asked['view']);
+}
 
 /** What another view asks to see first: a signal's actions, a session's timeline, or one of the three parts. */
 function useWhere(target: ViewTarget) {
   const asked = target.focusOn ?? {};
-  const signal = asked['kind'] && asked['subject'] ? { kind: asked['kind'] as ActivitySignal['kind'], subject: asked['subject'] } : null;
-  const [part, setPart] = useState<Part>(signal ? 'search' : parseActivityView(asked['session'] ? 'sessions' : asked['view']));
+  const signal = signalAsked(asked);
+  const [part, setPart] = useState<Part>(() => partAsked(asked, signal !== null));
   const [period, setPeriod] = useState<ActivityPeriod>(parsePeriod(asked['period']));
   const [session, setSession] = useState<string | null>(asked['session'] ?? null);
   const [picked, setPicked] = useState<PickedSignal | null>(signal);
@@ -51,11 +62,9 @@ function Shown({ projectId, overview, where, focused, reload }: PartProps): Reac
   return <OverviewTab projectId={projectId} period={where.period} overview={overview} focused={focused} onSignal={where.pick} reload={reload} />;
 }
 
-function Activity({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
-  const where = useWhere(target);
-  const { period } = where;
-  const overview = useLoaded(
+/** The overview of the period, or what stands in its place while it is not there. */
+function usePeriod(projectId: string, period: ActivityPeriod) {
+  return useLoaded(
     `activity:${projectId}:${period}`,
     async (link) => {
       const since = sinceOf(period, Date.now());
@@ -63,17 +72,33 @@ function Activity({ target, focused }: ViewProps): ReactNode {
     },
     ['activity-changed'],
   );
+}
+
+function Status({ error, waiting, off }: { readonly error: string | null; readonly waiting: boolean; readonly off: string | null }): ReactNode {
+  return (
+    <>
+      {error ? <Message text={`Error: ${error}`} tone="danger" /> : null}
+      {waiting ? <Message text="Loading…" /> : null}
+      {off ? <Message text={off} /> : null}
+    </>
+  );
+}
+
+function Activity({ target, focused }: ViewProps): ReactNode {
+  const projectId = target.projectId ?? '';
+  const where = useWhere(target);
+  const { period } = where;
+  const overview = usePeriod(projectId, period);
   const nextPeriod = PERIODS[(PERIODS.findIndex(({ key }) => key === period) + 1) % PERIODS.length]?.key ?? period;
   useKeys(focused, [{ key: 'p', label: 'period', run: () => where.setPeriod(nextPeriod) }]);
-  const off = overview.data ? offText(overview.data.settings) : null;
+  const { data } = overview;
+  const off = data ? offText(data.settings) : null;
   return (
     <box flexDirection="column" flexGrow={1}>
       <Tabs tabs={TABS} active={where.part} onChange={(id) => where.setPart(parseActivityView(id))} focused={focused && !where.session} />
       <Message text={`Period: ${PERIOD_TEXT[period]}`} />
-      {overview.error ? <Message text={`Error: ${overview.error}`} tone="danger" /> : null}
-      {!overview.data && overview.loading ? <Message text="Loading…" /> : null}
-      {off ? <Message text={off} /> : null}
-      {overview.data && !off ? <Shown projectId={projectId} overview={overview.data} where={where} focused={focused} reload={overview.reload} /> : null}
+      <Status error={overview.error} waiting={!data && overview.loading} off={off} />
+      {data && !off ? <Shown projectId={projectId} overview={data} where={where} focused={focused} reload={overview.reload} /> : null}
     </box>
   );
 }

@@ -36,7 +36,7 @@ export function useActions(projectId: string, search: ActivitySearch) {
     actions: actionsOf(pages),
     more: pages?.at(-1)?.more === true,
     agents: pages?.[0]?.agents ?? [],
-    titles: Object.assign({}, ...(pages ?? []).map((page) => page.titles ?? {})) as Record<string, string>,
+    titles: Object.fromEntries((pages ?? []).flatMap((page) => Object.entries(page.titles ?? {}))),
     loadMore: () => setCount((was) => was + 1),
   };
 }

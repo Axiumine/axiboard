@@ -40,7 +40,7 @@ export interface HistoryAsked {
 /** The parts the settings allow, one of them left out or all of them taken. */
 async function pickSections({ dialogs }: Pick<Shell, 'dialogs'>, settings: ActivitySettings) {
   const open = HISTORY_SECTIONS.filter((one) => historyUnavailable(one.id, settings) === null);
-  const choices = [{ id: 'all', title: 'All the parts' }, ...open.map((one) => ({ id: one.id as string, title: one.label, detail: one.hint }))];
+  const choices = [{ id: 'all', title: 'All the parts' }, ...open.map((one) => ({ id: one.id, title: one.label, detail: one.hint }))];
   const picked = await dialogs.pick({ title: 'Download the history: which part?', choices });
   if (picked === null) return null;
   return picked === 'all' ? open.map((one) => one.id) : open.filter((one) => one.id === picked).map((one) => one.id);
@@ -51,7 +51,6 @@ export async function downloadHistory({ link, dialogs }: Pick<Shell, 'link' | 'd
   if (!sections) return;
   const since = sinceOf(period, Date.now());
   const made = accepted(await link.request('prepare-history-download', projectId, { sections, ...(since ? { since } : {}) }), 'The history was not written.');
-  if (!made.ok) throw new Error(made.error);
   const asked = await dialogs.prompt({ title: 'Save the history to', initial: path.join('~', made.name) });
   if (!asked?.trim()) {
     void link.request('discard-download', made.download).catch(() => {});

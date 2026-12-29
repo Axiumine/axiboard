@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { NO_JOBS } from './factory-board-model';
-import { autonomyInfo, autonomyLabel } from './factory-labels';
+import { PROVIDER_ORDER, autonomyInfo, autonomyLabel } from './factory-labels';
 import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, runHeadline, slotsText, todayText, type RunChip } from './factory-run-text';
 import { autonomyOfSettings } from './factory-settings';
 import type { FactoryAutonomy, FactorySettings, StageProvider } from './factory-types';
@@ -92,11 +92,12 @@ const pauseLine = (pause: ProviderPauseView): string => (pause.until === undefin
 
 /** The pauses of the providers, in the order the engine lists them. */
 function pausesOf(pause: FactoryStateDto['providerPause']): ProviderPauseView[] {
-  return (Object.entries(pause ?? {}) as [StageProvider, { reason: string; until?: string }][]).map(([key, { reason, until }]) => ({
-    key,
-    text: providerPauseText(key, reason),
-    ...(until === undefined ? {} : { until }),
-  }));
+  return Object.keys(pause ?? {}).flatMap((name) => {
+    const key = PROVIDER_ORDER.find((one) => one === name);
+    const held = key ? pause?.[key] : undefined;
+    if (!key || !held) return [];
+    return [{ key, text: providerPauseText(key, held.reason), ...(held.until === undefined ? {} : { until: held.until }) }];
+  });
 }
 
 /** The run bar of a project's factory: its status, its limits and the level of autonomy. */

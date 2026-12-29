@@ -32,7 +32,7 @@ test('the interface is built as an ES module that leaves OpenTUI outside', async
 
 test('the command line builds the folder it is given', (t) => {
   const folder = fixture(t);
-  const run = spawnSync(process.execPath, [SCRIPT, folder], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, folder], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   assert.match(built(folder), /jsx-runtime/);
 });

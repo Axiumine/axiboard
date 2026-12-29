@@ -4,7 +4,6 @@
 // interface calls it, or goes to excluded.ts with its reason.
 
 export const PENDING: readonly string[] = [
-  'add-project-file-bytes',
   'adopt-plan',
   'append-plan-item',
   'edit-plan-item',
@@ -24,7 +23,6 @@ export const PENDING: readonly string[] = [
   'knowledge-ingest-traces',
   'list-folder-env-files',
   'read-sent-file-chunk',
-  'resolve-schedule-launch',
   'save-project-brief',
   'save-session-attachment',
   'search-sessions',
@@ -33,6 +31,5 @@ export const PENDING: readonly string[] = [
   'set-starred-order',
   'trust-git-graph-repo-config',
   'unfit-terminal',
-  'upload-project-file-chunk',
   'upload-sent-file-chunk',
 ];

@@ -95,9 +95,9 @@ async function startAndStop({ seen }, signal, { settleMs, limits }) {
 
 /** Runs the test on the packed folder `root`; rejects with what went wrong and what was on the screen. */
 export async function smoke(root, { spawnIt = spawn, find = processesOf, kill = process.kill.bind(process), settleMs = 3000, limits = {} } = {}) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-smoke-'));
-  // The launcher follows links, so the process is found by the real path.
+  // The launcher follows links, so the process is found by the real path. A folder that is not there stops here.
   const real = fs.realpathSync(root);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-smoke-'));
   const signalAll = (what, name) => {
     for (const pid of find(what)) kill(Number(pid), name);
   };

@@ -55,11 +55,11 @@ describe('the latest release', () => {
 describe('the watch', () => {
   const HOURS = 4 * 60 * 60 * 1000;
 
-  async function watched(env: NodeJS.ProcessEnv, tags: string[]) {
+  function watched(env: NodeJS.ProcessEnv, tags: string[]) {
     mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
     const told: UpdateNotice[] = [];
     let asked = 0;
-    const get: Get = (url, init) => answering({ tag_name: tags[asked++] })(url, init);
+    const get: Get = (url, init) => answering({ tag_name: tags[asked++] || undefined })(url, init);
     const stop = watchUpdates({ current: '1.38.0', env, arch: 'x64', tell: (notice) => told.push(notice), get });
     const after = async (ms: number) => {
       mock.timers.tick(ms);
@@ -69,9 +69,11 @@ describe('the watch', () => {
   }
 
   test('asks after the start and every four hours, and says each new version once', async () => {
-    const watch = await watched({ AXIBOARD_SERVER_INSTALL: 'docker' }, ['v1.38.0', 'v1.39.0', 'v1.39.0', 'v1.40.0']);
+    const watch = watched({ AXIBOARD_SERVER_INSTALL: 'docker' }, ['', 'v1.38.0', 'v1.39.0', 'v1.39.0', 'v1.40.0']);
+    // No answer, then the version that runs: nothing to say.
     await watch.after(5000);
-    assert.deepEqual(watch.told, []);
+    await watch.after(HOURS);
+    assert.equal(watch.told.length, 0);
     await watch.after(HOURS);
     await watch.after(HOURS);
     await watch.after(HOURS);
@@ -82,7 +84,7 @@ describe('the watch', () => {
     assert.deepEqual(watch.told[0], { version: '1.39.0', command: 'docker pull ghcr.io/axiumine/axiboard-server:1.39.0', page: 'https://github.com/Axiumine/axiboard/releases/tag/v1.39.0' });
     watch.stop();
     await watch.after(HOURS);
-    assert.equal(watch.asked(), 4);
+    assert.equal(watch.asked(), 5);
     mock.timers.reset();
   });
 
@@ -93,7 +95,7 @@ describe('the watch', () => {
 
   test('asks nothing from the source, or when switched off', async () => {
     for (const env of [{}, { AXIBOARD_SERVER_INSTALL: 'deb', AXIBOARD_UPDATES: 'off' }]) {
-      const watch = await watched(env, []);
+      const watch = watched(env, []);
       await watch.after(HOURS);
       watch.stop();
       assert.equal(watch.asked(), 0);

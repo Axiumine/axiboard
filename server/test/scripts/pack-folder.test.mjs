@@ -34,7 +34,8 @@ test('the launcher starts the carried Node, and the folder says how it was insta
   execFileSync('chmod', ['755', join(root, 'node', 'bin', 'node')]); // eslint-disable-line sonarjs/no-os-command-from-path -- chmod from the PATH: every Linux has it
   const link = join(temp(t), 'axiboard-server');
   symlinkSync(join(root, 'bin', 'axiboard-server'), link);
-  const { AXIBOARD_SERVER_INSTALL: _set, ...env } = process.env;
+  const env = { ...process.env };
+  delete env.AXIBOARD_SERVER_INSTALL;
   const said = execFileSync(link, ['--x'], { env, encoding: 'utf8' });
   assert.equal(said, `deb --experimental-ffi --disable-warning=ExperimentalWarning ${root}/app/dist/out/tui/index.mjs --x\n`);
   assert.match(execFileSync(link, [], { env: { ...env, AXIBOARD_SERVER_INSTALL: 'docker' }, encoding: 'utf8' }), /^docker /);
@@ -110,6 +111,8 @@ test('what only compiles the native packages, other computers’ programs and th
   ])
     put(join(modules, file));
   prunePackages(root, 'x64');
+  // An app with neither of them has nothing to take out.
+  prunePackages(temp(t), 'x64');
   const has = (file) => existsSync(join(modules, file));
   assert.deepEqual([has('better-sqlite3/deps'), has('better-sqlite3/prebuilds/win32-x64.node'), has('node-pty/prebuilds/darwin-arm64'), has('node-pty/build/Release/obj.target'), has('react-devtools-core')], [false, false, false, false, false]);
   assert.deepEqual([has('better-sqlite3/prebuilds/linux-x64.node'), has('node-pty/prebuilds/linux-x64/pty.node'), has('node-pty/build/Release/pty.node')], [true, true, true]);

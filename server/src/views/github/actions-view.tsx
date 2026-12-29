@@ -24,7 +24,10 @@ type Page =
   | { readonly name: 'log'; readonly job: Job }
   | { readonly name: 'file'; readonly path: string; readonly ref: string }
   | { readonly name: 'dispatch'; readonly workflow: Workflow }
-  | { readonly name: Management };
+  | { readonly name: 'pending' }
+  | { readonly name: 'caches' }
+  | { readonly name: 'runners' }
+  | { readonly name: 'deployments' };
 
 interface ShownProps {
   readonly page: Page;

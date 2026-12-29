@@ -4,7 +4,6 @@
 // terminal interface.
 export * from '@axiboard/shared/gitlab-ci-model';
 export * from '@axiboard/shared/gitlab-model';
-export type { RepoRef as GitlabRef } from '@axiboard/shared/issues-model';
 
 export type {
   GitlabFailure,

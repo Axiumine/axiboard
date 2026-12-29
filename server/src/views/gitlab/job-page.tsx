@@ -40,12 +40,13 @@ function downloads(context: GitlabContext, job: JobRow): MenuEntry[] {
 
 function jobMenu(context: GitlabContext, job: JobRow): Promise<void> {
   const over = !isActive(job.status) && job.status !== 'manual';
+  const url = job.webUrl;
   return menu(context.dialogs, job.name, [
     ...jobActions(job).map((action) => ({ title: JOB_ACTION_COPY[action].title, run: () => act(context, job, action) })),
     ...downloads(context, job),
     job.artifacts.length > 0 && { title: 'Delete artifacts…', run: () => erase(context, job, 'delete-artifacts') },
     over && !job.erasedAt && { title: 'Erase job…', run: () => erase(context, job, 'erase-job') },
-    !!job.webUrl && { title: 'Copy link', run: () => context.copy(job.webUrl ?? '') },
+    !!url && { title: 'Copy link', run: () => context.copy(url) },
   ]);
 }
 

@@ -25,7 +25,7 @@ async function act(context: MrContext, action: MrAction): Promise<void> {
 function mergeEntries(context: MrContext): MenuEntry[] {
   if (context.head.state !== 'opened') return [];
   const { allowed, reason, auto } = mergeAdvice(context.head);
-  const run = (action: MrAction) => () => (allowed ? act(context, action) : context.dialogs.notice(reason ?? 'It cannot be merged.', 'error'));
+  const run = (action: MrAction) => () => (allowed ? act(context, action) : context.dialogs.notice(String(reason), 'error'));
   return [{ title: 'Merge', ...(reason ? { detail: reason } : {}), run: run('merge') }, ...(auto ? [{ title: 'Merge when the pipeline succeeds', run: run('merge-auto') }] : [])];
 }
 

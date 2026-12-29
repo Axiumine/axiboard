@@ -37,12 +37,14 @@ async function remove(context: GitlabContext, pipeline: PipelineRow): Promise<vo
   if (await context.dialogs.confirm({ title: 'Delete pipeline', text, yes: 'Delete', danger: true })) await editPipelines(context, { kind: 'delete-pipeline', pipelineId: pipeline.id });
 }
 
-const pipelineMenu = (context: GitlabContext, pipeline: PipelineRow): Promise<void> =>
-  menu(context.dialogs, pipelineTitle(pipeline), [
+function pipelineMenu(context: GitlabContext, pipeline: PipelineRow): Promise<void> {
+  const url = pipeline.webUrl;
+  return menu(context.dialogs, pipelineTitle(pipeline), [
     ...pipelineActions(pipeline).map((action) => ({ title: PIPELINE_ACTION_COPY[action].title, run: () => actOnPipeline(context, pipeline, action) })),
     !isActive(pipeline.status) && { title: 'Delete pipeline…', run: () => remove(context, pipeline) },
-    !!pipeline.webUrl && { title: 'Copy link', run: () => context.copy(pipeline.webUrl ?? '') },
+    !!url && { title: 'Copy link', run: () => context.copy(url) },
   ]);
+}
 
 const variableText = (one: { key: string; value: string | null }): string => `${one.key}=${one.value ?? 'hidden'}`;
 

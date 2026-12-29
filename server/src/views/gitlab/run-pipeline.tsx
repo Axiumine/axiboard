@@ -40,7 +40,7 @@ async function ask({ dialogs }: GitlabContext): Promise<Variable | null> {
 }
 
 async function start(context: GitlabContext, form: Read, values: FormValues, added: readonly Variable[]): Promise<boolean> {
-  const declared = form.variables.map((variable) => ({ key: variable.key, value: String(values[variable.key] ?? variable.value), variableType: 'env_var' as const }));
+  const declared = form.variables.map((variable) => ({ key: variable.key, value: String(values[variable.key]), variableType: 'env_var' as const }));
   const variables = [...declared.filter((one) => !added.some((mine) => mine.key === one.key)), ...added];
   return editPipelines(context, { kind: 'run', ref: form.ref, variables });
 }

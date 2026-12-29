@@ -96,7 +96,7 @@ export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef;
         full && data ? (
           <>
             <Header context={full} />
-            <Tabs tabs={[...TABS]} active={tab} onChange={(id) => setTab(TABS.find((one) => one.id === id)?.id ?? 'overview')} focused={focused} />
+            <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused} />
             {tab === 'overview' ? <Conversation entries={mrEntries(data.head, data.timeline.items)} focused={focused} facts={factsOf(full, openThreads(data.timeline.items))} onOpen={(entry) => void entryMenu(full, entry)} /> : <Part key={tab} repo={repo} iid={iid} tab={tab} focused={focused} places={places} />}
           </>
         ) : null

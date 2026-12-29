@@ -53,7 +53,7 @@ export function MrList({ repo, focused, onOpen }: Readonly<{ repo: Repo; focused
   useKeys(focused, [{ key: 'n', label: 'new', run: () => void newMergeRequest(context) }, { key: 'r', label: 'read again', run: list.reload }, ...(list.data?.nextPage ? [{ key: 'm', label: 'load more', run: more }] : [])]);
   return (
     <>
-      <Tabs tabs={MR_STATES.map(({ key, label }) => ({ id: key, title: label }))} active={state} onChange={(id) => setState(MR_STATES.find((one) => one.key === id)?.key ?? 'opened')} focused={focused} />
+      <Tabs tabs={MR_STATES.map(({ key, label }) => ({ id: key, title: label }))} active={state} onChange={(id) => MR_STATES.filter((one) => one.key === id).forEach((one) => setState(one.key))} focused={focused} />
       <State of={list}>
         {(answer) => (
           <>

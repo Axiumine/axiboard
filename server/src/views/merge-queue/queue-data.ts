@@ -5,13 +5,15 @@ import type { MergeQueueRemoteAction, MergeQueueStateDto } from '@axiboard/share
 import { useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { useChange, type Change } from '../forges/hooks';
 
+const errorOf = (answer: object): string => ('error' in answer && typeof answer.error === 'string' ? answer.error : '');
+
+const passed = <T extends object>(answer: T): answer is Exclude<T, { error: string }> => !errorOf(answer);
+
 /** The answer, or an error with what the computer said. */
 export function succeeded<T extends object>(answer: T): Exclude<T, { error: string }> {
-  if (failed(answer)) throw new Error(answer.error);
+  if (!passed(answer)) throw new Error(errorOf(answer));
   return answer;
 }
-
-const failed = <T extends object>(answer: T): answer is Extract<T, { error: string }> => 'error' in answer && !!answer.error;
 
 export function useQueue(projectId: string): Loaded<MergeQueueStateDto> {
   return useLoaded(`queue ${projectId}`, async (link) => succeeded(await link.request('get-merge-queue', projectId)), ['merge-queue-changed']);

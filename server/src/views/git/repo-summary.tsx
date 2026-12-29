@@ -10,6 +10,9 @@ import { branchText } from './changes-rows';
 
 const LATEST = 10;
 
+/** A commit ends a merge. Nothing here continues or aborts the rest: the computer's engine offers neither. */
+const nextStep = (operation: string): string => (operation === 'merge' ? 'resolve the Merge Changes, stage them, then commit.' : 'resolve the Merge Changes and stage them, then continue or abort it in a terminal.');
+
 export function RepoSummary({ repo }: Readonly<{ repo: Repository }>): ReactNode {
   const theme = useTheme();
   const commits = (repo.commits ?? []).slice(0, LATEST);
@@ -19,7 +22,7 @@ export function RepoSummary({ repo }: Readonly<{ repo: Repository }>): ReactNode
         {repo.path}
       </text>
       <text fg={theme.muted}>{branchText(repo)}</text>
-      {repo.operation ? <Message text={`A ${repo.operation} is in progress: resolve the Merge Changes, stage them, then commit.`} tone="warning" /> : null}
+      {repo.operation ? <Message text={`A ${repo.operation} is in progress: ${nextStep(repo.operation)}`} tone="warning" /> : null}
       {commits.length ? <text fg={theme.info}>Latest commits</text> : null}
       {commits.map((commit) => (
         <box key={commit.hash} flexDirection="column" flexShrink={0}>

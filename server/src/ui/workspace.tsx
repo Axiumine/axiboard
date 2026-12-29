@@ -44,6 +44,20 @@ function useFollowPlace(places: Places, shell: ShellState): void {
   }, [places.place]); // eslint-disable-line react-hooks/exhaustive-deps -- follows the place alone
 }
 
+/**
+ * With no project yet there is nothing to choose on the side: the view, which says how to make one, starts with the
+ * keyboard. Once, when the projects are first read.
+ */
+function useStartOnView({ loading, projects }: LiveSessions, shell: ShellState): void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || loading) return;
+    done.current = true;
+    if (!projects.length) shell.setArea('main');
+    // Once, at the first answer: the shell is a new object at each draw.
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps -- follows the first answer alone
+}
+
 interface Body {
   readonly data: LiveSessions;
   readonly places: Places;
@@ -105,6 +119,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   useThemeSetting(props.onTheme);
   useSessionRename(hosts.navigation);
   useFollowPlace(places, shell);
+  useStartOnView(data, shell);
   const update = useUpdate(useStore(hosts.update));
   const actions: readonly Command[] = update ? [{ id: 'shell:update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }, ...shell.commands] : shell.commands;
   const done = (command: Command | null): void => {

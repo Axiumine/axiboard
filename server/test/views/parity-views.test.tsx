@@ -101,8 +101,9 @@ test('the brief of a project is read and saved', async () => {
   const link = createFakeLink({ ...store, 'get-project-tree': { projects: [project('p1')] }, 'get-projects': [], 'read-project-file': { ok: true, content: 'Rules', version: 'v1' }, 'save-project-brief': { ok: true } });
   const screen = await renderView(view('sessions.brief'), { projectId: 'p1' }, link, { width: 100, height: 30 });
   assert.match(await screen.frame(), /Rules/);
+  await screen.type('!');
   await screen.press('ctrl+s');
-  assert.deepEqual(link.callsOf('save-project-brief'), [['p1', 'Rules']]);
+  assert.deepEqual(link.callsOf('save-project-brief'), [['p1', 'Rules!']]);
   await screen.press('escape');
   await screen.destroy();
   const bare = createFakeLink({ ...store, 'get-project-tree': { projects: [project('p1')] }, 'get-projects': [], 'read-project-file': { ok: true } });

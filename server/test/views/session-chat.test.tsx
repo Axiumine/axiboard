@@ -253,11 +253,14 @@ test('the corners of a tool, a question and a plan', () => {
   assert.match(text([tool('t1', 'Read', {})], true), /… Read t1/);
   assert.match(text([tool('t2', 'Read', {}, { result: 'no', error: true })], true), /✕ Read t2/);
   assert.match(text([tool('t3', 'Read', {}), tool('t4', 'Read', {})]), /▸ .*…/);
+  // A call on its own is a line, folded.
+  assert.equal(text([tool('t5', 'Read', {})]), '… Read t5');
   const bare = { questions: [{ question: 'Red or blue?', options }] };
   const written = text([tool('q5', 'AskUserQuestion', bare, { result: 'User has answered your questions: "Red or blue?"="green". You can now continue.' }), next]);
   assert.match(written, /^Red or blue\?\n/);
   assert.match(written, /● green/);
   assert.doesNotMatch(written, /not answered/);
+  assert.match(text([tool('q6', 'AskUserQuestion', bare, { result: 'no', error: true }), next]), /not answered/);
   assert.match(text([tool('p2', 'ExitPlanMode', { plan: '# P' })]), /Waits for your approval/);
   assert.doesNotMatch(text([tool('p3', 'ExitPlanMode', { plan: '# P' }, { result: 'ok' }), next]), /Waits for your approval/);
 });

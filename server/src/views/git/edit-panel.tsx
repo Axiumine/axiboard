@@ -66,7 +66,7 @@ function Editor({ file, props }: Readonly<{ file: EditFile; props: EditPanelProp
   };
   useTyping(focused && keysFree);
   useKeys(focused, [
-    { key: 'ctrl+s', label: 'save', run: () => void save(asRead(area.current?.plainText ?? '', file.content), file.version) },
+    { key: 'ctrl+s', label: 'save', run: () => void save(asRead(String(area.current?.plainText), file.content), file.version) },
     { key: 'escape', label: 'close', run: () => void leave() },
   ]);
   return (

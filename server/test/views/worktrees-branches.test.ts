@@ -155,7 +155,7 @@ test('a second yes while removing does nothing, and an unmerged branch needs no 
 
 test('a merged one that is not removed with no reason says failed; with no branches there is no base to pick', async () => {
   const opened = await view({ 'worktree-remove': {} });
-  await keys(opened, '.', 'down', 'return', 'space', 'return');
+  await keys(opened, '.', 'down', 'return', 'space', 'return', 'y');
   assert.match(await opened.see(), /feat: failed/);
   await opened.destroy();
   const failed = await view({ 'list-worktree-branches': { error: 'cannot' } });
@@ -173,9 +173,9 @@ test('settings the form does not know are saved as none, and a refusal with no w
 });
 
 test('branches that are all checked out, and a computer that names no remote ones', async () => {
-  const opened = await view({ 'list-worktree-branches': { local: BRANCHES.local.slice(0, 1), checkedOut: { main: '/work/app' }, defaultBranch: 'main', mainBranch: 'main' } });
-  // The only branch is checked out: the picker has nothing to start on.
-  assert.match(await keys(opened, 'n', 'right'), /‹ {2}›/);
+  const opened = await view({ 'list-worktree-branches': { local: BRANCHES.local.slice(0, 1), remote: [], checkedOut: { main: '/work/app' }, defaultBranch: 'main', mainBranch: 'main' } });
+  // The only branch is checked out: there is none to pick, and the field says where it is.
+  assert.match(await keys(opened, 'n', 'right'), /main \(in app\)/);
   assert.match(await keys(opened, 'right'), /Local branch/);
   await keys(opened, 'escape');
   assert.equal(opened.link.callsOf('worktree-create').length, 0);

@@ -39,8 +39,8 @@ function useSend(targets: readonly SendTarget[]) {
   return async (values: FormValues): Promise<void> => {
     await attempt(dialogs, async () => {
       const to = sendTo(values, targets);
-      const text = String(values['text'] ?? '');
-      const files = await Promise.all(pathsIn(String(values['files'] ?? '')).map(localFile));
+      const text = String(values['text']);
+      const files = await Promise.all(pathsIn(String(values['files'])).map(localFile));
       const problem = sendProblem({ to, text, files });
       if (problem) throw new Error(problem);
       const ids: string[] = [];
@@ -56,7 +56,7 @@ function useSend(targets: readonly SendTarget[]) {
 function SendForm({ targets, focused }: Readonly<{ targets: readonly SendTarget[]; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
   const send = useSend(targets);
-  const [values, setValues] = useState<FormValues>({});
+  const [values, setValues] = useState<FormValues>({ text: '', files: '' });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {targets.length ? null : <Message text="No other device is paired with this computer." />}

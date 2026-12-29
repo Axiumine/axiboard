@@ -4,7 +4,7 @@
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys } from '../../ui/hooks';
 import { discard, pathsOf, stageFiles } from './changes-ops';
-import type { ChangeRow } from './changes-rows';
+import { changesOf, type ChangeRow } from './changes-rows';
 import type { ChangesStore } from './changes-state';
 import type { MenuAsks } from './changes-menu';
 import { runChoice, menuOf } from './changes-menu';
@@ -26,7 +26,7 @@ export interface ChangesKeys {
 function stageAll({ row, asks }: ChangesKeys): void {
   if (!row || row.kind === 'note') return;
   if (row.kind === 'repo') void stageFiles(asks.ops, row.repo.path, { paths: null, stage: true });
-  else void stageFiles(asks.ops, row.repo.path, { paths: sectionPaths(row.section, row.repo.changes ?? []), stage: row.section.stage });
+  else void stageFiles(asks.ops, row.repo.path, { paths: sectionPaths(row.section, changesOf(row.repo)), stage: row.section.stage });
 }
 
 function stageRow({ row, asks }: ChangesKeys): void {

@@ -57,10 +57,13 @@ function sectionRows(repo: Repository, section: Section, layout: Layout): Change
   return [head, ...rows];
 }
 
+/** A repository that was not read, or has nothing changed, may name no changes at all. */
+export const changesOf = (repo: Repository): NonNullable<Repository['changes']> => repo.changes ?? [];
+
 export function changeRows(repos: readonly Repository[], layout: Layout): ChangeRow[] {
   return repos.flatMap((repo) => {
     const notes = notesOf(repo, layout.vcs).map((note, at): ChangeRow => ({ kind: 'note', key: `${repo.path}\nnote${at}`, repo, ...note }));
-    const sections = repo.git && !repo.error ? stagingSections(repo.changes ?? []) : [];
+    const sections = repo.git && !repo.error ? stagingSections(changesOf(repo)) : [];
     return [{ kind: 'repo', key: repo.path, repo } as const, ...notes, ...sections.flatMap((section) => sectionRows(repo, section, layout))];
   });
 }

@@ -84,7 +84,7 @@ test('each tab has its rows, only as far as they are read', () => {
   assert.deepEqual(rowsOfTab('agents', {}), []);
   assert.deepEqual(
     rowsOfTab('application', {}).map(({ opens }) => opens),
-    ['installers.list', 'database.upkeep', 'knowledge.program', 'prompt-improver.settings'],
+    ['installers.check', 'database.upkeep', 'knowledge.program', 'prompt-improver.settings'],
   );
   assert.equal(rowsOfTab('about', {}).length, 3);
   const application = rowsOfTab('application', { info: infoWith(), update: available });

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { indexGaps } from '@axiboard/shared/knowledge-model';
-import { coverageSections } from '../../../src/views/knowledge/sections-status';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gateOf, shownFolder } from '../../../src/views/knowledge/gate';

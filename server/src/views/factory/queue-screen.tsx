@@ -110,7 +110,7 @@ async function start({ link, dialogs }: Shell, { projectId, state, one, onBack }
     return;
   }
   const titles = titlesOf(lists);
-  const text = keys.map((key) => `• ${titles.get(key) ?? key}`).join('\n');
+  const text = keys.map((key) => `• ${String(titles.get(key))}`).join('\n');
   if (!(await dialogs.confirm({ title: one ? RUN_TEXT.one : RUN_TEXT.queue, text, yes: runLabel(one, keys.length), danger: true }))) return;
   await send(link, projectId, enqueueRequest(keys, chosen.level, chosen.folder));
   onBack();

@@ -5,7 +5,7 @@ import { changeMenu, type ChangeMenuAction } from '@axiboard/shared/git-change-m
 import { canEdit } from '@axiboard/shared/git-change-actions';
 import type { Choice } from '../../ui/contract';
 import { discard, ignore, pathsOf, stageFiles, targetOf, type Ops } from './changes-ops';
-import type { ChangeRow } from './changes-rows';
+import { changesOf, type ChangeRow } from './changes-rows';
 
 export interface MenuAsks {
   readonly ops: Ops;
@@ -28,7 +28,7 @@ const isItem = (row: ChangeRow): row is FileOrFolder => row.kind === 'file' || r
 function rowChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
   if (!isItem(row)) return [];
   const can = { stage: true, discard: ops.link.has('discard-project-git-files'), ignore: ops.link.has('ignore-project-git-paths'), folded: row.repo.untrackedFolded === true, hg: ops.vcs === 'hg' };
-  const entries = changeMenu(row.section, targetOf(row), row.repo.changes ?? [], can).map((entry) => ({ id: entry.action, title: entry.label }));
+  const entries = changeMenu(row.section, targetOf(row), changesOf(row.repo), can).map((entry) => ({ id: entry.action, title: entry.label }));
   if (row.kind !== 'file') return entries;
   const lines = row.section.side ? [{ id: 'lines', title: 'Stage or unstage hunks and lines' }] : [];
   const edit = canEdit(row.change) && ops.link.has('read-project-git-edit-file') ? [{ id: 'edit', title: 'Edit the file' }] : [];
@@ -49,8 +49,7 @@ function repoChoices(row: ChangeRow): Choice[] {
 export const menuOf = (row: ChangeRow, asks: MenuAsks): Choice[] => [...rowChoices(row, asks), ...repoChoices(row)];
 
 /** What the menu's own entries for a file or folder do. */
-function runChange(row: ChangeRow, action: ChangeMenuAction, ops: Ops): void {
-  if (!isItem(row)) return;
+function runChange(row: FileOrFolder, action: ChangeMenuAction, ops: Ops): void {
   if (action === 'discard') void discard(ops, row.repo, targetOf(row));
   else if (action === 'ignore' || action === 'untrack') void ignore(ops, row, action === 'untrack');
   else {
@@ -63,5 +62,6 @@ export function runChoice(row: ChangeRow, id: string, asks: MenuAsks): void {
   const own: Record<string, () => void> = { lines: asks.lines, edit: () => asks.edit(row), pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path) };
   const run = own[id];
   if (run) run();
-  else for (const action of ACTIONS.filter((one) => one === id)) runChange(row, action, asks.ops);
+  // The rest are of a file or folder, and only their rows offer them.
+  else for (const item of [row].filter(isItem)) for (const action of ACTIONS.filter((one) => one === id)) runChange(item, action, asks.ops);
 }

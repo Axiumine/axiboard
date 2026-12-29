@@ -112,8 +112,10 @@ test('copies a hash, ticks, and compares with the ticked commit', async () => {
   await toMerge(opened);
   await choose(opened, 'Copy the commit hash');
   await choose(opened, 'Select or unselect');
-  await keys(opened, 'down');
-  await choose(opened, 'Compare with');
+  // Not `choose`: its escape would drop the tick.
+  await keys(opened, 'down', '.');
+  await opened.type('Compare with');
+  await keys(opened, 'return');
   assert.equal(opened.link.callsOf('get-git-graph-compare-detail').length, 1);
   await opened.destroy();
 });

@@ -4,7 +4,7 @@ const { describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
 const { keptFor, pickable, pickedNotes, pickedRows, removeMany, toggleTick } = require('../shared/src/worktree-remove.ts');
 
-const wt = (name, extra = {}) => ({ path: `/work/app.worktrees/${name}`, branch: name, exists: true, ...extra });
+const wt = (name, extra = {}) => ({ path: `/work/app.worktrees/${name}`, branch: name, exists: true, locked: false, ...extra });
 const list = [wt('main', { isMain: true }), wt('clean'), wt('dirty', { dirty: true }), wt('held', { locked: true }), wt('broken'), wt('unmerged'), wt('silent')];
 const repos = [
   { id: 'r', name: 'app', mainPath: '/work/app', worktrees: list },

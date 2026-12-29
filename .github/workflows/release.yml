@@ -29,6 +29,9 @@ name: Release
 #   without an Apple Developer account there is nothing to sign it.
 # - Axiboard Remote (companion/desktop): a dmg and a zip for Macs, signed and notarized in the same way, an installer
 #   for Windows, unsigned, and an AppImage, a deb and a pacman package for Linux.
+# - Axiboard Server (server/): the terminal program for a Linux server with no graphical interface, on a Node 26 of its
+#   own (server/node-version.json), for x64 and arm64: a tar.gz that install-server.sh installs in the home folder, and a
+#   deb. Its Docker image is made from the tar.gz only when the release is published (server-image.yml).
 #
 # The tag must be the version the apps already carry (scripts/version.mjs, seven files): the
 # release is the commit that numbers them, so a tag that does not match stops
@@ -925,10 +928,153 @@ jobs:
         if: always() && matrix.signing
         run: ../scripts/apple-signing.sh clean
 
+  # Axiboard Server: the program that runs by itself (server/scripts/pack.mjs), packed for the processor the runner has,
+  # as its native modules are compiled or chosen for it, and started once with no display before it is kept.
+  server:
+    name: Axiboard Server (${{ matrix.arch }})
+    needs: [tag, mutation]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x64
+            os: ubuntu-24.04
+            multiarch: x86_64-linux-gnu
+            rust: x86_64-unknown-linux-musl
+          - arch: arm64
+            os: ubuntu-24.04-arm
+            multiarch: aarch64-linux-gnu
+            rust: aarch64-unknown-linux-musl
+    # GitHub-hosted on purpose, as the Linux build of the desktop app: what is compiled needs the glibc it was compiled
+    # against, and 24.04 keeps it at 2.34 (ubuntu-latest does not); our runners have another one, and no arm64.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      # The Rust that compiles git-mq, as for the desktop app.
+      RUST_VERSION: "1.99.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # For the packages of the root, which the build of server/ bundles src/ with. server/ has a Node of its own, below.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      # As the Linux build of the desktop app: clang on GCC 11's libstdc++, and the one glibc function that is newer.
+      - name: Compile the native modules for older distributions
+        env:
+          MULTIARCH: ${{ matrix.multiarch }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 g++-11
+          gcc="/usr/lib/gcc/$MULTIARCH/11"
+          {
+            echo "CC=clang-18 --gcc-install-dir=$gcc"
+            echo "CXX=clang++-18 --gcc-install-dir=$gcc"
+            echo "CFLAGS=-include $GITHUB_WORKSPACE/scripts/linux-glibc.h"
+          } >> "$GITHUB_ENV"
+
+      - name: Rust for git-mq
+        env:
+          TARGET: ${{ matrix.rust }}
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET"
+          {
+            echo "RUSTUP_TOOLCHAIN=$RUST_VERSION"
+            echo "GIT_MQ_CACHE=$RUNNER_TEMP/git-mq"
+          } >> "$GITHUB_ENV"
+
+      - name: The compiled git-mq
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/git-mq
+          key: git-mq-${{ runner.os }}-${{ runner.arch }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'scripts/git-mq/ratatui.patch', 'src/main/merge-queue/git-mq-program.ts') }}
+
+      # Without the install scripts: they make the Electron app's native modules, which the server does not load.
+      - run: npm ci --ignore-scripts
+
+      - name: The Node of Axiboard Server
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          node_dir=$(node server/scripts/fetch-node.mjs "$ARCH")
+          echo "NODE_DIR=$node_dir" >> "$GITHUB_ENV"
+          echo "$node_dir/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+          node scripts/pack.mjs --node "$NODE_DIR"
+
+      # The same limits as the desktop app's, over every program and library the folder carries.
+      - name: It runs on glibc 2.34 and GCC 11's libstdc++
+        run: |
+          shopt -s globstar nullglob
+          status=0
+          # hold <module> <library> <prefix of its versions> <the newest one allowed>
+          hold() {
+            need=$(objdump -T "$1" 2>/dev/null | grep -o "$3_[0-9][0-9.]*" | sed "s/^$3_//" | sort -uV | tail -n 1 || true)
+            echo "$1: $2 ${need:-any}"
+            if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$need" "$4" | sort -V | tail -n 1)" != "$4" ]; then
+              echo "::error::$1 needs $2 $need, newer than $4: it would not load on older distributions."
+              status=1
+            fi
+          }
+          files=(server/out/Axiboard-Server-*/**)
+          [ ${#files[@]} -gt 0 ] || { echo "::error::No packed folder in server/out."; exit 1; }
+          for file in "${files[@]}"; do
+            [ -f "$file" ] || continue
+            case "$(file -b "$file")" in ELF*) ;; *) continue ;; esac
+            hold "$file" glibc GLIBC 2.34
+            hold "$file" libstdc++ GLIBCXX 3.4.29
+          done
+          exit $status
+
+      # The folder as it was packed, then installed from its archive and from its deb: each starts with no display in a
+      # pseudo terminal, draws its first screen, stops on SIGTERM and gives the terminal back.
+      - name: It starts and stops with no display
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          unset DISPLAY WAYLAND_DISPLAY
+          name="Axiboard-Server-$VERSION-linux-$ARCH"
+          "server/out/$name/node/bin/node" server/scripts/smoke.mjs "server/out/$name"
+          HOME="$RUNNER_TEMP/home" sh server/scripts/install-server.sh --from "server/out/$name.tar.gz"
+          installed="$RUNNER_TEMP/home/.local/share/axiboard-server/current"
+          "$installed/node/bin/node" server/scripts/smoke.mjs "$installed"
+          sudo apt-get install -y ./server/out/axiboard-server_*.deb
+          /opt/Axiboard-Server/node/bin/node server/scripts/smoke.mjs /opt/Axiboard-Server
+
+      # install-server.sh goes in the release once.
+      - name: The install script
+        if: matrix.arch == 'x64'
+        run: cp server/scripts/install-server.sh server/out/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-${{ matrix.arch }}
+          path: |
+            server/out/*.tar.gz
+            server/out/*.deb
+            server/out/*.sha256
+            server/out/*.cdx.json
+            server/out/*.sh
+          if-no-files-found: error
+
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation-shared, mutation, desktop, companion-android, companion-remote]
+    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation-shared, mutation, desktop, companion-android, companion-remote, server]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it
@@ -940,8 +1086,8 @@ jobs:
       attestations: write
       artifact-metadata: write
     steps:
-      # The builds only (desktop-macOS, desktop-Windows, desktop-Linux, then companion-*): the gates' reports (Semgrep,
-      # mutation testing, the end-to-end tests) stay with the run, not among the files people download.
+      # The builds only (desktop-macOS, desktop-Windows, desktop-Linux, then companion-* and server-*): the gates' reports
+      # (Semgrep, mutation testing, the end-to-end tests) stay with the run, not among the files people download.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
@@ -951,6 +1097,11 @@ jobs:
         with:
           path: dist
           pattern: companion-*
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: server-*
           merge-multiple: true
 
       # A signed build provenance (SLSA, Sigstore) for every file of the release:
@@ -984,9 +1135,17 @@ jobs:
 
           For a computer that drives Axiboard on another one: \`Axiboard-Remote-${VERSION}…\`. The files are as for the desktop app, and the Mac's is signed and notarized in the same way, so it opens without a question. There is no automatic update: install a new version over the old one.
 
+          ### Axiboard Server ${VERSION}
+
+          Axiboard in a terminal, for a Linux server with no graphical interface (x64 and arm64, glibc 2.34 or newer): \`Axiboard-Server-${VERSION}-linux-…tar.gz\` or \`axiboard-server_${VERSION}_….deb\`. In your home folder, without root:
+
+              curl -fsSL https://github.com/${REPO}/releases/latest/download/install-server.sh | sh
+
+          With the deb: \`sudo apt install ./axiboard-server_${VERSION}_amd64.deb\`. A Docker image follows when this release is published: \`ghcr.io/axiumine/axiboard-server:${VERSION}\`.
+
           ### Licences
 
-          The apps are under the GNU General Public License, version 3: the source is this repository at this tag. The licences of what is in them are in the apps: Settings › About & licenses in Axiboard, Settings › Computer › Licenses in the other two. The \`.cdx.json\` files list what each system's desktop app is made of (a CycloneDX SBOM).
+          The apps are under the GNU General Public License, version 3: the source is this repository at this tag. The licences of what is in them are in the apps: Settings › About & licenses in Axiboard, Settings › Computer › Licenses in the other two. The \`.cdx.json\` files list what each system's desktop app and server is made of (a CycloneDX SBOM).
           NOTES
           gh release create "$TAG" --repo "$REPO" --draft --verify-tag \
             --title "Axiboard $VERSION" --notes-file notes.md dist/*

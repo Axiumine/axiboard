@@ -82,6 +82,13 @@ test('the prefix key is kept in the data folder; anything else is ctrl+]', (cont
   assert.equal(readPrefix(file), 'ctrl+]');
   writePrefix(file, 'ctrl+a');
   assert.equal(readPrefix(file), 'ctrl+a');
+  writePrefix(file, 'Ctrl+B');
+  assert.equal(readPrefix(file), 'ctrl+b');
+  // As a terminal without the kitty protocol sends them, these are enter, tab and escape.
+  for (const taken of ['ctrl+m', 'ctrl+i', 'ctrl+[']) {
+    writePrefix(file, taken);
+    assert.equal(readPrefix(file), 'ctrl+]', taken);
+  }
   for (const stored of ['{"prefix":"a"}', '{"prefix":1}', '{}', 'null', 'not json']) {
     fs.writeFileSync(file, stored);
     assert.equal(readPrefix(file), 'ctrl+]', stored);

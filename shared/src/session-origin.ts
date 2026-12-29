@@ -6,16 +6,18 @@
 // session ever has. Such a session is still the user's own: whoever asks which
 // session or app started it is told none (starterIdOf).
 
-type SessionOrigin = 'phone' | 'voice';
+type SessionOrigin = 'phone' | 'voice' | 'terminal';
 
 const PREFIX = 'user:';
 
 const WORDS: Record<SessionOrigin, { name: string; how: string }> = {
   phone: { name: 'phone', how: 'from the phone' },
   voice: { name: 'voice', how: 'by voice' },
+  // Axiboard Server's interface (server/), which calls the engine as a phone does.
+  terminal: { name: 'terminal', how: 'from the terminal' },
 };
 
-const isOrigin = (value: unknown): value is SessionOrigin => value === 'phone' || value === 'voice';
+const isOrigin = (value: unknown): value is SessionOrigin => value === 'phone' || value === 'voice' || value === 'terminal';
 
 const originId = (origin: SessionOrigin): string => `${PREFIX}${origin}`;
 

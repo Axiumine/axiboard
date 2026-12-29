@@ -51,7 +51,7 @@ async function add(screen: Rendered, name: string, value: string, type: 'Variabl
 test('the declared variables are sent as the form holds them, then the page is left', async (t) => {
   const { screen, sent, done } = await show(t);
   const frame = await screen.frame();
-  assert.match(frame, /Run for: main \(ctrl\+b changes it\)/);
+  assert.match(frame, /Run for: main \(ctrl\+f changes it\)/);
   assert.match(frame, /Where it goes/);
   assert.match(frame, /‹ dev ›/);
   await screen.press('ctrl+s');
@@ -115,29 +115,34 @@ test('a value that was changed is asked about before another branch takes its fo
   const { screen, link } = await show(t);
   await screen.press('right');
   assert.equal(unsavedOf(screen.hosts.unsaved).length, 1);
-  await screen.press('ctrl+t', 'down', 'return');
-  assert.equal(link.callsOf('get-gitlab-run-form').length, 1);
+  await screen.press('ctrl+f', 'return', 'down', 'return');
+  // The search read the form once more; the branch was not taken without a yes.
+  assert.equal(link.callsOf('get-gitlab-run-form').length, 2);
 });
 
-test('ctrl+t reads the form of another branch or tag', async (t) => {
+test('ctrl+f searches the branches and tags, and reads the form of the one picked', async (t) => {
   const { screen, link } = await show(t);
-  await screen.press('ctrl+t', 'escape');
+  await screen.press('ctrl+f', 'escape');
   assert.equal(link.callsOf('get-gitlab-run-form').length, 1);
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
+  await screen.type('de');
+  await screen.press('return');
+  assert.deepEqual(link.callsOf('get-gitlab-run-form').at(-1)?.[2], { ref: 'main', query: 'de' });
+  await screen.press('escape', 'ctrl+f', 'return');
   assert.match(await screen.frame(), /Branch or tag/);
   await screen.press('down', 'down', 'return');
   assert.deepEqual(link.callsOf('get-gitlab-run-form').at(-1)?.[2], { ref: 'v1' });
   assert.match(await screen.frame(), /Run for: v1/);
 });
 
-test('ctrl+t does nothing while the form is read, and says why when it cannot list the branches', async (t) => {
+test('ctrl+f does nothing while the form is read, and says why when it cannot list the branches', async (t) => {
   const reading = await show(t, () => new Promise(() => undefined));
-  await reading.screen.press('ctrl+t');
+  await reading.screen.press('ctrl+f');
   const frame = await reading.screen.frame();
   assert.match(frame, /Loading/);
   assert.doesNotMatch(frame, /Branch or tag/);
   const broken = await show(t, { ok: true, ref: 'main', variables: [] });
-  await broken.screen.press('ctrl+t');
+  await broken.screen.press('ctrl+f', 'return');
   assert.match(await broken.screen.frame(), /Error: Cannot read/);
 });
 

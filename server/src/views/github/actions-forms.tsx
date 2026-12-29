@@ -70,14 +70,14 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
     // Another branch is another form: what was filled in goes with this one.
     if (chosen !== null) mayLeave(() => setRef(chosen));
   };
-  useKeys(focused, [{ key: 'ctrl+t', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(String(error), 'error')) }]);
+  useKeys(focused, [{ key: 'ctrl+f', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(String(error), 'error')) }]);
   return (
     <>
       <Message text={`Run ${workflow.name}`} tone="text" />
       <State of={form}>
         {(answer) => (
           <>
-            <Message text={`Use workflow from: ${answer.ref} (ctrl+t changes it)`} />
+            <Message text={`Use workflow from: ${answer.ref} (ctrl+f changes it)`} />
             <DispatchFields key={answer.ref} context={context} workflow={workflow} form={answer} focused={focused} onDone={onDone} />
           </>
         )}

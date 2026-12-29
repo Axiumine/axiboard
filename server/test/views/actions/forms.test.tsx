@@ -66,7 +66,7 @@ async function page(t: TestContext, given: Answers = answers()) {
 
 test('the inputs of the workflow are sent once they are right', async (t) => {
   const { screen, link, done } = await page(t);
-  await shows(screen, 'Run CI', 'Use workflow from: main (ctrl+t changes it)', 'version *', 'The version to release', 'patch', 'beta', 'production');
+  await shows(screen, 'Run CI', 'Use workflow from: main (ctrl+f changes it)', 'version *', 'The version to release', 'patch', 'beta', 'production');
   const said = notices(t, screen);
   await screen.press('ctrl+s');
   assert.equal(said.at(-1), 'Some inputs need a look.');
@@ -106,18 +106,18 @@ test('a workflow that cannot be run says why', async (t) => {
   await shows(reader.screen, 'This workflow cannot be run from here.');
 });
 
-test('ctrl+t chooses the branch or tag the form is read at', async (t) => {
+test('ctrl+f chooses the branch or tag the form is read at', async (t) => {
   const { screen, link } = await page(t);
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
   await write(screen, null);
   assert.equal(link.callsOf('get-actions-refs').length, 0);
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
   await write(screen, ' ');
   assert.deepEqual(link.callsOf('get-actions-refs')[0]?.[2], {});
   assert.deepEqual(titles(screen), ['main', 'dev', 'v1']);
   await pickId(screen, null);
   assert.equal(link.callsOf('get-actions-dispatch-form').length, 1);
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
   await write(screen, 'de');
   assert.deepEqual(link.callsOf('get-actions-refs').at(-1)?.[2], { query: 'de' });
   await choose(screen, 'dev');
@@ -128,7 +128,7 @@ test('ctrl+t chooses the branch or tag the form is read at', async (t) => {
 test('what was filled in is asked about before another branch takes its form', async (t) => {
   const { screen, link } = await page(t);
   await screen.type('1.2.3');
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
   await write(screen, '');
   await choose(screen, 'dev');
   assert.equal(unsavedOf(screen.hosts.unsaved).length, 1);
@@ -138,7 +138,7 @@ test('what was filled in is asked about before another branch takes its form', a
 test('branches that cannot be read are said', async (t) => {
   const { screen } = await page(t, answers({ 'get-actions-refs': { ok: false } }));
   const said = notices(t, screen);
-  await screen.press('ctrl+t');
+  await screen.press('ctrl+f');
   await write(screen, '');
   assert.equal(said.at(-1), 'Error: The branches could not be read.');
 });

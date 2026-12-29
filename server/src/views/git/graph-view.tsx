@@ -74,21 +74,11 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
       <Opened versions={versions} ticks={ticks} focused={focused} />
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={ticks.opened === null}>
         <State of={history.read.data && info.data ? history.read : { data: undefined, error: info.error ?? history.read.error, loading: true }}>
-          {() => (
+          {(read) => (
             <>
               <Message text={headsText(history, shown)} tone="info" />
               <Problems history={history} shown={shown} />
-              <GraphList
-                rows={history.merged.rows}
-                palette={history.read.data?.palette ?? []}
-                ticked={ticks.ticked}
-                label={shown.folders.length > 1 ? shown.label : null}
-                focused={focused && ticks.opened === null}
-                first={target.focusOn?.['commit']}
-                onSelect={(row) => (current.current = row)}
-                onOpen={open}
-                onEnd={history.loadMore}
-              />
+              <GraphList rows={history.merged.rows} palette={read.palette} ticked={ticks.ticked} label={shown.folders.length > 1 ? shown.label : null} focused={focused && ticks.opened === null} first={target.focusOn?.['commit']} onSelect={(row) => (current.current = row)} onOpen={open} onEnd={history.loadMore} />
             </>
           )}
         </State>

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the History list.
 import { compareBase } from '@axiboard/shared/git-compare';
-import type { RepoRow } from '@axiboard/shared/git-multi-history';
+import { sliceInfo, type RepoRow } from '@axiboard/shared/git-multi-history';
 import type { KeyBinding } from '../../ui/contract';
 import { useCopy } from '../../ui/clipboard';
 import { useKeys, useShell } from '../../ui/hooks';
@@ -36,7 +36,8 @@ function useRowMenu({ versions, history, ticks, runner, current }: GraphKeys): (
     if (!row) return;
     const rows = history.merged.rows;
     const baseKey = compareBase(null, ticks.ticked);
-    const info = history.infos[row.folder];
+    // Empty for a folder not read: the spread of nothing changes nothing.
+    const info = { ...sliceInfo(undefined), ...history.infos[row.folder] };
     void link
       .request('get-git-graph-remotes', versions.id, row.folder)
       .catch(() => ({ remotes: [] }))
@@ -47,7 +48,7 @@ function useRowMenu({ versions, history, ticks, runner, current }: GraphKeys): (
           id: versions.id,
           row,
           base: rows.find((one) => one.hash === baseKey) ?? null,
-          context: { currentBranch: info?.currentBranch ?? null, remotes: (answer.remotes ?? []).map((remote) => remote.name), upstreams: info?.upstreams ?? {}, hg: versions.vcs === 'hg' },
+          context: { currentBranch: info.currentBranch, remotes: (answer.remotes ?? []).map((remote) => remote.name), upstreams: info.upstreams, hg: versions.vcs === 'hg' },
           act: (action) => void runner.act(row.folder, action),
           compare: (chosen) => ticks.compare(rows, chosen),
           tick: () => ticks.tick(row.hash),

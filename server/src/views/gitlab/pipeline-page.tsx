@@ -29,7 +29,7 @@ const jobRow = ({ job }: { job: JobRow }): ListRow => ({ ...LOOKS[bucketOf(job.s
 
 export async function actOnPipeline(context: GitlabContext, pipeline: PipelineRow, action: PipelineAction): Promise<void> {
   const copy = PIPELINE_ACTION_COPY[action];
-  if (await context.dialogs.confirm({ title: copy.title, text: `${pipelineTitle(pipeline)}\n\n${copy.text}`, yes: copy.confirm, danger: !!copy.destructive })) await editPipelines(context, { kind: `${action}-pipeline`, pipelineId: pipeline.id });
+  if (await context.dialogs.confirm({ title: copy.title, text: `${pipelineTitle(pipeline)}\n\n${copy.text}`, yes: copy.confirm, danger: true })) await editPipelines(context, { kind: `${action}-pipeline`, pipelineId: pipeline.id });
 }
 
 async function remove(context: GitlabContext, pipeline: PipelineRow): Promise<void> {

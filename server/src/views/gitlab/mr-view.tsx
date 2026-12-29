@@ -32,7 +32,7 @@ function Shown({ page, repo, focused, pages }: Readonly<{ page: Page; repo: Repo
   if (page.name === 'mr') return <Pinned of={repo.pinned}>{(at) => <MrPage repo={at} iid={page.iid} focused={focused} places={places} />}</Pinned>;
   if (page.name === 'file') return <FilePage file={page.file} focused={focused} />;
   if (page.name === 'pipeline') return <PipelinePage repo={repo.ref} id={page.id} focused={focused} onJob={(jobId) => pages.open({ name: 'job', jobId })} />;
-  if (page.name === 'job') return <JobPage repo={repo.ref} jobId={page.jobId} focused={focused} />;
+  if (page.name === 'job') return <JobPage repo={repo.ref} jobId={page.jobId} focused={focused} onJob={(jobId) => pages.swap({ name: 'job', jobId })} />;
   return <MrList repo={repo} focused={focused} onOpen={(iid) => pages.open({ name: 'mr', iid })} />;
 }
 

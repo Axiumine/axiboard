@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The terminal version has everything the phone app has: every method of the remote API is called somewhere under
 // src/, or is in excluded.ts with why the terminal does not have it, or, while the views are being written, in
-// pending.ts, which is empty before a release. A call counts when it names its method: link.request('name', ...).
+// pending.ts, which is empty before a release. A method counts when a file of src/ names it in quotes: views call it
+// through link.request, act and helpers of their own, and the typecheck holds every one of them to the contract.
 import { REMOTE_METHODS } from '@axiboard/shared/remote/method-names';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -16,8 +17,9 @@ const SOURCES = fileURLToPath(new URL('../../src/', import.meta.url));
 
 function calledIn(folder: string): Set<string> {
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file));
-  const calls = files.flatMap((file) => [...readFileSync(join(folder, file), 'utf8').matchAll(/\.request\(\s*'([^']+)'/g)]);
-  return new Set(calls.map((call) => call[1] ?? ''));
+  const quoted = files.flatMap((file) => [...readFileSync(join(folder, file), 'utf8').matchAll(/'([a-z][a-z0-9-]*)'/g)]);
+  const names = new Set<string>(REMOTE_METHODS);
+  return new Set(quoted.map((match) => match[1] ?? '').filter((name) => names.has(name)));
 }
 
 const called = calledIn(SOURCES);

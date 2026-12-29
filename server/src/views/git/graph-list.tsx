@@ -10,11 +10,16 @@ import { useCursor } from '../../ui/use-cursor';
 import { graphCells, type Cell, type Marker } from './graph-chars';
 import { GraphRowText } from './graph-row';
 
-/** Each row's piece of the graph, by the row's key. */
-export function cellsOf(rows: readonly RepoRow[]): Map<string, Cell[]> {
+export interface Drawn {
+  readonly row: RepoRow;
+  readonly cells: Cell[];
+}
+
+/** Each row with its piece of the graph: the layout has one for each row, in the rows' order. */
+export function drawnRows(rows: readonly RepoRow[]): Drawn[] {
   const layout = computeGitGraphLayout([...rows], 'date');
   const markers = new Map<string, Marker>(rows.filter((row) => row.kind !== 'commit').map((row) => [row.hash, row.kind]));
-  return new Map(graphCells(layout, markers).map((cells, at) => [layout[at]?.hash ?? '', cells]));
+  return graphCells(layout, markers).flatMap((cells, at) => rows.slice(at, at + 1).map((row) => ({ row, cells })));
 }
 
 const searched = (row: RepoRow): string => `${row.subject} ${row.authorName} ${row.sha} ${(row.refs?.heads ?? []).join(' ')} ${(row.refs?.tags ?? []).join(' ')}`;
@@ -37,18 +42,18 @@ export interface GraphListProps {
 }
 
 export function GraphList({ rows, palette, ticked, label, focused, first, onSelect, onOpen, onEnd }: GraphListProps): ReactNode {
-  const cells = useMemo(() => cellsOf(rows), [rows]);
-  const cursor = useCursor<RepoRow>({
-    items: rows,
-    keyOf: (row) => row.hash,
-    textOf: searched,
+  const drawn = useMemo(() => drawnRows(rows), [rows]);
+  const cursor = useCursor<Drawn>({
+    items: drawn,
+    keyOf: ({ row }) => row.hash,
+    textOf: ({ row }) => searched(row),
     focused,
     filterable: true,
-    onSelect: (row) => {
+    onSelect: ({ row }) => {
       onSelect(row);
       if (row.hash === rows.at(-1)?.hash) onEnd();
     },
-    onOpen,
+    onOpen: ({ row }) => onOpen(row),
   });
   const brought = useRef(false);
   const at = first ? rows.findIndex((row) => row.sha === first) : -1;
@@ -59,11 +64,8 @@ export function GraphList({ rows, palette, ticked, label, focused, first, onSele
   });
   return (
     <>
-      <Rows cursor={cursor} focused={focused} keyOf={(row) => row.hash}>
-        {(row, selected) => {
-          const own = cells.get(row.hash) ?? [];
-          return <GraphRowText row={row} cells={cursor.filter ? alone(own) : own} palette={palette} selected={selected} ticked={ticked.has(row.hash)} repo={label ? label(row.folder) : null} />;
-        }}
+      <Rows cursor={cursor} focused={focused} keyOf={({ row }) => row.hash}>
+        {({ row, cells }, selected) => <GraphRowText row={row} cells={cursor.filter ? alone(cells) : cells} palette={palette} selected={selected} ticked={ticked.has(row.hash)} repo={label ? label(row.folder) : null} />}
       </Rows>
       {cursor.shown.length === 0 ? <Message text={cursor.filter ? 'Nothing matches' : 'No commits'} /> : null}
     </>

@@ -46,6 +46,12 @@ test('says why a pull or a push did not go through', async () => {
   await opened.destroy();
 });
 
+test('a push whose remotes cannot be read says why', async () => {
+  const opened = await view({ 'get-git-graph-remotes': { error: 'broken config' } });
+  assert.match(await keys(opened, 'shift+p'), /Push: broken config/);
+  assert.equal(actions(opened).length, 0);
+});
+
 test('a detached checkout has nothing to push', async () => {
   const opened = await view({}, repository({ detached: true }));
   assert.match(await keys(opened, 'shift+p'), /No branch is checked out/);

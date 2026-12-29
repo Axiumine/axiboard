@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Pull, push, fetch and the menu of a row in the Changes view.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Answers } from '../support/fake-link';
+import { DIFF, graphData, keys, open, repository, type Opened } from './git-fixtures';
+
+const answers = (extra: Answers = {}, repo = repository()): Answers => ({
+  'get-project-vcs': { ok: true, git: true, hg: false },
+  'get-project-git-info': { repositories: [repo] },
+  'get-project-git-diff': { ok: true, diff: DIFF, diffId: 'd1' },
+  'pull-project-git-branch': { ok: true },
+  'get-project-git-graph': graphData(),
+  'get-git-graph-remotes': { remotes: [{ name: 'origin' }] },
+  'get-git-graph-repo-config': { config: { fetchAndPrune: true } },
+  'run-git-graph-action': { ok: true },
+  'cancel-git-graph-action': null,
+  'stage-project-git-files': { ok: true },
+  ...extra,
+});
+
+const view = (extra: Answers = {}, repo = repository()): Promise<Opened> => open('git.changes', answers(extra, repo));
+
+const actions = (opened: Opened): unknown[] => opened.link.callsOf('run-git-graph-action').map((call) => [call[2], call[3]]);
+
+test('pulls, pushes to the tracked remote and fetches as the settings say', async () => {
+  const opened = await view();
+  await keys(opened, 'p');
+  assert.equal(opened.link.callsOf('pull-project-git-branch')[0]?.[2], 'main');
+  await keys(opened, 'shift+p');
+  await keys(opened, 'f');
+  assert.deepEqual(actions(opened), [
+    ['pushBranch', { branch: 'main', remotes: [], setUpstream: false, force: 'none' }],
+    ['fetchAllRemotes', { prune: true, pruneTags: false }],
+  ]);
+  await opened.destroy();
+});
+
+test('says why a pull or a push did not go through', async () => {
+  const opened = await view({ 'pull-project-git-branch': { error: 'diverged' }, 'get-git-graph-remotes': {}, 'get-project-git-graph': graphData({ refs: null }), 'get-git-graph-repo-config': () => Promise.reject(new Error('gone')) });
+  assert.match(await keys(opened, 'p'), /diverged/);
+  assert.match(await keys(opened, 'shift+p'), /no remote/);
+  await keys(opened, 'f');
+  assert.deepEqual(actions(opened), [['fetchAllRemotes', { prune: false, pruneTags: false }]]);
+  await opened.destroy();
+});
+
+test('a detached checkout has nothing to push', async () => {
+  const opened = await view({}, repository({ detached: true }));
+  assert.match(await keys(opened, 'shift+p'), /No branch is checked out/);
+  await opened.destroy();
+});
+
+test('shows what runs, lets it be cancelled, and runs one thing at a time', async () => {
+  let finish: ((value: unknown) => void) | undefined;
+  const opened = await view({ 'pull-project-git-branch': () => new Promise((resolve) => (finish = resolve)) });
+  assert.match(await keys(opened, 'p'), /Pull…/);
+  await opened.run(() => {
+    opened.link.emit('git-graph-action-progress', { folderPath: '/work/app', actionId: 'pullCurrentBranch', text: 'Receiving 50%' });
+    opened.link.emit('git-graph-action-progress', { folderPath: '/elsewhere', actionId: 'pullCurrentBranch', text: 'other' });
+    opened.link.emit('git-graph-action-progress');
+  });
+  assert.match(await opened.see(), /Receiving 50%/);
+  assert.match(await keys(opened, 'p'), /Wait for Pull/);
+  await keys(opened, 'x');
+  assert.deepEqual(opened.link.callsOf('cancel-git-graph-action')[0]?.slice(1), ['/work/app', 'pullCurrentBranch']);
+  await opened.run(() => finish?.({ ok: true }));
+  assert.doesNotMatch(await opened.see(), /Receiving/);
+  await keys(opened, 'x');
+  assert.equal(opened.link.callsOf('cancel-git-graph-action').length, 1);
+  await opened.destroy();
+});
+
+test('the menu of a repository commits, pulls, pushes, fetches and opens its history', async () => {
+  const opened = await view();
+  const menu = await keys(opened, '.');
+  assert.match(menu, /History/);
+  await keys(opened, 'down', 'return');
+  assert.equal(opened.link.callsOf('pull-project-git-branch').length, 1);
+  await keys(opened, '.', 'down', 'down', 'return');
+  await keys(opened, '.', 'down', 'down', 'down', 'return');
+  assert.equal(actions(opened).length, 2);
+  await keys(opened, '.', 'down', 'down', 'down', 'down', 'return');
+  assert.equal(opened.place().viewId, 'git.graph');
+  assert.match(await keys(opened, '.', 'return'), /Commit/);
+  await opened.destroy();
+});
+
+test('the menu of a file stages it, edits it, picks its lines and discards it', async () => {
+  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'body', version: 'v' } });
+  await keys(opened, 'down', 'down', 'down', 'down', '.', 'return');
+  assert.deepEqual(opened.link.callsOf('stage-project-git-files')[0]?.slice(2), [['src/b.ts'], true]);
+  assert.match(await keys(opened, '.', 'down', 'down', 'down', 'return'), /pick|\[ \]/);
+  await keys(opened, 'escape');
+  assert.match(await keys(opened, '.', 'down', 'down', 'down', 'down', 'return'), /body/);
+  await keys(opened, 'escape');
+  assert.match(await keys(opened, '.', 'down', 'return'), /Discard/);
+  await keys(opened, 'n', '.', 'escape', 'h');
+  assert.equal(opened.place().viewId, 'git.graph');
+  await opened.destroy();
+});
+
+test('the menu of a section and a folder', async () => {
+  const opened = await view();
+  await keys(opened, 'down', '.');
+  await keys(opened, 'escape', 't', 'down', '.', 'return');
+  assert.equal(opened.link.callsOf('stage-project-git-files').length, 1);
+  await opened.destroy();
+});
+
+test('a repository that is not git has no menu and nothing to pull', async () => {
+  const opened = await view({}, repository({ git: false }));
+  await keys(opened, '.', 'p', 'shift+p', 'f');
+  assert.equal(opened.link.callsOf('pull-project-git-branch').length + actions(opened).length, 0);
+  await keys(opened, 'down', '.', 'i', 'l', 'e', 's', 'a');
+  assert.equal(opened.link.callsOf('stage-project-git-files').length, 0);
+  await opened.destroy();
+});

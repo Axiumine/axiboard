@@ -4,6 +4,8 @@
 // remote-worktrees.js, remote-api.js): JSON, as call() sends it, so undefined
 // comes as null. Moved from the phone app's models; types only.
 
+import type { RepoConfig } from '../git-graph-options';
+
 // --- Git tab: status, info, diffs ---
 
 /** One changed file, from the porcelain status (git.js parsePorcelain). */
@@ -363,3 +365,33 @@ export type EnvFileEntry = {
 };
 
 export type EnvFilesState = { ok: true; fileName: string; entries: EnvFileEntry[] };
+
+// --- Git Graph settings, comparisons and details ---
+
+/** get-git-graph-repo-config. */
+export type RepoConfigAnswer = { ok?: boolean; error?: string; config?: RepoConfig };
+
+/** get-git-graph-global-preferences. */
+export type GraphPreferencesAnswer = { ok?: boolean; error?: string; preferences?: { [key: string]: unknown; graphColours?: string[] } };
+
+/** get-git-graph-compare-detail. */
+export type CompareDetail = { ok?: boolean; error?: string; files?: FileChange[] };
+
+/** create-git-graph-archive. */
+export type ArchiveAnswer = { ok?: boolean; error?: string; absPath?: string };
+
+export type TagDetails = { tagger: string | null; email: string | null; date: string | null; message: string; commitHash: string };
+
+/** get-git-graph-tag-details. */
+export type TagDetailsAnswer = { ok?: boolean; error?: string; tag: TagDetails };
+
+/** export-git-graph-repo-config. */
+export type ExportConfigAnswer = { ok?: boolean; error?: string; path?: string };
+
+export type GitIdentity = { name?: string | null; email?: string | null };
+
+/** get-git-graph-user-details. */
+export type UserDetailsAnswer = { ok?: boolean; error?: string; details?: { local?: GitIdentity; global?: GitIdentity } };
+
+/** worktree-create. */
+export type CreatedWorktree = { ok?: boolean; error?: string; worktree: { path: string; branch: string; mainPath: string }; attached: boolean; copied: string[]; warnings: string[]; postCreateCmd: string };

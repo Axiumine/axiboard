@@ -4,6 +4,7 @@
 // message drafts, how an answer reads.
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
+import { isRecord } from './is-record';
 import type { Repository } from './remote/dto-git';
 
 /** The branch shown, as the computer checks it before a commit or a pull: a checkout made meanwhile stops either. 'HEAD' when detached. */
@@ -43,21 +44,18 @@ function clearCommitDraft(projectId: string, folder: string): void {
 type CommitOutcome = { ok: true; hash?: string } | { ok: false; error: string };
 
 function commitOutcome(result: unknown): CommitOutcome {
-  const r = result as { ok?: boolean; error?: string; hash?: string } | null | undefined;
-  if (r && typeof r === 'object' && !r.error && r.ok !== false && (r.ok === true || typeof r.hash === 'string')) {
-    return { ok: true, ...(typeof r.hash === 'string' ? { hash: r.hash } : {}) };
-  }
-  return { ok: false, error: r?.error || 'Git could not commit' };
+  const { ok, error, hash } = isRecord(result) ? result : { ok: false, error: '', hash: undefined };
+  const said = typeof error === 'string' ? error : '';
+  if (!said && ok !== false && (ok === true || typeof hash === 'string')) return { ok: true, ...(typeof hash === 'string' ? { hash } : {}) };
+  return { ok: false, error: said || 'Git could not commit' };
 }
 
 /** What an answer of pull-project-git-branch means: the error to show, or null when it went through. */
 function pullError(result: unknown): string | null {
-  const r = result as { ok?: boolean; error?: string } | null | undefined;
-  if (r && typeof r === 'object') {
-    if (r.error) return r.error;
-    if (r.ok !== false) return null;
-  }
-  return 'Git could not pull';
+  if (!isRecord(result)) return 'Git could not pull';
+  const { ok, error } = result;
+  if (typeof error === 'string' && error) return error;
+  return ok === false ? 'Git could not pull' : null;
 }
 
 export type { CommitOutcome };

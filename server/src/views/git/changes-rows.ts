@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The rows of the Changes list: each repository, then Merge Changes, Staged Changes and Changes with their files, as
+// a list or a tree of folders.
+import { sideLetter, stagingSections, type Section } from '@axiboard/shared/git-staging';
+import { isFolderEntry, treeRows } from '@axiboard/shared/git-tree';
+import type { Change, Repository } from '@axiboard/shared/remote/dto-git';
+import { shortProjectPath } from '@axiboard/shared/session-rows';
+import type { Vcs } from '@axiboard/shared/vcs-id';
+import type { ListRow } from '../../ui/list';
+import type { Tone } from '../../ui/tone';
+
+export type ChangeRow =
+  | { readonly kind: 'repo'; readonly key: string; readonly repo: Repository }
+  | { readonly kind: 'note'; readonly key: string; readonly repo: Repository; readonly text: string; readonly tone: Tone }
+  | { readonly kind: 'section'; readonly key: string; readonly repo: Repository; readonly section: Section }
+  | { readonly kind: 'folder'; readonly key: string; readonly repo: Repository; readonly section: Section; readonly path: string; readonly name: string; readonly depth: number; readonly count: number; readonly collapsed: boolean }
+  | { readonly kind: 'file'; readonly key: string; readonly repo: Repository; readonly section: Section; readonly change: Change; readonly name: string; readonly depth: number };
+
+export interface Layout {
+  readonly tree: boolean;
+  /** The folder rows that are closed, by their key. */
+  readonly collapsed: ReadonlySet<string>;
+  readonly vcs: Vcs;
+}
+
+/** "main ↑1 ↓2 · merge in progress · +12 −3". */
+export function branchText(repo: Repository): string {
+  const sync = [repo.ahead ? `↑${repo.ahead}` : '', repo.behind ? `↓${repo.behind}` : ''].join(' ').trim();
+  const branch = repo.detached ? `detached at ${repo.head?.slice(0, 7) ?? '?'}` : (repo.branch ?? '');
+  const stats = repo.stats && (repo.stats.insertions || repo.stats.deletions) ? `+${repo.stats.insertions} −${repo.stats.deletions}` : '';
+  return [[branch, sync].filter(Boolean).join(' '), repo.operation ? `${repo.operation} in progress` : '', stats].filter(Boolean).join(' · ');
+}
+
+/** Why a repository has no list, or what to know of the one it has. */
+function notesOf(repo: Repository, vcs: Vcs): { text: string; tone: Tone }[] {
+  if (repo.error) return [{ text: repo.error, tone: 'danger' }];
+  if (!repo.git) return [{ text: `Not a ${vcs === 'hg' ? 'Mercurial' : 'git'} repository`, tone: 'muted' }];
+  if (!repo.changes?.length) return [{ text: 'No changes', tone: 'muted' }];
+  return repo.untrackedFolded ? [{ text: 'Too many untracked files: each untracked folder is one entry', tone: 'warning' }] : [];
+}
+
+function fileRow(repo: Repository, section: Section, change: Change, shown: { name: string; depth: number }): ChangeRow {
+  return { kind: 'file', key: `${repo.path}\n${section.key}\n${change.path}`, repo, section, change, ...shown };
+}
+
+function sectionRows(repo: Repository, section: Section, layout: Layout): ChangeRow[] {
+  const head: ChangeRow = { kind: 'section', key: `${repo.path}\n${section.key}`, repo, section };
+  if (!layout.tree) return [head, ...section.changes.map((change) => fileRow(repo, section, change, { name: change.path, depth: 0 }))];
+  const prefix = `${repo.path}\n${section.key}\n`;
+  const closed = new Set([...layout.collapsed].filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length, -1)));
+  const rows = treeRows(section.changes, { collapsed: closed, compact: true }).map((row): ChangeRow => {
+    if (row.kind === 'file') return fileRow(repo, section, row.item, { name: row.name, depth: row.depth });
+    return { kind: 'folder', key: `${prefix}${row.key}/`, repo, section, path: row.key, name: row.name, depth: row.depth, count: row.count, collapsed: row.collapsed };
+  });
+  return [head, ...rows];
+}
+
+export function changeRows(repos: readonly Repository[], layout: Layout): ChangeRow[] {
+  return repos.flatMap((repo) => {
+    const notes = notesOf(repo, layout.vcs).map((note, at): ChangeRow => ({ kind: 'note', key: `${repo.path}\nnote${at}`, repo, ...note }));
+    const sections = repo.git && !repo.error ? stagingSections(repo.changes ?? []) : [];
+    return [{ kind: 'repo', key: repo.path, repo } as const, ...notes, ...sections.flatMap((section) => sectionRows(repo, section, layout))];
+  });
+}
+
+const LETTER_TONES: Readonly<Record<string, Tone>> = { M: 'warning', T: 'warning', A: 'ok', U: 'ok', D: 'danger', R: 'accent', C: 'accent', '!': 'danger' };
+
+function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {
+  const letter = sideLetter(row.change, row.section.side);
+  const detail = isFolderEntry(row.change.path) ? 'folder' : undefined;
+  return { title: row.name, detail, mark: letter, tone: LETTER_TONES[letter] ?? 'muted', indent: 2 + row.depth * 2 };
+}
+
+/** How a row reads in the list. */
+export function listRowOf(row: ChangeRow): ListRow {
+  switch (row.kind) {
+    case 'repo':
+      return { title: row.repo.label ?? shortProjectPath(row.repo.path), detail: row.repo.git && !row.repo.error ? branchText(row.repo) : undefined, mark: '▪', tone: 'accent' };
+    case 'note':
+      return { title: row.text, tone: row.tone, indent: 2 };
+    case 'section':
+      return { title: `${row.section.title} (${row.section.changes.length})`, tone: 'info', indent: 1 };
+    case 'folder':
+      return { title: `${row.name}/`, detail: String(row.count), mark: row.collapsed ? '▸' : '▾', tone: 'muted', indent: 2 + row.depth * 2 };
+    default:
+      return fileListRow(row);
+  }
+}

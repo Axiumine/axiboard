@@ -9,7 +9,8 @@ import type { Link } from '../../link/link';
 export type FileRef = { readonly root: string; readonly path: string } | { readonly filePath: string };
 
 export type OpenedDocument =
-  | { readonly kind: 'text'; readonly content: string; readonly version: string }
+  /** `missing`: one to write that is not there yet; the first save makes it. */
+  | { readonly kind: 'text'; readonly content: string; readonly version: string; readonly missing?: boolean }
   /** What the terminal cannot show: its name, type, size and path, and why. */
   | { readonly kind: 'refused'; readonly reason: string; readonly type: string; readonly size: number | null };
 
@@ -36,8 +37,12 @@ function reasonFor(file: ProjectFile, size: number | null): string {
   return large ? `The file is larger than 2 MB (${byteSize(size)}).` : 'This is not a text file.';
 }
 
-export async function openDocument(link: Link, ref: FileRef): Promise<OpenedDocument> {
+/** The version of a file with nothing in it (the sha1 of no bytes). */
+export const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
+
+export async function openDocument(link: Link, ref: FileRef, { create = false }: { create?: boolean } = {}): Promise<OpenedDocument> {
   const file = await read(link, ref);
+  if (create && !file.ok && file.code === 'ENOENT') return { kind: 'text', content: '', version: EMPTY_VERSION, missing: true };
   const type = TYPES[file.previewType ?? ''];
   if (file.ok && type) {
     const size = file.base64 === undefined ? await sizeOf(link, ref) : Buffer.byteLength(file.base64, 'base64');
@@ -47,6 +52,13 @@ export async function openDocument(link: Link, ref: FileRef): Promise<OpenedDocu
   if (file.code === 'ENOENT') throw new Error('The file is not there any more.');
   const size = await sizeOf(link, ref);
   return { kind: 'refused', reason: reasonFor(file, size), type: 'File', size };
+}
+
+/** Makes a file to write. One that is there already, from a save that stopped half way, stays as it is. */
+export async function createDocument(link: Link, ref: FileRef): Promise<void> {
+  if ('filePath' in ref) return;
+  const folder = parentRelative(ref.path);
+  await link.request('create-project-entry', ref.root, folder, ref.path.slice(folder ? folder.length + 1 : 0), 'file').catch(() => {});
 }
 
 /** Nothing is written when the file changed since `version`: the answer then has the version it has now. */

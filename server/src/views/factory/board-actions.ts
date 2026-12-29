@@ -49,7 +49,7 @@ async function pickLevel({ dialogs }: Asked, from: FactoryAutonomy): Promise<Fac
 async function agreed(asked: Asked, projectId: string, { from, to }: { from: FactoryAutonomy; to: FactoryAutonomy }): Promise<{ typed: string | undefined } | null> {
   const name = await projectName(asked, projectId);
   const change = levelText(from, to, name);
-  if (!(await asked.dialogs.confirm({ title: change.title, text: change.text, yes: 'Apply' }))) return null;
+  if (!(await asked.dialogs.confirm({ title: change.title, text: change.text, yes: 'Apply', danger: true }))) return null;
   if (!change.typed) return { typed: undefined };
   const typed = await asked.dialogs.prompt({ title: change.title, label: `Type ${name} to confirm` });
   return typed !== null && applyState({ typed: true, text: typed, projectName: name, busy: false, error: null }).ready ? { typed } : null;
@@ -81,5 +81,5 @@ export async function askFactory({ link, dialogs }: Asked, projectId: string): P
   }
   const { title, message } = proposalConfirmation(proposal);
   const { action } = proposal;
-  if (isAction(action) && (await dialogs.confirm({ title, text: `${answer}\n\n${message}`, yes: 'Run it' }))) await send(link, projectId, action);
+  if (isAction(action) && (await dialogs.confirm({ title, text: `${answer}\n\n${message}`, yes: 'Run it', danger: true }))) await send(link, projectId, action);
 }

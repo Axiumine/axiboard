@@ -13,7 +13,7 @@ const openSession = ({ navigation }: Asked, projectId: string, sessionId: string
 
 export async function reviewSessions(asked: Asked, projectId: string): Promise<void> {
   const { title, message: text, confirm: yes } = REVIEW_CONFIRM;
-  if (!(await asked.dialogs.confirm({ title, text, yes }))) return;
+  if (!(await asked.dialogs.confirm({ title, text, yes, danger: true }))) return;
   const started = accepted(await asked.link.request('review-activity', projectId), 'The review did not start.');
   openSession(asked, projectId, started.sessionId);
 }

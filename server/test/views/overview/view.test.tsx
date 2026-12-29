@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { VIEWS } from '../../../src/views/overview/index';
 import { layout, source } from '../../support/overview-data';
 import { show } from '../../support/work';
@@ -103,12 +104,13 @@ test('on Added Files, a copies a file of this computer into the project', async 
   assert.equal(view.link.callsOf('add-project-file-bytes').length, 0);
   await view.press('a');
   await view.answer(file);
-  await view.settle();
+  // The file is read from the disk before it is sent.
+  await view.run(() => delay(100));
   assert.deepEqual(view.link.callsOf('add-project-file-bytes'), [['p1', 'note.txt', Buffer.from('hello').toString('base64')]]);
   assert.equal(view.noticed(), 'Copied into added-files/');
   await view.press('a');
   await view.answer(path.join(folder, 'missing'));
-  await view.settle();
+  await view.run(() => delay(100));
   assert.match(view.noticed(), /ENOENT/);
   await view.destroy();
   fs.rmSync(folder, { recursive: true, force: true });

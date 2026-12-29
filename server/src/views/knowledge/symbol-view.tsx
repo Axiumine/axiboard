@@ -14,6 +14,7 @@ import { shownFolder } from './gate';
 import { SectionList, useSectionCursor } from './section-list';
 import { choiceSections, neighbourSections, snippetLines, snippetPlace } from './sections-code';
 import type { Snippet } from '@axiboard/shared/knowledge-model';
+import { openNamed } from './rows';
 
 interface Read {
   readonly folder: string;
@@ -34,14 +35,14 @@ interface PageProps {
 
 function Choosing({ symbol, focused, open }: PageProps & { symbol: Extract<SymbolRead, { kind: 'choices' }> }): ReactNode {
   const cursor = useSectionCursor(choiceSections(symbol.choices, symbol.message));
-  return <SectionList cursor={cursor} focused={focused} onOpen={(row) => (row.qn ? open(row.qn) : undefined)} />;
+  return <SectionList cursor={cursor} focused={focused} onOpen={openNamed(open)} />;
 }
 
 function Code({ snippet, focused, open }: PageProps & { snippet: Snippet }): ReactNode {
   const [side, setSide] = useState<'left' | 'right'>('left');
   const cursor = useSectionCursor(neighbourSections(snippet));
   useKeys(focused, [{ key: 'tab', label: side === 'left' ? 'code' : 'calls', run: () => setSide(side === 'left' ? 'right' : 'left') }]);
-  const list = <SectionList cursor={cursor} focused={focused && side === 'left'} onOpen={(row) => (row.qn ? open(row.qn) : undefined)} />;
+  const list = <SectionList cursor={cursor} focused={focused && side === 'left'} onOpen={openNamed(open)} />;
   const code = <CodeText content={snippetLines(snippet).join('\n')} path={snippet.file ?? undefined} focused={focused && side === 'right'} lineNumbers={false} />;
   return (
     <>

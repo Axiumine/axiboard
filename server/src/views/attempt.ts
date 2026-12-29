@@ -43,3 +43,21 @@ export function useNow(ms = 60_000): number {
   useEvery(ms, () => setNow(Date.now()));
   return now;
 }
+
+/** One thing at a time: a second ctrl+s while the computer is still starting does nothing. */
+export function useBusy() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (job: () => Promise<unknown>): Promise<void> => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}

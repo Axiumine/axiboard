@@ -25,7 +25,7 @@ const question = { header: 'Color', text: 'Red or blue?', multiSelect: false, op
 const asked = { questions: [{ header: 'Color', question: 'Red or blue?', options }] };
 
 type Tool = Extract<ChatItem, { kind: 'tool' }>;
-const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): Tool => ({ kind: 'tool', id, name, summary: `${name} ${id}`, input, ...done });
+const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): Tool => ({ kind: 'tool', id, name, summary: id, input, ...done });
 
 const items: ChatItem[] = [
   { kind: 'user', id: 'u1', text: 'Hello', images: [{ uri: 'u', mediaType: 'image/png' }] },
@@ -97,6 +97,10 @@ test('the open prompt is the plan first, then the question', () => {
   assert.equal(toolDetails(tool('x', 'Read', null)).length, 0);
 });
 
+const entry = (type: string, content: unknown, extra: object = {}) => ({ type, timestamp: new Date().toISOString(), message: { role: type, content }, ...extra });
+/** A transcript whose prompt shows this tool call. */
+const waiting = (id: string, name: string, input: unknown) => ({ entries: [entry('assistant', [{ type: 'tool_use', id, name, input }])], cursor: 1 });
+
 test('a message is pasted and sent, without control characters', () => {
   assert.deepEqual(messageKeys('a\u0001b\nc'), ['\u001b[200~ab\nc\u001b[201~', '\r']);
 });
@@ -112,12 +116,14 @@ test('one answer is picked, written, or ticked from many', async () => {
 });
 
 test('answers and plans are typed in the terminal', async () => {
-  const link = createFakeLink({ 'terminal-input': null });
-  await answerQuestions(link, fakeDialogs('0'), 's1', [question]);
-  await answerQuestions(link, fakeDialogs(), 's1', [question]);
+  const link = createFakeLink({ 'terminal-input': null, 'read-session-tail': waiting('q1', 'AskUserQuestion', asked) });
+  const prompt = { id: 'q1', questions: [question] };
+  await answerQuestions(link, fakeDialogs('0'), 's1', prompt);
+  await answerQuestions(link, fakeDialogs(), 's1', prompt);
   await approvePlan(link, fakeDialogs(), 's1');
-  await changePlan(link, fakeDialogs('more tests'), 's1');
-  await changePlan(link, fakeDialogs('  '), 's1');
+  link.answer('read-session-tail', waiting('p1', 'ExitPlanMode', { plan: '# P' }));
+  await changePlan(link, fakeDialogs('more tests'), 's1', 'p1');
+  await changePlan(link, fakeDialogs('  '), 's1', 'p1');
   await writeMessage(link, fakeDialogs('hi'), 's1');
   await writeMessage(link, fakeDialogs(), 's1');
   assert.ok(link.callsOf('terminal-input').length >= 5);
@@ -128,7 +134,18 @@ test('answers and plans are typed in the terminal', async () => {
   await pause(1);
 });
 
-const entry = (type: string, content: unknown, extra: object = {}) => ({ type, timestamp: new Date().toISOString(), message: { role: type, content }, ...extra });
+test('nothing is typed into a prompt that moved on while the dialog was open', async () => {
+  const link = createFakeLink({ 'terminal-input': null, 'read-session-tail': waiting('other', 'ExitPlanMode', { plan: '# Q' }) });
+  const dialogs = fakeDialogs('0');
+  await answerQuestions(link, dialogs, 's1', { id: 'q1', questions: [question] });
+  assert.equal(link.callsOf('terminal-input').length, 0);
+  assert.deepEqual(dialogs.notices, ['That no longer waits for an answer: nothing was typed.']);
+  // An older computer is asked for the entries.
+  const old = createFakeLink({ 'terminal-input': null, 'read-session-entries': {} }, { missing: ['read-session-tail'] });
+  await changePlan(old, fakeDialogs('x'), 's1', 'p1');
+  assert.equal(old.callsOf('read-session-entries').length, 1);
+  assert.equal(old.callsOf('terminal-input').length, 0);
+});
 
 function engine(answers: Record<string, unknown> = {}) {
   return createFakeLink({
@@ -180,6 +197,7 @@ test('a question and a plan are answered from the chat', async () => {
   const link = engine({ 'read-session-tail': { entries: [ask], cursor: 1 } });
   const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
   await screen.press('q', 'return');
+  await screen.run(() => wait(300));
   assert.ok(link.callsOf('terminal-input').length > 0);
   await screen.destroy();
   const plan = entry('assistant', [{ type: 'tool_use', id: 'p1', name: 'ExitPlanMode', input: { plan: '# P' } }]);
@@ -224,4 +242,22 @@ test('an engine that sends no tail reads it all, and a failed earlier read is sa
   assert.match(await screen.frame(), /gone/);
   await screen.press('p', 'escape');
   await screen.destroy();
+});
+
+test('the corners of a tool, a question and a plan', () => {
+  const text = (rows: ChatItem[], expanded = false) =>
+    blocksOf(groupTools(rows), expanded)
+      .map((block) => block.text)
+      .join('\n');
+  const next: ChatItem = { kind: 'user', id: 'u', text: 'next' };
+  assert.match(text([tool('t1', 'Read', {})], true), /… Read t1/);
+  assert.match(text([tool('t2', 'Read', {}, { result: 'no', error: true })], true), /✕ Read t2/);
+  assert.match(text([tool('t3', 'Read', {}), tool('t4', 'Read', {})]), /▸ .*…/);
+  const bare = { questions: [{ question: 'Red or blue?', options }] };
+  const written = text([tool('q5', 'AskUserQuestion', bare, { result: 'User has answered your questions: "Red or blue?"="green". You can now continue.' }), next]);
+  assert.match(written, /^Red or blue\?\n/);
+  assert.match(written, /● green/);
+  assert.doesNotMatch(written, /not answered/);
+  assert.match(text([tool('p2', 'ExitPlanMode', { plan: '# P' })]), /Waits for your approval/);
+  assert.doesNotMatch(text([tool('p3', 'ExitPlanMode', { plan: '# P' }, { result: 'ok' }), next]), /Waits for your approval/);
 });

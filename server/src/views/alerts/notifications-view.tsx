@@ -35,7 +35,7 @@ export function NotificationsView({ focused }: ViewProps): ReactNode {
   const counts = state.newest.data?.counts;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Tabs tabs={BOXES.map(({ key, label }) => ({ id: key, title: counts ? `${label} ${counts[key]}` : label }))} active={box} onChange={(id) => setBox(BOXES.find(({ key }) => key === id)?.key ?? 'unread')} focused={focused} />
+      <Tabs tabs={BOXES.map(({ key, label }) => ({ id: key, title: counts ? `${label} ${counts[key]}` : label }))} active={box} onChange={(id) => BOXES.filter(({ key }) => key === id).forEach(({ key }) => setBox(key))} focused={focused} />
       <Legend box={box} />
       <State of={state.newest}>{() => <List items={state.items} keyOf={(one) => String(one.id)} row={(one) => notificationRow(one, now)} focused={focused} selected={item ? String(item.id) : null} onSelect={(one) => setSelected(one.id)} onOpen={open} empty={BOXES.find(({ key }) => key === box)?.empty} />}</State>
       {item ? <Message text={notificationText(item)} /> : null}

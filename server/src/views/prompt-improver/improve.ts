@@ -44,8 +44,7 @@ export async function improve(run: Run): Promise<void> {
   const sent = run.now();
   if (!(await agreed(run))) return;
   run.step({ phase: 'running', sent });
-  const runtime = run.runtime ? { runtime: run.runtime } : {};
-  const result = await improvePrompt(run.link, { sessionId: run.sessionId, text: sent, ...runtime }).catch((error: unknown) => ({ ok: false as const, error: messageOf(error) }));
+  const result = await improvePrompt(run.link, { sessionId: run.sessionId, text: sent, runtime: run.runtime }).catch((error: unknown) => ({ ok: false as const, error: messageOf(error) }));
   if (result.ok && result.text) return offer(run, sent, result.text);
   run.step({ phase: 'idle' });
   if (!('cancelled' in result && result.cancelled)) run.dialogs.notice(result.error ?? 'The prompt could not be improved', 'error');

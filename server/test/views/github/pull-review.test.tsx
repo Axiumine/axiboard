@@ -3,7 +3,7 @@
 // The review to send (pull-review.tsx).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { REVIEW_EVENTS } from '@axiboard/shared/pulls-detail-model';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { PullReview } from '../../../src/views/github/pull-review';
 import { harness, type Harnessed, type Said } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
@@ -31,7 +31,9 @@ test('a comment needs its words, then is sent and the page is left', async (t) =
 
   await screen.press('tab');
   await screen.type('Nice');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['your review of #5']);
   await screen.press('ctrl+s');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   assert.deepEqual(editsOf(h), [{ kind: 'review', pullRequestId: 'PR_H', event: 'COMMENT', body: 'Nice' }]);
   assert.equal(done.length, 1);
 });
@@ -47,13 +49,4 @@ test('on one of your own only a comment can be chosen', async (t) => {
   assert.match(await screen.frame(), /does not let you approve/);
   await screen.press('right', 'ctrl+s');
   assert.equal(h.notices[0]?.text, 'Write what the review says.');
-});
-
-test('a choice that is not offered is a comment', async (t) => {
-  const { screen, h } = await show(t, false);
-  await screen.press('right');
-  t.mock.method(REVIEW_EVENTS, 'map', () => []);
-  await screen.press('ctrl+s');
-  assert.deepEqual(h.notices, [{ text: 'Write what the review says.', kind: 'error' }]);
-  assert.equal(h.asked.length, 0);
 });

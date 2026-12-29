@@ -23,10 +23,10 @@ function useSettled(layout: string): boolean {
 
 const questionRow = (question: Confirmation): ListRow => ({ title: question.title, detail: `${question.from} asks`, mark: '?', tone: 'warning' });
 
-function Question({ question, held }: Readonly<{ question: Confirmation; held: boolean }>): ReactNode {
+function Question({ question, held, focused }: Readonly<{ question: Confirmation; held: boolean; focused: boolean }>): ReactNode {
   const theme = useTheme();
   return (
-    <Scroll focused={false}>
+    <Scroll focused={focused}>
       <box flexDirection="column" flexShrink={0} paddingLeft={1}>
         <text fg={theme.text}>
           <b>{question.title}</b>
@@ -64,7 +64,11 @@ export function QuestionsView({ target, focused }: ViewProps): ReactNode {
   const questions = loaded.data ?? [];
   const question = questions.find(({ id }) => id === selected) ?? questions[0];
   const settled = useSettled(questions.map(({ id }) => id).join());
+  // The details have the arrows, as they can be longer than the screen; tab gives them to the list.
+  const [pane, setPane] = useState<'list' | 'details'>('details');
+  const many = questions.length > 1;
   const keys: KeyBinding[] = [];
+  if (many) keys.push({ key: 'tab', label: 'questions or details', run: () => setPane(pane === 'details' ? 'list' : 'details') });
   if (question) {
     keys.push({ key: 'n', label: "don't allow", run: () => void answer(question.id, false) });
     if (settled) keys.push({ key: 'y', label: 'allow', run: () => void answer(question.id, true) });
@@ -75,12 +79,12 @@ export function QuestionsView({ target, focused }: ViewProps): ReactNode {
       {(list) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <box flexDirection="column" height={Math.min(list.length, 6)} flexShrink={0}>
-            <List items={list} keyOf={(one) => one.id} row={questionRow} focused={focused} selected={question?.id} onSelect={(one) => setSelected(one.id)} />
+            <List items={list} keyOf={(one) => one.id} row={questionRow} focused={focused && many && pane === 'list'} selected={question?.id} onSelect={(one) => setSelected(one.id)} />
           </box>
           {list
             .filter((one) => one.id === question?.id)
             .map((one) => (
-              <Question key={one.id} question={one} held={!settled} />
+              <Question key={one.id} question={one} held={!settled} focused={focused && (!many || pane === 'details')} />
             ))}
         </box>
       )}

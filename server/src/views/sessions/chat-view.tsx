@@ -59,10 +59,10 @@ function useWriteKeys({ sessionId, running }: Session, rows: readonly ChatRow[])
   ];
   if (link.has('save-session-attachment')) keys.push({ key: 'u', label: 'attach', run: () => void attachFile(link, dialogs, sessionId) });
   const open = openPrompt(rows);
-  if (open?.kind === 'question') keys.push({ key: 'q', label: 'answer', run: () => void answerQuestions(link, dialogs, sessionId, open.questions) });
+  if (open?.kind === 'question') keys.push({ key: 'q', label: 'answer', run: () => void answerQuestions(link, dialogs, sessionId, open) });
   if (open?.kind === 'plan') {
     keys.push({ key: 'y', label: 'approve plan', run: () => void approvePlan(link, dialogs, sessionId) });
-    keys.push({ key: 'c', label: 'change plan', run: () => void changePlan(link, dialogs, sessionId) });
+    keys.push({ key: 'c', label: 'change plan', run: () => void changePlan(link, dialogs, sessionId, open.id) });
   }
   return keys;
 }

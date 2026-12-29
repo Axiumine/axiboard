@@ -12,12 +12,14 @@ export interface Draft {
   readonly timingChanged: boolean;
   /** Changes when a template rewrote the fields: the form is drawn anew. */
   readonly version: number;
+  /** Something was written or picked: it would be lost by leaving. */
+  readonly dirty: boolean;
   readonly change: (values: FormValues, id: string) => void;
   readonly fill: (template: Template) => void;
 }
 
 export function useDraft(existing: Schedule | undefined, canTest: boolean): Draft {
-  const [state, setState] = useState(() => ({ values: initialValues(existing), timingChanged: false, version: 0 }));
+  const [state, setState] = useState(() => ({ values: initialValues(existing), timingChanged: false, version: 0, dirty: false }));
   return {
     ...state,
     change: (values, id) => {
@@ -27,8 +29,9 @@ export function useDraft(existing: Schedule | undefined, canTest: boolean): Draf
         ...was,
         values: { ...was.values, ...values, ...(once ? { catchUp: true } : {}) },
         timingChanged: was.timingChanged || TIMING.has(id),
+        dirty: true,
       }));
     },
-    fill: (template) => setState((was) => ({ values: templateValues(was.values, template, canTest), timingChanged: true, version: was.version + 1 })),
+    fill: (template) => setState((was) => ({ values: templateValues(was.values, template, canTest), timingChanged: true, version: was.version + 1, dirty: true })),
   };
 }

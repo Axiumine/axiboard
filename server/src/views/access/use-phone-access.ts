@@ -3,7 +3,7 @@
 // Access from the phone: its status and devices, read again every few seconds as nothing tells a view of them, and what
 // is done with them.
 import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-answers';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { attempt, useEvery } from '../attempt';
 import { devicesOf, pairingOf, portOf, refusal, statusOf, type Pairing } from './remote-model';
@@ -41,11 +41,13 @@ function usePairing(access: Access) {
       else dialogs.notice(refusal(answer) ?? 'The computer gave no pairing link', 'error');
     });
   };
-  const cancel = async (): Promise<void> => {
-    setPairing(null);
-    await attempt(dialogs, () => Promise.resolve(link.computer('remote-access-cancel-pairing')));
-  };
-  return { pairing, start, cancel };
+  const open = pairing !== null;
+  // The code stops being valid when it is no longer shown, however the view is left, as the desktop's dialog does.
+  useEffect(() => {
+    if (!open) return undefined;
+    return () => void attempt(dialogs, () => Promise.resolve(link.computer('remote-access-cancel-pairing')));
+  }, [open, link, dialogs]);
+  return { pairing, start, cancel: (): void => setPairing(null) };
 }
 
 export function usePhoneAccess() {

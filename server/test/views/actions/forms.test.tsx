@@ -5,6 +5,7 @@ import type { DispatchField } from '@axiboard/shared/remote/dto-actions';
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { isRecord } from '../../../src/ui/record';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { Dispatch, reviewDeployments } from '../../../src/views/github/actions-forms';
 import { createFakeLink, type Answers } from '../../support/fake-link';
 import { harness, REF, type Said } from '../../support/forges';
@@ -71,7 +72,9 @@ test('the inputs of the workflow are sent once they are right', async (t) => {
   assert.equal(said.at(-1), 'Some inputs need a look.');
   assert.equal(link.callsOf('edit-actions').length, 0);
   await screen.type('1.2.3');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), [`the inputs of ${workflow().name}`]);
   await screen.press('ctrl+s');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   assert.deepEqual(link.callsOf('edit-actions')[0]?.[2], {
     kind: 'dispatch',
     workflowId: 5,
@@ -113,6 +116,15 @@ test('ctrl+b chooses the branch or tag the form is read at', async (t) => {
   await choose(screen, 'dev');
   await shows(screen, 'Use workflow from: dev');
   assert.deepEqual(link.callsOf('get-actions-dispatch-form').at(-1)?.[2], { workflowId: '5', ref: 'dev' });
+});
+
+test('what was filled in is asked about before another branch takes its form', async (t) => {
+  const { screen, link } = await page(t);
+  await screen.type('1.2.3');
+  await screen.press('ctrl+b');
+  await choose(screen, 'dev');
+  assert.equal(unsavedOf(screen.hosts.unsaved).length, 1);
+  assert.equal(link.callsOf('get-actions-dispatch-form').length, 1);
 });
 
 test('branches that cannot be read are said', async (t) => {

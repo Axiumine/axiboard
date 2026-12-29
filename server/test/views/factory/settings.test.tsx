@@ -67,10 +67,16 @@ test('ctrl+s saves what changed and says it did', async () => {
   await view.press('ctrl+s');
   assert.deepEqual(view.link.callsOf('save-factory-settings')[0], ['p1', { defaultFolder: '/p' }]);
   assert.match(view.noticed(), /Saved/);
+  // What was changed and not saved is asked about before it is left.
+  // The first turn goes back to what the computer kept: the second differs from it.
+  await view.press('right', 'right', 'escape');
+  assert.match(view.asked(), /your factory settings/);
+  await view.answer(false);
   view.link.answer('save-factory-settings', { error: 'No such folder' });
   await view.press('ctrl+s');
   assert.equal(view.noticed(), 'No such folder');
   await view.press('escape');
+  await view.answer(true);
   assert.ok((await view.frame()).includes('Needs you'));
   await view.destroy();
 });

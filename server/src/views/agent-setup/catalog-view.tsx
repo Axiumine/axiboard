@@ -46,11 +46,14 @@ function OfSession({ session, focused, changeSession }: OfSessionProps): ReactNo
 
 function OfProject({ rows, wanted, focused }: { readonly rows: readonly SessionRow[]; readonly wanted: string | undefined; readonly focused: boolean }): ReactNode {
   const { dialogs } = useShell();
-  const [sessionId, setSessionId] = useState(wanted);
-  const session = rows.find((row) => row.sessionId === sessionId) ?? rows.find((row) => row.isRunning) ?? rows.at(0);
+  const [asked, setAsked] = useState(wanted);
+  const [shown, setShown] = useState<string>();
+  const session = rows.find((row) => row.sessionId === asked) ?? rows.find((row) => row.sessionId === shown) ?? rows.find((row) => row.isRunning) ?? rows.at(0);
+  // The one that came up stays: the list is read again in another order as sessions work, and keys type into this one.
+  if (session && session.sessionId !== shown) setShown(session.sessionId);
   const change = async (): Promise<void> => {
     const picked = await pickSession(dialogs, rows);
-    if (picked) setSessionId(picked.sessionId);
+    if (picked) setAsked(picked.sessionId);
   };
   if (!session) return <Message text="No sessions in this project." />;
   return <OfSession key={session.sessionId} session={session} focused={focused} changeSession={() => guarded(dialogs, 'Not changed', change)} />;

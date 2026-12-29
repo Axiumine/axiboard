@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { CommandCatalog, CommandDoc } from '@axiboard/shared/command-catalog-model';
+import type { Folder } from '@axiboard/shared/remote/dto';
 import type { ViewTarget } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/agent-setup/index';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
@@ -130,4 +131,23 @@ test('a project without a running session shows its first, and one without sessi
   assert.ok((await view.frame()).includes('Session: idle'));
   const empty = await open(t, createFakeLink({ ...ANSWERS, 'get-projects': FOLDERS }), {});
   assert.ok((await empty.frame()).includes('No sessions in this project.'));
+});
+
+test('the session that came up stays when the list is read again in another order', async (t) => {
+  const running = (sessionId: string) => ({ sessionId, busy: false, attention: false, exited: false, starting: false });
+  const listed = (...ids: string[]): Folder[] => [{ folder: 'app', projectPath: '/srv/demo/app', sessions: ids.map((sessionId) => ({ sessionId, projectPath: '/srv/demo/app', projectId: 'p1', name: sessionId })) }];
+  const link = createFakeLink({ ...ANSWERS, 'get-projects': listed('live', 'idle'), 'get-session-states': [running('live'), running('idle')] });
+  const view = await open(t, link);
+  const readAgain = async (folders: Folder[]): Promise<string> => {
+    link.answer('get-projects', folders);
+    await view.run(async () => {
+      link.emit('projects-changed', 'sessions');
+      await delay(50);
+    });
+    return view.frame();
+  };
+  assert.ok((await view.frame()).includes('Session: live'));
+  assert.ok((await readAgain(listed('idle', 'live'))).includes('Session: live'));
+  // Gone, another takes its place.
+  assert.ok((await readAgain(listed('idle'))).includes('Session: idle'));
 });

@@ -9,7 +9,7 @@ import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field } from '../../ui/kit';
-import { attempt } from '../attempt';
+import { attempt, useBusy } from '../attempt';
 import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
 
 /** The new session works in the old one's folder: a new worktree would not have its uncommitted changes. */
@@ -58,6 +58,7 @@ function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: stri
   const { plan, clis, defaults } = sources;
   const { navigation } = useShell();
   const start = useStart(sessionId);
+  const starting = useBusy();
   const { values, keep } = useEdits();
   const picked = String(values['runtime'] ?? plan.cli);
   const runtime = clis.some((cli) => cli.id === picked) ? picked : (clis[0]?.id ?? plan.cli);
@@ -71,10 +72,11 @@ function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: stri
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Continue session — ${plan.title}`} tone="accent" />
+      {starting.busy ? <Message text="Starting…" tone="info" /> : null}
       {warnings(plan, runtime).map((text) => (
         <Message key={text} text={text} />
       ))}
-      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void start(runtime, optionsOf(runtime, unscoped(runtime, filled), defaults, shape), instructions)} onCancel={() => navigation.close()} submitLabel="Start" />
+      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => start(runtime, optionsOf(runtime, unscoped(runtime, filled), defaults, shape), instructions))} onCancel={() => navigation.close()} submitLabel="Start" />
     </box>
   );
 }

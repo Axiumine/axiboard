@@ -58,7 +58,7 @@ export async function setAside(deps: Deps, session: Session, { running, before, 
   }
   const note = await deps.dialogs.prompt({ title: 'Why (optional)', initial: before?.note ?? '' });
   if (note === null) return;
-  const stops = running && (await deps.dialogs.confirm({ title: 'Stop the session too?', text: sessionTitle(session), yes: 'Stop' }));
+  const stops = running && (await deps.dialogs.confirm({ title: 'Stop the session too?', text: sessionTitle(session), yes: 'Stop', danger: true }));
   if (!(await change(deps, 'set-session-later', session.sessionId, { until: when, note: note.slice(0, MAX_NOTE) }))) return;
   if (stops) await change(deps, 'stop-session', session.sessionId);
 }

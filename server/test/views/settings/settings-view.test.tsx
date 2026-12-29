@@ -43,7 +43,7 @@ const shows = async (screen: Rendered, ...texts: string[]): Promise<void> => {
 
 test('Application shows its settings, Updates and the views beside them, under the tabs', async (t) => {
   const screen = await open(t, engine());
-  await shows(screen, 'Application', 'Notifications', 'Features', 'Agents', 'Editor', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
+  await shows(screen, 'Application', 'Notifications', 'Features', 'Agents', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
   assert.ok(screen.hints().some(({ label }) => label === 'search'));
 });
 
@@ -78,7 +78,7 @@ test('the search looks through every tab and leads to the setting', async (t) =>
   await screen.type('when a session finishes');
   await shows(screen, 'Search settings:', '1 setting found', 'Notifications');
   await screen.press('return');
-  await shows(screen, 'Editor', 'When a Session Finishes');
+  await shows(screen, 'When a Session Finishes');
   await screen.press('return');
   assert.deepEqual(link.callsOf('set-global-settings'), [[{ notifyFinished: false }]]);
 });

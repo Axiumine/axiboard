@@ -119,10 +119,11 @@ export function findBlocks(blocks: readonly Block[], query: string): Block[] {
 }
 
 /** The question, or the plan, that the CLI's prompt shows now. */
-export function openPrompt(rows: readonly ChatRow[]): { kind: 'plan' } | { kind: 'question'; questions: Question[] } | null {
+export function openPrompt(rows: readonly ChatRow[]): { kind: 'plan'; id: string } | { kind: 'question'; id: string; questions: Question[] } | null {
   const row = rows.find((one) => one.kind === 'item' && one.next);
   if (row?.kind !== 'item') return null;
-  if (planOf(row.item)) return { kind: 'plan' };
+  const { id } = row.item;
+  if (planOf(row.item)) return { kind: 'plan', id };
   const questions = questionsOf(row.item);
-  return questions ? { kind: 'question', questions } : null;
+  return questions ? { kind: 'question', id, questions } : null;
 }

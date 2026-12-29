@@ -225,6 +225,10 @@ test('tracks: made, renamed, finished, moved, given a CLI and deleted', async ()
   assert.equal((await run(['t1', 'cli', null])).link.callsOf('update-track').length, 0);
   assert.deepEqual((await run(['t1', 'delete', 'archive'])).link.callsOf('delete-track'), [['t1', { archiveSessions: true }]]);
   assert.equal((await run(['t1', 'delete', null])).link.callsOf('delete-track').length, 0);
+  // The first choice deletes nothing, so a second Enter does not either.
+  const cancelled = await run(['t1', 'delete', 'cancel']);
+  assert.equal(cancelled.link.callsOf('delete-track').length, 0);
+  assert.equal(cancelled.dialogs.offered()[0], 'cancel');
   assert.equal((await run(['zz'])).link.calls.length, 0);
 });
 
@@ -321,8 +325,8 @@ test('the menu of a project offers what it can, and its items go where they say'
   assert.ok(snoozed.includes('wake') && !snoozed.includes('git'));
   const done = projectMenuOf(deps, { ...project, status: 'done', tracks: [], folders: [] }, facts).map((item) => item.id);
   assert.ok(!done.includes('snooze') && !done.includes('tracks') && !done.includes('folders'));
-  const old = fakeDeps({}, [], { missing: ['start-squad', 'list-project-tasks', 'get-claude-accounts', 'set-folder-settings', 'import-project-icon', 'remove-project-icon', 'init-project-folder-git'] });
-  assert.ok(!projectMenuOf(old, { ...project, icon: '1' }, facts).some((item) => ['squad', 'tasks', 'account', 'folder-settings', 'icon', 'remove-icon', 'git'].includes(item.id)));
+  const old = fakeDeps({}, [], { missing: ['start-squad', 'list-project-tasks', 'get-claude-accounts', 'set-folder-settings', 'import-project-icon', 'remove-project-icon', 'init-project-folder-git', 'save-project-brief'] });
+  assert.ok(!projectMenuOf(old, { ...project, icon: '1' }, facts).some((item) => ['squad', 'tasks', 'account', 'folder-settings', 'icon', 'remove-icon', 'git', 'brief'].includes(item.id)));
   for (const item of projectMenuOf(deps, project, facts).filter((one) => ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'tasks', 'folder-settings'].includes(one.id))) item.run();
   assert.deepEqual(
     deps.navigation.opened.map((one) => one.viewId),

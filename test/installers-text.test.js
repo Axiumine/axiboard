@@ -17,6 +17,7 @@ test('the categories in order, and the entries every word of the search is in', 
   assert.deepEqual(M.filterInstallers([entry, other], ' ', ''), [entry, other]);
   assert.deepEqual(M.filterInstallers([entry, other], 'ALPHA ann', ''), [entry]);
   assert.deepEqual(M.filterInstallers([entry, other], 'alpha', 'Agents'), []);
+  assert.equal(M.installerText(entry), 'Alpha ann Tools Does things.');
   assert.equal(M.noInstallers(2), 'Nothing matches.');
   assert.equal(M.noInstallers(0), 'No installers. Restore the defaults below.');
 });

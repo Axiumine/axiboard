@@ -120,3 +120,11 @@ test('an empty list says what to do, and offers no entry', async (t) => {
   assert.ok(frame.includes('No installer selected'));
   assert.ok(!view.hints().some(({ label }) => label === 'insert'));
 });
+
+test('the filter looks in the description too', async (t) => {
+  const view = await open(t, linkWith());
+  await view.press('/');
+  await view.type('others');
+  const frame = await view.frame();
+  assert.ok(frame.includes('Beta') && !frame.includes('Alpha'));
+});

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The installers: by category, what one is, and what installs it in a session or in the background.
-import { isInstalling, noInstallers } from '@axiboard/shared/installers-text';
+import { installerText, isInstalling, noInstallers } from '@axiboard/shared/installers-text';
 import type { DeviceInstaller, DeviceInstallers } from '@axiboard/shared/remote/dto-installers';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
@@ -82,7 +82,7 @@ function Body({ data, page, focused }: BodyProps): ReactNode {
       <Split
         side={side}
         onSide={setSide}
-        left={<List items={shown} keyOf={(one) => one.id} row={(one) => installerRow(one, data.runs[one.id])} focused={listFocused} filterable onSelect={(one) => setSelected(one.id)} onOpen={(one) => openMenu(tools, jobOf(one))} empty={noInstallers(data.installers.length)} />}
+        left={<List items={shown} keyOf={(one) => one.id} row={(one) => installerRow(one, data.runs[one.id])} focused={listFocused} filterable textOf={installerText} onSelect={(one) => setSelected(one.id)} onOpen={(one) => openMenu(tools, jobOf(one))} empty={noInstallers(data.installers.length)} />}
         right={entry ? <Detail title={entry.name} lines={installerDetail(entry, data.runs[entry.id])} note={SETTINGS_NOTE} focused={focused && side === 'right'} /> : <Message text="No installer selected" />}
       />
     </box>

@@ -59,12 +59,15 @@ const runWords = (status: string): InstallerRunWords => RUN_WORDS.get(status) ??
 
 const categoriesOf = (installers: readonly DeviceInstaller[]): string[] => [...new Set(installers.map((entry) => entry.category))].sort((a, b) => a.localeCompare(b));
 
+/** What a search reads of an entry. */
+const installerText = ({ name, owner, category, description }: DeviceInstaller): string => `${name} ${owner} ${category} ${description}`;
+
 /** The entries of a category ('' for all) that have every word of `query`, in their own order. */
 function filterInstallers(installers: readonly DeviceInstaller[], query: string, category: string): DeviceInstaller[] {
   const words = query.trim().toLowerCase().split(/\s+/);
   return installers.filter((entry) => {
     if (category && entry.category !== category) return false;
-    const text = `${entry.name} ${entry.owner} ${entry.category} ${entry.description}`.toLowerCase();
+    const text = installerText(entry).toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
@@ -125,5 +128,5 @@ function importedText({ added, duplicates, invalid }: { added: number; duplicate
   return `${said}.`;
 }
 
-export { exportedText, importedText, INSTALLER_CLIS, INSTALL_SCOPES, INSTALL_TIMEOUTS, RESTORE_QUESTION, installerCliName, runWords, categoriesOf, filterInstallers, noInstallers, sessionInstallCli, installEngine, isInstalling, isInstalled, runDetail, runHereQuestion, backgroundQuestion, deleteQuestion };
+export { exportedText, importedText, installerText, INSTALLER_CLIS, INSTALL_SCOPES, INSTALL_TIMEOUTS, RESTORE_QUESTION, installerCliName, runWords, categoriesOf, filterInstallers, noInstallers, sessionInstallCli, installEngine, isInstalling, isInstalled, runDetail, runHereQuestion, backgroundQuestion, deleteQuestion };
 export type { InstallerCli, InstallerQuestion, InstallerRunWords };

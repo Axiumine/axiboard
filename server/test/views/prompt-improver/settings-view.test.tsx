@@ -4,13 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_SETTINGS, DEFAULT_TEMPLATE } from '@axiboard/shared/prompt-improver-model';
-import type { ViewDefinition } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/prompt-improver/index';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
-import { select } from '../knowledge/screen';
+import { select, viewOf } from '../knowledge/screen';
 
-const view = VIEWS.find((one) => one.id === 'prompt-improver.settings') as ViewDefinition;
+const view = viewOf(VIEWS, 'prompt-improver.settings');
 
 async function show(template: string | null = null) {
   const info = { settings: { ...DEFAULT_SETTINGS, template }, defaultTemplate: DEFAULT_TEMPLATE, placeholders: [{ name: '{{prompt}}', description: 'the prompt' }], clis: ['claude'] };

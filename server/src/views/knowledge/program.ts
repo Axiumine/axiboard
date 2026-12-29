@@ -87,7 +87,7 @@ export function configRows(config: KnowledgeConfig): ConfigRow[] {
     const kind = config.keys[field.key];
     const value = config.values[field.key] ?? '';
     const shown = value || (kind === 'limit' ? 'off' : '');
-    return { id: field.key, title: `${field.label}: ${shown}`, detail: field.help, control: knowledgeControl(kind), value, options: Array.isArray(kind) ? (kind as readonly string[]) : [] };
+    return { id: field.key, title: `${field.label}: ${shown}`, detail: field.help, control: knowledgeControl(kind), value, options: typeof kind === 'object' ? kind : [] };
   });
 }
 

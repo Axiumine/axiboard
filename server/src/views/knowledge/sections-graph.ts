@@ -38,9 +38,8 @@ export function compareSections(found: Comparison, labels: { base: string; targe
     ),
     empty: 'None',
   });
-  const sections = [nodes('added', `Only in ${labels.target}`, found.addedNodes), nodes('removed', `Only in ${labels.base}`, found.removedNodes), calls('calls-added', 'Calls added', found.addedEdges), calls('calls-removed', 'Calls removed', found.removedEdges)];
-  const first = sections[0] as Section;
-  return found.partial ? [{ ...first, note: 'Partial: codebase-memory-mcp cut its lists short.' }, ...sections.slice(1)] : sections;
+  const partial = found.partial ? { note: 'Partial: codebase-memory-mcp cut its lists short.' } : {};
+  return [{ ...nodes('added', `Only in ${labels.target}`, found.addedNodes), ...partial }, nodes('removed', `Only in ${labels.base}`, found.removedNodes), calls('calls-added', 'Calls added', found.addedEdges), calls('calls-removed', 'Calls removed', found.removedEdges)];
 }
 
 const rowsOf = (model: Architecture, id: string): Record<string, unknown>[] => model.sections.find((s) => s.id === id)?.rows ?? [];

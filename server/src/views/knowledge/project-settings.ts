@@ -49,6 +49,6 @@ export function projectSettingRows(status: KnowledgeStatus): SettingRow[] {
 }
 
 /** What a choice of a list row saves. */
-export function pickedPatch(rowId: 'mode' | 'toolProfile', picked: string): SettingsPatch {
+export function pickedPatch(rowId: string, picked: string): SettingsPatch {
   return { [rowId]: picked };
 }

@@ -11,6 +11,7 @@ const LINES = { raw_matches: { cols: ['file', 'line', 'content'], rows: [['b.txt
 const SIDES = { function: 'a.load', callers: { cols: ['qn', 'hop'], rows: [['a.run', 1]] }, callees: { cols: ['qn'], rows: [['a.read']] }, callers_total: 1, callees_total: 1 };
 
 const argsOf = (link: FakeLink): unknown[] => link.callsOf('knowledge-query').map((params) => params[3]);
+const lastArgs = (link: FakeLink): string => JSON.stringify(argsOf(link).at(-1));
 
 test('search by name, by meaning and in the code', async () => {
   const screen = await showTab('search', { 'knowledge-query': tools({ search_graph: FOUND, search_code: LINES }) });
@@ -58,7 +59,7 @@ test('trace a function, open a caller, go on from a callee', async () => {
   assert.equal(screen.place().target.focusOn?.name, 'a.run');
   await select(screen, 'read');
   await screen.press('t');
-  assert.equal((argsOf(screen.link).at(-1) as { function_name: string }).function_name, 'a.read');
+  assert.match(lastArgs(screen.link), /"function_name":"a\.read"/);
   await screen.destroy();
 });
 
@@ -73,7 +74,7 @@ test('a name of more than one symbol asks which, and what to follow is picked', 
   assert.match(await screen.frame(), /Which one\?/);
   await select(screen, 'load');
   await screen.press('return');
-  assert.equal((argsOf(screen.link).at(-1) as { function_name: string; mode: string }).function_name, 'x.load');
+  assert.match(lastArgs(screen.link), /"function_name":"x\.load"/);
   await screen.destroy();
 });
 
@@ -114,7 +115,7 @@ test('against a base branch, and a review by an agent', async () => {
   await screen.press('b', 'escape', 'b', 'down', 'return', '/');
   await screen.type('main');
   await screen.press('return', 'r');
-  assert.equal((argsOf(screen.link).at(-1) as { base_branch: string }).base_branch, 'main');
+  assert.match(lastArgs(screen.link), /"base_branch":"main"/);
   await screen.press('a', 'return', 'return', 'return');
   await screen.press('a', 'escape', 'a', 'return', 'escape');
   assert.deepEqual(screen.link.callsOf('knowledge-prompt'), [['p1', '/work/demo', 'review_change_impact', { change: 'main', base_branch: 'main' }]]);

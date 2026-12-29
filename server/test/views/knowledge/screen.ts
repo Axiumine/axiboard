@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's code graph for the tests of its views, and moving the cursor of a list to a row.
+import assert from 'node:assert/strict';
 import type { KnowledgeFolder, KnowledgeStatus } from '@axiboard/shared/remote/dto-review';
 import type { ViewDefinition, ViewTarget } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/knowledge/index';
@@ -31,21 +32,27 @@ export const status = (over: Partial<KnowledgeStatus> = {}): KnowledgeStatus => 
   ...over,
 });
 
+const isAnswer = (value: unknown): value is (asked: object) => unknown => typeof value === 'function';
+
 /** The graph's answers by tool; a function gets the tool's arguments. */
 export const tools =
   (answers: Record<string, unknown>) =>
   (_project: string, _folder: string, tool: string, args: object): unknown => {
     const answer = answers[tool] ?? {};
-    return typeof answer === 'function' ? (answer as (asked: object) => unknown)(args) : answer;
+    return isAnswer(answer) ? answer(args) : answer;
   };
 
-export const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+export function viewOf(views: readonly ViewDefinition[], id: string): ViewDefinition {
+  const found = views.find((one) => one.id === id);
+  assert.ok(found, id);
+  return found;
+}
 
 export type Answers = Parameters<typeof createFakeLink>[0];
 
 export async function show(id: string, target: ViewTarget, answers: Answers): Promise<Rendered & { link: FakeLink }> {
   const link = createFakeLink(answers);
-  return { ...(await renderView(view(id), target, link, { width: 120, height: 45 })), link };
+  return { ...(await renderView(viewOf(VIEWS, id), target, link, { width: 120, height: 45 })), link };
 }
 
 /** The graph view of project p1 on one of its tabs. */

@@ -34,7 +34,7 @@ function useChange({ projectId, reload }: TabProps): (setting: SettingRow) => vo
     run(async () => {
       if (setting.patch) return save(setting.patch);
       const picked = await dialogs.pick({ title: setting.title, choices: setting.options });
-      if (picked !== null) await save(pickedPatch(setting.id as 'mode' | 'toolProfile', picked));
+      if (picked !== null) await save(pickedPatch(setting.id, picked));
     });
 }
 

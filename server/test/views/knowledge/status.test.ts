@@ -111,7 +111,7 @@ test('the code graph settings as rows', () => {
   assert.deepEqual(rows[0]?.patch, { enabled: false });
   assert.equal(rows[3]?.options.length, 3);
   assert.deepEqual(rows[5]?.patch, { share: { '/work/api': true } });
-  const settings = { ...status().settings, mode: 'other' as 'full', toolProfile: 'other' as 'all', share: { '/work/demo': true } };
+  const settings = Object.assign({ ...status().settings, share: { '/work/demo': true } }, { mode: 'other', toolProfile: 'other' });
   const odd = projectSettingRows(status({ settings }));
   assert.equal(odd[3]?.title, 'How much to read: Full');
   assert.equal(odd[4]?.title, 'Tools in the sessions: All tools');

@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_SETTINGS, DEFAULT_TEMPLATE } from '@axiboard/shared/prompt-improver-model';
-import type { ViewDefinition } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/prompt-improver/index';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
+import { viewOf } from '../knowledge/screen';
 
-const view = VIEWS.find((one) => one.id === 'prompt-improver.run') as ViewDefinition;
+const view = viewOf(VIEWS, 'prompt-improver.run');
 const info = (over: object = {}) => ({ settings: { ...DEFAULT_SETTINGS, ...over }, defaultTemplate: DEFAULT_TEMPLATE, placeholders: [], clis: ['claude', 'codex'] });
 const tree = (type = 'session') => ({ projects: [{ id: 'p1', sessions: [{ sessionId: 's1', runtime: 'codex', type, projectPath: '/work/demo' }] }] });
 type Answers = Parameters<typeof createFakeLink>[0];

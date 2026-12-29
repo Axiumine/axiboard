@@ -11,7 +11,8 @@ const LOOKING = "Looking at the project's folders…";
 
 /** A server's line: what was found of its language, and the desktop's notes. */
 function serverHelp(row: LanguageServerDto): string {
-  const found = Object.entries(row.found?.extensions || {})
+  const extensions: Record<string, number> = row.found?.extensions ?? {};
+  const found = Object.entries(extensions)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4)
     .map(([ext, n]) => `${ext} ${n}`)

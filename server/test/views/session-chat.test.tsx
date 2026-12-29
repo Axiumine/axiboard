@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The chat: its blocks, what is typed for an answer, the reading of the transcript and the view.
+import { viewIn, wait } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { groupTools } from '@axiboard/shared/chat/chat-groups';
@@ -13,18 +14,18 @@ import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 import { fakeDialogs } from './support/fakes';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 
-const question = {
-  header: 'Color',
-  text: 'Red or blue?',
-  multiSelect: false,
-  options: [
-    { label: 'Red', description: 'warm' },
-    { label: 'Blue', description: '' },
-  ],
-};
-const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): ChatItem => ({ kind: 'tool', id, name, summary: `${name} ${id}`, input, ...done });
+const options = [
+  { label: 'Red', description: 'warm' },
+  { label: 'Blue', description: '' },
+];
+/** A question as the model reads it, and as the tool is called with it. */
+const question = { header: 'Color', text: 'Red or blue?', multiSelect: false, options };
+const asked = { questions: [{ header: 'Color', question: 'Red or blue?', options }] };
+
+type Tool = Extract<ChatItem, { kind: 'tool' }>;
+const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): Tool => ({ kind: 'tool', id, name, summary: `${name} ${id}`, input, ...done });
 
 const items: ChatItem[] = [
   { kind: 'user', id: 'u1', text: 'Hello', images: [{ uri: 'u', mediaType: 'image/png' }] },
@@ -49,7 +50,7 @@ const items: ChatItem[] = [
   tool('w1', 'Write', { content: Array.from({ length: 90 }, (_, at) => `l${at}`).join('\n') }, { result: Array.from({ length: 90 }, (_, at) => `o${at}`).join('\n') }),
   { kind: 'assistant', id: 'a3', text: 'Plan:' },
   tool('p1', 'ExitPlanMode', { plan: '# Do things' }),
-  tool('q1', 'AskUserQuestion', { questions: [question] }),
+  tool('q1', 'AskUserQuestion', asked),
 ];
 
 const rows = groupTools(items);
@@ -82,18 +83,18 @@ test('the conversation as blocks, folded and unfolded', () => {
 });
 
 test('the answered question says what was chosen, and one left says so', () => {
-  const answered = groupTools([tool('q2', 'AskUserQuestion', { questions: [question] }, { result: 'User has answered your questions: "Red or blue?"="Blue". You can now continue.' }), { kind: 'user', id: 'u9', text: 'ok' }]);
+  const answered = groupTools([tool('q2', 'AskUserQuestion', asked, { result: 'User has answered your questions: "Red or blue?"="Blue". You can now continue.' }), { kind: 'user', id: 'u9', text: 'ok' }]);
   assert.match(blocksOf(answered, false)[0]?.text ?? '', /● 2\. Blue/);
-  const left = groupTools([tool('q3', 'AskUserQuestion', { questions: [question] }), { kind: 'user', id: 'u8', text: 'no' }]);
+  const left = groupTools([tool('q3', 'AskUserQuestion', asked), { kind: 'user', id: 'u8', text: 'no' }]);
   assert.match(blocksOf(left, false)[0]?.text ?? '', /○ 1\. Red/);
 });
 
 test('the open prompt is the plan first, then the question', () => {
   assert.equal(openPrompt(rows)?.kind, 'plan');
-  const asked = groupTools([tool('q4', 'AskUserQuestion', { questions: [question] })]);
-  assert.equal(openPrompt(asked)?.kind, 'question');
+  const open = groupTools([tool('q4', 'AskUserQuestion', asked)]);
+  assert.equal(openPrompt(open)?.kind, 'question');
   assert.equal(openPrompt(groupTools([tool('r9', 'Read', {}, { result: 'x' })])), null);
-  assert.equal(toolDetails(tool('x', 'Read', null) as Extract<ChatItem, { kind: 'tool' }>).length, 0);
+  assert.equal(toolDetails(tool('x', 'Read', null)).length, 0);
 });
 
 test('a message is pasted and sent, without control characters', () => {
@@ -168,12 +169,14 @@ test('the chat follows the transcript and reads earlier messages', async () => {
   await screen.press('i');
   await screen.type('go on');
   await screen.press('ctrl+s');
+  // The keys go with a moment between them.
+  await screen.run(() => wait(300));
   assert.equal(link.callsOf('terminal-input').length, 2);
   await screen.destroy();
 });
 
 test('a question and a plan are answered from the chat', async () => {
-  const ask = entry('assistant', [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions: [question] } }]);
+  const ask = entry('assistant', [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: asked }]);
   const link = engine({ 'read-session-tail': { entries: [ask], cursor: 1 } });
   const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
   await screen.press('q', 'return');
@@ -187,6 +190,7 @@ test('a question and a plan are answered from the chat', async () => {
   await second.press('c');
   await second.type('x');
   await second.press('ctrl+s');
+  await second.run(() => wait(400));
   assert.ok(planned.callsOf('terminal-input').length > 1);
   await second.destroy();
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Sessions list: its rows, and the view with a fake engine.
+import { viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Session } from '@axiboard/shared/remote/dto';
@@ -11,7 +12,7 @@ import { forgetViews, keepView, viewOf } from '../../src/views/sessions/view-cho
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 const live = { busy: false, attention: false, exited: false, starting: false };
 

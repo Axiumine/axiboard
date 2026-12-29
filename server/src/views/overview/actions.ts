@@ -11,6 +11,7 @@ import type { ProjectPlan } from '@axiboard/shared/remote/dto';
 import { act } from '../../ui/act';
 import { accepted, attempt } from '../../ui/attempt';
 import { VIEW_IDS } from '../links';
+import { restartSession } from './restart';
 import { OPENERS, type ActionMap, type OpenContext, type OpenOp } from './openers';
 
 export interface ActionContext extends OpenContext {
@@ -68,11 +69,6 @@ async function task(action: ActionMap['task'], { shell, projectId }: ActionConte
   return true;
 }
 
-async function restart({ id }: ActionMap['restart-session'], { shell }: ActionContext): Promise<void> {
-  await act(shell.link, 'stop-session', id);
-  await act(shell.link, 'launch-session', { mode: 'resume', sessionId: id });
-}
-
 async function factory({ do: what, jobId }: ActionMap['factory'], { shell, projectId }: ActionContext): Promise<void> {
   if (what !== 'approve-spec') await act(shell.link, 'factory-action', projectId, { op: 'pause', on: what === 'pause' });
   else if (jobId) await act(shell.link, 'factory-action', projectId, { op: 'job', jobId, action: { op: 'approve-spec' } });
@@ -81,7 +77,7 @@ async function factory({ do: what, jobId }: ActionMap['factory'], { shell, proje
 
 async function review(_: ActionMap['review-activity'], { shell, projectId }: ActionContext): Promise<boolean> {
   const { title, message: text, confirm: yes } = REVIEW_CONFIRM;
-  if (!(await shell.dialogs.confirm({ title, text, yes }))) return false;
+  if (!(await shell.dialogs.confirm({ title, text, yes, danger: true }))) return false;
   const { sessionId } = accepted(await shell.link.request('review-activity', projectId), 'The review did not start.');
   shell.navigation.open(VIEW_IDS.session, { projectId, sessionId });
   return true;
@@ -102,7 +98,7 @@ const CHANGES: Changes = {
     await act(shell.link, 'merge-queue-action', projectId, { op, entryId });
   },
   factory,
-  'restart-session': restart,
+  'restart-session': (action, { shell }) => restartSession(shell, action),
   'bring-back': async ({ id }, { shell }) => {
     await act(shell.link, 'set-session-later', id, null);
   },
@@ -129,7 +125,7 @@ const handle = <K extends keyof ActionMap>(op: K, action: ActionMap[K], { contex
 async function isWanted({ shell }: ActionContext, button: RowButton | undefined): Promise<boolean> {
   if (!button?.confirm) return true;
   const [title = '', ...rest] = button.confirm.split('\n');
-  return shell.dialogs.confirm({ title, text: rest.join('\n').trim() || title, yes: button.label });
+  return shell.dialogs.confirm({ title, text: rest.join('\n').trim() || title, yes: button.label, danger: true });
 }
 
 async function perform(context: ActionContext, action: Action, origin: Origin): Promise<void> {

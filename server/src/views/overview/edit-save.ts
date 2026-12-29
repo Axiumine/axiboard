@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Saving an Overview that was composed: what was changed somewhere else meanwhile is asked about.
-import { isChanged, loadFound, rebased, type Edit } from '@axiboard/shared/overview/edit';
+import { loadFound, rebased, type Edit } from '@axiboard/shared/overview/edit';
 import { followCommon, saveEdit, type LayoutPort } from '@axiboard/shared/overview/edit-save';
-import { CHANGED_ELSEWHERE, CHANGED_HINT, editName, followText } from '@axiboard/shared/overview/edit-words';
+import { CHANGED_ELSEWHERE, CHANGED_HINT, followText } from '@axiboard/shared/overview/edit-words';
 import { messageOf, type Shell } from '../../ui/hooks';
 import type { Link } from '../../link/link';
 
@@ -55,12 +55,4 @@ export async function follow({ link, dialogs }: Shell, { projectId, edit, onClos
   const result = await followCommon(portOf(link), projectId, edit.base);
   if (result.state === 'saved') onClose();
   else dialogs.notice(result.message, 'error');
-}
-
-export async function leave({ dialogs }: Shell, { edit, onClose, name }: Saving): Promise<void> {
-  if (isChanged(edit)) {
-    const text = `Lose the changes you made to ${editName(edit.scope, await name())}?`;
-    if (!(await dialogs.confirm({ title: 'Discard changes', text, yes: 'Discard', danger: true }))) return;
-  }
-  onClose();
 }

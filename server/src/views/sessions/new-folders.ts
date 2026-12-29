@@ -9,7 +9,7 @@ import type { Deps } from './session-actions';
 export interface FolderSpec {
   readonly path: string;
   readonly mode: 'in-place' | 'worktree';
-  readonly copyEnv?: readonly string[];
+  readonly copyEnv?: string[];
 }
 
 const DONE = 'done';
@@ -21,7 +21,7 @@ async function gitOf({ link }: Deps, path: string): Promise<FolderGitAnswer | nu
 }
 
 /** The env files a new worktree copies: the default ones, ticked and unticked until "Done". */
-async function askEnv({ link, dialogs }: Deps, path: string): Promise<readonly string[] | null> {
+async function askEnv({ link, dialogs }: Deps, path: string): Promise<string[] | null> {
   if (!link.has('list-folder-env-files')) return [];
   const { files, defaults } = await link.request('list-folder-env-files', path);
   let chosen = [...defaults];

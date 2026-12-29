@@ -50,7 +50,11 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
       {(changes) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <List items={changes} keyOf={(one) => String(one.id)} row={changeRow} focused={focused} onSelect={(one) => setSelected(one.id)} />
-          {change ? <Values change={change} /> : null}
+          {changes
+            .filter((one) => one.id === change?.id)
+            .map((one) => (
+              <Values key={one.id} change={one} />
+            ))}
         </box>
       )}
     </State>

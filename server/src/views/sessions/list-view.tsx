@@ -4,6 +4,7 @@
 import type { SessionView } from '@axiboard/shared/session-view-model';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
@@ -82,8 +83,8 @@ function emptyText(data: Data): string {
 function usePreview(sessionId: string | null): string {
   const loaded = useLoaded(`preview:${sessionId ?? ''}`, async (link) => {
     if (!sessionId || !link.has('get-session-previews')) return '';
-    const previews = (await link.request('get-session-previews', [sessionId])) as Partial<Record<string, string>> | null;
-    return previews?.[sessionId] ?? '';
+    const preview = fieldsOf(await link.request('get-session-previews', [sessionId]))[sessionId];
+    return typeof preview === 'string' ? preview : '';
   });
   return loaded.data ?? '';
 }

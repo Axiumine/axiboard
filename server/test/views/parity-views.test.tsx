@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The orders of pinned and starred, restart, the brief, the plan files and the folders of a new project.
+import { at, viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Session } from '@axiboard/shared/remote/dto';
+import type { Plan } from '@axiboard/shared/plans-list-model';
+import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { VIEWS as PLAN } from '../../src/views/plan/index';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
@@ -18,7 +20,7 @@ import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 import { fakeDeps } from './support/fakes';
 
-const view = (id: string): ViewDefinition => [...PLAN, ...SESSIONS].find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn([...PLAN, ...SESSIONS], id);
 const session = (id: string, extra: Partial<Session> = {}): Session => ({ sessionId: id, projectPath: '/w', name: id, projectId: 'p1', modified: '2026-12-20T10:00:00Z', ...extra });
 const pinned = [session('a', { starred: 1, pinRank: 1 }), session('b', { starred: 1, pinRank: 0 }), session('c')];
 const facts: ListFacts = { projects: [], live: {}, notices: { ready: new Set(), attention: new Set() }, reviewing: new Set(), launches: new Map(), later: {}, pullRequests: {} };
@@ -41,10 +43,10 @@ test('in a project the pinned sessions come first, in their order, and move amon
   assert.equal(sessionList([], all, facts, { inProject: true, searchIds: null, now: Date.now() }).rows.length, 0);
 });
 
-const project = (id: string, extra: object = {}) => ({ id, name: id, root: `/r/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [], ...extra });
+const project = (id: string, extra: Partial<Project> = {}): Project => ({ id, name: id, root: `/r/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [], ...extra });
 
 test('a starred project moves among the starred ones only', () => {
-  const row = (id: string): ProjectRowItem => ({ kind: 'project', key: id, project: project(id) as never });
+  const row = (id: string): ProjectRowItem => ({ kind: 'project', key: id, project: project(id) });
   const rows: ProjectRowItem[] = [{ kind: 'group', key: 'g:starred', label: 'Starred (2)' }, row('x'), row('y'), { kind: 'group', key: 'g:active', label: 'Active (1)' }, row('z')];
   assert.deepEqual(movedStarred(rows, 'x', 1), ['y', 'x']);
   assert.equal(movedStarred(rows, 'y', 1), null);
@@ -111,17 +113,25 @@ test('the brief of a project is read and saved', async () => {
   await gone.destroy();
 });
 
-const plans = [
+const plans: Plan[] = [
   { filename: 'a.md', title: 'Ship it', modified: new Date().toISOString(), projectId: 'p1', projectName: 'Web', projectPath: '/r/p1' },
   { filename: 'b.md', title: '', modified: new Date().toISOString(), dir: '/other/plans' },
 ];
 
 test('plan files are grouped, read and adopted', async () => {
-  assert.equal(planPath(plans[0] as never), '~/.claude/plans/a.md');
-  assert.equal(planPath(plans[1] as never), '/other/plans/b.md');
+  assert.equal(planPath(at(plans, 0)), '~/.claude/plans/a.md');
+  assert.equal(planPath(at(plans, 1)), '/other/plans/b.md');
   const rows = planRows(plans);
   assert.ok(rows.some((row) => row.kind === 'group'));
-  assert.equal(planListRow(rows.find((row) => row.kind === 'plan' && !row.plan.title) as never).title, 'b.md');
+  assert.equal(
+    planListRow(
+      at(
+        rows.filter((row) => row.kind === 'plan' && !row.plan.title),
+        0,
+      ),
+    ).title,
+    'b.md',
+  );
   const link = createFakeLink({ 'get-plans': plans, 'locate-file': { root: '/h', relativePath: '.claude/plans/a.md', type: 'file' }, 'read-project-file': { ok: true, content: '# Plan text' }, 'get-project-tree': { projects: [project('p1')] }, 'adopt-plan': { ok: true, phases: 1 } });
   const screen = await renderView(view('plan.plans'), {}, link, { width: 100, height: 30 });
   await screen.press('down', 'return');

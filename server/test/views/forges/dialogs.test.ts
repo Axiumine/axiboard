@@ -31,7 +31,7 @@ test('pickMany turns choices on and off until Done, and stays on the last one', 
     asked.map((one) => one.initial),
     [DONE, 'b', 'a'],
   );
-  assert.deepEqual(asked[2]?.titles, ['Done', '[x] Alpha', '[x] Beta']);
+  assert.deepEqual(asked[2]?.titles, ['Done', '[ ] Alpha', '[x] Beta']);
 });
 
 test('pickMany answers null when it is left', async () => {

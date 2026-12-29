@@ -50,7 +50,7 @@ const rowOf = (status: RemoteStatus, tunnel: Tunnel): ListRow => {
 export function TunnelsView({ focused }: ViewProps): ReactNode {
   const access = useAccess();
   const tunnels = useTunnels(access.reload);
-  const [selected, setSelected] = useState(TUNNELS[0]?.id ?? '');
+  const [selected, setSelected] = useState('cloudflare');
   const tunnel = TUNNELS.find(({ id }) => id === selected);
   const configured = !!access.status.data?.tunnels?.[selected]?.configured;
   const keys: KeyBinding[] = [];

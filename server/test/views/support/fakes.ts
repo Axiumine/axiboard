@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Dialogs that answer from a script and a navigation that only remembers, for what a view does once a key was pressed.
+import { fieldsOf, isList } from '../../../../src/common/unknown-values';
 import type { Dialogs, Navigation, ViewTarget } from '../../../src/ui/contract';
 import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
 import type { Deps } from '../../../src/views/sessions/session-actions';
@@ -18,6 +19,8 @@ export interface FakeDialogs extends Dialogs {
   readonly offered: () => string[];
 }
 
+const textOf = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
 /** Each question takes the next answer of the script; without one it is left (null, or no). */
 export function fakeDialogs(...script: unknown[]): FakeDialogs {
   const asked: Asked[] = [];
@@ -32,11 +35,12 @@ export function fakeDialogs(...script: unknown[]): FakeDialogs {
     notices,
     offered: () => {
       const last = asked.filter((one) => one.kind === 'pick').at(-1);
-      return ((last?.asked['choices'] ?? []) as { id: string }[]).map((choice) => choice.id);
+      const choices = last?.asked['choices'];
+      return (isList(choices) ? choices : []).map((choice) => String(fieldsOf(choice)['id']));
     },
-    confirm: (given) => Promise.resolve(next('confirm', given) as boolean),
-    prompt: (given) => Promise.resolve(next('prompt', given) as string | null),
-    pick: (given) => Promise.resolve(next('pick', given) as string | null),
+    confirm: (given) => Promise.resolve(next('confirm', given) === true),
+    prompt: (given) => Promise.resolve(textOf(next('prompt', given))),
+    pick: (given) => Promise.resolve(textOf(next('pick', given))),
     notice: (text) => {
       notices.push(text);
     },

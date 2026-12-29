@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { impactArgs } from '@axiboard/shared/knowledge-view';
 import * as Data from '../../../src/views/knowledge/data';
 import { createFakeLink } from '../../support/fake-link';
 import type { Answers, FakeLink } from '../../support/fake-link';
@@ -36,7 +37,7 @@ test('a trace gives its two sides, or the choices when the name is not one symbo
   assert.ok(traced.kind === 'sides');
   assert.equal(traced.root, 'load');
   await Data.traceSymbol(sides, at, { name: 'load', mode: 'data_flow' });
-  assert.equal((asked(sides)[1] as [string, { mode: string }])[1].mode, 'data_flow');
+  assert.match(JSON.stringify(asked(sides)[1]), /"mode":"data_flow"/);
   const many = engine({ 'knowledge-query': { status: 'ambiguous', suggestions: [{ qn: 'a.load' }] } });
   const unclear = await Data.traceSymbol(many, at, { name: 'load', mode: 'calls' });
   assert.ok(unclear.kind === 'choices');
@@ -54,8 +55,10 @@ test('impact and the tests to run', async () => {
   const link = engine();
   assert.equal((await Data.analyse(link, at, { against: 'uncommitted', tests: false })).kind, 'impact');
   assert.equal((await Data.analyse(link, at, { against: 'since', ref: 'v1', tests: true })).kind, 'tests');
-  const [first, second] = asked(link) as [string, { scope: string; since: string }][];
-  assert.deepEqual([first?.[1].scope, first?.[1].since, second?.[1].scope, second?.[1].since], ['impact', 'HEAD', 'tests', 'v1']);
+  assert.deepEqual(asked(link), [
+    ['detect_changes', impactArgs({ against: 'uncommitted', ref: '', scope: 'impact' })],
+    ['detect_changes', impactArgs({ against: 'since', ref: 'v1', scope: 'tests' })],
+  ]);
 });
 
 test('a Cypher query, the most called functions, the architecture and the gaps', async () => {

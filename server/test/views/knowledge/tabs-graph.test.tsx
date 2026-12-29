@@ -14,10 +14,8 @@ test('a query runs on the code or on the gaps and shows its table', async () => 
   assert.match(await screen.frame(), /2 of 2 rows/);
   await screen.press('m', 'r');
   assert.match(await screen.frame(), /Graph: Gaps/);
-  assert.deepEqual(
-    argsOf(screen.link).map((args) => (args as { graph: string }).graph),
-    ['code', 'missed'],
-  );
+  assert.equal(argsOf(screen.link).length, 2);
+  assert.match(JSON.stringify(argsOf(screen.link)), /"graph":"code".*"graph":"missed"/);
   await screen.destroy();
 });
 
@@ -47,7 +45,7 @@ const adr =
   (content: string, save: () => unknown = () => ({})) =>
   (_project: string, _folder: string, asked: { mode: string }) =>
     asked.mode === 'get' ? { content } : save();
-const modes = (link: FakeLink): string[] => link.callsOf('knowledge-adr').map((params) => (params[2] as { mode: string }).mode);
+const modes = (link: FakeLink): string[] => link.callsOf('knowledge-adr').map((params) => /"mode":"(\w+)"/.exec(JSON.stringify(params[2]))?.[1] ?? '');
 
 test('a folder without a decision record starts one from the template', async () => {
   const screen = await showTab('adr', { 'knowledge-adr': adr('') });

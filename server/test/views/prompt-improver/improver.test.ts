@@ -47,7 +47,11 @@ test('offered for a CLI session on an engine that has it', () => {
   assert.equal(Data.offersImprover(createFakeLink({}, { missing: ['improve-prompt'] }), session, info()), false);
 });
 
-const editOf = (of: PromptImproverInfo, id: string): Edit => improverRows(of).find((row) => row.id === id)?.edit as Edit;
+function editOf(of: PromptImproverInfo, id: string): Edit {
+  const found = improverRows(of).find((row) => row.id === id);
+  assert.ok(found, id);
+  return found.edit;
+}
 
 test('the switches and the lists save what they pick', () => {
   assert.deepEqual(editOf(info({ enabled: true }), 'enabled'), { kind: 'toggle', changes: { enabled: false } });
@@ -57,7 +61,9 @@ test('the switches and the lists save what they pick', () => {
   assert.deepEqual(engine.kind === 'pick' && engine.changes('claude'), { engine: 'claude' });
   const context = editOf(info(), 'context');
   assert.deepEqual(context.kind === 'pick' && context.changes('none'), { context: 'none' });
-  assert.match(improverRows(info({ engine: 'gemini' as 'claude' }))[2]?.title ?? '', /gemini$/);
+  const odd = info();
+  Object.assign(odd.settings, { engine: 'gemini' });
+  assert.match(improverRows(odd)[2]?.title ?? '', /gemini$/);
 });
 
 test('numbers stay in their range, and what is not a number changes nothing', () => {

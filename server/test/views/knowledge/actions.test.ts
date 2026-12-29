@@ -71,4 +71,7 @@ test('no session without a question, or when the engine gives none', async () =>
   await assert.rejects(Actions.askAgent(engine(), '/w', { kind: 'explore', question: '  ' }, launch), /Write the question first/);
   const none = engine({ 'knowledge-prompt': { text: 'x' }, 'launch-session': {} });
   await assert.rejects(Actions.askAgent(none, '/w', { kind: 'explore', question: 'q' }, launch), /Could not start the session/);
+  const mute = engine({ 'knowledge-prompt': {} });
+  await assert.rejects(Actions.askAgent(mute, '/w', { kind: 'explore', question: 'q' }, launch), /Could not start the session/);
+  assert.equal(mute.callsOf('launch-session').length, 0);
 });

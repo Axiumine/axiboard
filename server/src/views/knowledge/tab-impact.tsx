@@ -22,7 +22,6 @@ function sectionsOf(result: Analysed | undefined): Section[] {
 }
 
 const CHOICES = IMPACT_AGAINST.map((a) => ({ id: a.key, title: a.label }));
-const LABELS = Object.fromEntries(IMPACT_AGAINST.map((a) => [a.key, a.label])) as Readonly<Record<ImpactAgainst, string>>;
 const REF_HINT: Readonly<Record<ImpactAgainst, string>> = { uncommitted: '', branch: 'base branch (empty: main or master)', since: 'commit, tag or ref' };
 
 function useImpact({ projectId, folder, focused }: TabProps) {
@@ -55,7 +54,10 @@ export function ImpactTab(props: TabProps): ReactNode {
   const { against, tests, result, field, listing } = useImpact(props);
   const cursor = useSectionCursor(sectionsOf(result.data));
   const openSymbol = useOpenSymbol(props.projectId, props.folder.path);
-  const asked = `Compare with: ${LABELS[against]} · ${tests ? 'Tests to run (experimental)' : 'What depends on the change'}`;
+  const label = IMPACT_AGAINST.filter((a) => a.key === against)
+    .map((a) => a.label)
+    .join('');
+  const asked = `Compare with: ${label} · ${tests ? 'Tests to run (experimental)' : 'What depends on the change'}`;
   return (
     <>
       <Message text={result.loading ? 'Analysing…' : asked} />

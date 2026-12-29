@@ -73,15 +73,19 @@ export interface Launch {
   readonly runtime: string;
 }
 
+const promptOf = (answer: unknown): string => (typeof answer === 'object' && answer !== null && 'text' in answer && typeof answer.text === 'string' ? answer.text : '');
+
+const sessionOf = (answer: unknown): string => (typeof answer === 'object' && answer !== null && 'sessionId' in answer && typeof answer.sessionId === 'string' ? answer.sessionId : '');
+
 const promptArgs = (asked: Asked): Params<'knowledge-prompt'>[3] => (asked.kind === 'review' ? { change: asked.change.trim(), base_branch: asked.baseBranch.trim() } : { question: asked.question.trim() });
 
 /** Starts a session on codebase-memory-mcp's prompt for the folder's graph; answers its id. */
 export async function askAgent(link: Link, folder: string, asked: Asked, launch: Launch): Promise<string> {
   if (asked.kind === 'explore' && !asked.question.trim()) throw new Error('Write the question first');
   const name = asked.kind === 'review' ? 'review_change_impact' : 'explore_codebase';
-  const prompt = (await act(link, 'knowledge-prompt', launch.projectId, folder, name, promptArgs(asked))) as { text: string };
+  const prompt = promptOf(await act(link, 'knowledge-prompt', launch.projectId, folder, name, promptArgs(asked)));
   const target = { projectPath: launch.projectPath, projectId: launch.projectId, trackId: null };
-  const started = (await act(link, 'launch-session', { mode: 'new', ...target, runtime: launch.runtime, initialPrompt: prompt.text })) as { sessionId?: string } | null;
-  if (!started?.sessionId) throw new Error('Could not start the session');
-  return started.sessionId;
+  const sessionId = prompt ? sessionOf(await act(link, 'launch-session', { mode: 'new', ...target, runtime: launch.runtime, initialPrompt: prompt })) : '';
+  if (!sessionId) throw new Error('Could not start the session');
+  return sessionId;
 }

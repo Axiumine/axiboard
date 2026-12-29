@@ -3,8 +3,10 @@
 // The shell: the side bar, the tabs, the palette, the prefix and the status line around the views.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { useState } from 'react';
 import type { ViewDefinition, ViewProps } from '../../src/ui/contract';
 import { App, createAppHosts, type AppHosts } from '../../src/ui/app';
+import { TextField } from '../../src/ui/text-field';
 import { createDemoLink } from '../support/demo-data';
 import type { FakeLink } from '../support/fake-link';
 import { draw, type Screen } from '../support/harness';
@@ -103,6 +105,47 @@ test('quitting asks first, from the side bar or after the prefix', async () => {
   assert.deepEqual(shell.quits, [1]);
   await shell.press('ctrl+]', 'q', 'y');
   assert.deepEqual(shell.quits, [1, 1]);
+  await shell.destroy();
+});
+
+test('quitting says how many sessions it stops when they run inside the program, and promises nothing when not told', async () => {
+  const asked = async (settings: unknown, active: unknown, says: RegExp): Promise<void> => {
+    const link = createDemoLink();
+    link.answer('get-global-settings', settings);
+    link.answer('get-active-sessions', active);
+    const shell = await open({ link });
+    await shell.press('q');
+    assert.match(await shell.frame(), says);
+    await shell.press('n');
+    await shell.destroy();
+  };
+  const inside = { values: {}, options: { terminalEngine: { engine: 'inside' } } };
+  await asked(inside, ['a', 'b'], /The 2 running sessions are/);
+  await asked(inside, ['a'], /The running session is/);
+  await asked(inside, [], /No session is running\./);
+  await asked(inside, 'nothing', /No session is running\./);
+  await asked({ values: {} }, [], /Running sessions may be/);
+});
+
+test('a session that gets its real id keeps what is being written in its view', async () => {
+  function Writer({ target, focused }: ViewProps) {
+    const [text, setText] = useState('');
+    return (
+      <box flexDirection="column">
+        <text>{`session ${target.sessionId ?? ''}`}</text>
+        <TextField value={text} onChange={setText} focused={focused} />
+      </box>
+    );
+  }
+  const note: ViewDefinition = { id: 'terminal.live', title: 'Note', scope: 'session', component: Writer };
+  const shell = await open({ views: [note] });
+  await shell.click('Add the tide table');
+  await shell.type('half a note');
+  await shell.run(() => shell.link.emit('session-detected', 's1', 'real'));
+  await shell.run(() => shell.link.emit('session-forked', 'real', 'forked'));
+  assert.match(await shell.frame(), /session forked[\s\S]*half a note/);
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 'forked', projectId: 'harbor', folder: '/work/harbor-app' }));
+  assert.match(await shell.frame(), /half a note/);
   await shell.destroy();
 });
 

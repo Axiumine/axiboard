@@ -64,7 +64,7 @@ export function Tabs({ tabs, active, onChange, focused = false }: TabsProps): Re
   };
   return (
     <box ref={box} height={1} flexShrink={0} flexDirection="row" overflow="hidden" backgroundColor={theme.surface} onSizeChange={measure}>
-      <text flexShrink={0} fg={theme.muted}>
+      <text flexShrink={0} fg={theme.muted} onMouseDown={() => step(-1)}>
         {from > 0 ? '‹ ' : '  '}
       </text>
       {tabs.slice(from, to + 1).map((tab) => (
@@ -72,7 +72,7 @@ export function Tabs({ tabs, active, onChange, focused = false }: TabsProps): Re
           <text fg={tab.id === active ? theme.selectedText : theme.muted}>{tab.id === active ? <b>{tab.title}</b> : tab.title}</text>
         </box>
       ))}
-      <text flexShrink={0} fg={theme.muted}>
+      <text flexShrink={0} fg={theme.muted} onMouseDown={() => step(1)}>
         {to < tabs.length - 1 ? ' ›' : ''}
       </text>
     </box>

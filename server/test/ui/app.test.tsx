@@ -317,6 +317,23 @@ test('with no project yet, the view starts with the keyboard, as it says how to 
   await shell.destroy();
 });
 
+test("the side bar's cursor stays on its session when newer ones push it off the list: enter opens that one", async () => {
+  const link = createDemoLink();
+  const at = (day: number): string => `2026-03-${String(day).padStart(2, '0')}T00:00:00Z`;
+  const folders = (newer: number) => [{ folder: 'f', projectPath: '/work/harbor-app', sessions: Array.from({ length: newer + 1 }, (_, day) => ({ sessionId: `d${day}`, name: `Day ${day}`, projectId: 'harbor', projectPath: '/work/harbor-app', modified: at(day + 1) })) }];
+  link.answer('get-projects', folders(2));
+  link.answer('get-session-states', []);
+  const shell = await open({ link });
+  await shell.press('down', 'down', 'down', 'down');
+  assert.match(await shell.frame(), /› +· Day 0/);
+  link.answer('get-projects', folders(9));
+  await shell.run(() => link.emit('projects-changed'));
+  assert.match(await shell.frame(), /› +· Day 0/);
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[terminal\.live\] d0 focused/);
+  await shell.destroy();
+});
+
 test('copies what is selected with the mouse', async () => {
   const shell = await open();
   const copied: string[] = [];

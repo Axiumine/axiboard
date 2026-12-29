@@ -21,30 +21,16 @@ function describe(/** @type {string} */ folder, /** @type {string} */ name, /** 
   fs.writeFileSync(path.join(meta, `${name}.json`), JSON.stringify(metafile));
 }
 
-/** Without an interface (src/index.tsx), the engine alone, until a signal stops it. */
-const HEADLESS = `
-import { startEngine } from './engine/start';
-const engine = await startEngine().catch((err) => {
-  process.stderr.write(err.message + '\\n');
-  process.exit(1);
-});
-process.stdout.write('Axiboard Server ' + engine.version + ' is running on ' + engine.dataDir + '. SIGTERM or Ctrl+C stops it.\\n');
-`;
-
-/** @returns {import('esbuild').BuildOptions} what the interface is built from */
-function input(/** @type {string} */ folder) {
-  if (fs.existsSync(path.join(folder, 'src', 'index.tsx'))) return { entryPoints: { 'tui/index': 'src/index.tsx' }, outdir: 'dist/out', outExtension: { '.js': '.mjs' } };
-  return { stdin: { contents: HEADLESS, resolveDir: path.join(folder, 'src'), loader: 'ts' }, outfile: 'dist/out/tui/index.mjs' };
-}
-
 export async function build(folder = SERVER) {
   fs.rmSync(path.join(folder, 'dist'), { recursive: true, force: true });
   // A folder a test makes has no engine to build.
   if (fs.existsSync(path.join(folder, 'src', 'engine', 'entry.ts'))) await buildEngine(folder);
   const interfaceBundle = await esbuild.build({
-    ...input(folder),
     absWorkingDir: folder,
     metafile: true,
+    entryPoints: { 'tui/index': 'src/index.tsx' },
+    outdir: 'dist/out',
+    outExtension: { '.js': '.mjs' },
     bundle: true,
     format: 'esm',
     platform: 'node',

@@ -68,7 +68,7 @@ test('a source that is missing stops the build', async (t) => {
   await assert.rejects(async () => buildEngine(path.join(made, 'server')), /no src\/main\/agent-guard/);
 });
 
-/** A repository with just enough in it: a server/ with an engine and no interface yet. */
+/** A repository with just enough in it: a server/ with an engine and an interface. */
 function repository(t) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-repo-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
@@ -85,7 +85,7 @@ function repository(t) {
     'server/src/engine/console.ts': 'const console = { log: () => undefined };\nexport { console };\n',
     'server/src/engine/worker-console.ts': "const console = { log: () => 'to the log' };\nexport { console };\n",
     'server/src/engine/entry.ts': "import { app } from 'electron';\nexport const start = () => console.log(app);\n",
-    'server/src/engine/start.ts': "export const startEngine = async () => ({ version: '4.5.6', dataDir: '/data' });\n",
+    'server/src/index.tsx': "process.stdout.write('the interface');\n",
   };
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(made, name)), { recursive: true });
@@ -119,7 +119,7 @@ test('the page a phone draws an interface in is built when the root has its pack
   assert.match(warn.mock.calls[0].arguments[0], /no page for show_ui/);
 });
 
-test('a server with no interface is built as the engine alone, with the stand-in for electron', async (t) => {
+test('a server is built as its engine, with the stand-in for electron, and its interface', async (t) => {
   const server = repository(t);
   await build(server);
   const out = path.join(server, 'dist', 'out');
@@ -132,5 +132,5 @@ test('a server with no interface is built as the engine alone, with the stand-in
   assert.match(fs.readFileSync(path.join(out, 'workers', 'one.js'), 'utf8'), /to the log/);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(server, 'dist', 'package.json'), 'utf8')), { name: 'axiboard-server', version: '4.5.6', type: 'commonjs' });
   const run = spawnSync(process.execPath, [path.join(out, 'tui', 'index.mjs')], { encoding: 'utf8', env: {} });
-  assert.match(run.stdout, /Axiboard Server 4\.5\.6 is running on \/data/);
+  assert.equal(run.stdout, 'the interface');
 });

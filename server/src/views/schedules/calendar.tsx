@@ -32,7 +32,7 @@ function Grid({ days, chosen, choose }: MonthProps): ReactNode {
         ))}
       </box>
       {weeksOf(days).map((week) => (
-        <box key={week[0]?.key} flexDirection="row">
+        <box key={String(week[0]?.key)} flexDirection="row">
           {week.map((day) => (
             <text key={day.key} width={CELL} fg={colorOf(day)} bg={day === chosen ? theme.selected : 'transparent'} onMouseDown={() => choose(day.key)}>
               {dayText(day)}

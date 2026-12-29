@@ -34,11 +34,10 @@ function beforeCursor(editor: Element): string {
 }
 
 /** As the keyboard does it, so that undo takes it back; false when the cursor is somewhere else. */
-// noinspection JSDeprecatedSymbols
 function type(field: Element, text: string): boolean {
   const { ownerDocument: page } = field;
-  // eslint-disable-next-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- the one way to type in a field, or an editor, that its undo knows of
-  return page.activeElement === field && page.execCommand('insertText', false, text);
+  // noinspection JSDeprecatedSymbols
+  return page.activeElement === field && page.execCommand('insertText', false, text); // eslint-disable-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- the one way to type in a field, or an editor, that its undo knows of
 }
 
 /** False when the words could not go there: the caller still has them. */

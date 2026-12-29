@@ -5,7 +5,8 @@ import { useContext, useState } from 'react';
 import { UnsavedContext, useShell } from './hooks';
 import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
-import type { ShellActions } from './prefix';
+import { asPrefix, type ShellActions } from './prefix';
+import { quitText } from './quit-text';
 import { unsavedOf } from './unsaved';
 import type { Places } from './use-places';
 
@@ -29,23 +30,22 @@ export interface ShellActionParts {
   readonly reload: () => void;
 }
 
-/** A prefix is a key held with ctrl or alt, so that it is no text. */
-export const isPrefix = (key: string): boolean => /^(ctrl|alt)\+\S$/.test(key);
-
 function useAsks({ prefixKey, savePrefix, quit }: ShellActionParts): { confirmQuit: () => void; changePrefix: () => void } {
-  const { dialogs } = useShell();
+  const { dialogs, link } = useShell();
   const unsaved = useContext(UnsavedContext);
   const confirmQuit = async (): Promise<void> => {
+    const stops = await quitText(link);
     const lost = unsavedOf(unsaved);
     const named = lost.length ? ` Not saved, and lost: ${lost.join(', ')}.` : '';
-    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `Sessions go on running. Schedules, notifications and phone access stop.${named}`, yes: 'Quit', danger: true });
+    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${named}`, yes: 'Quit', danger: true });
     if (yes) quit();
   };
   const changePrefix = async (): Promise<void> => {
-    const key = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: prefixKey }))?.trim();
-    if (!key) return;
-    if (!isPrefix(key)) {
-      dialogs.notice(`${key} cannot be the prefix`, 'error');
+    const typed = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: prefixKey }))?.trim();
+    if (!typed) return;
+    const key = asPrefix(typed);
+    if (key === null) {
+      dialogs.notice(`${typed} cannot be the prefix`, 'error');
       return;
     }
     savePrefix(key);

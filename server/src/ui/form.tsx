@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A form of text fields, choices and switches. Tab goes from one to the next, ctrl+s sends it.
+import { useState, type ReactNode } from 'react';
+import type { KeyBinding } from './contract';
+import { nextChoice, valuesOf, type Field, type FormValues } from './form-model';
+import { useKeys } from './hooks';
+import { TextField } from './text-field';
+import { useTheme } from './theme';
+
+export type { Field, FormValues } from './form-model';
+
+export interface FormProps {
+  readonly fields: readonly Field[];
+  readonly focused: boolean;
+  /** Without it the form has no button to send it, as a page of settings that saves at once. */
+  readonly onSubmit?: ((values: FormValues) => void) | undefined;
+  readonly onCancel?: (() => void) | undefined;
+  /** Each change, with the field that changed. */
+  readonly onChange?: ((values: FormValues, id: string) => void) | undefined;
+  readonly submitLabel?: string | undefined;
+}
+
+interface FormState {
+  readonly values: FormValues;
+  readonly at: number;
+  readonly set: (id: string, value: string | boolean) => void;
+  readonly go: (at: number) => void;
+}
+
+/** What a field shows before the user changes it follows the fields given. */
+function useForm(props: FormProps): FormState {
+  const [changed, setChanged] = useState<FormValues>({});
+  const [at, setAt] = useState(0);
+  const values = { ...valuesOf(props.fields), ...changed };
+  return {
+    values,
+    at: Math.min(at, props.fields.length - 1),
+    set: (id, value) => {
+      setChanged((was) => ({ ...was, [id]: value }));
+      props.onChange?.({ ...values, [id]: value }, id);
+    },
+    go: (to) => setAt((to + props.fields.length) % props.fields.length),
+  };
+}
+
+function choiceKeys(field: Field, form: FormState): KeyBinding[] {
+  const value = form.values[field.id];
+  if (field.kind === 'switch') {
+    const flip = (): void => form.set(field.id, value !== true);
+    return ['space', 'left', 'right', 'return'].map((key) => ({ key, label: 'switch', run: flip }));
+  }
+  if (field.kind !== 'choice') return [];
+  const step = (by: 1 | -1) => (): void => form.set(field.id, nextChoice(field.choices, String(value), by));
+  return [
+    { key: 'left', label: 'change', run: step(-1) },
+    { key: 'right', label: 'change', run: step(1) },
+    { key: 'space', run: step(1) },
+  ];
+}
+
+function formKeys(props: FormProps, form: FormState): KeyBinding[] {
+  const { onSubmit, onCancel, submitLabel = 'save' } = props;
+  const field = props.fields[form.at];
+  const multiline = field?.kind === 'text' && field.multiline;
+  const send = onSubmit ? (): void => onSubmit(form.values) : null;
+  const keys: KeyBinding[] = [
+    { key: 'tab', label: 'next field', run: () => form.go(form.at + 1) },
+    { key: 'shift+tab', run: () => form.go(form.at - 1) },
+  ];
+  if (!multiline) keys.push({ key: 'up', run: () => form.go(form.at - 1) }, { key: 'down', run: () => form.go(form.at + 1) });
+  if (field) keys.push(...choiceKeys(field, form));
+  if (field?.kind === 'text' && !multiline) {
+    keys.push({ key: 'return', run: () => (form.at === props.fields.length - 1 && send ? send() : form.go(form.at + 1)) });
+  }
+  if (send) keys.push({ key: 'ctrl+s', label: submitLabel.toLowerCase(), run: send });
+  if (onCancel) keys.push({ key: 'escape', label: 'cancel', run: onCancel });
+  return keys;
+}
+
+function Value({ field, form, live }: { field: Field; form: FormState; live: boolean }): ReactNode {
+  const theme = useTheme();
+  const value = form.values[field.id];
+  if (field.kind === 'text') {
+    return <TextField value={String(value)} onChange={(next) => form.set(field.id, next)} focused={live} secret={field.secret} multiline={field.multiline} placeholder={field.placeholder} />;
+  }
+  const chosen = field.kind === 'choice' ? (field.choices.find((choice) => choice.id === value)?.title ?? String(value)) : '';
+  return (
+    <text fg={live ? theme.selectedText : theme.text} bg={live ? theme.selected : 'transparent'}>
+      {field.kind === 'switch' ? (value === true ? '[x] On' : '[ ] Off') : `‹ ${chosen} ›`}
+    </text>
+  );
+}
+
+function Line({ field, form, focused, at }: { field: Field; form: FormState; focused: boolean; at: number }): ReactNode {
+  const theme = useTheme();
+  const here = at === form.at;
+  return (
+    <box flexDirection="column" flexShrink={0} onMouseDown={() => form.go(at)}>
+      <text fg={here && focused ? theme.accent : theme.muted}>{`${here && focused ? '› ' : '  '}${field.label}`}</text>
+      <box flexDirection="row" paddingLeft={2}>
+        <Value field={field} form={form} live={focused && here} />
+      </box>
+      {field.help ? (
+        <box paddingLeft={2}>
+          <text fg={theme.muted}>{field.help}</text>
+        </box>
+      ) : null}
+    </box>
+  );
+}
+
+export function Form(props: FormProps): ReactNode {
+  const theme = useTheme();
+  const form = useForm(props);
+  const { fields, focused, onSubmit, submitLabel = 'Save' } = props;
+  useKeys(focused, formKeys(props, form));
+  return (
+    <scrollbox flexGrow={1} flexShrink={1} minHeight={1}>
+      {fields.map((field, at) => (
+        <Line key={field.id} field={field} form={form} focused={focused} at={at} />
+      ))}
+      {onSubmit ? (
+        <box flexShrink={0} flexDirection="row" paddingLeft={2} paddingTop={1}>
+          <text fg={theme.selectedText} bg={theme.selected} onMouseDown={() => onSubmit(form.values)}>{` ${submitLabel} (ctrl+s) `}</text>
+        </box>
+      ) : null}
+    </scrollbox>
+  );
+}

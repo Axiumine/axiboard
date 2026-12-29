@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The Dialogs of the contract: what was asked waits its turn, one dialog on screen at a time; notices go by themselves.
+import type { Choice, Dialogs } from './contract';
+import { createStore, type Store } from './store';
+
+export type Asked =
+  | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly answer: (yes: boolean) => void }
+  | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly answer: (text: string | null) => void }
+  | { readonly id: number; readonly kind: 'pick'; readonly title: string; readonly choices: readonly Choice[]; readonly initial: string | undefined; readonly answer: (id: string | null) => void };
+
+export interface Notice {
+  readonly text: string;
+  readonly kind: 'info' | 'error';
+}
+
+/** How long a notice that is no error stays. */
+export const NOTICE_MS = 4000;
+
+export interface DialogHost {
+  readonly dialogs: Dialogs;
+  /** What waits to be answered, the one on screen first. */
+  readonly asked: Store<readonly Asked[]>;
+  readonly notice: Store<Notice | null>;
+  /** Takes an error away: the next key does. */
+  readonly dismiss: () => void;
+  /** Answers no to everything, as when the interface closes. */
+  readonly close: () => void;
+}
+
+/** An Asked without its answer, which `ask` makes. */
+type Question = Asked extends infer One ? (One extends Asked ? Omit<One, 'id' | 'answer'> : never) : never;
+
+function queue(asked: Store<readonly Asked[]>) {
+  let ids = 0;
+  return <T>(question: Question): Promise<T> =>
+    new Promise<T>((resolve) => {
+      const id = ++ids;
+      const answer = (value: unknown): void => {
+        asked.set((was) => was.filter((one) => one.id !== id));
+        resolve(value as T);
+      };
+      asked.set((was) => [...was, { ...question, id, answer } as Asked]);
+    });
+}
+
+function notices(notice: Store<Notice | null>): Dialogs['notice'] {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (text, kind = 'info') => {
+    clearTimeout(timer);
+    const mine: Notice = { text, kind };
+    notice.set(() => mine);
+    if (kind === 'info') {
+      timer = setTimeout(() => notice.set((was) => (was === mine ? null : was)), NOTICE_MS);
+      timer.unref();
+    }
+  };
+}
+
+export function createDialogHost(): DialogHost {
+  const asked = createStore<readonly Asked[]>([]);
+  const notice = createStore<Notice | null>(null);
+  const ask = queue(asked);
+  const dialogs: Dialogs = {
+    confirm: ({ title, text, yes = 'Yes', danger = false }) => ask<boolean>({ kind: 'confirm', title, text, yes, danger }),
+    prompt: ({ title, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>({ kind: 'prompt', title, label, initial, multiline, secret }),
+    pick: ({ title, choices, initial }) => ask<string | null>({ kind: 'pick', title, choices, initial }),
+    notice: notices(notice),
+  };
+  return {
+    dialogs,
+    asked,
+    notice,
+    dismiss: () => notice.set((was) => (was?.kind === 'error' ? null : was)),
+    close: () => {
+      for (const one of asked.get()) {
+        if (one.kind === 'confirm') one.answer(false);
+        else one.answer(null);
+      }
+    },
+  };
+}

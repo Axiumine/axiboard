@@ -9,7 +9,8 @@ import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
 import { TerminalBox, type TerminalHandle } from '../../ui/terminal-box';
 import { useTheme } from '../../ui/theme';
-import { createAttachment, type AttachState, type Attachment } from './attachment';
+import { createAttachment, passive, type AttachState, type Attachment } from './attachment';
+import { useSeen } from './seen';
 
 const WAITING: AttachState = { phase: 'waiting', error: null, foreign: false };
 
@@ -39,10 +40,6 @@ function useAttachment(sessionId: string): Live {
     if (size.current) made.resize(size.current.cols, size.current.rows);
     return () => made.detach();
   }, [link, sessionId, round]);
-  useEffect(() => {
-    link.request('set-viewing', sessionId).catch(() => undefined);
-    return () => void link.request('set-viewing', null).catch(() => undefined);
-  }, [link, sessionId]);
   useFocus(() => attachment.current?.reclaim());
   const resize = (cols: number, rows: number): void => {
     size.current = { cols, rows };
@@ -69,6 +66,11 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const { state, screen, attachment, again, resize } = useAttachment(sessionId);
   const over = state.phase === 'ended' || state.phase === 'failed';
+  const touch = useSeen(sessionId);
+  const input = (data: string, typed: boolean): void => {
+    if (typed && !passive(data)) touch();
+    attachment.current?.input(data, typed);
+  };
   const resume = async (): Promise<void> => {
     const resumed = sessionOf(await act(link, 'launch-session', { mode: 'resume', sessionId }));
     if (resumed && resumed !== sessionId) navigation.open('terminal.live', { ...target, sessionId: resumed });
@@ -77,7 +79,7 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => attachment.current?.input(data, source === 'input')} onResize={resize} />
+      <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => input(data, source === 'input')} onResize={resize} />
       {/* Over the terminal: a line of its own would change its size, and take the size back from another device. */}
       <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
         <Notice state={state} />

@@ -64,7 +64,7 @@ function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPa
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <Message text={partTitle(data, part) + (hiddenCount(data, part) ? ` · ${hiddenCount(data, part)} in the archive` : '')} />
           {data.error ? <Message text={data.error} tone="danger" /> : null}
-          <List items={rows} keyOf={rowKey} row={listRow} focused={focused} onSelect={select} onOpen={cursor.toggle} empty={emptyText(data, part)} />
+          <List items={rows} keyOf={rowKey} row={listRow} focused={focused} onSelect={select} {...(part === 'plan' ? { onOpen: cursor.toggle } : {})} empty={emptyText(data, part)} />
         </box>
       )}
     </State>

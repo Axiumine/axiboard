@@ -28,20 +28,21 @@ export interface DialogHost {
   readonly close: () => void;
 }
 
-/** An Asked without its answer, which `ask` makes. */
-type Question = Asked extends infer One ? (One extends Asked ? Omit<One, 'id' | 'answer'> : never) : never;
+type Make<T> = (id: number, answer: (value: T) => void) => Asked;
 
+/** Puts a question in the queue; its answer takes it out again. */
 function queue(asked: Store<readonly Asked[]>) {
   let ids = 0;
-  return <T>(question: Question): Promise<T> =>
-    new Promise<T>((resolve) => {
-      const id = ++ids;
-      const answer = (value: unknown): void => {
-        asked.set((was) => was.filter((one) => one.id !== id));
-        resolve(value as T);
-      };
-      asked.set((was) => [...was, { ...question, id, answer } as Asked]);
+  const leave = (id: number): void => asked.set((was) => was.filter((one) => one.id !== id));
+  const enter = <T>(make: Make<T>, resolve: (value: T) => void): void => {
+    const id = ++ids;
+    const question = make(id, (value) => {
+      leave(id);
+      resolve(value);
     });
+    asked.set((was) => [...was, question]);
+  };
+  return <T>(make: Make<T>): Promise<T> => new Promise<T>((resolve) => enter(make, resolve));
 }
 
 function notices(notice: Store<Notice | null>): Dialogs['notice'] {
@@ -62,9 +63,9 @@ export function createDialogHost(): DialogHost {
   const notice = createStore<Notice | null>(null);
   const ask = queue(asked);
   const dialogs: Dialogs = {
-    confirm: ({ title, text, yes = 'Yes', danger = false }) => ask<boolean>({ kind: 'confirm', title, text, yes, danger }),
-    prompt: ({ title, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>({ kind: 'prompt', title, label, initial, multiline, secret }),
-    pick: ({ title, choices, initial }) => ask<string | null>({ kind: 'pick', title, choices, initial }),
+    confirm: ({ title, text, yes = 'Yes', danger = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger })),
+    prompt: ({ title, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret })),
+    pick: ({ title, choices, initial }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial })),
     notice: notices(notice),
   };
   return {

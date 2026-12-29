@@ -2,10 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which views the main area offers for where it is: the tabs.
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
+import { REMOTE_METHODS } from '@axiboard/shared/remote/method-names';
 import type { ViewDefinition, ViewScope, ViewTarget } from './contract';
 
+const METHODS: ReadonlySet<string> = new Set(REMOTE_METHODS);
+const isMethod = (name: string): name is RemoteMethod => METHODS.has(name);
+
 /** A view an engine does not give what it needs is not offered. */
-export const offeredViews = (views: readonly ViewDefinition[], has: (method: RemoteMethod) => boolean): ViewDefinition[] => views.filter((view) => !view.needs || has(view.needs as RemoteMethod));
+export const offeredViews = (views: readonly ViewDefinition[], has: (method: RemoteMethod) => boolean): ViewDefinition[] => views.filter(({ needs }) => !needs || (isMethod(needs) && has(needs)));
 
 /** What the interface opens on: the first view about the whole of Axiboard. */
 export const viewsFirst = (views: readonly ViewDefinition[]): string => views.find((view) => view.scope === 'app')?.id ?? '';
@@ -25,9 +29,11 @@ export function tabsFor(views: readonly ViewDefinition[], viewId: string, target
 }
 
 /** What a tab gets: the same target, without what another view asked this one to show first. */
-export function plainTarget(target: ViewTarget): ViewTarget {
-  const { focusOn: _asked, ...rest } = target;
-  return rest;
+export function plainTarget({ projectId, folder, sessionId }: ViewTarget): ViewTarget {
+  return { ...(projectId ? { projectId } : {}), ...(folder ? { folder } : {}), ...(sessionId ? { sessionId } : {}) };
 }
 
-export const scopeOf = (target: ViewTarget): ViewScope => (target.sessionId ? 'session' : target.projectId ? 'project' : 'app');
+export function scopeOf(target: ViewTarget): ViewScope {
+  if (target.sessionId) return 'session';
+  return target.projectId ? 'project' : 'app';
+}

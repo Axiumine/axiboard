@@ -73,7 +73,9 @@ export function usePrefix(prefixKey: string, enabled: boolean, actions: ShellAct
       if (after) runAfterPrefix(pressed, now.prefixKey, now.actions);
     };
     renderer.keyInput.prependListener('keypress', take);
-    return () => void renderer.keyInput.off('keypress', take);
+    return () => {
+      renderer.keyInput.off('keypress', take);
+    };
   }, [renderer]);
   return waiting;
 }

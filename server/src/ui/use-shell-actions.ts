@@ -40,7 +40,10 @@ function useAsks({ prefixKey, savePrefix, quit }: ShellActionParts): { confirmQu
   const changePrefix = async (): Promise<void> => {
     const key = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: prefixKey }))?.trim();
     if (!key) return;
-    if (!isPrefix(key)) return dialogs.notice(`${key} cannot be the prefix`, 'error');
+    if (!isPrefix(key)) {
+      dialogs.notice(`${key} cannot be the prefix`, 'error');
+      return;
+    }
     savePrefix(key);
     dialogs.notice(`The prefix is now ${keyLabel(key)}`);
   };

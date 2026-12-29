@@ -8,9 +8,11 @@ import { isPrefix } from './use-shell-actions';
 
 export const preferencesFile = (dataDir: string): string => path.join(dataDir, 'server', 'interface.json');
 
+const prefixOf = (stored: unknown): unknown => (typeof stored === 'object' && stored !== null && 'prefix' in stored ? stored.prefix : undefined);
+
 export function readPrefix(file: string): string {
   try {
-    const { prefix } = JSON.parse(fs.readFileSync(file, 'utf8')) as { prefix?: unknown };
+    const prefix = prefixOf(JSON.parse(fs.readFileSync(file, 'utf8')));
     return typeof prefix === 'string' && isPrefix(prefix) ? prefix : DEFAULT_PREFIX;
   } catch {
     return DEFAULT_PREFIX;

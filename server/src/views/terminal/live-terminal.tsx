@@ -57,14 +57,17 @@ function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
   return state.phase === 'waiting' ? <Message text="Attaching…" /> : null;
 }
 
+/** The session a launch answers, when it says one. */
+const sessionOf = (answer: unknown): string | undefined => (typeof answer === 'object' && answer !== null && 'sessionId' in answer && typeof answer.sessionId === 'string' ? answer.sessionId : undefined);
+
 export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
   const sessionId = target.sessionId ?? '';
   const { link, dialogs, navigation } = useShell();
   const { state, screen, attachment, again, resize } = useAttachment(sessionId);
   const over = state.phase === 'ended' || state.phase === 'failed';
   const resume = async (): Promise<void> => {
-    const answer = (await act(link, 'launch-session', { mode: 'resume', sessionId })) as { sessionId?: string } | null;
-    if (answer?.sessionId && answer.sessionId !== sessionId) navigation.open('terminal.live', { ...target, sessionId: answer.sessionId });
+    const resumed = sessionOf(await act(link, 'launch-session', { mode: 'resume', sessionId }));
+    if (resumed && resumed !== sessionId) navigation.open('terminal.live', { ...target, sessionId: resumed });
     else again();
   };
   useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);

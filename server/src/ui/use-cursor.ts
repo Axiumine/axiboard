@@ -68,7 +68,7 @@ function useSelection<T>(item: T | undefined, itemKey: string | null, onSelect: 
   };
 }
 
-function bindingsOf<T>(cursor: Cursor<T>, { open, filter }: { open: (() => void) | null; filter: ((on: boolean) => void) | null }): KeyBinding[] {
+function bindingsOf(cursor: Cursor<unknown>, { open, filter }: { open: (() => void) | null; filter: ((on: boolean) => void) | null }): KeyBinding[] {
   const page = Math.max(1, cursor.height - 1);
   const keys: KeyBinding[] = [
     { key: 'up', label: 'move', run: () => cursor.move(-1) },

@@ -11,9 +11,9 @@ import { List, Message, State, Tabs, type ListRow } from '../../ui/kit';
 import { Conversation, type Entry } from './conversation';
 import { menu } from './dialogs';
 import { useChange, usePages } from './hooks';
+import { PageStack, useReread } from './pages';
 import { changeIssueState, changeSide, commentOn, newIssue, retitle, type IssueContext } from './issue-edits';
 import type { Cursor, IssueListing, IssueRead, IssueService } from './issue-service';
-import { PageStack } from './pages';
 import { RepoGate, useRemotes, type Repo } from './repo';
 import { joined, oneLine, plural, when } from './text';
 
@@ -57,9 +57,10 @@ function useIssueList(service: IssueService, repo: Repo, state: IssueState) {
   return { ...listing, more };
 }
 
-function ListPage({ service, repo, focused, onOpen }: ListPageProps): ReactNode {
+function ListPage({ service, repo, focused, onTop, onOpen }: ListPageProps & { onTop: boolean }): ReactNode {
   const [state, setState] = useState<IssueState>('opened');
   const listing = useIssueList(service, repo, state);
+  useReread(onTop, listing.reload);
   const context = useContext_(service, repo.ref, listing.reload);
   useKeys(focused, [{ key: 'n', label: 'new', run: () => void newIssue(context) }, { key: 'r', label: 'read again', run: listing.reload }, ...(listing.data && listing.data.next !== null ? [{ key: 'm', label: 'load more', run: listing.more }] : [])]);
   return (
@@ -134,7 +135,7 @@ function Issues({ service, repo, focused, target }: Readonly<{ service: IssueSer
   const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'issue', number: first }] : [{ name: 'list' }]), focused);
   return (
     <PageStack pages={pages} focused={focused}>
-      {(page, live) => (page.name === 'issue' ? <IssuePageView service={service} repo={repo.ref} number={page.number} focused={live} /> : <ListPage service={service} repo={repo} focused={live} onOpen={(number) => pages.open({ name: 'issue', number })} />)}
+      {(page, live, onTop) => (page.name === 'issue' ? <IssuePageView service={service} repo={repo.ref} number={page.number} focused={live} /> : <ListPage service={service} repo={repo} focused={live} onTop={onTop} onOpen={(number) => pages.open({ name: 'issue', number })} />)}
     </PageStack>
   );
 }

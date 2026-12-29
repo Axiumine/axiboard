@@ -122,3 +122,11 @@ test('the head of a page reads as a pull request of the list', () => {
   assert.equal(pr.closedAt, null);
   assert.equal(pr.head, 'feature');
 });
+
+test('while a message is read, left and right are its own and the tab stays', async (t) => {
+  const { screen, h } = await show(t);
+  await screen.press('tab', 'right');
+  assert.equal(h.link.callsOf('get-pull-request-commits').length, 0);
+  await screen.press('tab', 'right');
+  assert.equal(h.link.callsOf('get-pull-request-commits').length, 1);
+});

@@ -153,7 +153,7 @@ export function RepoGate({ target, focused, service, children }: Readonly<RepoVi
   const forges = useLoaded(`forges ${projectId}`, async (link) => answered(await link.request('get-project-forges', projectId), `${NAMES[service]} could not be read.`));
   const found = forges.data ? reposOf(forges.data, service) : null;
   const none = !!found && !found.folders.length;
-  useEvery(forges.data?.isAsking ? ASK_AGAIN_MS : false, forges.reload);
+  useEvery(forges.data?.isAsking ? ASK_AGAIN_MS : false, forges.reload, forges.loading);
   useKeys(focused && none, [{ key: 'r', label: 'read again', run: forges.reload }]);
   return (
     <State of={forges}>

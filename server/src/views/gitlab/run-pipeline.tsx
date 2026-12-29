@@ -83,7 +83,7 @@ export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef;
     const chosen = await context.dialogs.pick({ title: 'Branch or tag', choices, initial: data.ref });
     if (chosen !== null) mayLeave(() => setAt(chosen));
   };
-  useKeys(focused, [{ key: 'ctrl+b', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(messageOf(error), 'error')) }]);
+  useKeys(focused, [{ key: 'ctrl+t', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(messageOf(error), 'error')) }]);
   return (
     <>
       <Message text="Run pipeline" tone="text" />
@@ -91,7 +91,7 @@ export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef;
         {() =>
           data ? (
             <>
-              <Message text={`Run for: ${data.ref} (ctrl+b changes it)`} />
+              <Message text={`Run for: ${data.ref} (ctrl+t changes it)`} />
               <Fields key={data.ref} context={context} form={data} focused={focused} onDone={onDone} />
             </>
           ) : null

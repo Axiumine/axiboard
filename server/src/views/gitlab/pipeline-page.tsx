@@ -62,7 +62,7 @@ export function PipelinePage({ repo, id, focused, onJob }: Readonly<{ repo: Repo
   const read = useLoaded(`pipeline ${id}`, async (link) => gitlabAnswer(await link.request('get-gitlab-pipeline', repo.projectId, repo.folder, withRemote(repo, { pipelineId: id }))));
   const context = useGitlabContext(repo, read.reload);
   const data = read.data && 'pipeline' in read.data ? read.data : null;
-  useEvery(pollDelay(!!data && isActive(data.pipeline.status)), read.reload);
+  useEvery(focused ? pollDelay(!!data && isActive(data.pipeline.status)) : false, read.reload, read.loading);
   useKeys(focused, [{ key: 'r', label: 'read again', run: read.reload }, ...(data ? [{ key: '.', label: 'actions', run: () => void pipelineMenu(context, data.pipeline) }] : [])]);
   return (
     <State of={read}>

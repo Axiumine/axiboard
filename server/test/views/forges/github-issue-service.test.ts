@@ -149,3 +149,14 @@ test('no choices and no templates are empty lists, and a failure is said', async
   await assert.rejects(githubIssues.options(link, REF, 'users'), /The list could not be read\./);
   await assert.rejects(githubIssues.templates(link, REF), /The templates could not be read\./);
 });
+
+test('people are offered by login, and past the first page a name is asked and searched', async () => {
+  const answer = (_project: unknown, _folder: unknown, asked: { query?: string }) => ({ ok: true, totalCount: 3, items: asked.query ? [{ id: 'u3', login: 'carol', name: 'Carol C' }] : [{ id: 'u1', login: 'bob', name: '' }] });
+  const link = createFakeLink({ 'get-issue-candidates': answer });
+  const titles = async (name?: () => Promise<string | null>) => (await githubIssues.options(link, REF, 'users', name)).map((one) => one.title);
+  assert.deepEqual(await titles(() => Promise.resolve(' car ')), ['carol']);
+  assert.deepEqual(link.callsOf('get-issue-candidates').at(-1)?.[2], { kind: 'users', query: 'car' });
+  assert.deepEqual(await titles(() => Promise.resolve(null)), ['bob']);
+  assert.deepEqual(await titles(() => Promise.resolve('  ')), ['bob']);
+  assert.deepEqual(await titles(), ['bob']);
+});

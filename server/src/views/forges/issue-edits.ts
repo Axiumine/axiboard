@@ -27,12 +27,14 @@ export async function commentOn(context: IssueContext, issue: IssueRead): Promis
     context.dialogs.notice('The conversation is locked.', 'error');
     return;
   }
+  if (!context.change.ready()) return;
   const body = await written(context.dialogs, `Comment on #${issue.page.number}`);
   if (body !== null) await send(context, issue.comment(body), 'Comment added.');
 }
 
 export async function retitle(context: IssueContext, issue: IssueRead): Promise<void> {
   if (!issue.title) return;
+  if (!context.change.ready()) return;
   const title = await context.dialogs.prompt({ title: 'Edit title', initial: issue.page.title });
   if (title === null || title.trim() === issue.page.title) return;
   const problem = titleProblem(title);
@@ -51,7 +53,7 @@ export async function changeIssueState(context: IssueContext, change: IssueChang
 /** The new choice of a sidebar, or null when left. */
 async function choose(context: IssueContext, side: IssueSide): Promise<string[] | null> {
   const { dialogs, service, link, ref } = context;
-  const options = await service.options(link, ref, side.kind);
+  const options = await service.options(link, ref, side.kind, () => dialogs.prompt({ title: side.name, label: 'Type a name' }));
   if (!side.single) {
     const chosen = await pickMany(dialogs, side.name, options, side.chosen);
     return chosen && [...chosen];
@@ -82,6 +84,7 @@ async function templateOf({ dialogs }: IssueContext, templates: readonly { name:
 /** Title, description and labels of a new issue, from a template when the repository has some. */
 export async function newIssue(context: IssueContext): Promise<void> {
   const { dialogs, service, link, ref } = context;
+  if (!context.change.ready()) return;
   try {
     const { templates, create } = await service.templates(link, ref);
     const template = await templateOf(context, templates);

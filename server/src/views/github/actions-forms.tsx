@@ -9,7 +9,6 @@ import type { DispatchAnswer, DispatchField, Workflow } from '@axiboard/shared/r
 import { useKeys, useLoaded, useMayLeave, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { pickMany } from '../forges/dialogs';
-import type { Dialogs } from '../../ui/contract';
 import { withRemote } from '../forges/repo';
 import { answered, type Succeeded } from '../forges/text';
 import { editActions, useActionsContext, type ActionsContext } from './actions-data';
@@ -22,7 +21,7 @@ function fieldOf(field: DispatchField, environments: readonly string[]): Field {
   const base = { id: field.name, label, help: field.description || undefined };
   if (field.type === 'boolean') return { ...base, kind: 'switch', value: field.default === 'true' };
   const options = field.type === 'environment' ? environments : field.options;
-  if (field.type === 'choice' || field.type === 'environment') return { ...base, kind: 'choice', value: field.default || (options[0] ?? ''), choices: choicesOf(options) };
+  if (field.type === 'choice' || (field.type === 'environment' && options.length)) return { ...base, kind: 'choice', value: field.default || (options[0] ?? ''), choices: choicesOf(options) };
   return { ...base, kind: 'text', value: field.default };
 }
 
@@ -63,19 +62,22 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
   const mayLeave = useMayLeave();
   const form = useLoaded(`dispatch ${workflow.id} ${ref ?? ''}`, async (link) => answered(await link.request('get-actions-dispatch-form', repo.projectId, repo.folder, withRemote(repo, { workflowId: workflow.id, ...(ref ? { ref } : {}) })), 'The workflow could not be read.'));
   const pickRef = async (): Promise<void> => {
-    const refs = answered(await context.link.request('get-actions-refs', repo.projectId, repo.folder, withRemote(repo, {})), 'The branches could not be read.');
+    // The computer gives the first 50 that hold what is typed.
+    const query = await context.dialogs.prompt({ title: 'Use workflow from', label: 'Find a branch or tag (empty lists the first)' });
+    if (query === null) return;
+    const refs = answered(await context.link.request('get-actions-refs', repo.projectId, repo.folder, withRemote(repo, query.trim() ? { query: query.trim() } : {})), 'The branches could not be read.');
     const chosen = await context.dialogs.pick({ title: 'Use workflow from', choices: [...choicesOf(refs.branches), ...refs.tags.map((tag) => ({ id: tag, title: tag, detail: 'tag' }))] });
     // Another branch is another form: what was filled in goes with this one.
     if (chosen !== null) mayLeave(() => setRef(chosen));
   };
-  useKeys(focused, [{ key: 'ctrl+b', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(String(error), 'error')) }]);
+  useKeys(focused, [{ key: 'ctrl+t', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(String(error), 'error')) }]);
   return (
     <>
       <Message text={`Run ${workflow.name}`} tone="text" />
       <State of={form}>
         {(answer) => (
           <>
-            <Message text={`Use workflow from: ${answer.ref} (ctrl+b changes it)`} />
+            <Message text={`Use workflow from: ${answer.ref} (ctrl+t changes it)`} />
             <DispatchFields key={answer.ref} context={context} workflow={workflow} form={answer} focused={focused} onDone={onDone} />
           </>
         )}
@@ -88,7 +90,8 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
  * The comment, then the last yes: the answer is sent on that yes alone. Leaving either one (null) sends nothing, as a
  * deployment that starts cannot be called back.
  */
-async function lastWord(dialogs: Dialogs, environments: string, state: 'approved' | 'rejected'): Promise<string | null> {
+async function lastWord({ dialogs, change }: ActionsContext, environments: string, state: 'approved' | 'rejected'): Promise<string | null> {
+  if (!change.ready()) return null;
   const comment = await dialogs.prompt({ title: 'Leave a comment (empty sends none)', multiline: true });
   if (comment === null) return null;
   const yes = state === 'approved' ? 'Approve and deploy' : 'Reject';
@@ -120,7 +123,7 @@ export async function reviewDeployments(context: ActionsContext, run: ReadRun): 
   });
   if (state !== 'approved' && state !== 'rejected') return false;
   const names = choices.filter((one) => chosen.has(one.id)).map((one) => one.title);
-  const comment = await lastWord(dialogs, names.join(', '), state);
+  const comment = await lastWord(context, names.join(', '), state);
   if (comment === null) return false;
   return editActions(context, { kind: 'review-deployments', runId: run.run.id, environmentIds: [...chosen].map(Number), state, ...(comment ? { comment } : {}) });
 }

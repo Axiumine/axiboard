@@ -115,29 +115,29 @@ test('a value that was changed is asked about before another branch takes its fo
   const { screen, link } = await show(t);
   await screen.press('right');
   assert.equal(unsavedOf(screen.hosts.unsaved).length, 1);
-  await screen.press('ctrl+b', 'down', 'return');
+  await screen.press('ctrl+t', 'down', 'return');
   assert.equal(link.callsOf('get-gitlab-run-form').length, 1);
 });
 
-test('ctrl+b reads the form of another branch or tag', async (t) => {
+test('ctrl+t reads the form of another branch or tag', async (t) => {
   const { screen, link } = await show(t);
-  await screen.press('ctrl+b', 'escape');
+  await screen.press('ctrl+t', 'escape');
   assert.equal(link.callsOf('get-gitlab-run-form').length, 1);
-  await screen.press('ctrl+b');
+  await screen.press('ctrl+t');
   assert.match(await screen.frame(), /Branch or tag/);
   await screen.press('down', 'down', 'return');
   assert.deepEqual(link.callsOf('get-gitlab-run-form').at(-1)?.[2], { ref: 'v1' });
   assert.match(await screen.frame(), /Run for: v1/);
 });
 
-test('ctrl+b does nothing while the form is read, and says why when it cannot list the branches', async (t) => {
+test('ctrl+t does nothing while the form is read, and says why when it cannot list the branches', async (t) => {
   const reading = await show(t, () => new Promise(() => undefined));
-  await reading.screen.press('ctrl+b');
+  await reading.screen.press('ctrl+t');
   const frame = await reading.screen.frame();
   assert.match(frame, /Loading/);
   assert.doesNotMatch(frame, /Branch or tag/);
   const broken = await show(t, { ok: true, ref: 'main', variables: [] });
-  await broken.screen.press('ctrl+b');
+  await broken.screen.press('ctrl+t');
   assert.match(await broken.screen.frame(), /Error: Cannot read/);
 });
 

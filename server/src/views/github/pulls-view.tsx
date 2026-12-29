@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // GitHub's pull requests of a project's repository: the list, a pull request's page and what it leads to.
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { PullRequestCommit, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import type { ViewProps } from '../../ui/contract';
 import { Message } from '../../ui/kit';
 import { usePages, type Pages } from '../forges/hooks';
-import { PageStack } from '../forges/pages';
+import { PageStack, useReread } from '../forges/pages';
 import { RepoGate, type Repo } from '../forges/repo';
 import type { MessageContext } from './message-actions';
 import { CheckLog } from './pull-checks';
@@ -28,10 +28,17 @@ type Page =
   | { readonly name: 'log'; readonly jobId: number; readonly title: string };
 
 /** The list, with the new pull request's dialogs: they need what the list was read with. */
-function ListPage(props: Omit<PullListProps, 'onNew'>): ReactNode {
+function ListPage({ onTop, ...props }: Omit<PullListProps, 'onNew' | 'changed'> & { onTop: boolean }): ReactNode {
   const open = useOpenPulls(props.repo.ref);
-  const context = usePullContext(props.repo.ref, open.data?.repo, open.reload);
-  return <PullList {...props} onNew={() => void newPull(context)} />;
+  const [changed, setChanged] = useState(0);
+  const { reload } = open;
+  const reread = useCallback(() => {
+    reload();
+    setChanged((was) => was + 1);
+  }, [reload]);
+  useReread(onTop, reread);
+  const context = usePullContext(props.repo.ref, open.data?.repo, reread);
+  return <PullList {...props} changed={changed} onNew={() => void newPull(context)} />;
 }
 
 const linksOf = (pages: Pages<Page>, number: number): PullLinks => ({
@@ -41,7 +48,7 @@ const linksOf = (pages: Pages<Page>, number: number): PullLinks => ({
   log: (jobId, title) => pages.open({ name: 'log', jobId, title }),
 });
 
-function Shown({ page, repo, focused, pages }: Readonly<{ page: Page; repo: Repo; focused: boolean; pages: Pages<Page> }>): ReactNode {
+function Shown({ page, repo, focused, onTop, pages }: Readonly<{ page: Page; repo: Repo; focused: boolean; onTop: boolean; pages: Pages<Page> }>): ReactNode {
   if (page.name === 'detail') return <PullDetail repo={repo.ref} number={page.number} focused={focused} links={linksOf(pages, page.number)} />;
   if (page.name === 'review') return <PullReview context={page.context} focused={focused} onDone={pages.back} />;
   if (page.name === 'commit')
@@ -59,14 +66,14 @@ function Shown({ page, repo, focused, pages }: Readonly<{ page: Page; repo: Repo
         <CheckLog repo={repo.ref} jobId={page.jobId} focused={focused} />
       </>
     );
-  return <ListPage repo={repo} focused={focused} onOpen={(pr) => pages.open({ name: 'detail', number: pr.number })} />;
+  return <ListPage repo={repo} focused={focused} onTop={onTop} onOpen={(pr) => pages.open({ name: 'detail', number: pr.number })} />;
 }
 
 function Pulls({ repo, focused, first }: Readonly<{ repo: Repo; focused: boolean; first: number }>): ReactNode {
   const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'detail', number: first }] : [{ name: 'list' }]), focused);
   return (
     <PageStack pages={pages} focused={focused}>
-      {(page, live) => <Shown page={page} repo={repo} focused={live} pages={pages} />}
+      {(page, live, onTop) => <Shown page={page} repo={repo} focused={live} onTop={onTop} pages={pages} />}
     </PageStack>
   );
 }

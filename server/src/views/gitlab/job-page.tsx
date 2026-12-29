@@ -66,7 +66,7 @@ function Facts({ answer }: Readonly<{ answer: Read }>): ReactNode {
 function Log({ repo, job, focused }: Readonly<{ repo: RepoRef; job: JobRow; focused: boolean }>): ReactNode {
   const going = isActive(job.status);
   const log = useLoaded(`gitlab-log ${job.id}`, async (link) => gitlabAnswer(await link.request('get-gitlab-job-log', repo.projectId, repo.folder, withRemote(repo, { jobId: job.id }))));
-  useEvery(pollDelay(going), log.reload);
+  useEvery(focused ? pollDelay(going) : false, log.reload, log.loading);
   return (
     <State of={log}>
       {(answer) => (
@@ -83,7 +83,7 @@ export function JobPage({ repo, jobId, focused }: Readonly<{ repo: RepoRef; jobI
   const read = useLoaded(`gitlab-job ${jobId}`, async (link) => gitlabAnswer(await link.request('get-gitlab-job', repo.projectId, repo.folder, withRemote(repo, { jobId }))));
   const context = useGitlabContext(repo, read.reload);
   const data = read.data && 'job' in read.data ? read.data : null;
-  useEvery(pollDelay(!!data && isActive(data.job.status)), read.reload);
+  useEvery(focused ? pollDelay(!!data && isActive(data.job.status)) : false, read.reload, read.loading);
   useKeys(focused, [{ key: 'r', label: 'read again', run: read.reload }, ...(data ? [{ key: '.', label: 'actions', run: () => void jobMenu(context, data.job) }] : [])]);
   return (
     <State of={read}>

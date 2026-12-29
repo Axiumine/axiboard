@@ -44,7 +44,7 @@ function ListPage({ repo, focused, pages }: Readonly<{ repo: RepoRef; focused: b
   const { dialogs } = useShell();
   const count = useRef(1);
   const list = useLoaded(`pipelines ${repo.folder} ${repo.remote ?? ''}`, (link) => read(link, repo, count.current), ['chosen-remote-changed']);
-  useEvery(focused ? pollDelay(!!list.data?.items.some((one) => isActive(one.status))) : false, list.reload);
+  useEvery(focused ? pollDelay(!!list.data?.items.some((one) => isActive(one.status))) : false, list.reload, list.loading);
   const more = (): void => {
     count.current += 1;
     list.reload();

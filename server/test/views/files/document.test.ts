@@ -10,14 +10,7 @@ import { createDocument, EMPTY_VERSION, openDocument, refKey, refName, refPath, 
 import { saveDraft } from '../../../src/views/files/editor-save';
 import { readProject } from '../../../src/views/files/project';
 import { createFakeLink } from '../../support/fake-link';
-import { fakeDialogs, file, PROJECT, TREE } from '../fixtures';
-
-// What a file's version is: a sha1.
-const V1 = '1'.repeat(40);
-const V2 = '2'.repeat(40);
-const V3 = '3'.repeat(40);
-const V9 = '9'.repeat(40);
-const V10 = 'a'.repeat(40);
+import { fakeDialogs, file, PROJECT, TREE, V1, V2, V3, V9, V10 } from '../fixtures';
 
 const ref = { root: '/w', path: 'src/a.ts' };
 const listed = { filePath: '/home/x/notes.md' };

@@ -13,11 +13,7 @@ import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell, renderView, type Hosts } from '../../support/render-view';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
-
-// What a file's version is: a sha1.
-const V1 = '1'.repeat(40);
-const V2 = '2'.repeat(40);
-const V9 = '9'.repeat(40);
+import { V1, V2, V9 } from '../fixtures';
 
 after(() => getTreeSitterClient().destroy());
 
@@ -208,7 +204,7 @@ test('a picture shows its name, type, size and path', async () => {
 });
 
 test('without a file, or with one that cannot be read, the view says so', async () => {
-  for (const target of [{ projectId: 'p1' }, { projectId: 'p1', folder: '/w' }, { focusOn: { path: 'a' } }]) {
+  for (const target of [{ projectId: 'p1' }, { projectId: 'p1', folder: '/w' }, { projectId: 'p1', focusOn: { path: 'a' } }]) {
     const screen = await renderView(editor, target, createFakeLink());
     assert.match(await screen.frame(), /Choose a file in Files\./);
     await screen.destroy();

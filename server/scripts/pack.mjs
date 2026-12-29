@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { cacheDir, fetchNode } from './fetch-node.mjs';
 import { checkNative, copyBuild, copyNode, installPackages, prunePackages, writeLauncher } from './pack/folder.mjs';
 import { writeLicenses } from './pack/licenses.mjs';
 import { archiveName, buildArchive, buildDeb, writeChecksum } from './pack/packages.mjs';
@@ -38,10 +39,7 @@ export function parseArgs(argv, server = SERVER) {
 }
 
 /** The folder of the pinned Node, from the cache or downloaded. */
-async function pinnedNode(arch) {
-  const { cacheDir, fetchNode } = await import('./fetch-node.mjs');
-  return fetchNode({ cache: cacheDir(process.env), arch });
-}
+const pinnedNode = (arch) => fetchNode({ cache: cacheDir(process.env), arch });
 
 /** What the steps use of the outside world; a test gives its own. */
 export const TOOLS = {
@@ -93,7 +91,18 @@ export async function pack(options, { server = SERVER, arch = process.arch, env 
   return made;
 }
 
+/** The command. Answers the exit status, and prints what stopped it. */
+export async function main(argv, { run = pack, err = console.error } = {}) {
+  try {
+    await run(parseArgs(argv));
+    return 0;
+  } catch (error) {
+    err(error);
+    return 1;
+  }
+}
+
 // Run, not imported.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await pack(parseArgs(process.argv.slice(2)));
+  process.exitCode = await main(process.argv.slice(2));
 }

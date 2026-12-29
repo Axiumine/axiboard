@@ -6,83 +6,8 @@ import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { Chips, ErrorText, formStyles, Label, SwitchRow } from '@/components/form';
 import { attempt, call, useGlobalPreferences, type Preferences } from '@/git/graph-settings';
 import { colors } from '@/theme';
+import { GLOBAL_CHOICES, GLOBAL_COUNTS, GLOBAL_SWITCHES, type Options } from '@axiboard/shared/git-graph-settings-fields';
 import { TypedField } from './TypedField';
-
-type Options = [string, string][];
-const CHOICES: [string, string, Options][] = [
-  [
-    'dateFormat',
-    'Date format',
-    [
-      ['date-time', 'Date & Time'],
-      ['date-only', 'Date Only'],
-      ['iso', 'ISO Date & Time'],
-      ['iso-date-only', 'ISO Date Only'],
-      ['relative', 'Relative'],
-    ],
-  ],
-  [
-    'dateType',
-    'Date type',
-    [
-      ['author', 'Author Date'],
-      ['commit', 'Commit Date'],
-    ],
-  ],
-  [
-    'graphStyle',
-    'Graph style',
-    [
-      ['rounded', 'Rounded'],
-      ['angular', 'Angular'],
-    ],
-  ],
-  [
-    'graphUncommittedChangesStyle',
-    'Uncommitted changes marker',
-    [
-      ['openAtUncommitted', 'At the Uncommitted Changes'],
-      ['openAtCheckedOutCommit', 'At the Checked Out Commit'],
-    ],
-  ],
-  [
-    'referenceLabelAlignment',
-    'Reference labels',
-    [
-      ['normal', 'Normal'],
-      ['branches-left-tags-right', 'Branches left, tags right'],
-      ['branches-on-graph-tags-right', 'Branches on the graph, tags right'],
-    ],
-  ],
-  [
-    'fileViewType',
-    'File list layout',
-    [
-      ['tree', 'File Tree'],
-      ['list', 'File List'],
-    ],
-  ],
-  [
-    'repositoryDropdownOrder',
-    'Repository order',
-    [
-      ['attachmentOrder', 'Order Attached'],
-      ['name', 'Name'],
-      ['fullPath', 'Full Path'],
-    ],
-  ],
-];
-const FLAGS: [string, string, boolean][] = [
-  ['combineLocalAndRemoteBranchLabels', 'Combine local and remote branch labels', true],
-  ['markdownRendering', 'Render Markdown in commit messages', true],
-  ['compactFolders', 'Compact single-child folders', true],
-  ['loadMoreAutomatically', 'Load more automatically on scroll', true],
-  ['fetchAvatars', 'Fetch avatars by default', false],
-];
-const COUNTS: [string, string, number][] = [
-  ['initialLoad', 'Initial commits loaded', 300],
-  ['loadMore', '"Load More" batch size', 100],
-];
 
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? (value as Record<string, unknown>) : {});
 
@@ -112,7 +37,7 @@ export function GlobalSettings() {
   };
   return (
     <>
-      {CHOICES.map(([key, label, options]) => (
+      {GLOBAL_CHOICES.map(([key, label, options]) => (
         <Choice
           key={key}
           label={label}
@@ -164,7 +89,7 @@ export function GlobalSettings() {
           void patch({ commitDetailsView: { ...details, autoCenter } });
         }}
       />
-      {FLAGS.map(([key, label, byDefault]) => (
+      {GLOBAL_SWITCHES.map(([key, label, byDefault]) => (
         <SwitchRow
           key={key}
           label={label}
@@ -174,7 +99,7 @@ export function GlobalSettings() {
           }}
         />
       ))}
-      {COUNTS.map(([key, label, fallback]) => (
+      {GLOBAL_COUNTS.map(([key, label, fallback]) => (
         <TypedField
           key={key}
           label={label}

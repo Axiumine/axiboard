@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Git settings: this repository's, its remotes, Git's user, and the preferences of the graph for all of them.
+import { useState, type ReactNode } from 'react';
+import type { ViewProps } from '../../ui/contract';
+import { useKeys } from '../../ui/hooks';
+import { Message, State } from '../../ui/state';
+import { Tabs } from '../../ui/tabs';
+import { useRepositories } from './repos';
+import { RemotesTab } from './remotes-tab';
+import { GlobalTab, RepositoryTab, UserTab } from './settings-tabs';
+import { useVcs } from './vcs';
+
+const TABS = [
+  { id: 'repository', title: 'This Repository' },
+  { id: 'remotes', title: 'Remotes' },
+  { id: 'user', title: 'User Details' },
+  { id: 'global', title: 'Global Preferences' },
+];
+
+function Tab({ tab, id, folder, focused }: { tab: string; id: string; folder: string; focused: boolean }): ReactNode {
+  const props = { id, folder, focused };
+  if (tab === 'global') return <GlobalTab focused={focused} />;
+  if (tab === 'remotes') return <RemotesTab {...props} />;
+  return tab === 'user' ? <UserTab {...props} /> : <RepositoryTab {...props} />;
+}
+
+export function SettingsView({ target, focused }: ViewProps): ReactNode {
+  const projectId = target.projectId ?? '';
+  const versions = useVcs(projectId);
+  const { info, repos } = useRepositories(versions, target.folder);
+  const [tab, setTab] = useState('repository');
+  const folder = repos.find((repo) => repo.git)?.path;
+  const step = (by: number): void => {
+    const at = TABS.findIndex((one) => one.id === tab);
+    setTab(TABS[(at + by + TABS.length) % TABS.length]?.id ?? tab);
+  };
+  useKeys(focused, [
+    { key: 'ctrl+right', label: 'next tab', run: () => step(1) },
+    { key: 'ctrl+left', run: () => step(-1) },
+  ]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+      <State of={info} empty="No Git repository here." isEmpty={() => !folder}>
+        {() => (
+          <>
+            <Message text={folder ?? ''} />
+            <Tab key={`${tab}\n${folder}`} tab={tab} id={versions.id} folder={folder ?? ''} focused={focused} />
+          </>
+        )}
+      </State>
+    </box>
+  );
+}

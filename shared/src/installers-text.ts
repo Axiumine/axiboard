@@ -116,5 +116,14 @@ function deleteQuestion(entry: DeviceInstaller): InstallerQuestion {
   return { title: `Delete ${entry.name} from the list?`, text, yes: 'Delete', danger: true };
 }
 
-export { INSTALLER_CLIS, INSTALL_SCOPES, INSTALL_TIMEOUTS, RESTORE_QUESTION, installerCliName, runWords, categoriesOf, filterInstallers, noInstallers, sessionInstallCli, installEngine, isInstalling, isInstalled, runDetail, runHereQuestion, backgroundQuestion, deleteQuestion };
+/** What an export of the user's installers wrote. */
+const exportedText = (count: number): string => `${count} exported.`;
+
+/** "2 added, 1 already in the list." */
+function importedText({ added, duplicates, invalid }: { added: number; duplicates: number; invalid: number }): string {
+  const said = [`${added} added`, duplicates ? `${duplicates} already in the list` : '', invalid ? `${invalid} not valid` : ''].filter(Boolean).join(', ');
+  return `${said}.`;
+}
+
+export { exportedText, importedText, INSTALLER_CLIS, INSTALL_SCOPES, INSTALL_TIMEOUTS, RESTORE_QUESTION, installerCliName, runWords, categoriesOf, filterInstallers, noInstallers, sessionInstallCli, installEngine, isInstalling, isInstalled, runDetail, runHereQuestion, backgroundQuestion, deleteQuestion };
 export type { InstallerCli, InstallerQuestion, InstallerRunWords };

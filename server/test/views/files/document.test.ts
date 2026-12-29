@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act as actOn } from '../../../src/ui/act';
+import { asRead, withLf } from '../../../src/ui/line-endings';
 import { isRecord } from '../../../src/ui/record';
 import { createDocument, EMPTY_VERSION, openDocument, refKey, refName, refPath, saveDocument } from '../../../src/views/files/document';
 import { saveDraft } from '../../../src/views/files/editor-save';
@@ -25,6 +26,13 @@ test('a call that says why it did not work is an error', async () => {
   link.answer('get-harnesses', { ok: true, error: '' });
   assert.deepEqual(await actOn(link, 'get-harnesses'), { ok: true, error: '' });
   assert.equal(isRecord(1), false);
+});
+
+test('the line endings of a file are kept', () => {
+  assert.equal(withLf('a\r\nb\n'), 'a\nb\n');
+  assert.equal(asRead('a\nb', 'x\r\ny\r\n'), 'a\r\nb');
+  assert.equal(asRead('a\nb', 'x\ny\r\nz\n'), 'a\nb');
+  assert.equal(asRead('a\nb', 'no line at all'), 'a\nb');
 });
 
 test('the project of a view, or that it is gone', async () => {

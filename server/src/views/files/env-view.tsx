@@ -22,14 +22,21 @@ export async function readEnv(link: Link, projectId: string): Promise<Env> {
 }
 
 function envRow(row: EnvRow, fileName: string): ListRow {
-  if (!row.exists) return { title: row.label, detail: `No ${fileName} yet`, mark: '+', tone: 'muted' };
+  if (!row.exists) return { title: row.label, detail: `No ${fileName}`, mark: '+', tone: 'muted' };
   const warns = envNeedsIgnore(row);
-  return { title: row.label, detail: warns ? 'Not ignored by Git: it could be committed.' : loadOrderText(row.kind), mark: warns ? '!' : '●', tone: warns ? 'warning' : 'ok' };
+  return { title: row.label, detail: warns ? 'Not ignored' : undefined, mark: warns ? '!' : '●', tone: warns ? 'warning' : 'ok' };
 }
 
+/** Beside the list: when the file is loaded, whether Git would commit it, and what it says. */
 function Preview({ row, fileName, shown }: Readonly<{ row: EnvRow; fileName: string; shown: boolean }>): ReactNode {
   const file = useLoaded(row.path, (link) => act(link, 'read-project-file', row.path, fileName));
-  return <State of={file}>{(data) => <CodeText content={shown ? (data.content ?? '') : maskEnv(data.content ?? '')} path={fileName} focused={false} />}</State>;
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <Message text={loadOrderText(row.kind)} />
+      {envNeedsIgnore(row) ? <Message text="Not ignored by Git: it could be committed." tone="warning" /> : null}
+      <State of={file}>{(data) => <CodeText content={shown ? (data.content ?? '') : maskEnv(data.content ?? '')} path={fileName} focused={false} />}</State>
+    </box>
+  );
 }
 
 function useEnvKeys(focused: boolean, projectId: string, { row, fileName, reload, toggle }: { row: EnvRow | undefined; fileName: string; reload: () => void; toggle: () => void }): void {

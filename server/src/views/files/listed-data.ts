@@ -39,13 +39,12 @@ export function listedRows({ opened, memories, projects }: ListedData, filter: F
   return sections.filter((section) => section.files.length).flatMap(({ key, title, files }) => [{ key, title }, ...files.map((file) => ({ key: `${key}:${file.filePath}`, file, pinned: pinned.has(file.filePath), opened: seen.has(file.filePath) }))]);
 }
 
-/** The filter after this one, around the end. */
-export function nextFilter(filter: FilesFilter): FilesFilter {
-  const at = FILES_FILTERS.findIndex(([key]) => key === filter);
-  return FILES_FILTERS[(at + 1) % FILES_FILTERS.length]?.[0] ?? 'all';
-}
+const NEXT: Readonly<Record<FilesFilter, FilesFilter>> = { all: 'agents', agents: 'opened', opened: 'all' };
 
-export const filterLabel = (filter: FilesFilter): string => FILES_FILTERS.find(([key]) => key === filter)?.[1] ?? 'All files';
+/** The filter after this one, around the end. */
+export const nextFilter = (filter: FilesFilter): FilesFilter => NEXT[filter];
+
+export const filterLabel = (filter: FilesFilter): string => String(new Map(FILES_FILTERS).get(filter));
 
 /** Why a listed file cannot be opened, or null when it can. */
 export function unopenable(file: FileEntry): string | null {

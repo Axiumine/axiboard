@@ -34,8 +34,10 @@ export interface Saving {
 type Fields = Params<'create-schedule'>[0];
 
 async function send({ link }: Host, { existing, place }: Saving, fields: Fields): Promise<void> {
-  const { trackId, ...outside } = fields;
-  const where = place.projectId ? { ...outside, ...(trackId === undefined ? {} : { trackId }) } : outside;
+  // A task outside a project is on no track.
+  const outside = { ...fields };
+  delete outside.trackId;
+  const where = place.projectId ? fields : outside;
   if (existing) await act(link, 'update-schedule', existing.id, where);
   else await act(link, 'create-schedule', { ...where, ...(place.projectId ? { projectId: place.projectId } : { cwd: place.cwd ?? null }) });
 }

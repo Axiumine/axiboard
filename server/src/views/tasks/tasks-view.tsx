@@ -12,8 +12,7 @@ interface Actions {
   readonly send: (method: TaskMethod, item: TaskItem) => void;
 }
 
-function keysOf(item: TaskItem | undefined, { send }: Actions): KeyBinding[] {
-  if (!item) return [];
+function keysOf(item: TaskItem, { send }: Actions): KeyBinding[] {
   const keys: KeyBinding[] = [{ key: 'shift+x', label: 'stop all', run: () => send('stop-all-tasks', item) }];
   if (!('task' in item)) return keys;
   const { task } = item;
@@ -41,7 +40,9 @@ function Tasks({ folders, projectId, focused, reload }: Readonly<{ folders: Fold
   const items = taskItems(folders);
   const current = items.find((item) => item.key === selected) ?? items[0];
   const actions = useActions(projectId, reload);
-  useKeys(focused, [...keysOf(current, actions), { key: 'shift+r', run: reload }]);
+  // The keys are those of the row the cursor is on.
+  const ofCurrent = items.filter((item) => item === current).flatMap((item) => keysOf(item, actions));
+  useKeys(focused, [...ofCurrent, { key: 'shift+r', run: reload }]);
   return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={actions.open} focused={focused} filterable />;
 }
 

@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The explorer: folders that open, ticks, what the keys do to files, and where they lead.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { VIEWS } from '../../../src/views/files/index';
+import { createFakeLink } from '../../support/fake-link';
+import { renderView } from '../../support/render-view';
+import { answer, titleOfDialog, viewOf } from '../screen';
+import { file, folder, PROJECT } from '../support';
+
+const project = { ...PROJECT, folders: [{ path: '/work/lib', mode: 'in-place' }] };
+const listings: Record<string, unknown[]> = {
+  '/work/harbor:': [folder('src'), file('a.md')],
+  '/work/harbor:src': [file('src/b.ts')],
+  '/work/lib:': [],
+};
+
+const fake = () =>
+  createFakeLink({
+    'get-project-tree': { projects: [project] },
+    'list-project-directory': (root: string, rel: string) => ({ ok: true, entries: listings[`${root}:${rel}`] }),
+    'create-project-entry': { ok: true },
+    'manage-project-entry': { ok: true },
+    'duplicate-project-entry': { ok: true },
+    'paste-project-entry': { ok: true },
+    'trash-project-entries': { ok: true },
+  });
+
+const tree = viewOf(VIEWS, 'files.tree');
+const open = (link = fake(), focusOn?: Record<string, string>) => renderView(tree, { projectId: 'p1', ...(focusOn ? { focusOn } : {}) }, link);
+
+test('folders open and close, and the cursor climbs to the folder above', async () => {
+  const screen = await open();
+  assert.match(await screen.frame(), /src\//);
+  await screen.press('right');
+  assert.match(await screen.frame(), /b\.ts/);
+  await screen.press('down', 'left', 'left');
+  assert.doesNotMatch(await screen.frame(), /b\.ts/);
+  await screen.press('left', 'return');
+  assert.match(await screen.frame(), /b\.ts/);
+  await screen.press('return', 'down', 'right', 'left');
+  assert.doesNotMatch(await screen.frame(), /b\.ts/);
+  await screen.destroy();
+});
+
+test('a file asked for shows with its folders open', async () => {
+  const screen = await open(fake(), { path: 'src/b.ts' });
+  assert.match(await screen.frame(), /b\.ts/);
+  await screen.destroy();
+});
+
+test('Enter on a file opens the editor, and the other keys lead to their views', async () => {
+  const screen = await open();
+  await screen.press('down', 'return');
+  assert.deepEqual(screen.place(), { viewId: 'files.editor', target: { projectId: 'p1', folder: '/work/harbor', focusOn: { path: 'a.md' } } });
+  await screen.press('t');
+  assert.deepEqual(screen.place().target.focusOn, { path: 'a.md' });
+  await screen.press('up', 't');
+  assert.deepEqual(screen.place().target.focusOn, { path: 'src', dir: '1' });
+  for (const [key, viewId] of [
+    ['s', 'search.text'],
+    ['f', 'search.files'],
+    ['e', 'files.env'],
+    ['o', 'files.listed'],
+  ] as const) {
+    await screen.press(key);
+    assert.equal(screen.place().viewId, viewId);
+  }
+  await screen.destroy();
+});
+
+test('ticks: one, all, the others, none', async () => {
+  const screen = await open();
+  await screen.press('space');
+  assert.match(await screen.frame(), /✓/);
+  await screen.press('i');
+  assert.ok((await screen.frame()).split('\n').some((line) => line.includes('✓') && line.includes('a.md')));
+  await screen.press('escape');
+  assert.doesNotMatch(await screen.frame(), /✓/);
+  await screen.press('a', 'delete');
+  assert.equal(titleOfDialog(screen), 'Move 2 items to the Trash?');
+  await answer(screen, false);
+  await screen.destroy();
+});
+
+test('new, rename, duplicate, trash and save a copy ask what they need', async () => {
+  const link = fake();
+  const screen = await open(link);
+  await screen.press('n');
+  await answer(screen, 'new.ts');
+  await screen.press('shift+n');
+  await answer(screen, 'lib');
+  await screen.press('down', 'r');
+  await answer(screen, 'z.md');
+  await screen.press('d');
+  await screen.press('delete');
+  await answer(screen, true);
+  await screen.press('w');
+  assert.equal(titleOfDialog(screen), 'Save a copy');
+  await answer(screen, null);
+  await screen.press('shift+r');
+  assert.equal(link.callsOf('create-project-entry').length, 2);
+  assert.deepEqual(link.callsOf('manage-project-entry'), [['/work/harbor', 'a.md', 'rename', 'z.md']]);
+  assert.equal(link.callsOf('duplicate-project-entry').length, 1);
+  assert.equal(link.callsOf('trash-project-entries').length, 1);
+  await screen.destroy();
+});
+
+test('what is copied or cut is pasted, in another folder too', async () => {
+  const link = fake();
+  const screen = await open(link);
+  await screen.press('v', 'down', 'c', ']', 'v');
+  await screen.press('c', 'x', '[', 'down', 'x', 'up', 'v');
+  assert.deepEqual(link.callsOf('paste-project-entry'), [
+    ['/work/harbor', 'a.md', '/work/lib', '', 'copy'],
+    ['/work/harbor', 'a.md', '/work/harbor', 'src', 'move'],
+  ]);
+  await screen.destroy();
+});
+
+test('an empty folder takes no command that needs an entry', async () => {
+  const link = fake();
+  const screen = await open(link);
+  await screen.press(']');
+  assert.match(await screen.frame(), /This folder is empty\./);
+  await screen.press('right', 'left', 'space', 'r', 'd', 't', 'c', 'x', 'delete', 'w', 'return');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.equal(screen.place().viewId, 'files.tree');
+  await screen.destroy();
+});
+
+test('a project that is gone is said', async () => {
+  const screen = await renderView(tree, { projectId: 'other', folder: '/x' }, fake());
+  assert.match(await screen.frame(), /This project is gone\./);
+  await screen.destroy();
+  const none = await renderView(tree, {}, createFakeLink({ 'get-project-tree': { projects: [{ ...PROJECT, id: '' }] }, 'list-project-directory': { ok: true } }));
+  assert.match(await none.frame(), /This folder is empty\./);
+  await none.destroy();
+});

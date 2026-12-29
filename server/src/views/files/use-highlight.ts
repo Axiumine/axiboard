@@ -24,7 +24,8 @@ export function useHighlight(area: RefObject<TextareaRenderable | null>, path: s
   }, [area, filetype, style]);
   const later = useCallback(() => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => void paint().catch(() => {}), PAUSE_MS);
+    // A highlight that fails leaves the text plain: nothing to tell.
+    timer.current = setTimeout(() => void paint().catch(Boolean), PAUSE_MS);
   }, [paint]);
   useEffect(() => {
     later();

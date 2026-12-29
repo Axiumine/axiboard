@@ -51,8 +51,11 @@ export function configsOf(session: SessionContext | undefined, configs: Configs,
   const { [runtime]: own, ...others } = configs;
   if (!(values.custom ?? !!own)) return others;
   const base = optionFields(runtime, defaults, { accounts });
-  const changed = base.filter((field) => values[`${PREFIX}${field.id}`] !== undefined && values[`${PREFIX}${field.id}`] !== field.value);
-  const chosen = optionsOf(runtime, Object.fromEntries(changed.map((field) => [field.id, values[`${PREFIX}${field.id}`] ?? ''])), {}, { accounts });
+  const changed = base.flatMap((field) => {
+    const value = values[`${PREFIX}${field.id}`];
+    return value !== undefined && value !== field.value ? [[field.id, value] as const] : [];
+  });
+  const chosen = optionsOf(runtime, Object.fromEntries(changed), {}, { accounts });
   const shown = new Set(base.map((field) => field.id));
   const kept = Object.entries(own ?? {}).filter(([key]) => !shown.has(key) || values[`${PREFIX}${key}`] === undefined);
   return { ...others, [runtime]: { ...Object.fromEntries(kept), ...chosen } };

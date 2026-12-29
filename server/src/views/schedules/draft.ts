@@ -82,7 +82,7 @@ export interface FieldContext {
   readonly session: readonly Field[];
 }
 
-const text = (values: FormValues, id: string): string => String(values[id] ?? '');
+const text = (values: FormValues, id: string): string => String(values[id]);
 
 function timeFields(values: FormValues): Field[] {
   const every = text(values, 'every');

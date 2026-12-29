@@ -105,3 +105,6 @@ export const repoOf = (given: Partial<Repo> = {}): Repo => {
 
 /** A change that is never on its way and is always done, for what sends none of its own. */
 export const idleChange: Change = { busy: false, ready: () => true, send: () => Promise.resolve(true) };
+
+/** A context while a change of it is still on its way: nothing is asked and nothing sent. */
+export const whileSending = <T extends { readonly change: Change }>(context: T): T => ({ ...context, change: { ...context.change, busy: true, ready: () => false } });

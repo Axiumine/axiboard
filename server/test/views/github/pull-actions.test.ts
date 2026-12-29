@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PullRequestRepo } from '@axiboard/shared/remote/dto-review';
 import { changeBase, changeState, copyAddress, mergePull, pullMenu, type PullContext } from '../../../src/views/github/pull-actions';
-import { harness, type Harnessed } from '../../support/forges';
+import { harness, type Harnessed, whileSending } from '../../support/forges';
 import { aPull, aRepo, contextOf, HEAD_OID } from './pull-fixtures';
 
 const OK = { 'run-pull-request-action': { ok: true }, 'edit-pull-request': { ok: true } };
@@ -170,4 +170,10 @@ test('a closed one is reopened, a merged one only gives its address', async () =
   const merged = harness(OK, [null]);
   await pullMenu(contextOf(merged), aPull({ state: 'MERGED' }));
   assert.deepEqual(merged.asked[0]?.titles, ['Copy the address']);
+});
+
+test('while a change is on its way no new base is looked for', async () => {
+  const h = harness(OK);
+  await changeBase(whileSending(contextOf(h)), aPull());
+  assert.deepEqual([h.asked, h.link.calls], [[], []]);
 });

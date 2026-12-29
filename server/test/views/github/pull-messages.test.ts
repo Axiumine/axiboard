@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PullRequestMessage } from '@axiboard/shared/remote/dto-review';
 import { comment, messageMenu, threadMenu } from '../../../src/views/github/message-actions';
-import { harness, type Harnessed, type Said } from '../../support/forges';
+import { harness, type Harnessed, type Said, whileSending } from '../../support/forges';
 import { aMessage, aThread, editsOf, messageContextOf } from './pull-fixtures';
 
 const OK = { 'edit-pull-request': { ok: true } };
@@ -138,4 +138,21 @@ test('a thread is replied to, resolved and unresolved', async () => {
 test('a comment of a thread has its own menu', async () => {
   const h = await onThread(['3', null]);
   assert.equal(h.asked[1]?.title, "cat's message");
+});
+
+test('while a change is on its way no text is asked for', async () => {
+  const alone = harness(OK);
+  await comment(whileSending(messageContextOf(alone)));
+  const edit = harness(OK, ['2']);
+  await messageMenu(whileSending(messageContextOf(edit)), aMessage());
+  const reply = harness(OK, ['0']);
+  await threadMenu(whileSending(messageContextOf(reply)), aThread({ can: { reply: true, resolve: true, unresolve: true } }));
+  assert.deepEqual(
+    [alone, edit, reply].map((h) => [h.asked.filter((one) => one.kind === 'prompt').length, h.link.calls.length]),
+    [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  );
 });

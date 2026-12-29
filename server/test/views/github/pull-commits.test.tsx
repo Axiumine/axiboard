@@ -30,6 +30,6 @@ test('the files of a commit, or none', async (t) => {
   assert.match(await screen.frame(), /a\.ts/);
   assert.deepEqual(h.link.callsOf('get-pull-request-commit-files')[0]?.[2], { sha: HEAD_OID });
 
-  const none = await mount(t, <CommitFiles repo={REF} sha="def" focused onOpen={() => undefined} />, harness({ 'get-pull-request-commit-files': { ok: true } }));
+  const none = await mount(t, <CommitFiles repo={REF} sha={COMMIT_OID} focused onOpen={() => undefined} />, harness({ 'get-pull-request-commit-files': { ok: true } }));
   assert.match(await none.frame(), /No files changed\./);
 });

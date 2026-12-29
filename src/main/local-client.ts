@@ -16,7 +16,10 @@ export interface LocalClientParts {
 
 let receiver: ((parts: LocalClientParts) => void) | null = null;
 
-/** Ask for the remote API of the engine that is about to be loaded. */
+/**
+ * Ask for the remote API of the engine that is about to be loaded.
+ * @public Axiboard Server asks (server/src/engine/desktop.cjs), by a path knip does not follow.
+ */
 export function onLocalClient(receive: ((parts: LocalClientParts) => void) | null): void {
   receiver = receive;
 }

@@ -62,7 +62,7 @@ export const clipboard = { readText: (): string => '', writeText: (): void => un
 
 export const net = { fetch: (...args: Parameters<typeof fetch>): Promise<Response> => fetch(...args) };
 
-export const autoUpdater = new EventEmitter();
+export const autoUpdater = new EventEmitter<Record<string, unknown[]>>();
 
 export const ipcMain = Object.assign(new EventEmitter(), { handle: (): void => undefined, removeHandler: (): void => undefined });
 

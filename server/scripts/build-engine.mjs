@@ -96,10 +96,12 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
     define: { __AXIBOARD_RELEASE_BUILD__: 'false' },
   };
   const inject = (/** @type {string} */ name) => [path.join(server, 'src', 'engine', name)];
+  // Both lists first: a source that is missing stops here, with no build left running to fail by itself.
+  const [apart, inThreads] = [processes(root), workers(root)];
   const [engine, own, threads] = await Promise.all([
     esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: inject('console.ts') }),
-    esbuild.build({ ...common, entryPoints: processes(root) }),
-    esbuild.build({ ...common, entryPoints: workers(root), inject: inject('worker-console.ts') }),
+    esbuild.build({ ...common, entryPoints: apart }),
+    esbuild.build({ ...common, entryPoints: inThreads, inject: inject('worker-console.ts') }),
   ]);
   describe(dist, 'engine', engine);
   describe(dist, 'processes', own);

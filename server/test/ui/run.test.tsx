@@ -29,7 +29,7 @@ function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xte
     argv: ['node', 'axiboard-server', ...argv],
     env,
     arch: 'x64',
-    stdin: { isTTY: true },
+    stdin: { isTTY: true, on: (event, listener) => listeners.set(`stdin ${event}`, listener) },
     stdout: { isTTY: true, write: writer(out) },
     stderr: { write: writer(errors) },
     on: (event, listener) => listeners.set(event, listener),
@@ -178,6 +178,15 @@ test('a newer version is told, with the command that installs it, which can be c
   shell.send('SIGTERM');
   await shell.until(() => shell.exits.length > 0);
   assert.equal(shell.watch.stopped, 1);
+});
+
+test('a terminal that can no longer be read ends the program in order, and is no error', async (context) => {
+  const shell = await started(context);
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  shell.send('stdin error');
+  shell.send('stdin end');
+  await shell.until(() => shell.exits.length > 0);
+  assert.deepEqual([shell.exits, shell.stopped, shell.errors], [[0], [1], []]);
 });
 
 test('the prefix it saves is kept for the next start, and quit ends in order', async (context) => {

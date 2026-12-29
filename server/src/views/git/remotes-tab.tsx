@@ -48,8 +48,8 @@ function useRemoteActions({ id, folder }: TabProps, loaded: Loaded<Read>) {
     if (sure) await act(`Delete ${name}`, 'deleteRemote', { name });
   };
   const fetch = (remote: Remote, prune: boolean): Promise<void> => {
-    const config = loaded.data?.config ?? {};
-    return act(`Fetch ${remote.name}`, 'fetchRemote', { remote: remote.name, prune: prune || config['fetchAndPrune'] === true, pruneTags: config['fetchAndPruneTags'] === true });
+    const config = loaded.data?.config;
+    return act(`Fetch ${remote.name}`, 'fetchRemote', { remote: remote.name, prune: prune || config?.['fetchAndPrune'] === true, pruneTags: config?.['fetchAndPruneTags'] === true });
   };
   const show = async (remote: Remote): Promise<void> => {
     const hidden = loaded.data?.config.perRemoteVisibility ?? {};

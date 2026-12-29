@@ -27,9 +27,9 @@ function earlierChoices(earlier: number): number[] {
 
 /** The choice of a press that is `up` pixels above where it began (negative: below), or null when it is called off. */
 function earlierChoiceAt(choices: number[], up: number): number | null {
-  if (up <= -EARLIER_CANCEL_PX) return null;
+  if (!choices.length || up <= -EARLIER_CANCEL_PX) return null;
   const step = Math.max(0, Math.floor(up / EARLIER_STEP_PX));
-  // The choice of that step, or the last there is; none of no choices.
+  // The choice of that step, or the last there is; none when `up` is no number.
   return choices.slice(0, step + 1).at(-1) ?? null;
 }
 

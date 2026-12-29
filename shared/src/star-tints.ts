@@ -27,7 +27,8 @@ const isTint = (tint: unknown): tint is number => typeof tint === 'number' && Nu
 
 /** A tint for a new pin: one the fewest pinned sessions have, drawn at random among those. */
 function pickStarTint(usedTints: readonly (number | null | undefined)[], random: () => number = Math.random): number {
-  const counts: number[] = STAR_TINTS.map((_, at) => (usedTints || []).filter((tint) => tint === at).length);
+  const counts: number[] = STAR_TINTS.map(() => 0);
+  for (const tint of usedTints || []) if (isTint(tint)) counts.splice(tint, 1, Number(counts.at(tint)) + 1);
   const least = Math.min(...counts);
   const candidates = counts.flatMap((count, tint) => (count === least ? [tint] : []));
   const draw = Math.floor(Number(random()) * candidates.length);

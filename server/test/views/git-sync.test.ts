@@ -67,7 +67,7 @@ test('shows what runs, lets it be cancelled, and runs one thing at a time', asyn
     opened.link.emit('git-graph-action-progress', { folderPath: '/elsewhere', actionId: 'pullCurrentBranch', text: 'other' });
     opened.link.emit('git-graph-action-progress');
   });
-  assert.match(await opened.see(), /Receiving 50%/);
+  assert.match(await opened.see(), /Pull… Receiving 50%/);
   assert.match(await keys(opened, 'p'), /Wait for Pull/);
   await keys(opened, 'x');
   assert.deepEqual(opened.link.callsOf('cancel-git-graph-action')[0]?.slice(1), ['/work/app', 'pullCurrentBranch']);

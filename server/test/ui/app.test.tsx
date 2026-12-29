@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The shell: the side bar, the tabs, the palette, the prefix and the status line around the views.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { ViewDefinition, ViewProps } from '../../src/ui/contract';
+import { App, createAppHosts, type AppHosts } from '../../src/ui/app';
+import { createDemoLink } from '../support/demo-data';
+import type { FakeLink } from '../support/fake-link';
+import { draw, type Screen } from '../support/harness';
+
+function body(name: string) {
+  return function Body({ target, focused }: ViewProps) {
+    return <text>{`[${name}] ${target.sessionId ?? target.projectId ?? 'all'}${focused ? ' focused' : ''}`}</text>;
+  };
+}
+
+const view = (id: string, title: string, scope: ViewDefinition['scope'], needs?: string): ViewDefinition => ({ id, title, scope, component: body(id), ...(needs ? { needs } : {}) });
+
+const VIEWS: ViewDefinition[] = [view('terminal.live', 'Terminal', 'session'), view('chat.read', 'Chat', 'session'), view('git.changes', 'Changes', 'project'), view('alerts.list', 'Alerts', 'app'), view('overview.all', 'Overview', 'app'), view('voice.board', 'Voice', 'app', 'get-voice-board')];
+
+interface Shell extends Screen {
+  readonly link: FakeLink;
+  readonly hosts: AppHosts;
+  readonly quits: number[];
+  readonly prefixes: string[];
+}
+
+async function open({ width = 120, link = createDemoLink(), views = VIEWS } = {}): Promise<Shell> {
+  const hosts = createAppHosts(views);
+  const quits: number[] = [];
+  const prefixes: string[] = [];
+  const screen = await draw(<App link={link} views={views} hosts={hosts} prefixKey="ctrl+]" savePrefix={(key) => prefixes.push(key)} quit={() => quits.push(1)} />, { width, height: 30 });
+  return { ...screen, link, hosts, quits, prefixes };
+}
+
+test('it opens on the first view of the whole app, with the side bar in front', async () => {
+  const shell = await open();
+  const frame = await shell.frame();
+  assert.match(frame, /≡ Axiboard/);
+  assert.match(frame, /▸ harbor-app +1 waiting[\s\S]*● Add the tide table[\s\S]*! Fix the map zoom[\s\S]*▸ field-notes/);
+  assert.match(frame, /Alerts +Overview/);
+  assert.match(frame, /\[alerts\.list\] all$/m);
+  assert.match(frame, /side bar .*tab view .*q quit .*ctrl\+\] menu/);
+  await shell.destroy();
+});
+
+test('enter and a click open a project or a session, and tab gives the view the keyboard', async () => {
+  const shell = await open();
+  await shell.press('tab');
+  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  await shell.click('Add the tide table');
+  assert.match(await shell.frame(), /Terminal +Chat +Changes[\s\S]*\[terminal\.live\] s1 focused/);
+  await shell.click('harbor-app');
+  assert.match(await shell.frame(), /\[git\.changes\] harbor focused/);
+  await shell.click('[git.changes]');
+  await shell.click('≡ Axiboard');
+  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  await shell.click('Overview');
+  assert.match(await shell.frame(), /\[overview\.all\] all focused/);
+  await shell.click('Fix the map zoom');
+  await shell.click('Chat');
+  await shell.click('≡ Axiboard');
+  assert.match(await shell.frame(), /\[overview\.all\] all focused/);
+  await shell.destroy();
+});
+
+test('after the prefix one key moves the focus, the tabs and the zoom, and goes back', async () => {
+  const shell = await open();
+  await shell.click('Add the tide table');
+  await shell.press('ctrl+]');
+  assert.match(await shell.frame(), /ctrl\+\] .*space palette .*n\/p tab .*q quit/);
+  await shell.press('n');
+  assert.match(await shell.frame(), /\[chat\.read\] s1 focused/);
+  await shell.press('ctrl+]', 'p', 'ctrl+]', 'right', 'ctrl+]', 'left');
+  assert.match(await shell.frame(), /\[terminal\.live\] s1 focused/);
+  await shell.press('ctrl+]', '3');
+  assert.match(await shell.frame(), /\[git\.changes\] s1 focused/);
+  await shell.press('ctrl+]', '9', 'ctrl+]', 'x', 'ctrl+]', 'escape');
+  assert.match(await shell.frame(), /\[git\.changes\] s1 focused/);
+  await shell.press('ctrl+]', 'b');
+  assert.match(await shell.frame(), /\[terminal\.live\] s1/);
+  await shell.press('ctrl+]', 'f');
+  assert.doesNotMatch(await shell.frame(), /\] s1 focused/);
+  await shell.press('ctrl+]', 'tab');
+  assert.match(await shell.frame(), /\] s1 focused/);
+  await shell.press('ctrl+]', 'z');
+  assert.doesNotMatch(await shell.frame(), /Axiboard|Chat/);
+  await shell.press('ctrl+]', 'f');
+  assert.match(await shell.frame(), /≡ Axiboard[\s\S]*Chat/);
+  await shell.destroy();
+});
+
+test('quitting asks first, from the side bar or after the prefix', async () => {
+  const shell = await open();
+  await shell.press('q');
+  assert.match(await shell.frame(), /Quit Axiboard Server[\s\S]*Sessions go on running/);
+  await shell.press('ctrl+]', 'n');
+  assert.deepEqual(shell.quits, []);
+  await shell.press('ctrl+c', 'y');
+  await shell.press('ctrl+]', 'q', 'return');
+  assert.deepEqual(shell.quits, [1, 1]);
+  await shell.destroy();
+});
+
+test('the palette goes to views, projects and sessions, and keeps the last used on top', async () => {
+  const shell = await open();
+  await shell.press('ctrl+]', 'space');
+  assert.match(await shell.frame(), /Go to or run[\s\S]*Alerts[\s\S]*Zoom the view[\s\S]*Go to project/);
+  await shell.type('tide');
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[terminal\.live\] s1 focused/);
+  await shell.press('ctrl+]', 'return');
+  assert.match(await shell.frame(), /› Add the tide table[\s\S]*Chat/);
+  await shell.type('Chat');
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[chat\.read\] s1/);
+  await shell.press('ctrl+]', 'ctrl+]');
+  await shell.type('field-notes');
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[git\.changes\] notes/);
+  await shell.press('ctrl+]', 'space');
+  await shell.type('Overview');
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[overview\.all\] all/);
+  await shell.press('ctrl+]', 'space', 'escape');
+  assert.doesNotMatch(await shell.frame(), /Go to or run/);
+  await shell.destroy();
+});
+
+async function command(shell: Shell, words: string): Promise<void> {
+  await shell.press('ctrl+]', 'space');
+  await shell.type(words);
+  await shell.press('return');
+}
+
+test('the palette zooms, reads again, changes the prefix and quits', async () => {
+  const shell = await open();
+  await command(shell, 'Zoom');
+  assert.doesNotMatch(await shell.frame(), /≡ Axiboard/);
+  const reads = shell.link.callsOf('get-projects').length;
+  await command(shell, 'Read projects');
+  assert.equal(shell.link.callsOf('get-projects').length, reads + 1);
+  await command(shell, 'prefix key');
+  await shell.press('ctrl+u', 'backspace', 'backspace', 'backspace', 'backspace', 'backspace', 'backspace');
+  await shell.type('a');
+  await shell.press('return');
+  assert.match(await shell.frame(), /a cannot be the prefix/);
+  await command(shell, 'prefix key');
+  await shell.press('return');
+  await command(shell, 'prefix key');
+  await shell.press('escape');
+  assert.deepEqual(shell.prefixes, ['ctrl+]']);
+  assert.match(await shell.frame(), /The prefix is now ctrl\+\]/);
+  await command(shell, 'Quit');
+  await shell.press('y');
+  assert.deepEqual(shell.quits, [1]);
+  await shell.destroy();
+});
+
+test('on a narrow terminal the side bar takes the screen while it has the keyboard', async () => {
+  const shell = await open({ width: 80 });
+  assert.doesNotMatch(await shell.frame(), /\[alerts\.list\]/);
+  await shell.click('Add the tide table');
+  const frame = await shell.frame();
+  assert.match(frame, /\[terminal\.live\] s1 focused/);
+  assert.doesNotMatch(frame, /≡ Axiboard/);
+  await shell.press('ctrl+]', 'f');
+  assert.match(await shell.frame(), /≡ Axiboard/);
+  await shell.destroy();
+});
+
+test('it follows the engine: what sessions do, new ids, the theme, and a view another view opens', async () => {
+  const shell = await open();
+  await shell.run(() => shell.link.emit('cli-busy-state', 's3', true));
+  assert.match(await shell.frame(), /● Export/);
+  await shell.run(() => shell.link.emit('session-notices-changed', { ready: ['s3'], attention: [] }));
+  await shell.run(() => shell.link.emit('cli-busy-state', 's3', false));
+  assert.match(await shell.frame(), /◆ Export/);
+  await shell.run(() => shell.link.emit('confirmations-changed', [{ id: 'c1' }]));
+  await shell.run(() => shell.link.emit('confirmations-changed', 'nothing'));
+  assert.match(await shell.frame(), /Questions to answer +1/);
+  await shell.click('Questions to answer');
+  assert.match(await shell.frame(), /\[alerts\.list\] all focused/);
+  await shell.click('Add the tide table');
+  await shell.run(() => shell.link.emit('session-detected', 's1', 'real'));
+  await shell.run(() => shell.link.emit('session-forked', 7, 'x'));
+  assert.match(await shell.frame(), /\[terminal\.live\] real/);
+  await shell.run(() => shell.hosts.navigation.navigation.open('git.changes', { projectId: 'notes' }));
+  assert.match(await shell.frame(), /\[git\.changes\] notes focused/);
+  shell.link.answer('get-global-settings', { values: { appTheme: 'light-modern' } });
+  await shell.run(() => shell.link.emit('global-settings-changed'));
+  const spans = shell.setup.captureSpans().lines[0]?.spans ?? [];
+  assert.ok(spans.some((span) => span.bg.r > 0.8 && span.bg.g > 0.8));
+  await shell.destroy();
+});
+
+test('copies what is selected with the mouse', async () => {
+  const shell = await open();
+  const copied: string[] = [];
+  const { renderer } = shell.setup;
+  renderer.copyToClipboardOSC52 = (text) => copied.push(text) > 0;
+  await shell.run(() => renderer.emit('selection', { getSelectedText: () => 'picked' }));
+  await shell.run(() => renderer.emit('selection', { getSelectedText: () => '' }));
+  assert.deepEqual(copied, ['picked']);
+  await shell.destroy();
+});
+
+test('with no view for where it is, it says what to do, and a failed read is said', async () => {
+  const link = createDemoLink();
+  link.answer('get-project-tree', () => {
+    throw new Error('database is closed');
+  });
+  const shell = await open({ link, views: [] });
+  await shell.press('tab');
+  assert.match(await shell.frame(), /Error: database is closed[\s\S]*Choose a project or a session/);
+  await shell.press('ctrl+]', 'n', 'ctrl+]', '1');
+  await shell.destroy();
+});

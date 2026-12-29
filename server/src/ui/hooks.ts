@@ -57,7 +57,10 @@ export function useLoaded<T>(key: string, read: (link: Link) => Promise<T>, even
     const mine = ++asked.current;
     const settle = (next: { data?: T; error: string | null }): void => {
       if (mine !== asked.current) return;
-      setState((was) => ({ key, data: 'data' in next ? next.data : was.key === key ? was.data : undefined, error: next.error, loading: false }));
+      setState((was) => {
+        const kept = was.key === key ? was.data : undefined;
+        return { key, data: 'data' in next ? next.data : kept, error: next.error, loading: false };
+      });
     };
     setState((was) => ({ ...was, loading: true }));
     latest.current(link).then(

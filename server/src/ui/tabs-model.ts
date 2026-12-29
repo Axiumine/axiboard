@@ -12,7 +12,7 @@ const isMethod = (name: string): name is RemoteMethod => METHODS.has(name);
 export const offeredViews = (views: readonly ViewDefinition[], has: (method: RemoteMethod) => boolean): ViewDefinition[] => views.filter(({ needs }) => !needs || (isMethod(needs) && has(needs)));
 
 /** What the interface opens on: the first view about the whole of Axiboard. */
-export const viewsFirst = (views: readonly ViewDefinition[]): string => views.find((view) => view.scope === 'app')?.id ?? '';
+export const viewsFirst = (views: readonly ViewDefinition[]): string => views.find((view) => view.scope === 'app' && !view.hidden)?.id ?? '';
 
 /** Whether a view of a scope can be about a target: a session view needs a session, a project view a project. */
 export function fits(scope: ViewScope, target: ViewTarget): boolean {
@@ -20,12 +20,17 @@ export function fits(scope: ViewScope, target: ViewTarget): boolean {
   return scope === 'app' || !!target.projectId;
 }
 
-/** A session has its own views and its project's, for the session's folder; a project has its own; else Axiboard's. */
-export function tabsFor(views: readonly ViewDefinition[], viewId: string, target: ViewTarget): ViewDefinition[] {
-  const current = views.find((view) => view.id === viewId);
-  if (current?.scope === 'app' || (!target.sessionId && !target.projectId)) return views.filter((view) => view.scope === 'app');
+/** The views of where the interface is: a session has its own and its project's, a project its own, else Axiboard's. */
+function viewsOf(views: readonly ViewDefinition[], scope: ViewScope | undefined, target: ViewTarget): ViewDefinition[] {
+  if (scope === 'app' || (!target.sessionId && !target.projectId)) return views.filter((view) => view.scope === 'app');
   if (target.sessionId) return views.filter((view) => view.scope === 'session' || (view.scope === 'project' && !!target.projectId));
   return views.filter((view) => view.scope === 'project');
+}
+
+/** The tabs: those views, without the hidden ones but the one on screen. */
+export function tabsFor(views: readonly ViewDefinition[], viewId: string, target: ViewTarget): ViewDefinition[] {
+  const scope = views.find((view) => view.id === viewId)?.scope;
+  return viewsOf(views, scope, target).filter((view) => !view.hidden || view.id === viewId);
 }
 
 /** What a tab gets: the same target, without what another view asked this one to show first. */

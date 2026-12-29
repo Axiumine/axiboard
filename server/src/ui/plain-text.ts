@@ -8,7 +8,9 @@ export function plainText(text: string): string {
   return stripVTControlCharacters(text)
     .split('\n')
     .map((line) => {
-      const written = line.replace(/\r+$/, '');
+      let end = line.length;
+      while (line[end - 1] === '\r') end -= 1;
+      const written = line.slice(0, end);
       return written.slice(written.lastIndexOf('\r') + 1);
     })
     .join('\n')

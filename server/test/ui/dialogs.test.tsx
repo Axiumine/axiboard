@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The dialogs of the contract: yes or no, a text, one of a list, and the notices.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createDialogHost, NOTICE_MS } from '../../src/ui/dialog-store';
+import { createFakeLink } from '../support/fake-link';
+import { createHosts, renderInShell, type Rendered } from '../support/render-view';
+
+async function open(): Promise<Rendered> {
+  return renderInShell(<text>behind</text>, createHosts(createFakeLink(), 'x.y', {}), { width: 80, height: 24 });
+}
+
+/** Asks on screen, answers with `keys`, and gives what was answered. */
+async function answered<T>(screen: Rendered, ask: () => Promise<T>, keys: string[], shows?: RegExp): Promise<T> {
+  const state: { answer?: Promise<T> } = {};
+  await screen.run(() => {
+    state.answer = ask();
+  });
+  if (shows) assert.match(await screen.frame(), shows);
+  await screen.press(...keys);
+  assert.ok(state.answer);
+  return state.answer;
+}
+
+test('yes or no: y, n, escape, the arrows and a click; what cannot be undone starts on No', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const plain = () => dialogs.confirm({ title: 'Go on', text: 'Shall it go on?' });
+  const danger = () => dialogs.confirm({ title: 'Delete', text: 'It cannot be undone.', yes: 'Delete', danger: true });
+  assert.equal(await answered(screen, plain, ['return'], /Shall it go on\?[\s\S]*\[› Yes ‹\]/), true);
+  assert.equal(await answered(screen, danger, ['return'], /\[› No ‹\]/), false);
+  assert.equal(await answered(screen, danger, ['left', 'return']), true);
+  assert.equal(await answered(screen, plain, ['right', 'tab', 'return']), true);
+  assert.equal(await answered(screen, plain, ['y']), true);
+  assert.equal(await answered(screen, plain, ['n']), false);
+  assert.equal(await answered(screen, plain, ['escape']), false);
+  for (const [text, yes] of [
+    ['Yes', true],
+    ['  No  ', false],
+  ] as const) {
+    const state: { answer?: Promise<boolean> } = {};
+    await screen.run(() => {
+      state.answer = plain();
+    });
+    await screen.click(text);
+    assert.equal(await state.answer, yes);
+  }
+  assert.doesNotMatch(await screen.frame(), /Shall it go on/);
+  await screen.destroy();
+});
+
+test('a text: one line goes with enter, many with ctrl+s, a secret stays dots, escape leaves', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const line = () => dialogs.prompt({ title: 'Name', label: 'Call it', initial: 'ab' });
+  assert.equal(await answered(screen, line, ['c', 'return'], /Call it[\s\S]*ab[\s\S]*enter sends/), 'abc');
+  assert.equal(await answered(screen, () => dialogs.prompt({ title: 'Name' }), ['escape']), null);
+  const many = () => dialogs.prompt({ title: 'Message', multiline: true });
+  assert.equal(await answered(screen, many, ['a', 'return', 'b', 'ctrl+s'], /ctrl\+s sends/), 'a\nb');
+  const secret = () => dialogs.prompt({ title: 'Token', secret: true });
+  assert.equal(await answered(screen, secret, ['x', 'y', 'return'], /Token/), 'xy');
+  await screen.destroy();
+});
+
+test('one of a list: the filter takes the letters, enter picks, a disabled one cannot be', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const choices = [
+    { id: 'a', title: 'Apple', detail: 'red' },
+    { id: 'b', title: 'Banana' },
+    { id: 'c', title: 'Cherry', disabled: true },
+    { id: 'd', title: 'Date', detail: 'brown', disabled: true },
+  ];
+  const pick = () => dialogs.pick({ title: 'Fruit', choices, initial: 'b' });
+  assert.equal(await answered(screen, pick, ['return'], /› Banana[\s\S]*Cherry.*\(unavailable\)/), 'b');
+  assert.equal(await answered(screen, pick, ['up', 'return']), 'a');
+  assert.equal(await answered(screen, pick, ['down', 'return', 'escape']), null);
+  const state: { answer?: Promise<string | null> } = {};
+  await screen.run(() => {
+    state.answer = pick();
+  });
+  await screen.type('app');
+  assert.match(await screen.frame(), /› Apple/);
+  await screen.click('Apple');
+  assert.equal(await state.answer, 'a');
+  await screen.destroy();
+});
+
+test('dialogs wait their turn', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const state: { first?: Promise<boolean>; second?: Promise<string | null> } = {};
+  await screen.run(() => {
+    state.first = dialogs.confirm({ title: 'First', text: 'one' });
+    state.second = dialogs.prompt({ title: 'Second' });
+  });
+  assert.match(await screen.frame(), /First/);
+  assert.doesNotMatch(await screen.frame(), /Second/);
+  await screen.press('y');
+  assert.match(await screen.frame(), /Second/);
+  await screen.press('escape');
+  assert.deepEqual([await state.first, await state.second], [true, null]);
+  await screen.destroy();
+});
+
+test('a notice goes by itself, an error stays until a key or a click', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const host = createDialogHost();
+  host.dialogs.notice('Saved');
+  assert.deepEqual(host.notice.get(), { text: 'Saved', kind: 'info' });
+  host.dismiss();
+  assert.equal(host.notice.get()?.text, 'Saved');
+  context.mock.timers.tick(NOTICE_MS);
+  assert.equal(host.notice.get(), null);
+  host.dismiss();
+  host.dialogs.notice('one');
+  host.dialogs.notice('Broke', 'error');
+  context.mock.timers.tick(NOTICE_MS);
+  assert.equal(host.notice.get()?.kind, 'error');
+  host.dismiss();
+  assert.equal(host.notice.get(), null);
+});
+
+test('a notice shows above the rest', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  await screen.run(() => dialogs.notice('Broke', 'error'));
+  assert.match(await screen.frame(), /Error: Broke/);
+  await screen.press('x');
+  assert.doesNotMatch(await screen.frame(), /Broke/);
+  await screen.run(() => dialogs.notice('Done', 'error'));
+  await screen.click('Done');
+  assert.doesNotMatch(await screen.frame(), /Done/);
+  await screen.run(() => dialogs.notice('Kept'));
+  assert.match(await screen.frame(), /Kept/);
+  await screen.destroy();
+});
+
+test('closing answers no to whatever waits', async () => {
+  const host = createDialogHost();
+  const yes = host.dialogs.confirm({ title: 'a', text: 'b' });
+  const text = host.dialogs.prompt({ title: 'c' });
+  const one = host.dialogs.pick({ title: 'd', choices: [] });
+  host.close();
+  assert.deepEqual([await yes, await text, await one], [false, null, null]);
+  assert.deepEqual(host.asked.get(), []);
+});

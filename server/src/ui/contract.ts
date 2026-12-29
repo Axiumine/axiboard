@@ -32,6 +32,8 @@ export interface ViewDefinition {
   readonly component: ComponentType<ViewProps>;
   /** The remote method without which the view is not offered. */
   readonly needs?: string;
+  /** A view only another view opens, as an editor: it has no tab and no palette row of its own until it is open. */
+  readonly hidden?: boolean;
 }
 
 /** A key a view takes while it has the keyboard. The status line shows it. */

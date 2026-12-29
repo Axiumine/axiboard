@@ -7,7 +7,7 @@ import type { Asked } from './dialog-store';
 import { useKeys } from './hooks';
 import { useTheme } from './theme';
 
-export function ConfirmDialog({ asked }: { asked: Extract<Asked, { kind: 'confirm' }> }): ReactNode {
+export function ConfirmDialog({ asked }: Readonly<{ asked: Extract<Asked, { kind: 'confirm' }> }>): ReactNode {
   const theme = useTheme();
   const [onYes, setOnYes] = useState(!asked.danger);
   const flip = (): void => setOnYes((was) => !was);

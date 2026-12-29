@@ -102,3 +102,13 @@ test('the group under "Launched by"', () => {
   ]);
   assert.deepEqual(launchGroupOf(nested.get('leaf'), nested), { key: 'mid', label: 'Started by A title far too long to fit on a chip o…' });
 });
+
+test("a starter's chip uses the first name it has, and says so when it has none", () => {
+  const starter = (extra) => ({ sessionId: 'p', projectPath: APP, ...extra });
+  const child = { sessionId: 'c', projectPath: APP, launchedBy: 'p' };
+  const chip = (extra) => launchChip(child, launchIndex([{ folder: 'f', projectPath: APP, sessions: [starter(extra), child] }]));
+  assert.equal(chip({ aiTitle: 'Made by the agent' }), '↳ Made by the agent');
+  assert.equal(chip({ firstPrompt: 'Do the thing' }), '↳ Do the thing');
+  assert.equal(chip({}), '↳ New session');
+  assert.equal(chip({ name: 'n'.repeat(41) }), `↳ ${'n'.repeat(39)}…`);
+});

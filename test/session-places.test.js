@@ -42,3 +42,7 @@ test('a session belongs to the project it was filed in, else to the one whose fo
   assert.deepEqual(projectOf({ projectPath: `${WEB}/a`, projectId: 'gone' }, projects), { id: 'p1', name: 'Shop' });
   assert.equal(projectOf({ projectPath: '/elsewhere' }, projects), null);
 });
+
+test('a worktree of a repository at the top of the disk keeps that for its name', () => {
+  assert.equal(folderLabel('//.claude/worktrees/cart', []), '//cart');
+});

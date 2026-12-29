@@ -35,3 +35,9 @@ test('the last days of activity, with the days nothing happened', () => {
     { date: '2026-11-01', messages: 0, sessions: 0 },
   ]);
 });
+
+test('an answer that says little still reads', () => {
+  assert.deepStrictEqual(limitRows({ _error: true }), { rows: [], note: 'Could not read the usage.' });
+  assert.deepStrictEqual(limitRows({ _rateLimited: true }), { rows: [], note: 'Asked too often; try again in 1 minutes.' });
+  assert.deepStrictEqual(limitRows({ limits: [{ percent: 91.7 }] }), { rows: [{ label: '', percent: 91, reset: null, warning: true }] });
+});

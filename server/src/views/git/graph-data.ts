@@ -32,11 +32,14 @@ async function configOf(link: Link, id: string, folder: string): Promise<RepoCon
   return answer?.config ?? {};
 }
 
+/** An error comes with nothing beside it. */
+const NO_HISTORY: GraphData = { hasMore: false, commits: [], stashes: [], uncommitted: null, refs: null };
+
 async function sliceOf(link: Link, id: string, asked: { folder: string; limit: number; config: RepoConfig }): Promise<Slice> {
   const { folder, limit, config } = asked;
   const options = { limit, branches: 'all' as const, ...graphOptions(config) };
-  const data = await link.request('get-project-git-graph', id, folder, options).catch((error: unknown): GraphData => ({ error: messageOf(error), hasMore: false, commits: [], stashes: [], uncommitted: null, refs: null }));
-  return { folder, data, limit };
+  const answer = await link.request('get-project-git-graph', id, folder, options).catch((error: unknown) => ({ error: messageOf(error) }));
+  return { folder, data: { ...NO_HISTORY, ...answer }, limit };
 }
 
 async function paletteOf(link: Link): Promise<string[]> {

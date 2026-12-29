@@ -41,12 +41,25 @@ function describe({ app, desktop }: BootDeps, proc: NodeJS.Process, own: string)
   Object.assign(proc, { resourcesPath: packed ? path.join(packed, 'resources') : root });
 }
 
-/** SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. */
-function followSignals(app: ServerApp, proc: NodeJS.Process): void {
+/**
+ * A server is often started with no locale (a container, a service, ssh that carries none). The desktop app then gives its
+ * sessions LC_CTYPE=UTF-8, a name macOS knows and Linux does not: every shell would say it cannot set it.
+ */
+function nameLocale(env: NodeJS.ProcessEnv): void {
+  if (!['LC_ALL', 'LC_CTYPE', 'LANG'].some((name) => env[name])) env['LC_CTYPE'] = 'C.UTF-8';
+}
+
+/**
+ * SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. The log says what stopped the
+ * program and that it stopped, as after a connection that was cut.
+ */
+function followSignals(app: ServerApp, proc: NodeJS.Process, log: EngineLog): void {
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
     proc.on(signal, () => {
+      log.info(`[server] ${signal}: stopping`);
       app.quit();
     });
+  app.on('quit', () => log.info('[server] stopped'));
   // Left alone, Node answers it by opening its inspector to every program of the user.
   proc.on('SIGUSR1', () => undefined);
 }
@@ -110,11 +123,13 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const log = desktop.log();
   logToFile(log, logFile, proc);
   describe(deps, proc, own);
-  followSignals(app, proc);
+  nameLocale(proc.env);
+  followSignals(app, proc, log);
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, getHandler, forPhones } = desktop;
   const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing });
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
+  log.info(`[server] Axiboard Server ${app.getVersion()} is up, data folder ${dataDir}`);
   return { link, version: app.getVersion(), dataDir, stop: stopper(app, close) };
 }

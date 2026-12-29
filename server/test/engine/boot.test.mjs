@@ -20,15 +20,15 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
   const exits = [];
   app.leave = (code) => exits.push(code);
   const proc = Object.assign(new EventEmitter(), { argv: ['node', 'index.mjs', '--x'], env });
-  const seen = { steps: [], errors: [], sinks: [], published: [] };
+  const seen = { steps: [], errors: [], sinks: [], published: [], info: [] };
   let heard;
   let receive;
   const log = {
-    info() {},
+    info: (...data) => seen.info.push(data.join(' ')),
     warn() {},
     debug() {},
     error: (...data) => seen.errors.push(data.join(' ')),
-    transports: { file: { resolvePathFn: () => '' }, console: { writeFn: () => undefined } },
+    transports: { file: { resolvePathFn: () => '', setAppName: () => undefined }, console: { writeFn: () => undefined } },
   };
   const client = {
     api: { call: async () => ({ result: null }), capabilities: () => [], forwardsEvent: () => true },
@@ -142,4 +142,24 @@ test('a build whose package.json says nothing is refused', async (t) => {
   const { deps, made } = setup(t);
   fs.writeFileSync(path.join(made, 'package.json'), '{}');
   await assert.rejects(boot(deps), /no package\.json of a build/);
+});
+
+test('a server with no locale gets one Linux knows; one that has its own keeps it', async (t) => {
+  const bare = setup(t);
+  await boot(bare.deps);
+  assert.equal(bare.proc.env.LC_CTYPE, 'C.UTF-8');
+  for (const name of ['LC_ALL', 'LC_CTYPE', 'LANG']) {
+    const set = setup(t, { env: { [name]: 'it_IT.UTF-8' } });
+    await boot(set.deps);
+    assert.deepEqual(set.proc.env, { [name]: 'it_IT.UTF-8' });
+  }
+});
+
+test('the log says that the program came up, what stopped it and that it stopped', async (t) => {
+  const { deps, proc, seen, dataDir } = setup(t);
+  await boot(deps);
+  assert.deepEqual(seen.info, [`[server] Axiboard Server 1.2.3 is up, data folder ${dataDir}`]);
+  proc.emit('SIGHUP');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.deepEqual(seen.info.slice(1), ['[server] SIGHUP: stopping', '[server] stopped']);
 });

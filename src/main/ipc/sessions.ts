@@ -18,6 +18,7 @@ import type { MessageSearch } from '../message-search';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { SideQuestionEntry } from '../side-questions';
 import type { TrustedLaunch } from '../remote-launch';
+import type { SessionOrigin } from '../../../shared/src/session-origin';
 import type { TranscriptReads } from '../transcript-reads';
 import type Database from 'better-sqlite3';
 import { register as registerSessionLaunches } from './session-launches';
@@ -303,7 +304,8 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
 
   registerAlerts(ipcMain, ctx);
 
-  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}, { origin: 'phone' }));
+  // The origin is what the remote API adds: the phone, or the terminal of Axiboard Server.
+  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined, origin: SessionOrigin = 'phone') => ctx.sessionLauncher.launch(spec || {}, { origin }));
 
   // --- IPC: archive-session ---
   ipcMain.handle('archive-session', (_event: unknown, sessionId: string, archived: unknown) => {

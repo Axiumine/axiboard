@@ -5,7 +5,8 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { offerLocalClient, onLocalClient } = require(srcPaths.file('src/main/local-client.ts'));
+const { offerLocalClient, onLocalClient, originOfClient } = require(srcPaths.file('src/main/local-client.ts'));
+const { originOf, originWords } = require(srcPaths.file('shared/src/session-origin.ts'));
 
 test('the parts go to whoever asked for them, and nowhere in the desktop app', () => {
   offerLocalClient({ desktopName: 'nobody asked' });
@@ -15,4 +16,13 @@ test('the parts go to whoever asked for them, and nowhere in the desktop app', (
   onLocalClient(null);
   offerLocalClient({ desktopName: 'gone' });
   assert.deepEqual(got, ['server']);
+});
+
+test('a session the terminal of Axiboard Server starts is told apart from one of a phone', () => {
+  assert.equal(originOfClient({ device: { id: 'desktop' } }), 'terminal');
+  for (const phone of [null, undefined, 'x', {}, { device: null }, { device: 'desktop' }, { device: {} }, { device: { id: 'p1' } }]) assert.equal(originOfClient(phone), 'phone', JSON.stringify(phone));
+  assert.equal(originOf('user:terminal'), 'terminal');
+  assert.deepEqual(originWords('terminal'), { name: 'terminal', how: 'from the terminal' });
+  // An app that does not know it says nothing of it.
+  assert.equal(originWords('tablet'), null);
 });

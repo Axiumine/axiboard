@@ -36,8 +36,9 @@ test('the cursor walks the entries and the panels, and return, space, b and o ac
   await view.press('o');
   assert.equal(view.place().viewId, 'plan.todos');
   await view.press('right');
-  await view.press('return');
+  await view.press('o');
   assert.equal(view.place().viewId, 'tasks.list');
+  await view.press('return');
   await view.press('b');
   await view.press('left', 'l', 'h', 'r');
   assert.ok(view.link.callsOf('read-overview-source').length > 2);

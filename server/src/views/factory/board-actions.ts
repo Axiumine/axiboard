@@ -3,6 +3,7 @@
 // The buttons of the run bar: stop all, the level of autonomy and Ask the factory.
 import { applyState, autonomyAction, confirmationOf, levelRows, runChoice } from '@axiboard/shared/factory-level-rows';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
+import { startPicked } from '@axiboard/shared/factory-queue-rows';
 import { runView, type FullState } from '@axiboard/shared/factory-run-view';
 import { STOP_ALL, proposalConfirmation } from '@axiboard/shared/factory-state-text';
 import type { FactoryAutonomy } from '@axiboard/shared/factory-types';
@@ -26,7 +27,7 @@ function levelText(from: FactoryAutonomy, to: FactoryAutonomy, name: string) {
 
 /** Apply alone, or apply and queue the marked work: asked only going up, where something starts to run. */
 async function runNow({ dialogs }: Asked, state: FullState): Promise<boolean | null> {
-  const choice = runChoice((state.marks ?? []).length);
+  const choice = runChoice(startPicked(state).size);
   const picked = await dialogs.pick({
     title: 'Apply the level',
     choices: [

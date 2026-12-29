@@ -9,6 +9,7 @@ import { Chart, columnRows } from '../../src/ui/chart';
 import type { Dialogs } from '../../src/ui/contract';
 import { StyledLines } from '../../src/ui/styled-lines';
 import { draw } from '../support/harness';
+import { held } from '../support/work';
 
 test('a bar fills its share, in eighths of a character, and never past its ends', () => {
   assert.equal(barText(0, 4), '░░░░');
@@ -36,9 +37,10 @@ test('the parts are drawn with their words', async () => {
     </box>,
     { width: 30, height: 14 },
   );
+  const destroy = held(screen.destroy);
   const frame = await screen.frame();
   for (const words of ['██░░ 50%', '██ full', 'Two days', 'One day', 'Plain', 'Loud']) assert.ok(frame.includes(words), words);
-  await screen.destroy();
+  await destroy();
 });
 
 test('an answer that refuses is thrown in its own words, and any other comes through', () => {

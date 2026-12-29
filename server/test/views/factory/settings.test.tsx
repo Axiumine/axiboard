@@ -24,7 +24,7 @@ test('every setting is a field, and changing one changes the draft', () => {
   const factory = full({ providers: { intake: 'codex', spec: 'opencode', build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, opencodeOffered: true, defaultFolder: '/p' });
   const form = formOf(factory);
   const ids = settingsFields(form, factory).map((field) => field.id);
-  for (const id of ['defaultFolder', 'issueLabel', 'trustedBots', 'folder:0:checkCommand', 'folder:0:screenshotCommand', 'folder:0:askOnTestRemoval', 'concurrency', 'anyHours', 'judgeUsd', 'provider:intake', 'codex:intake', 'opencode:spec', 'claude:build', 'provider:review']) {
+  for (const id of ['defaultFolder', 'issueLabel', 'trustedBots', 'folder:0:checkCommand', 'folder:0:screenshotCommand', 'folder:0:askOnTestRemoval', 'concurrency', 'anyHours', 'judgeUsd', 'provider:intake', 'codex:intake', 'opencode:spec', 'claude:approve', 'provider:review']) {
     assert.ok(ids.includes(id), id);
   }
   const change = (id: string, value: string | boolean) => withValue(form, factory, { id, value }).draft;
@@ -43,13 +43,14 @@ test('every setting is a field, and changing one changes the draft', () => {
 
 test('a folder with no screenshots and no review switches, and hours of their own', () => {
   const factory: FullState = { ...full({ hours: { from: 9, to: 18 } }), folders: [{ path: '/q', baseBranch: 'main', baseAuto: false, checkCommand: '', checkAuto: false, submodules: false }] };
-  const ids = settingsFields(currentForm(null, factory.settings, ['/q'], factory.folders), factory).map((field) => field.id);
+  const ids = settingsFields(currentForm(null, factory.settings, ['/q'], factory.folders ?? []), factory).map((field) => field.id);
   assert.ok(ids.includes('hoursFrom'));
   assert.ok(!ids.includes('folder:0:screenshotCommand'));
   const bare: FullState = { ...factory, settings: { ...factory.settings } };
   delete bare.settings.rules;
   delete bare.folders;
-  assert.ok(!settingsFields(currentForm(null, bare.settings, []), bare).some((field) => field.id.startsWith('rule:')));
+  delete bare.defaultFolder;
+  assert.ok(!settingsFields(currentForm(null, bare.settings, [], []), bare).some((field) => field.id.startsWith('rule:')));
 });
 
 const open = (factory = state(), more: Parameters<typeof show>[2] = {}, options: Parameters<typeof show>[3] = {}) =>
@@ -183,6 +184,17 @@ test('a computer that lists no models offers no choice of one, and a view with n
   await view.press('ctrl+o');
   assert.ok(!view.offered().includes('model'));
   assert.deepEqual(view.link.callsOf('get-factory-state')[0], ['']);
+  await view.answer(null);
+  await view.destroy();
+});
+
+test('a state with no folder offers none to check, and saves with none', async () => {
+  const bare = state();
+  delete bare.folders;
+  const view = await open(bare);
+  await view.press('ctrl+o');
+  await view.answer('check');
+  assert.deepEqual(view.offered(), []);
   await view.answer(null);
   await view.destroy();
 });

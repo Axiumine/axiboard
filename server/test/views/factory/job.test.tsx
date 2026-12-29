@@ -67,12 +67,14 @@ test('a job that failed is tried again, one with a branch says how to merge it',
   assert.deepEqual(actions(view), [{ op: 'job', jobId: 'broken', action: { op: 'retry' }, stage: 'needs-human' }]);
   await view.destroy();
   const local = await open('local');
-  assert.ok((await local.frame()).includes('job/local'));
+  const frame = await local.frame();
+  assert.ok(frame.includes('job/local'));
+  assert.ok(frame.includes('Built on Codex'));
   await local.press('f');
   await local.answer('again');
   await local.destroy();
   const rejected = await open('gone');
-  assert.ok((await rejected.frame()).includes('Rejected'));
+  assert.ok((await rejected.frame()).includes('Rejected: Not wanted'));
   await rejected.destroy();
 });
 

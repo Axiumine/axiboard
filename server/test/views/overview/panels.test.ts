@@ -9,7 +9,7 @@ import { columnsFor, spread } from '../../../src/views/overview/columns';
 import { byEntry, byPanel, placeOn } from '../../../src/views/overview/cursor';
 import { bodyEntries, isSelectable, toneOf } from '../../../src/views/overview/entries';
 import { ownRows } from '../../../src/views/overview/own';
-import { panelOf, type Panel } from '../../../src/views/overview/panel-model';
+import { panelOf, troubleEntries, type Panel } from '../../../src/views/overview/panel-model';
 
 const texts = (body: Body): string[] => bodyEntries(body).map((entry) => entry.text);
 const open = { op: 'new-session' } as const;
@@ -165,4 +165,19 @@ test('panels go into the shortest column, and the cursor walks over them', () =>
   const lost = { panel: 'gone', entry: null };
   assert.deepEqual(byEntry([], lost, 1), lost);
   assert.deepEqual(byPanel([], lost, 1), lost);
+});
+
+test('a widget with a note says it, and a trouble says only what it has', () => {
+  const paths = { planPath: '/p/plan.md', trackerPath: '/p/plan-tracker.md', todosPath: '/p/todos.md', hasPlan: true, hasTracker: true, hasTodos: true };
+  const plan = ready({ ...paths, store: 'files' as const, plan: { phases: [], done: 0, total: 0, next: null }, todos: [{ line: 1, text: 'In the file', done: false }], closers: {}, weeks: [], since: null });
+  const todos = panelOf('todos', asked({ plan }));
+  assert.ok(todos.entries.some((entry) => entry.text.startsWith('Read only')));
+  assert.deepEqual(
+    troubleEntries({ text: 'Broken' }, true).map((entry) => entry.text),
+    ['Broken'],
+  );
+  assert.deepEqual(
+    troubleEntries({ text: 'Broken', why: 'a\nb' }, false).map((entry) => entry.text),
+    ['Broken'],
+  );
 });

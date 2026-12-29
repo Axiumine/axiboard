@@ -91,6 +91,8 @@ export type GithubIssueDetailAnswer = GithubIssueAnswer & {
 /** get-issue-candidates: labels, people or open milestones; `id` is what edit-issue takes. */
 export type GithubIssueCandidatesAnswer = GithubIssueAnswer & {
   items?: { id: string; name?: string; login?: string; title?: string; color?: string }[];
+  /** How many there are: more than `items` when the list was cut at its first page. */
+  totalCount?: number;
 };
 
 /** An issue template of a repository, as GitHub and GitLab offer them on the new issue page. */

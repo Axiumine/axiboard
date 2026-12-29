@@ -59,6 +59,7 @@ function sizeOf(dir) {
 
 /** Folders 755, files 644 or 755, whatever the umask of who builds. */
 function fixModes(dir) {
+  // eslint-disable-next-line sonarjs/file-permissions -- a folder of the deb is read by every user, and written by root alone
   fs.chmodSync(dir, 0o755);
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);

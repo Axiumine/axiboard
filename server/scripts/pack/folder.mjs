@@ -24,6 +24,7 @@ export function writeLauncher(root, kind = 'archive') {
   const launcher = path.join(root, 'bin', 'axiboard-server');
   fs.mkdirSync(path.dirname(launcher), { recursive: true });
   fs.copyFileSync(path.join(HERE, 'axiboard-server.sh'), launcher);
+  // eslint-disable-next-line sonarjs/file-permissions -- the launcher is run by every user of the computer
   fs.chmodSync(launcher, 0o755);
   fs.writeFileSync(path.join(root, 'install-kind'), `${kind}\n`);
 }
@@ -35,6 +36,7 @@ export function copyNode(nodeDir, root) {
   fs.mkdirSync(path.dirname(node), { recursive: true });
   fs.mkdirSync(licenses, { recursive: true });
   fs.copyFileSync(path.join(nodeDir, 'bin', 'node'), node);
+  // eslint-disable-next-line sonarjs/file-permissions -- the carried Node is run by every user of the computer
   fs.chmodSync(node, 0o755);
   fs.copyFileSync(path.join(nodeDir, 'LICENSE'), path.join(licenses, 'LICENSE'));
 }
@@ -57,7 +59,8 @@ function stageManifests(serverDir, work) {
 
 /** What app/package.json keeps: what says the version and how Node reads the files. */
 export function appManifest({ name, version, description, license, type, engines, dependencies = {} }) {
-  const { '@axiboard/shared': _bundled, ...installed } = dependencies;
+  const installed = { ...dependencies };
+  delete installed['@axiboard/shared'];
   return { name, version, private: true, type, description, license, engines, dependencies: installed };
 }
 

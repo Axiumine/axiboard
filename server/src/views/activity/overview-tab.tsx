@@ -12,7 +12,7 @@ import { Scroll } from '../../ui/scroll';
 import { StyledLines } from '../../ui/styled-lines';
 import { useWidth } from '../../ui/use-width';
 import { VIEW_IDS } from '../links';
-import { changeSetting, restoreMemoryCopy, reviewSessions, updateMemory } from './changes';
+import { restoreMemoryCopy, reviewSessions, updateMemory } from './changes';
 import { downloadHistory } from './history';
 import { overviewLines } from './model';
 
@@ -57,7 +57,7 @@ function reviewKeys(shell: Shell, props: OverviewTabProps, run: (work: () => Pro
 function changeKeys(shell: Shell, props: OverviewTabProps): KeyBinding[] {
   const { overview, projectId, period, reload } = props;
   const run = (work: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, work).then(reload);
-  const keys: KeyBinding[] = [{ key: 'w', label: 'settings', run: run(() => changeSetting(shell, projectId)) }, ...reviewKeys(shell, props, run)];
+  const keys: KeyBinding[] = [...reviewKeys(shell, props, run)];
   if (overview.settings.memory && shell.link.has('start-memory-update')) {
     keys.push({ key: 'u', label: 'update memory.md', run: run(() => updateMemory(shell, projectId)) }, { key: 'm', label: 'restore memory.md', run: run(() => restoreMemoryCopy(shell, projectId)) });
   }

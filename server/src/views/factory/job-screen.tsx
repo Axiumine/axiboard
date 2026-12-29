@@ -9,7 +9,7 @@ import type { FactoryJobDto } from '@axiboard/shared/remote/dto-factory';
 import { useState, type ReactNode } from 'react';
 import { attempt } from '../../ui/attempt';
 import type { KeyBinding } from '../../ui/contract';
-import { useKeys, useShell, type Shell } from '../../ui/hooks';
+import { messageOf, useKeys, useShell, type Shell } from '../../ui/hooks';
 import { LogText } from '../../ui/log-text';
 import { MarkdownText } from '../../ui/markdown-text';
 import { Scroll } from '../../ui/scroll';
@@ -34,12 +34,26 @@ interface Opened {
   readonly markdown: boolean;
 }
 
-/** Asks for the words a button needs, then sends them; a rejection asks no second time, its words are the yes. */
+/**
+ * Asks for the words a button needs, then sends them; a rejection asks no second time, its words are the yes. What the
+ * engine refuses is asked again with the words still there, and why.
+ */
 async function say({ link, dialogs }: Shell, { projectId, job }: JobProps, mode: ComposerMode): Promise<void> {
   const composer = composerOf(mode);
-  const label = composer.message ?? composer.confirm;
-  const text = await dialogs.prompt({ title: composer.title, label, multiline: true });
-  if (text?.trim()) await send(link, projectId, wordsRequest(job, mode, text));
+  const asked = composer.message ?? composer.confirm;
+  let label = asked;
+  let initial = '';
+  for (;;) {
+    const text = await dialogs.prompt({ title: composer.title, label, initial, multiline: true });
+    if (!text?.trim()) return;
+    try {
+      await send(link, projectId, wordsRequest(job, mode, text));
+      return;
+    } catch (error) {
+      label = `${messageOf(error)} — ${asked}`;
+      initial = text;
+    }
+  }
 }
 
 async function press(shell: Shell, props: JobProps, button: DetailButton): Promise<void> {

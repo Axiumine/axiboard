@@ -21,6 +21,8 @@ interface ListedProps {
   readonly withSession?: boolean;
   /** Opens the timeline of an action's session. */
   readonly onSession?: ((sessionId: string) => void) | undefined;
+  /** An action is open, or no longer: what is around takes no Escape meanwhile. */
+  readonly onReading?: (reading: boolean) => void;
 }
 
 const TONES = { ok: 'ok', error: 'danger', stopped: 'muted', open: 'muted' } as const;
@@ -67,12 +69,16 @@ export function ActionList(props: ListedProps): ReactNode {
   const [selected, setSelected] = useState<ActivityAction | null>(null);
   const [open, setOpen] = useState<ActivityAction | null>(null);
   useListKeys(props, selected, open !== null);
-  if (open) return <Detail action={open} title={from.titles[open.sessionId]} focused={focused} onBack={() => setOpen(null)} onSession={onSession} />;
+  const read = (action: ActivityAction | null): void => {
+    setOpen(action);
+    props.onReading?.(action !== null);
+  };
+  if (open) return <Detail action={open} title={from.titles[open.sessionId]} focused={focused} onBack={() => read(null)} onSession={onSession} />;
   const session = (action: ActivityAction): string | undefined => (withSession ? (from.titles[action.sessionId] ?? 'Session') : undefined);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={1}>
       <Above from={from} />
-      <List items={from.actions} keyOf={(action) => String(action.id)} row={(action) => rowOf(action, session(action))} focused={focused} onSelect={setSelected} onOpen={setOpen} empty={from.data ? empty : undefined} />
+      <List items={from.actions} keyOf={(action) => String(action.id)} row={(action) => rowOf(action, session(action))} focused={focused} onSelect={setSelected} onOpen={read} empty={from.data ? empty : undefined} />
       {from.more ? <Message text="There are more: press n." /> : null}
     </box>
   );

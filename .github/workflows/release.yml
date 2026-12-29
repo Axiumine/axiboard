@@ -30,14 +30,14 @@ name: Release
 # - Axiboard Remote (companion/desktop): a dmg and a zip for Macs, signed and notarized in the same way, an installer
 #   for Windows, unsigned, and an AppImage, a deb and a pacman package for Linux.
 #
-# The tag must be the version the apps already carry (scripts/version.mjs, seven files): the
+# The tag must be the version the apps already carry (scripts/version.mjs, nine files): the
 # release is the commit that numbers them, so a tag that does not match stops
 # before anything else. Every check and test runs here, and only here
 # (docs/quality-gates.md).
 #
 # The jobs run one after the other, and one that fails stops all that follow:
 #
-#   tag > signing > qodana > dependency-review > semgrep > codeql > companion > check > mutation (shared) > mutation
+#   tag > signing > qodana > dependency-review > semgrep > codeql > companion > server-checks > check > mutation (shared) > mutation
 #     > the builds > draft release
 #
 # The signing job only checks that the Apple secrets of the Mac builds are there, in seconds: a tag without them stops
@@ -191,10 +191,13 @@ jobs:
         run: |
           npm ci
           npm run test:coverage
+          # server/ runs its tests on a Node of its own (server/node-version.json), in a shell of their own.
+          node_of_server=$(node server/scripts/fetch-node.mjs)
+          (cd server && PATH="$node_of_server/bin:$PATH" && npm ci && npm run test:coverage)
           npm run coverage:lcov
-          # Qodana reads every lcov report under coverage/: the two that were merged would count again, the node suite's
+          # Qodana reads every lcov report under coverage/: those that were merged would count again, the node suite's
           # with the comments and the blank lines of each renderer file as code that no test reaches.
-          rm -rf coverage/node coverage/vitest
+          rm -rf coverage/node coverage/vitest server/coverage
       # The CA of Infisical's certificate, when it is from the owner's own: the secret holds the certificate (PEM) itself,
       # so no runner needs the file.
       - name: The CA of Infisical's certificate
@@ -321,9 +324,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/companion-checks
 
+  # Axiboard Server (server/), an app of its own on a Node of its own. A release leaves nothing of it to write.
+  server-checks:
+    name: checks and tests (server)
+    needs: companion
+    # Our private runners (no Docker needed here).
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/server-checks
+        with:
+          release: ${{ github.ref_type == 'tag' }}
+
   check:
     name: checks and tests
-    needs: companion
+    needs: server-checks
     # Our private runners: the tests run on Linux. It runs for a tag from a maintainer or by hand, never for a fork.
     runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 90
@@ -928,7 +944,7 @@ jobs:
   release:
     name: draft release
     # Every gate of a release, and the builds: a draft release is made only when all of them pass.
-    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, check, mutation-shared, mutation, desktop, companion-android, companion-remote]
+    needs: [tag, qodana, dependency-review, semgrep, codeql, companion, server-checks, check, mutation-shared, mutation, desktop, companion-android, companion-remote]
     if: github.ref_type == 'tag'
     # GitHub-hosted on purpose: this job runs once per release and cannot be tried
     # without a tag (a v* tag cannot be deleted or moved), so it keeps the runner it

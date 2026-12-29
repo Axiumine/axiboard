@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The one version of the repository. Axiboard, Axiboard Mobile and Axiboard Remote are released together, by one
-// tag, so every file that carries a version carries the same one.
+// The one version of the repository. Axiboard, Axiboard Server, Axiboard Mobile and Axiboard Remote are released
+// together, by one tag, so every file that carries a version carries the same one.
 //
 //   node scripts/version.mjs 1.2.3     write it in all of them (npm run version:set -- 1.2.3)
 //   node scripts/version.mjs --check   print it, or fail and say which file has another (release.yml)
@@ -42,6 +42,8 @@ const app = (/** @type {VersionFile} */ json) => {
 export const FILES = [
   ['package.json', manifest],
   ['package-lock.json', lock],
+  ['server/package.json', manifest],
+  ['server/package-lock.json', lock],
   ['companion/package.json', manifest],
   ['companion/package-lock.json', lock],
   ['companion/app.json', app],

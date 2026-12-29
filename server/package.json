@@ -9,7 +9,7 @@
     "node": ">=26.4.0 <27"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && node scripts/third-party-notices.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
     "test": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx --test --test-timeout=120000 'test/**/*.test.{ts,tsx,mjs}'",

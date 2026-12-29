@@ -68,6 +68,10 @@ function ManyLines(props: TextFieldProps): ReactNode {
   useEffect(() => {
     if (area.current && area.current.plainText !== value) area.current.setText(value);
   }, [value]);
+  // The cursor starts after what is there, as in a field of one line.
+  useEffect(() => {
+    area.current?.gotoBufferEnd();
+  }, []);
   return (
     <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => written(area.current?.plainText ?? '')} />
   );

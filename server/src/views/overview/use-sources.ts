@@ -22,6 +22,8 @@ function storesOf(link: Link): SourceStores {
   return stores;
 }
 
+const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
 export interface Sources {
   readonly answers: WidgetInput['sources'];
   readonly store: SourceStore;
@@ -37,7 +39,7 @@ export function useSources(projectId: string, names: readonly SourceName[]): Sou
   useEngineEvent(({ event, args }) => {
     if (event !== 'overview-source-changed') return;
     const [changed, sources] = args;
-    if ((changed === null || changed === projectId) && Array.isArray(sources)) store.changed(names.filter((name) => sources.includes(name)));
+    if ((changed === null || changed === projectId) && isList(sources)) store.changed(names.filter((name) => sources.includes(name)));
   });
   useEffect(() => () => store.leave(viewer), [store, viewer]);
   useEffect(() => {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the tests of the Factory, Overview, Activity and Stats views share: how a dialog is answered, and made-up data.
+import { afterEach } from 'node:test';
 import type { ViewDefinition, ViewTarget } from '../../src/ui/contract';
 import type { Answers, FakeLink, FakeLinkOptions } from './fake-link';
 import { createFakeLink } from './fake-link';
@@ -22,6 +23,21 @@ export interface ShowOptions extends RenderOptions {
   readonly link?: FakeLinkOptions;
 }
 
+/** What is still on screen: a case that fails does not reach its own destroy, and a view left there holds the run for ever. */
+const onScreen = new Set<() => Promise<void>>();
+afterEach(async () => {
+  for (const destroy of [...onScreen]) await destroy();
+});
+
+/** Destroys once, however often it is asked. */
+export function held(destroy: () => Promise<void>): () => Promise<void> {
+  const once = async (): Promise<void> => {
+    if (onScreen.delete(once)) await destroy();
+  };
+  onScreen.add(once);
+  return once;
+}
+
 export async function show(views: readonly ViewDefinition[], target: ViewTarget, answers: Answers, { link: linkOptions, ...options }: ShowOptions = {}): Promise<Shown> {
   const [definition] = views;
   if (!definition) throw new Error('No view');
@@ -30,6 +46,7 @@ export async function show(views: readonly ViewDefinition[], target: ViewTarget,
   const top = () => screen.hosts.dialogs.asked.get()[0];
   return {
     ...screen,
+    destroy: held(screen.destroy),
     link,
     asked: () => {
       const one = top();

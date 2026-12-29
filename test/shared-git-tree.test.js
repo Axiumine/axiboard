@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { expect, test } from '@jest/globals';
+const { test } = require('node:test');
+const { expect } = require('@playwright/test');
+const { diffLines, isFolderEntry, statusLetter, treeRows } = require('../shared/src/git-tree.ts');
 
-import { diffLines, isFolderEntry, statusLetter, treeRows, type Change, type TreeRow } from '../model';
-
-const change = (path: string, status: Change['status'], extra: Partial<Change> = {}): Change => ({ path, status, staged: false, ...extra });
+const change = (path, status, extra = {}) => ({ path, status, staged: false, ...extra });
 
 test('a unified diff becomes typed lines, headers apart from content', () => {
   const diff = ['diff --git a/src/app.ts b/src/app.ts', 'index 1b2c3d4..5e6f7a8 100644', '--- a/src/app.ts', '+++ b/src/app.ts', '@@ -1,3 +1,3 @@ export function main() {', ' const a = 1;', '-const b = 2;', '+const b = 3;', '\\ No newline at end of file'].join('\n');
@@ -13,7 +13,8 @@ test('a unified diff becomes typed lines, headers apart from content', () => {
   expect(diffLines('')).toEqual([]);
 });
 
-const outline = (rows: TreeRow<{ path: string }>[]) => rows.map((r) => `${'  '.repeat(r.depth)}${r.name}${r.kind === 'folder' ? `/ (${r.count})` : ''}`);
+const count = (r) => (r.kind === 'folder' ? `/ (${r.count})` : '');
+const outline = (rows) => rows.map((r) => `${'  '.repeat(r.depth)}${r.name}${count(r)}`);
 
 test('changes read as a tree: folders first, each file under its folder', () => {
   const rows = treeRows([change('src/app.ts', 'modified'), change('README.md', 'added'), change('src/lib/util.ts', 'untracked'), change('src/b.ts', 'deleted')]);
@@ -49,5 +50,5 @@ test('names sort as numbers where they hold numbers', () => {
 });
 
 test('each change has the letter the desktop shows', () => {
-  expect(['modified', 'added', 'deleted', 'renamed', 'untracked', 'conflicted'].map((s) => statusLetter(change('x', s as Change['status'])))).toEqual(['M', 'A', 'D', 'R', 'U', '!']);
+  expect(['modified', 'added', 'deleted', 'renamed', 'untracked', 'conflicted'].map((s) => statusLetter(change('x', s)))).toEqual(['M', 'A', 'D', 'R', 'U', '!']);
 });

@@ -6,12 +6,12 @@ import { Alert } from 'react-native';
 import type { SheetOption } from '@/components/Sheet';
 import { attempt, call } from './graph-settings';
 import type { Refs } from './history';
+import { archiveTargets, type ArchiveTarget } from '@axiboard/shared/git-graph-actions';
 
-type Row = { hash: string; shortHash: string; kind: string; refs?: Refs };
+type Row = { hash: string; shortHash: string; kind: 'commit' | 'stash' | 'uncommitted'; refs?: Refs };
 type TagDetails = { tagger: string | null; email: string | null; date: string | null; message: string; commitHash: string };
-type Target = { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string; suggestedName: string };
 
-function archive(projectId: string, folder: string, target: Target) {
+function archive(projectId: string, folder: string, target: ArchiveTarget) {
   const make = (format: 'zip' | 'tar') => {
     void attempt('Create archive', async () => {
       const answer = await call<{ error?: string; absPath?: string }>('create-git-graph-archive', [projectId, folder, { ...target, format }], 130_000);
@@ -35,12 +35,6 @@ function tagDetails(projectId: string, folder: string, name: string) {
 
 export function refExtras(projectId: string, folder: string, row: Row): SheetOption[] {
   if (row.kind !== 'commit') return [];
-  const refs = row.refs ?? { heads: [], remotes: [], tags: [] };
-  const targets: Target[] = [
-    ...refs.heads.map((name) => ({ ref: name, refType: 'branch' as const, suggestedName: name })),
-    ...refs.remotes.map(({ remote, name }) => ({ ref: name, refType: 'remote-branch' as const, remote, suggestedName: `${remote}-${name}` })),
-    ...refs.tags.map((name) => ({ ref: name, refType: 'tag' as const, suggestedName: name })),
-  ];
-  if (!targets.length) targets.push({ ref: row.hash, refType: 'hash', suggestedName: row.shortHash });
-  return [...refs.tags.map((name) => ({ label: `Tag ${name}: view details`, onPress: () => tagDetails(projectId, folder, name) })), ...targets.map((target) => ({ label: `Create archive of ${target.suggestedName}…`, onPress: () => archive(projectId, folder, target) }))];
+  const tags = row.refs?.tags ?? [];
+  return [...tags.map((name) => ({ label: `Tag ${name}: view details`, onPress: () => tagDetails(projectId, folder, name) })), ...archiveTargets(row).map((target) => ({ label: `Create archive of ${target.suggestedName}…`, onPress: () => archive(projectId, folder, target) }))];
 }

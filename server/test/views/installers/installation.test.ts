@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkAll, installationHead, installationRows, readParts, startChecking, withAnswer, type InstallationNow, type PartAnswer } from '../../../src/views/installers/installation';
-import { fakeLink } from './fake-link';
+import { setImmediate as settled } from 'node:timers/promises';
+import { checkAll, installationHead, installationRow, readParts, startChecking, withAnswer, type InstallationNow, type PartAnswer } from '../../../src/views/installers/installation';
+import { createFakeLink } from '../../support/fake-link';
 
 const PARTS = [
   { id: 'git', label: 'Git' },
@@ -12,32 +13,28 @@ const PARTS = [
 const ROW = { id: 'git', label: 'Git', state: 'ok', text: 'Fine.', version: '2.50.0', source: 'installed' } as const;
 
 test('the parts, or why there are none', async () => {
-  assert.deepEqual(await readParts(fakeLink({ 'get-installation-parts': PARTS }).link), PARTS);
-  await assert.rejects(readParts(fakeLink({ 'get-installation-parts': { error: 'Not here.' } }).link), { message: 'Not here.' });
+  assert.deepEqual(await readParts(createFakeLink({ 'get-installation-parts': PARTS })), PARTS);
+  await assert.rejects(readParts(createFakeLink({ 'get-installation-parts': { error: 'Not here.' } })), { message: 'Not here.' });
+  await assert.rejects(readParts(createFakeLink({ 'get-installation-parts': null })), { message: 'This computer cannot check itself.' });
 });
 
 test('each part is asked, and each answer told', async () => {
-  const { link } = fakeLink({
-    'check-installation-part': (id: unknown) => {
-      if (id === 'git') return ROW;
-      if (id === 'gh') return { error: 'No such part.' };
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- what is not an Error is said as it is
-      throw 'broken';
-    },
-  });
+  const answers: Record<string, unknown> = { git: ROW, gh: { error: 'No such part.' }, x: {} };
+  const link = createFakeLink({ 'check-installation-part': (id: string) => answers[id] });
   const told: PartAnswer[] = [];
-  await checkAll(link, [...PARTS, { id: 'x', label: 'X' }], (answer) => told.push(answer));
+  checkAll(link, [...PARTS, { id: 'x', label: 'X' }], (answer) => told.push(answer));
+  await settled();
   assert.deepEqual(
-    told.sort((a, b) => a.id.localeCompare(b.id)),
+    told.toSorted((a, b) => a.id.localeCompare(b.id)),
     [
       { id: 'gh', problem: 'No such part.' },
       { id: 'git', row: ROW },
-      { id: 'x', problem: 'broken' },
+      { id: 'x', problem: 'This part cannot be checked.' },
     ],
   );
 });
 
-const details = (now: InstallationNow): (string | undefined)[] => installationRows(now).map(({ detail }) => detail);
+const details = (now: InstallationNow): (string | undefined)[] => now.parts.map((part) => installationRow(part).detail);
 
 test('the rows while the answers come, and after', () => {
   let now = startChecking(PARTS, null);

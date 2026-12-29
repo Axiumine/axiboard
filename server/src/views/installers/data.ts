@@ -7,6 +7,7 @@ import { sessionInstallCli } from '@axiboard/shared/installers-text';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { DeviceInstallers, DeviceInstallerSettings } from '@axiboard/shared/remote/dto-installers';
 import type { Link } from '../../link/link';
+import { act } from '../../ui/act';
 
 export type Wait = (ms: number) => Promise<unknown>;
 
@@ -24,39 +25,32 @@ export const sleep: Wait = (ms) =>
     setTimeout(resolve, ms);
   });
 
-/** The answer of a method that says its failure in it: the failure as a rejection. */
-export function answered<T extends object>(answer: T, failed: string): T {
-  if ('error' in answer && typeof answer.error === 'string' && answer.error) throw new Error(answer.error);
-  if ('ok' in answer && answer.ok === false) throw new Error(failed);
-  return answer;
-}
-
 export const readInstallers = (link: Link): Promise<DeviceInstallers> => link.request('get-installers');
 
 export async function runInBackground(link: Link, id: string, { sessionId, cli }: InstallSession): Promise<void> {
-  answered(await link.request('run-installer', id, { sessionId, cli: sessionInstallCli(cli) }), 'Not started');
+  await act(link, 'run-installer', id, { sessionId, cli: sessionInstallCli(cli) });
 }
 
 export async function cancelInstall(link: Link, id: string): Promise<void> {
-  answered(await link.request('cancel-installer', id), 'Not cancelled');
+  await act(link, 'cancel-installer', id);
 }
 
 export async function deleteInstaller(link: Link, id: string): Promise<void> {
-  answered(await link.request('delete-installer', id), 'Not deleted');
+  await act(link, 'delete-installer', id);
 }
 
 export async function restoreInstallers(link: Link): Promise<void> {
-  answered(await link.request('restore-default-installers'), 'Not restored');
+  await act(link, 'restore-default-installers');
 }
 
 export async function saveInstallerSettings(link: Link, changes: Partial<DeviceInstallerSettings>): Promise<void> {
-  answered(await link.request('set-installer-settings', changes), 'Not saved');
+  await act(link, 'set-installer-settings', changes);
 }
 
 async function installPrompt(link: Link, id: string, cli: string): Promise<string> {
-  const answer = await link.request('get-installer-prompt', id, sessionInstallCli(cli));
-  if ('prompt' in answer) return answer.prompt;
-  throw new Error(answer.error);
+  const answer = await act(link, 'get-installer-prompt', id, sessionInstallCli(cli));
+  if (!('prompt' in answer)) throw new Error('There is no prompt to type.');
+  return answer.prompt;
 }
 
 /** Puts the install prompt in the session's input, as one paste, without Enter. */

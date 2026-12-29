@@ -5,7 +5,7 @@ import { INSTALL_SCOPES, INSTALL_TIMEOUTS, INSTALLER_CLIS, installerCliName } fr
 import type { DeviceInstallers, DeviceInstallerSettings } from '@axiboard/shared/remote/dto-installers';
 import type { Choice } from '../../ui/contract';
 
-export const SETTINGS_NOTE = 'Adding and editing entries, the install prompt and the list’s files are only in the desktop app.';
+export const SETTINGS_NOTE = 'The install prompt and the list’s files are only in the desktop app.';
 export const RESTORE_ID = 'restore';
 
 interface Setting {

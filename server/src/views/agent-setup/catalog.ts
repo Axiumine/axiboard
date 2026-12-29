@@ -15,8 +15,8 @@ export interface CatalogAsk {
   readonly runtime?: string | null;
 }
 
-export async function readCatalogClis(link: Link): Promise<string[]> {
-  return link.has('get-command-catalog-clis') ? link.request('get-command-catalog-clis') : [];
+export function readCatalogClis(link: Link): Promise<string[]> {
+  return link.has('get-command-catalog-clis') ? link.request('get-command-catalog-clis') : Promise.resolve([]);
 }
 
 export function readCatalog(link: Link, { sessionId, isTerminal, cli, runtime }: CatalogAsk): Promise<CommandCatalog | null> {
@@ -25,8 +25,8 @@ export function readCatalog(link: Link, { sessionId, isTerminal, cli, runtime }:
 }
 
 /** The use of the user's own skills and commands; null when the engine keeps none. */
-export async function readUsage(link: Link, sessionId: string, cli: string): Promise<CatalogUsage | null> {
-  return link.has('get-skill-usage') ? link.request('get-skill-usage', sessionId, cli) : null;
+export function readUsage(link: Link, sessionId: string, cli: string): Promise<CatalogUsage | null> {
+  return link.has('get-skill-usage') ? link.request('get-skill-usage', sessionId, cli) : Promise.resolve(null);
 }
 
 /** Puts a command in the session's input, without Enter. */

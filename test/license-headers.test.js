@@ -10,7 +10,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const FOLDERS = ['src', 'shared/src', 'scripts', 'test', 'testing', 'companion', 'server', 'mac', 'agent-guard.js', 'btw-hook.js'];
 // Frozen copies, generated files and what the build writes are not first-party source.
-const SKIP = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./, /^companion\/(ios|android|dist|\.expo|desktop\/out|desktop\/licenses)\//, /^companion\/modules\/[^/]+\/android\/(build|\.cxx)\//, /^server\/(dist|coverage)\//];
+const SKIP = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./, /^companion\/(ios|android|dist|\.expo|desktop\/out|desktop\/licenses)\//, /^companion\/modules\/[^/]+\/android\/(build|\.cxx)\//, /^server\/(dist|out|coverage)\//];
 const SOURCE = /\.(ts|tsx|js|mjs|mts|cjs)$|^(companion|mac)\/.*\.(kt|swift)$/;
 // What may come before the header: a #! line, and the environment Jest reads from a file's first comment alone.
 const FIRST = /^#!|^\/\*\* @jest-environment /;

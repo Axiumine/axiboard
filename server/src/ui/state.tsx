@@ -7,7 +7,7 @@ import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 
 /** A line of its own, such as 'Loading…' or 'No sessions'. */
-export function Message({ text, tone = 'muted' }: { text: string; tone?: Tone }): ReactNode {
+export function Message({ text, tone = 'muted' }: Readonly<{ text: string; tone?: Tone }>): ReactNode {
   const theme = useTheme();
   return (
     <box paddingLeft={1} paddingRight={1} flexShrink={0}>

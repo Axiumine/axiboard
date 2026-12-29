@@ -182,6 +182,28 @@ test("escape in a session's terminal is the program's", async () => {
   await shell.destroy();
 });
 
+test('a view gets the same target object until what it says changes', async () => {
+  const seen = new Set<object>();
+  function Watches({ target }: ViewProps) {
+    seen.add(target);
+    return <text>{`folder ${target.folder ?? 'none'}`}</text>;
+  }
+  const watched: ViewDefinition = { id: 'terminal.live', title: 'Watched', scope: 'session', component: Watches };
+  const shell = await open({ views: [watched] });
+  await shell.click('Add the tide table');
+  await shell.run(() => shell.link.emit('cli-busy-state', 's1', true));
+  await shell.run(() => shell.link.emit('projects-changed'));
+  await shell.run(() => shell.link.emit('cli-busy-state', 's1', false));
+  // A dialog draws the workspace again too: an effect on the target that asks must not ask at each draw.
+  await shell.press('ctrl+]', 'q');
+  await shell.press('n');
+  assert.match(await shell.frame(), /folder \/work\/harbor-app/);
+  assert.equal(seen.size, 1);
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's2' }));
+  assert.equal(seen.size, 2);
+  await shell.destroy();
+});
+
 test('the palette goes to views, projects and sessions, and keeps the last used on top', async () => {
   const shell = await open();
   await shell.press('ctrl+]', 'space');
@@ -284,6 +306,31 @@ test('a newer version shows in the status line, and a click gives its command; n
   assert.match(await shell.frame(), /Axiboard Server 9\.9\.9 is out[\s\S]*sh install-server\.sh/);
   await shell.press('n');
   assert.deepEqual(copied, []);
+  await shell.destroy();
+});
+
+test('with no project yet, the view starts with the keyboard, as it says how to make one', async () => {
+  const link = createDemoLink();
+  link.answer('get-project-tree', { projects: [] });
+  const shell = await open({ link });
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  await shell.destroy();
+});
+
+test("the side bar's cursor stays on its session when newer ones push it off the list: enter opens that one", async () => {
+  const link = createDemoLink();
+  const at = (day: number): string => `2026-03-${String(day).padStart(2, '0')}T00:00:00Z`;
+  const folders = (newer: number) => [{ folder: 'f', projectPath: '/work/harbor-app', sessions: Array.from({ length: newer + 1 }, (_, day) => ({ sessionId: `d${day}`, name: `Day ${day}`, projectId: 'harbor', projectPath: '/work/harbor-app', modified: at(day + 1) })) }];
+  link.answer('get-projects', folders(2));
+  link.answer('get-session-states', []);
+  const shell = await open({ link });
+  await shell.press('down', 'down', 'down', 'down');
+  assert.match(await shell.frame(), /› +· Day 0/);
+  link.answer('get-projects', folders(9));
+  await shell.run(() => link.emit('projects-changed'));
+  assert.match(await shell.frame(), /› +· Day 0/);
+  await shell.press('return');
+  assert.match(await shell.frame(), /\[terminal\.live\] d0 focused/);
   await shell.destroy();
 });
 

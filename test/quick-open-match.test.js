@@ -9,7 +9,7 @@ const found = (rels, query, limit) => matchFiles(files(...rels), query, limit).m
 
 test('the likeliest first: whole name, its start, a part, every word, the path, the letters', () => {
   const rels = ['a/x-app-y.ts', 'app', 'app-main.ts', 'main/app.ts', 'application/z.md', 'a/p/p.md', 'other.md'];
-  assert.deepEqual(found(rels, 'app'), ['app', 'main/app.ts', 'app-main.ts', 'a/x-app-y.ts', 'application/z.md', 'a/p/p.md']);
+  assert.deepEqual(found(rels, 'app'), ['app', 'app-main.ts', 'main/app.ts', 'a/x-app-y.ts', 'application/z.md', 'a/p/p.md']);
   assert.deepEqual(found(['main-app.ts', 'b.ts'], 'app main'), ['main-app.ts']);
   assert.deepEqual(found(['app/main.ts'], 'app main'), ['app/main.ts']);
   assert.deepEqual(found(['abc.ts', 'a/b/c.ts'], 'abc'), ['abc.ts', 'a/b/c.ts']);

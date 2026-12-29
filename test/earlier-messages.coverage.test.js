@@ -21,6 +21,7 @@ test('a press picks a choice by how far up it went, and is called off far enough
   assert.equal(M.earlierChoiceAt(choices, -(M.EARLIER_CANCEL_PX - 1)), 10);
   assert.equal(M.earlierChoiceAt(choices, -M.EARLIER_CANCEL_PX), null);
   assert.equal(M.earlierChoiceAt([], 100), null);
+  assert.equal(M.earlierChoiceAt(choices, NaN), null);
 });
 
 test('the label says message in the singular for one', () => {

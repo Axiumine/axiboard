@@ -103,6 +103,7 @@ test('the timeline screen lists the jobs and opens one', async () => {
   await view.destroy();
   const none = await open('timeline', state({ jobs: [], settings: settings({ gantt: true }) }));
   assert.ok((await none.frame()).includes('No jobs in the last day.'));
+  assert.doesNotMatch(await none.frame(), /ago|now/);
   await none.press('escape');
   await none.destroy();
 });

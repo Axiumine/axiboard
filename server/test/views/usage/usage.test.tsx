@@ -141,3 +141,12 @@ test('while nothing has answered yet it says it is loading, and statistics witho
   assert.ok((await view.frame()).includes('Not used on this computer.'));
   await view.destroy();
 });
+
+test('with no account added there is none to forget, and no statistics is said', async () => {
+  const view = await show(VIEWS, {}, { ...ANSWERS, 'get-claude-accounts': { ...ACCOUNTS, accounts: ACCOUNTS.accounts.slice(0, 1) }, 'get-stats': null });
+  assert.ok((await view.frame()).includes('No statistics yet.'));
+  await view.press('x');
+  assert.equal(view.noticed(), 'There is no added account to forget.');
+  assert.deepEqual(view.offered(), []);
+  await view.destroy();
+});

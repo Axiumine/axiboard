@@ -21,6 +21,7 @@ export function InitGit({ projectId, info, focused }: InitGitProps): ReactNode {
       refused(await link.request('init-project-folder-git', projectId));
       info.reload();
     });
-  useKeys(focused && offered, [{ key: 'shift+i', label: 'init git', run: init }]);
+  // Not in the status line: the message says the key, and the list's own keys need the room.
+  useKeys(focused && offered, [{ key: 'shift+i', run: init }]);
   return offered ? <Message text="The project folder is not a Git repository: shift+i runs git init in it." /> : null;
 }

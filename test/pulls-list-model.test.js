@@ -15,15 +15,20 @@ const {
   isDefaultFilter,
   menuActions,
   mergeBlock,
+  METHOD_LABELS,
   mergeLists,
   mergeRepoPullRequests,
   mergeWarnings,
   morePages,
+  needsTextDiff,
+  PAGE_SIZE,
+  PR_FILTERS,
   summaryTextMany,
   noPatchText,
   pagedWords,
   pageStates,
   prStatus,
+  prVisible,
   summaryText,
   toggleFilter,
   fileLetter,
@@ -293,4 +298,147 @@ describe('files', () => {
   });
 });
 
-// --- An open pull request ---
+describe('the names, the order and the words of the list', () => {
+  it('names the four filters in their order and the three ways to merge', () => {
+    assert.deepEqual(
+      PR_FILTERS.map((f) => `${f.key} ${f.label}`),
+      ['open Open', 'draft Draft', 'closed Closed', 'merged Merged'],
+    );
+    assert.deepEqual(METHOD_LABELS, { merge: 'Create a merge commit', squash: 'Squash and merge', rebase: 'Rebase and merge' });
+  });
+
+  it('shows a pull request only when the filter has its status', () => {
+    assert.equal(prVisible(pr(1, { isDraft: true }), ['draft']), true);
+    assert.equal(prVisible(pr(1, { isDraft: true }), ['open']), false);
+  });
+
+  it('asks a repository for more only while it holds fewer than a page of ten', () => {
+    assert.equal(PAGE_SIZE, 10);
+    const repo = (key, hasMore) => ({ key, open: [], pages: [], hasMore });
+    const repos = [repo('app', true), repo('lib', true), repo('docs', false)];
+    assert.deepEqual(morePages(repos, { held: { app: PAGE_SIZE, lib: PAGE_SIZE - 1, docs: 0 } }), ['lib']);
+  });
+
+  it('puts the undated ones last, and those made together by number', () => {
+    const open = [pr(2, { createdAt: null }), pr(1), pr(4, { createdAt: '' }), pr(8, { createdAt: pr(1).createdAt })];
+    assert.deepEqual(
+      mergeLists(open, [], ['open']).map((p) => p.number),
+      [8, 1, 4, 2],
+    );
+    assert.deepEqual(
+      mergeRepoPullRequests([{ key: 'app', open, pages: [], hasMore: false }], ['open']).items.map((e) => e.pr.number),
+      [8, 1, 4, 2],
+    );
+  });
+
+  it("keeps the repositories' order among the undated, their pages after the dated ones", () => {
+    const merged = mergeRepoPullRequests(
+      [
+        { key: 'app', open: [pr(2, { createdAt: null })], pages: [], hasMore: false },
+        { key: 'lib', open: [pr(9, { createdAt: null })], pages: [pr(3, { state: 'CLOSED', createdAt: null }), pr(6, { state: 'CLOSED' })], hasMore: false },
+      ],
+      ['open', 'closed'],
+    );
+    assert.deepEqual(
+      merged.items.map((e) => `${e.key}#${e.pr.number}`),
+      ['lib#6', 'app#2', 'lib#9', 'lib#3'],
+    );
+  });
+
+  it('shows once an open one that is listed twice', () => {
+    const merged = mergeRepoPullRequests([{ key: 'app', open: [pr(3), pr(3)], pages: [], hasMore: false }], ['open']);
+    assert.equal(merged.items.length, 1);
+  });
+
+  it('names one, several or no state where there are none', () => {
+    assert.equal(emptyText(['merged']), 'No merged pull requests');
+    assert.equal(emptyText(['draft', 'closed', 'merged']), 'No draft, closed or merged pull requests');
+    // The app keeps one choice on: with none there is no state to name.
+    assert.equal(emptyText([]), 'No  pull requests');
+    assert.equal(pagedWords(['MERGED']), 'merged');
+  });
+});
+
+describe('what may be done with an unknown repository, checks and review', () => {
+  it('lets only the author change it, and nobody merge it', () => {
+    assert.equal(canEdit(pr(1), null), false);
+    assert.equal(canEdit(pr(1, { viewerDidAuthor: true }), undefined), true);
+    assert.equal(canEdit(pr(1), REPO), true);
+    assert.match(mergeBlock(pr(1), null), /cannot merge/);
+    assert.deepEqual(rowMenu(pr(1, { state: 'MERGED' }), { canChangeBase: true }), []);
+  });
+
+  it('warns of each state of the checks and of a missing approval', () => {
+    const warnings = (extra) => mergeWarnings(pr(1, extra));
+    assert.deepEqual(warnings({ checks: 'ERROR' }), ['Its checks failed.']);
+    for (const checks of ['PENDING', 'EXPECTED']) assert.deepEqual(warnings({ checks }), ['Its checks are still running.'], checks);
+    assert.deepEqual(warnings({ checks: 'SUCCESS', reviewDecision: 'APPROVED' }), []);
+    assert.deepEqual(warnings({ reviewDecision: 'REVIEW_REQUIRED' }), ['It has not been approved yet.']);
+  });
+
+  it('badges each state of the checks and a request for changes', () => {
+    const shown = (extra) => badges(pr(1, extra)).map((b) => `${b.tone}: ${b.text}`);
+    for (const checks of ['FAILURE', 'ERROR']) assert.deepEqual(shown({ checks }), ['bad: Checks failed'], checks);
+    for (const checks of ['PENDING', 'EXPECTED']) assert.deepEqual(shown({ checks }), ['warn: Checks running'], checks);
+    assert.deepEqual(shown({ checks: 'SUCCESS', reviewDecision: 'CHANGES_REQUESTED' }), ['warn: Changes requested', 'good: Checks passed']);
+    assert.deepEqual(shown({ checks: null, reviewDecision: 'REVIEW_REQUIRED' }), []);
+  });
+});
+
+describe('the words of a listing', () => {
+  const listing = (items, extra = {}) => ({ ok: true, repo: REPO, items, ...extra });
+
+  it('says when it was closed for a merged one with no merge date', () => {
+    assert.equal(
+      whenText(pr(4, { state: 'MERGED', closedAt: '2026-04-03T00:00:00Z' }), (iso) => String(iso)),
+      'merged 2026-04-03T00:00:00Z',
+    );
+  });
+
+  it('names a missing CLI, a missing repository and any other failure', () => {
+    assert.equal(errorTitle('gh-missing'), 'The GitHub CLI is needed on the computer');
+    assert.equal(errorTitle('not-found'), 'Repository not found on GitHub');
+    assert.equal(errorTitle('something-new'), 'The pull requests could not be read');
+  });
+
+  it('counts the drafts only when there are some', () => {
+    assert.equal(summaryText(listing([pr(1), pr(2)])), 'acme/widgets · 2 open');
+    assert.equal(summaryText(listing([pr(1, { isDraft: true }), pr(2, { isDraft: true })])), 'acme/widgets · 0 open, 2 drafts');
+    assert.equal(summaryText({ ok: true }), ' · 0 open');
+    assert.equal(summaryText(undefined), '');
+  });
+
+  it('counts only the repositories that answered', () => {
+    assert.equal(summaryTextMany([listing([pr(1)]), undefined]), '1 repository · 1 open');
+    assert.equal(summaryTextMany([{ ok: true }, listing([pr(1)])]), '2 repositories · 1 open');
+  });
+});
+
+describe('a file with no patch', () => {
+  const file = (extra = {}) => ({ path: 'a.js', oldPath: null, status: 'modified', insertions: 1, deletions: 0, patch: null, ...extra });
+  const renamed = (extra = {}) => file({ status: 'renamed', insertions: 0, ...extra });
+
+  it('has a letter for its status, M for one it does not know', () => {
+    assert.deepEqual(
+      ['added', 'modified', 'deleted', 'renamed', 'copied'].map((status) => fileLetter({ status })),
+      ['A', 'M', 'D', 'R', 'M'],
+    );
+  });
+
+  it('may have a diff made from its text unless it has a patch, is too large or was only renamed', () => {
+    assert.equal(needsTextDiff(file()), true);
+    assert.equal(needsTextDiff(renamed({ insertions: 2 })), true);
+    assert.equal(needsTextDiff(renamed({ deletions: 2 })), true);
+    assert.equal(needsTextDiff(renamed()), false);
+    assert.equal(needsTextDiff(file({ patch: '+x' })), false);
+    assert.equal(needsTextDiff(file({ tooLarge: true })), false);
+  });
+
+  it('says what the computer found when it looked at its text', () => {
+    assert.equal(noPatchText(file(), { ok: true, binary: true }), 'A binary file.');
+    assert.equal(noPatchText(file(), { ok: true, tooLarge: true }), 'This file is too large to show its diff here.');
+    assert.equal(noPatchText(file(), { ok: true, patch: '' }), 'Its text did not change.');
+    assert.equal(noPatchText(file(), { ok: false }), 'A binary file, or a diff GitHub does not show.');
+    assert.equal(noPatchText(renamed({ deletions: 1 })), 'A binary file, or a diff GitHub does not show.');
+  });
+});

@@ -46,7 +46,7 @@ test('while guarded, what is written to stdout and stderr goes to the log', asyn
   const written: string[] = [];
   const real = (): boolean => true;
   const output = { stdout: { write: real as (...args: never[]) => boolean }, stderr: { write: real as (...args: never[]) => boolean } };
-  const giveBack = guardOutput(output, (text) => written.push(text));
+  const giveBack = guardOutput([output.stdout, output.stderr], (text) => written.push(text));
   let done = 0;
   const count = (): void => {
     done += 1;

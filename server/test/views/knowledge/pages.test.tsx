@@ -77,3 +77,15 @@ test('servers that cannot be read say why', async () => {
   assert.match(await screen.frame(), /no project/);
   await screen.destroy();
 });
+
+test('a choice or a neighbour with no name to open by opens nothing', async () => {
+  const chosen = await show('knowledge.symbol', target, graph({ status: 'ambiguous', message: 'Two of them', suggestions: [{ name: 'nameless' }] }));
+  await select(chosen, 'nameless');
+  await chosen.press('return');
+  assert.equal(chosen.place().target.focusOn?.name, 'a.load');
+  await chosen.destroy();
+  const code = await show('knowledge.symbol', target, graph({ ...SNIPPET, caller_names: [''] }));
+  await code.press('down', 'return');
+  assert.equal(code.place().target.focusOn?.name, 'a.load');
+  await code.destroy();
+});

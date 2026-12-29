@@ -121,3 +121,16 @@ test('a trash others could read is closed to them', async (t) => {
   await trashItem(file('a'));
   assert.equal(fs.statSync(path.join(trash, 'files')).mode & 0o777, 0o700);
 });
+
+test('where the system names no user id, only what is of the first user is taken', async (t) => {
+  const { file } = setup(t);
+  const kept = file('kept');
+  const { getuid } = process;
+  const mine = getuid();
+  process.getuid = undefined;
+  t.after(() => {
+    process.getuid = getuid;
+  });
+  if (mine === 0) await trashItem(kept);
+  else await assert.rejects(trashItem(kept), /is not a folder of yours/);
+});

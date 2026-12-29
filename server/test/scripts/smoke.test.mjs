@@ -161,6 +161,7 @@ test('the command runs on the folder given, or this one, and says it went well',
 });
 
 test('a folder that is not there stops the script', () => {
-  const run = spawnSync(process.execPath, [SCRIPT, '/no/such/folder'], { encoding: 'utf8' });
+  // With the loader the tests import it through: tsx rewrites it, and the coverage of a plain run would not fit.
+  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, '/no/such/folder'], { encoding: 'utf8' });
   assert.equal(run.status, 1);
 });

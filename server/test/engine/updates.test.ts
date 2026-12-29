@@ -126,6 +126,14 @@ describe('the watch', () => {
     mock.timers.reset();
   });
 
+  test('tells an installation that is no container without asking the registry', async () => {
+    const watch = watched({ AXIBOARD_SERVER_INSTALL: 'deb' }, ['v1.39.0']);
+    await watch.after(5000);
+    assert.equal(watch.told.length, 1);
+    watch.stop();
+    mock.timers.reset();
+  });
+
   test('uses fetch when none is given', () => {
     const stop = watchUpdates({ current: '1.38.0', env: {}, arch: 'x64', tell: () => assert.fail('a source run is told nothing') });
     stop();

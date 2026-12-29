@@ -58,8 +58,9 @@ export interface LocalLink {
 /** As JSON over the wire: what JSON cannot say is gone. The type is the caller's word for it, as the contract's is. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the shape is the contract's: JSON.parse cannot say it
 function overTheWire<T>(value: unknown): T {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access -- as above
-  return JSON.parse(JSON.stringify({ value })).value;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- as above
+  const wire: { value: T } = JSON.parse(JSON.stringify({ value }));
+  return wire.value;
 }
 
 /** Whatever main.ts forwards is one of the events of the contract. */

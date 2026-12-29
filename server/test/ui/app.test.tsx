@@ -309,6 +309,14 @@ test('a newer version shows in the status line, and a click gives its command; n
   await shell.destroy();
 });
 
+test('with no project yet, the view starts with the keyboard, as it says how to make one', async () => {
+  const link = createDemoLink();
+  link.answer('get-project-tree', { projects: [] });
+  const shell = await open({ link });
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  await shell.destroy();
+});
+
 test('copies what is selected with the mouse', async () => {
   const shell = await open();
   const copied: string[] = [];

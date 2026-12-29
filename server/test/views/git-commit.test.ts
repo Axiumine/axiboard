@@ -106,8 +106,10 @@ test('what was picked is dropped once the diff is another one', async () => {
     await sleep(COALESCE_MS + 100);
   });
   assert.doesNotMatch(await opened.see(), /\[x\]/);
+  // Staging reads the diff once more: the id sent is the one on screen before it.
+  const shown = reads;
   await keys(opened, 'return');
-  assert.deepEqual(last(opened, 'stage-project-git-lines').slice(-2), [`d${reads}`, [5]]);
+  assert.deepEqual(last(opened, 'stage-project-git-lines').slice(-2), [`d${shown}`, [5]]);
   await opened.destroy();
 });
 

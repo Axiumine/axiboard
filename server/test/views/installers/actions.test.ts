@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { setImmediate as settled } from 'node:timers/promises';
 import type { DeviceInstallers } from '@axiboard/shared/remote/dto-installers';
@@ -145,4 +148,19 @@ test('a file that cannot be written or read says why; a cancel says nothing', as
   openSettings(made, DATA);
   await settled();
   assert.deepEqual(notices, ['Not exported: You have no installers of your own to export.']);
+});
+
+test('an export replaces a file only after a yes', async (t) => {
+  const made = mkdtempSync(path.join(tmpdir(), 'axiboard-export-'));
+  t.after(() => rmSync(made, { recursive: true, force: true }));
+  const file = path.join(made, 'installers.json');
+  writeFileSync(file, 'an earlier export');
+  const link = createFakeLink(ANSWERS, { computer: { 'export-installers': { ok: true, count: 1 } } });
+  const { made: tool } = tools(link, { pick: ['export', 'export'], prompt: [file, file], confirm: [false, true] });
+  openSettings(tool, DATA);
+  await settled();
+  assert.deepEqual(methods(link), []);
+  openSettings(tool, DATA);
+  await settled();
+  assert.deepEqual(methods(link), ['export-installers']);
 });

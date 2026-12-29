@@ -128,3 +128,17 @@ test('the filter looks in the description too', async (t) => {
   const frame = await view.frame();
   assert.ok(frame.includes('Beta') && !frame.includes('Alpha'));
 });
+
+test('what is typed in the form of an installer is not lost unasked', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link);
+  await view.press('a');
+  await view.type('https://example.org/c');
+  await view.press('escape');
+  assert.ok((await view.frame()).includes('your changes to an installer'));
+  await view.press('n');
+  assert.ok((await view.frame()).includes('Add an installer'));
+  await view.press('escape', 'y');
+  assert.ok((await view.frame()).includes('Alpha'));
+  assert.deepEqual(link.callsOf('save-installer'), []);
+});

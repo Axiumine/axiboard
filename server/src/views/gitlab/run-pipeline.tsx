@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { RunFormAnswer, RunVariable } from '@axiboard/shared/remote/dto-gitlab';
-import { useKeys, useLoaded, messageOf } from '../../ui/hooks';
+import { useKeys, useLoaded, useMayLeave, useUnsaved, messageOf } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { withRemote } from '../forges/repo';
 import { editPipelines, gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
@@ -47,12 +47,16 @@ async function start(context: GitlabContext, form: Read, values: FormValues, add
 
 function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabContext; form: Read; focused: boolean; onDone: () => void }>): ReactNode {
   const [added, setAdded] = useState<readonly Variable[]>([]);
+  const [edited, setEdited] = useState(false);
+  const saved = useUnsaved(edited || added.length ? 'the variables of the pipeline' : null);
   const add = async (): Promise<void> => {
     const variable = await ask(context);
     if (variable) setAdded((was) => [...was.filter((one) => one.key !== variable.key), variable]);
   };
   const submit = async (values: FormValues): Promise<void> => {
-    if (await start(context, form, values, added)) onDone();
+    if (!(await start(context, form, values, added))) return;
+    saved();
+    onDone();
   };
   useKeys(focused, [{ key: 'ctrl+a', label: 'add variable', run: () => void add() }]);
   return (
@@ -60,7 +64,7 @@ function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabCo
       {added.map((variable) => (
         <Message key={variable.key} text={`${variable.key}=${variable.value} (${variable.variableType === 'file' ? 'File' : 'Variable'})`} />
       ))}
-      <Form fields={form.variables.map(fieldOf)} focused={focused} submitLabel="Run pipeline" onSubmit={(values) => void submit(values)} />
+      <Form fields={form.variables.map(fieldOf)} focused={focused} submitLabel="Run pipeline" onSubmit={(values) => void submit(values)} onChange={() => setEdited(true)} />
     </>
   );
 }
@@ -68,13 +72,14 @@ function Fields({ context, form, focused, onDone }: Readonly<{ context: GitlabCo
 export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef; focused: boolean; onDone: () => void }>): ReactNode {
   const [at, setAt] = useState<string>();
   const context = useGitlabContext(repo, () => undefined);
+  const mayLeave = useMayLeave();
   const form = useLoaded(`run-form ${at ?? ''}`, async (link) => gitlabAnswer(await link.request('get-gitlab-run-form', repo.projectId, repo.folder, withRemote(repo, at ? { ref: at } : {}))));
   const data = form.data && 'variables' in form.data ? form.data : null;
   const pickRef = async (): Promise<void> => {
     if (!data) return;
     const choices = [...data.branches.map((name) => ({ id: name, title: name })), ...data.tags.map((name) => ({ id: name, title: name, detail: 'tag' }))];
     const chosen = await context.dialogs.pick({ title: 'Branch or tag', choices, initial: data.ref });
-    if (chosen !== null) setAt(chosen);
+    if (chosen !== null) mayLeave(() => setAt(chosen));
   };
   useKeys(focused, [{ key: 'ctrl+b', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(messageOf(error), 'error')) }]);
   return (

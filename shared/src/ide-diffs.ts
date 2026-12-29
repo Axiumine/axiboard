@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // IDE diffs waiting for an answer: a Claude session started with IDE emulation asks to change a file and waits until
 // someone accepts or rejects it, in the window, on a phone or in Axiboard Server (the first answer wins).
+import { isList } from './is-record';
 
 type PendingDiff = {
   sessionId: string;
@@ -30,7 +31,7 @@ function diffOf(sessionId: unknown, diffId: unknown, data: Record<string, unknow
 /** list-pending-diffs, for a program that connects after a diff opened. */
 function diffsFrom(list: unknown): PendingDiffs {
   const diffs: PendingDiffs = {};
-  for (const one of Array.isArray(list) ? list : []) {
+  for (const one of isList(list) ? list : []) {
     if (!isRecord(one)) continue;
     const diff = diffOf(one['sessionId'], one['diffId'], one);
     if (diff) diffs[diff.diffId] = diff;

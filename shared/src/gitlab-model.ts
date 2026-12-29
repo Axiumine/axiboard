@@ -131,9 +131,13 @@ function mrCountText(counts: { opened: number | null; merged: number | null; clo
 
 type MrParts = Exclude<MergeRequestAnswer, GitlabFailure>;
 
+function isPart<P extends MrParts['part']>(answer: MergeRequestAnswer | undefined, part: P): answer is Extract<MrParts, { part: P }> {
+  return !!answer && 'part' in answer && answer.part === part;
+}
+
 /** One part of a merge request's page out of its answer, or null while it is not there (or failed). */
 function mrPart<P extends MrParts['part']>(answer: MergeRequestAnswer | undefined, part: P): Extract<MrParts, { part: P }> | null {
-  return answer && 'part' in answer && answer.part === part ? (answer as Extract<MrParts, { part: P }>) : null;
+  return isPart(answer, part) ? answer : null;
 }
 
 type MrAction = 'merge' | 'merge-auto' | 'close' | 'reopen' | 'approve' | 'unapprove' | 'ready' | 'draft' | 'rebase';

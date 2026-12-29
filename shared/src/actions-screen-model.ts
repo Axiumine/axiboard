@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the screens of GitHub Actions say and offer beyond actions-model.ts, on the phone and on the terminal. Pure.
 import { isActive, runState, type RunStateInfo, type StateBucket } from './actions-model';
-import type { ActionsRepo, Deployment, Rate, Run } from './remote/dto-actions';
+import { isRecord } from './is-record';
+import type { ActionsRepo, Deployment, Run } from './remote/dto-actions';
 
 // --- Words and icons ---
 
@@ -74,8 +75,8 @@ const RUN_POLL_MS = 5_000;
 const LOW_BUDGET = 200;
 
 function pollDelay(answer: unknown, running: boolean, list = false): number | false {
-  const rate = answer && typeof answer === 'object' && 'rate' in answer ? (answer as { rate?: Rate | null }).rate : null;
-  const spent = !!rate && rate.remaining < LOW_BUDGET;
+  const rate = isRecord(answer) ? answer['rate'] : null;
+  const spent = isRecord(rate) && Number(rate['remaining']) < LOW_BUDGET;
   const going: number | false = running && RUN_POLL_MS;
   const every = list ? LIST_POLL_MS : going;
   return spent ? false : every;

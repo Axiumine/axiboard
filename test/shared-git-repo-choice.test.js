@@ -124,3 +124,18 @@ describe('selectionPatch', () => {
     expect(selectionPatch({ primary: null, paths: [] })).toEqual({ gitRepos: [] });
   });
 });
+
+describe('what is remembered of a choice that names little', () => {
+  it('reads no path as no name', () => {
+    expect(repoLabel('')).toBe('');
+  });
+
+  it('takes a remembered repository though no list was, and a list though no repository was', () => {
+    expect(chooseRepos([app, lib], undefined, '/work/lib')).toEqual({ primary: '/work/lib', paths: ['/work/lib'] });
+    expect(chooseRepos([app, lib], ['/work/lib'], undefined)).toEqual({ primary: '/work/lib', paths: ['/work/lib'] });
+  });
+
+  it('carries nothing over when there is no repository to carry', () => {
+    expect(carryRepoPatch({}, '')).toEqual({ gitRepo: '', gitRepos: [] });
+  });
+});

@@ -52,3 +52,8 @@ test('names sort as numbers where they hold numbers', () => {
 test('each change has the letter the desktop shows', () => {
   expect(['modified', 'added', 'deleted', 'renamed', 'untracked', 'conflicted'].map((s) => statusLetter(change('x', s)))).toEqual(['M', 'A', 'D', 'R', 'U', '!']);
 });
+
+test('a change with no name keeps its row, and a status nobody knows has a question mark', () => {
+  expect(treeRows([change('', 'modified')])).toMatchObject([{ kind: 'file', key: '', name: '' }]);
+  expect(statusLetter({ status: 'ignored' })).toBe('?');
+});

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
-const { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, morePlan, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey } = require('../shared/src/git-multi-history.ts');
+const { commonFolder, grownLimits, initialLimit, MAX_COMMITS, mergeSlices, MORE, morePlan, PAGE, plainRow, rankOf, repoKey, sliceInfo, sliceRows, sliceTag, splitKey } = require('../shared/src/git-multi-history.ts');
 
 const commit = (hash, parents, date, extra = {}) => ({
   hash,
@@ -184,5 +184,18 @@ describe('ranking and helpers', () => {
     });
     expect(sliceInfo(answer)).toEqual({ headHash: 'h1', currentBranch: 'main', upstreams: { main: 'origin/main', dev: null } });
     expect(sliceInfo(undefined)).toEqual({ headHash: null, currentBranch: null, upstreams: {} });
+  });
+});
+
+describe('a row with little to rank it by', () => {
+  it('takes the date it was written when it has no date of commit, and ranks last with none', () => {
+    expect(rankOf({ kind: 'commit', commitDate: '', authorDate: '2026-11-01T10:00:00Z' })).toBe(Date.parse('2026-11-01T10:00:00Z'));
+    expect(rankOf({ kind: 'commit', commitDate: '', authorDate: '' })).toBe(0);
+  });
+
+  it('reads a page at a time, then more', () => {
+    expect(PAGE).toBe(300);
+    expect(MORE).toBe(100);
+    expect(initialLimit(1)).toBe(PAGE);
   });
 });

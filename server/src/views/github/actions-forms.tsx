@@ -43,6 +43,7 @@ function DispatchFields({ context, workflow, form, focused, onDone }: DispatchPr
       return;
     }
     if (!(await editActions(context, { kind: 'dispatch', workflowId: workflow.id, ref: form.ref, inputs: checked.inputs }))) return;
+    setEdited(false);
     saved();
     onDone();
   };

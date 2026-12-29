@@ -12,7 +12,8 @@ type Asked = Pick<Shell, 'link' | 'dialogs' | 'navigation'>;
 const openSession = ({ navigation }: Asked, projectId: string, sessionId: string): void => navigation.open(VIEW_IDS.session, { projectId, sessionId });
 
 export async function reviewSessions(asked: Asked, projectId: string): Promise<void> {
-  if (!(await asked.dialogs.confirm(REVIEW_CONFIRM))) return;
+  const { title, message: text, confirm: yes } = REVIEW_CONFIRM;
+  if (!(await asked.dialogs.confirm({ title, text, yes }))) return;
   const started = accepted(await asked.link.request('review-activity', projectId), 'The review did not start.');
   openSession(asked, projectId, started.sessionId);
 }

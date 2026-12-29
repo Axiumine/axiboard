@@ -82,6 +82,6 @@ test('no summary, or one with no file, is not a pass', (t) => {
 });
 
 test('the command line reads the summary of server/', () => {
-  const done = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
+  const done = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT], { encoding: 'utf8' });
   assert.ok([0, 1, 2].includes(done.status), done.stderr);
 });

@@ -19,7 +19,7 @@ export interface Panel {
 
 const button = (act: RowButton): Entry => ({ key: 'act', text: `▷ ${act.label}`, tone: 'accent', buttons: [act], open: act.action });
 
-const troubleEntries = (trouble: Trouble, saysWhy: boolean): Entry[] => [{ key: 'trouble', text: trouble.text, tone: 'danger' }, ...(saysWhy && trouble.why ? trouble.why.split('\n').map((line, at): Entry => ({ key: `why:${at}`, text: line, tone: 'muted' })) : []), ...(trouble.act ? [button(trouble.act)] : [])];
+export const troubleEntries = (trouble: Trouble, saysWhy: boolean): Entry[] => [{ key: 'trouble', text: trouble.text, tone: 'danger' }, ...(saysWhy && trouble.why ? trouble.why.split('\n').map((line, at): Entry => ({ key: `why:${at}`, text: line, tone: 'muted' })) : []), ...(trouble.act ? [button(trouble.act)] : [])];
 
 /** Where there is no content: that it is being read, that there is none, or why it could not be read. */
 function insteadOf(view: WidgetView): Entry[] {

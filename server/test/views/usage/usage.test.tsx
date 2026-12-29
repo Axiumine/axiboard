@@ -135,7 +135,7 @@ test('while nothing has answered yet it says it is loading, and statistics witho
   const held = new Promise((resolve) => {
     release = () => resolve({});
   });
-  const view = await show(VIEWS, {}, { 'get-claude-accounts': held, 'get-usage': () => held, 'get-codex-usage': () => held, 'get-stats': () => held });
+  const view = await show(VIEWS, {}, { 'get-claude-accounts': held.then(() => ({ accounts: [], current: 'default', pending: false })), 'get-usage': () => held, 'get-codex-usage': () => held, 'get-stats': () => held });
   assert.ok((await view.frame()).includes('Loading…'));
   await view.run(release);
   assert.ok((await view.frame()).includes('Not used on this computer.'));

@@ -39,6 +39,7 @@ export function createDemoLink(): FakeLink {
       return { seq: 0 };
     },
     'terminal-input': (id: unknown, data: unknown) => link.emit('terminal-data', id, data === '\r' ? '\r\n$ ' : data, 0),
+    'unfit-terminal': null,
     'detach-terminal': true,
   });
   return link;

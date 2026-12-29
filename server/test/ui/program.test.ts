@@ -44,14 +44,15 @@ test('a terminal that cannot show the interface is named', () => {
 
 test('while guarded, what is written to stdout and stderr goes to the log', async () => {
   const written: string[] = [];
-  const real = (): boolean => true;
-  const output = { stdout: { write: real as (...args: never[]) => boolean }, stderr: { write: real as (...args: never[]) => boolean } };
+  type Write = (chunk: string | Uint8Array, encoding?: unknown, done?: unknown) => boolean;
+  const real: Write = () => true;
+  const output: { stdout: { write: Write }; stderr: { write: Write } } = { stdout: { write: real }, stderr: { write: real } };
   const giveBack = guardOutput([output.stdout, output.stderr], (text) => written.push(text));
   let done = 0;
   const count = (): void => {
     done += 1;
   };
-  const write: (chunk: string | Uint8Array, encoding?: unknown, done?: unknown) => boolean = output.stdout.write;
+  const { write } = output.stdout;
   assert.equal(write('one'), true);
   write(Buffer.from('two'), count);
   write('three', 'utf8', count);

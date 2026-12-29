@@ -31,7 +31,8 @@
     },
     "server": {
       "entry": ["src/index.tsx", "src/electron/**/*.ts", "src/link/{link,computer-methods}.ts", "src/ui/{contract,hooks}.ts", "src/views/index.ts", "scripts/*.mjs", "test/**/*.test.{ts,tsx,mjs}", "test/**/fixtures/**"],
-      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "test/**/*.{ts,tsx,mjs}"]
+      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "test/**/*.{ts,tsx,mjs}"],
+      "ignoreDependencies": ["@openuidev/lang-core", "better-sqlite3", "dotenv", "js-yaml", "jsonc-parser", "koffi", "node-pty", "prettier", "qrcode-generator", "smol-toml", "tweetnacl", "zod"]
     },
     "shared": {
       "entry": ["src/**/*.ts"],

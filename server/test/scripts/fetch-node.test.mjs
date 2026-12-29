@@ -111,6 +111,6 @@ test('main prints the folder, or why there is none', async (t) => {
 
 test('the command line', (t) => {
   const { cache, folder } = filled(t);
-  const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env: { ...process.env, AXIBOARD_NODE_CACHE: cache } });
+  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT], { encoding: 'utf8', env: { ...process.env, AXIBOARD_NODE_CACHE: cache } });
   assert.deepEqual([run.status, run.stdout, run.stderr], [0, `${folder}\n`, '']);
 });

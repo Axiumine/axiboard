@@ -18,7 +18,7 @@ export interface Entry {
   readonly buttons?: readonly RowButton[] | undefined;
 }
 
-export const isSelectable = (entry: Entry): boolean => entry.open !== undefined || entry.check !== undefined || !!entry.buttons?.length;
+export const isSelectable = ({ open, check, buttons }: Entry): boolean => [open, check, buttons?.[0]].some(Boolean);
 
 const GLYPHS: Readonly<Record<IconName, string>> = {
   session: '▸',

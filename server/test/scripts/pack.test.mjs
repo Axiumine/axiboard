@@ -34,7 +34,8 @@ test('the command line has its defaults', () => {
 });
 
 test('a wrong command line stops the script', () => {
-  const run = spawnSync(process.execPath, [SCRIPT, '--bogus'], { encoding: 'utf8' });
+  // With the loader the tests import it through: tsx rewrites it, and the coverage of a plain run would not fit.
+  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, '--bogus'], { encoding: 'utf8' });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /usage: pack\.mjs/);
 });

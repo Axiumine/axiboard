@@ -29,7 +29,7 @@ import { reaches } from './check-companion.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** What server/ is made of: itself, the modules and the engine it takes, and what else of the root its build reads. */
-const REACHES = [/^(?:server|shared|templates)\//, /^src\/(?:main|workers|common)\//, /^(?:tsconfig\.base\.json|agent-guard\.js|btw-hook\.js)$/, /^scripts\/(?:third-party-|after-pack|git-mq|licenses\/)/];
+const REACHES = [/^(?:server|shared|templates)\//, /^src\/(?:main|workers|common)\//, /^(?:tsconfig\.base\.json|agent-guard\.js|btw-hook\.js)$/, /^scripts\/(?:third-party-|after-pack|git-mq|licenses\/)/, /^testing\/hang-guard\.cjs$/];
 const ITSELF = /^server\//;
 const SKIPPED = 77;
 /** In the order they run; `slow` ones are left out with --no-slow. */

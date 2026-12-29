@@ -115,6 +115,36 @@ test('a search that fails says why, and replace with no result does nothing', as
   await screen.destroy();
 });
 
+const namesLink = () =>
+  createFakeLink(
+    {
+      'get-project-tree': TREE,
+      'list-recent-project-files': { ok: true, files: [{ name: 'brief.pdf', relativePath: 'brief.pdf' }] },
+      'locate-file': (written: string) => (written === '/gone' ? { ok: false, error: 'This file is outside the folders of your projects' } : { ok: true, root: PROJECT.root, relativePath: 'docs', type: written === '/w/docs' ? 'directory' : 'file' }),
+    },
+    { computer: { 'list-project-file-names': [] } },
+  );
+
+test('the files added last show first, and a path that is not listed is looked for', async () => {
+  const screen = await renderView(names, { projectId: 'p1' }, namesLink(), { width: 120 });
+  assert.match(await screen.frame(), /Added last/);
+  await screen.press('return');
+  assert.deepEqual(screen.place().target.focusOn, { path: 'brief.pdf' });
+  await screen.type('/w/docs');
+  assert.match(await screen.frame(), /Enter looks for it on the computer/);
+  await screen.press('return');
+  assert.deepEqual(screen.place(), { viewId: 'files.tree', target: { projectId: 'p1', folder: PROJECT.root, focusOn: { path: 'docs' } } });
+  await screen.type('x');
+  await screen.press('return');
+  assert.equal(screen.place().viewId, 'files.editor');
+  await screen.destroy();
+  const outside = await renderView(names, { projectId: 'p1' }, namesLink(), { width: 120 });
+  await outside.type('/gone');
+  await outside.press('return');
+  assert.match(notice(outside) ?? '', /outside the folders/);
+  await outside.destroy();
+});
+
 test('a file is found by a part of its name and opened', async () => {
   const link = createFakeLink({ 'get-project-tree': TREE }, { computer: { 'list-project-file-names': [{ folder: PROJECT.root, files: ['src/tide.ts', 'README.md'] }] } });
   const screen = await renderView(names, { projectId: 'p1' }, link, { width: 120 });

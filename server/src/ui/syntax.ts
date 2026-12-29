@@ -3,11 +3,11 @@
 // The colours of highlighted code and Markdown, from the theme.
 import { SyntaxStyle, type StyleDefinitionInput } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
-import { useTheme, type Theme } from './theme';
+import { useTheme, type SyntaxName, type Theme } from './theme';
 
 /** The style of each tree-sitter capture; a name with dots falls back on the one before the dot. */
 export function syntaxStyles(theme: Theme): Record<string, StyleDefinitionInput> {
-  const of = (name: string): string => theme.syntax[name] ?? theme.text;
+  const of = (name: SyntaxName): string => theme.syntax[name];
   return {
     default: { fg: theme.text },
     keyword: { fg: of('keyword') },

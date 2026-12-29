@@ -62,7 +62,8 @@ test('a layout changed somewhere else is shown or written over', async () => {
   await view.press('d', 'ctrl+s');
   await view.answer('load');
   assert.ok((await view.frame()).includes('The new overview'));
-  await view.press('ctrl+s');
+  // A change on top of the one loaded is, once more, not what is saved.
+  await view.press('d', 'ctrl+s');
   await view.answer(null);
   await view.press('ctrl+s');
   await view.answer('mine');

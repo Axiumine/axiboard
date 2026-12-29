@@ -9,6 +9,6 @@ import { themeOf, type Theme } from './theme';
 export function useThemeSetting(onTheme: (theme: Theme) => void): void {
   const renderer = useRenderer();
   const read = useLoaded('global-settings', (link) => (link.has('get-global-settings') ? link.request('get-global-settings') : Promise.resolve(null)), ['global-settings-changed']);
-  const chosen = (read.data?.values as { appTheme?: unknown } | undefined)?.appTheme;
+  const chosen = read.data?.values.appTheme;
   useEffect(() => onTheme(themeOf(chosen, renderer.themeMode ?? 'dark')), [chosen, renderer, onTheme]);
 }

@@ -13,9 +13,15 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-demo-'));
 const link = createDemoLink();
 
 await run({
-  proc: process as unknown as Parameters<typeof run>[0]['proc'],
+  proc: process,
   version: 'demo',
   createRenderer: createCliRenderer,
   views: ALL_VIEWS,
-  startEngine: async () => ({ link, version: 'demo', dataDir, stop: async () => fs.rmSync(dataDir, { recursive: true, force: true }) }),
+  startEngine: () => {
+    const stop = (): Promise<void> => {
+      fs.rmSync(dataDir, { recursive: true, force: true });
+      return Promise.resolve();
+    };
+    return Promise.resolve({ link, version: 'demo', dataDir, stop });
+  },
 });

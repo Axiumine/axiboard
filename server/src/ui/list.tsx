@@ -25,6 +25,8 @@ export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
   readonly empty?: string | undefined;
   /** A click opens the item at once, without selecting it first. */
   readonly openOnClick?: boolean | undefined;
+  /** What the filter reads of an item, when it is more than what the row shows. */
+  readonly textOf?: ((item: T) => string) | undefined;
 }
 
 function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }>): ReactNode {
@@ -52,11 +54,11 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
 
 export function List<T>(props: ListProps<T>): ReactNode {
   const { row, empty, openOnClick, keyOf, focused } = props;
-  const textOf = (item: T): string => {
+  const shownText = (item: T): string => {
     const { title, detail } = row(item);
     return `${title} ${detail ?? ''}`;
   };
-  const cursor = useCursor({ ...props, textOf });
+  const cursor = useCursor({ ...props, textOf: props.textOf ?? shownText });
   return (
     <>
       <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick}>

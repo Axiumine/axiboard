@@ -84,7 +84,7 @@ test('an empty Overview says how to fill it, and e composes it', async () => {
 
 test('a computer that cannot save the layout offers no edit, and a failed read is shown', async () => {
   const unseen = { 'get-overview-layout': layout(['todos']), 'read-overview-source': source };
-  const view = await show(VIEWS, {}, unseen, { link: { missing: ['save-overview-layout'] } });
+  const view = await show(VIEWS, { projectId: 'p1' }, unseen, { link: { missing: ['save-overview-layout'] } });
   await view.press('e');
   assert.ok(!(await view.frame()).includes('Edit overview'));
   await view.destroy();

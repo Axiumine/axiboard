@@ -38,7 +38,7 @@ test('a symbol with nothing but its answer still shows', async () => {
 });
 
 test('no symbol asked, or no folder', async () => {
-  const none = await show('knowledge.symbol', {}, {});
+  const none = await show('knowledge.symbol', { projectId: 'p1' }, {});
   assert.match(await none.frame(), /Pick a symbol/);
   await none.destroy();
   const bare = await show('knowledge.symbol', target, { 'get-knowledge-status': status({ folders: [] }) });
@@ -73,7 +73,7 @@ test('switched off for the whole app, it is switched on from here', async () => 
 });
 
 test('servers that cannot be read say why', async () => {
-  const screen = await show('knowledge.language-servers', {}, { 'get-language-servers': true, 'lsp-project-servers': { error: 'no project' } });
+  const screen = await show('knowledge.language-servers', { projectId: 'p1' }, { 'get-language-servers': true, 'lsp-project-servers': { error: 'no project' } });
   assert.match(await screen.frame(), /no project/);
   await screen.destroy();
 });

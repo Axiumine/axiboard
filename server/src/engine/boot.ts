@@ -8,6 +8,7 @@ import type { ServerApp } from '../electron/app';
 import type { Engine } from '../link/link';
 import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
 import { createLink } from './link';
+import { logFileOf, ownFolder } from './log-file';
 import { keepNotices } from './notices';
 import { logToFile } from './quiet';
 import { startDueSchedules } from './schedules';
@@ -20,9 +21,6 @@ export interface BootDeps {
   choosing: <T>(file: string, run: () => T) => T;
   process?: NodeJS.Process;
 }
-
-/** Where the log and what else is the server's own go, under the data folder. */
-const OWN_FOLDER = 'server';
 
 const isManifest = (value: unknown): value is { version: string } => typeof value === 'object' && value !== null && 'version' in value && typeof value.version === 'string';
 
@@ -107,8 +105,8 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const held = desktop.holdDataFolder('server');
   if (held) throw new Error(held);
   const dataDir = desktop.dataFolder();
-  const own = path.join(dataDir, OWN_FOLDER);
-  const logFile = path.join(own, 'logs', 'main.log');
+  const own = ownFolder(dataDir);
+  const logFile = logFileOf(dataDir);
   const log = desktop.log();
   logToFile(log, logFile, proc);
   describe(deps, proc, own);

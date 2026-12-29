@@ -51,7 +51,8 @@ test('a call goes as over the wire, and an error of the engine rejects', async (
   await assert.rejects(link.request('stop-session', 'a'), /^Error: No such session$/);
   assert.equal(link.has('get-projects'), true);
   assert.equal(link.has('launch-session'), false);
-  assert.deepEqual([seen.client.device.id, seen.client.device.name, seen.client.bufferedAmount()], ['computer', 'box', 0]);
+  // The computer, as notifications and sent files know it, with no network to gather output for.
+  assert.deepEqual([seen.client.device.id, seen.client.device.name, seen.client.batchMs, seen.client.bufferedAmount()], ['desktop', 'box', 5, 0]);
 });
 
 test('the events a phone gets, and the terminals that are attached', async () => {
@@ -109,7 +110,7 @@ test('closing lets go of the client and of the engine', () => {
   const { close, seen } = setup();
   close();
   assert.equal(seen.sinks.size, 0);
-  assert.equal(seen.closed[0].device.id, 'computer');
+  assert.equal(seen.closed[0].device.id, 'desktop');
 });
 
 test("the computer's own methods are a closed list, called with no window", async () => {

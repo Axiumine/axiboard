@@ -93,3 +93,31 @@ test('a link where the trash should be takes nothing', async (t) => {
   await assert.rejects(trashItem(path.join(mount, 'f')), /is not a folder/);
   assert.equal(fs.existsSync(path.join(mount, 'f')), true);
 });
+
+test("a trash that is another user's, or cannot be made, takes nothing", async (t) => {
+  const { made, trash, file } = setup(t);
+  const kept = file('kept');
+  const { lstatSync } = fs;
+  const other = t.mock.method(fs, 'lstatSync', (asked, ...rest) => {
+    const found = lstatSync(asked, ...rest);
+    if (String(asked) === path.join(trash, 'files')) found.uid += 1;
+    return found;
+  });
+  await assert.rejects(trashItem(kept), /is not a folder of yours/);
+  other.mock.restore();
+  fs.rmSync(path.join(made, 'data'), { recursive: true });
+  t.mock.method(fs, 'mkdirSync', (folder, options) => {
+    if (options?.recursive) return undefined;
+    throw Object.assign(new Error('no room'), { code: 'ENOSPC' });
+  });
+  await assert.rejects(trashItem(kept), /no room/);
+  assert.equal(fs.existsSync(kept), true);
+});
+
+test('a trash others could read is closed to them', async (t) => {
+  const { trash, file } = setup(t);
+  fs.mkdirSync(path.join(trash, 'files'), { recursive: true });
+  fs.chmodSync(path.join(trash, 'files'), 0o750);
+  await trashItem(file('a'));
+  assert.equal(fs.statSync(path.join(trash, 'files')).mode & 0o777, 0o700);
+});

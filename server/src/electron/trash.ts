@@ -12,6 +12,23 @@ interface Trash {
   base: string | null;
 }
 
+const userId = (): number => process.getuid?.() ?? 0;
+
+/**
+ * Makes `folder`, or takes the one there when it is a real folder of this user's, and keeps it to them alone: a link, or
+ * another user's folder, would give what is thrown away to someone else.
+ */
+function ownFolder(folder: string): void {
+  try {
+    fs.mkdirSync(folder, { mode: 0o700 });
+  } catch (err) {
+    if (!(typeof err === 'object' && err !== null && 'code' in err && err.code === 'EEXIST')) throw err;
+  }
+  const found = fs.lstatSync(folder);
+  if (!found.isDirectory() || found.uid !== userId()) throw new Error(`${folder} is not a folder of yours: nothing was moved to the trash`);
+  fs.chmodSync(folder, 0o700);
+}
+
 /** The device of the nearest folder of `file` that is there. */
 function deviceOf(file: string): number {
   try {
@@ -34,9 +51,9 @@ function trashFor(file: string): Trash {
   const device = fs.lstatSync(file).dev;
   if (deviceOf(home) === device) return { folder: home, base: null };
   const top = topOf(file, device);
-  const folder = path.join(top, `.Trash-${process.getuid?.() ?? 0}`);
-  // A link put there would send what is thrown away somewhere else.
-  if (fs.existsSync(folder) && !fs.lstatSync(folder).isDirectory()) throw new Error(`${folder} is not a folder: nothing was moved to the trash`);
+  const folder = path.join(top, `.Trash-${userId()}`);
+  // At the top of a disk another user may have made it first.
+  ownFolder(folder);
   return { folder, base: top };
 }
 
@@ -68,8 +85,9 @@ function moveToTrash(file: string): void {
   const { folder, base } = trashFor(full);
   const files = path.join(folder, 'files');
   const info = path.join(folder, 'info');
-  fs.mkdirSync(files, { recursive: true, mode: 0o700 });
-  fs.mkdirSync(info, { recursive: true, mode: 0o700 });
+  // The home's trash may be the first thing under its data folder.
+  fs.mkdirSync(path.dirname(folder), { recursive: true });
+  for (const needed of [folder, files, info]) ownFolder(needed);
   const from = base === null ? full : path.relative(base, full);
   const text = `[Trash Info]\nPath=${from.split('/').map(encodeURIComponent).join('/')}\nDeletionDate=${localTime(new Date())}\n`;
   const name = claim(info, path.basename(full), text);

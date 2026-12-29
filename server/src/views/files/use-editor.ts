@@ -50,10 +50,13 @@ export function useEditor(file: FileRef, opened: Text): Editing {
   const key = refKey(file);
   const written = useWritten(key, opened);
   const [saving, setSaving] = useState(false);
-  const text = (): string => area.current?.plainText ?? '';
+  const text = (): string => String(area.current?.plainText);
   const reload = async (): Promise<void> => {
     const now = await openDocument(link, file);
-    if (now.kind !== 'text') return dialogs.notice(now.reason, 'error');
+    if (now.kind !== 'text') {
+      dialogs.notice(now.reason, 'error');
+      return;
+    }
     written.saved.current = { content: now.content, version: now.version, missing: false };
     area.current?.setText(now.content);
     written.note(now.content);

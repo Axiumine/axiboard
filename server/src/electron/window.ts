@@ -5,7 +5,7 @@
 // the engine through its Link.
 import { EventEmitter } from 'node:events';
 import { app } from './app';
-import { lenient } from './lenient';
+import { lenient, notOnAServer } from './lenient';
 
 let lastId = 0;
 const windows: BrowserWindow[] = [];
@@ -39,8 +39,11 @@ export class WebContents extends EventEmitter {
     return 'window';
   }
 
-  executeJavaScript(): Promise<void> {
-    return Promise.resolve();
+  /** No page runs it. Heard here too, so that whoever asks and does not wait leaves no error nobody caught. */
+  executeJavaScript(): Promise<never> {
+    const refused = Promise.reject(notOnAServer('A page'));
+    refused.catch(() => undefined);
+    return refused;
   }
 
   /** The page is there on the next turn, when whoever asked has set its listeners. */

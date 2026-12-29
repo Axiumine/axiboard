@@ -38,6 +38,7 @@ function repository(t) {
   add(server, 'own');
   add(server, NATIVE, { license: 'MIT AND LGPL-2.1-or-later' }, LGPL);
   put(server, `node_modules/${NATIVE}/FFMPEG-SOURCE.md`, 'ffmpeg.org\n');
+  put(server, `node_modules/${NATIVE}/PATENTS-LIBWEBP`, 'the patents\n');
   put(server, 'package.json', { version: '9.9.9' });
   put(server, 'package-lock.json', {
     packages: {
@@ -85,6 +86,7 @@ test('the notices cover what server/ installs, bundles and loads, and nothing el
   const notices = readFileSync(join(server, 'dist', 'licenses', 'THIRD-PARTY-NOTICES.txt'), 'utf8');
   assert.match(notices, /^Third-party notices of Axiboard Server\n/);
   assert.match(notices, /--- FFMPEG-SOURCE\.md\n\nffmpeg\.org/);
+  assert.match(notices, /--- PATENTS-LIBWEBP\n\nthe patents/);
   const packages = JSON.parse(readFileSync(join(server, 'dist', 'licenses', 'packages.json'), 'utf8'));
   assert.ok(packages.includes('needed@1.0.0'));
   const sbom = JSON.parse(readFileSync(join(server, 'dist', 'licenses', 'sbom.cdx.json'), 'utf8'));

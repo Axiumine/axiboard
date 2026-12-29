@@ -35,28 +35,42 @@ function write(area: TextareaRenderable, text: string): void {
   if (text !== area.plainText) area.replaceText(text);
 }
 
+type Query = Pick<Find, 'options' | 'replace'> & { readonly setAt: (at: number) => void };
+
+function stepIn(area: TextareaRenderable, { options, setAt }: Query, direction: 1 | -1): void {
+  const found = findInText(area.plainText, options);
+  const index = stepMatch(found, selectionOf(area), direction);
+  const match = found.matches[index];
+  setAt(index);
+  if (match) select(area, match);
+}
+
+function replaceIn(area: TextareaRenderable, query: Query, which: 'one' | 'all'): void {
+  const { options, replace, setAt } = query;
+  const text = area.plainText;
+  const now = findInText(text, options).matches;
+  const chosen = selectionOf(area);
+  const matches = which === 'all' ? now : now.filter((match) => match.from === chosen.from && match.to === chosen.to);
+  // Nothing selected yet: the first Replace goes to a match, the next one replaces it.
+  if (!matches.length) {
+    stepIn(area, query, 1);
+    return;
+  }
+  write(area, replaceMatches(text, options, { replace, matches }));
+  setAt(-1);
+}
+
 export function useFind(area: RefObject<TextareaRenderable | null>): Find {
   const [options, setOptions] = useState<SearchOptions>({ query: '' });
   const [replace, setReplace] = useState('');
   const [at, setAt] = useState(-1);
-  const found: Found = findInText(area.current?.plainText ?? '', options);
+  const found: Found = findInText(String(area.current?.plainText), options);
+  const query: Query = { options, replace, setAt };
   const step = (direction: 1 | -1): void => {
-    if (!area.current) return;
-    const index = stepMatch(findInText(area.current.plainText, options), selectionOf(area.current), direction);
-    const match = found.matches[index];
-    setAt(index);
-    if (match) select(area.current, match);
+    if (area.current) stepIn(area.current, query, direction);
   };
   const apply = (which: 'one' | 'all'): void => {
-    const text = area.current?.plainText;
-    if (!area.current || text === undefined) return;
-    const now = findInText(text, options).matches;
-    const chosen = selectionOf(area.current);
-    const matches = which === 'all' ? now : now.filter((match) => match.from === chosen.from && match.to === chosen.to);
-    // Nothing selected yet: the first Replace goes to a match, the next one replaces it.
-    if (!matches.length) return step(1);
-    write(area.current, replaceMatches(text, options, { replace, matches }));
-    setAt(-1);
+    if (area.current) replaceIn(area.current, query, which);
   };
   return {
     options,

@@ -10,7 +10,7 @@ import { KButton, KCard, KEmpty, KError, KLoading, KSection, KSeg, kstyles, Symb
 import { AdrView, CompareView, CoverageView, ImpactView, openSymbol, QueryView, SearchView, TraceView } from '@/components/knowledge/views';
 import { Sheet } from '@/components/Sheet';
 import { baseName } from '@/files/computer-path';
-import { agentGraphNote, chooseFolder, folderLabel, linkableFolders, worktreeNote } from '@/knowledge/model';
+import { agentGraphNote, chooseFolder, folderLabel, linkableFolders, worktreeNote } from '@axiboard/shared/knowledge-view';
 import { knowledgeAction, SLOW_TIMEOUT_MS, useKnowledgeQuery, useKnowledgeStatus, useKnowledgeSupported, type KnowledgeFolder, type KnowledgeStatus } from '@/knowledge/queries';
 import type { Project } from '@/projects/model';
 import { KNOWLEDGE_VIEWS, parseKnowledgeView, type KnowledgeView } from '@/projects/tabs';

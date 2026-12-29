@@ -27,7 +27,7 @@ export interface CommandSources {
 const GROUPS = { app: 'Axiboard', project: 'Project', session: 'Session' } as const;
 
 function viewCommands({ views, target, open }: CommandSources): Command[] {
-  return views.filter((view) => fits(view.scope, target)).map((view) => ({ id: `view:${view.id}`, label: view.title, group: GROUPS[view.scope], run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) }));
+  return views.filter((view) => !view.hidden && fits(view.scope, target)).map((view) => ({ id: `view:${view.id}`, label: view.title, group: GROUPS[view.scope], run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) }));
 }
 
 function placeCommands({ data, open }: CommandSources): Command[] {

@@ -9,9 +9,9 @@ import { FilesView } from './tree-view';
 
 export const VIEWS: readonly ViewDefinition[] = [
   { id: 'files.tree', title: 'Files', scope: 'project', component: FilesView, needs: 'list-project-directory' },
-  { id: 'files.editor', title: 'Editor', scope: 'project', component: EditorView, needs: 'read-project-file' },
+  { hidden: true, id: 'files.editor', title: 'Editor', scope: 'project', component: EditorView, needs: 'read-project-file' },
   { id: 'files.env', title: 'Preload', scope: 'project', component: EnvView, needs: 'project-env-files' },
-  { id: 'files.timeline', title: 'Timeline', scope: 'project', component: TimelineView, needs: 'get-file-timeline' },
+  { hidden: true, id: 'files.timeline', title: 'Timeline', scope: 'project', component: TimelineView, needs: 'get-file-timeline' },
   { id: 'files.listed', title: 'Opened files', scope: 'app', component: ListedView, needs: 'get-opened-files' },
-  { id: 'files.listed-editor', title: 'File', scope: 'app', component: EditorView, needs: 'read-listed-file' },
+  { hidden: true, id: 'files.listed-editor', title: 'File', scope: 'app', component: EditorView, needs: 'read-listed-file' },
 ];

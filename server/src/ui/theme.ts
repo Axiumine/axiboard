@@ -4,7 +4,7 @@
 // the default theme is the look of the app itself, and a theme the user chose paints the terminal as it paints the app.
 import { createRecolor, getAppTheme, regionColors, terminalPalette, DEFAULT_THEME_ID } from '@axiboard/shared/app-themes';
 import type { AppTheme, RegionColors } from '@axiboard/shared/app-themes';
-import { over, parseColor, toHex } from '@axiboard/shared/app-themes-color';
+import { over, themeColor, toHex } from '@axiboard/shared/app-themes-color';
 import { createContext, useContext } from 'react';
 
 /** The colours of the live terminal: its default ones and the 16 ANSI ones. */
@@ -80,15 +80,11 @@ const DEFAULT_THEME: Theme = {
 /** The light theme the default one stands for on a terminal with a light background. */
 const DEFAULT_LIGHT = 'light-modern';
 
-/** A colour of a theme, its transparency blended over `background`; `fallback` for one that is not a colour. */
-function solid(color: string, background: string, fallback: string): string {
-  const front = parseColor(color);
-  const back = parseColor(background);
-  return front && back ? toHex(over(front, back)) : fallback;
-}
+/** A colour of a theme, its transparency blended over `background`. */
+const solid = (color: string, background: string): string => toHex(over(themeColor(color), themeColor(background)));
 
 /** A tint of `color` on `background`, for the lines of a diff. */
-const tint = (color: string, background: string): string => solid(`${color}33`, background, background);
+const tint = (color: string, background: string): string => solid(`${color}33`, background);
 
 function syntaxOf(theme: AppTheme): Record<string, string> {
   const { keyword, string, comment, number, type, constant, variable } = theme.syntax;
@@ -97,31 +93,30 @@ function syntaxOf(theme: AppTheme): Record<string, string> {
 
 function paletteOf(theme: AppTheme): TerminalColors {
   const colors = terminalPalette(theme);
-  const background = solid(colors.background, '#000000', '#000000');
+  const background = solid(colors.background, '#000000');
   return {
-    foreground: solid(colors.foreground, background, '#cccccc'),
+    foreground: solid(colors.foreground, background),
     background,
-    cursor: solid(colors.cursor, background, '#cccccc'),
-    palette: ANSI_NAMES.map((name) => solid(colors[name], background, '#888888')),
+    cursor: solid(colors.cursor, background),
+    palette: ANSI_NAMES.map((name) => solid(colors[name], background)),
   };
 }
 
 /** The window's own colours, from the regions the theme paints. */
 function surfacesOf(regions: RegionColors): Pick<Theme, 'background' | 'surface' | 'raised' | 'text' | 'muted' | 'accent' | 'border' | 'selected' | 'selectedText'> {
-  const background = solid(regions.background, '#000000', '#000000');
-  const text = solid(regions.foreground, background, '#cccccc');
-  const on = (color: string, fallback: string): string => solid(color, background, fallback);
-  const selected = on(regions.selection.background, background);
+  const background = solid(regions.background, '#000000');
+  const on = (color: string): string => solid(color, background);
+  const selected = on(regions.selection.background);
   return {
     background,
-    surface: on(regions.sidebar.background, background),
-    raised: on(regions.widget.background, background),
-    text,
-    muted: on(regions.mutedForeground, text),
-    accent: on(regions.accent, text),
-    border: on(regions.border, text),
+    surface: on(regions.sidebar.background),
+    raised: on(regions.widget.background),
+    text: on(regions.foreground),
+    muted: on(regions.mutedForeground),
+    accent: on(regions.accent),
+    border: on(regions.border),
     selected,
-    selectedText: solid(regions.selection.foreground, selected, text),
+    selectedText: solid(regions.selection.foreground, selected),
   };
 }
 

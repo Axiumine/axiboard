@@ -16,10 +16,10 @@ interface FoldersProps {
 }
 
 function Switcher({ roots, target, focused, children }: FoldersProps & { readonly roots: ReturnType<typeof filesRoots> }): ReactNode {
-  const [root, setRoot] = useState(target.folder ?? roots[0]?.path ?? '');
+  const [root, setRoot] = useState(target.folder ?? String(roots[0]?.path));
   const step = (by: number): void => {
     const at = roots.findIndex((one) => one.path === root);
-    setRoot(roots[(at + by + roots.length) % roots.length]?.path ?? root);
+    setRoot(String(roots[(at + by + roots.length) % roots.length]?.path));
   };
   useKeys(focused && roots.length > 1, [
     { key: '[', label: 'folder', run: () => step(-1) },

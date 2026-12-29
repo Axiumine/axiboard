@@ -33,7 +33,10 @@ function scopeOf(search: Search): ReplaceScope | null {
 
 function fieldKeys({ search, at, go, fields, showReplace, showGlobs }: PanelState): KeyBinding[] {
   const stops: At[] = [...fields, 'results'];
-  const step = (by: number): void => go(stops[(stops.indexOf(at) + by + stops.length) % stops.length] ?? 'query');
+  const step = (by: number): void => {
+    const next = stops[(stops.indexOf(at) + by + stops.length) % stops.length];
+    if (next) go(next);
+  };
   const keys: KeyBinding[] = [
     { key: 'tab', label: 'next', run: () => step(1) },
     { key: 'shift+tab', run: () => step(-1) },
@@ -103,7 +106,7 @@ function Panel({ root, target, focused }: Readonly<{ root: string; target: ViewT
         onSelect={(row) => search.select(row.key)}
         onOpen={(row) => {
           const place = row.kind === 'file' ? { path: row.file.path } : { path: row.path, line: String(row.match.line) };
-          navigation.open('files.editor', { projectId: target.projectId ?? '', folder: root, focusOn: place });
+          navigation.open('files.editor', { ...target, folder: root, focusOn: place });
         }}
         focused={focused && at === 'results'}
       />

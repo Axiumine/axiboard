@@ -16,11 +16,35 @@ const pathOf = (part: string): string => {
   return /^diff --git a\/.+ b\/(.+)$/m.exec(part)?.[1] ?? '';
 };
 
+/** What the engine puts at the end of a diff it cut (src/main/git.ts, hg-diff.ts). */
+export const CUT_MARK = '\n\n… diff truncated by Axiboard …';
+
+export const isCut = (diff: string): boolean => diff.includes(CUT_MARK);
+
+const count = (lines: readonly string[], sign: string): number => lines.filter((line) => line.startsWith(' ') || line.startsWith(sign)).length;
+
+/** A diff cut in the middle of a hunk, made whole: its last line is gone, and the hunk says how many lines it has left. */
+function mended(diff: string): string {
+  const at = diff.indexOf(CUT_MARK);
+  if (at < 0) return diff;
+  const lines = diff.slice(0, at).split('\n').slice(0, -1);
+  const head = lines.findLastIndex((line) => line.startsWith('@@ '));
+  const body = lines.slice(head + 1);
+  if (head < 0 || !body.length) return `${lines.slice(0, head < 0 ? lines.length : head).join('\n')}\n`;
+  // '@@ -1,9 +1,9 @@ context': the ranges are the second and third words.
+  const startOf = (range: string | undefined): string => String(range).slice(1).split(',', 1).join('');
+  const counted = (line: string): string => {
+    const [, from, to, ...rest] = line.split(' ');
+    return `@@ -${startOf(from)},${count(body, '-')} +${startOf(to)},${count(body, '+')} ${rest.join(' ')}`;
+  };
+  return `${lines.map((line, index) => (index === head ? counted(line) : line)).join('\n')}\n`;
+}
+
 export function splitDiff(diff: string): FileDiffPart[] {
   if (!diff.trim()) return [];
   const starts = /^diff --git /m.test(diff) ? /^(?=diff --git )/m : /^(?=--- [^\n]*\n\+\+\+ )/m;
   return diff
     .split(starts)
     .filter((part) => part.trim())
-    .map((part) => ({ path: pathOf(part), diff: part }));
+    .map((part) => ({ path: pathOf(part), diff: mended(part) }));
 }

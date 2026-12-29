@@ -113,11 +113,13 @@ const DEVICE_GENUI_STYLES = ['node_modules/@openuidev/react-ui/dist/styles/index
 /**
  * out/renderer/genui-device.html: the interfaces of show_ui as one page with everything inside, which a paired device
  * asks for (remote-genui.ts) and draws in a frame of its own. No network: its policy allows nothing from outside.
+ * Axiboard Server builds it into its own folder, and its metafile names the files `from` there.
  */
-export async function buildDeviceGenUi() {
+export async function buildDeviceGenUi({ from = APP_DIR, outDir = OUT_DIR, metaFile = path.join(META_DIR, 'genui-device.json') } = {}) {
+  const own = (/** @type {string} */ file) => (from === APP_DIR ? file : path.join(APP_DIR, file));
   const result = await build({
-    absWorkingDir: APP_DIR,
-    entryPoints: ['src/renderer/genui/device-page.tsx'],
+    absWorkingDir: from,
+    entryPoints: [own('src/renderer/genui/device-page.tsx')],
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -125,9 +127,9 @@ export async function buildDeviceGenUi() {
     minify: true,
     write: false,
     metafile: true,
-    outdir: 'out/renderer',
+    outdir: own('out/renderer'),
     jsx: 'automatic',
-    tsconfig: 'tsconfig.renderer.json',
+    tsconfig: own('tsconfig.renderer.json'),
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'error',
     plugins: [THEME_ALONE],
@@ -138,7 +140,7 @@ export async function buildDeviceGenUi() {
     .replace(/<\/style/gi, '<\\/style');
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
   fs.writeFileSync(
-    path.join(OUT_DIR, 'genui-device.html'),
+    path.join(outDir, 'genui-device.html'),
     [
       '<!doctype html><html><head><meta charset="utf-8">',
       `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
@@ -149,7 +151,7 @@ export async function buildDeviceGenUi() {
       `<script>${script}</script></body></html>`,
     ].join('\n'),
   );
-  fs.writeFileSync(path.join(META_DIR, 'genui-device.json'), JSON.stringify(result.metafile));
+  fs.writeFileSync(metaFile, JSON.stringify(result.metafile));
 }
 
 /** The pages, their islands entries and the copied files, by Vite (vite.config.mts); fails on an editor chunk that is wrong. */

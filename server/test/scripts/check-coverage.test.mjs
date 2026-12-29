@@ -51,7 +51,7 @@ test('every file at 100% passes; one below is named with what it leaves', (t) =>
   });
   assert.deepEqual(run(root, { [a]: entry(count(3, 1), count(2, 1), count(1, 1)) }), {
     status: 1,
-    said: ['BELOW a.ts: uncovered lines 2, branches 1', 'coverage FAILED: 1 file(s) of server/ below 100%. coverage/ has the report.'],
+    said: ['BELOW a.ts: uncovered lines 2, branches 1', 'coverage FAILED: 1 file(s) of server/ below 100% or not measured. coverage/ has the report.'],
   });
 });
 
@@ -61,6 +61,18 @@ test('the lcov report loses the files of types alone', (t) => {
   writeFileSync(join(root, 'coverage', 'lcov.info'), record('a.ts') + record('types.ts'));
   run(root, { [join(root, 'a.ts')]: entry(count(1, 1)) });
   assert.equal(readFileSync(join(root, 'coverage', 'lcov.info'), 'utf8'), record('a.ts'));
+});
+
+test('a source of src/ or scripts/ that the summary does not name fails, but a test, a declaration or types', (t) => {
+  const root = project(t, { 'a.ts': 'export const a = 1;\n' });
+  mkdirSync(join(root, 'src', 'deep'), { recursive: true });
+  for (const [file, text] of Object.entries({ 'deep/b.cjs': 'module.exports = 1;\n', 'c.test.ts': 'export const c = 1;\n', 'd.d.ts': 'export declare const d: number;\n', 'e.mts': 'export type E = 1;\n', 'f.css': '' })) {
+    writeFileSync(join(root, 'src', file), text);
+  }
+  const { status, said } = run(root, { [join(root, 'a.ts')]: entry(count(1, 1)) });
+  assert.equal(status, 1);
+  assert.equal(said[0], `NOT MEASURED ${join('src', 'deep', 'b.cjs')}: .c8rc.json does not read it`);
+  assert.equal(said.length, 2);
 });
 
 test('no summary, or one with no file, is not a pass', (t) => {

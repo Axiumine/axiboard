@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The plan and the todos: the rows, the change each key asks, and the views on screen.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Phase, ProjectPlan } from '@axiboard/shared/remote/dto';
+import { VIEWS } from '../../src/views/plan/index';
+import type { ViewDefinition } from '../../src/ui/contract';
+import { emptyText, hiddenCount, idOf, listRow, moveChange, partTitle, planRows, rowKey, startOf, textOf, doneOf, type PlanRow } from '../../src/views/plan/model';
+import { createFakeLink } from '../support/fake-link';
+import { renderView } from '../support/render-view';
+
+const phase = (id: string, title: string, extra: Partial<Phase> = {}): Phase => ({
+  id,
+  title,
+  line: Number(id.slice(1)),
+  headingDone: null,
+  ticked: 0,
+  done: false,
+  items: [
+    { id: `${id}a`, line: 10, text: `${title} first`, done: false },
+    { id: `${id}b`, line: 11, text: `${title} second`, done: true },
+  ],
+  ...extra,
+});
+
+const phases = [phase('p1', 'Set up'), phase('p2', 'Build', { done: true }), phase('p3', 'Old', { archivedAt: '2026-12-01', done: true }), phase('p4', 'One line', { single: true, items: [] })];
+
+const data: ProjectPlan = {
+  plan: { phases, done: 2, total: 4, next: phases[0] ?? null },
+  todos: [
+    { id: 't1', line: 1, text: 'Write docs', done: false },
+    { id: 't2', line: 2, text: 'Ship', done: true },
+    { id: 't3', line: 3, text: 'Test', done: false },
+  ],
+  planPath: 'plan.md',
+  trackerPath: 'plan-tracker.md',
+  todosPath: 'todos.md',
+  hasPlan: true,
+  hasTracker: true,
+  hasTodos: true,
+  store: 'db',
+};
+
+const none = new Map<string, boolean>();
+const rows = (part: 'plan' | 'todos', showDone = false, toggled = none) => planRows(data, part, { toggled, showDone });
+
+test('the next phase is open, the others are folded, and the archive shows on request', () => {
+  assert.deepEqual(rows('plan').map(rowKey), ['phase:p1', 'item:p1a', 'item:p1b', 'phase:p2', 'phase:p4']);
+  assert.deepEqual(rows('plan', true).map(rowKey).at(-1), 'phase:p3');
+  assert.ok(
+    rows('plan', false, new Map([['p2', true]]))
+      .map(rowKey)
+      .includes('item:p2a'),
+  );
+  assert.ok(
+    !rows('plan', false, new Map([['p1', false]]))
+      .map(rowKey)
+      .includes('item:p1a'),
+  );
+  assert.deepEqual(rows('todos').map(rowKey), ['todo:t1', 'todo:t3']);
+  assert.equal(rows('todos', true).length, 3);
+});
+
+test('each row reads with its tick, its count and its place in the tree', () => {
+  const [first, item, done, second, single] = rows('plan');
+  assert.ok(first && item && done && second && single);
+  assert.deepEqual(listRow(first), { title: '▾ Set up', mark: '[ ]', detail: '0/2', tone: 'accent' });
+  assert.deepEqual(listRow(item), { title: 'Set up first', mark: '[ ]', indent: 4, tone: 'text' });
+  assert.equal(listRow(done).tone, 'muted');
+  assert.equal(listRow(second).title, '▸ Build');
+  assert.equal(listRow(single).detail, '');
+  const archived = rows('plan', true).at(-1) as PlanRow;
+  assert.equal(listRow(archived).detail, '0/2 · archived');
+  assert.equal(listRow(rows('todos')[0] as PlanRow).indent, 0);
+});
+
+test('the title and the empty text say what there is', () => {
+  assert.equal(partTitle(data, 'plan'), 'Plan · 2 of 4 done');
+  assert.equal(partTitle(data, 'todos'), 'Todos · 2 open');
+  const empty = { ...data, plan: { phases: [], done: 0, total: 0, next: null }, todos: [] };
+  assert.equal(partTitle(empty, 'plan'), 'Plan');
+  assert.equal(partTitle(empty, 'todos'), 'Todos');
+  assert.match(emptyText(empty, 'plan'), /No plan yet/);
+  assert.match(emptyText(data, 'plan'), /in the archive/);
+  assert.equal(emptyText(data, 'todos'), 'Everything is done.');
+  assert.match(emptyText(empty, 'todos'), /Nothing open/);
+  assert.equal(hiddenCount(data, 'plan'), 1);
+  assert.equal(hiddenCount(data, 'todos'), 1);
+});
+
+test('a row moves among its own: items in their phase, phases with phases, todos with todos', () => {
+  const [first, item, second] = rows('plan');
+  assert.ok(first && item && second);
+  assert.equal(moveChange(data, first, -1), null);
+  assert.deepEqual(moveChange(data, first, 1), { op: 'move', id: 'p1', after: 'p2' });
+  assert.deepEqual(moveChange(data, item, 1), { op: 'move', id: 'p1a', after: 'p1b' });
+  assert.deepEqual(moveChange(data, second, -1), { op: 'move', id: 'p1b', after: null });
+  assert.equal(moveChange(data, second, 1), null);
+  const todos = rows('todos');
+  assert.deepEqual(moveChange(data, todos[1] as PlanRow, -1), { op: 'move', id: 't3', after: null });
+  const archived = rows('plan', true).at(-1) as PlanRow;
+  assert.equal(moveChange(data, archived, 1), null);
+  assert.equal(moveChange(data, { kind: 'todo', item: { line: 9, text: 'x', done: false } }, 1), null);
+});
+
+test('a row has a text, an id and the session it starts', () => {
+  const [first, item] = rows('plan');
+  const todo = rows('todos')[0] as PlanRow;
+  assert.ok(first && item);
+  assert.equal(idOf(first), 'p1');
+  assert.equal(textOf(item), 'Set up first');
+  assert.equal(doneOf(item), false);
+  assert.match(startOf(data, first).prompt, /Work on this phase/);
+  assert.match(startOf(data, item).prompt, /Work on this item/);
+  assert.deepEqual(startOf(data, todo).file, 'todos');
+});
+
+const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const link = (answers: Record<string, unknown> = {}) => createFakeLink({ 'get-project-plan': data, 'apply-plan-ops': { ok: true }, ...answers });
+const changes = (fake: ReturnType<typeof link>) => fake.callsOf('apply-plan-ops').map((params) => (params[1] as unknown[])[0]);
+
+test('the plan: tick, edit, add, delete, archive, move, start and fold', async () => {
+  const fake = link();
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake, { width: 100, height: 30 });
+  const frame = await screen.frame();
+  assert.match(frame, /Plan · 2 of 4 done · 1 in the archive/);
+  await screen.press('space');
+  await screen.press('e');
+  await screen.type(' now');
+  await screen.press('return');
+  await screen.press('a');
+  await screen.type('Fourth');
+  await screen.press('return');
+  await screen.press('shift+a');
+  await screen.type('Later phase');
+  await screen.press('return');
+  await screen.press('x', 'y');
+  await screen.press('r');
+  await screen.press('shift+down');
+  assert.deepEqual(changes(fake), [
+    { op: 'set_done', id: 'p1', done: true },
+    { op: 'set_text', id: 'p1', text: 'Set up now' },
+    { op: 'add_item', phase: 'p1', text: 'Fourth' },
+    { op: 'add_phase', text: 'Later phase' },
+    { op: 'delete', id: 'p1' },
+    { op: 'archive', id: 'p1' },
+    { op: 'move', id: 'p1', after: 'p2' },
+  ]);
+  await screen.press('s');
+  assert.equal(screen.place().viewId, 'sessions.new');
+  assert.equal(screen.place().target.focusOn?.['planFile'], 'plan');
+  await screen.press('return');
+  assert.ok(!(await screen.frame()).includes('Set up first'));
+  await screen.press('v');
+  assert.match(await screen.frame(), /Old/);
+  await screen.destroy();
+});
+
+test('the plan: an edit left, a delete refused and a refusal of the computer', async () => {
+  const fake = link({ 'apply-plan-ops': { error: 'The plan moved' } });
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+  await screen.press('e', 'escape');
+  await screen.press('e', 'return');
+  await screen.press('x', 'n');
+  await screen.press('shift+up');
+  assert.equal(changes(fake).length, 0);
+  await screen.press('space');
+  assert.match(await screen.frame(), /The plan moved/);
+  fake.answer('apply-plan-ops', () => {
+    throw new Error('No engine');
+  });
+  await screen.press('space');
+  assert.match(await screen.frame(), /No engine/);
+  await screen.destroy();
+});
+
+test('the todos: add, tick the archive in, and a plan still in files cannot change', async () => {
+  const fake = link();
+  const screen = await renderView(view('plan.todos'), { projectId: 'w' }, fake);
+  assert.match(await screen.frame(), /Todos · 2 open/);
+  await screen.press('a');
+  await screen.type('New one');
+  await screen.press('return');
+  assert.deepEqual(changes(fake), [{ op: 'add_todo', text: 'New one' }]);
+  await screen.press('v');
+  assert.match(await screen.frame(), /Ship/);
+  fake.emit('project-plan-changed', 'w');
+  await screen.destroy();
+  const files = link({ 'get-project-plan': { ...data, todos: [{ line: 1, text: 'Old', done: false }], error: 'The move failed' } });
+  const old = await renderView(view('plan.todos'), {}, files);
+  await old.press('space');
+  const frame = await old.frame();
+  assert.match(frame, /still in files/);
+  assert.match(frame, /The move failed/);
+  await old.destroy();
+});
+
+test('an empty plan offers a first phase, and a failed read says so', async () => {
+  const fake = link({ 'get-project-plan': { ...data, plan: { phases: [], done: 0, total: 0, next: null } } });
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+  await screen.press('a');
+  await screen.type('First');
+  await screen.press('return');
+  assert.deepEqual(changes(fake), [{ op: 'add_phase', text: 'First' }]);
+  await screen.destroy();
+  const broken = createFakeLink({});
+  const failed = await renderView(view('plan.plan'), { projectId: 'w' }, broken);
+  assert.match(await failed.frame(), /No answer for get-project-plan/);
+  await failed.destroy();
+});

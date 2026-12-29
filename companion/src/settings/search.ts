@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import type { PromptImproverInfo } from '@/prompt-improver/model';
+import type { PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
-import { binaryText, knowledgeFields, type KnowledgeBinary, type KnowledgeConfig } from './knowledge';
-import { TEMPLATES_AFTER, computerHas, fieldsFor, terminalEngineNow, type CatalogTabKey } from './model';
-import { COMPUTER, IMPROVER, IMPROVER_INTRO, TEMPLATES, VOICE_TRY, addressesText, desktopVersionText, harnessHelp, mobileVersionText, pairedText, templateOwner } from './rows';
+import { binaryText, knowledgeFields } from '@axiboard/shared/knowledge-config-model';
+import type { KnowledgeBinary, KnowledgeConfig } from './knowledge';
+import { TEMPLATES, TEMPLATES_AFTER, computerHas, fieldsFor, harnessHelp, terminalEngineNow, type CatalogTabKey } from '@axiboard/shared/settings-fields';
+import { COMPUTER, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 

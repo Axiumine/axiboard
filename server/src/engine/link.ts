@@ -5,6 +5,7 @@
 // engine's own objects.
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
+import { DESKTOP } from '@axiboard/shared/send-model';
 import type { ComputerMethod, ComputerParams, ComputerResult } from '../link/computer-methods';
 import type { Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
@@ -35,6 +36,9 @@ const COMPUTER: Record<ComputerMethod, true> = {
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
+
+/** How long terminal output is gathered for the interface: no network is between them, so a key is seen at once. */
+const BATCH_MS = 5;
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
@@ -113,7 +117,8 @@ function listeners(log: LinkParts['log']) {
 /** The computer, as the engine sees one client of it: terminal output comes to `send`. */
 function computerClient(name: string, emit: Emit) {
   return {
-    device: { id: 'computer', name, publicKey: '', pairedAt: 0, lastSeenAt: null, takesSent: true },
+    device: { id: DESKTOP, name, publicKey: '', pairedAt: 0, lastSeenAt: null, takesSent: true },
+    batchMs: BATCH_MS,
     send: (message: { event: string; args: unknown[] }) => {
       emit(message.event, message.args);
     },

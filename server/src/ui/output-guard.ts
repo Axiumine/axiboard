@@ -31,9 +31,9 @@ export function openLog(file: string): (text: string) => void {
 
 const isDone = (value: unknown): value is () => void => typeof value === 'function';
 
-/** Sends every write of stdout and stderr to `log`. Answers how to give them back. */
-export function guardOutput(output: Output, log: (text: string) => void): () => void {
-  const kept = [output.stdout, output.stderr].map((stream) => ({ stream, write: stream.write }));
+/** Sends every write of the streams to `log`. Answers how to give them back. */
+export function guardOutput(streams: readonly Writable[], log: (text: string) => void): () => void {
+  const kept = streams.map((stream) => ({ stream, write: stream.write }));
   const write = (chunk: string | Uint8Array, encoding?: unknown, done?: unknown): boolean => {
     log(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
     const after = isDone(encoding) ? encoding : done;

@@ -39,12 +39,19 @@ export interface Cursor<T> {
   readonly filtering: boolean;
 }
 
-/** Where the cursor is: on the selected key, or where it was when that item is gone. */
-function useIndex<T>(shown: readonly T[], keyOf: (item: T) => string, selected: string | null | undefined): number {
-  const last = useRef(0);
-  const found = selected === undefined || selected === null ? -1 : shown.findIndex((item) => keyOf(item) === selected);
-  last.current = found >= 0 ? found : within(last.current, shown.length);
-  return last.current;
+/** The item the cursor holds: it stays on it when the list is read anew, though the item changes place. */
+interface Held {
+  readonly index: number;
+  readonly key: string | null;
+}
+
+/** Where the cursor is: on the selected key, else on the item it held, else where it was. */
+function findCursor<T>(shown: readonly T[], keyOf: (item: T) => string, { selected, held }: { selected: string | null | undefined; held: Held }): Held {
+  const at = (key: string | null | undefined): number => (key === null || key === undefined ? -1 : shown.findIndex((item) => keyOf(item) === key));
+  const found = [at(selected), at(held.key)].find((index) => index >= 0);
+  const index = found ?? within(held.index, shown.length);
+  const item = shown[index];
+  return { index, key: item === undefined ? held.key : keyOf(item) };
 }
 
 function useScroll(index: number, height: number, count: number): number {
@@ -90,13 +97,16 @@ function bindingsOf(cursor: Cursor<unknown>, { open, filter }: { open: (() => vo
 
 export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const { items, keyOf, textOf, focused, onSelect, onOpen, filterable } = options;
-  const [own, setOwn] = useState<string | null>(null);
+  const held = useRef<Held>({ index: 0, key: null });
+  // A move is kept in the ref above: the state only draws the list again.
+  const [, setMoved] = useState<Held>(held.current);
   const [filter, setFilter] = useState('');
   const [filtering, setFiltering] = useState(false);
   const [height, setHeight] = useState(100);
   const { keysFree } = useShell();
   const shown = filterItems(items, filter, textOf);
-  const index = useIndex(shown, keyOf, options.selected === undefined ? own : options.selected);
+  held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current });
+  const { index } = held.current;
   const top = useScroll(index, height, shown.length);
   const item = shown[index];
   const itemKey = item === undefined ? null : keyOf(item);
@@ -105,7 +115,8 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const to = (next: number): void => {
     const found = shown[within(next, shown.length)];
     if (found === undefined) return;
-    setOwn(keyOf(found));
+    held.current = { index: within(next, shown.length), key: keyOf(found) };
+    setMoved(held.current);
     // A view that keeps the selection itself hears the move, and answers with `selected`.
     if (options.selected !== undefined && keyOf(found) !== itemKey) said(found, keyOf(found));
   };

@@ -33,10 +33,12 @@ import {
 import { groupWithLater, LATER_KEY, laterGroupLast } from '@axiboard/shared/session-later-group';
 import type { SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { launchGroupOf } from './launches';
+import { folderLabel, folderOf, isPathInside, isWorktreePath, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import type { LiveState, Notices, Session } from './model';
 
-/** What the list reads of a project: its folder holds the sessions that were not filed anywhere else. */
-export type PlaceProject = { id: string; name: string; root: string };
+// Where a session is, shared with Axiboard Server: shared/src/session-places.ts.
+export { folderLabel, folderOf, isPathInside, isWorktreePath, projectOf };
+export type { PlaceProject };
 
 /** What the phone knows of the sessions: their live state, the desktop's marks, and the projects. */
 export type SessionFacts = {
@@ -98,53 +100,6 @@ export type SessionList = {
 export const DEFAULT_VISIBLE_COUNT = 5;
 export const DEFAULT_MAX_AGE_DAYS = 3;
 const DAY_MS = 86400000;
-
-// ---- Folders and projects ----
-
-const WORKTREE_PATH = /^(.+?)\/\.claude\/worktrees\/([^/]+)\/?$/;
-
-export function isPathInside(child: string, root: string): boolean {
-  if (!child || !root) return false;
-  if (child === root) return true;
-  return child.startsWith(`${root}/`) || child.startsWith(`${root}\\`);
-}
-
-/** "<project name> · <relative path>" for a folder under a project's root, else null. */
-function projectRootLabel(path: string, projects: readonly PlaceProject[]): string | null {
-  for (const project of projects) {
-    if (!isPathInside(path, project.root)) continue;
-    return path === project.root ? project.name : `${project.name} · ${path.slice(project.root.length + 1)}`;
-  }
-  return null;
-}
-
-/** A folder's name: a Claude worktree reads "<repo folder>/<name>", a folder in a project as that project, any other by its last two parts. */
-export function folderLabel(path: string, projects: readonly PlaceProject[]): string {
-  if (!path) return 'No folder';
-  const worktree = path.match(WORKTREE_PATH);
-  if (worktree) return `${worktree[1].split(/[\\/]/).filter(Boolean).pop() || worktree[1]}/${worktree[2]}`;
-  return projectRootLabel(path, projects) || path.split(/[\\/]/).filter(Boolean).slice(-2).join('/') || path;
-}
-
-/** A session's folder for grouping and filtering: a worktree is one of its own, "folder · worktree name". */
-export function folderOf(session: Pick<Session, 'projectPath'>, projects: readonly PlaceProject[]): { key: string; label: string } {
-  const path = session.projectPath || '';
-  const worktree = path.match(WORKTREE_PATH);
-  if (worktree) return { key: path, label: `${folderLabel(worktree[1], projects)} · worktree ${worktree[2]}` };
-  return { key: path, label: folderLabel(path, projects) };
-}
-
-/** The repository's folder of a Claude worktree path, or null for any other folder. */
-export function isWorktreePath(path: string): boolean {
-  return WORKTREE_PATH.test(path);
-}
-
-/** The project a session belongs to: the one it was filed in, else the one whose folder holds it. */
-export function projectOf(session: Pick<Session, 'projectId' | 'projectPath'>, projects: readonly PlaceProject[]): { id: string; name: string } | null {
-  const filed = session.projectId ? projects.find((p) => p.id === session.projectId) : undefined;
-  const found = filed || projects.find((p) => isPathInside(session.projectPath, p.root));
-  return found ? { id: found.id, name: found.name } : null;
-}
 
 // ---- The model's context ----
 

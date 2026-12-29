@@ -9,7 +9,7 @@
 //
 // Exit status: 0 every file at 100%, 1 one below, 2 nothing was measured.
 import { transformSync } from 'esbuild';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -17,12 +17,16 @@ const METRICS = /** @type {const} */ (['lines', 'branches', 'functions']);
 const SUMMARY = join('coverage', 'coverage-summary.json');
 const LCOV = join('coverage', 'lcov.info');
 const END = 'end_of_record\n';
+/** The folders that are measured, and in them what is code: not the tests beside it, nor declarations. */
+const MEASURED = ['src', 'scripts'];
+const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const NOT_MEASURED = /\.(?:test|d)\.[cm]?[jt]sx?$/;
 
 /** @typedef {Record<'lines' | 'branches' | 'functions', { total: number, covered: number }>} Entry */
 
 /** Whether nothing of the file is left once its types are gone. */
 export function typesOnly(/** @type {string} */ file) {
-  if (!/\.tsx?$/.test(file)) return false;
+  if (!/\.(?:[cm]?ts|tsx)$/.test(file)) return false;
   const loader = file.endsWith('.tsx') ? 'tsx' : 'ts';
   return transformSync(readFileSync(file, 'utf8'), { loader, minify: true, legalComments: 'none' }).code.trim() === '';
 }
@@ -36,6 +40,16 @@ export function below(summary) {
     .filter(([file]) => file !== 'total')
     .map(([file, entry]) => ({ file, missed: METRICS.filter((metric) => entry[metric].covered < entry[metric].total).map((metric) => `${metric} ${entry[metric].total - entry[metric].covered}`) }))
     .filter(({ file, missed }) => missed.length > 0 && !typesOnly(file));
+}
+
+/**
+ * The files of src/ and scripts/ that the summary does not name: what c8 was not told to read is not covered.
+ * @param {string} root
+ * @param {Record<string, unknown>} summary
+ */
+export function unmeasured(root, summary) {
+  const files = MEASURED.filter((folder) => existsSync(join(root, folder))).flatMap((folder) => readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((file) => join(root, folder, file)));
+  return files.filter((file) => SOURCE.test(file) && !NOT_MEASURED.test(file) && !(file in summary) && !typesOnly(file));
 }
 
 /** Takes out of the lcov report the files of types alone: c8 lists every line of one no test loaded as not run. */
@@ -66,9 +80,11 @@ export function main(root, given = {}) {
   }
   leaveTypesOut(root);
   const short = below(summary);
+  const absent = unmeasured(root, summary);
   for (const { file, missed } of short) err(`BELOW ${relative(root, file)}: uncovered ${missed.join(', ')}`);
-  if (short.length > 0) {
-    err(`coverage FAILED: ${short.length} file(s) of server/ below 100%. coverage/ has the report.`);
+  for (const file of absent) err(`NOT MEASURED ${relative(root, file)}: .c8rc.json does not read it`);
+  if (short.length + absent.length > 0) {
+    err(`coverage FAILED: ${short.length + absent.length} file(s) of server/ below 100% or not measured. coverage/ has the report.`);
     return 1;
   }
   out(`coverage ok: ${measured} files, every one at 100% lines, branches and functions`);

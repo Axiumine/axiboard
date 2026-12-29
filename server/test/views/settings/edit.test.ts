@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { cliChoices } from '@axiboard/shared/cli-choices';
 import { KEPT_ON, type CommitResult } from '@axiboard/shared/settings-fields';
 import { OTHER_NAME, editRow } from '../../../src/views/settings/edit';
-import { catalogRows, type SettingRow } from '../../../src/views/settings/rows';
+import { catalogRows } from '../../../src/views/settings/rows';
 import type { CatalogTab } from '../../../src/views/settings/sections';
 import { answering, infoWith } from './fixtures';
 
@@ -88,6 +88,6 @@ test('what was not saved says why, and nothing else follows', async () => {
 test('a row that is only shown, or a CLI row without its CLI, does nothing', async () => {
   assert.equal((await edit('application', 'templates', [])).note, null);
   const info = infoWith();
-  const harness = catalogRows('agents', info).find(({ id }) => id === 'harness:codex') as SettingRow;
+  const harness = catalogRows('agents', info).find(({ id }) => id === 'harness:codex') ?? assert.fail('harness:codex');
   assert.equal(await editRow({ ...harness, harness: '' }, { dialogs: answering().dialogs, info, clis, save: () => assert.fail() }), null);
 });

@@ -4,6 +4,7 @@
 import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 import type { Link } from '../../link/link';
 import type { Choice } from '../../ui/contract';
+import { isList, isRecord } from './guards';
 import type { SettingRow } from './rows';
 
 /** A document of the licences, as the engine lists it (src/main/license-documents.ts). */
@@ -21,13 +22,22 @@ export interface LicenceDocuments {
   read(id: string): Promise<{ text: string } | { error: string }>;
 }
 
-/**
- * The engine's licence documents. computer-methods.ts does not list their two channels yet: until it does, they are
- * called without their types here, and nowhere else.
- */
+const isDocument = (value: unknown): value is LicenceDocument => isRecord(value) && typeof value.id === 'string' && typeof value.title === 'string' && (value.kind === 'text' || value.kind === 'page') && typeof value.available === 'boolean';
+
+function answerOf(value: unknown): { text: string } | { error: string } {
+  if (isRecord(value) && typeof value.text === 'string') return { text: value.text };
+  return { error: isRecord(value) && typeof value.error === 'string' ? value.error : 'This document cannot be read.' };
+}
+
+/** The engine's licence documents, by the two methods that only the computer has. */
 export function licenceDocuments(link: Link): LicenceDocuments {
-  const engine = link as unknown as { computer(method: string, ...params: string[]): Promise<never> };
-  return { list: () => engine.computer('license-documents-list'), read: (id) => engine.computer('license-documents-read', id) };
+  return {
+    list: async () => {
+      const documents = await link.computer('license-documents-list');
+      return isList(documents) ? documents.filter(isDocument) : [];
+    },
+    read: async (id) => answerOf(await link.computer('license-documents-read', id)),
+  };
 }
 
 export const LICENCES_INTRO = 'The licence of Axiboard and of the software in it.';

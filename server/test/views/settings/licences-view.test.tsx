@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { licenceDocuments } from '../../../src/views/settings/about';
 import { VIEWS } from '../../../src/views/settings/index';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
@@ -15,10 +16,7 @@ const DOCUMENTS = [
 ];
 
 test('a document of the list is read beside it; one this copy lacks is not', async (t) => {
-  const link = createFakeLink();
-  // Not yet among the computer's methods in computer-methods.ts: see about.ts.
-  link.answer('license-documents-list' as never, DOCUMENTS);
-  link.answer('license-documents-read' as never, (id: string) => ({ text: `The whole text of ${id}` }));
+  const link = createFakeLink({}, { computer: { 'license-documents-list': DOCUMENTS, 'license-documents-read': (id: string) => ({ text: `The whole text of ${id}` }) } });
   const screen = await renderView(view, {}, link, { width: 120, height: 30 });
   t.after(screen.destroy);
   const first = await screen.frame();
@@ -29,5 +27,13 @@ test('a document of the list is read beside it; one this copy lacks is not', asy
   await screen.press('escape');
   await screen.click('GitHub CLI');
   await screen.press('return');
-  assert.equal(link.callsOf('license-documents-read' as never).length, 1);
+  assert.equal(link.callsOf('license-documents-read').length, 1);
+});
+
+test('an answer of the engine that is not a document says so', async () => {
+  const engine = (list: unknown, read: unknown) => licenceDocuments(createFakeLink({}, { computer: { 'license-documents-list': list, 'license-documents-read': read } }));
+  assert.deepEqual(await engine([...DOCUMENTS, { id: 'bad' }, null], null).list(), DOCUMENTS);
+  assert.deepEqual(await engine({ error: 'No.' }, null).list(), []);
+  assert.deepEqual(await engine([], { error: 'Missing.' }).read('a'), { error: 'Missing.' });
+  assert.deepEqual(await engine([], null).read('a'), { error: 'This document cannot be read.' });
 });

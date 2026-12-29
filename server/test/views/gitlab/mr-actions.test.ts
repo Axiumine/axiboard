@@ -167,3 +167,17 @@ test('a note offers what a note can; a description, and a thread with no discuss
   await entryMenu(loose.context, { key: 'x', row: { title: 'Loose' }, body: '', thread: thread({ notes: [] }) });
   assert.deepEqual(offered(loose.h), ['Comment']);
 });
+
+test('while a change is on its way no text is asked, as it would be dropped', async () => {
+  const asked = async (said: string, act: (context: MrContext) => Promise<unknown>): Promise<number> => {
+    const { h, context } = set(said ? [said] : []);
+    await act({ ...context, change: { ...context.change, ready: () => false } });
+    return h.asked.length;
+  };
+  assert.equal(await asked('', commentMr), 0);
+  // The menu is asked, and nothing after it.
+  assert.equal(await asked('>Edit title', mrMenu), 1);
+  assert.equal(await asked('>Edit description', mrMenu), 1);
+  assert.equal(await asked('>Reply', (context) => entryMenu(context, entryOfThread({}))), 1);
+  assert.equal(await asked(">Edit Ann's comment", (context) => entryMenu(context, entryOfThread({}))), 1);
+});

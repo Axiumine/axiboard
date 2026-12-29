@@ -31,11 +31,14 @@ function mergeEntries(context: MrContext): MenuEntry[] {
 }
 
 export async function commentMr(context: MrContext): Promise<void> {
+  // Asked before any text: what is written while a change runs would be dropped.
+  if (!context.change.ready()) return;
   const body = await written(context.dialogs, `Comment on !${context.head.iid}`);
   if (body !== null) await editMr(context, { kind: 'comment', iid: context.head.iid, body });
 }
 
 async function retitle(context: MrContext): Promise<void> {
+  if (!context.change.ready()) return;
   const { dialogs, head } = context;
   const title = await dialogs.prompt({ title: 'Edit title', initial: head.title });
   if (title === null || title.trim() === head.title) return;
@@ -48,6 +51,7 @@ async function retitle(context: MrContext): Promise<void> {
 }
 
 async function describe(context: MrContext): Promise<void> {
+  if (!context.change.ready()) return;
   const description = await context.dialogs.prompt({ title: 'Edit description', initial: context.head.description, multiline: true });
   if (description !== null) await editMr(context, { kind: 'description', iid: context.head.iid, description });
 }
@@ -70,11 +74,13 @@ export function mrMenu(context: MrContext): Promise<void> {
 }
 
 async function reply(context: MrContext, discussionId: string): Promise<void> {
+  if (!context.change.ready()) return;
   const body = await written(context.dialogs, 'Reply');
   if (body !== null) await editMr(context, { kind: 'reply', iid: context.head.iid, discussionId, body });
 }
 
 async function editNote(context: MrContext, note: MrNote): Promise<void> {
+  if (!context.change.ready()) return;
   const body = await context.dialogs.prompt({ title: 'Edit comment', initial: note.body, multiline: true });
   if (body !== null) await editMr(context, { kind: 'note-edit', iid: context.head.iid, noteId: note.id, body });
 }

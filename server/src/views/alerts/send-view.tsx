@@ -4,7 +4,7 @@
 import { pickTarget, sendProblem, targetNote, type SendTarget, type SendTo } from '@axiboard/shared/send-model';
 import { useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
-import { useLoaded, useShell } from '../../ui/hooks';
+import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { attempt } from '../attempt';
 import { localFile, uploadFile } from './sent-files';
@@ -34,7 +34,7 @@ function fieldsOf(targets: readonly SendTarget[], values: FormValues): Field[] {
 }
 
 /** Uploads the files, then gives the text and them to who was chosen. */
-function useSend(targets: readonly SendTarget[]) {
+function useSend(targets: readonly SendTarget[], done: (values: FormValues) => void) {
   const { link, dialogs, navigation } = useShell();
   return async (values: FormValues): Promise<void> => {
     await attempt(dialogs, async () => {
@@ -48,6 +48,7 @@ function useSend(targets: readonly SendTarget[]) {
       const answer = await link.request('send-notification', { to, text, files: ids });
       if ('error' in answer) throw new Error(answer.error);
       dialogs.notice(`Sent to ${answer.sent} device${answer.sent === 1 ? '' : 's'}`);
+      done(values);
       navigation.close();
     });
   };
@@ -55,8 +56,16 @@ function useSend(targets: readonly SendTarget[]) {
 
 function SendForm({ targets, focused }: Readonly<{ targets: readonly SendTarget[]; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
-  const send = useSend(targets);
   const [values, setValues] = useState<FormValues>({ text: '', files: '' });
+  const [sent, setSent] = useState<FormValues>(values);
+  // Text and paths that did not go yet: leaving asks first.
+  const written = `${String(values['text'])}${String(values['files'])}`;
+  const gone = values['text'] === sent['text'] && values['files'] === sent['files'];
+  const saved = useUnsaved(written && !gone ? 'what you wrote to send' : null);
+  const send = useSend(targets, (filled) => {
+    saved();
+    setSent(filled);
+  });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {targets.length ? null : <Message text="No other device is paired with this computer." />}

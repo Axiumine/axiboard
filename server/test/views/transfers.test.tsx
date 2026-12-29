@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/alerts/index';
 import type { ViewDefinition } from '../../src/ui/contract';
+import { unsavedOf } from '../../src/ui/unsaved';
 import { pathsIn, sendTo } from '../../src/views/alerts/send-view';
 import { downloadFile, localFile, uploadFile } from '../../src/views/alerts/sent-files';
 import { attachFile } from '../../src/views/sessions/attach';
@@ -147,4 +148,17 @@ test('a file is attached to a session and its path pasted', async () => {
   await attachFile(lost, told, 's1');
   assert.match(told.notices[0] ?? '', /did not save/);
   await rm(folder, { recursive: true, force: true });
+});
+
+test('what is written to send counts as not saved until it went', async () => {
+  const link = createFakeLink({ 'get-send-targets': targets, 'send-notification': { sent: 1 } });
+  const screen = await renderView(view('alerts.send'), {}, link, { width: 100, height: 40 });
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
+  await screen.type('Look');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['what you wrote to send']);
+  await screen.press('tab', 'tab', 'space', 'ctrl+s');
+  await screen.run(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  assert.equal(link.callsOf('send-notification').length, 1);
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
+  await screen.destroy();
 });

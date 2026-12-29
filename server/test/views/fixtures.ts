@@ -55,3 +55,10 @@ export function fakeDialogs(...answers: unknown[]): FakeDialogs {
     },
   };
 }
+
+// What a file's version is: a sha1.
+export const V1 = '1'.repeat(40);
+export const V2 = '2'.repeat(40);
+export const V3 = '3'.repeat(40);
+export const V9 = '9'.repeat(40);
+export const V10 = 'a'.repeat(40);

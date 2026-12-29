@@ -74,7 +74,7 @@ test('a local.sh Git ignores has no warning', async () => {
 test('a project with no folder listed has nothing to show', async () => {
   const link = createFakeLink({ 'get-project-tree': TREE, 'project-env-files': { ok: true, fileName: 'local.sh', entries: [] } });
   assert.deepEqual(await readEnv(link, 'p1'), { fileName: 'local.sh', rows: [] });
-  const screen = await renderView(env, {}, createFakeLink({ 'get-project-tree': { projects: [{ ...PROJECT, id: '' }] }, 'project-env-files': { ok: true, fileName: 'local.sh', entries: [] } }));
+  const screen = await renderView(env, { projectId: 'p1' }, createFakeLink({ 'get-project-tree': TREE, 'project-env-files': { ok: true, fileName: 'local.sh', entries: [] } }));
   await screen.press('v', 'n');
   assert.match(await screen.frame(), /No folders\./);
   await screen.destroy();
@@ -136,11 +136,11 @@ test('the timeline shows what a commit changed, and copies its id', async () => 
 
 test('the timeline of a folder opens nothing; without a file it says what to do', async () => {
   const link = createFakeLink({ 'get-file-timeline': history });
-  const screen = await renderView(timeline, { folder: '/w', focusOn: { path: 'src', dir: '1' } }, link, { width: 120 });
+  const screen = await renderView(timeline, { projectId: 'p1', folder: '/w', focusOn: { path: 'src', dir: '1' } }, link, { width: 120 });
   await screen.press('return');
   assert.doesNotMatch(await screen.frame(), /did not change/);
   await screen.destroy();
-  const none = await renderView(timeline, { folder: '/w' }, createFakeLink());
+  const none = await renderView(timeline, { projectId: 'p1', folder: '/w' }, createFakeLink());
   assert.match(await none.frame(), /Choose a file in Files/);
   await none.destroy();
 });

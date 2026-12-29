@@ -157,9 +157,7 @@ test('a file is found by a part of its name and opened', async () => {
   await screen.press('escape');
   assert.deepEqual(link.callsOf('list-project-file-names'), [[[PROJECT.root]]]);
   await screen.destroy();
-  const none = await renderView(names, {}, createFakeLink({ 'get-project-tree': { projects: [] } }));
+  const none = await renderView(names, { projectId: 'p1' }, createFakeLink({ 'get-project-tree': { projects: [] } }));
   assert.match(await none.frame(), /This project is gone\./);
   await none.destroy();
-  const bare = await renderView(text, {}, createFakeLink({ 'get-project-tree': { projects: [{ ...PROJECT, id: '' }] } }));
-  await bare.destroy();
 });

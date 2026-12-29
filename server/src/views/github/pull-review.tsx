@@ -13,8 +13,8 @@ export function PullReview({ context, focused, onDone }: Readonly<{ context: Mes
     { kind: 'text' as const, id: 'body', label: 'Comment', value: '', multiline: true, placeholder: 'Leave a comment' },
   ];
   const submit = async (chosen: string, body: string): Promise<void> => {
-    const event = reviewEvents(head.mine).find((one) => one.id === chosen)?.id ?? 'COMMENT';
-    if (await submitReview(context, event, body)) onDone();
+    // The form chooses among these only.
+    for (const { id } of reviewEvents(head.mine).filter((one) => one.id === chosen)) if (await submitReview(context, id, body)) onDone();
   };
   return (
     <>

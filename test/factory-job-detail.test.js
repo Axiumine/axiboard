@@ -81,3 +81,10 @@ describe('a message to a builder at work', () => {
     assert.strictEqual(takesMessages({}), false);
   });
 });
+
+describe('whether the computer takes messages', () => {
+  it('is told by the rules of its settings', () => {
+    assert.strictEqual(takesMessages({ settings: {} }), false);
+    assert.strictEqual(takesMessages({ settings: { rules: {} } }), true);
+  });
+});

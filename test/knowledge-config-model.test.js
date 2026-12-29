@@ -40,6 +40,7 @@ test('the program in words: version, source and path; too old and a newer one; n
 });
 
 test('the steps of a download, and a program as a choice', () => {
+  assert.deepEqual(Object.keys(M.PROGRAM_STEPS), ['download', 'verify', 'install']);
   assert.equal(M.downloadStep(undefined), null);
   assert.equal(M.downloadStep({ step: 'verify', error: null }), 'Checking the download…');
   assert.equal(M.downloadStep({ step: 'other', error: null }), 'Working…');

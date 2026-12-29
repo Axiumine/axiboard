@@ -151,33 +151,4 @@ export function sessionsById(folders: readonly { sessions: Session[] }[] | undef
   return map;
 }
 
-// Colours, cursor moves and window titles: what a terminal draws, not text.
-const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
-const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
-
-/**
- * A task's terminal output as plain text: no escape sequences, and a line a
- * progress bar redrew with \r shows only its last state. Only the last
- * `maxChars` are kept.
- */
-export function plainOutput(raw: string | null | undefined, maxChars = 60000): string {
-  const text = String(raw || '');
-  const tail = text.length > maxChars ? text.slice(-maxChars) : text;
-  return tail
-    .replace(ANSI, '')
-    .split('\n')
-    .map((line) => {
-      const parts = line.replace(/\r+$/, '').split('\r');
-      return parts[parts.length - 1].replace(CONTROL, '');
-    })
-    .join('\n');
-}
-
-/** "running", "stopping…", "exited 0", "exited 1", "killed (SIGTERM)", "failed: …". */
-export function runStateLabel(run: Pick<TaskRun, 'running' | 'stopRequested' | 'exitCode' | 'signal' | 'error' | 'state'>): string {
-  if (run.running) return run.stopRequested ? 'stopping…' : 'running';
-  if (run.error) return `failed: ${run.error}`;
-  if (run.signal) return `killed (${run.signal})`;
-  if (run.exitCode !== null && run.exitCode !== undefined) return `exited ${run.exitCode}`;
-  return run.state || 'not running';
-}
+export { plainOutput, runStateLabel } from '@axiboard/shared/task-output';

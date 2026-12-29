@@ -50,6 +50,8 @@ function Panes({ data, places, shell }: Body): ReactNode {
   const narrow = useTerminalDimensions().width < NARROW_COLUMNS;
   const sidebar = !shell.zoomed && (!narrow || shell.area === 'sidebar');
   const main = !narrow || shell.area === 'main' || shell.zoomed;
+  const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
+  const divider = narrow ? {} : { border: ['right' as const], borderColor: lineColor };
   useKeys(shell.area === 'sidebar', [
     { key: 'tab', label: 'view', run: () => shell.setArea('main') },
     { key: 'q', label: 'quit', run: shell.actions.quit },
@@ -58,7 +60,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
   return (
     <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {sidebar ? (
-        <box width={narrow ? '100%' : SIDEBAR_COLUMNS} flexShrink={0} flexDirection="column" {...(narrow ? {} : { border: ['right'], borderColor: shell.area === 'sidebar' ? theme.accent : theme.border })} onMouseDown={() => shell.setArea('sidebar')}>
+        <box width={narrow ? '100%' : SIDEBAR_COLUMNS} flexShrink={0} flexDirection="column" {...divider} onMouseDown={() => shell.setArea('sidebar')}>
           <Sidebar
             data={data}
             focused={shell.area === 'sidebar'}

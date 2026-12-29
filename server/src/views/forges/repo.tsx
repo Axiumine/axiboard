@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which repository of a project a forge view reads: the ones of that service, the folder asked for first, chosen with
-// `p` when there are several. The remote is the computer's chosen one until `o` picks another.
+// `p` when there are several. The remote is the computer's chosen one until `o` picks another, which the computer keeps.
+// A GitLab view says first what stands in its way: glab missing or not signed in.
 import { useEffect, useState, type ReactNode } from 'react';
 import { noForgeText } from '@axiboard/shared/git-views';
+import { statusProblem } from '@axiboard/shared/gitlab-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { ForgesAnswer } from '@axiboard/shared/remote/dto-issues';
 import type { GitHubRemote } from '@axiboard/shared/remote/dto-review';
 import type { ViewTarget } from '../../ui/contract';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { useEvery } from './hooks';
 import { answered, folderName } from './text';
@@ -65,6 +67,7 @@ function useRepoKeys(focused: boolean, { folders, ref, remotes, choose }: RepoKe
 }
 
 interface ChosenProps extends RepoViewProps {
+  readonly service: Service;
   readonly folders: readonly string[];
   readonly children: (repo: Repo) => ReactNode;
 }
@@ -76,22 +79,69 @@ export function useRemotes(repo: Repo, answer: { remotes?: GitHubRemote[] | unde
   }, [answer]); // eslint-disable-line react-hooks/exhaustive-deps -- the repository is the same while the answer is
 }
 
+/** Has the computer keep the remote chosen for a repository, as a phone does: the desktop reads it then too. */
+function useKeepRemote(projectId: string, service: Service): (path: string, remote: string) => void {
+  const { link, dialogs } = useShell();
+  return (path, remote) => {
+    void link.request('set-chosen-remote', { projectId, service, path, remote }).then(
+      (answer) => {
+        if ('error' in answer) dialogs.notice(answer.error, 'error');
+      },
+      (error: unknown) => dialogs.notice(messageOf(error), 'error'),
+    );
+  };
+}
+
+/** What glab says stands in the way, with the command to run, in place of the lists. */
+function GitlabStatus({ repo, focused, children }: Readonly<{ repo: RepoRef; focused: boolean; children: ReactNode }>): ReactNode {
+  const status = useLoaded(`gitlab-status ${repo.folder} ${repo.remote ?? ''}`, (link) => link.request('get-gitlab-status', repo.projectId, repo.folder, withRemote(repo, {})));
+  const problem = statusProblem(status.data);
+  useKeys(focused && !!problem, [{ key: 'r', label: 'read again', run: status.reload }]);
+  if (!problem) return children;
+  return (
+    <>
+      <Message text={problem.title} tone="warning" />
+      <Message text={problem.text} />
+      <Message text="Then press r." />
+    </>
+  );
+}
+
+/** What is over the view when there is a choice: the repository, the remote. */
+function heading(folders: readonly string[], folder: string, remotes: { list: readonly GitHubRemote[]; current: string | undefined }): string {
+  const repository = folders.length > 1 ? folderName(folder) : '';
+  const remote = remotes.list.length > 1 ? `remote ${remotes.current ?? ''}` : '';
+  return [repository, remote].filter(Boolean).join(' · ');
+}
+
 /** The chosen repository over what the view draws of it. */
-function Chosen({ target, focused, folders, children }: ChosenProps): ReactNode {
+function Chosen({ target, focused, service, folders, children }: ChosenProps): ReactNode {
   const [choice, setChoice] = useState<{ folder: string | undefined; remote: string | undefined }>({ folder: target.folder, remote: undefined });
   const [remotes, setRemotes] = useState<{ list: readonly GitHubRemote[]; current: string | undefined }>({ list: [], current: undefined });
   const folder = choice.folder && folders.includes(choice.folder) ? choice.folder : (folders[0] ?? '');
   const ref: RepoRef = { projectId: target.projectId ?? '', folder, remote: choice.remote };
-  useRepoKeys(focused, { folders, ref, remotes: remotes.list, choose: (next, remote) => setChoice({ folder: next, remote }) });
+  const keep = useKeepRemote(ref.projectId, service);
+  const choose = (next: string, remote?: string): void => {
+    setChoice({ folder: next, remote });
+    if (remote !== undefined) keep(next, remote);
+  };
+  useRepoKeys(focused, { folders, ref, remotes: remotes.list, choose });
   const offerRemotes = (list: readonly GitHubRemote[] = [], current?: string): void => {
     if (current !== remotes.current || list.length !== remotes.list.length) setRemotes({ list, current });
   };
-  const named = [folders.length > 1 ? folderName(folder) : '', remotes.list.length > 1 ? `remote ${remotes.current ?? ''}` : ''].filter(Boolean).join(' · ');
+  const named = heading(folders, folder, remotes);
+  const drawn = children({ ref, folders, offerRemotes });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {named ? <Message text={named} /> : null}
       <box key={`${folder}\n${choice.remote ?? ''}`} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-        {children({ ref, folders, offerRemotes })}
+        {service === 'gitlab' ? (
+          <GitlabStatus repo={ref} focused={focused}>
+            {drawn}
+          </GitlabStatus>
+        ) : (
+          drawn
+        )}
       </box>
     </box>
   );
@@ -109,7 +159,7 @@ export function RepoGate({ target, focused, service, children }: Readonly<RepoVi
     <State of={forges}>
       {() =>
         found && found.folders.length ? (
-          <Chosen target={target} focused={focused} folders={found.folders}>
+          <Chosen target={target} focused={focused} service={service} folders={found.folders}>
             {children}
           </Chosen>
         ) : (

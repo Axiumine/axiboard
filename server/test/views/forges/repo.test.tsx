@@ -116,7 +116,8 @@ const REMOTES: GitHubRemote[] = [
 ];
 
 test('the remotes an answer names are offered by o', async (t) => {
-  const screen = await show(t, answering(forgesAnswer([{ path: '/work/alpha', github: true }])));
+  const link = answering(forgesAnswer([{ path: '/work/alpha', github: true }]));
+  const screen = await show(t, link);
   await screen.run(() => screen.seen.offer?.({ remotes: REMOTES }));
   assert.ok(screen.hints().some((hint) => hint.label === 'remote'));
   await screen.run(() => screen.seen.offer?.({ remotes: REMOTES, remote: 'origin' }));
@@ -125,9 +126,11 @@ test('the remotes an answer names are offered by o', async (t) => {
   assert.match(await screen.frame(), /remote origin/);
   await screen.press('o', 'escape');
   assert.match(await screen.frame(), /remote \[-\]/);
+  link.answer('set-chosen-remote', { ok: true });
   await screen.press('o');
   await screen.click('example.test/bob/tool');
   assert.match(await screen.frame(), /remote \[upstream\]/);
+  assert.deepEqual(link.callsOf('set-chosen-remote'), [[{ projectId: 'p1', service: 'github', path: '/work/alpha', remote: 'upstream' }]]);
   await screen.run(() => screen.seen.offer?.({}));
   assert.ok(!screen.hints().some((hint) => hint.label === 'remote'));
 });
@@ -141,4 +144,34 @@ test('while glab has not said what the hosts are, it asks again', async (t) => {
   assert.match(await screen.frame(), /at \[\/work\/repo\]/);
   await screen.run(() => t.mock.timers.tick(6000));
   assert.equal(link.callsOf('get-project-forges').length, 2);
+});
+
+test('a remote the computer does not keep is said', async (t) => {
+  const link = answering(forgesAnswer([{ path: '/work/alpha', github: true }]));
+  link.answer('set-chosen-remote', { error: 'No such remote' });
+  const screen = await show(t, link);
+  await screen.run(() => screen.seen.offer?.({ remotes: REMOTES }));
+  await screen.press('o');
+  await screen.click('example.test/bob/tool');
+  assert.match(await screen.frame(), /No such remote/);
+  link.answer('set-chosen-remote', () => {
+    throw new Error('The engine is gone');
+  });
+  await screen.press('o');
+  await screen.press('o');
+  await screen.click('example.test/ann/tool');
+  assert.match(await screen.frame(), /The engine is gone/);
+});
+
+test('a GitLab view says what stands in its way, and r reads it again', async (t) => {
+  const link = answering(forgesAnswer([{ path: '/work/repo', gitlab: true }]));
+  link.answer('get-gitlab-status', { state: 'signed-out', error: 'Sign in with "glab auth login".', target: {}, hosts: [] });
+  const screen = await show(t, link, 'gitlab');
+  const frame = await screen.frame();
+  assert.match(frame, /Not signed in/);
+  assert.match(frame, /glab auth login/);
+  assert.doesNotMatch(frame, /at \[/);
+  link.answer('get-gitlab-status', { state: 'ready', target: {}, hosts: [] });
+  await screen.press('r');
+  assert.match(await screen.frame(), /at \[\/work\/repo\]/);
 });

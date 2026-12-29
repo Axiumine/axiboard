@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { expect, test } from '@jest/globals';
+const { test } = require('node:test');
+const { expect } = require('@playwright/test');
+const { forceRetry, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
 
-import { forceRetry, rowActions, usesNetwork } from '../actions';
-
-const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit' as const, subject: 'Fix login', ...extra });
+const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit', subject: 'Fix login', ...extra });
 
 test('a commit with branches offers the branch actions, never deleting the current one', () => {
   const actions = rowActions(row({ refs: { heads: ['main', 'feature'], remotes: [{ remote: 'origin', name: 'feature' }], tags: ['v1'] } }), { currentBranch: 'main', remotes: ['origin'], upstreams: { feature: 'origin/feature' } });
@@ -49,7 +49,7 @@ test('stashes and uncommitted changes have their own actions', () => {
 });
 
 test('deleting a branch that is not merged asks before forcing it', () => {
-  const del = rowActions(row({ refs: { heads: ['old'], remotes: [], tags: [] } }), { currentBranch: 'main', remotes: [] }).find((a) => a.actionId === 'deleteBranch')!;
+  const del = rowActions(row({ refs: { heads: ['old'], remotes: [], tags: [] } }), { currentBranch: 'main', remotes: [] }).find((a) => a.actionId === 'deleteBranch');
   expect(forceRetry(del, "error: the branch 'old' is not fully merged")).toMatchObject({ params: { name: 'old', forceDelete: true }, confirm: 'Branch "old" is not fully merged. Force delete anyway?' });
   expect(forceRetry(del, 'some other error')).toBeNull();
 });

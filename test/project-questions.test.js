@@ -185,3 +185,26 @@ test('removing a project says what stays and what to type', () => {
   assert.ok(q.message.includes('the activity of its agents and the jobs of its software factory'), 'the activity of its agents and the jobs of its software factory');
   assert.ok(q.message.includes('Type delete to confirm.'), 'Type delete to confirm.');
 });
+
+test('what has no name, branch or folder is said without one', () => {
+  assert.equal(projectCwdChoices(project({ root: '/', folders: [] }))[0].label, 'Project folder (/)');
+  assert.equal(projectBranchName({ slug: '' }), null);
+  assert.equal(folderDetail({ path: '/w', mode: 'worktree' }, null), 'on  · from ');
+  assert.equal(folderDetail({ path: '/w', mode: 'worktree', sourcePath: '/code/api', branch: 'x' }, { git: true, dirty: true }), 'on x · modified · from /code/api');
+  assert.ok(detachQuestion(project(), { path: '/w', mode: 'worktree' }).message.includes('its branch and commits stay'));
+});
+
+test('the counts read right for none, one and several', () => {
+  const working = (id, busy) => ({ sessionId: id, title: id, busy });
+  assert.equal(busyNote(nothing), '');
+  assert.equal(busyNote({ sessions: [working('a', true), working('b', true)], tasks: [] }), '2 sessions are mid-turn; stopping interrupts work in progress.');
+  assert.equal(trackDoneQuestion(track('t1'), [schedule('a', { trackId: 't1' }), schedule('b', { trackId: 't1' })]), '2 scheduled tasks in it will pause until the track is reopened.');
+  const tree = (path, dirty) => ({ path, branch: 'x', dirty });
+  const clean = markDoneQuestion(project(), { running: nothing, schedules: [], worktrees: [tree('/a', false)] });
+  assert.ok(!clean.message.includes('uncommitted'));
+  const several = markDoneQuestion(project(), { running: nothing, schedules: [], worktrees: [tree('/a', true), tree('/b', true), tree('/c', false)] });
+  assert.ok(several.message.includes('2 of them have uncommitted changes.'));
+  const running = markDoneQuestion(project(), { running: { sessions: [working('a', false)], tasks: [] }, schedules: [], worktrees: [] });
+  assert.equal(running.deleteLabel, null);
+  assert.ok(running.message.includes('Stops now:\n• a'));
+});

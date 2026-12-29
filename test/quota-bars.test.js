@@ -4,7 +4,7 @@
 const paths = require('../testing/paths');
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { quotaGroup, quotaTitle } = require(paths.file('shared/src/quota-bars'));
+const { limitReached, quotaGroup, quotaTitle } = require(paths.file('shared/src/quota-bars'));
 
 describe('the quotas of the status bar', () => {
   it('has a bar for each limit, named as the desktop names it, with its level', () => {
@@ -39,5 +39,25 @@ describe('the quotas of the status bar', () => {
     const claude = quotaGroup('Claude', { session: 7 }, 'Work');
     const codex = quotaGroup('Codex', { limits: [{ short: 'Week', label: 'Week', percent: 3 }] });
     assert.strictEqual(quotaTitle([claude, codex]), 'Claude (Work) — Current session: 7%\nCodex — Week: 3%');
+  });
+});
+
+describe('whether a CLI has no quota left', () => {
+  const full = (limit) => ({ limits: [{ label: 'x', percent: 100, ...limit }] });
+
+  it('is so for Claude at its 5-hour or weekly window, not at a model’s own', () => {
+    assert.equal(limitReached('claude', full({ kind: 'session' })), true);
+    assert.equal(limitReached('claude', full({ kind: 'weekly_all' })), true);
+    assert.equal(limitReached('claude', full({ kind: 'weekly_model', model: 'Opus' })), false);
+    assert.equal(limitReached('claude', { session: 99 }), false);
+    assert.equal(limitReached('claude', { session: 100 }), true);
+    assert.equal(limitReached('claude', null), false);
+  });
+
+  it('is so for Codex when it says so, or a window of the account is full', () => {
+    assert.equal(limitReached('codex', { limitReached: true }), true);
+    assert.equal(limitReached('codex', full({ kind: 'primary' })), true);
+    assert.equal(limitReached('codex', full({ kind: 'primary', model: 'mini' })), false);
+    assert.equal(limitReached('codex', { limits: [] }), false);
   });
 });

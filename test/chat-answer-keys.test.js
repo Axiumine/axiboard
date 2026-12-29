@@ -4,7 +4,7 @@
 // The keys that answer Claude Code's prompts from the Chat (shared/src/chat/answer-keys), as Claude Code 2.1.357 takes them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { APPROVE_PLAN_KEYS, NO_ANSWER, answerKeys, changePlanKeys, isAnswered, pickOption, typeKeys, writeAnswer } = require('../shared/src/chat/answer-keys.ts');
+const { APPROVE_PLAN_KEYS, NO_ANSWER, answerKeys, changePlanKeys, isAnswered, paste, pickOption, typeKeys, writeAnswer } = require('../shared/src/chat/answer-keys.ts');
 
 const UP = '\x1b[A';
 const RIGHT = '\x1b[C';
@@ -40,6 +40,7 @@ test('a plan is approved with the first choice and changed with the last one', (
 });
 
 test('what is written cannot end the paste nor press a key', () => {
+  assert.equal(paste(' a\x1bb '), pasted('ab'));
   assert.deepEqual(changePlanKeys('a\tb\x1b[201~\r\x7f\x9bc'), [UP, pasted('a b[201~c'), '\r']);
   assert.equal(isAnswered(written(' \x1b ')), false);
 });

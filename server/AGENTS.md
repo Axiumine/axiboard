@@ -21,6 +21,7 @@ The build writes `dist/`, laid out as the desktop app is, so that `src/main/app-
 - What the terminal version does not have: dictation, voice, the use of the screen, camera and photos. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path.
 - The models of `shared/src` first. A pure model that only `companion/src` has moves to `shared/src` (one copy, with its tests), and the phone app imports it from there.
 - Read with `useLoaded(key, read, events)`. Say in the view what is loading, what is empty and what failed; an error never empties what was already read.
+- A view's `target` is the same object while the place is the same and says the same: the shell completes it (`ui/complete-target.ts`) and keeps it, so an effect may watch it.
 - Keys go through `useKeys`, never through `useKeyboard` in a view. `ctrl+]` is the shell's prefix: no view takes it. Everything works with the keyboard alone; the mouse is a help.
 - What cannot be undone asks first, with `dialogs.confirm({ danger: true })`, in the words the phone app uses.
 - Colours come from the theme (`src/ui/theme.ts`, from `shared/src/app-themes`), never written in a view. A state is never told by colour alone.

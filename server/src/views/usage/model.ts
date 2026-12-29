@@ -64,7 +64,13 @@ function captionText(most: number, upTo: string | null): string {
 /** Claude's activity: its totals and the messages of the last days, up to the day they were last worked out. */
 export function activityLines(read: Read, today: string): Line[] {
   if (read.error) return [{ text: `Claude activity: ${read.error}`, tone: 'danger' }];
-  if (!read.data) return [];
+  if (!read.data)
+    return read.loading
+      ? []
+      : [
+          { text: 'Claude activity', tone: 'accent', strong: true },
+          { text: '  No statistics yet.', tone: 'muted' },
+        ];
   const stats = fieldsOf(read.data);
   const upTo = typeof stats['lastComputedDate'] === 'string' ? stats['lastComputedDate'] : null;
   const days = recentActivity(stats, DAYS, upTo ?? today);

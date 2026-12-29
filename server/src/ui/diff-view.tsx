@@ -4,6 +4,7 @@
 import { pathToFiletype } from '@opentui/core';
 import type { ReactNode } from 'react';
 import { isCut, splitDiff, type FileDiffPart } from './diff-split';
+import { withLf } from './line-endings';
 import { Scroll } from './scroll';
 import { Message } from './state';
 import { useSyntaxStyle } from './syntax';
@@ -43,7 +44,8 @@ function FileDiff({ part, path, view }: Readonly<{ part: FileDiffPart; path: str
 }
 
 export function DiffView({ diff, path, view = 'unified', focused }: DiffViewProps): ReactNode {
-  const parts = splitDiff(diff);
+  // A file with CRLF lines: the carriage returns would draw as rows of their own, in the lines and in the paths.
+  const parts = splitDiff(withLf(diff));
   if (!parts.length) return <Message text="No changes" />;
   return (
     <Scroll focused={focused}>

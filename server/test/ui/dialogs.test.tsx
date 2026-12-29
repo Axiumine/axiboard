@@ -87,6 +87,39 @@ test('one of a list: the filter takes the letters, enter picks, a disabled one c
   await screen.destroy();
 });
 
+test('a text written in the filter can be a choice of its own, shown first', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const state: { answer?: Promise<string | null> } = {};
+  const ask = () =>
+    dialogs.pick({
+      title: 'Folder',
+      choices: [{ id: '/home', title: '/home' }],
+      typed: (text) => (text.startsWith('/') ? { id: text, title: `Use ${text}` } : null),
+    });
+  await screen.run(() => {
+    state.answer = ask();
+  });
+  await screen.type('/tmp/repo');
+  assert.match(await screen.frame(), /› Use \/tmp\/repo/);
+  await screen.press('return');
+  assert.equal(await state.answer, '/tmp/repo');
+  await screen.run(() => {
+    state.answer = ask();
+  });
+  await screen.type('ho');
+  assert.match(await screen.frame(), /› \/home/);
+  await screen.press('return');
+  assert.equal(await state.answer, '/home');
+  await screen.run(() => {
+    state.answer = ask();
+  });
+  await screen.type('/home');
+  await screen.press('return');
+  assert.equal(await state.answer, '/home');
+  await screen.destroy();
+});
+
 test('dialogs wait their turn', async () => {
   const screen = await open();
   const { dialogs } = screen.hosts.dialogs;

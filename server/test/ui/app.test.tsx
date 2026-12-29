@@ -192,7 +192,11 @@ test('a view gets the same target object until what it says changes', async () =
   const shell = await open({ views: [watched] });
   await shell.click('Add the tide table');
   await shell.run(() => shell.link.emit('cli-busy-state', 's1', true));
+  await shell.run(() => shell.link.emit('projects-changed'));
   await shell.run(() => shell.link.emit('cli-busy-state', 's1', false));
+  // A dialog draws the workspace again too: an effect on the target that asks must not ask at each draw.
+  await shell.press('ctrl+]', 'q');
+  await shell.press('n');
   assert.match(await shell.frame(), /folder \/work\/harbor-app/);
   assert.equal(seen.size, 1);
   await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's2' }));
@@ -302,6 +306,14 @@ test('a newer version shows in the status line, and a click gives its command; n
   assert.match(await shell.frame(), /Axiboard Server 9\.9\.9 is out[\s\S]*sh install-server\.sh/);
   await shell.press('n');
   assert.deepEqual(copied, []);
+  await shell.destroy();
+});
+
+test('with no project yet, the view starts with the keyboard, as it says how to make one', async () => {
+  const link = createDemoLink();
+  link.answer('get-project-tree', { projects: [] });
+  const shell = await open({ link });
+  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
   await shell.destroy();
 });
 

@@ -174,9 +174,15 @@ function parseUnifiedDiff(text: string): ParsedDiff {
   return parsed;
 }
 
+/** The hunk at the index, or none. */
+function hunkAt(parsed: ParsedDiff, index: number): DiffHunk[] {
+  const found: (DiffHunk | undefined)[] = [parsed.hunks[index]];
+  return found.filter((hunk) => !!hunk);
+}
+
 /** The indices of the lines that can be picked: every added or removed line. */
 function changedLineIndices(parsed: ParsedDiff, hunkIndex: number | null = null): number[] {
-  const hunks = hunkIndex === null ? parsed.hunks : parsed.hunks.filter((_, at) => at === hunkIndex);
+  const hunks = hunkIndex === null ? parsed.hunks : hunkAt(parsed, hunkIndex);
   const out: number[] = [];
   for (const hunk of hunks) {
     for (const line of hunk.lines) if (line.kind === 'add' || line.kind === 'remove') out.push(line.index);

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { useState, type ReactNode } from 'react';
 import { Form, type Field, type FormValues } from '../../src/ui/form';
-import { TextField } from '../../src/ui/text-field';
+import { linesShown, TextField } from '../../src/ui/text-field';
 import { createFakeLink } from '../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../support/render-view';
 
@@ -96,6 +96,10 @@ test('a field of many lines keeps enter for a new line', async () => {
   await screen.press('ctrl+s');
   assert.deepEqual(sent, [{ text: 'one\ntwo', next: true }]);
   await screen.destroy();
+});
+
+test('a field of many lines starts short and grows with what is written, to eight lines', () => {
+  assert.deepEqual([linesShown(''), linesShown('a\nb\nc'), linesShown('\n'.repeat(20))], [3, 4, 8]);
 });
 
 test('a secret is never drawn, ctrl+u clears it, and a field without the keyboard takes nothing', async () => {

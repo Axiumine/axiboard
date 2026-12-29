@@ -17,7 +17,10 @@ import { useRepositories } from './repos';
 import { RunningLine } from './running-line';
 import { useRunner } from './runner';
 import { useShown, type Shown } from './shown';
+import { useTrust } from './trust';
 import { useVcs, type Versions } from './vcs';
+
+const NONE = {};
 
 /** "On main", or where a detached checkout is. */
 function headText(info: History['infos'][string] | undefined): string {
@@ -55,6 +58,7 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   const { info, repos } = useRepositories(versions, target.folder);
   const shown = useShown(projectId, repos, target.folder);
   const history = useHistory(versions, shown.folders);
+  useTrust(versions, history.read.data?.configs ?? NONE, history.read.reload);
   const ticks = useTicks(dialogs);
   const runner = useRunner(versions.id, history.read.reload);
   const current = useRef<RepoRow | null>(null);

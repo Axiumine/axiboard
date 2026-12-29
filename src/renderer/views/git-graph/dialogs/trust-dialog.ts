@@ -3,6 +3,7 @@
 // The trust prompt for a repository's own Git Graph settings.
 import { escapeHtml } from '../../../ui/utils';
 import { type DialogContext, gitGraphOpenDialog } from './dialog-core';
+import { trustLines as gitGraphSummarizeTrustFields, type TrustSummary } from '../../../../../shared/src/git-graph-trust';
 
 // --- Trust prompt for a repo-committed .axiboard-git-graph.json ---
 //
@@ -14,27 +15,8 @@ import { type DialogContext, gitGraphOpenDialog } from './dialog-core';
 // fields the file would set, so trusting it is an informed decision rather
 // than a blind "apply some file I haven't seen" click.
 
-export interface TrustSummary {
-  customDisplayName?: string;
-  issueLinking?: { regex?: string | null; url?: string | null } | null;
-  pullRequestProvider?: { name?: string; kind?: string } | null;
-}
-
-function issueLinkingLine(linking: TrustSummary['issueLinking']): string[] {
-  if (!linking || !(linking.regex || linking.url)) return [];
-  return [`Issue Linking: ${linking.regex || '(no regex)'} → ${linking.url || '(no URL)'}`];
-}
-
-export function gitGraphSummarizeTrustFields(summary?: TrustSummary | null): string[] {
-  const fields = summary || {};
-  const lines: string[] = [];
-  if (fields.customDisplayName) lines.push(`Display name: ${fields.customDisplayName}`);
-  lines.push(...issueLinkingLine(fields.issueLinking));
-  if (fields.pullRequestProvider) {
-    lines.push(`Pull Request provider: ${fields.pullRequestProvider.name || fields.pullRequestProvider.kind || '(unnamed)'}`);
-  }
-  return lines;
-}
+export { gitGraphSummarizeTrustFields };
+export type { TrustSummary };
 
 export function gitGraphShowTrustRepoConfigDialog(ctx: DialogContext, summary?: TrustSummary | null): Promise<boolean> {
   const lines = gitGraphSummarizeTrustFields(summary);

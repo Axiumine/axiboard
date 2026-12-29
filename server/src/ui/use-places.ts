@@ -48,7 +48,7 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
   const last = useRef(new Map<string, string>());
   if (view) last.current.set(scopeOf(target), view.id);
   const goTab = (id: string | undefined): void => {
-    if (id) host.navigation.open(id, plainTarget(target));
+    if (id) host.jump(id, plainTarget(target));
   };
   return {
     place,
@@ -56,7 +56,7 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
     go: goTab,
     view,
     tabs,
-    open: (viewId, target) => host.navigation.open(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
+    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
     tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
     tabAt: (at) => goTab(tabs[at]?.id),
     back: () => host.navigation.close(),

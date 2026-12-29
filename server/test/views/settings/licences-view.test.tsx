@@ -16,9 +16,8 @@ const DOCUMENTS = [
 
 test('a document of the list is read beside it; one this copy lacks is not', async (t) => {
   const link = createFakeLink();
-  // Not yet among the computer's methods in computer-methods.ts: see about.ts.
-  link.answer('license-documents-list' as never, DOCUMENTS);
-  link.answer('license-documents-read' as never, (id: string) => ({ text: `The whole text of ${id}` }));
+  link.answer('license-documents-list', DOCUMENTS);
+  link.answer('license-documents-read', (id: string) => ({ text: `The whole text of ${id}` }));
   const screen = await renderView(view, {}, link, { width: 120, height: 30 });
   t.after(screen.destroy);
   const first = await screen.frame();
@@ -29,5 +28,5 @@ test('a document of the list is read beside it; one this copy lacks is not', asy
   await screen.press('escape');
   await screen.click('GitHub CLI');
   await screen.press('return');
-  assert.equal(link.callsOf('license-documents-read' as never).length, 1);
+  assert.equal(link.callsOf('license-documents-read').length, 1);
 });

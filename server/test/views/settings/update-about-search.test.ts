@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutRows, licenceChoices, licenceText } from '../../../src/views/settings/about';
+import { aboutRows, licenceChoices, licenceDocuments, licenceText } from '../../../src/views/settings/about';
 import { findSettings, rowsOfTab, whereOf } from '../../../src/views/settings/search';
 import { readUpdate, readVersion, runUpdate, updateRows } from '../../../src/views/settings/update';
 import { createFakeLink } from '../../support/fake-link';
@@ -64,6 +64,20 @@ test('About has the version, the source code and the licences', async () => {
   const licences = { list: () => Promise.resolve(documents), read };
   assert.equal(await licenceText(licences, 'product'), 'GPL');
   assert.equal(await licenceText(licences, 'gh'), 'Not there.');
+});
+
+test('what the engine says of the licences is taken only in its own shape', async () => {
+  const good = { id: 'product', title: 'Axiboard', kind: 'text', available: true };
+  const link = createFakeLink({}, { computer: { 'license-documents-list': [good, null, { id: 'x' }, { ...good, kind: 'film' }], 'license-documents-read': { error: 'Not there.' } } });
+  const documents = licenceDocuments(link);
+  assert.deepEqual(await documents.list(), [good]);
+  assert.deepEqual(await documents.read('product'), { error: 'Not there.' });
+  link.answer('license-documents-read', { text: 'GPL' });
+  assert.deepEqual(await documents.read('product'), { text: 'GPL' });
+  link.answer('license-documents-read', null);
+  assert.deepEqual(await documents.read('product'), { error: 'This document cannot be read.' });
+  link.answer('license-documents-list', null);
+  assert.deepEqual(await documents.list(), []);
 });
 
 test('each tab has its rows, only as far as they are read', () => {

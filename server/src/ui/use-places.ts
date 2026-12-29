@@ -28,8 +28,7 @@ export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, la
 }
 
 export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]): Places {
-  const stack = useStore(host.places);
-  const place = stack[stack.length - 1] as Place;
+  const { top: place } = useStore(host.places);
   const view = views.find((one) => one.id === place.viewId);
   const tabs = tabsFor(views, place.viewId, place.target);
   const last = useRef(new Map<string, string>());

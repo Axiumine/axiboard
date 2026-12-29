@@ -33,10 +33,11 @@ const ROUNDS = 4;
 
 /** Where a text starts on screen. */
 function find(frame: string, text: string): { x: number; y: number } {
-  const lines = frame.split('\n');
-  const y = lines.findIndex((line) => line.includes(text));
-  if (y < 0) throw new Error(`Not on screen: ${text}\n${frame}`);
-  return { x: [...(lines[y] as string).slice(0, (lines[y] as string).indexOf(text))].length, y };
+  for (const [y, line] of frame.split('\n').entries()) {
+    const at = line.indexOf(text);
+    if (at >= 0) return { x: at, y };
+  }
+  throw new Error(`Not on screen: ${text}\n${frame}`);
 }
 
 function actions(setup: TestRendererSetup): Screen {
@@ -73,7 +74,11 @@ function actions(setup: TestRendererSetup): Screen {
       await run(() => setup.mockMouse.click(x, y));
     },
     resize: (width, height) => run(() => setup.resize(width, height)),
-    destroy: () => act(async () => setup.renderer.destroy()),
+    destroy: () =>
+      act(() => {
+        setup.renderer.destroy();
+        return Promise.resolve();
+      }),
   };
 }
 

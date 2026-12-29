@@ -31,14 +31,24 @@ export interface Lifecycle {
   readonly listen: () => void;
 }
 
-const late = (ms: number): Promise<void> => new Promise((resolve) => void setTimeout(resolve, ms).unref());
+const late = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms).unref();
+  });
 
 export function createLifecycle(proc: ProcessLike, stopMs = STOP_MS): Lifecycle {
   const parts: Parts = { restore: () => undefined, stop: () => Promise.resolve(), report: null };
   let leaving: Promise<void> | null = null;
   let restoring: Promise<void> | null = null;
-  // A terminal that is gone (SIGHUP) cannot be given back: there is nothing to say and nowhere to say it.
-  const restore = (): Promise<void> => (restoring ??= new Promise<void>((resolve) => resolve(parts.restore())).catch(() => undefined));
+  const restoreOnce = async (): Promise<void> => {
+    try {
+      await parts.restore();
+    } catch {
+      // A terminal that is gone (SIGHUP) cannot be given back: there is nothing to say and nowhere to say it.
+    }
+  };
+  // It starts at once: the 'exit' of the process waits for nothing.
+  const restore = (): Promise<void> => (restoring ??= restoreOnce());
   const leave = async (code: number): Promise<void> => {
     await Promise.race([restore(), late(RESTORE_MS)]);
     try {
@@ -50,7 +60,10 @@ export function createLifecycle(proc: ProcessLike, stopMs = STOP_MS): Lifecycle 
   };
   const shutdown = (code: number): Promise<void> => (leaving ??= leave(code));
   const failed = (error: unknown): void => {
-    if (parts.report) return parts.report(error);
+    if (parts.report) {
+      parts.report(error);
+      return;
+    }
     const text = error instanceof Error ? (error.stack ?? error.message) : String(error);
     void restore().then(() => {
       proc.stderr.write(`${text}\n`);

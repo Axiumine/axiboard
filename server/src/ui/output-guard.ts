@@ -29,20 +29,19 @@ export function openLog(file: string): (text: string) => void {
   };
 }
 
+const isDone = (value: unknown): value is () => void => typeof value === 'function';
+
 /** Sends every write of stdout and stderr to `log`. Answers how to give them back. */
 export function guardOutput(output: Output, log: (text: string) => void): () => void {
-  const streams = [output.stdout, output.stderr];
-  const kept = streams.map((stream) => stream.write);
-  const write = ((chunk: string | Uint8Array, encoding?: unknown, done?: unknown): boolean => {
+  const kept = [output.stdout, output.stderr].map((stream) => ({ stream, write: stream.write }));
+  const write = (chunk: string | Uint8Array, encoding?: unknown, done?: unknown): boolean => {
     log(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
-    const after = typeof encoding === 'function' ? encoding : done;
-    if (typeof after === 'function') queueMicrotask(() => (after as () => void)());
+    const after = isDone(encoding) ? encoding : done;
+    if (isDone(after)) queueMicrotask(after);
     return true;
-  }) as Writable['write'];
-  for (const stream of streams) stream.write = write;
+  };
+  for (const { stream } of kept) stream.write = write;
   return () => {
-    streams.forEach((stream, at) => {
-      stream.write = kept[at] as Writable['write'];
-    });
+    for (const { stream, write: was } of kept) stream.write = was;
   };
 }

@@ -237,7 +237,7 @@ function neutralize(text: string, tags: string[]): string {
   return out;
 }
 
-const INVOCATION_RULES: Record<string, readonly string[]> = {
+const INVOCATION_RULES: Record<string, readonly string[]> & Record<'claude', readonly string[]> = {
   claude: [
     'A slash command or skill (/name) only runs when it is the very first thing in the message, and only one per message. Put at most one at the start; ask for any other skill in words ("use the <name> skill").',
     'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").',
@@ -344,10 +344,10 @@ function recentBlock(turns: readonly RecentTurn[] | null | undefined, options?: 
   const out: string[] = [];
   let used = 0;
   const list = (turns || []).filter((t) => t && (t.role === 'user' || t.role === 'assistant') && String(t.text || '').trim());
-  for (let i = list.length - 1; i >= 0; i--) {
-    const text = cleanMultiline(list[i].text).trim();
+  for (const turn of list.reverse()) {
+    const text = cleanMultiline(turn.text).trim();
     const cut = text.length > perTurn ? `${text.slice(0, perTurn).trimEnd()}…` : text;
-    const block = `[${list[i].role}]\n${cut}`;
+    const block = `[${turn.role}]\n${cut}`;
     if (used + block.length > maxChars) break;
     out.unshift(block);
     used += block.length + 2;
@@ -372,7 +372,7 @@ function fillTemplate(template: string, values: { prompt?: string; cli?: string;
  *   input = { template, prompt, cli, version?, project?, mode?, recent?, entries? }
  */
 function buildImproverInput(input: ImproverInput): string {
-  const { template, prompt, cli, version, project, mode = 'recent', recent, entries } = (input || {}) as ImproverInput;
+  const { prompt, cli, version, project, mode = 'recent', recent, entries } = (input || {}) as ImproverInput;
   const label = cliLabel(cli);
   const userPrompt = neutralize(cleanMultiline(prompt).trim(), ['user_prompt', 'axiboard_context']);
   const parts: string[] = [];
@@ -391,7 +391,7 @@ function buildImproverInput(input: ImproverInput): string {
   }
   const context = `<axiboard_context>\n${parts.join('\n\n')}\n</axiboard_context>`;
   const promptBlock = `${context}\n\n<user_prompt>\n${userPrompt}\n</user_prompt>`;
-  return fillTemplate(templateOf({ template }), { prompt: promptBlock, cli: label, project: oneLine(project || '', 120) });
+  return fillTemplate(templateOf(input), { prompt: promptBlock, cli: label, project: oneLine(project || '', 120) });
 }
 
 /**

@@ -1,7 +1,7 @@
 # The integration suite: the checks, the audit and the build a release packs, by hand from the Actions tab, to know
 # how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
-# As there, the jobs run one after the other and the first that fails stops the rest: companion, the checks, then the
-# mutation testing of shared/ and of the renderer.
+# As there, the jobs run one after the other and the first that fails stops the rest: companion, server, the checks,
+# then the mutation testing of shared/ and of the renderer.
 name: Integration suite
 
 on:
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   integration:
     name: integration
-    needs: companion
+    needs: server
     # Our private runners.
     runs-on: [self-hosted, Linux, X64, runner3]
     # The slowest of them, with 8 cores, takes over 45 minutes.
@@ -48,6 +48,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/companion-checks
+
+  server:
+    name: server
+    needs: companion
+    # Our private runners.
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/server-checks
 
   # The release's mutation testing, when asked for: a score and a time before a tag, and the results the next release
   # starts from. On the release's runner, with its number of test runners.

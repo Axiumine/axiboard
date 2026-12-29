@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The attachment of one session's terminal, without what draws it: it fits the program to the size of the screen, attaches,
 // writes what comes and sends what is typed, and takes the size back when another device lets it go.
-import type { TerminalEvents } from '@axiboard/shared/remote/events';
 import type { Link, LinkEvent } from '../../link/link';
 import { messageOf } from '../../ui/hooks';
 import type { TerminalHandle } from '../../ui/terminal-box';
@@ -80,18 +79,20 @@ function attach(at: Attached): void {
   at.link.request('attach-terminal', at.sessionId).then(() => change(at, { phase: at.state.phase === 'waiting' ? 'live' : at.state.phase }), failed(at));
 }
 
-function sized(at: Attached, cols: number, rows: number): void {
+function sized(at: Attached, cols: unknown, rows: unknown): void {
+  if (typeof cols !== 'number' || typeof rows !== 'number') return;
   if (!at.size || same(at.size, { cols, rows })) change(at, { foreign: false });
   else if (same(RELEASED, { cols, rows })) fit(at);
   else change(at, { foreign: true });
 }
 
 function heard(at: Attached, { event, args }: LinkEvent): void {
-  if (args[0] !== at.sessionId) return;
-  if (event === 'terminal-data') at.screen.write((args as TerminalEvents['terminal-data'])[1]);
-  else if (event === 'terminal-reset') at.screen.replay((args as TerminalEvents['terminal-reset'])[1]);
+  const [sessionId, first, second] = args;
+  if (sessionId !== at.sessionId) return;
+  if (event === 'terminal-data' && typeof first === 'string') at.screen.write(first);
+  else if (event === 'terminal-reset' && typeof first === 'string') at.screen.replay(first);
   else if (event === 'terminal-overflow') attach(at);
-  else if (event === 'terminal-size') sized(at, ...(args.slice(1) as [number, number]));
+  else if (event === 'terminal-size') sized(at, first, second);
   else if (event === 'process-exited') change(at, { phase: 'ended' });
 }
 

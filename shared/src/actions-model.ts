@@ -29,11 +29,11 @@ function runState(status: string | null | undefined, conclusion: string | null |
   if (s === 'completed') {
     // Completed without a conclusion yet: GitHub is still wrapping it up.
     if (!c) return { key: 'in_progress', ...STATE_WORDS.in_progress };
-    const key = STATE_WORDS[c] ? c : 'neutral';
-    return { key, ...STATE_WORDS[key] };
+    const done = STATE_WORDS[c];
+    return done ? { key: c, ...done } : { key: 'neutral', ...STATE_WORDS.neutral };
   }
-  const key = STATE_WORDS[s] && !CONCLUSIONS.includes(s) ? s : 'queued';
-  return { key, ...STATE_WORDS[key] };
+  const words = STATE_WORDS[s];
+  return words && !CONCLUSIONS.includes(s) ? { key: s, ...words } : { key: 'queued', ...STATE_WORDS.queued };
 }
 
 function isActive(status: string | null | undefined): boolean {
@@ -187,8 +187,12 @@ const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/;
 const DAY = '\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})?)?';
 const CREATED = new RegExp(`^(?:(?:[<>]=?)?${DAY}|${DAY}\\.\\.(?:${DAY}|\\*)|\\*\\.\\.${DAY})$`);
 
-function tokens(text: string | null | undefined): { key?: string; value?: string; quoted?: boolean; text?: string }[] {
-  const out: { key?: string; value?: string; quoted?: boolean; text?: string }[] = [];
+/** A piece of a search: a qualifier with its value, or a word. The groups of a match are typed as if any could be missing. */
+// eslint-disable-next-line sonarjs/no-redundant-optional -- exactOptionalPropertyTypes: a group of a match may be undefined, which the type must allow in words
+type Token = { key?: string; value?: string | undefined; quoted?: boolean; text?: string | undefined };
+
+function tokens(text: string | null | undefined): Token[] {
+  const out: Token[] = [];
   const re = /(\w+):"([^"]*)"|(\w+):(\S+)|"([^"]*)"|(\S+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(String(text || ''))) !== null) {

@@ -9,33 +9,43 @@ export interface Place {
   readonly target: ViewTarget;
 }
 
+/** The place on screen and those under it, the oldest first: there is always one on screen. */
+export interface Places {
+  readonly top: Place;
+  readonly under: readonly Place[];
+}
+
 /** How many places Back remembers. */
 export const PLACES = 50;
 
 const samePlace = (a: Place, b: Place): boolean => a.viewId === b.viewId && a.target.projectId === b.target.projectId && a.target.folder === b.target.folder && a.target.sessionId === b.target.sessionId;
 
 /** Opens a place: one that is open already comes to the top, with what it is now asked to show first. */
-export function openPlace(places: readonly Place[], place: Place): readonly Place[] {
-  const others = places.filter((one) => !samePlace(one, place));
-  return [...others.slice(-(PLACES - 1)), place];
+export function openPlace({ top, under }: Places, place: Place): Places {
+  const others = [...under, top].filter((one) => !samePlace(one, place));
+  return { top: place, under: others.slice(-(PLACES - 1)) };
 }
 
 /** Back to the place before; the first one stays. */
-export const closePlace = (places: readonly Place[]): readonly Place[] => (places.length > 1 ? places.slice(0, -1) : places);
+export function closePlace(places: Places): Places {
+  const top = places.under.at(-1);
+  return top ? { top, under: places.under.slice(0, -1) } : places;
+}
 
 /** A session that got its real id, or a new one by a fork, keeps its places. */
-export function renameSession(places: readonly Place[], from: string, to: string): readonly Place[] {
-  if (!places.some((place) => place.target.sessionId === from)) return places;
-  return places.map((place) => (place.target.sessionId === from ? { ...place, target: { ...place.target, sessionId: to } } : place));
+export function renameSession(places: Places, from: string, to: string): Places {
+  const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, target: { ...place.target, sessionId: to } } : place);
+  if (![...places.under, places.top].some((place) => place.target.sessionId === from)) return places;
+  return { top: renamed(places.top), under: places.under.map(renamed) };
 }
 
 export interface NavigationHost {
   readonly navigation: Navigation;
-  readonly places: Store<readonly Place[]>;
+  readonly places: Store<Places>;
 }
 
 export function createNavigationHost(first: Place): NavigationHost {
-  const places = createStore<readonly Place[]>([first]);
+  const places = createStore<Places>({ top: first, under: [] });
   return {
     places,
     navigation: {

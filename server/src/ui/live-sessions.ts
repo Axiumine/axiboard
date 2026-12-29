@@ -20,6 +20,9 @@ export interface LiveSessions {
   readonly reload: () => void;
 }
 
+const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+const isConfirmations = (value: unknown): value is Confirmation[] => Array.isArray(value);
+
 const NO_NOTICES: Notices = { ready: new Set(), attention: new Set() };
 
 /** The states read, then changed by each event until they are read again. */
@@ -29,7 +32,7 @@ function useStates(): Readonly<Record<string, LiveState>> {
   const states = useLoaded('session-states', (link) => link.request('get-session-states'), ['projects-changed']);
   if (states.data !== undefined && states.data !== read) {
     setRead(states.data);
-    setLive((was) => liveFromStates(Array.isArray(states.data) ? states.data : [], was));
+    setLive((was) => liveFromStates(isList(states.data) ? states.data : [], was));
   }
   useEngineEvent(({ event, args }) => setLive((was) => applyLiveEvent(was, event, args)));
   return live;
@@ -48,7 +51,7 @@ function useConfirmations(): readonly Confirmation[] {
   const [sent, setSent] = useState<readonly Confirmation[] | null>(null);
   const read = useLoaded('confirmations', (link) => (link.has('get-confirmations') ? link.request('get-confirmations') : Promise.resolve([])));
   useEngineEvent(({ event, args }) => {
-    if (event === 'confirmations-changed' && Array.isArray(args[0])) setSent(args[0] as Confirmation[]);
+    if (event === 'confirmations-changed' && isConfirmations(args[0])) setSent(args[0]);
   });
   return sent ?? read.data ?? [];
 }

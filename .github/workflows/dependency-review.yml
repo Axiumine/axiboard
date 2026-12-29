@@ -45,4 +45,7 @@ jobs:
           # ships in no app (companion/src/licenses).
           # r-efi, "MIT OR Apache-2.0 OR LGPL-2.1-or-later": taken under the MIT licence. It is in git-mq's lock file
           # (scripts/git-mq/Cargo.lock) only for UEFI targets, and in no app.
-          allow-dependencies-licenses: pkg:npm/node-forge, pkg:cargo/r-efi
+          # @opentui/core-*, "MIT AND LGPL-2.1-or-later": OpenTUI's native library, with a minimal FFmpeg in it. Axiboard
+          # Server ships the Linux ones, with the licence's text and where the source is (server/scripts/third-party-notices.mjs);
+          # the others are in server/package-lock.json for other systems, and in no package.
+          allow-dependencies-licenses: pkg:npm/node-forge, pkg:cargo/r-efi, pkg:npm/%40opentui/core-linux-x64, pkg:npm/%40opentui/core-linux-arm64, pkg:npm/%40opentui/core-linux-x64-musl, pkg:npm/%40opentui/core-linux-arm64-musl, pkg:npm/%40opentui/core-darwin-x64, pkg:npm/%40opentui/core-darwin-arm64, pkg:npm/%40opentui/core-win32-x64, pkg:npm/%40opentui/core-win32-arm64

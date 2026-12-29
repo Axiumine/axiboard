@@ -19,12 +19,14 @@ ctrl+] then q quits.
 
 export type Asked = { readonly kind: 'run' | 'help' | 'version' } | { readonly kind: 'wrong'; readonly argument: string };
 
+const FLAGS: ReadonlySet<string> = new Set(['-h', '--help', '-v', '--version']);
+
 export function parseArgs(args: readonly string[]): Asked {
   const [first, ...rest] = args;
   if (first === undefined) return { kind: 'run' };
   if (!rest.length && (first === '-h' || first === '--help')) return { kind: 'help' };
   if (!rest.length && (first === '-v' || first === '--version')) return { kind: 'version' };
-  return { kind: 'wrong', argument: first === '-h' || first === '--help' || first === '-v' || first === '--version' ? (rest[0] as string) : first };
+  return { kind: 'wrong', argument: [first, ...rest].find((one) => !FLAGS.has(one)) ?? first };
 }
 
 export interface TerminalFacts {

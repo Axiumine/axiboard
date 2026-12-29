@@ -26,6 +26,8 @@ test('the interface is built as an ES module that leaves OpenTUI outside', async
   const folder = fixture(t);
   await build(folder);
   assert.match(built(folder), /from "@opentui\/react\/jsx-runtime"/);
+  const meta = JSON.parse(readFileSync(join(folder, 'dist', 'licenses', 'meta', 'tui.json'), 'utf8'));
+  assert.ok('dist/out/tui/index.mjs' in meta.outputs);
 });
 
 test('the command line builds the folder it is given', (t) => {

@@ -51,13 +51,16 @@ function refFolderName(ref: string): string {
   return name.slice(0, Math.min(end, 80));
 }
 
+/** The names the pattern below takes. */
+type Variable = 'BASE_PATH' | 'BASE_ROOT' | 'BASE_NAME' | 'REF_NAME' | 'INDEX' | 'PROJECT_ROOT';
+
 type Template = { repo: Pick<WorktreeRepository, 'mainPath'> | null; ref: string; projectRoot: string };
 
 /** The folder template filled in for a preview; the computer adds a number when the folder is taken. */
 function previewTemplate(template: string, { repo, ref, projectRoot }: Template): string {
   const base = (repo?.mainPath ?? '').replace(/\.git$/i, '');
   const parts = base.split(/[\\/]/);
-  const vars: Readonly<Record<string, string>> = {
+  const vars: Readonly<Record<Variable, string>> = {
     BASE_PATH: base,
     BASE_ROOT: parts.slice(0, -1).join('/') || '/',
     BASE_NAME: parts[parts.length - 1] || '',
@@ -65,7 +68,7 @@ function previewTemplate(template: string, { repo, ref, projectRoot }: Template)
     INDEX: '1',
     PROJECT_ROOT: projectRoot || '',
   };
-  return (template || '').replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: string) => vars[name] ?? '');
+  return (template || '').replace(/\$(BASE_PATH|BASE_ROOT|BASE_NAME|REF_NAME|INDEX|PROJECT_ROOT)/g, (_m, name: Variable) => vars[name]);
 }
 
 type RefChoice = { key: string; label: string; disabled?: boolean };

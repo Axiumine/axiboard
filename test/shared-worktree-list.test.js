@@ -374,3 +374,64 @@ test('ticking adds a repository in the project order, and unticking takes all it
 test('the last repository shown stays', () => {
   expect(toggleGroupSelection(repos, { primary: '/w/lib', paths: ['/w/lib'] }, libRepo)).toEqual({ primary: '/w/lib', paths: ['/w/lib'] });
 });
+
+test('a path with no name is called as it is, and nothing is inside nothing', () => {
+  expect(list.basename('/')).toBe('/');
+  expect(list.basename('')).toBe('');
+  expect(list.basename(undefined)).toBeUndefined();
+  expect(list.isPathInside('', '/w')).toBe(false);
+  expect(list.isPathInside('/w', '')).toBe(false);
+  expect(shortPath(undefined, '/home/me')).toBe('');
+  expect(rowPath({ path: '/elsewhere' }, null, '')).toBe('/elsewhere');
+});
+
+test('two worktrees of unknown age keep their order, and every one matches no query', () => {
+  const unknown = [wt('/w/b', { branch: 'b' }), wt('/w/a', { branch: 'a' })];
+  expect(sortWorktrees(unknown, 'createdDesc').map((one) => one.branch)).toEqual(['b', 'a']);
+  expect(worktreeTime(unknown[0], 'createdAsc')).toBeNull();
+  expect(worktreeTime(unknown[0], 'default')).toBeNull();
+  expect(worktreeMatches(unknown[0], '')).toBe(true);
+});
+
+test('no listing sums to nothing, and finds nothing', () => {
+  expect(summaryText(undefined)).toBe('0 repositories · 0 worktrees');
+  expect(summaryText(null)).toBe('0 repositories · 0 worktrees');
+  expect(findWorktree(undefined, '/w/app')).toBeNull();
+  expect(findWorktree([], null)).toBeNull();
+  expect(patternsText(undefined)).toBe('');
+  expect(patternsList(undefined)).toEqual([]);
+  expect(toggleGroup(null, 'r')).toEqual(['r']);
+});
+
+test('a locked worktree says why it is locked, when it has a reason', () => {
+  const locked = (extra) => worktreeBadges(wt('/w/x', { locked: true, ...extra })).find((badge) => badge.label === 'Locked').help;
+  expect(locked({ lockReason: 'on a USB stick' })).toBe('Locked: on a USB stick');
+  expect(locked({})).toBe('Locked');
+});
+
+test('the preview of a template stands without a repository, a ref, a project or a template', () => {
+  expect(previewTemplate('$BASE_ROOT|$BASE_NAME|$REF_NAME|$INDEX|$PROJECT_ROOT', null, '', '')).toBe('/||worktree|1|');
+  expect(previewTemplate('', { mainPath: '/w/app.git' }, 'feat', '/p')).toBe('');
+  expect(previewTemplate(undefined, { mainPath: '/w/app.git' }, undefined, undefined)).toBe('');
+  expect(previewTemplate('$BASE_PATH.worktrees/$REF_NAME $Unknown', { mainPath: '/w/app.git' }, 'feat/x', '/p')).toBe('/w/app.worktrees/feat-x $Unknown');
+});
+
+test('with no branches read, the main worktree is still a start and nothing exists to check out', () => {
+  expect(startPointChoices(null)).toEqual([{ key: '', label: 'HEAD of the main worktree' }]);
+  expect(startPointChoices(null, true)).toEqual([{ key: '', label: 'The HEAD of the main worktree' }]);
+  expect(existingChoices(null)).toEqual([]);
+  expect(baseChoices(null, 'main')).toEqual(['main']);
+  expect(baseChoices(null, '')).toEqual([]);
+});
+
+test('no repository gives no primary', () => {
+  const { groupSelection } = require('../shared/src/worktree-groups.ts');
+  expect(groupSelection([], { primary: '/w/app', paths: ['/w/app'] })).toEqual({ shown: [], keys: { primary: null, paths: [] } });
+});
+
+test('what a running session is doing, in the words of the list', () => {
+  const { ACTIVITY_ORDER, sessionActivity } = require('../shared/src/worktree-sessions.ts');
+  const said = [{ attention: true, busy: true }, { starting: true }, { busy: true }, {}, undefined].map(sessionActivity);
+  expect(said).toEqual(['Needs you', 'Starting', 'Working', 'Open', 'Open']);
+  expect([...ACTIVITY_ORDER].sort()).toEqual(['Needs you', 'Open', 'Starting', 'Working']);
+});

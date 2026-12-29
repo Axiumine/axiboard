@@ -66,3 +66,24 @@ test('the unpushed section names what it compared with', () => {
   expect(unpushedSummary({ behind: null, unpushed: { ...none, kind: 'local', base: 'main' } }).empty).toBe('No remote. Every commit is in main.');
   expect(unpushedSummary({ behind: null, unpushed: none })).toEqual({ meta: 'no remote', empty: 'There is no remote to compare with.' });
 });
+
+test('a side of the line counts that is missing reads as none', () => {
+  expect(commitStat({ files: 0, insertions: 0, deletions: 2 })).toBe('+0 −2');
+  expect(commitStat({ files: 1, insertions: 3 })).toBe('1 file +3 −0');
+  expect(changesMeta({ changesTotal: 0, stats: null })).toBe('');
+  expect(unpushedBase(undefined)).toBe('');
+  expect(unpushedBase({ kind: 'none', base: '' })).toBe('');
+  expect(unpushedBase({ kind: 'local', base: 'main' })).toBe('main');
+});
+
+test('one of a thing is "it": a file, and a commit of a detached checkout with no remote', () => {
+  expect(changesVerdict({ ...base, changesTotal: 1 }).lines[0]).toBe('1 uncommitted file: removing the worktree loses it.');
+  const detached = changesVerdict({ ...base, detached: true, unpushed: { ...none, kind: 'local', base: 'main', total: 1 } });
+  expect(detached.lines).toEqual(["1 commit not in main (the repository has no remote). On no branch: removing the worktree leaves it only in git's reflog."]);
+  expect(changesVerdict({ ...base, unpushed: { ...none, kind: 'remotes' } }).lines).toEqual(['Nothing uncommitted, and every commit is on a remote branch: removing it loses no work.']);
+});
+
+test('a desktop from before sends no unpushed commits, and may say how far behind it is', () => {
+  const old = changesVerdict({ branch: 'feat', detached: false, operation: null, behind: 2, changesTotal: 0 });
+  expect(old).toEqual({ safe: true, lines: ['Nothing uncommitted. There is no remote to check the commits against.', '2 commits behind its upstream.'] });
+});

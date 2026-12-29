@@ -5,7 +5,7 @@ import { diskSliceRows, withoutFolders, type DiskRow, type DiskView } from '@axi
 import { withGraphs } from '@axiboard/shared/graph-groups';
 import { agoText, diskFill, formatDisk, formatPercent, type Disk } from '@axiboard/shared/process-usage';
 import type { ProjectDiskUsage } from '@axiboard/shared/remote/dto-actions';
-import { diskSlices, type Slice } from '@axiboard/shared/usage-chart';
+import { diskSlices, type ProjectSize, type Slice } from '@axiboard/shared/usage-chart';
 
 export interface DiskLine {
   readonly key: string;
@@ -18,8 +18,6 @@ export interface DiskLine {
   /** The id to open or close with the disk tree, when the line opens. */
   readonly toggle: string | null;
   readonly open: boolean;
-  /** The colour of a part of the disk; null for a folder or file. */
-  readonly color: string | null;
 }
 
 export interface DiskShown {
@@ -33,14 +31,22 @@ export interface DiskShown {
   readonly lists: boolean;
 }
 
-function rowsUnder(slice: Slice, { view, lists }: DiskShown): DiskRow[] | null {
+/** How the rows under a part, or under a project, are read. */
+type Opened = Pick<DiskShown, 'platform' | 'view' | 'lists'>;
+
+function rowsUnder(slice: Pick<Slice, 'kind' | 'project' | 'projects'>, { view, lists }: Opened): DiskRow[] | null {
   const rows = diskSliceRows(slice, view);
   return rows && !lists ? withoutFolders(rows) : rows;
 }
 
+/** Nothing where there is no size to show, a dash where it could not be measured. */
+function sizeText(bytes: number | null | undefined, platform: string): string {
+  if (bytes === undefined) return '';
+  return bytes === null ? '—' : formatDisk(bytes, platform);
+}
+
 function folderLine(key: string, row: DiskRow, platform: string): DiskLine {
-  const value = row.bytes === undefined ? '' : row.bytes === null ? '—' : formatDisk(row.bytes, platform);
-  return { key: `${key}|${row.key}`, depth: row.depth + 1, name: row.name, note: row.note, value, share: '', toggle: row.opens, open: row.open, color: null };
+  return { key: `${key}|${row.key}`, depth: row.depth + 1, name: row.name, note: row.note, value: sizeText(row.bytes, platform), share: '', toggle: row.opens, open: row.open };
 }
 
 function sliceLines(slice: Slice, shown: DiskShown): DiskLine[] {
@@ -57,7 +63,6 @@ function sliceLines(slice: Slice, shown: DiskShown): DiskLine[] {
     share: formatPercent(bytes, shown.disk.totalBytes),
     toggle: rows ? id : null,
     open,
-    color: slice.color,
   };
   return [line, ...(open ? rows.map((row) => folderLine(slice.key, row, shown.platform)) : [])];
 }
@@ -67,15 +72,23 @@ export function diskLines(shown: DiskShown): DiskLine[] {
   return withGraphs(slices, shown.graphBytes).flatMap((slice) => sliceLines(slice, shown));
 }
 
+/** The folders of one project, each openable. */
+export function projectLines(project: ProjectSize, opened: Opened): DiskLine[] {
+  // A project's slice always has rows.
+  const rows = rowsUnder({ kind: 'project', project }, opened) as DiskRow[];
+  return rows.map((row) => ({ ...folderLine(project.id, row, opened.platform), depth: row.depth }));
+}
+
+const WARNINGS = { low: null, mid: 'Low on space', high: 'Almost full' } as const;
+
 /** The figures above the parts of the disk. */
 export function diskHead(disk: Disk, platform: string): { value: string; percent: string; free: string; warning: 'Almost full' | 'Low on space' | null } {
   const used = Math.max(0, disk.totalBytes - disk.freeBytes);
-  const { level } = diskFill(disk);
   return {
     value: `${formatDisk(used, platform)} / ${formatDisk(disk.totalBytes, platform)}`,
     percent: formatPercent(used, disk.totalBytes) || '—',
     free: `${formatDisk(disk.freeBytes, platform)} free on ${disk.name}`,
-    warning: level === 'high' ? 'Almost full' : level === 'mid' ? 'Low on space' : null,
+    warning: WARNINGS[diskFill(disk).level],
   };
 }
 

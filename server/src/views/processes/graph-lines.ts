@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The code graphs as lines of a list: what to review, then each project's, which open on their graphs.
-import { bytesOf, countOf, freeable, graphSplit, graphTitle, groupGraphs, indexedTwice, noGraphsText, type Graph, type GraphGroup, type GraphUsage } from '@axiboard/shared/graph-groups';
+import { bytesOf, countOf, freeable, graphSplit, graphTitle, groupGraphs, indexedTwice, type Graph, type GraphGroup, type GraphUsage } from '@axiboard/shared/graph-groups';
 import type { Marks } from './marks';
 
 type Format = (bytes: number) => string;
 
 export interface GraphSummary {
+  readonly graphs: readonly Graph[];
   readonly value: string;
   readonly key: string;
   readonly parts: readonly { readonly label: string; readonly count: string; readonly bytes: number; readonly value: string }[];
-  /** The graphs nothing uses, which one button frees; empty when there are none. */
+  /** The graphs nothing uses, which one key frees; empty when there are none, or while they are being deleted. */
   readonly gone: readonly Graph[];
   /** The words of that button, or that there is nothing to free. */
   readonly free: string;
@@ -54,22 +55,24 @@ export interface GraphListState {
   readonly open: ReadonlySet<string>;
 }
 
-function freeText(gone: readonly Graph[], marks: Marks, format: Format): string {
+function freeText(gone: readonly Graph[], freeing: boolean, format: Format): string {
   if (!gone.length) return 'Nothing to clean up';
-  return gone.some((graph) => marks.deleting.has(graph.name)) ? 'Deleting…' : `Free ${format(bytesOf(gone))}…`;
+  return freeing ? 'Deleting…' : `Free ${format(bytesOf(gone))}…`;
 }
 
-/** The figures above the list; a line that says why when there are no graphs. */
-export function graphSummary(usage: GraphUsage | null, marks: Marks, format: Format): GraphSummary | string {
+/** The figures above the list; null when there are no graphs (noGraphsText says why). */
+export function graphSummary(usage: GraphUsage | null, marks: Marks, format: Format): GraphSummary | null {
   const graphs = usage?.graphs ?? [];
-  if (!graphs.length) return noGraphsText(usage);
+  if (!graphs.length) return null;
   const gone = freeable(graphs);
+  const freeing = gone.some((graph) => marks.deleting.has(graph.name));
   return {
+    graphs,
     value: format(bytesOf(graphs)),
     key: `${countOf(graphs.length)} of codebase-memory-mcp, for every agent on the computer`,
     parts: graphSplit(graphs).map(({ label, count, bytes }) => ({ label, bytes, count: countOf(count), value: format(bytes) })),
-    gone,
-    free: freeText(gone, marks, format),
+    gone: freeing ? [] : gone,
+    free: freeText(gone, freeing, format),
   };
 }
 

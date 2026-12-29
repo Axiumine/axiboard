@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The choice of what old data to delete: how old, and which parts.
+// The choice of what old data to delete, as the fields of a form: how old, and a switch for each part.
 import { OLD_DATA_AGES, OLD_DATA_PARTS, USUAL_AGE, oldPartLine, oldPartText } from '@axiboard/shared/maintenance-text';
 import type { OldData, OldDataPart } from '@axiboard/shared/maintenance-types';
 import { dayMonthsAgo } from '@axiboard/shared/old-data';
 import type { Choice } from '../../ui/contract';
+import type { Field, FormValues } from '../../ui/kit';
 
 export interface OldForm {
   readonly months: number;
@@ -12,33 +13,24 @@ export interface OldForm {
   readonly left: readonly OldDataPart[];
 }
 
-export interface PartLine {
-  readonly part: OldDataPart;
-  readonly line: string;
-  readonly help: string;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-}
-
 export const NEW_FORM: OldForm = { months: USUAL_AGE, left: [] };
 
-export const AGE_CHOICES: readonly Choice[] = OLD_DATA_AGES.map(({ months, label }) => ({ id: String(months), title: label }));
-
-export const withAge = (form: OldForm, id: string): OldForm => ({ ...form, months: Number(id) });
+const AGE_CHOICES: readonly Choice[] = OLD_DATA_AGES.map(({ months, label }) => ({ id: String(months), title: label }));
 
 export const formDay = (form: OldForm, now: Date): string => dayMonthsAgo(form.months, now);
 
-export function togglePart(form: OldForm, part: OldDataPart): OldForm {
-  const left = form.left.includes(part) ? form.left.filter((one) => one !== part) : [...form.left, part];
-  return { ...form, left };
+/** `old` is null while the computer counts. */
+export function formFields(form: OldForm, old: OldData | null, now: Date): Field[] {
+  const parts = OLD_DATA_PARTS.map(({ part, label, hint }): Field => {
+    const count = old ? oldPartText(part, old) : null;
+    return { kind: 'switch', id: part, label: oldPartLine(label, count), help: hint, value: !form.left.includes(part) };
+  });
+  return [{ kind: 'choice', id: 'months', label: 'Older than', value: String(form.months), choices: AGE_CHOICES, help: `Before ${formDay(form, now)}` }, ...parts];
 }
 
-/** `old` is null while the computer counts. */
-export function partLines(form: OldForm, old: OldData | null, busy: boolean): PartLine[] {
-  return OLD_DATA_PARTS.map(({ part, label, hint }) => {
-    const count = old ? oldPartText(part, old) : null;
-    return { part, help: hint, line: oldPartLine(label, count), checked: !form.left.includes(part) && count !== '', disabled: busy || count === '' };
-  });
+/** What the fields say once one of them changed. */
+export function formFrom(values: FormValues): OldForm {
+  return { months: Number(values['months']), left: OLD_DATA_PARTS.map(({ part }) => part).filter((part) => values[part] === false) };
 }
 
 /** The parts to delete: the ones not left out that have something that old, with the words of each. */

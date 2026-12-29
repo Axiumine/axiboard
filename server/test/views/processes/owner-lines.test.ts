@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NO_MARKS, marked } from '../../../src/views/processes/marks';
 import { taskLines, type ListState, type OwnerLine, type ProcessLine } from '../../../src/views/processes/owner-lines';
-import { owner, proc, usage } from './fakes';
+import { owner, proc, usage } from './support';
 
 const state = (patch: Partial<ListState> = {}): ListState => ({ sessions: new Map(), marks: NO_MARKS, open: new Set(), ...patch });
 const owners = (lines: ReturnType<typeof taskLines>) => lines.filter((line): line is OwnerLine => line.kind === 'owner');
@@ -17,12 +17,11 @@ test('a session is a line with its memory against the heaviest', () => {
   const data = usage({ owners: [owner({ rssBytes: 2 * 1024 ** 3, startedAt: Date.parse('2026-11-13T11:00:00Z'), busy: true }), owner({ id: 's2' })] });
   const [first, second] = owners(taskLines(data, state()));
   assert.equal(first?.title, 'Claude session');
-  assert.equal(first?.memory, '2.00 GB');
-  assert.equal(first?.share, '13% of RAM');
-  assert.equal(first?.level, 'high');
-  assert.equal(first?.meta, '2 processes · CPU 2.0% · up 1h 00m');
-  assert.deepEqual([first?.bar, second?.bar], [1, 0.5]);
-  assert.deepEqual([first?.badge, first?.step, second?.badge, second?.found], ['working', 'stop', null, true]);
+  assert.equal(first.memory, '2.00 GB');
+  assert.equal(first.share, '13% of RAM');
+  assert.equal(first.level, 'high');
+  assert.deepEqual([first.cpu, first.processes, first.up, second?.up], ['2.0%', '2', '1h 00m', '—']);
+  assert.deepEqual([first.badge, first.step, second?.badge, second?.found], ['working', 'stop', null, true]);
 });
 
 test('what was asked to stop says so, and then can be forced', () => {
@@ -54,7 +53,7 @@ test('an open session is followed by its processes, the first forty', () => {
       ['?', 1, 'kill', 'node cli.js'],
     ],
   );
-  assert.equal(shown[1]?.meta, 'PID 101 · CPU 1.0% · 1 MB');
+  assert.deepEqual([shown[1]?.memory, shown[1]?.cpu], ['1 MB', '1.0%']);
   assert.deepEqual(lines.at(-1), { kind: 'note', key: 'session:s1|more', text: '…and 1 more process, 1 MB in all.' });
 });
 

@@ -8,10 +8,8 @@ import { memorySlices } from '@axiboard/shared/usage-chart';
 export interface RingLine {
   readonly key: string;
   readonly label: string;
-  readonly bytes: number;
   readonly value: string;
   readonly share: string;
-  readonly color: string;
 }
 
 export interface MemoryCard {
@@ -27,7 +25,7 @@ export interface MemoryCard {
 /** The app, each of the largest sessions and tasks, other apps and the free memory. */
 function ringLines(data: ProcessUsage, sessions: ReadonlyMap<string, Session>): RingLine[] {
   const { slices } = memorySlices(data, { labelFor: (owner) => ownerTitle(owner, sessions) });
-  return slices.map(({ key, label, bytes, color }) => ({ key, label, bytes, color, value: formatBytes(bytes), share: formatPercent(bytes, data.totalMemBytes) }));
+  return slices.map(({ key, label, bytes }) => ({ key, label, value: formatBytes(bytes), share: formatPercent(bytes, data.totalMemBytes) }));
 }
 
 export function memoryCard(data: ProcessUsage, sessions: ReadonlyMap<string, Session>): MemoryCard {

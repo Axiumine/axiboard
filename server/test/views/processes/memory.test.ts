@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { listStatus, memoryCard } from '../../../src/views/processes/memory';
-import { owner, usage } from './fakes';
+import { owner, usage } from './support';
 
 const GB = 1024 ** 3;
 

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProjectDiskUsage } from '@axiboard/shared/remote/dto-actions';
-import { diskHead, diskLines, measuredText, otherDiskLine, type DiskShown } from '../../../src/views/processes/disk-lines';
+import { diskHead, diskLines, measuredText, otherDiskLine, projectLines, type DiskShown } from '../../../src/views/processes/disk-lines';
 
 const GB = 1024 ** 3;
 const disk = { name: 'root', mount: '/', totalBytes: 100 * GB, freeBytes: 50 * GB, primary: true };
@@ -23,7 +23,7 @@ test('the parts of the disk, the ones with folders openable', () => {
     ],
   );
   assert.equal(lines[1]?.share, '30%');
-  assert.equal(lines[1]?.open, false);
+  assert.equal(lines[1].open, false);
 });
 
 test('an open part is followed by its folders', () => {
@@ -68,4 +68,14 @@ test('says when the projects were measured', () => {
   assert.equal(measuredText(projects, 1000), 'Projects measured just now');
   assert.equal(measuredText({ ...projects, measuring: true }, 0), 'Measuring the projects again…');
   assert.equal(measuredText({ ...projects, measuring: true, projects: null }, 0), 'Measuring the projects (their folder and attached folders)…');
+});
+
+test('the folders of one project, each openable', () => {
+  const [project] = projects.projects ?? [];
+  assert.ok(project);
+  const view = { open: new Set<string>(), dirs: new Map(), mount: null };
+  assert.deepEqual(
+    projectLines(project, { platform: 'linux', view, lists: true }).map((line) => [line.name, line.value, line.depth, line.toggle]),
+    [['a', '20.0 GB', 0, 'dir:/work/a']],
+  );
 });

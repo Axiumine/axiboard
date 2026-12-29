@@ -10,9 +10,9 @@ const graph = (name: string, state: Graph['state'], patch: Partial<Graph> = {}):
 const usage = (graphs: Graph[] | null): GraphUsage => ({ ok: true, measuring: false, measuredAt: 1, graphs, totalBytes: null, error: null });
 const format = (bytes: number) => `${String(bytes)} B`;
 
-test('without graphs the summary says why', () => {
-  assert.equal(graphSummary(null, NO_MARKS, format), 'Measuring the code graphs…');
-  assert.equal(graphSummary(usage([]), NO_MARKS, format), 'There are no code graphs on the computer.');
+test('without graphs there is no summary', () => {
+  assert.equal(graphSummary(null, NO_MARKS, format), null);
+  assert.equal(graphSummary(usage([]), NO_MARKS, format), null);
 });
 
 test('the summary counts them and offers to free the ones nothing uses', () => {
@@ -28,6 +28,7 @@ test('the summary counts them and offers to free the ones nothing uses', () => {
   );
   const busy = graphSummary(usage(graphs), marked(NO_MARKS, 'deleting', ['b'], true), format) as GraphSummary;
   assert.equal(busy.free, 'Deleting…');
+  assert.deepEqual(busy.gone, []);
   assert.equal((graphSummary(usage([graph('a', 'project')]), NO_MARKS, format) as GraphSummary).free, 'Nothing to clean up');
 });
 

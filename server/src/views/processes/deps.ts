@@ -11,3 +11,10 @@ export interface ActionDeps {
 
 /** The words of what was thrown. */
 export const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Runs an action that a key starts; what it did not say itself becomes a notice. */
+export function launch(dialogs: Pick<Dialogs, 'notice'>, work: Promise<unknown>): void {
+  work.catch((error: unknown) => {
+    dialogs.notice(errorText(error), 'error');
+  });
+}

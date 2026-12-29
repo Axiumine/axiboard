@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sessions and tasks by RAM as lines of a list, each open one followed by its processes.
-import { MAX_PROCESS_ROWS, barShare, formatBytes, formatCpu, formatShare, formatUptime, hiddenProcessesText, killKey, memoryLevel, ownerKey, ownerSubtitle, ownerTitle, processCountText, type OwnedProcess, type Owner, type ProcessUsage } from '@axiboard/shared/process-usage';
+import { MAX_PROCESS_ROWS, formatBytes, formatCpu, formatShare, formatUptime, hiddenProcessesText, killKey, memoryLevel, ownerKey, ownerSubtitle, ownerTitle, type OwnedProcess, type Owner, type ProcessUsage } from '@axiboard/shared/process-usage';
 import type { Session } from '@axiboard/shared/remote/dto';
 import type { Marks } from './marks';
 
@@ -14,9 +14,10 @@ export interface OwnerLine {
   readonly memory: string;
   readonly share: string;
   readonly level: 'low' | 'mid' | 'high';
-  /** 0 to 1, against the heaviest. */
-  readonly bar: number;
-  readonly meta: string;
+  readonly cpu: string;
+  /** How many processes its tree has. */
+  readonly processes: string;
+  readonly up: string;
   readonly badge: 'stopping…' | 'working' | null;
   /** False when its pid was not in the process table. */
   readonly found: boolean;
@@ -31,7 +32,8 @@ export interface ProcessLine {
   readonly owner: Owner;
   readonly proc: OwnedProcess;
   readonly name: string;
-  readonly meta: string;
+  readonly memory: string;
+  readonly cpu: string;
   readonly command: string | null;
   readonly depth: number;
   /** The session's own process is not ended alone. */
@@ -69,7 +71,6 @@ function badgeOf(owner: Owner, step: OwnerLine['step']): OwnerLine['badge'] {
 function ownerLine(owner: Owner, data: ProcessUsage, state: ListState): OwnerLine {
   const key = ownerKey(owner);
   const step = ownerStep(owner, key, state.marks);
-  const maxBytes = data.owners.reduce((max, one) => Math.max(max, one.rssBytes), 0);
   return {
     kind: 'owner',
     key,
@@ -80,27 +81,33 @@ function ownerLine(owner: Owner, data: ProcessUsage, state: ListState): OwnerLin
     memory: formatBytes(owner.rssBytes),
     share: formatShare(owner.rssBytes, data.totalMemBytes),
     level: memoryLevel(owner.rssBytes),
-    bar: barShare(owner.rssBytes, maxBytes),
+    cpu: formatCpu(owner.cpu),
+    processes: String(owner.processCount),
     // Uptimes count to when the computer measured, so they move with each refresh.
-    meta: `${processCountText(owner.processCount)} · CPU ${formatCpu(owner.cpu)} · up ${formatUptime(owner.startedAt, data.sampledAt)}`,
+    up: formatUptime(owner.startedAt, data.sampledAt),
     badge: badgeOf(owner, step),
     found: owner.found,
     open: state.open.has(key),
   };
 }
 
+function processStep(owner: Owner, proc: OwnedProcess, marks: Marks): ProcessLine['step'] {
+  if (proc.depth === 0) return 'root';
+  return marks.killAsked.has(killKey(owner, proc.pid)) ? 'force' : 'kill';
+}
+
 function processLine(owner: Owner, proc: OwnedProcess, marks: Marks): ProcessLine {
-  const asked = marks.killAsked.has(killKey(owner, proc.pid));
   return {
     kind: 'process',
     key: killKey(owner, proc.pid),
     owner,
     proc,
     name: proc.label || proc.name || '?',
-    meta: `PID ${String(proc.pid)} · CPU ${formatCpu(proc.cpu)} · ${formatBytes(proc.rssBytes)}`,
+    memory: formatBytes(proc.rssBytes),
+    cpu: formatCpu(proc.cpu),
     command: proc.command || null,
     depth: Math.min(proc.depth, MAX_DEPTH),
-    step: proc.depth === 0 ? 'root' : asked ? 'force' : 'kill',
+    step: processStep(owner, proc, marks),
   };
 }
 

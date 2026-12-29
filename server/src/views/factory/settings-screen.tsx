@@ -7,7 +7,7 @@ import { currentForm, saveNotes, savePatch, savedForm, saveResultOf } from '@axi
 import type { Form as Held } from '@axiboard/shared/factory-settings-draft';
 import { useState, type ReactNode } from 'react';
 import { accepted, attempt } from '../../ui/attempt';
-import { useKeys, useShell } from '../../ui/hooks';
+import { useKeys, useMayLeave, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, type FormValues } from '../../ui/form';
 import { Message } from '../../ui/state';
 import { settingsMenu } from './settings-actions';
@@ -49,6 +49,9 @@ export function SettingsScreen(props: SettingsProps): ReactNode {
   const { projectId, state, focused, onBack } = props;
   const shell = useShell();
   const { form, save, change } = useSettingsForm(props);
+  // Another view, another project and quitting ask before what was changed is lost.
+  useUnsaved(Object.keys(savePatch(form, state.settings)).length ? 'your factory settings' : null);
+  const mayLeave = useMayLeave();
   const onModel = (stage: string, id: string): void => change(`opencode:${stage}`, id);
   const changed = (values: FormValues, id: string): void => {
     for (const [field, value] of Object.entries(values)) if (field === id) change(id, value);
@@ -57,7 +60,7 @@ export function SettingsScreen(props: SettingsProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1}>
       <ProviderLines state={state} />
-      <Form fields={settingsFields(form, state)} focused={focused} onChange={(values, id) => changed(values, id)} onSubmit={() => void save()} onCancel={onBack} />
+      <Form fields={settingsFields(form, state)} focused={focused} onChange={(values, id) => changed(values, id)} onSubmit={() => void save()} onCancel={() => mayLeave(onBack)} />
     </box>
   );
 }

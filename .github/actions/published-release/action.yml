@@ -1,0 +1,25 @@
+name: The last published release
+description: >-
+  The tag of the last release that was published, for a gate that looks only at what is new since then. Not the last tag:
+  a tag whose release a gate stopped is still there, and what it brought would then never be looked at.
+outputs:
+  tag:
+    description: Its tag, as v1.2.3.
+    value: ${{ steps.published.outputs.tag }}
+runs:
+  using: composite
+  steps:
+    - id: published
+      shell: bash
+      env:
+        TOKEN: ${{ github.token }}
+      # Our runners carry no gh and no Node: the answer is read with sed.
+      run: |
+        answer=$(curl -fsSL --retry 3 -H "Authorization: Bearer $TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/latest")
+        tag=$(sed -nE 's/^ *"tag_name": *"(v[0-9]+\.[0-9]+\.[0-9]+)",?$/\1/p' <<< "$answer")
+        if [ -z "$tag" ]; then
+          echo "::error::GitHub gave no published release to compare with."
+          exit 1
+        fi
+        echo "Compared with $tag, the last release that was published."
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"

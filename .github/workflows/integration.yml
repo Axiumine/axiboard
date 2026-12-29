@@ -2,7 +2,9 @@
 # how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
 # As there, the jobs run one after the other and the first that fails stops the rest: companion, server, the checks,
 # then the mutation testing of shared/ and of the renderer. Beside them, Axiboard Server is packed and started for x64 and
-# arm64 as a release does, so that a fault of its packages is found before the tag; nothing of it is kept.
+# arm64 as a release does, so that a fault of its packages is found before the tag; nothing of it is kept. Beside them too,
+# the dependency review, Semgrep and CodeQL of a release, which take minutes and say all they find at once. Of the
+# release's gates only Qodana is not here.
 name: Integration suite
 
 on:
@@ -90,6 +92,33 @@ jobs:
           arch: ${{ matrix.arch }}
           multiarch: ${{ matrix.multiarch }}
           rust-target: ${{ matrix.rust }}
+
+  # The release's own gates on what is new since the last published release, and CodeQL.
+  dependency-review:
+    name: dependency-review
+    uses: ./.github/workflows/dependency-review.yml
+    permissions:
+      contents: read
+
+  semgrep:
+    name: semgrep
+    # The release's runner: it pulls the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/semgrep
+
+  codeql:
+    name: codeql
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
 
   # The release's mutation testing, when asked for: a score and a time before a tag, and the results the next release
   # starts from. On the release's runner, with its number of test runners.

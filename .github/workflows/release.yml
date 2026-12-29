@@ -280,7 +280,7 @@ jobs:
       contents: read
 
   # Semgrep (scripts/semgrep.mjs): the registry rulesets p/typescript, p/javascript, p/react, p/nodejsscan and
-  # p/secrets, on what changed since the previous release tag (it needs the tags and the history). A finding that is
+  # p/secrets, on what changed since the last published release (it needs the tags and the history). A finding that is
   # new fails; one that is not a problem is accepted in the code with `// nosemgrep: <rule id> -- why`.
   semgrep:
     name: semgrep
@@ -293,20 +293,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          check-latest: true
-      - name: Semgrep, against the previous release
-        run: node scripts/semgrep.mjs --docker --output "$RUNNER_TEMP/semgrep.json"
-      - name: Keep the result
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: semgrep-result
-          path: ${{ runner.temp }}/semgrep.json
-          if-no-files-found: ignore
-          retention-days: 30
+      - uses: ./.github/actions/semgrep
 
   codeql:
     name: codeql

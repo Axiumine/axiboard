@@ -27,16 +27,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The tags and the history, to find the previous release.
           fetch-depth: 0
-      - name: The previous release
-        id: previous
+      - id: published
         if: github.event_name != 'pull_request'
-        run: echo "ref=$(git describe --tags --abbrev=0 --match 'v*.*.*' HEAD^)" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/published-release
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           # A pull request says what it compares by itself.
-          base-ref: ${{ steps.previous.outputs.ref || github.event.pull_request.base.sha }}
+          base-ref: ${{ steps.published.outputs.tag || github.event.pull_request.base.sha }}
           head-ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fail-on-severity: high
           # The app is also sold under its own licence: no copyleft in what it ships.

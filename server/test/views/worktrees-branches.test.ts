@@ -155,7 +155,7 @@ test('a second yes while removing does nothing, and an unmerged branch needs no 
 
 test('a merged one that is not removed with no reason says failed; with no branches there is no base to pick', async () => {
   const opened = await view({ 'worktree-remove': {} });
-  await keys(opened, '.', 'down', 'return', 'space', 'return');
+  await keys(opened, '.', 'down', 'return', 'space', 'return', 'y');
   assert.match(await opened.see(), /feat: failed/);
   await opened.destroy();
   const failed = await view({ 'list-worktree-branches': { error: 'cannot' } });

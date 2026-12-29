@@ -19,10 +19,17 @@ const matching = (choices: readonly Choice[], query: string): readonly Choice[] 
     query,
   ).map((found) => found.choice);
 
+/** The choices that match, under the one the written text makes by itself, when it makes one. */
+function offered({ choices, typed }: Extract<Asked, { kind: 'pick' }>, query: string): readonly Choice[] {
+  const made = query.trim() && typed ? typed(query.trim()) : null;
+  const found = matching(choices, query);
+  return made ? [made, ...found.filter((choice) => choice.id !== made.id)] : found;
+}
+
 function Dialog({ asked }: Readonly<{ asked: Asked }>): ReactNode {
   if (asked.kind === 'confirm') return <ConfirmDialog asked={asked} />;
   if (asked.kind === 'prompt') return <PromptDialog asked={asked} />;
-  return <Picker title={asked.title} choicesFor={(query) => matching(asked.choices, query)} initial={asked.initial} answer={asked.answer} />;
+  return <Picker title={asked.title} choicesFor={(query) => offered(asked, query)} initial={asked.initial} answer={asked.answer} />;
 }
 
 /** What is drawn above the shell has the keyboard: what is behind it has not. */

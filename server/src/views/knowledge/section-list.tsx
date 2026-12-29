@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Sections of rows as one list: a title above each, its sentence under the title, and what it says when it has no row.
+import { useState, type ReactNode } from 'react';
+import { List, type ListRow } from '../../ui/list';
+import { Message } from '../../ui/state';
+import type { Row, Section } from './rows';
+
+export interface Item extends ListRow {
+  readonly key: string;
+  readonly sectionId: string;
+  /** Null for a title or a sentence. */
+  readonly row: Row | null;
+}
+
+/** A sentence in lines of at most `width` characters, cut between words; a longer word stands alone. */
+export function wrap(text: string, width = 90): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    if (line && line.length + word.length + 1 > width) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  return [...lines, line];
+}
+
+/** What a row can hold beside its title: a longer detail would leave the title no room. */
+const ROOM = 80;
+
+/** A detail too long for its row, which shows under the list while the cursor is on it; empty for any other. */
+export const longDetail = (row: Row): string => (row.detail && row.title.length + row.detail.length > ROOM ? row.detail : '');
+
+const said = (section: Section, text: string, id: string): Item[] => wrap(text).map((title, i) => ({ key: `${section.id}:${id}:${i}`, sectionId: section.id, row: null, title, indent: 2, tone: 'muted' }));
+
+function itemsOfOne(section: Section): Item[] {
+  const title = section.meta ? `${section.title} (${section.meta})` : section.title;
+  const head: Item = { key: section.id, sectionId: section.id, row: null, title, tone: 'accent' };
+  const rows = section.rows.map((row): Item => ({ key: `${section.id}/${row.id}`, sectionId: section.id, row, title: row.title, detail: longDetail(row) ? undefined : row.detail, indent: 2 }));
+  const note = section.note ? said(section, section.note, 'note') : [];
+  const empty = !rows.length && section.empty ? said(section, section.empty, 'empty') : [];
+  return [head, ...note, ...rows, ...empty];
+}
+
+export const itemsOf = (sections: readonly Section[]): Item[] => sections.flatMap(itemsOfOne);
+
+export interface SectionCursor {
+  readonly items: readonly Item[];
+  /** The row the cursor is on; null on a title. */
+  readonly row: Row | null;
+  readonly sectionId: string;
+  readonly select: (item: Item) => void;
+}
+
+export function useSectionCursor(sections: readonly Section[]): SectionCursor {
+  const items = itemsOf(sections);
+  const [key, setKey] = useState<string | null>(null);
+  const current = items.find((item) => item.key === key);
+  return { items, row: current?.row ?? null, sectionId: current?.sectionId ?? '', select: (item) => setKey(item.key) };
+}
+
+export interface SectionListProps {
+  readonly cursor: SectionCursor;
+  readonly focused: boolean;
+  readonly onOpen?: (row: Row, sectionId: string) => void;
+}
+
+export function SectionList({ cursor, focused, onOpen }: SectionListProps): ReactNode {
+  const open = (item: Item): void => {
+    if (item.row) onOpen?.(item.row, item.sectionId);
+  };
+  const more = cursor.row ? longDetail(cursor.row) : '';
+  return (
+    <>
+      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} onSelect={cursor.select} onOpen={open} />
+      {more ? wrap(more).map((line, i) => <Message key={i} text={line} />) : null}
+    </>
+  );
+}

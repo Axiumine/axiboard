@@ -75,4 +75,4 @@ async function typeKeys(keys: string[], write: (data: string) => unknown, pause:
   }
 }
 
-export { APPROVE_PLAN_KEYS, NO_ANSWER, answerKeys, changePlanKeys, isAnswered, pickOption, typeKeys, writeAnswer };
+export { APPROVE_PLAN_KEYS, NO_ANSWER, answerKeys, changePlanKeys, isAnswered, paste, pickOption, typeKeys, writeAnswer };

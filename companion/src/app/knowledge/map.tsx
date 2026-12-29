@@ -7,7 +7,8 @@ import Svg, { Circle, G, Line, Text as SvgText } from 'react-native-svg';
 
 import { KButton, KCard, KEmpty, KError, KLoading, kstyles, KSeg } from '@/components/knowledge/parts';
 import { openSymbol } from '@/components/knowledge/views';
-import { edges, edgesQuery, hubs, HUBS_QUERY, layout, type Hub } from '@/knowledge/code-map';
+import { edges, edgesQuery, layout } from '@/knowledge/code-map';
+import { hubs, HUBS_QUERY, type Hub } from '@axiboard/shared/knowledge-hubs';
 import { useKnowledgeQuery } from '@/knowledge/queries';
 import { queryTable } from '@axiboard/shared/knowledge-model';
 import { colors, spacing } from '@/theme';

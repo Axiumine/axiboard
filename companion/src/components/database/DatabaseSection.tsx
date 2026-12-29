@@ -7,7 +7,7 @@ import { ErrorText, Hint, PrimaryButton } from '@/components/form';
 import { Section } from '@/components/project/Section';
 import { compactDatabase, useDatabaseSpace, useDatabaseSupported } from '@/database/queries';
 import { spacing } from '@/theme';
-import { COMPACT_HELP, compactedText, spaceText } from '@axiboard/shared/maintenance-text';
+import { COMPACT_HELP, compactedText, notCompactedText, spaceText } from '@axiboard/shared/maintenance-text';
 
 /** The button that gives the empty part of the computer's database back to its disk, and what came of it. */
 export function CompactButton({ compacting = false }: { compacting?: boolean }) {
@@ -21,7 +21,7 @@ export function CompactButton({ compacting = false }: { compacting?: boolean }) 
     try {
       setSaid(compactedText(await compactDatabase()));
     } catch (err) {
-      setError(`It was not compacted. ${(err as Error).message}`);
+      setError(notCompactedText((err as Error).message));
     } finally {
       setBusy(false);
     }

@@ -3,14 +3,16 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { act } from '@/projects/queries';
-import { terminalSend } from '@/sessions/attachments';
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
+import { hasCommandCatalog, runCommand as typeAndEnter } from '@axiboard/shared/command-catalog-use';
 import { useCapability, useConnection } from '@/store/connection';
 
 // The command catalog of a session, from the computer (command-catalog.js,
 // through remote-api.js): what its CLI understands, for the "/" button of the
 // chat and terminal composers. The phone asks by the session's id only; the
 // computer knows its CLI and folder.
+
+export { hasCommandCatalog };
 
 /** Whether the computer has the catalog at all (a desktop older than it does not). */
 export function useCommandCatalogSupported(): boolean {
@@ -27,13 +29,6 @@ export function useCommandCatalogClis(): string[] {
     enabled: online && supported,
   });
   return supported && Array.isArray(query.data) ? query.data : [];
-}
-
-/** Does a session have a catalog: its CLI has one, or a plain terminal while any CLI has. */
-export function hasCommandCatalog(clis: readonly string[], session: { type?: string | null; runtime?: string | null } | null | undefined): boolean {
-  if (!session || !clis.length) return false;
-  if (session.type === 'terminal') return true;
-  return clis.includes(session.runtime || 'claude');
 }
 
 /**
@@ -53,15 +48,9 @@ export function useCommandCatalog(sessionId: string, { enabled, cli, runtime }: 
   });
 }
 
-/**
- * Run a picked command: its text, then Enter a moment later, as Send does
- * (terminalSend): written together, a TUI reads both as one paste.
- */
-export async function runCommand(write: (data: string) => unknown, text: string, wait: (ms: number) => Promise<void> = sleep): Promise<void> {
-  const { writes, enterAfterMs } = terminalSend(text.trimEnd(), []);
-  for (const data of writes) await write(data);
-  await wait(enterAfterMs);
-  await write('\r');
-}
-
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Run a picked command in the session (command-catalog-use.ts), waiting before its Enter. */
+export function runCommand(write: (data: string) => unknown, text: string, wait: (ms: number) => Promise<void> = sleep): Promise<void> {
+  return typeAndEnter(write, text, wait);
+}

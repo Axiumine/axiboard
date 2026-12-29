@@ -232,4 +232,56 @@ function diskSliceRows(slice: Pick<Slice, 'kind' | 'project' | 'projects'>, view
   return slice.kind === 'other-files' && view.mount ? insideRows(view, view.mount, 0) : null;
 }
 
-export { DiskDirs, diskSliceRows, dirOfRow, entriesShown };
+// ---- What is open ----
+
+/** The rows that are open, and the folders read so far. It changes as a whole, so a screen can watch it. */
+type DiskSnapshot = Pick<DiskView, 'open' | 'dirs'>;
+
+/** What is open under the disk ring: a store a screen subscribes to. */
+class DiskTree {
+  private readonly dirs: DiskDirs;
+  private readonly listeners = new Set<() => void>();
+  private snapshot: DiskSnapshot = { open: new Set(), dirs: new Map() };
+
+  constructor(ask: Ask) {
+    this.dirs = new DiskDirs(ask, () => this.draw(this.snapshot.open));
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = (): DiskSnapshot => this.snapshot;
+
+  /** Opens or closes what a row opens, and reads the folder it needs. */
+  toggle(id: string, mount: string | null): void {
+    const open = new Set(this.snapshot.open);
+    if (!open.delete(id)) {
+      open.add(id);
+      const dir = dirOfRow(id, mount);
+      if (dir) void this.dirs.load(dir, entriesShown(open, dir));
+    }
+    this.draw(open);
+  }
+
+  /** After "Measure again": the open folders are read again, the others forgotten. */
+  async refresh(mount: string | null): Promise<void> {
+    const reading = this.dirs.refresh(this.snapshot.open, mount);
+    this.draw(this.snapshot.open);
+    await reading;
+  }
+
+  private draw(open: ReadonlySet<string>): void {
+    this.snapshot = { open, dirs: this.dirs.snapshot() };
+    for (const listener of this.listeners) listener();
+  }
+}
+
+/** The rows with a computer too old to list a folder: what is in them is all there is. */
+const withoutFolders = (rows: DiskRow[]): DiskRow[] => rows.map((row) => (row.opens?.startsWith(DIR_PREFIX) ? { ...row, opens: null } : row));
+
+export { DiskDirs, DiskTree, diskSliceRows, dirOfRow, entriesShown, projectRows, withoutFolders };
+export type { DiskSnapshot };

@@ -72,5 +72,21 @@ function installationSummary(rows: readonly InstallationRow[], total: number): s
   return `${problems || 'No problem found.'} Not known: ${unknown.join(', ')}.`;
 }
 
-export { INSTALLATION_HELP, copyText, installationSummary, stateLabel };
+/** What a row says of its state, while it is checked and before it ever was. */
+function partStateText(row: Pick<InstallationRow, 'state'> | undefined, isWaiting: boolean): string {
+  if (isWaiting) return 'Checking…';
+  return row ? stateLabel(row.state) : 'Not checked';
+}
+
+/** The summary of parts as they are now: one being checked again does not count yet. */
+function summaryOfParts(parts: readonly { row: InstallationRow | undefined; isWaiting: boolean }[]): string {
+  return installationSummary(
+    parts.flatMap(({ row, isWaiting }) => (row && !isWaiting ? [row] : [])),
+    parts.length,
+  );
+}
+
+const notChecked = (problem: string): string => `Not everything could be checked. ${problem}`;
+
+export { INSTALLATION_HELP, copyText, installationSummary, notChecked, partStateText, stateLabel, summaryOfParts };
 export type { InstallationFinding, InstallationPart, InstallationRow, InstallationState };

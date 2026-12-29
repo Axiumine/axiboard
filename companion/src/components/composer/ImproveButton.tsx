@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet } from 'react-native';
 
-import { canImprove, canUndo, changedMeanwhile, confirmText, type ImproveStep } from '@/prompt-improver/model';
+import { canImprove, canUndo, changedMeanwhile, confirmText, type ImproveStep } from '@axiboard/shared/prompt-improver-button';
 import { cancelImprovePrompt, improvePrompt, usePromptImproverInfo, usePromptImproverSupported } from '@/prompt-improver/queries';
 import type { Session } from '@/sessions/model';
 import { colors } from '@/theme';

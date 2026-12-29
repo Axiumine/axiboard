@@ -13,6 +13,7 @@ import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
 import { badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogTab, type CommandBadge, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
+import { catalogFootnote, catalogVersion, countsUse, isRowBadge, notUsed, shownTab } from '@axiboard/shared/command-catalog-use';
 
 /**
  * The command catalog of a session: what its CLI understands (slash commands,
@@ -76,17 +77,17 @@ export function CommandsPanel({
   const stays = mode !== 'sheet';
 
   const tabs = useMemo(() => tabsFor(catalog), [catalog]);
-  const tab = chosenTab && tabs.some((t) => t.id === chosenTab) ? chosenTab : (tabs[0]?.id ?? null);
+  const tab = shownTab(tabs, chosenTab);
   const found = useMemo(() => (catalog ? searchCommands(catalog.entries, query, { tab: query.trim() ? null : tab, tabs: tabs.map((t) => t.id) }) : []), [catalog, query, tab, tabs]);
   // The use of the user's own skills, and the desktop's "Not used" filter of their tab.
   const usage = useSkillUsage(sessionId, catalog?.cli ?? '', !!catalog);
   const [unused, setUnused] = useState(false);
   const [now] = useState(() => Date.now());
-  const counted = tab === 'custom' && !query && !!usage && Object.values(usage).some((own) => own.used);
-  const entries = counted && unused ? found.filter((e) => usage[e.id]?.used?.count === 0) : found;
+  const counted = countsUse(tab, query, usage);
+  const entries = counted && unused ? notUsed(found, usage) : found;
   const installable = useInstallersSupported();
   const [installing, setInstalling] = useState(false);
-  const version = catalog?.version?.session || catalog?.version?.installed || null;
+  const version = catalogVersion(catalog);
   const target = catalog?.target ?? (isTerminal ? 'terminal' : 'agent');
 
   const insert = (entry: CommandDoc, text: string) => {
@@ -131,7 +132,7 @@ export function CommandsPanel({
   const renderRow = ({ item }: { item: CommandDoc }) => {
     const open = item.id === openId;
     const badges = badgesOf(item, version);
-    const rowBadges = badges.filter((b) => b.id === 'danger' || b.id === 'newer' || b.id === 'source' || b.id === 'bundled');
+    const rowBadges = badges.filter(isRowBadge);
     return (
       <View style={[styles.row, open && styles.rowOpen]}>
         <Pressable
@@ -276,7 +277,7 @@ export function CommandsPanel({
       )}
       {catalog && !docked ? (
         <Text style={styles.foot} numberOfLines={1}>
-          {[`${cliLabel(catalog.cli)}${version ? ` ${version}` : ''}`, catalog.docs?.generatedAt ? `docs of ${formatDay(catalog.docs.refreshedAt || catalog.docs.generatedAt)}` : null].filter(Boolean).join(' · ')}
+          {catalogFootnote(catalog)}
         </Text>
       ) : null}
     </View>
@@ -394,11 +395,6 @@ function ActionButton({ label, onPress, primary, disabled, link }: { label: stri
       <Text style={[styles.buttonText, link && { color: colors.accent }]}>{label}</Text>
     </Pressable>
   );
-}
-
-function formatDay(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });

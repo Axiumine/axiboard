@@ -15,7 +15,7 @@ export function useApps() {
   const [made, setMade] = useState<NewClient | null>(null);
   const act = async (ask: () => unknown): Promise<void> => {
     await attempt(dialogs, async () => {
-      const answer: unknown = await ask();
+      const answer = await ask();
       const fresh = newClientOf(answer);
       if (fresh) setMade(fresh);
       return answer;

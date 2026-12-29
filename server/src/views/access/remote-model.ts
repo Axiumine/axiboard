@@ -57,12 +57,10 @@ export function devicesOf(raw: unknown): RemoteDevice[] {
   });
 }
 
-/** What start-pairing answered; a text that says why there is no code. */
-export function pairingOf(raw: unknown, knownIds: ReadonlySet<string>): Pairing | string {
-  const why = refusal(raw);
-  if (why) return why;
+/** What start-pairing answered; null without a link: refusal() then says why. */
+export function pairingOf(raw: unknown, knownIds: ReadonlySet<string>): Pairing | null {
   const { link, expiresAt, addresses, port, routes } = fieldsOf(raw);
-  if (typeof link !== 'string' || !link) return 'The computer gave no pairing link';
+  if (typeof link !== 'string' || !link) return null;
   return { link, expiresAt: numberOr(expiresAt), addresses: textsOf(addresses), port: numberOr(port), routes: Object.values(fieldsOf(routes)).map((url) => textOr(url).replace(/^wss:\/\//, '')), knownIds };
 }
 
@@ -74,7 +72,8 @@ export const connectedIds = (status: RemoteStatus): ReadonlySet<string> => new S
 export function describeAccess(status: RemoteStatus): string {
   if (status.enabled && status.running) {
     const connected = connectedIds(status).size;
-    return `On, port ${status.port}${connected ? `, ${devicesText(connected)} connected` : ''}`;
+    const counted = connected ? `, ${devicesText(connected)} connected` : '';
+    return `On, port ${status.port}${counted}`;
   }
   if (!status.enabled || !status.error) return 'Off';
   return status.error.includes('already in use') ? `waiting: ${status.error}, trying again every few seconds` : `Could not start: ${status.error}`;

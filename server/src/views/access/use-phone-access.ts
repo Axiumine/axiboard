@@ -6,7 +6,7 @@ import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-a
 import { useState } from 'react';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { attempt, useEvery } from '../attempt';
-import { devicesOf, pairingOf, portOf, statusOf, type Pairing } from './remote-model';
+import { devicesOf, pairingOf, portOf, refusal, statusOf, type Pairing } from './remote-model';
 
 const READ_MS = 2000;
 
@@ -35,9 +35,10 @@ function usePairing(access: Access) {
   const start = async (): Promise<void> => {
     await attempt(dialogs, async () => {
       const known = new Set((access.devices.data ?? []).map(({ id }) => id));
-      const answer = pairingOf(await link.computer('remote-access-start-pairing', true), known);
-      if (typeof answer === 'string') dialogs.notice(answer, 'error');
-      else setPairing(answer);
+      const answer = await link.computer('remote-access-start-pairing', true);
+      const made = pairingOf(answer, known);
+      if (made) setPairing(made);
+      else dialogs.notice(refusal(answer) ?? 'The computer gave no pairing link', 'error');
     });
   };
   const cancel = async (): Promise<void> => {
@@ -52,7 +53,7 @@ export function usePhoneAccess() {
   const access = useAccess();
   const code = usePairing(access);
   const act = async (ask: () => unknown): Promise<void> => {
-    await attempt(dialogs, async () => ask());
+    await attempt(dialogs, () => Promise.resolve(ask()));
     access.reload();
   };
   return {

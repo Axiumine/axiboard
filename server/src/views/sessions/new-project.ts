@@ -55,7 +55,7 @@ async function askTemplate({ link, dialogs }: Deps): Promise<string | null> {
 /** Creates the project and says what could not be made of it. */
 async function create(deps: Deps, spec: Record<string, unknown>): Promise<void> {
   await attempt(deps.dialogs, async () => {
-    const result = (await deps.link.request('create-project', spec as { name: string })) as CreatedProject & { error?: string; errors?: string[] };
+    const result = (await deps.link.request('create-project', spec as { name: string })) as Partial<CreatedProject> & { error?: string; errors?: string[] };
     if (!result.project) throw new Error(result.error || 'Could not create the project.');
     deps.reload();
     if (result.errors?.length) deps.dialogs.notice(`Project created, but some worktrees could not be made: ${result.errors.join('; ')}`, 'error');

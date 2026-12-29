@@ -24,18 +24,24 @@ async function makeFolder(link: Link, dialogs: Dialogs, parent: string): Promise
   return made;
 }
 
+/** What a folder holds; null after saying why it cannot be read. */
+async function listingOf(link: Link, dialogs: Dialogs, path: string | undefined): Promise<FolderListing | null> {
+  try {
+    const listing = await link.request('list-folders', ...(path ? ([path] as const) : ([] as const)));
+    if (listing.error) dialogs.notice(listing.error, 'error');
+    return listing;
+  } catch (error) {
+    dialogs.notice(error instanceof Error ? error.message : String(error), 'error');
+    return null;
+  }
+}
+
 /** The folder the user walks to; null when they leave. `from` is where the walk starts, the home folder without it. */
 export async function pickFolder(link: Link, dialogs: Dialogs, from?: string): Promise<string | null> {
   let at = from;
   for (;;) {
-    let listing: FolderListing;
-    try {
-      listing = await link.request('list-folders', ...(at ? ([at] as const) : ([] as const)));
-    } catch (error) {
-      dialogs.notice(error instanceof Error ? error.message : String(error), 'error');
-      return null;
-    }
-    if (listing.error) dialogs.notice(listing.error, 'error');
+    const listing = await listingOf(link, dialogs, at);
+    if (!listing) return null;
     const picked = await dialogs.pick({ title: listing.path, choices: choicesOf(listing) });
     if (picked === null) return null;
     if (picked === HERE) return listing.path;

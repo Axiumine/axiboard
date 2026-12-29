@@ -15,9 +15,13 @@ export const pause = (ms: number): Promise<void> => new Promise((resolve) => set
 
 /** One answer, from the list of options; null when the user leaves. */
 export async function askAnswer(dialogs: Dialogs, question: Question): Promise<Answer | null> {
-  let answer: Answer = NO_ANSWER;
+  let answer = NO_ANSWER;
   for (;;) {
-    const options = question.options.map((option, index) => ({ id: String(index), title: `${question.multiSelect ? (answer.chosen.includes(index) ? '[x] ' : '[ ] ') : ''}${option.label}`, detail: option.description }));
+    const tick = (index: number): string => {
+      if (!question.multiSelect) return '';
+      return answer.chosen.includes(index) ? '[x] ' : '[ ] ';
+    };
+    const options = question.options.map((option, index) => ({ id: String(index), title: `${tick(index)}${option.label}`, detail: option.description }));
     const extra = [{ id: OWN, title: 'Write my own…' }, ...(question.multiSelect ? [{ id: DONE, title: 'Done' }] : [])];
     const picked = await dialogs.pick({ title: question.text, choices: [...options, ...extra] });
     if (picked === null) return null;
@@ -54,8 +58,11 @@ export async function changePlan(link: Link, dialogs: Dialogs, sessionId: string
   if (text) await typeIn(link, dialogs, sessionId, changePlanKeys(text));
 }
 
-/** A message, pasted in the CLI's prompt and sent. Control characters would end the paste, so they go. */
-export const messageKeys = (text: string): string[] => [`${ESC}[200~${text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')}${ESC}[201~`, '\r'];
+/** A message, pasted in the CLI's prompt and sent. Control characters but tabs and new lines would end the paste. */
+export function messageKeys(text: string): string[] {
+  const written = text.replace(/\p{Cc}/gu, (control) => (control === '\t' || control === '\n' ? control : ''));
+  return [`${ESC}[200~${written}${ESC}[201~`, '\r'];
+}
 
 export async function writeMessage(link: Link, dialogs: Dialogs, sessionId: string): Promise<void> {
   const text = (await dialogs.prompt({ title: 'Message', multiline: true }))?.trim();

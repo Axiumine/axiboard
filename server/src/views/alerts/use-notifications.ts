@@ -8,25 +8,40 @@ import { useLoaded, useShell } from '../../ui/hooks';
 import { attempt } from '../attempt';
 import { keyOfAction } from './notifications-model';
 
-/** The newest page, read again when something changes, and the older pages the user asked for. */
-export function useBox(box: NotificationBox) {
+interface Older {
+  readonly box: NotificationBox;
+  readonly items: readonly UserNotification[];
+  readonly more: boolean;
+}
+
+/** The older pages the user asked for, of the box shown. */
+function useOlder(box: NotificationBox) {
   const { link, dialogs } = useShell();
-  const newest = useLoaded(`notifications:${box}`, (engine) => engine.request('get-notifications', box, null), ['notifications-changed']);
-  const [older, setOlder] = useState<{ box: NotificationBox; items: readonly UserNotification[]; more: boolean } | null>(null);
+  const [older, setOlder] = useState<Older | null>(null);
   const shown = older?.box === box ? older : null;
-  const known = new Set((newest.data?.items ?? []).map((item) => item.id));
-  const items = [...(newest.data?.items ?? []), ...(shown?.items ?? []).filter((item) => !known.has(item.id))];
-  const more = shown ? shown.more : (newest.data?.more ?? false);
-  const readOlder = async (): Promise<void> => {
-    const last = items.at(-1);
-    if (!last) return;
+  const read = async (last: UserNotification): Promise<void> => {
     await attempt(dialogs, async () => {
       const page = await link.request('get-notifications', box, { lastAt: last.lastAt, id: last.id });
       setOlder({ box, items: [...(shown?.items ?? []), ...page.items], more: page.more });
     });
   };
+  return { shown, read, forget: () => setOlder(null) };
+}
+
+/** The newest page, read again when something changes, with the older ones after it. */
+export function useBox(box: NotificationBox) {
+  const newest = useLoaded(`notifications:${box}`, (engine) => engine.request('get-notifications', box, null), ['notifications-changed']);
+  const older = useOlder(box);
+  const first = newest.data?.items ?? [];
+  const known = new Set(first.map((item) => item.id));
+  const items = [...first, ...(older.shown?.items ?? []).filter((item) => !known.has(item.id))];
+  const more = older.shown?.more ?? newest.data?.more ?? false;
+  const readOlder = async (): Promise<void> => {
+    const last = items.at(-1);
+    if (last) await older.read(last);
+  };
   const reload = (): void => {
-    setOlder(null);
+    older.forget();
     newest.reload();
   };
   return { newest, items, more, readOlder, reload };

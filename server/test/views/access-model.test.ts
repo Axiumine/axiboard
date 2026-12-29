@@ -62,10 +62,10 @@ test('devices, pairing codes, ports and countdowns', () => {
   assert.equal(refusal({ error: 'no' }), 'no');
   assert.equal(refusal({ error: '' }), null);
   assert.equal(refusal(null), null);
-  assert.equal(pairingOf({ error: 'Turn remote access on first' }, new Set()), 'Turn remote access on first');
-  assert.equal(pairingOf({}, new Set()), 'The computer gave no pairing link');
+  assert.equal(pairingOf({ error: 'Turn remote access on first' }, new Set()), null);
+  assert.equal(pairingOf({ link: '' }, new Set()), null);
   const pairing = pairingOf({ link: 'axiboard://x', expiresAt: NOW, addresses: ['10.0.0.1', 2], port: 1, routes: { ngrok: 'wss://n.example', other: 4 } }, new Set(['a']));
-  assert.ok(typeof pairing !== 'string');
+  assert.ok(pairing);
   assert.deepEqual(pairing.addresses, ['10.0.0.1']);
   assert.deepEqual(pairing.routes, ['n.example', '']);
   assert.equal(portOf(' 47100 '), 47100);

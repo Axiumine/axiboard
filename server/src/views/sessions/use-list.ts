@@ -53,7 +53,10 @@ function useSearch(sessions: readonly Session[]) {
   const ask = async (): Promise<void> => {
     const query = (await dialogs.prompt({ title: 'Search the messages', initial: search?.query ?? '' }))?.trim();
     if (query === undefined) return;
-    if (!query) return setSearch(null);
+    if (!query) {
+      setSearch(null);
+      return;
+    }
     await attempt(dialogs, async () => {
       const ids = await link.request(
         'search-session-ids',

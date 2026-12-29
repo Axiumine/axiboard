@@ -50,7 +50,9 @@ export interface AttachmentParts {
 }
 
 interface Attached extends AttachmentParts {
-  size: Size | null;
+  /** The size of the screen, once it is laid out. */
+  size: Size;
+  laidOut: boolean;
   state: AttachState;
 }
 
@@ -70,7 +72,6 @@ const failed = (at: Attached) => (error: unknown) => {
 };
 
 function fit(at: Attached): void {
-  if (!at.size) return;
   change(at, { foreign: false });
   at.link.request('fit-terminal', at.sessionId, at.size.cols, at.size.rows).catch(failed(at));
 }
@@ -81,7 +82,7 @@ function attach(at: Attached): void {
 
 function sized(at: Attached, cols: unknown, rows: unknown): void {
   if (typeof cols !== 'number' || typeof rows !== 'number') return;
-  if (!at.size || same(at.size, { cols, rows })) change(at, { foreign: false });
+  if (!at.laidOut || same(at.size, { cols, rows })) change(at, { foreign: false });
   else if (same(RELEASED, { cols, rows })) fit(at);
   else change(at, { foreign: true });
 }
@@ -98,13 +99,14 @@ function heard(at: Attached, { event, args }: LinkEvent): void {
 
 /** The first size comes only when the screen is laid out: the program is attached then. */
 export function createAttachment(parts: AttachmentParts): Attachment {
-  const at: Attached = { ...parts, size: null, state: { phase: 'waiting', error: null, foreign: false } };
+  const at: Attached = { ...parts, size: RELEASED, laidOut: false, state: { phase: 'waiting', error: null, foreign: false } };
   const off = at.link.onEvent((event) => heard(at, event));
   return {
     resize: (cols, rows) => {
-      const first = at.size === null;
+      const first = !at.laidOut;
       const next = fitted(cols, rows);
-      if (at.size && same(at.size, next)) return;
+      if (!first && same(at.size, next)) return;
+      at.laidOut = true;
       at.size = next;
       fit(at);
       if (first) attach(at);

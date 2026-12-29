@@ -21,5 +21,5 @@ export interface AppProps {
   readonly savePrefix: (key: string) => void;
   /** Stops the engine and ends the program. */
   readonly quit: () => void;
-  readonly hosts?: AppHosts;
+  readonly hosts: AppHosts;
 }

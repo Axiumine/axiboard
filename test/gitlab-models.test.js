@@ -4,8 +4,31 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { errorTitle, eventLine, failureText, gitlabOffered, labelColor, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrCountText, mrEditParams, mrKind, mrPart, noticeOf, openThreads, parseGitlabView, positionText, statusProblem, webAddress } = require('../shared/src/gitlab-model.ts');
-const { bucketOf, durationText, gitlabEntry, gitlabLine, gitlabPage, isActive, ISSUE_ACTION_COPY, issueAction, issueEventLine, jobActions, jobCounts, logLines, pipelineActions, pipelineTitle, pollDelay, statusWords } = require('../shared/src/gitlab-ci-model.ts');
+const {
+  approvalText,
+  errorTitle,
+  eventLine,
+  failureText,
+  FILE_MARKS,
+  gitlabOffered,
+  labelColor,
+  MR_ACTION_COPY,
+  MR_STATES,
+  mergeAdvice,
+  mrActions,
+  mrBadges,
+  mrCountText,
+  mrEditParams,
+  mrKind,
+  mrPart,
+  noticeOf,
+  openThreads,
+  parseGitlabView,
+  positionText,
+  statusProblem,
+  webAddress,
+} = require('../shared/src/gitlab-model.ts');
+const { bucketOf, durationText, gitlabEntry, gitlabLine, gitlabPage, isActive, ISSUE_ACTION_COPY, issueAction, issueEventLine, JOB_ACTION_COPY, jobActions, jobCounts, logLines, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, pollDelay, statusWords } = require('../shared/src/gitlab-ci-model.ts');
 
 const { describe, it } = test;
 
@@ -383,5 +406,45 @@ describe("a job's log", () => {
   it('leaves out a section that has no title and gives nothing for an empty log', () => {
     assert.deepEqual(logLines('section_start:1:x\r\u001b[0K'), []);
     assert.deepEqual(logLines(''), [{ text: '', kind: 'plain' }]);
+  });
+});
+
+describe('what a merge request and a pipeline say', () => {
+  const approvals = (approved, left, names) => ({ approved, left, approvedBy: names.map((username) => ({ ...person, username })), userCanApprove: false, userHasApproved: false });
+
+  it('says who approved, or how many approvals are still needed', () => {
+    // Nobody approved and none is needed: GitLab calls that approved too, and there is nothing to say.
+    assert.equal(approvalText(approvals(true, 0, [])), null);
+    assert.equal(approvalText(approvals(true, 0, ['ann', 'bob'])), 'Approved · ann, bob');
+    assert.equal(approvalText(approvals(false, 1, [])), '1 approval needed');
+    assert.equal(approvalText(approvals(false, 2, ['ann'])), '2 approvals needed · ann');
+  });
+
+  it('keeps the mark of a mergeability a newer computer sends, muted', () => {
+    assert.deepEqual(mrBadges(row({ mergeability: { code: 'new', text: 'Something new', tone: 'unheard-of' } })), [{ text: 'Something new', tone: 'muted' }]);
+  });
+
+  it('names the states of the list and the marks of changed files', () => {
+    assert.deepEqual(
+      MR_STATES.map((state) => [state.key, state.label]),
+      [
+        ['opened', 'Open'],
+        ['merged', 'Merged'],
+        ['closed', 'Closed'],
+        ['all', 'All'],
+      ],
+    );
+    assert.deepEqual(FILE_MARKS, { added: 'A', deleted: 'D', renamed: 'R', modified: 'M' });
+  });
+
+  it('asks before each action of a pipeline and of a job in its own words', () => {
+    assert.deepEqual(
+      ['running', 'failed'].flatMap((status) => pipelineActions({ status })).map((action) => PIPELINE_ACTION_COPY[action].confirm),
+      ['Cancel pipeline', 'Retry'],
+    );
+    assert.deepEqual(
+      ['manual', 'running', 'success'].flatMap((status) => jobActions({ status })).map((action) => JOB_ACTION_COPY[action].confirm),
+      ['Run', 'Cancel job', 'Run again'],
+    );
   });
 });

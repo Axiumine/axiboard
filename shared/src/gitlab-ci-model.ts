@@ -227,8 +227,9 @@ function logLines(raw: string): LogLine[] {
   const lines: LogLine[] = [];
   for (const line of raw.split('\n')) {
     const parts = line.split('\r').map((part) => part.replace(ANSI, ''));
-    if (SECTION_END.test(parts[0] ?? '')) continue;
-    if (SECTION_START.test(parts[0] ?? '')) {
+    const first = parts.slice(0, 1).join('');
+    if (SECTION_END.test(first)) continue;
+    if (SECTION_START.test(first)) {
       const title = lastText(parts.slice(1));
       if (title) lines.push({ text: title, kind: 'section' });
       continue;

@@ -3,18 +3,18 @@
 // Draws the dialog that waits, with the keyboard to itself, and the notice above the status line.
 import { useRenderer } from '@opentui/react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { matchCommands } from '@axiboard/shared/palette-match';
 import type { Choice } from './contract';
 import { ConfirmDialog } from './dialog-confirm';
 import { PromptDialog } from './dialog-prompt';
 import type { Asked, DialogHost } from './dialog-store';
 import { ShellContext, TypingContext, useShell, type Typing } from './hooks';
+import { bestFirst } from './palette-model';
 import { Picker } from './picker';
 import { useStore } from './store';
 import { useTheme } from './theme';
 
 const matching = (choices: readonly Choice[], query: string): readonly Choice[] =>
-  matchCommands(
+  bestFirst(
     choices.map((choice) => ({ choice, label: choice.title, group: choice.detail ?? '' })),
     query,
   ).map((found) => found.choice);

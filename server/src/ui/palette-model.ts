@@ -46,8 +46,15 @@ function placeCommands({ data, open }: CommandSources): Command[] {
 
 export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...sources.actions, ...placeCommands(sources)];
 
+/** As matchCommands orders them, but a label that is just what was typed comes before the ones that only start so. */
+export function bestFirst<T extends { label: string; group: string }>(commands: T[], query: string): T[] {
+  const typed = query.trim().toLowerCase();
+  const exact = (command: T): number => Number(command.label.toLowerCase() === typed);
+  return matchCommands(commands, query).sort((a, b) => exact(b) - exact(a));
+}
+
 /** The commands a typed text names; with nothing typed, the ones used last first. */
 export function choicesFor(commands: readonly Command[], recent: readonly string[], query: string): Choice[] {
-  const ordered = query.trim() ? matchCommands([...commands], query) : recentFirst(recent, [...commands]);
+  const ordered = query.trim() ? bestFirst([...commands], query) : recentFirst(recent, [...commands]);
   return ordered.map((command) => ({ id: command.id, title: command.label, detail: command.group }));
 }

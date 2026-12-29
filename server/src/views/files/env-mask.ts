@@ -4,8 +4,19 @@
 // next line of a quoted one, a command), so it is hidden whole.
 
 const HIDDEN = '••••';
-// A name set, after `export` and a comment mark if any.
-const SET = /^([ \t]*(?:#[ \t]*)?(?:export[ \t]+)?[A-Za-z_]\w*\+?=)(.*)$/;
+const NAME = /^[A-Za-z_]\w*$/;
+
+/** Where the value of a line that sets a name starts, after `export` and a comment mark if any; 0 for another line. */
+function valueStart(line: string): number {
+  const at = line.indexOf('=');
+  const before = line.slice(0, Math.max(at, 0)).trimStart();
+  const name = before
+    .replace(/^#/, '')
+    .trimStart()
+    .replace(/^export\s+/, '')
+    .replace(/\+$/, '');
+  return NAME.test(name) ? at + 1 : 0;
+}
 
 /** The quote a value leaves open for the next line, '' when it closes all it opens. */
 function openQuote(text: string, open: string): string {
@@ -24,8 +35,12 @@ const isShown = (line: string): boolean => line.trim() === '' || line.trimStart(
 /** One line, and the quote it leaves open. */
 function maskLine(line: string, open: string): { shown: string; open: string } {
   if (open) return { shown: HIDDEN, open: openQuote(line, open) };
-  const [, name, value = ''] = SET.exec(line) ?? [];
-  if (name !== undefined) return { shown: value ? `${name}${HIDDEN}` : name, open: name.includes('#') ? '' : openQuote(value, '') };
+  const start = valueStart(line);
+  if (start) {
+    const name = line.slice(0, start);
+    const value = line.slice(start);
+    return { shown: value ? `${name}${HIDDEN}` : name, open: name.includes('#') ? '' : openQuote(value, '') };
+  }
   return { shown: isShown(line) ? line : HIDDEN, open: isShown(line) ? '' : openQuote(line, '') };
 }
 

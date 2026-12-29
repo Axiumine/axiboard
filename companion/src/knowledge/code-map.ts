@@ -8,14 +8,6 @@ import type { Hub } from '@axiboard/shared/knowledge-hubs';
 export type MapNode = Hub & { x: number; y: number };
 export type MapEdge = { from: number; to: number };
 
-/** The rows of HUBS_QUERY, without what tests call. */
-export function hubs(rows: unknown[][]): Hub[] {
-  return rows
-    .map(([qn, name, file, calls]) => ({ qn: String(qn ?? ''), name: String(name ?? ''), file: String(file ?? ''), calls: Number(calls) || 0 }))
-    .filter((hub) => hub.qn && !TEST_FILE.test(hub.file))
-    .slice(0, MAP_SIZE);
-}
-
 export function edgesQuery(nodes: Hub[]): string {
   const list = JSON.stringify(nodes.map((node) => node.qn));
   return `MATCH (a)-[:CALLS]->(b) WHERE a.qualified_name IN ${list} AND b.qualified_name IN ${list} RETURN a.qualified_name AS a, b.qualified_name AS b LIMIT 500`;

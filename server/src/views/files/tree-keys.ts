@@ -26,6 +26,14 @@ export function openRow({ tree, explorer, projectId, go }: TreeContext, { relati
 
 const after = (tree: Tree, command: Promise<boolean>): void => void command.then((changed) => changed && tree.changed());
 
+/** The key that pastes: named only when there is something to paste. */
+function pasteKey({ tree, explorer, clip }: TreeContext): KeyBinding {
+  const run = (): void => {
+    if (clip) after(tree, pasteClip(explorer, clip, tree.current));
+  };
+  return clip ? { key: 'v', label: 'paste', run } : { key: 'v', run };
+}
+
 function moveKeys({ tree }: TreeContext): KeyBinding[] {
   const { current, expanded } = tree;
   const isFolder = current?.type === 'directory';
@@ -57,7 +65,7 @@ function moveKeys({ tree }: TreeContext): KeyBinding[] {
 }
 
 function changeKeys(context: TreeContext): KeyBinding[] {
-  const { tree, explorer, clip, take } = context;
+  const { tree, explorer, take } = context;
   const { current, chosen } = tree;
   const taking = (mode: Clip['mode']): void => {
     if (chosen.length) take({ root: explorer.root, rels: chosen.map((entry) => entry.relativePath), mode });
@@ -69,7 +77,7 @@ function changeKeys(context: TreeContext): KeyBinding[] {
     { key: 'd', label: 'duplicate', run: () => current && after(tree, duplicateEntry(explorer, current)) },
     { key: 'c', label: 'copy', run: () => taking('copy') },
     { key: 'x', label: 'cut', run: () => taking('move') },
-    { key: 'v', label: clip ? 'paste' : undefined, run: () => clip && after(tree, pasteClip(explorer, clip, current)) },
+    pasteKey(context),
     { key: 'delete', label: 'trash', run: () => after(tree, trashEntries(explorer, chosen)) },
     { key: 'w', label: 'save a copy', run: () => void saveCopies(explorer, chosen) },
   ];

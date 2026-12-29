@@ -122,6 +122,10 @@ test('code is highlighted and opens at the line asked for', async () => {
   await pause(screen, 1500);
   assert.match(await screen.frame(), /\/\/const b/);
   await screen.destroy();
+  // A file of no language is left plain.
+  const plain = await open(link, at('notes.txt'));
+  await pause(plain);
+  await plain.destroy();
 });
 
 test('a file to write that is not there opens empty, and the first save makes it', async () => {

@@ -13,6 +13,9 @@ import { colors, spacing } from '@/theme';
 import { CardHead, percent } from './parts';
 import { UsageDonut } from './UsageDonut';
 
+/** How long ago, as the card is drawn. */
+const agoNow = (at: number): string => agoText(at, Date.now());
+
 const LEVEL_COLORS = { low: colors.accent, mid: colors.attention, high: colors.danger } as const;
 
 type Props = {
@@ -86,7 +89,7 @@ function Measured({ projects, onMeasure }: { projects: ProjectDiskUsage | null; 
   if (!projects?.measuredAt) return null;
   return (
     <View style={styles.measureLine}>
-      <Text style={styles.hint}>Projects measured {agoText(projects.measuredAt, Date.now())} · </Text>
+      <Text style={styles.hint}>Projects measured {agoNow(projects.measuredAt)} · </Text>
       <Pressable onPress={onMeasure} accessibilityRole="button" hitSlop={8} style={({ pressed }) => pressed && styles.pressed}>
         <Text style={styles.link}>Measure again</Text>
       </Pressable>

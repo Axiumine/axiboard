@@ -52,6 +52,7 @@ export function useTree(root: string, focused: boolean, reveal: string | undefin
   const rows = treeRows(listing.data ?? {}, expanded);
   const current = (rows.find((row) => row.entry.relativePath === selected) ?? rows[0])?.entry ?? null;
   const ticked = rows.filter((row) => marked.has(row.entry.relativePath)).map((row) => row.entry);
+  const underCursor = current ? [current] : [];
   return {
     root,
     listing,
@@ -60,7 +61,7 @@ export function useTree(root: string, focused: boolean, reveal: string | undefin
     marked,
     selected,
     current,
-    chosen: ticked.length ? ticked : current ? [current] : [],
+    chosen: ticked.length ? ticked : underCursor,
     select,
     open: (rel, open) => setExpanded((was) => toSet(was, rel, open)),
     mark,

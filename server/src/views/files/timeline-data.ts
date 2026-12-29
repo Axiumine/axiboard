@@ -25,10 +25,14 @@ export function timelineRows(data: Timeline, isFolder: boolean, now = Date.now()
 
 export const timelineNote = (data: Timeline): string => (data.repoRoot ? 'No commits yet.' : 'Not in a Git repository, so there is no history to show.');
 
+/** The commit of a row and the names the file had in it; all null for what is not committed. */
+function namesOf(entry: TimelineEntry | null): [string | null, string | null, string | null] {
+  return [entry?.hash ?? null, entry?.path ?? null, entry?.oldPath ?? null];
+}
+
 /** What a row changed in the file, as a unified diff; '' when its text did not change. */
 export async function timelineDiff(link: Link, file: { root: string; path: string }, row: TimelineRow): Promise<string> {
-  const { entry } = row;
-  const change = await act(link, 'get-file-timeline-diff', file.root, file.path, entry?.hash ?? null, entry?.path ?? null, entry?.oldPath ?? null);
+  const change = await act(link, 'get-file-timeline-diff', file.root, file.path, ...namesOf(row.entry));
   const lines = lineDiff(change.oldContent ?? '', change.newContent ?? '');
   if (!lines.length) return '';
   const name = change.path ?? file.path;

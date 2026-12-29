@@ -73,7 +73,7 @@ function ManyLines(props: TextFieldProps): ReactNode {
     area.current?.gotoBufferEnd();
   }, []);
   return (
-    <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => written(area.current?.plainText ?? '')} />
+    <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => written(String(area.current?.plainText))} />
   );
 }
 

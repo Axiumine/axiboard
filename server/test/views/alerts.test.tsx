@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What waits for the user: the list, the questions, the changes to review and the notifications.
+import { at, shifted, viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { UserNotification } from '@axiboard/shared/notifications-model';
@@ -12,7 +13,7 @@ import { unifiedDiff } from '../../src/views/alerts/changes-view';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const confirmation = { id: 'c1', sessionId: 's1', from: 'Fix login', tool: 'start_session', title: 'Start a session?', details: [{ label: 'Command', value: 'npm i' }], askedAt: 0, expiresAt: Date.now() + 60_000 };
@@ -26,7 +27,7 @@ test('what waits, in one list, and where each one leads', () => {
     list.map((need) => needRow(need).mark),
     ['?', '!', '!', '✓', '…', '…'],
   );
-  assert.match(needRow(list[4] as (typeof list)[number]).title, /\(\+ 2 more\)/);
+  assert.match(needRow(at(list, 4)).title, /\(\+ 2 more\)/);
   assert.deepEqual(
     list.map((need) => needPlace(need).view),
     ['alerts.questions', 'terminal.live', 'alerts.changes', 'agent-setup.review', 'terminal.live', 'terminal.live'],
@@ -148,7 +149,7 @@ const counts = { unread: 2, read: 1, archived: 1 };
 const notifications = () =>
   createFakeLink({
     'get-notifications': (box: unknown, after: unknown) => {
-      if (box !== 'unread') return { items: [note(5, { box: box as 'read', sessionId: '' })], counts, more: false };
+      if (box !== 'unread') return { items: [note(5, { box: box === 'read' ? 'read' : 'archived', sessionId: '' })], counts, more: false };
       return after ? { items: [note(3)], counts, more: false } : { items: [note(1), note(2, { diffId: 'd' })], counts, more: true };
     },
     'move-notifications': { counts },
@@ -163,21 +164,24 @@ test('the boxes: move one, move all, read older and delete with a question', asy
   assert.match(await screen.frame(), /Unread 2/);
   await screen.press('m');
   assert.deepEqual(link.callsOf('move-notifications'), [[[1], 'read']]);
-  await screen.press('shift+a');
+  await shifted(screen, 'a');
   assert.equal(link.callsOf('move-all-notifications')[0]?.[1], 'archived');
   await screen.press('o');
   assert.match(await screen.frame(), /Note 3/);
   await screen.press('return');
   assert.equal(screen.place().viewId, 'terminal.live');
-  await screen.press('shift+x', 'n');
+  await shifted(screen, 'x');
+  await screen.press('n');
   assert.equal(link.callsOf('delete-all-notifications').length, 0);
-  await screen.press('shift+x', 'y');
+  await shifted(screen, 'x');
+  await screen.press('y');
   assert.equal(link.callsOf('delete-all-notifications').length, 1);
   await screen.press('right');
   assert.match(await screen.frame(), /Note 5/);
   await screen.press('return');
   assert.match(await screen.frame(), /Needs you/);
-  await screen.press('a', 'u', 'shift+u');
+  await screen.press('a', 'u');
+  await shifted(screen, 'u');
   await screen.press('right', 'x');
   assert.equal(link.callsOf('delete-notifications').length, 1);
   link.emit('notifications-changed', counts);
@@ -187,6 +191,7 @@ test('the boxes: move one, move all, read older and delete with a question', asy
 test('an empty box says so', async () => {
   const screen = await renderView(view('alerts.notifications'), {}, createFakeLink({ 'get-notifications': { items: [], counts, more: false } }));
   assert.match(await screen.frame(), /Nothing to read/);
-  await screen.press('shift+m', 'o');
+  await shifted(screen, 'm');
+  await screen.press('o');
   await screen.destroy();
 });

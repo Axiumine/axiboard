@@ -86,9 +86,9 @@ test('removes the merged ones, ticked or not, with their branches', async () => 
   const panel = await opened.see();
   assert.match(panel, /Remove merged worktrees in app/);
   assert.match(panel, /Merged into main/);
-  await keys(opened, 't', 'space', 'return');
-  assert.match(await opened.see(), /Tick at least one worktree/);
-  await keys(opened, 'space', 'down', 'space', 'b', 'return', 'b', 'escape', 't', 'return');
+  // feat has a session running, held is locked: neither is ticked until asked.
+  assert.match(await keys(opened, 'return'), /Tick at least one worktree/);
+  await keys(opened, 'b', 'return', 'b', 'escape', 'space', 'down', 'space', 't', 't', 'return');
   assert.deepEqual(sent(opened, 'worktree-remove'), ['/work/app.worktrees/feat', { deleteBranch: true }]);
   assert.match(await opened.see(), /Removed 1 merged worktree/);
   await opened.destroy();
@@ -97,9 +97,9 @@ test('removes the merged ones, ticked or not, with their branches', async () => 
 test('says which merged ones could not go, and when there is no base', async () => {
   let asked = 0;
   const opened = await view({ 'worktree-remove': () => (++asked === 1 ? { error: 'busy' } : { ok: true, branchError: 'x' }) });
-  await keys(opened, '.', 'down', 'return', 'return');
-  assert.match(await opened.see(), /1 problem|feat: busy/);
-  await keys(opened, '.', 'down', 'return', 'return');
+  await keys(opened, '.', 'down', 'return', 'space', 'return');
+  assert.match(await opened.see(), /1 problem/);
+  await keys(opened, '.', 'down', 'return', 'space', 'return');
   assert.match(await opened.see(), /branch stays/);
   await opened.destroy();
   const none = await view({ 'list-worktree-branches': { local: [], remote: [], checkedOut: {}, defaultBranch: null, mainBranch: '' } });

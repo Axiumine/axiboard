@@ -14,14 +14,20 @@ import { ShellProvider } from './shell-provider';
 import { createStore, useStore } from './store';
 import { offeredViews, viewsFirst } from './tabs-model';
 import { themeOf, type Theme } from './theme';
+import { createUnsaved, leaving } from './unsaved';
 import { Workspace } from './workspace';
 
-export const createAppHosts = (views: readonly ViewDefinition[]): AppHosts => ({
-  dialogs: createDialogHost(),
-  navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }),
-  keys: createKeyStore(),
-  update: createStore<UpdateNotice | null>(null),
-});
+export function createAppHosts(views: readonly ViewDefinition[]): AppHosts {
+  const dialogs = createDialogHost();
+  const unsaved = createUnsaved();
+  return {
+    dialogs,
+    unsaved,
+    navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }, (go) => leaving(unsaved, dialogs.dialogs, go)),
+    keys: createKeyStore(),
+    update: createStore<UpdateNotice | null>(null),
+  };
+}
 
 /** Each part of the screen that takes keys listens for them: many listeners are no leak here. */
 function useManyKeys(): void {
@@ -50,7 +56,7 @@ export function App(props: AppProps): ReactNode {
   useCopyOnSelect();
   useManyKeys();
   return (
-    <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} keysFree={!asked && !palette} theme={theme}>
+    <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} keysFree={!asked && !palette} theme={theme}>
       <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
       <DialogLayer host={hosts.dialogs} />
     </ShellProvider>

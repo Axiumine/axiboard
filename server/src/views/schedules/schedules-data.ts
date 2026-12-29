@@ -53,8 +53,10 @@ export type ScheduleAction = 'run' | 'edit' | 'pause' | 'delete';
 
 /** What the phone's sheet offers for one task. */
 export async function chooseAction(dialogs: Dialogs, schedule: Schedule): Promise<ScheduleAction | null> {
+  // A second Enter must not start a session: the choice it starts on is Edit.
   const choice = await dialogs.pick({
     title: schedule.name,
+    initial: 'edit',
     choices: [
       { id: 'run', title: 'Run now' },
       { id: 'edit', title: 'Edit…' },

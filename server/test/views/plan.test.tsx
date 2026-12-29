@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The plan and the todos: the rows, the change each key asks, and the views on screen.
+import { isList } from '../../../src/common/unknown-values';
+import { at, shifted, viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Phase, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { VIEWS } from '../../src/views/plan/index';
 import type { ViewDefinition } from '../../src/ui/contract';
-import { emptyText, hiddenCount, idOf, listRow, moveChange, partTitle, planRows, rowKey, startOf, textOf, doneOf, type PlanRow } from '../../src/views/plan/model';
+import { emptyText, hiddenCount, idOf, listRow, moveChange, partTitle, planRows, rowKey, startOf, textOf, doneOf } from '../../src/views/plan/model';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
@@ -70,9 +72,9 @@ test('each row reads with its tick, its count and its place in the tree', () => 
   assert.equal(listRow(done).tone, 'muted');
   assert.equal(listRow(second).title, '▸ Build');
   assert.equal(listRow(single).detail, '');
-  const archived = rows('plan', true).at(-1) as PlanRow;
+  const archived = at(rows('plan', true), -1);
   assert.equal(listRow(archived).detail, '0/2 · archived');
-  assert.equal(listRow(rows('todos')[0] as PlanRow).indent, 0);
+  assert.equal(listRow(at(rows('todos'), 0)).indent, 0);
 });
 
 test('the title and the empty text say what there is', () => {
@@ -98,15 +100,15 @@ test('a row moves among its own: items in their phase, phases with phases, todos
   assert.deepEqual(moveChange(data, second, -1), { op: 'move', id: 'p1b', after: null });
   assert.equal(moveChange(data, second, 1), null);
   const todos = rows('todos');
-  assert.deepEqual(moveChange(data, todos[1] as PlanRow, -1), { op: 'move', id: 't3', after: null });
-  const archived = rows('plan', true).at(-1) as PlanRow;
+  assert.deepEqual(moveChange(data, at(todos, 1), -1), { op: 'move', id: 't3', after: null });
+  const archived = at(rows('plan', true), -1);
   assert.equal(moveChange(data, archived, 1), null);
   assert.equal(moveChange(data, { kind: 'todo', item: { line: 9, text: 'x', done: false } }, 1), null);
 });
 
 test('a row has a text, an id and the session it starts', () => {
   const [first, item] = rows('plan');
-  const todo = rows('todos')[0] as PlanRow;
+  const todo = at(rows('todos'), 0);
   assert.ok(first && item);
   assert.equal(idOf(first), 'p1');
   assert.equal(textOf(item), 'Set up first');
@@ -116,9 +118,10 @@ test('a row has a text, an id and the session it starts', () => {
   assert.deepEqual(startOf(data, todo).file, 'todos');
 });
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 const link = (answers: Record<string, unknown> = {}) => createFakeLink({ 'get-project-plan': data, 'apply-plan-ops': { ok: true }, ...answers });
-const changes = (fake: ReturnType<typeof link>) => fake.callsOf('apply-plan-ops').map((params) => (params[1] as unknown[])[0]);
+const firstOf = (value: unknown): unknown => (isList(value) ? value[0] : undefined);
+const changes = (fake: ReturnType<typeof link>) => fake.callsOf('apply-plan-ops').map((params) => firstOf(params[1]));
 
 test('the plan: tick, edit, add, delete, archive, move, start and fold', async () => {
   const fake = link();
@@ -132,7 +135,7 @@ test('the plan: tick, edit, add, delete, archive, move, start and fold', async (
   await screen.press('a');
   await screen.type('Fourth');
   await screen.press('return');
-  await screen.press('shift+a');
+  await shifted(screen, 'a');
   await screen.type('Later phase');
   await screen.press('return');
   await screen.press('x', 'y');

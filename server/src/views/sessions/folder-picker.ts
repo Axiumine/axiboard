@@ -5,6 +5,7 @@ import type { FolderListing } from '@axiboard/shared/remote/dto-files';
 import type { Choice, Dialogs } from '../../ui/contract';
 import { act } from '../../ui/act';
 import type { Link } from '../../link/link';
+import { messageOf } from '../../ui/hooks';
 import { attempt } from '../attempt';
 
 const HERE = 'here';
@@ -25,27 +26,27 @@ async function makeFolder(link: Link, dialogs: Dialogs, parent: string): Promise
 }
 
 /** What a folder holds; null after saying why it cannot be read. */
-async function listingOf(link: Link, dialogs: Dialogs, path: string | undefined): Promise<FolderListing | null> {
+async function listingOf(link: Link, dialogs: Dialogs, path: string | null | undefined): Promise<FolderListing | null> {
   try {
     const listing = await link.request('list-folders', ...(path ? ([path] as const) : ([] as const)));
     if (listing.error) dialogs.notice(listing.error, 'error');
     return listing;
   } catch (error) {
-    dialogs.notice(error instanceof Error ? error.message : String(error), 'error');
+    dialogs.notice(messageOf(error), 'error');
     return null;
   }
 }
 
 /** The folder the user walks to; null when they leave. `from` is where the walk starts, the home folder without it. */
 export async function pickFolder(link: Link, dialogs: Dialogs, from?: string): Promise<string | null> {
-  let at = from;
+  let at: string | null | undefined = from;
   for (;;) {
     const listing = await listingOf(link, dialogs, at);
     if (!listing) return null;
     const picked = await dialogs.pick({ title: listing.path, choices: choicesOf(listing) });
     if (picked === null) return null;
     if (picked === HERE) return listing.path;
-    if (picked === UP) at = listing.parent ?? undefined;
+    if (picked === UP) at = listing.parent;
     else if (picked === MAKE) at = await makeFolder(link, dialogs, listing.path);
     else at = picked.slice(2);
   }

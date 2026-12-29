@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Projects list, squad, note, "Continue in…" and the changes of a session, on screen.
+import { fieldsOf } from '../../../src/common/unknown-values';
+import { viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/sessions/index';
@@ -8,7 +10,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 
 const project = { id: 'p1', name: 'Web', root: '/r/web', status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [{ id: 't1', name: 'API', status: 'active', cwd: null, cli: null, sessions: [] }], schedules: [], sessions: [] };
 const store = { 'get-project-tree': { projects: [project] }, 'get-projects': [], 'get-session-states': [], 'get-session-notices': {}, 'get-confirmations': [] };
@@ -126,9 +128,9 @@ test('a session is continued in another agent', async () => {
   await screen.press('right');
   assert.match(await screen.frame(), /sent to OpenAI/);
   await screen.press('ctrl+s');
-  const [, spec] = link.callsOf('continue-session')[0] as [string, { runtime: string; instructions: string }];
-  assert.equal(spec.runtime, 'codex');
-  assert.equal(spec.instructions, 'Go on');
+  const spec = fieldsOf(link.callsOf('continue-session')[0]?.[1]);
+  assert.equal(spec['runtime'], 'codex');
+  assert.equal(spec['instructions'], 'Go on');
   assert.equal(screen.place().viewId, 'terminal.live');
   link.answer('continue-session', { error: 'no' });
   await screen.press('ctrl+s');

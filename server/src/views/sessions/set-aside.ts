@@ -31,7 +31,16 @@ async function askWhen(dialogs: Dialogs, session: Session, before: SetAsideDto |
     choices: [...(before ? [{ id: BACK, title: 'Bring it back now' }] : []), ...presets, { id: OTHER, title: 'Another date and time…' }],
   });
   if (picked !== OTHER) return picked;
-  const typed = await dialogs.prompt({ title: 'Comes back', label: 'As year-month-day hour:minute', initial: before ? inField(before.until) : (presets[0]?.detail ?? '') });
+  const typed = await dialogs.prompt({
+    title: 'Comes back',
+    label: 'As year-month-day hour:minute',
+    initial: before
+      ? inField(before.until)
+      : presets
+          .slice(0, 1)
+          .map((preset) => preset.detail)
+          .join(''),
+  });
   if (typed === null) return null;
   const at = timeOf(typed);
   if (at && at.getTime() > now.getTime()) return at.toISOString();

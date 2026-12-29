@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side bar, the main area, the status line and the palette, and which of them has the keyboard.
 import { useTerminalDimensions } from '@opentui/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppHosts, AppProps } from './app-types';
-import { useKeys } from './hooks';
+import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
@@ -18,6 +18,7 @@ import { useShellActions, type ShellState } from './use-shell-actions';
 import { useThemeSetting } from './use-theme-setting';
 import { useStore } from './store';
 import { useUpdate } from './update';
+import { unsavedOf } from './unsaved';
 import { usedNow } from '@axiboard/shared/palette-match';
 
 /** Under this many columns the side bar folds: it takes the whole width while it has the keyboard. */
@@ -47,11 +48,18 @@ interface Body {
   readonly shell: ShellState;
 }
 
+/** A view off the screen of a narrow terminal is taken down, unless it holds what is not saved: then only hidden. */
+function useMounted(onScreen: boolean): boolean {
+  const unsaved = useContext(UnsavedContext);
+  return onScreen || unsavedOf(unsaved).length > 0;
+}
+
 function Panes({ data, places, shell }: Body): ReactNode {
   const theme = useTheme();
   const narrow = useTerminalDimensions().width < NARROW_COLUMNS;
   const sidebar = !shell.zoomed && (!narrow || shell.area === 'sidebar');
   const main = !narrow || shell.area === 'main' || shell.zoomed;
+  const mounted = useMounted(main);
   const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
   const divider = narrow ? {} : { border: ['right' as const], borderColor: lineColor };
   useKeys(shell.area === 'sidebar', [
@@ -75,7 +83,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
           />
         </box>
       ) : null}
-      {main ? <MainArea tabs={places.tabs} place={places.place} view={places.view} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={(id) => places.open(id, places.place.target)} onFocus={() => shell.setArea('main')} /> : null}
+      {mounted ? <MainArea hidden={!main} tabs={places.tabs} place={places.place} view={places.view} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={(id) => places.open(id, places.place.target)} onFocus={() => shell.setArea('main')} /> : null}
     </box>
   );
 }

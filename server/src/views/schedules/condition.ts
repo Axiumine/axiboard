@@ -57,4 +57,4 @@ export function conditionOf(values: FormValues): Waits {
 }
 
 /** The command in full, before the computer is told to run it. */
-export const confirmCommand = (dialogs: Dialogs, command: string, yes: string): Promise<boolean> => dialogs.confirm({ title: 'Run this command on the computer?', text: `${command}\n\nIt runs on the computer, in the task's folder, without asking.`, yes });
+export const confirmCommand = (dialogs: Dialogs, command: string, yes: string): Promise<boolean> => dialogs.confirm({ title: 'Run this command on the computer?', text: `${command}\n\nIt runs on the computer, in the task's folder, without asking.`, yes, danger: true });

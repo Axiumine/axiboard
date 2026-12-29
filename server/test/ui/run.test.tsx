@@ -188,7 +188,7 @@ test('the prefix it saves is kept for the next start, and quit ends in order', a
   await shell.press('return', 'return');
   await shell.until(() => shell.setup.captureCharFrame().includes('The prefix is now'));
   assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+\]/);
-  await shell.press('ctrl+]', 'q', 'return');
+  await shell.press('ctrl+]', 'q', 'y');
   await shell.until(() => shell.exits.length > 0);
   assert.deepEqual([shell.exits, shell.stopped], [[0], [1]]);
 });

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// One view with its shell and no engine: a fake link, real dialogs and navigation.
+import type { ReactNode } from 'react';
+import type { ViewDefinition, ViewTarget } from '../../src/ui/contract';
+import { DialogLayer } from '../../src/ui/dialog-layer';
+import { createDialogHost, type DialogHost } from '../../src/ui/dialog-store';
+import { createKeyStore, hintsOf, type Hint, type KeyStore } from '../../src/ui/key-store';
+import { createNavigationHost, type NavigationHost, type Place } from '../../src/ui/navigation';
+import { ShellProvider } from '../../src/ui/shell-provider';
+import { useStore } from '../../src/ui/store';
+import { themeOf, type Theme } from '../../src/ui/theme';
+import type { FakeLink } from './fake-link';
+import { draw, type Screen, type ScreenOptions } from './harness';
+
+export interface RenderOptions extends ScreenOptions {
+  readonly focused?: boolean;
+  readonly theme?: Theme;
+}
+
+export interface Hosts {
+  readonly link: FakeLink;
+  readonly dialogs: DialogHost;
+  readonly navigation: NavigationHost;
+  readonly keys: KeyStore;
+  readonly theme: Theme;
+}
+
+export interface Rendered extends Screen {
+  readonly hosts: Hosts;
+  /** The place on top: where the view asked to go. */
+  readonly place: () => Place;
+  /** What the status line would say. */
+  readonly hints: () => Hint[];
+}
+
+/** The shell around anything, with the dialogs drawn over it. */
+export function Around({ hosts, children }: { hosts: Hosts; children: ReactNode }): ReactNode {
+  const { link, dialogs, navigation, keys, theme } = hosts;
+  const asked = useStore(dialogs.asked);
+  return (
+    <ShellProvider link={link} dialogs={dialogs.dialogs} navigation={navigation.navigation} keys={keys} keysFree={asked.length === 0} theme={theme}>
+      <box width="100%" height="100%" flexDirection="column">
+        {children}
+      </box>
+      <DialogLayer host={dialogs} />
+    </ShellProvider>
+  );
+}
+
+export function createHosts(link: FakeLink, viewId: string, target: ViewTarget, theme: Theme = themeOf('axiboard')): Hosts {
+  return { link, dialogs: createDialogHost(), navigation: createNavigationHost({ viewId, target }), keys: createKeyStore(), theme };
+}
+
+/** Draws any node inside the shell, for a shared component. */
+export async function renderInShell(node: ReactNode, hosts: Hosts, options: ScreenOptions = {}): Promise<Rendered> {
+  const screen = await draw(<Around hosts={hosts}>{node}</Around>, options);
+  return {
+    ...screen,
+    hosts,
+    place: () => hosts.navigation.places.get().at(-1) as Place,
+    hints: () => hintsOf(hosts.keys.shown.get()),
+  };
+}
+
+export async function renderView(definition: ViewDefinition, target: ViewTarget, link: FakeLink, options: RenderOptions = {}): Promise<Rendered> {
+  const { focused = true, theme, ...size } = options;
+  const View = definition.component;
+  const hosts = createHosts(link, definition.id, target, theme);
+  return renderInShell(<View target={target} focused={focused} />, hosts, size);
+}

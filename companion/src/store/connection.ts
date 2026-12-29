@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { create } from 'zustand';
 
+import { DemoClient } from '@/demo/client';
+import { DEMO_DESKTOP, isDemo } from '@/demo/demo';
 import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, type RequestOptions, type RouteName } from '@/remote/client';
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
@@ -46,6 +48,10 @@ type ConnectionStore = {
   init(): Promise<void>;
   /** Forget every computer, when they cannot be read. */
   startOver(): Promise<void>;
+  /** Use the demo (demo/demo.ts): sample data, no computer. It is never saved. */
+  startDemo(): void;
+  /** Leave the demo: back to no computer. */
+  leaveDemo(): void;
   /** Pair with the computer in a scanned QR code, through `route`, then connect to it. */
   pair(payload: PairingPayload, deviceName: string, route?: RouteName): Promise<void>;
   /** Reach the computer another way (local network, Cloudflare, ngrok), from now on. */
@@ -62,10 +68,13 @@ type ConnectionStore = {
   checkConnection(): void;
 };
 
+/** The connection in use: to a computer, or the demo's stand-in for one. */
+type Client = Pick<RemoteClient, 'start' | 'stop' | 'restart' | 'request'>;
+
 /** How long the computer has to answer a check. */
 const CHECK_TIMEOUT_MS = 15_000;
 
-let client: RemoteClient | null = null;
+let client: Client | null = null;
 let foreground = true;
 const noNotices = (): Notices => ({ ready: new Set(), attention: new Set() });
 
@@ -227,9 +236,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
 
   function connect(desktop: SavedDesktop) {
     client?.stop();
-    const own: RemoteClient = new RemoteClient({
-      link: linkOf(desktop),
-      device: keyPairOf(desktop),
+    const listen: Pick<ConstructorParameters<typeof RemoteClient>[0], 'onStatus' | 'onEvent'> = {
       onStatus: (status) => {
         // A connection that was left behind has nothing to say about this one.
         if (client !== own) return;
@@ -242,6 +249,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           tellViewing();
           queryClient.invalidateQueries();
           // The address that worked, and the access key and Internet routes the hello brings.
+          if (isDemo(desktop)) return;
           const current = get().desktop ?? desktop;
           const learned = withHello(current, status.hello) ?? current;
           const lastAddress = (desktop.route ?? 'lan') === 'lan' ? status.address : current.lastAddress;
@@ -371,7 +379,8 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         const diffs = applyDiffEvent(get().diffs, event, args);
         if (diffs !== get().diffs) set({ diffs });
       },
-    });
+    };
+    const own: Client = isDemo(desktop) ? new DemoClient(listen) : new RemoteClient({ link: linkOf(desktop), device: keyPairOf(desktop), ...listen });
     client = own;
     own.start();
   }
@@ -395,6 +404,14 @@ export const useConnection = create<ConnectionStore>((set, get) => {
       tellViewing();
     },
     refreshLive,
+
+    startDemo() {
+      startUsing(DEMO_DESKTOP);
+    },
+
+    leaveDemo() {
+      if (isDemo(get().desktop)) startUsing(null);
+    },
 
     async init() {
       set({ unreadable: null });

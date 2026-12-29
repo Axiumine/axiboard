@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 
+import { isDemo } from '@/demo/demo';
 import '@/remote/random';
 import { queryClient } from '@/remote/query';
 import { sessionTitle, type Folder } from '@/sessions/model';
@@ -90,7 +91,8 @@ async function takeBackRead(): Promise<void> {
 /** Connected again: what was sent here meanwhile is shown, unless the app is on screen, where the tab's number says it. */
 async function catchUpWithCenter(): Promise<void> {
   const { status, desktop } = useConnection.getState();
-  if (!desktop || !hasCapability(status, 'get-notifications')) return;
+  // The demo's are made up: nothing of them goes to the system, and nothing of it is kept.
+  if (!desktop || isDemo(desktop) || !hasCapability(status, 'get-notifications')) return;
   const { items } = await unreadPage();
   const { missed, last } = missedSent(items, lastSent()[desktop.deviceId] ?? null);
   if (!inFront()) for (const alert of missed) show(alert);
@@ -142,7 +144,7 @@ function syncKeepAlive(): void {
   if (!keepAliveAvailable) return;
   const { desktop, status } = useConnection.getState();
   const { enabled, background } = useNotificationPrefs.getState();
-  if (!desktop || !enabled || !background || !allowed || status.state === 'rejected') {
+  if (!desktop || isDemo(desktop) || !enabled || !background || !allowed || status.state === 'rejected') {
     if (keptAlive !== null) {
       keptAlive = null;
       stopKeepAlive();
@@ -161,7 +163,8 @@ function syncKeepAlive(): void {
 /** Read the permission (asking once per run, on screen, for a paired computer), then settle the service. */
 async function refreshNotificationPermission(): Promise<void> {
   await ready;
-  const ask = !asked && inFront() && !!useConnection.getState().desktop && useNotificationPrefs.getState().enabled;
+  const { desktop } = useConnection.getState();
+  const ask = !asked && inFront() && !!desktop && !isDemo(desktop) && useNotificationPrefs.getState().enabled;
   if (ask) asked = true;
   allowed = await notificationsAllowed(ask);
   useNotificationPrefs.getState().setAllowed(allowed);

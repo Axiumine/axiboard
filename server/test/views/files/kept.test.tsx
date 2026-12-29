@@ -66,7 +66,9 @@ test('a search comes back with what was written, and the file finder too', async
 });
 
 test('the tasks come back on the same row, and the schedules on the calendar', async () => {
-  const tasks = { tasks: [{ label: 'build' }, { label: 'lint' }], error: null, hasTaskFile: true };
+  // It ran already, so enter opens its log and does not start it.
+  const run = { projectPath: '/w', label: 'lint', state: 'failed', running: false, startedAt: 1, endedAt: 2, exitCode: 1, signal: null, error: null, stopRequested: false, output: '' };
+  const tasks = { tasks: [{ label: 'build' }, { label: 'lint', run }], error: null, hasTaskFile: true };
   const day = { key: 'd1', start: Date.UTC(2026, 11, 1), day: 1, inMonth: true, today: true, runs: [] };
   const link = createFakeLink({ 'get-project-tree': TREE, 'list-project-tasks': tasks, 'list-schedules': [], 'get-schedule-calendar': { days: [day], skipped: 0 } });
   const list = viewOf(TASKS, 'tasks.list');

@@ -135,13 +135,19 @@ export async function smoke(root, { spawnIt = spawn, find = processesOf, kill = 
   }
 }
 
-/** The command: the folder given, or this one. */
-export async function main(argv, { run = smoke, log = console.log } = {}) {
-  await run(path.resolve(argv[0] ?? '.'));
+/** The command: the folder given, or this one. Answers the exit status, and prints what is wrong. */
+export async function main(argv, { run = smoke, log = console.log, err = console.error } = {}) {
+  try {
+    await run(path.resolve(argv[0] ?? '.'));
+  } catch (error) {
+    err(error);
+    return 1;
+  }
   log('smoke: it starts, draws, stops on SIGTERM and gives the terminal back');
+  return 0;
 }
 
 // Run, not imported.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

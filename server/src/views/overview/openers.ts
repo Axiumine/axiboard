@@ -56,8 +56,8 @@ const openPage = ({ page }: ActionMap['open-page'], { shell, projectId }: OpenCo
 
 export const OPENERS: Openers = {
   'open-tab': openTab,
-  'open-commit': ({ repoPath, hash }, context) => go(context, VIEW_IDS.graph, { folder: repoPath, focusOn: { hash } }),
-  'open-changes': ({ repoPath, file }, context) => go(context, VIEW_IDS.changes, { ...inFolder(repoPath), ...(file ? { focusOn: { path: file.path } } : {}) }),
+  'open-commit': ({ repoPath, hash }, context) => go(context, VIEW_IDS.graph, { folder: repoPath, focusOn: { commit: hash } }),
+  'open-changes': ({ repoPath, file }, context) => go(context, VIEW_IDS.changes, { ...inFolder(repoPath), ...(file ? { focusOn: { file: file.path } } : {}) }),
   'open-merged': ({ mainPath }, context) => go(context, VIEW_IDS.worktrees, { folder: mainPath, focusOn: { merged: '1' } }),
   'open-session': ({ id }, context) => go(context, VIEW_IDS.session, { sessionId: id }),
   'open-sessions': ({ step, withClosed }, context) => {

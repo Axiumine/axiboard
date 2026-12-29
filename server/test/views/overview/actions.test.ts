@@ -61,9 +61,9 @@ const run = async (action: Action, replies: unknown[] = []) => {
 const OPENED: [Action, string, object][] = [
   [{ op: 'open-tab', tab: 'plan' }, 'plan.plan', { projectId: 'p1' }],
   [{ op: 'open-tab', tab: 'git', view: 'pulls', repoPath: '/r' }, 'github.pulls', { projectId: 'p1', folder: '/r' }],
-  [{ op: 'open-commit', vcs: 'git', repoPath: '/r', hash: 'abc' }, 'git.graph', { projectId: 'p1', folder: '/r', focusOn: { hash: 'abc' } }],
+  [{ op: 'open-commit', vcs: 'git', repoPath: '/r', hash: 'abc' }, 'git.graph', { projectId: 'p1', folder: '/r', focusOn: { commit: 'abc' } }],
   [{ op: 'open-changes', vcs: 'git' }, 'git.changes', { projectId: 'p1' }],
-  [{ op: 'open-changes', vcs: 'git', repoPath: '/r', file: { path: 'a', oldPath: null, code: ' M', kind: 'modified', side: 'unstaged' } }, 'git.changes', { projectId: 'p1', folder: '/r', focusOn: { path: 'a' } }],
+  [{ op: 'open-changes', vcs: 'git', repoPath: '/r', file: { path: 'a', oldPath: null, code: ' M', kind: 'modified', side: 'unstaged' } }, 'git.changes', { projectId: 'p1', folder: '/r', focusOn: { file: 'a' } }],
   [{ op: 'open-merged', repoPath: '/r', mainPath: '/m' }, 'worktrees.list', { projectId: 'p1', folder: '/m', focusOn: { merged: '1' } }],
   [{ op: 'open-session', id: 's1' }, 'sessions.chat', { projectId: 'p1', sessionId: 's1' }],
   [{ op: 'open-sessions' }, 'sessions.project', { projectId: 'p1', focusOn: {} }],

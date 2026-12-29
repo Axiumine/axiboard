@@ -8,7 +8,8 @@ import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { DispatchAnswer, DispatchField, Workflow } from '@axiboard/shared/remote/dto-actions';
 import { useKeys, useLoaded, useMayLeave, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
-import { pickMany, written } from '../forges/dialogs';
+import { pickMany } from '../forges/dialogs';
+import type { Dialogs } from '../../ui/contract';
 import { withRemote } from '../forges/repo';
 import { answered, type Succeeded } from '../forges/text';
 import { editActions, useActionsContext, type ActionsContext } from './actions-data';
@@ -60,7 +61,7 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
   const [ref, setRef] = useState<string | null>(null);
   const context = useActionsContext(repo, () => undefined);
   const mayLeave = useMayLeave();
-  const form = useLoaded(`dispatch ${workflow.id} ${ref ?? ''}`, async (link) => answered(await link.request('get-actions-dispatch-form', repo.projectId, repo.folder, withRemote(repo, { workflowId: String(workflow.id), ...(ref ? { ref } : {}) })), 'The workflow could not be read.'));
+  const form = useLoaded(`dispatch ${workflow.id} ${ref ?? ''}`, async (link) => answered(await link.request('get-actions-dispatch-form', repo.projectId, repo.folder, withRemote(repo, { workflowId: workflow.id, ...(ref ? { ref } : {}) })), 'The workflow could not be read.'));
   const pickRef = async (): Promise<void> => {
     const refs = answered(await context.link.request('get-actions-refs', repo.projectId, repo.folder, withRemote(repo, {})), 'The branches could not be read.');
     const chosen = await context.dialogs.pick({ title: 'Use workflow from', choices: [...choicesOf(refs.branches), ...refs.tags.map((tag) => ({ id: tag, title: tag, detail: 'tag' }))] });
@@ -81,6 +82,17 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
       </State>
     </>
   );
+}
+
+/**
+ * The comment, then the last yes: the answer is sent on that yes alone. Leaving either one (null) sends nothing, as a
+ * deployment that starts cannot be called back.
+ */
+async function lastWord(dialogs: Dialogs, environments: string, state: 'approved' | 'rejected'): Promise<string | null> {
+  const comment = await dialogs.prompt({ title: 'Leave a comment (empty sends none)', multiline: true });
+  if (comment === null) return null;
+  const yes = state === 'approved' ? 'Approve and deploy' : 'Reject';
+  return (await dialogs.confirm({ title: `${yes}?`, text: environments, yes, danger: true })) ? comment.trim() : null;
 }
 
 /** Approve and deploy, or reject, the environments the account may review. */
@@ -107,6 +119,8 @@ export async function reviewDeployments(context: ActionsContext, run: ReadRun): 
     ],
   });
   if (state !== 'approved' && state !== 'rejected') return false;
-  const comment = await written(dialogs, 'Leave a comment (empty sends none)');
+  const names = choices.filter((one) => chosen.has(one.id)).map((one) => one.title);
+  const comment = await lastWord(dialogs, names.join(', '), state);
+  if (comment === null) return false;
   return editActions(context, { kind: 'review-deployments', runId: run.run.id, environmentIds: [...chosen].map(Number), state, ...(comment ? { comment } : {}) });
 }

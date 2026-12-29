@@ -37,7 +37,7 @@ const rowOf = (run: Run): ListRow => {
 function useRunsRead(repo: Repo, { workflow, query, page }: Search): Loaded<Succeeded<RunsAnswer>> {
   const { ref } = repo;
   const runs = useLoaded(`runs ${ref.folder} ${ref.remote ?? ''} ${workflow?.id ?? ''} ${query} ${page}`, async (link) => {
-    const answer = await link.request('get-actions-runs', ref.projectId, ref.folder, withRemote(ref, { ...(workflow ? { workflowId: String(workflow.id) } : {}), page, perPage: 25, query }));
+    const answer = await link.request('get-actions-runs', ref.projectId, ref.folder, withRemote(ref, { ...(workflow ? { workflowId: workflow.id } : {}), page, perPage: 25, query }));
     return answered(answer, 'GitHub Actions could not be read');
   });
   useRemotes(repo, runs.data);

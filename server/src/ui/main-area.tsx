@@ -20,7 +20,7 @@ export interface MainAreaProps {
   readonly onFocus: () => void;
 }
 
-const keyOf = ({ viewId, target }: Place): string => [viewId, target.projectId, target.folder, target.sessionId].join('\n');
+const keyOf = ({ viewId, target, drawnAs }: Place): string => [viewId, target.projectId, target.folder, drawnAs ?? target.sessionId].join('\n');
 
 export function MainArea({ tabs, place, view, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;

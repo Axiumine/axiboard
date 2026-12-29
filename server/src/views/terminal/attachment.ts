@@ -40,7 +40,7 @@ export const fitted = (cols: number, rows: number): Size => ({ cols: clamp(cols,
 const same = (a: Size, b: Size): boolean => a.cols === b.cols && a.rows === b.rows;
 
 /** A report of the mouse, or of the window losing the focus: nothing the user typed. */
-const passive = (data: string): boolean => data === '\x1b[O' || data.startsWith('\x1b[<') || data.startsWith('\x1b[M');
+export const passive = (data: string): boolean => data === '\x1b[O' || data.startsWith('\x1b[<') || data.startsWith('\x1b[M');
 
 /** The most the computer takes in one write to a terminal (remote-api.ts). */
 const MOST_INPUT = 65_536;

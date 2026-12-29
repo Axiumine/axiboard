@@ -7,6 +7,8 @@ import { createStore, type Store } from './store';
 export interface Place {
   readonly viewId: string;
   readonly target: ViewTarget;
+  /** The session id the view was drawn with, when the session has another since: the view stays as it is. */
+  readonly drawnAs?: string;
 }
 
 /** The place on screen and those under it, the oldest first: there is always one on screen. */
@@ -22,8 +24,10 @@ const samePlace = (a: Place, b: Place): boolean => a.viewId === b.viewId && a.ta
 
 /** Opens a place: one that is open already comes to the top, with what it is now asked to show first. */
 export function openPlace({ top, under }: Places, place: Place): Places {
-  const others = [...under, top].filter((one) => !samePlace(one, place));
-  return { top: place, under: others.slice(-(PLACES - 1)) };
+  const all = [...under, top];
+  const drawnAs = all.find((one) => samePlace(one, place))?.drawnAs;
+  const others = all.filter((one) => !samePlace(one, place));
+  return { top: drawnAs ? { ...place, drawnAs } : place, under: others.slice(-(PLACES - 1)) };
 }
 
 /** Back to the place before; the first one stays. */
@@ -34,7 +38,7 @@ export function closePlace(places: Places): Places {
 
 /** A session that got its real id, or a new one by a fork, keeps its places. */
 export function renameSession(places: Places, from: string, to: string): Places {
-  const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, target: { ...place.target, sessionId: to } } : place);
+  const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, drawnAs: place.drawnAs ?? from, target: { ...place.target, sessionId: to } } : place);
   if (![...places.under, places.top].some((place) => place.target.sessionId === from)) return places;
   return { top: renamed(places.top), under: places.under.map(renamed) };
 }

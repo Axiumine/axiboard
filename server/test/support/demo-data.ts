@@ -34,7 +34,8 @@ export function createDemoLink(): FakeLink {
     ],
     'get-session-notices': { ready: [], attention: [] },
     'get-confirmations': [],
-    'get-global-settings': { values: {} },
+    'get-global-settings': { values: {}, options: { terminalEngine: { engine: 'hc' } } },
+    'get-active-sessions': ['s1', 's2'],
     'set-viewing': true,
     'fit-terminal': (_id: unknown, cols: unknown, rows: unknown) => ({ cols, rows }),
     'attach-terminal': (id: unknown) => {

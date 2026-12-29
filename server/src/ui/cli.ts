@@ -8,7 +8,8 @@ Axiboard in a terminal, on a computer with no graphical interface: its projects,
 its coding-agent sessions and everything the phone app does.
 
 It needs an interactive terminal. To keep it on after you leave, run it in tmux.
-Sessions go on when it stops; schedules, notifications and phone access do not.
+Sessions kept by herdr-core go on when it stops; schedules, notifications and
+phone access do not.
 
 In the program, ctrl+] is the prefix key: ctrl+] then space opens the palette,
 ctrl+] then q quits.

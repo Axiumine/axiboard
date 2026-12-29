@@ -88,7 +88,7 @@ function useCreate(props: CreatePanelProps, offered: Offered) {
       ops.say({ kind: 'error', text: result.error || 'Could not create the worktree.' });
       return;
     }
-    await afterCreate(props, made, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after'] ?? offered.settings.startAfterCreate) });
+    await afterCreate(props, made, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after']) });
   };
   const change = (next: FormValues, id: string): void => {
     setValues(next);

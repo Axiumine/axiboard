@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as Program from '../../../src/views/knowledge/program';
+import { editSetting } from '../../../src/views/knowledge/program-actions';
 import { createFakeLink } from '../../support/fake-link';
 
 const binary = {
@@ -78,4 +79,12 @@ test('CBM’s settings as rows, and the end of an edit', async () => {
   const link = engine();
   assert.equal((await Program.commitConfig(link, config, 'auto_index', 'false')).saved, true);
   assert.deepEqual(link.callsOf('set-knowledge-config'), [['auto_index', 'false']]);
+});
+
+test('a setting with no sentence is typed all the same', async () => {
+  const link = engine();
+  const asked: unknown[] = [];
+  const dialogs = { confirm: () => Promise.resolve(false), pick: () => Promise.resolve(null), notice: () => undefined, prompt: (question: unknown) => (asked.push(question), Promise.resolve(null)) };
+  await editSetting({ link, dialogs }, { values: {}, keys: {} }, { id: 'index_max_files', title: 'Files', control: 'field', value: '5', options: [] });
+  assert.deepEqual(asked, [{ title: 'index_max_files', label: '', initial: '5' }]);
 });

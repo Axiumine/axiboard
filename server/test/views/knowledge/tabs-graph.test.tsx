@@ -16,6 +16,8 @@ test('a query runs on the code or on the gaps and shows its table', async () => 
   assert.match(await screen.frame(), /Graph: Gaps/);
   assert.equal(argsOf(screen.link).length, 2);
   assert.match(JSON.stringify(argsOf(screen.link)), /"graph":"code".*"graph":"missed"/);
+  await screen.press('m', 'r');
+  assert.match(JSON.stringify(argsOf(screen.link).at(-1)), /"graph":"code"/);
   await screen.destroy();
 });
 

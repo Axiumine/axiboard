@@ -142,3 +142,17 @@ test('an analysis that fails says why', async () => {
   assert.match(await screen.frame(), /not a git folder/);
   await screen.destroy();
 });
+
+test('a traced row with no name to go by opens nothing', async () => {
+  const sides = { ...SIDES, callers: { cols: ['name', 'hop'], rows: [['nameless', 1]] } };
+  const screen = await showTab('trace', { 'knowledge-query': tools({ trace_path: sides }) });
+  await screen.press('/');
+  await screen.type('load');
+  await screen.press('return');
+  await select(screen, 'nameless');
+  const before = screen.place().viewId;
+  await screen.press('return');
+  assert.equal(screen.place().viewId, before);
+  assert.equal(argsOf(screen.link).length, 1);
+  await screen.destroy();
+});

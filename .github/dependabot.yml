@@ -140,6 +140,7 @@ updates:
       - /.github/actions/checks
       - /.github/actions/companion-checks
       - /.github/actions/server-checks
+      - /.github/actions/server-pack
       - /.github/actions/mutation
     schedule:
       interval: weekly

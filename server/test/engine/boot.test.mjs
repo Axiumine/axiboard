@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The start of the engine, on a desktop app made up: the order, what Electron would know, and the failures.
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ServerApp } from '../../src/electron/app.ts';
+import { boot } from '../../src/engine/boot.ts';
+
+function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {} } = {}) {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-boot-'));
+  t.after(() => fs.rmSync(made, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(made, 'package.json'), '{"version":"1.2.3"}');
+  const dataDir = path.join(made, 'data');
+  fs.mkdirSync(path.join(dataDir, 'server'), { recursive: true });
+  const app = new ServerApp();
+  const exits = [];
+  app.leave = (code) => exits.push(code);
+  const proc = Object.assign(new EventEmitter(), { argv: ['node', 'index.mjs', '--x'], env });
+  const seen = { steps: [], errors: [], sinks: [], published: [] };
+  let heard;
+  let receive;
+  const log = {
+    info() {},
+    warn() {},
+    debug() {},
+    error: (...data) => seen.errors.push(data.join(' ')),
+    transports: { file: { resolvePathFn: () => '' }, console: { writeFn: () => undefined } },
+  };
+  const client = {
+    api: { call: async () => ({ result: null }), capabilities: () => [], forwardsEvent: () => true },
+    launcher: { runSchedule: async () => ({}) },
+    onClientClosed: () => seen.steps.push('client closed'),
+    desktopName: 'box',
+  };
+  const desktop = {
+    holdDataFolder: () => held,
+    dataFolder: () => dataDir,
+    appRoot: () => made,
+    log: () => log,
+    onLocalClient: (fn) => (receive = fn),
+    installCrashGuard: () => seen.steps.push('guard'),
+    startFailed: () => failed,
+    loadMain: () => {
+      seen.argvAtLoad = proc.argv;
+      load({ app, heard: (text) => heard(text) });
+      if (offers) receive(client);
+    },
+    addSink: (sink) => {
+      seen.sinks.push(sink);
+      return () => seen.steps.push('sink removed');
+    },
+    getHandler: (channel) => (channel === 'session-notices' ? { fn: (_event, notices) => seen.published.push(notices) } : null),
+    forPhones: (_channel, args) => args,
+  };
+  const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), process: proc };
+  return { deps, app, proc, seen, exits, made, dataDir, log };
+}
+
+test('the engine: what Electron would know, the Link, the marks and the quit', async (t) => {
+  const { deps, app, proc, seen, exits, made, dataDir, log } = setup(t);
+  const engine = await boot(deps);
+  assert.deepEqual([engine.version, engine.dataDir], ['1.2.3', dataDir]);
+  assert.equal(app.getPath('userData'), path.join(dataDir, 'server'));
+  assert.equal(app.getAppPath(), made);
+  assert.equal(proc.resourcesPath, made);
+  assert.equal(log.transports.file.resolvePathFn(), path.join(dataDir, 'server', 'logs', 'main.log'));
+  assert.deepEqual(seen.argvAtLoad, ['node'], 'main.ts opens no file of the command line');
+  assert.deepEqual(proc.argv, ['node', 'index.mjs', '--x']);
+  assert.equal(engine.link.has('get-projects'), false);
+  assert.deepEqual(seen.published, [{ ready: [], attention: [] }]);
+  assert.equal(seen.sinks.length, 3);
+  const stopped = engine.stop();
+  assert.equal(engine.stop(), stopped);
+  await stopped;
+  assert.deepEqual(seen.steps, ['guard', 'sink removed', 'client closed']);
+  assert.deepEqual(exits, [], 'the interface ends the process');
+});
+
+test('a package says where its programs are', async (t) => {
+  const { deps, proc } = setup(t, { env: { AXIBOARD_SERVER_ROOT: '/opt/server' } });
+  await boot(deps);
+  assert.equal(proc.resourcesPath, path.join('/opt/server', 'resources'));
+});
+
+test('the signals quit in order, and the one that opens the inspector does nothing', async (t) => {
+  const { deps, app, proc } = setup(t);
+  let quits = 0;
+  app.on('before-quit', (event) => {
+    quits += 1;
+    event.preventDefault();
+  });
+  await boot(deps);
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGUSR1']) proc.emit(signal);
+  assert.equal(quits, 3);
+});
+
+test('a data folder another program has starts nothing', async (t) => {
+  const { deps, seen } = setup(t, { held: 'The Axiboard app (process 1) is using it' });
+  await assert.rejects(boot(deps), /process 1/);
+  assert.deepEqual(seen.steps, []);
+});
+
+test('a main.ts that does not load says why and where the log is', async (t) => {
+  for (const [thrown, said] of [
+    [new Error('the database is broken'), /could not start: the database is broken\nThe log/],
+    ['a text', /could not start: a text/],
+  ]) {
+    const { deps, proc, seen } = setup(t, {
+      load: () => {
+        throw thrown;
+      },
+    });
+    await assert.rejects(boot(deps), said);
+    assert.deepEqual(proc.argv, ['node', 'index.mjs', '--x']);
+    assert.equal(seen.errors.length, 1);
+  }
+});
+
+test("a start that fails later throws what the desktop app's box would say, and does not end the process", async (t) => {
+  const { deps, app, exits } = setup(t, {
+    failed: true,
+    load: ({ app: made, heard }) => {
+      heard('Axiboard could not start');
+      made.exit(1);
+    },
+  });
+  await assert.rejects(boot(deps), /^Error: Axiboard could not start$/);
+  assert.deepEqual(exits, []);
+  assert.ok(app);
+  await assert.rejects(boot(setup(t, { failed: true }).deps), /The engine could not start/);
+});
+
+test('an engine that gives no remote API is an error', async (t) => {
+  await assert.rejects(boot(setup(t, { offers: false }).deps), /did not give its remote API/);
+});
+
+test('a build whose package.json says nothing is refused', async (t) => {
+  const { deps, made } = setup(t);
+  fs.writeFileSync(path.join(made, 'package.json'), '{}');
+  await assert.rejects(boot(deps), /no package\.json of a build/);
+});

@@ -17,7 +17,10 @@ await buildEngine(SERVER);
 // Without an interface (src/index.tsx), the engine alone, until a signal stops it.
 const headless = `
 import { startEngine } from './engine/start';
-const engine = await startEngine();
+const engine = await startEngine().catch((err) => {
+  process.stderr.write(err.message + '\\n');
+  process.exit(1);
+});
 process.stdout.write('Axiboard Server ' + engine.version + ' is running on ' + engine.dataDir + '. SIGTERM or Ctrl+C stops it.\\n');
 `;
 const input = fs.existsSync(path.join(SERVER, 'src', 'index.tsx')) ? { entryPoints: { 'tui/index': 'src/index.tsx' }, outdir: 'dist/out', outExtension: { '.js': '.mjs' } } : { stdin: { contents: headless, resolveDir: path.join(SERVER, 'src'), loader: /** @type {const} */ ('ts') }, outfile: 'dist/out/tui/index.mjs' };

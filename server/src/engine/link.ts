@@ -26,13 +26,23 @@ const COMPUTER: Record<ComputerMethod, true> = {
   'external-apps-update': true,
   'external-apps-renew': true,
   'external-apps-remove': true,
+  'save-installer': true,
+  'export-installers': true,
+  'import-installers': true,
+  'license-documents-list': true,
+  'license-documents-read': true,
 };
+
+/** Their handlers ask for a file in a dialog: the call's parameter answers it. */
+const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
 
 export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones'> {
   log: { error(...data: unknown[]): void };
+  /** Answers the next dialog for a file (electron/dialog.ts). */
+  choosing: <T>(file: string, run: () => T) => T;
 }
 
 export interface LocalLink {
@@ -105,7 +115,16 @@ function computerClient(name: string, emit: Emit) {
   };
 }
 
-function calls({ api, getHandler }: LinkParts, client: unknown): Pick<Link, 'request' | 'computer' | 'has'> {
+/** One of the computer's own handlers, as the window calls it: with the event of no window first. */
+async function callHandler({ getHandler, choosing }: LinkParts, method: string, params: unknown[]): Promise<unknown> {
+  const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
+  if (!handler) throw new Error(`Not available on this computer: ${method}`);
+  if (!ASKS_FOR_A_FILE.has(method)) return handler.fn({}, ...params);
+  return choosing(String(params[0]), () => handler.fn({}));
+}
+
+function calls(parts: LinkParts, client: unknown): Pick<Link, 'request' | 'computer' | 'has'> {
+  const { api } = parts;
   let methods: Set<string> | null = null;
   return {
     request: async <M extends RemoteMethod>(method: M, ...params: Params<M>): Promise<Result<M>> => {
@@ -114,9 +133,7 @@ function calls({ api, getHandler }: LinkParts, client: unknown): Pick<Link, 'req
       return copy(answer.result) as Result<M>;
     },
     computer: async <M extends ComputerMethod>(method: M, ...params: ComputerParams<M>): Promise<ComputerResult<M>> => {
-      const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
-      if (!handler) throw new Error(`Not available on this computer: ${method}`);
-      return copy(await handler.fn(null, ...copy(params as unknown[]))) as ComputerResult<M>;
+      return copy(await callHandler(parts, method, copy(params as unknown[]))) as ComputerResult<M>;
     },
     has: (method) => (methods ??= new Set(api.capabilities())).has(method),
   };

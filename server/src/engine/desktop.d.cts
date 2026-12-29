@@ -51,7 +51,7 @@ export interface Desktop {
   onLocalClient(receive: (parts: LocalClientParts) => void): void;
   loadMain(): void;
   addSink: AddSink;
-  getHandler(channel: string): { fn: (event: null, ...args: unknown[]) => unknown } | null | undefined;
+  getHandler(channel: string): { fn: (event: object, ...args: unknown[]) => unknown } | null | undefined;
   forPhones(channel: string, args: unknown[]): unknown[];
 }
 

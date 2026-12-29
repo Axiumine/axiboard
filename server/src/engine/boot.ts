@@ -16,6 +16,7 @@ export interface BootDeps {
   app: ServerApp;
   dialog: { showErrorBox(title: string, content: string): void };
   onDialog: (heard: (text: string) => void) => void;
+  choosing: <T>(file: string, run: () => T) => T;
   process?: NodeJS.Process;
 }
 
@@ -28,8 +29,10 @@ function describe({ app, desktop }: BootDeps, proc: NodeJS.Process, own: string)
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
   app.describe({ version, root });
   app.setPath('userData', own);
-  // The programs a build carries are in <root>/bin.
-  Object.assign(proc, { resourcesPath: root });
+  // The programs and the licences a build carries. A package's launcher says where the package is; from the sources they
+  // are beside what was built.
+  const packed = proc.env.AXIBOARD_SERVER_ROOT;
+  Object.assign(proc, { resourcesPath: packed ? path.join(packed, 'resources') : root });
 }
 
 /** SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. */
@@ -103,7 +106,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   followSignals(app, proc);
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, getHandler, forPhones } = desktop;
-  const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log });
+  const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing });
   startDueSchedules({ addSink, launcher: client.launcher, log });
   return { link, version: app.getVersion(), dataDir, stop: stopper(app, close) };
 }

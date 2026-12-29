@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { countText, deploymentState, pollDelay, RUN_MENU_LABELS, runMenu } = require('../shared/src/actions-screen-model.ts');
+const { countText, deploymentState, errorTitle, githubUrl, LIST_POLL_MS, LOW_BUDGET, pollDelay, RUN_MENU_LABELS, RUN_POLL_MS, runMenu, stateOf } = require('../shared/src/actions-screen-model.ts');
 const { dispatchFields, graphLayout, logLines, parseQuery, setQualifier, triggerText, validateDispatch } = require('../shared/src/actions-model.ts');
 
 const { describe, it } = test;
@@ -66,5 +66,41 @@ describe('the shared model on the phone', () => {
     const fields = dispatchFields({ dry: { type: 'boolean', default: true } });
     assert.deepEqual(validateDispatch(fields, { dry: 'false' }), { inputs: { dry: 'false' } });
     assert.deepEqual(logLines('2026-01-01T10:00:00.000Z ##[error]boom')[0], { kind: 'error', text: 'boom', group: null, time: '2026-01-01T10:00:00.000Z' });
+  });
+});
+
+describe('what the screens of GitHub Actions say when they cannot be read, and where they send the browser', () => {
+  it('names each reason it knows, and says the rest plainly', () => {
+    assert.deepEqual(['gh-missing', 'gh-auth', 'no-github-remote', 'not-found', 'rate-limited', 'other', undefined].map(errorTitle), [
+      'The GitHub CLI is needed',
+      'Sign in to GitHub',
+      'No GitHub remote',
+      'Not found on GitHub',
+      'GitHub needs a pause',
+      'GitHub Actions could not be read',
+      'GitHub Actions could not be read',
+    ]);
+  });
+
+  it('reads the state of a run or a job from its status and conclusion', () => {
+    assert.equal(stateOf({ status: 'completed', conclusion: 'failure' }).bucket, 'failure');
+    assert.equal(stateOf({ status: 'queued' }).bucket, 'queued');
+  });
+
+  it('gives a deployment the word of its status, its state when it has none, and no word when it has neither', () => {
+    assert.deepEqual(deploymentState({ state: 'destroyed', status: '' }), { bucket: 'neutral', label: 'Destroyed' });
+    assert.deepEqual(deploymentState({ state: 'pending', status: 'something_new' }), { bucket: 'neutral', label: 'Something new' });
+    assert.deepEqual(deploymentState({ state: '', status: '' }), { bucket: 'neutral', label: '' });
+  });
+
+  it('keeps the address of a page of the repository on its own host', () => {
+    assert.equal(githubUrl({ host: 'github.example.test', owner: 'demo', repo: 'app' }, 'actions/runs/7'), 'https://github.example.test/demo/app/actions/runs/7');
+  });
+
+  it('reads again as long as enough of the hourly budget is left', () => {
+    const answer = (remaining) => ({ rate: { limit: 5000, remaining, resetAt: null } });
+    assert.equal(pollDelay(answer(LOW_BUDGET), true), RUN_POLL_MS);
+    assert.equal(pollDelay(answer(LOW_BUDGET - 1), true, true), false);
+    assert.equal(pollDelay({ rate: null }, false, true), LIST_POLL_MS);
   });
 });

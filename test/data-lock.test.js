@@ -284,3 +284,19 @@ test('the file of the holder is renewed, and put back when somebody took it', (t
   claim.release();
   assert.equal(fs.existsSync(file), false);
 });
+
+test('where the system does not say when a process started, or which boot this is, nothing is made up', (t) => {
+  const data = folder(t);
+  const read = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => {
+    const name = String(file);
+    if (name.endsWith('/boot_id')) throw new Error('no such file');
+    // A status line that stops before the field of the start.
+    if (name.startsWith('/proc/') && name.endsWith('/stat')) return '1 (x) S';
+    return read(file, ...rest);
+  });
+  const claim = claimDataFolder(data, 'server');
+  const record = JSON.parse(read(path.join(data, 'running', files(data)[0]), 'utf8'));
+  assert.deepEqual([record.start, record.boot, record.pid], [null, null, process.pid]);
+  claim.release();
+});

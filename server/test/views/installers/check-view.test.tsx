@@ -27,7 +27,7 @@ test('each part with its state, the command to copy, and a new check', async (t)
   assert.ok((await view.frame()).includes('gh auth login'));
   await view.press('c');
   assert.match(await view.frame(), /Copied|cannot copy/);
-  await view.press('r', 'tab', 'tab');
+  await view.press('end', 'r', 'tab', 'tab');
   assert.equal(link.callsOf('check-installation-part').length, 8);
 });
 

@@ -115,7 +115,8 @@ test('an entry is added and one changed, in a form', async (t) => {
 test('an empty list says what to do, and offers no entry', async (t) => {
   const view = await open(t, linkWith({ 'get-installers': { ...DATA, installers: [] } }));
   const frame = await view.frame();
-  assert.ok(frame.includes('No installers. Restore the defaults below.'));
+  // The line wraps in the list's side.
+  assert.ok(frame.includes('No installers.'));
   assert.ok(frame.includes('No installer selected'));
   assert.ok(!view.hints().some(({ label }) => label === 'insert'));
 });

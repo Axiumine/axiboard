@@ -15,7 +15,7 @@ export interface OldDataAsked {
 
 /** The answer, or the computer's refusal thrown. */
 function answered<T extends object>(answer: T | { error: string }): T {
-  if ('error' in answer) throw new Error(String(answer.error));
+  if ('error' in answer) throw new Error(answer.error);
   return answer;
 }
 

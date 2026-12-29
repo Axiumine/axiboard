@@ -4,7 +4,7 @@
 // strings).
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
-import type { Branches, StartAfter, WorktreeRepository } from './remote/dto-git';
+import type { Branches, CreatedWorktree, StartAfter, WorktreeRepository } from './remote/dto-git';
 import { basename } from './worktree-list';
 
 type CreateMode = 'new' | 'existing' | 'remote' | 'detached';
@@ -20,14 +20,8 @@ type CreateSpec = {
   copyEnv?: string[];
 };
 
-type CreateResult = {
-  ok: true;
-  worktree: { path: string; branch: string; mainPath: string };
-  attached: boolean;
-  copied: string[];
-  warnings: string[];
-  postCreateCmd: string;
-};
+/** What worktree-create answers when it made it. */
+type CreateResult = CreatedWorktree;
 
 const START_OPTIONS: readonly { key: StartAfter; label: string }[] = [
   { key: 'none', label: 'Nothing' },

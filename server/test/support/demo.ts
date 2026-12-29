@@ -17,6 +17,7 @@ await run({
   version: 'demo',
   createRenderer: createCliRenderer,
   views: ALL_VIEWS,
+  watchUpdates: () => () => undefined,
   startEngine: () => {
     const stop = (): Promise<void> => {
       fs.rmSync(dataDir, { recursive: true, force: true });

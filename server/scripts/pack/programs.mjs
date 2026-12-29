@@ -17,6 +17,7 @@ export function packContext(root, arch) {
   return { electronPlatformName: 'linux', arch: ARCH_NUMBERS[arch], appOutDir: root, packager: { appInfo: { productFilename: 'Axiboard-Server' } } };
 }
 
+// eslint-disable-next-line security/detect-non-literal-require -- the names are the pack steps listed in this file
 const stepOf = (name) => require(`../../../scripts/${name}`);
 
 /** Puts the programs in `root`. */

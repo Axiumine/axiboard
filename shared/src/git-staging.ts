@@ -5,6 +5,7 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import { changedLineIndices, canPickLines, type ParsedDiff } from './git-diff-model';
+import { isRecord } from './is-record';
 import type { Change } from './remote/dto-git';
 
 /** Which diff of a file: index → working tree ('unstaged', what Stage acts on) or HEAD → index ('staged', what Unstage acts on). */
@@ -200,9 +201,9 @@ function linesLabel(side: Side, count: number): string {
 type StageOutcome = { ok: true } | { ok: false; error: string; stale: boolean };
 
 function stageOutcome(result: unknown): StageOutcome {
-  const r = result as { ok?: boolean; error?: string; code?: string } | null | undefined;
-  if (r && typeof r === 'object' && r.ok === true && !r.error) return { ok: true };
-  return { ok: false, error: r?.error || 'That did not work', stale: r?.code === 'STALE' };
+  const { ok, error, code } = isRecord(result) ? result : { ok: false, error: '', code: '' };
+  if (ok === true && !error) return { ok: true };
+  return { ok: false, error: typeof error === 'string' && error ? error : 'That did not work', stale: code === 'STALE' };
 }
 
 export type { Side, SectionKey, Section, Picked, HunkPick, DiffRow, LineMenuEntry, StageOutcome };

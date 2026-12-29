@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Usage limits (get-usage, get-codex-usage) and Claude's activity
 // (get-stats, from ~/.claude/stats-cache.json), as the desktop shows them.
+import { isList } from './is-record';
 import { fieldsOf } from './quota-bars';
 
 type LimitRow = { label: string; percent: number; reset: string | null; warning: boolean };
@@ -25,7 +26,7 @@ function failureOf({ _error, message, _rateLimited, retryAfterSeconds }: Fields)
 
 /** The limits as an answer lists them; else the session's and the week's, as older ones had them. */
 function rowsOf({ limits, session, sessionReset, weekAll, weekAllReset }: Fields): LimitRow[] {
-  if (Array.isArray(limits) && limits.length) {
+  if (isList(limits) && limits.length) {
     return limits.map(fieldsOf).map(({ label, percent, reset, severity }) => limitRow(textOf(label) ?? '', Math.floor(countOf(percent)), { reset, severity }));
   }
   const rows: LimitRow[] = [];
@@ -48,7 +49,7 @@ type DayActivity = { date: string; messages: number; sessions: number };
 /** The last `days` days up to `today` (YYYY-MM-DD), each with its messages and sessions. */
 function recentActivity(stats: unknown, days: number, today: string): DayActivity[] {
   const { dailyActivity } = fieldsOf(stats);
-  const listed = Array.isArray(dailyActivity) ? dailyActivity.map(fieldsOf) : [];
+  const listed = isList(dailyActivity) ? dailyActivity.map(fieldsOf) : [];
   const byDate = new Map(listed.map((day) => [day['date'], day]));
   const end = new Date(`${today}T12:00:00Z`);
   const out: DayActivity[] = [];

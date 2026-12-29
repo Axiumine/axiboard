@@ -3,6 +3,7 @@
 // A session and what a program that drives Axiboard knows of it, as the desktop's pages show it: its title and CLI, its
 // live state and its marks. The phone app and Axiboard Server read it.
 
+import { isList } from './is-record';
 import type { ContextUsage, Folder, LiveState, Session } from './remote/dto';
 
 type SessionState = 'attention' | 'busy' | 'subagent' | 'running' | 'idle';
@@ -98,7 +99,7 @@ function sessionState(live: LiveState | undefined): SessionState {
   return 'running';
 }
 
-const idsOf = (list: unknown): Set<string> => new Set(Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
+const idsOf = (list: unknown): Set<string> => new Set(isList(list) ? list.filter((id): id is string => typeof id === 'string') : []);
 
 /** The marks from get-session-notices or its event. */
 function noticesFrom(raw: unknown): Notices {

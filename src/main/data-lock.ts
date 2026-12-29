@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { codeOf } from '../common/unknown-values';
 
 export type DataOwner = 'desktop' | 'server';
 
@@ -77,7 +78,7 @@ function isAlive(pid: number): boolean {
     return true;
   } catch (err) {
     // Another user's process: it is there.
-    return (err as NodeJS.ErrnoException).code === 'EPERM';
+    return codeOf(err) === 'EPERM';
   }
 }
 

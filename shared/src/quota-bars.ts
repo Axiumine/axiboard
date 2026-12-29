@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The quotas of the status bar: what get-usage and get-codex-usage answer, a bar for each limit, as the desktop's status bar
 // draws them (its shell/status-bar.ts and StatusBar.tsx).
+import { isList } from './is-record';
 
 type QuotaLevel = 'low' | 'mid' | 'high';
 type QuotaRow = { short: string; percent: number; level: QuotaLevel; line: string };
@@ -17,7 +18,7 @@ const isLimit = (value: unknown): value is Limit => typeof fieldsOf(value).perce
 /** The limits of an answer, each describing itself; else the session's alone, as older ones had it. */
 function limitsOf(usage: unknown): Limit[] {
   const { limits, session, sessionReset } = fieldsOf(usage);
-  if (Array.isArray(limits) && limits.length) return limits.filter(isLimit);
+  if (isList(limits) && limits.length) return limits.filter(isLimit);
   return typeof session === 'number' ? [{ kind: 'session', label: 'Current session', percent: session, reset: sessionReset }] : [];
 }
 

@@ -51,7 +51,7 @@ test('main measures every project, strictly, in the root, and passes when each i
     PROJECTS.map((project) => `${project}: 100.00% (target 100%) ok`),
   );
   const tool = path.join(dir, 'node_modules/.bin/type-coverage');
-  for (const project of PROJECTS) assert.deepEqual(argsOf(tool, project), [fs.realpathSync(dir), '-p', project, '--strict', '--json-output']);
+  for (const project of PROJECTS) assert.deepEqual(argsOf(tool, project), [fs.realpathSync(dir), '-p', project, '--strict', '--detail', '--json-output']);
 });
 
 test('main fails for a project below 100%, however little, and lists every project', async (t) => {
@@ -65,6 +65,19 @@ test('main fails for a project below 100%, however little, and lists every proje
   assert.equal(run.err[0], 'tsconfig.json: 99.99% (target 100%) BELOW');
   assert.equal(run.err[5], 'shared/tsconfig.json: 50.00% (target 100%) BELOW');
   assert.equal(run.err.at(-1), 'type coverage FAILED: a project is below 100%. Run npx type-coverage -p <tsconfig> --strict --detail.');
+});
+
+test('main says where a name has no type, once for a file that two projects hold', async (t) => {
+  const { main } = await load();
+  const dir = tempDir(t);
+  const at = { filePath: path.join(dir, 'shared/src/a.ts'), line: 4, character: 2, text: 'list' };
+  const below = { stdout: JSON.stringify({ correctCount: 1, totalCount: 2, details: [at] }) };
+  const { PROJECTS } = await loadScript('check-strict-types.ts');
+  const full = Object.fromEntries(PROJECTS.map((project) => [project, { stdout: counts(10, 10) }]));
+  perProjectTool(dir, 'node_modules/.bin/type-coverage', { ...full, 'tsconfig.json': below, 'shared/tsconfig.json': below });
+  const run = collect();
+  assert.equal(await main([], run.io, dir), 1);
+  assert.deepEqual(run.err.slice(PROJECTS.length, -1), ['shared/src/a.ts:5:3 list']);
 });
 
 test('every project is measured with a heap of 4 GB, whatever the default of the computer is, unless NODE_OPTIONS already sets one', async (t) => {

@@ -5,6 +5,7 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import { UNCOMMITTED_HASH } from './git-history';
+import { isList } from './is-record';
 import { textOf } from './text-of';
 
 /** Never more than this many commits: 3 steps. */
@@ -85,7 +86,7 @@ function parseSubjects(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map((item: unknown) => (typeof item === 'string' ? item : '')) : [];
+    return isList(parsed) ? parsed.map((item) => (typeof item === 'string' ? item : '')) : [];
   } catch {
     return [];
   }

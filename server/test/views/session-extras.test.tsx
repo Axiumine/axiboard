@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { VIEWS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
 

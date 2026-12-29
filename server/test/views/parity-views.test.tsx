@@ -15,7 +15,7 @@ import { movedStarred, type ProjectRowItem } from '../../src/views/sessions/proj
 import { restart } from '../../src/views/sessions/restart';
 import { forgetViews, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 import { fakeDeps } from './support/fakes';
 
 const view = (id: string): ViewDefinition => [...PLAN, ...SESSIONS].find((one) => one.id === id) as ViewDefinition;

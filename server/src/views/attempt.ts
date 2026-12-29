@@ -31,6 +31,8 @@ export function useEvery(ms: number, tick: () => void): void {
   latest.current = tick;
   useEffect(() => {
     const timer = setInterval(() => latest.current(), ms);
+    // It never keeps the program running by itself.
+    timer.unref();
     return () => clearInterval(timer);
   }, [ms]);
 }

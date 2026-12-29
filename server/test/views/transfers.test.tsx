@@ -13,7 +13,7 @@ import { pathsIn, sendTo } from '../../src/views/alerts/send-view';
 import { downloadFile, localFile, uploadFile } from '../../src/views/alerts/sent-files';
 import { attachFile } from '../../src/views/sessions/attach';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 import { fakeDialogs } from './support/fakes';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;

@@ -9,7 +9,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { isRunning, listRow, markOf, sessionList, type ListFacts } from '../../src/views/sessions/list-model';
 import { forgetViews, keepView, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
 const NOW = Date.parse('2026-12-20T12:00:00Z');

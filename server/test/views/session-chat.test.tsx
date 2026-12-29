@@ -10,7 +10,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { answerQuestions, approvePlan, askAnswer, changePlan, messageKeys, pause, writeMessage } from '../../src/views/sessions/chat-answers';
 import { blocksOf, findBlocks, openPrompt, toolDetails } from '../../src/views/sessions/chat-model';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 import { fakeDialogs } from './support/fakes';
 
 const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;

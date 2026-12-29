@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../../src/views/schedules/index';
 import { isRecord } from '../../../src/ui/record';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, notice, titleOfDialog, viewOf } from '../screen';
@@ -116,6 +117,7 @@ test('a new task is written, filled from a template, and saved', async () => {
   const link = fake();
   const screen = await renderView(edit, { projectId: 'p1' }, link, { width: 120, height: 60 });
   assert.match(await screen.frame(), /New schedule · harbor/);
+  await screen.run(() => screen.hosts.navigation.navigation.open('schedules.project', {}));
   await screen.press('ctrl+p');
   await answer(screen, null);
   await screen.press('ctrl+p');
@@ -123,7 +125,7 @@ test('a new task is written, filled from a template, and saved', async () => {
   assert.match(await screen.frame(), /Review pull requests/);
   await screen.press('ctrl+t');
   assert.match(await screen.frame(), /would start/);
-  await screen.run(() => screen.hosts.navigation.navigation.open('schedules.project', {}));
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the scheduled task you are writing']);
   await screen.press('ctrl+s');
   assert.equal(link.callsOf('create-schedule').length, 1);
   assert.equal(screen.place().viewId, 'schedules.edit-project');

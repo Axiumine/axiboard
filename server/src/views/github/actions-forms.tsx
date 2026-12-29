@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { validateDispatch } from '@axiboard/shared/actions-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { DispatchAnswer, DispatchField, Workflow } from '@axiboard/shared/remote/dto-actions';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { useKeys, useLoaded, useMayLeave, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { pickMany, written } from '../forges/dialogs';
 import { withRemote } from '../forges/repo';
@@ -34,19 +34,23 @@ interface DispatchProps {
 }
 
 function DispatchFields({ context, workflow, form, focused, onDone }: DispatchProps): ReactNode {
+  const [edited, setEdited] = useState(false);
+  const saved = useUnsaved(edited ? `the inputs of ${workflow.name}` : null);
   const run = async (values: FormValues): Promise<void> => {
     const checked = validateDispatch(form.fields, values);
     if (!checked.inputs) {
       context.dialogs.notice(checked.error, 'error');
       return;
     }
-    if (await editActions(context, { kind: 'dispatch', workflowId: workflow.id, ref: form.ref, inputs: checked.inputs })) onDone();
+    if (!(await editActions(context, { kind: 'dispatch', workflowId: workflow.id, ref: form.ref, inputs: checked.inputs }))) return;
+    saved();
+    onDone();
   };
   if (!form.available || !form.canWrite) return <Message text={form.reason || 'This workflow cannot be run from here.'} />;
   return (
     <>
       {form.fields.length ? null : <Message text="This workflow takes no inputs." />}
-      <Form fields={form.fields.map((field) => fieldOf(field, form.environments))} focused={focused} submitLabel="Run workflow" onSubmit={(values) => void run(values)} />
+      <Form fields={form.fields.map((field) => fieldOf(field, form.environments))} focused={focused} submitLabel="Run workflow" onSubmit={(values) => void run(values)} onChange={() => setEdited(true)} />
     </>
   );
 }
@@ -54,11 +58,13 @@ function DispatchFields({ context, workflow, form, focused, onDone }: DispatchPr
 export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: RepoRef; workflow: Workflow; focused: boolean; onDone: () => void }>): ReactNode {
   const [ref, setRef] = useState<string | null>(null);
   const context = useActionsContext(repo, () => undefined);
+  const mayLeave = useMayLeave();
   const form = useLoaded(`dispatch ${workflow.id} ${ref ?? ''}`, async (link) => answered(await link.request('get-actions-dispatch-form', repo.projectId, repo.folder, withRemote(repo, { workflowId: String(workflow.id), ...(ref ? { ref } : {}) })), 'The workflow could not be read.'));
   const pickRef = async (): Promise<void> => {
     const refs = answered(await context.link.request('get-actions-refs', repo.projectId, repo.folder, withRemote(repo, {})), 'The branches could not be read.');
     const chosen = await context.dialogs.pick({ title: 'Use workflow from', choices: [...choicesOf(refs.branches), ...refs.tags.map((tag) => ({ id: tag, title: tag, detail: 'tag' }))] });
-    if (chosen !== null) setRef(chosen);
+    // Another branch is another form: what was filled in goes with this one.
+    if (chosen !== null) mayLeave(() => setRef(chosen));
   };
   useKeys(focused, [{ key: 'ctrl+b', label: 'branch', run: () => void pickRef().catch((error: unknown) => context.dialogs.notice(String(error), 'error')) }]);
   return (

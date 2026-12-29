@@ -25,7 +25,7 @@ function marked(choices: readonly Choice[], chosen: ReadonlySet<string>): Choice
 }
 
 /** Several of a list: each choice turns on or off, until Done. null when the user leaves it. */
-export async function pickMany(dialogs: Dialogs, title: string, choices: readonly Choice[], initial: Iterable<string>): Promise<Set<string> | null> {
+export async function pickMany(dialogs: Dialogs, title: string, choices: readonly Choice[], initial: Iterable<string, unknown, unknown>): Promise<Set<string> | null> {
   const chosen = new Set(initial);
   let last = DONE;
   for (;;) {

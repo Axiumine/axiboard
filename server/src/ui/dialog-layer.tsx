@@ -19,20 +19,20 @@ const matching = (choices: readonly Choice[], query: string): readonly Choice[] 
     query,
   ).map((found) => found.choice);
 
-function Dialog({ asked }: { asked: Asked }): ReactNode {
+function Dialog({ asked }: Readonly<{ asked: Asked }>): ReactNode {
   if (asked.kind === 'confirm') return <ConfirmDialog asked={asked} />;
   if (asked.kind === 'prompt') return <PromptDialog asked={asked} />;
   return <Picker title={asked.title} choicesFor={(query) => matching(asked.choices, query)} initial={asked.initial} answer={asked.answer} />;
 }
 
 /** What is drawn above the shell has the keyboard: what is behind it has not. */
-export function Above({ children }: { children: ReactNode }): ReactNode {
+export function Above({ children }: Readonly<{ children: ReactNode }>): ReactNode {
   const shell = useShell();
   const free = useMemo(() => ({ ...shell, keysFree: true }), [shell]);
   return <ShellContext.Provider value={free}>{children}</ShellContext.Provider>;
 }
 
-function NoticeLine({ host }: { host: DialogHost }): ReactNode {
+function NoticeLine({ host }: Readonly<{ host: DialogHost }>): ReactNode {
   const theme = useTheme();
   const notice = useStore(host.notice);
   useKeyboard(() => host.dismiss());
@@ -45,7 +45,7 @@ function NoticeLine({ host }: { host: DialogHost }): ReactNode {
   );
 }
 
-export function DialogLayer({ host }: { host: DialogHost }): ReactNode {
+export function DialogLayer({ host }: Readonly<{ host: DialogHost }>): ReactNode {
   const asked = useStore(host.asked)[0];
   return (
     <>

@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A table with a header: the rows scroll and filter as those of a list.
 import type { ReactNode } from 'react';
-import { Rows } from './rows';
-import { Message } from './state';
-import { useTheme } from './theme';
+import { Nothing, Rows } from './rows';
+import { useTheme, type Theme } from './theme';
 import { colorOf, type Tone } from './tone';
 import { useCursor, type CursorOptions } from './use-cursor';
 
@@ -21,12 +20,22 @@ export interface TableProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
   readonly columns: readonly Column<T>[];
   readonly empty?: string | undefined;
   readonly openOnClick?: boolean | undefined;
+  /** What the filter reads of an item, when it is more than what the row shows. */
+  readonly textOf?: ((item: T) => string) | undefined;
 }
 
-function Cell<T>({ column, text, color }: { column: Column<T>; text: string; color: string }): ReactNode {
-  const size = column.width === undefined ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width: column.width, flexShrink: 0 };
+interface CellProps {
+  /** Without it the column takes a share of what is left. */
+  readonly width: number | undefined;
+  readonly align: 'right' | undefined;
+  readonly text: string;
+  readonly color: string;
+}
+
+function Cell({ width, align, text, color }: CellProps): ReactNode {
+  const size = width === undefined ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width, flexShrink: 0 };
   return (
-    <box {...size} overflow="hidden" paddingRight={1} flexDirection="row" justifyContent={column.align === 'right' ? 'flex-end' : 'flex-start'}>
+    <box {...size} overflow="hidden" paddingRight={1} flexDirection="row" justifyContent={align === 'right' ? 'flex-end' : 'flex-start'}>
       <text wrapMode="none" truncate fg={color}>
         {text}
       </text>
@@ -34,22 +43,28 @@ function Cell<T>({ column, text, color }: { column: Column<T>; text: string; col
   );
 }
 
+/** A column's own colour, else that of the row. */
+function cellColor(theme: Theme, tone: Tone | undefined, selected: boolean): string {
+  if (tone) return colorOf(theme, tone);
+  return selected ? theme.selectedText : theme.text;
+}
+
 export function Table<T>(props: TableProps<T>): ReactNode {
   const { columns, empty, openOnClick, keyOf, focused } = props;
   const theme = useTheme();
-  const textOf = (item: T): string => columns.map((column) => column.text(item)).join(' ');
-  const cursor = useCursor({ ...props, textOf });
+  const shownText = (item: T): string => columns.map((column) => column.text(item)).join(' ');
+  const cursor = useCursor({ ...props, textOf: props.textOf ?? shownText });
   return (
     <>
       <box height={1} flexShrink={0} flexDirection="row" paddingLeft={2}>
         {columns.map((column) => (
-          <Cell key={column.title} column={column} text={column.title} color={theme.muted} />
+          <Cell key={column.title} width={column.width} align={column.align} text={column.title} color={theme.muted} />
         ))}
       </box>
       <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick}>
-        {(item, selected) => columns.map((column) => <Cell key={column.title} column={column} text={column.text(item)} color={column.tone?.(item) ? colorOf(theme, column.tone(item)) : selected ? theme.selectedText : theme.text} />)}
+        {(item, selected) => columns.map((column) => <Cell key={column.title} width={column.width} align={column.align} text={column.text(item)} color={cellColor(theme, column.tone?.(item), selected)} />)}
       </Rows>
-      {cursor.shown.length === 0 && (empty || cursor.filter) ? <Message text={cursor.filter ? 'Nothing matches' : (empty ?? '')} /> : null}
+      <Nothing cursor={cursor} empty={empty} />
     </>
   );
 }

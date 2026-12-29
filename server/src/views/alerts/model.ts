@@ -44,6 +44,6 @@ export function needPlace(need: Need): { view: string; target: ViewTarget } {
   if (need.kind === 'question') return { view: 'terminal.live', target: { sessionId: need.question.sessionId } };
   const { sessionId, diffId, setup } = need.alert;
   if (diffId) return { view: 'alerts.changes', target: { focusOn: { diffId } } };
-  if (setup) return { view: 'alerts.setup', target: { projectId: setup } };
+  if (setup) return { view: 'agent-setup.review', target: { projectId: setup } };
   return { view: 'terminal.live', target: { sessionId } };
 }

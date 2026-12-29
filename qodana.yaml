@@ -31,7 +31,7 @@ runPromoInspections: true
 # The container holds QODANA_TOKEN while this runs: no lifecycle script of any dependency (postinstall, prepare, ...) may
 # run in it, and none installs this repository's git hooks. Native modules (better-sqlite3, node-pty, electron's
 # binary) are not built either, which static analysis does not need.
-bootstrap: npm ci --ignore-scripts --no-audit --no-fund
+bootstrap: npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix server --ignore-scripts --no-audit --no-fund
 
 # What nobody writes by hand, or that the other gates already own: the same list as eslint.config.mjs, knip.json and
 # scripts/check-code-caps.ts, plus the folders of the build output and of the scan's own results.
@@ -54,6 +54,7 @@ exclude:
   - name: DuplicatedCode
     paths:
       - e2e
+      - server/test
       - test
       - testing
       - src/renderer/app/shell/attach-running.test.tsx

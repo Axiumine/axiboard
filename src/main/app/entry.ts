@@ -5,11 +5,12 @@
 // the data folder (the single-instance lock is kept per Electron profile, and
 // that is under it), the lock itself, and only then main.ts, which opens and
 // migrates the database. A second launch stops at the lock: it loads nothing,
-// and the first copy is told of it ('second-instance', in main.ts).
+// and the first copy is told of it ('second-instance', in main.ts). The data
+// folder is taken last: Axiboard Server, which has no such lock, may have it.
 import type { App, Dialog } from 'electron';
 import { applyDataDir } from '../app-paths';
 import { answerCliFlags } from '../cli-flags';
-import { installCrashGuard } from './crash-guard';
+import { installCrashGuard, StartupProblem } from './crash-guard';
 
 export interface EntryDeps {
   app: Pick<App, 'exit' | 'quit' | 'isReady' | 'whenReady' | 'requestSingleInstanceLock' | 'getName' | 'getVersion' | 'setPath' | 'getPath' | 'isPackaged' | 'name'>;
@@ -18,9 +19,19 @@ export interface EntryDeps {
   process: Pick<NodeJS.Process, 'on' | 'argv'>;
   /** Loads main.ts, which starts the app. */
   loadMain: () => unknown;
+  /** Takes the data folder, which Axiboard Server may have (data-lock.ts): who has it, in words, or null. */
+  holdData?: () => string | null;
 }
 
-export function runEntry({ app, dialog, log, process: proc, loadMain }: EntryDeps): void {
+/** With the lock of the app, then the data folder, which only one program opens. */
+function startMain({ loadMain, holdData }: EntryDeps): void {
+  const held = holdData?.();
+  if (held) throw new StartupProblem(held);
+  loadMain();
+}
+
+export function runEntry(deps: EntryDeps): void {
+  const { app, dialog, log, process: proc } = deps;
   // Left alone, Node answers it by opening its inspector: any program of the user could then act as Axiboard, with the permissions they gave it.
   if (app.isPackaged)
     proc.on('SIGUSR1', () => {
@@ -31,7 +42,7 @@ export function runEntry({ app, dialog, log, process: proc, loadMain }: EntryDep
   try {
     if (answerCliFlags(proc.argv, app)) return;
     applyDataDir(app);
-    if (app.requestSingleInstanceLock()) loadMain();
+    if (app.requestSingleInstanceLock()) startMain(deps);
     else app.quit();
   } catch (err) {
     failStartup(err);

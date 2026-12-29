@@ -30,8 +30,8 @@ export interface TerminalHandle {
 
 export interface TerminalBoxProps {
   readonly focused: boolean;
-  /** What goes to the program: keys, pastes, the mouse and the terminal's answers. */
-  readonly onInput: (data: string) => void;
+  /** What goes to the program: keys, pastes and the mouse ('input'), and the terminal's answers ('response'). */
+  readonly onInput: (data: string, source: EmbeddedTerminalDataSource) => void;
   /** The size the layout gives the terminal; the first one comes only after it is laid out. */
   readonly onResize: (cols: number, rows: number) => void;
   readonly handle: Ref<TerminalHandle>;
@@ -64,7 +64,7 @@ export function TerminalBox({ focused, onInput, onResize, handle }: TerminalBoxP
   }, [theme]);
   const data = (bytes: Uint8Array, source: EmbeddedTerminalDataSource): void => {
     if (source === 'response' && replaying.current) return;
-    onInput(decoder.current.decode(bytes));
+    onInput(decoder.current.decode(bytes), source);
   };
   return <embedded-terminal ref={terminal} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} width="100%" maxScrollback={SCROLLBACK_BYTES} focused={focused && keysFree} onData={data} onTerminalResize={onResize} />;
 }

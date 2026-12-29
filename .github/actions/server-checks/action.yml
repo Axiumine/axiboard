@@ -1,0 +1,50 @@
+name: Server checks
+description: The checks of server/ (Axiboard Server) - the typecheck, type coverage, the lint, the tests with the coverage gate and the audit of what it ships (docs/quality-gates.md).
+inputs:
+  release:
+    description: '"true" for a release, or a run that says whether one would pass: nothing may be left to write (server/test/parity/pending.ts).'
+    default: "false"
+runs:
+  using: composite
+  steps:
+    # Our private runners carry no Node: this installs Node 24 into the runner's tool cache once. It only fetches the
+    # Node of server/node-version.json, which the next steps run on.
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        check-latest: true
+        cache: npm
+        cache-dependency-path: server/package-lock.json
+    - name: The Node of server/node-version.json
+      shell: bash
+      run: |
+        folder=$(node server/scripts/fetch-node.mjs)
+        echo "$folder/bin" >> "$GITHUB_PATH"
+    # Its packages alone, never the ones of the root: what it takes from the desktop app's by mistake is missing here.
+    - shell: bash
+      working-directory: server
+      run: npm ci
+    - shell: bash
+      working-directory: server
+      run: npm run typecheck
+    - shell: bash
+      working-directory: server
+      run: npm run lint
+    - name: Type coverage at 100%
+      shell: bash
+      working-directory: server
+      run: npm run type-coverage
+    - name: The tests, every file of server/ at 100% lines, branches and functions
+      shell: bash
+      working-directory: server
+      env:
+        AXIBOARD_RELEASE: ${{ inputs.release == 'true' && '1' || '0' }}
+      run: npm run test:coverage
+    - name: Known vulnerabilities in what the app ships
+      shell: bash
+      working-directory: server
+      run: npm audit --omit=dev --audit-level=high
+    - name: Registry signatures and provenance of the installed packages
+      shell: bash
+      working-directory: server
+      run: npm audit signatures

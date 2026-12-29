@@ -37,9 +37,16 @@ function useDefaults(projectPath: string | undefined) {
 const textOf = (values: FormValues, id: string): string => String(values[id] ?? '');
 
 /** What the form holds now: what was given, then what the user changed. */
-function useValues() {
-  const [values, setValues] = useState<FormValues>({});
+function useValues(first: FormValues = {}) {
+  const [values, setValues] = useState<FormValues>(first);
   return { values, keep: (next: FormValues): void => setValues(next) };
+}
+
+/** The CLI and the account the view was opened with. */
+function askedFor({ focusOn }: ViewTarget): FormValues {
+  const runtime = focusOn?.['runtime'];
+  const account = focusOn?.['account'];
+  return { ...(runtime ? { runtime } : {}), ...(account ? { claudeConfigDir: account } : {}) };
 }
 
 function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place | undefined; places: Place[] } {
@@ -59,7 +66,8 @@ function cliField(sources: Sources, runtime: string): Field {
 
 function NewForm({ target, focused, sources }: ViewProps & { sources: Sources }): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const { values, keep } = useValues();
+  // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
+  const { values, keep } = useValues(askedFor(target));
   const { fields: where, place } = placeFields(sources, target, values);
   const runtime = textOf(values, 'runtime') || (sources.clis[0]?.id ?? 'terminal');
   const defaults = useDefaults(place?.projectPath);
@@ -71,9 +79,12 @@ function NewForm({ target, focused, sources }: ViewProps & { sources: Sources })
     fields.push(...optionFields(runtime, { ...defaults, ...values }, shape));
   }
   const submit = async (filled: FormValues): Promise<void> => {
-    if (!place?.projectPath) return dialogs.notice('Choose a folder', 'error');
+    if (!place?.projectPath) {
+      dialogs.notice('Choose a folder', 'error');
+      return;
+    }
     const file = target.focusOn?.['planFile'];
-    const planItem = file ? { file, itemText: target.focusOn?.['planText'] ?? '' } : undefined;
+    const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
     const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
     await start(deps, newSpec({ place, runtime, options: optionsOf(runtime, filled, defaults, shape), prompt, planItem }), 'Could not start the session');
   };
@@ -81,7 +92,7 @@ function NewForm({ target, focused, sources }: ViewProps & { sources: Sources })
 }
 
 /** "Resume with options": the options only, for the session's own CLI and folder. */
-function ResumeForm({ focused, session, accounts }: { focused: boolean; session: Session; accounts: readonly ClaudeAccount[] }): ReactNode {
+function ResumeForm({ focused, session, accounts }: Readonly<{ focused: boolean; session: Session; accounts: readonly ClaudeAccount[] }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const { values, keep } = useValues();
   const runtime = session.runtime || 'claude';

@@ -11,10 +11,19 @@ const KEYS: Readonly<Record<NotificationAction['to'], string>> = { read: 'm', un
 
 export const keyOfAction = (action: NotificationAction, all: boolean): string => (all ? `shift+${KEYS[action.to]}` : KEYS[action.to]);
 
+const MARKS: Readonly<Partial<Record<UserNotification['kind'], string>>> = { attention: '!', finished: '✓' };
+
+/** The mark of its kind, and the colour: what needs the user stands out, then what is unread. */
+function lookOf({ kind, box }: UserNotification): { mark: string; tone: 'warning' | 'accent' | 'muted' } {
+  const mark = MARKS[kind] ?? '•';
+  if (kind === 'attention') return { mark, tone: 'warning' };
+  return { mark, tone: box === 'unread' ? 'accent' : 'muted' };
+}
+
 export function notificationRow(item: UserNotification, now = Date.now()): ListRow {
   const count = countText(item.count);
   const about = [aboutText(item), relativeTime(new Date(item.lastAt).toISOString(), now), count && `×${count}`].filter(Boolean).join(' · ');
-  return { title: item.title, detail: about, mark: item.kind === 'attention' ? '!' : item.kind === 'finished' ? '✓' : '•', tone: item.kind === 'attention' ? 'warning' : item.box === 'unread' ? 'accent' : 'muted' };
+  return { title: item.title, detail: about, ...lookOf(item) };
 }
 
 /** What the selected one says, under the list. */
@@ -26,6 +35,6 @@ export function notificationText(item: UserNotification): string {
 /** Where Enter goes; null for one that is about no place (a text another device sent). */
 export function notificationPlace({ sessionId, diffId, setup }: UserNotification): { view: string; target: ViewTarget } | null {
   if (diffId) return { view: 'alerts.changes', target: { focusOn: { diffId } } };
-  if (setup) return { view: 'alerts.setup', target: { projectId: setup } };
+  if (setup) return { view: 'agent-setup.review', target: { projectId: setup } };
   return sessionId ? { view: 'terminal.live', target: { sessionId } } : null;
 }

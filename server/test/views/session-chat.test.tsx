@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The chat: its blocks, what is typed for an answer, the reading of the transcript and the view.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { groupTools } from '@axiboard/shared/chat/chat-groups';
+import type { ChatItem } from '@axiboard/shared/chat/transcript';
+import { VIEWS } from '../../src/views/sessions/index';
+import type { ViewDefinition } from '../../src/ui/contract';
+import { answerQuestions, approvePlan, askAnswer, changePlan, messageKeys, pause, writeMessage } from '../../src/views/sessions/chat-answers';
+import { blocksOf, findBlocks, openPrompt, toolDetails } from '../../src/views/sessions/chat-model';
+import { createFakeLink } from '../support/fake-link';
+import { renderView } from '../support/render-view';
+import { fakeDialogs } from './support/fakes';
+
+const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+
+const question = {
+  header: 'Color',
+  text: 'Red or blue?',
+  multiSelect: false,
+  options: [
+    { label: 'Red', description: 'warm' },
+    { label: 'Blue', description: '' },
+  ],
+};
+const tool = (id: string, name: string, input: unknown, done: { result?: string; error?: boolean; lines?: number } = {}): ChatItem => ({ kind: 'tool', id, name, summary: `${name} ${id}`, input, ...done });
+
+const items: ChatItem[] = [
+  { kind: 'user', id: 'u1', text: 'Hello', images: [{ uri: 'u', mediaType: 'image/png' }] },
+  {
+    kind: 'user',
+    id: 'u2',
+    text: 'Two images',
+    images: [
+      { uri: 'u', mediaType: 'image/png' },
+      { uri: 'v', mediaType: 'image/png' },
+    ],
+  },
+  { kind: 'assistant', id: 'a1', text: '**Hi**' },
+  { kind: 'command', id: 'c1', text: 'compact', output: 'done' },
+  { kind: 'compact', id: 'k1', text: 'summary' },
+  { kind: 'notice', id: 'n1', text: 'Task ended', detail: 'report' },
+  { kind: 'thinking', id: 't1', text: 'hmm' },
+  tool('r1', 'Read', { file_path: '/a' }, { result: 'x\ny', lines: 2 }),
+  tool('b1', 'Bash', { command: 'ls' }, { result: 'out', error: true }),
+  { kind: 'assistant', id: 'a2', text: 'Then' },
+  tool('e1', 'Edit', { old_string: 'a', new_string: 'b' }, { result: 'ok' }),
+  tool('w1', 'Write', { content: Array.from({ length: 90 }, (_, at) => `l${at}`).join('\n') }, { result: Array.from({ length: 90 }, (_, at) => `o${at}`).join('\n') }),
+  { kind: 'assistant', id: 'a3', text: 'Plan:' },
+  tool('p1', 'ExitPlanMode', { plan: '# Do things' }),
+  tool('q1', 'AskUserQuestion', { questions: [question] }),
+];
+
+const rows = groupTools(items);
+
+test('the conversation as blocks, folded and unfolded', () => {
+  const folded = blocksOf(rows, false);
+  const text = folded.map((block) => block.text).join('\n');
+  assert.match(text, /› Hello\n {2}\[1 image\]/);
+  assert.match(text, /\[2 images\]/);
+  assert.match(text, /\/ compact/);
+  assert.match(text, /The conversation was compacted here/);
+  assert.match(text, /∴ thinking/);
+  assert.match(text, /▸ Read 1 file, ran 1 command/);
+  assert.match(text, /# Do things/);
+  assert.match(text, /Waits for your approval/);
+  assert.match(text, /Red or blue\?/);
+  const open = blocksOf(rows, true)
+    .map((block) => block.text)
+    .join('\n');
+  assert.match(open, /✕ Bash/);
+  assert.match(open, /✓ Read r1 \(2 lines\)/);
+  assert.match(open, /\$ ls/);
+  assert.match(open, /- a/);
+  assert.match(open, /… \d+ more/);
+  assert.match(open, /report/);
+  assert.match(open, /∴ hmm/);
+  assert.match(open, /Compacted:\nsummary/);
+  assert.match(open, /done/);
+  assert.equal(findBlocks(blocksOf(rows, false), 'HELLO').length, 1);
+});
+
+test('the answered question says what was chosen, and one left says so', () => {
+  const answered = groupTools([tool('q2', 'AskUserQuestion', { questions: [question] }, { result: 'User has answered your questions: "Red or blue?"="Blue". You can now continue.' }), { kind: 'user', id: 'u9', text: 'ok' }]);
+  assert.match(blocksOf(answered, false)[0]?.text ?? '', /● 2\. Blue/);
+  const left = groupTools([tool('q3', 'AskUserQuestion', { questions: [question] }), { kind: 'user', id: 'u8', text: 'no' }]);
+  assert.match(blocksOf(left, false)[0]?.text ?? '', /○ 1\. Red/);
+});
+
+test('the open prompt is the plan first, then the question', () => {
+  assert.equal(openPrompt(rows)?.kind, 'plan');
+  const asked = groupTools([tool('q4', 'AskUserQuestion', { questions: [question] })]);
+  assert.equal(openPrompt(asked)?.kind, 'question');
+  assert.equal(openPrompt(groupTools([tool('r9', 'Read', {}, { result: 'x' })])), null);
+  assert.equal(toolDetails(tool('x', 'Read', null) as Extract<ChatItem, { kind: 'tool' }>).length, 0);
+});
+
+test('a message is pasted and sent, without control characters', () => {
+  assert.deepEqual(messageKeys('a\u0001b\nc'), ['\u001b[200~ab\nc\u001b[201~', '\r']);
+});
+
+test('one answer is picked, written, or ticked from many', async () => {
+  assert.deepEqual(await askAnswer(fakeDialogs('1'), question), { chosen: [1], written: '' });
+  assert.equal(await askAnswer(fakeDialogs(), question), null);
+  assert.deepEqual(await askAnswer(fakeDialogs('own', 'green'), question), { chosen: [], written: 'green' });
+  assert.equal(await askAnswer(fakeDialogs('own'), question), null);
+  const many = { ...question, multiSelect: true };
+  const ticked = fakeDialogs('0', '1', '0', 'done');
+  assert.deepEqual(await askAnswer(ticked, many), { chosen: [1], written: '' });
+});
+
+test('answers and plans are typed in the terminal', async () => {
+  const link = createFakeLink({ 'terminal-input': null });
+  await answerQuestions(link, fakeDialogs('0'), 's1', [question]);
+  await answerQuestions(link, fakeDialogs(), 's1', [question]);
+  await approvePlan(link, fakeDialogs(), 's1');
+  await changePlan(link, fakeDialogs('more tests'), 's1');
+  await changePlan(link, fakeDialogs('  '), 's1');
+  await writeMessage(link, fakeDialogs('hi'), 's1');
+  await writeMessage(link, fakeDialogs(), 's1');
+  assert.ok(link.callsOf('terminal-input').length >= 5);
+  const refused = createFakeLink({ 'terminal-input': () => Promise.reject(new Error('not allowed')) });
+  const dialogs = fakeDialogs('hi');
+  await writeMessage(refused, dialogs, 's1');
+  assert.deepEqual(dialogs.notices, ['not allowed']);
+  await pause(1);
+});
+
+const entry = (type: string, content: unknown, extra: object = {}) => ({ type, timestamp: new Date().toISOString(), message: { role: type, content }, ...extra });
+
+function engine(answers: Record<string, unknown> = {}) {
+  return createFakeLink({
+    'read-session-tail': { entries: [entry('user', 'Hello there')], cursor: 10, earlier: 12, before: 99 },
+    'read-session-entries': { entries: [entry('assistant', [{ type: 'text', text: 'Hi back' }])], cursor: 20 },
+    'read-session-before': { entries: [entry('user', 'Way back')], earlier: 0 },
+    'get-project-tree': { projects: [] },
+    'get-projects': [{ folder: 'f', projectPath: '/p', sessions: [{ sessionId: 's1', projectPath: '/p', name: 'Chatty' }] }],
+    'get-session-states': [{ sessionId: 's1' }],
+    'get-session-notices': {},
+    'get-confirmations': [],
+    'terminal-input': null,
+    'launch-session': { sessionId: 's1' },
+    ...answers,
+  });
+}
+
+test('the chat follows the transcript and reads earlier messages', async () => {
+  const link = engine();
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
+  assert.match(await screen.frame(), /Hello there/);
+  assert.match(await screen.frame(), /12 earlier messages/);
+  await screen.run(() => link.emit('projects-changed'));
+  assert.match(await screen.frame(), /Hi back/);
+  await screen.run(() => link.emit('cli-busy-state', 's1', false));
+  await screen.run(() => link.emit('cli-busy-state', 's1', true));
+  await screen.press('p', 'return');
+  assert.deepEqual(link.callsOf('read-session-before'), [['s1', 99, 10]]);
+  assert.match(await screen.frame(), /Way back/);
+  await screen.press('d', 'd');
+  await screen.press('f');
+  await screen.type('back');
+  await screen.press('return');
+  assert.match(await screen.frame(), /with "back"/);
+  await screen.press('escape', 't');
+  assert.equal(screen.place().viewId, 'terminal.live');
+  await screen.press('i');
+  await screen.type('go on');
+  await screen.press('ctrl+s');
+  assert.equal(link.callsOf('terminal-input').length, 2);
+  await screen.destroy();
+});
+
+test('a question and a plan are answered from the chat', async () => {
+  const ask = entry('assistant', [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions: [question] } }]);
+  const link = engine({ 'read-session-tail': { entries: [ask], cursor: 1 } });
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
+  await screen.press('q', 'return');
+  assert.ok(link.callsOf('terminal-input').length > 0);
+  await screen.destroy();
+  const plan = entry('assistant', [{ type: 'tool_use', id: 'p1', name: 'ExitPlanMode', input: { plan: '# P' } }]);
+  const planned = engine({ 'read-session-tail': { entries: [plan], cursor: 1 } });
+  const second = await renderView(view('sessions.chat'), { sessionId: 's1' }, planned, { width: 100, height: 40 });
+  await second.press('y');
+  assert.equal(planned.callsOf('terminal-input').length, 1);
+  await second.press('c');
+  await second.type('x');
+  await second.press('ctrl+s');
+  assert.ok(planned.callsOf('terminal-input').length > 1);
+  await second.destroy();
+});
+
+test('a session that is not running offers to resume; errors and resets are shown', async () => {
+  const link = engine({ 'get-session-states': [], 'read-session-tail': { error: 'Session not found in cache' } });
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link);
+  assert.match(await screen.frame(), /Nothing was said yet/);
+  await screen.press('r');
+  assert.equal(link.callsOf('launch-session').length, 1);
+  link.answer('read-session-tail', { error: 'broken' });
+  await screen.run(() => link.emit('projects-changed'));
+  assert.match(await screen.frame(), /Error: broken/);
+  link.answer('read-session-tail', { reset: true, entries: [entry('user', 'Anew')], cursor: 2 });
+  await screen.run(() => link.emit('projects-changed'));
+  assert.match(await screen.frame(), /Anew/);
+  link.answer('read-session-entries', () => Promise.reject(new Error('lost')));
+  await screen.run(() => link.emit('projects-changed'));
+  assert.match(await screen.frame(), /Error: lost/);
+  await screen.destroy();
+});
+
+test('an engine that sends no tail reads it all, and a failed earlier read is said', async () => {
+  const link = createFakeLink(
+    { 'read-session-entries': { entries: [entry('user', 'All of it')], cursor: 3, earlier: 2, before: 5 }, 'read-session-before': { error: 'gone' }, 'get-project-tree': { projects: [] }, 'get-projects': [], 'get-session-states': [], 'get-session-notices': {}, 'get-confirmations': [] },
+    { missing: ['read-session-tail'] },
+  );
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link);
+  assert.match(await screen.frame(), /All of it/);
+  await screen.press('p', 'return');
+  assert.match(await screen.frame(), /gone/);
+  await screen.press('p', 'escape');
+  await screen.destroy();
+});

@@ -3,11 +3,9 @@
 // What the Git Graph settings decide from what they are given alone: the remotes that show, the selection a repository
 // opens with, and what a repository's own config file would set. A leaf: it imports no module of the view.
 import type { GlobalPrefs, GlobalPrefsView, RepoConfig } from '../types';
-import { fieldsIn } from '../../../../common/unknown-values';
 import type { SettingsState } from './settings-types';
 
-export const GG_EXTERNAL_CONFIG_FILENAME = '.axiboard-git-graph.json';
-export const GG_EXTERNAL_CONFIG_FIELDS = ['issueLinking', 'pullRequestProvider', 'customDisplayName'];
+export { EXTERNAL_CONFIG_FIELDS as GG_EXTERNAL_CONFIG_FIELDS, EXTERNAL_CONFIG_FILENAME as GG_EXTERNAL_CONFIG_FILENAME, summarizeExternalConfig as gitGraphSummarizeExternalConfig } from '../../../../../shared/src/git-graph-trust';
 
 // --- Per-remote branch visibility ---
 
@@ -25,17 +23,6 @@ export function gitGraphApplyOnLoadSelection(state: SettingsState, repoConfig: R
   } else if (repoConfig.onLoadShowCheckedOutBranch && headBranchName) {
     state.branchSelection = [headBranchName];
   }
-}
-
-// --- Repo-committed external config summary, for the trust dialog ---
-
-export function gitGraphSummarizeExternalConfig(parsed: unknown): Record<string, unknown> | null {
-  if (!parsed || typeof parsed !== 'object') return null;
-  const fields = GG_EXTERNAL_CONFIG_FIELDS.filter((key) => key in parsed);
-  if (!fields.length) return null;
-  // Flat shape, matching what gitGraphSummarizeTrustFields (git-graph-dialogs)
-  // reads straight off its `summary` argument.
-  return Object.fromEntries(fields.map((k) => [k, fieldsIn(parsed)[k]]));
 }
 
 export function gitGraphAdvancedPrefsJson(prefs: GlobalPrefs): string {

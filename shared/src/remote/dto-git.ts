@@ -395,3 +395,6 @@ export type UserDetailsAnswer = { ok?: boolean; error?: string; details?: { loca
 
 /** worktree-create. */
 export type CreatedWorktree = { ok?: boolean; error?: string; worktree: { path: string; branch: string; mainPath: string }; attached: boolean; copied: string[]; warnings: string[]; postCreateCmd: string };
+
+/** get-git-graph-file-at-revision. */
+export type FileAtRevision = { ok?: boolean; error?: string; content?: string };

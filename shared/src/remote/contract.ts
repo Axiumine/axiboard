@@ -320,7 +320,7 @@ type CoreMethods = {
   'get-git-graph-avatar-url': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'get-git-graph-commit-detail': { params: [p1: string, p2: string, p3: string]; result: CommitDetail };
   'get-git-graph-compare-detail': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: Git.CompareDetail };
-  'get-git-graph-file-at-revision': { params: [p1: string, p2: string, p3: string, p4: string]; result: unknown };
+  'get-git-graph-file-at-revision': { params: [p1: string, p2: string, p3: string, p4: string]; result: Git.FileAtRevision };
   'get-git-graph-file-diff-between': { params: [p1: string, p2: string, p3: string, p4: string | null | undefined, p5: string]; result: FileDiffBetween };
   'get-git-graph-global-preferences': { params: []; result: Git.GraphPreferencesAnswer };
   'get-git-graph-remotes': { params: [p1: string, p2: string]; result: GitRemotes };

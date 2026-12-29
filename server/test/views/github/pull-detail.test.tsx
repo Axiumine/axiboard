@@ -8,7 +8,7 @@ import { asPull, PullDetail, type PullLinks } from '../../../src/views/github/pu
 import type { Answers } from '../../support/fake-link';
 import { harness, REF, type Harnessed, type Said } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
-import { aCheck, aCommit, aFile, aHead, aRepo, editsOf, mount } from './pull-fixtures';
+import { aCheck, aCommit, aFile, aHead, aRepo, editsOf, mount, COMMIT_OID } from './pull-fixtures';
 
 const talk = (head: PullRequestHead) => ({ ok: true, pr: head, threads: [], timeline: { items: [], totalCount: 0, hasNextPage: false, endCursor: null } });
 
@@ -55,7 +55,7 @@ test('each tab leads where it should, and a file is marked as viewed and back', 
   await screen.press('return');
   assert.deepEqual(went, [
     ['review', 5],
-    ['commit', '0123abcdef'],
+    ['commit', COMMIT_OID],
     ['log', 11, 'build'],
     ['file', 'a.ts'],
   ]);

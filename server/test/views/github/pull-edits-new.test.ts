@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newPull, updateBranch } from '../../../src/views/github/pull-edits';
 import { harness, type Said } from '../../support/forges';
-import { contextOf, editsOf, messageContextOf } from './pull-fixtures';
+import { contextOf, editsOf, messageContextOf, HEAD_OID } from './pull-fixtures';
 
 const OK = { 'edit-pull-request': { ok: true } };
 const BRANCHES = { ...OK, 'get-pull-request-branches': { ok: true, defaultBranch: 'main', branches: ['main', 'feat'] } };
@@ -15,7 +15,7 @@ test('update branch with a merge commit', async () => {
   await updateBranch(messageContextOf(h));
   assert.equal(h.asked[1]?.title, 'Update with merge commit');
   assert.equal(h.asked[1].text, 'The latest changes from main go into feature, on GitHub.');
-  assert.deepEqual(editsOf(h), [{ kind: 'update-branch', pullRequestId: 'PR_H', headOid: 'abc', method: 'MERGE' }]);
+  assert.deepEqual(editsOf(h), [{ kind: 'update-branch', pullRequestId: 'PR_H', headOid: HEAD_OID, method: 'MERGE' }]);
 });
 
 test('update branch with a rebase, not confirmed, and left', async () => {

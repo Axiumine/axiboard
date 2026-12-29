@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FileDiff, Files } from '../../../src/views/github/pull-files';
 import { harness, REF } from '../../support/forges';
-import { aFile, mount } from './pull-fixtures';
+import { aFile, mount, HEAD_OID } from './pull-fixtures';
 
 const PATCH = '@@ -1 +1 @@\n-a\n+b\n';
 
@@ -26,7 +26,7 @@ test('a file with no patch is read from its text', async (t) => {
 
 test('a text that did not change says so', async (t) => {
   const h = harness({ 'get-pull-request-file-diff': { ok: true, patch: '' } });
-  const screen = await mount(t, <FileDiff file={aFile({ patch: null })} repo={REF} of={{ sha: 'abc' }} focused />, h);
+  const screen = await mount(t, <FileDiff file={aFile({ patch: null })} repo={REF} of={{ sha: HEAD_OID }} focused />, h);
   assert.match(await screen.frame(), /Its text did not change\./);
 });
 

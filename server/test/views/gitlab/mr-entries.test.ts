@@ -47,7 +47,7 @@ test('a system event is one muted line', () => {
 
 test('a thread is titled by its place or its first author, and marked when it can be resolved', () => {
   const items: MrTimelineItem[] = [
-    thread({ id: 't1', resolved: true, resolvedBy: person(3, 'cat', 'Cat'), position: { path: 'a.ts', oldLine: null, newLine: 4 }, notes: [note({ body: 'Why?' })] }),
+    thread({ id: 'feedbeef01', resolved: true, resolvedBy: person(3, 'cat', 'Cat'), position: { path: 'a.ts', oldLine: null, newLine: 4 }, notes: [note({ body: 'Why?' })] }),
     thread({ id: 't2', resolved: true, notes: [note({ author: person(4, 'dan') }), note({ id: 12 })] }),
     thread({ id: 't3' }),
     thread({ id: 't4', resolvable: false, notes: [] }),

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android the permanent notification of Axiboard Mobile no longer stays on “Connecting to …” once the app is connected.
 - The iOS build on Expo stopped while installing the packages: it now uses the same Node as the other builds.
 
 ## [1.37.6] - 2026-12-29

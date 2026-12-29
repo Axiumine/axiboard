@@ -28,7 +28,8 @@ class AxiboardKeepAliveModule : Module() {
   /** False when Android refuses, as it does to an app that is in the background. */
   private fun start(text: String): Boolean {
     val context = appContext.reactContext ?: return false
-    val intent = Intent(context, KeepAliveService::class.java).putExtra(KeepAliveService.EXTRA_TEXT, text)
+    KeepAliveService.update(context, text)
+    val intent = Intent(context, KeepAliveService::class.java)
     return try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
       true

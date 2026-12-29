@@ -32,10 +32,15 @@ function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: 
 
 function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: ViewTarget; focused: boolean }>): ReactNode {
   const create = target.focusOn?.create === '1';
-  const opened = useLoaded(refKey(file), async (link) => {
-    // Edits not saved open even when the file cannot be read any more.
+  const opened = useLoaded(refKey(file), async (link): Promise<OpenedDocument> => {
     const draft = drafts.get(refKey(file));
-    return openDocument(link, file, { create: create || draft?.missing === true });
+    if (!draft) return openDocument(link, file, { create });
+    // Edits not saved open even when the file is gone or cannot be read any more: the save says what is wrong.
+    const asWritten: OpenedDocument = { kind: 'text', content: draft.content, version: draft.version };
+    return openDocument(link, file, { create: true }).then(
+      (document) => (document.kind === 'text' ? document : asWritten),
+      () => asWritten,
+    );
   });
   return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} />)}</State>;
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A list that scrolls, with a filter and a cursor that keys and the mouse move.
 import type { ReactNode } from 'react';
-import { Nothing, Rows } from './rows';
+import { Rows } from './rows';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 import { useCursor, type CursorOptions } from './use-cursor';
@@ -60,11 +60,8 @@ export function List<T>(props: ListProps<T>): ReactNode {
   };
   const cursor = useCursor({ ...props, textOf: props.textOf ?? shownText });
   return (
-    <>
-      <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick}>
-        {(item, selected) => <RowText row={row(item)} selected={selected} />}
-      </Rows>
-      <Nothing cursor={cursor} empty={empty} />
-    </>
+    <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick} empty={empty}>
+      {(item, selected) => <RowText row={row(item)} selected={selected} />}
+    </Rows>
   );
 }

@@ -7,7 +7,7 @@ import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { DiffView, Message } from '../../ui/kit';
 import { usePages, type Pages } from '../forges/hooks';
 import { PageStack } from '../forges/pages';
-import { RepoGate, type Repo } from '../forges/repo';
+import { Pinned, RepoGate, type Repo } from '../forges/repo';
 import { JobPage } from './job-page';
 import { MrList } from './mr-list';
 import { MrPage } from './mr-page';
@@ -29,10 +29,10 @@ function FilePage({ file, focused }: Readonly<{ file: MrFile; focused: boolean }
 
 function Shown({ page, repo, focused, pages }: Readonly<{ page: Page; repo: Repo; focused: boolean; pages: Pages<Page> }>): ReactNode {
   const places = { file: (file: MrFile) => pages.open({ name: 'file', file }), pipeline: (id: number) => pages.open({ name: 'pipeline', id }) };
-  if (page.name === 'mr') return <MrPage repo={repo.ref} iid={page.iid} focused={focused} places={places} />;
+  if (page.name === 'mr') return <Pinned of={repo.pinned}>{(at) => <MrPage repo={at} iid={page.iid} focused={focused} places={places} />}</Pinned>;
   if (page.name === 'file') return <FilePage file={page.file} focused={focused} />;
   if (page.name === 'pipeline') return <PipelinePage repo={repo.ref} id={page.id} focused={focused} onJob={(jobId) => pages.open({ name: 'job', jobId })} />;
-  if (page.name === 'job') return <JobPage repo={repo.ref} jobId={page.jobId} focused={focused} />;
+  if (page.name === 'job') return <JobPage repo={repo.ref} jobId={page.jobId} focused={focused} onJob={(jobId) => pages.swap({ name: 'job', jobId })} />;
   return <MrList repo={repo} focused={focused} onOpen={(iid) => pages.open({ name: 'mr', iid })} />;
 }
 

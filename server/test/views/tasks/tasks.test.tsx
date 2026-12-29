@@ -65,7 +65,7 @@ test('a command says why it did not work, unless the task runs', async () => {
   const dialogs = fakeDialogs('yes', null, 'no');
   const host = { link, dialogs };
   await taskCommand(host, 'start-task', { folder: root, label: 'build' });
-  await taskCommand(host, 'restart-task', { folder: root });
+  await taskCommand(host, 'restart-task', { folder: root, label: 'build' });
   await taskCommand(host, 'stop-task', { folder: root, label: 'build' });
   await taskCommand(host, 'stop-all-tasks', { folder: root });
   assert.deepEqual(
@@ -90,7 +90,7 @@ test('the list runs, stops and restarts tasks and opens their output', async () 
   await screen.run(() => link.emit('task-state-changed', run));
   assert.ok(link.callsOf('restart-task').length >= 2);
   await screen.destroy();
-  const none = await renderView(list, {}, createFakeLink({ 'get-project-tree': { projects: [] } }));
+  const none = await renderView(list, { projectId: 'p1' }, createFakeLink({ 'get-project-tree': { projects: [] } }));
   await none.press('r');
   await none.destroy();
 });
@@ -124,16 +124,16 @@ test('the output follows what the task writes, and the run when it changes', asy
 });
 
 test('a task that never ran, a refused one, and none chosen', async () => {
-  const never = await renderView(log, { folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': null }));
+  const never = await renderView(log, { projectId: 'p1', folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': null }));
   assert.match(await never.frame(), /has not run since the computer started/);
   await never.destroy();
-  const refused = await renderView(log, { folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': { error: 'Not a folder of a project' } }));
+  const refused = await renderView(log, { projectId: 'p1', folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': { error: 'Not a folder of a project' } }));
   assert.match(await refused.frame(), /Not a folder of a project/);
   await refused.destroy();
-  const none = await renderView(log, {}, createFakeLink({ 'get-task-run': () => new Promise(() => {}) }));
+  const none = await renderView(log, { projectId: 'p1', folder: root }, createFakeLink());
   assert.match(await none.frame(), /Choose a task in Tasks\./);
   await none.destroy();
-  const loading = await renderView(log, { folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': () => new Promise(() => {}) }));
+  const loading = await renderView(log, { projectId: 'p1', folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': () => new Promise(() => {}) }));
   assert.match(await loading.frame(), /Loading…/);
   await loading.destroy();
 });

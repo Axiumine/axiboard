@@ -35,6 +35,8 @@ test('tasks stand by project, and those of none by folder', async () => {
   assert.equal(scheduleItems(data, 'p1').length, 2);
   link.answer('list-schedules', null);
   assert.deepEqual((await readSchedules(link)).schedules, []);
+  link.answer('list-schedules', { error: 'The database is closed' });
+  await assert.rejects(readSchedules(link), /database is closed/);
 });
 
 test('what the sheet of a task offers', async () => {
@@ -203,6 +205,8 @@ const sessionLink = () =>
 test('the session settings are those of where the task would run', async () => {
   const link = sessionLink();
   assert.deepEqual(await readSession(link, {}), { runtime: 'claude', projectPath: '/w', defaults: {}, accounts: [] });
+  link.answer('get-effective-settings', { error: 'Not a folder of a project' });
+  await assert.rejects(readSession(link, {}), /Not a folder of a project/);
   link.answer('get-effective-settings', null);
   link.answer('get-schedule-context', { target: { projectPath: '/w' } });
   link.answer('get-claude-accounts', () => Promise.reject(new Error('none')));
@@ -224,7 +228,7 @@ test('only what differs from the folder is saved with the task', async () => {
   assert.ok(fields.length > 1);
   const option = fields.find((field) => field.kind === 'switch' && field.id !== 'custom');
   assert.ok(option);
-  const key = option.id.replace('option:', '');
+  const key = option.id.replace('option:claude:', '');
   const kept = { claude: { unknown: 'x' }, codex: { a: 1 } };
   assert.deepEqual(configsOf(undefined, kept, {}), kept);
   assert.deepEqual(configsOf(session, kept, { custom: false }), { codex: { a: 1 } });

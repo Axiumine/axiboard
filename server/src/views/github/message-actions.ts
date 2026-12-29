@@ -13,12 +13,14 @@ export interface MessageContext extends PullContext {
 }
 
 export async function comment({ dialogs, change, link, ref, head }: MessageContext, initial = ''): Promise<void> {
+  if (!change.ready()) return;
   const body = await written(dialogs, `Comment on #${head.number}`, initial);
   if (body !== null) await change.send(() => editPull(link, ref, { kind: 'comment', pullRequestId: head.id, body }), 'Comment added.', 'GitHub did not take the comment.');
 }
 
 async function editMessage(context: MessageContext, message: PullRequestMessage): Promise<void> {
   const { dialogs, change, link, ref, head } = context;
+  if (!change.ready()) return;
   const description = message.kind === 'description';
   const body = await dialogs.prompt({ title: description ? 'Edit description' : 'Edit comment', initial: message.body, multiline: true });
   if (body === null) return;
@@ -72,6 +74,7 @@ const entriesOf = (context: MessageContext, message: PullRequestMessage): (MenuE
 export const messageMenu = (context: MessageContext, message: PullRequestMessage): Promise<void> => menu(context.dialogs, `${message.author}'s message`, entriesOf(context, message));
 
 async function reply({ dialogs, change, link, ref }: MessageContext, thread: ReviewThread): Promise<void> {
+  if (!change.ready()) return;
   const body = await written(dialogs, `Reply on ${thread.path}`);
   if (body !== null) await change.send(() => editPull(link, ref, { kind: 'thread-reply', threadId: thread.id, body }), 'Reply added.', 'GitHub did not take the reply.');
 }

@@ -14,6 +14,7 @@ import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { useEvery } from './hooks';
 import { answered, folderName } from './text';
+import { projectOf } from '../../ui/target';
 
 export type Service = 'github' | 'gitlab';
 
@@ -41,6 +42,8 @@ export interface RepoViewProps {
 /** The repository on screen and its choices. */
 export interface Repo {
   readonly ref: RepoRef;
+  /** The repository with its remote named: the one the last answer was read from, when the user picked none. */
+  readonly pinned: RepoRef;
   readonly folders: readonly string[];
   /** Keeps the remotes the last answer named, for `o`. */
   readonly offerRemotes: (remotes: readonly GitHubRemote[] | undefined, current: string | undefined) => void;
@@ -70,6 +73,15 @@ interface ChosenProps extends RepoViewProps {
   readonly service: Service;
   readonly folders: readonly string[];
   readonly children: (repo: Repo) => ReactNode;
+}
+
+/**
+ * A page of one item: it keeps the remote it was opened with, so that what it reads and does goes where it came from,
+ * though another remote is chosen meanwhile (from a phone, say).
+ */
+export function Pinned({ of, children }: Readonly<{ of: RepoRef; children: (repo: RepoRef) => ReactNode }>): ReactNode {
+  const [held] = useState(of);
+  return children(held);
 }
 
 /** Says which remotes an answer named, so that `o` can offer them. */
@@ -119,7 +131,7 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
   const [choice, setChoice] = useState<{ folder: string | undefined; remote: string | undefined }>({ folder: target.folder, remote: undefined });
   const [remotes, setRemotes] = useState<{ list: readonly GitHubRemote[]; current: string | undefined }>({ list: [], current: undefined });
   const folder = choice.folder && folders.includes(choice.folder) ? choice.folder : (folders[0] ?? '');
-  const ref: RepoRef = { projectId: target.projectId ?? '', folder, remote: choice.remote };
+  const ref: RepoRef = { projectId: projectOf(target), folder, remote: choice.remote };
   const keep = useKeepRemote(ref.projectId, service);
   const choose = (next: string, remote?: string): void => {
     setChoice({ folder: next, remote });
@@ -130,7 +142,8 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
     if (current !== remotes.current || list.length !== remotes.list.length) setRemotes({ list, current });
   };
   const named = heading(folders, folder, remotes);
-  const drawn = children({ ref, folders, offerRemotes });
+  const pinned = !ref.remote && remotes.current ? { ...ref, remote: remotes.current } : ref;
+  const drawn = children({ ref, pinned, folders, offerRemotes });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {named ? <Message text={named} /> : null}
@@ -149,11 +162,11 @@ function Chosen({ target, focused, service, folders, children }: ChosenProps): R
 
 /** Reads which repositories of the project are on `service` and draws the view of the chosen one, or says why none is. */
 export function RepoGate({ target, focused, service, children }: Readonly<RepoViewProps & { readonly service: Service; readonly children: (repo: Repo) => ReactNode }>): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const forges = useLoaded(`forges ${projectId}`, async (link) => answered(await link.request('get-project-forges', projectId), `${NAMES[service]} could not be read.`));
   const found = forges.data ? reposOf(forges.data, service) : null;
   const none = !!found && !found.folders.length;
-  useEvery(forges.data?.isAsking ? ASK_AGAIN_MS : false, forges.reload);
+  useEvery(forges.data?.isAsking ? ASK_AGAIN_MS : false, forges.reload, forges.loading);
   useKeys(focused && none, [{ key: 'r', label: 'read again', run: forges.reload }]);
   return (
     <State of={forges}>

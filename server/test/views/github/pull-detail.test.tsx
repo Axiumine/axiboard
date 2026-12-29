@@ -8,7 +8,7 @@ import { asPull, PullDetail, type PullLinks } from '../../../src/views/github/pu
 import type { Answers } from '../../support/fake-link';
 import { harness, REF, type Harnessed, type Said } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
-import { aCheck, aCommit, aFile, aHead, aRepo, editsOf, mount } from './pull-fixtures';
+import { aCheck, aCommit, aFile, aHead, aRepo, editsOf, mount, COMMIT_OID } from './pull-fixtures';
 
 const talk = (head: PullRequestHead) => ({ ok: true, pr: head, threads: [], timeline: { items: [], totalCount: 0, hasNextPage: false, endCursor: null } });
 
@@ -55,7 +55,7 @@ test('each tab leads where it should, and a file is marked as viewed and back', 
   await screen.press('return');
   assert.deepEqual(went, [
     ['review', 5],
-    ['commit', '0123abcdef'],
+    ['commit', COMMIT_OID],
     ['log', 11, 'build'],
     ['file', 'a.ts'],
   ]);
@@ -121,4 +121,12 @@ test('the head of a page reads as a pull request of the list', () => {
   assert.equal(pr.viewerDidAuthor, true);
   assert.equal(pr.closedAt, null);
   assert.equal(pr.head, 'feature');
+});
+
+test('while a message is read, left and right are its own and the tab stays', async (t) => {
+  const { screen, h } = await show(t);
+  await screen.press('tab', 'right');
+  assert.equal(h.link.callsOf('get-pull-request-commits').length, 0);
+  await screen.press('tab', 'right');
+  assert.equal(h.link.callsOf('get-pull-request-commits').length, 1);
 });

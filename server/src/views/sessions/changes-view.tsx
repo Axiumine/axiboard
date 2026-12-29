@@ -8,6 +8,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Scroll, State, useTheme, type ListRow } from '../../ui/kit';
 import { attempt } from '../attempt';
+import { sessionOf } from '../../ui/target';
 
 const changeRow = (change: SessionChangeDto): ListRow => ({ title: change.what, detail: `${new Date(change.at).toLocaleString()}${change.undoneAt === null ? '' : ' · Undone'}`, mark: change.undoneAt === null ? '•' : '↶', tone: change.undoneAt === null ? 'text' : 'muted' });
 
@@ -38,7 +39,7 @@ function useUndo(sessionId: string, reload: () => void) {
 }
 
 export function ChangesView({ target, focused }: ViewProps): ReactNode {
-  const sessionId = target.sessionId ?? '';
+  const sessionId = sessionOf(target);
   const loaded = useLoaded(`changes:${sessionId}`, (link) => link.request('get-session-changes', sessionId), ['session-changes-changed']);
   const undo = useUndo(sessionId, loaded.reload);
   const [selected, setSelected] = useState<number | null>(null);

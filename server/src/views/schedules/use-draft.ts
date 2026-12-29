@@ -23,11 +23,14 @@ export function useDraft(existing: Schedule | undefined, canTest: boolean): Draf
   return {
     ...state,
     change: (values, id) => {
+      // The form gives every field each time: only the one changed is kept, so that what is read later, such as the
+      // session settings of another folder, still shows.
+      const typed = Object.fromEntries(Object.entries(values).filter(([field]) => field === id));
       // A task that is due once should not be lost with the computer's app closed.
       const once = id === 'every' && values.every === 'once' && !existing;
       setState((was) => ({
         ...was,
-        values: { ...was.values, ...values, ...(once ? { catchUp: true } : {}) },
+        values: { ...was.values, ...typed, ...(once ? { catchUp: true } : {}) },
         timingChanged: was.timingChanged || TIMING.has(id),
         dirty: true,
       }));

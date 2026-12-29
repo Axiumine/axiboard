@@ -128,8 +128,8 @@ test('a change, the choices and the templates go by their methods', async () => 
     },
     'get-issue-templates': { ok: true, repoId: 'R1', templates: [{ name: 'Bug', title: '', about: '', body: '' }] },
   });
-  assert.deepEqual(await githubIssues.edit(link, REF, { kind: 'reopen' }), { ok: true });
-  assert.deepEqual(link.callsOf('edit-issue'), [['p1', '/work/repo', { kind: 'reopen' }]]);
+  assert.deepEqual(await githubIssues.edit(link, REF, { kind: 'reopen', issueId: 'I_7' }), { ok: true });
+  assert.deepEqual(link.callsOf('edit-issue'), [['p1', '/work/repo', { kind: 'reopen', issueId: 'I_7' }]]);
   const options = await githubIssues.options(link, REF, 'labels');
   assert.deepEqual(
     options.map((one) => one.title),
@@ -148,4 +148,15 @@ test('no choices and no templates are empty lists, and a failure is said', async
   link.answer('get-issue-templates', { ok: false });
   await assert.rejects(githubIssues.options(link, REF, 'users'), /The list could not be read\./);
   await assert.rejects(githubIssues.templates(link, REF), /The templates could not be read\./);
+});
+
+test('people are offered by login, and past the first page a name is asked and searched', async () => {
+  const answer = (_project: unknown, _folder: unknown, asked: { query?: string }) => ({ ok: true, totalCount: 3, items: asked.query ? [{ id: 'u3', login: 'carol', name: 'Carol C' }] : [{ id: 'u1', login: 'bob', name: '' }] });
+  const link = createFakeLink({ 'get-issue-candidates': answer });
+  const titles = async (name?: () => Promise<string | null>) => (await githubIssues.options(link, REF, 'users', name)).map((one) => one.title);
+  assert.deepEqual(await titles(() => Promise.resolve(' car ')), ['carol']);
+  assert.deepEqual(link.callsOf('get-issue-candidates').at(-1)?.[2], { kind: 'users', query: 'car' });
+  assert.deepEqual(await titles(() => Promise.resolve(null)), ['bob']);
+  assert.deepEqual(await titles(() => Promise.resolve('  ')), ['bob']);
+  assert.deepEqual(await titles(), ['bob']);
 });

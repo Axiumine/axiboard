@@ -11,6 +11,7 @@ import { SESSION_EVENTS, pickSession, readSessions, type SessionRow } from '../i
 import { readCatalog, readCatalogClis } from './catalog';
 import { emptyCatalog } from './catalog-model';
 import { CatalogPage } from './catalog-page';
+import { projectOf } from '../../ui/target';
 
 /** The CLI whose catalog a plain terminal shows: the one picked, else the first; null for an agent's session. */
 function useShellCli({ isTerminal }: SessionRow): { cli: string | null; keys: KeyBinding[] } {
@@ -60,7 +61,8 @@ function OfProject({ rows, wanted, focused }: { readonly rows: readonly SessionR
 }
 
 export function CatalogView({ target, focused }: ViewProps): ReactNode {
-  const { projectId = '', sessionId } = target;
+  const { sessionId } = target;
+  const projectId = projectOf(target);
   const sessions = useLoaded(`catalog-sessions:${projectId}`, async (link) => (await readSessions(link)).filter((row) => row.projectId === projectId), SESSION_EVENTS);
   return <State of={sessions}>{(rows) => <OfProject rows={rows} wanted={sessionId} focused={focused} />}</State>;
 }

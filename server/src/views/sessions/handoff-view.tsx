@@ -11,6 +11,7 @@ import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field } from '../../ui/kit';
 import { attempt, useBusy } from '../attempt';
 import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
+import { sessionOf } from '../../ui/target';
 
 /** The new session works in the old one's folder: a new worktree would not have its uncommitted changes. */
 const WITHOUT = ['worktree', 'worktreeName'];
@@ -82,7 +83,7 @@ function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: stri
 }
 
 export function HandoffView({ target, focused }: ViewProps): ReactNode {
-  const sessionId = target.sessionId ?? '';
+  const sessionId = sessionOf(target);
   const loaded = useSources(sessionId);
   return <State of={loaded}>{(sources) => <HandoffForm sessionId={sessionId} sources={sources} focused={focused} />}</State>;
 }

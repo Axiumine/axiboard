@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A Link with no engine: the answers are given, the calls are kept, events are sent by the test.
+// A Link with no engine: the answers are given, the calls are kept, events are sent by the test. The parameters of each
+// call of a phone method are checked with the engine's own rules (engine-rules.ts): one it would refuse fails the test.
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { ComputerMethod } from '../../src/link/computer-methods';
 import type { Link, LinkEvent } from '../../src/link/link';
+import { refusedByEngine } from './engine-rules';
 
 /** By method: the answer, or a function of the parameters that gives it (it may throw, or give a promise). */
 export type Answers = Partial<Record<RemoteMethod, unknown>>;
@@ -33,6 +35,20 @@ export interface FakeLink extends Link {
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';
 
+/**
+ * A call the engine would refuse: the view hears it as it would, and the test fails whatever the view does with the
+ * error, by an exception nothing catches.
+ */
+function refusalOf(method: string, params: readonly unknown[]): Error | null {
+  const refused = refusedByEngine(method, params);
+  if (refused === null) return null;
+  const error = new Error(`The engine refuses this call: ${refused}. ${method}(${JSON.stringify(params).slice(1, -1)})`);
+  setImmediate(() => {
+    throw error;
+  });
+  return error;
+}
+
 export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
   const known = new Map<string, unknown>(Object.entries({ ...answers, ...options.computer }));
   const listeners = new Set<(event: LinkEvent) => void>();
@@ -50,7 +66,10 @@ export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions =
   }
   return {
     calls,
-    request: (method, ...params) => call(method, params),
+    request: (method, ...params) => {
+      const refused = refusalOf(method, params);
+      return refused ? Promise.reject(refused) : call(method, params);
+    },
     computer: (method, ...params) => call(method, params),
     onEvent: (listener) => {
       listeners.add(listener);

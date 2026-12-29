@@ -110,3 +110,33 @@ test('a view without the keyboard only shows the list, and an answer with no ite
   await screen.press('n');
   assert.equal(link.callsOf('get-gitlab-run-form').length, 0);
 });
+
+test('a pipeline that was started is opened, and the list has it when gone back to', async (t) => {
+  const link = linkFor();
+  link.answer('edit-gitlab-pipelines', { ok: true, kind: 'run', message: 'Pipeline started.', pipelineId: 41 });
+  const screen = await show(t, link);
+  await screen.press('n', 'ctrl+s');
+  assert.match(await screen.frame(), /test › unit/);
+  const before = link.callsOf('get-gitlab-pipelines').length;
+  await screen.press('escape');
+  assert.match(await screen.frame(), /#41 main/);
+  assert.equal(link.callsOf('get-gitlab-pipelines').length, before + 1);
+});
+
+/** A job by its id: the one run again is another. */
+const byJob = (_project: unknown, _folder: unknown, params: unknown): unknown => ({ ok: true, job: field(params, 'jobId') === 77 ? job({ id: 77, name: 'again' }) : job({ name: 'lint' }), commit: null, pipeline: null });
+
+test('a job run again takes the place of the old one, and escape goes back to the pipeline', async (t) => {
+  const link = linkFor();
+  link.answer('get-gitlab-job', byJob);
+  link.answer('edit-gitlab-pipelines', { ok: true, kind: 'retry-job', message: 'Job run again.', jobId: 77 });
+  const screen = await show(t, link);
+  await screen.press('return', 'return');
+  assert.match(await screen.frame(), /test › lint/);
+  await screen.press('.', 'return', 'y');
+  assert.match(await screen.frame(), /test › again/);
+  await screen.press('escape');
+  const frame = await screen.frame();
+  assert.match(frame, /test › unit/);
+  assert.doesNotMatch(frame, /test › lint/);
+});

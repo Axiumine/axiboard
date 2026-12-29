@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyBinding } from './contract';
 import { filterItems, scrollTo, within } from './cursor';
-import { useKeys, useShell, useTyping } from './hooks';
+import { useHoldsEscape, useKeys, useShell, useTyping } from './hooks';
 
 export interface CursorOptions<T> {
   readonly items: readonly T[];
@@ -95,6 +95,13 @@ function bindingsOf(cursor: Cursor<unknown>, { open, filter }: { open: (() => vo
   return keys;
 }
 
+/** While the filter is written the letters are its text; while it holds anything, Escape is its own. */
+function useFilterClaims({ focused, filtering, filter }: { focused: boolean; filtering: boolean; filter: string }): void {
+  const { keysFree } = useShell();
+  useTyping(filtering && focused && keysFree);
+  useHoldsEscape(focused && (filtering || filter !== ''));
+}
+
 export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const { items, keyOf, textOf, focused, onSelect, onOpen, filterable } = options;
   const held = useRef<Held>({ index: 0, key: null });
@@ -103,7 +110,6 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const [filter, setFilter] = useState('');
   const [filtering, setFiltering] = useState(false);
   const [height, setHeight] = useState(100);
-  const { keysFree } = useShell();
   const shown = filterItems(items, filter, textOf);
   held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current });
   const { index } = held.current;
@@ -111,7 +117,7 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const item = shown[index];
   const itemKey = item === undefined ? null : keyOf(item);
   const said = useSelection(item, itemKey, onSelect);
-  useTyping(filtering && focused && keysFree);
+  useFilterClaims({ focused, filtering, filter });
   const to = (next: number): void => {
     const found = shown[within(next, shown.length)];
     if (found === undefined) return;

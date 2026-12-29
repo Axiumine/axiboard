@@ -46,11 +46,19 @@ test('a repository git could not list has no count of worktrees, and settings wi
   await opened.destroy();
 });
 
-test('an empty list offers nothing, also when no project was named', async () => {
-  const opened = await view({ 'get-project-worktrees': listing([]) }, { target: {} });
+test('an empty list offers nothing', async () => {
+  const opened = await view({ 'get-project-worktrees': listing([]) });
   const before = await opened.see();
   assert.match(before, /No worktrees/);
   assert.equal(await keys(opened, '.', 'n', 'a', 'p', 'd'), before);
+  await opened.destroy();
+});
+
+test('with no project the view asks nothing of the repositories', async () => {
+  const opened = await view({}, { target: {} });
+  assert.match(await opened.see(), /Choose a project/);
+  assert.equal(opened.link.callsOf('get-project-worktrees').length, 0);
+  assert.equal(opened.link.callsOf('get-project-vcs').length, 0);
   await opened.destroy();
 });
 

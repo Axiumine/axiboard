@@ -13,14 +13,15 @@ import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell, renderView, type Hosts } from '../../support/render-view';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
+import { V1, V2, V9 } from '../fixtures';
 
 after(() => getTreeSitterClient().destroy());
 
 const editor = viewOf(VIEWS, 'files.editor');
 const at = (path: string, more: Record<string, string> = {}): ViewTarget => ({ projectId: 'p1', folder: '/w', focusOn: { path, ...more } });
-const text = (content: string) => ({ ok: true, previewType: 'text', content, version: 'v1' });
+const text = (content: string) => ({ ok: true, previewType: 'text', content, version: V1 });
 const open = (link: FakeLink, target = at('notes.txt')) => renderView(editor, target, link, { width: 120 });
-const saved = { ok: true, version: 'v2' };
+const saved = { ok: true, version: V2 };
 
 test('what is written is marked, and ctrl+s saves it over the version read', async () => {
   const link = createFakeLink({ 'read-project-file': text('hello'), 'save-project-file': saved });
@@ -29,7 +30,7 @@ test('what is written is marked, and ctrl+s saves it over the version read', asy
   await screen.type('X');
   assert.match(await screen.frame(), /Not saved/);
   await screen.press('ctrl+s');
-  assert.deepEqual(link.callsOf('save-project-file'), [['/w', 'notes.txt', 'Xhello', 'v1']]);
+  assert.deepEqual(link.callsOf('save-project-file'), [['/w', 'notes.txt', 'Xhello', V1]]);
   assert.equal(notice(screen), 'Saved');
   assert.doesNotMatch(await screen.frame(), /Not saved/);
   await screen.destroy();
@@ -45,7 +46,7 @@ test('a saved local.sh says that running sessions keep their environment', async
 });
 
 test('a file that changed is reloaded or kept, as the user says', async () => {
-  const link = createFakeLink({ 'read-project-file': text('old'), 'save-project-file': { ok: false, code: 'CHANGED', version: 'v9' } });
+  const link = createFakeLink({ 'read-project-file': text('old'), 'save-project-file': { ok: false, code: 'CHANGED', version: V9 } });
   const screen = await open(link);
   await screen.type('X');
   await screen.press('ctrl+s');
@@ -203,7 +204,7 @@ test('a picture shows its name, type, size and path', async () => {
 });
 
 test('without a file, or with one that cannot be read, the view says so', async () => {
-  for (const target of [{ projectId: 'p1' }, { projectId: 'p1', folder: '/w' }, { focusOn: { path: 'a' } }]) {
+  for (const target of [{ projectId: 'p1' }, { projectId: 'p1', folder: '/w' }, { projectId: 'p1', focusOn: { path: 'a' } }]) {
     const screen = await renderView(editor, target, createFakeLink());
     assert.match(await screen.frame(), /Choose a file in Files\./);
     await screen.destroy();

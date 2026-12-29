@@ -84,11 +84,12 @@ function Listed({ context, answer, focused, onRun }: ListedProps): ReactNode {
 export function Pending({ repo, focused, onRun }: Readonly<{ repo: RepoRef; focused: boolean; onRun: (runId: number) => void }>): ReactNode {
   const pending = useLoaded('pending', async (link) => answered(await link.request('get-actions-pending', repo.projectId, repo.folder, withRemote(repo, {})), 'The pending jobs could not be read.'));
   const context = useActionsContext(repo, pending.reload);
-  useEvery(focused ? PENDING_POLL_MS : false, pending.reload);
+  useEvery(focused ? PENDING_POLL_MS : false, pending.reload, pending.loading);
   useKeys(focused, [{ key: 'r', label: 'read again', run: pending.reload }]);
   return (
     <>
       <Message text="Pending jobs" tone="text" />
+      {pending.data?.truncated ? <Message text={`Only the newest ${plural(pending.data.runs, 'unfinished run')} are looked at.`} tone="warning" /> : null}
       <State of={pending}>{(answer) => <Listed context={context} answer={answer} focused={focused} onRun={onRun} />}</State>
     </>
   );

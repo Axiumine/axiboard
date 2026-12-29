@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { Folder, Session } from '@axiboard/shared/session-rows';
 import { act } from '../../src/ui/act';
+import { completeTarget } from '../../src/ui/complete-target';
 import type { ViewDefinition } from '../../src/ui/contract';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { choicesFor, commandsOf } from '../../src/ui/palette-model';
@@ -71,6 +72,16 @@ test('a target opens on the view used last for its kind, else on the first of it
   assert.equal(viewFor(VIEWS, { projectId: 'p' }, undefined), 'p.one');
   assert.equal(viewFor([view('p.one', 'project')], { sessionId: 's', projectId: 'p' }, undefined), 'p.one');
   assert.equal(viewFor([], {}, undefined), '');
+});
+
+test('a target that names a project or a session alone is completed with its folder and its project', () => {
+  const known = data([project('p')], [session('in', { projectId: 'p', projectPath: '/work/p/sub' }), session('free')]);
+  assert.deepEqual(completeTarget({ projectId: 'p' }, known), { projectId: 'p', folder: '/work/p' });
+  assert.deepEqual(completeTarget({ sessionId: 'in' }, known), { sessionId: 'in', projectId: 'p', folder: '/work/p/sub' });
+  assert.deepEqual(completeTarget({ sessionId: 'free' }, known), { sessionId: 'free', folder: '/work/p' });
+  assert.deepEqual(completeTarget({ sessionId: 'not-read-yet', projectId: 'p' }, known), { sessionId: 'not-read-yet', projectId: 'p' });
+  assert.deepEqual(completeTarget({ projectId: 'p', folder: '/other', focusOn: { a: 'b' } }, known), { projectId: 'p', folder: '/other', focusOn: { a: 'b' } });
+  assert.deepEqual(completeTarget({}, known), {});
 });
 
 test('the palette offers what fits where it is, and finds by name', () => {

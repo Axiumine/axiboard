@@ -110,7 +110,8 @@ test('a list that opens on a click does so at once, and one with nothing says so
   await plain.destroy();
 
   const empty = await draw(<List items={[]} keyOf={keyOf} row={rowOf} focused empty="No sessions" />);
-  assert.match(await empty.frame(), /No sessions/);
+  // Where the rows would be: at the top, not under the room left for them.
+  assert.ok((await empty.frame()).split('\n')[0]?.includes('No sessions'));
   await empty.press('down', 'return', 'end');
   await empty.destroy();
 

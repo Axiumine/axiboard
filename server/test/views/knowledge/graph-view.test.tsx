@@ -57,7 +57,7 @@ test('a tab that is not there is the overview, and the errors of the status and 
 });
 
 test('a status that cannot be read says why', async () => {
-  const screen = await show('knowledge.graph', {}, {});
+  const screen = await show('knowledge.graph', { projectId: 'p1' }, {});
   assert.match(await screen.frame(), /No answer for get-knowledge-status/);
   await screen.destroy();
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Git settings: this repository's, its remotes, Git's user, and the preferences of the graph for all of them.
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys, useMayLeave } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
@@ -10,6 +10,7 @@ import { useRepositories } from './repos';
 import { RemotesTab } from './remotes-tab';
 import { GlobalTab, RepositoryTab, UserTab } from './settings-tabs';
 import { useVcs } from './vcs';
+import { projectOf } from '../../ui/target';
 
 const TABS = [
   { id: 'repository', title: 'This Repository' },
@@ -26,16 +27,18 @@ function Tab({ tab, id, folder, focused }: Readonly<{ tab: string; id: string; f
 }
 
 export function SettingsView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const versions = useVcs(projectId);
   const { info, repos } = useRepositories(versions, target.folder);
   const [tab, setTab] = useState('repository');
   const mayLeave = useMayLeave();
   const show = (next: string): void => mayLeave(() => setTab(next));
-  const folder = repos.find((repo) => repo.git)?.path;
+  /** The repository the settings are of: none, or the first that is Git's. */
+  const gits = repos.filter((repo) => repo.git).slice(0, 1);
   const step = (by: number): void => {
     const at = TABS.findIndex((one) => one.id === tab);
-    show(TABS[(at + by + TABS.length) % TABS.length]?.id ?? tab);
+    const next = (at + by + TABS.length) % TABS.length;
+    for (const one of TABS.slice(next, next + 1)) show(one.id);
   };
   useKeys(focused, [
     // Not the arrows: in a field they move by words.
@@ -49,13 +52,22 @@ export function SettingsView({ target, focused }: ViewProps): ReactNode {
       ) : (
         <>
           <Tabs tabs={TABS} active={tab} onChange={show} />
-          <State of={info} empty="No Git repository here." isEmpty={() => !folder}>
-            {() => (
-              <>
-                <Message text={folder ?? ''} />
-                <Tab key={`${tab}\n${folder}`} tab={tab} id={versions.id} folder={folder ?? ''} focused={focused} />
-              </>
-            )}
+          <State of={info} empty="No Git repository here." isEmpty={() => gits.length === 0}>
+            {() =>
+              gits.map(({ path }) => (
+                <Fragment key={path}>
+                  <Message text={path} />
+                  <Tab
+                    key={`${tab}
+${path}`}
+                    tab={tab}
+                    id={versions.id}
+                    folder={path}
+                    focused={focused}
+                  />
+                </Fragment>
+              ))
+            }
           </State>
         </>
       )}

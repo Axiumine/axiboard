@@ -264,3 +264,10 @@ test('the corners of a tool, a question and a plan', () => {
   assert.match(text([tool('p2', 'ExitPlanMode', { plan: '# P' })]), /Waits for your approval/);
   assert.doesNotMatch(text([tool('p3', 'ExitPlanMode', { plan: '# P' }, { result: 'ok' }), next]), /Waits for your approval/);
 });
+
+test('a prompt that is not in the transcript is said to wait in the terminal', async () => {
+  const link = engine({ 'get-session-states': [{ sessionId: 's1', attention: true }], 'read-session-tail': { entries: [entry('user', 'Hello there')], cursor: 1 } });
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 30 });
+  assert.match(await screen.frame(), /waits for your answer: press t/);
+  await screen.destroy();
+});

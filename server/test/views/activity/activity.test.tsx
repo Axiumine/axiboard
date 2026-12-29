@@ -231,9 +231,8 @@ test('a search opens the detail of an action, and the timeline from it', async (
   await view.destroy();
 });
 
-test('a view with no project asks for none, and a page with no titles or agents draws', async () => {
-  const view = await open({ 'get-activity': overview(), 'search-activity': { actions: [], more: false } }, { focusOn: { view: 'search' } });
-  assert.deepEqual(view.link.callsOf('get-activity')[0]?.[0], '');
+test('a page with no titles or agents draws', async () => {
+  const view = await open({ 'get-activity': overview(), 'search-activity': { actions: [], more: false } }, { projectId: 'p1', focusOn: { view: 'search' } });
   assert.ok((await view.frame()).includes('No action was read in this period.'));
   await view.destroy();
 });

@@ -144,3 +144,43 @@ test('a pipelines tab answered with another part is empty, and left goes round t
   await screen.press('left');
   assert.match(await screen.frame(), /No pipelines\./);
 });
+
+test('a discussion that could not be read or was cut says so, and so do cut commits and changes', async (t) => {
+  const cut = {
+    overview: { ok: true, part: 'overview', head: mrHead(), timeline: { items: [], truncated: true, error: 'Too many requests' }, approvals: null, me: null },
+    commits: { ok: true, part: 'commits', truncated: true, commits: [] },
+    changes: { ok: true, part: 'changes', truncated: true, files: [] },
+  };
+  const screen = await show(t, linkFor(cut));
+  const frame = await screen.frame();
+  assert.match(frame, /The discussion could not be read: Too many requests/);
+  assert.match(frame, /Only the first part of the discussion is shown\./);
+  await screen.press('right');
+  assert.match(await screen.frame(), /The rest is on GitLab\./);
+  await screen.press('right');
+  assert.match(await screen.frame(), /The rest is on GitLab\./);
+});
+
+test('a job run again from a merge request takes the place of the old one, and escape goes back to the pipeline', async (t) => {
+  const link = linkFor();
+  link.answer('get-gitlab-job', (_project: unknown, _folder: unknown, params: unknown) => ({ ok: true, job: field(params, 'jobId') === 77 ? job({ id: 77, name: 'again' }) : job({ name: 'lint' }), commit: null, pipeline: null }));
+  link.answer('edit-gitlab-pipelines', { ok: true, kind: 'retry-job', message: 'Job run again.', jobId: 77 });
+  const screen = await show(t, link);
+  await screen.press('right', 'right', 'right', 'return', 'return');
+  assert.match(await screen.frame(), /test › lint/);
+  await screen.press('.', 'return', 'y');
+  assert.match(await screen.frame(), /test › again/);
+  await screen.press('escape');
+  const frame = await screen.frame();
+  assert.match(frame, /test › unit/);
+  assert.doesNotMatch(frame, /test › lint/);
+});
+
+test('while a message is read the arrows are its own, and the tab stays', async (t) => {
+  const screen = await show(t, linkFor());
+  await screen.press('tab', 'right');
+  assert.match(await screen.frame(), /draft · Ann · feature → main/);
+  assert.doesNotMatch(await screen.frame(), /abc Fix it/);
+  await screen.press('tab', 'right');
+  assert.match(await screen.frame(), /abc Fix it/);
+});

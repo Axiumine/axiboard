@@ -13,6 +13,8 @@ export interface RowsProps<T> {
   readonly focused: boolean;
   readonly keyOf: (item: T) => string;
   readonly openOnClick?: boolean | undefined;
+  /** What to say when there is no item. */
+  readonly empty?: string | undefined;
   /** What one row holds, after the mark of the cursor. */
   readonly children: (item: T, selected: boolean) => ReactNode;
 }
@@ -49,7 +51,7 @@ const WHEEL: Readonly<Record<string, number>> = { up: -3, down: 3 };
 const wheel = (event: MouseEvent): number => WHEEL[String(event.scroll?.direction)] ?? 0;
 
 /** The line of a list or a table with nothing to show. */
-export function Nothing({ cursor, empty }: Readonly<{ cursor: Cursor<unknown>; empty: string | undefined }>): ReactNode {
+function Nothing({ cursor, empty }: Readonly<{ cursor: Cursor<unknown>; empty: string | undefined }>): ReactNode {
   if (cursor.shown.length > 0) return null;
   if (cursor.filter) return <Message text="Nothing matches" />;
   return empty ? <Message text={empty} /> : null;
@@ -65,6 +67,7 @@ export function Rows<T>(rows: RowsProps<T>): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {cursor.filtering || cursor.filter ? <FilterLine cursor={cursor} focused={focused} /> : null}
       <box ref={box} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} overflow="hidden" onSizeChange={measure} onMouseScroll={(event) => cursor.move(wheel(event))}>
+        <Nothing cursor={cursor} empty={rows.empty} />
         {cursor.shown.slice(cursor.top, cursor.top + cursor.height).map((item, offset) => (
           <Row key={keyOf(item)} item={item} at={cursor.top + offset} rows={rows} />
         ))}

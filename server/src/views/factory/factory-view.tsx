@@ -16,6 +16,7 @@ import { JobScreen } from './job-screen';
 import { QueueScreen } from './queue-screen';
 import { SettingsScreen } from './settings-screen';
 import { TimelineScreen } from './timeline-screen';
+import { projectOf } from '../../ui/target';
 
 /** The Factory view until the user turns the factory on: what it does, and the consent. */
 function Intro({ projectId, focused }: { readonly projectId: string; readonly focused: boolean }): ReactNode {
@@ -50,7 +51,7 @@ function Screens({ projectId, state, focused, first }: Shown & { first: { screen
 }
 
 function Factory({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const loaded = useLoaded(`factory:${projectId}`, async (link) => accepted(await link.request('get-factory-state', projectId)), ['factory-changed']);
   const screen = SCREENS.find((one) => one === target.focusOn?.['screen']) ?? 'board';
   const first = { screen, jobId: target.focusOn?.['jobId'] ?? null };

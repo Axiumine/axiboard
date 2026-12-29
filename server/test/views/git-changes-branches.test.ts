@@ -5,15 +5,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { branchText, changeRows, listRowOf } from '../../src/views/git/changes-rows';
 import type { Answers } from '../support/fake-link';
-import { change, commit, graphData, keys, open, repository, type Opened } from './git-fixtures';
+import { change, commit, graphData, keys, open, repository, type Opened, DIFF_ID, VERSION } from './git-fixtures';
 
 const answers = (extra: Answers = {}, repo = repository()): Answers => ({
   'get-project-vcs': { ok: true, git: true, hg: false },
   'get-project-git-info': { repositories: [repo] },
-  'get-project-git-diff': { ok: true, diffId: 'd1' },
+  'get-project-git-diff': { ok: true, diffId: DIFF_ID },
   'ignore-project-git-paths': { ok: false, error: 'read only' },
   'commit-project-git-staged': { ok: true },
-  'read-project-git-edit-file': { ok: true, content: 'old', base: 'old', version: 'v1' },
+  'read-project-git-edit-file': { ok: true, content: 'old', base: 'old', version: VERSION },
   ...extra,
 });
 

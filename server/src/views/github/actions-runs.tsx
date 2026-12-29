@@ -124,7 +124,7 @@ function useRunsKeys({ repo, focused, places }: PageProps, selected: number | un
     workflows.reload();
   });
   const canWrite = !!workflows.data?.repo.canWrite;
-  useEvery(focused ? pollDelay(runs.data, false, true) : false, runs.reload);
+  useEvery(focused ? pollDelay(runs.data, false, true) : false, runs.reload, runs.loading);
   const last = !runs.data || runs.data.page * runs.data.perPage >= runs.data.total;
   // By its id: the run as last read, and never one that left the list.
   const run = runs.data?.runs.find((one) => one.id === selected) ?? runs.data?.runs[0];

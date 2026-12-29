@@ -175,3 +175,12 @@ test('a job run again from a merge request takes the place of the old one, and e
   assert.match(frame, /test › unit/);
   assert.doesNotMatch(frame, /test › lint/);
 });
+
+test('while a message is read the arrows are its own, and the tab stays', async (t) => {
+  const screen = await show(t, linkFor());
+  await screen.press('tab', 'right');
+  assert.match(await screen.frame(), /draft · Ann · feature → main/);
+  assert.doesNotMatch(await screen.frame(), /abc Fix it/);
+  await screen.press('tab', 'right');
+  assert.match(await screen.frame(), /abc Fix it/);
+});

@@ -103,6 +103,8 @@ function Header({ context }: Readonly<{ context: MrContext }>): ReactNode {
 
 export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef; iid: number; focused: boolean; places: MrPlaces }>): ReactNode {
   const [tab, setTab] = useState<Tab>('overview');
+  // While a message is read, the arrows are its own and not the tabs'.
+  const [reading, setReading] = useState(false);
   const overview = usePart(repo, iid, 'overview');
   const context = useGitlabContext(repo, overview.reload);
   const data = mrPart(overview.data, 'overview');
@@ -122,9 +124,13 @@ export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef;
         full && data ? (
           <>
             <Header context={full} />
-            <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused} />
+            <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused && !reading} />
             {tab === 'overview' ? <Unread timeline={data.timeline} /> : null}
-            {tab === 'overview' ? <Conversation entries={mrEntries(data.head, data.timeline.items)} focused={focused} facts={factsOf(full, openThreads(data.timeline.items))} onOpen={(entry) => void entryMenu(full, entry)} /> : <Part key={tab} repo={repo} iid={iid} tab={tab} focused={focused} places={places} />}
+            {tab === 'overview' ? (
+              <Conversation entries={mrEntries(data.head, data.timeline.items)} focused={focused} onReading={setReading} facts={factsOf(full, openThreads(data.timeline.items))} onOpen={(entry) => void entryMenu(full, entry)} />
+            ) : (
+              <Part key={tab} repo={repo} iid={iid} tab={tab} focused={focused} places={places} />
+            )}
           </>
         ) : null
       }

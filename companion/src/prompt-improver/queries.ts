@@ -6,7 +6,8 @@ import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import type { ImproverMode, PromptImproverSettings } from '@axiboard/shared/prompt-improver-model';
 import { request, useCapability, useConnection } from '@/store/connection';
-import { improveTimeoutMs, type ImproveResult, type PromptImproverInfo } from './model';
+import { improveTimeoutMs } from '@axiboard/shared/prompt-improver-button';
+import type { ImproveResult, PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 
 // The prompt improver on the computer (prompt-improver.js, through
 // remote-prompt-improver.js): improve a session's prompt, stop it, and its

@@ -8,7 +8,8 @@ import { Chips, ErrorText, Field, Hint, Label, MONO, SwitchRow } from '@/compone
 import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
-import { binaryText, commitKnowledgeField, currentKnowledgeConfig, knowledgeControl, knowledgeFields, knowledgeTextAfterSave, saveKnowledgeConfig, useKnowledgeBinary, useKnowledgeConfig, type KnowledgeCommit, type KnowledgeKeyKind } from '@/settings/knowledge';
+import { currentKnowledgeConfig, saveKnowledgeConfig, useKnowledgeBinary, useKnowledgeConfig, type KnowledgeKeyKind } from '@/settings/knowledge';
+import { binaryText, commitKnowledgeField, knowledgeControl, knowledgeFields, knowledgeTextAfterSave, type KnowledgeCommit } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeConfigField } from '@axiboard/shared/settings-model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -145,7 +146,7 @@ function useSaves() {
     // In force once the earlier edits are saved: a limit that is not listed there is off.
     const result = await inTurn(key, () => {
       const now = currentKnowledgeConfig();
-      return commitKnowledgeField(key, kind, raw, now ? now.values[key] : saved, saveKnowledgeConfig);
+      return commitKnowledgeField({ key, kind, raw, saved: now ? now.values[key] : saved }, saveKnowledgeConfig);
     });
     if (result.error) note(key, { error: result.error });
     else if (result.saved) note(key, { saved: true });

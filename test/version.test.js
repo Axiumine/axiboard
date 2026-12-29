@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/version.mjs: the one version that Axiboard, Axiboard Mobile and Axiboard Remote carry.
+// scripts/version.mjs: the one version that Axiboard, Axiboard Server, Axiboard Mobile and Axiboard Remote carry.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 /** A root with every file that carries a version, all at 1.2.3. */
 function repository(t) {
   const root = tempDir(t);
-  for (const folder of ['', 'companion/', 'companion/desktop/']) {
+  for (const folder of ['', 'server/', 'companion/', 'companion/desktop/']) {
     put(root, `${folder}package.json`, json({ name: 'x', version: '1.2.3', dependencies: { a: '1.2.3' } }));
     put(root, `${folder}package-lock.json`, json({ name: 'x', version: '1.2.3', packages: { '': { version: '1.2.3' }, 'node_modules/a': { version: '1.2.3' } } }));
   }
@@ -35,11 +35,11 @@ test('every file of this repository carries one version', async () => {
   assert.equal(checkVersion(), JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version);
 });
 
-test('setting the version writes it in the seven files, and nowhere else in them', async (t) => {
+test('setting the version writes it in the nine files, and nowhere else in them', async (t) => {
   const { FILES, main } = await load();
   const root = repository(t);
   assert.deepEqual(run(main, ['1.3.0'], root), { status: 0, out: ['1.3.0'], err: [] });
-  assert.equal(FILES.length, 7);
+  assert.equal(FILES.length, 9);
   for (const [file] of FILES) assert.match(read(root, file), /"version": "1\.3\.0"/, file);
   const lock = JSON.parse(read(root, 'companion/package-lock.json'));
   assert.deepEqual([lock.version, lock.packages[''].version, lock.packages['node_modules/a'].version], ['1.3.0', '1.3.0', '1.2.3']);

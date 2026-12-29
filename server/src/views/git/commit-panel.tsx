@@ -6,6 +6,7 @@ import { canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBr
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
 import { useState, type ReactNode } from 'react';
+import { changesOf } from './changes-rows';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
 import { TextField } from '../../ui/text-field';
@@ -71,7 +72,7 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
   const theme = useTheme();
   const { link } = useShell();
   const commit = useCommit(props);
-  const staged = (repo.changes ?? []).filter(isStaged).length;
+  const staged = changesOf(repo).filter(isStaged).length;
   useKeys(focused, [{ key: 'ctrl+s', label: 'commit', run: () => void commit.commit() }, ...(link.has('get-project-git-commit-message') ? [{ key: 'ctrl+g', label: 'write message', run: () => void commit.suggest() }] : []), { key: 'escape', label: 'cancel', run: () => onDone(false) }]);
   return (
     <box flexDirection="column" flexGrow={1} paddingLeft={1} paddingRight={1}>

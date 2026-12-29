@@ -21,7 +21,7 @@ export interface LinesPaneProps {
 type LineRow = Extract<DiffRow, { kind: 'line' }>;
 
 /** A line that can be picked: not one of the context around it. */
-const changeOf = (row: DiffRow | null): LineRow | null => (row?.kind === 'line' && (row.lineKind === 'add' || row.lineKind === 'remove') ? row : null);
+const changeOf = (row: DiffRow | undefined): LineRow | null => (row?.kind === 'line' && (row.lineKind === 'add' || row.lineKind === 'remove') ? row : null);
 
 function rowOf(row: DiffRow, picked: Picked): ListRow {
   if (row.kind === 'hunk') return { title: row.text, tone: 'info' };
@@ -51,12 +51,12 @@ function useInDiff(diffId: string): readonly [Picked, (change: (was: Picked) => 
 }
 
 /** Picks the lines and stages them. */
-function usePicks({ file, onDone }: LinesPaneProps, picking: Picking | null, row: () => DiffRow | null) {
+function usePicks({ file, onDone }: LinesPaneProps, picking: Picking | null, row: () => DiffRow | undefined) {
   const { link, dialogs } = useShell();
   const [picked, setPicked] = useInDiff(picking?.diffId ?? '');
   const flip = (hunk: boolean): void => {
     const at = row();
-    if (!picking || at === null || at.kind === 'meta') return;
+    if (!picking || at === undefined || at.kind === 'meta') return;
     const change = changeOf(at);
     if (hunk) setPicked((was) => toggleHunk(picking.parsed, at.hunk, was));
     else if (change) setPicked((was) => toggleLine(was, change.index));
@@ -83,7 +83,8 @@ export function LinesPane(props: LinesPaneProps): ReactNode {
   const loaded = useSideDiff(file);
   const picking = useMemo(() => (loaded.data === undefined ? null : pickingOf(loaded.data)), [loaded.data]);
   const at = useRef<string | null>(null);
-  const picks = usePicks(props, picking, () => picking?.rows.find((row) => row.key === at.current) ?? null);
+  const rows = picking?.rows ?? [];
+  const picks = usePicks(props, picking, () => rows.find((row) => row.key === at.current));
   useKeys(focused, [
     { key: 'space', label: 'pick line', run: () => picks.flip(false) },
     { key: 'h', label: 'pick hunk', run: () => picks.flip(true) },
@@ -95,7 +96,7 @@ export function LinesPane(props: LinesPaneProps): ReactNode {
       {() => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {picking?.reason ? <Message text={picking.reason} tone="warning" /> : null}
-          <List items={picking?.rows ?? []} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.picked)} focused={focused} onSelect={(row) => (at.current = row.key)} empty="No changes" />
+          <List items={rows} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.picked)} focused={focused} onSelect={(row) => (at.current = row.key)} empty="No changes" />
         </box>
       )}
     </State>

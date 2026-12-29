@@ -9,7 +9,7 @@ import { pathsToStage, sectionPaths, stageOutcome } from '@axiboard/shared/git-s
 import type { Vcs } from '@axiboard/shared/vcs-id';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
-import type { ChangeRow } from './changes-rows';
+import { changesOf, type ChangeRow } from './changes-rows';
 import { attempt } from './failure';
 
 export interface Ops {
@@ -32,7 +32,7 @@ export function pathsOf(row: ChangeRow): { paths: string[] | null; stage: boolea
   if (row.kind === 'note') return null;
   if (row.kind === 'repo') return { paths: null, stage: true };
   const { section } = row;
-  if (row.kind === 'section') return { paths: sectionPaths(section, row.repo.changes ?? []), stage: section.stage };
+  if (row.kind === 'section') return { paths: sectionPaths(section, changesOf(row.repo)), stage: section.stage };
   const changes = row.kind === 'file' ? [row.change] : sectionChangesIn(section, targetOf(row));
   return { paths: pathsToStage(changes, section.stage), stage: section.stage };
 }

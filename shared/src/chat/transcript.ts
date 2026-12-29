@@ -113,7 +113,7 @@ function toolSummary(name: string, input: unknown): string {
   if (!isRecord(input)) return '';
   const pick = input.command ?? input.file_path ?? input.pattern ?? input.path ?? input.url ?? input.query ?? input.description ?? input.prompt;
   const text = typeof pick === 'string' ? pick : String(Object.values(input).find((v) => typeof v === 'string') ?? '');
-  const line = text.split('\n')[0];
+  const [line = ''] = text.split('\n');
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
 

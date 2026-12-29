@@ -103,17 +103,8 @@ function laneOf(activeLanes: Map<number, LaneInfo>, lane: number): LaneInfo {
 // either pool also falls back to the lowest index, so the result never
 // depends on Set/array insertion order.
 function chooseConvergenceWinner(lanes: number[], activeLanes: Map<number, LaneInfo>): number {
-  let pool = lanes.filter((lane) => laneOf(activeLanes, lane).kind === 'first-parent');
-  if (!pool.length) pool = lanes;
-  let winner = pool[0];
-  for (let i = 1; i < pool.length; i++) if (pool[i] < winner) winner = pool[i];
-  return winner;
-}
-
-function lowestOf(lanes: number[]): number {
-  let best = lanes[0];
-  for (let i = 1; i < lanes.length; i++) if (lanes[i] < best) best = lanes[i];
-  return best;
+  const firstParent = lanes.filter((lane) => laneOf(activeLanes, lane).kind === 'first-parent');
+  return Math.min(...(firstParent.length ? firstParent : lanes));
 }
 
 /** A copy of the lanes that shares no list of edges with them (the edges themselves stay the rows' own). */
@@ -140,7 +131,7 @@ function createLanes(paletteSize: number, prior: LayoutState | null) {
     awaited,
     allocateLane(): number {
       if (freeLanes.length) {
-        const lowest = lowestOf(freeLanes);
+        const lowest = Math.min(...freeLanes);
         freeLanes.splice(freeLanes.indexOf(lowest), 1);
         return lowest;
       }
@@ -201,7 +192,7 @@ function branchEdge(lanes: Lanes, parentHash: string): LayoutEdge {
     // column, `activeLanes` otherwise unchanged. This edge is
     // still recorded in that lane's `pendingEdges` so a later
     // convergence that demotes the lane also corrects this edge.
-    const reuseLane = lowestOf(already);
+    const reuseLane = Math.min(...already);
     const edge: LayoutEdge = { parentHash, toLane: reuseLane, viaLane: reuseLane, style: 'branch-out' };
     laneOf(lanes.activeLanes, reuseLane).pendingEdges.push(edge);
     return edge;
@@ -215,16 +206,17 @@ function branchEdge(lanes: Lanes, parentHash: string): LayoutEdge {
 
 /** A commit's edges toward its parents, the lanes moved on to await them. */
 function parentEdges(lanes: Lanes, parents: string[], { lane, colorIndex }: Place, firstParentOnly: boolean): LayoutEdge[] {
-  if (parents.length === 0) {
+  const first = parents.at(0);
+  if (first === undefined) {
     // Root commit reached within the loaded window, or a shallow-clone
     // boundary commit — the two are structurally identical
     // here, deliberately: this lane simply has nowhere further to go.
     lanes.freeLane(lane);
     return [];
   }
-  const firstEdge: LayoutEdge = { parentHash: parents[0], toLane: lane, viaLane: lane, style: 'same-lane' };
+  const firstEdge: LayoutEdge = { parentHash: first, toLane: lane, viaLane: lane, style: 'same-lane' };
   lanes.activeLanes.set(lane, { kind: 'first-parent', color: colorIndex, pendingEdges: [firstEdge] });
-  lanes.awaited.add(parents[0], lane);
+  lanes.awaited.add(first, lane);
   const others = firstParentOnly ? [] : parents.slice(1);
   return [firstEdge, ...others.map((parentHash) => branchEdge(lanes, parentHash))];
 }

@@ -201,6 +201,9 @@ function assignColors(previous: Colors | null | undefined, keys: string[], count
   return next;
 }
 
+/** The colour of the slot `assignColors` gave a key: one of the owners', as it gives no other. */
+const ownerColor = (colors: Colors, key: string): string => COLORS.owners.filter((_, slot) => slot === colors[key]).join('');
+
 /**
  * The memory ring, in drawing order: the app (Axiboard's window, helpers
  * and terminal host), the largest sessions and tasks one by one, the rest of
@@ -222,7 +225,7 @@ function memorySlices<O extends UsageOwner>(data: UsageData & { owners?: O[] }, 
   slices.push({ key: 'app', kind: 'app', label: 'Axiboard', bytes: appBytes, color: COLORS.app });
   for (const owner of shown) {
     const key = ownerKey(owner);
-    slices.push({ key, kind: owner.kind === 'task' ? 'task' : 'session', label: label(owner), bytes: owner.rssBytes, color: COLORS.owners[colors[key]], owner });
+    slices.push({ key, kind: owner.kind === 'task' ? 'task' : 'session', label: label(owner), bytes: owner.rssBytes, color: ownerColor(colors, key), owner });
   }
   if (rest.length) {
     const bytes = rest.reduce((sum, owner) => sum + owner.rssBytes, 0);
@@ -304,7 +307,7 @@ function diskSlices(disk: { totalBytes: number; freeBytes: number } | null | und
     label: project.name,
     bytes: project.ringBytes,
     display: project.bytes,
-    color: COLORS.owners[colors[keyOf(project)]],
+    color: ownerColor(colors, keyOf(project)),
     project,
   }));
   if (rest.length) {
@@ -363,24 +366,23 @@ function donutPaths(slices: { key: string; bytes: number }[], { size = 120, thic
   const ring: Ring = { cx: c, cy: c, outer, inner };
   const visible = slices.filter((slice) => slice.bytes > 0);
   const pad = visible.length > 1 ? gap / outer / 2 : 0;
-  let sweeps = visible.map((slice) => (slice.bytes / total) * Math.PI * 2);
+  let arcs = visible.map((slice) => ({ key: slice.key, sweep: (slice.bytes / total) * Math.PI * 2 }));
   const least = minAngle + 2 * pad;
-  const extra = sweeps.reduce((sum, w) => sum + (w < least ? least - w : 0), 0);
-  const large = sweeps.reduce((sum, w) => sum + (w < least ? 0 : w), 0);
-  if (extra > 0 && large > extra) sweeps = sweeps.map((w) => (w < least ? least : w - extra * (w / large)));
+  const extra = arcs.reduce((sum, { sweep: w }) => sum + (w < least ? least - w : 0), 0);
+  const large = arcs.reduce((sum, { sweep: w }) => sum + (w < least ? 0 : w), 0);
+  if (extra > 0 && large > extra) arcs = arcs.map(({ key, sweep: w }) => ({ key, sweep: w < least ? least : w - extra * (w / large) }));
   const paths: { key: string; d: string }[] = [];
   let angle = 0;
-  for (const [i, slice] of visible.entries()) {
-    const sweep = sweeps[i];
+  for (const { key, sweep } of arcs) {
     const start = angle + pad;
     const end = angle + sweep - pad;
     angle += sweep;
     if (end - start <= 0.002) continue;
     if (end - start >= Math.PI * 2 - 0.0001) {
       const mid = start + Math.PI;
-      paths.push({ key: slice.key, d: sector(ring, start, mid) + sector(ring, mid, end - 0.0001) });
+      paths.push({ key, d: sector(ring, start, mid) + sector(ring, mid, end - 0.0001) });
     } else {
-      paths.push({ key: slice.key, d: sector(ring, start, end) });
+      paths.push({ key, d: sector(ring, start, end) });
     }
   }
   return paths;
@@ -421,7 +423,7 @@ function resourceStatus(data: UsageData | null | undefined): {
   if (!data) return { ram: '', disk: '', title: '', ramLevel: 'low', diskLevel: 'low' };
   const totals = memoryTotals(data);
   const ram = totals.installed ? `RAM ${[totals.ours, ...(totals.used === null ? [] : [totals.used]), totals.installed].map(gigabytes).join(' / ')} GB` : '';
-  const disk = (data.disks || [])[0];
+  const disk = (data.disks || []).at(0);
   const platform = data.platform;
   const diskText = disk?.totalBytes ? `Disk ${diskPair(disk.totalBytes - disk.freeBytes, disk.totalBytes, platform)}` : '';
   const memory = ram ? ramLevel(totals) : 'low';
@@ -434,7 +436,7 @@ function resourceStatus(data: UsageData | null | undefined): {
     const warn = memory === 'high' ? ' — memory almost full' : memory === 'mid' ? ' — memory running low' : '';
     lines.push(`RAM: ${parts.join(' · ')}${warn}`);
   }
-  if (diskText) {
+  if (disk && diskText) {
     const warn = space === 'high' ? ' — disk almost full' : space === 'mid' ? ' — disk low on space' : '';
     lines.push(`Disk${disk.name ? ` (${disk.name})` : ''}: ${formatDisk(disk.totalBytes - disk.freeBytes, platform)} used of ${formatDisk(disk.totalBytes, platform)} · ${formatDisk(disk.freeBytes, platform)} free${warn}`);
   }

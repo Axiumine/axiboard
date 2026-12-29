@@ -516,7 +516,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -695,7 +695,7 @@
   },
   "shared/src/usage-chart.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 5

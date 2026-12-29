@@ -15,5 +15,5 @@ export function pressKey(input: MockInput, name: string): void {
   else if (key === 'tab') input.pressTab(held);
   else if (key === 'backspace') input.pressBackspace(held);
   else if (key === 'up' || key === 'down' || key === 'left' || key === 'right') input.pressArrow(key, held);
-  else input.pressKey(SEQUENCES[key] ?? (held.shift && key.length === 1 ? key.toUpperCase() : key), held);
+  else input.pressKey(SEQUENCES[key] ?? key, held);
 }

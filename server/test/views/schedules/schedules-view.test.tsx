@@ -90,6 +90,10 @@ test('the calendar shows the runs of a day and opens their task', async () => {
   await screen.press('right', 'return');
   assert.equal(titleOfDialog(screen), 'Runs of the day');
   await answer(screen, null);
+  await screen.click('3 •2');
+  await screen.press('return');
+  assert.equal(titleOfDialog(screen), 'Runs of the day');
+  await answer(screen, null);
   await screen.press('return');
   await answer(screen, `gone\n${run.at}`);
   await screen.press('right', 'return', 'left', 'down', 'up', '[', ']', 'c');
@@ -123,6 +127,19 @@ test('a new task is written, filled from a template, and saved', async () => {
   await screen.press('ctrl+s');
   assert.equal(link.callsOf('create-schedule').length, 1);
   assert.equal(screen.place().viewId, 'schedules.edit-project');
+  await screen.destroy();
+});
+
+test('a task due once catches up unless the user says otherwise', async () => {
+  const link = fake();
+  const screen = await renderView(edit, { projectId: 'p1' }, link, { width: 120, height: 60 });
+  await screen.press('ctrl+p');
+  await answer(screen, 'triage');
+  // From Weekdays to Once.
+  await screen.press('tab', 'tab', 'right', 'right');
+  await screen.press('ctrl+s');
+  const [sent] = link.callsOf('create-schedule')[0] ?? [];
+  assert.deepEqual(isRecord(sent) && [sent.every, sent.catchUp], ['once', true]);
   await screen.destroy();
 });
 

@@ -30,11 +30,12 @@ function envRow(row: EnvRow, fileName: string): ListRow {
 /** Beside the list: when the file is loaded, whether Git would commit it, and what it says. */
 function Preview({ row, fileName, shown }: Readonly<{ row: EnvRow; fileName: string; shown: boolean }>): ReactNode {
   const file = useLoaded(row.path, (link) => act(link, 'read-project-file', row.path, fileName));
+  const show = ({ content = '' }: { content?: string }): ReactNode => <CodeText content={shown ? content : maskEnv(content)} path={fileName} focused={false} />;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={loadOrderText(row.kind)} />
       {envNeedsIgnore(row) ? <Message text="Not ignored by Git: it could be committed." tone="warning" /> : null}
-      <State of={file}>{(data) => <CodeText content={shown ? (data.content ?? '') : maskEnv(data.content ?? '')} path={fileName} focused={false} />}</State>
+      <State of={file}>{show}</State>
     </box>
   );
 }

@@ -70,7 +70,7 @@ export function pasteClip({ link, dialogs, root }: Explorer, clip: Clip, at: Fil
 
 /** What trash-project-entries says it could not move. */
 function failedOf(answer: unknown): { rel: string; error: string }[] {
-  const failed: unknown[] = isRecord(answer) && Array.isArray(answer.failed) ? answer.failed : [];
+  const failed = isRecord(answer) ? [answer.failed].flat() : [];
   return failed.filter(isRecord).map((one) => ({ rel: String(one.rel), error: String(one.error) }));
 }
 

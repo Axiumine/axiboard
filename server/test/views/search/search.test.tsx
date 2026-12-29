@@ -100,7 +100,7 @@ test('replace and the files to include have fields of their own', async () => {
   await screen.press('shift+a');
   await answer(screen, false);
   await screen.press('alt+c', 'alt+w', 'alt+r', 'alt+p', 'ctrl+r', 'ctrl+g', 'ctrl+r', 'ctrl+g', 'ctrl+r', 'ctrl+g');
-  await screen.click(' Aa ');
+  await screen.click('[Aa]');
   assert.equal(link.callsOf('replace-in-project-files').length, 1);
   await screen.destroy();
 });

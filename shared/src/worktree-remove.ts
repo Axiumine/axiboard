@@ -66,7 +66,7 @@ async function removeOne({ repo, wt }: PickedRow, ticks: Ticks, remove: Remove):
   const name = `${repo.name} · ${worktreeLabel(wt)}`;
   const kept = keptFor(wt, ticks);
   if (kept) return { removed: false, clean: false, line: `${name}: kept, ${kept}` };
-  const done = await remove(wt.path, { unlock: wt.locked && ticks.unlock, force: !!wt.dirty && ticks.force, deleteBranch: !!wt.branch && ticks.deleteBranch });
+  const done = await remove(wt.path, { unlock: wt.locked ? ticks.unlock : false, force: !!wt.dirty && ticks.force, deleteBranch: !!wt.branch && ticks.deleteBranch });
   return removalOf(name, done);
 }
 

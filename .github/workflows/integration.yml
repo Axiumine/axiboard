@@ -29,7 +29,7 @@ jobs:
     name: integration
     needs: companion
     # Our private runners.
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, runner3]
     # The slowest of them, with 8 cores, takes over 45 minutes.
     timeout-minutes: 90
     steps:
@@ -43,7 +43,7 @@ jobs:
   companion:
     name: companion
     # Our private runners.
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

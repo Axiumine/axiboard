@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import type { WatchOptions } from '../../src/engine/updates';
 import type { Engine } from '../../src/link/link';
 import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
 import { VIEWS } from '../../src/views/terminal/index';
@@ -32,6 +33,7 @@ function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xte
   const proc: Program = {
     argv: ['node', 'axiboard-server', ...argv],
     env,
+    arch: 'x64',
     stdin: { isTTY: true },
     stdout: { isTTY: true, write: writer(out) },
     stderr: { write: writer(errors) },
@@ -43,7 +45,7 @@ function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xte
   return { proc, out, errors, exits, send: (event: string, ...args: unknown[]) => listeners.get(event)?.(...args) };
 }
 
-const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), createRenderer: () => assert.fail('no screen'), views: VIEWS };
+const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), createRenderer: () => assert.fail('no screen'), views: VIEWS, watchUpdates: () => () => undefined };
 
 test('help, the version, a wrong argument and a terminal that cannot show it start nothing', async () => {
   const help = program(['--help']);
@@ -99,9 +101,16 @@ async function started(context: TestContext) {
     },
   };
   const screen: { setup?: TestRendererSetup } = {};
+  const watch: { options?: WatchOptions; stopped: number } = { stopped: 0 };
   await run({
     ...unused,
     proc: made.proc,
+    watchUpdates: (options) => {
+      watch.options = options;
+      return () => {
+        watch.stopped += 1;
+      };
+    },
     startEngine: () => Promise.resolve(engine),
     createRenderer: async (config) => {
       made.proc.stderr.write('a warning of Node. ');
@@ -125,7 +134,7 @@ async function started(context: TestContext) {
       for (let round = 0; round < 5; round += 1) await until(() => true);
     }
   };
-  return { ...made, dataDir, stopped, setup, until, press };
+  return { ...made, dataDir, stopped, setup, until, press, watch };
 }
 
 test('it draws the shell, keeps other writers off the screen, and gives the screen back on a signal', async (context) => {
@@ -147,6 +156,27 @@ test('it draws the shell, keeps other writers off the screen, and gives the scre
   assert.deepEqual([shell.exits, shell.stopped, shell.setup.renderer.isDestroyed], [[0], [1], true]);
   shell.proc.stdout.write('after');
   assert.equal(shell.out.at(-1), 'after');
+});
+
+test('a newer version is told, with the command that installs it, which can be copied', async (context) => {
+  const shell = await started(context);
+  const { options } = shell.watch;
+  assert.ok(options);
+  assert.deepEqual([options.current, options.arch, options.env['TERM']], ['1.2.3', 'x64', 'xterm']);
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  const copied: string[] = [];
+  shell.setup.renderer.copyToClipboardOSC52 = (text) => copied.push(text) > 0;
+  options.tell({ version: '1.3.0', command: 'docker pull it', page: 'https://example.invalid/release' });
+  await shell.until(() => shell.setup.captureCharFrame().includes('↑ 1.3.0 is out'));
+  await shell.press('ctrl+]', 'space');
+  for (const letter of 'update') await shell.press(letter);
+  await shell.press('return');
+  await shell.until(() => shell.setup.captureCharFrame().includes('docker pull it'));
+  await shell.press('return');
+  assert.deepEqual(copied, ['docker pull it']);
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length > 0);
+  assert.equal(shell.watch.stopped, 1);
 });
 
 test('the prefix it saves is kept for the next start, and quit ends in order', async (context) => {

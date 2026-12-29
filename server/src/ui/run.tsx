@@ -4,6 +4,7 @@
 import type { CliRenderer, CliRendererConfig } from '@opentui/core';
 import { createRoot } from '@opentui/react';
 import path from 'node:path';
+import type { WatchOptions } from '../engine/updates';
 import type { Engine } from '../link/link';
 import { App, createAppHosts } from './app';
 import type { AppHosts } from './app-types';
@@ -17,7 +18,8 @@ import { offeredViews } from './tabs-model';
 
 export interface Program extends ProcessLike, Output {
   readonly argv: readonly string[];
-  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly env: NodeJS.ProcessEnv;
+  readonly arch: string;
   readonly stdin: { readonly isTTY?: boolean | undefined };
   readonly stdout: Output['stdout'] & { readonly isTTY?: boolean | undefined; write: (text: string) => boolean };
   readonly stderr: Output['stderr'] & { write: (text: string) => boolean };
@@ -29,6 +31,8 @@ export interface RunDeps {
   readonly startEngine: () => Promise<Engine>;
   readonly createRenderer: (config: CliRendererConfig) => Promise<CliRenderer>;
   readonly views: readonly ViewDefinition[];
+  /** Looks for newer versions (engine/updates.ts); answers how to stop. */
+  readonly watchUpdates: (options: WatchOptions) => () => void;
 }
 
 export const RENDERER: CliRendererConfig = {
@@ -62,6 +66,19 @@ function answered({ proc, version }: RunDeps): number | null {
   return 1;
 }
 
+/** Tells of a newer version while the interface is up. Answers how to stop looking. */
+function followUpdates({ watchUpdates, proc }: RunDeps, engine: Engine, hosts: AppHosts): () => void {
+  return watchUpdates({
+    current: engine.version,
+    env: proc.env,
+    arch: proc.arch,
+    tell: (notice) => {
+      hosts.update.set(() => notice);
+      hosts.dialogs.dialogs.notice(`Axiboard Server ${notice.version} is out: the status line says how to have it`);
+    },
+  });
+}
+
 async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promise<AppHosts> {
   const log = openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log'));
   // From the moment it makes a renderer, OpenTUI writes Node's warnings to stderr: the log takes them.
@@ -71,7 +88,11 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   // OpenTUI has its own way to stdout by now: whatever else writes goes to the log.
   const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);
+  const views = offeredViews(deps.views, (method) => engine.link.has(method));
+  const hosts = createAppHosts(views);
+  const stopUpdates = followUpdates(deps, engine, hosts);
   lifecycle.parts.restore = async () => {
+    stopUpdates();
     // Unmounting first lets the views go of what they hold, as the terminals they are attached to.
     root.unmount();
     renderer.destroy();
@@ -79,8 +100,6 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
     giveOutput();
     giveErrors();
   };
-  const views = offeredViews(deps.views, (method) => engine.link.has(method));
-  const hosts = createAppHosts(views);
   const preferences = preferencesFile(engine.dataDir);
   let prefix = readPrefix(preferences);
   const render = (): void => {

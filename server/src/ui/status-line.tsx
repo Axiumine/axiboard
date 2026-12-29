@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { hintsOf, keyLabel, type Hint, type KeyStore } from './key-store';
 import { useStore } from './store';
 import { useTheme } from './theme';
+import type { Update } from './update';
 
 export interface StatusLineProps {
   readonly keys: KeyStore;
@@ -13,9 +14,10 @@ export interface StatusLineProps {
   readonly after: readonly Hint[] | null;
   /** Where the keyboard is. */
   readonly area: string;
+  readonly update: Update | null;
 }
 
-export function StatusLine({ keys, prefixKey, after, area }: StatusLineProps): ReactNode {
+export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineProps): ReactNode {
   const theme = useTheme();
   const hints = hintsOf(useStore(keys.shown));
   const shown = after ?? hints;
@@ -32,6 +34,11 @@ export function StatusLine({ keys, prefixKey, after, area }: StatusLineProps): R
           ))}
         </text>
       </box>
+      {update ? (
+        <box flexShrink={0} onMouseDown={update.show}>
+          <text fg={theme.warning}>{` ↑ ${update.version} is out `}</text>
+        </box>
+      ) : null}
       <text flexShrink={0} fg={theme.muted}>{` ${keyLabel(prefixKey)} menu `}</text>
     </box>
   );

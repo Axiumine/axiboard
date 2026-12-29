@@ -12,22 +12,13 @@ import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { spacing } from '@/theme';
+import { APP_OFF, LOOKING, NONE_FOUND, serverHelp, splitServers } from '@axiboard/shared/language-servers-model';
 import type { LanguageServerDto, LanguageServersAnswer } from '@axiboard/shared/remote/dto-lsp';
 
 /** The first look walks the project's folders: longer than a read takes. */
 const DETECT_TIMEOUT_MS = 60_000;
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-/** A server's line: what was found of its language, and the desktop's notes. */
-function help(row: LanguageServerDto): string {
-  const found = Object.entries(row.found?.extensions || {})
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([ext, n]) => `${ext} ${n}`)
-    .join(', ');
-  return [row.found ? `Found here: ${found}` : row.languages.join(', '), row.runsProjectCode ? 'runs project code' : '', row.weight === 'heavy' ? 'heavy' : '', row.installed ? row.command : 'not installed on the computer'].filter(Boolean).join(' · ');
-}
 
 /** The Language servers section of a project's Settings, as on the desktop. */
 export function LanguageServers({ projectId }: { projectId: string }) {
@@ -59,13 +50,12 @@ export function LanguageServers({ projectId }: { projectId: string }) {
 
   const answer: LanguageServersAnswer | undefined = servers.data;
   const rows = Array.isArray(answer) ? answer : [];
-  const found = rows.filter((r) => r.found || r.enabled);
-  const rest = rows.filter((r) => !(r.found || r.enabled));
+  const { found, rest } = splitServers(rows);
   const failed = servers.error ? messageOf(servers.error) : answer && !Array.isArray(answer) ? answer.error : null;
 
   const row = (r: LanguageServerDto) => (
     <View key={r.id}>
-      <SwitchRow label={r.label} help={help(r)} value={r.enabled} disabled={busy} onChange={(on) => run(() => act('set-project-lsp-server', [projectId, r.id, on]))} />
+      <SwitchRow label={r.label} help={serverHelp(r)} value={r.enabled} disabled={busy} onChange={(on) => run(() => act('set-project-lsp-server', [projectId, r.id, on]))} />
       {r.installed ? null : (
         <View style={styles.action}>
           <FactoryButton
@@ -84,15 +74,15 @@ export function LanguageServers({ projectId }: { projectId: string }) {
     <Section title="Language servers" action="Detect again" onAction={() => run(() => act('lsp-detect', [projectId], { timeoutMs: DETECT_TIMEOUT_MS }))}>
       {appSwitch.data === false ? (
         <>
-          <Hint>Language servers are switched off for the whole app: none starts in any project.</Hint>
+          <Hint>{APP_OFF}</Hint>
           <View style={styles.action}>
             <FactoryButton label="Switch On" disabled={busy} onPress={() => run(() => act('set-language-servers', [true]))} />
           </View>
         </>
       ) : null}
-      {!answer && !failed ? <Hint>{"Looking at the project's folders…"}</Hint> : null}
+      {!answer && !failed ? <Hint>{LOOKING}</Hint> : null}
       {found.map(row)}
-      {Array.isArray(answer) && !found.length ? <Hint>{"No language found in the project's folders yet."}</Hint> : null}
+      {Array.isArray(answer) && !found.length ? <Hint>{NONE_FOUND}</Hint> : null}
       {rest.length ? <SectionLink label={`${others ? 'Hide' : 'Show'} other languages (${rest.length})`} onPress={() => setOthers(!others)} /> : null}
       {others ? rest.map(row) : null}
       <ErrorText>{error || failed}</ErrorText>

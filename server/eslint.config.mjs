@@ -25,7 +25,8 @@ const CAPS = {
 };
 
 export default defineConfig(
-  { ignores: ['node_modules/**', 'dist/**', 'coverage/**', '**/*.generated.*'] },
+  // out/ is what scripts/pack.mjs writes: the folder it packs and the packages.
+  { ignores: ['node_modules/**', 'dist/**', 'out/**', 'coverage/**', '**/*.generated.*'] },
   { linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' } },
   js.configs.recommended,
   sonarjs.configs.recommended,
@@ -68,6 +69,7 @@ export default defineConfig(
       '@typescript-eslint/no-floating-promises': ['error', { allowForKnownSafeCalls: [{ from: 'package', name: ['test', 'it', 'describe', 'suite'], package: 'node:test' }] }],
     },
   },
+  { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs' } },
   {
     files: ['src/**/*.{ts,tsx}', 'test/**/*.tsx'],
     plugins: { 'react-hooks': reactHooks },

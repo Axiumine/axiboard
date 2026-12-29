@@ -215,3 +215,13 @@ test('a batch timer that fires after a resize has sent its data sends nothing', 
   for (const fire of timers) fire();
   assert.equal(phone.sent.length, 3);
 });
+
+test('a client with no network between asks for a shorter batch; a phone keeps the usual one', () => {
+  const asked = [];
+  const fanout = createTerminalFanout({ setTimer: (_fn, ms) => asked.push(ms), clearTimer: () => {} });
+  const s = session();
+  fanout.attach(s, 'a', { ...client(), batchMs: 5 });
+  fanout.attach(s, 'a', client());
+  output(fanout, s, 'x');
+  assert.deepEqual(asked, [5, 33]);
+});

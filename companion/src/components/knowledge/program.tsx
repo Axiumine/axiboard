@@ -9,13 +9,11 @@ import { knowledgeAction, SLOW_TIMEOUT_MS } from '@/knowledge/queries';
 import { request, useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import type { KnowledgeBinary, KnowledgeProgram } from '@axiboard/shared/remote/dto-review';
-import { KNOWLEDGE_SOURCE_LABELS } from '@axiboard/shared/settings-model';
+import { downloadStep, programLabel } from '@axiboard/shared/knowledge-config-model';
 
 // The codebase-memory-mcp the computer runs, managed from here as on the
 // desktop's Node Knowledge tab and Settings: install or update it, choose among
 // the programs found there, start it again, set it up for the agents.
-
-const STEPS: Record<string, string> = { download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' };
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -47,7 +45,7 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
   const [preview, setPreview] = useState<string | null>(null);
   const found = bin.found;
   const download = bin.download;
-  const step = download && !download.error ? STEPS[download.step] || 'Working…' : null;
+  const step = downloadStep(download);
 
   const get = () => run('download', 'Not installed', () => knowledgeAction('knowledge-download-binary', [], { timeoutMs: SLOW_TIMEOUT_MS }));
   const choose = () =>
@@ -96,7 +94,7 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
         onClose={() => setChoosing(false)}
         footer={programs.length ? undefined : 'The computer has no codebase-memory-mcp.'}
         options={programs.map((p) => ({
-          label: `${p.inUse ? '✓ ' : ''}${p.version} · ${KNOWLEDGE_SOURCE_LABELS[p.source] || p.source}${p.ok ? '' : ' · too old'}`,
+          label: programLabel(p),
           hint: p.path,
           onPress: () => pick(p.path),
         }))}

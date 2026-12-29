@@ -3,7 +3,7 @@
   "src": ["src", "scripts"],
   "include": ["src/**", "scripts/**"],
   "exclude": ["**/*.d.ts", "**/*.test.*"],
-  "extension": [".ts", ".tsx", ".js", ".mjs"],
+  "extension": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
   "exclude-after-remap": true,
   "reporter": ["json-summary", "text-summary", "lcovonly"],
   "reports-dir": "coverage"

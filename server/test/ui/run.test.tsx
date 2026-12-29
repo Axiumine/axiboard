@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The start of the program: the command line, the engine, the screen, and the way out, on a made-up process.
+import { createTestRenderer, type TestRendererSetup } from '@opentui/core/testing';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import type { Engine } from '../../src/link/link';
+import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
+import { VIEWS } from '../../src/views/terminal/index';
+import { createDemoLink } from '../support/demo-data';
+import { pressKey } from '../support/keys';
+
+const later = (): Promise<void> =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xterm' }) {
+  const out: string[] = [];
+  const errors: string[] = [];
+  const exits: number[] = [];
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  const writer =
+    (into: string[]) =>
+    (text: string): boolean => {
+      into.push(text);
+      return true;
+    };
+  const proc: Program = {
+    argv: ['node', 'axiboard-server', ...argv],
+    env,
+    stdin: { isTTY: true },
+    stdout: { isTTY: true, write: writer(out) },
+    stderr: { write: writer(errors) },
+    on: (event, listener) => listeners.set(event, listener),
+    exit: (code) => {
+      exits.push(code);
+    },
+  };
+  return { proc, out, errors, exits, send: (event: string, ...args: unknown[]) => listeners.get(event)?.(...args) };
+}
+
+const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), createRenderer: () => assert.fail('no screen'), views: VIEWS };
+
+test('help, the version, a wrong argument and a terminal that cannot show it start nothing', async () => {
+  const help = program(['--help']);
+  await run({ ...unused, proc: help.proc });
+  assert.match(help.out.join(''), /Usage: axiboard-server/);
+  assert.deepEqual(help.exits, [0]);
+
+  const version = program(['-v']);
+  await run({ ...unused, proc: version.proc });
+  assert.deepEqual([version.out.join(''), version.exits], ['1.2.3\n', [0]]);
+
+  const wrong = program(['serve']);
+  await run({ ...unused, proc: wrong.proc });
+  assert.match(wrong.errors.join(''), /Unknown argument: serve/);
+  assert.deepEqual(wrong.exits, [2]);
+
+  const dumb = program([], { TERM: 'dumb' });
+  await run({ ...unused, proc: dumb.proc });
+  assert.match(dumb.errors.join(''), /TERM is "dumb"/);
+  assert.deepEqual(dumb.exits, [1]);
+});
+
+test('an engine that does not start says why, and the program ends', async () => {
+  const { proc, errors, exits } = program();
+  await run({ ...unused, proc, startEngine: () => Promise.reject(new Error('The desktop app has this data folder')) });
+  assert.match(errors.join(''), /The desktop app has this data folder/);
+  assert.deepEqual(exits, [1]);
+});
+
+test('a screen that cannot be drawn says why on the terminal', async (context) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
+  context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const { proc, errors, exits } = program();
+  const engine: Engine = { link: createDemoLink(), version: '1.2.3', dataDir, stop: () => Promise.resolve() };
+  await run({ ...unused, proc, startEngine: () => Promise.resolve(engine), createRenderer: () => Promise.reject(new Error('no terminal to draw on')) });
+  assert.match(errors.join(''), /no terminal to draw on/);
+  assert.deepEqual(exits, [1]);
+});
+
+async function started(context: TestContext) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
+  context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const made = program();
+  const stopped: number[] = [];
+  const link = createDemoLink();
+  const engine: Engine = {
+    link,
+    version: '1.2.3',
+    dataDir,
+    stop: () => {
+      stopped.push(1);
+      return Promise.resolve();
+    },
+  };
+  const screen: { setup?: TestRendererSetup } = {};
+  await run({
+    ...unused,
+    proc: made.proc,
+    startEngine: () => Promise.resolve(engine),
+    createRenderer: async (config) => {
+      made.proc.stderr.write('a warning of Node. ');
+      screen.setup = await createTestRenderer({ ...config, width: 110, height: 24, kittyKeyboard: true });
+      return screen.setup.renderer;
+    },
+  });
+  const { setup } = screen;
+  assert.ok(setup);
+  const until = async (shows: () => boolean): Promise<void> => {
+    for (let round = 0; round < 400; round += 1) {
+      await later();
+      if (!setup.renderer.isDestroyed) await setup.renderOnce();
+      if (shows()) return;
+    }
+    assert.fail(setup.renderer.isDestroyed ? 'nothing came after the end' : setup.captureCharFrame());
+  };
+  const press = async (...keys: string[]): Promise<void> => {
+    for (const key of keys) {
+      pressKey(setup.mockInput, key);
+      for (let round = 0; round < 5; round += 1) await until(() => true);
+    }
+  };
+  return { ...made, dataDir, stopped, setup, until, press };
+}
+
+test('it draws the shell, keeps other writers off the screen, and gives the screen back on a signal', async (context) => {
+  assert.deepEqual([RENDERER.exitOnCtrlC, RENDERER.exitSignals], [false, []]);
+  const shell = await started(context);
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  const said = context.mock.method(console, 'error', () => undefined);
+  shell.proc.stdout.write('stray words');
+  assert.equal(shell.out.join(''), 'Axiboard Server is starting…\n');
+  assert.equal(fs.readFileSync(path.join(shell.dataDir, 'server', 'logs', 'interface.log'), 'utf8'), 'a warning of Node. stray words');
+  assert.deepEqual(shell.errors, []);
+
+  shell.send('uncaughtException', new Error('a lost row'));
+  await shell.until(() => shell.setup.captureCharFrame().includes('Something went wrong: a lost row'));
+  assert.equal(said.mock.callCount(), 1);
+
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length > 0);
+  assert.deepEqual([shell.exits, shell.stopped, shell.setup.renderer.isDestroyed], [[0], [1], true]);
+  shell.proc.stdout.write('after');
+  assert.equal(shell.out.at(-1), 'after');
+});
+
+test('the prefix it saves is kept for the next start, and quit ends in order', async (context) => {
+  const shell = await started(context);
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  await shell.press('ctrl+]', 'space');
+  for (const letter of 'prefix key') await shell.press(letter === ' ' ? 'space' : letter);
+  await shell.press('return', 'return');
+  await shell.until(() => shell.setup.captureCharFrame().includes('The prefix is now'));
+  assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+\]/);
+  await shell.press('ctrl+]', 'q', 'return');
+  await shell.until(() => shell.exits.length > 0);
+  assert.deepEqual([shell.exits, shell.stopped], [[0], [1]]);
+});

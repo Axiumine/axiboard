@@ -43,5 +43,5 @@ export function hintsOf(shown: readonly (readonly KeyBinding[])[]): Hint[] {
     if (!keys.includes(name)) keys.push(name);
     byLabel.set(label, keys);
   }
-  return [...byLabel].map(([label, keys]) => ({ keys: keys.every((key) => [...key].length === 1) ? keys.join('') : keys.join('/'), label }));
+  return [...byLabel].map(([label, keys]) => ({ keys: keys.every((key) => Array.from(key).length === 1) ? keys.join('') : keys.join('/'), label }));
 }

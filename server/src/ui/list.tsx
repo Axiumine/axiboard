@@ -42,7 +42,7 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
         </text>
       </box>
       {row.detail ? (
-        <box flexShrink={1} overflow="hidden" paddingLeft={1}>
+        <box flexShrink={1} maxWidth="45%" overflow="hidden" paddingLeft={1}>
           <text wrapMode="none" truncate fg={theme.muted}>
             {row.detail}
           </text>

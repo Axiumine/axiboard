@@ -7,9 +7,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { Code, ErrorText, Hint } from '@/components/form';
 import { Section } from '@/components/project/Section';
-import { checkAgain, useInstallation, useInstallationSupported, type InstallationNow, type PartNow } from '@/installation/queries';
+import { checkAgain, useInstallation, useInstallationSupported, type PartNow } from '@/installation/queries';
 import { colors, spacing } from '@/theme';
-import { copyText, installationSummary, stateLabel } from '@axiboard/shared/installation';
+import { copyText, notChecked, partStateText, summaryOfParts } from '@axiboard/shared/installation';
 
 const HELP = 'What Axiboard works with on the computer. The commands are for a terminal of the computer: nothing here runs them.';
 
@@ -34,24 +34,16 @@ function Command({ label, command }: { label: string; command: string }) {
 
 function PartRow({ part, row, isWaiting }: PartNow) {
   const copy = row ? copyText(row) : '';
-  const said = row ? stateLabel(row.state) : 'Not checked';
   return (
     <View style={styles.row} accessibilityState={{ busy: isWaiting }}>
       <View style={styles.head}>
         <Text style={styles.label}>{part.label}</Text>
-        <Text style={[styles.state, { color: (!isWaiting && row && STATE_COLORS[row.state]) || colors.textDim }]}>{isWaiting ? 'Checking…' : said}</Text>
+        <Text style={[styles.state, { color: (!isWaiting && row && STATE_COLORS[row.state]) || colors.textDim }]}>{partStateText(row, isWaiting)}</Text>
       </View>
       {copy ? <Hint>{copy}</Hint> : null}
       {row ? <Text style={styles.text}>{row.text}</Text> : null}
       {row?.command ? <Command label={part.label} command={row.command} /> : null}
     </View>
-  );
-}
-
-function summaryOf(parts: NonNullable<InstallationNow['parts']>): string {
-  return installationSummary(
-    parts.flatMap(({ row, isWaiting }) => (row && !isWaiting ? [row] : [])),
-    parts.length,
   );
 }
 
@@ -74,8 +66,8 @@ export function InstallationSection() {
   return (
     <Section title="Installation" action={isChecking ? 'Checking…' : open ? 'Check again' : 'Check'} onAction={isChecking ? () => {} : check}>
       <Hint>{HELP}</Hint>
-      {open && parts && !problem ? <Text style={styles.summary}>{summaryOf(parts)}</Text> : null}
-      {open && problem ? <ErrorText>{`Not everything could be checked. ${problem}`}</ErrorText> : null}
+      {open && parts && !problem ? <Text style={styles.summary}>{summaryOfParts(parts)}</Text> : null}
+      {open && problem ? <ErrorText>{notChecked(problem)}</ErrorText> : null}
       {open ? parts?.map((one) => <PartRow key={one.part.id} {...one} />) : null}
     </Section>
   );

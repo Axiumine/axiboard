@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it, jest } from '@jest/globals';
 
-import type { PromptImproverInfo } from '@/prompt-improver/model';
+import type { PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 import { FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
 import type { KnowledgeBinary, KnowledgeConfig } from '../knowledge';
 import { settingsEntries, type ComputerInfo, type SettingsSources } from '../search';

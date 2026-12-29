@@ -37,6 +37,8 @@ export interface FanoutClient {
   bufferedAmount(): number;
   send(message: { event: string; args: unknown[] }): void;
   attached?: Set<FanoutSession>;
+  /** How long its output is gathered before it goes, when not BATCH_MS: less for a client with no network between. */
+  batchMs?: number;
 }
 
 interface Subscriber {
@@ -192,7 +194,7 @@ function feedRing({ setTimer, clearTimer }: Timers, session: FanoutSession, data
   trimRing(ring);
   for (const sub of subscribers) {
     sub.pending.push(data);
-    if (!sub.timer) sub.timer = setTimer(() => flush(clearTimer, session, sub), BATCH_MS);
+    if (!sub.timer) sub.timer = setTimer(() => flush(clearTimer, session, sub), sub.client.batchMs ?? BATCH_MS);
   }
 }
 

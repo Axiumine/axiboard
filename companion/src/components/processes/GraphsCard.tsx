@@ -3,18 +3,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { freeable, noGraphsText } from '@/processes/graphs';
 import type { Card } from '@/processes/page';
 import type { CodeGraphs } from '@/processes/useCodeGraphs';
-import { bytesOf, countOf, graphTitle, groupGraphs, indexedTwice, type Graph, type GraphGroup, type GraphState } from '@axiboard/shared/graph-groups';
+import { bytesOf, countOf, freeable, graphSplit, graphTitle, groupGraphs, indexedTwice, noGraphsText, type Graph, type GraphGroup, type GraphState } from '@axiboard/shared/graph-groups';
 import { colors, spacing } from '@/theme';
 import { Button, CardHead, percent } from './parts';
 
-const PARTS: { state: GraphState; label: string; color: string }[] = [
-  { state: 'project', label: 'In your projects', color: colors.accent },
-  { state: 'loose', label: 'Not in a project', color: colors.textDim },
-  { state: 'gone', label: 'Folder gone', color: colors.attention },
-];
+const PART_COLORS: Record<GraphState, string> = { project: colors.accent, loose: colors.textDim, gone: colors.attention };
 
 type Format = (bytes: number) => string;
 
@@ -48,8 +43,7 @@ export function GraphsCard({ graphs, format, full, onFill }: { graphs: CodeGraph
 
 /** One bar split by whose the graphs are, with its legend. */
 function Split({ graphs, format }: { graphs: Graph[]; format: Format }) {
-  const { bytes } = groupGraphs(graphs);
-  const parts = PARTS.map((part) => ({ ...part, bytes: bytes[part.state], count: graphs.filter((graph) => graph.state === part.state).length })).filter((part) => part.count);
+  const parts = graphSplit(graphs).map((part) => ({ ...part, color: PART_COLORS[part.state] }));
   return (
     <>
       <View style={styles.split} accessible accessibilityRole="image" accessibilityLabel={parts.map((part) => `${part.label} ${format(part.bytes)}`).join(', ')}>

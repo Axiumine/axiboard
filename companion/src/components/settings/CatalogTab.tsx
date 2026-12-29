@@ -16,8 +16,14 @@ import { SpeechEngines } from '@/components/settings/SpeechEngines';
 import { ThemePicker } from '@/components/settings/ThemePicker';
 import { VoiceTry } from '@/components/settings/VoiceTry';
 import { VoiceNow } from '@/components/voice/VoiceNow';
+import { modelNames, useLocalModels } from '@/settings/local-model';
+import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
+import { VOICE_TRY } from '@/settings/rows';
+import type { GlobalSettingsInfo } from '@/settings/types';
+import { useCliChoices } from '@/settings/work';
 import {
   KEPT_ON,
+  TEMPLATES,
   TEMPLATES_AFTER,
   choiceKey,
   choicesFor,
@@ -25,6 +31,7 @@ import {
   computerHas,
   fieldText,
   fieldsFor,
+  harnessHelp,
   harnessesOff,
   isReadOnly,
   lastHarnessOn,
@@ -38,13 +45,9 @@ import {
   type FieldInput,
   type SaveNote,
   type SettingsField,
-} from '@/settings/model';
-import { modelNames, useLocalModels } from '@/settings/local-model';
-import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
-import { TEMPLATES, VOICE_TRY, harnessHelp } from '@/settings/rows';
-import type { GlobalSettingsInfo } from '@/settings/types';
-import { effortLeftBehind, useCliChoices, workNames, type WorkName } from '@/settings/work';
+} from '@axiboard/shared/settings-fields';
 import { ACCENT_PRESETS, FIELDS, isFieldShown } from '@axiboard/shared/settings-model';
+import { effortLeftBehind, workNames, type WorkName } from '@axiboard/shared/settings-work-names';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 

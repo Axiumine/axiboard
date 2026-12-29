@@ -73,6 +73,16 @@ test('an engine that does not start says why, and the program ends', async () =>
   assert.deepEqual(exits, [1]);
 });
 
+test('a screen that cannot be drawn says why on the terminal', async (context) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
+  context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const { proc, errors, exits } = program();
+  const engine: Engine = { link: createDemoLink(), version: '1.2.3', dataDir, stop: () => Promise.resolve() };
+  await run({ ...unused, proc, startEngine: () => Promise.resolve(engine), createRenderer: () => Promise.reject(new Error('no terminal to draw on')) });
+  assert.match(errors.join(''), /no terminal to draw on/);
+  assert.deepEqual(exits, [1]);
+});
+
 async function started(context: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
   context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
@@ -94,6 +104,7 @@ async function started(context: TestContext) {
     proc: made.proc,
     startEngine: () => Promise.resolve(engine),
     createRenderer: async (config) => {
+      made.proc.stderr.write('a warning of Node. ');
       screen.setup = await createTestRenderer({ ...config, width: 110, height: 24, kittyKeyboard: true });
       return screen.setup.renderer;
     },
@@ -124,7 +135,8 @@ test('it draws the shell, keeps other writers off the screen, and gives the scre
   const said = context.mock.method(console, 'error', () => undefined);
   shell.proc.stdout.write('stray words');
   assert.equal(shell.out.join(''), 'Axiboard Server is starting…\n');
-  assert.equal(fs.readFileSync(path.join(shell.dataDir, 'server', 'logs', 'interface.log'), 'utf8'), 'stray words');
+  assert.equal(fs.readFileSync(path.join(shell.dataDir, 'server', 'logs', 'interface.log'), 'utf8'), 'a warning of Node. stray words');
+  assert.deepEqual(shell.errors, []);
 
   shell.send('uncaughtException', new Error('a lost row'));
   await shell.until(() => shell.setup.captureCharFrame().includes('Something went wrong: a lost row'));

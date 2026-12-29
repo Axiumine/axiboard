@@ -63,16 +63,21 @@ function answered({ proc, version }: RunDeps): number | null {
 }
 
 async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promise<AppHosts> {
+  const log = openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log'));
+  // From the moment it makes a renderer, OpenTUI writes Node's warnings to stderr: the log takes them.
+  const giveErrors = guardOutput([deps.proc.stderr], log);
+  lifecycle.parts.restore = giveErrors;
   const renderer = await deps.createRenderer(RENDERER);
   // OpenTUI has its own way to stdout by now: whatever else writes goes to the log.
-  const giveBack = guardOutput(deps.proc, openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log')));
+  const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);
   lifecycle.parts.restore = async () => {
     // Unmounting first lets the views go of what they hold, as the terminals they are attached to.
     root.unmount();
     renderer.destroy();
     await renderer.closed;
-    giveBack();
+    giveOutput();
+    giveErrors();
   };
   const views = offeredViews(deps.views, (method) => engine.link.has(method));
   const hosts = createAppHosts(views);

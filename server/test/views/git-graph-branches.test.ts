@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { COALESCE_MS } from '../../src/views/git/repos';
 import type { Answers } from '../support/fake-link';
-import { commit, graphData, keys, open, repository, type Opened } from './git-fixtures';
+import { commit, graphData, keys, open, repository, type Opened, hashOf } from './git-fixtures';
 
 const answers = (extra: Answers = {}, repos = [repository()]): Answers => ({
   'get-project-vcs': { ok: true, git: true, hg: false },
@@ -26,7 +26,7 @@ const view = (extra: Answers = {}, repos = [repository()]): Promise<Opened> => o
 const two = [repository({ path: '/work/one' }), repository({ path: '/work/two' })];
 
 /** Opens the History with the cursor on the row of a commit or a stash. */
-const on = (name: string, extra: Answers = {}): Promise<Opened> => open('git.graph', answers(extra), { target: { projectId: `on-${name}`, focusOn: { commit: name.padEnd(40, '0') } } });
+const on = (name: string, extra: Answers = {}): Promise<Opened> => open('git.graph', answers(extra), { target: { projectId: `on-${name}`, focusOn: { commit: hashOf(name) } } });
 
 /** Opens the menu of the row under the cursor and picks the entry whose title matches. */
 async function choose(opened: Opened, title: string): Promise<string> {
@@ -35,11 +35,19 @@ async function choose(opened: Opened, title: string): Promise<string> {
   return keys(opened, 'return');
 }
 
-test('a view with no project, on an answer with nothing in it, shows no commits and no head', async () => {
-  const opened = await open('git.graph', answers({ 'get-project-git-graph': () => undefined }), { target: {} });
+test('an answer with nothing in it shows no commits and no head', async () => {
+  const opened = await view({ 'get-project-git-graph': () => undefined });
   const screen = await opened.see();
   assert.match(screen, /No commits/);
   assert.doesNotMatch(screen, /On main|Detached at/);
+  await opened.destroy();
+});
+
+test('with no project the History asks nothing of the repositories', async () => {
+  const opened = await open('git.graph', answers(), { target: {} });
+  assert.match(await opened.see(), /No commits/);
+  assert.equal(opened.link.callsOf('get-project-git-graph').length, 0);
+  assert.equal(opened.link.callsOf('get-git-graph-repo-config').length, 0);
   await opened.destroy();
 });
 

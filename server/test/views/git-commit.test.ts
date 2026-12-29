@@ -7,17 +7,17 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { unsavedOf } from '../../src/ui/unsaved';
 import { COALESCE_MS } from '../../src/views/git/repos';
 import type { Answers } from '../support/fake-link';
-import { change, DIFF, keys, open, repository, type Opened } from './git-fixtures';
+import { change, DIFF, keys, open, repository, type Opened, DIFF_ID, hashOf, VERSION } from './git-fixtures';
 
 const answers = (extra: Answers = {}, repo = repository()): Answers => ({
   'get-project-vcs': { ok: true, git: true, hg: false },
   'get-project-git-info': { repositories: [repo] },
-  'get-project-git-diff': { ok: true, diff: DIFF, diffId: 'd1' },
+  'get-project-git-diff': { ok: true, diff: DIFF, diffId: DIFF_ID },
   'stage-project-git-lines': { ok: true },
   'commit-project-git-staged': { ok: true, hash: 'b'.repeat(40) },
   'get-project-git-commit-message': { ok: true, message: 'Fix the build' },
-  'read-project-git-edit-file': { ok: true, content: 'old', base: 'old', version: 'v1' },
-  'save-project-git-edit-file': { ok: true, version: 'v2' },
+  'read-project-git-edit-file': { ok: true, content: 'old', base: 'old', version: VERSION },
+  'save-project-git-edit-file': { ok: true, version: '2'.repeat(40) },
   ...extra,
 });
 
@@ -98,7 +98,7 @@ test('stages the line under the cursor when none is picked, and says when the fi
 
 test('what was picked is dropped once the diff is another one', async () => {
   let reads = 0;
-  const opened = await view({ 'get-project-git-diff': () => ({ ok: true, diff: DIFF, diffId: `d${++reads}` }) });
+  const opened = await view({ 'get-project-git-diff': () => ({ ok: true, diff: DIFF, diffId: hashOf(`d${++reads}`) }) });
   await toFile(opened);
   assert.match(await keys(opened, 'l', 'down', 'down', 'down', 'down', 'down', 'space'), /\[x\] -two/);
   await opened.run(async () => {
@@ -107,7 +107,7 @@ test('what was picked is dropped once the diff is another one', async () => {
   });
   assert.doesNotMatch(await opened.see(), /\[x\]/);
   // Staging reads the diff again: what is sent names the one that was on the screen.
-  const shown = `d${reads}`;
+  const shown = hashOf(`d${reads}`);
   await keys(opened, 'return');
   assert.deepEqual(last(opened, 'stage-project-git-lines').slice(-2), [shown, [5]]);
   await opened.destroy();
@@ -154,7 +154,7 @@ test('a binary file can only be staged whole, and escape goes back', async () =>
 
 test('edits a file and saves it, asking before a newer change is overwritten', async () => {
   let saves = 0;
-  const opened = await view({ 'save-project-git-edit-file': () => (++saves === 1 ? { ok: false, code: 'CHANGED', error: 'changed' } : { ok: true, version: 'v3' }) });
+  const opened = await view({ 'save-project-git-edit-file': () => (++saves === 1 ? { ok: false, code: 'CHANGED', error: 'changed' } : { ok: true, version: '3'.repeat(40) }) });
   await toFile(opened);
   assert.match(await keys(opened, 'e'), /old/);
   await opened.type('new ');
@@ -165,7 +165,7 @@ test('edits a file and saves it, asking before a newer change is overwritten', a
 });
 
 test('a file whose lines end in CRLF keeps them', async () => {
-  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'one\r\ntwo\r\n', base: '', version: 'v1' } });
+  const opened = await view({ 'read-project-git-edit-file': { ok: true, content: 'one\r\ntwo\r\n', base: '', version: VERSION } });
   await toFile(opened);
   await keys(opened, 'e');
   await opened.type('x');

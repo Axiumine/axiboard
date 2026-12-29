@@ -135,8 +135,8 @@ test('a list may name no host and no remotes', async () => {
 
 test('a change and the templates go by their methods', async () => {
   const link = createFakeLink({ 'edit-gitlab-issue': { ok: true }, 'get-gitlab-issue-templates': { ok: true, templates: [{ name: 'Bug', title: '', about: '', body: '' }] } });
-  assert.deepEqual(await gitlabIssues.edit(link, { ...REF, remote: 'fork' }, { kind: 'reopen' }), { ok: true });
-  assert.deepEqual(link.callsOf('edit-gitlab-issue'), [['p1', '/work/repo', { remote: 'fork', kind: 'reopen' }]]);
+  assert.deepEqual(await gitlabIssues.edit(link, { ...REF, remote: 'fork' }, { kind: 'reopen', number: 7 }), { ok: true });
+  assert.deepEqual(link.callsOf('edit-gitlab-issue'), [['p1', '/work/repo', { remote: 'fork', kind: 'reopen', number: 7 }]]);
   const { templates, create } = await gitlabIssues.templates(link, REF);
   assert.equal(templates.length, 1);
   assert.deepEqual(create({ title: 'T', body: 'B', labels: ['bug'] }), { kind: 'create', title: 'T', body: 'B', labels: ['bug'] });

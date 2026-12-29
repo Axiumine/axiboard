@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Answers } from '../support/fake-link';
-import { commit, graphData, keys, open, repository, type Opened } from './git-fixtures';
+import { commit, graphData, keys, open, repository, type Opened, hashOf } from './git-fixtures';
 
 const DETAIL = {
   ok: true,
@@ -172,7 +172,7 @@ test('reads again when a repository changes, and on asking', async () => {
 });
 
 test('brings the cursor to the commit it was opened for', async () => {
-  const opened = await view({}, [repository()], { target: { projectId: 'focus', focusOn: { commit: 'root'.padEnd(40, '0') } } });
+  const opened = await view({}, [repository()], { target: { projectId: 'focus', focusOn: { commit: hashOf('root') } } });
   assert.equal(cursorOn(await opened.see(), 'commit root'), true);
   await opened.destroy();
 });

@@ -144,3 +144,49 @@ test("with no folder named for the user's data, the trash is under the home fold
   await trashItem(file('a'));
   assert.equal(fs.existsSync(path.join(home, '.local', 'share', 'Trash', 'files', 'a')), true);
 });
+
+/** As if `mount` were a second mount of the home's own disk: listed as one, with the same device as the home's trash. */
+function mounted(t, mount) {
+  const { readFileSync } = fs;
+  const table = `36 25 8:1 /srv ${mount.replaceAll(' ', '\\040')} rw - ext4 /dev/sda1 rw\n`;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => (file === '/proc/self/mountinfo' ? table : readFileSync(file, ...rest)));
+}
+
+/** rename(2) refuses the first `times` moves as across two mounts. */
+function refuseRename(t, times) {
+  const { renameSync } = fs;
+  let left = times;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (left-- > 0) throw Object.assign(new Error('EXDEV: cross-device link not permitted'), { code: 'EXDEV' });
+    renameSync(from, to);
+  });
+}
+
+/** A file in a mount with a space in its name, reached through a link from outside it. */
+function underSecondMount(t) {
+  const { made, trash } = setup(t);
+  const mount = path.join(made, 'a work');
+  fs.mkdirSync(path.join(mount, 'folder'), { recursive: true });
+  fs.writeFileSync(path.join(mount, 'folder', 'f'), 'x');
+  fs.symlinkSync(path.join(mount, 'folder'), path.join(made, 'link'));
+  mounted(t, mount);
+  return { thrown: path.join(made, 'link', 'f'), kept: path.join(mount, 'folder', 'f'), home: trash, own: path.join(mount, `.Trash-${process.getuid()}`) };
+}
+
+test('a file under a second mount of the home disk goes to the trash at the top of that mount', async (t) => {
+  const { thrown, kept, home, own } = underSecondMount(t);
+  refuseRename(t, 1);
+  await trashItem(thrown);
+  assert.equal(fs.existsSync(kept), false);
+  assert.equal(fs.readFileSync(path.join(own, 'files', 'f'), 'utf8'), 'x');
+  assert.match(fs.readFileSync(path.join(own, 'info', 'f.trashinfo'), 'utf8'), /\nPath=folder\/f\n/);
+  assert.deepEqual(fs.readdirSync(path.join(home, 'info')), []);
+});
+
+test('when neither trash takes it by a rename, the error is said and the file stays', async (t) => {
+  const { thrown, kept, home, own } = underSecondMount(t);
+  refuseRename(t, Infinity);
+  await assert.rejects(trashItem(thrown), /EXDEV/);
+  assert.equal(fs.readFileSync(kept, 'utf8'), 'x');
+  for (const trash of [home, own]) assert.deepEqual(fs.readdirSync(path.join(trash, 'info')), []);
+});

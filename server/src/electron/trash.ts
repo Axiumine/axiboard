@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // `shell.trashItem`, as the freedesktop.org Trash specification has it: the trash of the home folder, or the one at the top
-// of the disk the file is on, so that nothing is copied from one disk to another.
+// of the disk or of the mount the file is on, so that nothing is copied from one to another.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-interface Trash {
-  folder: string;
-  /** What the path of the file is written against in its .trashinfo: nothing in the home's trash. */
-  base: string | null;
-}
-
 const userId = (): number => process.getuid?.() ?? 0;
+
+const hasCode = (err: unknown, code: string): boolean => typeof err === 'object' && err !== null && 'code' in err && err.code === code;
 
 /**
  * Makes `folder`, or takes the one there when it is a real folder of this user's, and keeps it to them alone: a link, or
@@ -22,7 +18,7 @@ function ownFolder(folder: string): void {
   try {
     fs.mkdirSync(folder, { mode: 0o700 });
   } catch (err) {
-    if (!(typeof err === 'object' && err !== null && 'code' in err && err.code === 'EEXIST')) throw err;
+    if (!hasCode(err, 'EEXIST')) throw err;
   }
   const found = fs.lstatSync(folder);
   if (!found.isDirectory() || found.uid !== userId()) throw new Error(`${folder} is not a folder of yours: nothing was moved to the trash`);
@@ -38,23 +34,27 @@ function deviceOf(file: string): number {
   }
 }
 
-/** The folder the disk of `file` is mounted at. */
-function topOf(file: string, device: number): string {
-  let folder = path.dirname(file);
-  while (path.dirname(folder) !== folder && fs.statSync(path.dirname(folder)).dev === device) folder = path.dirname(folder);
-  return folder;
+/** The folders something is mounted at, as the system lists them. */
+function mountPoints(): Set<string> {
+  const lines = fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n');
+  // The fifth field; a space, a tab, a line end and a backslash in it are written \040, \011, \012 and \134.
+  const named = (field: string): string => field.replaceAll(/\\[0-7]{3}/g, (code: string) => String.fromCodePoint(Number.parseInt(code.slice(1), 8)));
+  return new Set(lines.map((line) => named(line.split(' ')[4] ?? '')));
 }
 
-function trashFor(file: string): Trash {
-  const data = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  const home = path.join(data, 'Trash');
-  const device = fs.lstatSync(file).dev;
-  if (deviceOf(home) === device) return { folder: home, base: null };
-  const top = topOf(file, device);
-  const folder = path.join(top, `.Trash-${userId()}`);
-  // At the top of a disk another user may have made it first.
-  ownFolder(folder);
-  return { folder, base: top };
+/**
+ * The top of the disk or of the mount `folder` is on: something is mounted there (a second mount of one file system has
+ * its device too), or the device changes above it.
+ */
+function topOf(folder: string, device: number): string {
+  const mounts = mountPoints();
+  let top = folder;
+  while (!mounts.has(top) && path.dirname(top) !== top && fs.statSync(path.dirname(top)).dev === device) top = path.dirname(top);
+  return top;
+}
+
+function homeTrash(): string {
+  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'Trash');
 }
 
 function twoDigits(value: number): string {
@@ -75,28 +75,46 @@ function claim(info: string, name: string, text: string): string {
       fs.writeFileSync(path.join(info, `${taken}.trashinfo`), text, { flag: 'wx', mode: 0o600 });
       return taken;
     } catch (err) {
-      if (!(typeof err === 'object' && err !== null && 'code' in err && err.code === 'EEXIST')) throw err;
+      if (!hasCode(err, 'EEXIST')) throw err;
     }
   }
 }
 
-function moveToTrash(file: string): void {
-  const full = path.resolve(file);
-  const { folder, base } = trashFor(full);
+/** Moves `file` into the trash at `folder`, `from` being what its .trashinfo says; leaves nothing there when it cannot. */
+function moveInto(folder: string, file: string, from: string): void {
   const files = path.join(folder, 'files');
   const info = path.join(folder, 'info');
   // The home's trash may be the first thing under its data folder.
   fs.mkdirSync(path.dirname(folder), { recursive: true });
   for (const needed of [folder, files, info]) ownFolder(needed);
-  const from = base === null ? full : path.relative(base, full);
   const text = `[Trash Info]\nPath=${from.split('/').map(encodeURIComponent).join('/')}\nDeletionDate=${localTime(new Date())}\n`;
-  const name = claim(info, path.basename(full), text);
+  const name = claim(info, path.basename(file), text);
   try {
-    fs.renameSync(full, path.join(files, name));
+    fs.renameSync(file, path.join(files, name));
   } catch (err) {
     fs.rmSync(path.join(info, `${name}.trashinfo`), { force: true });
     throw err;
   }
+}
+
+function moveToTrash(file: string): void {
+  const full = path.resolve(file);
+  const device = fs.lstatSync(full).dev;
+  const home = homeTrash();
+  if (deviceOf(home) === device) {
+    try {
+      moveInto(home, full, full);
+      return;
+    } catch (err) {
+      // Two mounts of one file system have one device, and still nothing is renamed from one to the other.
+      if (!hasCode(err, 'EXDEV')) throw err;
+    }
+  }
+  // The folder as it really is: a link on the way may lead to another mount.
+  const folder = fs.realpathSync(path.dirname(full));
+  const top = topOf(folder, device);
+  // At the top of a disk another user may have made the trash first: `moveInto` takes only one of this user's.
+  moveInto(path.join(top, `.Trash-${userId()}`), full, path.relative(top, path.join(folder, path.basename(full))));
 }
 
 /** Rejects when the file cannot be moved. */

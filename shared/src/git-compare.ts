@@ -12,13 +12,15 @@ import { textOf } from './text-of';
 const COMPARE_MAX = 4;
 
 type CompareStep = { from: string; to: string };
+/** A list or a set. Iterable<string> alone holds an `any`, for what its iterator returns and takes. */
+type Hashes = Iterable<string, unknown, unknown>;
 type CompareRow = { kind: 'commit' | 'stash' | 'uncommitted'; shortHash: string; stashIndex?: number | null };
 
 /**
  * The selected commits, oldest first. The history is newest first (the Uncommitted Changes row on top), so the oldest
  * has the highest index. A hash that is not in the history any more is dropped.
  */
-function compareOrder(history: readonly { hash: string }[], hashes: Iterable<string>): string[] {
+function compareOrder(history: readonly { hash: string }[], hashes: Hashes): string[] {
   const wanted = new Set(hashes);
   return history
     .filter((row) => wanted.has(row.hash))
@@ -93,7 +95,7 @@ function parseSubjects(raw: unknown): string[] {
 }
 
 /** The commit "Compare with" starts from, as on the desktop: the open row, else the only ticked one. */
-function compareBase(open: string | null, ticked: Iterable<string>): string | null {
+function compareBase(open: string | null, ticked: Hashes): string | null {
   if (open) return open;
   const all = [...ticked];
   return all.length === 1 ? textOf(all[0]) : null;

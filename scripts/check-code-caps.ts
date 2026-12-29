@@ -37,7 +37,7 @@ const EXCLUDED_DIRS = new Set(['.git', '.claude', '.idea', '.qodana', '.stryker-
 // Generated, vendored or frozen code: nobody writes it by hand. And companion/, an app of its own that the caps do not hold yet.
 const EXCLUDED_PREFIXES = ['companion/', 'testing/classic/', 'test/fixtures/', 'templates/', 'src/renderer/legacy/'];
 const GENERATED = /\.generated\./;
-const TEST_CODE = [/^test\//, /^testing\//, /^e2e\//, /\.test\.[cm]?[jt]sx?$/];
+const TEST_CODE = [/^test\//, /^server\/test\//, /^testing\//, /^e2e\//, /\.test\.[cm]?[jt]sx?$/];
 
 interface Measure {
   readonly path: string;

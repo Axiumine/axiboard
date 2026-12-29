@@ -8,6 +8,7 @@
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import type { WorktreeRepository } from './remote/dto-git';
 import { toggleRepoInSelection, type RepoSelection } from './repo-selection';
+import { textOf } from './text-of';
 
 type Group = Pick<WorktreeRepository, 'id' | 'mainPath' | 'nested' | 'attachedFolders'>;
 
@@ -52,7 +53,7 @@ function toggleGroupSelection<T extends Group>(repos: readonly T[], selection: R
   if (!shown.includes(repo)) return toggleRepoInSelection(keys, groupKey(repo), repos.map(groupKey));
   if (shown.length <= 1) return keys;
   const paths = keys.paths.filter((path) => path !== groupKey(repo));
-  return { primary: keys.primary && paths.includes(keys.primary) ? keys.primary : (paths[0] ?? null), paths };
+  return { primary: keys.primary && paths.includes(keys.primary) ? keys.primary : textOf(paths[0]), paths };
 }
 
 export { groupKey, groupSelected, selectedGroups, groupSelection, toggleGroupSelection };

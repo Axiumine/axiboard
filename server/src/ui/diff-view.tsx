@@ -21,10 +21,11 @@ export interface DiffViewProps {
 /** A file whose diff has no hunk (binary, a rename, a mode): its header lines say what happened. */
 const hasHunks = (part: FileDiffPart): boolean => /^@@ /m.test(part.diff);
 
-function FileDiff({ part, path, view }: { part: FileDiffPart; path: string; view: 'unified' | 'split' }): ReactNode {
+function FileDiff({ part, path, view }: Readonly<{ part: FileDiffPart; path: string; view: 'unified' | 'split' }>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
   const filetype = pathToFiletype(path);
+  const highlight = filetype ? { filetype } : {};
   return (
     <box flexDirection="column" flexShrink={0}>
       {path ? (
@@ -33,7 +34,7 @@ function FileDiff({ part, path, view }: { part: FileDiffPart; path: string; view
         </text>
       ) : null}
       {hasHunks(part) ? (
-        <diff diff={part.diff} view={view} syntaxStyle={style} {...(filetype ? { filetype } : {})} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />
+        <diff diff={part.diff} view={view} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />
       ) : (
         <text fg={theme.muted}>{part.diff.trimEnd()}</text>
       )}

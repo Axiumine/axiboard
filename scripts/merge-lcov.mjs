@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Merges the two lcov reports of `npm run test:coverage` (coverage/node: the node:test suite under c8, coverage/vitest:
-// the renderer's vitest suite) into coverage/lcov.info, the file Qodana reads for the coverage of a JavaScript project.
+// Merges the lcov reports of `npm run test:coverage` (coverage/node: the node:test suite under c8, coverage/vitest:
+// the renderer's vitest suite, and server/coverage: the same command in server/, when it ran there) into
+// coverage/lcov.info, the file Qodana reads for the coverage of a JavaScript project.
 //
 //   node scripts/merge-lcov.mjs [report.info ...]     (npm run coverage:lcov)
 //
@@ -17,7 +18,10 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const OUTPUT = join('coverage', 'lcov.info');
-export const REPORTS = [join('coverage', 'node', 'lcov.info'), join('coverage', 'vitest', 'lcov.info')];
+export const REPORTS = [join('coverage', 'node', 'lcov.info'), join('coverage', 'vitest', 'lcov.info'), join('server', 'coverage', 'lcov.info')];
+
+/** The folder the relative paths of a report start from: server/ writes them from its own. */
+const folderOf = (/** @type {string} */ report) => (report.startsWith(`server${sep}`) ? 'server' : '');
 
 /**
  * A file of a report, by lcov's items: line, function name or "line,block,branch" to a hit count (null: a branch never reached).
@@ -71,9 +75,10 @@ const FIELDS = {
  * The file of a `SF:` line, relative to `root` with forward slashes.
  * @param {string} file
  * @param {string} root
+ * @param {string} [folder] where a relative path starts from, under `root`
  */
-export function normalize(file, root) {
-  const inside = isAbsolute(file) ? relative(root, file) : file;
+export function normalize(file, root, folder = '') {
+  const inside = isAbsolute(file) ? relative(root, file) : join(folder, file);
   return inside.split(sep).join('/');
 }
 
@@ -125,15 +130,16 @@ function splitLine(line) {
  * @param {string} text
  * @param {string} root
  * @param {LcovFiles} [files]
+ * @param {string} [folder] where the report's relative paths start from
  */
-export function parseLcov(text, root, files = new Map()) {
+export function parseLcov(text, root, files = new Map(), folder = '') {
   let file = '';
   /** @type {LcovRecord | undefined} */
   let record;
   for (const line of text.split('\n')) {
     const [name, value] = splitLine(line);
     if (name === 'SF') {
-      file = normalize(value, root);
+      file = normalize(value, root, folder);
       record = emptyRecord();
     } else if (name === 'end_of_record') {
       if (record !== undefined) store(files, file, record);
@@ -205,7 +211,7 @@ export function mergeReports({ root, reports, output }) {
   const present = reports.filter((report) => existsSync(resolve(root, report)));
   /** @type {LcovFiles} */
   const files = new Map();
-  for (const report of present) parseLcov(readFileSync(resolve(root, report), 'utf8'), root, files);
+  for (const report of present) parseLcov(readFileSync(resolve(root, report), 'utf8'), root, files, folderOf(report));
   if (present.length === 0) return 0;
 
   mkdirSync(dirname(resolve(root, output)), { recursive: true });

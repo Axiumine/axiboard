@@ -5,7 +5,7 @@ import { useTerminalDimensions } from '@opentui/react';
 import type { ReactNode } from 'react';
 import { useTheme } from './theme';
 
-export function DialogBox({ title, height, children }: { title: string; height?: number | undefined; children: ReactNode }): ReactNode {
+export function DialogBox({ title, height, children }: Readonly<{ title: string; height?: number | undefined; children: ReactNode }>): ReactNode {
   const theme = useTheme();
   const screen = useTerminalDimensions();
   const width = Math.min(Math.max(40, Math.floor(screen.width * 0.6)), screen.width);
@@ -19,7 +19,7 @@ export function DialogBox({ title, height, children }: { title: string; height?:
   );
 }
 
-export function Button({ label, focused, onPress }: { label: string; focused: boolean; onPress: () => void }): ReactNode {
+export function Button({ label, focused, onPress }: Readonly<{ label: string; focused: boolean; onPress: () => void }>): ReactNode {
   const theme = useTheme();
   return (
     <box flexShrink={0} marginRight={2} onMouseDown={onPress}>

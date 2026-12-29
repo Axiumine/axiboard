@@ -14,7 +14,7 @@ Local builds are made by hand, whenever you want one; on GitHub only a tag is re
 
 ## A tag
 
-Axiboard, Axiboard Mobile and Axiboard Remote carry one version, and one tag releases them together. `npm run version:set -- 1.2.3`, in the root of the repository, writes it in the seven files that hold it. A release is the commit on `main` that numbers them, tagged with that number:
+Axiboard, Axiboard Server, Axiboard Mobile and Axiboard Remote carry one version, and one tag releases them together. `npm run version:set -- 1.2.3`, in the root of the repository, writes it in the nine files that hold it. A release is the commit on `main` that numbers them, tagged with that number:
 
 ```bash
 git tag v1.2.3 && git push origin v1.2.3

@@ -90,3 +90,19 @@ process.on('exit', () => process.stderr.write('WRITES ' + written.join(',') + '\
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('server/ takes the programs of the desktop app but Electron, and words the notices its own way', () => {
+  const { carriedPrograms, decideLicense, describePackages, renderNotices } = require('../scripts/third-party-notices');
+  assert.deepEqual(
+    carriedPrograms('linux').map((program) => program.name),
+    ['GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq'],
+  );
+  assert.equal(decideLicense('x', 'MIT AND LGPL-2.1-or-later', {}, ['LGPL-2.1-or-later']), 'MIT AND LGPL-2.1-or-later');
+  assert.throws(() => decideLicense('x', 'MIT AND LGPL-2.1-or-later'), /LGPL-2\.1-or-later is not an accepted licence/);
+  const copied = [{ name: 'lib', license: 'LGPL-2.1-or-later', text: 'the text' }];
+  const extra = { choices: {}, texts: {}, copied };
+  assert.throws(() => describePackages({ appDir: '.', places: [], extra }), /not an accepted licence/);
+  const [component] = describePackages({ appDir: '.', places: [], extra: { ...extra, exceptions: { lib: ['LGPL-2.1-or-later'] } } });
+  assert.equal(component.used, 'LGPL-2.1-or-later');
+  assert.match(renderNotices([component], { productName: 'S', about: ['Its programs.'] }), /S includes[^\n]*\nIts programs\.\n/);
+});

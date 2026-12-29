@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The pinned, opened and agent files, as the Files tab of the phone app shows them.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { FilesFilter } from '@axiboard/shared/files-sections';
 import type { ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, type ListRow } from '../../ui/kit';
+import { createKept } from './kept';
 import { filterLabel, listedRows, nextFilter, readListed, unopenable, type ListedData, type ListedRow } from './listed-data';
 
 function goneText({ unreachable, exists }: Extract<ListedRow, { file: unknown }>['file']): string {
@@ -26,10 +27,15 @@ export function listedRow(item: ListedRow): ListRow {
   };
 }
 
+const useKeptFilter = createKept<FilesFilter>();
+const useKeptRow = createKept<string | null>();
+
 function Lists({ data, focused, reload }: Readonly<{ data: ListedData; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const [filter, setFilter] = useState<FilesFilter>('all');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, keepFilter] = useKeptFilter('listed', () => 'all');
+  const [selected, keepRow] = useKeptRow('listed', () => null);
+  const setFilter = (next: FilesFilter): void => keepFilter(() => next);
+  const setSelected = (row: string): void => keepRow(() => row);
   const rows = listedRows(data, filter);
   const at = rows.find((row) => row.key === selected);
   const current = at && 'file' in at ? at : null;

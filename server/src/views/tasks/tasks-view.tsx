@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The tasks of a project: run, stop and restart them, and open the output of one.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
+import { createKept } from '../files/kept';
 import { readTasks, runMethod, taskCommand, taskItems, taskRow, type FolderTasks, type TaskItem, type TaskMethod } from './tasks-data';
 import { projectOf } from '../../ui/target';
 
@@ -36,8 +37,11 @@ function useActions(projectId: string, reload: () => void): Actions {
   };
 }
 
+const useKeptRow = createKept<string | null>();
+
 function Tasks({ folders, projectId, focused, reload }: Readonly<{ folders: FolderTasks[]; projectId: string; focused: boolean; reload: () => void }>): ReactNode {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, keep] = useKeptRow(projectId, () => null);
+  const setSelected = (row: string): void => keep(() => row);
   const items = taskItems(folders);
   const current = items.find((item) => item.key === selected) ?? items[0];
   const actions = useActions(projectId, reload);

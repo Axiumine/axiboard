@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Search and replace across the files of one folder of a project.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
 import { Folders } from '../files/folders';
+import { createKept } from '../files/kept';
 import { resultRow } from './result-row';
 import { replaceInFiles, type ReplaceScope } from './search-commands';
 import { SearchFields, TOGGLES, type SearchField } from './search-form';
@@ -65,25 +66,28 @@ function resultKeys({ search, at, go, replacing, replace, close }: PanelState): 
   return keys;
 }
 
+/** Where the keyboard was, and which fields were open. */
+interface Shown {
+  readonly at: At;
+  readonly replacing: boolean;
+  readonly globs: boolean;
+}
+
+const useKeptShown = createKept<Shown>();
+
 function usePanel(root: string, target: ViewTarget): PanelState {
   const { link, dialogs, navigation } = useShell();
   const search = useSearch(root, target.focusOn?.query ?? '');
-  const [at, go] = useState<At>('query');
-  const [replacing, setReplacing] = useState(false);
-  const [globs, setGlobs] = useState(false);
+  const [{ at, replacing, globs }, setShown] = useKeptShown(root, () => ({ at: 'query', replacing: false, globs: false }));
   const fields: SearchField[] = ['query', ...(replacing ? (['replace'] as const) : []), ...(globs ? (['include', 'exclude'] as const) : [])];
-  const show = (open: boolean, set: (next: boolean) => void, field: At): void => {
-    set(!open);
-    go(open ? 'query' : field);
-  };
   return {
     search,
     at,
-    go,
+    go: (to) => setShown((was) => ({ ...was, at: to })),
     fields,
     replacing,
-    showReplace: () => show(replacing, setReplacing, 'replace'),
-    showGlobs: () => show(globs, setGlobs, 'include'),
+    showReplace: () => setShown((was) => ({ ...was, replacing: !was.replacing, at: was.replacing ? 'query' : 'replace' })),
+    showGlobs: () => setShown((was) => ({ ...was, globs: !was.globs, at: was.globs ? 'query' : 'include' })),
     replace: (scope) => void replaceInFiles({ link, dialogs }, { root, form: search.form, files: search.files, scope }).then((changed) => changed && search.again()),
     close: () => navigation.close(),
   };

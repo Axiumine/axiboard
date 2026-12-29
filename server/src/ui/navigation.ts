@@ -44,13 +44,21 @@ export interface NavigationHost {
   readonly places: Store<Places>;
 }
 
-export function createNavigationHost(first: Place): NavigationHost {
+/** `guard` runs a move that takes the view off the screen, at once or after asking (unsaved.ts). */
+export function createNavigationHost(first: Place, guard: (go: () => void) => void = (go) => go()): NavigationHost {
   const places = createStore<Places>({ top: first, under: [] });
+  const move = (next: (was: Places) => Places): void => {
+    const now = places.get();
+    const made = next(now);
+    // The view on screen stays when the place is the same: nothing of it is left.
+    if (made === now || samePlace(made.top, now.top)) places.set(() => made);
+    else guard(() => places.set(next));
+  };
   return {
     places,
     navigation: {
-      open: (viewId, target) => places.set((was) => openPlace(was, { viewId, target })),
-      close: () => places.set(closePlace),
+      open: (viewId, target) => move((was) => openPlace(was, { viewId, target })),
+      close: () => move(closePlace),
     },
   };
 }

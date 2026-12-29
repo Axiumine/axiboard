@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Files that go and come: sent to devices, saved from them, attached to a session.
+import { viewIn } from './support/pick';
 import { SENT_PIECE_BYTES } from '@axiboard/shared/send-model';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -16,7 +17,7 @@ import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 import { fakeDialogs } from './support/fakes';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 const folderWith = async (files: Record<string, string | Buffer>): Promise<string> => {
   const folder = await mkdtemp(join(tmpdir(), 'axiboard-transfers-'));
   for (const [name, content] of Object.entries(files)) await writeFile(join(folder, name), content);

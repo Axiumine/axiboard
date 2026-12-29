@@ -42,7 +42,7 @@ function taken(reader: Reader, result: SessionRead, first: boolean, was: Reading
   if (result.error) return { ...was, loading: false, error: problemOf(result.error) };
   if (result.reset) reader.transcript = new Transcript({ thinking: true });
   reader.cursor = result.cursor ?? reader.cursor;
-  const entries = result.entries ?? [];
+  const entries: unknown[] = result.entries ?? [];
   const items = entries.length || result.reset || first ? reader.transcript.add(entries) : was.items;
   const left = earlierOf(result);
   return { ...was, ...left, items, loading: false, error: '' };
@@ -76,29 +76,27 @@ async function read(link: Link, reader: Reader, show: (change: (was: Reading) =>
 
 export function useTranscript(sessionId: string) {
   const { link } = useShell();
-  const [reading, setReading] = useState<Reading & { sessionId: string }>({ ...EMPTY, sessionId });
+  const [reading, setReading] = useState<Reading>(EMPTY);
   const reader = useRef<Reader>(newReader(sessionId));
-  const show = (change: (was: Reading) => Reading): void => setReading((was) => ({ ...change(was), sessionId }));
+  const show = (change: (was: Reading) => Reading): void => setReading(change);
   useEffect(() => {
     const at = newReader(sessionId);
     reader.current = at;
-    setReading({ ...EMPTY, sessionId });
+    setReading(EMPTY);
     void read(link, at, show);
     return () => {
       at.live = false;
     };
-  }, [link, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- `show` is made anew each time and only sets state
+  }, [link, sessionId]);
   useEngineEvent(({ event, args }) => {
     if (event === 'projects-changed' || (event === 'cli-busy-state' && args[0] === sessionId && !args[1])) void read(link, reader.current, show);
   });
-  const loadEarlier = async (count: number): Promise<void> => {
+  const loadEarlier = async (count: number, before: number): Promise<void> => {
     const at = reader.current;
-    const before = reading.before;
-    if (before === undefined) return;
     const result = await link.request('read-session-before', sessionId, before, count);
     if (!at.live) return;
     if (result.error) throw new Error(result.error);
     show((was) => ({ ...was, items: at.transcript.prepend(result.entries ?? []), earlier: result.earlier ?? 0, before: result.before, error: '' }));
   };
-  return { ...(reading.sessionId === sessionId ? reading : EMPTY), loadEarlier };
+  return { ...reading, loadEarlier };
 }

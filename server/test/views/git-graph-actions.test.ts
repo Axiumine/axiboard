@@ -64,7 +64,8 @@ test('a branch not merged offers to force its deletion, and a refusal is said', 
   const refusal = { error: 'not fully merged' };
   const inTurn = [refusal, { ok: true }, refusal, refusal];
   const opened = await view({ 'run-git-graph-action': () => inTurn[asked++] });
-  await keys(opened, 'down', 'down', 'down', 'down');
+  // The commit of the branch feat.
+  await keys(opened, 'down', 'down', 'down');
   await choose(opened, 'Delete feat');
   assert.match(await keys(opened, 'y'), /Force delete anyway/);
   await keys(opened, 'y');

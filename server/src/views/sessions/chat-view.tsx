@@ -34,11 +34,12 @@ type Reading = ReturnType<typeof useTranscript>;
 /** Asks how many of the earlier messages, and reads them. */
 function useEarlier(reading: Reading): (() => Promise<void>) | null {
   const { dialogs } = useShell();
-  if (!reading.earlier || reading.before === undefined) return null;
+  const { before } = reading;
+  if (!reading.earlier || before === undefined) return null;
   return async () => {
     const choices = earlierChoices(reading.earlier).map((count) => ({ id: String(count), title: earlierLabel(count) }));
     const picked = await dialogs.pick({ title: 'Load earlier messages', choices });
-    if (picked !== null) await attempt(dialogs, () => reading.loadEarlier(Number(picked)));
+    if (picked !== null) await attempt(dialogs, () => reading.loadEarlier(Number(picked), before));
   };
 }
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // New session and "Resume with options": where, with what, and what launch-session is asked.
+import { fieldsOf } from '../../../src/common/unknown-values';
+import { viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Folder, Project } from '@axiboard/shared/remote/dto';
@@ -11,7 +13,7 @@ import { optionFields, optionsOf } from '../../src/views/sessions/options-form';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 
 const project = (extra: Partial<Project> = {}): Project => ({ id: 'p1', name: 'Web', root: '/r/web', status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [], ...extra });
 const tracked = project({
@@ -104,7 +106,7 @@ test('a new session starts from the form, with the plan line it was asked for', 
   const screen = await renderView(view('sessions.new'), { projectId: 'p1', focusOn: { prompt: 'Do it', planFile: 'plan', planText: 'Item' } }, link, { width: 100, height: 60 });
   assert.match(await screen.frame(), /First message/);
   await screen.press('ctrl+s');
-  const [spec] = link.callsOf('launch-session')[0] as [Record<string, unknown>];
+  const spec = fieldsOf(link.callsOf('launch-session')[0]?.[0]);
   assert.equal(spec['initialPrompt'], 'Do it');
   assert.deepEqual(spec['planItem'], { file: 'plan', itemText: 'Item' });
   assert.equal(spec['projectId'], 'p1');
@@ -121,7 +123,7 @@ test('another folder is typed, a missing one is refused, and escape leaves', asy
   await screen.press('tab');
   await screen.type('/tmp/x');
   await screen.press('ctrl+s');
-  const [spec] = link.callsOf('launch-session')[0] as [Record<string, unknown>];
+  const spec = fieldsOf(link.callsOf('launch-session')[0]?.[0]);
   assert.equal(spec['projectPath'], '/tmp/x');
   await screen.press('escape');
   await screen.destroy();
@@ -144,7 +146,7 @@ test('resume with options asks only what a resumed session reads', async () => {
   assert.match(frame, /Resume with options: Old one/);
   assert.ok(!frame.includes('Worktree'));
   await screen.press('ctrl+s');
-  const [spec] = link.callsOf('launch-session')[0] as [Record<string, unknown>];
+  const spec = fieldsOf(link.callsOf('launch-session')[0]?.[0]);
   assert.equal(spec['mode'], 'resume');
   assert.equal(spec['sessionId'], 's1');
   await screen.press('escape');
@@ -164,8 +166,8 @@ test('a view can ask for the CLI and the Claude account', async () => {
   });
   const screen = await renderView(view('sessions.new'), { folder: '/r/lib', focusOn: { runtime: 'claude', account: 'b' } }, link, { width: 100, height: 60 });
   await screen.press('ctrl+s');
-  const [spec] = link.callsOf('launch-session')[0] as [{ runtime: string; options: Record<string, unknown> }];
-  assert.equal(spec.runtime, 'claude');
-  assert.equal(spec.options['claudeConfigDir'], 'b');
+  const spec = fieldsOf(link.callsOf('launch-session')[0]?.[0]);
+  assert.equal(spec['runtime'], 'claude');
+  assert.equal(fieldsOf(spec['options'])['claudeConfigDir'], 'b');
   await screen.destroy();
 });

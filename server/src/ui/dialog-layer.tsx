@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Draws the dialog that waits, with the keyboard to itself, and the notice above the status line.
 import { useRenderer } from '@opentui/react';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { matchCommands } from '@axiboard/shared/palette-match';
 import type { Choice } from './contract';
 import { ConfirmDialog } from './dialog-confirm';
 import { PromptDialog } from './dialog-prompt';
 import type { Asked, DialogHost } from './dialog-store';
-import { ShellContext, useShell } from './hooks';
+import { ShellContext, TypingContext, useShell, type Typing } from './hooks';
 import { Picker } from './picker';
 import { useStore } from './store';
 import { useTheme } from './theme';
@@ -29,7 +29,13 @@ function Dialog({ asked }: Readonly<{ asked: Asked }>): ReactNode {
 export function Above({ children }: Readonly<{ children: ReactNode }>): ReactNode {
   const shell = useShell();
   const free = useMemo(() => ({ ...shell, keysFree: true }), [shell]);
-  return <ShellContext.Provider value={free}>{children}</ShellContext.Provider>;
+  // Its own text fields alone count: a field left behind does not keep its letters from it.
+  const [typing] = useState<Typing>(() => ({ count: 0 }));
+  return (
+    <TypingContext.Provider value={typing}>
+      <ShellContext.Provider value={free}>{children}</ShellContext.Provider>
+    </TypingContext.Provider>
+  );
 }
 
 function NoticeLine({ host }: Readonly<{ host: DialogHost }>): ReactNode {

@@ -144,3 +144,13 @@ test('the timeline of a folder opens nothing; without a file it says what to do'
   assert.match(await none.frame(), /Choose a file in Files/);
   await none.destroy();
 });
+
+test('h shows how the files load, and h again the files', async () => {
+  const screen = await renderView(env, { projectId: 'p1' }, envLink(), { width: 80, height: 22 });
+  assert.match(await screen.frame(), /API_KEY=••••/);
+  await screen.press('h');
+  assert.match(await screen.frame(), /How the files load/);
+  await screen.press('v', 'h');
+  assert.match(await screen.frame(), /API_KEY=••••/);
+  await screen.destroy();
+});

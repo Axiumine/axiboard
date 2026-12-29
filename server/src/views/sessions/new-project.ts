@@ -28,7 +28,13 @@ function templatesOf(answer: unknown): Choice[] {
 
 async function askTemplate({ link, dialogs }: Deps): Promise<string | null> {
   if (!link.has('list-templates')) return '';
-  const templates = templatesOf(await link.request('list-templates'));
+  let answer: unknown;
+  // What cannot be read is said, and the project can still be made with no template.
+  await attempt(dialogs, async () => {
+    answer = await link.request('list-templates');
+    return answer;
+  });
+  const templates = templatesOf(answer);
   if (!templates.length) return '';
   return dialogs.pick({ title: 'Template', choices: [{ id: '', title: 'None' }, ...templates] });
 }

@@ -64,7 +64,11 @@ export async function renderInShell(node: ReactNode, hosts: Hosts, options: Scre
   return {
     ...screen,
     hosts,
-    place: () => hosts.navigation.places.get().top,
+    // Where it is, and not how it came there.
+    place: () => {
+      const { viewId, target } = hosts.navigation.places.get().top;
+      return { viewId, target };
+    },
     hints: () => hintsOf(hosts.keys.shown.get()),
   };
 }

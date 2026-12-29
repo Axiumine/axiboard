@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Text that scrolls: the box around a diff, a file, a Markdown document or a log, and its keys.
 import type { ScrollBoxRenderable } from '@opentui/core';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useKeys } from './hooks';
 
 export interface ScrollProps {
@@ -15,6 +15,10 @@ export interface ScrollProps {
 
 export function Scroll({ focused, follow = false, children }: ScrollProps): ReactNode {
   const box = useRef<ScrollBoxRenderable>(null);
+  // The arrows reach the long lines: a bar for it would take a row of the text, drawn even with nothing to scroll.
+  useEffect(() => {
+    if (box.current) box.current.horizontalScrollBar.visible = false;
+  }, []);
   const by = (amount: number, unit?: 'viewport'): void => box.current?.scrollBy(amount, unit);
   const across = (amount: number): void => box.current?.scrollBy({ x: amount, y: 0 });
   useKeys(focused, [

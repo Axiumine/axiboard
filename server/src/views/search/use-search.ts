@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { dismissFile, dismissMatch, EMPTY_SEARCH, NO_DISMISSED, resultRows, searchOpts, summaryText, visibleFiles, type Dismissed, type ResultRow, type SearchFile, type SearchForm } from '@axiboard/shared/file-search';
 import type { SearchResult } from '@axiboard/shared/remote/dto-files';
 import { useLoaded } from '../../ui/hooks';
+import { createKept } from '../files/kept';
 import { act } from '../../ui/kit';
 import { useDebounced } from './use-debounced';
 
@@ -40,9 +41,14 @@ function useOfResults<T>(key: string, empty: T): [T, (next: (was: T) => T) => vo
 
 const NONE: ReadonlySet<string> = new Set();
 
+const useKeptForm = createKept<SearchForm>();
+const useKeptRow = createKept<string | null>();
+
 export function useSearch(root: string, first: string): Search {
-  const [form, setForm] = useState<SearchForm>({ ...EMPTY_SEARCH, query: first });
-  const [selected, select] = useState<string | null>(null);
+  const key = [root, first].join('\n');
+  const [form, setForm] = useKeptForm(key, () => ({ ...EMPTY_SEARCH, query: first }));
+  const [selected, keep] = useKeptRow(key, () => null);
+  const select = (row: string): void => keep(() => row);
   const later = useDebounced(form, PAUSE_MS);
   const options = searchOpts(later);
   const settled = JSON.stringify(options);

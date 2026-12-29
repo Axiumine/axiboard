@@ -122,6 +122,14 @@ test('a diff the engine cut is mended and says so', async () => {
   await screen.destroy();
 });
 
+test('a diff of a file with CRLF lines draws no row of its own for them, and no bar with nothing to scroll', async () => {
+  const screen = await draw(<DiffView diff={'--- a/a\r\n+++ b/a\r\n@@ -1 +1 @@\r\n-x\r\n+y\r\n'} focused />, 8);
+  const lines = (await screen.frame()).split('\n').map((line) => line.trim());
+  assert.deepEqual(lines.slice(0, 4), ['a', '1 - x', '1 + y', '']);
+  assert.ok(!lines.join('').includes('█'));
+  await screen.destroy();
+});
+
 test('a view only others open has no tab and no palette row until it is on screen', () => {
   const view = (id: string, hidden?: boolean): ViewDefinition => ({ id, title: id, scope: 'app', component: () => null, ...(hidden ? { hidden } : {}) });
   const views = [view('files.editor', true), view('files.tree')];

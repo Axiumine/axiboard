@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The folders of a project as tabs: a view of files works in one of them at a time, `[` and `]` change it.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { filesRoots } from '@axiboard/shared/files-tree';
 import type { ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { State, Tabs } from '../../ui/kit';
+import { folderOf, projectOf } from '../../ui/target';
+import { createKept } from './kept';
 import { readProject } from './project';
-import { projectOf } from '../../ui/target';
 
 interface FoldersProps {
   readonly target: ViewTarget;
@@ -16,8 +17,14 @@ interface FoldersProps {
   readonly children: (root: string) => ReactNode;
 }
 
+const useKeptRoot = createKept<string>();
+
 function Switcher({ roots, target, focused, children }: FoldersProps & { readonly roots: ReturnType<typeof filesRoots> }): ReactNode {
-  const [root, setRoot] = useState(target.folder ?? String(roots[0]?.path));
+  const first = String(roots[0]?.path);
+  const [kept, keep] = useKeptRoot([projectOf(target), folderOf(target)].join('\n'), () => target.folder ?? first);
+  // A folder detached meanwhile is not listed any more.
+  const root = roots.some((one) => one.path === kept) ? kept : first;
+  const setRoot = (path: string): void => keep(() => path);
   const step = (by: number): void => {
     const at = roots.findIndex((one) => one.path === root);
     setRoot(String(roots[(at + by + roots.length) % roots.length]?.path));

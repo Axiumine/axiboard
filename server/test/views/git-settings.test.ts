@@ -89,6 +89,15 @@ test('a repository with no remotes and no settings', async () => {
   await opened.destroy();
 });
 
+test('remotes or settings that cannot be read say why', async () => {
+  for (const method of ['get-git-graph-remotes', 'get-git-graph-repo-config']) {
+    const opened = await view({ [method]: { error: 'broken config' } });
+    assert.match(await remotes(opened), /broken config/);
+    assert.doesNotMatch(await opened.see(), /No remotes configured/);
+    await opened.destroy();
+  }
+});
+
 test('saves the user name and email, for this repository or for all', async () => {
   const opened = await view();
   assert.match(await user(opened), /Ann/);
@@ -141,6 +150,12 @@ test('what was typed and not saved is not lost with a tab or a scope unless said
   assert.match(await keys(opened, 'ctrl+n'), /Not saved: the graph preferences/);
   await keys(opened, 'y');
   await opened.destroy();
+});
+
+test('a Mercurial project has none of these settings', async () => {
+  const opened = await view({ 'get-project-vcs': { ok: true, git: false, hg: true } });
+  assert.match(await opened.see(), /this project uses Mercurial/);
+  assert.equal(opened.link.callsOf('get-git-graph-repo-config').length, 0);
 });
 
 test('a folder with no repository says so', async () => {

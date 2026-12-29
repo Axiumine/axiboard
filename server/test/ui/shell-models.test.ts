@@ -46,6 +46,15 @@ test('it shows what is at work or unread, then the last used', () => {
   assert.deepEqual([shown[0]?.sessionId, shown[1]?.sessionId], ['work', 'r7']);
 });
 
+test('a session under the cursor stays listed when others are used after it', () => {
+  const used = (count: number): Session[] => Array.from({ length: count }, (_, at) => session(`n${at}`, { projectId: 'p', modified: `2026-02-0${at + 1}T00:00:00Z` }));
+  const mine = session('mine', { projectId: 'p', modified: '2026-01-01T00:00:00Z' });
+  const keys = (kept?: ReadonlySet<string>): string[] => sidebarRows(data([project('p')], [mine, ...used(RECENT_SESSIONS)]), kept).map((row) => row.key);
+  assert.ok(!keys().includes('session:mine'));
+  assert.equal(keys(new Set(['session:mine'])).at(-1), 'session:mine');
+  assert.equal(keys(new Set(['session:n0'])).filter((key) => key === 'session:n0').length, 1);
+});
+
 test('the rows: Axiboard, the questions, the projects with their sessions, then the others', () => {
   const rows = sidebarRows(data([project('p')], [session('in', { projectId: 'p', runtime: 'codex' }), session('lost', { projectId: 'gone' }), session('free')], { confirmations: [{ id: 'c', sessionId: 'in', from: 'x', tool: 't', title: 'q', details: [], askedAt: 0, expiresAt: 0 }] }));
   assert.deepEqual(
@@ -102,13 +111,21 @@ test('the palette offers what fits where it is, and finds by name', () => {
   assert.equal(commands.at(-1)?.group, 'Go to session · p');
   assert.equal(commands.at(-2)?.group, 'Go to session · no project');
   assert.equal(choicesFor(commands, ['shell:x'], '')[0]?.id, 'shell:x');
+  const changes = [
+    { id: 'review', label: 'Changes to review', group: 'Axiboard', run: () => undefined },
+    { id: 'git', label: 'Changes', group: 'Project', run: () => undefined },
+  ];
+  assert.deepEqual(
+    choicesFor(changes, [], 'changes').map((choice) => choice.id),
+    ['git', 'review'],
+  );
   assert.deepEqual(choicesFor(commands, [], 'the a.one'), [{ id: 'view:a.one', title: 'The a.one', detail: 'Axiboard' }]);
 });
 
 test('a call that answers that it failed is an error', async () => {
   const link = createFakeLink({ 'stop-session': { ok: false }, 'launch-session': { error: 'no CLI' }, 'get-projects': [], 'detach-terminal': true });
   await assert.rejects(act(link, 'stop-session', 's'), /That did not work/);
-  await assert.rejects(act(link, 'launch-session', {}), /no CLI/);
+  await assert.rejects(act(link, 'launch-session', { mode: 'new', projectPath: '/work/demo' }), /no CLI/);
   assert.deepEqual(await act(link, 'get-projects'), []);
   assert.equal(await act(link, 'detach-terminal', 's'), true);
 });

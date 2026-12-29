@@ -71,12 +71,16 @@ function extraEntries(menu: RowMenu): Entry[] {
   ];
 }
 
+/** What an action asks says of which commit: "this point" and "here" name none once the menu is gone. */
+const naming = (action: GraphAction, name: string): GraphAction => (action.confirm ? { ...action, confirm: `${action.confirm}\n\n${name}` } : action);
+
 /** Shows the menu of a row and does what is chosen. */
 export async function openRowMenu(menu: RowMenu): Promise<void> {
   const { dialogs, row, context, act } = menu;
-  const actions = rowActions(plainRow(row), context).map((action) => ({ title: action.label, run: () => act(action) }));
+  const name = [row.shortHash, row.subject].filter(Boolean).join(' · ');
+  const actions = rowActions(plainRow(row), context).map((action) => ({ title: action.label, run: () => act(naming(action, name)) }));
   const entries = [...compareEntries(menu), ...actions, ...extraEntries(menu)];
   const choices: Choice[] = entries.map((entry, at) => ({ id: String(at), title: entry.title }));
-  const chosen = await dialogs.pick({ title: [row.shortHash, row.subject].filter(Boolean).join(' · '), choices });
+  const chosen = await dialogs.pick({ title: name, choices });
   if (chosen !== null) await entries[Number(chosen)]?.run();
 }

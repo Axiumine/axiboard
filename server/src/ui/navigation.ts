@@ -9,6 +9,8 @@ export interface Place {
   readonly target: ViewTarget;
   /** The session id the view was drawn with, when the session has another since: the view stays as it is. */
   readonly drawnAs?: string;
+  /** A view opened it, not the user's own jump: escape undoes it. */
+  readonly fromView?: boolean;
 }
 
 /** The place on screen and those under it, the oldest first: there is always one on screen. */
@@ -27,7 +29,11 @@ export function openPlace({ top, under }: Places, place: Place): Places {
   const all = [...under, top];
   const drawnAs = all.find((one) => samePlace(one, place))?.drawnAs;
   const others = all.filter((one) => !samePlace(one, place));
-  return { top: drawnAs ? { ...place, drawnAs } : place, under: others.slice(-(PLACES - 1)) };
+  // The view on screen opened again, with something else to show first, is still there the way it was.
+  const fromView = samePlace(top, place) ? top.fromView : place.fromView;
+  const flags = { ...(drawnAs ? { drawnAs } : {}), ...(fromView ? { fromView } : {}) };
+  const opened = drawnAs || fromView !== place.fromView ? { viewId: place.viewId, target: place.target, ...flags } : place;
+  return { top: opened, under: others.slice(-(PLACES - 1)) };
 }
 
 /** Back to the place before; the first one stays. */
@@ -44,7 +50,10 @@ export function renameSession(places: Places, from: string, to: string): Places 
 }
 
 export interface NavigationHost {
+  /** What the views get. */
   readonly navigation: Navigation;
+  /** The user's own way elsewhere: the side bar, the palette, a tab. */
+  readonly jump: (viewId: string, target: ViewTarget) => void;
   readonly places: Store<Places>;
 }
 
@@ -58,10 +67,12 @@ export function createNavigationHost(first: Place, guard: (go: () => void) => vo
     if (made === now || samePlace(made.top, now.top)) places.set(() => made);
     else guard(() => places.set(next));
   };
+  const open = (place: Place): void => move((was) => openPlace(was, place));
   return {
     places,
+    jump: (viewId, target) => open({ viewId, target }),
     navigation: {
-      open: (viewId, target) => move((was) => openPlace(was, { viewId, target })),
+      open: (viewId, target) => open({ viewId, target, fromView: true }),
       close: () => move(closePlace),
     },
   };

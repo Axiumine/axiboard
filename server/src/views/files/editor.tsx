@@ -3,7 +3,7 @@
 // A file as text to read and edit.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useKeys, useShell, useTyping } from '../../ui/hooks';
-import { Message, useTheme } from '../../ui/kit';
+import { useTheme } from '../../ui/kit';
 import { useSyntaxStyle } from '../../ui/syntax';
 import { refPath, type FileRef, type OpenedDocument } from './document';
 import { FindBar } from './find-bar';
@@ -45,6 +45,18 @@ function stateText({ saving, dirty }: Editing): string {
   return dirty ? '● Not saved' : '';
 }
 
+/** One line, however long the path is: what is not saved is said before it. */
+function Title({ text, dirty }: Readonly<{ text: string; dirty: boolean }>): ReactNode {
+  const theme = useTheme();
+  return (
+    <box height={1} flexShrink={0} paddingLeft={1} overflow="hidden">
+      <text wrapMode="none" truncate fg={dirty ? theme.warning : theme.muted}>
+        {text}
+      </text>
+    </box>
+  );
+}
+
 export function Editor({ file, opened, focused, line }: Readonly<{ file: FileRef; opened: Text; focused: boolean; line: number }>): ReactNode {
   const { keysFree } = useShell();
   const editing = useEditor(file, opened);
@@ -55,7 +67,7 @@ export function Editor({ file, opened, focused, line }: Readonly<{ file: FileRef
   useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, { key: 'ctrl+f', label: 'find', run: () => setFinding(true) }, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding ? [] : [{ key: 'escape', label: 'close', run: editing.close }])]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={[refPath(file), stateText(editing)].filter(Boolean).join('  ')} tone={editing.dirty ? 'warning' : 'muted'} />
+      <Title text={[stateText(editing), 'filePath' in file ? file.filePath : file.path].filter(Boolean).join('  ')} dirty={editing.dirty} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
       <TextArea editing={editing} opened={opened} path={refPath(file)} live={live} line={line} />
     </box>

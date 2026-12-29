@@ -23,7 +23,8 @@ export interface SettingsProps {
 /** What Codex and OpenCode are here, and the quota the computer reads of them. */
 function ProviderLines({ state }: { state: FullState }): ReactNode {
   const view = providersView(state.settings, state.providers, state.providerQuota);
-  const lines = [view.codex, ...(view.opencode ? [view.opencode] : [])].map((one) => [one.line, one.quota].filter(Boolean).join(' · '));
+  const named = [['Codex', view.codex] as const, ...(view.opencode ? [['OpenCode', view.opencode] as const] : [])];
+  const lines = named.map(([name, one]) => `${name}: ${[one.line, one.quota].filter(Boolean).join(' · ')}`);
   return lines.map((line) => <Message key={line} text={line} />);
 }
 

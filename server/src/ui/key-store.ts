@@ -45,3 +45,21 @@ export function hintsOf(shown: readonly (readonly KeyBinding[])[]): Hint[] {
   }
   return [...byLabel].map(([label, keys]) => ({ keys: keys.every((key) => Array.from(key).length === 1) ? keys.join('') : keys.join('/'), label }));
 }
+
+const lengthOf = (text: string): number => Array.from(text).length;
+
+/** As the status line writes it: two spaces, the keys, a space, the label. */
+const widthOf = ({ keys, label }: Hint): number => 3 + lengthOf(keys) + lengthOf(label);
+
+/** The hints that fit whole in `room` columns, in their order; '…' says there are more. */
+export function fitHints(hints: readonly Hint[], room: number): Hint[] {
+  if (hints.reduce((used, hint) => used + widthOf(hint), 0) <= room) return [...hints];
+  const fitting: Hint[] = [];
+  let left = room - widthOf({ keys: '…', label: '' });
+  for (const hint of hints) {
+    left -= widthOf(hint);
+    if (left < 0) break;
+    fitting.push(hint);
+  }
+  return [...fitting, { keys: '…', label: '' }];
+}

@@ -114,7 +114,8 @@ test('a commit being checked offers its session, a landed one nothing', async (t
   assert.match(checking, /Open session/);
   assert.doesNotMatch(checking, /Withdraw|Retry|Show the log/);
   await screen.press('escape', 'down', 'down', 'return');
-  assert.match(await screen.frame(), /Nothing matches/);
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.equal(screen.hosts.dialogs.notice.get()?.text, 'Nothing can be done with it now.');
 });
 
 test('an empty queue says so', async (t) => {

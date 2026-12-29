@@ -55,7 +55,8 @@ test('each folder stands with its tasks, and says what is missing', async () => 
   assert.ok(first);
   assert.equal(taskRow(first).detail, 'No tasks are configured in .vscode/tasks.json.');
   link.answer('list-project-tasks', () => Promise.reject(new Error('refused')));
-  assert.equal((await readTasks(link, 'p1'))[0]?.error, 'refused');
+  const refused = await readTasks(link, 'p1');
+  assert.equal(taskItems(refused).map(taskRow)[0]?.detail, 'refused');
   assert.equal(taskRow({ key: 'k', folder: root, task: { label: 'done', run: { ...run, running: false, state: 'exited' } } }).mark, '■');
 });
 

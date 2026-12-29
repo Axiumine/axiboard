@@ -4,13 +4,14 @@
 // each row reads.
 import type { Session, LiveState } from '@axiboard/shared/remote/dto';
 import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
+import { compareByRank, moveId } from '@axiboard/shared/pinned-order';
 import { groupWithLater } from '@axiboard/shared/session-later-group';
 import { launchChip, launchGroupOf } from '@axiboard/shared/session-launches';
 import { mainPullRequest, pullRequestShort, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { folderOf, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import { elapsedLabel, relativeTime, rowState, sessionSubtitle, sessionTitle, type Notices, type RowState } from '@axiboard/shared/session-rows';
-import { buildSessionGroups, scopeView, type SessionCard, type SessionView, type ListContext } from '@axiboard/shared/session-view-model';
+import { buildSessionGroups, scopeView, type ListContext, type SessionCard, type SessionGroup, type SessionView } from '@axiboard/shared/session-view-model';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 import type { ListRow, Tone } from '../../ui/kit';
 
@@ -70,6 +71,30 @@ export interface SessionList {
   readonly running: number;
 }
 
+type Group = SessionGroup<SessionCard<Session>>;
+
+const byPinRank = compareByRank(
+  (card: SessionCard<Session>) => card.session.pinRank,
+  () => 0,
+);
+
+/** In a project, the pinned ones come first, in the order the user gave them. */
+function pinnedFirst(groups: readonly Group[]): Group[] {
+  const [first, ...rest] = groups;
+  const pinned = first?.cards.filter((card) => card.pinned).sort(byPinRank) ?? [];
+  if (!first || !pinned.length) return [...groups];
+  const others = { ...first, label: 'Others', cards: first.cards.filter((card) => !card.pinned) };
+  return [{ key: 'pinned', label: 'Pinned', kind: 'other', cards: pinned }, ...(others.cards.length ? [others] : []), ...rest];
+}
+
+/** The pinned sessions of the list, in order, with the one of `id` a step up or down; null at an end. */
+export function movedPinned(rows: readonly SessionRowItem[], id: string, step: 1 | -1): string[] | null {
+  const ids = rows.flatMap((row) => (row.kind === 'session' && row.card.pinned ? [row.card.id] : []));
+  const to = ids.indexOf(id) + step;
+  if (!ids.includes(id) || to < 0 || to >= ids.length) return null;
+  return [...moveId(ids, id, to)];
+}
+
 /** The rows of the list: a row for each group that has a name, and a row for each session. */
 export function sessionList(sessions: readonly Session[], view: SessionView, facts: ListFacts, options: ListOptions): SessionList {
   const context = contextOf(facts, options);
@@ -77,7 +102,8 @@ export function sessionList(sessions: readonly Session[], view: SessionView, fac
   const all = buildSessionGroups(sessions, { ...applied, group: { by: 'none' } }, context);
   const cards = all.groups.flatMap((group) => group.cards);
   const aside = { ...context, isSetAside: (session: Session) => !!facts.later[session.sessionId] };
-  const groups = groupWithLater(cards, applied.group.by, aside);
+  const grouped = groupWithLater(cards, applied.group.by, aside);
+  const groups = options.inProject && applied.group.by === 'none' ? pinnedFirst(grouped) : grouped;
   const rows = groups.flatMap((group): SessionRowItem[] => [...(group.label ? [{ kind: 'group' as const, key: `g:${group.key}`, label: `${group.label} (${group.cards.length})` }] : []), ...group.cards.map((card): SessionRowItem => ({ kind: 'session', key: card.id, card }))]);
   return { rows, total: all.total, running: all.running };
 }

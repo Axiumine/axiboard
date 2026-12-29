@@ -153,15 +153,20 @@ test('with the real terminal, a launcher that draws nothing fails', async (t) =>
 test('the command runs on the folder given, or this one, and says it went well', async () => {
   const ran = [];
   const said = [];
-  const given = { run: async (root) => ran.push(root), log: (line) => said.push(line) };
-  await main(['/r'], given);
-  await main([], given);
+  const given = { run: async (root) => ran.push(root), log: (line) => said.push(line), err: assert.fail };
+  assert.equal(await main(['/r'], given), 0);
+  assert.equal(await main([], given), 0);
   assert.deepEqual(ran, ['/r', process.cwd()]);
   assert.equal(said.length, 2);
+  const wrong = [];
+  const run = async () => {
+    throw new Error('no first screen');
+  };
+  assert.equal(await main([], { run, log: assert.fail, err: (error) => wrong.push(error.message) }), 1);
+  assert.deepEqual(wrong, ['no first screen']);
 });
 
 test('a folder that is not there stops the script', () => {
-  // With the loader the tests import it through: tsx rewrites it, and the coverage of a plain run would not fit.
-  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, '/no/such/folder'], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [SCRIPT, '/no/such/folder'], { encoding: 'utf8' });
   assert.equal(run.status, 1);
 });

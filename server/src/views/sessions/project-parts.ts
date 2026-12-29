@@ -7,6 +7,7 @@ import { act } from '../../ui/act';
 import { attempt } from '../attempt';
 import { change, type Deps } from './session-actions';
 import { pickFolder } from './folder-picker';
+import { askCopyEnv } from '../files/env-copy';
 
 export async function newTrack(deps: Deps, project: Project): Promise<void> {
   const name = (await deps.dialogs.prompt({ title: 'New track' }))?.trim();
@@ -82,7 +83,9 @@ export async function attachFolder(deps: Deps, project: Project): Promise<void> 
     return;
   }
   const branch = await deps.dialogs.prompt({ title: 'Branch (optional)' });
-  if (branch !== null) await change(deps, 'attach-project-folder', project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}) });
+  if (branch === null) return;
+  const env = await askCopyEnv(deps, path);
+  if (env) await change(deps, 'attach-project-folder', project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}), ...env });
 }
 
 /** Detaches it; a worktree can lose its checkout too, and a dirty one is asked about again. */

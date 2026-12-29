@@ -20,7 +20,7 @@ export interface Names {
 
 async function recentFiles(link: Link, projectId: string, folder: string): Promise<QuickOpenFile[]> {
   const answer: unknown = await link.request('list-recent-project-files', projectId).catch(() => null);
-  const files: unknown[] = isRecord(answer) && Array.isArray(answer.files) ? answer.files : [];
+  const files = isRecord(answer) ? [answer.files].flat() : [];
   return files.filter(isRecord).map((file) => ({ folder, rel: String(file.relativePath) }));
 }
 
@@ -77,9 +77,5 @@ function Finder({ names, projectId, focused }: Readonly<{ names: Names; projectI
 export function NameSearchView({ target, focused }: ViewProps): ReactNode {
   const projectId = target.projectId ?? '';
   const files = useLoaded(projectId, (link) => readNames(link, projectId));
-  return (
-    <State of={files} isEmpty={() => false}>
-      {(data) => <Finder names={data} projectId={projectId} focused={focused} />}
-    </State>
-  );
+  return <State of={files}>{(data) => <Finder names={data} projectId={projectId} focused={focused} />}</State>;
 }

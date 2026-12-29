@@ -122,7 +122,7 @@ export function CatalogPage(props: CatalogPageProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`${cliLabel(catalog.cli)} commands · Session: ${session.title}`} tone="text" />
       <SearchLine state={state} focused={focused} />
-      {look.query.trim() ? null : <Tabs tabs={tabs} active={tab ?? ''} onChange={(chosenTab) => change({ chosenTab })} focused={listFocused} />}
+      {look.query.trim() ? null : <Tabs tabs={tabs.map(({ id, label }) => ({ id, title: label }))} active={tab ?? ''} onChange={(chosenTab) => change({ chosenTab })} focused={listFocused} />}
       <Split
         side={side}
         onSide={setSide}

@@ -44,4 +44,19 @@ function terminalSend(text: string, paths: string[]): { writes: string[]; enterA
   return { writes, enterAfterMs: 300 };
 }
 
-export { MAX_ATTACHMENT_BYTES, TOO_LARGE, shellQuote, pasteText, terminalSend };
+const MAX_NAME_LENGTH = 120;
+
+/**
+ * A file name the computer accepts: no slashes or control characters (a newline in a pasted path would press Enter),
+ * not empty, not too long, with a short extension kept at the end.
+ */
+function attachmentName(name: string): string {
+  const clean = (name || '').replace(/[\p{Cc}/\\]/gu, '_').trim();
+  if (!clean || clean === '.' || clean === '..') return 'attachment';
+  const dot = clean.lastIndexOf('.');
+  const ext = dot > 0 && /^\.[A-Za-z0-9]{1,10}$/.test(clean.slice(dot)) ? clean.slice(dot) : '';
+  const stem = Array.from(ext ? clean.slice(0, dot) : clean);
+  return stem.slice(0, MAX_NAME_LENGTH - ext.length).join('') + ext;
+}
+
+export { MAX_ATTACHMENT_BYTES, TOO_LARGE, shellQuote, pasteText, terminalSend, attachmentName };

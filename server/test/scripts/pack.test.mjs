@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PIN } from '../../scripts/fetch-node.mjs';
-import { pack, parseArgs, TOOLS } from '../../scripts/pack.mjs';
+import { main, pack, parseArgs, TOOLS } from '../../scripts/pack.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/pack.mjs', import.meta.url));
 
@@ -33,9 +33,20 @@ test('the command line has its defaults', () => {
   assert.throws(() => parseArgs(['--formats', 'rpm']), /no format "rpm"/);
 });
 
+test('the command answers 0 when it packed, and 1 with what stopped it', async () => {
+  const asked = [];
+  assert.equal(await main(['--formats', 'deb'], { run: async (options) => asked.push(options.formats), err: assert.fail }), 0);
+  assert.deepEqual(asked, [['deb']]);
+  const said = [];
+  const run = async () => {
+    throw new Error('no dpkg-deb');
+  };
+  assert.equal(await main([], { run, err: (error) => said.push(error.message) }), 1);
+  assert.deepEqual(said, ['no dpkg-deb']);
+});
+
 test('a wrong command line stops the script', () => {
-  // With the loader the tests import it through: tsx rewrites it, and the coverage of a plain run would not fit.
-  const run = spawnSync(process.execPath, ['--import', 'tsx', SCRIPT, '--bogus'], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [SCRIPT, '--bogus'], { encoding: 'utf8' });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /usage: pack\.mjs/);
 });

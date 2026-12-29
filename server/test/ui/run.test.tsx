@@ -14,11 +14,6 @@ import { VIEWS } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
 import { pressKey } from '../support/keys';
 
-const later = (): Promise<void> =>
-  new Promise((resolve) => {
-    setImmediate(resolve);
-  });
-
 function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xterm' }) {
   const out: string[] = [];
   const errors: string[] = [];
@@ -122,9 +117,13 @@ async function started(context: TestContext) {
   });
   const { setup } = screen;
   assert.ok(setup);
+  // By the clock: the screen is given back when OpenTUI's native side says so, in its own time.
   const until = async (shows: () => boolean): Promise<void> => {
-    for (let round = 0; round < 400; round += 1) {
-      await later();
+    const end = Date.now() + 10_000;
+    while (Date.now() < end) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
       if (!setup.renderer.isDestroyed) await setup.renderOnce();
       if (shows()) return;
     }

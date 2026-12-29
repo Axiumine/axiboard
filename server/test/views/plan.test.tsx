@@ -8,7 +8,7 @@ import { VIEWS } from '../../src/views/plan/index';
 import type { ViewDefinition } from '../../src/ui/contract';
 import { emptyText, hiddenCount, idOf, listRow, moveChange, partTitle, planRows, rowKey, startOf, textOf, doneOf, type PlanRow } from '../../src/views/plan/model';
 import { createFakeLink } from '../support/fake-link';
-import { renderView } from '../support/render-view';
+import { renderView } from './support/screens';
 
 const phase = (id: string, title: string, extra: Partial<Phase> = {}): Phase => ({
   id,

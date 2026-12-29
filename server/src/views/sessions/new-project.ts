@@ -3,39 +3,8 @@
 // "New project": a name, the folders it works in (in place or on new worktrees), and a template.
 import type { CreatedProject } from '@axiboard/shared/remote/dto-files';
 import { attempt } from '../attempt';
-import { pickFolder } from './folder-picker';
+import { askFolders, type FolderSpec } from './new-folders';
 import type { Deps } from './session-actions';
-
-interface FolderSpec {
-  readonly path: string;
-  readonly mode: 'in-place' | 'worktree';
-}
-
-const MODES = [
-  { id: 'in-place', title: 'In place' },
-  { id: 'worktree', title: 'New worktree' },
-];
-
-/** Folders one at a time until "Done"; null when the user leaves. */
-async function askFolders({ link, dialogs }: Deps): Promise<FolderSpec[] | null> {
-  const folders: FolderSpec[] = [];
-  for (;;) {
-    const listed = folders.map(({ path, mode }) => `${path} (${mode})`).join(', ');
-    const picked = await dialogs.pick({
-      title: 'Folders it works in',
-      choices: [
-        { id: 'done', title: 'Done', detail: listed || 'None: only the project folder' },
-        { id: 'add', title: 'Add a folder…' },
-      ],
-    });
-    if (picked === null) return null;
-    if (picked === 'done') return folders;
-    const path = await pickFolder(link, dialogs);
-    if (path === null) continue;
-    const mode = await dialogs.pick({ title: 'How to work in it', choices: MODES });
-    if (mode !== null) folders.push({ path, mode: mode === 'worktree' ? 'worktree' : 'in-place' });
-  }
-}
 
 /** The branch the worktrees share, or that each names its own; null when the user leaves. */
 async function askBranch({ dialogs }: Deps, folders: readonly FolderSpec[]): Promise<{ sharedBranch: boolean; branchName: string } | null> {

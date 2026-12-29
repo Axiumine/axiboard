@@ -22,7 +22,7 @@ const isSchedule = (value: unknown): value is Schedule => isRecord(value) && typ
 
 export async function readSchedules(link: Link): Promise<Schedules> {
   const [answer, tree] = await Promise.all([link.request('list-schedules'), act(link, 'get-project-tree', false)]);
-  return { schedules: Array.isArray(answer) ? answer.filter(isSchedule) : [], projects: tree.projects };
+  return { schedules: [answer].flat().filter(isSchedule), projects: tree.projects };
 }
 
 function titleOf(schedule: Schedule, projects: readonly Project[]): string {

@@ -5,12 +5,14 @@ import type { ReactNode } from 'react';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 
-const LEFT = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
+/** The blocks that fill a part of a character, at the place of their eighths. */
+const LEFT = ' ▏▎▍▌▋▊▉';
 
 /** A bar `width` characters long, filled for `share` of it (0 to 1), in eighths of a character. */
-export function barText(share: number, width: number): string {
+export function barText(share: number | undefined, width: number): string {
   const eighths = Math.round(Math.max(0, Math.min(1, share || 0)) * width * 8);
-  const filled = '█'.repeat(Math.floor(eighths / 8)) + (LEFT[eighths % 8] ?? '');
+  const rest = eighths % 8;
+  const filled = '█'.repeat(Math.floor(eighths / 8)) + (rest ? LEFT.charAt(rest) : '');
   return filled + '░'.repeat(Math.max(0, width - filled.length));
 }
 

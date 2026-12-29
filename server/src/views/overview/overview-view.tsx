@@ -11,7 +11,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { useWidth } from '../../ui/use-width';
-import { runAction, type ActionContext, type Origin } from './actions';
+import { pressButtons, runAction, type ActionContext, type Origin } from './actions';
 import { columnsFor, spread } from './columns';
 import { byEntry, byPanel, placeOn, type Place } from './cursor';
 import { EditScreen } from './edit-screen';
@@ -82,20 +82,15 @@ function openKeys({ entry, panel }: Cursor, context: ActionContext, origin: Orig
   return [...(open ? [{ key: 'return', label: 'open', run: run(() => runAction(context, open, origin)) }] : []), ...(opens ? [{ key: 'o', label: 'open tab', run: run(() => runAction(context, opens, origin)) }] : [])];
 }
 
-const buttonsLabel = (buttons: NonNullable<Entry['buttons']>): string => (buttons.length > 1 ? 'buttons' : (buttons[0]?.label.toLowerCase() ?? 'run'));
-
 /** What can be done on the entry under the cursor. */
 function entryKeys(cursor: Cursor, context: ActionContext, origin: Origin): KeyBinding[] {
   const check = cursor.entry?.check;
   const buttons = cursor.entry?.buttons;
-  return [...openKeys(cursor, context, origin), ...(check ? [{ key: 'space', label: 'tick', run: run(() => runAction(context, check, origin)) }] : []), ...(buttons?.length ? [{ key: 'b', label: buttonsLabel(buttons), run: run(() => press(context, buttons, origin)) }] : [])];
-}
-
-async function press(context: ActionContext, buttons: NonNullable<Entry['buttons']>, origin: Origin): Promise<void> {
-  const [only] = buttons;
-  const label = buttons.length === 1 ? only?.label : await context.shell.dialogs.pick({ title: 'Which one?', choices: buttons.map((button) => ({ id: button.label, title: button.label })) });
-  const button = buttons.find((one) => one.label === label);
-  if (button) await runAction(context, button.action, { ...origin, button });
+  return [
+    ...openKeys(cursor, context, origin),
+    ...(check ? [{ key: 'space', label: 'tick', run: run(() => runAction(context, check, origin)) }] : []),
+    ...(buttons?.length ? [{ key: 'b', label: buttons.map((button) => button.label.toLowerCase()).join(' / '), run: run(() => pressButtons(context, buttons, origin)) }] : []),
+  ];
 }
 
 function moveKeys(panels: readonly Panel[], { place, to }: Cursor): KeyBinding[] {
@@ -142,7 +137,7 @@ function Board({ projectId, layout, focused, onEdit }: BoardProps): ReactNode {
           {spread(panels, columnsFor(width)).map((column, at) => (
             <box key={at} flexDirection="column" flexGrow={1} flexBasis={0} flexShrink={1}>
               {column.map((panel) => (
-                <PanelBox key={panel.id} panel={panel} current={focused && panel.id === current} selected={cursor.place?.entry ?? null} onSelect={(entry) => cursor.to({ panel: panel.id, entry: entry.key })} />
+                <PanelBox key={panel.id} panel={panel} current={focused && panel.id === current} selected={cursor.place?.entry} onSelect={(entry) => cursor.to({ panel: panel.id, entry: entry.key })} />
               ))}
             </box>
           ))}

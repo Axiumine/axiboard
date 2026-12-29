@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Factory view's first screen: how the factory is, what waits for the user, and the board by stage.
-import { REPORT_SEEN, superviseLabel } from '@axiboard/shared/factory-board-model';
 import { SEEN, reportButtons } from '@axiboard/shared/factory-jobs-rows';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
 import { emptyJobsText, type FullState } from '@axiboard/shared/factory-run-view';
@@ -41,10 +40,9 @@ function runKeys(shell: Shell, { projectId, state }: BoardProps, run: (work: () 
 /** The report's buttons: it was read, and for a project that merges alone the step down. */
 function reportKeys(shell: Shell, { projectId, state }: BoardProps, run: (work: () => Promise<unknown>) => () => void): KeyBinding[] {
   if (!state.report) return [];
-  const supervise = superviseLabel(state.level);
   return reportButtons(true, state).map((button) => ({
     key: button.request.op === SEEN.op ? 'o' : 'h',
-    label: button.request.op === SEEN.op ? REPORT_SEEN.toLowerCase() : (supervise ?? button.label).toLowerCase(),
+    label: button.label.toLowerCase(),
     run: run(() => send(shell.link, projectId, button.request)),
   }));
 }

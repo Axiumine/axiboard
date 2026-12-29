@@ -96,7 +96,7 @@ test('f goes back to the common Overview after a yes', async () => {
 
 test('leaving with changes asks first', async () => {
   const view = await open({}, layout(['note'], { own: false, unreadable: true, common: { layout: { version: 1, items: [] }, revision: 0, unreadable: true } }));
-  await view.press('d', 'escape');
+  await view.press('s', 's', 'd', 'escape');
   assert.match(view.asked(), /all projects/);
   await view.answer(false);
   await view.press('escape');

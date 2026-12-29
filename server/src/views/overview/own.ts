@@ -64,7 +64,7 @@ function addedRows({ sources, now }: OwnAsked): Row[] {
   const added = valueOf(sources.added);
   if (!added) return [];
   if (!added.files.length) return [row('none', 'file', dropText(added.total))];
-  return added.files.map((file) => row(file.path, 'file', file.path.split('/').at(-1) ?? file.path, { meta: agoText(file.at, now), open: { op: 'open-file', path: file.path } }));
+  return added.files.map((file) => row(file.path, 'file', file.path.slice(file.path.lastIndexOf('/') + 1), { meta: agoText(file.at, now), open: { op: 'open-file', path: file.path } }));
 }
 
 const OWN: Partial<Record<string, (asked: OwnAsked) => Row[]>> = {

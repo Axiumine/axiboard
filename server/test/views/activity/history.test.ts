@@ -17,7 +17,7 @@ const ANSWERS = {
   'get-activity': overview(),
   'prepare-history-download': { ok: true, download: 'd1', name: 'history.md', size: CONTENT.length },
   'read-download-chunk': (_id: string, offset: number) => ({ base64: Buffer.from(CONTENT.slice(offset, offset + 5)).toString('base64') }),
-  'discard-download': { ok: true },
+  'discard-download': () => Promise.reject(new Error('already gone')),
 };
 
 test('a path that starts with ~ is in the home folder', () => {
@@ -43,7 +43,7 @@ test('h writes the history piece by piece into the file asked for', async () => 
   await view.answer('summary');
   await view.answer('  ');
   assert.equal(view.link.callsOf('discard-download').length, 2);
-  view.link.answer('read-download-chunk', { base64: '' });
+  view.link.answer('read-download-chunk', {});
   await view.press('h');
   await view.answer('all');
   await view.answer(path.join(folder, 'other.md'));
@@ -54,4 +54,14 @@ test('h writes the history piece by piece into the file asked for', async () => 
   assert.equal(view.noticed(), 'Nothing to write');
   await view.destroy();
   fs.rmSync(folder, { recursive: true, force: true });
+});
+
+test('over all time the history takes no start date', async () => {
+  const view = await show(VIEWS, { projectId: 'p1', focusOn: { period: 'all' } }, ANSWERS);
+  await view.press('h');
+  await view.answer('legend');
+  const [, asked] = view.link.callsOf('prepare-history-download')[0] ?? [];
+  assert.deepEqual(asked, { sections: ['legend'] });
+  await view.answer(null);
+  await view.destroy();
 });

@@ -162,4 +162,7 @@ test('panels go into the shortest column, and the cursor walks over them', () =>
   assert.deepEqual(byEntry(panels, { panel: 'note', entry: '1' }, 1), { panel: 'note', entry: '2' });
   assert.deepEqual(byEntry(panels, { panel: 'note', entry: '3' }, 1), { panel: 'tasks', entry: '4' });
   assert.deepEqual(byEntry(panels, { panel: 'tasks', entry: '4' }, -1), { panel: 'note', entry: '3' });
+  const lost = { panel: 'gone', entry: null };
+  assert.deepEqual(byEntry([], lost, 1), lost);
+  assert.deepEqual(byPanel([], lost, 1), lost);
 });

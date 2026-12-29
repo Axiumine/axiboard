@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A job: where it is, what ran, its files and its live log, and what the user can do to it.
-import { COMPOSERS, SPEC_HELP, type ComposerMode } from '@axiboard/shared/factory-job-actions';
+import { type ComposerMode } from '@axiboard/shared/factory-job-actions';
 import { detailOf, detailRequest, fileView, namesView, takesMessages, type DetailButton } from '@axiboard/shared/factory-job-detail';
 import { buttonRequest, composerOf, inboxRow, wordsRequest } from '@axiboard/shared/factory-jobs-rows';
 import type { FullState } from '@axiboard/shared/factory-run-view';
@@ -37,17 +37,17 @@ interface Opened {
 /** Asks for the words a button needs, then sends them; a rejection asks no second time, its words are the yes. */
 async function say({ link, dialogs }: Shell, { projectId, job }: JobProps, mode: ComposerMode): Promise<void> {
   const composer = composerOf(mode);
-  const label = composer.message ?? (mode === 'changes' ? SPEC_HELP : COMPOSERS[mode].submit);
+  const label = composer.message ?? composer.confirm;
   const text = await dialogs.prompt({ title: composer.title, label, multiline: true });
   if (text?.trim()) await send(link, projectId, wordsRequest(job, mode, text));
 }
 
 async function press(shell: Shell, props: JobProps, button: DetailButton): Promise<void> {
   const { projectId, job } = props;
-  const direct = detailRequest(job, button.action);
-  if (!direct) return say(shell, props, button.mode ?? 'feedback');
+  if (button.mode) return say(shell, props, button.mode);
   if (button.action === 'stop' && !(await shell.dialogs.confirm({ title: button.label, text: 'Stop this job?', yes: button.label, danger: true }))) return;
-  await send(shell.link, projectId, direct);
+  const direct = detailRequest(job, button.action);
+  if (direct) await send(shell.link, projectId, direct);
 }
 
 /** What a job that waits can be answered with, besides the buttons of its screen. */

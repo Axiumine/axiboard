@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Action } from '@axiboard/shared/overview/types';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
-import { runAction, type ActionContext } from '../../../src/views/overview/actions';
+import { pressButtons, runAction, type ActionContext } from '../../../src/views/overview/actions';
 import { fakeShell, type FakeShell } from '../../support/shell-fake';
 
 const PLAN = {
@@ -194,4 +194,20 @@ test('what cannot be done is told, not thrown', async () => {
   assert.match(closed.shell.noticed[0] ?? '', /no longer open/);
   const gone = await run({ op: 'factory', do: 'approve-spec' });
   assert.match(gone.shell.noticed[0] ?? '', /job is no longer there/);
+});
+
+test('the only button of a line is pressed, more are picked from', async () => {
+  const buttons = [
+    { label: 'Yes', action: { op: 'answer-confirmation' as const, id: 'c', yes: true } },
+    { label: 'No', action: { op: 'answer-confirmation' as const, id: 'c', yes: false } },
+  ];
+  const picked = setup(['No']);
+  await pressButtons(picked.context, buttons, { sources: [] });
+  assert.deepEqual(picked.shell.link.callsOf('answer-confirmation'), [['c', false]]);
+  const left = setup();
+  await pressButtons(left.context, buttons, { sources: [] });
+  assert.equal(left.shell.link.calls.length, 0);
+  const only = setup();
+  await pressButtons(only.context, buttons.slice(0, 1), { sources: [] });
+  assert.deepEqual(only.shell.link.callsOf('answer-confirmation'), [['c', true]]);
 });

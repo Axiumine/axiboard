@@ -31,7 +31,8 @@ export function SearchTab({ projectId, period, focused, signal, onSignal, onSess
   const [agent, setAgent] = useState('');
   // A day does not move while the view is open: a new time each draw would be a new search each draw.
   const [now] = useState(() => Date.now());
-  const from = useActions(projectId, actionSearch({ text, errorsOnly, agent, signal, ...(period === 'all' ? {} : { since: sinceOf(period, now) ?? '' }) }));
+  const since = sinceOf(period, now);
+  const from = useActions(projectId, actionSearch({ text, errorsOnly, agent, signal, ...(since ? { since } : {}) }));
   const write = async (): Promise<void> => {
     const words = await dialogs.prompt({ title: 'Search the actions', label: 'A command, a file, a tool…', initial: text });
     if (words !== null) setText(words);

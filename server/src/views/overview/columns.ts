@@ -10,13 +10,19 @@ export const columnsFor = (width: number): number => Math.max(1, Math.min(4, Mat
 /** The lines a panel takes: its entries with their details, and its frame. */
 const heightOf = (panel: Panel): number => panel.entries.reduce((sum, entry) => sum + (entry.detail ? 2 : 1), 2);
 
+interface Column {
+  readonly panels: Panel[];
+  height: number;
+}
+
 export function spread(panels: readonly Panel[], count: number): Panel[][] {
-  const columns: Panel[][] = Array.from({ length: count }, () => []);
-  const heights = columns.map(() => 0);
+  const columns = Array.from({ length: count }, (): Column => ({ panels: [], height: 0 }));
   for (const panel of panels) {
-    const at = heights.indexOf(Math.min(...heights));
-    columns[at]?.push(panel);
-    heights[at] = (heights[at] ?? 0) + heightOf(panel);
+    // The sort keeps the order of equals: the leftmost of the shortest.
+    for (const shortest of columns.toSorted((a, b) => a.height - b.height).slice(0, 1)) {
+      shortest.panels.push(panel);
+      shortest.height += heightOf(panel);
+    }
   }
-  return columns;
+  return columns.map((column) => column.panels);
 }

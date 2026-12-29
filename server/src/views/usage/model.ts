@@ -15,15 +15,16 @@ const CHART_ROWS = 6;
 type Read = Pick<Loaded<unknown>, 'data' | 'error' | 'loading'>;
 
 /** The account shown: the one chosen, else the one in front; null with only one account. */
-export function accountOf(answer: ClaudeAccountsAnswer | undefined, chosen: string | null): string | null {
+export function accountOf(answer: ClaudeAccountsAnswer | undefined, chosen: string | undefined): string | null {
   if (!answer || answer.accounts.length < 2) return null;
-  return answer.accounts.some(({ id }) => id === chosen) ? chosen : answer.current;
+  const found = answer.accounts.find(({ id }) => id === chosen);
+  return found ? found.id : answer.current;
 }
 
 /** The account after the one shown, around. */
-export function nextAccount(answer: ClaudeAccountsAnswer, shown: string): string | null {
+export function nextAccount(answer: ClaudeAccountsAnswer, shown: string): string | undefined {
   const at = answer.accounts.findIndex(({ id }) => id === shown);
-  return answer.accounts[(at + 1) % answer.accounts.length]?.id ?? null;
+  return answer.accounts[(at + 1) % answer.accounts.length]?.id;
 }
 
 function barLines(row: LimitRow, width: number): Line[] {
@@ -71,15 +72,9 @@ export function activityLines(read: Read, today: string): Line[] {
     days.map((day) => day.messages),
     CHART_ROWS,
   );
-  const [first, last] = [days[0]?.date ?? today, days.at(-1)?.date ?? today];
+  const [first, last] = [days.slice(0, 1), days.slice(-1)].map((ends) => ends.map((day) => dayText(day.date)).join(''));
   const most = Math.max(0, ...days.map((day) => day.messages));
-  return [
-    { text: 'Claude activity', tone: 'accent', strong: true },
-    { text: `  ${totalsText(stats)}`, tone: 'muted' },
-    ...chart.map((row) => ({ text: `  ${row}` })),
-    { text: `  ${dayText(first)}${' '.repeat(Math.max(1, DAYS * 3 - 1 - 12))}${dayText(last)}`, tone: 'muted' },
-    { text: captionText(most, upTo), tone: 'muted' },
-  ];
+  return [{ text: 'Claude activity', tone: 'accent', strong: true }, { text: `  ${totalsText(stats)}`, tone: 'muted' }, ...chart.map((row) => ({ text: `  ${row}` })), { text: `  ${first}${' '.repeat(Math.max(1, DAYS * 3 - 1 - 12))}${last}`, tone: 'muted' }, { text: captionText(most, upTo), tone: 'muted' }];
 }
 
 /** The accounts of Claude Code, the one shown marked; nothing when the engine does not tell them. */

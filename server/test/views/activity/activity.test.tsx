@@ -129,7 +129,7 @@ test('u updates memory.md and m restores it after a yes', async () => {
 });
 
 test('w changes what the project keeps, asking before the index goes', async () => {
-  const view = await open({ ...ANSWERS, 'get-activity-settings': SETTINGS, 'save-activity-setting': SETTINGS });
+  const view = await open({ ...ANSWERS, 'get-activity-settings': { ...SETTINGS, output: false }, 'save-activity-setting': SETTINGS });
   await view.press('w');
   await view.answer(null);
   await view.press('w');
@@ -227,5 +227,31 @@ test('a search opens the detail of an action, and the timeline from it', async (
   const view = await open({ 'get-activity': overview(), 'search-activity': page({ titles: {} }) }, { projectId: 'p1', focusOn: { view: 'search' } });
   await view.press('return', 'o');
   assert.ok((await view.frame()).includes('Fix the importer'));
+  await view.destroy();
+});
+
+test('a view with no project asks for none, and a page with no titles or agents draws', async () => {
+  const view = await open({ 'get-activity': overview(), 'search-activity': { actions: [], more: false } }, { focusOn: { view: 'search' } });
+  assert.deepEqual(view.link.callsOf('get-activity')[0]?.[0], '');
+  assert.ok((await view.frame()).includes('No action was read in this period.'));
+  await view.destroy();
+});
+
+test('a timeline of one agent with nothing says so', async () => {
+  const view = await open({ 'get-activity': overview(), 'search-activity': page({ actions: [] }) }, { projectId: 'p1', focusOn: { session: 's1' } });
+  await view.press('a');
+  await view.answer('reviewer');
+  assert.ok((await view.frame()).includes('No action matches.'));
+  await view.destroy();
+});
+
+test('the sessions of a project without costs, and the note of a long list', async () => {
+  const [session] = overview().sessions;
+  assert.ok(session);
+  const many = Array.from({ length: 100 }, (_, at) => ({ ...session, sessionId: `s${at}` }));
+  const view = await open({ 'get-activity': overview({ sessions: many, settings: { ...SETTINGS, cost: false } }) }, { projectId: 'p1', focusOn: { view: 'sessions' } });
+  const frame = await view.frame();
+  assert.ok(frame.includes('The latest hundred sessions of the period.'));
+  assert.ok(!frame.includes('$1.50'));
   await view.destroy();
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Factory view's first screen as lines and rows: the run bar, the report, what waits for the user and the board by stage.
-import { boardOf, inboxOf, jobRow, reportOf, type JobRow } from '@axiboard/shared/factory-jobs-rows';
+import { boardOf, inboxOf, reportOf, type JobRow } from '@axiboard/shared/factory-jobs-rows';
 import { pauseLine, openAppNote, runView, type FullState } from '@axiboard/shared/factory-run-view';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
 import { REPORT_TITLE } from '@axiboard/shared/factory-board-model';
@@ -54,10 +54,4 @@ export function boardItems(state: FullState, now: number, showAll: boolean): Boa
     ...(column.more > 0 ? [{ key: 'more', title: `${column.more} more finished jobs: press z`, tone: 'muted' as const }] : []),
   ]);
   return [...inboxItems(state), ...columns];
-}
-
-/** One row of the board for a job, for the job's own screen. */
-export function rowOfJob(state: FullState, jobId: string, now: number): JobRow | undefined {
-  const job = state.jobs.find((one) => one.id === jobId);
-  return job ? jobRow(job, state, now) : undefined;
 }

@@ -31,7 +31,7 @@ async function runNow({ dialogs }: Asked, state: FullState): Promise<boolean | n
     title: 'Apply the level',
     choices: [
       { id: 'apply', title: 'Apply' },
-      { id: 'run', title: choice.label, ...(choice.hint ? { detail: choice.hint } : {}), disabled: choice.disabled },
+      { id: 'run', title: choice.label, detail: choice.hint ?? '', disabled: choice.disabled },
     ],
   });
   return picked === null ? null : picked === 'run';

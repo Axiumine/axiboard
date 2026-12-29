@@ -35,7 +35,7 @@ export interface PanelBoxProps {
   /** The keyboard is on this panel. */
   readonly current: boolean;
   /** The key of the entry under the cursor. */
-  readonly selected: string | null;
+  readonly selected: string | null | undefined;
   readonly onSelect: (entry: Entry) => void;
 }
 

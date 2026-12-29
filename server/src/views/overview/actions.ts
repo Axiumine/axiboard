@@ -141,3 +141,10 @@ export async function runAction(context: ActionContext, action: Action, origin: 
   if (!(await isWanted(context, origin.button))) return;
   await attempt(context.shell.dialogs, () => perform(context, action, origin));
 }
+
+/** The buttons of a line: the only one is pressed, more are picked from. */
+export async function pressButtons(context: ActionContext, buttons: readonly RowButton[], origin: Origin): Promise<void> {
+  const picked = buttons.length === 1 ? buttons[0]?.label : await context.shell.dialogs.pick({ title: 'Which one?', choices: buttons.map((one) => ({ id: one.label, title: one.label })) });
+  const button = buttons.find((one) => one.label === picked);
+  if (button) await runAction(context, button.action, { ...origin, button });
+}

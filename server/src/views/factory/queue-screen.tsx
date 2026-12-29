@@ -3,6 +3,7 @@
 // "Run the queue" and "Run one item": the work of the plan, the todos and the issues, in the order picked.
 import type { Lists } from '@axiboard/shared/factory-queue-lists';
 import { DEFAULT_FOLDER, FOLDER_LABEL, LEVEL_FIELD, TRUST_BUTTON, moveKey } from '@axiboard/shared/factory-queue-lists';
+import { LEVEL_LABELS } from '@axiboard/shared/factory-labels';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
 import { enqueueRequest, folderChoices, keysToRun, levelChoices, loadedOf, queueBody, startPicked, trustRequest, type QueueRow } from '@axiboard/shared/factory-queue-rows';
 import type { FullState } from '@axiboard/shared/factory-run-view';
@@ -128,10 +129,9 @@ export function QueueScreen(props: QueueProps): ReactNode {
   const body = queueBody(tab, work.lists[tab], { filter: '', picked: picks.picked, jobs: state.jobs });
   const rows = body.kind === 'rows' ? body.rows : [];
   useKeys(focused, queueKeys(shell, props, { work, picks, choice: { chosen, set }, row: rows.find((one) => one.key === selected) }));
-  const level = levelChoices(state.level).find((choice) => choice.key === chosen.level)?.label ?? chosen.level;
   return (
     <box flexDirection="column" flexGrow={1}>
-      <Message text={`${one ? RUN_TEXT.one : RUN_TEXT.queue} · ${level} · ${chosen.folder || DEFAULT_FOLDER}`} tone="accent" />
+      <Message text={`${one ? RUN_TEXT.one : RUN_TEXT.queue} · ${LEVEL_LABELS[chosen.level]} · ${chosen.folder || DEFAULT_FOLDER}`} tone="accent" />
       <Tabs tabs={TABS} active={tab} onChange={(id) => setTab(TABS.find((one) => one.id === id)?.id ?? tab)} focused={focused} />
       {body.kind === 'note' ? <Message text={body.text} tone={body.error ? 'danger' : 'muted'} /> : null}
       <List items={rows} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.order.indexOf(row.key) + 1)} focused={focused} onSelect={(row) => setSelected(row.key)} />

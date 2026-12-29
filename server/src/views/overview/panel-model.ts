@@ -25,8 +25,9 @@ const troubleEntries = (trouble: Trouble, saysWhy: boolean): Entry[] => [{ key: 
 function insteadOf(view: WidgetView): Entry[] {
   if (view.state === 'loading') return [{ key: 'loading', text: 'Loading…', tone: 'muted' }];
   if (view.state === 'error') return troubleEntries(view, true);
-  if (view.state === 'ready') return [];
-  return [{ key: 'empty', text: view.text, tone: 'muted' }, ...(view.act ? [button(view.act)] : [])];
+  // What is left says why there is nothing, and may offer what to do about it.
+  const said: { state: string; text?: string; act?: RowButton | undefined } = view;
+  return [{ key: 'empty', text: String(said.text), tone: 'muted' }, ...(said.act ? [button(said.act)] : [])];
 }
 
 function entriesOf(id: WidgetId, view: WidgetView, asked: OwnAsked): Entry[] {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the agents did in a project: the overview of a period, the sessions with their timelines, and the search.
-import { ACTIVITY_VIEWS, PERIODS, offText, parseActivityView, parsePeriod, sinceOf, type ActivityPeriod, type ActivityView as Part, type PickedSignal } from '@axiboard/shared/activity-rows';
+import { ACTIVITY_VIEWS, offText, parseActivityView, parsePeriod, sinceOf, type ActivityPeriod, type ActivityView as Part, type PickedSignal } from '@axiboard/shared/activity-rows';
 import type { ActivityOverview, SignalKind } from '@axiboard/shared/activity-types';
 import { useState, type ReactNode } from 'react';
 import { accepted } from '../../ui/attempt';
@@ -15,6 +15,7 @@ import { SearchTab } from './search-tab';
 import { SessionsTab } from './sessions-tab';
 
 const KINDS: readonly SignalKind[] = ['repeated-command', 'failing-tool', 'retried', 'throwaway-script', 'reread-file', 'large-output'];
+const NEXT_PERIOD: Readonly<Record<ActivityPeriod, ActivityPeriod>> = { '7': '30', '30': 'all', all: '7' };
 const TABS = ACTIVITY_VIEWS.map(({ key, label }) => ({ id: key, title: label }));
 
 function signalAsked(asked: Readonly<Record<string, string>>): PickedSignal | null {
@@ -89,8 +90,7 @@ function Activity({ target, focused }: ViewProps): ReactNode {
   const where = useWhere(target);
   const { period } = where;
   const overview = usePeriod(projectId, period);
-  const nextPeriod = PERIODS[(PERIODS.findIndex(({ key }) => key === period) + 1) % PERIODS.length]?.key ?? period;
-  useKeys(focused, [{ key: 'p', label: 'period', run: () => where.setPeriod(nextPeriod) }]);
+  useKeys(focused, [{ key: 'p', label: 'period', run: () => where.setPeriod(NEXT_PERIOD[period]) }]);
   const { data } = overview;
   const off = data ? offText(data.settings) : null;
   return (

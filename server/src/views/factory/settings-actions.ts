@@ -77,7 +77,7 @@ async function checkFolder({ link, dialogs }: Asked, { projectId, state }: Setti
   const folder = await dialogs.pick({ title: FORM_TEXT.checkFolder, choices: folders });
   if (folder === null) return;
   const view = preflightView(accepted(await link.request('factory-preflight', projectId, folder)));
-  const text = [...view.items.map((item) => `${item.mark} ${item.text}`), ...(view.note ? [view.note] : []), view.level].join('\n');
+  const text = [...view.items.map((item) => `${item.mark} ${item.text}`), view.note, view.level].filter(Boolean).join('\n');
   await dialogs.confirm({ title: folder, text, yes: 'Close' });
 }
 

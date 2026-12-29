@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 
-const UP = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+/** The blocks that fill a character from below, at the place of their eighths. */
+const UP = ' ▁▂▃▄▅▆▇█';
 
 /** The rows of a column chart, the top one first: one column for each value, the tallest one `height` rows high. */
 export function columnRows(values: readonly number[], height: number, cell = 2): string[] {
@@ -13,7 +14,7 @@ export function columnRows(values: readonly number[], height: number, cell = 2):
   const eighths = values.map((value) => (value > 0 ? Math.max(1, Math.round((value / top) * height * 8)) : 0));
   return Array.from({ length: height }, (_, row) => {
     const under = (height - 1 - row) * 8;
-    return eighths.map((units) => (UP[Math.max(0, Math.min(8, units - under))] ?? ' ').repeat(cell)).join(' ');
+    return eighths.map((units) => UP.charAt(Math.max(0, Math.min(8, units - under))).repeat(cell)).join(' ');
   });
 }
 

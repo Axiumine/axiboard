@@ -18,7 +18,7 @@ test('the queue runs what is marked, in the order picked, at the level and folde
   const view = await open('queue');
   await view.press('right');
   assert.ok((await view.frame()).includes('A marked todo'));
-  await view.press('down', 'space', 'shift+up');
+  await view.press('down', 'space', 'space', 'space', 'shift+up');
   assert.ok((await view.frame()).includes('[1] Another todo'));
   await view.press('shift+down', 'l');
   await view.answer(null);

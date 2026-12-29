@@ -8,7 +8,7 @@ import type { Form as Held } from '@axiboard/shared/factory-settings-draft';
 import { useState, type ReactNode } from 'react';
 import { accepted, attempt } from '../../ui/attempt';
 import { useKeys, useShell } from '../../ui/hooks';
-import { Form } from '../../ui/form';
+import { Form, type FormValues } from '../../ui/form';
 import { Message } from '../../ui/state';
 import { settingsMenu } from './settings-actions';
 import { settingsFields, withValue } from './settings-fields';
@@ -50,11 +50,14 @@ export function SettingsScreen(props: SettingsProps): ReactNode {
   const shell = useShell();
   const { form, save, change } = useSettingsForm(props);
   const onModel = (stage: string, id: string): void => change(`opencode:${stage}`, id);
+  const changed = (values: FormValues, id: string): void => {
+    for (const [field, value] of Object.entries(values)) if (field === id) change(id, value);
+  };
   useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, onModel })) }]);
   return (
     <box flexDirection="column" flexGrow={1}>
       <ProviderLines state={state} />
-      <Form fields={settingsFields(form, state)} focused={focused} onChange={(values, id) => change(id, values[id] ?? '')} onSubmit={() => void save()} onCancel={onBack} />
+      <Form fields={settingsFields(form, state)} focused={focused} onChange={(values, id) => changed(values, id)} onSubmit={() => void save()} onCancel={onBack} />
     </box>
   );
 }

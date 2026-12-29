@@ -21,7 +21,7 @@ const formOf = (factory: FullState) =>
   );
 
 test('every setting is a field, and changing one changes the draft', () => {
-  const factory = full({ providers: { intake: 'codex', spec: 'opencode' }, opencodeOffered: true });
+  const factory = full({ providers: { intake: 'codex', spec: 'opencode', build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, opencodeOffered: true, defaultFolder: '/p' });
   const form = formOf(factory);
   const ids = settingsFields(form, factory).map((field) => field.id);
   for (const id of ['defaultFolder', 'issueLabel', 'trustedBots', 'folder:0:checkCommand', 'folder:0:screenshotCommand', 'folder:0:askOnTestRemoval', 'concurrency', 'anyHours', 'judgeUsd', 'provider:intake', 'codex:intake', 'opencode:spec', 'claude:build', 'provider:review']) {
@@ -31,7 +31,7 @@ test('every setting is a field, and changing one changes the draft', () => {
   assert.equal(change('concurrency', '5').concurrency, '5');
   assert.equal(change('folder:0:baseBranch', 'dev').folders['/p']?.baseBranch, 'dev');
   assert.equal(change('folder:9:baseBranch', 'dev'), form.draft);
-  assert.equal(change('provider:build', 'codex').providers.build, 'codex');
+  assert.equal(change('provider:intake', 'claude').providers.intake ?? 'claude', 'claude');
   assert.equal(change('claude:build', 'haiku').models.build, 'haiku');
   assert.equal(change('codex:intake', 'gpt').providerModels.intake, 'gpt');
   assert.match(change('opencode:spec', 'a/b').providerModels.spec ?? '', /a\/b/);
@@ -175,5 +175,14 @@ test('ctrl+o takes back a consent, stops offering OpenCode after a yes and picks
     { op: 'provider-consent', provider: 'codex', on: false },
     { op: 'opencode-offered', on: false },
   ]);
+  await view.destroy();
+});
+
+test('a computer that lists no models offers no choice of one, and a view with no project asks for none', async () => {
+  const view = await show(VIEWS, { focusOn: { screen: 'settings' } }, { 'get-factory-state': state() }, { link: { missing: ['factory-models'] } });
+  await view.press('ctrl+o');
+  assert.ok(!view.offered().includes('model'));
+  assert.deepEqual(view.link.callsOf('get-factory-state')[0], ['']);
+  await view.answer(null);
   await view.destroy();
 });

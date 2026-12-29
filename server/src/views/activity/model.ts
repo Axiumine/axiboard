@@ -56,7 +56,7 @@ function costLines(overview: ActivityOverview, width: number): Line[] {
   const size = Math.max(10, Math.min(40, width - 40));
   const weeks = overview.weeks.map((week, at): Line => {
     const { title, detail, cost } = weekRow(week);
-    return { text: `  ${title.padEnd(16)} ${barText(shares[at] ?? 0, size)} ${cost} · ${detail}` };
+    return { text: `  ${title.padEnd(16)} ${barText(shares[at], size)} ${cost} · ${detail}` };
   });
   return [...head('Tokens and cost'), ...(overview.usage.length ? models : [note('No tokens were read in this period.')]), ...weeks, note(COST_NOTE)];
 }

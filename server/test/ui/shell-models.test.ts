@@ -102,6 +102,14 @@ test('the palette offers what fits where it is, and finds by name', () => {
   assert.equal(commands.at(-1)?.group, 'Go to session · p');
   assert.equal(commands.at(-2)?.group, 'Go to session · no project');
   assert.equal(choicesFor(commands, ['shell:x'], '')[0]?.id, 'shell:x');
+  const changes = [
+    { id: 'review', label: 'Changes to review', group: 'Axiboard', run: () => undefined },
+    { id: 'git', label: 'Changes', group: 'Project', run: () => undefined },
+  ];
+  assert.deepEqual(
+    choicesFor(changes, [], 'changes').map((choice) => choice.id),
+    ['git', 'review'],
+  );
   assert.deepEqual(choicesFor(commands, [], 'the a.one'), [{ id: 'view:a.one', title: 'The a.one', detail: 'Axiboard' }]);
 });
 

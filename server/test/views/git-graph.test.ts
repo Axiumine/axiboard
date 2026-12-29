@@ -143,7 +143,7 @@ test('commits of two repositories are not compared', async () => {
   const detached = graphData({ refs: null, uncommitted: null, stashes: [], commits: [commit('head', [], { isHead: true })] });
   const opened = await view({ 'get-project-git-graph': detached }, repos);
   await keys(opened, 'o', 'down', 'return');
-  assert.match(await opened.see(), /Detached at head000/);
+  assert.ok((await opened.see()).includes(`Detached at ${hashOf('head').slice(0, 7)}`));
   await keys(opened, 'space', 'down', 'space');
   assert.match(await keys(opened, 'c'), /one repository/);
   await opened.destroy();

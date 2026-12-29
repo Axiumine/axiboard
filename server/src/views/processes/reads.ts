@@ -4,7 +4,7 @@
 import { sessionsById } from '@axiboard/shared/process-usage';
 import type { DiskFolderAnswer } from '@axiboard/shared/disk-tree';
 import type { GraphUsage } from '@axiboard/shared/graph-groups';
-import type { Session } from '@axiboard/shared/remote/dto';
+import type { Project, Session } from '@axiboard/shared/remote/dto';
 import type { ProcessUsage, ProjectDiskUsage } from '@axiboard/shared/remote/dto-actions';
 import type { Link } from '../../link/link';
 
@@ -25,6 +25,11 @@ export const readGraphs = (link: Reader, again = false): Promise<GraphUsage> => 
 
 /** Every session by its id, for the titles. */
 export const readSessions = async (link: Reader): Promise<ReadonlyMap<string, Session>> => sessionsById(await link.request('get-projects', false));
+
+export const readProjects = async (link: Reader): Promise<readonly Project[]> => (await link.request('get-project-tree', false)).projects;
+
+/** The project that has a folder, as its own or attached to it. */
+export const projectIdOf = (projects: readonly Project[], folder: string | null): string | undefined => projects.find((project) => project.root === folder || project.folders.some(({ path }) => path === folder))?.id;
 
 /** How the disk tree asks for what is in a folder. */
 export const diskAsk =

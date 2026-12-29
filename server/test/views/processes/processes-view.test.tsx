@@ -39,6 +39,7 @@ const graphs = {
 
 const answers = (patch: Answers = {}): Answers => ({
   'get-process-usage': usage({ disks, owners: [owner({ processes: [proc({ pid: 100, depth: 0 }), proc()] })] }),
+  'get-project-tree': { projects: [{ id: 'p1', root: '/work/a', folders: [] }] },
   'get-projects': [{ sessions: [{ sessionId: 's1', projectPath: '/code/acme/app', projectId: 'p1', name: 'Fix the login' }] }],
   'get-project-disk-usage': measured,
   'get-graph-usage': graphs,
@@ -100,6 +101,19 @@ test('a session no list knows opens by its id alone, and a failed reading keeps 
   await screen.press('r');
   await has(screen, 'Error: gone away', 'Refresh failed', 'Claude session');
   await screen.destroy();
+});
+
+test('a task leads to its log, when a project has its folder', async () => {
+  const task = owner({ kind: 'task', id: 't', type: 'task', label: 'dev', projectPath: '/work/a' });
+  const screen = await shown({ 'get-process-usage': usage({ owners: [task] }) });
+  await screen.press('o');
+  assert.deepEqual(screen.place(), { viewId: 'tasks.log', target: { projectId: 'p1', folder: '/work/a', focusOn: { label: 'dev' } } });
+  await screen.destroy();
+  const lost = await shown({ 'get-process-usage': usage({ owners: [{ ...task, projectPath: '/elsewhere' }] }) });
+  await lost.press('o');
+  await has(lost, 'No project has the folder of this task.');
+  assert.equal(lost.place().viewId, 'processes.processes');
+  await lost.destroy();
 });
 
 test('the disk: its parts, what opens in them, and measuring again', async () => {

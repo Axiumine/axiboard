@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Overview: its panels, the cursor among them and what its keys do.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { VIEWS } from '../../../src/views/overview/index';
 import { layout, source } from '../../support/overview-data';
@@ -87,4 +90,26 @@ test('a computer that cannot save the layout offers no edit, and a failed read i
   const failed = await open({ error: 'No such project' });
   assert.ok((await failed.frame()).includes('No such project'));
   await failed.destroy();
+});
+
+test('on Added Files, a copies a file of this computer into the project', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-added-'));
+  const file = path.join(folder, 'note.txt');
+  fs.writeFileSync(file, 'hello');
+  const view = await show(VIEWS, { projectId: 'p1' }, { ...answers(layout(['added'])), 'add-project-file-bytes': { ok: true } });
+  await view.settle();
+  await view.press('a');
+  await view.answer('  ');
+  assert.equal(view.link.callsOf('add-project-file-bytes').length, 0);
+  await view.press('a');
+  await view.answer(file);
+  await view.settle();
+  assert.deepEqual(view.link.callsOf('add-project-file-bytes'), [['p1', 'note.txt', Buffer.from('hello').toString('base64')]]);
+  assert.equal(view.noticed(), 'Copied into added-files/');
+  await view.press('a');
+  await view.answer(path.join(folder, 'missing'));
+  await view.settle();
+  assert.match(view.noticed(), /ENOENT/);
+  await view.destroy();
+  fs.rmSync(folder, { recursive: true, force: true });
 });

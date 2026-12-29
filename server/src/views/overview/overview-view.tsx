@@ -6,12 +6,13 @@ import { sourcesOf } from '@axiboard/shared/overview/registry';
 import type { OverviewLayoutDto } from '@axiboard/shared/remote/dto-overview';
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { accepted } from '../../ui/attempt';
+import { accepted, attempt } from '../../ui/attempt';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { useWidth } from '../../ui/use-width';
 import { pressButtons, runAction, type ActionContext, type Origin } from './actions';
+import { addFile } from './add-file';
 import { columnsFor, spread } from './columns';
 import { byEntry, byPanel, placeOn, type Place } from './cursor';
 import { EditScreen } from './edit-screen';
@@ -82,6 +83,16 @@ function openKeys({ entry, panel }: Cursor, context: ActionContext, origin: Orig
   return [...(open ? [{ key: 'return', label: 'open', run: run(() => runAction(context, open, origin)) }] : []), ...(opens ? [{ key: 'o', label: 'open tab', run: run(() => runAction(context, opens, origin)) }] : [])];
 }
 
+/** On "Added Files": a file of this computer, copied into the project. */
+function addKeys({ panel }: Cursor, context: ActionContext): KeyBinding[] {
+  const { shell, projectId } = context;
+  if (panel?.id !== 'added' || !shell.link.has('add-project-file-bytes')) return [];
+  const add = async (): Promise<void> => {
+    if (await addFile(shell, projectId)) await context.readAgain(['added']);
+  };
+  return [{ key: 'a', label: 'add file', run: () => void attempt(shell.dialogs, add) }];
+}
+
 /** What can be done on the entry under the cursor. */
 function entryKeys(cursor: Cursor, context: ActionContext, origin: Origin): KeyBinding[] {
   const check = cursor.entry?.check;
@@ -128,7 +139,7 @@ function Board({ projectId, layout, focused, onEdit }: BoardProps): ReactNode {
   }, [current, cursor.place?.entry]);
   const context: ActionContext = { shell, projectId, readAgain: (sources) => store.readAgain(sources) };
   const origin: Origin = { sources: current && isWidgetId(current) ? sourcesOf(current) : [] };
-  useKeys(focused, [...moveKeys(panels, cursor), ...entryKeys(cursor, context, origin), { key: 'r', label: 'refresh', run: () => void store.readAgain(names) }, ...(shell.link.has('save-overview-layout') ? [{ key: 'e', label: 'edit', run: onEdit }] : [])]);
+  useKeys(focused, [...moveKeys(panels, cursor), ...entryKeys(cursor, context, origin), ...addKeys(cursor, context), { key: 'r', label: 'refresh', run: () => void store.readAgain(names) }, ...(shell.link.has('save-overview-layout') ? [{ key: 'e', label: 'edit', run: onEdit }] : [])]);
   return (
     <box ref={ref} flexDirection="column" flexGrow={1} onSizeChange={measure}>
       {panels.length ? null : <Message text="This Overview has no widgets. Press e to choose what it shows." />}

@@ -103,7 +103,7 @@ test('the widgets that no shape draws are rows of their own', () => {
   assert.deepEqual(ownRows('unknown', asked({})), []);
   for (const id of ['tracks', 'graph', 'added']) assert.deepEqual(ownRows(id, asked({})), []);
   const empty = ownRows('added', asked({ added: { state: 'error', message: 'x', last: { value: { files: [], total: 0 }, readAt: 1 } } }));
-  assert.equal(empty[0]?.text, 'Drop a file here');
+  assert.equal(empty[0]?.text, 'No files yet: press a to add one');
   const single = ownRows('graph', asked({ graph: ready({ parts: [repo('a', 'one')] }) }));
   assert.deepEqual(
     single.map((row) => row.text),

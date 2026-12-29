@@ -10,7 +10,7 @@
 //   - the production packages of server/;
 //   - the packages esbuild put inside the bundles, from the root's node_modules too (the engine is src/main);
 //   - the packages the bundles leave outside and load at run time, with all they need: the native modules.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire, isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -116,12 +116,16 @@ function places(metafiles, { server, root }) {
   return new Set(all.filter((place) => !place.endsWith('node_modules/@axiboard/shared')));
 }
 
-/** Puts the offer of the source beside the licences of a package with the LGPL; stops when it has not both. */
+/**
+ * Puts beside the licences of a package with the LGPL the offer of its source, and the patents and the authors of what is
+ * inside it; stops when the LGPL's text or the offer is missing.
+ */
 function offerSource(component, server) {
   const folder = join(server, component.path);
   const lgpl = component.texts.some(({ text }) => text.includes('GNU LESSER GENERAL PUBLIC LICENSE'));
   if (!lgpl || !existsSync(join(folder, SOURCE_OFFER))) throw new Error(`${component.name}: the LGPL asks for its text and for where the source is (${SOURCE_OFFER}), and the package has not both`);
-  return { ...component, texts: [...component.texts, { file: SOURCE_OFFER, text: readFileSync(join(folder, SOURCE_OFFER), 'utf8') }] };
+  const beside = [...readdirSync(folder).filter((name) => /^(?:PATENTS|AUTHORS)/.test(name)), SOURCE_OFFER];
+  return { ...component, texts: [...component.texts, ...beside.map((file) => ({ file, text: readFileSync(join(folder, file), 'utf8') }))] };
 }
 
 /** The programs the server's packages carry: Node, and those the desktop app carries too. */

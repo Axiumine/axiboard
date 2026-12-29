@@ -32,7 +32,7 @@ runs:
           # shared/ is in both apps; companion/ also reads scripts/ (the licences, the hooks) and the licence of the root.
           printf '%s' "$changed" | grep -qE '^(companion/|shared/|scripts/|\.github/|LICENSE$)' || companion=false
           # server/ runs the engine of the desktop app (src/main/, src/workers/) with the packages of the root.
-          printf '%s' "$changed" | grep -qE '^(server/|shared/|scripts/|testing/|src/(main|workers|common)/|\.github/|package(-lock)?\.json$|LICENSE$)' || server=false
+          printf '%s' "$changed" | grep -qE '^(server/|shared/|templates/|scripts/|testing/|src/(main|workers|common)/|\.github/|(package(-lock)?|tsconfig\.base)\.json$|(agent-guard|btw-hook)\.js$|LICENSE$)' || server=false
         fi
         {
           echo "code=$code"

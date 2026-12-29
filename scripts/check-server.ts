@@ -64,16 +64,20 @@ function nodeFolder({ root, env, write }: Context): string | null {
   return null;
 }
 
-/** Runs npm's `names` in server/ on its own Node, up to the first that fails: what it wrote, or null. */
-function firstFailure(root: string, folder: string, env: NodeJS.ProcessEnv, names: readonly string[]): string | null {
+/**
+ * Runs npm's `names` in server/ on its own Node, every one of them: a push takes minutes, and one that fails tells all
+ * it can. What the failed ones wrote, or ''.
+ */
+function failures(root: string, folder: string, env: NodeJS.ProcessEnv, names: readonly string[]): string {
   const bin = join(folder, 'bin');
   const own = { ...env, PATH: `${bin}${delimiter}${env.PATH ?? ''}` };
-  for (const name of names) {
-    const run = spawnSync(join(bin, 'npm'), ['run', '--silent', name], { cwd: join(root, 'server'), env: own, encoding: 'utf8', maxBuffer: MOST_OUTPUT });
-    const said = `${run.stdout}${run.stderr}`.trimEnd();
-    if (run.status !== 0) return `${said}\nserver/: npm run ${name} failed.\n`;
-  }
-  return null;
+  return names
+    .map((name) => {
+      const run = spawnSync(join(bin, 'npm'), ['run', '--silent', name], { cwd: join(root, 'server'), env: own, encoding: 'utf8', maxBuffer: MOST_OUTPUT });
+      const said = `${run.stdout}${run.stderr}`.trimEnd();
+      return run.status === 0 ? '' : `${said}\nserver/: npm run ${name} failed.\n`;
+    })
+    .join('');
 }
 
 /** Why server/ cannot be checked on this computer, or null. */
@@ -95,9 +99,9 @@ function main(argv: readonly string[], given: Partial<Context> = {}): number {
   const folder = nodeFolder(context);
   if (folder === null) return 1;
   const names = CHECKS.filter(({ slow }) => !slow || !argv.includes('--no-slow')).map(({ name }) => name);
-  const failure = firstFailure(root, folder, env, names);
-  if (failure !== null) write(failure);
-  return failure === null ? 0 : 1;
+  const failed = failures(root, folder, env, names);
+  if (failed !== '') write(failed);
+  return failed === '' ? 0 : 1;
 }
 
 export { main };

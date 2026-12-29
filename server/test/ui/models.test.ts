@@ -145,7 +145,7 @@ test('the status line shows only the hints that fit whole', () => {
   ];
   assert.equal(fitHints(hints, 100).length, 3);
   assert.deepEqual(
-    fitHints(hints, 24).map((hint) => hint.keys),
+    fitHints(hints, 25).map((hint) => hint.keys),
     ['↑↓', 'enter', '…'],
   );
   assert.deepEqual(

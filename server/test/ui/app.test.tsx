@@ -192,7 +192,11 @@ test('a view gets the same target object until what it says changes', async () =
   const shell = await open({ views: [watched] });
   await shell.click('Add the tide table');
   await shell.run(() => shell.link.emit('cli-busy-state', 's1', true));
+  await shell.run(() => shell.link.emit('projects-changed'));
   await shell.run(() => shell.link.emit('cli-busy-state', 's1', false));
+  // A dialog draws the workspace again too: an effect on the target that asks must not ask at each draw.
+  await shell.press('ctrl+]', 'q');
+  await shell.press('n');
   assert.match(await shell.frame(), /folder \/work\/harbor-app/);
   assert.equal(seen.size, 1);
   await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's2' }));

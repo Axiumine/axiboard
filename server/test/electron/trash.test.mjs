@@ -134,3 +134,13 @@ test('where the system names no user id, only what is of the first user is taken
   if (mine === 0) await trashItem(kept);
   else await assert.rejects(trashItem(kept), /is not a folder of yours/);
 });
+
+test("with no folder named for the user's data, the trash is under the home folder", async (t) => {
+  const { made, file } = setup(t);
+  delete process.env.XDG_DATA_HOME;
+  const home = path.join(made, 'home');
+  fs.mkdirSync(home);
+  t.mock.method(os, 'homedir', () => home);
+  await trashItem(file('a'));
+  assert.equal(fs.existsSync(path.join(home, '.local', 'share', 'Trash', 'files', 'a')), true);
+});

@@ -57,14 +57,17 @@ function changedFiles(root: string, local: string, remote: string): string[] {
   return git(root, ['ls-tree', '-r', '--name-only', local]).split('\n');
 }
 
-/** Whether the refs being pushed change companion/ or shared/. A deleted branch changes nothing. */
-function reachesCompanion(root: string, refs: string): boolean {
+/** Whether the refs being pushed change a file whose path `pattern` matches. A deleted branch changes nothing. */
+function reaches(root: string, refs: string, pattern: RegExp): boolean {
   return refs.split('\n').some((line) => {
     const [, local = '', , remote = ''] = line.split(' ');
     if (local === '' || NO_COMMIT.test(local)) return false;
-    return changedFiles(root, local, remote).some((file) => REACHES.test(file));
+    return changedFiles(root, local, remote).some((file) => pattern.test(file));
   });
 }
+
+/** Whether the refs being pushed change companion/ or shared/. */
+const reachesCompanion = (root: string, refs: string): boolean => reaches(root, refs, REACHES);
 
 /** Runs npm's `names` in `companion`, up to the first that fails: that one's name and what it wrote, or null. */
 function firstFailure(companion: string, names: readonly string[]): string | null {
@@ -95,7 +98,7 @@ function main(argv: readonly string[], context: Partial<Context> = {}): number {
   return failure === null ? 0 : 1;
 }
 
-export { changedFiles, main, reachesCompanion };
+export { changedFiles, main, reaches, reachesCompanion };
 
 const entry = process.argv.at(1);
 if (entry !== undefined && realpathSync(entry) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

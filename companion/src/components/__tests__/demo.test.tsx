@@ -22,7 +22,6 @@ jest.mock('@/store/connection', () => ({
   useConnection: Object.assign((select: (state: any) => unknown) => select(mockState), { getState: () => ({ startDemo: mockStartDemo, leaveDemo: mockLeaveDemo }) }),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('@/components/DonateBox', () => ({ DonateBox: () => null }));
 jest.mock('@/tabs/useTabNumbers', () => ({ APP_VERSION: '1.2.3' }));
 
 const mounted: ReturnType<typeof createRoot>[] = [];

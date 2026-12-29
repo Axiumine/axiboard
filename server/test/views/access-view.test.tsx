@@ -182,3 +182,14 @@ test('outside apps: off, with none, and no address', async () => {
   assert.match(frame, /set up Cloudflare or ngrok/);
   await screen.destroy();
 });
+
+test('a window too small for the code says so, above it', async () => {
+  const small = await renderView(view('access.phone'), {}, phoneLink(), { width: 100, height: 12 });
+  await small.press('a');
+  assert.match(await small.frame(), /does not fit here \(\d+ columns, \d+ rows\)/);
+  await small.destroy();
+  const large = await renderView(view('access.phone'), {}, phoneLink(), { width: 140, height: 50 });
+  await large.press('a');
+  assert.doesNotMatch(await large.frame(), /does not fit here/);
+  await large.destroy();
+});

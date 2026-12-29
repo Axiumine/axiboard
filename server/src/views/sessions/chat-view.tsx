@@ -87,6 +87,17 @@ function Body({ block }: Readonly<{ block: Block }>): ReactNode {
   );
 }
 
+/**
+ * The CLI can wait on a prompt that is not in the transcript: Claude Code writes a question there only once it is
+ * answered, and a permission never. The chat cannot show it, so it says where it is.
+ */
+function Waiting({ sessionId, rows }: Readonly<{ sessionId: string; rows: readonly ChatRow[] }>): ReactNode {
+  const { live, notices } = useLiveSessions();
+  const state = live[sessionId];
+  const waits = !!state && !state.exited && (state.attention || notices.attention.has(sessionId));
+  return waits && !openPrompt(rows) ? <Message text="The session waits for your answer: press t to answer it in the terminal." tone="warning" /> : null;
+}
+
 function status(reading: Reading, shown: number, query: string): string | null {
   if (reading.loading) return 'Loading…';
   if (query) return `${shown} with "${query}"`;
@@ -113,6 +124,7 @@ export function ChatView({ target, focused }: ViewProps): ReactNode {
       {session ? <Message text={`${sessionTitle(session)}${running ? '' : ' · not running'}`} tone="accent" /> : null}
       {reading.error ? <Message text={`Error: ${reading.error}`} tone="danger" /> : null}
       {note ? <Message text={note} /> : null}
+      <Waiting sessionId={sessionId} rows={rows} />
       <Scroll focused={focused} follow>
         {blocks.map((block) => (
           <Body key={block.key} block={block} />

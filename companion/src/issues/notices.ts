@@ -2,11 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { create } from 'zustand';
 
-/** What a change did or is doing, as a line over the pages of a project. */
-export type Notice = { kind: 'busy' | 'ok' | 'error'; text: string };
+import { NOTICE_MS, type Notice } from '@axiboard/shared/issues-model';
 
-/** How long a line that says something was done stays over the pages of the project. */
-export const NOTICE_MS = 6000;
+export type { Notice };
+export { NOTICE_MS };
 
 /** The notices of one service's pages, one line for each project. */
 export function projectNotices() {

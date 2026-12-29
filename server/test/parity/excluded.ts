@@ -29,6 +29,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'clear-git-graph-avatar-cache': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-gen-ui-page': PAGE,
+  'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'updater-download': UPDATE,
   'updater-install': UPDATE,
 };

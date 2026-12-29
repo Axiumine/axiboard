@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A pull request's title, sidebar and review, and a new pull request: asked through dialogs.
+import { REVIEW_EVENTS, reviewProblem, sideChange, titleProblem } from '@axiboard/shared/pulls-detail-model';
+import type { CandidatesAnswer, PullRequestHead, PullRequestLabel, PullRequestPerson, PullRequestReviewEvent } from '@axiboard/shared/remote/dto-review';
+import { messageOf } from '../../ui/hooks';
+import { pickMany } from '../forges/dialogs';
+import { withRemote } from '../forges/repo';
+import { answered } from '../forges/text';
+import type { MessageContext } from './message-actions';
+import type { PullContext } from './pull-actions';
+import { editPull } from './pulls-data';
+
+export async function editTitle({ dialogs, change, link, ref, head }: MessageContext): Promise<void> {
+  const title = await dialogs.prompt({ title: 'Edit title', initial: head.title });
+  if (title === null || title.trim() === head.title) return;
+  const problem = titleProblem(title);
+  if (problem) {
+    dialogs.notice(problem, 'error');
+    return;
+  }
+  await change.send(() => editPull(link, ref, { kind: 'title', pullRequestId: head.id, title: title.trim() }), 'Title updated.', 'GitHub did not take the title.');
+}
+
+export type Side = 'reviewers' | 'assignees' | 'labels';
+
+const SIDE_TITLES: Record<Side, string> = { reviewers: 'Reviewers', assignees: 'Assignees', labels: 'Labels' };
+/** A reviewer is named by login, a label and an assignee by id. */
+const keyOf = (side: Side, item: PullRequestLabel | PullRequestPerson): string => ('login' in item && side === 'reviewers' ? item.login : item.id);
+const nameOf = (item: PullRequestLabel | PullRequestPerson): string => ('login' in item ? item.login : item.name);
+
+function chosenNow(side: Side, head: PullRequestHead): string[] {
+  if (side === 'reviewers') return head.reviewers.filter((one) => one.kind !== 'team').map((one) => one.login);
+  return (side === 'labels' ? head.labels : head.assignees).map((one) => one.id);
+}
+
+type Candidate = PullRequestLabel | PullRequestPerson;
+
+async function ask({ dialogs, link, ref }: MessageContext, side: Side, query: string): Promise<CandidatesAnswer | null> {
+  const kind = side === 'labels' ? ('labels' as const) : ('users' as const);
+  try {
+    return answered(await link.request('get-pull-request-candidates', ref.projectId, ref.folder, withRemote(ref, { kind, ...(query ? { query } : {}) })), 'The list could not be read.');
+  } catch (error) {
+    dialogs.notice(messageOf(error), 'error');
+    return null;
+  }
+}
+
+/** The author cannot review their own pull request. */
+const allowed = (side: Side, head: PullRequestHead, items: readonly Candidate[]): Candidate[] => items.filter((item) => !(side === 'reviewers' && 'login' in item && item.login === head.author));
+
+const partial = (answer: CandidatesAnswer): boolean => (answer.totalCount ?? 0) > (answer.items?.length ?? 0);
+
+/** What may be chosen; asked again with a name when GitHub gave only part of them. null when left or unreadable. */
+async function candidates(context: MessageContext, side: Side, query = ''): Promise<Candidate[] | null> {
+  const answer = await ask(context, side, query);
+  if (!answer) return null;
+  const items = allowed(side, context.head, answer.items ?? []);
+  if (query || !partial(answer)) return items;
+  const name = await context.dialogs.prompt({ title: SIDE_TITLES[side], label: 'Type a name' });
+  if (name === null) return null;
+  return name.trim() ? candidates(context, side, name.trim()) : items;
+}
+
+export async function editSide(context: MessageContext, side: Side): Promise<void> {
+  const { dialogs, change, link, ref, head } = context;
+  const items = await candidates(context, side);
+  if (!items) return;
+  const choices = items.map((item) => ({ id: keyOf(side, item), title: nameOf(item) }));
+  if (!choices.length) {
+    dialogs.notice(side === 'reviewers' ? "No one else to ask: GitHub takes no review from the pull request's author." : 'Nothing found.', 'error');
+    return;
+  }
+  const chosen = await pickMany(dialogs, SIDE_TITLES[side], choices, chosenNow(side, head));
+  const params = chosen && sideChange(side, head, chosen);
+  if (params) await change.send(() => editPull(link, ref, params), `${SIDE_TITLES[side]} updated.`, 'GitHub did not take the change.');
+}
+
+/** The review's choices: on one's own pull request GitHub takes only a comment. */
+export const reviewEvents = (mine: boolean): { id: PullRequestReviewEvent; title: string; detail: string; disabled: boolean }[] => REVIEW_EVENTS.map(({ key, label, help }) => ({ id: key, title: label, detail: help, disabled: mine && key !== 'COMMENT' }));
+
+export async function submitReview({ dialogs, change, link, ref, head }: MessageContext, event: PullRequestReviewEvent, body: string): Promise<boolean> {
+  const problem = reviewProblem(event, body, head.mine);
+  if (problem) {
+    dialogs.notice(problem, 'error');
+    return false;
+  }
+  const label = REVIEW_EVENTS.find((one) => one.key === event)?.label ?? event;
+  const text = body.trim() || 'Without a comment.';
+  if (!(await dialogs.confirm({ title: `${label}: #${head.number}?`, text, yes: 'Submit review' }))) return false;
+  const pending = head.pendingReviewId ? { pendingReviewId: head.pendingReviewId } : {};
+  return change.send(() => editPull(link, ref, { kind: 'review', pullRequestId: head.id, event, ...(body.trim() ? { body } : {}), ...pending }), 'Review submitted.', 'GitHub did not take the review.');
+}
+
+export async function updateBranch({ dialogs, change, link, ref, head }: MessageContext): Promise<void> {
+  const methods = [
+    { id: 'MERGE', title: 'Update with merge commit' },
+    { id: 'REBASE', title: 'Update with rebase' },
+  ];
+  const method = await dialogs.pick({ title: 'Update branch', choices: methods });
+  if (method !== 'MERGE' && method !== 'REBASE') return;
+  const title = method === 'MERGE' ? 'Update with merge commit' : 'Update with rebase';
+  if (!(await dialogs.confirm({ title, text: `The latest changes from ${head.base} go into ${head.head}, on GitHub.`, yes: 'Update branch' }))) return;
+  await change.send(() => editPull(link, ref, { kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method }), 'Branch updated.', 'GitHub did not update it.');
+}
+
+async function branch({ dialogs, link, ref }: PullContext, title: string, initial?: string): Promise<string | null> {
+  const query = await dialogs.prompt({ title, label: 'Find a branch' });
+  if (query === null) return null;
+  const answer = answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query.trim() ? { query: query.trim() } : {})), 'The branches could not be read.');
+  const first = initial ?? answer.defaultBranch ?? undefined;
+  return dialogs.pick({ title, choices: (answer.branches ?? []).map((name) => ({ id: name, title: name })), ...(first ? { initial: first } : {}) });
+}
+
+/** The branches, title, description and draft mark of a new pull request, or null when left. */
+async function draftOf(context: PullContext): Promise<{ head: string; base: string; title: string; body: string; draft: boolean } | null> {
+  const { dialogs } = context;
+  const head = await branch(context, 'Branch to merge');
+  const base = head === null ? null : await branch(context, 'Branch to merge into');
+  if (head === null || base === null) return null;
+  if (head === base) {
+    dialogs.notice('Choose two different branches.', 'error');
+    return null;
+  }
+  const title = await dialogs.prompt({ title: 'New pull request', label: `Title (${head} → ${base})` });
+  if (title === null) return null;
+  const problem = titleProblem(title);
+  if (problem) {
+    dialogs.notice(problem, 'error');
+    return null;
+  }
+  const body = await dialogs.prompt({ title: 'Describe the pull request', multiline: true });
+  if (body === null) return null;
+  const kind = await dialogs.pick({
+    title: 'Create pull request',
+    choices: [
+      { id: 'ready', title: 'Create pull request' },
+      { id: 'draft', title: 'Create as a draft' },
+    ],
+  });
+  return kind === null ? null : { head, base, title: title.trim(), body, draft: kind === 'draft' };
+}
+
+export async function newPull(context: PullContext): Promise<void> {
+  const { change, link, ref, dialogs } = context;
+  try {
+    const draft = await draftOf(context);
+    if (draft) await change.send(() => editPull(link, ref, { kind: 'create', ...draft }), 'Pull request created.', 'GitHub did not create the pull request.');
+  } catch (error) {
+    dialogs.notice(messageOf(error), 'error');
+  }
+}

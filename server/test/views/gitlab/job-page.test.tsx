@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A job's page: its facts, its log and what may be done with it.
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import type { JobRow } from '@axiboard/shared/remote/dto-gitlab';
+import { JobPage } from '../../../src/views/gitlab/job-page';
+import { createFakeLink, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
+import { REF } from '../../support/forges';
+import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
+import { choose, field, job } from './fixtures';
+
+const COMMIT = { shortId: 'abc123', title: 'Fix the thing', author: 'Ann', webUrl: null };
+
+const FULL = job({
+  duration: 65,
+  runner: { id: 1, description: 'fast runner', shared: false, online: true },
+  failureReason: 'script_failure',
+  tags: ['linux', 'docker'],
+  artifacts: [{ fileType: 'archive', filename: 'artifacts.zip', size: 10 }],
+  hasArchive: true,
+  webUrl: 'https://gitlab.example.com/g/p/-/jobs/31',
+});
+
+const RAW_LOG = 'section_start:1:setup\r\u001b[0KSet up\nhello';
+
+interface Shown {
+  readonly screen: Rendered;
+  readonly link: FakeLink;
+  readonly sent: () => unknown[];
+}
+
+interface Given {
+  readonly log?: unknown;
+  readonly options?: FakeLinkOptions;
+  readonly answer?: unknown;
+}
+
+async function show(t: TestContext, shown: JobRow, { log = { ok: true, text: RAW_LOG, truncated: true }, options, answer }: Given = {}): Promise<Shown> {
+  const link = createFakeLink(
+    {
+      'get-gitlab-job': answer ?? { ok: true, job: shown, commit: shown === FULL ? COMMIT : null, pipeline: null },
+      'get-gitlab-job-log': log,
+      'edit-gitlab-pipelines': { ok: true },
+      'prepare-gitlab-download': { ok: false, error: 'nothing to download' },
+    },
+    options,
+  );
+  const screen = await renderInShell(<JobPage repo={REF} jobId={shown.id} focused />, createHosts(link, 'gitlab.pipelines', {}), { width: 140, height: 40 });
+  t.after(() => screen.destroy());
+  return { screen, link, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
+}
+
+/** Opens the actions and takes the one at `at`. */
+async function action(screen: Rendered, at: number): Promise<void> {
+  await screen.press('.');
+  await choose(screen, at);
+}
+
+test('a job shows what it did and its log, sections marked', async (t) => {
+  const { screen } = await show(t, FULL);
+  const frame = await screen.frame();
+  for (const part of [/test › unit/, /Passed · main · 1m 5s · fast runner · script_failure · linux, docker/, /abc123 · Fix the thing · Ann/, /Artifacts: artifacts\.zip/, /Only the end of the log is shown\./, /▸ Set up/, /hello/]) assert.match(frame, part);
+});
+
+test('a finished job can be run again, after a yes', async (t) => {
+  const { screen, sent } = await show(t, FULL);
+  await action(screen, 0);
+  assert.match(await screen.frame(), /Run the job again/);
+  await screen.press('n');
+  assert.deepEqual(sent(), []);
+  await action(screen, 0);
+  await screen.press('y');
+  assert.deepEqual(sent(), [{ kind: 'retry-job', jobId: 31 }]);
+});
+
+test('the log and the artifacts are asked to be saved, and a failure is said', async (t) => {
+  const { screen, link } = await show(t, FULL);
+  for (const [at, what, name] of [
+    [1, 'log', 'unit'],
+    [2, 'artifacts', 'unit-artifacts'],
+  ] as const) {
+    await action(screen, at);
+    assert.match(await screen.frame(), /Save a copy/);
+    await screen.press('return');
+    assert.deepEqual(link.callsOf('prepare-gitlab-download').at(-1)?.[2], { jobId: 31, what, name });
+    assert.match(await screen.frame(), /nothing to download/);
+  }
+});
+
+test('artifacts are deleted and a job erased only after a yes, and its link is copied', async (t) => {
+  const { screen, sent } = await show(t, FULL);
+  await action(screen, 3);
+  assert.match(await screen.frame(), /artifacts are deleted on GitLab/);
+  await screen.press('n');
+  await action(screen, 4);
+  assert.match(await screen.frame(), /log and artifacts are erased/);
+  await screen.press('n');
+  assert.deepEqual(sent(), []);
+  await action(screen, 3);
+  await screen.press('y');
+  await action(screen, 4);
+  await screen.press('y');
+  assert.deepEqual(sent(), [
+    { kind: 'delete-artifacts', jobId: 31 },
+    { kind: 'erase-job', jobId: 31 },
+  ]);
+  await action(screen, 5);
+  assert.match(await screen.frame(), /Copied|cannot copy/);
+});
+
+test('a running job can be cancelled, and says it has no output yet', async (t) => {
+  const { screen, sent } = await show(t, job({ status: 'running' }), { log: { ok: true } });
+  const frame = await screen.frame();
+  assert.match(frame, /Running · main/);
+  assert.match(frame, /No output yet/);
+  assert.doesNotMatch(frame, /Only the end|Artifacts:/);
+  await screen.press('.');
+  const menu = await screen.frame();
+  assert.match(menu, /Cancel job/);
+  assert.doesNotMatch(menu, /Erase job|Copy link|artifacts/);
+  await screen.press('return', 'y');
+  assert.deepEqual(sent(), [{ kind: 'cancel-job', jobId: 31 }]);
+});
+
+test('a manual job is started, and with no downloads there are none to offer', async (t) => {
+  const { screen, sent } = await show(t, job({ status: 'manual' }), { options: { missing: ['prepare-gitlab-download'] } });
+  await screen.press('.');
+  const menu = await screen.frame();
+  assert.doesNotMatch(menu, /Download|Erase job/);
+  await screen.press('return', 'y');
+  assert.deepEqual(sent(), [{ kind: 'play-job', jobId: 31 }]);
+});
+
+test('an erased job cannot be erased again, and has no log', async (t) => {
+  const { screen } = await show(t, job({ erasedAt: '2026-01-02T00:00:00Z' }), { log: { ok: true, text: '', truncated: false } });
+  assert.match(await screen.frame(), /This job has no log\./);
+  await screen.press('.');
+  const menu = await screen.frame();
+  assert.match(menu, /Download the job's log/);
+  assert.doesNotMatch(menu, /Erase job/);
+});
+
+test('an answer with no job shows nothing, and r reads again', async (t) => {
+  const { screen, link } = await show(t, job(), { answer: { ok: true } });
+  await screen.press('.');
+  assert.doesNotMatch(await screen.frame(), /Run the job/);
+  await screen.press('r');
+  assert.equal(link.callsOf('get-gitlab-job').length, 2);
+  assert.equal(link.callsOf('get-gitlab-job-log').length, 0);
+});
+
+test('the parameters name the job', async (t) => {
+  const { screen, link } = await show(t, job());
+  await screen.settle();
+  assert.equal(field(link.callsOf('get-gitlab-job')[0]?.[2], 'jobId'), 31);
+});

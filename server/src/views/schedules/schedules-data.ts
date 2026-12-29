@@ -21,7 +21,7 @@ export type ScheduleItem = { readonly key: string; readonly title: string } | { 
 const isSchedule = (value: unknown): value is Schedule => isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
 
 export async function readSchedules(link: Link): Promise<Schedules> {
-  const [answer, tree] = await Promise.all([link.request('list-schedules'), act(link, 'get-project-tree', false)]);
+  const [answer, tree] = await Promise.all([act(link, 'list-schedules'), act(link, 'get-project-tree', false)]);
   return { schedules: [answer].flat().filter(isSchedule), projects: tree.projects };
 }
 

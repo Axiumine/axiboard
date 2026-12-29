@@ -18,15 +18,16 @@ async function act(context: MrContext, action: MrAction): Promise<void> {
   const { head, dialogs } = context;
   const copy = MR_ACTION_COPY[action];
   const text = `!${head.iid} ${head.title}\n${head.sourceBranch} → ${head.targetBranch}\n\n${copy.text}`;
-  if (await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: !!copy.destructive })) await editMr(context, mrEditParams(action, head));
+  if (await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: true })) await editMr(context, mrEditParams(action, head));
 }
 
-/** Merge, and Merge when the pipeline succeeds while it runs; why not, when it cannot be merged. */
+/** Merge, or while its pipeline runs only the wait for it, as on the phone; why not, when it cannot be merged. */
 function mergeEntries(context: MrContext): MenuEntry[] {
   if (context.head.state !== 'opened') return [];
   const { allowed, reason, auto } = mergeAdvice(context.head);
   const run = (action: MrAction) => () => (allowed ? act(context, action) : context.dialogs.notice(String(reason), 'error'));
-  return [{ title: 'Merge', ...(reason ? { detail: reason } : {}), run: run('merge') }, ...(auto ? [{ title: 'Merge when the pipeline succeeds', run: run('merge-auto') }] : [])];
+  if (auto) return [{ title: 'Merge when the pipeline succeeds', run: run('merge-auto') }];
+  return [{ title: 'Merge', ...(reason ? { detail: reason } : {}), run: run('merge') }];
 }
 
 export async function commentMr(context: MrContext): Promise<void> {

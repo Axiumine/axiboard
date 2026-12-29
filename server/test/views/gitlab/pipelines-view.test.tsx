@@ -110,3 +110,15 @@ test('a view without the keyboard only shows the list, and an answer with no ite
   await screen.press('n');
   assert.equal(link.callsOf('get-gitlab-run-form').length, 0);
 });
+
+test('a pipeline that was started is opened, and the list has it when gone back to', async (t) => {
+  const link = linkFor();
+  link.answer('edit-gitlab-pipelines', { ok: true, kind: 'run', message: 'Pipeline started.', pipelineId: 41 });
+  const screen = await show(t, link);
+  await screen.press('n', 'ctrl+s');
+  assert.match(await screen.frame(), /test › unit/);
+  const before = link.callsOf('get-gitlab-pipelines').length;
+  await screen.press('escape');
+  assert.match(await screen.frame(), /#41 main/);
+  assert.equal(link.callsOf('get-gitlab-pipelines').length, before + 1);
+});

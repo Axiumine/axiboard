@@ -144,3 +144,19 @@ test('a pipelines tab answered with another part is empty, and left goes round t
   await screen.press('left');
   assert.match(await screen.frame(), /No pipelines\./);
 });
+
+test('a discussion that could not be read or was cut says so, and so do cut commits and changes', async (t) => {
+  const cut = {
+    overview: { ok: true, part: 'overview', head: mrHead(), timeline: { items: [], truncated: true, error: 'Too many requests' }, approvals: null, me: null },
+    commits: { ok: true, part: 'commits', truncated: true, commits: [] },
+    changes: { ok: true, part: 'changes', truncated: true, files: [] },
+  };
+  const screen = await show(t, linkFor(cut));
+  const frame = await screen.frame();
+  assert.match(frame, /The discussion could not be read: Too many requests/);
+  assert.match(frame, /Only the first part of the discussion is shown\./);
+  await screen.press('right');
+  assert.match(await screen.frame(), /The rest is on GitLab\./);
+  await screen.press('right');
+  assert.match(await screen.frame(), /The rest is on GitLab\./);
+});

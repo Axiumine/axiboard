@@ -164,32 +164,3 @@ describe('words', () => {
     assert.equal(usage.agoText(now - 2 * 3_600_000, now), '2 h ago');
   });
 });
-
-describe('task output', () => {
-  it('drops escape sequences and keeps the last state of a redrawn line', () => {
-    const raw = '\x1b[32mready\x1b[0m in 120 ms\r\n\x1b]0;vite\x07building 10%\rbuilding 100%\r\ndone\x07\n';
-    assert.equal(usage.plainOutput(raw), 'ready in 120 ms\nbuilding 100%\ndone\n');
-    assert.equal(usage.plainOutput(null), '');
-  });
-
-  it('drops a title however it ends, and keeps the tabs', () => {
-    assert.equal(usage.plainOutput('\x1b]0;title\x1b\\ok'), 'ok');
-    assert.equal(usage.plainOutput('\x1b]open\x1bMx\ttab\x7f'), 'openx\ttab');
-    assert.equal(usage.plainOutput('\x1b]open'), 'open');
-  });
-
-  it('keeps only the end of a long output', () => {
-    assert.equal(usage.plainOutput('abcdefghij', 4), 'ghij');
-  });
-
-  it('says how a run stands', () => {
-    const base = { running: false, stopRequested: false, exitCode: null, signal: null, error: null, state: 'idle' };
-    assert.equal(usage.runStateLabel({ ...base, running: true }), 'running');
-    assert.equal(usage.runStateLabel({ ...base, running: true, stopRequested: true }), 'stopping…');
-    assert.equal(usage.runStateLabel({ ...base, exitCode: 0 }), 'exited 0');
-    assert.equal(usage.runStateLabel({ ...base, signal: 'SIGTERM' }), 'killed (SIGTERM)');
-    assert.equal(usage.runStateLabel({ ...base, error: 'spawn ENOENT' }), 'failed: spawn ENOENT');
-    assert.equal(usage.runStateLabel(base), 'idle');
-    assert.equal(usage.runStateLabel({ ...base, state: '' }), 'not running');
-  });
-});

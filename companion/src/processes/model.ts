@@ -3,3 +3,4 @@
 // The Task Manager. The model is shared with Axiboard Server: shared/src/process-usage.ts.
 
 export * from '@axiboard/shared/process-usage';
+export { plainOutput, runStateLabel } from '@axiboard/shared/task-output';

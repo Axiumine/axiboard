@@ -187,54 +187,6 @@ function agoText(at: number, now: number): string {
   return `${String(Math.round(minutes / 60))} h ago`;
 }
 
-// Colours, cursor moves and window titles are what a terminal draws, not text. No pattern holds the control characters
-// themselves: the text is cut at each escape, and what follows it is looked at.
-const ESC = '\u001b';
-const BEL = '\u0007';
-const DEL = '\u007f';
-const CSI = /^\[[0-?]*[ -/]*[@-~]/;
-const SHORT_ESCAPE = /^[@-Z\\-_]/;
-
-/** What is left of a piece that followed an escape; `next` is the piece after the following escape. */
-function afterEscape(piece: string, next: string | undefined): string {
-  // A window title: it ends with a bell, or with an escape and a backslash.
-  if (piece.startsWith(']')) {
-    const end = piece.indexOf(BEL);
-    if (end >= 0) return piece.slice(end + 1);
-    if (next?.startsWith('\\')) return '';
-  }
-  return piece.replace(CSI.test(piece) ? CSI : SHORT_ESCAPE, '');
-}
-
-const isText = (char: string): boolean => char === '\t' || (char >= ' ' && char !== DEL);
-
-/** The last thing a line showed: the carriage returns that end it leave empty parts. */
-function shownLine(line: string): string {
-  const last = line.split('\r').filter(Boolean).slice(-1).join('');
-  return Array.from(last).filter(isText).join('');
-}
-
-/**
- * A task's terminal output as plain text: no escape sequences, and a line a progress bar redrew with \r shows only its
- * last state. Only the last `maxChars` are kept.
- */
-function plainOutput(raw: string | null | undefined, maxChars = 60000): string {
-  const text = raw ?? '';
-  const tail = text.length > maxChars ? text.slice(-maxChars) : text;
-  const pieces = tail.split(ESC);
-  const unescaped = pieces.map((piece, i) => (i ? afterEscape(piece, pieces[i + 1]) : piece)).join('');
-  return unescaped.split('\n').map(shownLine).join('\n');
-}
-
-/** "running", "stopping…", "exited 0", "exited 1", "killed (SIGTERM)", "failed: …". */
-function runStateLabel(run: Pick<TaskRun, 'running' | 'stopRequested' | 'exitCode' | 'signal' | 'error' | 'state'>): string {
-  if (run.running) return run.stopRequested ? 'stopping…' : 'running';
-  if (run.error) return `failed: ${run.error}`;
-  if (run.signal) return `killed (${run.signal})`;
-  if (typeof run.exitCode === 'number') return `exited ${String(run.exitCode)}`;
-  return run.state || 'not running';
-}
-
 export {
   MAX_PROCESS_ROWS,
   agoText,
@@ -259,10 +211,8 @@ export {
   ownerRef,
   ownerSubtitle,
   ownerTitle,
-  plainOutput,
   processCountText,
   refreshInterval,
-  runStateLabel,
   sessionsById,
   stopQuestion,
   usageNotes,

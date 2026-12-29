@@ -57,6 +57,9 @@ function sizeOf(dir) {
   }, 0);
 }
 
+/** Whether its owner may run a file of this mode: the 1 of its 100s, in octal. */
+const isProgram = (mode) => Math.floor(mode / 0o100) % 2 === 1;
+
 /** Folders 755, files 644 or 755, whatever the umask of who builds. */
 function fixModes(dir) {
   // eslint-disable-next-line sonarjs/file-permissions -- a folder of the deb is read by every user, and written by root alone
@@ -64,7 +67,7 @@ function fixModes(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) fixModes(full);
-    else if (entry.isFile()) fs.chmodSync(full, fs.statSync(full).mode & 0o100 ? 0o755 : 0o644);
+    else if (entry.isFile()) fs.chmodSync(full, isProgram(fs.statSync(full).mode) ? 0o755 : 0o644);
   }
 }
 

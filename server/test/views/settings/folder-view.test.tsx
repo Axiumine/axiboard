@@ -37,7 +37,7 @@ test('a folder follows the global settings until it has its own', async (t) => {
   assert.match(await screen.frame(), /Follows the global/);
   assert.equal(link.callsOf('set-folder-settings').length, 0);
   await screen.press('u');
-  assert.match(await screen.frame(), /\[ \] Use global default/);
+  assert.match(await screen.frame(), /\[ ] Use global default/);
   await screen.press('return');
   assert.deepEqual(link.callsOf('set-folder-settings'), [
     ['project:/work', { chrome: false }],

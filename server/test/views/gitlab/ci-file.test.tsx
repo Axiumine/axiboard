@@ -21,7 +21,7 @@ const lint = (valid: boolean, errors: string[], warnings: string[]) => ({ valid,
 test('a valid file shows its text and its warnings', async (t) => {
   const screen = await show(t, read({ lint: lint(true, [], ['job may run twice']) }));
   const frame = await screen.frame();
-  for (const part of [/\.gitlab-ci\.yml · main/, /GitLab finds it valid\./, /job may run twice/, /stages: \[build\]/]) assert.match(frame, part);
+  for (const part of [/\.gitlab-ci\.yml · main/, /GitLab finds it valid\./, /job may run twice/, /stages: \[build]/]) assert.match(frame, part);
 });
 
 test('a file that is not valid shows its errors', async (t) => {

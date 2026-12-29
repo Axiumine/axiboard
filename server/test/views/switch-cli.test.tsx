@@ -55,7 +55,7 @@ async function switching(viewId: string, from: string, to: string): Promise<Reco
   if (bypass) {
     await goTo(screen, bypass);
     await screen.press('space');
-    assert.match(await screen.frame(), /\[x\] On/);
+    assert.match(await screen.frame(), /\[x] On/);
   }
   await choose(screen, label, (CLIS.indexOf(to) - CLIS.indexOf(from) + count) % count);
   await screen.press('ctrl+s');

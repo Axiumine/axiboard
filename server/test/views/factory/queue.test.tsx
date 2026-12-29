@@ -67,7 +67,7 @@ test('an item with a job cannot be picked, a bot can be trusted, a list that fai
   await view.press('space', 'right', 'right');
   assert.ok((await view.frame()).includes('A bot issue'));
   await view.press('t');
-  assert.match(view.asked(), /Trust robot\[bot\]\?/);
+  assert.match(view.asked(), /Trust robot\[bot]\?/);
   await view.answer(false);
   assert.deepEqual(actions(view), []);
   await view.press('t');

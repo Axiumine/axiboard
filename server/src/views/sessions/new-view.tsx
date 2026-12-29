@@ -53,9 +53,8 @@ function useGiven(projectPath: string, { focusOn }: ViewTarget): Record<string, 
 function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place; places: Place[] } {
   const places = placesOf(sources.projects, sources.folders, target);
   const key = textOf(values, 'place') || firstPlace(places, target);
-  const other = { key: OTHER_PLACE, label: '', hint: '', projectPath: textOf(values, 'folder').trim() };
   // A place that is gone from the lists, or another folder, is the one typed.
-  const [place = other] = places.filter((one) => one.key === key);
+  const place = places.find((one) => one.key === key) ?? { key: OTHER_PLACE, label: '', hint: '', projectPath: textOf(values, 'folder').trim() };
   const fields: Field[] = [{ kind: 'choice', id: 'place', label: 'Where', value: key, choices: placeChoices(places) }];
   if (key === OTHER_PLACE) fields.push({ kind: 'text', id: 'folder', label: 'Folder', value: textOf(values, 'folder'), placeholder: '/path/to/folder' });
   return { fields, place, places };

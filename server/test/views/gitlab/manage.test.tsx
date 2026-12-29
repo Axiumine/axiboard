@@ -111,7 +111,8 @@ test('an environment is opened by its address, or stopped after a yes', async (t
   assert.deepEqual(sent(), [{ kind: 'environment-stop', environmentId: 7 }]);
   await screen.press('down', 'return');
   const none = await screen.frame();
-  assert.doesNotMatch(none, /(?:copy its address)|(?:Stop$)/m);
+  assert.doesNotMatch(none, /copy its address/);
+  assert.doesNotMatch(none, /Stop$/m);
   assert.match(none, /Nothing matches/);
 });
 

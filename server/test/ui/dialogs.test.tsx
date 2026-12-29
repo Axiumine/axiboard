@@ -28,8 +28,8 @@ test('yes or no: y, n, escape, the arrows and a click; what cannot be undone sta
   const { dialogs } = screen.hosts.dialogs;
   const plain = () => dialogs.confirm({ title: 'Go on', text: 'Shall it go on?' });
   const danger = () => dialogs.confirm({ title: 'Delete', text: 'It cannot be undone.', yes: 'Delete', danger: true });
-  assert.equal(await answered(screen, plain, ['return'], /Shall it go on\?[\s\S]*\[› Yes ‹\]/), true);
-  assert.equal(await answered(screen, danger, ['return'], /\[› No ‹\]/), false);
+  assert.equal(await answered(screen, plain, ['return'], /Shall it go on\?[\s\S]*\[› Yes ‹]/), true);
+  assert.equal(await answered(screen, danger, ['return'], /\[› No ‹]/), false);
   assert.equal(await answered(screen, danger, ['left', 'return']), true);
   assert.equal(await answered(screen, plain, ['right', 'tab', 'return']), true);
   assert.equal(await answered(screen, plain, ['y']), true);

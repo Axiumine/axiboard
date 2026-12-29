@@ -92,7 +92,7 @@ test('a server with no interface is built as the engine alone, with the stand-in
   assert.match(engine, /stand-in/);
   assert.doesNotMatch(engine, /require\("electron"\)/);
   assert.ok(fs.existsSync(path.join(out, 'workers', 'one.js')));
-  const meta = JSON.parse(fs.readFileSync(path.join(server, 'dist', 'licenses', 'meta', 'helpers.json'), 'utf8'));
+  const meta = JSON.parse(fs.readFileSync(path.join(server, 'dist', 'licenses', 'meta', 'processes.json'), 'utf8'));
   assert.ok('dist/out/workers/one.js' in meta.outputs);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(server, 'dist', 'package.json'), 'utf8')), { name: 'axiboard-server', version: '4.5.6', type: 'commonjs' });
   const run = spawnSync(process.execPath, [path.join(out, 'tui', 'index.mjs')], { encoding: 'utf8', env: {} });

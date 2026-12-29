@@ -5,9 +5,9 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe } from './metafile.mjs';
 
 /**
+ * The source of a process or thread, as a path from server/.
  * @param {string} root the repository
  * @param {string} dir a folder of src/
  * @param {string} name
@@ -15,7 +15,7 @@ import { describe } from './metafile.mjs';
 function entry(root, dir, name) {
   const found = ['.ts', '.js'].map((ext) => path.join('src', dir, name + ext)).find((file) => fs.existsSync(path.join(root, file)));
   if (!found) throw new Error(`build: no src/${dir}/${name}.ts or .js`);
-  return path.join(root, found);
+  return path.join('..', found);
 }
 
 /** The processes and threads of their own. */
@@ -39,6 +39,13 @@ function copyFiles(/** @type {string} */ server, /** @type {string} */ dist) {
   fs.writeFileSync(path.join(dist, 'package.json'), `${JSON.stringify({ name: 'axiboard-server', version, type: 'commonjs' }, null, 2)}\n`);
 }
 
+/** Keeps what is inside a bundle as dist/licenses/meta/<name>.json, for the licences (third-party-notices.mjs). */
+function describe(/** @type {string} */ dist, /** @type {string} */ name, /** @type {{ metafile?: import('esbuild').Metafile }} */ { metafile }) {
+  const meta = path.join(dist, 'licenses', 'meta');
+  fs.mkdirSync(meta, { recursive: true });
+  fs.writeFileSync(path.join(meta, `${name}.json`), JSON.stringify(metafile));
+}
+
 /**
  * @param {string} server the folder of server/
  * @param {string} [dist] where to build
@@ -48,10 +55,10 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
   const outdir = path.join(dist, 'out');
   /** @satisfies {import('esbuild').BuildOptions} */
   const common = {
-    // The metafiles name their files from here (third-party-notices.mjs).
+    // The metafiles name every file from server/, as the licences look for them.
     absWorkingDir: server,
-    outdir,
     metafile: true,
+    outdir,
     bundle: true,
     format: 'cjs',
     platform: 'node',
@@ -67,8 +74,8 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
     // Only a Mac seals differently in a release build (src/main/secret-box.ts).
     define: { __AXIBOARD_RELEASE_BUILD__: 'false' },
   };
-  const [engine, others] = await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
+  const [engine, processes] = await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
   describe(dist, 'engine', engine);
-  describe(dist, 'helpers', others);
+  describe(dist, 'processes', processes);
   copyFiles(server, dist);
 }

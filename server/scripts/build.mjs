@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Builds dist/: the engine (build-engine.mjs), and the interface, an ES module with OpenTUI and React left outside (their
-// native parts load from node_modules). What is inside each bundle goes in dist/licenses/meta, for the licences
-// (third-party-notices.mjs): every bundle writes it.
+// native parts load from node_modules).
+// What is inside each bundle goes in dist/licenses/meta, for the licences (third-party-notices.mjs): every bundle writes it.
 //
 //   node scripts/build.mjs [folder]   (npm run build; the folder of server/ is this one's parent when none is given)
 import * as esbuild from 'esbuild';
@@ -11,9 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildEngine } from './build-engine.mjs';
-import { describe } from './metafile.mjs';
 
 const SERVER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Keeps the metafile of a bundle as dist/licenses/meta/<name>.json. */
+function describe(/** @type {string} */ folder, /** @type {string} */ name, /** @type {{ metafile?: import('esbuild').Metafile }} */ { metafile }) {
+  const meta = path.join(folder, 'dist', 'licenses', 'meta');
+  fs.mkdirSync(meta, { recursive: true });
+  fs.writeFileSync(path.join(meta, `${name}.json`), JSON.stringify(metafile));
+}
 
 /** Without an interface (src/index.tsx), the engine alone, until a signal stops it. */
 const HEADLESS = `
@@ -50,7 +56,7 @@ export async function build(folder = SERVER) {
     sourcemap: 'linked',
     logLevel: 'warning',
   });
-  describe(path.join(folder, 'dist'), 'tui', interfaceBundle);
+  describe(folder, 'tui', interfaceBundle);
 }
 
 // Run, not imported.

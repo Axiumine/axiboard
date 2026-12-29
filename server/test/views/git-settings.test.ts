@@ -30,9 +30,9 @@ const view = (extra: Answers = {}, options = {}): Promise<Opened> => open('git.s
 
 const last = (opened: Opened, method: Parameters<Opened['link']['callsOf']>[0]): unknown[] => [...(opened.link.callsOf(method).at(-1) ?? [])];
 
-const remotes = (opened: Opened): Promise<string> => keys(opened, 'ctrl+right');
-const user = (opened: Opened): Promise<string> => keys(opened, 'ctrl+right', 'ctrl+right');
-const global = (opened: Opened): Promise<string> => keys(opened, 'ctrl+left');
+const remotes = (opened: Opened): Promise<string> => keys(opened, 'ctrl+n');
+const user = (opened: Opened): Promise<string> => keys(opened, 'ctrl+n', 'ctrl+n');
+const global = (opened: Opened): Promise<string> => keys(opened, 'ctrl+p');
 
 test('saves what changed of a repository, and nothing when nothing did', async () => {
   const opened = await view();
@@ -42,7 +42,7 @@ test('saves what changed of a repository, and nothing when nothing did', async (
   await opened.type('My app');
   assert.match(await keys(opened, 'ctrl+s'), /Saved/);
   assert.deepEqual(last(opened, 'set-git-graph-repo-config')[2], { customDisplayName: 'My app' });
-  assert.match(await keys(opened, 'ctrl+e'), /Exported: \/work\/app\/\.git-graph\.json/);
+  assert.match(await keys(opened, 'ctrl+o'), /Exported: \/work\/app\/\.git-graph\.json/);
   await opened.destroy();
 });
 
@@ -50,10 +50,10 @@ test('a refusal to save or export is said', async () => {
   const opened = await view({ 'set-git-graph-repo-config': { error: 'read only' }, 'export-git-graph-repo-config': { ok: true } });
   await opened.type('x');
   assert.match(await keys(opened, 'ctrl+s'), /read only/);
-  assert.match(await keys(opened, 'ctrl+e'), /in the repository/);
+  assert.match(await keys(opened, 'ctrl+o'), /in the repository/);
   await opened.destroy();
   const none = await view({}, { missing: ['export-git-graph-repo-config'] });
-  await keys(none, 'ctrl+e');
+  await keys(none, 'ctrl+o');
   assert.equal(none.link.callsOf('export-git-graph-repo-config').length, 0);
   await none.destroy();
 });
@@ -94,7 +94,7 @@ test('saves the user name and email, for this repository or for all', async () =
   assert.match(await user(opened), /Ann/);
   await keys(opened, 'ctrl+s');
   assert.deepEqual(last(opened, 'run-git-graph-action')[3], { global: false, name: 'Ann', email: 'ann@example.com' });
-  await keys(opened, 'ctrl+a', 'ctrl+s');
+  await keys(opened, 'ctrl+r', 'ctrl+s');
   assert.deepEqual(last(opened, 'run-git-graph-action')[3], { global: true, name: null, email: null });
   await opened.destroy();
 });
@@ -113,7 +113,7 @@ test('saves the global preferences, and clears the avatar cache', async () => {
   assert.equal(opened.link.callsOf('set-git-graph-global-preferences').length, 0);
   assert.match(await keys(opened, 'right', 'ctrl+s'), /Saved/);
   assert.deepEqual(last(opened, 'set-git-graph-global-preferences')[0], { dateFormat: 'date-only' });
-  await keys(opened, 'ctrl+k');
+  await keys(opened, 'ctrl+l');
   assert.equal(opened.link.callsOf('clear-git-graph-avatar-cache').length, 1);
   await opened.destroy();
 });
@@ -121,9 +121,26 @@ test('saves the global preferences, and clears the avatar cache', async () => {
 test('preferences that cannot be read say so, and an engine with no cache to clear offers none', async () => {
   const failed = await view({ 'get-git-graph-global-preferences': { error: 'gone' } }, { missing: ['clear-git-graph-avatar-cache'] });
   assert.match(await global(failed), /gone/);
-  await keys(failed, 'ctrl+k');
+  await keys(failed, 'ctrl+l');
   assert.equal(failed.link.callsOf('clear-git-graph-avatar-cache').length, 0);
   await failed.destroy();
+});
+
+test('what was typed and not saved is not lost with a tab or a scope unless said yes', async () => {
+  const opened = await view();
+  await opened.type('My app');
+  assert.match(await keys(opened, 'ctrl+n'), /Not saved: the repository settings/);
+  await keys(opened, 'n');
+  assert.match(await opened.see(), /My app/);
+  assert.match(await keys(opened, 'ctrl+n', 'y'), /\[ \] fork/);
+  await keys(opened, 'ctrl+n');
+  await opened.type('x');
+  assert.match(await keys(opened, 'ctrl+r'), /Not saved: the user details/);
+  assert.match(await keys(opened, 'y'), /all repositories/);
+  await keys(opened, 'ctrl+n', 'right');
+  assert.match(await keys(opened, 'ctrl+n'), /Not saved: the graph preferences/);
+  await keys(opened, 'y');
+  await opened.destroy();
 });
 
 test('a folder with no repository says so', async () => {

@@ -56,7 +56,7 @@ async function remove(keys: ListKeys): Promise<void> {
     on(keys, 'remove');
     return;
   }
-  if (await removeTicked(ops, { repositories: listing.repositories, picked: [...state.ticked], running })) state.set({ ticked: new Set() });
+  if (await removeTicked(ops, { repositories: listing.repositories, picked: [...state.ticked], running, preRemoveCmd: listing.settings.preRemoveCmd })) state.set({ ticked: new Set() });
 }
 
 function tick({ acting, row }: ListKeys): void {

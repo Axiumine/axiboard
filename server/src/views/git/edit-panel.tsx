@@ -6,7 +6,8 @@ import { editNote, type PorcelainChange } from '@axiboard/shared/git-change-acti
 import { editFile, editSave, type EditFile } from '@axiboard/shared/git-answers';
 import type { Vcs } from '@axiboard/shared/vcs-id';
 import { useRef, useState, type ReactNode } from 'react';
-import { useKeys, useLoaded, useShell, useTyping } from '../../ui/hooks';
+import { useKeys, useLoaded, useShell, useTyping, useUnsaved } from '../../ui/hooks';
+import { asRead, withLf } from '../../ui/line-endings';
 import { Message, State } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
 import { attempt } from './failure';
@@ -51,17 +52,26 @@ function Editor({ file, props }: Readonly<{ file: EditFile; props: EditPanelProp
   const { dialogs, keysFree } = useShell();
   const area = useRef<TextareaRenderable>(null);
   const [dirty, setDirty] = useState(false);
-  const save = useSave(props);
+  const saved = useUnsaved(dirty ? `your edits of ${props.change.path}` : null);
+  const save = useSave({
+    ...props,
+    onDone: (written) => {
+      saved();
+      onDone(written);
+    },
+  });
   const leave = async (): Promise<void> => {
     if (dirty && !(await dialogs.confirm({ title: 'Discard your edits?', text: 'What you wrote here is not saved.', yes: 'Discard', danger: true }))) return;
     onDone(false);
   };
   useTyping(focused && keysFree);
   useKeys(focused, [
-    { key: 'ctrl+s', label: 'save', run: () => void save(area.current?.plainText ?? '', file.version) },
+    { key: 'ctrl+s', label: 'save', run: () => void save(asRead(area.current?.plainText ?? '', file.content), file.version) },
     { key: 'escape', label: 'close', run: () => void leave() },
   ]);
-  return <textarea ref={area} initialValue={file.content} focused={focused && keysFree} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.background} focusedBackgroundColor={theme.background} onContentChange={() => setDirty(area.current?.plainText !== file.content)} />;
+  return (
+    <textarea ref={area} initialValue={withLf(file.content)} focused={focused && keysFree} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.background} focusedBackgroundColor={theme.background} onContentChange={() => setDirty(area.current?.plainText !== withLf(file.content))} />
+  );
 }
 
 export function EditPanel(props: EditPanelProps): ReactNode {

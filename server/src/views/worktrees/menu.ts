@@ -25,16 +25,22 @@ const entry = (id: RowActions, title: string, detail?: string): Entry => (detail
 
 const openEntries = (running: readonly Session[]): Entry[] => running.map((session) => entry(`session:${session.sessionId}`, `Open “${sessionTitle(session)}”`, sessionActivity(undefined)));
 
-function folderEntries(wt: Worktree): Entry[] {
-  const attachment = wt.attached ? [entry('detach', 'Detach from project', 'keeps the folder')] : wt.exists ? [entry('attach', 'Attach to project', 'listed with its folders, added to its new sessions')] : [];
-  return [entry('git', 'Show its changes'), entry('history', 'Show in History'), ...attachment];
+function attachmentEntries(wt: Worktree): Entry[] {
+  if (wt.attached) return [entry('detach', 'Detach from project', 'keeps the folder')];
+  return wt.exists ? [entry('attach', 'Attach to project', 'listed with its folders, added to its new sessions')] : [];
 }
+
+const folderEntries = (wt: Worktree): Entry[] => [entry('git', 'Show its changes'), entry('history', 'Show in History'), ...attachmentEntries(wt)];
 
 /** What only a worktree that is not the main one offers. */
 function ownEntries(wt: Worktree): Entry[] {
   if (wt.isMain) return [];
-  const lock = wt.locked ? entry('lock', 'Unlock', wt.lockReason ? `Locked: ${wt.lockReason}` : undefined) : entry('lock', 'Lock…', 'not pruned, moved or removed until unlocked');
-  return [lock, ...(wt.exists ? [entry('move', 'Move…', wt.locked ? 'unlock it first' : undefined)] : []), entry('repair', 'Repair', 'reconnect it with its repository'), entry('remove', wt.exists ? 'Remove…' : 'Remove record…')];
+  const why = wt.lockReason ? `Locked: ${wt.lockReason}` : undefined;
+  const lock = wt.locked ? entry('lock', 'Unlock', why) : entry('lock', 'Lock…', 'not pruned, moved or removed until unlocked');
+  const moveNote = wt.locked ? 'unlock it first' : undefined;
+  const move = wt.exists ? [entry('move', 'Move…', moveNote)] : [];
+  const removal = entry('remove', wt.exists ? 'Remove…' : 'Remove record…');
+  return [lock, ...move, entry('repair', 'Repair', 'reconnect it with its repository'), removal];
 }
 
 export function worktreeEntries(wt: Worktree, running: readonly Session[], can: Can): Entry[] {

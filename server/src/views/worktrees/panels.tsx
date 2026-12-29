@@ -29,7 +29,7 @@ function RepoPanel({ kind, repo, ...props }: Readonly<PanelProps & { kind: 'crea
   const found = listing.repositories.find((one) => one.mainPath === repo);
   if (!found) return null;
   if (kind === 'create') return <CreatePanel ops={ops} repo={found} settings={listing.settings} projectId={projectId} vcs={vcs} focused={focused} onDone={state.close} />;
-  return <MergedPanel ops={ops} repo={found} running={running} focused={focused} onDone={state.close} />;
+  return <MergedPanel ops={ops} repo={found} running={running} preRemoveCmd={listing.settings.preRemoveCmd} focused={focused} onDone={state.close} />;
 }
 
 function WorktreePanel({ kind, path, ...props }: Readonly<PanelProps & { kind: 'remove' | 'changes'; path: string }>): ReactNode {

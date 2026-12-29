@@ -11,7 +11,7 @@ export interface MenuAsks {
   readonly ops: Ops;
   /** What the view does itself. */
   readonly lines: () => void;
-  readonly edit: () => void;
+  readonly edit: (row: ChangeRow) => void;
   readonly history: (folder: string) => void;
   readonly commit: (folder: string) => void;
   readonly pull: () => void;
@@ -60,7 +60,7 @@ function runChange(row: ChangeRow, action: ChangeMenuAction, ops: Ops): void {
 }
 
 export function runChoice(row: ChangeRow, id: string, asks: MenuAsks): void {
-  const own: Record<string, () => void> = { lines: asks.lines, edit: asks.edit, pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path) };
+  const own: Record<string, () => void> = { lines: asks.lines, edit: () => asks.edit(row), pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path) };
   const run = own[id];
   if (run) run();
   else for (const action of ACTIONS.filter((one) => one === id)) runChange(row, action, asks.ops);

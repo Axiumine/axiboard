@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { ChangeRow } from './changes-rows';
 
 /** What the right side shows of the file under the cursor, or instead of it. */
-export type Panel = { readonly kind: 'diff' } | { readonly kind: 'lines' } | { readonly kind: 'commit'; readonly folder: string } | { readonly kind: 'edit' };
+export type Panel = { readonly kind: 'diff' } | { readonly kind: 'lines' } | { readonly kind: 'commit'; readonly folder: string } | { readonly kind: 'edit'; readonly row: ChangeRow };
 
 export interface ChangesState {
   readonly tree: boolean;

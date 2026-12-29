@@ -23,6 +23,8 @@ export interface Status {
   readonly kind: 'busy' | 'ok' | 'error';
   readonly text: string;
   readonly output?: string;
+  /** Every line of the output is shown, as each says what became of something; else only the last ones. */
+  readonly whole?: boolean;
 }
 
 export interface Ops {

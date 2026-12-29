@@ -3,6 +3,7 @@
 // The review to send (pull-review.tsx).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { PullReview } from '../../../src/views/github/pull-review';
 import { harness, type Harnessed, type Said } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
@@ -30,7 +31,9 @@ test('a comment needs its words, then is sent and the page is left', async (t) =
 
   await screen.press('tab');
   await screen.type('Nice');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['your review of #5']);
   await screen.press('ctrl+s');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   assert.deepEqual(editsOf(h), [{ kind: 'review', pullRequestId: 'PR_H', event: 'COMMENT', body: 'Nice' }]);
   assert.equal(done.length, 1);
 });

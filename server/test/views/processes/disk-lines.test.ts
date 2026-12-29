@@ -78,4 +78,5 @@ test('the folders of one project, each openable', () => {
     projectLines(project, { platform: 'linux', view, lists: true }).map((line) => [line.name, line.value, line.depth, line.toggle]),
     [['a', '20.0 GB', 0, 'dir:/work/a']],
   );
+  assert.equal(projectLines(project, { platform: 'linux', view, lists: false })[0]?.toggle, null);
 });

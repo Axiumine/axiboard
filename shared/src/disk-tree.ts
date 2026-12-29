@@ -283,5 +283,5 @@ class DiskTree {
 /** The rows with a computer too old to list a folder: what is in them is all there is. */
 const withoutFolders = (rows: DiskRow[]): DiskRow[] => rows.map((row) => (row.opens?.startsWith(DIR_PREFIX) ? { ...row, opens: null } : row));
 
-export { DiskDirs, DiskTree, diskSliceRows, dirOfRow, entriesShown, withoutFolders };
+export { DiskDirs, DiskTree, diskSliceRows, dirOfRow, entriesShown, projectRows, withoutFolders };
 export type { DiskSnapshot };

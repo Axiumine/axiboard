@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The disk of home and the projects as lines of a list: its parts, and under each open one its folders.
-import { diskSliceRows, withoutFolders, type DiskRow, type DiskView } from '@axiboard/shared/disk-tree';
+import { diskSliceRows, projectRows, withoutFolders, type DiskRow, type DiskView } from '@axiboard/shared/disk-tree';
 import { withGraphs } from '@axiboard/shared/graph-groups';
 import { agoText, diskFill, formatDisk, formatPercent, type Disk } from '@axiboard/shared/process-usage';
 import type { ProjectDiskUsage } from '@axiboard/shared/remote/dto-actions';
@@ -34,7 +34,7 @@ export interface DiskShown {
 /** How the rows under a part, or under a project, are read. */
 type Opened = Pick<DiskShown, 'platform' | 'view' | 'lists'>;
 
-function rowsUnder(slice: Pick<Slice, 'kind' | 'project' | 'projects'>, { view, lists }: Opened): DiskRow[] | null {
+function rowsUnder(slice: Slice, { view, lists }: Opened): DiskRow[] | null {
   const rows = diskSliceRows(slice, view);
   return rows && !lists ? withoutFolders(rows) : rows;
 }
@@ -73,10 +73,9 @@ export function diskLines(shown: DiskShown): DiskLine[] {
 }
 
 /** The folders of one project, each openable. */
-export function projectLines(project: ProjectSize, opened: Opened): DiskLine[] {
-  // A project's slice always has rows.
-  const rows = rowsUnder({ kind: 'project', project }, opened) as DiskRow[];
-  return rows.map((row) => ({ ...folderLine(project.id, row, opened.platform), depth: row.depth }));
+export function projectLines(project: ProjectSize, { platform, view, lists }: Opened): DiskLine[] {
+  const rows = projectRows(view, project, 0);
+  return (lists ? rows : withoutFolders(rows)).map((row) => ({ ...folderLine(project.id, row, platform), depth: row.depth }));
 }
 
 const WARNINGS = { low: null, mid: 'Low on space', high: 'Almost full' } as const;

@@ -9,7 +9,14 @@ import { createFakeLink, type Answers } from '../../support/fake-link';
 import { renderView, type Rendered } from '../../support/render-view';
 import { fails } from '../processes/support';
 
-const [upkeep, projectData] = VIEWS as [ViewDefinition, ViewDefinition];
+function viewOf(id: string): ViewDefinition {
+  const view = VIEWS.find((one) => one.id === id);
+  assert.ok(view);
+  return view;
+}
+
+const upkeep = viewOf('database.upkeep');
+const projectData = viewOf('database.project-data');
 const SIZE = { width: 130, height: 40 };
 const old = { actions: 3, sessions: 1, reviews: 0, jobs: 0, phases: 2, todos: 0 };
 

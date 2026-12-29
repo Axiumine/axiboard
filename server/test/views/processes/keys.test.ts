@@ -21,6 +21,12 @@ function linesOf(): TaskLine[] {
   return taskLines(usage({ owners, totalMemBytes: 0 }), { sessions: new Map(), marks: marked(NO_MARKS, 'killAsked', ['session:s1#102'], true), open: new Set(['session:s1', 'session:s3']) });
 }
 
+function nth(lines: readonly TaskLine[], at: number): TaskLine {
+  const line = lines[at];
+  assert.ok(line);
+  return line;
+}
+
 function actions(done: string[]): TaskActions {
   return { stop: () => done.push('stop'), force: () => done.push('force'), kill: () => done.push('kill'), openSession: () => done.push('open'), refresh: () => done.push('refresh') };
 }
@@ -48,7 +54,7 @@ test('a session being stopped offers no second stop', () => {
 
 test('the columns of a session, a process, a task and a note', () => {
   const lines = linesOf();
-  assert.deepEqual(cells(TASK_COLUMNS, lines[0] as TaskLine), [
+  assert.deepEqual(cells(TASK_COLUMNS, nth(lines, 0)), [
     ['▾ Claude session', undefined],
     ['4.00 GB', 'danger'],
     ['2.0%', undefined],
@@ -60,13 +66,13 @@ test('the columns of a session, a process, a task and a note', () => {
     lines.map((line) => TASK_COLUMNS.map((column) => column.text(line)).at(-1)),
     ['working', 'root', '', 'kill asked', 'stopping…', 'not measured', '', ''],
   );
-  assert.equal(TASK_COLUMNS[5]?.tone?.(lines[4] as TaskLine), 'warning');
-  assert.equal(TASK_COLUMNS[5].tone(lines[1] as TaskLine), 'muted');
-  assert.equal(TASK_COLUMNS[1]?.tone?.(lines[5] as TaskLine), 'warning');
-  assert.equal(TASK_COLUMNS[1].tone(lines[1] as TaskLine), undefined);
-  assert.equal(TASK_COLUMNS[0]?.text(lines[2] as TaskLine), '    └ node cli.js');
+  assert.equal(TASK_COLUMNS[5]?.tone?.(nth(lines, 4)), 'warning');
+  assert.equal(TASK_COLUMNS[5].tone(nth(lines, 1)), 'muted');
+  assert.equal(TASK_COLUMNS[1]?.tone?.(nth(lines, 5)), 'warning');
+  assert.equal(TASK_COLUMNS[1].tone(nth(lines, 1)), undefined);
+  assert.equal(TASK_COLUMNS[0]?.text(nth(lines, 2)), '    └ node cli.js');
   assert.deepEqual(
-    TASK_COLUMNS.map((column) => column.text(lines[7] as TaskLine)),
+    TASK_COLUMNS.map((column) => column.text(nth(lines, 7))),
     ['    No process found for this PID.', '', '', '', '', ''],
   );
 });

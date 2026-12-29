@@ -10,6 +10,12 @@ const graph = (name: string, state: Graph['state'], patch: Partial<Graph> = {}):
 const usage = (graphs: Graph[] | null): GraphUsage => ({ ok: true, measuring: false, measuredAt: 1, graphs, totalBytes: null, error: null });
 const format = (bytes: number) => `${String(bytes)} B`;
 
+function summaryOf(graphs: Graph[], marks = NO_MARKS): GraphSummary {
+  const summary = graphSummary(usage(graphs), marks, format);
+  assert.ok(summary);
+  return summary;
+}
+
 test('without graphs there is no summary', () => {
   assert.equal(graphSummary(null, NO_MARKS, format), null);
   assert.equal(graphSummary(usage([]), NO_MARKS, format), null);
@@ -17,7 +23,7 @@ test('without graphs there is no summary', () => {
 
 test('the summary counts them and offers to free the ones nothing uses', () => {
   const graphs = [graph('a', 'project'), graph('b', 'gone')];
-  const summary = graphSummary(usage(graphs), NO_MARKS, format) as GraphSummary;
+  const summary = summaryOf(graphs);
   assert.equal(summary.value, '20 B');
   assert.equal(summary.key, '2 graphs of codebase-memory-mcp, for every agent on the computer');
   assert.deepEqual(summary.parts[0], { label: 'In your projects', bytes: 10, count: '1 graph', value: '10 B' });
@@ -26,10 +32,10 @@ test('the summary counts them and offers to free the ones nothing uses', () => {
     summary.gone.map((one) => one.name),
     ['b'],
   );
-  const busy = graphSummary(usage(graphs), marked(NO_MARKS, 'deleting', ['b'], true), format) as GraphSummary;
+  const busy = summaryOf(graphs, marked(NO_MARKS, 'deleting', ['b'], true));
   assert.equal(busy.free, 'Deleting…');
   assert.deepEqual(busy.gone, []);
-  assert.equal((graphSummary(usage([graph('a', 'project')]), NO_MARKS, format) as GraphSummary).free, 'Nothing to clean up');
+  assert.equal(summaryOf([graph('a', 'project')]).free, 'Nothing to clean up');
 });
 
 test('the groups to review come first, and each open one shows its graphs', () => {

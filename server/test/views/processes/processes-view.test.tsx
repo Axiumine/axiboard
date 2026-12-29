@@ -9,7 +9,14 @@ import { createFakeLink, type Answers, type FakeLinkOptions } from '../../suppor
 import { renderView, type Rendered } from '../../support/render-view';
 import { GB, fails, owner, proc, usage } from './support';
 
-const [tasks, projectDisk] = VIEWS as [ViewDefinition, ViewDefinition];
+function viewOf(id: string): ViewDefinition {
+  const view = VIEWS.find((one) => one.id === id);
+  assert.ok(view);
+  return view;
+}
+
+const tasks = viewOf('processes.processes');
+const projectDisk = viewOf('processes.disk');
 const SIZE = { width: 130, height: 40 };
 
 const disks = [

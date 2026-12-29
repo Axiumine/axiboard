@@ -48,8 +48,14 @@ function useSizes(tree: OpenDiskTree, focused: boolean): Sizes {
   return { projects: projects.data ?? null, projectsError: projects.error, graphs: graphs.data ?? null };
 }
 
-function DiskHead({ disks, platform, sizes }: { readonly disks: readonly Disk[]; readonly platform: string; readonly sizes: Sizes }): ReactNode {
-  const [main, ...others] = disks as [Disk, ...Disk[]];
+interface DiskHeadProps {
+  readonly main: Disk;
+  readonly others: readonly Disk[];
+  readonly platform: string;
+  readonly sizes: Sizes;
+}
+
+function DiskHead({ main, others, platform, sizes }: DiskHeadProps): ReactNode {
   const head = diskHead(main, platform);
   const measured = measuredText(sizes.projects, Date.now());
   return (
@@ -67,13 +73,12 @@ function DiskHead({ disks, platform, sizes }: { readonly disks: readonly Disk[];
 
 export function DiskTab({ data, tree, focused }: DiskTabProps): ReactNode {
   const sizes = useSizes(tree, focused);
-  const disks = data.disks ?? [];
-  const main = disks[0];
+  const [main, ...others] = data.disks ?? [];
   if (!main) return <Message text="The computer does not say how much of its disk is free." />;
   const lines = diskLines({ disk: main, platform: data.platform, projects: sizes.projects, graphBytes: sizes.graphs?.totalBytes ?? null, view: tree.view, lists: tree.lists });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <DiskHead disks={disks} platform={data.platform} sizes={sizes} />
+      <DiskHead main={main} others={others} platform={data.platform} sizes={sizes} />
       <DiskTable lines={lines} focused={focused} onToggle={tree.toggle} />
     </box>
   );

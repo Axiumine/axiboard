@@ -58,8 +58,8 @@ const rows = groupTools(items);
 test('the conversation as blocks, folded and unfolded', () => {
   const folded = blocksOf(rows, false);
   const text = folded.map((block) => block.text).join('\n');
-  assert.match(text, /› Hello\n {2}\[1 image\]/);
-  assert.match(text, /\[2 images\]/);
+  assert.match(text, /› Hello\n {2}\[1 image]/);
+  assert.match(text, /\[2 images]/);
   assert.match(text, /\/ compact/);
   assert.match(text, /The conversation was compacted here/);
   assert.match(text, /∴ thinking/);

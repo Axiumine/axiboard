@@ -67,5 +67,6 @@ test('a lenient object is never taken for a promise', async () => {
   assert.equal(object.unknown(), undefined);
   assert.equal(object.then, undefined);
   assert.equal(object[Symbol.iterator], undefined);
-  assert.equal(await Promise.resolve(object), object);
+  const settled = await new Promise((resolve) => setImmediate(resolve, object));
+  assert.equal(settled, object);
 });

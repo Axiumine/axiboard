@@ -40,9 +40,9 @@ test('a form goes from field to field, changes them and is sent from the last', 
   await screen.press('left', 'space');
   assert.match(await screen.frame(), /‹ Beta ›/);
   await screen.press('down', 'space');
-  assert.match(await screen.frame(), /\[x\] On/);
+  assert.match(await screen.frame(), /\[x] On/);
   await screen.press('left', 'right', 'return');
-  assert.match(await screen.frame(), /\[ \] Off/);
+  assert.match(await screen.frame(), /\[ ] Off/);
   await screen.press('tab');
   await screen.type('s3');
   await screen.paste('cret\n');

@@ -104,7 +104,7 @@ test('the menu of the page offers what the account may do', async (t) => {
 
   await screen.press('.');
   await screen.click('Labels…');
-  assert.match(await screen.frame(), /\[ \] ui/);
+  assert.match(await screen.frame(), /\[ ] ui/);
   await screen.press('escape');
 
   await screen.press('.');

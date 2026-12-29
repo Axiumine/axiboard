@@ -21,7 +21,7 @@ const saved = (link: ReturnType<typeof createFakeLink>): unknown[] => link.calls
 
 test('a switch saves at once, a list after a pick', async () => {
   const screen = await show();
-  assert.match(await screen.frame(), /\{\{prompt\}\} the prompt/);
+  assert.match(await screen.frame(), /\{\{prompt}} the prompt/);
   await screen.press('return');
   await select(screen, 'Prompt improver:');
   await screen.press('return');

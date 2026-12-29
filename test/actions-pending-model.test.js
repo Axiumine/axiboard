@@ -5,13 +5,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { COLUMNS, DEFAULT_COLUMNS, reasonInfo, toggleColumn, waitedFor } = require('../shared/src/actions-pending-model.ts');
+const { COLUMNS, DEFAULT_COLUMNS, REASONS, reasonInfo, toggleColumn, waitedFor } = require('../shared/src/actions-pending-model.ts');
 
 test('a reason is said in words, and one this version does not know by its own key', () => {
   assert.deepEqual(reasonInfo('runners_offline'), { text: 'Runners offline', bucket: 'failure', hint: 'Runners with its labels exist, none is online.', stuck: true });
   assert.equal(reasonInfo('no_runner').stuck, true);
   assert.equal(reasonInfo('waiting_approval').bucket, 'waiting');
   assert.deepEqual(reasonInfo('a_new_one'), { text: 'a_new_one', bucket: 'neutral', hint: '', stuck: false });
+  assert.deepEqual(
+    Object.keys(REASONS).filter((reason) => reasonInfo(reason).stuck),
+    ['runners_offline', 'no_runner'],
+  );
 });
 
 test('the columns shown at first are those marked so, in the order of the table', () => {

@@ -92,7 +92,7 @@ test("a repository with a file of its own, shared with another project, keeps th
   const { screen, sent } = await show(t, setupOf({ repositories: [repository] }));
   const frame = await screen.frame();
   assert.match(frame, /has its own \.mq\.toml/);
-  assert.match(frame, /\[gate\]/);
+  assert.match(frame, /\[gate]/);
   assert.match(frame, /The queue of this repository is on for Other/);
   await screen.press('ctrl+s');
   assert.deepEqual(sent(), [{ repository: '/work/repo', landing: 'integration' }]);

@@ -19,7 +19,7 @@ const store = { 'get-project-tree': { projects: [project] }, 'get-projects': [],
 test('the projects: their sessions, their menu and a new one', async () => {
   const link = createFakeLink({ ...store, 'get-project-plan': { plan: { phases: [], done: 0, total: 0, next: null }, todos: [] }, 'get-project-vcs': { git: true }, 'update-project': { ok: true } });
   const screen = await renderView(view('sessions.projects'), {}, link, { width: 120, height: 30 });
-  assert.match(await screen.frame(), /\[WE\] Web/);
+  assert.match(await screen.frame(), /\[WE] Web/);
   await screen.press('down', 'return');
   assert.equal(screen.place().viewId, 'sessions.project');
   await screen.press('.');
@@ -166,7 +166,7 @@ test('the changes of a session are shown and undone after a yes', async () => {
   const link = createFakeLink({ 'get-session-changes': changes, 'undo-session-change': { ok: false, error: 'It changed since' } });
   const screen = await renderView(view('sessions.changes'), { sessionId: 's1' }, link, { width: 100, height: 30 });
   const frame = await screen.frame();
-  assert.match(frame, /- \[ \] a/);
+  assert.match(frame, /- \[ ] a/);
   assert.match(frame, /Undone/);
   await screen.press('u', 'n');
   assert.equal(link.callsOf('undo-session-change').length, 0);

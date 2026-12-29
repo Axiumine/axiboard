@@ -14,8 +14,7 @@ const TARGET = 'to:';
 /** Who gets it, as the switches say. */
 export function sendTo(values: FormValues, targets: readonly SendTarget[]): SendTo {
   const chosen = targets.filter(({ id }) => values[`${TARGET}${id}`] === true).reduce<string[]>((to, { id }) => pickTarget(to, id), []);
-  const to: SendTo = values['all'] === true ? 'all' : chosen;
-  return to;
+  return values['all'] === true ? 'all' : chosen;
 }
 
 export const pathsIn = (text: string): string[] =>

@@ -3,33 +3,7 @@
 // The Pending jobs page's data: the reasons a job waits (as Axirunners words
 // them), the table's columns and which of them the user keeps, and how long a
 // job has waited. No React here.
-
-/** A reason main gives (actions-pending.ts) and how the page says it. `stuck`: the job will not start by itself. */
-export interface ReasonInfo {
-  text: string;
-  bucket: string;
-  hint: string;
-  stuck: boolean;
-}
-
-export const REASONS: Readonly<Record<string, ReasonInfo | undefined>> = {
-  runners_busy: { text: 'Runners busy', bucket: 'running', hint: 'Runners with its labels are online, all occupied.', stuck: false },
-  runners_offline: { text: 'Runners offline', bucket: 'failure', hint: 'Runners with its labels exist, none is online.', stuck: true },
-  no_runner: { text: 'No runner matches', bucket: 'failure', hint: 'No runner this repository may use has all its labels. It will not start by itself.', stuck: true },
-  idle_runner_available: { text: 'Idle runner available', bucket: 'action', hint: 'A matching runner is free. Normal for a moment; suspicious if it lasts.', stuck: false },
-  waiting_approval: { text: 'Waiting for approval', bucket: 'waiting', hint: "An environment or a fork's pull request needs someone to approve it.", stuck: false },
-  concurrency: { text: 'Concurrency limit', bucket: 'queued', hint: 'Another run of the same concurrency group goes first.', stuck: false },
-  github_hosted: { text: 'GitHub-hosted queue', bucket: 'queued', hint: "Waiting for one of GitHub's machines.", stuck: false },
-  no_jobs: { text: 'No jobs yet', bucket: 'neutral', hint: 'The run is queued and GitHub has created no job for it.', stuck: false },
-  unknown: { text: 'Runners not readable', bucket: 'neutral', hint: 'The account may not read every runner this repository can use, so it cannot tell.', stuck: false },
-};
-
-const UNKNOWN_REASON: ReasonInfo = { text: '', bucket: 'neutral', hint: '', stuck: false };
-
-/** The words for a reason; the key itself for one this version does not know. */
-export function reasonInfo(reason: string): ReasonInfo {
-  return REASONS[reason] || { ...UNKNOWN_REASON, text: reason };
-}
+export { REASONS, reasonInfo, waitedFor } from '../../../../../shared/src/actions-pending-model';
 
 export type ColumnKey = 'waiting' | 'reason' | 'state' | 'workflow' | 'job' | 'title' | 'branch' | 'event' | 'actor' | 'labels' | 'repository' | 'owner' | 'link';
 
@@ -101,15 +75,4 @@ export function gridTemplate(columns: readonly ColumnKey[]): string {
   return COLUMNS.filter((c) => columns.includes(c.key))
     .map((c) => c.width)
     .join(' ');
-}
-
-/** How long a job has waited, as Axirunners' table shows it: seconds under a minute, then minutes, hours, days. */
-export function waitedFor(since: string, now: number): string {
-  const seconds = Math.max(0, Math.floor((now - Date.parse(since)) / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ${minutes % 60}m`;
-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 }

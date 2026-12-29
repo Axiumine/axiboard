@@ -83,7 +83,7 @@ test('an answer with nothing in it draws nothing', async (t) => {
 test('one repository needs no choice, even with no project and no path', async (t) => {
   const link = answering({ ok: true, repositories: [{ github: true, gitlab: false, otherHosts: [] }] });
   const screen = await show(t, link, 'github', {});
-  assert.match(await screen.frame(), /at \[\] remote \[-\]/);
+  assert.match(await screen.frame(), /at \[] remote \[-]/);
   assert.deepEqual(link.callsOf('get-project-forges'), [['']]);
   assert.equal(screen.seen.repo?.ref.projectId, '');
   assert.deepEqual(screen.hints(), []);
@@ -96,18 +96,18 @@ const TWO = forgesAnswer([
 
 test('the folder asked for is read first, and p chooses another', async (t) => {
   const screen = await show(t, answering(TWO), 'github', { projectId: 'p1', folder: '/work/beta' });
-  assert.match(await screen.frame(), /at \[\/work\/beta\]/);
+  assert.match(await screen.frame(), /at \[\/work\/beta]/);
   assert.ok(screen.hints().some((hint) => hint.label === 'repository'));
   await screen.press('p', 'escape');
-  assert.match(await screen.frame(), /at \[\/work\/beta\]/);
+  assert.match(await screen.frame(), /at \[\/work\/beta]/);
   await screen.press('p');
   await screen.click('/work/alpha');
-  assert.match(await screen.frame(), /at \[\/work\/alpha\]/);
+  assert.match(await screen.frame(), /at \[\/work\/alpha]/);
 });
 
 test('a folder that is not of the service gives the first one', async (t) => {
   const screen = await show(t, answering(TWO), 'github', { projectId: 'p1', folder: '/work/gone' });
-  assert.match(await screen.frame(), /at \[\/work\/alpha\]/);
+  assert.match(await screen.frame(), /at \[\/work\/alpha]/);
 });
 
 const REMOTES: GitHubRemote[] = [
@@ -125,11 +125,11 @@ test('the remotes an answer names are offered by o', async (t) => {
   await screen.run(() => screen.seen.offer?.({ remotes: REMOTES, remote: 'origin' }));
   assert.match(await screen.frame(), /remote origin/);
   await screen.press('o', 'escape');
-  assert.match(await screen.frame(), /remote \[-\]/);
+  assert.match(await screen.frame(), /remote \[-]/);
   link.answer('set-chosen-remote', { ok: true });
   await screen.press('o');
   await screen.click('example.test/bob/tool');
-  assert.match(await screen.frame(), /remote \[upstream\]/);
+  assert.match(await screen.frame(), /remote \[upstream]/);
   assert.deepEqual(link.callsOf('set-chosen-remote'), [[{ projectId: 'p1', service: 'github', path: '/work/alpha', remote: 'upstream' }]]);
   await screen.run(() => screen.seen.offer?.({}));
   assert.ok(!screen.hints().some((hint) => hint.label === 'remote'));
@@ -141,7 +141,7 @@ test('while glab has not said what the hosts are, it asks again', async (t) => {
   const screen = await show(t, link, 'gitlab');
   link.answer('get-project-forges', forgesAnswer([{ path: '/work/repo', gitlab: true }]));
   await screen.run(() => t.mock.timers.tick(3000));
-  assert.match(await screen.frame(), /at \[\/work\/repo\]/);
+  assert.match(await screen.frame(), /at \[\/work\/repo]/);
   await screen.run(() => t.mock.timers.tick(6000));
   assert.equal(link.callsOf('get-project-forges').length, 2);
 });
@@ -173,5 +173,5 @@ test('a GitLab view says what stands in its way, and r reads it again', async (t
   assert.doesNotMatch(frame, /at \[/);
   link.answer('get-gitlab-status', { state: 'ready', target: {}, hosts: [] });
   await screen.press('r');
-  assert.match(await screen.frame(), /at \[\/work\/repo\]/);
+  assert.match(await screen.frame(), /at \[\/work\/repo]/);
 });

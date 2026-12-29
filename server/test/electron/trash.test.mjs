@@ -34,7 +34,7 @@ test('a file goes to the trash of the home folder, with where it was', async (t)
   assert.equal(fs.readFileSync(path.join(trash, 'files', 'a note.txt'), 'utf8'), 'first');
   assert.equal(fs.readFileSync(path.join(trash, 'files', 'a note.2.txt'), 'utf8'), 'second');
   const info = fs.readFileSync(path.join(trash, 'info', 'a note.txt.trashinfo'), 'utf8');
-  assert.match(info, /^\[Trash Info\]\nPath=\/.*\/a%20note\.txt\nDeletionDate=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\n$/);
+  assert.match(info, /^\[Trash Info]\nPath=\/.*\/a%20note\.txt\nDeletionDate=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\n$/);
 });
 
 test('what is not there, or cannot be moved, leaves nothing behind', async (t) => {

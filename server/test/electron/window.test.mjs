@@ -32,7 +32,7 @@ test('its page answers what main.ts asks of one', async () => {
   page.send('anything');
   await assert.rejects(page.executeJavaScript('1'), /not on a server/);
   // Asked and not waited for, as main.ts does: no rejection is left unheard.
-  page.executeJavaScript('2');
+  void page.executeJavaScript('2');
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(BrowserWindow.fromWebContents(page), window);
   assert.equal(BrowserWindow.fromWebContents({}), null);

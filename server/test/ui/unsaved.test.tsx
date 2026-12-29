@@ -57,7 +57,7 @@ test('nothing unsaved goes at once; something asks, and No keeps the view and it
   await screen.run(() => navigation.open('notes.editor', { focusOn: { line: '1' } }));
   assert.doesNotMatch(await screen.frame(), /Leave without saving/);
   await screen.run(() => navigation.open('notes.other', {}));
-  assert.match(await screen.frame(), /Leave without saving\?[\s\S]*Not saved: the note[\s\S]*\[› No ‹\]/);
+  assert.match(await screen.frame(), /Leave without saving\?[\s\S]*Not saved: the note[\s\S]*\[› No ‹]/);
   await screen.press('return');
   assert.equal(screen.place().viewId, 'notes.editor');
   await screen.run(() => navigation.open('notes.other', {}));
@@ -103,7 +103,7 @@ test('a narrow terminal keeps the view under the side bar, and quitting names wh
   await screen.press('ctrl+]', 'n');
   assert.match(await screen.frame(), /Leave without saving/);
   await screen.press('n', 'ctrl+]', 'q');
-  assert.match(await screen.frame(), /saved, and lost: the note\.[\s\S]*\[› No ‹\]/);
+  assert.match(await screen.frame(), /saved, and lost: the note\.[\s\S]*\[› No ‹]/);
   await screen.press('return');
   assert.deepEqual(quits, []);
   await screen.press('ctrl+]', 'q', 'y');

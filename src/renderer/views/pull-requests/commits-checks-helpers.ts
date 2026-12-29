@@ -5,6 +5,9 @@
 // heading of the commits) as typed functions with the same outputs.
 import { pageHas } from './page-has';
 
+/** "3m 12s", "45s", "1h 2m": how long a check ran (prdDuration). */
+export { checkDuration as duration } from '../../../../shared/src/pulls-detail-model';
+
 /** One of the app's PICONS: the SVG markup for a size. */
 /** A text GitHub may not give: a prop of this type takes what an answer lacks as it is. */
 export type MaybeText = string | null | undefined;
@@ -109,18 +112,6 @@ export function relative(iso: string | null | undefined, now: Date = new Date())
   if (Number.isNaN(date.getTime())) return '';
   if (pageHas.relativeTimes) return formatRelative(date, now);
   return date.toISOString().slice(0, 10);
-}
-
-/** "3m 12s", "45s", "1h 2m": how long a check ran (prdDuration). */
-export function duration(start: string | null | undefined, end: string | null | undefined): string {
-  const a = Date.parse(start || '');
-  const b = Date.parse(end || '');
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return '';
-  const s = Math.round((b - a) / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${s % 60}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
 /** The custom properties of a label's colours on the dark page (prdLabelStyle), in order. */

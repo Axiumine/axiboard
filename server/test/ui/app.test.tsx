@@ -44,28 +44,28 @@ test('it opens on the first view of the whole app, with the side bar in front', 
   assert.match(frame, /≡ Axiboard/);
   assert.match(frame, /▸ harbor-app +1 waiting[\s\S]*● Add the tide table[\s\S]*! Fix the map zoom[\s\S]*▸ field-notes/);
   assert.match(frame, /Alerts +Overview/);
-  assert.match(frame, /\[alerts\.questions\] all *$/m);
-  assert.match(frame, /side bar .*tab view .*q quit .*ctrl\+\] menu/);
+  assert.match(frame, /\[alerts\.questions] all *$/m);
+  assert.match(frame, /side bar .*tab view .*q quit .*ctrl\+] menu/);
   await shell.destroy();
 });
 
 test('enter and a click open a project or a session, and tab gives the view the keyboard', async () => {
   const shell = await open();
   await shell.press('tab');
-  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions] all focused/);
   await shell.click('Add the tide table');
-  assert.match(await shell.frame(), /Terminal +Chat +Changes[\s\S]*\[terminal\.live\] s1 focused/);
+  assert.match(await shell.frame(), /Terminal +Chat +Changes[\s\S]*\[terminal\.live] s1 focused/);
   await shell.click('harbor-app');
-  assert.match(await shell.frame(), /\[git\.changes\] harbor focused/);
+  assert.match(await shell.frame(), /\[git\.changes] harbor focused/);
   await shell.click('[git.changes]');
   await shell.click('≡ Axiboard');
-  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions] all focused/);
   await shell.click('Overview');
-  assert.match(await shell.frame(), /\[overview\.all\] all focused/);
+  assert.match(await shell.frame(), /\[overview\.all] all focused/);
   await shell.click('Fix the map zoom');
   await shell.click('Chat');
   await shell.click('≡ Axiboard');
-  assert.match(await shell.frame(), /\[overview\.all\] all focused/);
+  assert.match(await shell.frame(), /\[overview\.all] all focused/);
   await shell.destroy();
 });
 
@@ -73,21 +73,21 @@ test('after the prefix one key moves the focus, the tabs and the zoom, and goes 
   const shell = await open();
   await shell.click('Add the tide table');
   await shell.press('ctrl+]');
-  assert.match(await shell.frame(), /ctrl\+\] .*space palette .*n\/p tab .*q quit/);
+  assert.match(await shell.frame(), /ctrl\+] .*space palette .*n\/p tab .*q quit/);
   await shell.press('n');
-  assert.match(await shell.frame(), /\[chat\.read\] s1 focused/);
+  assert.match(await shell.frame(), /\[chat\.read] s1 focused/);
   await shell.press('ctrl+]', 'p', 'ctrl+]', 'right', 'ctrl+]', 'left');
-  assert.match(await shell.frame(), /\[terminal\.live\] s1 focused/);
+  assert.match(await shell.frame(), /\[terminal\.live] s1 focused/);
   await shell.press('ctrl+]', '3');
-  assert.match(await shell.frame(), /\[git\.changes\] s1 focused/);
+  assert.match(await shell.frame(), /\[git\.changes] s1 focused/);
   await shell.press('ctrl+]', '9', 'ctrl+]', 'x', 'ctrl+]', 'escape');
-  assert.match(await shell.frame(), /\[git\.changes\] s1 focused/);
+  assert.match(await shell.frame(), /\[git\.changes] s1 focused/);
   await shell.press('ctrl+]', 'b');
-  assert.match(await shell.frame(), /\[terminal\.live\] s1/);
+  assert.match(await shell.frame(), /\[terminal\.live] s1/);
   await shell.press('ctrl+]', 'f');
-  assert.doesNotMatch(await shell.frame(), /\] s1 focused/);
+  assert.doesNotMatch(await shell.frame(), /] s1 focused/);
   await shell.press('ctrl+]', 'tab');
-  assert.match(await shell.frame(), /\] s1 focused/);
+  assert.match(await shell.frame(), /] s1 focused/);
   await shell.press('ctrl+]', 'z');
   assert.doesNotMatch(await shell.frame(), /Axiboard|Chat/);
   await shell.press('ctrl+]', 'f');
@@ -162,9 +162,9 @@ test('escape that nothing takes goes back, then to the side bar; a terminal and 
   await shell.press('tab');
   await shell.run(() => shell.hosts.navigation.navigation.open('overview.all', {}));
   await shell.press('escape');
-  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions] all focused/);
   await shell.press('escape');
-  assert.match(await shell.frame(), /\[alerts\.questions\] all *$/m);
+  assert.match(await shell.frame(), /\[alerts\.questions] all *$/m);
   // In the side bar escape is the list's: nothing to go back to.
   await shell.press('escape', 'tab');
   await shell.run(() => shell.hosts.navigation.navigation.open('alerts.notifications', {}));
@@ -179,7 +179,7 @@ test("escape after jumps of one's own stays where it is, and goes to the side ba
   await command(shell, 'harbor-app');
   await command(shell, 'Changes');
   await shell.press('escape');
-  assert.match(await shell.frame(), /\[git\.changes\] harbor *$/m);
+  assert.match(await shell.frame(), /\[git\.changes] harbor *$/m);
   assert.match(await shell.frame(), /side bar/);
   await shell.destroy();
 });
@@ -221,20 +221,20 @@ test('the palette goes to views, projects and sessions, and keeps the last used 
   assert.match(await shell.frame(), /Go to or run[\s\S]*Alerts[\s\S]*Zoom the view[\s\S]*Go to project/);
   await shell.type('tide');
   await shell.press('return');
-  assert.match(await shell.frame(), /\[terminal\.live\] s1 focused/);
+  assert.match(await shell.frame(), /\[terminal\.live] s1 focused/);
   await shell.press('ctrl+]', 'return');
   assert.match(await shell.frame(), /› Add the tide table[\s\S]*Chat/);
   await shell.type('Chat');
   await shell.press('return');
-  assert.match(await shell.frame(), /\[chat\.read\] s1/);
+  assert.match(await shell.frame(), /\[chat\.read] s1/);
   await shell.press('ctrl+]', 'ctrl+]');
   await shell.type('field-notes');
   await shell.press('return');
-  assert.match(await shell.frame(), /\[git\.changes\] notes/);
+  assert.match(await shell.frame(), /\[git\.changes] notes/);
   await shell.press('ctrl+]', 'space');
   await shell.type('Overview');
   await shell.press('return');
-  assert.match(await shell.frame(), /\[overview\.all\] all/);
+  assert.match(await shell.frame(), /\[overview\.all] all/);
   await shell.press('ctrl+]', 'space', 'escape');
   assert.doesNotMatch(await shell.frame(), /Go to or run/);
   await shell.destroy();
@@ -263,7 +263,7 @@ test('the palette zooms, reads again, changes the prefix and quits', async () =>
   await command(shell, 'prefix key');
   await shell.press('escape');
   assert.deepEqual(shell.prefixes, ['ctrl+]']);
-  assert.match(await shell.frame(), /The prefix is now ctrl\+\]/);
+  assert.match(await shell.frame(), /The prefix is now ctrl\+]/);
   await command(shell, 'Quit');
   await shell.press('y');
   assert.deepEqual(shell.quits, [1]);
@@ -272,10 +272,10 @@ test('the palette zooms, reads again, changes the prefix and quits', async () =>
 
 test('on a narrow terminal the side bar takes the screen while it has the keyboard', async () => {
   const shell = await open({ width: 80 });
-  assert.doesNotMatch(await shell.frame(), /\[alerts\.questions\]/);
+  assert.doesNotMatch(await shell.frame(), /\[alerts\.questions]/);
   await shell.click('Add the tide table');
   const frame = await shell.frame();
-  assert.match(frame, /\[terminal\.live\] s1 focused/);
+  assert.match(frame, /\[terminal\.live] s1 focused/);
   assert.doesNotMatch(frame, /≡ Axiboard/);
   await shell.press('ctrl+]', 'f');
   assert.match(await shell.frame(), /≡ Axiboard/);
@@ -293,13 +293,13 @@ test('it follows the engine: what sessions do, new ids, the theme, and a view an
   await shell.run(() => shell.link.emit('confirmations-changed', 'nothing'));
   assert.match(await shell.frame(), /Questions to answer +1/);
   await shell.click('Questions to answer');
-  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions] all focused/);
   await shell.click('Add the tide table');
   await shell.run(() => shell.link.emit('session-detected', 's1', 'real'));
   await shell.run(() => shell.link.emit('session-forked', 7, 'x'));
-  assert.match(await shell.frame(), /\[terminal\.live\] real/);
+  assert.match(await shell.frame(), /\[terminal\.live] real/);
   await shell.run(() => shell.hosts.navigation.navigation.open('git.changes', { projectId: 'notes' }));
-  assert.match(await shell.frame(), /\[git\.changes\] notes focused/);
+  assert.match(await shell.frame(), /\[git\.changes] notes focused/);
   shell.link.answer('get-global-settings', { values: { appTheme: 'light-modern' } });
   await shell.run(() => shell.link.emit('global-settings-changed'));
   const spans = shell.setup.captureSpans().lines[0]?.spans ?? [];
@@ -324,7 +324,7 @@ test('with no project yet, the view starts with the keyboard, as it says how to 
   const link = createDemoLink();
   link.answer('get-project-tree', { projects: [] });
   const shell = await open({ link });
-  assert.match(await shell.frame(), /\[alerts\.questions\] all focused/);
+  assert.match(await shell.frame(), /\[alerts\.questions] all focused/);
   await shell.destroy();
 });
 
@@ -341,7 +341,7 @@ test("the side bar's cursor stays on its session when newer ones push it off the
   await shell.run(() => link.emit('projects-changed'));
   assert.match(await shell.frame(), /› +· Day 0/);
   await shell.press('return');
-  assert.match(await shell.frame(), /\[terminal\.live\] d0 focused/);
+  assert.match(await shell.frame(), /\[terminal\.live] d0 focused/);
   await shell.destroy();
 });
 

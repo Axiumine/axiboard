@@ -13,7 +13,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const METRICS = /** @type {const} */ (['lines', 'branches', 'functions']);
+/** @type {readonly ('lines' | 'branches' | 'functions')[]} */
+const METRICS = ['lines', 'branches', 'functions'];
 const SUMMARY = join('coverage', 'coverage-summary.json');
 const LCOV = join('coverage', 'lcov.info');
 const END = 'end_of_record\n';

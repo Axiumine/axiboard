@@ -69,8 +69,7 @@ export async function createDocument(link: Link, ref: FileRef): Promise<void> {
 
 /** Nothing is written when the file changed since `version`: the answer then has the version it has now. */
 export async function saveDocument(link: Link, ref: FileRef, content: string, version: string): Promise<Saved> {
-  const request = 'filePath' in ref ? link.request('save-listed-file', ref.filePath, content, version) : link.request('save-project-file', ref.root, ref.path, content, version);
-  const given: unknown = await request;
+  const given: unknown = 'filePath' in ref ? await link.request('save-listed-file', ref.filePath, content, version) : await link.request('save-project-file', ref.root, ref.path, content, version);
   const answer = isRecord(given) ? given : {};
   const { code, error, ok } = answer;
   const saved = typeof answer.version === 'string' ? answer.version : '';

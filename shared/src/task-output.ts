@@ -6,7 +6,7 @@ import type { TaskRun } from './remote/dto-actions';
 
 // Colours, cursor moves and window titles: what a terminal draws, not text.
 // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- escape sequences are what it takes out
-const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
+const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]/g;
 // eslint-disable-next-line no-control-regex -- control characters are what it takes out
 const CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 

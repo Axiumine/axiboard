@@ -320,7 +320,7 @@ function checkFinishedJob(check: Check): boolean {
 }
 
 /** "3m 12s", "45s", "1h 2m". */
-function checkDuration(start: string | null, end: string | null): string {
+function checkDuration(start: string | null | undefined, end: string | null | undefined): string {
   const a = Date.parse(start || '');
   const b = Date.parse(end || '');
   if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return '';
@@ -343,9 +343,9 @@ function logLines(text: string, lines = 400): { lines: { text: string; tone: 'gr
   return {
     cut: all.length > shown.length,
     lines: shown.map((line) => {
-      const group = /^##\[group\](.*)$/.exec(line);
+      const group = /^##\[group](.*)$/.exec(line);
       if (group) return { text: `▸ ${group[1]}`, tone: 'group' };
-      const mark = /^##\[(error|warning|notice|command|debug)\]/.exec(line);
+      const mark = /^##\[(error|warning|notice|command|debug)]/.exec(line);
       if (mark) return { text: line.slice(mark[0].length), tone: toneOf(mark[1]) };
       return { text: line, tone: 'plain' };
     }),

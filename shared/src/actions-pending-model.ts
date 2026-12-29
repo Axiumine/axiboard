@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The words of the Pending jobs page: why a job waits, the columns of a row and how long it has waited. Keep in step
-// with the desktop's views/actions/manage/pending-model.ts. Pure.
+// The words of the Pending jobs page: why a job waits (as Axirunners words it), the columns of a row and how long it has
+// waited. The desktop's page takes the reasons and the time from here, and has columns of its own. Pure.
 
 type ReasonInfo = { text: string; bucket: 'running' | 'failure' | 'action' | 'waiting' | 'queued' | 'neutral'; hint: string; stuck: boolean };
 
-const REASONS: Record<string, ReasonInfo | undefined> = {
+/** A reason main gives (actions-pending.ts) and how the page says it. `stuck`: the job will not start by itself. */
+const REASONS: Readonly<Record<string, ReasonInfo | undefined>> = {
   runners_busy: { text: 'Runners busy', bucket: 'running', hint: 'Runners with its labels are online, all occupied.', stuck: false },
   runners_offline: { text: 'Runners offline', bucket: 'failure', hint: 'Runners with its labels exist, none is online.', stuck: true },
   no_runner: { text: 'No runner matches', bucket: 'failure', hint: 'No runner this repository may use has all its labels. It will not start by itself.', stuck: true },
@@ -59,4 +60,4 @@ function waitedFor(since: string, now: number): string {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 }
 
-export { type ReasonInfo, reasonInfo, COLUMNS, type ColumnKey, DEFAULT_COLUMNS, toggleColumn, waitedFor };
+export { type ReasonInfo, REASONS, reasonInfo, COLUMNS, type ColumnKey, DEFAULT_COLUMNS, toggleColumn, waitedFor };

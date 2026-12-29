@@ -22,7 +22,8 @@
 // A finding that is new and is not a problem is accepted where it is, in the code, with a reason that a review sees:
 //   // nosemgrep: <rule id> -- why
 // The tags and the history must be there (actions/checkout with fetch-depth: 0); without a previous release tag the run
-// stops and says so, since there is nothing to compare to.
+// stops and says so, since there is nothing to compare to. CI names the last release that was PUBLISHED, with --baseline
+// (.github/actions/semgrep): the tag of a release that a gate stopped would hide all it brought from the next one.
 //
 // Engine: a semgrep on the PATH, else Docker with the image pinned below by the digest of its multi-arch manifest. To move
 // to a newer one: `docker buildx imagetools inspect semgrep/semgrep:<version>` (the "Digest:" line).

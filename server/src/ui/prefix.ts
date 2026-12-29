@@ -9,6 +9,15 @@ import type { Hint } from './key-store';
 
 export const DEFAULT_PREFIX = 'ctrl+]';
 
+/** Keys a terminal sends as another one: enter, tab, a new line, backspace, escape and the start of an escape sequence. */
+const TAKEN: ReadonlySet<string> = new Set(['ctrl+m', 'ctrl+i', 'ctrl+j', 'ctrl+h', 'ctrl+[', 'alt+[']);
+
+/** What a text names as a prefix, as the keys are read (keyName): a key held with ctrl or alt; null for any other. */
+export function asPrefix(text: string): string | null {
+  const key = text.trim().toLowerCase();
+  return /^(ctrl|alt)\+\S$/.test(key) && !TAKEN.has(key) ? key : null;
+}
+
 export interface ShellActions {
   readonly palette: () => void;
   readonly focus: () => void;

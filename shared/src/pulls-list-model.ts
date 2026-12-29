@@ -87,7 +87,7 @@ function mergeRepoPullRequests(repos: readonly RepoPullRequests[], filter: reado
   });
   const { merged, held } = mergeRepoLists(lists, (pr) => created(pr));
   for (const entry of merged) shown.push({ key: entry.key, pr: entry.item });
-  shown.sort((a, b) => (b.pr.createdAt || '').localeCompare(a.pr.createdAt || '') || (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0) || b.pr.number - a.pr.number);
+  shown.sort((a, b) => (b.pr.createdAt || '').localeCompare(a.pr.createdAt || '') || Number(order.get(a.key)) - Number(order.get(b.key)) || b.pr.number - a.pr.number);
   return { items: shown, held, pageShown: merged.length };
 }
 

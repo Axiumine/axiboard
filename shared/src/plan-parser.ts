@@ -39,9 +39,12 @@ function splitLines(text: string | null | undefined): string[] {
   return String(text || '').split(/\r?\n/);
 }
 
-function itemAt(lines: string[], i: number): PlanItem | null {
-  const m = lines[i].match(CHECKBOX_RE);
-  return m ? { line: i, text: m[4].trim(), done: m[2] !== ' ' } : null;
+/** The item of line `i` of a file, if that line is one. */
+function itemAt(line: string, i: number): PlanItem | null {
+  const m = line.match(CHECKBOX_RE);
+  if (!m) return null;
+  const [, , tick, , text = ''] = m;
+  return { line: i, text: text.trim(), done: tick !== ' ' };
 }
 
 function parsePlan(content: string | null | undefined): ParsedPlan {
@@ -50,22 +53,22 @@ function parsePlan(content: string | null | undefined): ParsedPlan {
   const lines = splitLines(content);
   let current: DraftPhase | null = null;
   let sawHeading = false;
-  for (let i = 0; i < lines.length; i++) {
-    const h = lines[i].match(HEADING_RE);
-    if (h && h[1].length === 2) {
+  for (const [i, line] of lines.entries()) {
+    const [, hashes = '', , tick, title = ''] = line.match(HEADING_RE) || [];
+    if (hashes.length === 2) {
       sawHeading = true;
-      current = { title: h[4].trim(), line: i, headingDone: h[3] ? h[3] !== ' ' : null, items: [] };
+      current = { title: title.trim(), line: i, headingDone: tick ? tick !== ' ' : null, items: [] };
       phases.push(current);
       continue;
     }
-    const item = itemAt(lines, i);
+    const item = itemAt(line, i);
     if (item && current) current.items.push(item);
   }
   if (!sawHeading) {
     // No phases written yet: each top-level item stands for one.
-    for (let i = 0; i < lines.length; i++) {
-      const item = itemAt(lines, i);
-      if (item && !/^\s/.test(lines[i])) phases.push({ title: item.text, line: i, headingDone: item.done, items: [], single: true });
+    for (const [i, line] of lines.entries()) {
+      const item = itemAt(line, i);
+      if (item && !/^\s/.test(line)) phases.push({ title: item.text, line: i, headingDone: item.done, items: [], single: true });
     }
   }
   const counted: PlanPhase[] = phases.map((p) => ({
@@ -81,9 +84,8 @@ function parsePlan(content: string | null | undefined): ParsedPlan {
 function parseTodos(content: string | null | undefined): PlanItem[] {
   const items: PlanItem[] = [];
   if (!content) return items;
-  const lines = splitLines(content);
-  for (let i = 0; i < lines.length; i++) {
-    const item = itemAt(lines, i);
+  for (const [i, line] of splitLines(content).entries()) {
+    const item = itemAt(line, i);
     if (item) items.push(item);
   }
   return items;
@@ -100,13 +102,15 @@ function toggleLine(content: string, lineNo: number, done: boolean): LineEdit {
   if (line === undefined) return { ok: false, content, text: null };
   const item = line.match(CHECKBOX_RE);
   if (item) {
-    lines[lineNo] = `${item[1]}${done ? 'x' : ' '}${item[3]}${item[4]}`;
-    return { ok: true, content: lines.join('\n'), text: item[4].trim() };
+    const [, head, , tail, text = ''] = item;
+    lines[lineNo] = `${head}${done ? 'x' : ' '}${tail}${text}`;
+    return { ok: true, content: lines.join('\n'), text: text.trim() };
   }
   const h = line.match(HEADING_RE);
   if (h) {
-    lines[lineNo] = `${h[1]}${h[2]}[${done ? 'x' : ' '}] ${h[4]}`;
-    return { ok: true, content: lines.join('\n'), text: h[4].trim() };
+    const [, hashes, space, , title = ''] = h;
+    lines[lineNo] = `${hashes}${space}[${done ? 'x' : ' '}] ${title}`;
+    return { ok: true, content: lines.join('\n'), text: title.trim() };
   }
   return { ok: false, content, text: null };
 }
@@ -118,8 +122,9 @@ function setLineText(content: string, lineNo: number, text: string | null | unde
   const item = line === undefined ? null : line.match(CHECKBOX_RE);
   const clean = String(text || '').trim();
   if (!item || !clean) return { ok: false, content, text: null };
-  lines[lineNo] = `${item[1]}${item[2]}${item[3]}${clean}`;
-  return { ok: true, content: lines.join('\n'), text: clean, previous: item[4].trim() };
+  const [, head, tick, tail, previous = ''] = item;
+  lines[lineNo] = `${head}${tick}${tail}${clean}`;
+  return { ok: true, content: lines.join('\n'), text: clean, previous: previous.trim() };
 }
 
 /** Append "- [ ] text" at the end, starting the file with a heading when it is empty. */

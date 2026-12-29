@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Small words the views of GitHub, GitLab and the merge queue share.
+import { relativeTime } from '@axiboard/shared/session-rows';
+
+/** "3m ago", "yesterday"; '' for no date. */
+export const when = (iso: string | null | undefined, now = Date.now()): string => relativeTime(iso, now);
+
+/** An answer without the ones that say they failed. */
+export type Succeeded<T> = Exclude<T, { ok?: false; error?: string }>;
+
+const succeeded = <T extends { ok?: boolean; error?: string }>(answer: T): answer is Succeeded<T> => answer.ok !== false && !answer.error;
+
+/** The answer of a read, or an error with what the forge said (else `fallback`), so that what was read stays. */
+export function answered<T extends { ok?: boolean; error?: string }>(answer: T, fallback: string): Succeeded<T> {
+  if (!succeeded(answer)) throw new Error(answer.error || fallback);
+  return answer;
+}
+
+/** The parts there are, joined: "ann · 3m ago". */
+export const joined = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' · ');
+
+export const plural = (count: number, word: string, many = `${word}s`): string => `${count} ${count === 1 ? word : many}`;
+
+/** The last part of a folder's path, which names a repository. */
+export const folderName = (folder: string): string => folder.split(/[\\/]/).filter(Boolean).at(-1) ?? folder;
+
+/** A text on one line, as a row of a list shows it. */
+export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();

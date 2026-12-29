@@ -26,10 +26,13 @@ export interface Layout {
 
 const statsText = ({ stats }: Repository): string => (stats && (stats.insertions || stats.deletions) ? `+${stats.insertions} −${stats.deletions}` : '');
 
+/** Of a repository that names no branch and has no commit: short, as it stands where a branch does. */
+const NO_COMMITS = 'no commits';
+
 /** The branch, or the commit a detached HEAD is at; a new repository may name neither. */
 function headText({ detached, head, branch, commits }: Repository): string {
   if (detached) return `detached at ${head?.slice(0, 7) ?? '?'}`;
-  return branch || (commits?.length ? '' : 'no commits yet');
+  return branch || (commits?.length ? '' : NO_COMMITS);
 }
 
 /** How the list, and whatever speaks of one repository among several, names it. */
@@ -40,7 +43,8 @@ export function branchText(repo: Repository): string {
   const sync = [repo.ahead ? `↑${repo.ahead}` : '', repo.behind ? `↓${repo.behind}` : ''].join(' ').trim();
   // A merge or a rebase under way says more than the counts, and the list has room for one.
   const doing = repo.operation ? `${repo.operation} in progress` : '';
-  return [[headText(repo), sync].filter(Boolean).join(' '), doing, doing ? '' : statsText(repo)].filter(Boolean).join(' · ');
+  const head = headText(repo);
+  return [[head, sync].filter(Boolean).join(' '), doing, doing || head === NO_COMMITS ? '' : statsText(repo)].filter(Boolean).join(' · ');
 }
 
 /** Why a repository has no list, or what to know of the one it has. */

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.2] - 2026-12-29
+
+### Changed
+
+- The jobs of a release on Axiumine's own Linux runners all run on `runner3`. 1.37.1 was not published: this release brings it, with 1.36.0 and 1.37.0.
+
 ## [1.37.1] - 2026-12-29
 
 ### Fixed

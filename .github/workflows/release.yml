@@ -1013,7 +1013,8 @@ jobs:
           path: ${{ runner.temp }}/git-mq
           key: git-mq-${{ runner.os }}-${{ runner.arch }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'scripts/git-mq/ratatui.patch', 'src/main/merge-queue/git-mq-program.ts') }}
 
-      # Without the install scripts: they make the Electron app's native modules, which the server does not load.
+      # The build of server/ bundles src/ and the page a phone draws an agent's interface in with these. Without the install
+      # scripts: they make the Electron app's native modules, which the server does not load.
       - run: npm ci --ignore-scripts
 
       - name: The Node of Axiboard Server
@@ -1029,6 +1030,11 @@ jobs:
         run: |
           npm ci
           npm run build
+          # The build only warns when the root's packages lack what this page takes.
+          if [ ! -s dist/out/renderer/genui-device.html ]; then
+            echo "::error::dist/out/renderer/genui-device.html is missing: a paired phone could not draw an agent's interface."
+            exit 1
+          fi
           node scripts/pack.mjs --node "$NODE_DIR"
 
       # The same limits as the desktop app's, over every program and library the folder carries.

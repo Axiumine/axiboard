@@ -1498,6 +1498,7 @@ It says when a newer release is out, with the command that installs it for the w
 ### Building it
 
 ```bash
+npm ci                      # the root's packages first, with Node 24
 cd server
 npm ci                      # with Node 26 (26.4 or newer)
 npm run build               # dist/

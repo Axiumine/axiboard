@@ -75,7 +75,8 @@ function listKeys(keys: ListKeys): KeyBinding[] {
     { key: 'o', label: 'session', run: () => on(keys, 'new-session') },
     { key: 'a', label: 'attach', run: () => on(keys, row?.kind === 'worktree' && row.wt.attached ? 'detach' : 'attach') },
     { key: 'l', label: 'lock', run: () => on(keys, 'lock') },
-    { key: 'v', label: 'move', run: () => on(keys, 'move') },
+    // Not 'move': the status line would join it to the cursor's arrows.
+    { key: 'v', label: 'move folder', run: () => on(keys, 'move') },
     { key: 'y', label: 'copy path', run: () => on(keys, 'copy') },
     { key: 'p', label: 'prune', run: () => row && void perform(acting, { kind: 'repo', key: row.repo.id, repo: row.repo, count: 0, collapsed: false }, 'prune') },
     { key: 'f', label: 'filter', run: () => void pickFilter(keys) },

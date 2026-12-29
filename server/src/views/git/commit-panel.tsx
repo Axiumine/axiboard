@@ -6,7 +6,7 @@ import { canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBr
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
 import { useState, type ReactNode } from 'react';
-import { changesOf } from './changes-rows';
+import { changesOf, repoName } from './changes-rows';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
 import { TextField } from '../../ui/text-field';
@@ -79,7 +79,7 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
       <text fg={theme.accent}>
         <b>Commit</b>
       </text>
-      <text fg={theme.muted}>{`${staged} staged ${staged === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')}`}</text>
+      <text fg={theme.muted}>{`${staged} staged ${staged === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')} of ${repoName(repo)}`}</text>
       <box flexDirection="row" flexShrink={0}>
         <TextField key={commit.message.version} value={commit.message.text} onChange={commit.message.write} focused={focused && !commit.busy} multiline placeholder="Message" />
       </box>

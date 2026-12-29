@@ -103,6 +103,6 @@ export async function foldersMenu(deps: Deps, project: Project): Promise<void> {
   if (!folder) return;
   const { title, message } = detachQuestion(project, folder);
   const worktree = folder.mode === 'worktree';
-  const what = await deps.dialogs.pick({ title, choices: [{ id: 'detach', title: 'Detach', detail: message.split('\n\n')[0] ?? '' }, ...(worktree ? [{ id: 'delete', title: 'Detach and delete the checkout' }] : [])] });
+  const what = await deps.dialogs.pick({ title, choices: [{ id: 'detach', title: 'Detach', detail: message.split('\n\n').slice(0, 1).join('') }, ...(worktree ? [{ id: 'delete', title: 'Detach and delete the checkout' }] : [])] });
   if (what !== null) await detach(deps, project, folder, what === 'delete');
 }

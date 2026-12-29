@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the menu of a session offers and does, with dialogs answered from a script.
+import { fieldsOf, isList } from '../../../src/common/unknown-values';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
@@ -79,7 +80,8 @@ test('moving files a session in a project or a track, or takes it out', async ()
     ['s1', 'p1', 't1'],
     ['s1', null, null],
   ]);
-  const titles = (deps.dialogs.asked[0]?.asked['choices'] as { title: string; detail?: string }[]).map((choice) => [choice.title, choice.detail].filter(Boolean).join(' · '));
+  const choices = deps.dialogs.asked[0]?.asked['choices'];
+  const titles = (isList(choices) ? choices : []).map((choice) => [fieldsOf(choice)['title'], fieldsOf(choice)['detail']].filter(Boolean).join(' · '));
   assert.deepEqual(titles, ['p1 · current', 'p1 › API', 'Remove from its project · stays in the Sessions list']);
   const none = fakeDeps();
   await move(none, { ...session, projectId: null }, []);

@@ -5,6 +5,7 @@ import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
 import { useState, type ReactNode } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
@@ -29,8 +30,8 @@ function useSources() {
 }
 
 /** The folder's own defaults, for the options the form shows. */
-function useDefaults(projectPath: string | undefined) {
-  const loaded = useLoaded(`defaults:${projectPath ?? ''}`, async (link) => (projectPath ? ((await link.request('get-effective-settings', projectPath)) as Record<string, unknown> | null) : null));
+function useDefaults(projectPath: string) {
+  const loaded = useLoaded(`defaults:${projectPath}`, async (link) => (projectPath ? fieldsOf(await link.request('get-effective-settings', projectPath)) : {}));
   return loaded.data ?? {};
 }
 
@@ -49,11 +50,12 @@ function askedFor({ focusOn }: ViewTarget): FormValues {
   return { ...(runtime ? { runtime } : {}), ...(account ? { claudeConfigDir: account } : {}) };
 }
 
-function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place | undefined; places: Place[] } {
+function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place; places: Place[] } {
   const places = placesOf(sources.projects, sources.folders, target);
   const key = textOf(values, 'place') || firstPlace(places, target);
   const other = { key: OTHER_PLACE, label: '', hint: '', projectPath: textOf(values, 'folder').trim() };
-  const place = key === OTHER_PLACE ? other : places.find((one) => one.key === key);
+  // A place that is gone from the lists, or another folder, is the one typed.
+  const [place = other] = places.filter((one) => one.key === key);
   const fields: Field[] = [{ kind: 'choice', id: 'place', label: 'Where', value: key, choices: placeChoices(places) }];
   if (key === OTHER_PLACE) fields.push({ kind: 'text', id: 'folder', label: 'Folder', value: textOf(values, 'folder'), placeholder: '/path/to/folder' });
   return { fields, place, places };
@@ -70,7 +72,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
   const { values, keep } = useValues(askedFor(target));
   const { fields: where, place } = placeFields(sources, target, values);
   const runtime = textOf(values, 'runtime') || (sources.clis[0]?.id ?? 'terminal');
-  const defaults = useDefaults(place?.projectPath);
+  const defaults = useDefaults(place.projectPath);
   const shape = { accounts: sources.accounts };
   const prompt = typeof values['prompt'] === 'string' ? values['prompt'] : (target.focusOn?.['prompt'] ?? '');
   const fields: Field[] = [...where, cliField(sources, runtime)];
@@ -79,7 +81,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
     fields.push(...optionFields(runtime, { ...defaults, ...values }, shape));
   }
   const submit = async (filled: FormValues): Promise<void> => {
-    if (!place?.projectPath) {
+    if (!place.projectPath) {
       dialogs.notice('Choose a folder', 'error');
       return;
     }

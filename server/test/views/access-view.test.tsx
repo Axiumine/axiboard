@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Phone access, tunnels and outside apps, on screen with a fake engine.
+import { viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/access/index';
@@ -8,7 +9,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
-const view = (id: string): ViewDefinition => VIEWS.find((one) => one.id === id) as ViewDefinition;
+const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 
 const status = { enabled: true, running: true, port: 47100, clients: [{ id: 'd1' }], tunnels: { ngrok: { configured: true, url: 'wss://n.example' }, cloudflare: { configured: false } } };
 const devices = [

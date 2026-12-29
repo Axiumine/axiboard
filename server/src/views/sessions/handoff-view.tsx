@@ -5,6 +5,7 @@
 import type { ContinuationPlanDto } from '@axiboard/shared/remote/dto-session-extras';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { useState, type ReactNode } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
@@ -28,7 +29,7 @@ function useSources(sessionId: string) {
     const plan = await link.request('plan-continuation', sessionId);
     if ('error' in plan) throw new Error(plan.error);
     const [harnesses, defaults] = await Promise.all([link.request('get-harnesses'), link.request('get-effective-settings', plan.projectPath)]);
-    return { plan, clis: harnesses.filter((one) => one.enabled), defaults: (defaults ?? {}) as Record<string, unknown> };
+    return { plan, clis: harnesses.filter((one) => one.enabled), defaults: fieldsOf(defaults) };
   });
 }
 

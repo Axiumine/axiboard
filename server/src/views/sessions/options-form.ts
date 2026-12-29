@@ -27,7 +27,8 @@ const idOf = (value: string | null): string => value ?? '';
 const helpOf = ({ description, suggestions }: Option): string => [description ?? '', suggestions?.length ? `Such as ${suggestions.join(', ')}.` : ''].filter(Boolean).join(' ');
 
 function fieldOf(option: Option, value: unknown): Field {
-  const named = { id: option.key, label: option.label ?? option.key, help: helpOf(option) };
+  const { label = option.key } = option;
+  const named = { id: option.key, label, help: helpOf(option) };
   const set = value === undefined ? option.default : value;
   if (option.type === 'boolean') return { ...named, kind: 'switch', value: set === true };
   if (option.choices) return { ...named, kind: 'choice', value: typeof set === 'string' ? set : '', choices: option.choices.map((choice) => ({ id: idOf(choice.value), title: choice.label })) };

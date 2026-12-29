@@ -6,7 +6,7 @@ import type { Confirmation } from '@axiboard/shared/remote/dto';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { List, Message, Scroll, State, useTheme, type ListRow } from '../../ui/kit';
+import { List, Scroll, State, useTheme, type ListRow } from '../../ui/kit';
 import { attempt } from '../attempt';
 
 /** A yes waits this long after the questions moved, so that a second key does not answer the one that slid up. */
@@ -77,7 +77,11 @@ export function QuestionsView({ target, focused }: ViewProps): ReactNode {
           <box flexDirection="column" height={Math.min(list.length, 6)} flexShrink={0}>
             <List items={list} keyOf={(one) => one.id} row={questionRow} focused={focused} selected={question?.id} onSelect={(one) => setSelected(one.id)} />
           </box>
-          {question ? <Question question={question} held={!settled} /> : <Message text="No question waits for your answer." />}
+          {list
+            .filter((one) => one.id === question?.id)
+            .map((one) => (
+              <Question key={one.id} question={one} held={!settled} />
+            ))}
         </box>
       )}
     </State>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is done with a project: its menu and each thing in it, with dialogs answered from a script.
+import { at } from './support/pick';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -32,7 +33,7 @@ const project: Project = {
     { path: '/code/wt', mode: 'worktree', branch: 'web', sourcePath: '/code/api' },
   ],
   tracks: [track],
-  schedules: [{ id: 's', name: 'Nightly', enabled: true, trackId: 't1' } as never],
+  schedules: [{ id: 's', name: 'Nightly', prompt: '', projectId: 'p1', trackId: 't1', cwd: null, every: 'day', atHour: 9, atMinute: 0, weekday: null, cron: null, cli: null, enabled: true, lastRunAt: null }],
   sessions: [{ sessionId: 'a', projectPath: '/r/web', name: 'Alpha' }],
 };
 const live = { a: { busy: true, attention: false, exited: false, starting: false } };
@@ -48,11 +49,11 @@ test('projects are grouped, and each row has its picture as text and its numbers
     rows.map((row) => row.key),
     ['g:starred', 'p3', 'g:active', 'p1', 'g:snoozed', 'p4', 'g:done', 'p2'],
   );
-  const active = projectListRow(rows[3] as (typeof rows)[number], facts);
+  const active = projectListRow(at(rows, 3), facts);
   assert.equal(active.title, '[MW] My Web');
   assert.match(active.detail ?? '', /working · Plan … · /);
-  assert.match(projectListRow(rows[5] as (typeof rows)[number], facts).detail ?? '', /wakes /);
-  assert.equal(projectListRow(rows[0] as (typeof rows)[number], facts).title, 'Starred (1)');
+  assert.match(projectListRow(at(rows, 5), facts).detail ?? '', /wakes /);
+  assert.equal(projectListRow(at(rows, 0), facts).title, 'Starred (1)');
 });
 
 test('name, star, snooze and wake', async () => {

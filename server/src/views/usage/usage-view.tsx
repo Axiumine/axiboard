@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The quotas of each CLI with their reset times, Claude's activity and its accounts.
+import { useState, type ReactNode } from 'react';
+import { attempt } from '../../ui/attempt';
+import type { ViewProps } from '../../ui/contract';
+import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { Scroll } from '../../ui/scroll';
+import { StyledLines } from '../../ui/styled-lines';
+import { useWidth } from '../../ui/use-width';
+import { addAccount, forgetAccount, signIn } from './accounts';
+import { accountLines, accountOf, activityLines, limitLines, nextAccount } from './model';
+
+/** The statistics are worked out again by `/stats` of the account's CLI: longer than a usual call. */
+function useUsage() {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const accounts = useLoaded('claude-accounts', (link) => link.request('get-claude-accounts'));
+  const account = accountOf(accounts.data, chosen);
+  const claude = useLoaded(`usage:${account}`, (link) => link.request('get-usage', account));
+  const codex = useLoaded('usage:codex', (link) => link.request('get-codex-usage'));
+  const stats = useLoaded(`stats:${account}`, (link) => link.request('get-stats', account));
+  const reload = (): void => {
+    for (const one of [accounts, claude, codex, stats]) one.reload();
+  };
+  return { accounts, account, claude, codex, stats, reload, setChosen };
+}
+
+type Usage = ReturnType<typeof useUsage>;
+
+function useUsageKeys(focused: boolean, usage: Usage): boolean {
+  const shell = useShell();
+  const [busy, setBusy] = useState(false);
+  const { accounts, account, reload, setChosen } = usage;
+  const known = accounts.data?.accounts ?? [];
+  const change = (work: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, work).then(reload);
+  const refresh = async (): Promise<void> => {
+    setBusy(true);
+    const done = await attempt(shell.dialogs, async () => {
+      const answer = await shell.link.request('refresh-stats', account);
+      if (answer?.statsError) throw new Error(`Stats refresh failed. ${answer.statsError}`);
+    });
+    if (done) reload();
+    setBusy(false);
+  };
+  const another = (): void => {
+    if (accounts.data && account) setChosen(nextAccount(accounts.data, account));
+  };
+  useKeys(focused, [
+    { key: 'r', label: 'refresh', run: () => void (busy || refresh()) },
+    ...(account ? [{ key: 'a', label: 'account', run: another }] : []),
+    { key: 'n', label: 'add account', run: change(() => addAccount(shell)) },
+    { key: 's', label: 'sign in', run: change(() => signIn(shell, known)) },
+    { key: 'x', label: 'forget account', run: change(() => forgetAccount(shell, known)) },
+  ]);
+  return busy;
+}
+
+export function UsageView({ focused }: ViewProps): ReactNode {
+  const usage = useUsage();
+  const busy = useUsageKeys(focused, usage);
+  const { ref, width, measure } = useWidth();
+  const shown = usage.account ?? usage.accounts.data?.current ?? null;
+  const today = new Date().toISOString().slice(0, 10);
+  const name = usage.account ? usage.accounts.data?.accounts.find(({ id }) => id === usage.account)?.label : undefined;
+  return (
+    <box ref={ref} flexDirection="column" flexGrow={1} onSizeChange={measure}>
+      <Scroll focused={focused}>
+        {busy ? <StyledLines lines={[{ text: 'Updating stats…', tone: 'info' }]} /> : null}
+        <StyledLines lines={[...limitLines(name ? `Claude (${name})` : 'Claude', usage.claude, width), { text: '' }, ...limitLines('Codex', usage.codex, width), { text: '' }]} />
+        <StyledLines lines={[...activityLines(usage.stats, today), { text: '' }, ...accountLines(usage.accounts.data, shown)]} />
+      </Scroll>
+    </box>
+  );
+}

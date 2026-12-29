@@ -5,7 +5,7 @@
 // codebase-memory-mcp's answers is knowledge-model.ts.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { baseName } from './overview/paths';
+import { baseName } from './computer-path';
 
 type ImpactAgainst = 'uncommitted' | 'branch' | 'since';
 

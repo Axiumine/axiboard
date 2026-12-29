@@ -16,7 +16,7 @@ function useMark(projectId: string, reload: () => void): (review: SetupReview) =
   const { link, dialogs, navigation } = useShell();
   return ({ files, hash }) =>
     guarded(dialogs, 'Not marked as reviewed', async () => {
-      if (!(await dialogs.confirm(reviewQuestion(files)))) return;
+      if (!(await dialogs.confirm({ ...reviewQuestion(files), danger: true }))) return;
       if ((await acceptReview(link, projectId, hash)) === 'reviewed') {
         navigation.close();
         return;

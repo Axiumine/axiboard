@@ -446,7 +446,7 @@ const { voice, phoneDictations, screenControl } = createVoiceAndScreen({
 const { createRemoteTunnels } = require('./remote-tunnels') as TunnelsModule;
 const { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess } = createRemoteBoot({
   ...{ ipcMain, createRemoteTunnels, nacl, qrcode, remoteAuth, database: dbModule.database, sessionTools, getSetting, setSetting, emit, addSink, log, getHandler, localMethods: remoteLocalMethods },
-  ...{ isScreenOpenTo: (id) => screenControl.isOpenTo(activeSessions.get(id)?.realSessionId || id), onClientClosed: remoteClientClosed, desktopName },
+  ...{ isScreenOpenTo: (id) => screenControl.isOpenTo(activeSessions.get(id)?.realSessionId || id), onClientClosed: remoteClientClosed, desktopName, launcher: sessionLauncher },
   isWorking: () => [...activeSessions.values()].some((s) => !s.exited && s._cliBusy),
   installation: { wrappers: { guardedEvent }, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, terminalEngine: () => state.terminalEngineStatus, configuredCbm, speech: voice.speech },
 });

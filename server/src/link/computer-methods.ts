@@ -20,6 +20,12 @@ export interface ComputerMethods {
   'external-apps-update': (id: string, asked: Record<string, unknown>) => unknown;
   'external-apps-renew': (id: string) => unknown;
   'external-apps-remove': (id: string) => unknown;
+  // Installer editing. The desktop app asks for the file in a dialog: here the path comes with the call.
+  'save-installer': (id: string | null, fields: Record<string, unknown>) => unknown;
+  'export-installers': (filePath: string) => unknown;
+  'import-installers': (filePath: string) => unknown;
+  'license-documents-list': () => unknown;
+  'license-documents-read': (id: string) => unknown;
 }
 
 export type ComputerMethod = keyof ComputerMethods;

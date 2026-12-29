@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A list that scrolls, with a filter and a cursor that keys and the mouse move.
 import type { ReactNode } from 'react';
-import { Rows } from './rows';
-import { Message } from './state';
+import { Nothing, Rows } from './rows';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 import { useCursor, type CursorOptions } from './use-cursor';
@@ -26,9 +25,11 @@ export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
   readonly empty?: string | undefined;
   /** A click opens the item at once, without selecting it first. */
   readonly openOnClick?: boolean | undefined;
+  /** What the filter reads of an item, when it is more than what the row shows. */
+  readonly textOf?: ((item: T) => string) | undefined;
 }
 
-function RowText({ row, selected }: { row: ListRow; selected: boolean }): ReactNode {
+function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }>): ReactNode {
   const theme = useTheme();
   const plain = selected ? theme.selectedText : theme.text;
   return (
@@ -36,7 +37,7 @@ function RowText({ row, selected }: { row: ListRow; selected: boolean }): ReactN
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
-        <text wrapMode="none" truncate fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
+        <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
           {row.title}
         </text>
       </box>
@@ -53,17 +54,17 @@ function RowText({ row, selected }: { row: ListRow; selected: boolean }): ReactN
 
 export function List<T>(props: ListProps<T>): ReactNode {
   const { row, empty, openOnClick, keyOf, focused } = props;
-  const textOf = (item: T): string => {
+  const shownText = (item: T): string => {
     const { title, detail } = row(item);
     return `${title} ${detail ?? ''}`;
   };
-  const cursor = useCursor({ ...props, textOf });
+  const cursor = useCursor({ ...props, textOf: props.textOf ?? shownText });
   return (
     <>
       <Rows cursor={cursor} focused={focused} keyOf={keyOf} openOnClick={openOnClick}>
         {(item, selected) => <RowText row={row(item)} selected={selected} />}
       </Rows>
-      {cursor.shown.length === 0 && (empty || cursor.filter) ? <Message text={cursor.filter ? 'Nothing matches' : (empty ?? '')} /> : null}
+      <Nothing cursor={cursor} empty={empty} />
     </>
   );
 }

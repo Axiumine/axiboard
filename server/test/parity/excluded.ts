@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The methods a phone has that the terminal interface does not call, each with why (parity.test.ts).
+
+const DICTATION = 'the terminal version has no dictation';
+const SPEECH = 'the models of dictation and of the voice, which the terminal version does not have';
+const VOICE = 'the terminal version has no voice';
+const PICTURE = 'a terminal draws no picture: it shows the name, type, size and path';
+const PAGE = 'a terminal shows no web page';
+const UPDATE = 'the server does not update itself: it says which command installs the new version';
+
+export const EXCLUDED: Readonly<Record<string, string>> = {
+  'start-dictation': DICTATION,
+  'send-dictation-piece': DICTATION,
+  'finish-dictation': DICTATION,
+  'cancel-dictation': DICTATION,
+  'get-dictation': DICTATION,
+  'get-speech': SPEECH,
+  'download-speech-engine': SPEECH,
+  'cancel-speech-download': SPEECH,
+  'delete-speech-engine': SPEECH,
+  'use-speech-engine': SPEECH,
+  'get-voice': VOICE,
+  'get-local-model': VOICE,
+  'pause-voice-plan': VOICE,
+  'stop-voice-plan': VOICE,
+  'get-project-icon': PICTURE,
+  'get-git-graph-avatar-url': PICTURE,
+  'clear-git-graph-avatar-cache': PICTURE,
+  'set-git-graph-avatars-gitlab-host': PICTURE,
+  'get-gen-ui-page': PAGE,
+  'updater-download': UPDATE,
+  'updater-install': UPDATE,
+};

@@ -39,6 +39,27 @@ updates:
       - dependency-name: "jsdom"
         update-types: ["version-update:semver-major"]
 
+  # Axiboard Server. OpenTUI is pre-1.0 and moves by hand, in a commit of its own, as server/AGENTS.md says.
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      server-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "@opentui/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # The server runs on the Node of server/node-version.json, a 26.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   # Axiboard Mobile. The Expo SDK fixes the versions of what `npx expo install` adds: those move together, by hand, with
   # the SDK. Listed by update-types, so that a security update still opens its pull request. After one, npm run
   # build-licenses in companion/ (a test says when).
@@ -108,6 +129,7 @@ updates:
       - /
       - /.github/actions/checks
       - /.github/actions/companion-checks
+      - /.github/actions/server-checks
       - /.github/actions/mutation
     schedule:
       interval: weekly

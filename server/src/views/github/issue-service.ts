@@ -61,20 +61,22 @@ async function readPage(link: Link, ref: RepoRef, number: number, after: string 
 
 const nextOf = ({ timeline }: GithubIssueDetailAnswer): string | null => (timeline?.hasNextPage ? timeline.endCursor : null);
 
-async function readPages(link: Link, ref: RepoRef, number: number, count: number): Promise<{ pages: GithubIssueDetailAnswer[]; hasMore: boolean }> {
-  const pages = [await readPage(link, ref, number, null)];
-  let after = nextOf(pages[0] ?? {});
+/** The first page, which alone has the issue's head, all the pages read, and whether there are more. */
+async function readPages(link: Link, ref: RepoRef, number: number, count: number): Promise<{ first: GithubIssueDetailAnswer; pages: GithubIssueDetailAnswer[]; hasMore: boolean }> {
+  const first = await readPage(link, ref, number, null);
+  const pages = [first];
+  let after = nextOf(first);
   while (pages.length < count && after !== null) {
     const page = await readPage(link, ref, number, after);
     pages.push(page);
     after = nextOf(page);
   }
-  return { pages, hasMore: after !== null };
+  return { first, pages, hasMore: after !== null };
 }
 
 async function read(link: Link, ref: RepoRef, number: number, count: number): Promise<IssueRead> {
-  const { pages, hasMore } = await readPages(link, ref, number, count);
-  const head = pages[0]?.issue;
+  const { first, pages, hasMore } = await readPages(link, ref, number, count);
+  const head = first.issue;
   if (!head) throw new Error('The issue could not be read.');
   const id = head.id;
   return {

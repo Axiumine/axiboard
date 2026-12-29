@@ -40,9 +40,11 @@ async function remove({ dialogs, change, link, ref }: MessageContext, message: P
   await change.send(() => editPull(link, ref, { kind: 'comment-delete', type, id: message.id }), 'Comment deleted.', 'GitHub did not delete it.');
 }
 
-const RUNS: Record<MessageAction, (context: MessageContext, message: PullRequestMessage) => unknown> = {
+/** "web" is not offered: a terminal has no browser of its own, so "copy" does what it would. */
+type Offered = Exclude<MessageAction, 'web'>;
+
+const RUNS: Record<Offered, (context: MessageContext, message: PullRequestMessage) => unknown> = {
   copy: (context, message) => context.copy(message.url),
-  web: (context, message) => context.copy(message.url),
   quote: (context, message) => comment(context, quoteText(message.body)),
   edit: editMessage,
   hide,
@@ -50,7 +52,7 @@ const RUNS: Record<MessageAction, (context: MessageContext, message: PullRequest
   delete: remove,
 };
 
-const TITLES: Record<MessageAction, string> = { copy: 'Copy link', quote: 'Quote reply', edit: 'Edit', hide: 'Hide…', unhide: 'Unhide', web: 'Copy the address', delete: 'Delete…' };
+const TITLES: Record<Offered, string> = { copy: 'Copy link', quote: 'Quote reply', edit: 'Edit', hide: 'Hide…', unhide: 'Unhide', delete: 'Delete…' };
 
 async function react({ dialogs, change, link, ref }: MessageContext, message: PullRequestMessage): Promise<void> {
   const mine = new Set(message.reactions.filter((one) => one.mine).map((one) => one.content));
@@ -62,7 +64,7 @@ async function react({ dialogs, change, link, ref }: MessageContext, message: Pu
 
 const entriesOf = (context: MessageContext, message: PullRequestMessage): (MenuEntry | false)[] => [
   ...messageActions(message)
-    .filter((action) => action !== 'web')
+    .filter((action): action is Offered => action !== 'web')
     .map((action) => ({ title: TITLES[action], run: () => RUNS[action](context, message) })),
   message.can.react && { title: 'Add a reaction', run: () => react(context, message) },
 ];

@@ -34,14 +34,15 @@ const nextOf = ({ timeline }: ConversationAnswer): string | null => (timeline?.h
 
 /** The pull request and `count` pages of its timeline. */
 async function readTalk(link: Link, ref: RepoRef, number: number, count: number): Promise<Talk> {
-  const pages: ConversationAnswer[] = [await readPage(link, ref, number, null)];
-  let after = nextOf(pages[0] ?? {});
+  const first = await readPage(link, ref, number, null);
+  const pages = [first];
+  let after = nextOf(first);
   while (pages.length < count && after !== null) {
     const page = await readPage(link, ref, number, after);
     pages.push(page);
     after = nextOf(page);
   }
-  const head = pages[0]?.pr;
+  const head = first.pr;
   if (!head) throw new Error('The pull request could not be read.');
   return { head, items: pages.flatMap((page) => page.timeline?.items ?? []), threads: pages.flatMap((page) => page.threads ?? []), hasNextPage: after !== null };
 }

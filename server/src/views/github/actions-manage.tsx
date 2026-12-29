@@ -137,11 +137,23 @@ export function Deployments({ repo, focused, onRun }: Readonly<Page & { onRun: (
 }
 
 export function WorkflowFile({ repo, path, gitRef, focused }: Readonly<Page & { path: string; gitRef: string }>): ReactNode {
-  const file = useLoaded(`workflow-file ${path} ${gitRef}`, async (link) => answered(await link.request('get-actions-workflow-file', repo.projectId, repo.folder, withRemote(repo, { path, ref: gitRef })), 'The workflow file could not be read.'));
+  const file = useLoaded(`workflow-file ${path} ${gitRef}`, async (link) => {
+    const answer = await link.request('get-actions-workflow-file', repo.projectId, repo.folder, withRemote(repo, { path, ref: gitRef }));
+    // An answer that is ok may still say that YAML cannot read the file: its text is shown all the same.
+    if (!answer.ok) throw new Error(answer.error || 'The workflow file could not be read.');
+    return answer;
+  });
   return (
     <>
       <Message text={`Workflow file · ${path}`} tone="text" />
-      <State of={file}>{(answer) => <CodeText content={answer.text} path={path} focused={focused} />}</State>
+      <State of={file}>
+        {(answer) => (
+          <>
+            {answer.error ? <Message text={answer.error} tone="danger" /> : null}
+            <CodeText content={answer.text} path={path} focused={focused} />
+          </>
+        )}
+      </State>
     </>
   );
 }

@@ -16,14 +16,16 @@ const DELETE_RUN = 'Are you sure you want to permanently delete this workflow ru
 
 const nameOf = (run: Run): string => `${run.workflow} #${run.number}`;
 
+const copyAddress = (context: ActionsContext, run: Run): boolean => context.copy(run.url);
+
 const RUNS: Record<RunMenuKey, (context: ActionsContext, run: Run, places: RunPlaces) => unknown> = {
   'view-file': (_context, run, places) => places.file(run.path, run.sha),
   cancel: (context, run) => askedEdit(context, { title: 'Cancel workflow', text: `Cancel ${nameOf(run)}?`, yes: 'Cancel run' }, { kind: 'cancel', runId: run.id }),
   rerun: (context, run) => editActions(context, { kind: 'rerun', runId: run.id }),
   'rerun-failed': (context, run) => editActions(context, { kind: 'rerun', runId: run.id, failedOnly: true }),
   approve: (context, run) => askedEdit(context, { title: 'Approve and run', text: `Run the workflows of this fork's pull request?`, yes: 'Approve and run' }, { kind: 'approve-fork', runId: run.id }),
-  web: (context, run) => context.copy(run.url),
-  browser: (context, run) => context.copy(run.url),
+  web: copyAddress,
+  browser: copyAddress,
   delete: (context, run) => askedEdit(context, { title: 'Delete workflow run?', text: DELETE_RUN, yes: 'Delete' }, { kind: 'delete-run', runId: run.id }),
 };
 

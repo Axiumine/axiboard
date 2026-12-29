@@ -92,7 +92,9 @@ function workflowEntries(context: ActionsContext, workflows: Succeeded<Workflows
   ];
 }
 
-function management(context: ActionsContext, workflows: Succeeded<WorkflowsAnswer> | undefined, workflow: Workflow | undefined, places: RunsPlaces): Promise<void> {
+function management(context: ActionsContext, workflows: Succeeded<WorkflowsAnswer> | undefined, chosen: Workflow | undefined, places: RunsPlaces): Promise<void> {
+  // As last read, not as chosen: it may have been enabled or disabled since.
+  const workflow = workflows?.workflows.find((one) => one.id === chosen?.id);
   return menu(context.dialogs, 'Management', [
     { title: 'Pending jobs', run: () => places.manage('pending') },
     { title: 'Caches', run: () => places.manage('caches') },
@@ -113,15 +115,19 @@ interface PageProps {
   readonly places: RunsPlaces;
 }
 
-function useRunsKeys({ repo, focused, places }: PageProps, selected: Run | undefined) {
+function useRunsKeys({ repo, focused, places }: PageProps, selected: number | undefined) {
   const { search, change } = useSearch();
   const runs = useRunsRead(repo, search);
   const workflows = useWorkflows(repo);
-  const context = useActionsContext(repo.ref, runs.reload);
+  const context = useActionsContext(repo.ref, () => {
+    runs.reload();
+    workflows.reload();
+  });
   const canWrite = !!workflows.data?.repo.canWrite;
   useEvery(focused ? pollDelay(runs.data, false, true) : false, runs.reload);
   const last = !runs.data || runs.data.page * runs.data.perPage >= runs.data.total;
-  const run = selected ?? runs.data?.runs[0];
+  // By its id: the run as last read, and never one that left the list.
+  const run = runs.data?.runs.find((one) => one.id === selected) ?? runs.data?.runs[0];
   useKeys(focused, [
     { key: 'w', label: 'workflows', run: () => void (workflows.data && pickWorkflow(context, workflows.data, change)) },
     { key: 'f', label: 'filter', run: () => void pickFilter(context, search, change) },
@@ -136,7 +142,7 @@ function useRunsKeys({ repo, focused, places }: PageProps, selected: Run | undef
 }
 
 export function RunsPage(props: PageProps): ReactNode {
-  const [selected, setSelected] = useState<Run>();
+  const [selected, setSelected] = useState<number>();
   const { search, runs } = useRunsKeys(props, selected);
   const filtered = !!search.query;
   return (
@@ -146,7 +152,7 @@ export function RunsPage(props: PageProps): ReactNode {
         {(answer) => (
           <>
             <Message text={joined(countText(answer.total, filtered), answer.notice)} />
-            <List items={answer.runs} keyOf={(run) => String(run.id)} row={rowOf} focused={props.focused} onSelect={setSelected} onOpen={(run) => props.places.run(run.id)} empty="No workflow runs." />
+            <List items={answer.runs} keyOf={(run) => String(run.id)} row={rowOf} focused={props.focused} onSelect={(run) => setSelected(run.id)} onOpen={(run) => props.places.run(run.id)} empty="No workflow runs." />
           </>
         )}
       </State>

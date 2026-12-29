@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The jobs that have not started, how long each has waited and why, read again every 30 seconds; `c` chooses the
-// columns, `k` cancels the run of the one under the cursor.
+// columns, `x` cancels the run of the one under the cursor.
 import { useState, type ReactNode } from 'react';
 import { COLUMNS, DEFAULT_COLUMNS, reasonInfo, toggleColumn, waitedFor, type ColumnKey } from '@axiboard/shared/actions-pending-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
@@ -18,6 +18,8 @@ const PENDING_POLL_MS = 30_000;
 
 type Answer = Succeeded<PendingJobsAnswer>;
 
+const linkOf = (job: PendingJob): string => job.url;
+
 const TEXTS: Record<ColumnKey, (job: PendingJob, answer: Answer) => string> = {
   waiting: (job) => waitedFor(job.since, Date.now()),
   reason: (job) => reasonInfo(job.reason).text,
@@ -31,7 +33,7 @@ const TEXTS: Record<ColumnKey, (job: PendingJob, answer: Answer) => string> = {
   labels: (job) => job.labels.join(', '),
   repository: (_job, answer) => answer.repo,
   owner: (_job, answer) => answer.owner,
-  link: (job) => job.url,
+  link: linkOf,
 };
 
 /** The link takes a whole line of its own: `.` copies it instead of a column. */
@@ -66,8 +68,8 @@ function Listed({ context, answer, focused, onRun }: ListedProps): ReactNode {
     { key: 'c', label: 'columns', run: () => void choose() },
     ...(job
       ? [
-          { key: 'k', label: 'cancel run', run: () => void cancel(job) },
-          { key: '.', label: 'copy link', run: () => context.copy(job.url) },
+          { key: 'x', label: 'cancel run', run: () => void cancel(job) },
+          { key: '.', label: 'copy link', run: () => context.copy(linkOf(job)) },
         ]
       : []),
   ]);

@@ -7,9 +7,10 @@ import type { Link } from '../../link/link';
 import type { Dialogs, Navigation } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 import { cancelInstall, deleteInstaller, insertPrompt, restoreInstallers, runInBackground, runPrompt, saveInstallerSettings, type Wait } from './data';
+import { exportInstallers, filePathOf, importInstallers } from './editor-data';
 import { installerActions, type InstallerActionId } from './model';
 import type { SessionRow } from './session';
-import { RESTORE_ID, settingChange, settingPick, settingRows } from './settings';
+import { EXPORT_ID, IMPORT_ID, RESTORE_ID, settingChange, settingPick, settingRows } from './settings';
 
 export interface Tools {
   readonly link: Link;
@@ -90,11 +91,32 @@ export function openMenu(tools: Tools, job: EntryJob): void {
   });
 }
 
-/** One setting at a time: which, then its value; or the app's entries restored. */
-export function openSettings({ link, dialogs }: Tools, data: DeviceInstallers): void {
+const FILES = {
+  [EXPORT_ID]: { failed: 'Not exported', write: exportInstallers, asked: { title: 'Export installers', label: 'Path of the file to write', initial: '~/installers.json' } },
+  [IMPORT_ID]: { failed: 'Not imported', write: importInstallers, asked: { title: 'Import installers', label: 'Path of the file to read' } },
+};
+
+/** Asks for the file's path, then exports or imports, and says what came of it. */
+function listFile({ link, dialogs }: Tools, way: keyof typeof FILES): void {
+  const { failed, write, asked } = FILES[way];
+  guarded(dialogs, failed, async () => {
+    const written = await dialogs.prompt(asked);
+    if (!written?.trim()) return;
+    const said = await write(link, filePathOf(written));
+    if (said) dialogs.notice(said);
+  });
+}
+
+/** One setting at a time: which, then its value; or a file of the list, or the app's entries restored. */
+export function openSettings(tools: Tools, data: DeviceInstallers): void {
+  const { link, dialogs } = tools;
   guarded(dialogs, 'Not saved', async () => {
     const id = await dialogs.pick({ title: 'Installer settings', choices: settingRows(data) });
     if (id === null) return;
+    if (id === EXPORT_ID || id === IMPORT_ID) {
+      listFile(tools, id);
+      return;
+    }
     if (id === RESTORE_ID) {
       if (await dialogs.confirm(RESTORE_QUESTION)) await restoreInstallers(link);
       return;

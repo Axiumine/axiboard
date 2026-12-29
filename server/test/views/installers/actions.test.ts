@@ -15,6 +15,7 @@ const ANSWERS = { 'get-installer-prompt': { prompt: 'go' }, 'terminal-input': nu
 interface Asked {
   readonly confirm?: boolean[];
   readonly pick?: (string | null)[];
+  readonly prompt?: (string | null)[];
 }
 
 function tools(link: FakeLink, asked: Asked = {}) {
@@ -22,12 +23,13 @@ function tools(link: FakeLink, asked: Asked = {}) {
   const places: string[] = [];
   const confirm = [...(asked.confirm ?? [])];
   const pick = [...(asked.pick ?? [])];
+  const prompt = [...(asked.prompt ?? [])];
   const made: Tools = {
     link,
     dialogs: {
       confirm: () => Promise.resolve(confirm.shift() ?? false),
       pick: () => Promise.resolve(pick.shift() ?? null),
-      prompt: () => Promise.resolve(null),
+      prompt: () => Promise.resolve(prompt.shift() ?? null),
       notice: (text) => notices.push(text),
     },
     navigation: { open: (viewId) => places.push(viewId), close: () => undefined },
@@ -114,4 +116,33 @@ test('the entries of the app are restored after a yes', async () => {
   openSettings(made, DATA);
   await settled();
   assert.deepEqual(methods(link), ['restore-default-installers']);
+});
+
+test('the list is exported to the path written, and imported from one', async () => {
+  const computer = { 'export-installers': { ok: true, count: 1 }, 'import-installers': { ok: true, added: 2, duplicates: 1, invalid: 0 } };
+  const link = createFakeLink(ANSWERS, { computer });
+  const { made, notices } = tools(link, { pick: ['export', 'import', 'export', 'import'], prompt: ['/tmp/list.json', ' /tmp/list.json ', '  ', null] });
+  for (let asked = 0; asked < 4; asked += 1) {
+    openSettings(made, DATA);
+    await settled();
+  }
+  assert.deepEqual(
+    link.calls.map(({ method, params }) => [method, ...params]),
+    [
+      ['export-installers', '/tmp/list.json'],
+      ['import-installers', '/tmp/list.json'],
+    ],
+  );
+  assert.deepEqual(notices, ['1 exported.', '2 added, 1 already in the list.']);
+});
+
+test('a file that cannot be written or read says why; a cancel says nothing', async () => {
+  const computer = { 'export-installers': { ok: false, error: 'You have no installers of your own to export.' }, 'import-installers': { canceled: true } };
+  const link = createFakeLink(ANSWERS, { computer });
+  const { made, notices } = tools(link, { pick: ['export', 'import'], prompt: ['/tmp/a.json', '/tmp/a.json'] });
+  openSettings(made, DATA);
+  await settled();
+  openSettings(made, DATA);
+  await settled();
+  assert.deepEqual(notices, ['Not exported: You have no installers of your own to export.']);
 });

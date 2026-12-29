@@ -6,6 +6,7 @@
 // process keeps it all (installers/ipc.ts): each setting is saved as it changes,
 // and what another window changes shows here.
 import * as React from 'react';
+import { exportedText, importedText } from '../../../../shared/src/installers-text';
 import { DEFAULT_SETTINGS, DEFAULT_TEMPLATE, ENGINES, MAX_TEMPLATE, MAX_TIMEOUT, MIN_TIMEOUT, PLACEHOLDERS, SCOPES } from '../../../common/installers/prompt';
 import type { InstallerSettings } from '../../../common/installers/prompt';
 import type { InstallersState } from '../../../common/installers/state';
@@ -188,11 +189,6 @@ function PromptField({ template, disabled, save }: Readonly<{ template: string |
   );
 }
 
-/** "2 added, 1 already in the list." */
-function importedText({ added, duplicates, invalid }: { added: number; duplicates: number; invalid: number }): string {
-  return [`${added} added`, duplicates ? `${duplicates} already in the list` : '', invalid ? `${invalid} not valid` : ''].filter(Boolean).join(', ') + '.';
-}
-
 /** Importing and exporting the user's installers, and what came of the last one. */
 function useListFiles(fail: (error: string | null) => void) {
   const [said, setSaid] = React.useState('');
@@ -204,7 +200,7 @@ function useListFiles(fail: (error: string | null) => void) {
   const exportFile = async (): Promise<void> => {
     const result = await window.api.exportInstallers();
     fail('error' in result ? result.error : null);
-    setSaid('count' in result ? `${result.count} exported.` : '');
+    setSaid('count' in result ? exportedText(result.count) : '');
   };
   return { said, importFile, exportFile };
 }

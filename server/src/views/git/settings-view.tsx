@@ -10,6 +10,7 @@ import { useRepositories } from './repos';
 import { RemotesTab } from './remotes-tab';
 import { GlobalTab, RepositoryTab, UserTab } from './settings-tabs';
 import { useVcs } from './vcs';
+import { projectOf } from '../../ui/target';
 
 const TABS = [
   { id: 'repository', title: 'This Repository' },
@@ -26,7 +27,7 @@ function Tab({ tab, id, folder, focused }: Readonly<{ tab: string; id: string; f
 }
 
 export function SettingsView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const versions = useVcs(projectId);
   const { info, repos } = useRepositories(versions, target.folder);
   const [tab, setTab] = useState('repository');

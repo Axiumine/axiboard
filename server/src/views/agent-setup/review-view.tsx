@@ -8,6 +8,7 @@ import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Scroll, State, colorOf, useTheme, type Tone } from '../../ui/kit';
 import { guarded } from '../installers/actions';
 import { acceptReview, readReview, reviewLines, type ReviewTone, type SetupReview } from './review';
+import { projectOf } from '../../ui/target';
 
 const TONES: Readonly<Record<ReviewTone, Tone>> = { heading: 'text', note: 'muted', warning: 'warning', added: 'ok', removed: 'danger', changed: 'accent' };
 
@@ -43,7 +44,7 @@ function Lines({ review, focused, mark }: { readonly review: SetupReview; readon
 }
 
 export function ReviewView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const review = useLoaded(`agent-setup:${projectId}`, (link) => readReview(link, projectId));
   const mark = useMark(projectId, review.reload);
   return <State of={review}>{(data) => <Lines review={data} focused={focused} mark={mark} />}</State>;

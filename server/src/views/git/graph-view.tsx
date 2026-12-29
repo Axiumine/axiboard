@@ -19,6 +19,7 @@ import { useRunner } from './runner';
 import { useShown, type Shown } from './shown';
 import { useTrust } from './trust';
 import { useVcs, type Versions } from './vcs';
+import { projectOf } from '../../ui/target';
 
 const NONE = {};
 
@@ -52,7 +53,7 @@ function Problems({ history, shown }: Readonly<{ history: History; shown: Shown 
 }
 
 export function GraphView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const { dialogs, navigation } = useShell();
   const versions = useVcs(projectId);
   const { info, repos } = useRepositories(versions, target.folder);

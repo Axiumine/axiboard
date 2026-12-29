@@ -12,6 +12,7 @@ import { useLiveSessions } from '../../ui/live-sessions';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import { attempt } from '../attempt';
+import { projectOf } from '../../ui/target';
 
 export const NOTE_FILE = 'note.md';
 
@@ -71,7 +72,7 @@ function NoteForm({ root, file, focused, reload }: Readonly<{ root: string; file
 }
 
 export function NoteView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
   const root = project?.root ?? '';
   const loaded = useLoaded(`note:${root}`, (link) => (root ? readNote(link, projectId, root) : Promise.resolve(null)));
@@ -94,7 +95,7 @@ function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: s
 
 /** The project's brief: what every session of it is told. The computer writes CLAUDE.md and AGENTS.md alike. */
 export function BriefView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+  const projectId = projectOf(target);
   const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
   const loaded = useLoaded(`brief:${root}`, (link) => (root ? link.request('read-project-file', root, BRIEF_FILE) : Promise.resolve(null)));
   return <State of={loaded}>{(file) => (file ? <BriefForm key={file.version ?? ''} projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;

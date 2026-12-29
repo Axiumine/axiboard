@@ -8,6 +8,7 @@ import { useKeys } from '../../ui/hooks';
 import { List, Message, State } from '../../ui/kit';
 import { emptyText, hiddenCount, listRow, partTitle, phaseKey, planRows, rowKey, type PlanChoices, type PlanPart, type PlanRow } from './model';
 import { usePlan, type PlanActions } from './use-plan';
+import { projectOf } from '../../ui/target';
 
 interface Cursor {
   readonly row: PlanRow | undefined;
@@ -55,7 +56,7 @@ function useCursorRow(data: ProjectPlan | undefined, part: PlanPart): { cursor: 
 }
 
 function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPart }>): ReactNode {
-  const { plan, actions } = usePlan(target.projectId ?? '', part);
+  const { plan, actions } = usePlan(projectOf(target), part);
   const { cursor, rows, select } = useCursorRow(plan.data, part);
   useKeys(focused, viewKeys(part, cursor, actions));
   return (

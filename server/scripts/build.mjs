@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Builds dist/: the engine (build-engine.mjs), and the interface, an ES module with OpenTUI and React left outside (their
-// native parts load from node_modules).
+// native parts load from node_modules). What is inside each bundle goes in dist/licenses/meta, for the licences
+// (third-party-notices.mjs): every bundle writes it.
 //
 //   node scripts/build.mjs [folder]   (npm run build; the folder of server/ is this one's parent when none is given)
 import * as esbuild from 'esbuild';
@@ -10,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildEngine } from './build-engine.mjs';
+import { describe } from './metafile.mjs';
 
 const SERVER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,9 +35,10 @@ export async function build(folder = SERVER) {
   fs.rmSync(path.join(folder, 'dist'), { recursive: true, force: true });
   // A folder a test makes has no engine to build.
   if (fs.existsSync(path.join(folder, 'src', 'engine', 'entry.ts'))) await buildEngine(folder);
-  await esbuild.build({
+  const interfaceBundle = await esbuild.build({
     ...input(folder),
     absWorkingDir: folder,
+    metafile: true,
     bundle: true,
     format: 'esm',
     platform: 'node',
@@ -47,6 +50,7 @@ export async function build(folder = SERVER) {
     sourcemap: 'linked',
     logLevel: 'warning',
   });
+  describe(path.join(folder, 'dist'), 'tui', interfaceBundle);
 }
 
 // Run, not imported.

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { buildEngine } from '../../scripts/build-engine.mjs';
+import { build } from '../../scripts/build.mjs';
 
 const SERVER = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -55,4 +56,44 @@ test('a source that is missing stops the build', async (t) => {
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
   fs.mkdirSync(path.join(made, 'src', 'workers'), { recursive: true });
   await assert.rejects(async () => buildEngine(path.join(made, 'server')), /no src\/main\/agent-guard/);
+});
+
+/** A repository with just enough in it: a server/ with an engine and no interface yet. */
+function repository(t) {
+  const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-repo-'));
+  t.after(() => fs.rmSync(made, { recursive: true, force: true }));
+  const files = {
+    'agent-guard.js': '',
+    'btw-hook.js': '',
+    'templates/one/template.json': '{}',
+    'src/main/agent-guard.ts': '',
+    'src/main/ide-bridge.ts': '',
+    'src/workers/one.ts': '',
+    'server/package.json': '{"version":"4.5.6"}',
+    'server/src/electron/index.ts': "export const app = 'stand-in';\n",
+    'server/src/electron/updater.ts': '',
+    'server/src/engine/console.ts': 'const console = { log: () => undefined };\nexport { console };\n',
+    'server/src/engine/entry.ts': "import { app } from 'electron';\nexport const start = () => console.log(app);\n",
+    'server/src/engine/start.ts': "export const startEngine = async () => ({ version: '4.5.6', dataDir: '/data' });\n",
+  };
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(made, name)), { recursive: true });
+    fs.writeFileSync(path.join(made, name), text);
+  }
+  return path.join(made, 'server');
+}
+
+test('a server with no interface is built as the engine alone, with the stand-in for electron', async (t) => {
+  const server = repository(t);
+  await build(server);
+  const out = path.join(server, 'dist', 'out');
+  const engine = fs.readFileSync(path.join(out, 'main', 'engine.js'), 'utf8');
+  assert.match(engine, /stand-in/);
+  assert.doesNotMatch(engine, /require\("electron"\)/);
+  assert.ok(fs.existsSync(path.join(out, 'workers', 'one.js')));
+  const meta = JSON.parse(fs.readFileSync(path.join(server, 'dist', 'licenses', 'meta', 'helpers.json'), 'utf8'));
+  assert.ok('dist/out/workers/one.js' in meta.outputs);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(server, 'dist', 'package.json'), 'utf8')), { name: 'axiboard-server', version: '4.5.6', type: 'commonjs' });
+  const run = spawnSync(process.execPath, [path.join(out, 'tui', 'index.mjs')], { encoding: 'utf8', env: {} });
+  assert.match(run.stdout, /Axiboard Server 4\.5\.6 is running on \/data/);
 });

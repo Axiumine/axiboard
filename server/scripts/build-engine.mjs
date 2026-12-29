@@ -5,6 +5,7 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { describe } from './metafile.mjs';
 
 /**
  * @param {string} root the repository
@@ -14,7 +15,7 @@ import path from 'node:path';
 function entry(root, dir, name) {
   const found = ['.ts', '.js'].map((ext) => path.join('src', dir, name + ext)).find((file) => fs.existsSync(path.join(root, file)));
   if (!found) throw new Error(`build: no src/${dir}/${name}.ts or .js`);
-  return found;
+  return path.join(root, found);
 }
 
 /** The processes and threads of their own. */
@@ -47,8 +48,10 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
   const outdir = path.join(dist, 'out');
   /** @satisfies {import('esbuild').BuildOptions} */
   const common = {
-    absWorkingDir: root,
+    // The metafiles name their files from here (third-party-notices.mjs).
+    absWorkingDir: server,
     outdir,
+    metafile: true,
     bundle: true,
     format: 'cjs',
     platform: 'node',
@@ -64,6 +67,8 @@ export async function buildEngine(server, dist = path.join(server, 'dist')) {
     // Only a Mac seals differently in a release build (src/main/secret-box.ts).
     define: { __AXIBOARD_RELEASE_BUILD__: 'false' },
   };
-  await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
+  const [engine, others] = await Promise.all([esbuild.build({ ...common, entryPoints: { 'main/engine': path.join(server, 'src', 'engine', 'entry.ts') }, inject: [path.join(server, 'src', 'engine', 'console.ts')] }), esbuild.build({ ...common, entryPoints: helpers(root) })]);
+  describe(dist, 'engine', engine);
+  describe(dist, 'helpers', others);
   copyFiles(server, dist);
 }

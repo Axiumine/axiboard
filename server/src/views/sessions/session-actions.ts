@@ -4,6 +4,7 @@
 import type { RemoteMethod, Params } from '@axiboard/shared/remote/contract';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle, cleanDisplayName } from '@axiboard/shared/session-rows';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
 import { act } from '../../ui/act';
 import type { Link } from '../../link/link';
@@ -26,7 +27,7 @@ export async function change<M extends RemoteMethod>(deps: Deps, method: M, ...p
 export async function start(deps: Deps, spec: object, failed: string): Promise<void> {
   await attempt(deps.dialogs, async () => {
     const result = await deps.link.request('launch-session', spec);
-    const { sessionId, error } = (result ?? {}) as { sessionId?: unknown; error?: unknown };
+    const { sessionId, error } = fieldsOf(result);
     if (typeof sessionId !== 'string') throw new Error(typeof error === 'string' && error ? error : failed);
     deps.reload();
     deps.navigation.open('terminal.live', { sessionId });

@@ -11,7 +11,7 @@ export interface PlanActions {
   readonly add: (row: PlanRow | undefined) => void;
   readonly addPhase: () => void;
   readonly remove: (row: PlanRow) => void;
-  readonly archive: (row: PlanRow) => void;
+  readonly archive: (row: Extract<PlanRow, { kind: 'phase' }>) => void;
   readonly move: (row: PlanRow, step: 1 | -1) => void;
   readonly start: (row: PlanRow) => void;
 }
@@ -66,9 +66,7 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
       byId(row, async (id) => {
         if (await dialogs.confirm({ title: 'Delete', text: `Delete "${textOf(row)}"?`, yes: 'Delete', danger: true })) await apply({ op: 'delete', id });
       }),
-    archive: (row) => {
-      if (row.kind === 'phase') byId(row, (id) => apply({ op: row.phase.archivedAt ? 'unarchive' : 'archive', id }));
-    },
+    archive: (row) => byId(row, (id) => apply({ op: row.phase.archivedAt ? 'unarchive' : 'archive', id })),
     move: (row, step) => {
       const change = plan.data && moveChange(plan.data, row, step);
       if (change) void apply(change);

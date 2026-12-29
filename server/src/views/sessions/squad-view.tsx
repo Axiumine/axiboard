@@ -41,14 +41,14 @@ function useStart(projectId: string) {
   const { link, dialogs, navigation } = useShell();
   return async (sources: Sources, filled: FormValues): Promise<void> => {
     const presetId = String(filled['preset']);
-    const goal = String(filled['goal'] ?? '').trim();
+    const goal = String(filled['goal']).trim();
     if (!goal) {
       dialogs.notice('Write the goal of the squad.', 'error');
       return;
     }
-    const clis = Object.fromEntries((sources.presets[presetId] ?? []).map((member) => [member.name, String(filled[`cli:${member.name}`] ?? member.cli)]));
+    const clis = Object.fromEntries((sources.presets[presetId] ?? []).map((member) => [member.name, String(filled[`cli:${member.name}`])]));
     await attempt(dialogs, async () => {
-      const result = await link.request('start-squad', { projectId, trackId: String(filled['track'] ?? '') || null, presetId, goal, clis });
+      const result = await link.request('start-squad', { projectId, trackId: String(filled['track']) || null, presetId, goal, clis });
       if (!result.sessions?.length && result.error) throw new Error(result.error);
       navigation.close();
       if (result.error) dialogs.notice(`Not all of the squad started: ${result.error}`, 'error');

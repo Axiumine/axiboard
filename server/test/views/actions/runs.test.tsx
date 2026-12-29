@@ -114,7 +114,7 @@ test('one workflow can be chosen, run, and then all of them again', async (t) =>
   await pickId(screen, null);
   await screen.press('w');
   await choose(screen, 'CI');
-  assert.deepEqual(lastQuery(), { workflowId: '5', page: 1, perPage: 25, query: '' });
+  assert.deepEqual(lastQuery(), { workflowId: 5, page: 1, perPage: 25, query: '' });
   await screen.press('d');
   assert.deepEqual(went, [['dispatch', 5]]);
   await screen.press('w');

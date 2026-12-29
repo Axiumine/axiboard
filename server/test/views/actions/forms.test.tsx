@@ -115,7 +115,7 @@ test('ctrl+b chooses the branch or tag the form is read at', async (t) => {
   await screen.press('ctrl+b');
   await choose(screen, 'dev');
   await shows(screen, 'Use workflow from: dev');
-  assert.deepEqual(link.callsOf('get-actions-dispatch-form').at(-1)?.[2], { workflowId: '5', ref: 'dev' });
+  assert.deepEqual(link.callsOf('get-actions-dispatch-form').at(-1)?.[2], { workflowId: 5, ref: 'dev' });
 });
 
 test('what was filled in is asked about before another branch takes its form', async (t) => {
@@ -141,15 +141,23 @@ async function review(said: readonly Said[], over = runAnswer({ pendingDeploymen
 }
 
 test('what waits for the account is approved with a comment, or rejected without', async () => {
-  const approved = await review([DONE, 'approved', 'Looks good']);
+  const approved = await review([DONE, 'approved', 'Looks good', true]);
   assert.equal(approved.done, true);
   assert.deepEqual(approved.params, [{ kind: 'review-deployments', runId: 11, environmentIds: [7], state: 'approved', comment: 'Looks good' }]);
-  const rejected = await review([DONE, 'rejected', '']);
+  const rejected = await review([DONE, 'rejected', '', true]);
   assert.deepEqual(rejected.params, [{ kind: 'review-deployments', runId: 11, environmentIds: [7], state: 'rejected' }]);
 });
 
+test('the last yes names what starts, and is the one that cannot be slipped past', async () => {
+  const asked = await review([DONE, 'approved', '', false]);
+  const last = asked.asked.at(-1);
+  assert.equal(last?.title, 'Approve and deploy?');
+  assert.deepEqual(asked.params, []);
+});
+
 test('a review that is left sends nothing', async () => {
-  for (const said of [[null], ['7', DONE], [DONE, null]]) {
+  // Left at each question in turn: the pick, the answer, the comment (Escape), the last yes.
+  for (const said of [[null], ['7', DONE], [DONE, null], [DONE, 'approved', null], [DONE, 'rejected', null], [DONE, 'approved', 'Go', false]]) {
     const left = await review(said);
     assert.equal(left.done, false);
     assert.deepEqual(left.params, []);

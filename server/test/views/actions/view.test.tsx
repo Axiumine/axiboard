@@ -8,7 +8,7 @@ import { VIEWS } from '../../../src/views/github/index';
 import { createFakeLink } from '../../support/fake-link';
 import { forgesAnswer } from '../../support/forges';
 import { renderView, type Rendered } from '../../support/render-view';
-import { asked, choose, hides, pickId, shows, write } from './drive';
+import { asked, choose, confirm, hides, pickId, shows, write } from './drive';
 import { deployment, DONE, job, repoInfo, run, runAnswer, runsAnswer, SITE, workflow, workflowsAnswer } from './fixtures';
 
 const DEPLOYED = { id: 1, environment: 'production', state: 'active', ref: 'main', sha: 'abcdef1', creator: 'ann', createdAt: null, status: 'success', logUrl: SITE, environmentUrl: SITE, actions: { runId: 11, jobId: null } };
@@ -62,6 +62,7 @@ test('a run, its job, the log of a step and of the job, and the review', async (
   await pickId(screen, DONE);
   await choose(screen, 'Approve and deploy');
   await write(screen, 'Go');
+  await confirm(screen);
   assert.deepEqual(link.callsOf('edit-actions')[0]?.[2], { kind: 'review-deployments', runId: 11, environmentIds: [7], state: 'approved', comment: 'Go' });
   await screen.press('escape');
   await shows(screen, RUNS);

@@ -42,7 +42,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
 | release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (85) |
-| release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | `thresholds.break` (65) |
+| release tag | mutation testing of `shared/` | StrykerJS (`npm run test:mutation:shared`, `stryker.shared.config.mjs`, `testing/stryker/`) | `thresholds.break` (74) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
@@ -65,8 +65,8 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 | 6 | `codeql` | 3 min |
 | 7 | `companion` | 2 min |
 | 8 | `check` | 10 min |
-| 9 | `mutation-shared` | cold: about 2 to 3 h (estimated); with the results of an earlier run: under 30 min |
-| 10 | `mutation` | cold: about 3 h (estimated); with the results of an earlier run: under 1 h |
+| 9 | `mutation-shared` | cold: about 2 h 30 min; with the results of an earlier run: under 30 min |
+| 10 | `mutation` | cold: about 7 h; with the results of an earlier run: under 1 h |
 | 11 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
 | 12 | the draft release | |
 
@@ -157,7 +157,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 - **Scope.** The whole renderer is about 100,000 mutants. `mutate` lists the folders: `ui`, `state`, `theme`, `views/knowledge` and `views/worktrees`, then the views `new-project`, `schedules`, `stopped-session`, `stats`, `plans`, `session-config-form`, `donate`, `star`, `dialogs`, `transcript`, `web`, `task-manager`, `commands`, `settings`, `actions` and `project-files`: about 39,000 mutants. `views/git-graph` (13,000 more) is left out, as a cold run with it would not end in time. Widen it one folder at a time and time the run.
 - **Score.** 76.76% when the gate came, 86.77% at v1.28.1, about 88% with the 39,000 mutants; `break` is 85. Raise it when the score of a full run rises, never lower it.
-- **Time.** A cold run with 8 test runners took about 5 hours 20 minutes on `runner3` (24 cores), the dry run being 12 minutes of it; with 16 (`concurrency` in `stryker.config.mjs`) about 3 hours are expected. The release's job may take 12.
+- **Time.** A cold run with 16 test runners (`concurrency` in `stryker.config.mjs`) took 7 hours 7 minutes on `runner3` (24 cores), the dry run being 19 minutes of it. The release's job may take 12.
 - **Only what changed.** Each run keeps `reports/stryker-incremental.json` as an artifact of the run (`stryker-incremental`, 30 days), and the next run, of a release or of Integration suite, on whatever tag or branch, takes the newest one (`testing/stryker/find-state.mts`; only of runs started by hand): it tests again the mutants of the code that changed and those whose tests changed. A run that is stopped keeps what it has tested. To test all again, delete the artifacts.
 - **Before a tag.** Integration suite with its `mutation` input runs the same mutation testing, on the same runner (`.github/actions/mutation`, which the release uses too).
 - **No TypeScript checker.** Its planning step grows faster than the number of mutants. Mutants that do not compile run like any other.
@@ -168,8 +168,8 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 `npm run test:mutation:shared` (`stryker.shared.config.mjs`) changes `shared/src` one mutant at a time and runs the node:test files that load it. Stryker has no runner for `node:test`; `testing/stryker/node-test-runner.mts` is one. A test is a file, run unchanged in a process of its own with the environment of `testing/run-node-tests.mjs`; the dry run records which mutants each file reaches, and a mutant runs those files, the ones named after its module first, until one fails.
 
 - **Scope.** Every module of `shared/src` but the data of the built-in themes and their licences. The tests are the files of `test/` that load a module of `shared/src` by its path (111 when the gate came, the golden test of the shared modules among them). A module that only other tests reach shows as not covered.
-- **Score.** 30,090 mutants. The first run was stopped at 57% of its mutation phase: 24,446 mutants judged, 2,666 survived and about 4,700 reached by no test, a score of 69.9% so far (about 73% expected at the end). `break` is 65, a floor under it: raise it when a full run gives the score, never lower it.
-- **Time.** The dry run takes 7 to 10 minutes. With 8 test runners the mutants took about 5 hours 20 minutes (estimated from the run that was stopped); with 20 (`concurrency` in `stryker.shared.config.mjs`) 2 to 3 hours are expected. The release's job may take 12.
+- **Score.** 30,090 mutants. 74.24% in the first full run, 87.77% of the mutants that a test reaches; `break` is 74. Raise it when the score of a full run rises, never lower it.
+- **Time.** The dry run takes 7 to 10 minutes. A cold run with 20 test runners (`concurrency` in `stryker.shared.config.mjs`) took 2 hours 34 minutes on `runner3`. The release's job may take 12.
 - **In a release.** The `mutation-shared` job, before `mutation`, with incremental results of its own (`stryker-incremental-shared`), as the renderer's.
 
 ## Semgrep

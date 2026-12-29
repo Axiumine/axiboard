@@ -37,29 +37,33 @@ function earlierOf({ earlier, before, reset }: SessionRead): Partial<Pick<Readin
   return reset ? { earlier: 0, before: undefined } : {};
 }
 
-/** What one answer of the computer changes of what is shown. */
-function taken(reader: Reader, result: SessionRead, first: boolean, was: Reading): Reading {
-  if (result.error) return { ...was, loading: false, error: problemOf(result.error) };
-  if (result.reset) reader.transcript = new Transcript({ thinking: true });
+/**
+ * What one answer of the computer changes of what is shown. It is read into the reader at once, never in a state updater:
+ * the next read may start before React has drawn anything, and must go on from here.
+ */
+function taken(reader: Reader, result: SessionRead, first: boolean): Partial<Reading> {
+  if (result.error) return { loading: false, error: problemOf(result.error) };
+  // A first read is the conversation from its start, as one that starts over is.
+  const anew = first || !!result.reset;
+  if (anew) reader.transcript = new Transcript({ thinking: true });
   reader.cursor = result.cursor ?? reader.cursor;
   const entries: unknown[] = result.entries ?? [];
-  const items = entries.length || result.reset || first ? reader.transcript.add(entries) : was.items;
-  const left = earlierOf(result);
-  return { ...was, ...left, items, loading: false, error: '' };
+  const added = anew || entries.length ? { items: reader.transcript.add(entries) } : {};
+  return { ...added, ...earlierOf(result), loading: false, error: '' };
 }
 
-async function readOnce(link: Link, reader: Reader, show: (change: (was: Reading) => Reading) => void): Promise<void> {
+async function readOnce(link: Link, reader: Reader, show: (change: Partial<Reading>) => void): Promise<void> {
   const first = reader.cursor === 0;
   try {
     const result = first && link.has('read-session-tail') ? await link.request('read-session-tail', reader.sessionId, FIRST_ENTRIES) : await link.request('read-session-entries', reader.sessionId, reader.cursor);
-    if (reader.live) show((was) => taken(reader, result, first, was));
+    if (reader.live) show(taken(reader, result, first));
   } catch (error) {
-    if (reader.live) show((was) => ({ ...was, loading: false, error: messageOf(error) }));
+    if (reader.live) show({ loading: false, error: messageOf(error) });
   }
 }
 
 /** One read at a time; a change during a read is read after it. */
-async function read(link: Link, reader: Reader, show: (change: (was: Reading) => Reading) => void): Promise<void> {
+async function read(link: Link, reader: Reader, show: (change: Partial<Reading>) => void): Promise<void> {
   if (reader.busy) {
     reader.again = true;
     return;
@@ -78,7 +82,7 @@ export function useTranscript(sessionId: string) {
   const { link } = useShell();
   const [reading, setReading] = useState<Reading>(EMPTY);
   const reader = useRef<Reader>(newReader(sessionId));
-  const show = (change: (was: Reading) => Reading): void => setReading(change);
+  const show = (change: Partial<Reading>): void => setReading((was) => ({ ...was, ...change }));
   useEffect(() => {
     const at = newReader(sessionId);
     reader.current = at;
@@ -96,7 +100,7 @@ export function useTranscript(sessionId: string) {
     const result = await link.request('read-session-before', sessionId, before, count);
     if (!at.live) return;
     if (result.error) throw new Error(result.error);
-    show((was) => ({ ...was, items: at.transcript.prepend(result.entries ?? []), earlier: result.earlier ?? 0, before: result.before, error: '' }));
+    show({ items: at.transcript.prepend(result.entries ?? []), earlier: result.earlier ?? 0, before: result.before, error: '' });
   };
   return { ...reading, loadEarlier };
 }

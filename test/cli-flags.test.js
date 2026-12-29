@@ -83,7 +83,7 @@ test('does nothing without a flag', () => {
 
 test('the entry answers the flags before the data folder, the single-instance lock and main.ts', () => {
   const entry = fs.readFileSync(srcPaths.file('src/main/app/entry.ts'), 'utf8');
-  const calls = ['answerCliFlags(proc.argv', 'applyDataDir(app)', 'app.requestSingleInstanceLock()', 'loadMain()'].map((call) => entry.indexOf(call, entry.indexOf('export function runEntry')));
+  const calls = ['answerCliFlags(proc.argv', 'applyDataDir(app)', 'app.requestSingleInstanceLock()', 'startMain(deps)'].map((call) => entry.indexOf(call, entry.indexOf('export function runEntry')));
   assert.ok(
     calls.every((at) => at > 0),
     'each call is in runEntry',
@@ -92,6 +92,8 @@ test('the entry answers the flags before the data folder, the single-instance lo
     [...calls].sort((a, b) => a - b),
     calls,
   );
+  const start = entry.slice(entry.indexOf('function startMain'), entry.indexOf('export function runEntry'));
+  assert.ok(start.indexOf('holdData?.()') > 0 && start.indexOf('holdData?.()') < start.indexOf('  loadMain();'), 'the data folder is held before main.ts opens it');
   const main = fs.readFileSync(srcPaths.file('main.ts'), 'utf8');
   assert.ok(!main.includes('answerCliFlags'), 'main.ts is only loaded when the app is to start');
 });

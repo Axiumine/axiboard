@@ -56,6 +56,8 @@ test('a job log shows its lines, or that there is no output', async (t) => {
   const screen = await mount(t, <CheckLog repo={REF} jobId={11} focused />, h);
   assert.match(await screen.frame(), /first line/);
   assert.deepEqual(h.link.callsOf('get-pull-request-job-log')[0]?.[2], { jobId: 11 });
+  await screen.press('r');
+  assert.equal(h.link.callsOf('get-pull-request-job-log').length, 2);
 
   const none = harness({ 'get-pull-request-job-log': { ok: true } });
   const empty = await mount(t, <CheckLog repo={REF} jobId={12} focused />, none);

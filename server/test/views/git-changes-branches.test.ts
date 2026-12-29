@@ -3,7 +3,7 @@
 // The less travelled answers of the Changes view and of its files: nothing listed, fields left out, a second press.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeRows, listRowOf } from '../../src/views/git/changes-rows';
+import { branchText, changeRows, listRowOf } from '../../src/views/git/changes-rows';
 import type { Answers } from '../support/fake-link';
 import { change, commit, graphData, keys, open, repository, type Opened, DIFF_ID, VERSION } from './git-fixtures';
 
@@ -43,6 +43,25 @@ test('a repository that names no changes has no section, and a letter nobody kno
     odd.map((row) => listRowOf(row).tone),
     ['muted'],
   );
+});
+
+test('the branch line of a new repository, and of one in the middle of a merge', () => {
+  const unborn = repository({ branch: '', commits: [], ahead: null, behind: null });
+  assert.equal(branchText(unborn), 'no commits');
+  assert.equal(branchText(repository({ operation: 'merge' })), 'main ↑1 ↓2 · merge in progress');
+});
+
+test('a rebase under way says where it ends, and its row only what it is', async () => {
+  const rebasing = repository({ detached: true, head: '1234567890', operation: 'rebase', changes: [] });
+  const row = changeRows([rebasing], flat)[0];
+  assert.deepEqual(row && listRowOf(row).detail, 'rebase in progress');
+  const opened = await view({}, rebasing);
+  assert.match(await opened.see(), /continue or abort it in a terminal/);
+});
+
+test('the commit panel names its repository among several', async () => {
+  const opened = await view({}, repository({ path: '/work/named', label: 'project' }));
+  assert.match(await keys(opened, 'c'), /1 staged file on main of project/);
 });
 
 test('a tracked file leaves Mercurial only after a yes', async () => {

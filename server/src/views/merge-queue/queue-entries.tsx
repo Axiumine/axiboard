@@ -59,14 +59,17 @@ function useEntryMenu({ projectId, queue, onLog }: EntriesProps): (row: Row) => 
   const withdraw = async (item: QueueItem): Promise<void> => {
     if (await dialogs.confirm({ title: 'Withdraw', text: WITHDRAW_QUESTION, yes: 'Withdraw', danger: true })) await queue.act({ op: 'cancel', entryId: item.id }, 'Withdrawn.');
   };
-  return ({ group, item }) =>
-    menu(dialogs, item.title, [
+  return async ({ group, item }) => {
+    const entries = [
       !!item.failure?.hasLog && { title: 'Show the log', run: () => onLog(item) },
       ...fixEntries(queue, item, openSession),
       ...sessionEntries(item, openSession),
       !!item.failure?.retry && { title: 'Retry', run: () => queue.act({ op: 'retry', entryId: item.id }, 'It runs again.') },
       (group === 'Waiting' || group === 'Rejected') && { title: 'Withdraw', run: () => withdraw(item) },
-    ]);
+    ];
+    if (entries.some(Boolean)) await menu(dialogs, item.title, entries);
+    else dialogs.notice('Nothing can be done with it now.');
+  };
 }
 
 export function Entries(props: EntriesProps): ReactNode {

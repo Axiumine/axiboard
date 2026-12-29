@@ -71,16 +71,17 @@ test('a worker that says nothing for the limit is ended, its job fails, and the 
 });
 
 test('progress and the heartbeat of the worker keep a long job going, and a silence after them ends it', async (t) => {
-  const { indexer, worker } = setup(t, { silenceLimitMs: 60, restartPauseMs: 5 });
+  const { indexer, worker } = setup(t, { silenceLimitMs: 300, restartPauseMs: 5 });
   const long = indexer.populate();
   for (const message of [{ type: 'progress', text: 'Indexing folders (1/9)…' }, { type: 'alive' }, { type: 'alive' }, { type: 'progress', text: 'Indexing folders (2/9)…' }]) {
-    await sleep(35);
+    // More than the limit in all, and far from it each time, on a busy computer too.
+    await sleep(100);
     worker().emit('message', message);
   }
   assert.equal(worker().terminated, false, 'more than the limit has passed in all, never that long in silence');
   worker().emit('message', { type: 'done', count: 4 });
   assert.deepEqual(await long, { type: 'done', count: 4 });
-  await sleep(90);
+  await sleep(400);
   assert.equal(worker().terminated, false, 'a job that is done is not watched any more');
   const silent = indexer.folder('x');
   worker().emit('message', { type: 'alive' });

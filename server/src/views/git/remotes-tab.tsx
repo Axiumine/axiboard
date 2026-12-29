@@ -21,8 +21,8 @@ interface Read {
 
 function useRemotes({ id, folder }: TabProps): Loaded<Read> {
   return useLoaded(`git-remotes:${id}\n${folder}`, async (link) => {
-    const remotes = (await link.request('get-git-graph-remotes', id, folder)).remotes ?? [];
-    const answer = await link.request('get-git-graph-repo-config', id, folder);
+    const remotes = refused(await link.request('get-git-graph-remotes', id, folder)).remotes ?? [];
+    const answer = refused(await link.request('get-git-graph-repo-config', id, folder));
     return { remotes, config: answer.config ?? {} };
   });
 }

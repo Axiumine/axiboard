@@ -267,15 +267,16 @@ if (process.env.SHARED_GOLDEN_UPDATE) {
     fs.writeFileSync(GOLDEN, JSON.stringify(golden, null, 1) + '\n');
   });
 } else {
-  test('the desktop copies, required, give the golden answers', async () => {
+  // An ES module's exports have no order of their own: they are compared by name.
+  const byName = (d) => ({ ...d, keys: [...d.keys].sort() });
+
+  // Each module is a test of its own, so that one run says all that differ.
+  test('the desktop copies, required, give the golden answers', async (t) => {
     const golden = readGolden();
     const now = await currentDesktop();
-    // An ES module's exports have no order of their own: remote-protocol's copy is one.
-    const byName = (d) => ({ ...d, keys: [...d.keys].sort() });
-    for (const name of MODULES) {
-      if (desktopCopy(name).endsWith('.ts')) assert.deepEqual(byName(now[name]), byName(golden.cjs[name]), name);
-      else assert.deepEqual(now[name], golden.cjs[name], name);
-    }
+    // remote-protocol's copy is an ES module.
+    const picked = (d, name) => (desktopCopy(name).endsWith('.ts') ? byName(d[name]) : d[name]);
+    for (const name of MODULES) await t.test(name, () => assert.deepEqual(picked(now, name), picked(golden.cjs, name)));
   });
 
   test('the desktop copies, run as classic scripts, set the same globals', () => {
@@ -284,15 +285,13 @@ if (process.env.SHARED_GOLDEN_UPDATE) {
     for (const name of Object.keys(golden.classic)) assert.deepEqual(now[name], golden.classic[name], name);
   });
 
-  test('the TypeScript sources give the golden answers', { skip: !fs.existsSync(SHARED_SRC) }, async () => {
+  test('the TypeScript sources give the golden answers', { skip: !fs.existsSync(SHARED_SRC) }, async (t) => {
     const golden = readGolden();
     const context = makeContext();
     const resolve = (dir, base) => path.join(dir, `${base}.ts`);
     resolve.code = tsToCjs;
     const load = cjsLoader(context, resolve);
     const now = await describeAll((name) => load(path.join(SHARED_SRC, `${name}.ts`)));
-    // An ES module's exports have no order of their own: compare them by name.
-    const byName = (d) => ({ ...d, keys: [...d.keys].sort() });
-    for (const name of MODULES) assert.deepEqual(byName(now[name]), byName(golden.cjs[name]), name);
+    for (const name of MODULES) await t.test(name, () => assert.deepEqual(byName(now[name]), byName(golden.cjs[name])));
   });
 }

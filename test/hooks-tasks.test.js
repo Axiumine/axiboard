@@ -224,7 +224,9 @@ test('pre-push in a repository with no tracked file hands secretlint no file', a
 test('pre-push and check read the repository of the hook when they are given no root', async () => {
   const { checkTasks, prePushTasks } = await load();
   const [statics] = prePushTasks('refs');
-  const rest = (tasks) => tasks.slice(0, -1).filter((task) => task.name !== 'check-code-caps.ts');
+  // The caps and the apps of their own are asked in another way by each: the rest is the same.
+  const own = ['check-code-caps.ts', 'check-companion.ts', 'check-server.ts'];
+  const rest = (tasks) => tasks.filter((task) => !own.includes(task.name));
   assert.deepEqual(rest(checkTasks()[0]), rest(prePushTasks('')[0]));
   const secrets = statics.find((task) => task.name === 'secrets');
   assert.equal(secrets.command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));

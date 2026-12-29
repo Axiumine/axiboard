@@ -4,7 +4,7 @@
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
-import { createDocument, saveDocument, type FileRef } from './document';
+import { createDocument, EMPTY_VERSION, saveDocument, type FileRef } from './document';
 
 export interface Draft {
   readonly content: string;
@@ -27,6 +27,17 @@ function askAboutChange(dialogs: Dialogs): Promise<string | null> {
   });
 }
 
+/** Whether the file of a project is not there any more. */
+async function isGone(link: Link, file: FileRef): Promise<boolean> {
+  if ('filePath' in file) return false;
+  return link.request('read-project-file', file.root, file.path).then(
+    (read) => !read.ok && read.code === 'ENOENT',
+    () => false,
+  );
+}
+
+const MAKE_AGAIN = { title: 'The file is not there any more', text: 'Create it again with your text?', yes: 'Create', danger: true };
+
 export async function saveDraft(host: { link: Link; dialogs: Dialogs }, file: FileRef, draft: Draft): Promise<SaveOutcome> {
   const { link, dialogs } = host;
   try {
@@ -41,6 +52,7 @@ export async function saveDraft(host: { link: Link; dialogs: Dialogs }, file: Fi
       version = saved.changed;
     }
   } catch (error) {
+    if (!draft.missing && (await isGone(link, file)) && (await dialogs.confirm(MAKE_AGAIN))) return saveDraft(host, file, { ...draft, missing: true, version: EMPTY_VERSION });
     dialogs.notice(messageOf(error), 'error');
     return { kind: 'kept' };
   }

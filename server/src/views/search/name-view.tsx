@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Go to File: the files of all the project's folders, by name; before anything is typed, the ones added last. A path
 // written out, as one copied from a message, is looked for on the computer.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { filesRoots } from '@axiboard/shared/files-tree';
 import { matchFiles, type QuickOpenFile } from '@axiboard/shared/quick-open-match';
 import type { Link } from '../../link/link';
@@ -10,6 +10,7 @@ import type { ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, TextField, useTheme } from '../../ui/kit';
 import { isRecord } from '../../ui/record';
+import { createKept } from '../files/kept';
 import { readProject } from '../files/project';
 import { projectOf } from '../../ui/target';
 
@@ -51,10 +52,13 @@ function useOpenPath(projectId: string): (written: string) => Promise<void> {
   };
 }
 
+const useKeptQuery = createKept<string>();
+
 function Finder({ names, projectId, focused }: Readonly<{ names: Names; projectId: string; focused: boolean }>): ReactNode {
   const { navigation } = useShell();
   const theme = useTheme();
-  const [query, setQuery] = useState('');
+  const [query, keep] = useKeptQuery(projectId, () => '');
+  const setQuery = (written: string): void => keep(() => written);
   const openPath = useOpenPath(projectId);
   const found = query ? matchFiles(names.all, query) : names.recent;
   const unknown = !!query && !found.length;

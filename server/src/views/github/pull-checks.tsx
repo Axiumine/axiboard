@@ -72,5 +72,7 @@ export function PullChecks(props: ChecksProps): ReactNode {
 export function CheckLog({ repo, jobId, focused }: Readonly<{ repo: RepoRef; jobId: number; focused: boolean }>): ReactNode {
   const { link } = useShell();
   const log = useLoaded(`check-log ${jobId}`, async () => answered(await link.request('get-pull-request-job-log', repo.projectId, repo.folder, withRemote(repo, { jobId })), 'The log could not be read.'));
+  // A job that goes on has no log yet: it is asked again here.
+  useKeys(focused, [{ key: 'r', label: 'read again', run: log.reload }]);
   return <State of={log}>{(answer) => <LogText text={answer.text ?? ''} focused={focused} />}</State>;
 }

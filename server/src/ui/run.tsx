@@ -20,7 +20,7 @@ export interface Program extends ProcessLike, Output {
   readonly argv: readonly string[];
   readonly env: NodeJS.ProcessEnv;
   readonly arch: string;
-  readonly stdin: { readonly isTTY?: boolean | undefined };
+  readonly stdin: { readonly isTTY?: boolean | undefined; on: (event: 'error' | 'end', listener: () => void) => unknown };
   readonly stdout: Output['stdout'] & { readonly isTTY?: boolean | undefined; write: (text: string) => boolean };
   readonly stderr: Output['stderr'] & { write: (text: string) => boolean };
 }
@@ -132,6 +132,8 @@ export async function run(deps: RunDeps): Promise<void> {
   }
   const lifecycle = createLifecycle(proc);
   lifecycle.listen();
+  // A terminal that is gone (its window closed, the connection lost) may say so only by failing to be read.
+  for (const event of ['error', 'end'] as const) proc.stdin.on(event, () => void lifecycle.shutdown(0));
   proc.stdout.write('Axiboard Server is starting…\n');
   try {
     const engine = await deps.startEngine();

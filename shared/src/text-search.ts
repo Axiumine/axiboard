@@ -152,8 +152,11 @@ function nextMatchIndex(matches: DocumentMatch[], from: number, to: number, dire
     const idx = matches.findIndex((m: DocumentMatch) => m.from >= to && !(m.from === from && m.to === to));
     return idx < 0 ? 0 : idx;
   }
-  const before = matches.findLastIndex((m: DocumentMatch) => m.from < from);
-  return before < 0 ? matches.length - 1 : before;
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const match = matches.at(i);
+    if (match && match.from < from) return i;
+  }
+  return matches.length - 1;
 }
 
 /**

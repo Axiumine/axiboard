@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The state of one tree: what is open, ticked, selected, and the listings read for it.
 import { useEffect, useState } from 'react';
+import { createKept } from './kept';
 import { parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import { useLoaded, type Loaded } from '../../ui/hooks';
@@ -39,10 +40,15 @@ function above(rel: string): string[] {
   return out;
 }
 
+const useKeptFolders = createKept<ReadonlySet<string>>();
+const useKeptRow = createKept<string | null>();
+
 export function useTree(root: string, focused: boolean, reveal: string | undefined): Tree {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(reveal ? above(reveal) : []));
+  const key = [root, reveal].join('\n');
+  const [expanded, setExpanded] = useKeptFolders(key, () => new Set(reveal ? above(reveal) : []));
   const [marked, mark] = useState<ReadonlySet<string>>(new Set());
-  const [selected, select] = useState<string | null>(reveal ?? null);
+  const [selected, keep] = useKeptRow(key, () => reveal ?? null);
+  const select = (rel: string): void => keep(() => rel);
   const listing = useLoaded(root, (link) => listTree(link, root, expanded));
   const { reload } = listing;
   // Files change under the tree while the user is elsewhere: read them again when the keyboard comes back.

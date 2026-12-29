@@ -46,6 +46,12 @@ test('says why a pull or a push did not go through', async () => {
   await opened.destroy();
 });
 
+test('a push whose remotes cannot be read says why', async () => {
+  const opened = await view({ 'get-git-graph-remotes': { error: 'broken config' } });
+  assert.match(await keys(opened, 'shift+p'), /Push: broken config/);
+  assert.equal(actions(opened).length, 0);
+});
+
 test('a detached checkout has nothing to push', async () => {
   const opened = await view({}, repository({ detached: true }));
   assert.match(await keys(opened, 'shift+p'), /No branch is checked out/);
@@ -61,7 +67,7 @@ test('shows what runs, lets it be cancelled, and runs one thing at a time', asyn
     opened.link.emit('git-graph-action-progress', { folderPath: '/elsewhere', actionId: 'pullCurrentBranch', text: 'other' });
     opened.link.emit('git-graph-action-progress');
   });
-  assert.match(await opened.see(), /Receiving 50%/);
+  assert.match(await opened.see(), /Pull… Receiving 50%/);
   assert.match(await keys(opened, 'p'), /Wait for Pull/);
   await keys(opened, 'x');
   assert.deepEqual(opened.link.callsOf('cancel-git-graph-action')[0]?.slice(1), ['/work/app', 'pullCurrentBranch']);

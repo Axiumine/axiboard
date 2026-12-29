@@ -58,6 +58,9 @@ function useWritten({ value, onChange }: TextFieldProps): (next: string) => void
   };
 }
 
+/** A field of many lines shows the lines written in it and one to go on, from three to eight. */
+export const linesShown = (text: string): number => Math.min(8, Math.max(3, text.split('\n').length + 1));
+
 function ManyLines(props: TextFieldProps): ReactNode {
   const { value, focused, placeholder } = props;
   const written = useWritten(props);
@@ -73,7 +76,19 @@ function ManyLines(props: TextFieldProps): ReactNode {
     area.current?.gotoBufferEnd();
   }, []);
   return (
-    <textarea ref={area} initialValue={first.current} focused={focused} height={8} flexGrow={1} placeholder={placeholder ?? ''} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => written(String(area.current?.plainText))} />
+    <textarea
+      ref={area}
+      initialValue={first.current}
+      focused={focused}
+      height={linesShown(value)}
+      flexGrow={1}
+      placeholder={placeholder ?? ''}
+      textColor={theme.text}
+      focusedTextColor={theme.text}
+      backgroundColor={theme.surface}
+      focusedBackgroundColor={theme.surface}
+      onContentChange={() => written(String(area.current?.plainText))}
+    />
   );
 }
 

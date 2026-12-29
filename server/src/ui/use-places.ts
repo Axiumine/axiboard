@@ -23,6 +23,15 @@ export interface Places {
   readonly back: () => void;
 }
 
+const sameTarget = (a: ViewTarget, b: ViewTarget): boolean => a.projectId === b.projectId && a.folder === b.folder && a.sessionId === b.sessionId && a.focusOn === b.focusOn;
+
+/** The same object while it says the same: a view may watch its target, and must not see a new one at every draw. */
+function useKept(target: ViewTarget): ViewTarget {
+  const kept = useRef(target);
+  if (!sameTarget(kept.current, target)) kept.current = target;
+  return kept.current;
+}
+
 /** The view to open a target on when none is asked. */
 export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, last: string | undefined): string {
   const tabs = tabsFor(views, '', target);
@@ -33,13 +42,13 @@ export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, la
 
 export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[], complete: (target: ViewTarget) => ViewTarget): Places {
   const { top: place } = useStore(host.places);
-  const target = complete(place.target);
+  const target = useKept(complete(place.target));
   const view = views.find((one) => one.id === place.viewId);
   const tabs = tabsFor(views, place.viewId, target);
   const last = useRef(new Map<string, string>());
   if (view) last.current.set(scopeOf(target), view.id);
   const goTab = (id: string | undefined): void => {
-    if (id) host.navigation.open(id, plainTarget(target));
+    if (id) host.jump(id, plainTarget(target));
   };
   return {
     place,
@@ -47,7 +56,7 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
     go: goTab,
     view,
     tabs,
-    open: (viewId, target) => host.navigation.open(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
+    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
     tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
     tabAt: (at) => goTab(tabs[at]?.id),
     back: () => host.navigation.close(),

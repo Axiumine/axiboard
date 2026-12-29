@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Scheduled tasks: the list, with what the phone app's sheet does to one, and the calendar.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { Schedule } from '@axiboard/shared/remote/dto';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, State } from '../../ui/kit';
+import { createKept } from '../files/kept';
 import { Calendar } from './calendar';
 import { chooseAction, doAction, pickPlace, readSchedules, scheduleItems, scheduleRow, type ScheduleAction, type ScheduleItem, type Schedules } from './schedules-data';
 
@@ -46,8 +47,12 @@ function itemKeys(schedule: Schedule | undefined, { apply }: Actions): KeyBindin
   ];
 }
 
+const useKeptRow = createKept<string | null>();
+const useKeptCalendar = createKept<boolean>();
+
 function Tasks({ items, actions, focused }: Readonly<{ items: ScheduleItem[]; actions: Actions; focused: boolean }>): ReactNode {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, keep] = useKeptRow('schedules', () => null);
+  const setSelected = (row: string): void => keep(() => row);
   const current = items.find((item) => item.key === selected) ?? items[0];
   useKeys(focused, itemKeys(current && 'schedule' in current ? current.schedule : undefined, actions));
   return <List items={items} keyOf={(item) => item.key} row={scheduleRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={(item) => 'schedule' in item && actions.choose(item.schedule)} focused={focused} empty="No scheduled tasks." filterable />;
@@ -55,7 +60,8 @@ function Tasks({ items, actions, focused }: Readonly<{ items: ScheduleItem[]; ac
 
 function Body({ data, projectId, focused, reload }: Readonly<{ data: Schedules; projectId: string | undefined; focused: boolean; reload: () => void }>): ReactNode {
   const { link } = useShell();
-  const [calendar, setCalendar] = useState(false);
+  const [calendar, keep] = useKeptCalendar('calendar', () => false);
+  const setCalendar = (next: (was: boolean) => boolean): void => keep(next);
   const actions = useActions(data, projectId, reload);
   const open = (id: string): void => {
     const schedule = data.schedules.find((one) => one.id === id);

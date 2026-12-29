@@ -7,7 +7,15 @@ import { createStore, type Store } from './store';
 export type Asked =
   | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly answer: (yes: boolean) => void }
   | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly answer: (text: string | null) => void }
-  | { readonly id: number; readonly kind: 'pick'; readonly title: string; readonly choices: readonly Choice[]; readonly initial: string | undefined; readonly answer: (id: string | null) => void };
+  | {
+      readonly id: number;
+      readonly kind: 'pick';
+      readonly title: string;
+      readonly choices: readonly Choice[];
+      readonly initial: string | undefined;
+      readonly typed: ((text: string) => Choice | null) | undefined;
+      readonly answer: (id: string | null) => void;
+    };
 
 export interface Notice {
   readonly text: string;
@@ -65,7 +73,7 @@ export function createDialogHost(): DialogHost {
   const dialogs: Dialogs = {
     confirm: ({ title, text, yes = 'Yes', danger = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger })),
     prompt: ({ title, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret })),
-    pick: ({ title, choices, initial }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial })),
+    pick: ({ title, choices, initial, typed }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial, typed })),
     notice: notices(notice),
   };
   return {

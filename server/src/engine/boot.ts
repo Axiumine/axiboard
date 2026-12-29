@@ -41,6 +41,14 @@ function describe({ app, desktop }: BootDeps, proc: NodeJS.Process, own: string)
   Object.assign(proc, { resourcesPath: packed ? path.join(packed, 'resources') : root });
 }
 
+/**
+ * A server is often started with no locale (a container, a service, ssh that carries none). The desktop app then gives its
+ * sessions LC_CTYPE=UTF-8, a name macOS knows and Linux does not: every shell would say it cannot set it.
+ */
+function nameLocale(env: NodeJS.ProcessEnv): void {
+  if (!['LC_ALL', 'LC_CTYPE', 'LANG'].some((name) => env[name])) env['LC_CTYPE'] = 'C.UTF-8';
+}
+
 /** SIGTERM, a closed terminal and Ctrl+C where the terminal does not take it quit in order. */
 function followSignals(app: ServerApp, proc: NodeJS.Process): void {
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
@@ -110,6 +118,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const log = desktop.log();
   logToFile(log, logFile, proc);
   describe(deps, proc, own);
+  nameLocale(proc.env);
   followSignals(app, proc);
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, getHandler, forPhones } = desktop;

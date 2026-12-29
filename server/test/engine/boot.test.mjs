@@ -143,3 +143,14 @@ test('a build whose package.json says nothing is refused', async (t) => {
   fs.writeFileSync(path.join(made, 'package.json'), '{}');
   await assert.rejects(boot(deps), /no package\.json of a build/);
 });
+
+test('a server with no locale gets one Linux knows; one that has its own keeps it', async (t) => {
+  const bare = setup(t);
+  await boot(bare.deps);
+  assert.equal(bare.proc.env.LC_CTYPE, 'C.UTF-8');
+  for (const name of ['LC_ALL', 'LC_CTYPE', 'LANG']) {
+    const set = setup(t, { env: { [name]: 'it_IT.UTF-8' } });
+    await boot(set.deps);
+    assert.deepEqual(set.proc.env, { [name]: 'it_IT.UTF-8' });
+  }
+});

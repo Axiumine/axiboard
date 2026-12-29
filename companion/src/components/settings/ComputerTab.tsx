@@ -5,10 +5,12 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DonateBox } from '@/components/DonateBox';
+import { DemoSettings } from '@/components/demo/DemoSettings';
 import { RoutePicker } from '@/components/RoutePicker';
 import { SwitchRow } from '@/components/form';
 import { Computers, confirmForget } from '@/components/settings/Computers';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
+import { isDemo } from '@/demo/demo';
 import { routesOffered } from '@/remote/client';
 import { COMPUTER, addressesText, desktopVersionText, mobileVersionText, pairedText } from '@/settings/rows';
 import { useConnection } from '@/store/connection';
@@ -49,6 +51,7 @@ export function ComputerTab() {
   const setRoute = useConnection((s) => s.setRoute);
 
   if (!desktop) return null;
+  if (isDemo(desktop)) return <DemoSettings />;
   const hello = status.state === 'online' ? status.hello : null;
 
   return (

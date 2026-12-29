@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { TryDemo } from '@/components/demo/TryDemo';
 import { RoutePicker } from '@/components/RoutePicker';
 import type { RouteName } from '@/remote/client';
 import { parsePairingLink, pastedLink, type PairingPayload } from '@/remote/pairing';
@@ -142,6 +143,7 @@ export default function PairScreen() {
         On the computer, turn on the Mobile app access switch in Axiboard&apos;s sidebar. Its pairing code appears on its own the first time; later, click the phone button next to the switch and choose Add a device.
         {ON_COMPUTER ? " There, choose Copy link and bring the link here: paste it below, or just open it. This computer's camera can read the code too." : ''}
       </Text>
+      {ON_COMPUTER ? null : <TryDemo />}
       {ON_COMPUTER ? paste : camera}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {ON_COMPUTER ? camera : paste}

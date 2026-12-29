@@ -15,6 +15,8 @@ import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
 import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
 import { VoiceBar, useVoiceBar } from '@/components/voice/VoiceBar';
+import { DemoBar } from '@/components/demo/DemoBar';
+import { isDemo } from '@/demo/demo';
 import { DownloadBar } from '@/components/files/DownloadBar';
 import { NoteFloating } from '@/components/notes/NoteFloating';
 import { NotificationDialogs } from '@/components/notifications/NotificationDialogs';
@@ -192,16 +194,20 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const voice = useVoiceBar();
   const telling = voice !== null && !typing;
   const status = useStatusBarShown() && !typing;
+  const demo = useConnection((s) => isDemo(s.desktop)) && !typing;
+  // The demo's bar is the lowest: it takes the edge of the screen from the bars above it.
+  const below = shown || notice || asking || demo;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice || asking || telling || status}>
+      <BottomInsetTaken taken={shown || notice || asking || telling || status || demo}>
         <View style={styles.screens}>{children}</View>
       </BottomInsetTaken>
       <BottomInsetTaken taken={status}>
-        {telling ? <VoiceBar text={voice} atBottom={!shown && !notice && !asking} /> : null}
-        {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
-        {notice ? <ThemeNotice atBottom={!shown} /> : null}
+        {telling ? <VoiceBar text={voice} atBottom={!below} /> : null}
+        {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice && !demo} /> : null}
+        {notice ? <ThemeNotice atBottom={!shown && !demo} /> : null}
         {shown ? <DownloadBar /> : null}
+        {demo ? <DemoBar /> : null}
       </BottomInsetTaken>
       {status ? <ComputerStatusBar /> : null}
     </View>

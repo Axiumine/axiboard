@@ -6,7 +6,7 @@ import { parentRelative } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { KeyBinding, ViewTarget } from '../../ui/contract';
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries, type Clip, type Explorer } from './tree-commands';
-import { saveCopies } from './tree-download';
+import { saveCopies } from './save-copy';
 import type { Tree } from './use-tree';
 
 export interface TreeContext {

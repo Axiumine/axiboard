@@ -13,12 +13,12 @@ type Call = (...given: unknown[]) => unknown;
 
 /** What each of them asks of the engine while it lists its methods: nothing is ever called afterwards. */
 const nothing = (): void => undefined;
-const OFFERED_LATER: readonly (readonly [module: string, offer: string, given: unknown])[] = [
-  ['remote-dictation.ts', 'offerDictation', {}],
-  ['remote-handoff.ts', 'offerContinuation', {}],
-  ['remote-local-model.ts', 'offerLocalModels', {}],
-  ['remote-speech.ts', 'offerEngines', {}],
-  ['remote-voice.ts', 'offerVoice', { board: { view: () => null }, plans: {}, turns: () => [], onListening: nothing, addSink: nothing }],
+const OFFERED_LATER: readonly (readonly [module: string, offer: string, given: readonly unknown[]])[] = [
+  ['remote-dictation.ts', 'offerDictation', [{}]],
+  ['remote-handoff.ts', 'offerContinuation', [{}]],
+  ['remote-local-model.ts', 'offerLocalModels', [{}]],
+  ['remote-speech.ts', 'offerEngines', [{}, {}]],
+  ['remote-voice.ts', 'offerVoice', [{ board: { view: () => null }, plans: {}, turns: () => [], onListening: nothing, addSink: nothing }]],
 ];
 
 const isCall = (value: unknown): value is Call => typeof value === 'function';
@@ -34,7 +34,7 @@ function loadRules(): Call {
   const refusal = exported('remote-api.ts', 'refusal');
   const listing = readdirSync(MAIN).filter((name) => name.startsWith('remote-') && name.endsWith('.ts') && readFileSync(path.join(MAIN, name), 'utf8').includes('allow('));
   for (const name of listing) load(path.join(MAIN, name));
-  for (const [module, offer, given] of OFFERED_LATER) exported(module, offer)(given);
+  for (const [module, offer, given] of OFFERED_LATER) exported(module, offer)(...given);
   return refusal;
 }
 

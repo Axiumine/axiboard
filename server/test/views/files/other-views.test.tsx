@@ -140,7 +140,7 @@ test('the timeline of a folder opens nothing; without a file it says what to do'
   await screen.press('return');
   assert.doesNotMatch(await screen.frame(), /did not change/);
   await screen.destroy();
-  const none = await renderView(timeline, {}, createFakeLink({ 'get-file-timeline': history }));
+  const none = await renderView(timeline, { folder: '/w' }, createFakeLink());
   assert.match(await none.frame(), /Choose a file in Files/);
   await none.destroy();
 });

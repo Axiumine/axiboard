@@ -65,7 +65,7 @@ test('a command says why it did not work, unless the task runs', async () => {
   const dialogs = fakeDialogs('yes', null, 'no');
   const host = { link, dialogs };
   await taskCommand(host, 'start-task', { folder: root, label: 'build' });
-  await taskCommand(host, 'restart-task', { folder: root });
+  await taskCommand(host, 'restart-task', { folder: root, label: 'build' });
   await taskCommand(host, 'stop-task', { folder: root, label: 'build' });
   await taskCommand(host, 'stop-all-tasks', { folder: root });
   assert.deepEqual(
@@ -130,7 +130,7 @@ test('a task that never ran, a refused one, and none chosen', async () => {
   const refused = await renderView(log, { folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': { error: 'Not a folder of a project' } }));
   assert.match(await refused.frame(), /Not a folder of a project/);
   await refused.destroy();
-  const none = await renderView(log, {}, createFakeLink({ 'get-task-run': () => new Promise(() => {}) }));
+  const none = await renderView(log, { folder: root }, createFakeLink());
   assert.match(await none.frame(), /Choose a task in Tasks\./);
   await none.destroy();
   const loading = await renderView(log, { folder: root, focusOn: { label: 'x' } }, createFakeLink({ 'get-task-run': () => new Promise(() => {}) }));

@@ -121,6 +121,6 @@ test('a queue that is off is turned on, and its warnings stay over it', async (t
 
 test('a view with no project asks for none', async (t) => {
   const { screen, link } = await show(t, stateOf(), {}, {});
-  await screen.settle();
-  assert.deepEqual(link.callsOf('get-merge-queue')[0], ['']);
+  assert.match(await screen.frame(), /Choose a project\./);
+  assert.deepEqual(link.callsOf('get-merge-queue'), []);
 });

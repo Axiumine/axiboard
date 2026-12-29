@@ -101,8 +101,7 @@ function QueuePage({ projectId, focused, onLog, onDashboard }: Readonly<{ projec
   );
 }
 
-export function QueueView({ target, focused }: ViewProps): ReactNode {
-  const projectId = target.projectId ?? '';
+function ProjectQueue({ projectId, focused }: Readonly<{ projectId: string; focused: boolean }>): ReactNode {
   const [watching, setWatching] = useState(false);
   const pages = usePages<Page>(() => [{ name: 'queue' }], focused && !watching);
   if (watching) return <Dashboard projectId={projectId} focused={focused} onClose={() => setWatching(false)} />;
@@ -111,4 +110,10 @@ export function QueueView({ target, focused }: ViewProps): ReactNode {
       {(page, live) => (page.name === 'log' ? <EntryLog projectId={projectId} item={page.item} focused={live} /> : <QueuePage projectId={projectId} focused={live} onLog={(item) => pages.open({ name: 'log', item })} onDashboard={() => setWatching(true)} />)}
     </PageStack>
   );
+}
+
+export function QueueView({ target, focused }: ViewProps): ReactNode {
+  const { projectId } = target;
+  if (!projectId) return <Message text="Choose a project." />;
+  return <ProjectQueue projectId={projectId} focused={focused} />;
 }

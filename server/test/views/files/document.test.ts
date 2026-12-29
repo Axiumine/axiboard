@@ -12,6 +12,13 @@ import { readProject } from '../../../src/views/files/project';
 import { createFakeLink } from '../../support/fake-link';
 import { fakeDialogs, file, PROJECT, TREE } from '../fixtures';
 
+// What a file's version is: a sha1.
+const V1 = '1'.repeat(40);
+const V2 = '2'.repeat(40);
+const V3 = '3'.repeat(40);
+const V9 = '9'.repeat(40);
+const V10 = 'a'.repeat(40);
+
 const ref = { root: '/w', path: 'src/a.ts' };
 const listed = { filePath: '/home/x/notes.md' };
 const listing = { ok: true, entries: [file('src/a.ts', { size: 3 * 1024 * 1024 }), file('src/small.bin', { size: 10 })] };
@@ -51,10 +58,10 @@ test('how a file is named', () => {
 
 test('a text opens with its version', async () => {
   const link = createFakeLink({
-    'read-project-file': { ok: true, previewType: 'text', content: 'x', version: 'v1' },
+    'read-project-file': { ok: true, previewType: 'text', content: 'x', version: V1 },
     'read-listed-file': { ok: true, previewType: 'html' },
   });
-  assert.deepEqual(await openDocument(link, ref), { kind: 'text', content: 'x', version: 'v1' });
+  assert.deepEqual(await openDocument(link, ref), { kind: 'text', content: 'x', version: V1 });
   assert.deepEqual(await openDocument(link, listed), { kind: 'text', content: '', version: '' });
 });
 
@@ -104,29 +111,29 @@ test('a new file is made in its folder; one that is there stays', async () => {
 });
 
 test('a save answers the new version, or that the file changed', async () => {
-  const link = createFakeLink({ 'save-project-file': { ok: true, version: 'v2' }, 'save-listed-file': { ok: false, code: 'CHANGED', version: 'v3' } });
-  assert.deepEqual(await saveDocument(link, ref, 'y', 'v1'), { version: 'v2' });
-  assert.deepEqual(link.callsOf('save-project-file'), [['/w', 'src/a.ts', 'y', 'v1']]);
-  assert.deepEqual(await saveDocument(link, listed, 'y', 'v1'), { changed: 'v3' });
+  const link = createFakeLink({ 'save-project-file': { ok: true, version: V2 }, 'save-listed-file': { ok: false, code: 'CHANGED', version: V3 } });
+  assert.deepEqual(await saveDocument(link, ref, 'y', V1), { version: V2 });
+  assert.deepEqual(link.callsOf('save-project-file'), [['/w', 'src/a.ts', 'y', V1]]);
+  assert.deepEqual(await saveDocument(link, listed, 'y', V1), { changed: V3 });
   link.answer('save-project-file', { ok: false, error: 'The text is too long' });
-  await assert.rejects(saveDocument(link, ref, 'y', 'v1'), /too long/);
+  await assert.rejects(saveDocument(link, ref, 'y', V1), /too long/);
   link.answer('save-project-file', null);
-  await assert.rejects(saveDocument(link, ref, 'y', 'v1'), /was not saved/);
+  await assert.rejects(saveDocument(link, ref, 'y', V1), /was not saved/);
 });
 
-const draft = { content: 'mine', version: 'v1', missing: false };
+const draft = { content: 'mine', version: V1, missing: false };
 
 /** A file that changed: the first save says so, the next one takes. */
 const changedOnce = () => {
   let saves = 0;
-  return () => (++saves === 1 ? { ok: false, code: 'CHANGED', version: 'v9' } : { ok: true, version: 'v10' });
+  return () => (++saves === 1 ? { ok: false, code: 'CHANGED', version: V9 } : { ok: true, version: V10 });
 };
 
 test('a changed file is written over only when the user says so', async () => {
   const link = createFakeLink({ 'save-project-file': changedOnce() });
   const dialogs = fakeDialogs('overwrite');
-  assert.deepEqual(await saveDraft({ link, dialogs }, ref, draft), { kind: 'saved', version: 'v10' });
-  assert.deepEqual(link.callsOf('save-project-file')[1], ['/w', 'src/a.ts', 'mine', 'v9']);
+  assert.deepEqual(await saveDraft({ link, dialogs }, ref, draft), { kind: 'saved', version: V10 });
+  assert.deepEqual(link.callsOf('save-project-file')[1], ['/w', 'src/a.ts', 'mine', V9]);
   for (const [answer, kind] of [
     ['reload', 'reload'],
     ['keep', 'kept'],
@@ -138,9 +145,9 @@ test('a changed file is written over only when the user says so', async () => {
 });
 
 test('a new file is made before it is saved, and a failure is said', async () => {
-  const link = createFakeLink({ 'create-project-entry': { ok: true }, 'save-project-file': { ok: true, version: 'v2' } });
+  const link = createFakeLink({ 'create-project-entry': { ok: true }, 'save-project-file': { ok: true, version: V2 } });
   const dialogs = fakeDialogs();
-  assert.deepEqual(await saveDraft({ link, dialogs }, ref, { ...draft, missing: true }), { kind: 'saved', version: 'v2' });
+  assert.deepEqual(await saveDraft({ link, dialogs }, ref, { ...draft, missing: true }), { kind: 'saved', version: V2 });
   assert.equal(link.callsOf('create-project-entry').length, 1);
   link.answer('save-project-file', { ok: false, error: 'disk full' });
   assert.deepEqual(await saveDraft({ link, dialogs }, ref, draft), { kind: 'kept' });

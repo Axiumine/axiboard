@@ -253,10 +253,10 @@ function indexSummary(status: unknown): IndexSummary {
 
 /** The first folder of a path in a graph ('.' for a file at its top). */
 function topFolder(p: unknown): string {
-  const parts = asText(p || '')
+  const [first, ...rest] = asText(p || '')
     .split('/')
     .filter(Boolean);
-  return parts.length > 1 ? parts[0] : '.';
+  return first && rest.length ? first : '.';
 }
 
 /** Paths counted by their first folder, most first. */
@@ -274,9 +274,9 @@ function dirsByName(dirs: string[]): DirGroup[] {
   const groups = new Map<string, DirGroup>();
   for (const d of dirs) {
     const parts = String(d).replace(/\/+$/, '').split('/').filter(Boolean);
-    if (!parts.length) continue;
-    const name = parts[parts.length - 1];
-    const where = parts.length > 1 ? parts.slice(0, -1).join('/') : '.';
+    const name = parts.pop();
+    if (name === undefined) continue;
+    const where = parts.length ? parts.join('/') : '.';
     const g = groups.get(name) || { name, count: 0, where: [] };
     g.count += 1;
     g.where.push(where);

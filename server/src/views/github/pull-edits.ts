@@ -30,9 +30,11 @@ const SIDE_TITLES: Record<Side, string> = { reviewers: 'Reviewers', assignees: '
 const keyOf = (side: Side, item: PullRequestLabel | PullRequestPerson): string => ('login' in item && side === 'reviewers' ? item.login : item.id);
 const nameOf = (item: PullRequestLabel | PullRequestPerson): string => ('login' in item ? item.login : item.name);
 
-function chosenNow(side: Side, head: PullRequestHead): string[] {
-  if (side === 'reviewers') return head.reviewers.filter((one) => one.kind !== 'team').map((one) => one.login);
-  return (side === 'labels' ? head.labels : head.assignees).map((one) => one.id);
+/** What the pull request has on a side now, each with the name it is known by. */
+function heldNow(side: Side, head: PullRequestHead): { id: string; title: string }[] {
+  if (side === 'reviewers') return head.reviewers.filter((one) => one.kind !== 'team').map((one) => ({ id: one.login, title: one.login }));
+  if (side === 'labels') return head.labels.map((one) => ({ id: one.id, title: one.name }));
+  return head.assignees.map((one) => ({ id: one.id, title: one.login }));
 }
 
 type Candidate = PullRequestLabel | PullRequestPerson;
@@ -68,12 +70,20 @@ export async function editSide(context: MessageContext, side: Side): Promise<voi
   if (!change.ready()) return;
   const items = await candidates(context, side);
   if (!items) return;
-  const choices = items.map((item) => ({ id: keyOf(side, item), title: nameOf(item) }));
+  const held = heldNow(side, head);
+  const offered = items.map((item) => ({ id: keyOf(side, item), title: nameOf(item) }));
+  // What is chosen already shows too, though the forge offers it no more (a bot, someone past the first page).
+  const choices = [...held.filter((one) => !offered.some((other) => other.id === one.id)), ...offered];
   if (!choices.length) {
     dialogs.notice(side === 'reviewers' ? "No one else to ask: GitHub takes no review from the pull request's author." : 'Nothing found.', 'error');
     return;
   }
-  const chosen = await pickMany(dialogs, SIDE_TITLES[side], choices, chosenNow(side, head));
+  const chosen = await pickMany(
+    dialogs,
+    SIDE_TITLES[side],
+    choices,
+    held.map((one) => one.id),
+  );
   const params = chosen && sideChange(side, head, chosen);
   if (params) await change.send(() => editPull(link, ref, params), `${SIDE_TITLES[side]} updated.`, 'GitHub did not take the change.');
 }

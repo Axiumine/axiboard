@@ -92,15 +92,28 @@ test('a Node that cannot be had fails the hook, with why', async (t) => {
   assert.deepEqual(asked(folder), []);
 });
 
-test('without the packages of server/, or on another system, it says so and passes', async (t) => {
+test('without the packages of server/, or on another system, it skips and says so', async (t) => {
   const { root, folder } = repository(t);
   const elsewhere = await check(root, ['--all'], { platform: 'darwin' });
-  assert.equal(elsewhere.status, 0);
+  assert.equal(elsewhere.status, 77);
   assert.match(elsewhere.text, /^server\/ is checked on Linux only/);
   const bare = await check(tempDir(t), ['--all']);
-  assert.equal(bare.status, 0);
+  assert.equal(bare.status, 77);
   assert.match(bare.text, /^server\/ is not checked here: run npm ci in it first/);
   assert.deepEqual(asked(folder), []);
+});
+
+test('without its packages, a push that changes server/ fails, and one that changes what it takes is skipped', async (t) => {
+  isolateGit(t);
+  const root = tempDir(t);
+  initRepo(root);
+  const first = commit(root, 'README.md');
+  const taken = commit(root, 'scripts/after-pack-gh.js');
+  assert.equal((await check(root, [], { refs: push(taken, first) })).status, 77);
+  const own = commit(root, 'server/src/a.ts');
+  const { status, text } = await check(root, [], { refs: push(own, taken) });
+  assert.equal(status, 1);
+  assert.match(text, /run npm ci in it first/);
 });
 
 test("the command line reads git's refs from its standard input", () => {
@@ -112,6 +125,6 @@ test('what it says goes to the standard output', (t) => {
   const script = pathToFileURL(path.join(REPO, 'scripts/check-server.ts')).href;
   const code = `import { main } from ${JSON.stringify(script)}; process.exitCode = main(['--all'], { root: ${JSON.stringify(tempDir(t))}, platform: 'linux' });`;
   const said = node(['--input-type=module', '-e', code]);
-  assert.equal(said.status, 0, said.stderr);
+  assert.equal(said.status, 77, said.stderr);
   assert.match(said.stdout, /^server\/ is not checked here/);
 });

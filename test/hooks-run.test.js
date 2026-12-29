@@ -371,3 +371,12 @@ test('the command line, in a repository of its own: the hooks and check pass and
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /FAIL tests with coverage \(node\) \(\d+\.\ds\)\nfailed: run --silent test:coverage:node\nok {3}tests with coverage \(vitest\) \(\d+\.\ds\)\ncheck: failed\./);
 });
+
+test('a task that checked nothing is written as skip, with why, and is no failure', async (t) => {
+  const { root } = repository(t);
+  put(root, 'scripts/check-server.ts', "process.stdout.write('not checked here\\n'); process.exitCode = 77;\n");
+  const { status, text } = await hook('pre-push', { root, refs: () => '' });
+  assert.equal(status, 0, text);
+  assert.ok(text.includes('skip check-server.ts (Ns)\nnot checked here\n'), text);
+  assert.ok(text.endsWith('pre-push: all checks passed in Ns\n'), text);
+});

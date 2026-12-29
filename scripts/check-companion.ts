@@ -57,8 +57,8 @@ function changedFiles(root: string, local: string, remote: string): string[] {
   return git(root, ['ls-tree', '-r', '--name-only', local]).split('\n');
 }
 
-/** Whether the refs being pushed change a file whose path `pattern` matches. A deleted branch changes nothing. */
-function reaches(root: string, refs: string, pattern: RegExp): boolean {
+/** Whether the refs being pushed change a file whose path `pattern` takes. A deleted branch changes nothing. */
+function reaches(root: string, refs: string, pattern: Pick<RegExp, 'test'>): boolean {
   return refs.split('\n').some((line) => {
     const [, local = '', , remote = ''] = line.split(' ');
     if (local === '' || NO_COMMIT.test(local)) return false;

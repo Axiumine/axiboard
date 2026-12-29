@@ -6,7 +6,9 @@ import { launchIndex } from '@axiboard/shared/session-launches';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { diffsFrom } from '@axiboard/shared/ide-diffs';
 import { useMemo, useState } from 'react';
+import type { Dialogs } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
+import type { Link } from '../../link/link';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { attempt, useNow } from '../attempt';
 import type { ListFacts } from './list-model';
@@ -46,6 +48,24 @@ export interface MessageSearch {
   readonly ids: ReadonlySet<string>;
 }
 
+/** How many of the first, or last, messages of each session are searched. */
+const MESSAGES = 5;
+
+const WHERE = [
+  { id: 'all', title: 'All messages' },
+  { id: 'first', title: `The first ${MESSAGES} messages of each session` },
+  { id: 'last', title: `The last ${MESSAGES} messages of each session` },
+];
+
+/** The sessions that have the query in their messages; null when the user leaves. */
+async function searched(link: Link, dialogs: Dialogs, query: string, ids: readonly string[]): Promise<readonly string[] | null> {
+  if (!link.has('search-sessions')) return link.request('search-session-ids', query, ids.slice(0, MAX_IDS));
+  const where = await dialogs.pick({ title: 'Search in', choices: WHERE });
+  if (where !== 'all' && where !== 'first' && where !== 'last') return null;
+  const found = await link.request('search-sessions', query, { which: where, n: MESSAGES });
+  return Array.isArray(found) ? found.filter((id): id is string => typeof id === 'string') : [];
+}
+
 /** The search of the messages: what was asked, and the sessions that have it. */
 function useSearch(sessions: readonly Session[]) {
   const { link, dialogs } = useShell();
@@ -58,12 +78,13 @@ function useSearch(sessions: readonly Session[]) {
       return;
     }
     await attempt(dialogs, async () => {
-      const ids = await link.request(
-        'search-session-ids',
+      const ids = await searched(
+        link,
+        dialogs,
         query,
-        sessions.slice(0, MAX_IDS).map((session) => session.sessionId),
+        sessions.map((session) => session.sessionId),
       );
-      setSearch({ query, ids: new Set(ids) });
+      if (ids) setSearch({ query, ids: new Set(ids) });
     });
   };
   return { search, ask, clear: () => setSearch(null) };

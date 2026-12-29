@@ -162,7 +162,8 @@ test('the chat follows the transcript and reads earlier messages', async () => {
   await screen.type('back');
   await screen.press('return');
   assert.match(await screen.frame(), /with "back"/);
-  await screen.press('escape', 't');
+  await screen.press('escape', 'u', 'escape');
+  await screen.press('t');
   assert.equal(screen.place().viewId, 'terminal.live');
   await screen.press('i');
   await screen.type('go on');

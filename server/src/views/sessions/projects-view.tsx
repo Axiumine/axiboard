@@ -10,8 +10,8 @@ import { useLiveSessions } from '../../ui/live-sessions';
 import { useNow } from '../attempt';
 import { newProject } from './new-project';
 import { projectMenuOf } from './project-menu';
-import { projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
-import type { Deps } from './session-actions';
+import { movedStarred, projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
+import { change, type Deps } from './session-actions';
 
 /** The plan and todos of every project that is not done, for the numbers on its row. */
 function usePlans(projects: readonly Project[]): ProjectFacts['plans'] {
@@ -41,6 +41,14 @@ function useMenu() {
   return { deps, store, open };
 }
 
+/** Shift and an arrow move a starred project among the starred ones. */
+function orderKeys(deps: Deps, rows: readonly ProjectRowItem[], id: string): KeyBinding[] {
+  return ([-1, 1] as const).flatMap((step): KeyBinding[] => {
+    const ids = movedStarred(rows, id, step);
+    return ids ? [{ key: step < 0 ? 'shift+up' : 'shift+down', label: 'move', run: () => void change(deps, 'set-starred-order', ids) }] : [];
+  });
+}
+
 function emptyText(loading: boolean): string {
   return loading ? 'Loading…' : 'No projects yet: press n to make one';
 }
@@ -54,7 +62,7 @@ export function ProjectsView({ focused }: ViewProps): ReactNode {
   const [selected, setSelected] = useState<ProjectRowItem | null>(null);
   const current = rows.find((row) => row.key === selected?.key);
   const keys: KeyBinding[] = [{ key: 'n', label: 'new project', run: () => void newProject(deps) }];
-  if (current?.kind === 'project') keys.push({ key: '.', label: 'menu', run: () => void open(current.project) });
+  if (current?.kind === 'project') keys.push({ key: '.', label: 'menu', run: () => void open(current.project) }, ...orderKeys(deps, rows, current.project.id));
   useKeys(focused, keys);
   const enter = (row: ProjectRowItem): void => {
     if (row.kind === 'project') deps.navigation.open('sessions.project', { projectId: row.project.id });

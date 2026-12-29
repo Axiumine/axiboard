@@ -240,8 +240,7 @@ const FULL_PATH = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\)/;
 function brokenExpressionLine(typed: string): number {
   const skipped = typed.slice(0, typed.length - typed.trimStart().length).split(/\r?\n/).length - 1;
   const lines = typed.trim().split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+  for (const [i, line] of lines.entries()) {
     if (!line.trim() || line.startsWith('#')) continue;
     try {
       new RegExp(line.startsWith('!') ? line.slice(1) : line);

@@ -19,7 +19,7 @@ export function HubsTab({ projectId, folder, focused }: TabProps): ReactNode {
     <>
       {hubs.loading && !hubs.data ? <Message text="Reading the graph…" /> : null}
       {hubs.error ? <Message text={hubs.error} tone="danger" /> : null}
-      <SectionList cursor={cursor} focused={focused} onOpen={(row) => (row.qn ? openSymbol(row.qn) : undefined)} />
+      <SectionList cursor={cursor} focused={focused} onOpen={(row) => openSymbol(String(row.qn))} />
     </>
   );
 }

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { indexGaps } from '@axiboard/shared/knowledge-model';
+import { coverageSections } from '../../../src/views/knowledge/sections-status';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gateOf, shownFolder } from '../../../src/views/knowledge/gate';
@@ -117,4 +119,9 @@ test('the code graph settings as rows', () => {
   assert.equal(odd[4]?.title, 'Tools in the sessions: All tools');
   assert.deepEqual(odd[5]?.patch, { share: { '/work/demo': false } });
   assert.deepEqual(pickedPatch('mode', 'fast'), { mode: 'fast' });
+});
+
+test('coverage with gaps and whole counts has no summary of its own', () => {
+  const sections = coverageSections(indexGaps({ parse_partial: { files: ['a.ts'] } }), null, folder());
+  assert.ok(!sections.some((section) => section.id === 'summary'));
 });

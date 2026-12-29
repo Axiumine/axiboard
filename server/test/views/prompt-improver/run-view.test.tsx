@@ -106,3 +106,12 @@ test('a session that cannot be read says why', async () => {
   assert.match(await screen.frame(), /No answer for get-project-tree/);
   await screen.destroy();
 });
+
+test('a session that does not say its CLI leaves the choice to the computer', async () => {
+  const bare = { projects: [{ id: 'p1', sessions: [{ sessionId: 's1', type: 'session', projectPath: '/work/demo' }] }] };
+  const screen = await show({ 'get-project-tree': bare, 'improve-prompt': { ok: true, text: 'Better' } }, { confirm: false });
+  await screen.type('fix it');
+  await screen.press('ctrl+r');
+  assert.deepEqual(screen.link.callsOf('improve-prompt'), [['s1', 'fix it', {}]]);
+  await screen.destroy();
+});

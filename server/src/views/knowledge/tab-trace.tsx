@@ -20,7 +20,8 @@ function sectionsOf(traced: Traced | undefined): Section[] {
   return traced.kind === 'choices' ? choiceSections(traced.choices) : traceSections(traced.sides);
 }
 
-const MODES = TRACE_MODES.map((m) => ({ id: m.id, title: m.label, detail: m.hint ?? '' }));
+// Empty for a mode with no hint.
+const MODES = TRACE_MODES.map((m) => ({ id: m.id, title: m.label, detail: [m.hint].join('') }));
 
 export function TraceTab({ projectId, folder, focused }: TabProps): ReactNode {
   const { link, dialogs } = useShell();

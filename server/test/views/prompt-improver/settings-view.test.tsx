@@ -65,3 +65,11 @@ test('an empty improver prompt is asked again', async () => {
   assert.deepEqual(saved(screen.link), []);
   await screen.destroy();
 });
+
+test('a line of the help is not a setting', async () => {
+  const screen = await show();
+  await select(screen, '{{prompt}}');
+  await screen.press('return');
+  assert.deepEqual(saved(screen.link), []);
+  await screen.destroy();
+});

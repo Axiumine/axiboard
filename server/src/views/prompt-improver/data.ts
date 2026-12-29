@@ -28,7 +28,7 @@ export interface Asked {
 /** Improves the text for a session; `{ ok: false, cancelled }` when it was stopped. */
 export async function improvePrompt(link: Link, asked: Asked): Promise<ImproveResult> {
   const checked = checkPrompt(asked.text);
-  if (!checked.ok) return { ok: false, error: checked.error ?? 'Write a prompt first' };
+  if (!checked.ok) return { ...checked, ok: false };
   const options = { ...(asked.mode ? { mode: asked.mode } : {}), ...(asked.runtime ? { runtime: asked.runtime } : {}) };
   return link.request('improve-prompt', asked.sessionId, asked.text, options);
 }

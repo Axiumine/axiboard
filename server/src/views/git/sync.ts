@@ -42,7 +42,7 @@ export async function push(sync: Sync, repo: Repository): Promise<void> {
   }
   await attempt(dialogs, 'Push', async () => {
     const graph = refused(await link.request('get-project-git-graph', id, repo.path, { limit: 1 }));
-    const remotes = (await link.request('get-git-graph-remotes', id, repo.path)).remotes ?? [];
+    const remotes = refused(await link.request('get-git-graph-remotes', id, repo.path)).remotes ?? [];
     const action = pushAction(
       branch,
       sliceInfo(graph).upstreams[branch],

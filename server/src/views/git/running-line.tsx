@@ -7,6 +7,7 @@ import type { Running } from './runner';
 
 export function RunningLine({ running }: Readonly<{ running: Running | null }>): ReactNode {
   if (!running) return null;
-  const doing = running.progress || `${running.label}…`;
+  // What git or hg last said names no task by itself.
+  const doing = [`${running.label}…`, running.progress].filter(Boolean).join(' ');
   return <Message text={`${doing} (x cancels)`} tone="warning" />;
 }

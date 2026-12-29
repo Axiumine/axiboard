@@ -10,6 +10,7 @@ import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { useBusy } from '../attempt';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
 import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
 import { start, type Deps } from './session-actions';
@@ -67,6 +68,7 @@ function cliField(sources: Sources, runtime: string): Field {
 
 function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
+  const starting = useBusy();
   // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
   const { values, keep } = useEdits(askedFor(target));
   const { fields: where, place } = placeFields(sources, target, values);
@@ -91,12 +93,18 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
     const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
     await start(deps, newSpec({ place, runtime, options: optionsOf(runtime, unscoped(scope, filled), given, shape), prompt, planItem }), 'Could not start the session');
   };
-  return <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void submit(filled)} onCancel={() => navigation.close()} submitLabel="Start" />;
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {starting.busy ? <Message text="Starting…" tone="info" /> : null}
+      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
+    </box>
+  );
 }
 
 /** "Resume with options": the options only, for the session's own CLI and folder. */
 function ResumeForm({ focused, session, accounts }: Readonly<{ focused: boolean; session: Session; accounts: readonly ClaudeAccount[] }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
+  const starting = useBusy();
   const { values, keep } = useEdits();
   const runtime = session.runtime || 'claude';
   const defaults = useDefaults(session.projectPath);
@@ -108,7 +116,8 @@ function ResumeForm({ focused, session, accounts }: Readonly<{ focused: boolean;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Resume with options: ${sessionTitle(session)}`} />
-      <Form fields={optionFields(runtime, { ...defaults, ...values }, shape)} focused={focused} onChange={keep} onSubmit={(filled) => void submit(filled)} onCancel={() => navigation.close()} submitLabel="Resume" />
+      {starting.busy ? <Message text="Starting…" tone="info" /> : null}
+      <Form fields={optionFields(runtime, { ...defaults, ...values }, shape)} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Resume" />
     </box>
   );
 }

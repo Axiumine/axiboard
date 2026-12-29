@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A file of a project, or one outside them: its text to edit, or what it is when the terminal cannot show it.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { byteSize } from '@axiboard/shared/files-tree';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { openDocument, refKey, refName, refPath, type FileRef, type OpenedDocument } from './document';
 import { Editor } from './editor';
-import { drafts } from './use-editor';
 
 export function fileOf(target: ViewTarget): FileRef | null {
   const { filePath, path } = target.focusOn ?? {};
@@ -32,21 +31,29 @@ function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: 
 
 function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: ViewTarget; focused: boolean }>): ReactNode {
   const create = target.focusOn?.create === '1';
-  const opened = useLoaded(refKey(file), async (link): Promise<OpenedDocument> => {
-    const draft = drafts.get(refKey(file));
-    if (!draft) return openDocument(link, file, { create });
-    // Edits not saved open even when the file is gone or cannot be read any more: the save says what is wrong.
-    const asWritten: OpenedDocument = { kind: 'text', content: draft.content, version: draft.version };
-    return openDocument(link, file, { create: true }).then(
-      (document) => (document.kind === 'text' ? document : asWritten),
-      () => asWritten,
-    );
-  });
+  const opened = useLoaded(refKey(file), (link) => openDocument(link, file, { create }));
   return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} />)}</State>;
 }
 
+/** The file on screen. Another one opened in this same place takes it over once nothing would be lost. */
+function useShown(target: ViewTarget): ViewTarget {
+  const mayLeave = useMayLeave();
+  const [shown, setShown] = useState(target);
+  useEffect(() => {
+    const next = fileOf(target);
+    // Opened again with no file named, as by its tab: the one there stays.
+    if (!next) return;
+    const now = fileOf(shown);
+    const show = (): void => setShown(target);
+    if (now && refKey(now) === refKey(next)) show();
+    else mayLeave(show);
+  }, [target, shown, mayLeave]);
+  return shown;
+}
+
 export function EditorView({ target, focused }: ViewProps): ReactNode {
-  const file = fileOf(target);
+  const shown = useShown(target);
+  const file = fileOf(shown);
   if (!file) return <Message text="Choose a file in Files." />;
-  return <Opened key={refKey(file)} file={file} target={target} focused={focused} />;
+  return <Opened key={refKey(file)} file={file} target={shown} focused={focused} />;
 }

@@ -225,6 +225,10 @@ test('tracks: made, renamed, finished, moved, given a CLI and deleted', async ()
   assert.equal((await run(['t1', 'cli', null])).link.callsOf('update-track').length, 0);
   assert.deepEqual((await run(['t1', 'delete', 'archive'])).link.callsOf('delete-track'), [['t1', { archiveSessions: true }]]);
   assert.equal((await run(['t1', 'delete', null])).link.callsOf('delete-track').length, 0);
+  // The first choice deletes nothing, so a second Enter does not either.
+  const cancelled = await run(['t1', 'delete', 'cancel']);
+  assert.equal(cancelled.link.callsOf('delete-track').length, 0);
+  assert.equal(cancelled.dialogs.offered()[0], 'cancel');
   assert.equal((await run(['zz'])).link.calls.length, 0);
 });
 

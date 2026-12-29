@@ -8,7 +8,7 @@ import type { ViewProps } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
-import { attempt } from '../attempt';
+import { attempt, useBusy } from '../attempt';
 
 const FIRST_PRESET = 'pair';
 
@@ -61,6 +61,7 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
   const loaded = useSources();
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
   const start = useStart(projectId);
+  const starting = useBusy();
   const { navigation } = useShell();
   const [values, setValues] = useState<FormValues>({});
   return (
@@ -68,7 +69,8 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
       {(sources) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
-          <Form fields={fieldsOf(sources, project, values)} focused={focused} onChange={setValues} onSubmit={(filled) => void start(sources, filled)} onCancel={() => navigation.close()} submitLabel="Start squad" />
+          {starting.busy ? <Message text="Starting…" tone="info" /> : null}
+          <Form fields={fieldsOf(sources, project, values)} focused={focused} onChange={setValues} onSubmit={(filled) => void starting.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
         </box>
       )}
     </State>

@@ -42,6 +42,22 @@ const same = (a: Size, b: Size): boolean => a.cols === b.cols && a.rows === b.ro
 /** A report of the mouse, or of the window losing the focus: nothing the user typed. */
 const passive = (data: string): boolean => data === '\x1b[O' || data.startsWith('\x1b[<') || data.startsWith('\x1b[M');
 
+/** The most the computer takes in one write to a terminal (remote-api.ts). */
+const MOST_INPUT = 65_536;
+
+/** A paste in the pieces the computer takes, none of them ending in half a character. */
+export function pieces(data: string): string[] {
+  const made: string[] = [];
+  let at = 0;
+  while (at < data.length) {
+    const piece = data.slice(at, at + MOST_INPUT);
+    const halved = at + MOST_INPUT < data.length && /[\uD800-\uDBFF]$/.test(piece);
+    made.push(halved ? piece.slice(0, -1) : piece);
+    at += halved ? MOST_INPUT - 1 : MOST_INPUT;
+  }
+  return made;
+}
+
 export interface AttachmentParts {
   readonly link: Link;
   readonly sessionId: string;
@@ -69,6 +85,12 @@ export const NOT_RUNNING = 'This session is not running';
 const failed = (at: Attached) => (error: unknown) => {
   const message = messageOf(error);
   change(at, message === NOT_RUNNING ? { phase: 'ended' } : { phase: 'failed', error: message });
+};
+
+/** A write that was refused is said, and the terminal stays: the session runs. */
+const refused = (at: Attached) => (error: unknown) => {
+  const message = messageOf(error);
+  change(at, message === NOT_RUNNING ? { phase: 'ended' } : { error: message });
 };
 
 function fit(at: Attached): void {
@@ -114,7 +136,8 @@ export function createAttachment(parts: AttachmentParts): Attachment {
     input: (data, typed) => {
       if (at.state.phase === 'ended' || at.state.phase === 'failed') return;
       if (typed && at.state.foreign && !passive(data)) fit(at);
-      at.link.request('terminal-input', at.sessionId, data).catch(failed(at));
+      change(at, { error: null });
+      for (const piece of pieces(data)) at.link.request('terminal-input', at.sessionId, piece).catch(refused(at));
     },
     reclaim: () => {
       if (at.state.foreign) fit(at);

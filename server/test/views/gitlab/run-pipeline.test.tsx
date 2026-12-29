@@ -3,6 +3,7 @@
 // "Run pipeline": the branch or tag, the declared variables and one's own.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { RunPipeline } from '../../../src/views/gitlab/run-pipeline';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { REF } from '../../support/forges';
@@ -76,7 +77,9 @@ test("one's own variables are added, replaced, and take the place of a declared 
   assert.match(replaced, /NAME=other \(Variable\)/);
   assert.doesNotMatch(replaced, /NAME=mine/);
   await add(screen, 'B', 'b', 'Variable');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the variables of the pipeline']);
   await screen.press('ctrl+s');
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   assert.deepEqual(field(sent()[0], 'variables'), [
     { key: 'ENV', value: 'dev', variableType: 'env_var' },
     { key: 'NAME', value: 'other', variableType: 'env_var' },
@@ -106,6 +109,14 @@ test('a pipeline GitLab refuses keeps the page', async (t) => {
   await screen.press('ctrl+s');
   assert.match(await screen.frame(), /Error: refused/);
   assert.equal(done(), 0);
+});
+
+test('a value that was changed is asked about before another branch takes its form', async (t) => {
+  const { screen, link } = await show(t);
+  await screen.press('right');
+  assert.equal(unsavedOf(screen.hosts.unsaved).length, 1);
+  await screen.press('ctrl+b', 'down', 'return');
+  assert.equal(link.callsOf('get-gitlab-run-form').length, 1);
 });
 
 test('ctrl+b reads the form of another branch or tag', async (t) => {

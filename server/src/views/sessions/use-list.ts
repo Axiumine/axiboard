@@ -67,7 +67,7 @@ async function searched(link: Link, dialogs: Dialogs, query: string, ids: readon
 }
 
 /** The search of the messages: what was asked, and the sessions that have it. */
-function useSearch(sessions: readonly Session[]) {
+function useSearch() {
   const { link, dialogs } = useShell();
   const [search, setSearch] = useState<MessageSearch | null>(null);
   const ask = async (): Promise<void> => {
@@ -78,11 +78,13 @@ function useSearch(sessions: readonly Session[]) {
       return;
     }
     await attempt(dialogs, async () => {
+      // Every session, the archived ones too, asked for now: the list on the screen may not hold them yet.
+      const all = once((await link.request('get-projects', true)).flatMap((folder) => folder.sessions));
       const ids = await searched(
         link,
         dialogs,
         query,
-        sessions.map((session) => session.sessionId),
+        all.map((session) => session.sessionId),
       );
       if (ids) setSearch({ query, ids: new Set(ids) });
     });
@@ -94,7 +96,7 @@ export function useList(showArchived: boolean) {
   const [searching, setSearching] = useState(false);
   const { store, folders, sessions } = useSessions(showArchived || searching);
   const extras = useExtras();
-  const search = useSearch(sessions);
+  const search = useSearch();
   const now = useNow();
   const facts: ListFacts = {
     projects: store.projects.map(({ id, name, root }) => ({ id, name, root })),
